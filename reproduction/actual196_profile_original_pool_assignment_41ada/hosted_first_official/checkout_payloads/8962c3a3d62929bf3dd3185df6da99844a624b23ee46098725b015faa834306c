@@ -1,0 +1,131 @@
+"""Source-only metadata successor for the two reviewed elaboration repairs."""
+from pathlib import Path
+import copy
+import hashlib
+import json
+import shutil
+
+B = Path('/workspace/scratch/41adaf5a294f')
+D = B / 'anchored_reachable_normalization'
+P = D / 'packet'
+OLD = 'fc0ea7be6938289b6d5e19b2331a36e9c27e878cdf2e691dabb59c2e5d66a6d8'
+NEW = '018523f4210c9839894146ca4635d9abd2227043f9adcff1f40a2ce006c01847'
+MOD = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.Construction'
+
+def sha(x):
+    return hashlib.sha256(x).hexdigest()
+
+def descriptor(p, root=P):
+    b = p.read_bytes()
+    return {'path': p.relative_to(root).as_posix(), 'bytes': len(b), 'sha256': sha(b)}
+
+def write(p, x):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(x, indent=2, sort_keys=True) + '\n')
+
+history = D / 'source_packet_history/attempt_0001'
+assert not history.exists()
+shutil.copytree(P, history)
+shutil.copyfile(D / 'source_preparation_readback.json', history / 'source_preparation_readback.json')
+shutil.copyfile(D / 'publication_readback.json', history / 'publication_readback.json')
+shutil.copytree(history, P / 'history/source_packet_0001')
+before = json.loads((history / 'source_manifest.json').read_text())
+assert sha((history / 'source_manifest.json').read_bytes()) == '9d77cf160769891cafb6eac8a3914a92a16626a2756ff2df5a86b3c65a310d6a'
+for path, expected in before['files'].items():
+    assert sha((history / path).read_bytes()) == expected, path
+
+repairs = D / 'source_repairs/construction_attempt_0002'
+shutil.copytree(repairs, P / 'repairs/construction_attempt_0002')
+review = B / 'post_v13_environment_delta/anchored_reachable_construction_repair_review/independent_review.json'
+assert sha(review.read_bytes()) == '3959605b690a807188d48c642220527d03ad92f42e15386238bea5a906377077'
+shutil.copyfile(review, P / 'construction_proof_repair_review.json')
+for attempt in ['attempt_0001', 'attempt_0002']:
+    dest = P / ('history/construction/' + attempt)
+    dest.mkdir(parents=True)
+    for filename in ['receipt.json', 'compiler.log']:
+        shutil.copyfile(D / 'compile_history/construction' / attempt / filename, dest / filename)
+
+source = D / 'lean/P196/FoldedDFAMonitor/AnchoredReachableOrder/Construction.lean'
+assert sha(source.read_bytes()) == NEW
+archive = P / 'sources/P196/FoldedDFAMonitor/AnchoredReachableOrder/Construction.lean.txt'
+assert sha(archive.read_bytes()) == OLD
+archive.write_bytes(source.read_bytes())
+
+inventory = json.loads((history / 'import_inventory.json').read_text())
+original_inventory = copy.deepcopy(inventory)
+matches = [r for r in inventory['modules_topological'] if r['module'] == MOD]
+assert len(matches) == 1 and matches[0]['owned_new_target']
+assert matches[0]['source']['sha256'] == OLD
+matches[0]['source']['sha256'] = NEW
+matches[0]['source']['bytes'] = source.stat().st_size
+inventory['current_source_revision'] = 'reviewed two-proof-step elaboration repair only'
+inventory['prior_inventory_sha256'] = sha((history / 'import_inventory.json').read_bytes())
+assert inventory['protected_existing_files'] == original_inventory['protected_existing_files']
+assert [r for r in inventory['modules_topological'] if not r['owned_new_target']] == [r for r in original_inventory['modules_topological'] if not r['owned_new_target']]
+write(P / 'import_inventory.json', inventory)
+
+plan = json.loads((history / 'endpoint_plan.json').read_text())
+original_plan = copy.deepcopy(plan)
+matches = [r for r in plan['modules'] if r['module'] == MOD]
+assert len(matches) == 1 and matches[0]['source']['sha256'] == OLD
+matches[0]['source']['sha256'] = NEW
+matches[0]['source']['bytes'] = source.stat().st_size
+matches[0]['archived_source'] = descriptor(archive)
+plan['import_inventory'] = descriptor(P / 'import_inventory.json')
+plan['status'] = 'SOURCE_AND_PROOF_REPAIR_REVIEWED_PENDING_COMPLETE_THREE_MODULE_VERIFICATION'
+plan['execution_counter_scope'] = 'Source-preparation lane only; Root verification stages have separate exact receipts.'
+plan['prior_endpoint_plan_sha256'] = sha((history / 'endpoint_plan.json').read_bytes())
+plan['construction_repair_review'] = descriptor(P / 'construction_proof_repair_review.json')
+plan['construction_repair_review']['git_blob'] = '9b88c3fbbbbf620cc7e1d321db88226efd952265'
+anchor_receipt = D / 'compile_history/anchors_reachable/attempt_0001/receipt.json'
+anchor = json.loads(anchor_receipt.read_text())
+assert anchor['status'] == 'COMPILER_SUCCESS'
+assert anchor['source_sha256'] == '23adacf808fa78efc0167e0b8838a06ce69481929bbb39f71c5bf9a74d2a67f8'
+assert anchor['object_sha256'] == '8dee48d3fa659ca6403e3a36273318544e7706fffba58dc658c506839f61e566'
+assert anchor['object_bytes'] == 135664 and anchor['protected_inputs_unchanged']
+plan['observed_Root_compile_progress'] = {'scope': 'Only already received completed stages; not a claim about a subsequently running process.',
+    'AnchorsReachable': {'status': 'STRICT_COMPILE_PASS_OFFICIAL_REPLAY_PENDING',
+                        'receipt_sha256': sha(anchor_receipt.read_bytes()),
+                        'object_sha256': anchor['object_sha256'], 'object_bytes': anchor['object_bytes']},
+    'Construction': {'original_source': OLD, 'attempt_0001': 'TIMEOUT_NO_OBJECT',
+                     'attempt_0002': 'COMPILER_ERROR_NO_OBJECT', 'repaired_source': NEW,
+                     'repaired_source_compile_result': 'NOT_YET_OBSERVED_IN_THIS_PACKET'},
+    'OriginalInvariant': {'status': 'FIRST_COMPILE_PENDING'}}
+assert [(r['module'], r['endpoints']) for r in plan['modules']] == [(r['module'], r['endpoints']) for r in original_plan['modules']]
+write(P / 'endpoint_plan.json', plan)
+shutil.copyfile(Path(__file__), P / 'freeze_construction_repair.py.txt')
+
+delta = {'schema': 'p196-anchored-reachable-source-metadata-successor-v1',
+    'status': 'PASS_REVIEWED_SOURCE_DELTA_AND_EXACT_METADATA_BINDINGS_PENDING_PROOF_ACCEPTANCE',
+    'parent_preparation_commit': '6825cc05ca8ec8177042378a30c6ca4aded36125',
+    'old_source_sha256': OLD, 'new_source_sha256': NEW,
+    'proof_delta': 'Two proof steps only; exact inverse and independent review retained.',
+    'definitions_statements_imports_endpoints_changed': False,
+    'new_module_count': 3, 'endpoint_count': 7,
+    'unchanged_existing_dependency_count': 45, 'unchanged_protected_existing_file_count': 132,
+    'prior_metadata_history': 'history/source_packet_0001',
+    'endpoint_plan': descriptor(P / 'endpoint_plan.json'),
+    'import_inventory': descriptor(P / 'import_inventory.json'),
+    'independent_repair_review': descriptor(P / 'construction_proof_repair_review.json'),
+    'source_preparation_Lean_calls': 0, 'official_replays': 0, 'solver_calls': 0}
+write(P / 'source_metadata_successor.json', delta)
+records = [descriptor(p) for p in sorted(P.rglob('*')) if p.is_file() and p != P / 'source_manifest.json']
+manifest = {'schema': 'p196-anchored-reachable-source-preparation-manifest-v2',
+    'status': plan['status'], 'source_module_count': 3, 'endpoint_count': 7,
+    'independent_source_review_git_blob': 'e054714084bf42cf7f12ad402e91dcd907bf3163',
+    'independent_repair_review_git_blob': '9b88c3fbbbbf620cc7e1d321db88226efd952265',
+    'prior_manifest_sha256': sha((history / 'source_manifest.json').read_bytes()),
+    'files': {r['path']: r['sha256'] for r in records}, 'file_records': records,
+    'file_count': len(records), 'active_Lean_sources_added_to_repository': 0}
+write(P / 'source_manifest.json', manifest)
+for r in records:
+    assert descriptor(P / r['path']) == r
+readback = {'status': 'PASS_REPAIRED_SOURCE_PACKET_PENDING_FIRST_SUCCESSFUL_CONSTRUCTION_COMPILE',
+    'files': len(records)+1, 'new_modules': 3, 'endpoints': 7, 'logical_module_count': 48,
+    'existing_dependency_count': 45, 'protected_existing_files': 132,
+    'plan_sha256': sha((P / 'endpoint_plan.json').read_bytes()),
+    'source_manifest_sha256': sha((P / 'source_manifest.json').read_bytes()),
+    'inventory_sha256': sha((P / 'import_inventory.json').read_bytes()),
+    'repaired_source_sha256': NEW, 'compiler_calls': 0, 'official_replays': 0, 'solver_calls': 0}
+write(D / 'source_preparation_readback_v1.json', readback)
+print(json.dumps(readback, sort_keys=True))

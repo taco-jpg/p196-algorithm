@@ -1,0 +1,4 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileExistingPoolKeyBridge
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.ExistingPool.existing_pool_map
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.ExistingPool.physical_clause_is_numeric
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.ExistingPool.physical_clause_valid

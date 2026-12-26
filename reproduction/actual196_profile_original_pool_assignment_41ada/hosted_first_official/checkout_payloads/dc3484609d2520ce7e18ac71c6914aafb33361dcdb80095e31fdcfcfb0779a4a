@@ -1,0 +1,71 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCutExactness
+
+/-! A finite positive-literal cover of an original native cut.
+This is a source-only draft. Its imported CutExactness and LoopCut modules
+still require their original strict compilation and official verification.
+
+The conclusion is one negative Rc literal followed by finite positive Rc
+and DFA-transition disjunctions. Each possible entering native edge must
+be covered by at least one of its three existing positive atoms. No new
+collector, rank, edge variable, emitter, or complete CNF equivalence is
+introduced. Numeric use additionally requires exact existing-ID legality
+for every listed Rc/transition key. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause
+
+open Agent107.FoldedDFA
+open NativeVendor
+
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+/-- A selected cell in a seed-free finite cut needs one literal from any
+finite cover of all genuine entering edges. Coverage is purely structural:
+for each original native row and each outside predecessor coordinate,
+at least its Rc key, its input transition key, or its output transition
+key must occur in the selected positive lists.
+
+The lists may contain duplicates; soundness does not imply compactness.
+The native numeric layer must separately check representative/letter/ID
+domains before interpreting these lists as already allocated literals. -/
+theorem finite_cut_cover_clause {N : Nat} (M : DFA N)
+    (rc : Nat → Fin N → Fin N → Prop)
+    (hcuts : CutSupport M rc)
+    (cut rcKeys : List (ReachDepth.Cell N))
+    (stepKeys : List (Fin N × Nat × Fin N))
+    (hseed : ∀ c, c ∈ cut → ¬ Seed M c.1 c.2.1 c.2.2)
+    (hcover :
+      ∀ c, c ∈ cut → profileRep c.1 = c.1 →
+      ∀ i, i < 45 → ∀ letter, letter < 19 →
+      ∀ out, (c.1, out) ∈ stepRows i letter →
+      ∀ a b : Fin N, (profileRep i, (a, b)) ∉ cut →
+        (profileRep i, (a, b)) ∈ rcKeys ∨
+        (a, (letter, c.2.1)) ∈ stepKeys ∨
+        (b, (out, c.2.2)) ∈ stepKeys)
+    (pivot : ReachDepth.Cell N) (hpivot : pivot ∈ cut) :
+    ¬ rc pivot.1 pivot.2.1 pivot.2.2 ∨
+      (∃ c, c ∈ rcKeys ∧ rc c.1 c.2.1 c.2.2) ∨
+      (∃ d, d ∈ stepKeys ∧ M.step d.1 d.2.1 = d.2.2) := by
+  classical
+  by_cases hp : rc pivot.1 pivot.2.1 pivot.2.2
+  · have hnonempty : ∃ c, c ∈ cut ∧ rc c.1 c.2.1 c.2.2 :=
+      ⟨pivot, hpivot, hp⟩
+    rcases hcuts (fun c => c ∈ cut) hnonempty with hhasSeed | hincoming
+    · obtain ⟨c, hc, hs⟩ := hhasSeed
+      exact False.elim (hseed c hc hs)
+    · rcases hincoming with ⟨c, hc, _hcurrent, hfixed,
+        i, hi, letter, hl, out, hrow, a, b,
+        ⟨hprevious, houtside⟩, hin, hout⟩
+      rcases hcover c hc hfixed i hi letter hl out hrow a b houtside with
+        hrcKey | hinKey | houtKey
+      · exact Or.inr (Or.inl
+          ⟨(profileRep i, (a, b)), hrcKey, hprevious⟩)
+      · exact Or.inr (Or.inr
+          ⟨(a, (letter, c.2.1)), hinKey, hin⟩)
+      · exact Or.inr (Or.inr
+          ⟨(b, (out, c.2.2)), houtKey, hout⟩)
+  · exact Or.inl hp
+
+#print axioms finite_cut_cover_clause
+
+end Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause

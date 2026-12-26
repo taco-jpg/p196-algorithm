@@ -1,0 +1,588 @@
+#!/usr/bin/env python3
+"""Read only: require accepted Numeric and recovered ClauseSemantics before restoration."""
+import hashlib
+import json
+from pathlib import Path
+import re
+
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileFactoredNumericCorrespondence'
+COMPILER = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+CHECKER = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+HELPER = '6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+BOUNDARY_SHA = '6ef580580ea61d0677bb57b0a847246a11ef9cd05cd0fa98c9779f5b0b62b22d'
+INVENTORY_SHA = '0cfaaecdd695439aefdda4c8c559e448d9198aaa5f50d972c585788c055364ec'
+BASE_REQUIREMENTS_SHA = 'df5e935d9d740e372632fbaf654363e4a101df366c8df115a8ae326e2e60773a'
+IMPORT_PINS_SHA = 'f4d04b9a41f65ccde5af3508690548ee726b65c6146bdbc0c49f6ee3478c05f1'
+SOURCE_REVIEW_SHA = 'c07fde0037c1955826acefd11b8a88142c02a8d92363bd0085578e0fe0afc143'
+ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+
+def need(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+
+def relative(name):
+    path = Path(name)
+    need(type(name) is str and not path.is_absolute() and path.parts and
+         '..' not in path.parts and '\\' not in name and path.as_posix() == name,
+         'Canonical package-relative evidence path')
+    return path
+
+def read(package, descriptor):
+    need(type(descriptor) is dict and set(descriptor) == {'path', 'sha256', 'bytes'} and
+         type(descriptor['bytes']) is int and descriptor['bytes'] >= 0 and
+         re.fullmatch('[0-9a-f]{64}', descriptor['sha256']) is not None,
+         'Actual immutable evidence descriptor required')
+    path = package / relative(descriptor['path'])
+    need(path.is_file() and not path.is_symlink(), 'Regular original evidence file')
+    raw = path.read_bytes()
+    need(len(raw) == descriptor['bytes'] and digest(raw) == descriptor['sha256'],
+         'Exact original evidence bytes')
+    return raw
+
+def pinned_json(package, name, sha):
+    need(type(sha) is str and re.fullmatch('[0-9a-f]{64}', sha) is not None,
+         'An actual evidence hash is required')
+    path = package / relative(name)
+    need(path.is_file() and not path.is_symlink(), 'Pinned JSON is a regular file')
+    raw = path.read_bytes()
+    need(digest(raw) == sha, 'Pinned JSON digest')
+    return json.loads(raw)
+
+def audit(raw, endpoints):
+    text, position, observed = raw.decode('utf-8'), 0, {}
+    pattern = re.compile(
+        r"\s*'([^'\r\n]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*")
+    while position < len(text):
+        match = pattern.match(text, position)
+        need(match is not None, 'Unexpected original axiom-audit text')
+        name, values = match.groups()
+        axioms = [] if values is None else [v.strip() for v in values.split(',') if v.strip()]
+        need(name not in observed and len(axioms) == len(set(axioms)) and
+             set(axioms) <= ALLOWED_AXIOMS, 'Unique allowed endpoint axioms')
+        observed[name] = axioms
+        position = match.end()
+    need(list(observed) == endpoints, 'Exact ordered original endpoint audit')
+    return observed
+
+def add_protected(destination, records):
+    need(type(records) is dict, 'Original protected map required')
+    for name, pin in records.items():
+        need(type(name) is str and type(pin) is str and
+             re.fullmatch('[0-9a-f]{64}', pin) is not None, 'Actual protected identity')
+        path = Path(name)
+        if not path.is_absolute():
+            path = ROOT / relative(name)
+        need(path.is_relative_to(ROOT) and '..' not in path.parts and
+             '\\' not in name, 'Original protected workspace path')
+        key = str(path)
+        need(key not in destination or destination[key] == pin,
+             'Conflicting original protected file')
+        destination[key] = pin
+
+def accepted_primary_view(group, original, acceptance, contract):
+    """Read the exact Root-adopted Numeric schema; preserve both original records."""
+    need(group == 'numeric' and original['schema'] == contract['primary_schema'] ==
+         'p196-compact-numeric-original-full-result-v1' and
+         original['status'] == contract['primary_status'] == 'PASS' and
+         type(original['modules']) is list and len(original['modules']) == 1 and
+         original['incomplete_modules'] == [] and
+         acceptance['schema'] == 'p196-root-original-full-acceptance-v1' and
+         acceptance['status'] == 'PASS_PROFILE_COMPACT_NUMERIC_CLAUSE_ORIGINAL_FULL_ACCEPTANCE' and
+         acceptance['all_checks_pass'] is True and
+         canonical(acceptance['module']) == canonical(original['modules'][0]) and
+         acceptance['accepted_dependency_modules'] == 85 and acceptance['logical_module_count'] == 86 and
+         acceptance['official_protected_entries'] == original['protected_file_count'] == 2272 and
+         acceptance['source_recompiles'] == acceptance['accepted_import_replays'] ==
+         acceptance['additional_compiler_calls'] == acceptance['additional_checker_calls'] ==
+         acceptance['additional_proof_calls'] == 0,
+         'Genuine original Numeric full acceptance and unchanged module record')
+    need(original['original_official_run'] == acceptance['original_run_id'] == 51865313578 and
+         original['original_official_job'] == acceptance['original_job_id'] == 160349547941 and
+         original['source_commit'] == acceptance['original_source_commit'] ==
+         '083a90daabd19a0142898227899d078bfd7e67e7' and
+         original['original_official_attempt'] == acceptance['original_attempt'] == 1 and
+         original['modules'][0]['first_official_replay'] is True and
+         original['modules'][0]['prior_interrupted_official_attempts'] == 0,
+         'Exact already completed original Numeric run, never a new replay')
+    primary = dict(original)
+    primary['incomplete_modules'] = 0
+    return primary
+
+def accepted_clause_semantics(package, descriptor, contract, pairs):
+    need(set(descriptor) == {'source', 'object', 'trace', 'toolchain', 'accepted_objects',
+                             'custody', 'published_acceptance', 'selector', 'verification'},
+         'Complete exact published ClauseSemantics custody')
+    raw = {key: read(package, value) for key, value in descriptor.items()}
+    records = {key: json.loads(raw[key]) for key in
+               ('accepted_objects', 'custody', 'published_acceptance', 'selector', 'verification')}
+    objects, custody, published, selector, report = (
+        records[key] for key in ('accepted_objects', 'custody', 'published_acceptance', 'selector', 'verification'))
+    name = contract['module']
+    need(name == 'P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics' and name not in pairs,
+         'Only the recovered accepted ClauseSemantics module is added')
+    need(objects['schema'] == 'p196-native-cnf-clause-accepted-objects-v1' and
+         objects['source_commit'] == report['source_commit'] == contract['accepted_source_commit'] ==
+         'ce36d081720e92d389cb1f49121bef011ff8c33f' and
+         objects['report_sha256'] == digest(raw['verification']) == contract['report_sha256'] and
+         objects['toolchain_sha256'] == digest(raw['toolchain']) and
+         raw['toolchain'].strip() == b'leanprover/lean4:v4.19.0',
+         'Exact accepted source, report and pinned Lean toolchain')
+    rows = {row['module']: row for row in objects['modules']}
+    need(len(rows) == len(objects['modules']) == 2 and name in rows,
+         'Original two-module accepted-object record remains intact')
+    row = rows[name]
+    for role, file_name in (('source', 'source.lean'), ('object', 'module.olean'), ('trace', 'module.trace')):
+        need(row['files'][file_name] == {'sha256': digest(raw[role]), 'bytes': len(raw[role])} and
+             digest(raw[role]) == contract[role + '_sha256'] and len(raw[role]) == contract[role + '_bytes'],
+             'Exact original ClauseSemantics ' + role)
+    need(raw['object'].startswith(b'olean') and
+         digest(raw['toolchain'].strip() + raw['object'] + raw['trace']) ==
+         row['accepted_key'] == contract['accepted_module_key'] ==
+         '4308f841d99bffb61877060f22f4bf95e3d36060f4451a769e4e523a8e82eccf',
+         'Original accepted key from toolchain, object and trace bytes')
+    need(selector['schema'] == 'p196-exact-published-acceptance-selector-v1' and
+         selector['source_commit'] == contract['published_acceptance_commit'] ==
+         '9efee64bcc5b7ff22183df860cf2d1847d2c70f4' and
+         selector['source_path'] == 'docs/audit/lean_ci_verification.json' and
+         selector['source_file']['sha256'] == digest(raw['published_acceptance']) and
+         selector['source_file']['bytes'] == len(raw['published_acceptance']) and
+         selector['selector'] == ['extensions', 11] and
+         canonical(selector['value']) == canonical(published['extensions'][11]),
+         'Exact selector in the retained repository acceptance record')
+    extension = selector['value']
+    need(extension['id'] == 'cnf' and
+         extension['report']['sha256'] == digest(raw['verification']) and
+         extension['report']['path'] == 'reports/research/NativeCNFClauseCompleteness/verification.json' and
+         extension['ci']['source_commit'] == contract['accepted_source_commit'] and
+         extension['ci']['conclusion'] == extension['ci']['job_conclusion'] == 'success' and
+         extension['ci']['verifier_step_conclusion'] == extension['ci']['binder_step_conclusion'] == 'success' and
+         extension['ci']['run_id'] == 51596903195 and extension['ci']['job_id'] == 159475769336 and
+         extension['counts']['fresh_replays'] == 2 and extension['counts']['endpoint_entries'] == 26 and
+         extension['artifact']['completion_marker_found'] is True,
+         'Published genuine original full verification, no new proof')
+    need(report['status'] == 'passed' and report['errors'] == [] and
+         report['requested_build_modules'] ==
+         ['P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules', name] and
+         report['phases']['build']['status'] == report['phases']['axioms']['status'] ==
+         report['phases']['kernel_replay']['status'] == report['phases']['rules']['status'] == 'passed' and
+         report['phases']['build']['returncode'] == 0 and
+         report['phases']['kernel_replay']['incomplete_count'] == 0 and
+         report['phases']['kernel_replay']['accepted_module_keys'][name] == row['accepted_key'] and
+         report['source_modules_sha256'][name] == contract['source_sha256'],
+         'Accepted original kernel result binds this exact module')
+    audited = report['endpoint_audits']['NativeCNFClauseCompleteness']
+    need(len(contract['endpoints']) == contract['endpoint_count'] == 22 and
+         audited['requested'][:22] == contract['endpoints'] and len(audited['requested']) == 26 and
+         all(set(audited['observed_axioms'][endpoint]) <= ALLOWED_AXIOMS
+             for endpoint in contract['endpoints']) and
+         [line.split()[2] for line in raw['source'].decode('utf-8').splitlines()
+          if line.startswith('#print axioms ')] == contract['short_endpoints'] and
+         contract['endpoints'] == [contract['namespace'] + '.' + endpoint for endpoint in contract['short_endpoints']],
+         'All original ClauseSemantics endpoints and allowed axioms are retained')
+    prefix = 'accepted-vendor-objects/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics/'
+    for role, file_name in (('source', 'source.lean'), ('object', 'module.olean'), ('trace', 'module.trace')):
+        key = prefix + file_name
+        need(extension['artifact']['member_sha256'][key] == digest(raw[role]) and
+             custody['selected'][key]['sha256'] == digest(raw[role]) and
+             custody['selected'][key]['bytes'] == len(raw[role]),
+             'Original accepted member and later published-copy custody match')
+    need(custody['schema'] == 'p196-published-clause-semantics-object-custody-v1' and
+         custody['status'] == 'EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED' and
+         custody['accepted_module'] == name and custody['read_commit'] == selector['source_commit'] and
+         custody['recomputed_accepted_module_key'] == row['accepted_key'] and
+         custody['published_zip']['sha256'] == extension['artifact']['sha256'] ==
+         '6e75a4f95ae76039c5ba65ba1be7a3047082c8631d2a498d2bb0b7797b1d4e30' and
+         custody['published_zip']['bytes'] == 1567596 and
+         custody['published_copy_acquisitions'] == custody['archive_open_count'] == 1 and
+         custody['selected_original_bodies_read'] == 5 and
+         custody['original_provider_artifact_acquisitions'] == custody['original_logs_read'] ==
+         custody['compile_calls'] == custody['proof_calls'] == custody['query_calls'] ==
+         custody['runtime_restorations'] == 0,
+         'Completed repository-copy custody is preserved without repetition')
+    return {'source': contract['source_sha256'], 'object': contract['object_sha256']}
+
+def require_original_failure(package, plan):
+    previous_inputs = pinned_json(package, 'reference/original_first_compile_inputs.json',
+                                  '4f85c725f49c6075a216697fe18bdc756890733e7acef040418ec16b79498feb')
+    previous_requirements = pinned_json(package, 'reference/original_first_compile_requirements.json',
+                                        'cdc8b9a3f476f2f36e6bada0b61f30c610d85d594cf4f5c91ee23b24075b727b')
+    failure = pinned_json(package, 'original_failure/verification.json',
+                          'a5c3d2c257078c9dbd75965098d7aaccf7d2482bdc5e4c1d2df94470049033e3')
+    prior = pinned_json(package, 'original_failure/compile_receipt.json',
+                        '292d60cd5a08dbe7e5b389f44d096b263a954fd305ead11cdc59fa22780cd90d')
+    need(failure['schema'] == 'p196-factored-first-compile-original-failure-verification-v1' and
+         failure['status'] == 'ORIGINAL_COMPILER_OUT_OF_MEMORY_NO_OBJECT' and
+         failure['source_commit'] == 'a5decfda8c1583d42861b25874d7498425def640' and
+         failure['run_id'] == 51874758817 and failure['job_id'] == 160379998899 and
+         failure['run_attempt'] == 1 and failure['module'] == prior['module'] == MODULE,
+         'Exact original failed provider identity and published custody')
+    need(plan['original_failure_commit'] == '0a3716eba65a7a05aad0e7bf7b4eb217d234edd3' and
+         plan['original_failed_source_sha256'] == failure['source_sha256'] ==
+         prior['source_sha256'] == 'e663e5d58c4ae7e62a60e6616f95fe2232cb2d4dbbd3bd827ae55827146a16c3' and
+         plan['source_sha256'] == '790d0c3345cf8457927f75212d95ec0b9f987439120f47b1af7429a8c5dc6e49' and
+         plan['source_sha256'] != plan['original_failed_source_sha256'],
+         'Only the separately reviewed changed source may be compiled')
+    need(prior['schema'] == 'p196-owned-new-module-local-compile-v2' and
+         prior['status'] == 'COMPILER_ERROR' and type(prior['returncode']) is int and
+         prior['returncode'] == failure['returncode'] == 1 and
+         prior['harness_sha256'] == 'f40f49eec60e7f291c5d51308a7d528adf1c2de68bbd71339bf66a5c9dab4f10' and
+         prior['compiler_sha256'] == COMPILER and prior['timeout_seconds'] == 60 and
+         prior['virtual_memory_limit_bytes'] == 8589934592 and
+         prior['official_replay'] is False and prior['old_import_build'] is False and
+         'object_sha256' not in prior and failure['actual_object'] is None and
+         failure['actual_official_acceptance'] is None and
+         failure['actual_compile_calls'] == 1 and
+         failure['official_replays'] == failure['old_import_compiles'] == failure['old_proof_replays'] == 0,
+         'Original OOM has no accepted target object or official replay')
+    expected = {row['path']: row['sha256'] for row in previous_inputs['protected_files']}
+    need(len(expected) == len(previous_inputs['protected_files']) == 2363 and
+         {row['path']: row['sha256'] for row in previous_requirements['destinations']} == expected,
+         'Complete original 2363 accepted inputs retained')
+    target = ROOT / 'anchored_successor_normalization/native/lean' / Path(*MODULE.split('.')).with_suffix('.lean')
+    expected[str(target)] = 'e663e5d58c4ae7e62a60e6616f95fe2232cb2d4dbbd3bd827ae55827146a16c3'
+    need(len(expected) == 2364 and prior['protected_inputs_before'] == prior['protected_inputs_after'] == expected and
+         prior['protected_inputs_unchanged'] is True and failure['protected_inputs_unchanged'] is True and
+         failure['protected_paths'] == 2364, 'Original OOM left every source and input unchanged')
+    need(set(plan['original_failure_files']) == {'verification', 'compile_receipt', 'compiler_log', 'source_snapshot'},
+         'Four exact original failure bodies')
+    log = read(package, plan['original_failure_files']['compiler_log'])
+    snapshot = read(package, plan['original_failure_files']['source_snapshot'])
+    need(log == b'INTERNAL PANIC: out of memory\n' and
+         digest(log) == prior['compiler_log_sha256'] == failure['compiler_log']['sha256'] ==
+         'cf6e327209e0b84b54d21e7f94dee3b0dbcb5dc178deaef11d95b6585d4c47e5' and
+         len(snapshot) == 18475 and digest(snapshot) == 'e663e5d58c4ae7e62a60e6616f95fe2232cb2d4dbbd3bd827ae55827146a16c3',
+         'Exact original panic and failed mathematical source bytes')
+    for role in ('verification', 'compile_receipt'):
+        read(package, plan['original_failure_files'][role])
+    return previous_requirements, {
+        str(ROOT / 'profile_factored_numeric_correspondence/resource_repair1_compile' / relative(row['path'])):
+        row['sha256'] for row in plan['original_failure_files'].values()}
+
+def require_dependencies(package, plan):
+    previous_requirements, failure_protections = require_original_failure(package, plan)
+    boundary = pinned_json(package, 'reference/original_source_record.json', BOUNDARY_SHA)
+    original = pinned_json(package, 'reference/accepted_numeric_import_inventory.json', INVENTORY_SHA)
+    source_inventory = pinned_json(package, 'reference/recovered_dependency_inventory.json', IMPORT_PINS_SHA)
+    base = pinned_json(package, 'reference/accepted_numeric_first_official_requirements.json', BASE_REQUIREMENTS_SHA)
+    source_review = pinned_json(package, 'reference/original_source_API_review.json', SOURCE_REVIEW_SHA)
+    repair_review = pinned_json(package, 'compile_source/independent_source_API_review.json', plan['source_api_review_sha256'])
+    repair = pinned_json(package, 'reference/resource_repair_source_record.json', plan['resource_repair_record_sha256'])
+    binding = pinned_json(package, 'dependency_binding.json', plan['dependency_binding_sha256'])
+    contracts = pinned_json(package, 'acceptance_contracts.json', plan['acceptance_contracts_sha256'])
+    inventory = pinned_json(package, 'compile_source/harness/import_inventory.json', plan['inventory_sha256'])
+    inputs = pinned_json(package, 'compile_source/harness/execution_inputs.json', plan['execution_inputs_sha256'])
+    requirements = pinned_json(package, 'requirements.json', plan['requirements_sha256'])
+    direct = ['P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactNumericClause',
+              'P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics']
+    need(source_inventory['schema'] == 'p196-profile-factored-numeric-correspondence-source-dependencies-v1' and
+         source_inventory['status'] == 'ALL_87_ACCEPTED_DEPENDENCY_OBJECT_IDENTITIES_BOUND_TARGET_UNCOMPILED' and
+         source_inventory['target_module'] == MODULE and
+         source_inventory['source_sha256'] == plan['original_failed_source_sha256'] and source_inventory['source_bytes'] == 18475 and
+         type(source_inventory['accepted_dependency_modules']) is int and
+         source_inventory['accepted_dependency_modules'] == 87 and
+         type(source_inventory['prospective_total_module_closure']) is int and
+         source_inventory['prospective_total_module_closure'] == 88 and
+         source_inventory['direct_p196_imports'] == direct and
+         source_inventory['original_85_rows_unchanged'] is True and
+         source_inventory['all_actual_object_carriers_bound'] is True and
+         source_inventory['missing_original_object_carriers'] == [] and
+         source_inventory['target_compile_calls'] == source_inventory['old_proof_replays'] == 0,
+         'All 87 original accepted dependency identities are now bound')
+    source_pins = source_inventory['modules']
+    need(binding['status'] == contracts['status'] == 'BOUND_ACTUAL_NUMERIC_AND_CLAUSE_SEMANTICS_ACCEPTANCE' and
+         binding['module'] == contracts['module'] == MODULE and
+         type(binding['dependency_count']) is int and binding['dependency_count'] == 87 and
+         type(binding['complete_closure_count']) is int and binding['complete_closure_count'] == 88 and
+         set(binding['groups']) == set(contracts['groups']) == {'numeric'} and
+         contracts['currently_accepted_dependencies'] == 87 and contracts['pending_dependencies'] == 0,
+         'Only actual Numeric full acceptance and recovered ClauseSemantics are bound')
+    need(boundary['schema'] == 'p196-profile-factored-numeric-correspondence-source-v1' and
+         boundary['status'] == 'UNCOMPILED_SOURCE_REVIEW_REQUESTED' and boundary['module'] == MODULE and
+         boundary['accepted_dependency_modules'] == 87 and boundary['prospective_total_module_closure'] == 88 and
+         boundary['source']['sha256'] == plan['original_failed_source_sha256'] and
+         boundary['source']['bytes'] == 18475 and
+         boundary['endpoint_count'] == 4 and boundary['endpoints'] == plan['endpoints'] and
+         boundary['original_object_carrier_missing'] == [direct[1]],
+         'Reviewed four-endpoint source and original missing-carrier history stay exact')
+    need(source_review['status'] == 'PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_SOURCE_API' and
+         source_review['reviewed_commit'] == contracts['original_source_boundary_commit'] ==
+         'e8ad66480ae62aa6d93594e467c389e1e279b889' and
+         source_review['source_sha256'] == plan['original_failed_source_sha256'] and source_review['source_bytes'] == 18475 and
+         source_review['intended_source_bound_import_modules'] == 87 and
+         source_review['prospective_target_closure'] == 88 and
+         source_review['endpoint_count'] == 4 and source_review['endpoints'] == plan['endpoints'] and
+         source_review['source_only'] is True and source_review['execution_authorized'] is False and
+         source_review['target_elaboration_verified'] is False and
+         source_review['target_compiler_calls'] == source_review['checker_calls'] ==
+         source_review['old_proof_replays'] == source_review['native_queries'] == 0 and
+         source_review['target_compile_receipt'] is None and source_review['target_object'] is None and
+         source_review['all_actual_object_carriers_bound'] is False and
+         source_review['missing_original_object_carriers'] == [direct[1]] and
+         contracts['original_source_API_review']['sha256'] == SOURCE_REVIEW_SHA and
+         contracts['original_missing_carrier_history_preserved'] is True and
+         contracts['actual_carrier_now_bound'] is True,
+         'Independent source verdict is unchanged; later genuine custody closes its original missing slot')
+    need(repair['schema'] == 'p196-profile-factored-numeric-correspondence-proof-resource-repair-source-v1' and
+         repair['status'] == 'UNCOMPILED_SOURCE_REVIEW_REQUESTED' and repair['module'] == MODULE and
+         repair['source']['sha256'] == contracts['source_sha256'] == plan['source_sha256'] and
+         repair['source']['bytes'] == contracts['source_bytes'] == plan['source_bytes'] == 19315 and
+         repair['previous_source']['sha256'] == plan['original_failed_source_sha256'] and
+         repair['accepted_dependency_modules'] == 87 and repair['prospective_total_module_closure'] == 88 and
+         repair['endpoint_count'] == 4 and repair['endpoints'] == plan['endpoints'] and
+         repair['all_endpoint_statements_unchanged'] is True and repair['mathematical_definitions_unchanged'] is True and
+         repair['same_witness_preserved'] is True and repair['source_resource_limits_unchanged'] is True and
+         repair['target_compiler_calls'] == repair['old_source_reruns'] == repair['old_proof_replays'] == 0,
+         'Exact resource-only source successor with unchanged mathematical contract')
+    need(repair_review['status'] == 'PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_RESOURCE_REPAIR_SOURCE_API' and
+         repair_review['reviewed_commit'] == contracts['source_boundary_commit'] ==
+         'afbc3bb8f01afaa670d9a2b8f68084b7bd99a2f1' and
+         repair_review['reviewed_prefix'] == 'reproduction/actual196_profile_factored_numeric_correspondence_41ada/source_resource_repair_0001' and
+         repair_review['source_git_blob'] == '726be0e02d35f773d2bd0a2725f063d1f98222ff' and
+         repair_review['source_sha256'] == plan['source_sha256'] and repair_review['source_bytes'] == 19315 and
+         repair_review['original_source_sha256'] == plan['original_failed_source_sha256'] and
+         repair_review['dependency_inventory_sha256'] == '60b877d420867bb9f62e41393d1f537cea2acddb65ef9afe738800838fde348b' and
+         repair_review['source_derivation_sha256'] == 'a1b49ab67a1e62bfd1bda265e52462c751374b3d2024088e084c54008d7072d2' and
+         repair_review['original_failure_verification_sha256'] ==
+         'a5c3d2c257078c9dbd75965098d7aaccf7d2482bdc5e4c1d2df94470049033e3' and
+         repair_review['endpoint_count'] == 4 and repair_review['accepted_dependencies'] == 87 and
+         repair_review['target_closure'] == 88 and repair_review['source_only'] is True and
+         repair_review['all_endpoint_statements_unchanged'] is True and
+         repair_review['mathematical_definitions_unchanged'] is True and repair_review['same_witness_preserved'] is True and
+         repair_review['resource_limits_unchanged'] is True and
+         repair_review['target_compiler_calls'] == repair_review['old_proof_replays'] == 0 and
+         contracts['source_API_review']['sha256'] == plan['source_api_review_sha256'],
+         'Independent source/API review of only the changed resource construction')
+    need(original['status'] == 'BOUND_ACTUAL_ACCEPTED_DEPENDENCIES' and
+         original['module'] == contracts['groups']['numeric']['module'] and
+         original['source_sha256'] == contracts['groups']['numeric']['source_sha256'] and
+         original['source_bytes'] == 12883 and original['accepted_dependency_modules'] == 85 and
+         original['prospective_total_module_closure'] == 86 and
+         type(source_pins) is list and len(source_pins) == 87,
+         'Exact accepted Numeric parent inventory and completed 87-pair source boundary')
+    reviewed_pairs = {row['module']: {'source': row['source_sha256'], 'object': row['object_sha256']}
+                      for row in source_pins}
+    need(len(reviewed_pairs) == 87, 'Unique reviewed source-pair inventory')
+    need(inventory['status'] == 'BOUND_ACTUAL_ACCEPTED_DEPENDENCIES' and
+         inventory['module'] == MODULE and inventory['source_sha256'] == plan['source_sha256'] and
+         inventory['source_bytes'] == 19315 and
+         inventory['direct_p196_imports'] == inventory['direct_imports'] == direct and
+         type(inventory['accepted_dependency_modules']) is int and inventory['accepted_dependency_modules'] == 87 and
+         type(inventory['prospective_total_module_closure']) is int and inventory['prospective_total_module_closure'] == 88 and
+         inventory['old_import_compiles'] == inventory['old_import_replays'] == 0,
+         'Only accepted Numeric and recovered ClauseSemantics extend the original 85-module graph')
+    pairs, protected = {}, {}
+    for group in ('numeric',):
+        desc, contract = binding['groups'][group], contracts['groups'][group]
+        need(set(desc) == {'primary', 'official', 'invocation', 'compile', 'compiler_log',
+                           'kernel_log', 'audit_log', 'audit_query', 'independent_review'},
+             'Complete original proof evidence')
+        raw = {key: read(package, value) for key, value in desc.items()}
+        primary, official, invocation, compile_receipt = (
+            json.loads(raw[key]) for key in ('primary', 'official', 'invocation', 'compile'))
+        acceptance = json.loads(raw['independent_review'])
+        primary = accepted_primary_view(group, primary, acceptance, contract)
+        acceptance = {**acceptance, **acceptance['module']}
+        need(type(contract['primary_sha256']) is str and
+             re.fullmatch('[0-9a-f]{64}', contract['primary_sha256']) is not None and
+             desc['primary']['sha256'] == contract['primary_sha256'] and
+             desc['independent_review']['sha256'] == contract['independent_review_sha256'] and
+             type(acceptance['status']) is str and acceptance['status'].startswith('PASS_') and
+             acceptance['primary_sha256'] == contract['primary_sha256'] and
+             acceptance['source_sha256'] == contract['source_sha256'] and
+             acceptance['object_sha256'] == contract['object_sha256'] and
+             acceptance['official_receipt_sha256'] == desc['official']['sha256'] and
+             acceptance['invocation_receipt_sha256'] == desc['invocation']['sha256'],
+             'Exact independent original acceptance and primary identity')
+        if contract['primary_sha256'] is not None:
+            need(desc['primary']['sha256'] == contract['primary_sha256'], 'Existing accepted primary remains exact')
+        if contract['compile_receipt_sha256'] is not None:
+            need(desc['compile']['sha256'] == contract['compile_receipt_sha256'], 'Original successful compile receipt remains exact')
+        for key, expected in (('module_count', 1), ('fresh_kernel_replays', 1),
+                              ('fresh_endpoint_audits', len(contract['endpoints'])),
+                              ('incomplete_modules', 0),
+                              ('accepted_dependency_modules', contract['accepted_dependencies']),
+                              ('accepted_dependency_compiles', 0), ('accepted_dependency_replays', 0),
+                              ('source_recompiles_during_official_gate', 0)):
+            need(type(primary[key]) is int and primary[key] == expected, 'Actual accepted count: ' + key)
+        need(primary['status'] == 'PASS' and primary['compiler_sha256'] == COMPILER and
+             primary['checker_sha256'] == CHECKER and primary['helper_sha256'] == HELPER and
+             len(primary['modules']) == 1, 'Actual accepted tools and one target')
+        row = primary['modules'][0]
+        need(row['module'] == contract['module'] and row['source_sha256'] == contract['source_sha256'] and
+             row['endpoints'] == contract['endpoints'] and
+             re.fullmatch('[0-9a-f]{64}', row['object_sha256']) is not None and
+             type(row['object_bytes']) is int and row['object_bytes'] >= 64,
+             'Actual target source, object and ordered endpoints')
+        if contract['object_sha256'] is not None:
+            need(row['object_sha256'] == contract['object_sha256'] and
+                 row['object_bytes'] == contract['object_bytes'], 'Existing genuine compiled object preserved')
+        expected_closure = dict(primary['accepted_module_pins'])
+        need(len(expected_closure) == contract['accepted_dependencies'] and
+             row['module'] not in expected_closure, 'Accepted imports exclude the new target')
+        expected_closure[row['module']] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+        need(official['status'] == invocation['status'] == 'PASS' and
+             official['module'] == invocation['module'] == row['module'] and
+             canonical(official['before']) == canonical(official['after']) == canonical(expected_closure) ==
+             canonical(invocation['expected_closure']) and
+             canonical(invocation['protected_before']) == canonical(invocation['protected_after']),
+             'Original same-object replay and unchanged complete closure')
+        need(official['source_recompile'] is False and invocation['source_recompile'] is False and
+             type(invocation['accepted_import_replays']) is int and invocation['accepted_import_replays'] == 0 and
+             type(invocation['official_replays']) is int and invocation['official_replays'] == 1 and
+             type(invocation['fresh_endpoint_audits']) is int and
+             invocation['fresh_endpoint_audits'] == len(contract['endpoints']) and
+             official['address_space_limit_bytes'] == 8 * 1024**3 and
+             official['timeout_per_step'] == 1200 and official['endpoints'] == contract['endpoints'] and
+             invocation['official_receipt_sha256'] == row['official_receipt_sha256'] == desc['official']['sha256'] and
+             row['invocation_receipt_sha256'] == desc['invocation']['sha256'] and
+             primary['plan_sha256'] == invocation['plan_sha256'] == contract['plan_sha256'] and
+             primary['wrapper_sha256'] == invocation['wrapper_sha256'] == contract['wrapper_sha256'] and
+             invocation['helper_sha256'] == HELPER, 'Exact original official receipt chain')
+        steps = official['steps']
+        need([step['stage'] for step in steps] == ['official_kernel_replay', 'imported_axiom_audit'] and
+             all(type(step['returncode']) is int and step['returncode'] == 0 for step in steps) and
+             steps[0]['log_sha256'] == digest(raw['kernel_log']) and
+             steps[1]['log_sha256'] == digest(raw['audit_log']), 'Both completed original stages')
+        need(raw['kernel_log'].decode('utf-8').strip() == 'replaying ' + row['module'] and
+             raw['audit_query'].decode('utf-8') == 'import ' + row['module'] + '\n' +
+                 '\n'.join('#print axioms ' + e for e in contract['endpoints']) + '\n',
+             'Exact original target and imported audit query')
+        audited = audit(raw['audit_log'], contract['endpoints'])
+        need(canonical(audited) == canonical(row['ordered_axiom_audit']) ==
+             canonical(invocation['ordered_axiom_audit']), 'Original ordered allowed-axiom records')
+        need(compile_receipt['status'] == 'COMPILER_SUCCESS' and
+             type(compile_receipt['returncode']) is int and compile_receipt['returncode'] == 0 and
+             compile_receipt['module'] == row['module'] and
+             compile_receipt['source_sha256'] == row['source_sha256'] and
+             compile_receipt['object_sha256'] == row['object_sha256'] and
+             type(compile_receipt['object_bytes']) is int and compile_receipt['object_bytes'] == row['object_bytes'] and
+             compile_receipt['virtual_memory_limit_bytes'] == 8 * 1024**3 and
+             type(compile_receipt['timeout_seconds']) is int and 1 <= compile_receipt['timeout_seconds'] <= 1200 and
+             compile_receipt['compiler_sha256'] == COMPILER and
+             compile_receipt['compiler_log_sha256'] == digest(raw['compiler_log']) and
+             row['compile_receipt_sha256'] == desc['compile']['sha256'] and
+             compile_receipt['official_replay'] is False and compile_receipt['old_import_build'] is False and
+             compile_receipt['protected_inputs_unchanged'] is True and
+             canonical(compile_receipt['protected_inputs_before']) ==
+             canonical(compile_receipt['protected_inputs_after']),
+             'Original successful compiler/object evidence')
+        for name, pair in expected_closure.items():
+            need(set(pair) == {'source', 'object'} and
+                 all(type(v) is str and re.fullmatch('[0-9a-f]{64}', v) is not None for v in pair.values()),
+                 'Complete source/object identity')
+            need(name not in pairs or canonical(pairs[name]) == canonical(pair), 'Conflicting shared dependency')
+            pairs[name] = pair
+        need(type(primary['protected_file_count']) is int and
+             primary['protected_file_count'] == len(primary['protected_inputs']), 'Complete accepted report protection count')
+        for records in (primary['protected_inputs'], invocation['protected_before'],
+                        compile_receipt['protected_inputs_before'], primary.get('additional_protected_inputs', {})):
+            add_protected(protected, records)
+
+    clause_contract = contracts['clause_semantics']
+    clause_pair = accepted_clause_semantics(package, binding['clause_semantics'], clause_contract, pairs)
+    pairs[clause_contract['module']] = clause_pair
+    original_rows = {row['module']: row for row in original['modules']}
+    rows = {row['module']: row for row in inventory['modules']}
+    recovered_rows = {row['module']: row for row in source_pins}
+    need(len(original_rows) == 85 and len(rows) == len(pairs) == 87 and
+         set(rows) == set(pairs) == set(reviewed_pairs) and
+         set(rows) - set(original_rows) ==
+         {contracts['groups']['numeric']['module'], clause_contract['module']} and
+         canonical(pairs) == canonical(reviewed_pairs),
+         'Exactly the original 85 modules plus accepted Numeric and ClauseSemantics')
+    for name, previous in original_rows.items():
+        row = rows[name]
+        for key, value in previous.items():
+            need(key in row and canonical(row[key]) == canonical(value),
+                 'Frozen original import field changed: ' + name + ':' + key)
+    for name, row in rows.items():
+        need(canonical(pairs[name]) ==
+             canonical({'source': row['source_sha256'], 'object': row['object_sha256']}),
+             'Actual accepted pair exactly fills the original graph')
+        need(type(row['object_bytes']) is int and row['object_bytes'] >= 64,
+             'All imported objects have genuine sizes')
+        expected = dict(recovered_rows[name])
+        if name == clause_contract['module']:
+            need(expected['source'] == clause_contract['original_source_path'] and
+                 expected['object'] == clause_contract['original_object_path'] and
+                 expected['direct_p196_imports'] == clause_contract['direct_p196_imports'],
+                 'Recovered original ClauseSemantics path spellings and import graph')
+            expected['source'] = clause_contract['canonical_source_path']
+            expected['object'] = clause_contract['canonical_object_path']
+        need(canonical(row) == canonical(expected), 'Only two exact-byte ClauseSemantics path aliases change')
+        add_protected(protected, {row['source']: row['source_sha256'], row['object']: row['object_sha256']})
+    need(inputs['status'] == 'FROZEN_ACCEPTED_IMPORTS_ONLY' and inputs['module'] == MODULE and
+         inputs['source_sha256'] == plan['source_sha256'] and
+         type(inputs['dependency_count']) is int and inputs['dependency_count'] == 87 and
+         type(inputs['complete_closure_count']) is int and inputs['complete_closure_count'] == 88 and
+         inputs['import_inventory_sha256'] == plan['inventory_sha256'] and
+         inputs['requirements_sha256'] == plan['requirements_sha256'] and
+         inputs['old_import_compiles'] == inputs['old_import_replays'] == 0 and
+         inputs['new_target_compile_executed'] is False, 'Exact new compile input boundary')
+    actual = {}
+    for row in inputs['protected_files']:
+        need(row['path'] not in actual, 'No duplicate compile protection path')
+        add_protected(actual, {row['path']: row['sha256']})
+    need(type(plan['protected_paths']) is int and plan['protected_paths'] == 2368 and
+         len(actual) == plan['protected_paths'], 'Actual complete protected count')
+    need(base['required_paths'] == len(base['destinations']) == 2340 and
+         base['distinct_payloads'] == len(base['contents']) == 1372,
+         'Complete already reviewed Numeric restoration base')
+    for row in base['destinations']:
+        add_protected(protected, {row['path']: row['sha256']})
+    for desc in binding['groups'].values():
+        for record in desc.values():
+            add_protected(protected, {str(ROOT / 'profile_factored_numeric_correspondence/first_compile' /
+                                          relative(record['path'])): record['sha256']})
+    for record in binding['clause_semantics'].values():
+        add_protected(protected, {str(ROOT / 'profile_factored_numeric_correspondence/first_compile' /
+                                      relative(record['path'])): record['sha256']})
+    for key in ('original_source_path', 'canonical_source_path'):
+        add_protected(protected, {clause_contract[key]: clause_contract['source_sha256']})
+    for key in ('original_object_path', 'canonical_object_path'):
+        add_protected(protected, {clause_contract[key]: clause_contract['object_sha256']})
+    add_protected(protected, {
+        str(ROOT / 'profile_factored_numeric_correspondence/first_compile/source_api_review.json'): SOURCE_REVIEW_SHA})
+    add_protected(protected, failure_protections)
+    add_protected(protected, {
+        str(ROOT / 'profile_factored_numeric_correspondence/resource_repair1_compile/source_api_review.json'):
+        plan['source_api_review_sha256']})
+    need(all(row in requirements['destinations'] for row in previous_requirements['destinations']) and
+         all(canonical(requirements['contents'][key]) == canonical(value)
+             for key, value in previous_requirements['contents'].items()),
+         'All original 2363 destinations and 1388 content locators are unchanged')
+    need(canonical(actual) == canonical(protected),
+         'Exact accepted base, same-byte aliases and actual-evidence protection union')
+    destinations = requirements['destinations']
+    restored = {row['path']: row['sha256'] for row in destinations}
+    need(len(restored) == len(destinations) == len(actual) and
+         canonical(restored) == canonical(actual) and
+         requirements['required_paths'] == plan['protected_paths'] and
+         requirements['accepted_dependencies'] == 87 and requirements['target_closure'] == 88 and
+         type(plan['distinct_payloads']) is int and
+         len(requirements['contents']) == requirements['distinct_payloads'] == plan['distinct_payloads'] and
+         requirements['new_target_object_in_inputs'] is False,
+         'Restoration covers exactly the complete new input map')
+    for row in destinations:
+        content = requirements['contents'][row['content_key']]
+        need(row['sha256'] == row['content_key'] == content['sha256'] and
+             type(row['bytes']) is int and row['bytes'] == content['bytes'], 'Exact restoration content binding')
+    target_object = str(ROOT / 'anchored_successor_normalization/native/lean' /
+                        Path(*MODULE.split('.')).with_suffix('.olean'))
+    need(target_object not in actual, 'The new FactoredNumericCorrespondence object must not be supplied as an input')
+    need(all(canonical(requirements['contents'][key]) == canonical(value) for key, value in base['contents'].items()),
+         'Every original accepted content locator remains byte-exact')
+    need(canonical(requirements['artifacts']) == canonical(base['artifacts']) and
+         canonical(requirements['runtime']) == canonical(base['runtime']),
+         'Original three artifact and runtime descriptors unchanged')
+    return {'status': 'PASS_ACTUAL_NUMERIC_CLAUSE_SEMANTICS_BINDING',
+            'accepted_dependency_modules': 87, 'complete_target_closure': 88,
+            'protected_paths': len(actual), 'accepted_module_pins': pairs,
+            'compiler_calls': 0, 'checker_calls': 0, 'old_proof_replays': 0}
