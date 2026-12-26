@@ -12,7 +12,7 @@ These are new proofs of the unaccepted module's concrete copiedDigits identities
 
 ## Actual clock transport
 
-Existing OverflowCarryNormalization.representation_next supplies canonical next rows of widths nextWidth(original) 和 nextWidth(copy). Existing DecimalQuantitativeMass.decimalLength_of_canonical identifies those widths with the supplied actual successors W(t+1) 和 M+W(t+1). The existing digit/carry bounds make each full carry0 or1. Comparing the two actual width increments gives the clock equality.
+Existing FoldedDecimal.representation_next supplies canonical next rows of widths nextWidth(original) 和 nextWidth(copy). Existing DecimalQuantitativeMass.decimalLength_of_canonical identifies those widths with the supplied actual successors W(t+1) 和 M+W(t+1). The existing digit/carry bounds make each full carry0 or1. Comparing the two actual width increments gives the clock equality.
 
 The proof uses t<T to obtain both canonical successors. It does not introduce an independently chosen bit, a canonical_step_width replacement theorem, or a stronger caller premise.
 
