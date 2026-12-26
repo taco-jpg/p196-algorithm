@@ -1,0 +1,58 @@
+function reviewEighteen(I,H){
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),test=(id,ok,detail)=>checks.push({id,status:ok?"PASS":"FAIL",...(detail===undefined?{}:{detail})});
+ const pin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===(b.git_blob??b.git_blob_sha1),s=I.source.content,a=I.audit.content,old=I.old_source.content,r=JSON.parse(I.repair.content);
+ for(const [n,f]of Object.entries({source:I.source,audit:I.audit,old_source:I.old_source,old_audit:I.old_audit,repair:I.repair,baseline_source:I.baseline_source}))test("pin:"+n,pin(H(f.content),f.pin));
+ const patch=r.substitution;test("exact_compatibility_forward",old.split(patch.before).length-1===1&&old.replace(patch.before,patch.after)===s);
+ test("exact_compatibility_inverse",s.split(patch.after).length-1===1&&s.replace(patch.after,patch.before)===old);
+ test("same_audit",a===I.old_audit.content);
+ test("paired_current_origins",I.source.commit===I.audit.commit&&I.source.commit==="4bfdafef3ee8d5ba35a46e9caff44899dda44c35");
+ const module="P196.Actual196NongrowthAdjacency.EighteenAffineIncomingProfile",name="actual196_eighteen_affine_incoming_profile",endpoint=module+"."+name;
+ test("foundation_only",eq(s.match(/^import .+$/gm),["import P196.Foundations.LychrelDigitSums"]));
+ test("audit_import",eq(a.match(/^import .+$/gm),["import "+module]));
+ test("one_public",eq(Array.from(s.matchAll(/^theorem ([A-Za-z0-9_]+)\b/gm),m=>m[1]),[name]));
+ test("one_full_example",(a.match(/^example\b/gm)||[]).length===1);
+ const start=s.indexOf("theorem "+name)+"theorem ".length+name.length,end=s.indexOf(":=",start),as=a.indexOf("example")+"example".length,ae=a.indexOf(":=",as),raw=s.slice(start,end),araw=a.slice(as,ae),type=raw.trim(),expanded=araw.trim();
+ test("complete_raw_type_equal",raw===araw);
+ test("complete_trimmed_type_equal",type===expanded);
+ const os=old.indexOf("theorem "+name)+"theorem ".length+name.length;test("full_public_type_unchanged",old.slice(os,old.indexOf(":=",os))===raw);
+ const expectedArgs=["k","W","b","c","e","d","hk","hcanon","hW","hb","hc","he","h0","h1","h2","h3"];
+ const binderPrefix=type.slice(0,type.indexOf(" :\n    ∃"));const args=[];for(const m of binderPrefix.matchAll(/\(([^():]+)\s*:/g))args.push(...m[1].trim().split(/\s+/));
+ test("all16_arguments",eq(args,expectedArgs),{actual:args});
+ test("full_audit_application",a.includes(endpoint+"\n    "+expectedArgs.join(" ")+"\n"));
+ test("single_actual_canonical_input",type.includes("(hcanon : Canonical (orbit 196 k) d W)")&&type.includes("(hk : 0 < k)")&&type.includes("(hW : 5 ≤ W)"));
+ test("all_three_input_bits",["(hb : b ≤ 1)","(hc : c ≤ 1)","(he : e ≤ 1)"].every(x=>type.includes(x)));
+ test("same_predecessor_time",type.includes("Canonical (orbit 196 (k-1)) a L"));
+ test("full_admissibility_width_join",["Admissible L (columnSum a L)","4 ≤ L","nextWidth (columnSum a L) L = W","∀ i : Nat, i < W →","nextColumns (columnSum a L) L i = columnSum d W i","carry (columnSum a L) L = 0 ∧ L = W"].every(x=>type.includes(x)));
+ test("fourth_cut_correlation",type.includes("∃ z : Nat, z ≤ 1 ∧ z+b+e = 1+2*b*e"));
+ test("complete_prefix_formula",type.includes("[9, 2+5*b, 2+10*(1-b)+5*c, 2+b+10*(1-c)+(5-b)*e]"));
+ test("low_carry_formula",type.includes("[0, 0, 0, 1-b, 1-c]"));
+ test("high_carry_formula",type.includes("[0, 0, 1-b, 1-c, z]")&&type.includes("carry (columnSum a L) (L-4)"));
+ test("source_axiom_command",eq(s.match(/^#print axioms .+$/gm),["#print axioms "+endpoint]));
+ test("audit_axiom_command",eq(a.match(/^#print axioms .+$/gm),["#print axioms "+endpoint]));
+ test("source_command_inside_namespace",s.indexOf("namespace "+module)<s.indexOf("#print axioms "+endpoint)&&s.indexOf("#print axioms "+endpoint)<s.indexOf("end "+module));
+ test("namespace_closed_exact",eq(s.match(/^namespace .+$/gm),["namespace "+module])&&eq(s.match(/^end .+$/gm),["end "+module]));
+ test("no_holes_or_new_axioms",!/\b(?:sorry|admit|native_decide|unsafe)\b|^\s*axiom\s/m.test(s+"\n"+a));
+ test("no_unavailable_tactic",!/\bby_contra\b/.test(s)&&s.includes("apply Decidable.byContradiction\n    intro hn"));
+ for(const option of ["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 4000000"])test("resource_option:"+option,s.includes(option)&&a.includes(option));
+ const decls=t=>{const ms=[...t.matchAll(/^(?:private )?(?:theorem|def) ([A-Za-z0-9_]+)\b/gm)];return ms.map((m,i)=>({name:m[1],text:t.slice(m.index,ms[i+1]?.index??t.indexOf("\n#print",m.index)).trimEnd()}));};
+ const ds=decls(s),bs=decls(I.baseline_source.content);
+ test("declaration_partition",ds.length===11&&(s.match(/^private (?:theorem|def) /gm)||[]).length===10);
+ for(const n of ["NgCell","ng_cell","same_canonical_columns","actual_predecessor"]){const x=ds.find(x=>x.name===n),b=bs.find(x=>x.name===n);test("exact_reuse:"+n,x.text===b.text,{pin:H(x.text)});}
+ const decl=n=>ds.find(x=>x.name===n).text;
+ test("nongrowing_cell_full_equations",["x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1","a = (x + lo) / 10 ∧ hi = (x + b) / 10","y + 10 * (a + hi) = 2 * x + lo + b"].every(x=>decl("NgCell").includes(x)));
+ test("growth_outer18_impossible_uses_actual_equation",decl("growing_eighteen_impossible").includes("next_column_overflow_outer p L hL hg")&&decl("growing_eighteen_impossible").includes("rw [h0] at he"));
+ for(const [n,bits]of [["ng_affine_second",["b"]],["ng_affine_third",["b","c"]],["ng_affine_fourth",["b","c","e"]]])test("scalar_exhaustive_bit_splits:"+n,bits.every(x=>decl(n).includes("have h"+x+"Cases : "+x+" = 0 ∨ "+x+" = 1")&&decl(n).includes("rcases h"+x+"Cases with rfl | rfl")));
+ test("ordinary_omega_no_solver_axiom",["ng_eighteen","ng_affine_second","ng_affine_third","ng_affine_fourth"].every(n=>decl(n).includes("omega"))&&!s.includes("native_decide"));
+ const prof=decl("nongrowing_profile");
+ test("four_same_cell_calls",["ng_cell p L 0 0 0 18","ng_cell p L 1 0 0 (5+9*b)","ng_cell p L 2 0 (1-b) (5+9*c)","ng_cell p L 3 (1-b) (1-c) (6+9*e)"].every(x=>prof.includes(x)));
+ test("z_is_actual_high4",prof.includes("refine ⟨carry p (L-4),")&&prof.includes("carry_bounded p L ha.2.2.1 (L-4) (Nat.sub_le L 4), hz"));
+ const pub=decl(name);
+ test("same_actual_predecessor_call",pub.includes("actual_predecessor k W d hk hcanon hW"));
+ for(let i=0;i<4;i++)test("same_column_transport:"+i,pub.includes("(hcols "+i+" (by omega)).trans h"+i));
+ test("actual_clock_forced",pub.includes("carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)")&&pub.includes("growing_eighteen_impossible (columnSum a L) L ha.1 hg ht0"));
+ test("width_equality_from_same_clock",pub.includes("simpa only [nextWidth, if_pos hng] using hstep"));
+ test("public_keeps_all_witnesses",pub.includes("⟨a, L, hprev, ha, hL, hstep, hcols, hng, hwidth,"));
+ test("prior_genuine_helper_review",I.baseline_review.reviewed_commit===I.baseline_source.commit&&I.baseline_review.status==="SOURCE_API_PASS_NATIVE_PENDING"&&I.baseline_review.checks_failed===0&&I.baseline_review.blockers.length===0);
+ const cases=[];for(let b=0;b<2;b++)for(let c=0;c<2;c++)for(let e=0;e<2;e++){const z=1-b-e+2*b*e,row=[9,2+5*b,2+10*(1-b)+5*c,2+b+10*(1-c)+(5-b)*e],lo=[0,0,0,1-b,1-c],hi=[0,0,1-b,1-c,z],q=[18,5+9*b,5+9*c,6+9*e],eqs=row.map((x,i)=>[Math.floor((x+lo[i])/10)===lo[i+1],Math.floor((x+hi[i+1])/10)===hi[i],q[i]+10*(lo[i+1]+hi[i])===2*x+lo[i]+hi[i+1]]);cases.push({b,c,e,z,row,low:lo,high:hi,target:q,equations:eqs});test("fixed_bit_formula:"+b+c+e,z>=0&&z<=1&&z+b+e===1+2*b*e&&row.every(x=>x<=18)&&eqs.flat().every(Boolean));}
+ return {schema:"p196-r134-eighteen-affine-independent-checks-v1",reviewed_commit:I.source.commit,checks_passed:checks.filter(x=>x.status==="PASS").length,checks_failed:checks.filter(x=>x.status==="FAIL").length,checks,full_public_types:{[endpoint]:type},full_expanded_types:{[endpoint]:expanded},raw_public_types:{[endpoint]:raw},raw_expanded_types:{[endpoint]:araw},argument_order:args,type_pin:H(type),new_fixed_bit_cases:cases,case_scope:"Eight displayed local scalar formulas and96 arithmetic equalities only; no whole-row, seed, orbit, or realizability search.",operations:{native:0,python:0,original_endpoints:0,binary_reads:0,validators:0,refs:0}};
+}
