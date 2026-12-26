@@ -1,0 +1,16 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const packet=path.resolve(process.argv[2]),out=path.resolve(process.argv[3]);
+const get=p=>fs.readFileSync(path.join(packet,p),'utf8');
+const recipe=JSON.parse(get('AUTHOR_DATA_INPUTS.json'));
+const files={};
+for(const r of recipe.rows)files[r.path]=get(r.path);
+files['AUTHOR_DATA_INPUTS.json']=get('AUTHOR_DATA_INPUTS.json');
+const sandbox={};vm.createContext(sandbox);
+vm.runInContext(get('DATA_HASH_HELPERS.js')+'\nthis.H={fingerprint,canon};',sandbox);
+const checker=vm.runInContext(get('AUTHOR_DATA_CHECKER.js'),sandbox);
+const result=checker.verifyFirstDeparturePacket(files,sandbox.H);
+const expected=JSON.parse(get('AUTHOR_DATA_CHECKS.json'));
+if(sandbox.H.canon(result)!==sandbox.H.canon(expected))throw Error('Exact author report differs');
+if(result.failed.length)throw Error('Author DATA failure');
+fs.writeFileSync(out,JSON.stringify(result,null,2)+'\n');
+console.log(JSON.stringify({check_count:result.check_count,failed:result.failed.length,exact_author_report:true}));
