@@ -1,0 +1,182 @@
+{
+  "back_equation": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem back_equation (q : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q) (hi : i < L) :\n    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by\n  have he := (folded_carry_transition q L i hi hq.2.2.2.1).2\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using he\n\n",
+    "pin": {
+      "bytes": 291,
+      "sha256": "a055301504770030b62407ffd8e0d159e97c479ff57428aaea3d8cb191446eec",
+      "git_blob": "c2ce4215e8b0c4c0762f8e108c59e92e2fd43934"
+    }
+  },
+  "growth_identity": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem growth_identity (q : Nat → Nat) (N i : Nat)\n    (hq : Admissible N q) (hg : carry q N = 1)\n    (hi0 : 0 < i) (hi : i < N) :\n    nextColumns q N i + 10 * carry q (N-(i-1)) =\n      output q i + q (i-1) + carry q (N-i) := by\n  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg\n  have hc := column_equation q i\n  have hind : N-i+1 = N-(i-1) := by omega\n  rw [hind] at he\n  omega\n\n",
+    "pin": {
+      "bytes": 412,
+      "sha256": "c0fafb588e273d2acd0b0e222e89d655482ef50ce617f440e95bfd1044f5f1a2",
+      "git_blob": "59379a5d99cc7494431ea2ead6be3d4ddc22d621"
+    }
+  },
+  "incoming_a_base": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem incoming_a_base (a alpha delta back lowNext c : Nat)\n    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)\n    (hC0 : 1≤c) (hC8 : c≤8)\n    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)\n    (hBalance : a+back=c+10*lowNext) :\n    a=c+9*back ∧ lowNext=back := by\n  by_cases hSmall : a≤8\n  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)\n    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)\n    rw [hBDiv] at hBack\n    rw [hLDiv] at hLow\n    omega\n  · by_cases hNine : a=9\n    · have hBackBound : back≤1 := by omega\n      have hLowBound : lowNext≤1 := by omega\n      omega\n    · have hBDiv : (a+delta)/10=1 := by\n        clear hBalance\n        omega\n      have hLDiv : (a+alpha)/10=1 := by\n        clear hBalance\n        omega\n      rw [hBDiv] at hBack\n      rw [hLDiv] at hLow\n      omega\n\n",
+    "pin": {
+      "bytes": 860,
+      "sha256": "47abdb915fdb6015d5a5a3a2a53543d9dc941638b5fe7973db29907141b96781",
+      "git_blob": "f9e1be6e5d3026e5615d9a3aacae352890ce3221"
+    }
+  },
+  "matched_balance": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem matched_balance\n    (a value oldBack back lowNext digit base c : Nat)\n    (hColumn : digit+10*lowNext=a+oldBack)\n    (hGrowth : value+10*oldBack=digit+(base+9*oldBack)+back)\n    (hValue : value=base+c) :\n    a+back=c+10*lowNext := by omega\n\n",
+    "pin": {
+      "bytes": 257,
+      "sha256": "2f7a71f59ab00b54de859692d04c289ab013386522bef4712db7559cf60ee3b2",
+      "git_blob": "1dad7521962288f5cdf839be4c1dea758da485fa"
+    }
+  },
+  "matched_incoming": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem matched_incoming\n    (e u : Nat → Nat) (E L i base c : Nat)\n    (he : Admissible E e) (hEL : L=E+1) (heg : carry e E=1)\n    (heu : ∀ j, j<L → nextColumns e E j=u j)\n    (hi0 : 0<i) (hi : i<E)\n    (hPrevious : e (i-1)=base+9*carry e (E-(i-1)))\n    (hLow : carry e i=carry e (E-(i-1)))\n    (hValue : u i=base+c) (hC1 : 1≤c) (hC8 : c≤8) :\n    e i=c+9*carry e (E-i) ∧ carry e (i+1)=carry e (E-i) := by\n  have hiL : i<L := Nat.lt_trans hi (by omega)\n  have hGrowth := growth_identity e E i he heg hi0 hi\n  rw [heu i hiL,hPrevious] at hGrowth\n  have hColumn := column_equation e i\n  rw [hLow] at hColumn\n  have hBalance := matched_balance (e i) (u i) (carry e (E-(i-1)))\n    (carry e (E-i)) (carry e (i+1)) (output e i) base c\n    hColumn hGrowth hValue\n  have hBack := back_equation e E i he hi\n  have hForward : carry e (i+1)=(e i+carry e i)/10 := rfl\n  rw [hLow] at hForward\n  have hAlpha := carry_bounded e E he.2.2.1 (E-(i-1)) (Nat.sub_le _ _)\n  have hDelta := carry_bounded e E he.2.2.1 (E-(i+1)) (Nat.sub_le _ _)\n  exact incoming_a_base (e i) (carry e (E-(i-1))) (carry e (E-(i+1)))\n    (carry e (E-i)) (carry e (i+1)) c (he.2.2.1 i hi)\n    hAlpha hDelta hC1 hC8 hBack hForward hBalance\n\n\n",
+    "pin": {
+      "bytes": 1218,
+      "sha256": "4e8b8c8f270b58c597c7fee1412292f0260064939ea5d779b05584452a89332b",
+      "git_blob": "81c76af45d39b275adc5deb057e2a7d1330041aa"
+    }
+  },
+  "four_seven_fields": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem four_seven_fields (x t r q eta theta phi : Nat)\n    (hRows : FourNextRows x t r q eta theta phi) (hX : x=7) :\n    t=14 ∧ r=9 ∧ q=9 ∧ eta=0 ∧ theta=1 ∧ phi=1 := by\n  rcases hRows with h | h | h | h | h | h <;> omega\n\n",
+    "pin": {
+      "bytes": 242,
+      "sha256": "685a42c7fa1b197cb88f6091c0ec2e0dbd24fe3476dca02d89fde7c4471f08f4",
+      "git_blob": "d6c7c4c2fda89f6b4cfebe4f19a3144b21d09787"
+    }
+  },
+  "four_eight_strict_fields": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem four_eight_strict_fields (x t r q eta theta phi : Nat)\n    (hRows : FourNextRows x t r q eta theta phi) (hX : x=8) (hQ : q=9) :\n    t=17 ∧ r=14 ∧ eta=1 ∧ theta=0 ∧ phi=1 := by\n  rcases hRows with h | h | h | h | h | h <;> omega\n\n",
+    "pin": {
+      "bytes": 253,
+      "sha256": "e470d287d9ad75a13e155aee9098462e8b0bdf48a0ab6155c301dda6f3d09635",
+      "git_blob": "a375c33fa99f6e2992a7b7f3bd3b47899c78f3b1"
+    }
+  },
+  "seven_bounds": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem seven_bounds (x t r q eta theta phi : Nat)\n    (hRows : OddSevenNextRows x t r q eta theta phi) : 7≤x ∧ x≤9 := by\n  rcases hRows with h | h | h | h | h <;> omega\n\n",
+    "pin": {
+      "bytes": 185,
+      "sha256": "7d365436a9f12ad20e93e485d11dfb3506cf4d9cf09c84b4dc7cfb7a286fa757",
+      "git_blob": "b2b570b4da6f8b7c198c42de4bc7adfc4de64137"
+    }
+  },
+  "seven_strict_values": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem seven_strict_values (x t r q eta theta phi : Nat)\n    (hRows : OddSevenNextRows x t r q eta theta phi) (hQ : q=9) :\n    x=7 ∨ x=8 := by\n  rcases hRows with h | h | h | h | h\n  · exact Or.inl h.1\n  · exact Or.inr h.1\n  · omega\n  · omega\n  · omega\n\n",
+    "pin": {
+      "bytes": 270,
+      "sha256": "7b65c5bf4f6359a232bc821c21df5956fa010aed2dffa00bfe1426e4e585364c",
+      "git_blob": "2153d049a153f27a2e183d483096aa1576209f34"
+    }
+  },
+  "seven_exit_values": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem seven_exit_values (x t r q eta theta phi : Nat)\n    (hRows : OddSevenNextRows x t r q eta theta phi)\n    (hQ : q=10 ∨ q=11 ∨ q=14) :\n    (x=8 ∧ q=10) ∨ (x=8 ∧ q=11) ∨ (x=9 ∧ q=14) := by\n  rcases hRows with h | h | h | h | h\n  · rcases hQ with hQ | hQ | hQ <;> omega\n  · rcases hQ with hQ | hQ | hQ <;> omega\n  · exact Or.inl ⟨h.1,h.2.2.2.1⟩\n  · exact Or.inr (Or.inl ⟨h.1,h.2.2.2.1⟩)\n  · exact Or.inr (Or.inr ⟨h.1,h.2.2.2.1⟩)\n\n",
+    "pin": {
+      "bytes": 473,
+      "sha256": "16229a56369fc0d2f539fdffcb31bd9615408ccd29b1c59e14493a17da229a08",
+      "git_blob": "b403df8e8a942e93a0a11a345ce7f4736e9d988e"
+    }
+  },
+  "eight_value": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem eight_value (x t r q eta theta phi : Nat)\n    (hRows : OddEightNextRows x t r q eta theta phi) : x=13 := by\n  rcases hRows with h | h | h | h <;> exact h.1\n\n",
+    "pin": {
+      "bytes": 173,
+      "sha256": "50fb88cc64179eb3b90cf7ea7244896a106e7a1c2b424269640f889c121d6671",
+      "git_blob": "7cf8a7c71326b6ef359d27b3f12204a73110379d"
+    }
+  },
+  "seven_offset": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem seven_offset (x : Nat) (hLower : 7≤x) (hUpper : x≤9) :\n    x=4+(x-4) ∧ 1≤x-4 ∧ x-4≤8 := by omega\n\n",
+    "pin": {
+      "bytes": 126,
+      "sha256": "b613974a09f09eb6e0d006c299dcd0095616f2f77e80e36633eecacd60fe3e1d",
+      "git_blob": "a9979ce6ac39ca4ce179e956645765e7dc1e2649"
+    }
+  },
+  "grown_width_lt": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem grown_width_lt (E L : Nat) (h : L=E+1) : E<L := by omega\n\n",
+    "pin": {
+      "bytes": 74,
+      "sha256": "670c02095e65f739e298d6a9c767990424d5001900d92fb42f630efbe4448025",
+      "git_blob": "1138ff65e5ecc7f89fdff1e659a8ed53328f40f1"
+    }
+  },
+  "after_two_ge": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem after_two_ge (i : Nat) : i≤(i+1)+1 := by omega\n\n",
+    "pin": {
+      "bytes": 66,
+      "sha256": "0d14199c3c279d0c518e939a3f24d256b2331bd6e0cbbd6a562ded6521853fcf",
+      "git_blob": "080111dc410ec52f816dc22493f77e6a87948759"
+    }
+  },
+  "successor_rank": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem successor_rank (i selected : Nat) (h : i+1<selected) :\n    selected-((i+1)+1)<selected-i := by omega\n\n",
+    "pin": {
+      "bytes": 118,
+      "sha256": "ce84bbf7a31671f0406a47d226c7ef46abc84bd3b1cc2ccb2bbc9427333a09dd",
+      "git_blob": "a9480814912337729a068766bff1b35b9d9ae3c0"
+    }
+  },
+  "predecessor_successor": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem predecessor_successor (j : Nat) : (j+1)-1=j := by omega\n\n",
+    "pin": {
+      "bytes": 73,
+      "sha256": "da0c7d812f5e48c0d68accf02b2361ecd20c242e2d512defcc2f302455eddd3b",
+      "git_blob": "b7176fa8ddc737f42c0279ccfb693367578d9ae2"
+    }
+  },
+  "strict_of_le_ne": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem strict_of_le_ne (j selected : Nat) (h : j≤selected)\n    (hne : j≠selected) : j<selected := by omega\n\n",
+    "pin": {
+      "bytes": 121,
+      "sha256": "bcc25bb562c50d5fe5b4a3df5beb7fcaa9aeb934362104f97c6adc1d95f9d5eb",
+      "git_blob": "c321a34291556a3c8ca3c9231bda75eee5e098f0"
+    }
+  },
+  "nine_before_selected": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem nine_before_selected (Q : Nat → Nat) (j selected : Nat)\n    (h : j≤selected) (hNine : Q j=9)\n    (hExit : Q selected=10 ∨ Q selected=11 ∨ Q selected=14) : j<selected := by\n  by_cases hEqual : j=selected\n  · have hAt : Q selected=9 := by simpa only [hEqual] using hNine\n    rcases hExit with hExit | hExit | hExit <;> omega\n  · exact strict_of_le_ne j selected h hEqual\n\n",
+    "pin": {
+      "bytes": 396,
+      "sha256": "6feb0c8c20f1ce80707aea9c4a2814d5caed2f3db15fba3217f35aa80d8d2a57",
+      "git_blob": "2a2717ba40cf43814a5b1b157823d92dcd5fc339"
+    }
+  },
+  "same_selected_cover": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem same_selected_cover (Q : Nat → Nat) (i k selected : Nat)\n    (hi : i≤k) (hk : k≤selected)\n    (hPrefix : ∀ j, i≤j → j<selected → Q j=9)\n    (hExit : Q selected=10 ∨ Q selected=11 ∨ Q selected=14) :\n    Q k=9 ∨ Q k=10 ∨ Q k=11 ∨ Q k=14 := by\n  by_cases hEqual : k=selected\n  · exact Or.inr (by simpa only [hEqual] using hExit)\n  · exact Or.inl (hPrefix k hi (strict_of_le_ne k selected hk hEqual))\n\n",
+    "pin": {
+      "bytes": 440,
+      "sha256": "27a3b57f6ac6e9ab3987752288f6cfd30f70033038167019e0bfd9c8b6246217",
+      "git_blob": "9262b0ae1b92a2f5898fa75db038525ac83ae2ad"
+    }
+  },
+  "eight_aliases": {
+    "origin": "context/OddSevenEight.lean.txt",
+    "declaration": "private theorem eight_aliases (a back lowNext : Nat) (hBack : back≤1)\n    (hA : a=8+9*back) (hLow : lowNext=back) :\n    (a=8 ∧ back=0 ∧ lowNext=0) ∨ (a=17 ∧ back=1 ∧ lowNext=1) := by\n  have hCases : back=0 ∨ back=1 := by omega\n  rcases hCases with hZero | hOne\n  · exact Or.inl ⟨by omega,hZero,by omega⟩\n  · exact Or.inr ⟨by omega,hOne,by omega⟩\n\n\n",
+    "pin": {
+      "bytes": 372,
+      "sha256": "c07c890670554bd10cdc2f088aa987bdd4ca8e51b947a03b134618d13e885e5d",
+      "git_blob": "ba9c3f736d2560a5c101baf6c31a585530faa4ad"
+    }
+  }
+}

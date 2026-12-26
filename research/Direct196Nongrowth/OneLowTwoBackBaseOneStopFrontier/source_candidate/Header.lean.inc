@@ -1,0 +1,23 @@
+import P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopReturn
+import P196.Direct196Nongrowth.OneLowTwoBackNineEndpointFrame
+
+/- Existing U4 successor profiles extended through the ancestor endpoint.
+   Only actual reflected low-index carries replace the former room assumption. -/
+
+namespace P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopFrontier
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Direct196Nongrowth.OneLowTwoBackBoundary
+open P196.Direct196Nongrowth.OneLowTwoBackNineCorridor
+open P196.Direct196Nongrowth.OneLowTwoBackFirstDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackOddDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackOddFourFourNine
+open P196.Direct196Nongrowth.OneLowTwoBackOddSevenEight
+open P196.Direct196Nongrowth.OneLowTwoBackOddSevenCorridor
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFirstExit
+open P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopReturn
+open P196.Direct196Nongrowth.OneLowTwoBackNineEndpointFrame
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+

@@ -1,0 +1,38 @@
+import P196.Direct196Nongrowth.OneLowTwoBackSevenElevenBaseOneStop
+import P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopFrontier
+
+/- The original caller and every finite-return arm are retained.
+   Each base-one stop is refined at that same index, without reselection. -/
+
+namespace P196.Direct196Nongrowth.OneLowTwoBackSevenElevenBaseOneFrontier
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Direct196Nongrowth.OneLowTwoBackBoundary
+open P196.Direct196Nongrowth.OneLowTwoBackEightDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackThreeAdvance
+open P196.Direct196Nongrowth.OneLowTwoBackThreeFourNine
+open P196.Direct196Nongrowth.OneLowTwoBackSevenAdvance
+open P196.Direct196Nongrowth.OneLowTwoBackSevenFourReturn
+open P196.Direct196Nongrowth.OneLowTwoBackSevenNineTenReturn
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFirstExit
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneOneOneFourteen
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredZeroOneOneComplete
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneLowTerminalRows
+open P196.Direct196Nongrowth.OneLowTwoBackFourteenPhysicalCore
+open P196.Direct196Nongrowth.OneLowTwoBackSevenFifteenFollowing
+open P196.Direct196Nongrowth.OneLowTwoBackNineCorridor
+open P196.Direct196Nongrowth.OneLowTwoBackSevenElevenReturn
+open P196.Direct196Nongrowth.OneLowTwoBackNineEndpointCorridor
+open P196.Direct196Nongrowth.OneLowTwoBackSevenElevenFiniteCorridor
+open P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopReturn
+open P196.Direct196Nongrowth.OneLowTwoBackFirstDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackOddDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackOddFourFourNine
+open P196.Direct196Nongrowth.OneLowTwoBackOddSevenEight
+open P196.Direct196Nongrowth.OneLowTwoBackOddSevenCorridor
+open P196.Direct196Nongrowth.OneLowTwoBackSevenElevenBaseOneStop
+open P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopFrontier
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+

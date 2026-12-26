@@ -1,0 +1,141 @@
+{
+  "bodies": {
+    "back_equation": "private theorem back_equation (q : Nat → Nat) (L i : Nat)\n    (hq : Admissible L q) (hi : i < L) :\n    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by\n  have he := (folded_carry_transition q L i hi hq.2.2.2.1).2\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using he\n",
+    "growth_identity": "private theorem growth_identity (q : Nat → Nat) (N i : Nat)\n    (hq : Admissible N q) (hg : carry q N = 1)\n    (hi0 : 0 < i) (hi : i < N) :\n    nextColumns q N i + 10 * carry q (N-(i-1)) =\n      output q i + q (i-1) + carry q (N-i) := by\n  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg\n  have hc := column_equation q i\n  have hind : N-i+1 = N-(i-1) := by omega\n  rw [hind] at he\n  omega\n",
+    "incoming_a_base": "private theorem incoming_a_base (a alpha delta back lowNext c : Nat)\n    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)\n    (hC0 : 1≤c) (hC8 : c≤8)\n    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)\n    (hBalance : a+back=c+10*lowNext) :\n    a=c+9*back ∧ lowNext=back := by\n  by_cases hSmall : a≤8\n  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)\n    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)\n    rw [hBDiv] at hBack\n    rw [hLDiv] at hLow\n    omega\n  · by_cases hNine : a=9\n    · have hBackBound : back≤1 := by omega\n      have hLowBound : lowNext≤1 := by omega\n      omega\n    · have hBDiv : (a+delta)/10=1 := by\n        clear hBalance\n        omega\n      have hLDiv : (a+alpha)/10=1 := by\n        clear hBalance\n        omega\n      rw [hBDiv] at hBack\n      rw [hLDiv] at hLow\n      omega\n",
+    "matched_balance": "private theorem matched_balance\n    (a value oldBack back lowNext digit base c : Nat)\n    (hColumn : digit+10*lowNext=a+oldBack)\n    (hGrowth : value+10*oldBack=digit+(base+9*oldBack)+back)\n    (hValue : value=base+c) :\n    a+back=c+10*lowNext := by omega\n",
+    "matched_incoming": "private theorem matched_incoming\n    (e u : Nat → Nat) (E L i base c : Nat)\n    (he : Admissible E e) (hEL : L=E+1) (heg : carry e E=1)\n    (heu : ∀ j, j<L → nextColumns e E j=u j)\n    (hi0 : 0<i) (hi : i<E)\n    (hPrevious : e (i-1)=base+9*carry e (E-(i-1)))\n    (hLow : carry e i=carry e (E-(i-1)))\n    (hValue : u i=base+c) (hC1 : 1≤c) (hC8 : c≤8) :\n    e i=c+9*carry e (E-i) ∧ carry e (i+1)=carry e (E-i) := by\n  have hiL : i<L := Nat.lt_trans hi (by omega)\n  have hGrowth := growth_identity e E i he heg hi0 hi\n  rw [heu i hiL,hPrevious] at hGrowth\n  have hColumn := column_equation e i\n  rw [hLow] at hColumn\n  have hBalance := matched_balance (e i) (u i) (carry e (E-(i-1)))\n    (carry e (E-i)) (carry e (i+1)) (output e i) base c\n    hColumn hGrowth hValue\n  have hBack := back_equation e E i he hi\n  have hForward : carry e (i+1)=(e i+carry e i)/10 := rfl\n  rw [hLow] at hForward\n  have hAlpha := carry_bounded e E he.2.2.1 (E-(i-1)) (Nat.sub_le _ _)\n  have hDelta := carry_bounded e E he.2.2.1 (E-(i+1)) (Nat.sub_le _ _)\n  exact incoming_a_base (e i) (carry e (E-(i-1))) (carry e (E-(i+1)))\n    (carry e (E-i)) (carry e (i+1)) c (he.2.2.1 i hi)\n    hAlpha hDelta hC1 hC8 hBack hForward hBalance\n",
+    "grown_width_lt": "private theorem grown_width_lt (E L : Nat) (h : L=E+1) : E<L := by omega\n",
+    "predecessor_successor": "private theorem predecessor_successor (j : Nat) : (j+1)-1=j := by omega\n",
+    "strict_of_le_ne": "private theorem strict_of_le_ne (j selected : Nat) (h : j≤selected)\n    (hne : j≠selected) : j<selected := by omega\n",
+    "strict_departure_rows": "private theorem strict_departure_rows (x t r q eta theta phi : Nat)\n    (hRows : OddOneTenRows x t r q eta theta phi) (hQ : q=9) (hNotNine : x≠9) :\n    OddOneTenStrictDepartures x t r eta theta phi := by\n  rcases hRows with h1 | h2 | h3 | h4 | h5 | h6 | h7\n  · obtain ⟨hx,ht,hr,_hq,he,hth,hp⟩ := h1\n    exact Or.inl ⟨hx,ht,hr,he,hth,hp⟩\n  · obtain ⟨hx,ht,hr,_hq,he,hth,hp⟩ := h2\n    exact Or.inr (Or.inl ⟨hx,ht,hr,he,hth,hp⟩)\n  · obtain ⟨hx,ht,hr,_hq,he,hth,hp⟩ := h3\n    exact Or.inr (Or.inr ⟨hx,ht,hr,he,hth,hp⟩)\n  · exact False.elim ((by decide : (9:Nat)≠10) (hQ.symm.trans h4.2.2.2.1))\n  · exact False.elim ((by decide : (9:Nat)≠11) (hQ.symm.trans h5.2.2.2.1))\n  · exact False.elim ((by decide : (9:Nat)≠14) (hQ.symm.trans h6.2.2.2.1))\n  · exact False.elim (hNotNine h7.1)\n",
+    "matched_cases": "private theorem matched_cases (value back low base : Nat) (hBack : back≤1)\n    (hValue : value=base+9*back) (hLow : low=back) :\n    OddMatchedCases value back low base := by\n  have hCases : back=0 ∨ back=1 := by omega\n  rcases hCases with h0 | h1\n  · exact Or.inl ⟨by simpa only [h0,Nat.mul_zero,Nat.add_zero] using hValue,h0,hLow.trans h0⟩\n  · exact Or.inr ⟨by simpa only [h1,Nat.mul_one] using hValue,h1,hLow.trans h1⟩\n",
+    "same_selected_cover": "private theorem same_selected_cover (Q : Nat → Nat) (i k selected : Nat)\n    (hi : i≤k) (hk : k≤selected)\n    (hPrefix : ∀ j, i≤j → j<selected → Q j=9)\n    (hExit : Q selected=10 ∨ Q selected=11 ∨ Q selected=14) :\n    Q k=9 ∨ Q k=10 ∨ Q k=11 ∨ Q k=14 := by\n  by_cases hEqual : k=selected\n  · exact Or.inr (by simpa only [hEqual] using hExit)\n  · exact Or.inl (hPrefix k hi (strict_of_le_ne k selected hk hEqual))\n",
+    "three_range": "private theorem three_range (x y z q eta theta phi : Nat)\n    (h : ThreeNextRows x y z q eta theta phi) : 4≤x ∧ x≤7 := by\n  rcases h with h | h | h | h | h | h <;> omega\n",
+    "three_strict": "private theorem three_strict (x y z q eta theta phi : Nat)\n    (h : ThreeNextRows x y z q eta theta phi) (hQ : q=9) :\n    ThreeStrictRows x y z eta theta phi := by\n  rcases h with h | h | h | h | h | h\n  · exact Or.inl ⟨h.1,h.2.1,h.2.2.1,h.2.2.2.2.1,h.2.2.2.2.2.1,h.2.2.2.2.2.2⟩\n  · exact Or.inr (Or.inl ⟨h.1,h.2.1,h.2.2.1,h.2.2.2.2.1,h.2.2.2.2.2.1,h.2.2.2.2.2.2⟩)\n  · exact Or.inr (Or.inr ⟨h.1,h.2.1,h.2.2.1,h.2.2.2.2.1,h.2.2.2.2.2.1,h.2.2.2.2.2.2⟩)\n  · omega\n  · omega\n  · omega\n",
+    "three_selected": "private theorem three_selected (x y z q eta theta phi : Nat)\n    (h : ThreeNextRows x y z q eta theta phi)\n    (hQ : q=10 ∨ q=11 ∨ q=14) : ThreeExitRows x y z q eta theta phi := by\n  rcases h with h | h | h | h | h | h\n  · omega\n  · omega\n  · omega\n  · exact Or.inl h\n  · exact Or.inr (Or.inl h)\n  · exact Or.inr (Or.inr h)\n",
+    "three_offset": "private theorem three_offset (x : Nat) (hLower : 4≤x) (hUpper : x≤7) :\n    1≤x-3 ∧ x-3≤8 ∧ x=3+(x-3) := by omega\n"
+  },
+  "origins": {
+    "back_equation": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "growth_identity": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "incoming_a_base": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "matched_balance": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "matched_incoming": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "grown_width_lt": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "predecessor_successor": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "strict_of_le_ne": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "strict_departure_rows": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "matched_cases": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "same_selected_cover": {
+      "path": "context/Parent.lean.txt",
+      "source": {
+        "bytes": 36362,
+        "sha256": "57c481ae3b9802bd89e45b1309b01be990817cce80397e65c6a328a9eeeb409d",
+        "git_blob": "1cf277825a4c2dcbd8402759a577ef890fe93993"
+      }
+    },
+    "three_range": {
+      "path": "context/ThreeAdvance.lean.txt",
+      "source": {
+        "bytes": 28702,
+        "sha256": "5ee857eac4f50364847a25f5fb3b3afd7f267f969577cf0c1946ef275168cf6b",
+        "git_blob": "7454228a4fe62dd4cc2e0972b9db756c9bd6ce51"
+      }
+    },
+    "three_strict": {
+      "path": "context/ThreeAdvance.lean.txt",
+      "source": {
+        "bytes": 28702,
+        "sha256": "5ee857eac4f50364847a25f5fb3b3afd7f267f969577cf0c1946ef275168cf6b",
+        "git_blob": "7454228a4fe62dd4cc2e0972b9db756c9bd6ce51"
+      }
+    },
+    "three_selected": {
+      "path": "context/ThreeAdvance.lean.txt",
+      "source": {
+        "bytes": 28702,
+        "sha256": "5ee857eac4f50364847a25f5fb3b3afd7f267f969577cf0c1946ef275168cf6b",
+        "git_blob": "7454228a4fe62dd4cc2e0972b9db756c9bd6ce51"
+      }
+    },
+    "three_offset": {
+      "path": "context/ThreeAdvance.lean.txt",
+      "source": {
+        "bytes": 28702,
+        "sha256": "5ee857eac4f50364847a25f5fb3b3afd7f267f969577cf0c1946ef275168cf6b",
+        "git_blob": "7454228a4fe62dd4cc2e0972b9db756c9bd6ce51"
+      }
+    }
+  }
+}

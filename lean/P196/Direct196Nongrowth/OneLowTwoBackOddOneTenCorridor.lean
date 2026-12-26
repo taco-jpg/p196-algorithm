@@ -509,7 +509,7 @@ theorem actual_low_one_zero_one_back_zero_one_zero_covered
   · change (u p+carry u p)/10=(u p+1)/10
     rw [hUL]
   · change (T p+carry T p)/10=T p/10
-    rw [hTLow]
+    rw [hTLow,Nat.add_zero]
   · change (R p+carry R p)/10=(R p+1)/10
     rw [hRLow]
 

@@ -1,0 +1,24 @@
+import P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopFrontier
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedPrefixExit
+
+/- The complete25-domain parent is retained. The paired-return branch uses
+   its existing initial-digit guards and the same selected prefix. -/
+namespace P196.Direct196Nongrowth.OneLowTwoBackBaseOnePairedFrontier
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Direct196Nongrowth.OneLowTwoBackBoundary
+open P196.Direct196Nongrowth.OneLowTwoBackNineCorridor
+open P196.Direct196Nongrowth.OneLowTwoBackFirstDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackOddDeparture
+open P196.Direct196Nongrowth.OneLowTwoBackOddFourFourNine
+open P196.Direct196Nongrowth.OneLowTwoBackOddSevenEight
+open P196.Direct196Nongrowth.OneLowTwoBackOddSevenCorridor
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFirstExit
+open P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopReturn
+open P196.Direct196Nongrowth.OneLowTwoBackNineEndpointFrame
+open P196.Direct196Nongrowth.OneLowTwoBackBaseOneStopFrontier
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedPrefixExit
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
