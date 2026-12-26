@@ -57,6 +57,7 @@ def canonical_local(value, exists=True):
     require(isinstance(value, str) and os.path.isabs(value) and
             os.path.normpath(value) == value, "Local path must be absolute and canonical")
     path = Path(value)
+    require(path.anchor == "/", "Local path must use one POSIX root")
     for part in (path, *path.parents):
         require(not part.is_symlink(), "Symlink local path")
     if exists:
