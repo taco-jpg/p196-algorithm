@@ -1,0 +1,3 @@
+# Eight84/Eight83 repaired original execution
+
+The sole fresh push is reserved for exact head c91b2bf174768b4fe5cf09909d94503f256c9f6c on `research/f86-eight16-eightyfour-eightythree-retry1-native-20261225`. Root64 alone creates this ref once, observes the one original push run and reserves each original endpoint before its sole acquisition. The original failed run and its spent log are not retried. All46 admitted inputs and runtime5151 remain unchanged; only two repaired targets compile, replay and receive complete literal audits. Both sources remain uncompiled until the new original evidence is admitted. P196 remains undecided.
