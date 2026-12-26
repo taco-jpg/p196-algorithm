@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query12ParentSuccessor.ShortFilterCuts
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.ShortFilterCuts.three_original_cuts
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.ShortFilterCuts.target_absent

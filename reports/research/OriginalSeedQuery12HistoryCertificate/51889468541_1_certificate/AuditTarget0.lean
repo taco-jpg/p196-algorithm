@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.OriginalSeedQuery12History.Certificate
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12History.certified_blocks
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12History.history_row
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12History.original_seed_history
