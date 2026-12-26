@@ -1,0 +1,3 @@
+# Exact DATA reproduction
+
+Read every candidate file listed in SOURCE_READBACK.json from its exact immutable candidate/root. Whole bodies must match the listed byte/SHA256/Git bindings. Evaluate DATA_HASH_HELPERS.js to obtain fingerprint, then evaluate AUTHOR_DATA_CHECKER.js and call verifyCarryIndexRepair(files,{fingerprint}). Expected96 checks and no failed entries. Compare the complete record array with AUTHOR_DATA_CHECKS.json. No module, audit, controller, helper subprocess, model or original provider endpoint is invoked. The complete source repair remains UNCOMPILED until its separately authorized native run.
