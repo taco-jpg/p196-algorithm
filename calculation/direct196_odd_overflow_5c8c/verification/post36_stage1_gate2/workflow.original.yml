@@ -1,0 +1,246 @@
+name: Direct196 post36 first-stage isolated proof gate
+on:
+  push:
+    branches: [research/direct196-a-suffix-outputs5-5c8c105226cc]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: direct196-a-post17-isolated1-5c8c105226cc
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LEAN_NUM_THREADS: "1"
+      PINS_SHA256: fa357a4e14882f49400d9b418c665c5637d2459d2473836a0ec8067515d8cac4
+      CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1
+      OLD_CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Bind exact reviewed controls and run original and new prerequisite fixtures
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import hashlib,importlib.util,json,os
+          root=Path.cwd()
+          path=root/os.environ["CONTROL"]/"policy.json"
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert digest(path)==os.environ["PINS_SHA256"]
+          p=json.loads(path.read_bytes())
+          assert p["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert p["repository"]==os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          for name,wanted in dict(p["protected_sha256"],**p["program_sha256"]).items():
+              assert digest(root/name)==wanted,name
+          spec=importlib.util.spec_from_file_location("reviewed_post36_common",root/os.environ["CONTROL"]/"common.py")
+          common=importlib.util.module_from_spec(spec);spec.loader.exec_module(common)
+          common.scope(p)
+          old=common.old_policy(root)
+          assert p["runtime"]==old["runtime"] and p["limits"]==old["limits"]
+          assert all(p["program_sha256"][name]==wanted for name,wanted in old["program_sha256"].items())
+          assert sum(p["expected_provenance_counts"].values())==323
+          assert not (root/"lean/lakefile.lean").exists()
+          assert not (root/"lean/.lake/kernel-replay-ok.json").exists()
+          assert not (root/"lean/.lake/build/lib/lean/P196").exists()
+          for t in p["targets"].values():
+              assert digest(root/t["source_file"])==t["source_sha256"]
+              assert digest(root/t["audit_file"])==t["audit_sha256"]
+          PY
+          python3 -B calculation/direct196_odd_overflow_5c8c/isolated/nine_runs/test_inputs.py
+          python3 -B "$OLD_CONTROL/test_inputs.py"
+          python3 -B "$OLD_CONTROL/test_resume_thirty_three.py"
+          python3 -B "$CONTROL/test_inputs.py"
+          python3 -B "$CONTROL/test_full_high_original.py"
+      - name: Run unchanged protected source and registry rules only
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1200
+          ulimit -c 0
+          python3 -B tools/verify.py --rules-only --report-json "$RUNNER_TEMP/post36-stage1-rules.json" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-rules.log"
+      - name: Authenticate the unchanged original 314-input preparation without Lean
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PINS_SHA256: 9bf38d3cc4716f396a186012be8bc1677309253b4d067b983ed3fdcfa19a7f6c
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          mkdir "$RUNNER_TEMP/post36-stage1-isolated"
+          python3 -B "$OLD_CONTROL/prepare.py" --policy "$OLD_CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated/original_post17" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-inputs.log"
+      - name: Authenticate original36 and original FullHigh and stage exact 323 selected inputs without Lean
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 300
+          ulimit -c 0
+          python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-intake.log"
+      - name: Install the original pinned Lean release
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore only official checker cache
+        timeout-minutes: 2
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: follower11-checker-e11f65c6-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            serotine5-checker-e11f65c6-${{ runner.os }}-
+            e8-prefix-certificate-checker-e11f65c6-${{ runner.os }}-
+      - name: Bind exact official checker and compiler
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import hashlib,importlib.util,json,os,subprocess,traceback
+          control=Path(os.environ["CONTROL"]);p=json.loads((control/"policy.json").read_bytes())
+          out=Path(os.environ["RUNNER_TEMP"])/"post36-stage1-isolated"
+          root=Path("lean/.lake/lean4checker").resolve()
+          record={"status":"started"}
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          def query(argv,cwd=None):
+              return subprocess.check_output(argv,cwd=cwd,text=True,timeout=120).strip()
+          try:
+              if not root.exists():
+                  root.parent.mkdir(parents=True,exist_ok=True)
+                  query(["git","clone","--depth","1","--branch","v4.19.0",
+                         "https://github.com/leanprover/lean4checker",str(root)])
+              assert not root.is_symlink()
+              assert query(["git","rev-parse","HEAD"],root)==p["runtime"]["checker_commit"]
+              assert query(["git","remote","get-url","origin"],root).removesuffix(".git")=="https://github.com/leanprover/lean4checker"
+              assert query(["git","status","--porcelain","--untracked-files=no"],root)==""
+              checker=root/".lake/build/bin/lean4checker"
+              record["checker_build_required"]=not checker.is_file()
+              if not checker.is_file():
+                  utility=Path(p["utility_path"])
+                  assert digest(utility)==p["utility_sha256"]
+                  spec=importlib.util.spec_from_file_location("unchanged_checker_bootstrap",utility)
+                  u=importlib.util.module_from_spec(spec);spec.loader.exec_module(u)
+                  env=dict(os.environ,LEAN_NUM_THREADS="1")
+                  for k in list(env):
+                      if k.startswith(("GIT_","ACTIONS_")) or k in ("GITHUB_TOKEN","GH_TOKEN","PYTHONPATH","PYTHONHOME","LEAN_PATH","LEAN_SYSROOT"):
+                          env.pop(k,None)
+                  action=u.run("official-checker-bootstrap",
+                      ["elan","run","leanprover/lean4:v4.19.0","lake","build","lean4checker"],
+                      out,env,root,wall=600)
+                  record["checker_bootstrap"]=action
+                  assert action["status"]=="passed"
+              assert digest(checker)==p["runtime"]["checker_sha256"]
+              compiler=Path(query(["elan","run","leanprover/lean4:v4.19.0","lean","--print-prefix"]))/"bin/lean"
+              assert digest(compiler)==p["runtime"]["compiler_sha256"]
+              assert query(["git","status","--porcelain","--untracked-files=no"],root)==""
+              record.update(status="passed",compiler=str(compiler),checker=str(checker),
+                  compiler_sha256=digest(compiler),checker_sha256=digest(checker))
+              with open(os.environ["GITHUB_ENV"],"a") as stream:
+                  stream.write("POST36_COMPILER="+str(compiler)+"\nPOST36_CHECKER="+str(checker)+"\n")
+          except BaseException as error:
+              record.update(status="failed",error=repr(error),traceback=traceback.format_exc());raise
+          finally:
+              (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
+          PY
+      - name: Verify only 38 fresh source modules using 323 original inputs
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -c 0
+          python3 -u -B "$CONTROL/run.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" --compiler "$POST36_COMPILER" --checker "$POST36_CHECKER" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-proof.log"
+      - name: Require exact isolated38-source92-assertion acceptance
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import json,os
+          out=Path(os.environ["RUNNER_TEMP"])/"post36-stage1-isolated"
+          r=json.loads((out/"execution.json").read_bytes())
+          p=json.loads((Path(os.environ["CONTROL"])/"policy.json").read_bytes())
+          intake=json.loads((out/"intake.json").read_bytes())
+          inputs=json.loads((out/"accepted_inputs.json").read_bytes())
+          assert r["schema"]=="p196.post36.stage1-isolated-execution.v1"
+          assert r["status"]=="ISOLATED_ACCEPTANCE"
+          assert r["completed_targets"]==p["target_order"] and len(r["targets"])==38
+          assert r["fresh_native_targets"]==38 and r["reused_native_targets"]==0
+          assert r["fresh_native_modules"]==p["target_order"] and r["reused_native_modules"]==[]
+          assert r["fresh_full_type_audit_count"]==38 and r["reused_full_type_audit_count"]==0
+          assert r["new_mathematical_module_count"]==38 and r["new_mathematical_endpoint_count"]==92
+          assert r["cumulative_source_successor_count"]==0 and r["retained_previous_endpoint_count"]==0
+          assert r["context_revalidation_module_count"]==0 and r["context_revalidation_endpoint_count"]==0
+          assert r["new_mathematical_targets"]==p["new_mathematical_modules"]==p["target_order"]
+          assert r["cumulative_source_successors"]==p["cumulative_successor_modules"]==[]
+          assert r["context_revalidation_targets"]==p["context_revalidation_modules"]==[]
+          assert r["completed_full_type_audits"]==p["target_order"] and r["full_type_audit_count"]==38
+          assert r["nonempty_full_type_audit_count"]==38 and r["zero_endpoint_support_import_audit_count"]==0
+          assert r["endpoint_count"]==92 and r["accepted_inputs"]==323
+          assert r["accepted_provenance_counts"]==p["expected_provenance_counts"]
+          assert len(inputs)==323 and all(b["new_compilation"] is False and b["new_replay"] is False for b in inputs.values())
+          assert intake["accepted_inputs"]==323 and intake["parsed_closure_count"]==361
+          assert intake["authenticated_completed36_original_contracts"]==36
+          assert intake["authenticated_completed36_original_actions"]==144
+          assert intake["earlier_nine_original_actions"]==68 and intake["external_original_fullhigh_actions"]==3
+          assert intake["external_original_scope"]=="TARGET_ONLY" and intake["Lean_invocations"]==0
+          assert not intake["accepted_sources_recompiled"] and not intake["accepted_objects_replayed"]
+          assert not intake["ledger_writes"] and not intake["traces_created"]
+          for n,b in p["targets"].items():
+              assert r["targets"][n]["new_mathematical_credit"] is True
+              assert r["targets"][n]["new_module_name"] is True
+              assert r["targets"][n]["new_endpoints"]==b["endpoints"]
+              assert r["targets"][n]["retained_endpoints"]==[]
+          assert not r["canonical_full_gate_pass"] and r["p196_status"]=="UNDECIDED"
+          assert not r["accepted_dependency_compilation"] and not r["accepted_dependency_replay"]
+          assert not r["native_ledger_entries_created"]
+          assert not Path("lean/.lake/kernel-replay-ok.json").exists()
+          assert not Path("lean/.lake/build/lib/lean/P196").exists()
+          rules=json.loads((Path(os.environ["RUNNER_TEMP"])/"post36-stage1-rules.json").read_bytes())
+          assert rules["phases"]["rules"]["status"]=="passed"
+          assert all(rules["phases"][k]["status"]=="not-run" for k in ("build","kernel_replay","axioms"))
+          print(json.dumps({"status":"ISOLATED_ACCEPTANCE","new_mathematical_modules":38,
+             "new_mathematical_endpoints":92,"cumulative_source_successors":0,"retained_assertions":0,
+             "context_revalidation_modules":0,"context_revalidation_endpoints":0,
+             "native_targets":38,"full_type_audits":38,"support_import_audits":0,
+             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":38,
+             "reused_native_targets":0,"original_input_actions_repeated":0,
+             "canonical_full_gate_pass":False,"p196_status":"UNDECIDED"},sort_keys=True))
+          PY
+      - name: Preserve all original inputs new objects logs and partial receipts
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct196-post36-stage1-isolated-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/post36-stage1-isolated/
+            ${{ runner.temp }}/post36-stage1-rules.json
+            ${{ runner.temp }}/post36-stage1-rules.log
+            ${{ runner.temp }}/post36-stage1-intake.log
+            ${{ runner.temp }}/post36-stage1-original-inputs.log
+            ${{ runner.temp }}/post36-stage1-proof.log
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90

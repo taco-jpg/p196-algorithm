@@ -23,7 +23,7 @@ theorem actual_nine_prefix_balance_five_parity
     (hg : (actualState L h j).overflow = 1)
     (hbalance : (actualState L h j).delay.toNat+
       (actualState L h j).low = 5+(actualState L h j).high)
-    (prefix : ∀ i, j ≤ i → i < k → nextColumns h L i = 9) :
+    (hOriginalPrefix : ∀ i, j ≤ i → i < k → nextColumns h L i = 9) :
     ((k-j)%2 = 0 ∧ (actualState L h k).delay.toNat+
         (actualState L h k).low = 5+(actualState L h k).high) ∨
     ((k-j)%2 = 1 ∧ (actualState L h k).delay.toNat+
@@ -35,7 +35,7 @@ theorem actual_nine_prefix_balance_five_parity
     · simpa only [same] using hbalance
   · have later : j < k := by omega
     have fit : j < L := by omega
-    have hnine : nextColumns h L j = 9 := prefix j (Nat.le_refl _) later
+    have hnine : nextColumns h L j = 9 := hOriginalPrefix j (Nat.le_refl _) later
     obtain ⟨_input,_low,next_balance⟩ :=
       actual_growth_nine_complements_balance h L j 5 ha fit hg
         (by decide) (by decide) hbalance hnine
@@ -49,7 +49,7 @@ theorem actual_nine_prefix_balance_five_parity
     have ix : j+1+n = k := by dsimp [n]; omega
     have pref : ∀ i, j+1 ≤ i → i < j+1+n → nextColumns h L i = 9 := by
       intro i lower upper
-      exact prefix i (by omega) (by omega)
+      exact hOriginalPrefix i (by omega) (by omega)
     have result := actual_balance_four_prefix_parity h L (j+1) ha
       carry_one b4 n (by omega) pref
     rcases result with even | odd
@@ -86,13 +86,13 @@ theorem actual_first_zero_one_exit_balance_five_parity
           (actualState L h k).low = 5+(actualState L h k).high) ∨
        ((k-j)%2 = 1 ∧ (actualState L h k).delay.toNat+
           (actualState L h k).low = 4+(actualState L h k).high)) := by
-  obtain ⟨k,hkj,hkr,hkl,hkh,hkn,prefix⟩ :=
+  obtain ⟨k,hkj,hkr,hkl,hkh,hkn,hOriginalPrefix⟩ :=
     actual_first_non_nine_zero_one_exit g (L+1) j hga (by omega) hl hh
   have room : 2*k ≤ L := by omega
-  refine ⟨k,hkj,room,hkl,hkh,hkn,prefix,?_⟩
+  refine ⟨k,hkj,room,hkl,hkh,hkn,hOriginalPrefix,?_⟩
   have emitted_prefix : ∀ i, j ≤ i → i < k → nextColumns h L i = 9 := by
     intro i lower upper
-    exact (hcols i (by omega)).symm.trans (prefix i lower upper)
+    exact (hcols i (by omega)).symm.trans (hOriginalPrefix i lower upper)
   exact actual_nine_prefix_balance_five_parity h L j k ha hkj (by omega)
     hg hbalance emitted_prefix
 

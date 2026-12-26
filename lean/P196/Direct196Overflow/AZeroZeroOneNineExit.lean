@@ -85,13 +85,13 @@ theorem actual_first_non_nine_zero_one_exit
           have next_room := actual_nine_zero_one_advances_room
             q L start ha hstart hlow hhigh hn
           have dist : L-(start+1) = n := by omega
-          obtain ⟨k,hk,kr,kl,kh,kn,prefix⟩ :=
+          obtain ⟨k,hk,kr,kl,kh,kn,hprefix⟩ :=
             ih (start+1) dist next_room nl nh
           refine ⟨k,by omega,kr,kl,kh,kn,?_⟩
           intro i lower upper
           by_cases same : i = start
           · simpa only [same] using hn
-          · exact prefix i (by omega) upper
+          · exact hprefix i (by omega) upper
         · refine ⟨start,Nat.le_refl _,hstart,hlow,hhigh,hn,?_⟩
           intro i lower upper
           have impossible : False := by omega

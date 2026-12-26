@@ -71,7 +71,7 @@ theorem earlier_history_nonprefix_room
     (hk : k < L-1) (hv : columnSum g (L-1) k = v)
     (hv7 : v ≠ 7) (hv0 : v ≠ 0) :
     m+3 ≤ k ∧ k+(m+3) < L-1 := by
-  obtain ⟨g0,_h0,_i0,_j0,_k0,_l0,_p0,_r0,hcan,_carry,prefix,_route,_ports,_maps⟩ :=
+  obtain ⟨g0,_h0,_i0,_j0,_k0,_l0,_p0,_r0,hcan,_carry,hOriginalPrefix,_route,_ports,_maps⟩ :=
     hhistory
   have same := (SevenColumnKernel.PalindromeBridge.canonical_unique hg hcan.1).2
   have partner_fit : (L-1)-1-k < L-1 := by omega
@@ -80,7 +80,7 @@ theorem earlier_history_nonprefix_room
     rw [same k hk,same ((L-1)-1-k) partner_fit]
   exact sevens_zero_nonprefix_room (columnSum g0 (L-1)) (L-1) m k v
     (NormalizationBridge.canonical_admissible _ _ _ hcan.1)
-    prefix.1 hk (same_column.symm.trans hv) hv7 hv0
+    hOriginalPrefix.1 hk (same_column.symm.trans hv) hv7 hv0
 
 /-- Original canonical G14 specialization, with the same supplied row. -/
 theorem earlier_history_fourteen_room

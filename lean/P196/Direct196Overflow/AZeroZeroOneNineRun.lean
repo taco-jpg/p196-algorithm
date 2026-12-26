@@ -171,7 +171,7 @@ theorem selected_zero_one_exit_fourteen_even_reset
     (htail : TailPorts W q j)
     (hbinary : ∀ i, i < W 10 → q 10 i = 0 ∨ q 10 i = 11)
     (hjk : j ≤ k) (hk : k < W 6) (hneq : q 7 k ≠ 9)
-    (prefix : ∀ i, j ≤ i → i < k → q 7 i = 9)
+    (hOriginalPrefix : ∀ i, j ≤ i → i < k → q 7 i = 9)
     (balances :
       (((k-j)%2 = 0 ∧ (actualState (W 6) (q 6) k).delay.toNat+
           (actualState (W 6) (q 6) k).low =
@@ -226,7 +226,7 @@ theorem selected_zero_one_exit_fourteen_even_reset
           intro r hr
           have original := he (j+n) (by omega) (r+7) (by omega) (by omega)
           simpa only [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using original)
-        previous (prefix (j+n) (by omega) (by omega))
+        previous (hOriginalPrefix (j+n) (by omega) (by omega))
         (hbinary (j+n) (by
           have width := hmin 10 (by decide) (by decide)
           omega))
@@ -313,7 +313,7 @@ theorem selected_zero_one_exit_fourteen_even_reset
     (fun r => actualState (W (r+7)) (q (r+7)) k)
     (fun r => actualState (W (r+7)) (q (r+7)) (k+1))
     (fun r => q (r+7) k) htk hek endpoint_tail numbers.1 binary
-  exact ⟨numbers.1,prefix,even_balance.1,endpoint_tail,
+  exact ⟨numbers.1,hOriginalPrefix,even_balance.1,endpoint_tail,
     even_balance.2,reset.1,reset.2.1,reset.2.2,next_tail⟩
 
 
@@ -361,11 +361,11 @@ theorem actual_first_zero_one_fourteen_even_reset
   have hgh : (actualState (W 6+1) (q 7) j).high = 1 := by
     rw [← hwidth]
     exact htail.1.2.2
-  obtain ⟨k,hjk,hkr,_hkl,_hkh,hneq,prefix,balances⟩ :=
+  obtain ⟨k,hjk,hkr,_hkl,_hkh,hneq,hOriginalPrefix,balances⟩ :=
     actual_first_zero_one_exit_balance_five_parity (q 6) (q 7) (W 6) j
       (ha 6 (by decide)) hAg hcg hroom hg hbalance hgl hgh
   have finish := selected_zero_one_exit_fourteen_even_reset W q j k
-    ha hcols hwidth hmin hg htail hbinary hjk (by omega) hneq prefix balances
+    ha hcols hwidth hmin hg htail hbinary hjk (by omega) hneq hOriginalPrefix balances
   exact ⟨k,hjk,hkr,finish⟩
 
 /-- A SAME first G14/reset with no starting fit, source-size, or folded-room premise. -/
@@ -396,7 +396,7 @@ theorem actual_first_zero_one_full_fourteen_even_reset
           9+(actualState (W 6) (q 6) (k+1)).high ∧
       OneOneTail (fun r => actualState (W (r+7)) (q (r+7)) (k+1)) := by
   have carry_zero : DecimalDigits.carry (q 7) (W 7) = 0 := htail.1.1
-  obtain ⟨k,hjk,hlast,_hkl,_hkh,hneq,prefix⟩ :=
+  obtain ⟨k,hjk,hlast,_hkl,_hkh,hneq,hOriginalPrefix⟩ :=
     actual_first_zero_one_full_exit (q 7) (W 7) j (ha 7 (by decide))
       carry_zero htail.1.2.1 htail.1.2.2
   have hk : k < W 6 := by omega
@@ -405,11 +405,11 @@ theorem actual_first_zero_one_full_fourteen_even_reset
     intro i lower upper
     exact (hcols 6 (by decide) i (by
       change i < W 7
-      omega)).symm.trans (prefix i lower upper)
+      omega)).symm.trans (hOriginalPrefix i lower upper)
   have balances := actual_nine_prefix_balance_five_parity (q 6) (W 6) j k
     (ha 6 (by decide)) hjk (Nat.le_of_lt hk) hg hbalance emitted_prefix
   have finish := selected_zero_one_exit_fourteen_even_reset W q j k
-    ha hcols hwidth hmin hg htail hbinary hjk hk hneq prefix balances
+    ha hcols hwidth hmin hg htail hbinary hjk hk hneq hOriginalPrefix balances
   exact ⟨k,hjk,hk,finish⟩
 
 #print axioms growing_fourteen_balance_five

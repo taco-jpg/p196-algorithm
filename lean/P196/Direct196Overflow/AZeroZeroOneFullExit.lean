@@ -85,13 +85,13 @@ theorem actual_first_zero_one_full_exit
               simpa only [same] using last_high
             omega
         have next_distance : L-1-(start+1) = n := by omega
-        obtain ⟨k,lower,upper,kl,kh,kn,prefix⟩ :=
+        obtain ⟨k,lower,upper,kl,kh,kn,hOriginalPrefix⟩ :=
           ih (start+1) next_distance next_bound nl nh
         refine ⟨k,by omega,upper,kl,kh,kn,?_⟩
         intro i il iu
         by_cases same : i = start
         · simpa only [same] using nine
-        · exact prefix i (by omega) iu
+        · exact hOriginalPrefix i (by omega) iu
       · refine ⟨start,Nat.le_refl _,bound,low,high,nine,?_⟩
         intro i il iu
         have impossible : False := by omega
