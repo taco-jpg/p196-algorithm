@@ -147,7 +147,7 @@ def restore_tree(root, legacy, old, common, create):
         if "original_execution_sha256" in spec:
             need(common.digest(dest/"execution.json") == spec["original_execution_sha256"],
                  "exact original execution at each layer")
-        packages.validate_export(dest,module.export_config(spec),module.check_api)
+        packages.validate_export(dest,layers[0][1].export_config(spec),module.check_api)
         if i+1 < len(layers):
             nextkey = LAYERS[i+1]
             need(records["policy.json"][nextkey] == old[nextkey],

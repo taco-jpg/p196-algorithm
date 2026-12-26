@@ -78,6 +78,78 @@ class OriginalStageTests(unittest.TestCase):
             with self.subTest(module=name):
                 self.assertEqual(self.check_native(name),self.records["execution.json"]["targets"][name]["axioms"])
 
+    def test_restore_tree_all_twelve_original_validator_apis(self):
+        layers = resume.load_layers(ROOT,self.old,common)
+        self.assertEqual([key for key,_ in layers],resume.LAYERS)
+        self.assertEqual(len(layers),12)
+        self.assertFalse(hasattr(layers[-1][1],"export_config"))
+        for key,module in layers:
+            expected = {"original":self.old[key]["original"],"files":self.old[key]["files"],
+                "prefix":"post17-36-isolated/","export_status":"EXACT_FAILED_RUN_OUTPUTS_EXTRACTED"}
+            self.assertEqual(layers[0][1].export_config(self.old[key]),expected)
+            self.assertTrue(callable(module.fixed_members))
+            self.assertTrue(callable(module.check_api))
+            if key != "resume_completed":
+                self.assertEqual(module.export_config(self.old[key]),expected)
+        old = copy.deepcopy(self.old)
+        with tempfile.TemporaryDirectory() as directory:
+            legacy = Path(directory)/"legacy"
+            legacy.mkdir()
+            base,nodes,unpacked = legacy,[],{}
+            for key,module in layers:
+                archive = base/"complete_resume/original-outputs.zip"
+                archive.parent.mkdir(parents=True)
+                archive.write_bytes(b"API fixture; parser tested separately")
+                old[key]["transport"]["artifact_bytes"] = archive.stat().st_size
+                old[key]["transport"]["artifact_sha256"] = common.digest(archive)
+                dest = base/"complete_resume/original"
+                dest.mkdir()
+                nodes.append((key,module,dest))
+                base = dest
+            for i in reversed(range(len(nodes))):
+                key,module,dest = nodes[i]
+                spec = old[key]
+                policy = {layers[i+1][0]:old[layers[i+1][0]]} if i+1 < len(layers) else {}
+                (dest/"policy.json").write_text(json.dumps(policy,sort_keys=True)+"\n")
+                spec["original_policy_sha256"] = common.digest(dest/"policy.json")
+                if "original_execution_sha256" in spec:
+                    (dest/"execution.json").write_text("{}\n")
+                    spec["original_execution_sha256"] = common.digest(dest/"execution.json")
+                unpacked[dest] = {"policy.json":policy}
+                origin = spec["original"]
+                api = {
+                    "artifact.original.json":{"id":origin["artifact_id"],"name":origin["artifact_name"],
+                        "size_in_bytes":origin["artifact_bytes"],"digest":"sha256:"+origin["artifact_sha256"],
+                        "expired":False,"workflow_run":{"id":origin["run_id"],"head_sha":origin["source_commit"]}},
+                    "run.original.json":{"id":origin["run_id"],"head_sha":origin["source_commit"],
+                        "run_attempt":1,"status":"completed","conclusion":origin["conclusion"]},
+                    "job.original.json":{"id":origin["job_id"],"run_id":origin["run_id"],
+                        "status":"completed","conclusion":origin["conclusion"]}}
+                exported = {field:origin[field] for field in
+                    ("source_commit","run_id","job_id","artifact_id","artifact_bytes","artifact_sha256")}
+                exported.update(status="EXACT_FAILED_RUN_OUTPUTS_EXTRACTED",Lean_invocations=0,
+                    ledger_writes=0,ref_updates=0,new_acceptance_claimed=False,
+                    members=[{"member":"post17-36-isolated/"+name,**pin}
+                        for name,pin in spec["files"].items()])
+                api["receipt.json"] = exported
+                for name,record in api.items():
+                    (dest/name).write_text(json.dumps(record,sort_keys=True)+"\n")
+            def unpack(_archive,dest,*_args):
+                return unpacked[dest]
+            with patch.object(resume,"load_layers",return_value=layers), \
+                 patch.object(layers[0][1],"load_packages",return_value=self.packages), \
+                 patch.object(layers[0][1],"unpack_exact_outer_container",side_effect=unpack), \
+                 patch.object(self.packages,"unpack_fixed",side_effect=unpack), \
+                 patch.object(self.packages,"validate_export",wraps=self.packages.validate_export) as exported:
+                actual,views = resume.restore_tree(ROOT,legacy,old,common,False)
+            self.assertEqual(actual,layers)
+            self.assertEqual(set(views),set(self.old["target_order"][:33]))
+            self.assertEqual(exported.call_count,12)
+            for (key,module,dest),call in zip(nodes,exported.call_args_list):
+                self.assertEqual(call.args[0],dest)
+                self.assertEqual(call.args[1],layers[0][1].export_config(old[key]))
+                self.assertIs(call.args[2],module.check_api)
+
     def test_frozen_stage_scope(self):
         common.scope(self.policy)
 
