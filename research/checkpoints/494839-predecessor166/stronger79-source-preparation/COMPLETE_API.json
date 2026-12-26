@@ -1,0 +1,1200 @@
+{
+  "schema": "P196.third79-reopening-complete-source-api.v1",
+  "status": "SOURCE_ONLY_NOT_INVOKED",
+  "source": {
+    "git_blob": "6721c3a5b54b5625da6b2fcb1b53e114ae7cacc1",
+    "bytes": 36456,
+    "sha256": "c333acecb709672780996e2408b3df9167026f092e6df4696fb7a14b16f7b49a"
+  },
+  "full_outer_function": "function reopenThirdColumnThrough79(flat,leftRows,firstBase,firstDelta,twoBase,twoDelta,thirdBase,thirdDelta,lateBase,projection,resumes,terminal79,terminalJoin,limits={}) {\n const assert=(p,m)=>{if(!p)throw Error(\"INPUT_OR_INVARIANT: \"+m);};\n const key=p=>[p.V,p.K,p.x,p.y].join(\",\");\n const MASK=(1<<19)-1, pop=m=>{let n=0;for(;m;m&=m-1)n++;return n;};\n const integer=(x,lo,hi)=>Number.isSafeInteger(x)&&lo<=x&&x<=hi;\n const isMask=x=>integer(x,0,MASK);\n const cap={max_entered_states:2000000,max_memo_buckets:500000,\n   max_transition_attempts:4000000,max_elapsed_ms:30000,...limits};\n assert(Object.keys(cap).length===4,\"only the four declared resource limits\");\n for(const [k,v]of Object.entries(cap))assert(integer(v,1,2000000000),\"positive bounded limit \"+k);\n assert(cap.max_entered_states<=2000000&&cap.max_memo_buckets<=500000&&\n   cap.max_transition_attempts<=4000000&&cap.max_elapsed_ms<=30000,\"no resource widening\");\n assert(twoBase.complete===true,\"completed inherited second-column query\");\n assert(twoBase.surviving_parameters.length===140&&twoBase.records.length===596,\"exact remaining140/596 scope\");\n assert(leftRows.length===8&&leftRows.every(r=>r.length===20&&r.every(x=>integer(x,0,18))),\"scalar-table shape; caller authenticates exact bytes\");\n const stages=new Map(flat.filter(s=>s.phase>=22&&s.phase<=65).map(s=>[s.phase,s])),out=new Map();\n assert(stages.size===44,\"all original stages22..65\");\n for(let t=22;t<=65;t++){\n   const s=stages.get(t);assert(s&&s.states.length>0,\"original nonempty row stage\");\n   const depth=12-(Math.floor((t-1)/4)-5);\n   assert(s.states.every(p=>p.length===depth&&p.every(x=>integer(x,0,18))),\"natural retained depth and coefficient bounds\");\n   if(t===22)continue;\n   const prev=stages.get(t-1),m=new Map();\n   for(const e of s.edges){\n     assert(e.length===3,\"three-field original edge\");const [i,c,j]=e;\n     assert(integer(i,0,prev.states.length-1)&&integer(c,0,1)&&integer(j,0,s.states.length-1),\"original edge index\");\n     assert(!m.has(2*i+c),\"deterministic saved successor\");m.set(2*i+c,j);\n   }\n   out.set(t-1,m);\n }\n const one=new Map();\n for(const l of firstBase.levels){\n   const n=stages.get(l.phase)?.states.length;\n   assert(n!==undefined&&!one.has(l.phase)&&l.visited.length===n&&l.live.length===n,\"one-column stage shape\");\n   for(let i=0;i<n;i++)assert(isMask(l.visited[i])&&isMask(l.live[i])&&(l.live[i]&l.visited[i])===l.live[i],\"one-column masks\");\n   one.set(l.phase,{v:l.visited.slice(),l:l.live.slice()});\n }\n assert(one.size===32&&firstDelta.memo_extension.length===32,\"complete one-column levels\");\n const oneDeltaPhases=new Set();\n for(const l of firstDelta.memo_extension){\n   const m=one.get(l.phase);\n   assert(m&&!oneDeltaPhases.has(l.phase)&&l.visited_added.length===m.v.length&&l.live_added.length===m.v.length,\"one-column delta shape\");oneDeltaPhases.add(l.phase);\n   for(let i=0;i<m.v.length;i++){\n     const v=l.visited_added[i],p=l.live_added[i];\n     assert(isMask(v)&&isMask(p)&&(p&v)===p&&(m.v[i]&v)===0,\"disjoint one-column delta\");\n     m.v[i]|=v;m.l[i]|=p;\n   }\n }\n let oneCount=0;for(const m of one.values())for(const v of m.v)oneCount+=pop(v);\n assert(oneCount===124289&&oneCount===firstBase.counts.visited_states+firstDelta.counts.added_future_states,\"124289 inherited one-column decisions\");\n const two=new Map(Array.from(stages.keys(),t=>[t,new Map()]));\n function loadTwo(levels,extension){\n   const phases=new Set();\n   for(const l of levels){\n     const m=two.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"two-column phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===5,\"two-column five-field mask row\");const [i,x,v,p,w]=row,k=i*19+x;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&!seen.has(k),\"two-column source key\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"two-column mask subsets\");\n       const old=m.get(k)||{v:0,l:0,w:0};\n       assert(extension?(old.v&v)===0:!m.has(k),\"disjoint inherited two-column classifications\");\n       m.set(k,{v:old.v|v,l:old.l|p,w:old.w|w});\n     }\n   }\n   assert(phases.size===32,\"complete two-column phase list\");\n }\n loadTwo(twoBase.levels,false);loadTwo(twoDelta.memo_extension,true);\n let twoCount=0;for(const m of two.values())for(const r of m.values())twoCount+=pop(r.v);\n assert(twoCount===38020&&twoCount===twoBase.counts.completed_future_states+twoDelta.counts.new_states,\"38020 inherited two-column decisions\");\n const oldForced=new Map();\n for(const l of twoBase.forced_levels){\n   assert(integer(l.phase,22,24)&&!oldForced.has(l.phase),\"inherited forced phase\");const m=new Map();\n   for(const [k,v]of l.entries){\n     assert(integer(k,0,stages.get(l.phase).states.length*19*19*8-1)&&integer(v,0,2)&&!m.has(k),\"inherited forced decision\");\n     assert(k%8<(1<<(25-l.phase)),\"remaining forced carry code\");m.set(k,v);\n   }\n   oldForced.set(l.phase,m);\n }\n assert(oldForced.size===3,\"all inherited forced stages\");\n assert(thirdBase.complete===true&&thirdBase.surviving_parameters.length===136&&thirdBase.records.length===575,\"completed third136/575\");\n assert(thirdDelta.complete===true&&thirdDelta.counts.completed_new_future_states===8843,\"completed sparse8843\");\n assert(lateBase.complete===true&&lateBase.counts.completed_states===8227&&lateBase.roots.length===219,\"completed late8227/219\");\n const oldThird=new Map(Array.from({length:32},(_,n)=>[22+n,new Map()]));\n function loadThird(levels,extension){\n   const phases=new Set();\n   for(const l of levels){\n     const m=oldThird.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"third inherited phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===6,\"third mask row\");const[i,x,y,v,p,w]=row,k=(i*19+x)*19+y;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&integer(y,0,18)&&!seen.has(k),\"third inherited key\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"third masks\");\n       const r=m.get(k)||{v:0,l:0,w:0};\n       assert(extension?(r.v&v)===0:!m.has(k),\"disjoint inherited third masks\");\n       m.set(k,{v:r.v|v,l:r.l|p,w:r.w|w});\n     }\n   }\n   assert(phases.size===32,\"all inherited third phases\");\n }\n loadThird(thirdBase.levels,false);loadThird(thirdDelta.memo_extension,true);\n let thirdCount=0,thirdDead=0;\n for(const m of oldThird.values())for(const r of m.values()){thirdCount+=pop(r.v);thirdDead+=pop(r.v&~r.l);}\n assert(thirdCount===75390&&thirdDead===67893,\"66547+8843 inherited third classifications\");\n const oldThirdForced=new Map();\n for(const l of thirdBase.forced_levels){\n   assert(integer(l.phase,22,24)&&!oldThirdForced.has(l.phase)&&l.unfinished_keys.length===0,\"completed inherited third forced phase\");\n   const m=new Map();\n   for(const[k,v]of l.entries){\n     assert(integer(k,0,stages.get(l.phase).states.length*6859*8-1)&&integer(v,0,2)&&!m.has(k),\"old third forced entry\");\n     assert(k%8<(1<<(25-l.phase)),\"remaining third forced code\");m.set(k,v);\n   }\n   oldThirdForced.set(l.phase,m);\n }\n assert(oldThirdForced.size===3,\"all old third forced phases\");\n const late=new Map();let lateCount=0,lateLive=0;\n for(const l of lateBase.levels){\n   assert(integer(l.phase,53,65)&&!late.has(l.phase),\"late phase\");const m=new Map(),n=stages.get(l.phase).states.length;\n   for(const row of l.entries){\n     assert(row.length===7,\"late saved entry\");const[i,x,y,z,v,eta]=row,k=(i*19+x)*19+y,bit=1<<z;\n     assert(integer(i,0,n-1)&&[x,y,z].every(q=>integer(q,0,18))&&integer(v,0,1),\"late key/bounds\");\n     assert(v?(l.phase===65?eta===-1:integer(eta,0,1)):eta===-1,\"late exact choice status\");\n     const r=m.get(k)||{v:0,l:0,w:0};assert(!(r.v&bit),\"unique late key\");\n     r.v|=bit;if(v){r.l|=bit;if(eta===1)r.w|=bit;}m.set(k,r);lateCount++;lateLive+=v;\n   }\n   late.set(l.phase,m);\n }\n assert(late.size===13&&lateCount===8227&&lateLive===13,\"exact inherited late records\");\n const contexts=new Map(),preimages=new Map();let contextTriples=0,candidateIndices=0;\n for(const c of thirdBase.incoming_contexts){\n   assert(c.complete&&integer(c.id,0,3)&&c.id===2*c.c21+c.low21&&!contexts.has(c.id),\"completed same incoming context\");\n   assert(c.triples.every(q=>[q.x22,q.y22,q.z22,q.extra21_12,q.extra21_13,q.extra21_14].every(v=>integer(v,0,18))),\"saved incoming coefficient bounds\");\n   contexts.set(c.id,c);contextTriples+=c.triples.length;\n }\n for(const a of thirdBase.incoming_preimages){\n   const c=contexts.get(a.context);assert(a.complete&&c&&!preimages.has(a.preimage),\"complete unique incoming preimage\");\n   assert(a.c21===c.c21&&a.low21===c.low21&&a.row21.length===12&&integer(a.old_index,0,stages.get(22).states.length-1),\"same original incoming binding\");\n   let prev=-1;for(const n of a.candidate_indices){assert(integer(n,0,c.triples.length-1)&&n>prev,\"saved candidate indices, no enumeration\");prev=n;}\n   preimages.set(a.preimage,a);candidateIndices+=a.candidate_indices.length;\n }\n assert(contexts.size===4&&contextTriples===25382&&preimages.size===146&&candidateIndices===533546,\"exact saved incoming scope\");\n const originals=new Map();\n for(const d of thirdBase.future_decisions){\n   const k=d.preimage+\"/\"+d.future,a=preimages.get(d.preimage);\n   assert(!originals.has(k)&&a&&JSON.stringify(d.parameter)===JSON.stringify(a.parameter)&&d.old_index===a.old_index&&d.c21===a.c21,\"old decision incoming binding\");\n   assert(d.carries.length===3&&d.carries.every(c=>integer(c,0,1))&&typeof d.feasible===\"boolean\",\"old same forced carries\");originals.set(k,d);\n }\n assert(originals.size===549&&thirdBase.future_decisions.filter(d=>d.feasible).length===527,\"527 positive/22 negative old decisions\");\n const rootKeys=new Set(thirdBase.surviving_parameters.map(key));\n for(const r of thirdBase.records){\n   const a=preimages.get(r.preimage);assert(a&&rootKeys.has(a.parameter.join(\",\"))&&r.retained_future.length>0,\"remaining original136 record\");\n   for(const w of r.retained_future)assert(originals.get(r.preimage+\"/\"+w)?.feasible===true,\"only old retained positive decisions\");\n }\n assert(projection.summary.decisions===549&&projection.summary.roots_with_chosen_continuation65===1,\"frozen saved-witness projection\");\n const projected=new Map(projection.decisions.map(d=>[d.preimage+\"/\"+d.future,d]));\n assert(projected.size===549,\"unique projected decisions\");\n assert(Array.isArray(resumes)&&resumes.length===2,\"exact two authenticated free65 histories, in chronological order\");\n const resumedFuture=new Map(Array.from(stages.keys(),t=>[t,new Map()]));\n const resumedForced=new Map([22,23,24].map(t=>[t,new Map()]));\n const resumedDecisions=new Map();let resumedFutureCount=0,resumedForcedCount=0;\n for(const history of resumes){\n   assert(history.schema===\"P196.sparse-third-column-reopening-through65.v1\"||history.schema===\"P196.sparse-third-column-resume-through65.v1\",\"same65 snapshot schema\");\n   assert(history.status===\"INCOMPLETE_SAVED_MEMO_NO_UNFINISHED_NEGATIVE_CLAIMS\"&&!history.complete,\"only partial saved histories\");\n   const phases=new Set();let historyFuture=0,historyForced=0;\n   for(const l of history.memo_extension){\n     const m=resumedFuture.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"unique same-horizon future phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===6,\"resume future mask row\");const[i,x,y,v,p,w]=row,k=(i*19+x)*19+y;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&integer(y,0,18)&&!seen.has(k),\"resume future coordinates\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"resume future masks\");\n       const old=m.get(k)||{v:0,l:0,w:0};\n       assert((old.v&v)===0,\"history future deltas are disjoint\");\n       assert(!((late.get(l.phase)?.get(k)?.v||0)&v),\"resume deltas exclude retained late states\");\n       m.set(k,{v:old.v|v,l:old.l|p,w:old.w|w});historyFuture+=pop(v);\n     }\n   }\n   assert(phases.size===44&&historyFuture===history.counts.completed_future_states,\"complete44-phase exported decision accounting\");\n   const forcedPhases=new Set();\n   for(const l of history.forced_extension){\n     const m=resumedForced.get(l.phase);assert(m&&!forcedPhases.has(l.phase),\"unique resumed forced phase\");forcedPhases.add(l.phase);\n     for(const[k,v]of l.entries){\n       assert(integer(k,0,stages.get(l.phase).states.length*6859*8-1)&&integer(v,0,2)&&!m.has(k),\"completed disjoint forced decision\");\n       assert(k%8<(1<<(25-l.phase)),\"resumed forced carry code\");m.set(k,v);historyForced++;\n     }\n   }\n   assert(forcedPhases.size===3&&historyForced===history.counts.completed_forced_states,\"complete resumed forced accounting\");\n   resumedFutureCount+=historyFuture;resumedForcedCount+=historyForced;\n   const priorKeys=Array.from(resumedDecisions.keys()),currentKeys=new Set();\n   for(const d of history.future_decisions){\n     const k=d.preimage+\"/\"+d.future,o=originals.get(k);\n     assert(o&&!currentKeys.has(k)&&typeof d.feasible===\"boolean\",\"unique completed horizon decision\");currentKeys.add(k);\n     assert(d.old_index===o.old_index&&d.c21===o.c21&&JSON.stringify(d.parameter)===JSON.stringify(o.parameter)&&JSON.stringify(d.carries)===JSON.stringify(o.carries),\"unchanged original incoming decision context\");\n     const previous=resumedDecisions.get(k);\n     if(previous)assert(JSON.stringify(previous)===JSON.stringify(d),\"completed decision is unchanged across snapshots\");\n     else resumedDecisions.set(k,d);\n   }\n   assert(priorKeys.every(k=>currentKeys.has(k))&&currentKeys.size===history.counts.unique_decisions,\"all earlier completed decisions retained\");\n }\n const resumeLast=resumes[resumes.length-1],resumeCursor=resumeLast.stopped?.active_decision;\n assert(resumeCursor&&integer(resumeCursor.preimage,0,1000000)&&integer(resumeCursor.future,0,1000000),\"exact active resume decision\");\n const cursorKey=resumeCursor.preimage+\"/\"+resumeCursor.future,cursorSource=preimages.get(resumeCursor.preimage);\n assert(originals.get(cursorKey)?.feasible===true&&!resumedDecisions.has(cursorKey)&&cursorSource,\"interrupted decision is not completed\");\n assert(integer(resumeCursor.candidate_position,0,cursorSource.candidate_indices.length-1)&&resumeCursor.completed_candidates===resumeCursor.candidate_position,\"exact completed candidate prefix\");\n const cp=resumeCursor.candidate_position,ci=resumeCursor.last_candidate_index;\n assert(ci===cursorSource.candidate_indices[cp]||(cp===0?ci===null:ci===cursorSource.candidate_indices[cp-1]),\"cursor retained across an inside-branch or pre-candidate interruption\");\n assert(resumedDecisions.size===resumeLast.counts.unique_decisions&&resumedDecisions.size<549,\"strict remaining work\");\n // Reading this authenticated complete table does not replay its census.\n assert(resumedFutureCount===1458777&&resumedForcedCount===827443&&resumedDecisions.size===441,\n   \"exact completed free65 history scope\");\n assert(terminal79.schema===\"p196-terminal65-four-prefix-through79-result-v1\"&&\n   terminal79.complete===true&&terminal79.forward_complete===true&&terminal79.stopped===null&&terminal79.active===null,\n   \"complete authenticated terminal79 census\");\n assert(terminal79.counts.initial_universe===6859&&terminal79.counts.live_roots===45&&\n   terminal79.counts.dead_roots===6814&&terminal79.counts.unknown_roots===0,\n   \"complete6859 terminal classification,45 positive\");\n assert(terminal79.roots.length===6859&&terminal79.layers.length===15&&terminal79.witnesses.length===45,\n   \"terminal table and witness shapes\");\n assert(stages.get(65).states.length===1&&JSON.stringify(stages.get(65).states[0])===\"[5]\",\n   \"same full four-prefix at phase65\");\n const terminalRecords=new Map(),terminalPaths=new Map();let terminalPositiveCount=0;\n for(let i=0;i<6859;i++){\n   const r=terminal79.roots[i],q=[5,Math.floor(i/361),Math.floor(i/19)%19,i%19];\n   assert(JSON.stringify(r.prefix)===JSON.stringify(q)&&typeof r.feasible===\"boolean\",\n     \"exact exhaustive terminal input indexing\");\n   assert(r.status===(r.feasible?\"PREFIX_PATH_EXISTS\":\"NO_GUARDED_PREFIX_PATH\"),\"terminal label qualification\");\n   assert(JSON.stringify(terminal79.layers[0].rows[i])===JSON.stringify(q)&&terminal79.layers[0].live[i]===r.feasible,\n     \"same terminal root and layer label\");\n   terminalRecords.set(q.join(\",\"),{root_index:i,prefix:r.prefix,feasible:r.feasible});terminalPositiveCount+=r.feasible?1:0;\n }\n assert(terminalPositiveCount===45,\"exact retained terminal positive count\");\n for(const w of terminal79.witnesses){\n   assert(integer(w.root_index,0,6858)&&terminal79.roots[w.root_index].feasible===true&&\n     !terminalPaths.has(w.root_index)&&w.path.length===15,\"one complete recorded witness per positive terminal\");\n   let index=w.root_index;\n   for(let t=65;t<=79;t++){\n     const l=terminal79.layers[t-65],p=w.path[t-65];\n     assert(l.phase===t&&p.phase===t&&p.row===index&&l.live[index]===true&&\n       JSON.stringify(p.prefix)===JSON.stringify(l.rows[index]),\"same saved terminal witness row\");\n     if(t===79){assert(p.inward===null,\"no outgoing79 condition\");break;}\n     const c=l.chosen[index],e=l.obligations[2*index+c];\n     assert(integer(c,0,1)&&p.inward===c&&e.source_index===index&&e.inward===c&&\n       e.partial_edge===true&&e.target_head_guard===true&&integer(e.target_index,0,terminal79.layers[t-64].rows.length-1),\n       \"recorded audited terminal witness edge\");\n     index=e.target_index;\n   }\n   terminalPaths.set(w.root_index,w.path);\n }\n function terminal65Info(i,x,y,z){\n   assert(integer(i,0,stages.get(65).states.length-1)&&[x,y,z].every(v=>integer(v,0,18)),\"bounded actual terminal coordinates\");\n   const q=stages.get(65).states[i].concat([x,y,z]),r=terminalRecords.get(q.join(\",\"));\n   assert(r&&q.length===4,\"complete terminal oracle, never missing-as-false\");return r;\n }\n assert(terminalJoin.schema===\"P196.saved65-terminal79-label-join.v1\"&&terminalJoin.chosen_decisions===161&&\n   terminalJoin.chosen_paths_extending79===12&&terminalJoin.choices.length===161,\"exact saved positive65 projection\");\n const joinedChoices=new Map();let joinedPositive=0,free65Negative=0,free65Positive=0;\n for(const q of terminalJoin.choices){\n   const k=q.preimage+\"/\"+q.future,d=resumedDecisions.get(k),r=terminalRecords.get(q.terminal65.join(\",\"));\n   assert(d?.feasible===true&&!joinedChoices.has(k)&&JSON.stringify(q.parameter)===JSON.stringify(d.parameter)&&r,\n     \"same completed free65 decision in saved terminal join\");\n   assert(q.chosen_path_extends79===r.feasible,\"exact stronger terminal lookup\");\n   joinedChoices.set(k,q);joinedPositive+=q.chosen_path_extends79?1:0;\n }\n for(const[k,d]of resumedDecisions){\n   if(d.feasible){free65Positive++;assert(joinedChoices.has(k),\"every old positive is projected\");}\n   else free65Negative++;\n }\n assert(free65Negative===280&&free65Positive===161&&joinedPositive===12,\n   \"280 inherited negatives,12 retained positives,257 unresolved decisions\");\n\n const counters={one_column_classifications_reused:oneCount,two_column_classifications_reused:twoCount,\n   third_column_classifications_reused:thirdCount,third_negative_classifications_reused:thirdDead,late_classifications_inspected:lateCount,\n   known_one_column_dead_hits:0,known_two_column_dead_hits:0,known_third_column_dead_hits:0,\n   known_forced_two_dead_hits:0,known_forced_third_dead_hits:0,late_positive_ordering_hints:0,late_negative_hits:0,\n   inherited_free65_snapshot_count:resumes.length,inherited_free65_future_classifications:resumedFutureCount,\n   inherited_free65_forced_classifications:resumedForcedCount,inherited_free65_decisions:resumedDecisions.size,\n   resumed_future_positive_ordering_hints:0,resumed_future_negative_hits:0,\n   resumed_forced_positive_ordering_hints:0,resumed_forced_negative_hits:0,\n   terminal79_universe:6859,terminal79_positive_roots:45,terminal79_negative_roots:6814,\n   initial_stronger_negative_decisions:280,initial_stronger_positive_decisions:12,initial_unresolved_decisions:257,\n   entered_future_states:0,entered_forced_states:0,reserved_memo_buckets:0,\n   new_future_transitions:0,new_forced_transitions:0,new_future_missing_edges:0,new_forced_missing_edges:0,\n   new_forced_carry_mismatches:0,new_terminal_states:0,future_cache_hits:0,forced_cache_hits:0,\n   retained_free65_negative_decisions:0,retained_verified79_positive_decisions:0,\n   completed_reopened_decisions:0,candidate_indices_examined:0};\n const started=Date.now(),STOP=Symbol(\"THIRD79_RESOURCE_BOUNDARY\");let stopReason=null,active=null;\n function halt(reason){stopReason=reason;throw STOP;}\n function clockBudget(){if(Date.now()-started>=cap.max_elapsed_ms)halt(\"elapsed_ms\");}\n function enterState(kind){clockBudget();if(counters.entered_future_states+counters.entered_forced_states>=cap.max_entered_states)halt(\"entered_states\");counters[kind]++;}\n function reserveBucket(){if(counters.reserved_memo_buckets>=cap.max_memo_buckets)halt(\"memo_buckets\");counters.reserved_memo_buckets++;}\n function transition(kind){clockBudget();if(counters.new_future_transitions+counters.new_forced_transitions>=cap.max_transition_attempts)halt(\"transition_attempts\");counters[kind]++;}\n const norm=(p,c)=>{for(const x of p)c=Math.floor((x+c)/10);return c;},lowCache=new Map();\n function low(t,i){\n   const k=t+\"/\"+i;if(lowCache.has(k))return lowCache.get(k);\n   const p=stages.get(t).states[i],r=leftRows[t%8];\n   const v=norm(p,norm(r.slice(0,Math.floor((t+3)/4)%20),norm(r.concat(r),0)));\n   assert(integer(v,0,1),\"actual-prefix low bit\");lowCache.set(k,v);return v;\n }\n function lowerDead(t,i,x,y){\n   if(t>53)return false;\n   const a=one.get(t),bx=1<<x;\n   if((a.v[i]&bx)&&!(a.l[i]&bx)){counters.known_one_column_dead_hits++;return true;}\n   const b=two.get(t).get(i*19+x),by=1<<y;\n   if(b&&(b.v&by)&&!(b.l&by)){counters.known_two_column_dead_hits++;return true;}\n   return false; // Missing entries and inherited positives do not decide the third column.\n }\n function update(t,i,x,y,z,eta){\n   const p=stages.get(t).states[i],L=low(t,i);\n   const h2=Math.floor((z+eta)/10),h1=Math.floor((y+h2)/10),h0=Math.floor((x+h1)/10);\n   const L1=Math.floor((x+L)/10),L2=Math.floor((y+L1)/10),odd=t%2===1;\n   const xp=(x+L)%10+(odd?(x+h1)%10:(p[p.length-1]+h0)%10);\n   const yp=(y+L1)%10+(odd?(y+h2)%10:(x+h1)%10);\n   const zp=(z+L2)%10+(odd?(z+eta)%10:(y+h2)%10);\n   assert(integer(h0,0,1)&&integer(h1,0,1)&&integer(h2,0,1)&&integer(xp,0,18)&&integer(yp,0,18)&&integer(zp,0,18),\"three linked-column bounds\");\n   return {h0,h1,h2,x:xp,y:yp,z:zp};\n }\n const memo=new Map(Array.from(stages.keys(),t=>[t,new Map()]));\n const forcedMemo=new Map([22,23,24].map(t=>[t,new Map()]));\n function thirdDeadAt(t,i,x,y,z){\n   const r=oldThird.get(t)?.get((i*19+x)*19+y),bit=1<<z;\n   if(r&&(r.v&bit)&&!(r.l&bit)){counters.known_third_column_dead_hits++;return true;}return false;\n }\n function future(t,i,x,y,z){\n   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;\n   const k=(i*19+x)*19+y,bit=1<<z,old=oldThird.get(t)?.get(k);\n   const inherited=late.get(t)?.get(k),continued=resumedFuture.get(t).get(k);\n   if(inherited&&(inherited.v&bit)&&!(inherited.l&bit)){counters.late_negative_hits++;return false;}\n   if(continued&&(continued.v&bit)&&!(continued.l&bit)){counters.resumed_future_negative_hits++;return false;}\n   const m=memo.get(t);let r=m.get(k);\n   if(r&&(r.v&bit)){counters.future_cache_hits++;return !!(r.l&bit);}\n   enterState(\"entered_future_states\");\n   if(!r){reserveBucket();r={v:0,l:0,w:0,p:0};m.set(k,r);}\n   assert(!(r.p&bit),\"strict forward phase prevents pending revisit\");r.p|=bit;\n   let live=false,choice=0;\n   if(t===65){live=terminal65Info(i,x,y,z).feasible;counters.new_terminal_states++;}\n   else{\n     let hint=old;\n     if(inherited&&(inherited.l&bit)){hint=inherited;counters.late_positive_ordering_hints++;}\n     if(continued&&(continued.l&bit)){hint=continued;counters.resumed_future_positive_ordering_hints++;}\n     const preferred=hint&&(hint.l&bit)&&(hint.w&bit)?1:0;\n     for(const eta of [preferred,1-preferred]){\n       transition(\"new_future_transitions\");const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);\n       if(j===undefined){counters.new_future_missing_edges++;continue;}\n       if(future(t+1,j,u.x,u.y,u.z)){live=true;choice=eta;break;}\n     }\n   }\n   r.p&=~bit;r.v|=bit;if(live){r.l|=bit;if(choice===1)r.w|=bit;}return live;\n }\n function forced(t,i,x,y,z,code){\n   if(t===25)return future(t,i,x,y,z);\n   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;\n   const oldPair=((i*19+x)*19+y)*8+code;\n   if(oldForced.get(t).get(oldPair)===0){counters.known_forced_two_dead_hits++;return false;}\n   const k=(((i*19+x)*19+y)*19+z)*8+code;\n   if(oldThirdForced.get(t).get(k)===0){counters.known_forced_third_dead_hits++;return false;}\n   const retained=resumedForced.get(t).get(k);\n   if(retained===0){counters.resumed_forced_negative_hits++;return false;}\n   const m=forcedMemo.get(t);\n   if(m.has(k)){const v=m.get(k);assert(v!==null,\"no same-phase forced pending revisit\");counters.forced_cache_hits++;return v>0;}\n   enterState(\"entered_forced_states\");reserveBucket();m.set(k,null);\n   const old=oldThirdForced.get(t).get(k);\n   if(retained>0)counters.resumed_forced_positive_ordering_hints++;\n   const preferred=retained>0?retained-1:old===2?1:0;\n   for(const eta of [preferred,1-preferred]){\n     transition(\"new_forced_transitions\");const u=update(t,i,x,y,z,eta);\n     if(u.h0!==(code&1)){counters.new_forced_carry_mismatches++;continue;}\n     const j=out.get(t).get(2*i+u.h0);\n     if(j===undefined){counters.new_forced_missing_edges++;continue;}\n     if(forced(t+1,j,u.x,u.y,u.z,code>>1)){m.set(k,eta+1);return true;}\n   }\n   m.set(k,0);return false;\n }\n function witness(i,x,y,z,code){\n   const path=[];\n   for(let t=22;t<=65;t++){\n     if(t===65){assert(terminal65Info(i,x,y,z).feasible,\"positive witness satisfies stronger terminal\");path.push({phase:t,state:[i,x,y,z],eta:null});break;}\n     let eta;\n     if(t<25){\n       const k=(((i*19+x)*19+y)*19+z)*8+code,v=forcedMemo.get(t).get(k);\n       assert(v>0,\"new completed stronger forced witness\");eta=v-1;\n     }else{\n       const k=(i*19+x)*19+y,bit=1<<z,r=memo.get(t).get(k);\n       assert(r&&(r.v&bit)&&(r.l&bit),\"new completed stronger future witness\");eta=(r.w&bit)?1:0;\n     }\n     path.push({phase:t,state:[i,x,y,z],eta});\n     const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);\n     assert(j!==undefined,\"positive witness saved edge\");\n     i=j;x=u.x;y=u.y;z=u.z;if(t<25)code>>=1;\n   }\n   return path;\n }\n function verifySaved79Positive(d,j){\n   const a=preimages.get(d.preimage),w=d.witness,path=w?.path22_to65;\n   assert(d.feasible===true&&j.chosen_path_extends79===true&&path?.length===44,\n     \"retained stronger positive has a complete audited22..65 witness\");\n   assert(w.incoming_context===a.context&&a.candidate_indices.includes(w.incoming_context_index),\n     \"same original incoming candidate\");\n   const q=contexts.get(a.context).triples[w.incoming_context_index];\n   for(const field of Object.keys(q))assert(w[field]===q[field],\"complete retained incoming assignment\");\n   assert(JSON.stringify(path[0].state)===JSON.stringify([a.old_index,w.x22,w.y22,w.z22]),\"same initial extended prefix\");\n   let code=d.carries[0]+2*d.carries[1]+4*d.carries[2];\n   for(let t=22;t<=65;t++){\n     const p=path[t-22];assert(p.phase===t&&p.state.length===4,\"retained path phase/depth\");\n     const[i,x,y,z]=p.state,bit=1<<z,k=(i*19+x)*19+y;\n     assert(integer(i,0,stages.get(t).states.length-1)&&[x,y,z].every(v=>integer(v,0,18)),\"retained path coordinates\");\n     if(t===65){assert(p.eta===null,\"no replayed terminal edge\");break;}\n     assert(integer(p.eta,0,1),\"recorded retained carry\");\n     if(t<25){\n       const v=resumedForced.get(t).get((k*19+z)*8+code);\n       assert(v===p.eta+1,\"same saved completed forced choice\");code>>=1;\n     }else{\n       const old=late.get(t)?.get(k),continued=resumedFuture.get(t).get(k);\n       const r=old&&(old.v&bit)?old:continued;\n       assert(r&&(r.v&bit)&&(r.l&bit)&&p.eta===((r.w&bit)?1:0),\"same saved completed future choice\");\n     }\n   }\n   const[i,x,y,z]=path[43].state,r=terminal65Info(i,x,y,z);\n   assert(r.feasible&&JSON.stringify(r.prefix)===JSON.stringify(j.terminal65)&&terminalPaths.has(r.root_index),\n     \"identical terminal row joins the audited79 witness\");\n   return {...d,witness:{...w,terminal65_prefix:r.prefix,terminal79_root_index:r.root_index,\n     path65_to79:terminalPaths.get(r.root_index)},reused_free65_positive_verified_to79:true};\n }\n const decisions=[],decisionMap=new Map();\n function retain(d){const k=d.preimage+\"/\"+d.future;assert(!decisionMap.has(k),\"unique returned decision\");decisions.push(d);decisionMap.set(k,d);}\n for(const d of thirdBase.future_decisions){\n   const p=projected.get(d.preimage+\"/\"+d.future);assert(p,\"every original decision has exact earlier projection provenance\");\n   if(!d.feasible)assert(p.status===\"RETAINED_OLD_NEGATIVE\",\"original negative projection\");\n }\n for(const[k,d]of resumedDecisions){\n   if(!d.feasible){retain(d);counters.retained_free65_negative_decisions++;}\n   else{\n     const j=joinedChoices.get(k);assert(j,\"every completed positive has a saved terminal projection\");\n     if(j.chosen_path_extends79){retain(verifySaved79Positive(d,j));counters.retained_verified79_positive_decisions++;}\n     // A failed chosen path is unresolved; no negative is inferred here.\n   }\n }\n assert(counters.retained_free65_negative_decisions===280&&counters.retained_verified79_positive_decisions===12&&\n   decisions.length===292,\"exact stronger initial decision scope\");\n function check(d){\n   const k=d.preimage+\"/\"+d.future;if(decisionMap.has(k))return;\n   const a=preimages.get(d.preimage),ctx=contexts.get(a.context),code=d.carries[0]+2*d.carries[1]+4*d.carries[2];\n   const startPosition=k===cursorKey?resumeCursor.candidate_position:0;\n   active={preimage:d.preimage,future:d.future,candidate_position:startPosition,completed_candidates:startPosition,\n     last_candidate_index:k===cursorKey?resumeCursor.last_candidate_index:null};\n   let found=null;\n   for(let pos=startPosition;pos<a.candidate_indices.length;pos++){\n     active.candidate_position=pos;clockBudget();\n     const n=a.candidate_indices[pos],q=ctx.triples[n];active.last_candidate_index=n;counters.candidate_indices_examined++;\n     if(forced(22,a.old_index,q.x22,q.y22,q.z22,code)){\n       const path22_to65=witness(a.old_index,q.x22,q.y22,q.z22,code),end=path22_to65[43].state;\n       const terminal=terminal65Info(...end);\n       assert(terminal.feasible&&terminalPaths.has(terminal.root_index),\"new positive joins exact79 witness\");\n       found={...q,incoming_context:a.context,incoming_context_index:n,path22_to65,\n         terminal65_prefix:terminal.prefix,terminal79_root_index:terminal.root_index,\n         path65_to79:terminalPaths.get(terminal.root_index)};break;\n     }\n     active.completed_candidates=pos+1;active.candidate_position=pos+1;\n   }\n   retain({preimage:d.preimage,future:d.future,parameter:d.parameter,old_index:a.old_index,c21:a.c21,\n     carries:d.carries,feasible:found!==null,witness:found,reopened_after_failed_chosen_witness:true});\n   counters.completed_reopened_decisions++;active=null;\n }\n let complete=true,stopped=null;\n try{for(const d of thirdBase.future_decisions)if(d.feasible)check(d);}\n catch(e){if(e!==STOP)throw e;complete=false;stopped={reason:stopReason,limits:cap,active_decision:active};}\n const records=[],dropped=[];\n for(const r of resumeLast.records){\n   const retained=r.retained_future.filter(w=>{\n     const d=decisionMap.get(r.preimage+\"/\"+w);\n     if(d&&d.feasible===false){dropped.push({phase16_record:r.phase16_record,preimage:r.preimage,future:w});return false;}\n     return true;\n   });\n   if(retained.length)records.push({...r,before_stronger79_reopening:r.retained_future.slice(),retained_future:retained});\n }\n const liveKeys=new Set(records.map(r=>preimages.get(r.preimage).parameter.join(\",\")));\n const surviving=resumeLast.surviving_parameters.filter(p=>liveKeys.has(key(p)));\n const excluded=resumeLast.surviving_parameters.filter(p=>!liveKeys.has(key(p)));\n const cumulativeExcluded=thirdBase.surviving_parameters.filter(p=>!liveKeys.has(key(p)));\n let done=0,live=0,pending=0,forcedDone=0,forcedLive=0;\n const levels=Array.from(memo,([phase,m])=>({phase,entries:Array.from(m,([k,r])=>{\n   if(!r.v)return null;done+=pop(r.v);live+=pop(r.l);\n   return[Math.floor(k/361),Math.floor(k/19)%19,k%19,r.v,r.l,r.w];\n }).filter(Boolean).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]),\n unfinished_keys:Array.from(m,([k,r])=>{if(!r.p)return null;pending+=pop(r.p);return[Math.floor(k/361),Math.floor(k/19)%19,k%19,r.p];}).filter(Boolean)}));\n const forcedLevels=Array.from(forcedMemo,([phase,m])=>({phase,entries:Array.from(m).filter(([,v])=>{\n   if(v===null)return false;forcedDone++;if(v>0)forcedLive++;return true;\n }).sort((a,b)=>a[0]-b[0]),unfinished_keys:Array.from(m).filter(([,v])=>v===null).map(([k])=>k).sort((a,b)=>a-b)}));\n if(complete){assert(done===counters.entered_future_states&&forcedDone===counters.entered_forced_states&&decisions.length===549&&pending===0,\"complete accounting\");}\n return{schema:\"P196.sparse-third-column-reopening-through79.v1\",\n   status:complete?\"COMPUTATIONAL_ONLY_NOT_LEAN_VERIFIED\":\"INCOMPLETE_SAVED_MEMO_NO_UNFINISHED_NEGATIVE_CLAIMS\",\n   complete,stopped,limits:cap,elapsed_ms:Date.now()-started,\n   counts:{original_scope_roots:136,prior_roots:resumeLast.surviving_parameters.length,roots:surviving.length,\n     new_exclusions:excluded.length,cumulative_exclusions:cumulativeExcluded.length,prior_records:resumeLast.records.length,records:records.length,\n     dropped_future_choices:dropped.length,unique_decisions:decisions.length,old_negative_decisions:22,\n     unresolved_old_positive_decisions:originals.size-decisions.length,\n     completed_future_states:done,completed_future_live:live,completed_future_dead:done-live,\n     completed_forced_states:forcedDone,completed_forced_live:forcedLive,completed_forced_dead:forcedDone-forcedLive,\n     unfinished_entered_states:counters.entered_future_states+counters.entered_forced_states-done-forcedDone,\n     pending_future_bits:pending,...counters},\n   surviving_parameters:surviving,new_excluded_parameters:excluded,cumulative_excluded_parameters:cumulativeExcluded,records,dropped_future_choices:dropped,\n   future_decisions:decisions.sort((a,b)=>a.preimage-b.preimage||a.future-b.future),memo_extension:levels,forced_extension:forcedLevels,\n   saved_incoming_reuse:{contexts:4,context_triples:25382,preimages:146,candidate_indices:533546,assignments_recomputed:0},\n   terminal_reuse:{phase:65,checked_horizon:79,complete_universe:6859,positive_prefixes:45,\n     retained_free65_negative_decisions:280,retained_verified79_positive_decisions:12,\n     invalidated_free65_chosen_positives:149,previously_unresolved_free65_decisions:108,\n     original_pending_cursor:resumeCursor,terminal_query_replays:0},\n   qualification:\"Necessary width>=15 continuation of the original136 original15 contexts. The unchanged three-column recurrence runs only22..65; its terminal predicate is exact membership in the45 complete phase65 four-prefixes admitting a guarded partial-prefix path through79. All completed free65 negatives remain reusable, including complete pending-candidate predecessors. Free65 positive states only order both alternatives; they never shortcut the stronger endpoint. Exactly12 complete saved decision witnesses join the audited79 table and are retained;149 other chosen positives remain unresolved alongside108 earlier unknowns. SAME incoming phase21 assignments and SAME c22,c23,c24 codes are retained. No55/56/57 profile is assumed. All new positive witnesses include the exact original65..79 witness. No outgoing79, scalar endpoint or whole cap is asserted. Exported memo_extension and forced_extension contain ONLY fresh classifications for the stronger endpoint; all earlier free65 inputs and this result must be retained for a future continuation. Interrupted states are not negative and unresolved record alternatives remain retained. Finite completeness and actual-row Lean proofs remain separate.\",\n   old_one_column_query_replays:0,old_two_column_query_replays:0,old_third_column_query_replays:0,\n   old_sparse_query_replays:0,old_terminal_query_replays:0,incoming_image_enumerations:0,\n   old_transition_model_invocations:0,old_census_replays:0,Lean_invocations:0};\n}\n\n",
+  "complete_inner_functions": [
+    {
+      "name": "loadTwo",
+      "start_byte": 3364,
+      "end_byte": 4216,
+      "full": "function loadTwo(levels,extension){\n   const phases=new Set();\n   for(const l of levels){\n     const m=two.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"two-column phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===5,\"two-column five-field mask row\");const [i,x,v,p,w]=row,k=i*19+x;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&!seen.has(k),\"two-column source key\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"two-column mask subsets\");\n       const old=m.get(k)||{v:0,l:0,w:0};\n       assert(extension?(old.v&v)===0:!m.has(k),\"disjoint inherited two-column classifications\");\n       m.set(k,{v:old.v|v,l:old.l|p,w:old.w|w});\n     }\n   }\n   assert(phases.size===32,\"complete two-column phase list\");\n }",
+      "full_pin": {
+        "git_blob": "e22766ff540b009641769552834e84a7af19fa95",
+        "bytes": 852,
+        "sha256": "11e193927cf9f0ce46bf79de3781e65354eccb1361680bb17f16d29180445c1a"
+      },
+      "previous": {
+        "start_byte": 3335,
+        "end_byte": 4187,
+        "full": "function loadTwo(levels,extension){\n   const phases=new Set();\n   for(const l of levels){\n     const m=two.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"two-column phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===5,\"two-column five-field mask row\");const [i,x,v,p,w]=row,k=i*19+x;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&!seen.has(k),\"two-column source key\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"two-column mask subsets\");\n       const old=m.get(k)||{v:0,l:0,w:0};\n       assert(extension?(old.v&v)===0:!m.has(k),\"disjoint inherited two-column classifications\");\n       m.set(k,{v:old.v|v,l:old.l|p,w:old.w|w});\n     }\n   }\n   assert(phases.size===32,\"complete two-column phase list\");\n }"
+      },
+      "previous_pin": {
+        "git_blob": "e22766ff540b009641769552834e84a7af19fa95",
+        "bytes": 852,
+        "sha256": "11e193927cf9f0ce46bf79de3781e65354eccb1361680bb17f16d29180445c1a"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "loadThird",
+      "start_byte": 5481,
+      "end_byte": 6311,
+      "full": "function loadThird(levels,extension){\n   const phases=new Set();\n   for(const l of levels){\n     const m=oldThird.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"third inherited phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===6,\"third mask row\");const[i,x,y,v,p,w]=row,k=(i*19+x)*19+y;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&integer(y,0,18)&&!seen.has(k),\"third inherited key\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"third masks\");\n       const r=m.get(k)||{v:0,l:0,w:0};\n       assert(extension?(r.v&v)===0:!m.has(k),\"disjoint inherited third masks\");\n       m.set(k,{v:r.v|v,l:r.l|p,w:r.w|w});\n     }\n   }\n   assert(phases.size===32,\"all inherited third phases\");\n }",
+      "full_pin": {
+        "git_blob": "ffa00af5c989628cc9bcd1b74a801c958e33a504",
+        "bytes": 830,
+        "sha256": "652cbe0d5a2f09e640fb27bdbfc91c93d88356f2b3975d6e6808c7ef6cb84c98"
+      },
+      "previous": {
+        "start_byte": 5452,
+        "end_byte": 6282,
+        "full": "function loadThird(levels,extension){\n   const phases=new Set();\n   for(const l of levels){\n     const m=oldThird.get(l.phase),n=stages.get(l.phase)?.states.length;\n     assert(m&&!phases.has(l.phase),\"third inherited phase\");phases.add(l.phase);\n     const seen=new Set();\n     for(const row of l.entries){\n       assert(row.length===6,\"third mask row\");const[i,x,y,v,p,w]=row,k=(i*19+x)*19+y;\n       assert(integer(i,0,n-1)&&integer(x,0,18)&&integer(y,0,18)&&!seen.has(k),\"third inherited key\");seen.add(k);\n       assert(isMask(v)&&isMask(p)&&isMask(w)&&(p&v)===p&&(w&p)===w,\"third masks\");\n       const r=m.get(k)||{v:0,l:0,w:0};\n       assert(extension?(r.v&v)===0:!m.has(k),\"disjoint inherited third masks\");\n       m.set(k,{v:r.v|v,l:r.l|p,w:r.w|w});\n     }\n   }\n   assert(phases.size===32,\"all inherited third phases\");\n }"
+      },
+      "previous_pin": {
+        "git_blob": "ffa00af5c989628cc9bcd1b74a801c958e33a504",
+        "bytes": 830,
+        "sha256": "652cbe0d5a2f09e640fb27bdbfc91c93d88356f2b3975d6e6808c7ef6cb84c98"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "terminal65Info",
+      "start_byte": 17539,
+      "end_byte": 17880,
+      "full": "function terminal65Info(i,x,y,z){\n   assert(integer(i,0,stages.get(65).states.length-1)&&[x,y,z].every(v=>integer(v,0,18)),\"bounded actual terminal coordinates\");\n   const q=stages.get(65).states[i].concat([x,y,z]),r=terminalRecords.get(q.join(\",\"));\n   assert(r&&q.length===4,\"complete terminal oracle, never missing-as-false\");return r;\n }",
+      "full_pin": {
+        "git_blob": "74be86dedcb8949564651762acbe5febc9571026",
+        "bytes": 341,
+        "sha256": "d988485ebc5fff84bacded828770900ec3ac66610fb62b5982b2c2fe55cfa815"
+      },
+      "previous": null,
+      "previous_pin": null,
+      "byte_exact": false
+    },
+    {
+      "name": "halt",
+      "start_byte": 20555,
+      "end_byte": 20607,
+      "full": "function halt(reason){stopReason=reason;throw STOP;}",
+      "full_pin": {
+        "git_blob": "56758a088bbe6dd75af26800768583eb79b283e7",
+        "bytes": 52,
+        "sha256": "d2c3bddddd2b0cab0cf95b35b66bf7e578ddeb3d30106fe8ac090f55e358b86c"
+      },
+      "previous": {
+        "start_byte": 16024,
+        "end_byte": 16076,
+        "full": "function halt(reason){stopReason=reason;throw STOP;}"
+      },
+      "previous_pin": {
+        "git_blob": "56758a088bbe6dd75af26800768583eb79b283e7",
+        "bytes": 52,
+        "sha256": "d2c3bddddd2b0cab0cf95b35b66bf7e578ddeb3d30106fe8ac090f55e358b86c"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "clockBudget",
+      "start_byte": 20609,
+      "end_byte": 20694,
+      "full": "function clockBudget(){if(Date.now()-started>=cap.max_elapsed_ms)halt(\"elapsed_ms\");}",
+      "full_pin": {
+        "git_blob": "5452dec601843ca55d70e4da4e7fe072fe900492",
+        "bytes": 85,
+        "sha256": "bf5a21c92bb97a3b7e8c1b799fc5b7bc9cba6a13965749557238c9ff8b169c42"
+      },
+      "previous": {
+        "start_byte": 16078,
+        "end_byte": 16163,
+        "full": "function clockBudget(){if(Date.now()-started>=cap.max_elapsed_ms)halt(\"elapsed_ms\");}"
+      },
+      "previous_pin": {
+        "git_blob": "5452dec601843ca55d70e4da4e7fe072fe900492",
+        "bytes": 85,
+        "sha256": "bf5a21c92bb97a3b7e8c1b799fc5b7bc9cba6a13965749557238c9ff8b169c42"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "enterState",
+      "start_byte": 20696,
+      "end_byte": 20866,
+      "full": "function enterState(kind){clockBudget();if(counters.entered_future_states+counters.entered_forced_states>=cap.max_entered_states)halt(\"entered_states\");counters[kind]++;}",
+      "full_pin": {
+        "git_blob": "0eed99b7a19e21bdd1c5e4f577013d6653075746",
+        "bytes": 170,
+        "sha256": "9419969410a0417c42c41a711a1d19a27f521512d98ea8f9e4a461f47a837cac"
+      },
+      "previous": {
+        "start_byte": 16165,
+        "end_byte": 16335,
+        "full": "function enterState(kind){clockBudget();if(counters.entered_future_states+counters.entered_forced_states>=cap.max_entered_states)halt(\"entered_states\");counters[kind]++;}"
+      },
+      "previous_pin": {
+        "git_blob": "0eed99b7a19e21bdd1c5e4f577013d6653075746",
+        "bytes": 170,
+        "sha256": "9419969410a0417c42c41a711a1d19a27f521512d98ea8f9e4a461f47a837cac"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "reserveBucket",
+      "start_byte": 20868,
+      "end_byte": 21004,
+      "full": "function reserveBucket(){if(counters.reserved_memo_buckets>=cap.max_memo_buckets)halt(\"memo_buckets\");counters.reserved_memo_buckets++;}",
+      "full_pin": {
+        "git_blob": "ad066d211479267387fbb26c623f4f55784e6bf4",
+        "bytes": 136,
+        "sha256": "ceb638e0cbcbedfef890c088be2b430255b41d1a4469fc1502c225615a032661"
+      },
+      "previous": {
+        "start_byte": 16337,
+        "end_byte": 16473,
+        "full": "function reserveBucket(){if(counters.reserved_memo_buckets>=cap.max_memo_buckets)halt(\"memo_buckets\");counters.reserved_memo_buckets++;}"
+      },
+      "previous_pin": {
+        "git_blob": "ad066d211479267387fbb26c623f4f55784e6bf4",
+        "bytes": 136,
+        "sha256": "ceb638e0cbcbedfef890c088be2b430255b41d1a4469fc1502c225615a032661"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "transition",
+      "start_byte": 21006,
+      "end_byte": 21188,
+      "full": "function transition(kind){clockBudget();if(counters.new_future_transitions+counters.new_forced_transitions>=cap.max_transition_attempts)halt(\"transition_attempts\");counters[kind]++;}",
+      "full_pin": {
+        "git_blob": "2d8dc257f4744802e9236975932fbd9cad317759",
+        "bytes": 182,
+        "sha256": "0af84d969b514a310ac3232fd6a7495755b84e22aae39c3914b5036b310862b6"
+      },
+      "previous": {
+        "start_byte": 16475,
+        "end_byte": 16657,
+        "full": "function transition(kind){clockBudget();if(counters.new_future_transitions+counters.new_forced_transitions>=cap.max_transition_attempts)halt(\"transition_attempts\");counters[kind]++;}"
+      },
+      "previous_pin": {
+        "git_blob": "2d8dc257f4744802e9236975932fbd9cad317759",
+        "bytes": 182,
+        "sha256": "0af84d969b514a310ac3232fd6a7495755b84e22aae39c3914b5036b310862b6"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "low",
+      "start_byte": 21281,
+      "end_byte": 21574,
+      "full": "function low(t,i){\n   const k=t+\"/\"+i;if(lowCache.has(k))return lowCache.get(k);\n   const p=stages.get(t).states[i],r=leftRows[t%8];\n   const v=norm(p,norm(r.slice(0,Math.floor((t+3)/4)%20),norm(r.concat(r),0)));\n   assert(integer(v,0,1),\"actual-prefix low bit\");lowCache.set(k,v);return v;\n }",
+      "full_pin": {
+        "git_blob": "8610c0807ee9b060987445b50a483f2173ce304c",
+        "bytes": 293,
+        "sha256": "2744414720111cf6e763cf8a2dec1b7cee7ca4d6a36781d04c282c63fefc1090"
+      },
+      "previous": {
+        "start_byte": 16750,
+        "end_byte": 17043,
+        "full": "function low(t,i){\n   const k=t+\"/\"+i;if(lowCache.has(k))return lowCache.get(k);\n   const p=stages.get(t).states[i],r=leftRows[t%8];\n   const v=norm(p,norm(r.slice(0,Math.floor((t+3)/4)%20),norm(r.concat(r),0)));\n   assert(integer(v,0,1),\"actual-prefix low bit\");lowCache.set(k,v);return v;\n }"
+      },
+      "previous_pin": {
+        "git_blob": "8610c0807ee9b060987445b50a483f2173ce304c",
+        "bytes": 293,
+        "sha256": "2744414720111cf6e763cf8a2dec1b7cee7ca4d6a36781d04c282c63fefc1090"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "lowerDead",
+      "start_byte": 21576,
+      "end_byte": 21965,
+      "full": "function lowerDead(t,i,x,y){\n   if(t>53)return false;\n   const a=one.get(t),bx=1<<x;\n   if((a.v[i]&bx)&&!(a.l[i]&bx)){counters.known_one_column_dead_hits++;return true;}\n   const b=two.get(t).get(i*19+x),by=1<<y;\n   if(b&&(b.v&by)&&!(b.l&by)){counters.known_two_column_dead_hits++;return true;}\n   return false; // Missing entries and inherited positives do not decide the third column.\n }",
+      "full_pin": {
+        "git_blob": "77f6664308133972aea7827eca8e79f883d6c975",
+        "bytes": 389,
+        "sha256": "10ac20049eff23dadf84ab9c57247ed17f980fe273f46eeb0a7d14f3769c8a3f"
+      },
+      "previous": {
+        "start_byte": 17045,
+        "end_byte": 17434,
+        "full": "function lowerDead(t,i,x,y){\n   if(t>53)return false;\n   const a=one.get(t),bx=1<<x;\n   if((a.v[i]&bx)&&!(a.l[i]&bx)){counters.known_one_column_dead_hits++;return true;}\n   const b=two.get(t).get(i*19+x),by=1<<y;\n   if(b&&(b.v&by)&&!(b.l&by)){counters.known_two_column_dead_hits++;return true;}\n   return false; // Missing entries and inherited positives do not decide the third column.\n }"
+      },
+      "previous_pin": {
+        "git_blob": "77f6664308133972aea7827eca8e79f883d6c975",
+        "bytes": 389,
+        "sha256": "10ac20049eff23dadf84ab9c57247ed17f980fe273f46eeb0a7d14f3769c8a3f"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "update",
+      "start_byte": 21967,
+      "end_byte": 22546,
+      "full": "function update(t,i,x,y,z,eta){\n   const p=stages.get(t).states[i],L=low(t,i);\n   const h2=Math.floor((z+eta)/10),h1=Math.floor((y+h2)/10),h0=Math.floor((x+h1)/10);\n   const L1=Math.floor((x+L)/10),L2=Math.floor((y+L1)/10),odd=t%2===1;\n   const xp=(x+L)%10+(odd?(x+h1)%10:(p[p.length-1]+h0)%10);\n   const yp=(y+L1)%10+(odd?(y+h2)%10:(x+h1)%10);\n   const zp=(z+L2)%10+(odd?(z+eta)%10:(y+h2)%10);\n   assert(integer(h0,0,1)&&integer(h1,0,1)&&integer(h2,0,1)&&integer(xp,0,18)&&integer(yp,0,18)&&integer(zp,0,18),\"three linked-column bounds\");\n   return {h0,h1,h2,x:xp,y:yp,z:zp};\n }",
+      "full_pin": {
+        "git_blob": "8c407f3a9848fd1ecb6f9b206fbd8af70f1588fd",
+        "bytes": 579,
+        "sha256": "6f933847e3d5c0e253358e3e767935bf8349c1f95562735e4ef032911c0468ed"
+      },
+      "previous": {
+        "start_byte": 17436,
+        "end_byte": 18015,
+        "full": "function update(t,i,x,y,z,eta){\n   const p=stages.get(t).states[i],L=low(t,i);\n   const h2=Math.floor((z+eta)/10),h1=Math.floor((y+h2)/10),h0=Math.floor((x+h1)/10);\n   const L1=Math.floor((x+L)/10),L2=Math.floor((y+L1)/10),odd=t%2===1;\n   const xp=(x+L)%10+(odd?(x+h1)%10:(p[p.length-1]+h0)%10);\n   const yp=(y+L1)%10+(odd?(y+h2)%10:(x+h1)%10);\n   const zp=(z+L2)%10+(odd?(z+eta)%10:(y+h2)%10);\n   assert(integer(h0,0,1)&&integer(h1,0,1)&&integer(h2,0,1)&&integer(xp,0,18)&&integer(yp,0,18)&&integer(zp,0,18),\"three linked-column bounds\");\n   return {h0,h1,h2,x:xp,y:yp,z:zp};\n }"
+      },
+      "previous_pin": {
+        "git_blob": "8c407f3a9848fd1ecb6f9b206fbd8af70f1588fd",
+        "bytes": 579,
+        "sha256": "6f933847e3d5c0e253358e3e767935bf8349c1f95562735e4ef032911c0468ed"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "thirdDeadAt",
+      "start_byte": 22674,
+      "end_byte": 22865,
+      "full": "function thirdDeadAt(t,i,x,y,z){\n   const r=oldThird.get(t)?.get((i*19+x)*19+y),bit=1<<z;\n   if(r&&(r.v&bit)&&!(r.l&bit)){counters.known_third_column_dead_hits++;return true;}return false;\n }",
+      "full_pin": {
+        "git_blob": "9975e6f8f45b39477779a4fea06392f5663935ea",
+        "bytes": 191,
+        "sha256": "76ea0eb8dea47a35b7c93530a58dc05aa1ef3fdb2e810aaf1da83e2bfd5f1c43"
+      },
+      "previous": {
+        "start_byte": 18143,
+        "end_byte": 18334,
+        "full": "function thirdDeadAt(t,i,x,y,z){\n   const r=oldThird.get(t)?.get((i*19+x)*19+y),bit=1<<z;\n   if(r&&(r.v&bit)&&!(r.l&bit)){counters.known_third_column_dead_hits++;return true;}return false;\n }"
+      },
+      "previous_pin": {
+        "git_blob": "9975e6f8f45b39477779a4fea06392f5663935ea",
+        "bytes": 191,
+        "sha256": "76ea0eb8dea47a35b7c93530a58dc05aa1ef3fdb2e810aaf1da83e2bfd5f1c43"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "future",
+      "start_byte": 22867,
+      "end_byte": 24378,
+      "full": "function future(t,i,x,y,z){\n   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;\n   const k=(i*19+x)*19+y,bit=1<<z,old=oldThird.get(t)?.get(k);\n   const inherited=late.get(t)?.get(k),continued=resumedFuture.get(t).get(k);\n   if(inherited&&(inherited.v&bit)&&!(inherited.l&bit)){counters.late_negative_hits++;return false;}\n   if(continued&&(continued.v&bit)&&!(continued.l&bit)){counters.resumed_future_negative_hits++;return false;}\n   const m=memo.get(t);let r=m.get(k);\n   if(r&&(r.v&bit)){counters.future_cache_hits++;return !!(r.l&bit);}\n   enterState(\"entered_future_states\");\n   if(!r){reserveBucket();r={v:0,l:0,w:0,p:0};m.set(k,r);}\n   assert(!(r.p&bit),\"strict forward phase prevents pending revisit\");r.p|=bit;\n   let live=false,choice=0;\n   if(t===65){live=terminal65Info(i,x,y,z).feasible;counters.new_terminal_states++;}\n   else{\n     let hint=old;\n     if(inherited&&(inherited.l&bit)){hint=inherited;counters.late_positive_ordering_hints++;}\n     if(continued&&(continued.l&bit)){hint=continued;counters.resumed_future_positive_ordering_hints++;}\n     const preferred=hint&&(hint.l&bit)&&(hint.w&bit)?1:0;\n     for(const eta of [preferred,1-preferred]){\n       transition(\"new_future_transitions\");const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);\n       if(j===undefined){counters.new_future_missing_edges++;continue;}\n       if(future(t+1,j,u.x,u.y,u.z)){live=true;choice=eta;break;}\n     }\n   }\n   r.p&=~bit;r.v|=bit;if(live){r.l|=bit;if(choice===1)r.w|=bit;}return live;\n }",
+      "full_pin": {
+        "git_blob": "69b30efa5cd17674c9d8fdac11e7346ee4b38d4e",
+        "bytes": 1511,
+        "sha256": "2009edd3d5936fa11521f6c4c4649ede9064759ba0311d2f1efc431edfcd96ff"
+      },
+      "previous": {
+        "start_byte": 18336,
+        "end_byte": 19745,
+        "full": "function future(t,i,x,y,z){\n   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;\n   const k=(i*19+x)*19+y,bit=1<<z,old=oldThird.get(t)?.get(k);\n   const inherited=late.get(t)?.get(k);\n   if(inherited&&(inherited.v&bit)){\n     if(inherited.l&bit)counters.late_positive_hits++;else counters.late_negative_hits++;\n     return !!(inherited.l&bit);\n   }\n   const continued=resumedFuture.get(t).get(k);\n   if(continued&&(continued.v&bit)){\n     if(continued.l&bit)counters.resumed_future_positive_hits++;else counters.resumed_future_negative_hits++;\n     return !!(continued.l&bit);\n   }\n   const m=memo.get(t);let r=m.get(k);\n   if(r&&(r.v&bit)){counters.future_cache_hits++;return !!(r.l&bit);}\n   enterState(\"entered_future_states\");\n   if(!r){reserveBucket();r={v:0,l:0,w:0,p:0};m.set(k,r);}\n   assert(!(r.p&bit),\"strict forward phase prevents pending revisit\");r.p|=bit;\n   let live=false,choice=0;\n   if(t===65){live=true;counters.new_terminal_states++;}\n   else{\n     const preferred=old&&(old.l&bit)&&(old.w&bit)?1:0;\n     for(const eta of [preferred,1-preferred]){\n       transition(\"new_future_transitions\");const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);\n       if(j===undefined){counters.new_future_missing_edges++;continue;}\n       if(future(t+1,j,u.x,u.y,u.z)){live=true;choice=eta;break;}\n     }\n   }\n   r.p&=~bit;r.v|=bit;if(live){r.l|=bit;if(choice===1)r.w|=bit;}return live;\n }"
+      },
+      "previous_pin": {
+        "git_blob": "83b415db21ac94332f95f45711fc633cb92ad178",
+        "bytes": 1409,
+        "sha256": "630265729d31f12476689b315367ca4fe9d7b732225422d48c3b9b214b75b4e9"
+      },
+      "byte_exact": false
+    },
+    {
+      "name": "forced",
+      "start_byte": 24380,
+      "end_byte": 25715,
+      "full": "function forced(t,i,x,y,z,code){\n   if(t===25)return future(t,i,x,y,z);\n   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;\n   const oldPair=((i*19+x)*19+y)*8+code;\n   if(oldForced.get(t).get(oldPair)===0){counters.known_forced_two_dead_hits++;return false;}\n   const k=(((i*19+x)*19+y)*19+z)*8+code;\n   if(oldThirdForced.get(t).get(k)===0){counters.known_forced_third_dead_hits++;return false;}\n   const retained=resumedForced.get(t).get(k);\n   if(retained===0){counters.resumed_forced_negative_hits++;return false;}\n   const m=forcedMemo.get(t);\n   if(m.has(k)){const v=m.get(k);assert(v!==null,\"no same-phase forced pending revisit\");counters.forced_cache_hits++;return v>0;}\n   enterState(\"entered_forced_states\");reserveBucket();m.set(k,null);\n   const old=oldThirdForced.get(t).get(k);\n   if(retained>0)counters.resumed_forced_positive_ordering_hints++;\n   const preferred=retained>0?retained-1:old===2?1:0;\n   for(const eta of [preferred,1-preferred]){\n     transition(\"new_forced_transitions\");const u=update(t,i,x,y,z,eta);\n     if(u.h0!==(code&1)){counters.new_forced_carry_mismatches++;continue;}\n     const j=out.get(t).get(2*i+u.h0);\n     if(j===undefined){counters.new_forced_missing_edges++;continue;}\n     if(forced(t+1,j,u.x,u.y,u.z,code>>1)){m.set(k,eta+1);return true;}\n   }\n   m.set(k,0);return false;\n }",
+      "full_pin": {
+        "git_blob": "fa082b0ba03571282bc2081e3591d780377888a8",
+        "bytes": 1335,
+        "sha256": "be6466fa4622ba5d234c618909ebbee14d1088af7fed147413d74bee7d598ed2"
+      },
+      "previous": {
+        "start_byte": 19747,
+        "end_byte": 21070,
+        "full": "function forced(t,i,x,y,z,code){\n   if(t===25)return future(t,i,x,y,z);\n   if(lowerDead(t,i,x,y)||thirdDeadAt(t,i,x,y,z))return false;\n   const oldPair=((i*19+x)*19+y)*8+code;\n   if(oldForced.get(t).get(oldPair)===0){counters.known_forced_two_dead_hits++;return false;}\n   const k=(((i*19+x)*19+y)*19+z)*8+code;\n   if(oldThirdForced.get(t).get(k)===0){counters.known_forced_third_dead_hits++;return false;}\n   const retained=resumedForced.get(t).get(k);\n   if(retained!==undefined){\n     if(retained>0)counters.resumed_forced_positive_hits++;else counters.resumed_forced_negative_hits++;\n     return retained>0;\n   }\n   const m=forcedMemo.get(t);\n   if(m.has(k)){const v=m.get(k);assert(v!==null,\"no same-phase forced pending revisit\");counters.forced_cache_hits++;return v>0;}\n   enterState(\"entered_forced_states\");reserveBucket();m.set(k,null);\n   const old=oldThirdForced.get(t).get(k),preferred=old===2?1:0;\n   for(const eta of [preferred,1-preferred]){\n     transition(\"new_forced_transitions\");const u=update(t,i,x,y,z,eta);\n     if(u.h0!==(code&1)){counters.new_forced_carry_mismatches++;continue;}\n     const j=out.get(t).get(2*i+u.h0);\n     if(j===undefined){counters.new_forced_missing_edges++;continue;}\n     if(forced(t+1,j,u.x,u.y,u.z,code>>1)){m.set(k,eta+1);return true;}\n   }\n   m.set(k,0);return false;\n }"
+      },
+      "previous_pin": {
+        "git_blob": "1b00166ecca807b5393e2f3644a7d1aba121b580",
+        "bytes": 1323,
+        "sha256": "cb1ecd1c970ccad1da612dccc49f535469a69179922fd0fe7077177270dd5068"
+      },
+      "byte_exact": false
+    },
+    {
+      "name": "witness",
+      "start_byte": 25717,
+      "end_byte": 26536,
+      "full": "function witness(i,x,y,z,code){\n   const path=[];\n   for(let t=22;t<=65;t++){\n     if(t===65){assert(terminal65Info(i,x,y,z).feasible,\"positive witness satisfies stronger terminal\");path.push({phase:t,state:[i,x,y,z],eta:null});break;}\n     let eta;\n     if(t<25){\n       const k=(((i*19+x)*19+y)*19+z)*8+code,v=forcedMemo.get(t).get(k);\n       assert(v>0,\"new completed stronger forced witness\");eta=v-1;\n     }else{\n       const k=(i*19+x)*19+y,bit=1<<z,r=memo.get(t).get(k);\n       assert(r&&(r.v&bit)&&(r.l&bit),\"new completed stronger future witness\");eta=(r.w&bit)?1:0;\n     }\n     path.push({phase:t,state:[i,x,y,z],eta});\n     const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);\n     assert(j!==undefined,\"positive witness saved edge\");\n     i=j;x=u.x;y=u.y;z=u.z;if(t<25)code>>=1;\n   }\n   return path;\n }",
+      "full_pin": {
+        "git_blob": "e53603bf3ad91e5bac86b57770599c9b969986b9",
+        "bytes": 819,
+        "sha256": "85f4ee25d7cf1bc8f270bac25877780b397b4365037cb0c00c270195b0d2ff8f"
+      },
+      "previous": {
+        "start_byte": 21072,
+        "end_byte": 21989,
+        "full": "function witness(i,x,y,z,code){\n   const path=[];\n   for(let t=22;t<=65;t++){\n     if(t===65){path.push({phase:t,state:[i,x,y,z],eta:null});break;}\n     let eta;\n     if(t<25){\n       const k=(((i*19+x)*19+y)*19+z)*8+code,v=resumedForced.get(t).get(k)??forcedMemo.get(t).get(k);\n       assert(v>0,\"new completed forced witness\");eta=v-1;\n     }else{\n       const k=(i*19+x)*19+y,bit=1<<z,prior=late.get(t)?.get(k);\n       const continued=resumedFuture.get(t).get(k);\n       const r=prior&&(prior.v&bit)?prior:continued&&(continued.v&bit)?continued:memo.get(t).get(k);\n       assert(r&&(r.v&bit)&&(r.l&bit),\"new or retained late positive witness\");\n       eta=(r.w&bit)?1:0;\n     }\n     path.push({phase:t,state:[i,x,y,z],eta});\n     const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);\n     assert(j!==undefined,\"positive witness saved edge\");\n     i=j;x=u.x;y=u.y;z=u.z;if(t<25)code>>=1;\n   }\n   return path;\n }"
+      },
+      "previous_pin": {
+        "git_blob": "8ad12def753a494dcca6e2b51057b56a849c92f3",
+        "bytes": 917,
+        "sha256": "0c2b31a2b26df78b6b9ee0db7dd1235dd4329206f05961364475270a2a36f8f7"
+      },
+      "byte_exact": false
+    },
+    {
+      "name": "verifySaved79Positive",
+      "start_byte": 26538,
+      "end_byte": 28537,
+      "full": "function verifySaved79Positive(d,j){\n   const a=preimages.get(d.preimage),w=d.witness,path=w?.path22_to65;\n   assert(d.feasible===true&&j.chosen_path_extends79===true&&path?.length===44,\n     \"retained stronger positive has a complete audited22..65 witness\");\n   assert(w.incoming_context===a.context&&a.candidate_indices.includes(w.incoming_context_index),\n     \"same original incoming candidate\");\n   const q=contexts.get(a.context).triples[w.incoming_context_index];\n   for(const field of Object.keys(q))assert(w[field]===q[field],\"complete retained incoming assignment\");\n   assert(JSON.stringify(path[0].state)===JSON.stringify([a.old_index,w.x22,w.y22,w.z22]),\"same initial extended prefix\");\n   let code=d.carries[0]+2*d.carries[1]+4*d.carries[2];\n   for(let t=22;t<=65;t++){\n     const p=path[t-22];assert(p.phase===t&&p.state.length===4,\"retained path phase/depth\");\n     const[i,x,y,z]=p.state,bit=1<<z,k=(i*19+x)*19+y;\n     assert(integer(i,0,stages.get(t).states.length-1)&&[x,y,z].every(v=>integer(v,0,18)),\"retained path coordinates\");\n     if(t===65){assert(p.eta===null,\"no replayed terminal edge\");break;}\n     assert(integer(p.eta,0,1),\"recorded retained carry\");\n     if(t<25){\n       const v=resumedForced.get(t).get((k*19+z)*8+code);\n       assert(v===p.eta+1,\"same saved completed forced choice\");code>>=1;\n     }else{\n       const old=late.get(t)?.get(k),continued=resumedFuture.get(t).get(k);\n       const r=old&&(old.v&bit)?old:continued;\n       assert(r&&(r.v&bit)&&(r.l&bit)&&p.eta===((r.w&bit)?1:0),\"same saved completed future choice\");\n     }\n   }\n   const[i,x,y,z]=path[43].state,r=terminal65Info(i,x,y,z);\n   assert(r.feasible&&JSON.stringify(r.prefix)===JSON.stringify(j.terminal65)&&terminalPaths.has(r.root_index),\n     \"identical terminal row joins the audited79 witness\");\n   return {...d,witness:{...w,terminal65_prefix:r.prefix,terminal79_root_index:r.root_index,\n     path65_to79:terminalPaths.get(r.root_index)},reused_free65_positive_verified_to79:true};\n }",
+      "full_pin": {
+        "git_blob": "04e3eb324046d6cd40d4268219aa419174838e07",
+        "bytes": 1999,
+        "sha256": "cd2a4a8c5a719a3da438a23f44e98de36e2a3052a1de48e1c28f802e7c93c2c1"
+      },
+      "previous": {
+        "start_byte": 21991,
+        "end_byte": 23136,
+        "full": "function verifySavedPositive(d,p){\n   assert(p.status===\"CHOSEN_WITNESS_EXTENDS_TO65\"&&p.path.length===29,\"the one retained chosen path\");\n   const e=d.witness.endpoint;let state=[e.old_index,e.first_extra,e.second_extra,e.third_extra];\n   assert(e.phase===25,\"old witness starts25\");\n   for(let t=25;t<=53;t++){\n     const q=p.path[t-25],[i,x,y,z]=state,k=(i*19+x)*19+y,bit=1<<z,r=oldThird.get(t).get(k);\n     assert(q.phase===t&&JSON.stringify(q.state)===JSON.stringify(state)&&r&&(r.v&bit)&&(r.l&bit),\"saved positive path identity\");\n     if(t===53)break;\n     const eta=(r.w&bit)?1:0;assert(q.eta===eta,\"exact stored original choice\");\n     const u=update(t,i,x,y,z,eta),j=out.get(t).get(2*i+u.h0);assert(j!==undefined,\"stored original positive edge\");\n     state=[j,u.x,u.y,u.z];\n   }\n   const[i,x,y,z]=state,r=late.get(53).get((i*19+x)*19+y),bit=1<<z;\n   assert(JSON.stringify(state)===JSON.stringify(p.terminal53)&&r&&(r.v&bit)&&(r.l&bit),\"saved chosen path has complete late continuation\");\n   return {...d,reused_extending_chosen_witness:true,terminal53:state,\n     witness_reference:{projection_decision:p.ordinal,late_root:state}};\n }"
+      },
+      "previous_pin": {
+        "git_blob": "a0f7070e6cdcbbb79b4107ce9eaf81a40e211263",
+        "bytes": 1145,
+        "sha256": "c048d9de2d8f527ef3ebca27b3da600f44d9475b474873bca46a13fedb8becd0"
+      },
+      "byte_exact": false
+    },
+    {
+      "name": "retain",
+      "start_byte": 28582,
+      "end_byte": 28728,
+      "full": "function retain(d){const k=d.preimage+\"/\"+d.future;assert(!decisionMap.has(k),\"unique returned decision\");decisions.push(d);decisionMap.set(k,d);}",
+      "full_pin": {
+        "git_blob": "77bd3d5a3ff6af540c0d093b1824e7b3d9367326",
+        "bytes": 146,
+        "sha256": "e8250f33abcc464ab01392b81cb2a0e5097d1177ba5508bf884763653c554dc3"
+      },
+      "previous": {
+        "start_byte": 23181,
+        "end_byte": 23327,
+        "full": "function retain(d){const k=d.preimage+\"/\"+d.future;assert(!decisionMap.has(k),\"unique returned decision\");decisions.push(d);decisionMap.set(k,d);}"
+      },
+      "previous_pin": {
+        "git_blob": "77bd3d5a3ff6af540c0d093b1824e7b3d9367326",
+        "bytes": 146,
+        "sha256": "e8250f33abcc464ab01392b81cb2a0e5097d1177ba5508bf884763653c554dc3"
+      },
+      "byte_exact": true
+    },
+    {
+      "name": "check",
+      "start_byte": 29609,
+      "end_byte": 31232,
+      "full": "function check(d){\n   const k=d.preimage+\"/\"+d.future;if(decisionMap.has(k))return;\n   const a=preimages.get(d.preimage),ctx=contexts.get(a.context),code=d.carries[0]+2*d.carries[1]+4*d.carries[2];\n   const startPosition=k===cursorKey?resumeCursor.candidate_position:0;\n   active={preimage:d.preimage,future:d.future,candidate_position:startPosition,completed_candidates:startPosition,\n     last_candidate_index:k===cursorKey?resumeCursor.last_candidate_index:null};\n   let found=null;\n   for(let pos=startPosition;pos<a.candidate_indices.length;pos++){\n     active.candidate_position=pos;clockBudget();\n     const n=a.candidate_indices[pos],q=ctx.triples[n];active.last_candidate_index=n;counters.candidate_indices_examined++;\n     if(forced(22,a.old_index,q.x22,q.y22,q.z22,code)){\n       const path22_to65=witness(a.old_index,q.x22,q.y22,q.z22,code),end=path22_to65[43].state;\n       const terminal=terminal65Info(...end);\n       assert(terminal.feasible&&terminalPaths.has(terminal.root_index),\"new positive joins exact79 witness\");\n       found={...q,incoming_context:a.context,incoming_context_index:n,path22_to65,\n         terminal65_prefix:terminal.prefix,terminal79_root_index:terminal.root_index,\n         path65_to79:terminalPaths.get(terminal.root_index)};break;\n     }\n     active.completed_candidates=pos+1;active.candidate_position=pos+1;\n   }\n   retain({preimage:d.preimage,future:d.future,parameter:d.parameter,old_index:a.old_index,c21:a.c21,\n     carries:d.carries,feasible:found!==null,witness:found,reopened_after_failed_chosen_witness:true});\n   counters.completed_reopened_decisions++;active=null;\n }",
+      "full_pin": {
+        "git_blob": "571077729dfdf41eaa5ee07eb3e65caab95e4413",
+        "bytes": 1623,
+        "sha256": "78b8e617b377ce886534903d7ba1488d3d83f285e3e1b085e6bfca268a6fc135"
+      },
+      "previous": {
+        "start_byte": 24394,
+        "end_byte": 25670,
+        "full": "function check(d){\n   const k=d.preimage+\"/\"+d.future;if(decisionMap.has(k))return;\n   const a=preimages.get(d.preimage),ctx=contexts.get(a.context),code=d.carries[0]+2*d.carries[1]+4*d.carries[2];\n   const startPosition=k===cursorKey?resumeCursor.candidate_position:0;\n   active={preimage:d.preimage,future:d.future,candidate_position:startPosition,completed_candidates:startPosition,\n     last_candidate_index:k===cursorKey?resumeCursor.last_candidate_index:null};\n   let found=null;\n   for(let pos=startPosition;pos<a.candidate_indices.length;pos++){\n     active.candidate_position=pos;clockBudget();\n     const n=a.candidate_indices[pos],q=ctx.triples[n];active.last_candidate_index=n;counters.candidate_indices_examined++;\n     if(forced(22,a.old_index,q.x22,q.y22,q.z22,code)){\n       found={...q,incoming_context:a.context,incoming_context_index:n,\n         path22_to65:witness(a.old_index,q.x22,q.y22,q.z22,code)};break;\n     }\n     active.completed_candidates=pos+1;active.candidate_position=pos+1;\n   }\n   retain({preimage:d.preimage,future:d.future,parameter:d.parameter,old_index:a.old_index,c21:a.c21,\n     carries:d.carries,feasible:found!==null,witness:found,reopened_after_failed_chosen_witness:true});\n   counters.reopened_positive_decisions++;active=null;\n }"
+      },
+      "previous_pin": {
+        "git_blob": "42be60b681ac8d258054a497503652cee2ca73e9",
+        "bytes": 1276,
+        "sha256": "79a1133a1a96c6dfd1dcba0a02bfd25a2cbf01a9f2a0516be88ecf9f68d8a988"
+      },
+      "byte_exact": false
+    }
+  ],
+  "complete_inline_helpers": [
+    {
+      "name": "assert",
+      "full": " const assert=(p,m)=>{if(!p)throw Error(\"INPUT_OR_INVARIANT: \"+m);};",
+      "pin": {
+        "git_blob": "5ff22a22327bb1a5f5748653b6b96455e7625eb4",
+        "bytes": 68,
+        "sha256": "9d48460b0a439a07353b6ca47df4eb251093c519c6c385cee90839bd66b29f27"
+      }
+    },
+    {
+      "name": "key",
+      "full": " const key=p=>[p.V,p.K,p.x,p.y].join(\",\");",
+      "pin": {
+        "git_blob": "53e44a6ed77952d8a2d87fc889aa8c760ad93820",
+        "bytes": 42,
+        "sha256": "2ee7d6fd654da106146ff600cbe43dcf54136ef17930cf15dbecaf3d3283c669"
+      }
+    },
+    {
+      "name": "MASK",
+      "full": " const MASK=(1<<19)-1, pop=m=>{let n=0;for(;m;m&=m-1)n++;return n;};",
+      "pin": {
+        "git_blob": "8e10ec6f45bac50f711ebbd69b0e05338cf64266",
+        "bytes": 68,
+        "sha256": "0df3c44f28e780e1bb0501be4503d75e0e17815d06d1a71f34341dad466edd85"
+      }
+    },
+    {
+      "name": "integer",
+      "full": " const integer=(x,lo,hi)=>Number.isSafeInteger(x)&&lo<=x&&x<=hi;",
+      "pin": {
+        "git_blob": "2102174edf8ccbd350b2153273514d455a0083ee",
+        "bytes": 64,
+        "sha256": "eb6d556106726bfa735a3526547731b965f4e465ca2ea9372169bf000ffe24fe"
+      }
+    },
+    {
+      "name": "isMask",
+      "full": " const isMask=x=>integer(x,0,MASK);",
+      "pin": {
+        "git_blob": "a572c47d1fdc0912d2be6f5524ed9399a60a8d31",
+        "bytes": 35,
+        "sha256": "dcd918eacf372f73aca61969605e635284d89bb166d7f843f163804655bc53c4"
+      }
+    },
+    {
+      "name": "norm",
+      "full": " const norm=(p,c)=>{for(const x of p)c=Math.floor((x+c)/10);return c;},lowCache=new Map();",
+      "pin": {
+        "git_blob": "c2202a533c5e5c29d6f44aa8bd78417fd3cd1fb5",
+        "bytes": 90,
+        "sha256": "acafacf34f95033da374165e2234a0091c59cb2f65dc81101fadf10729c6da7c"
+      }
+    }
+  ],
+  "previous_complete_api": {
+    "git_blob": "e63af8abde116383fc348065baf13fcf115e3c0b",
+    "bytes": 123305,
+    "sha256": "b8ffac39630079c8e6ff7d490dcc677c8e4a58d85114c16aa8856490a691f16b"
+  },
+  "physical_primitives": {
+    "schema": "p196-terminal65-exact-primitive-and-global-head-api-v1",
+    "records": [
+      {
+        "qualified_name": "W20ScalarT240.leftRows",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def leftRows : List (List Nat) := [\n  [17,3,1,13,17,11,14,3,18,1,2,0,7,3,14,12,15,9,7,13],\n  [12,11,4,5,12,10,7,8,12,10,3,2,7,10,8,8,9,5,17,11],\n  [6,3,9,11,5,1,15,17,5,1,7,4,15,0,17,16,18,11,15,4],\n  [10,9,13,1,7,6,7,14,13,6,8,11,10,6,8,15,16,11,8,10],\n  [2,0,7,3,14,12,15,9,7,13,17,3,1,13,17,11,14,3,18,1],\n  [3,2,7,10,8,8,9,5,17,11,12,11,4,5,12,10,7,8,12,10],\n  [7,4,15,0,17,16,18,11,15,4,6,3,9,11,5,1,15,17,5,1],\n  [8,11,10,6,8,15,16,11,8,10,10,9,13,1,7,6,7,14,13,6]\n]",
+        "type": "def leftRows : List (List Nat)",
+        "separator": " := ",
+        "body": "[\n  [17,3,1,13,17,11,14,3,18,1,2,0,7,3,14,12,15,9,7,13],\n  [12,11,4,5,12,10,7,8,12,10,3,2,7,10,8,8,9,5,17,11],\n  [6,3,9,11,5,1,15,17,5,1,7,4,15,0,17,16,18,11,15,4],\n  [10,9,13,1,7,6,7,14,13,6,8,11,10,6,8,15,16,11,8,10],\n  [2,0,7,3,14,12,15,9,7,13,17,3,1,13,17,11,14,3,18,1],\n  [3,2,7,10,8,8,9,5,17,11,12,11,4,5,12,10,7,8,12,10],\n  [7,4,15,0,17,16,18,11,15,4,6,3,9,11,5,1,15,17,5,1],\n  [8,11,10,6,8,15,16,11,8,10,10,9,13,1,7,6,7,14,13,6]\n]",
+        "full_pin": {
+          "git_blob": "b0d78c1652cd2ed331d8d0ccec14f55cbc48e277",
+          "bytes": 472,
+          "sha256": "932dcaa40effc687e468e590731d22e7d7400092dfa4a68de329642092a237c4"
+        },
+        "type_pin": {
+          "git_blob": "230f3506567f3eafeda8aa56f780dc31b9e109fd",
+          "bytes": 30,
+          "sha256": "b24d19d6fc166889d99545a2c127cadae32586d15dd9b0a936cf7af2b465d5f2"
+        },
+        "body_pin": {
+          "git_blob": "b7f481b8e48613ccaa859e293053e9b6f8a24477",
+          "bytes": 438,
+          "sha256": "8a28480af053dca28030f379f8c3a9507871fe0595268dbad990f1946ca35434"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.leftRow",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def leftRow (t : Nat) : List Nat := leftRows.getD (t % 8) []",
+        "type": "def leftRow (t : Nat) : List Nat",
+        "separator": " := ",
+        "body": "leftRows.getD (t % 8) []",
+        "full_pin": {
+          "git_blob": "d707ef3a34ab0f4a8b2909e3a234fb8ace2e24ec",
+          "bytes": 60,
+          "sha256": "a07ae6f94ea74b9f24c9671cd875dd6b42035597490b8c3e60ab72416263cce5"
+        },
+        "type_pin": {
+          "git_blob": "92c6183bf133b7c39a1db2d8a917cb68c1db326e",
+          "bytes": 32,
+          "sha256": "552855ad89c052f731c1969fd4cc7f9e80d788de79e95c12195ec05454603d7c"
+        },
+        "body_pin": {
+          "git_blob": "0712233e12b642556d7ed5e1099ffe7cd0ae4db3",
+          "bytes": 24,
+          "sha256": "43c7c21e89292da8cd002ef957d12ddace905b22d8761248dcd4449de2a96fb8"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.clock",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0",
+        "type": "def clock (t : Nat) : Nat",
+        "separator": " := ",
+        "body": "if t % 2 = 0 then 1 else 0",
+        "full_pin": {
+          "git_blob": "656b1a4a5632c71582c7f6efb14f1e7e0639eabd",
+          "bytes": 55,
+          "sha256": "0e9245ce159fb81edbe9d11c757dcefac52c2e2781a5ff2d04fd972e90b28bed"
+        },
+        "type_pin": {
+          "git_blob": "9137b4be1c846f66a4e3d89568a9d3670e9081db",
+          "bytes": 25,
+          "sha256": "627e320405660e651788483d993802b4b0ec86aa27a06db7048833700a3a6c96"
+        },
+        "body_pin": {
+          "git_blob": "38a0a46ec6386ec3c2e0de182855a295b0ec3ef1",
+          "bytes": 26,
+          "sha256": "ff1a3f0c431c4ba024bd0138455ec5bc9c0c7ec4a57078254cbd17efcffe539c"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.advance",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0",
+        "type": "def advance (t : Nat) : Nat",
+        "separator": " := ",
+        "body": "if t % 4 = 0 then 1 else 0",
+        "full_pin": {
+          "git_blob": "a7865150d577376755830542fb8356b989588d09",
+          "bytes": 57,
+          "sha256": "6b8aea8d18ab177053c84208354394dc5de6657ccef807e0aa86966bfb7b39aa"
+        },
+        "type_pin": {
+          "git_blob": "23930a794f3d7d9ed019ba79fe12f171002c653e",
+          "bytes": 27,
+          "sha256": "5a6919b8d297e6f25931296e440c32284f3b89fed34197cda7a5c9d56d4d0951"
+        },
+        "body_pin": {
+          "git_blob": "40467c2375d2d6ad56febde5f0b666bd164f75d3",
+          "bytes": 26,
+          "sha256": "2663954a7d47910d06739c51c4572a8a5b114b6489c0b198312c40df1e0aa946"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.cut",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def cut (t : Nat) : Nat := (t + 3) / 4",
+        "type": "def cut (t : Nat) : Nat",
+        "separator": " := ",
+        "body": "(t + 3) / 4",
+        "full_pin": {
+          "git_blob": "9b9cfdcac5b8e9f0f167239f1b81605fa0de0850",
+          "bytes": 38,
+          "sha256": "1d058c0a1bc263c0201056f3a866f6c2d5d4ff45e1cdb00da0ae15f35af4e14a"
+        },
+        "type_pin": {
+          "git_blob": "45ab69671e856200c587559248cc9be0fba04a89",
+          "bytes": 23,
+          "sha256": "85e916a935adb2e5889eefcd7f3f46be76ff5c7525b06624bdfa00839c733691"
+        },
+        "body_pin": {
+          "git_blob": "2efec358ceb81eb4ecfb63a09db3112a8c417fe9",
+          "bytes": 11,
+          "sha256": "f3632d2165be40f4ffb57608dd711c7b797b32dd8b3d707ecaf0ed0aa711635a"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.norm",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)",
+        "type": "def norm : List Nat → Nat → List Nat × Nat",
+        "separator": "\n",
+        "body": "  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)",
+        "full_pin": {
+          "git_blob": "c1d0af1fda0c8317c687fc9acae48748aef332a0",
+          "bytes": 153,
+          "sha256": "90129cdb1949d47319cba201d38a75e32001256d28436db5c29bb70ced669b59"
+        },
+        "type_pin": {
+          "git_blob": "4675c2c580ded2b76329bed537a86fe850be580b",
+          "bytes": 47,
+          "sha256": "1be7631ba9d8aae2d8dafcbd23cff9f594466138321901bfb345d03993e5193e"
+        },
+        "body_pin": {
+          "git_blob": "a4578fddd1130c539e3ded2ae025d2651fef9160",
+          "bytes": 105,
+          "sha256": "69911f72e8e959bb91623b0ceff6969cc1479e7f753bd2a2ff7669bf29fed9fe"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.leftLow",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def leftLow (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2",
+        "type": "def leftLow (t j : Nat) : Nat",
+        "separator": " :=\n  ",
+        "body": "let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2",
+        "full_pin": {
+          "git_blob": "38224242a09e33ab4bd2125003a2299889fa0dfd",
+          "bytes": 115,
+          "sha256": "3b3854b3b0395931871c97b5650bd6a4514b7676539cd3c016fc2fbbe26b7944"
+        },
+        "type_pin": {
+          "git_blob": "2af22024ce328d8dca311fc8a32f2513ed2964b5",
+          "bytes": 29,
+          "sha256": "85b0e2b7905c2e0ed86829b105c46d5995b057c1c5beab5fd7c036a202df162f"
+        },
+        "body_pin": {
+          "git_blob": "1ac4bf789b955fb241fa945c3601467c6adb9147",
+          "bytes": 80,
+          "sha256": "7676232b94e7be6777354e7b6d865a6b09c2c195d8f686003ef4c4f8f4e086ea"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.leftHigh",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def leftHigh (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r.reverse ++ r.reverse) 0).2\n  (norm (r.drop (j % 20)).reverse c).2",
+        "type": "def leftHigh (t j : Nat) : Nat",
+        "separator": " :=\n  ",
+        "body": "let r := leftRow t\n  let c := (norm (r.reverse ++ r.reverse) 0).2\n  (norm (r.drop (j % 20)).reverse c).2",
+        "full_pin": {
+          "git_blob": "d7abdc3c89384c978740bbf33e500c5fe2a17aaf",
+          "bytes": 140,
+          "sha256": "ce03bc5e226b4c457e0e89e0bd11c14967092a61a6f734ddd3a06e7429490fbd"
+        },
+        "type_pin": {
+          "git_blob": "6ed31cfa91c486c51a451291969800957aa5e382",
+          "bytes": 30,
+          "sha256": "1aa9abdda78e8443c84cdec72c351b2034216e673611b4821ec90f72bc6d3b8f"
+        },
+        "body_pin": {
+          "git_blob": "1f330c0a9ff26573ca18d5069f55f22df5d455dc",
+          "bytes": 104,
+          "sha256": "e9d7ba8b2a416283a50c3cbee542f3c306921dc21c970f78f03bce7fd77153b7"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.leftHighDigit",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "full": "def leftHighDigit (t j : Nat) : Nat :=\n  ((leftRow t).getD (j % 20) 0 + leftHigh t (j + 1)) % 10",
+        "type": "def leftHighDigit (t j : Nat) : Nat",
+        "separator": " :=\n  ",
+        "body": "((leftRow t).getD (j % 20) 0 + leftHigh t (j + 1)) % 10",
+        "full_pin": {
+          "git_blob": "1e580993b768057111f9b0696f6bb7ec1a0f89b9",
+          "bytes": 96,
+          "sha256": "c44e0bfeef000497555edb23ca8fe160b68b7f2ab94d70860954d2a39509a77f"
+        },
+        "type_pin": {
+          "git_blob": "3d4890198e042adbb49842289e185311d3fe2575",
+          "bytes": 35,
+          "sha256": "d66a05d242093f1b5c5e784c2cbbe23951d7e7974eddc635c117df2b8b209bfd"
+        },
+        "body_pin": {
+          "git_blob": "e6474481b890752c2a57a23ea295c71a9eed67c4",
+          "bytes": 55,
+          "sha256": "7c97288a680b6689d02560673f69a6f3b44555b8682b6e17376fb7eaa6fd04e8"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.ExceptionalPrefix.partialRaw",
+        "source": {
+          "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+          "bytes": 9582,
+          "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+        },
+        "full": "def partialRaw (t : Nat) (src : List Nat) (inward : Nat) : List Nat :=\n  let low := (norm src (leftLow t (cut t))).1\n  let high := (norm src.reverse inward).1.reverse\n  (List.range src.length).map fun i =>\n    low.getD i 0 +\n      (if clock t = 0 then high.getD i 0\n       else if i = 0 then leftHighDigit t (cut t + 19)\n       else high.getD (i - 1) 0)",
+        "type": "def partialRaw (t : Nat) (src : List Nat) (inward : Nat) : List Nat",
+        "separator": " :=\n  ",
+        "body": "let low := (norm src (leftLow t (cut t))).1\n  let high := (norm src.reverse inward).1.reverse\n  (List.range src.length).map fun i =>\n    low.getD i 0 +\n      (if clock t = 0 then high.getD i 0\n       else if i = 0 then leftHighDigit t (cut t + 19)\n       else high.getD (i - 1) 0)",
+        "full_pin": {
+          "git_blob": "8e735b64af78b0960a818468e7077a1b1a2d0101",
+          "bytes": 353,
+          "sha256": "a28f93916f84e938bb657ce04d43e9fa530b6c74bbef143323c5d83a2e79e4fa"
+        },
+        "type_pin": {
+          "git_blob": "7267b8392b97e859fb4adb47e61e62228baf90f0",
+          "bytes": 67,
+          "sha256": "5230d3f54e20bf4f17bb5d668de97aa891950f561a16c411c817981bc5476e23"
+        },
+        "body_pin": {
+          "git_blob": "539965ac444a8ec418d4f1f2ef521e1ab89722dd",
+          "bytes": 280,
+          "sha256": "33fb90062f558063c9ebc0952ccd8cabd6c729f5d3368c9eae44742dee0df5b7"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.ExceptionalPrefix.partialEdgeB",
+        "source": {
+          "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+          "bytes": 9582,
+          "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+        },
+        "full": "def partialEdgeB (t : Nat) (src dst : List Nat) (inward : Nat) : Bool :=\n  decide (t < 240) &&\n  decide (0 < src.length) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide (inward ≤ 1) &&\n  decide ((norm src.reverse inward).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide ((partialRaw t src inward).getD 0 0 =\n       (leftRow ((t + 1) % 240)).getD (cut t % 20) 0) &&\n     decide ((partialRaw t src inward).drop 1 = dst)\n   else decide (partialRaw t src inward = dst))",
+        "type": "def partialEdgeB (t : Nat) (src dst : List Nat) (inward : Nat) : Bool",
+        "separator": " :=\n  ",
+        "body": "decide (t < 240) &&\n  decide (0 < src.length) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide (inward ≤ 1) &&\n  decide ((norm src.reverse inward).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide ((partialRaw t src inward).getD 0 0 =\n       (leftRow ((t + 1) % 240)).getD (cut t % 20) 0) &&\n     decide ((partialRaw t src inward).drop 1 = dst)\n   else decide (partialRaw t src inward = dst))",
+        "full_pin": {
+          "git_blob": "1348cbe5009bcff2e1d709fcadc514f2f73a6340",
+          "bytes": 530,
+          "sha256": "c18b0c6cc326955216cf32aea712a356065b0c657c93468c81586beb9981de75"
+        },
+        "type_pin": {
+          "git_blob": "8755e1c2935cedb7b283381b0728a12796ed06d6",
+          "bytes": 69,
+          "sha256": "41b107d111100a2572d3a92c4e710328afae33acafa05e52bb00559d983e9ee8"
+        },
+        "body_pin": {
+          "git_blob": "1680db47b1c3316c5a501f0936908a1e55f9568c",
+          "bytes": 455,
+          "sha256": "a3b8f9909ac138a19d7b9a5b15d71df2c25ef4d65d44db61e84a7da020008490"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.headDomain",
+        "source": {
+          "git_blob": "4ff24bf0716b9f395b5ba8ef16223f320932193e",
+          "bytes": 4149,
+          "sha256": "b50a9851aac703f4adcd26e1022e93586662a1c8ca035cd74bb538968ad60453"
+        },
+        "full": "def headDomain (t : Nat) : List Nat :=\n  if t % 80 = 25 then [6, 8]\n  else if t % 80 = 26 then [12, 17]\n  else if t % 80 = 27 then [9, 14]\n  else if t % 80 = 45 then [4, 9]\n  else [(leftRow t).getD (cut t % 20) 0]",
+        "type": "def headDomain (t : Nat) : List Nat",
+        "separator": " :=\n  ",
+        "body": "if t % 80 = 25 then [6, 8]\n  else if t % 80 = 26 then [12, 17]\n  else if t % 80 = 27 then [9, 14]\n  else if t % 80 = 45 then [4, 9]\n  else [(leftRow t).getD (cut t % 20) 0]",
+        "full_pin": {
+          "git_blob": "9ca7f9227d0009f10ee7e4259cf0fb76a50c24c1",
+          "bytes": 213,
+          "sha256": "3202060db658397074e3c93d5c6d087f07a2ae65c0a505f1c3086e64e404854d"
+        },
+        "type_pin": {
+          "git_blob": "0fc1239ea77767c7bf4fb16929fdeb291928ecb1",
+          "bytes": 35,
+          "sha256": "f50475098cbdff5a1c6f4eb438cf3be3b32ad7548da7ff8d1d1999e637e9831e"
+        },
+        "body_pin": {
+          "git_blob": "8cfd879de29fe38a7cf923f2553a3c38f4c608b8",
+          "bytes": 172,
+          "sha256": "7a0cf0329cd9b0f8380f1ffa99d82041d108427b0ffff68ee6bff91e427346eb"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.caps_head_domain",
+        "source": {
+          "git_blob": "4ff24bf0716b9f395b5ba8ef16223f320932193e",
+          "bytes": 4149,
+          "sha256": "b50a9851aac703f4adcd26e1022e93586662a1c8ca035cd74bb538968ad60453"
+        },
+        "full": "theorem caps_head_domain (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    headDigit (rows.getD t []) ∈ headDomain t := by\n  have aux : ∀ n t, headAnchorDistance t = n → t < 240 →\n      headDigit (rows.getD t []) ∈ headDomain t := by\n    intro n\n    induction n using Nat.strongRecOn with\n    | ind n ih =>\n        intro t hn ht\n        apply head_domain_of_next width t (rows.getD t [])\n          (rows.getD ((t + 1) % 240) []) ht (caps_head_data width rows h t ht)\n        intro hz\n        have hmod : t % 4 ≠ 0 := by\n          intro hzero\n          simp [advance, hzero] at hz\n        have hlt : headAnchorDistance ((t + 1) % 240) < n := by\n          unfold headAnchorDistance at hn ⊢\n          omega\n        exact ih _ hlt _ rfl (Nat.mod_lt _ (by decide))\n  exact aux (headAnchorDistance t) t rfl ht",
+        "type": "theorem caps_head_domain (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    headDigit (rows.getD t []) ∈ headDomain t",
+        "separator": " := ",
+        "body": "by\n  have aux : ∀ n t, headAnchorDistance t = n → t < 240 →\n      headDigit (rows.getD t []) ∈ headDomain t := by\n    intro n\n    induction n using Nat.strongRecOn with\n    | ind n ih =>\n        intro t hn ht\n        apply head_domain_of_next width t (rows.getD t [])\n          (rows.getD ((t + 1) % 240) []) ht (caps_head_data width rows h t ht)\n        intro hz\n        have hmod : t % 4 ≠ 0 := by\n          intro hzero\n          simp [advance, hzero] at hz\n        have hlt : headAnchorDistance ((t + 1) % 240) < n := by\n          unfold headAnchorDistance at hn ⊢\n          omega\n        exact ih _ hlt _ rfl (Nat.mod_lt _ (by decide))\n  exact aux (headAnchorDistance t) t rfl ht",
+        "full_pin": {
+          "git_blob": "a52f3dc63aeb815f3e093d758e8e3a00191599cd",
+          "bytes": 871,
+          "sha256": "18ebba6868351c7fd42ee13679f924f608579d3036c236286d63c273b70b5a0d"
+        },
+        "type_pin": {
+          "git_blob": "a7fb03d69151e8edf15d863062c32c4b6064fab7",
+          "bytes": 172,
+          "sha256": "f0aede7a470ec01ee7e4634e06e573814be6b0aa40b61e46a41b96d4c452b25f"
+        },
+        "body_pin": {
+          "git_blob": "ddfa0ebd540225fefdf0babdd31920d7b9a1b8c5",
+          "bytes": 695,
+          "sha256": "3ac003c7e5f9c70fa2cbf1c001263e93fad24dfa3ee0a3c04d3e7ef186d7a950"
+        }
+      },
+      {
+        "qualified_name": "W20ScalarT240.caps_head_eq_bulk_outside_exceptions",
+        "source": {
+          "git_blob": "4ff24bf0716b9f395b5ba8ef16223f320932193e",
+          "bytes": 4149,
+          "sha256": "b50a9851aac703f4adcd26e1022e93586662a1c8ca035cd74bb538968ad60453"
+        },
+        "full": "theorem caps_head_eq_bulk_outside_exceptions\n    (width : Nat) (rows : List (List Nat)) (h : capsB width rows = true)\n    (t : Nat) (ht : t < 240)\n    (h25 : t % 80 ≠ 25) (h26 : t % 80 ≠ 26)\n    (h27 : t % 80 ≠ 27) (h45 : t % 80 ≠ 45) :\n    headDigit (rows.getD t []) = (leftRow t).getD (cut t % 20) 0 := by\n  have hd := caps_head_domain width rows h t ht\n  simpa only [headDomain, h25, h26, h27, h45, ↓reduceIte,\n    List.mem_singleton] using hd",
+        "type": "theorem caps_head_eq_bulk_outside_exceptions\n    (width : Nat) (rows : List (List Nat)) (h : capsB width rows = true)\n    (t : Nat) (ht : t < 240)\n    (h25 : t % 80 ≠ 25) (h26 : t % 80 ≠ 26)\n    (h27 : t % 80 ≠ 27) (h45 : t % 80 ≠ 45) :\n    headDigit (rows.getD t []) = (leftRow t).getD (cut t % 20) 0",
+        "separator": " := ",
+        "body": "by\n  have hd := caps_head_domain width rows h t ht\n  simpa only [headDomain, h25, h26, h27, h45, ↓reduceIte,\n    List.mem_singleton] using hd",
+        "full_pin": {
+          "git_blob": "eedff768d968ef593a33a8d704f38d951df57694",
+          "bytes": 456,
+          "sha256": "cf83ca8d7e971f4fe732455d005445540fb3044625fd771573ae6f2a8f6dd961"
+        },
+        "type_pin": {
+          "git_blob": "9acf0e6f33bd1d3d3aac3881ba65e5a8c6fcb315",
+          "bytes": 309,
+          "sha256": "06a31fcfcd47e7ac61fad5609c66be10887e1c7ffe65ad89a1d04cf1534a32f7"
+        },
+        "body_pin": {
+          "git_blob": "a4a655dedd22b328d335afb3cd0e4781525a0d14",
+          "bytes": 143,
+          "sha256": "8b6281403cfb0a1b3696f98e1baf7d3c8c209dd85144ec17bd2e03bac25a2418"
+        }
+      }
+    ],
+    "counts": {
+      "complete_records": 14
+    },
+    "qualification": "Full exact declarations from unchanged Spec, ExceptionalPrefix and HeadDomains. Equation-style norm uses its true outer signature and complete equation branches. No kernel theorem is rerun.",
+    "Lean_invocations": 0
+  },
+  "current_actual_companion": {
+    "source": {
+      "git_blob": "0b6d4650c61f940214cdb72d3031ea0e0e6b373f",
+      "bytes": 3945,
+      "sha256": "65112976fa697442aa86a6132c359489d26cdb35abd2ce9935bb420fe172f95e"
+    },
+    "full_source": "import P196.W20ScalarT240.PersistentThirdColumnSupport\nimport P196.W20ScalarT240.ActualPrefixLateForward\n\nnamespace W20ScalarT240.PersistentThirdColumnLateSupport\nopen ExceptionalPrefix PrefixWindow45 JointChargeSupport\nopen Terminal20ThreeFiveFourteenLowCoreSupport\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 2000000\nset_option maxRecDepth 10000\n\n/-- The existing actual three-extra projection through phase78. The same row,\nthree actual entries and omitted-suffix carry feed all three partial edges.\nNo symmetry of the finite cap window and no extra temporal carry equality\nis assumed. This is an actual-row transport statement, not a cap verdict. -/\ntheorem caps_three_extra_prefix78\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤78) (n : Nat) (hw : n+3≤width)\n    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :\n    let Q := rows.getD (b+s) []\n    let R := rows.getD (b+(s+1)) []\n    let x := Q.getD n 0\n    let y := Q.getD (n+1) 0\n    let z := Q.getD (n+2) 0\n    let eta := highCarry (b+s) Q (n+3)\n    x≤18 ∧ y≤18 ∧ z≤18 ∧ eta≤1 ∧\n      Q.take (n+3)=p++[x,y,z] ∧\n      highCarry (b+s) Q (n+2)=(z+eta)/10 ∧\n      highCarry (b+s) Q (n+1)=(y+(z+eta)/10)/10 ∧\n      highCarry (b+s) Q n=(x+(y+(z+eta)/10)/10)/10 ∧\n      partialEdgeB s (p++[x,y,z]) (R.take ((n+3)-advance s)) eta=true ∧\n      partialEdgeB s (p++[x,y]) (R.take ((n+2)-advance s)) ((z+eta)/10)=true ∧\n      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) ((y+(z+eta)/10)/10)=true ∧\n      R.take ((n+3)-advance s)=(partialRaw s (p++[x,y,z]) eta).drop (advance s) := by\n  let Q := rows.getD (b+s) []\n  let R := rows.getD (b+(s+1)) []\n  let x := Q.getD n 0\n  let y := Q.getD (n+1) 0\n  let z := Q.getD (n+2) 0\n  let eta := highCarry (b+s) Q (n+3)\n  change Q.take n=p at hp\n  have ht : b+s<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length\n  have hp1 : Q.take (n+1)=p++[x] := by\n    have h := take_succ_getD Q n (by omega)\n    simpa only [hp,x] using h\n  have hp2 : Q.take (n+2)=p++[x,y] := by\n    have h := take_succ_getD Q (n+1) (by omega)\n    simpa only [hp1,y,List.append_assoc,List.cons_append,List.nil_append] using h\n  have hp3 : Q.take (n+3)=p++[x,y,z] := by\n    have h := take_succ_getD Q (n+2) (by omega)\n    simpa only [hp2,z,List.append_assoc,List.cons_append,List.nil_append] using h\n  have h2 := high_carry_step (b+s) Q (n+2) (by omega)\n  change highCarry (b+s) Q (n+2)=(z+eta)/10 at h2\n  have h1 := high_carry_step (b+s) Q (n+1) (by omega)\n  change highCarry (b+s) Q (n+1)=(y+highCarry (b+s) Q (n+2))/10 at h1\n  rw [h2] at h1\n  have h0 := high_carry_step (b+s) Q n (by omega)\n  change highCarry (b+s) Q n=(x+highCarry (b+s) Q (n+1))/10 at h0\n  rw [h1] at h0\n  have edge3 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+3) (by omega) hw\n  change partialEdgeB s (Q.take (n+3)) (R.take ((n+3)-advance s)) eta=true at edge3\n  rw [hp3] at edge3\n  have bound := partial_bounds s _ _ _ edge3\n  have edge2 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+2) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+2)) (R.take ((n+2)-advance s)) (highCarry (b+s) Q (n+2))=true at edge2\n  rw [hp2,h2] at edge2\n  have edge1 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+1) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) (highCarry (b+s) Q (n+1))=true at edge1\n  rw [hp1,h1] at edge1\n  have output := ActualPrefixForward.partial_edge_forward s _ _ _ edge3\n  exact ⟨bound.1 x (by simp),bound.1 y (by simp),bound.1 z (by simp),\n    bound.2,hp3,h2,h1,h0,edge3,edge2,edge1,output.2⟩\n\n#print axioms caps_three_extra_prefix78\nend W20ScalarT240.PersistentThirdColumnLateSupport\n",
+    "full_api": {
+      "schema": "p196-terminal65-actual-api-v1",
+      "status": "SOURCE_ONLY_NOT_INVOKED",
+      "source": {
+        "git_blob": "0b6d4650c61f940214cdb72d3031ea0e0e6b373f",
+        "bytes": 3945,
+        "sha256": "65112976fa697442aa86a6132c359489d26cdb35abd2ce9935bb420fe172f95e"
+      },
+      "own_complete_declaration": {
+        "name": "caps_three_extra_prefix78",
+        "qualified_name": "W20ScalarT240.PersistentThirdColumnLateSupport.caps_three_extra_prefix78",
+        "private": false,
+        "source": {
+          "git_blob": "0b6d4650c61f940214cdb72d3031ea0e0e6b373f",
+          "bytes": 3945,
+          "sha256": "65112976fa697442aa86a6132c359489d26cdb35abd2ce9935bb420fe172f95e"
+        },
+        "full": "theorem caps_three_extra_prefix78\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤78) (n : Nat) (hw : n+3≤width)\n    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :\n    let Q := rows.getD (b+s) []\n    let R := rows.getD (b+(s+1)) []\n    let x := Q.getD n 0\n    let y := Q.getD (n+1) 0\n    let z := Q.getD (n+2) 0\n    let eta := highCarry (b+s) Q (n+3)\n    x≤18 ∧ y≤18 ∧ z≤18 ∧ eta≤1 ∧\n      Q.take (n+3)=p++[x,y,z] ∧\n      highCarry (b+s) Q (n+2)=(z+eta)/10 ∧\n      highCarry (b+s) Q (n+1)=(y+(z+eta)/10)/10 ∧\n      highCarry (b+s) Q n=(x+(y+(z+eta)/10)/10)/10 ∧\n      partialEdgeB s (p++[x,y,z]) (R.take ((n+3)-advance s)) eta=true ∧\n      partialEdgeB s (p++[x,y]) (R.take ((n+2)-advance s)) ((z+eta)/10)=true ∧\n      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) ((y+(z+eta)/10)/10)=true ∧\n      R.take ((n+3)-advance s)=(partialRaw s (p++[x,y,z]) eta).drop (advance s) := by\n  let Q := rows.getD (b+s) []\n  let R := rows.getD (b+(s+1)) []\n  let x := Q.getD n 0\n  let y := Q.getD (n+1) 0\n  let z := Q.getD (n+2) 0\n  let eta := highCarry (b+s) Q (n+3)\n  change Q.take n=p at hp\n  have ht : b+s<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length\n  have hp1 : Q.take (n+1)=p++[x] := by\n    have h := take_succ_getD Q n (by omega)\n    simpa only [hp,x] using h\n  have hp2 : Q.take (n+2)=p++[x,y] := by\n    have h := take_succ_getD Q (n+1) (by omega)\n    simpa only [hp1,y,List.append_assoc,List.cons_append,List.nil_append] using h\n  have hp3 : Q.take (n+3)=p++[x,y,z] := by\n    have h := take_succ_getD Q (n+2) (by omega)\n    simpa only [hp2,z,List.append_assoc,List.cons_append,List.nil_append] using h\n  have h2 := high_carry_step (b+s) Q (n+2) (by omega)\n  change highCarry (b+s) Q (n+2)=(z+eta)/10 at h2\n  have h1 := high_carry_step (b+s) Q (n+1) (by omega)\n  change highCarry (b+s) Q (n+1)=(y+highCarry (b+s) Q (n+2))/10 at h1\n  rw [h2] at h1\n  have h0 := high_carry_step (b+s) Q n (by omega)\n  change highCarry (b+s) Q n=(x+highCarry (b+s) Q (n+1))/10 at h0\n  rw [h1] at h0\n  have edge3 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+3) (by omega) hw\n  change partialEdgeB s (Q.take (n+3)) (R.take ((n+3)-advance s)) eta=true at edge3\n  rw [hp3] at edge3\n  have bound := partial_bounds s _ _ _ edge3\n  have edge2 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+2) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+2)) (R.take ((n+2)-advance s)) (highCarry (b+s) Q (n+2))=true at edge2\n  rw [hp2,h2] at edge2\n  have edge1 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+1) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) (highCarry (b+s) Q (n+1))=true at edge1\n  rw [hp1,h1] at edge1\n  have output := ActualPrefixForward.partial_edge_forward s _ _ _ edge3\n  exact ⟨bound.1 x (by simp),bound.1 y (by simp),bound.1 z (by simp),\n    bound.2,hp3,h2,h1,h0,edge3,edge2,edge1,output.2⟩",
+        "type": "theorem caps_three_extra_prefix78\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤78) (n : Nat) (hw : n+3≤width)\n    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :\n    let Q := rows.getD (b+s) []\n    let R := rows.getD (b+(s+1)) []\n    let x := Q.getD n 0\n    let y := Q.getD (n+1) 0\n    let z := Q.getD (n+2) 0\n    let eta := highCarry (b+s) Q (n+3)\n    x≤18 ∧ y≤18 ∧ z≤18 ∧ eta≤1 ∧\n      Q.take (n+3)=p++[x,y,z] ∧\n      highCarry (b+s) Q (n+2)=(z+eta)/10 ∧\n      highCarry (b+s) Q (n+1)=(y+(z+eta)/10)/10 ∧\n      highCarry (b+s) Q n=(x+(y+(z+eta)/10)/10)/10 ∧\n      partialEdgeB s (p++[x,y,z]) (R.take ((n+3)-advance s)) eta=true ∧\n      partialEdgeB s (p++[x,y]) (R.take ((n+2)-advance s)) ((z+eta)/10)=true ∧\n      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) ((y+(z+eta)/10)/10)=true ∧\n      R.take ((n+3)-advance s)=(partialRaw s (p++[x,y,z]) eta).drop (advance s)",
+        "separator": ":=",
+        "body": "by\n  let Q := rows.getD (b+s) []\n  let R := rows.getD (b+(s+1)) []\n  let x := Q.getD n 0\n  let y := Q.getD (n+1) 0\n  let z := Q.getD (n+2) 0\n  let eta := highCarry (b+s) Q (n+3)\n  change Q.take n=p at hp\n  have ht : b+s<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length\n  have hp1 : Q.take (n+1)=p++[x] := by\n    have h := take_succ_getD Q n (by omega)\n    simpa only [hp,x] using h\n  have hp2 : Q.take (n+2)=p++[x,y] := by\n    have h := take_succ_getD Q (n+1) (by omega)\n    simpa only [hp1,y,List.append_assoc,List.cons_append,List.nil_append] using h\n  have hp3 : Q.take (n+3)=p++[x,y,z] := by\n    have h := take_succ_getD Q (n+2) (by omega)\n    simpa only [hp2,z,List.append_assoc,List.cons_append,List.nil_append] using h\n  have h2 := high_carry_step (b+s) Q (n+2) (by omega)\n  change highCarry (b+s) Q (n+2)=(z+eta)/10 at h2\n  have h1 := high_carry_step (b+s) Q (n+1) (by omega)\n  change highCarry (b+s) Q (n+1)=(y+highCarry (b+s) Q (n+2))/10 at h1\n  rw [h2] at h1\n  have h0 := high_carry_step (b+s) Q n (by omega)\n  change highCarry (b+s) Q n=(x+highCarry (b+s) Q (n+1))/10 at h0\n  rw [h1] at h0\n  have edge3 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+3) (by omega) hw\n  change partialEdgeB s (Q.take (n+3)) (R.take ((n+3)-advance s)) eta=true at edge3\n  rw [hp3] at edge3\n  have bound := partial_bounds s _ _ _ edge3\n  have edge2 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+2) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+2)) (R.take ((n+2)-advance s)) (highCarry (b+s) Q (n+2))=true at edge2\n  rw [hp2,h2] at edge2\n  have edge1 := ActualPrefixLateForward.caps_window_partial_edge78 width rows hc b hb s hs (n+1) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) (highCarry (b+s) Q (n+1))=true at edge1\n  rw [hp1,h1] at edge1\n  have output := ActualPrefixForward.partial_edge_forward s _ _ _ edge3\n  exact ⟨bound.1 x (by simp),bound.1 y (by simp),bound.1 z (by simp),\n    bound.2,hp3,h2,h1,h0,edge3,edge2,edge1,output.2⟩",
+        "full_pin": {
+          "git_blob": "4e09637f7f0a7e6fd2f453431c91a53d07c2659b",
+          "bytes": 3159,
+          "sha256": "ef7d911577179501e14a38874cc21cbc116815612581546d3291a9ce75eac408"
+        },
+        "type_pin": {
+          "git_blob": "136b2d30e37eab0cdb7fa24d76fc68173743cf24",
+          "bytes": 1007,
+          "sha256": "afaab1b6c8d1d4e0ec69d303e962b483c2f830a9f5ab19932b636fb591389403"
+        },
+        "body_pin": {
+          "git_blob": "8f2dc63998f143c2cd4962f5f13f4a272aa34efb",
+          "bytes": 2148,
+          "sha256": "29092e118fdf0b131db84bf894c4c21395ae67ad5445775b0afbeb35c72a633a"
+        }
+      },
+      "called_complete_declarations": [
+        {
+          "name": "caps_head_data",
+          "qualified_name": "W20ScalarT240.caps_head_data",
+          "private": false,
+          "source": {
+            "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+            "bytes": 5111,
+            "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+          },
+          "full": "theorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) := by\n  apply edge_head_data\n  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)",
+          "type": "theorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])",
+          "separator": ":=",
+          "body": "by\n  apply edge_head_data\n  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)",
+          "full_pin": {
+            "git_blob": "b365c7cdd81c04cbb379f552de895ae2fc109f22",
+            "bytes": 342,
+            "sha256": "4cfd95ea02ed6f314f1089a53512e0fc8b058a2461ec0913901bc4b0a6b63402"
+          },
+          "type_pin": {
+            "git_blob": "9fcb1d3266ed235a934a59a19cdfbe327863f6f8",
+            "bytes": 191,
+            "sha256": "4f1ed325300c8811cbfd3b00e3ddeb6b76155b6ec3647349acb807b4cc250a8c"
+          },
+          "body_pin": {
+            "git_blob": "d7001536cc959de88a0f2a98cb64e8c9c41f523b",
+            "bytes": 147,
+            "sha256": "496085769571e9d5939e2348e9307b5d04b643563a4e5c8ee01cab8d14a7e26c"
+          }
+        },
+        {
+          "name": "take_succ_getD",
+          "qualified_name": "W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport.take_succ_getD",
+          "private": false,
+          "source": {
+            "git_blob": "e4957969173f4b34a70a5057f0be24f43c5c67bb",
+            "bytes": 8988,
+            "sha256": "63e113a8abc34f248565cf0db15d01febbea2fdc7ca376776ed76ee737288266"
+          },
+          "full": "theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n<Q.length) :\n    Q.take (n+1) = Q.take n ++ [Q.getD n 0] := by\n  exact (retainedLowProfiles% take_succ_getD) Q n hn",
+          "type": "theorem take_succ_getD (Q : List Nat) (n : Nat) (hn : n<Q.length) :\n    Q.take (n+1) = Q.take n ++ [Q.getD n 0]",
+          "separator": ":=",
+          "body": "by\n  exact (retainedLowProfiles% take_succ_getD) Q n hn",
+          "full_pin": {
+            "git_blob": "bbd339dbcd9574e460f8870f782e95010c1a1aa7",
+            "bytes": 170,
+            "sha256": "bf67b082248e4c322307a99d44aea16743d041ca5cf3feb1c978b793c6dcfc3a"
+          },
+          "type_pin": {
+            "git_blob": "74b67c5c3f7fd217ff8c5d1db9a3dbe39f70614c",
+            "bytes": 111,
+            "sha256": "3a65cb961d05a2413451c05c061d2b5739c3f740fe5258a0979d8c059d309788"
+          },
+          "body_pin": {
+            "git_blob": "49f928510c1b5a0f55abac42882acc83c3ed3382",
+            "bytes": 55,
+            "sha256": "9bbfc03fddfddc0963d1454fc90555ed67ca3932fe167a192998dcc8e8d83589"
+          }
+        },
+        {
+          "name": "high_carry_step",
+          "qualified_name": "W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport.high_carry_step",
+          "private": false,
+          "source": {
+            "git_blob": "e4957969173f4b34a70a5057f0be24f43c5c67bb",
+            "bytes": 8988,
+            "sha256": "63e113a8abc34f248565cf0db15d01febbea2fdc7ca376776ed76ee737288266"
+          },
+          "full": "theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by\n  exact (retainedLowProfiles% high_carry_step) t Q j hj",
+          "type": "theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10",
+          "separator": ":=",
+          "body": "by\n  exact (retainedLowProfiles% high_carry_step) t Q j hj",
+          "full_pin": {
+            "git_blob": "c48a52ff83ac76bb3d18d0659ba69e8879f6020c",
+            "bytes": 210,
+            "sha256": "d67988857e69ee1ffb97ed0ded3ff538fb9c56b20f00737f9a1d085e292e3c24"
+          },
+          "type_pin": {
+            "git_blob": "1f6e2d333cb6b6e278ee2a99130dd6e88c3820c0",
+            "bytes": 148,
+            "sha256": "5f07547cf275306ec1da7f4df3ec5d5134b7986511ff88e783175046eade8d71"
+          },
+          "body_pin": {
+            "git_blob": "a1446862dbddb4339e7cad8557a6d78e7b249c6e",
+            "bytes": 58,
+            "sha256": "850689baad86ac133ae189df4e2cda7e38ccfe2c6346b03c71ef5805766953cd"
+          }
+        },
+        {
+          "name": "partial_bounds",
+          "qualified_name": "W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport.partial_bounds",
+          "private": false,
+          "source": {
+            "git_blob": "e4957969173f4b34a70a5057f0be24f43c5c67bb",
+            "bytes": 8988,
+            "sha256": "63e113a8abc34f248565cf0db15d01febbea2fdc7ca376776ed76ee737288266"
+          },
+          "full": "theorem partial_bounds (t : Nat) (Q Z : List Nat) (c : Nat)\n    (he : partialEdgeB t Q Z c = true) :\n    (∀ x∈Q,x≤18) ∧ c≤1 := by\n  exact (retainedLowProfiles% partial_bounds) t Q Z c he",
+          "type": "theorem partial_bounds (t : Nat) (Q Z : List Nat) (c : Nat)\n    (he : partialEdgeB t Q Z c = true) :\n    (∀ x∈Q,x≤18) ∧ c≤1",
+          "separator": ":=",
+          "body": "by\n  exact (retainedLowProfiles% partial_bounds) t Q Z c he",
+          "full_pin": {
+            "git_blob": "e1dd5abd8aff2f1a7c39c3df66d8ea0bc486c161",
+            "bytes": 196,
+            "sha256": "38c564bdd454fd5b05a3a07012127f625ce1a4a974e2657eb47569b1052e9f3b"
+          },
+          "type_pin": {
+            "git_blob": "9dd7f487495f1c7578fd11bdc601fee1d0f03c75",
+            "bytes": 133,
+            "sha256": "30e5ee21088bdc37e9cbf514008c0188102148a187ba9b1f553e384cc2d3900e"
+          },
+          "body_pin": {
+            "git_blob": "365156af816ac94324dfeaf1db2b0ee82f6dc2e4",
+            "bytes": 59,
+            "sha256": "750df5f43bcf590bac64bc829a30cec4dc33264aa96feafe7a994419e3d8d910"
+          }
+        },
+        {
+          "name": "partial_edge_forward",
+          "qualified_name": "W20ScalarT240.ActualPrefixForward.partial_edge_forward",
+          "private": false,
+          "source": {
+            "git_blob": "833866648ac7576893da7d2960736e2f97e4bd41",
+            "bytes": 3329,
+            "sha256": "1e5ae9cb640aafec06c432ef47e989a3483c7271fb0f829d3a065c6cc1aa4020"
+          },
+          "full": "theorem partial_edge_forward (s : Nat) (src dst : List Nat) (c : Nat)\n    (he : partialEdgeB s src dst c = true) :\n    c ≤ 1 ∧ dst = (partialRaw s src c).drop (advance s) := by\n  have h := he\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  refine ⟨h.1.1.2, ?_⟩\n  by_cases hm : advance s = 1\n  · have h := he\n    simp only [partialEdgeB, if_pos hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hm] using h.2.2.symm\n  · have hz : advance s = 0 := by\n      by_cases hmod : s % 4 = 0\n      · exact False.elim (hm (by simp only [advance, if_pos hmod]))\n      · simp only [advance, if_neg hmod]\n    have h := he\n    simp only [partialEdgeB, if_neg hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hz, List.drop_zero] using h.2.symm",
+          "type": "theorem partial_edge_forward (s : Nat) (src dst : List Nat) (c : Nat)\n    (he : partialEdgeB s src dst c = true) :\n    c ≤ 1 ∧ dst = (partialRaw s src c).drop (advance s)",
+          "separator": ":=",
+          "body": "by\n  have h := he\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  refine ⟨h.1.1.2, ?_⟩\n  by_cases hm : advance s = 1\n  · have h := he\n    simp only [partialEdgeB, if_pos hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hm] using h.2.2.symm\n  · have hz : advance s = 0 := by\n      by_cases hmod : s % 4 = 0\n      · exact False.elim (hm (by simp only [advance, if_pos hmod]))\n      · simp only [advance, if_neg hmod]\n    have h := he\n    simp only [partialEdgeB, if_neg hm, Bool.and_eq_true, decide_eq_true_eq] at h\n    simpa only [hz, List.drop_zero] using h.2.symm",
+          "full_pin": {
+            "git_blob": "3bdb2a0fa84003ddcc86ae83c7c1aa30e7f4618f",
+            "bytes": 786,
+            "sha256": "0f07aaa7f8e9601553844ccd0f1811bc6a48e5f615eccbce8c5dfad4497d0d4c"
+          },
+          "type_pin": {
+            "git_blob": "c5141e50ba272e6260fa11032c0f1b2bd6d19797",
+            "bytes": 174,
+            "sha256": "05e4ea0301374a9adb70ced1e159ead779902dc96a9c6df0bce42b1102b5898e"
+          },
+          "body_pin": {
+            "git_blob": "a14a90fa64c875399c9080478e7b8be127511f50",
+            "bytes": 608,
+            "sha256": "750a8b99b06fcf13279bd3f008e2ae33e15dadf4fc09417492cddb313309bb20"
+          }
+        },
+        {
+          "name": "caps_window_partial_edge78",
+          "qualified_name": "W20ScalarT240.ActualPrefixLateForward.caps_window_partial_edge78",
+          "private": false,
+          "source": {
+            "git_blob": "cd707281daeeaa9b1d585d782b04f3d210141376",
+            "bytes": 3688,
+            "sha256": "8f27b5f0b8566cfa7be02c00c17a863153d329d4273f6d452a0e6008057b1570"
+          },
+          "full": "theorem caps_window_partial_edge78\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)\n    (s : Nat) (hs : s ≤ 78) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB s ((rows.getD (b+s) []).take k)\n      ((rows.getD (b+(s+1)) []).take (k - advance s))\n      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 = true := by\n  have ht : b+s < 240 := by omega\n  have he := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge width rows hc (b+s) ht\n  have hp := edge_partial_prefix width (b+s) (rows.getD (b+s) [])\n    (rows.getD ((b+s+1)%240) []) k he ht hk0 hkw\n  have hn : (b+s+1)%240 = b+(s+1) := by omega\n  have hmod : (b+s)%4 = s%4 := by omega\n  have ha : advance (b+s) = advance s := by simp only [advance, hmod]\n  rw [hn, ha] at hp\n  have shifted (Q Z : List Nat) (c : Nat) :\n      partialEdgeB (b+s) Q Z c = partialEdgeB s Q Z c := by\n    rcases hb with rfl | rfl | rfl\n    · simp only [Nat.zero_add]\n    · simpa only [Nat.add_comm] using partialEdgeB_add80 s Q Z c (by omega)\n    · simpa only [Nat.add_comm] using partialEdgeB_add160 s Q Z c (by omega)\n  rw [shifted] at hp\n  exact hp",
+          "type": "theorem caps_window_partial_edge78\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)\n    (s : Nat) (hs : s ≤ 78) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB s ((rows.getD (b+s) []).take k)\n      ((rows.getD (b+(s+1)) []).take (k - advance s))\n      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 = true",
+          "separator": ":=",
+          "body": "by\n  have ht : b+s < 240 := by omega\n  have he := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge width rows hc (b+s) ht\n  have hp := edge_partial_prefix width (b+s) (rows.getD (b+s) [])\n    (rows.getD ((b+s+1)%240) []) k he ht hk0 hkw\n  have hn : (b+s+1)%240 = b+(s+1) := by omega\n  have hmod : (b+s)%4 = s%4 := by omega\n  have ha : advance (b+s) = advance s := by simp only [advance, hmod]\n  rw [hn, ha] at hp\n  have shifted (Q Z : List Nat) (c : Nat) :\n      partialEdgeB (b+s) Q Z c = partialEdgeB s Q Z c := by\n    rcases hb with rfl | rfl | rfl\n    · simp only [Nat.zero_add]\n    · simpa only [Nat.add_comm] using partialEdgeB_add80 s Q Z c (by omega)\n    · simpa only [Nat.add_comm] using partialEdgeB_add160 s Q Z c (by omega)\n  rw [shifted] at hp\n  exact hp",
+          "full_pin": {
+            "git_blob": "7436a04447d9b888421e1efe0091a0eea533e890",
+            "bytes": 1194,
+            "sha256": "56622dd619de7b83fb92a83e2c1222db6dc97fff04441744aa5b995cc19cc6ef"
+          },
+          "type_pin": {
+            "git_blob": "60145a48f2313313f8afc553121437afeb9c11fb",
+            "bytes": 417,
+            "sha256": "79dbe6ed6eabc9039191cbc7affb481aad8a2a8f66f6cd0fc7b9443da78976b1"
+          },
+          "body_pin": {
+            "git_blob": "b5ddf47b44b8bc9ab6c5cdac1a64766f1aba0f15",
+            "bytes": 773,
+            "sha256": "c4911812c8beffae35c6b2a7db8dc387b7740a4731ed3b7dbdfeda909106ca5f"
+          }
+        }
+      ],
+      "previous_complete_declaration": {
+        "name": "caps_three_extra_prefix",
+        "qualified_name": "W20ScalarT240.PersistentThirdColumnSupport.caps_three_extra_prefix",
+        "private": false,
+        "source": {
+          "git_blob": "6f23ef1a613bcf9a78fc20cf3bf93b67c6206988",
+          "bytes": 5063,
+          "sha256": "ac767991f37aa9c165835085208b357faf79e4c0be67da751c1862c9d92c5bdc"
+        },
+        "full": "theorem caps_three_extra_prefix\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (n : Nat) (hw : n+3≤width)\n    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :\n    let Q := rows.getD (b+s) []\n    let R := rows.getD (b+(s+1)) []\n    let x := Q.getD n 0\n    let y := Q.getD (n+1) 0\n    let z := Q.getD (n+2) 0\n    let eta := highCarry (b+s) Q (n+3)\n    x≤18 ∧ y≤18 ∧ z≤18 ∧ eta≤1 ∧\n      Q.take (n+3)=p++[x,y,z] ∧\n      highCarry (b+s) Q (n+2)=(z+eta)/10 ∧\n      highCarry (b+s) Q (n+1)=(y+(z+eta)/10)/10 ∧\n      highCarry (b+s) Q n=(x+(y+(z+eta)/10)/10)/10 ∧\n      partialEdgeB s (p++[x,y,z]) (R.take ((n+3)-advance s)) eta=true ∧\n      partialEdgeB s (p++[x,y]) (R.take ((n+2)-advance s)) ((z+eta)/10)=true ∧\n      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) ((y+(z+eta)/10)/10)=true ∧\n      R.take ((n+3)-advance s)=(partialRaw s (p++[x,y,z]) eta).drop (advance s) := by\n  let Q := rows.getD (b+s) []\n  let R := rows.getD (b+(s+1)) []\n  let x := Q.getD n 0\n  let y := Q.getD (n+1) 0\n  let z := Q.getD (n+2) 0\n  let eta := highCarry (b+s) Q (n+3)\n  change Q.take n=p at hp\n  have ht : b+s<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length\n  have hp1 : Q.take (n+1)=p++[x] := by\n    have h := take_succ_getD Q n (by omega)\n    simpa only [hp,x] using h\n  have hp2 : Q.take (n+2)=p++[x,y] := by\n    have h := take_succ_getD Q (n+1) (by omega)\n    simpa only [hp1,y,List.append_assoc,List.cons_append,List.nil_append] using h\n  have hp3 : Q.take (n+3)=p++[x,y,z] := by\n    have h := take_succ_getD Q (n+2) (by omega)\n    simpa only [hp2,z,List.append_assoc,List.cons_append,List.nil_append] using h\n  have h2 := high_carry_step (b+s) Q (n+2) (by omega)\n  change highCarry (b+s) Q (n+2)=(z+eta)/10 at h2\n  have h1 := high_carry_step (b+s) Q (n+1) (by omega)\n  change highCarry (b+s) Q (n+1)=(y+highCarry (b+s) Q (n+2))/10 at h1\n  rw [h2] at h1\n  have h0 := high_carry_step (b+s) Q n (by omega)\n  change highCarry (b+s) Q n=(x+highCarry (b+s) Q (n+1))/10 at h0\n  rw [h1] at h0\n  have edge3 := caps_window_partial_edge width rows hc b hb s hs (n+3) (by omega) hw\n  change partialEdgeB s (Q.take (n+3)) (R.take ((n+3)-advance s)) eta=true at edge3\n  rw [hp3] at edge3\n  have bound := partial_bounds s _ _ _ edge3\n  have edge2 := caps_window_partial_edge width rows hc b hb s hs (n+2) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+2)) (R.take ((n+2)-advance s)) (highCarry (b+s) Q (n+2))=true at edge2\n  rw [hp2,h2] at edge2\n  have edge1 := caps_window_partial_edge width rows hc b hb s hs (n+1) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) (highCarry (b+s) Q (n+1))=true at edge1\n  rw [hp1,h1] at edge1\n  have output := ActualPrefixForward.partial_edge_forward s _ _ _ edge3\n  exact ⟨bound.1 x (by simp),bound.1 y (by simp),bound.1 z (by simp),\n    bound.2,hp3,h2,h1,h0,edge3,edge2,edge1,output.2⟩",
+        "type": "theorem caps_three_extra_prefix\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (s : Nat) (hs : s≤52) (n : Nat) (hw : n+3≤width)\n    (p : List Nat) (hp : (rows.getD (b+s) []).take n=p) :\n    let Q := rows.getD (b+s) []\n    let R := rows.getD (b+(s+1)) []\n    let x := Q.getD n 0\n    let y := Q.getD (n+1) 0\n    let z := Q.getD (n+2) 0\n    let eta := highCarry (b+s) Q (n+3)\n    x≤18 ∧ y≤18 ∧ z≤18 ∧ eta≤1 ∧\n      Q.take (n+3)=p++[x,y,z] ∧\n      highCarry (b+s) Q (n+2)=(z+eta)/10 ∧\n      highCarry (b+s) Q (n+1)=(y+(z+eta)/10)/10 ∧\n      highCarry (b+s) Q n=(x+(y+(z+eta)/10)/10)/10 ∧\n      partialEdgeB s (p++[x,y,z]) (R.take ((n+3)-advance s)) eta=true ∧\n      partialEdgeB s (p++[x,y]) (R.take ((n+2)-advance s)) ((z+eta)/10)=true ∧\n      partialEdgeB s (p++[x]) (R.take ((n+1)-advance s)) ((y+(z+eta)/10)/10)=true ∧\n      R.take ((n+3)-advance s)=(partialRaw s (p++[x,y,z]) eta).drop (advance s)",
+        "separator": ":=",
+        "body": "by\n  let Q := rows.getD (b+s) []\n  let R := rows.getD (b+(s+1)) []\n  let x := Q.getD n 0\n  let y := Q.getD (n+1) 0\n  let z := Q.getD (n+2) 0\n  let eta := highCarry (b+s) Q (n+3)\n  change Q.take n=p at hp\n  have ht : b+s<240 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hlen : Q.length=width := (caps_head_data width rows hc (b+s) ht).source_length\n  have hp1 : Q.take (n+1)=p++[x] := by\n    have h := take_succ_getD Q n (by omega)\n    simpa only [hp,x] using h\n  have hp2 : Q.take (n+2)=p++[x,y] := by\n    have h := take_succ_getD Q (n+1) (by omega)\n    simpa only [hp1,y,List.append_assoc,List.cons_append,List.nil_append] using h\n  have hp3 : Q.take (n+3)=p++[x,y,z] := by\n    have h := take_succ_getD Q (n+2) (by omega)\n    simpa only [hp2,z,List.append_assoc,List.cons_append,List.nil_append] using h\n  have h2 := high_carry_step (b+s) Q (n+2) (by omega)\n  change highCarry (b+s) Q (n+2)=(z+eta)/10 at h2\n  have h1 := high_carry_step (b+s) Q (n+1) (by omega)\n  change highCarry (b+s) Q (n+1)=(y+highCarry (b+s) Q (n+2))/10 at h1\n  rw [h2] at h1\n  have h0 := high_carry_step (b+s) Q n (by omega)\n  change highCarry (b+s) Q n=(x+highCarry (b+s) Q (n+1))/10 at h0\n  rw [h1] at h0\n  have edge3 := caps_window_partial_edge width rows hc b hb s hs (n+3) (by omega) hw\n  change partialEdgeB s (Q.take (n+3)) (R.take ((n+3)-advance s)) eta=true at edge3\n  rw [hp3] at edge3\n  have bound := partial_bounds s _ _ _ edge3\n  have edge2 := caps_window_partial_edge width rows hc b hb s hs (n+2) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+2)) (R.take ((n+2)-advance s)) (highCarry (b+s) Q (n+2))=true at edge2\n  rw [hp2,h2] at edge2\n  have edge1 := caps_window_partial_edge width rows hc b hb s hs (n+1) (by omega) (by omega)\n  change partialEdgeB s (Q.take (n+1)) (R.take ((n+1)-advance s)) (highCarry (b+s) Q (n+1))=true at edge1\n  rw [hp1,h1] at edge1\n  have output := ActualPrefixForward.partial_edge_forward s _ _ _ edge3\n  exact ⟨bound.1 x (by simp),bound.1 y (by simp),bound.1 z (by simp),\n    bound.2,hp3,h2,h1,h0,edge3,edge2,edge1,output.2⟩",
+        "full_pin": {
+          "git_blob": "f41757e5b50a14c5886f27645ba8b98fcc2ed2ac",
+          "bytes": 3079,
+          "sha256": "f37379824f878875423d63b09e561464b21098723028e46bf81d99782923d909"
+        },
+        "type_pin": {
+          "git_blob": "3b8e592862699a9fa0a7c5f598b7b6e7494ed704",
+          "bytes": 1005,
+          "sha256": "8d431dd09da275e0f80849e54e9822bfda93452892a5ecd0bf347721c3c5ec6e"
+        },
+        "body_pin": {
+          "git_blob": "cc834b71ed3e608d0785b8a832439366fdaefb7f",
+          "bytes": 2070,
+          "sha256": "1431b873e35ed54890d7c4b786bc756b409d1459a21691285f4b9ca64fafd03c"
+        }
+      },
+      "inverse": {
+        "git_blob": "f99fcf6eaffcf634c9d0e5cf4673a2ba57b0cf97",
+        "bytes": 1284,
+        "sha256": "6346412f0675398d190525f81f2e95f8218023a08c47fbe4432a9d761e7d5030"
+      },
+      "qualification": "Exact time-extension source/API record only. Existing imported dependency status remains unchanged; no accepted-object or native credit."
+    },
+    "status": "NOT_INVOKED_UNCHANGED"
+  },
+  "conditional_terminal_suppliers": [
+    {
+      "name": "caps_negative_tree_excluded",
+      "kind": "theorem",
+      "module": "P196.W20ScalarT240.Terminal65FourPrefixThrough79CertificateConsumer",
+      "source_file": "source/P196/W20ScalarT240/Terminal65FourPrefixThrough79CertificateConsumer.lean.txt",
+      "source": {
+        "git_blob": "3c79686fbc7de728803874fdb6c1df3dbc5311c1",
+        "bytes": 7684,
+        "sha256": "096fa313a68b39da59ce008e40d77c033661b1c5605b9a7b2e89db2a69c68a5d"
+      },
+      "start_byte": 437,
+      "end_byte": 6558,
+      "full": "theorem caps_negative_tree_excluded\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw4 : 4≤width)\n    (deadTree : Nat → PrefixTree)\n    (hstep : ∀ s : Nat, 65≤s → s≤78 →\n      treeStepClaim s (members (deadTree s)) (deadTree (s+1)) (headGuard (s+1)))\n    (h79 : members (deadTree 79)=[]) :\n    (rows.getD (b+65) []).take 4 ∉ members (deadTree 65) := by\n  intro initial\n  let Q (s : Nat) := rows.getD (b+s) []\n  have at65_actual : (Q 65).take 4∈members (deadTree 65) := initial\n  have at66_actual : (Q 66).take 4∈members (deadTree 66) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      65 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 65)) (deadTree 66) (headGuard 66) at65_actual\n      (caps_actual_head_guard79 width rows hc b hb 66 (by decide) 4 (by decide))\n      (hstep 65 (by decide) (by decide))\n  have at67_actual : (Q 67).take 4∈members (deadTree 67) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      66 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 66)) (deadTree 67) (headGuard 67) at66_actual\n      (caps_actual_head_guard79 width rows hc b hb 67 (by decide) 4 (by decide))\n      (hstep 66 (by decide) (by decide))\n  have at68_actual : (Q 68).take 4∈members (deadTree 68) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      67 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 67)) (deadTree 68) (headGuard 68) at67_actual\n      (caps_actual_head_guard79 width rows hc b hb 68 (by decide) 4 (by decide))\n      (hstep 67 (by decide) (by decide))\n  have at69_actual : (Q 69).take 3∈members (deadTree 69) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      68 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 68)) (deadTree 69) (headGuard 69) at68_actual\n      (caps_actual_head_guard79 width rows hc b hb 69 (by decide) 3 (by decide))\n      (hstep 68 (by decide) (by decide))\n  have at70_actual : (Q 70).take 3∈members (deadTree 70) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      69 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 69)) (deadTree 70) (headGuard 70) at69_actual\n      (caps_actual_head_guard79 width rows hc b hb 70 (by decide) 3 (by decide))\n      (hstep 69 (by decide) (by decide))\n  have at71_actual : (Q 71).take 3∈members (deadTree 71) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      70 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 70)) (deadTree 71) (headGuard 71) at70_actual\n      (caps_actual_head_guard79 width rows hc b hb 71 (by decide) 3 (by decide))\n      (hstep 70 (by decide) (by decide))\n  have at72_actual : (Q 72).take 3∈members (deadTree 72) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      71 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 71)) (deadTree 72) (headGuard 72) at71_actual\n      (caps_actual_head_guard79 width rows hc b hb 72 (by decide) 3 (by decide))\n      (hstep 71 (by decide) (by decide))\n  have at73_actual : (Q 73).take 2∈members (deadTree 73) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      72 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 72)) (deadTree 73) (headGuard 73) at72_actual\n      (caps_actual_head_guard79 width rows hc b hb 73 (by decide) 2 (by decide))\n      (hstep 72 (by decide) (by decide))\n  have at74_actual : (Q 74).take 2∈members (deadTree 74) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      73 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 73)) (deadTree 74) (headGuard 74) at73_actual\n      (caps_actual_head_guard79 width rows hc b hb 74 (by decide) 2 (by decide))\n      (hstep 73 (by decide) (by decide))\n  have at75_actual : (Q 75).take 2∈members (deadTree 75) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      74 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 74)) (deadTree 75) (headGuard 75) at74_actual\n      (caps_actual_head_guard79 width rows hc b hb 75 (by decide) 2 (by decide))\n      (hstep 74 (by decide) (by decide))\n  have at76_actual : (Q 76).take 2∈members (deadTree 76) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      75 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 75)) (deadTree 76) (headGuard 76) at75_actual\n      (caps_actual_head_guard79 width rows hc b hb 76 (by decide) 2 (by decide))\n      (hstep 75 (by decide) (by decide))\n  have at77_actual : (Q 77).take 1∈members (deadTree 77) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      76 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 76)) (deadTree 77) (headGuard 77) at76_actual\n      (caps_actual_head_guard79 width rows hc b hb 77 (by decide) 1 (by decide))\n      (hstep 76 (by decide) (by decide))\n  have at78_actual : (Q 78).take 1∈members (deadTree 78) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      77 (by decide) (by decide) 1 (by decide) (by omega)\n      (members (deadTree 77)) (deadTree 78) (headGuard 78) at77_actual\n      (caps_actual_head_guard79 width rows hc b hb 78 (by decide) 1 (by decide))\n      (hstep 77 (by decide) (by decide))\n  have at79_actual : (Q 79).take 1∈members (deadTree 79) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      78 (by decide) (by decide) 1 (by decide) (by omega)\n      (members (deadTree 78)) (deadTree 79) (headGuard 79) at78_actual\n      (caps_actual_head_guard79 width rows hc b hb 79 (by decide) 1 (by decide))\n      (hstep 78 (by decide) (by decide))\n  simpa only [h79,List.not_mem_nil] using at79_actual\n",
+      "type": "theorem caps_negative_tree_excluded\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw4 : 4≤width)\n    (deadTree : Nat → PrefixTree)\n    (hstep : ∀ s : Nat, 65≤s → s≤78 →\n      treeStepClaim s (members (deadTree s)) (deadTree (s+1)) (headGuard (s+1)))\n    (h79 : members (deadTree 79)=[]) :\n    (rows.getD (b+65) []).take 4 ∉ members (deadTree 65)",
+      "body": "\n  intro initial\n  let Q (s : Nat) := rows.getD (b+s) []\n  have at65_actual : (Q 65).take 4∈members (deadTree 65) := initial\n  have at66_actual : (Q 66).take 4∈members (deadTree 66) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      65 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 65)) (deadTree 66) (headGuard 66) at65_actual\n      (caps_actual_head_guard79 width rows hc b hb 66 (by decide) 4 (by decide))\n      (hstep 65 (by decide) (by decide))\n  have at67_actual : (Q 67).take 4∈members (deadTree 67) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      66 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 66)) (deadTree 67) (headGuard 67) at66_actual\n      (caps_actual_head_guard79 width rows hc b hb 67 (by decide) 4 (by decide))\n      (hstep 66 (by decide) (by decide))\n  have at68_actual : (Q 68).take 4∈members (deadTree 68) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      67 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 67)) (deadTree 68) (headGuard 68) at67_actual\n      (caps_actual_head_guard79 width rows hc b hb 68 (by decide) 4 (by decide))\n      (hstep 67 (by decide) (by decide))\n  have at69_actual : (Q 69).take 3∈members (deadTree 69) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      68 (by decide) (by decide) 4 (by decide) (by omega)\n      (members (deadTree 68)) (deadTree 69) (headGuard 69) at68_actual\n      (caps_actual_head_guard79 width rows hc b hb 69 (by decide) 3 (by decide))\n      (hstep 68 (by decide) (by decide))\n  have at70_actual : (Q 70).take 3∈members (deadTree 70) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      69 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 69)) (deadTree 70) (headGuard 70) at69_actual\n      (caps_actual_head_guard79 width rows hc b hb 70 (by decide) 3 (by decide))\n      (hstep 69 (by decide) (by decide))\n  have at71_actual : (Q 71).take 3∈members (deadTree 71) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      70 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 70)) (deadTree 71) (headGuard 71) at70_actual\n      (caps_actual_head_guard79 width rows hc b hb 71 (by decide) 3 (by decide))\n      (hstep 70 (by decide) (by decide))\n  have at72_actual : (Q 72).take 3∈members (deadTree 72) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      71 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 71)) (deadTree 72) (headGuard 72) at71_actual\n      (caps_actual_head_guard79 width rows hc b hb 72 (by decide) 3 (by decide))\n      (hstep 71 (by decide) (by decide))\n  have at73_actual : (Q 73).take 2∈members (deadTree 73) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      72 (by decide) (by decide) 3 (by decide) (by omega)\n      (members (deadTree 72)) (deadTree 73) (headGuard 73) at72_actual\n      (caps_actual_head_guard79 width rows hc b hb 73 (by decide) 2 (by decide))\n      (hstep 72 (by decide) (by decide))\n  have at74_actual : (Q 74).take 2∈members (deadTree 74) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      73 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 73)) (deadTree 74) (headGuard 74) at73_actual\n      (caps_actual_head_guard79 width rows hc b hb 74 (by decide) 2 (by decide))\n      (hstep 73 (by decide) (by decide))\n  have at75_actual : (Q 75).take 2∈members (deadTree 75) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      74 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 74)) (deadTree 75) (headGuard 75) at74_actual\n      (caps_actual_head_guard79 width rows hc b hb 75 (by decide) 2 (by decide))\n      (hstep 74 (by decide) (by decide))\n  have at76_actual : (Q 76).take 2∈members (deadTree 76) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      75 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 75)) (deadTree 76) (headGuard 76) at75_actual\n      (caps_actual_head_guard79 width rows hc b hb 76 (by decide) 2 (by decide))\n      (hstep 75 (by decide) (by decide))\n  have at77_actual : (Q 77).take 1∈members (deadTree 77) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      76 (by decide) (by decide) 2 (by decide) (by omega)\n      (members (deadTree 76)) (deadTree 77) (headGuard 77) at76_actual\n      (caps_actual_head_guard79 width rows hc b hb 77 (by decide) 1 (by decide))\n      (hstep 76 (by decide) (by decide))\n  have at78_actual : (Q 78).take 1∈members (deadTree 78) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      77 (by decide) (by decide) 1 (by decide) (by omega)\n      (members (deadTree 77)) (deadTree 78) (headGuard 78) at77_actual\n      (caps_actual_head_guard79 width rows hc b hb 78 (by decide) 1 (by decide))\n      (hstep 77 (by decide) (by decide))\n  have at79_actual : (Q 79).take 1∈members (deadTree 79) := by\n    exact ActualPrefixLateForward.caps_tree_forward_mem78 width rows hc b hb\n      78 (by decide) (by decide) 1 (by decide) (by omega)\n      (members (deadTree 78)) (deadTree 79) (headGuard 79) at78_actual\n      (caps_actual_head_guard79 width rows hc b hb 79 (by decide) 1 (by decide))\n      (hstep 78 (by decide) (by decide))\n  simpa only [h79,List.not_mem_nil] using at79_actual\n",
+      "delimiter": " := by",
+      "full_pin": {
+        "git_blob": "680da124d150977dbc3fee9f7d43a6b75e3cfee6",
+        "bytes": 6121,
+        "sha256": "e7b7590e7c7091b497996101604eef27cbf650778382e0fed50a8d587e7fd6da"
+      },
+      "type_pin": {
+        "git_blob": "8d8b9c762eb69d7c17f0ee1100257e5bdce41b62",
+        "bytes": 432,
+        "sha256": "eb05625f0d32ce3542318fc4aa28d110a240ccc02cc3fb35ba662e8c24d39d9f"
+      },
+      "body_pin": {
+        "git_blob": "01ca66aec1bfc6526dd744e692192c5930055f9a",
+        "bytes": 5683,
+        "sha256": "9a0980cfd76e397ca898efa6fd9e36ccafdfa2f29f9e3f6f7f1b62a28a1cf07a"
+      },
+      "private": false
+    },
+    {
+      "name": "caps_phase65_four_prefix_survives",
+      "kind": "theorem",
+      "module": "P196.W20ScalarT240.Terminal65FourPrefixThrough79CertificateConsumer",
+      "source_file": "source/P196/W20ScalarT240/Terminal65FourPrefixThrough79CertificateConsumer.lean.txt",
+      "source": {
+        "git_blob": "3c79686fbc7de728803874fdb6c1df3dbc5311c1",
+        "bytes": 7684,
+        "sha256": "096fa313a68b39da59ce008e40d77c033661b1c5605b9a7b2e89db2a69c68a5d"
+      },
+      "start_byte": 6788,
+      "end_byte": 7545,
+      "full": "theorem caps_phase65_four_prefix_survives\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw4 : 4≤width)\n    (deadTree : Nat → PrefixTree) (live65 : List (List Nat))\n    (hcover : ∀ q : List Nat, q∈universe65 → q∈members (deadTree 65) ∨ q∈live65)\n    (hstep : ∀ s : Nat, 65≤s → s≤78 →\n      treeStepClaim s (members (deadTree s)) (deadTree (s+1)) (headGuard (s+1)))\n    (h79 : members (deadTree 79)=[]) :\n    (rows.getD (b+65) []).take 4∈live65 := by\n  have hu := caps_phase65_universe_mem width rows hc b hb hw4\n  rcases hcover _ hu with hd | hl\n  · exact False.elim ((caps_negative_tree_excluded width rows hc b hb hw4 deadTree hstep h79) hd)\n  · exact hl\n",
+      "type": "theorem caps_phase65_four_prefix_survives\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw4 : 4≤width)\n    (deadTree : Nat → PrefixTree) (live65 : List (List Nat))\n    (hcover : ∀ q : List Nat, q∈universe65 → q∈members (deadTree 65) ∨ q∈live65)\n    (hstep : ∀ s : Nat, 65≤s → s≤78 →\n      treeStepClaim s (members (deadTree s)) (deadTree (s+1)) (headGuard (s+1)))\n    (h79 : members (deadTree 79)=[]) :\n    (rows.getD (b+65) []).take 4∈live65",
+      "body": "\n  have hu := caps_phase65_universe_mem width rows hc b hb hw4\n  rcases hcover _ hu with hd | hl\n  · exact False.elim ((caps_negative_tree_excluded width rows hc b hb hw4 deadTree hstep h79) hd)\n  · exact hl\n",
+      "delimiter": " := by",
+      "full_pin": {
+        "git_blob": "9ae3f5aaeab11e55cc0ecd80a7670dc15fd9e099",
+        "bytes": 757,
+        "sha256": "0fac4be7aeb315cafc0560d2e8b6d173aeeb339529c4cf46e73d668acdd74eef"
+      },
+      "type_pin": {
+        "git_blob": "36d1026dd9b51763e9444abc7b1316b7b7aa6415",
+        "bytes": 541,
+        "sha256": "8d56abe8028d3e5e6152f883f7a4ec06fb77d6f4f6eceff9c03575ccdfe78b51"
+      },
+      "body_pin": {
+        "git_blob": "a6e383e0d739d8a90501cc1ba7d6a5ef9a1f0fec",
+        "bytes": 210,
+        "sha256": "9eed807c91a90e63353c32e374cf1bfb1a75e85570eda0822a0dd19ae31dd0c1"
+      },
+      "private": false
+    }
+  ],
+  "terminal_full_dependency_api": {
+    "git_blob": "869083a0b29de309ba1d2f3f42f43680d325a8a8",
+    "bytes": 126665,
+    "sha256": "ab648bd663656844e34a417eff2a4e15291656f8d68f9b627bc948349cf6b663"
+  },
+  "ordered_arguments": [
+    "flat",
+    "leftRows",
+    "firstBase",
+    "firstDelta",
+    "twoBase",
+    "twoDelta",
+    "thirdBase",
+    "thirdDelta",
+    "lateBase",
+    "projection",
+    "[resume0,resume1]",
+    "terminal79",
+    "terminalJoin",
+    "limits"
+  ],
+  "qualification": "The terminal membership theorem retains explicit finite coverage,14 tree-step claims and empty79 as certificate premises. No pending finite/native theorem is treated as already compiled.",
+  "source_function_invocations": 0,
+  "primitive_evaluations": 0,
+  "Lean_invocations": 0
+}

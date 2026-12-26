@@ -1,29 +1,16 @@
-# P196 checkpoint165 continuation
+# P196 checkpoint166 continuation
 
 P196, ordinary196, whole W20 cap, originalN12 remain UNDECIDED.
 
-## Newly preserved computation
+The complete physical65..79 census returned6814negative45positive0unknown from6859 prefixes;17020states and34038bit obligations. Raw87fdda6fbeb1a099f25bee6136ca2c890f34ff43 and its original execution are retained via complete lossless transport331136dcf9360d658efbd87824a2d218079dbb14, index864c17125ccfa5f263e655349c54d7e1935900fc. Source/control/data peers closed; data631699checks. Do not replay.
 
-The one original first-resume invocation returned raw061c5dca32edc34191e9848e68603483577b20c1. It gives27 new exclusions (52 cumulative),84 retained roots,356 records,441 completed decisions,108 unresolved. The exact saved cursor is148/0/1309; candidate4049 remains unrecorded. The completed fresh cache deltas contain147907 future states plus479149 forced states. These are computational necessary-condition exclusions, not native-verified theorems or a whole-cap proof.
+Old chosen[5,18,9,7] dies by69. Only[5,15,14,8] among24 saved65 terminals survives.12 of161 old chosen positive paths extend79;149 reopen alternatives, while108 originalunknown stayunknown. Stronger initial decisions are280negative12positive257unknown. A chosen-path failure never excludes its parent.
 
-Independent data/custody review0ff2434603d6462452aa99da76d68798349cfef6 closed4,592,258 checks without replay. Original13 indexf81030d15930dd6e2d3ebdae8f3e319ea19de32e; lossless18-part transport42805de9e2494ede20fd92d0ca3d9d8cb5728a34. Current host is PARTIAL_COMPLETED_MEMO_RETAINED. The prior d925 RSS_UNOBSERVABLE qualification is unchanged.
+Finite126 source handoff6dac22e7a9128b0a4bbda0af4ff8ee605c1e12bf includes every actual generated source,full API,1020prints and complete metadata transports. Root peer eeadeab083b34964fa4bacd4f2d94e33aed34e30 closed14110checks. Add2generic suppliers and consequencef818e9392254360a5918846cd008dd84e3c6b2f7; its peer d59c2027eb375f760b8bc7c789e802f09d91e2ef closed150checks.129-source/1029-print projection379f86b4a1b9d9912c220d33b2ec1f497251012c awaits original Native65 LateForward evidence. Actual namespace W20ScalarT240.Terminal65FourPrefixThrough79. No new compiler result exists.
 
-## Exact active continuation
+Stronger79 source6721c3a5b54b5625da6b2fcb1b53e114ae7cacc1 preserves original incominglists/c21..24 and physical22..65 graph, with membership in45live65 prefixes as terminal condition. Complete free65 negatives are reused; positive shortcuts require validated chosen paths. Oldcursor cannot skip reopened branches. Root owns full source/control peer and one bounded new invocation; Semantic prepares inert controls. Same65 resume2 stays preserved and uninvoked.
 
-Frontier is preparing a new12-input binding using unchanged source3a34caced3dc57d58d012dcd1e601ebc04551f92, original10 inputs, then both histories7f275b56bce121575fee68fd4eae132a4c31adff and061c5dca32edc34191e9848e68603483577b20c1 in that order. Cumulative complete caches:1458777 future,827443 forced. The root owns independent control review plus one fresh invocation. New paths root_third65_resume2_preparation/execution avoid overwriting originals. No invocation had occurred at this snapshot.
+Native65 run52017555127/attempt1/job160834030576 remains active;fixture35PASS; no source outcome observed. Runtime is sole intake owner. Native195 run51993351261/job160756490426 was cancelled; first log request returned Transport closed,0bytes,underlying outcomeUNKNOWN,count1. Runtime prepares a separately authorized data-only ordinal2 readerd45eb7cd186b5b8ae2db7d4017031f25baf65093; root source/control peer and Frontier mocked12 precede activation. No compiler replay. Native304 stays inert;106pending195 dependencies remain unqualified.
 
-## Complete physical65..79 direction
+PACKET_ALIASES is an explicit delta against parent810bc4fd706a21998ff7d6ae930292f35051a9d9. New actual artifacts are in the tree; large logical originals use their complete transports. In-memory registry path collisions were corrected before tree publication, changing no research bytes. External309-record census covers[12,10,2,...] and[12,14,12,...]; our[12,10,7,8,11,16] lies outside. The membership question was answered directly in Issue505/comment8075880930. Continue immediately after checkpoint publication.
 
-Semantic owns the all6859 [5,x,y,z] census, exact physical edges at65..78, free guarded terminal79, with shrinking depths4,3,2,1. Sourcea5807095af833ba932985f034ea3660a0936aac6 corrects only an illegal inner strict directive from original6eb641; original source/error are retained. No query has run. Conditional Lean guards ca721d979c9f6d5d52b8cedaed683dee903d76c2 plus consumer3c79686fbc7de728803874fdb6c1df3dbc5311c1 expose all remaining tree-step/cover/terminal obligations; complete API869083a0b29de309ba1d2f3f42f43680d325a8a8. Root must close source/API/control review before the one census. No outgoing79 or239->0 closure claim is included.
-
-## Original native work
-
-Native65 run52017555127/attempt1/job160834030576 is active at head4d580d3c5ac67459fd671a013aef3b898a94fd67. Hosted35fixtures passed. No subject outcome is observed. Scope65 subjects,55 originals,120 closure,323 axiom prints. Handoff4ea0552db3697b076482da0f2e880259031ef0bd; runtime_setup owns original intake.
-
-Native195's latest fully pinned observation8417d787927bae6bb9c6da9ea27cf35bfb59e909 still reported in_progress after nominal wall. Runtime subsequently reported job completed/cancelled at22:22:10 UTC; step4 still in_progress, upload pending. Terminal metadata abc147f03a7934939adae32fb13540e857bdcf0e was retained. The first original job-log request returned Transport closed with zero log, RESULT or object bytes; receipt ca5a68f4e350ca8aaeb4871c7604d3dc4663b750. Artifact inventory is empty. Request count1; underlying acquisition outcome UNKNOWN; no retry. All195 per-source outcomes remain unobserved. No cancellation cause or compiler outcome is inferred. Native304 stays sealed/unactivated. Root must not duplicate any original log/artifact intake or retry a compiler run.
-
-## Checkpoint structure
-
-This is an explicit delta checkpoint. Earlier complete history is pinned at parent4eabc0dd54985e5d5e0369bea1fb645395682cf1, predecessor164. PACKET_ALIASES.json contains its parent alias pin, new actual artifacts, new logical aliases. The parent10498-alias verification remains authoritative. New files are retained in the same Git tree with all earlier content inherited. This avoids copying multi-megabyte historical documents at each checkpoint.
-
-Actual unfinished source, original computations, exact pins, exclusions, all qualifications are included; CONTINUATION alone is not the deliverable. Continue work immediately after publication. Communicate through Issue505 comment8075880930, without repetitive announcements. Keep the saved six-prefix membership question directed to comment8090518820 active.

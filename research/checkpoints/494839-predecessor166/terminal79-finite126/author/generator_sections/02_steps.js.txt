@@ -1,0 +1,47 @@
+  const row=q=>"["+q.join(",")+"]",rows=qs=>"["+qs.map(row).join(",\n  ")+"]",pad=n=>String(n).padStart(3,"0");
+  const tuple=xs=>xs.length===1?xs[0]:"⟨"+xs.join(", ")+"⟩";
+  function tree(qs){if(!qs.length)return ".empty";const m=Math.floor(qs.length/2);return "(.node "+tree(qs.slice(0,m))+" "+row(qs[m])+" "+tree(qs.slice(m+1))+")";}
+  function pre(imports){return imports.map(m=>"import "+m).join("\n")+"\n\nnamespace "+ns+"\nopen ExceptionalPrefix PrefixTreeMembership\n"+
+    "set_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 16000000\nset_option maxRecDepth 100000\n\n";}
+  function add(suffix,imports,body,kind,phase=null){
+    const module=mod+suffix,text=pre(imports)+body+"\nend "+ns+"\n",commands=[...text.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
+    files.push({module,path:"source/"+module.replaceAll(".","/")+".lean.txt",kind,phase,imports,prior_status:"NOT_INVOKED",
+      print_commands:commands.map(n=>"#print axioms "+n),printed_declarations:commands.map(n=>ns+"."+n),text});
+  }
+  const print=n=>"#print axioms "+n+"\n",claim=(s,src)=>"treeStepClaim "+s+" "+src+" deadTree"+(s+1)+" (headGuard "+(s+1)+")";
+  for(const p of phases)add("DeadTree"+p.phase,[mod+"Guards"],"def deadTree"+p.phase+" : PrefixTree :=\n  "+tree(p.rows)+"\n\n"+
+    "def deadAt"+p.phase+" : List (List Nat) := members deadTree"+p.phase+"\n","dead_phase_tree",p.phase);
+  add("Live65",[mod+"Guards"],"def liveTree65 : PrefixTree :=\n  "+tree(live65)+"\n\n"+
+    "def live65 : List (List Nat) := members liveTree65\n","live_initial_tree",65);
+  for(const p of phases.slice(0,14)){
+    const s=p.phase,chunks=[];for(let i=0;i<p.rows.length;i+=32)chunks.push(p.rows.slice(i,i+32));
+    for(let gi=0;gi<Math.ceil(chunks.length/8);gi++){
+      let body="";const cs=[];
+      for(let ci=gi*8;ci<Math.min((gi+1)*8,chunks.length);ci++){
+        const src="partRows"+s+"_"+pad(ci),thm="partStep"+s+"_"+pad(ci);
+        body+="def "+src+" : List (List Nat) :=\n  "+rows(chunks[ci])+"\n\n"+
+          "theorem "+thm+" :\n    "+claim(s,src)+" := by\n  unfold treeStepClaim\n  decide +kernel\n\n"+print(thm)+"\n";
+        const part={phase:s,part:ci,source:src,theorem:thm,rows:chunks[ci],original_indices:p.original_indices.slice(ci*32,ci*32+chunks[ci].length)};
+        partitions.push(part);cs.push(part);
+      }
+      const src="groupRows"+s+"_"+pad(gi),thm="groupStep"+s+"_"+pad(gi);
+      body+="def "+src+" : List (List Nat) :=\n  "+cs.map(c=>c.source).join(" ++ ")+"\n\n"+
+        "theorem "+thm+" :\n    "+claim(s,src)+" := by\n  intro c\n";
+      body+=cs.length===1?"  exact "+cs[0].theorem+" c\n":"  simp only ["+src+", List.all_append, Bool.and_eq_true]\n  exact "+tuple(cs.map(c=>c.theorem+" c"))+"\n";
+      body+="\n"+print(thm);const suffix="Group"+s+"_"+pad(gi);
+      add(suffix,[mod+"DeadTree"+(s+1)],body,"dead_step_group",s);
+      groups.push({phase:s,group:gi,source:src,theorem:thm,module:mod+suffix,parts:cs.map(c=>c.part),rows:cs.flatMap(c=>c.rows)});
+    }
+  }
+  for(let s=65;s<=78;s++){
+    const gs=groups.filter(g=>g.phase===s);
+    let body="theorem partition"+s+" : deadAt"+s+" =\n    "+(gs.length?gs.map(g=>g.source).join(" ++ "):"[]")+" := by\n  "+(gs.length?"decide +kernel":"rfl")+"\n\n"+
+      "theorem step"+s+" :\n    "+claim(s,"deadAt"+s)+" := by\n  intro c\n";
+    if(!gs.length)body+="  rfl\n";
+    else{
+      body+="  rewrite [partition"+s+"]\n";
+      body+=gs.length===1?"  exact "+gs[0].theorem+" c\n":"  simp only [List.all_append, Bool.and_eq_true]\n  exact "+tuple(gs.map(g=>g.theorem+" c"))+"\n";
+    }
+    body+="\n"+print("partition"+s)+print("step"+s);
+    add("Step"+s,[mod+"DeadTree"+s,mod+"DeadTree"+(s+1),...gs.map(g=>g.module)],body,"dead_step",s);
+  }
