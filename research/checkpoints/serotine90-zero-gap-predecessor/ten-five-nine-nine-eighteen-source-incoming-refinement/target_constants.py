@@ -1,4 +1,4 @@
-# Eighteen-source incoming refinement: reuse three compiled-only original223 sets, build fifteen, require eighteen FIRSTs and twenty-nine full audits.
+# Eighteen-source incoming refinement: reuse eleven compiled-only original235 sets, build seven, require eighteen FIRSTs and twenty-nine full audits.
 
 APPLICATION_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement"
 
@@ -39,10 +39,10 @@ APPLICATION_BLOBS = {
   "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement": "53629bf6c72724c50148567a94ea3bcc69752fb7",
   "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement": "93571cdfdd2c058bfae6f67f18a2ed3760f8d21f",
   "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock": "5207a3b59edc247497c92b80195729de356335ed",
-  "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn": "592998463bf78db2cf24dadb191c16ffbb95f2d3",
+  "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn": "b5d408f8a0363e0c9214bf73bd27c507666208b2",
   "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn": "aa9491c08507011e66ab3bc598e81cdfc8b4dfde",
   "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": "953e2a9c29e662ca596912aa62629669be44cda3",
-  "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn": "d227c29e8c35dca0dee762da684d0b71e40367e7",
+  "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn": "d9d1b930c997cff1b16d0fdfd2bed1e2713266f6",
   "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn": "9def1a1d05539485c0b9be0ab77c56e2e12e5493",
   "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles": "50864499c100ec0ca70d3ef40dcf54af139a8561",
   "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn": "4975cb965943f3c305bd7b04fd1bb3029e382500",

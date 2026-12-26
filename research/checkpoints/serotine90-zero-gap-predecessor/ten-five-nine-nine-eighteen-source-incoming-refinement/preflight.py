@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin eighteen-source full29 targets and original223 three-compiled admission over exact old315 custody."""
+"""Pin eighteen-source full29 targets and original235 eleven-compiled admission over exact old315 custody."""
 import ast
 import hashlib
 import importlib.util
@@ -24,15 +24,15 @@ assert git("hash-object", str(packet / "restore_inputs.py")) == manifest["restor
 assert manifest == t.expected_manifest(manifest["restorer_source_git_blob"], base)
 assert len(manifest) == 39
 assert manifest["acquisition_carrier"] == t.carrier_metadata()
-assert manifest["source_peer_indexes"] == [*t.SOURCE_PEER_INDEXES, t.SOURCE_REPAIR_PEER]
-assert len(manifest["source_peer_indexes"]) == 14
+assert manifest["source_peer_indexes"] == [*t.SOURCE_PEER_INDEXES, t.SOURCE_REPAIR_PEER, *t.CURRENT235_REPAIR_PEERS]
+assert len(manifest["source_peer_indexes"]) == 16
 extra_pins = {
-    "admit_compiled223.py": "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
-    "resume_compiled223.py": "1633cf26667a0f4be1a0bc347eeeb7353bb7900c",
+    "admit_compiled223.py": "d3bff2e0cbbc0529031baf05108c1d4f52c07c8c",
+    "resume_compiled223.py": "b88f078bfdf99218be9033de2a70abdcade19be8",
 }
 for name, blob in extra_pins.items():
     assert git("hash-object", str(packet / name)) == blob, name
-admission_spec = importlib.util.spec_from_file_location("pinned_original223_admission_preflight",
+admission_spec = importlib.util.spec_from_file_location("pinned_original235_admission_preflight",
                                                      packet / "admit_compiled223.py")
 assert admission_spec is not None and admission_spec.loader is not None
 admission = importlib.util.module_from_spec(admission_spec)
@@ -45,12 +45,13 @@ assert admission.SPEC["current_core"] == {
 }
 assert admission.SPEC["modules"] == t.APPLICATION_MODULES
 assert admission.SPEC["current_source_blobs"] == t.APPLICATION_BLOBS
-assert len(admission.SPEC["selected_modules"]) == 3
-assert len(admission.SPEC["selected_product_paths"]) == 21
+assert len(admission.SPEC["selected_modules"]) == 11
+assert len(admission.SPEC["selected_product_paths"]) == 77
 assert len(admission.SPEC["rejected_partial_product_paths"]) == 2
 assert admission.SPEC["future_carrier"]["native_outcomes_required"] is False
-assert admission.SPEC["future_carrier"]["original223_view"] == "original/compiled223-carrier/"
-assert admission.SPEC["future_carrier"]["original208_view"] == "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/"
+assert admission.SPEC["future_carrier"]["original231_view"] == "original/compiled231-carrier/"
+assert admission.SPEC["future_carrier"]["original223_view"] == "original/compiled231-carrier/original/compiled223-carrier/"
+assert admission.SPEC["future_carrier"]["original208_view"] == "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/"
 for name in ("path", "target_path"):
     source_path = admission.SPEC["reader_authority"][name]
     pin_name = "git_blob" if name == "path" else "target_git_blob"
@@ -161,4 +162,4 @@ assert entry["endpoint_modules"] == {name: module for module in t.APPLICATION_MO
 for name, digest in t.CONTROL_PINS.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 assert (root / "lean/lean-toolchain").read_text().strip() == t.TOOLCHAIN
-print("Exact eighteen-source10599:3 reused original223 compiled sets/15 remaining builds/18 FIRST replays/29 full endpoints/321 arguments;3 old imports/45 restored/315 accepted products plus21 pending products;336 protected before/final441; one authenticated original231 carrier with nested223/218/215/211/208 and genuine7514 ledger.")
+print("Exact eighteen-source10599:11 reused original235 compiled sets/7 remaining builds/18 FIRST replays/29 full endpoints/321 arguments;3 old imports/45 restored/315 accepted products plus77 pending products;392 protected before/final441; one authenticated original235 carrier with nested231/223/218/215/211/208 and genuine7514 ledger.")

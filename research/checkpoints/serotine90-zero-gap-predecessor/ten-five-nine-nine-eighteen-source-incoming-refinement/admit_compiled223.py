@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authenticate original223 and preserve three compiled sets; all eighteen FIRSTs remain mandatory."""
+"""Authenticate original235 and preserve eleven compiled sets; all eighteen FIRSTs remain mandatory."""
 import copy
 import hashlib
 import importlib.util
@@ -11,8 +11,8 @@ import sys
 sys.dont_write_bytecode = True
 
 SPEC = json.loads(r'''{
-  "schema": "p196-original223-three-compiled-admission-spec-v1",
-  "status": "BOUND_ORIGINAL231_NESTED223_THREE_COMPILED_ONLY_CURRENT_EIGHTEEN_BASE_NULL",
+  "schema": "p196-original235-eleven-compiled-admission-spec-v1",
+  "status": "BOUND_ORIGINAL235_ELEVEN_COMPILED_ONLY_CURRENT_EIGHTEEN_BASE_NULL",
   "packet": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement",
   "runtime": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement",
   "project": "serotine90_ten_five_nine_nine_eighteen_source_incoming_refinement",
@@ -522,14 +522,14 @@ SPEC = json.loads(r'''{
     "recovery_carrier205_artifact_id": 17891790786
   },
   "historical_core": {
-    "path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/restore_inputs.py",
-    "git_blob": "a4f84d03f736e38bfe771db989d166e3ab0b0fcf",
-    "target_path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/target_constants.py",
-    "target_git_blob": "4a0072fde9e41e49bf5881f3a713680550a9fa5f",
-    "bound_manifest_git_blob": "ddd8598408c122aa5701fe6cccf8249e17785baa",
-    "packet": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement",
-    "runtime": "serotine90-ten-five-nine-nine-combined-incoming-refinement",
-    "project": "serotine90_ten_five_nine_nine_combined_incoming_refinement"
+    "path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/restore_inputs.py",
+    "git_blob": "36a9156cbab80556a08c5dc31c94b6dd4092ffb1",
+    "target_path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/target_constants.py",
+    "target_git_blob": "cf3c333dc0d8ab38b03f2c436500a275325beef2",
+    "bound_manifest_git_blob": "93942db47c59f577b45249eb763faefddbd8fb4e",
+    "packet": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement",
+    "runtime": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement",
+    "project": "serotine90_ten_five_nine_nine_eighteen_source_incoming_refinement"
   },
   "historical215_admission": {
     "path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/admit_compiled215.py",
@@ -547,25 +547,79 @@ SPEC = json.loads(r'''{
     "native_success_required": false
   },
   "current_core": {
-    "git_blob": "36a9156cbab80556a08c5dc31c94b6dd4092ffb1",
-    "target_git_blob": "cf3c333dc0d8ab38b03f2c436500a275325beef2",
+    "git_blob": "c45f102b76910c1f090bbfe1fc8bbd1bc7026ddf",
+    "target_git_blob": "3fb33afcb1284ce86336a11ee69f8db337ae6213",
     "registry_git_blob": "f3084b243543120b45b4df92bf8bffa17a2ccbee"
   },
   "original_fixed_files": {
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/restore_inputs.py": "a4f84d03f736e38bfe771db989d166e3ab0b0fcf",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/target_constants.py": "4a0072fde9e41e49bf5881f3a713680550a9fa5f",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/candidate-inputs.json": "ddd8598408c122aa5701fe6cccf8249e17785baa",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/admit_compiled215.py": "d6fefab25aa893aeb2caf22cfcec292993acbf04",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/resume_compiled215.py": "f4ddd4ef9712684e01a23c30e70744560942a47e",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/check.py": "d4d2fdd0433c542d539a85a037cb3631f60a90f3",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/collect_evidence.py": "e5eb7a92d5172bfac2c3a9742f498f7ce66ae23f",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/compiled215-admission-spec.json": "ef8b11fe7f3978d6441f769c8bc0d85f1f73203e",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/registry.json": "8301ac56da71deb10716cdd15a3615ea5c0ea283",
-    "lean/registry.d/serotine90_ten_five_nine_nine_combined_incoming_refinement.json": "8301ac56da71deb10716cdd15a3615ea5c0ea283",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/preflight.py": "b1c84dde37c43e40779d5e325dfc0b3850f91bce",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/run_imported_audits.py": "81c3e8d9a226c586293e84482b87fb351ef3ddab",
-    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/workflow.yml": "fc2db236d8c8ce5eebfa438eefc49efa896f376d",
-    ".github/workflows/research-serotine90-ten-five-nine-nine-combined-incoming-refinement.yml": "fc2db236d8c8ce5eebfa438eefc49efa896f376d"
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/restore_inputs.py": "36a9156cbab80556a08c5dc31c94b6dd4092ffb1",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/target_constants.py": "cf3c333dc0d8ab38b03f2c436500a275325beef2",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/candidate-inputs.json": "93942db47c59f577b45249eb763faefddbd8fb4e",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/admit_compiled223.py": "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/resume_compiled223.py": "1633cf26667a0f4be1a0bc347eeeb7353bb7900c",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/check.py": "31809c3e2369869860f277e409266a2e1814cd9e",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/collect_evidence.py": "8e7b8a34cf018f62a7977dc4a04cca4aa4202dca",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/compiled223-admission-spec.json": "b1a0edaa9d63d150a2320429520fe6a6e2b06222",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/registry.json": "f3084b243543120b45b4df92bf8bffa17a2ccbee",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/preflight.py": "43036a31c598ce81105a15a1ae7e958536de011b",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/run_imported_audits.py": "3a44c12eb0730a77924d4185f4f0f7ad5a699311",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/workflow.yml": "e61363daa61a210e6c235ce7d9543b03b565fbf0",
+    ".github/workflows/research-serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement.yml": "e61363daa61a210e6c235ce7d9543b03b565fbf0",
+    "lean/registry.d/serotine90_ten_five_nine_nine_eighteen_source_incoming_refinement.json": "f3084b243543120b45b4df92bf8bffa17a2ccbee",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean": "664565342f2e866ed8baae5ecfdd45bd2e8277a3",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFiveNineNineIncomingCases.lean.txt": "664565342f2e866ed8baae5ecfdd45bd2e8277a3",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.lean": "a721abf6a487bf1b5b31e2ccbb5b186e5252f22d",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapActualTenFiveNineNineIncomingCases.lean.txt": "a721abf6a487bf1b5b31e2ccbb5b186e5252f22d",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.lean": "3d66c0a81043ccf8b7ace5e75cc9f54ab3d4a463",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTwoElevenFourIncomingFourth.lean.txt": "3d66c0a81043ccf8b7ace5e75cc9f54ab3d4a463",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean": "51674ac49fd926b3cdd62649a6c601e46b3fb310",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapActualTwoElevenFourIncomingFourth.lean.txt": "51674ac49fd926b3cdd62649a6c601e46b3fb310",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.lean": "53629bf6c72724c50148567a94ea3bcc69752fb7",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFiveNineNineFourIncomingRefinement.lean.txt": "53629bf6c72724c50148567a94ea3bcc69752fb7",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean": "93571cdfdd2c058bfae6f67f18a2ed3760f8d21f",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean.txt": "93571cdfdd2c058bfae6f67f18a2ed3760f8d21f",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean": "5207a3b59edc247497c92b80195729de356335ed",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTwoElevenIncomingClock.lean.txt": "5207a3b59edc247497c92b80195729de356335ed",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean": "592998463bf78db2cf24dadb191c16ffbb95f2d3",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFiveNineNineFourIncomingReturn.lean.txt": "592998463bf78db2cf24dadb191c16ffbb95f2d3",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.lean": "aa9491c08507011e66ab3bc598e81cdfc8b4dfde",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapActualTenFiveNineNineFourIncomingReturn.lean.txt": "aa9491c08507011e66ab3bc598e81cdfc8b4dfde",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean": "953e2a9c29e662ca596912aa62629669be44cda3",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFourEighteenNineIncomingProfile.lean.txt": "953e2a9c29e662ca596912aa62629669be44cda3",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean": "d227c29e8c35dca0dee762da684d0b71e40367e7",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFourEighteenNineFourIncomingReturn.lean.txt": "d227c29e8c35dca0dee762da684d0b71e40367e7",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.lean": "9def1a1d05539485c0b9be0ab77c56e2e12e5493",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapActualTenFourEighteenNineFourIncomingReturn.lean.txt": "9def1a1d05539485c0b9be0ab77c56e2e12e5493",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean": "50864499c100ec0ca70d3ef40dcf54af139a8561",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenThirteenIncomingProfiles.lean.txt": "50864499c100ec0ca70d3ef40dcf54af139a8561",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.lean": "4975cb965943f3c305bd7b04fd1bb3029e382500",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFourEighteenNineFifthColumnReturn.lean.txt": "4975cb965943f3c305bd7b04fd1bb3029e382500",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.lean": "0703376415dc82db585cc9b5b186ca1dfcf58f00",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapActualTenFourEighteenNineFifthColumnReturn.lean.txt": "0703376415dc82db585cc9b5b186ca1dfcf58f00",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.lean": "32885609cf557582f50fb1f4a6770f9d04a38284",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFourEighteenNineSixthColumnReturn.lean.txt": "32885609cf557582f50fb1f4a6770f9d04a38284",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.lean": "10c43612104c212b8f13d577a6d68b7f6c7e110a",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFourEighteenNineFiniteControls.lean.txt": "10c43612104c212b8f13d577a6d68b7f6c7e110a",
+    "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.lean": "bc23388c86253756654f3a700f5020d77d2904ce",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/ZeroGapTenFourEighteenNineIncomingNumeric.lean.txt": "bc23388c86253756654f3a700f5020d77d2904ce",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFiveNineNineIncomingCases.lean.txt": "04638cc88502ae6fe37c3a1510f53cbc68f4eaa8",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapActualTenFiveNineNineIncomingCases.lean.txt": "5a8d4d809a62c957fc46894eb2736386f7dbe5c8",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTwoElevenFourIncomingFourth.lean.txt": "fae9fb6a3a5b473fd57a91f1629a8c663bc0ca01",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapActualTwoElevenFourIncomingFourth.lean.txt": "6f0a54707cbbce973636cb6e054fb90200613796",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFiveNineNineFourIncomingRefinement.lean.txt": "07794c33036fe32b8fe01e443e2fb6e20d321004",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean.txt": "12d61edd7f5c45b364638ebec2bf1ba7f8f02b90",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTwoElevenIncomingClock.lean.txt": "b7b7f77ed07dd32bf82a457e7a04bbf610d06658",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFiveNineNineFourIncomingReturn.lean.txt": "59ca59e3d1adcc2c5411453a299fd31f1ae72b74",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapActualTenFiveNineNineFourIncomingReturn.lean.txt": "c3aff3e6baf5635ae898b10e50bc683ac7a5a527",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFourEighteenNineIncomingProfile.lean.txt": "44217db861dfacb28c91dfe86d2ce7b529624a55",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFourEighteenNineFourIncomingReturn.lean.txt": "db2f06d163d17755ed07b4609b52b046eafd0135",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapActualTenFourEighteenNineFourIncomingReturn.lean.txt": "c68bc3bfa1f24c3e24dc9f6b81bd691ec49e54e8",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenThirteenIncomingProfiles.lean.txt": "1e82405c5ee161d0047a2190393bd74a3ccd95f2",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFourEighteenNineFifthColumnReturn.lean.txt": "d26c00939d748e8f2fd06866404310e9aface0bc",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapActualTenFourEighteenNineFifthColumnReturn.lean.txt": "63e7c7fbe175a70c7bdff1175604cc57fccee3d1",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFourEighteenNineSixthColumnReturn.lean.txt": "149635228b70f6a9599638a937f85803cbc56d8a",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFourEighteenNineFiniteControls.lean.txt": "02f989d293ff8219fd568ffcba0ce56c68c49693",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/imported_audits/ZeroGapTenFourEighteenNineIncomingNumeric.lean.txt": "a6d8bdd8aa6ee72d7ede5939f1a6a5a65f11e225"
   },
   "modules": [
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases",
@@ -597,21 +651,17 @@ SPEC = json.loads(r'''{
     "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile"
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFifthColumnReturn",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineSixthColumnReturn",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric"
   ],
   "original_source_blobs": {
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases": "8f156d132be561a302c7b55f4e4432a89765aaf2",
-    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases": "a721abf6a487bf1b5b31e2ccbb5b186e5252f22d",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth": "3d66c0a81043ccf8b7ace5e75cc9f54ab3d4a463",
-    "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth": "51674ac49fd926b3cdd62649a6c601e46b3fb310",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement": "53629bf6c72724c50148567a94ea3bcc69752fb7",
-    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement": "93571cdfdd2c058bfae6f67f18a2ed3760f8d21f",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock": "f4de3950ad419966cf4a3fd31883364412727d14",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn": "592998463bf78db2cf24dadb191c16ffbb95f2d3",
-    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn": "aa9491c08507011e66ab3bc598e81cdfc8b4dfde",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": "953e2a9c29e662ca596912aa62629669be44cda3"
-  },
-  "current_source_blobs": {
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases": "664565342f2e866ed8baae5ecfdd45bd2e8277a3",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases": "a721abf6a487bf1b5b31e2ccbb5b186e5252f22d",
     "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth": "3d66c0a81043ccf8b7ace5e75cc9f54ab3d4a463",
@@ -623,6 +673,26 @@ SPEC = json.loads(r'''{
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn": "aa9491c08507011e66ab3bc598e81cdfc8b4dfde",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": "953e2a9c29e662ca596912aa62629669be44cda3",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn": "d227c29e8c35dca0dee762da684d0b71e40367e7",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn": "9def1a1d05539485c0b9be0ab77c56e2e12e5493",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles": "50864499c100ec0ca70d3ef40dcf54af139a8561",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn": "4975cb965943f3c305bd7b04fd1bb3029e382500",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFifthColumnReturn": "0703376415dc82db585cc9b5b186ca1dfcf58f00",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineSixthColumnReturn": "32885609cf557582f50fb1f4a6770f9d04a38284",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls": "10c43612104c212b8f13d577a6d68b7f6c7e110a",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric": "bc23388c86253756654f3a700f5020d77d2904ce"
+  },
+  "current_source_blobs": {
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases": "664565342f2e866ed8baae5ecfdd45bd2e8277a3",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases": "a721abf6a487bf1b5b31e2ccbb5b186e5252f22d",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth": "3d66c0a81043ccf8b7ace5e75cc9f54ab3d4a463",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth": "51674ac49fd926b3cdd62649a6c601e46b3fb310",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement": "53629bf6c72724c50148567a94ea3bcc69752fb7",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement": "93571cdfdd2c058bfae6f67f18a2ed3760f8d21f",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock": "5207a3b59edc247497c92b80195729de356335ed",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn": "b5d408f8a0363e0c9214bf73bd27c507666208b2",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn": "aa9491c08507011e66ab3bc598e81cdfc8b4dfde",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": "953e2a9c29e662ca596912aa62629669be44cda3",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn": "d9d1b930c997cff1b16d0fdfd2bed1e2713266f6",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn": "9def1a1d05539485c0b9be0ab77c56e2e12e5493",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles": "50864499c100ec0ca70d3ef40dcf54af139a8561",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn": "4975cb965943f3c305bd7b04fd1bb3029e382500",
@@ -665,6 +735,36 @@ SPEC = json.loads(r'''{
     ],
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": [
       "P196.Foundations.LychrelDigitSums"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn": [
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile",
+      "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth",
+      "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock",
+      "P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn": [
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles": [
+      "P196.Foundations.LychrelDigitSums"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFifthColumnReturn": [
+      "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn",
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineSixthColumnReturn": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls": [
+      "P196.Foundations.LychrelDigitSums"
+    ],
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric": [
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile"
     ]
   },
   "current_imports": {
@@ -735,24 +835,48 @@ SPEC = json.loads(r'''{
   },
   "source_repairs": [
     {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases",
-      "original_source": "8f156d132be561a302c7b55f4e4432a89765aaf2",
-      "current_source": "664565342f2e866ed8baae5ecfdd45bd2e8277a3",
-      "reviewed_index": "0950ac3b8785317e0a7e3c5b3a812102b6f3b420"
+      "module": "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn",
+      "original_source": "592998463bf78db2cf24dadb191c16ffbb95f2d3",
+      "current_source": "b5d408f8a0363e0c9214bf73bd27c507666208b2",
+      "reviewed_index": "bdfdf3ecc60dceb12b027745edd0186e44a98523",
+      "author_index": "01cff3db2547377b6822a54159deda6bc6c16758"
     },
     {
-      "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock",
-      "original_source": "f4de3950ad419966cf4a3fd31883364412727d14",
-      "current_source": "5207a3b59edc247497c92b80195729de356335ed",
-      "reviewed_index": "49bf2677258487dc8b3574186ccb1cf3022db394"
+      "module": "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn",
+      "original_source": "d227c29e8c35dca0dee762da684d0b71e40367e7",
+      "current_source": "d9d1b930c997cff1b16d0fdfd2bed1e2713266f6",
+      "reviewed_index": "98569e9f175196f0e3b82da0774d24a45c002d23",
+      "author_index": "d1d9f2d4e3f008dbab0e4f7ef92126997e160362"
     }
   ],
   "selected_modules": [
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases",
     "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile"
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement",
+    "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric"
   ],
   "selected_product_paths": [
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean",
@@ -767,71 +891,113 @@ SPEC = json.loads(r'''{
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.trace",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.trace",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash"
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c.hash"
   ],
   "rejected_partial_product_paths": [
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean"
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean"
   ],
   "missing_original_products": [
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c.hash",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c.hash",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c.hash",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c.hash",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c.hash",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c.hash",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c",
     "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c.hash",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c.hash",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c",
-    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.trace",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c.hash",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c.hash",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c",
+    "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.trace",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.trace",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.trace",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.trace",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.trace",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean.hash",
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.trace",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.trace",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean.hash",
-    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.trace"
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.trace",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.trace",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean.hash",
+    "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.trace"
   ],
   "missing_original_receipts": [
-    "serotine90-ten-five-nine-nine-combined-incoming-refinement-acceptance.json",
-    "serotine90-ten-five-nine-nine-combined-incoming-refinement-compiled-prefix-after.json",
-    "serotine90-ten-five-nine-nine-combined-incoming-refinement-full-imported-audits.json"
+    "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-acceptance.json",
+    "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-after.json",
+    "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-full-imported-audits.json"
   ],
   "accepted_scope": {
     "modules": 45,
@@ -853,195 +1019,58 @@ SPEC = json.loads(r'''{
     "original_full_imported_examples": 0
   },
   "continuation_scope": {
-    "reused_compiled_modules": 3,
-    "reused_compiled_products": 21,
-    "remaining_build_modules": 15,
-    "remaining_build_products": 105,
+    "reused_compiled_modules": 11,
+    "reused_compiled_products": 77,
+    "remaining_build_modules": 7,
+    "remaining_build_products": 49,
     "first_official_replays": 18,
     "source_audit_endpoints": 29,
     "imported_examples": 29,
     "imported_files": 18,
     "explicit_arguments": 321,
-    "before_products": 336,
+    "before_products": 392,
     "final_products": 441
   },
   "future_carrier": {
-    "status": "BOUND_ORIGINAL231_FAILED_BEFORE_INSTALLATION_OR_NATIVE",
-    "source_commit": "4b0f59162f32f1c4a60604573d4a81b6cb100675",
-    "source_tree": "49ba990b161b9419ab7326eefadfed5870069104",
-    "base_commit": "a7e0321635c1bd8fb0244f1de06334f34c2e72e5",
-    "run_id": 51926415481,
-    "job_id": 160545310905,
+    "status": "BOUND_ORIGINAL235_FAILED_ELEVEN_COMPILED_ONLY",
+    "source_commit": "f8ceef77b16bcad28a312f9a39c077e96d349caa",
+    "source_tree": "d88b462eaac652973c2a2ddfb6e60a34176a7876",
+    "base_commit": "d467792281e45ec36cc0ee0ff427fa8423a23973",
+    "run_id": 51931218188,
+    "job_id": 160560451804,
     "run_attempt": 1,
     "artifact": {
-      "id": 17904017415,
-      "name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-evidence-51926415481-1",
-      "bytes": 1687265583,
-      "sha256": "414f27a1ad24674432253f190784cd80b376119d24ca13abb79d3ac12061e2e3"
+      "id": 17906271179,
+      "name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-evidence-51931218188-1",
+      "bytes": 1728940939,
+      "sha256": "46c5197b268dc6ceeef46e5897d8e129ad6c8bcf5621694afa83632224398603"
     },
     "binding_pin": {
-      "bytes": 10361817,
-      "computed_git_blob": "d14ffe77597c2216e58c2fc462e9e77e86fa641d",
-      "sha256": "0547adce66c6b2921ea2d0a9c4ee4b1e018fc5656aade9d5e5be91cb38a4c73c"
+      "bytes": 11083171,
+      "computed_git_blob": "246d9299b904ca4ce1b8a535f54d621cbfd795f6",
+      "sha256": "85cae746bfab7518f944df784758c2ba8f84f96f3cdb4140220b83b5ff2124a4"
     },
-    "expected_bound_payloads": 21211,
+    "expected_bound_payloads": 21867,
     "expected_missing": [
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c",
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.c.hash",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.c",
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.c.hash",
-      "lean/.lake/build/ir/P196/Foundations/LychrelDigitSums.c",
-      "lean/.lake/build/ir/P196/Foundations/LychrelDigitSums.c.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.trace",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.trace",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean",
@@ -1052,351 +1081,93 @@ SPEC = json.loads(r'''{
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.trace",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.trace",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean.hash",
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.trace",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.ilean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.olean",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.trace",
-      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.ilean",
-      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.ilean.hash",
-      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean",
-      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean.hash",
-      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.trace",
-      "lean/.lake/kernel-replay-ok.json",
       "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-acceptance.json",
       "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-after.json",
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-intake.json",
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-preparation.json",
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-full-imported-audits.json",
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-intake.json",
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json",
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.log"
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-full-imported-audits.json"
     ],
     "expected_custody_errors": [],
     "raw_receipt_pins": {
       "artifact-bindings.json": {
-        "bytes": 10361817,
-        "computed_git_blob": "d14ffe77597c2216e58c2fc462e9e77e86fa641d",
-        "sha256": "0547adce66c6b2921ea2d0a9c4ee4b1e018fc5656aade9d5e5be91cb38a4c73c"
+        "bytes": 11083171,
+        "computed_git_blob": "246d9299b904ca4ce1b8a535f54d621cbfd795f6",
+        "sha256": "85cae746bfab7518f944df784758c2ba8f84f96f3cdb4140220b83b5ff2124a4"
       },
-      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-failure.json": {
-        "bytes": 403,
-        "computed_git_blob": "62a389adb6e80ba7e332927202419bec124bf32d",
-        "sha256": "5147a892c586b27ed4c0fe435db773f0b910cde1dfed92002f93593b1fba51c8"
+      "lean/.lake/kernel-replay-ok.json": {
+        "bytes": 7514,
+        "computed_git_blob": "32788c91bf6b1744dcfbd3671b64cac0702b2ddc",
+        "sha256": "1e840d022c12606d2ba7515f13d3f4f4abe9a69bca5002c7c2928525933f88ca"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-intake.json": {
+        "bytes": 23452060,
+        "computed_git_blob": "308bc4ba8906d922e735c4090429b95340c44860",
+        "sha256": "e93f337db5f59489967eebe6195c2d970e1fbb047c7f632cb9d6eb1b5b50ae3c"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-preparation.json": {
+        "bytes": 23301668,
+        "computed_git_blob": "3af45d14ddcb873014241c8593757a1e49f20b9a",
+        "sha256": "47cc51ede7c7ab43ba14277c319152224df135bf2eb6ab400b8f4c9343229c5f"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-intake.json": {
+        "bytes": 18856931,
+        "computed_git_blob": "aded1fb92531522e12b5b0ea6b738781f4de8161",
+        "sha256": "ba78f10767e023a374931236dc876ff5359d8503cfc76df1f16e884051f9bd13"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json": {
+        "bytes": 833875,
+        "computed_git_blob": "841c923d338c3d4d2ec32c1e566534baf0928a3c",
+        "sha256": "d407d8d50a25f2fd2279a9f2e2f13c155b2bcca892350e2a5664eee97175f2ed"
       }
     },
-    "failure_receipt": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-failure.json",
-    "expected_failure": {
-      "schema": "p196-original223-three-compiled-continuation-failure-v1",
-      "status": "FAILED_CLOSED",
-      "source_commit": "4b0f59162f32f1c4a60604573d4a81b6cb100675",
-      "mode": "prepare_restore_admit",
-      "failure": {
-        "type": "RuntimeError",
-        "message": "Missing regular file: research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py"
-      }
-    },
-    "original223_view": "original/compiled223-carrier/",
-    "original218_view": "original/compiled223-carrier/original/compiled215-carrier/",
-    "original215_view": "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/",
-    "original211_view": "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/",
-    "original208_view": "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/",
+    "diagnostic_report": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json",
+    "original231_view": "original/compiled231-carrier/",
     "native_acceptance": false,
     "native_outcomes_required": false,
-    "observed_stopped_stage": "AUTHENTICATED_NESTED208_CURRENT_SOURCE_COMPARISON_BEFORE_INSTALLATION",
-    "historical_sparse_checkout_omissions": {
-      "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py": "0f22befed682b47c3c3d02d3bf097646db5ab331",
-      "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-workflow.yml": "65da3c4c10d4d46503d64a36a8910d5aa7ca6afb",
-      "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-audits/Audit2.lean.txt": "06c14a43c24dc0eadcfb570f81f43b7620c46ad8"
-    },
-    "directory_name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled231-carrier-donor"
+    "original223_view": "original/compiled231-carrier/original/compiled223-carrier/",
+    "original218_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/",
+    "original215_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/",
+    "original211_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/",
+    "original208_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/",
+    "directory_name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled235-carrier-donor"
   },
   "report_review": {
-    "status": "EXACT_RAW_ORIGINAL223_REPORT_RECOVERED_FROM_SAVED231_LOG_NO_NEW_ACQUISITION",
+    "status": "EXACT_RAW_ORIGINAL235_RECOVERED_FROM_SAVED_JOB_LOG_NO_NEW_ACQUISITION",
     "raw_report_pin": {
-      "bytes": 831884,
-      "computed_git_blob": "ed218cf939dc601c3ec840ef2ee68fa2f8555072",
-      "sha256": "7037567024a68efa2a5c6f1d5acbda23aa84877b2dbec84dc783055f2d5dbfc8"
+      "bytes": 833875,
+      "computed_git_blob": "841c923d338c3d4d2ec32c1e566534baf0928a3c",
+      "sha256": "d407d8d50a25f2fd2279a9f2e2f13c155b2bcca892350e2a5664eee97175f2ed"
     },
     "full_raw_body_reviewed": true,
     "known_build_phase": {
-      "diagnostic_tail": "ound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5277:0: 'DecimalUnboundedMass.digitSum_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5278:0: 'DecimalUnboundedMass.not_eventually_bounded_digitSum' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5279:0: 'DecimalUnboundedMass.digitSum_196_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5483:0: 'DecimalQuantitativeMass.decimalLength_of_canonical' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5484:0: 'DecimalQuantitativeMass.bounded_prefix_time' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5485:0: 'DecimalQuantitativeMass.digitSum_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5486:0: 'DecimalQuantitativeMass.digitSum_escape_coarse' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5487:0: 'DecimalQuantitativeMass.runningMax_attained' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5488:0: 'DecimalQuantitativeMass.runningMax_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\nℹ [2/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:264:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_ten_five_zero_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:265:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.all_clock_ten_fourteen_nine_eighteen_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:266:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_outer_ten_eight_prefix_restriction' depends on axioms: [propext,\n Quot.sound]\nℹ [3/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.lean:43:0: 'P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth.growing_five_two_impossible' depends on axioms: [propext,\n Quot.sound]\nℹ [4/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.lean:270:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth.two_incoming_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\n✖ [5/13] Building P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:201:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  -6 ≤ 10*b - d ≤ 3\n  0 ≤ a ≤ 1\n  1 ≤ 10*a + 10*b - d ≤ 8\n  -6 ≤ 10*a + 10*b + c - 11*d ≤ 3\nwhere\n a := ↑(q 3 + 0) / 10\n b := ↑(3 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:208:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  3 ≤ 10*b - d ≤ 12\n  0 ≤ a ≤ 1\n  11 ≤ 10*a + 10*b - d ≤ 18\n  4 ≤ 10*a + 10*b + c - 11*d ≤ 13\nwhere\n a := ↑(q 3 + 1) / 10\n b := ↑(12 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:356:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases.two_incoming_ten_five_nine_nine_cases' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\nerror: Lean exited with code 1\n✖ [9/14] Building P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:95:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:111:50: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  -1 ≤ b ≤ 0\n  a ≥ 2\nwhere\n a := ↑(nextWidth q L)\n b := ↑(carry q 1)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:131:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:162:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:174:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:195:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:211:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:218:6: no goals to be solved\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:268:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.all_clock_eleven_eighteen_impossible' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:269:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.two_incoming_two_eleven_clock' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [12/14] Replayed P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:95:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.two_reverse_add_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:96:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.actual196_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\nℹ [14/14] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean:163:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile.ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\nSome required builds logged failures:\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\n- P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\nerror: build failed\n",
+      "diagnostic_tail": "erexample may satisfy the constraints\n  b ≥ 2\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - 3))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:357:19: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (2 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:372:57: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - 4))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:377:26: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:383:26: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:399:57: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 2\n  0 ≤ b ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(c 3 + 0) / 10\n d := ↑(carry c (C - 4))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:407:28: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 1\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\n d := ↑(carry c 4)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:409:28: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:422:57: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - 4))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:425:24: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 1\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\n d := ↑(carry c 4)\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:520:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn.four_incoming_ten_five_nine_nine_return' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [10/19] Built P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean:136:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement.four_reverse_add_ten_five_nine_nine_refinement' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean:137:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement.actual196_ten_five_nine_nine_refinement' depends on axioms: [propext,\n Quot.sound]\nℹ [12/19] Replayed P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean:163:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile.ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\n✖ [13/21] Building P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean:403:21: unknown identifier 'hClock'\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean:403:29: unknown identifier 'haProfile'\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean:405:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn.four_incoming_ten_four_eighteen_nine_return' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [14/21] Replayed P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:95:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.two_reverse_add_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:96:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.actual196_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\nℹ [18/22] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.lean:307:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls.fixed_four_step_ten_four_eighteen_nine_control' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.lean:308:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls.specified_central_digit_change_misses_ten_four_eighteen_nine' depends on axioms: [propext,\n Quot.sound]\nℹ [20/22] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.lean:97:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric.one_reverse_add_ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.lean:98:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric.actual196_ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\nℹ [22/22] Built P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean:196:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles.growing_outer_ten_second_le_nine' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean:197:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles.outer_ten_large_second_forces_nongrowth' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean:198:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles.ten_thirteen_five_fourteen_incoming_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\nSome required builds logged failures:\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn\nerror: build failed\n",
       "returncode": 1,
       "status": "failed"
     },
-    "known_build_phase_source": "a3f1b15edb2a01d437a0641b6ecbdb510eec4719",
-    "review_git_blob": "fadb5f2ea23cecdc306d901019893a77a2aeee5d",
+    "known_build_phase_source": "841c923d338c3d4d2ec32c1e566534baf0928a3c",
+    "review_git_blob": "e53305152b39fc65322d90934adedede1fdc66ea",
     "observed_projection": {
       "schema": 1,
       "status": "failed",
-      "source_commit": "9925838a716b3d5154344f5681b5e842a964b348",
+      "source_commit": "f8ceef77b16bcad28a312f9a39c077e96d349caa",
       "mode": "changed",
-      "base": "d3b9d003f71f2f03e7304500c70fb48d23a25932",
+      "base": "d467792281e45ec36cc0ee0ff427fa8423a23973",
       "toolchain": "leanprover/lean4:v4.19.0",
       "verification_script_sha256": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
       "verification_support_sha256": {
@@ -1411,20 +1182,28 @@ SPEC = json.loads(r'''{
         "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement",
         "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn",
         "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases",
+        "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFifthColumnReturn",
+        "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineFourIncomingReturn",
         "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth",
         "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement",
         "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn",
         "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFifthColumnReturn",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric",
         "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineSixthColumnReturn",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles",
         "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth",
         "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock"
       ],
       "requested_audit_projects": [
-        "serotine90_ten_five_nine_nine_combined_incoming_refinement"
+        "serotine90_ten_five_nine_nine_eighteen_source_incoming_refinement"
       ],
       "phases": {
         "build": {
-          "diagnostic_tail": "ound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5277:0: 'DecimalUnboundedMass.digitSum_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5278:0: 'DecimalUnboundedMass.not_eventually_bounded_digitSum' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5279:0: 'DecimalUnboundedMass.digitSum_196_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5483:0: 'DecimalQuantitativeMass.decimalLength_of_canonical' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5484:0: 'DecimalQuantitativeMass.bounded_prefix_time' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5485:0: 'DecimalQuantitativeMass.digitSum_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5486:0: 'DecimalQuantitativeMass.digitSum_escape_coarse' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5487:0: 'DecimalQuantitativeMass.runningMax_attained' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5488:0: 'DecimalQuantitativeMass.runningMax_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\nℹ [2/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:264:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_ten_five_zero_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:265:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.all_clock_ten_fourteen_nine_eighteen_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:266:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_outer_ten_eight_prefix_restriction' depends on axioms: [propext,\n Quot.sound]\nℹ [3/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.lean:43:0: 'P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth.growing_five_two_impossible' depends on axioms: [propext,\n Quot.sound]\nℹ [4/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.lean:270:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth.two_incoming_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\n✖ [5/13] Building P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:201:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  -6 ≤ 10*b - d ≤ 3\n  0 ≤ a ≤ 1\n  1 ≤ 10*a + 10*b - d ≤ 8\n  -6 ≤ 10*a + 10*b + c - 11*d ≤ 3\nwhere\n a := ↑(q 3 + 0) / 10\n b := ↑(3 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:208:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  3 ≤ 10*b - d ≤ 12\n  0 ≤ a ≤ 1\n  11 ≤ 10*a + 10*b - d ≤ 18\n  4 ≤ 10*a + 10*b + c - 11*d ≤ 13\nwhere\n a := ↑(q 3 + 1) / 10\n b := ↑(12 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:356:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases.two_incoming_ten_five_nine_nine_cases' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\nerror: Lean exited with code 1\n✖ [9/14] Building P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:95:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:111:50: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  -1 ≤ b ≤ 0\n  a ≥ 2\nwhere\n a := ↑(nextWidth q L)\n b := ↑(carry q 1)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:131:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:162:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:174:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:195:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:211:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:218:6: no goals to be solved\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:268:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.all_clock_eleven_eighteen_impossible' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:269:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.two_incoming_two_eleven_clock' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [12/14] Replayed P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:95:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.two_reverse_add_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:96:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.actual196_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\nℹ [14/14] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean:163:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile.ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\nSome required builds logged failures:\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\n- P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\nerror: build failed\n",
+          "diagnostic_tail": "erexample may satisfy the constraints\n  b ≥ 2\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - 3))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:357:19: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (2 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:372:57: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - 4))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:377:26: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:383:26: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:399:57: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 2\n  0 ≤ b ≤ 1\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(c 3 + 0) / 10\n d := ↑(carry c (C - 4))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:407:28: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 1\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\n d := ↑(carry c 4)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:409:28: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:422:57: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 2\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - 4))\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:425:24: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  d ≥ 1\n  0 ≤ b ≤ 1\n  a ≥ 5\nwhere\n a := ↑C\n b := ↑(carry c (C - (3 + 1)))\n d := ↑(carry c 4)\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.lean:520:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn.four_incoming_ten_five_nine_nine_return' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [10/19] Built P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean:136:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement.four_reverse_add_ten_five_nine_nine_refinement' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.lean:137:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement.actual196_ten_five_nine_nine_refinement' depends on axioms: [propext,\n Quot.sound]\nℹ [12/19] Replayed P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean:163:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile.ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\n✖ [13/21] Building P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean:403:21: unknown identifier 'hClock'\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean:403:29: unknown identifier 'haProfile'\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.lean:405:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn.four_incoming_ten_four_eighteen_nine_return' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [14/21] Replayed P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:95:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.two_reverse_add_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:96:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.actual196_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\nℹ [18/22] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.lean:307:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls.fixed_four_step_ten_four_eighteen_nine_control' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.lean:308:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls.specified_central_digit_change_misses_ten_four_eighteen_nine' depends on axioms: [propext,\n Quot.sound]\nℹ [20/22] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.lean:97:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric.one_reverse_add_ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.lean:98:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric.actual196_ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\nℹ [22/22] Built P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean:196:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles.growing_outer_ten_second_le_nine' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean:197:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles.outer_ten_large_second_forces_nongrowth' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.lean:198:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles.ten_thirteen_five_fourteen_incoming_profile' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\nSome required builds logged failures:\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn\nerror: build failed\n",
           "returncode": 1,
           "status": "failed"
         },
@@ -1439,6 +1218,20 @@ SPEC = json.loads(r'''{
       "endpoint_audits": {}
     },
     "selected_product_records": {
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c.hash": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean.hash": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean": null,
@@ -1453,38 +1246,86 @@ SPEC = json.loads(r'''{
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.trace": null,
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c": null,
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c.hash": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean.hash": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean.hash": null,
       "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.trace": null,
       "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c": null,
-      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash": null
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c.hash": null
     },
     "original_pending_module_keys": {
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases": null,
       "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth": null,
       "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth": null,
-      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": null
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenThirteenIncomingProfiles": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFiniteControls": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingNumeric": null
     },
-    "diagnostic_retention": "The canonical report retains only its actual diagnostic_tail. Earlier discarded compiler output is not reconstructed. Exact raw bytes are authenticated and exported from the one required original223 intake.",
+    "diagnostic_retention": "The exact failed canonical report retains its actual last8000-character diagnostic tail only. No discarded stdout or earlier diagnostic is reconstructed.",
     "raw_report_export": {
-      "member": "serotine90-ten-five-nine-nine-combined-incoming-refinement-verification.json",
+      "member": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json",
       "raw_chunk_bytes": 49152,
       "chunks": 17,
       "required_raw_identity": {
-        "bytes": 831884,
-        "computed_git_blob": "ed218cf939dc601c3ec840ef2ee68fa2f8555072",
-        "sha256": "7037567024a68efa2a5c6f1d5acbda23aa84877b2dbec84dc783055f2d5dbfc8"
+        "bytes": 833875,
+        "computed_git_blob": "841c923d338c3d4d2ec32c1e566534baf0928a3c",
+        "sha256": "d407d8d50a25f2fd2279a9f2e2f13c155b2bcca892350e2a5664eee97175f2ed"
       },
-      "interpretation": "VERIFY_RAW_IDENTITY_BEFORE_PARSING; NO_RECONSTRUCTION_OF_DISCARDED_STDOUT",
       "successor_mode": "PRESERVE_ALREADY_RECOVERED_REPORT_WITHOUT_REPEATED_BASE64_EXPORT"
     },
     "recovery_source": {
-      "whole_log_git_blob": "c9cf707a97a1a1216dad9ed3bc43fd1072ca1639",
-      "export_index_git_blob": "c48dccf3dfd401c1236fa066bf83094492b9c7c4",
-      "raw_report_git_blob": "ed218cf939dc601c3ec840ef2ee68fa2f8555072",
-      "root_recovery_verifier_git_blob": "83069ffcb86feb285da70ef5c192b88192160652",
-      "raw_bytes": 831884,
+      "whole_log_git_blob": "fad5e0f844f9f5913c4378768eb41d654f62a86c",
+      "raw_report_git_blob": "841c923d338c3d4d2ec32c1e566534baf0928a3c",
+      "recovery_git_blob": "e53305152b39fc65322d90934adedede1fdc66ea",
+      "raw_bytes": 833875,
       "chunks": 17,
       "new_archive_acquisitions": 0
     }
@@ -2050,11 +1891,815 @@ SPEC = json.loads(r'''{
     "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.lean": "32885609cf557582f50fb1f4a6770f9d04a38284",
     "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.lean": "10c43612104c212b8f13d577a6d68b7f6c7e110a",
     "lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.lean": "bc23388c86253756654f3a700f5020d77d2904ce"
-  }
+  },
+  "historical235_carrier": {
+    "status": "BOUND_ORIGINAL231_FAILED_BEFORE_INSTALLATION_OR_NATIVE",
+    "source_commit": "4b0f59162f32f1c4a60604573d4a81b6cb100675",
+    "source_tree": "49ba990b161b9419ab7326eefadfed5870069104",
+    "base_commit": "a7e0321635c1bd8fb0244f1de06334f34c2e72e5",
+    "run_id": 51926415481,
+    "job_id": 160545310905,
+    "run_attempt": 1,
+    "artifact": {
+      "id": 17904017415,
+      "name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-evidence-51926415481-1",
+      "bytes": 1687265583,
+      "sha256": "414f27a1ad24674432253f190784cd80b376119d24ca13abb79d3ac12061e2e3"
+    },
+    "binding_pin": {
+      "bytes": 10361817,
+      "computed_git_blob": "d14ffe77597c2216e58c2fc462e9e77e86fa641d",
+      "sha256": "0547adce66c6b2921ea2d0a9c4ee4b1e018fc5656aade9d5e5be91cb38a4c73c"
+    },
+    "expected_bound_payloads": 21211,
+    "expected_missing": [
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.c.hash",
+      "lean/.lake/build/ir/P196/Foundations/LychrelDigitSums.c",
+      "lean/.lake/build/ir/P196/Foundations/LychrelDigitSums.c.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNineFifteenUniformAncestryCentralOne.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourHistory.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualNinePrefixFourNongrowth.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingRefinement.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineIncomingCases.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualThirteenFiveNineFourthNine.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineAncestryExclusion.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNineNumericExclusion.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapEighteenZeroNineNinePredecessorCases.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingComposition.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveColumnIncomingNumeric.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingCentralOne.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenGrowingFourEightSevenFive.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenMinimumGapHistoryControl.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenOtherCentralOneSuffixCertificates.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryCentralOne.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformAncestryEleven.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineFifteenUniformFourAncestorEleven.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineNongrowthPredecessor.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineNineTenNineSecondPredecessor.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapNineZeroFourPredecessor.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenFourteenNineEighteenNumeric.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryControl.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightEvenBoundaryGrowthObstruction.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPredecessorStructure.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSevenEightGrowthPrefixStructure.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapSmallPrefixDescent.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineEighteenTwoIncoming.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingRefinement.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveZeroTwoIncomingNongrowth.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFiniteControls.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingNumeric.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneEighteenExclusion.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenOneNineAncestryExclusion.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenTenEighteenAncestryExclusion.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenThirteenIncomingProfiles.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineFourRowEntry.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineIncomingClock.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNineNongrowthAncestry.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapThirteenFiveNinePredecessor.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenAfterFourExit.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFirstExit.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenFourMarkerTransport.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenGrowthPredecessor.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenLongStripControl.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenNineContinuation.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenSixthContinuation.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoSevenSevenSevenZeroMarkerObstruction.trace",
+      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.ilean",
+      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean",
+      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Foundations/LychrelDigitSums.trace",
+      "lean/.lake/kernel-replay-ok.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-acceptance.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-after.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-intake.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-preparation.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-full-imported-audits.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-intake.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.log"
+    ],
+    "expected_custody_errors": [],
+    "raw_receipt_pins": {
+      "artifact-bindings.json": {
+        "bytes": 10361817,
+        "computed_git_blob": "d14ffe77597c2216e58c2fc462e9e77e86fa641d",
+        "sha256": "0547adce66c6b2921ea2d0a9c4ee4b1e018fc5656aade9d5e5be91cb38a4c73c"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-failure.json": {
+        "bytes": 403,
+        "computed_git_blob": "62a389adb6e80ba7e332927202419bec124bf32d",
+        "sha256": "5147a892c586b27ed4c0fe435db773f0b910cde1dfed92002f93593b1fba51c8"
+      }
+    },
+    "failure_receipt": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-failure.json",
+    "expected_failure": {
+      "schema": "p196-original223-three-compiled-continuation-failure-v1",
+      "status": "FAILED_CLOSED",
+      "source_commit": "4b0f59162f32f1c4a60604573d4a81b6cb100675",
+      "mode": "prepare_restore_admit",
+      "failure": {
+        "type": "RuntimeError",
+        "message": "Missing regular file: research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py"
+      }
+    },
+    "original223_view": "original/compiled223-carrier/",
+    "original218_view": "original/compiled223-carrier/original/compiled215-carrier/",
+    "original215_view": "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/",
+    "original211_view": "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/",
+    "original208_view": "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/",
+    "native_acceptance": false,
+    "native_outcomes_required": false,
+    "observed_stopped_stage": "AUTHENTICATED_NESTED208_CURRENT_SOURCE_COMPARISON_BEFORE_INSTALLATION",
+    "historical_sparse_checkout_omissions": {
+      "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py": "0f22befed682b47c3c3d02d3bf097646db5ab331",
+      "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-workflow.yml": "65da3c4c10d4d46503d64a36a8910d5aa7ca6afb",
+      "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-audits/Audit2.lean.txt": "06c14a43c24dc0eadcfb570f81f43b7620c46ad8"
+    },
+    "directory_name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled231-carrier-donor"
+  },
+  "historical223_core": {
+    "path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/restore_inputs.py",
+    "git_blob": "a4f84d03f736e38bfe771db989d166e3ab0b0fcf",
+    "target_path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement/target_constants.py",
+    "target_git_blob": "4a0072fde9e41e49bf5881f3a713680550a9fa5f",
+    "bound_manifest_git_blob": "ddd8598408c122aa5701fe6cccf8249e17785baa",
+    "packet": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-combined-incoming-refinement",
+    "runtime": "serotine90-ten-five-nine-nine-combined-incoming-refinement",
+    "project": "serotine90_ten_five_nine_nine_combined_incoming_refinement"
+  },
+  "historical223_source_repairs": [
+    {
+      "module": "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases",
+      "original_source": "8f156d132be561a302c7b55f4e4432a89765aaf2",
+      "current_source": "664565342f2e866ed8baae5ecfdd45bd2e8277a3",
+      "reviewed_index": "0950ac3b8785317e0a7e3c5b3a812102b6f3b420"
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock",
+      "original_source": "f4de3950ad419966cf4a3fd31883364412727d14",
+      "current_source": "5207a3b59edc247497c92b80195729de356335ed",
+      "reviewed_index": "49bf2677258487dc8b3574186ccb1cf3022db394"
+    }
+  ],
+  "historical223_report_review": {
+    "status": "EXACT_RAW_ORIGINAL223_REPORT_RECOVERED_FROM_SAVED231_LOG_NO_NEW_ACQUISITION",
+    "raw_report_pin": {
+      "bytes": 831884,
+      "computed_git_blob": "ed218cf939dc601c3ec840ef2ee68fa2f8555072",
+      "sha256": "7037567024a68efa2a5c6f1d5acbda23aa84877b2dbec84dc783055f2d5dbfc8"
+    },
+    "full_raw_body_reviewed": true,
+    "known_build_phase": {
+      "diagnostic_tail": "ound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5277:0: 'DecimalUnboundedMass.digitSum_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5278:0: 'DecimalUnboundedMass.not_eventually_bounded_digitSum' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5279:0: 'DecimalUnboundedMass.digitSum_196_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5483:0: 'DecimalQuantitativeMass.decimalLength_of_canonical' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5484:0: 'DecimalQuantitativeMass.bounded_prefix_time' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5485:0: 'DecimalQuantitativeMass.digitSum_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5486:0: 'DecimalQuantitativeMass.digitSum_escape_coarse' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5487:0: 'DecimalQuantitativeMass.runningMax_attained' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5488:0: 'DecimalQuantitativeMass.runningMax_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\nℹ [2/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:264:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_ten_five_zero_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:265:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.all_clock_ten_fourteen_nine_eighteen_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:266:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_outer_ten_eight_prefix_restriction' depends on axioms: [propext,\n Quot.sound]\nℹ [3/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.lean:43:0: 'P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth.growing_five_two_impossible' depends on axioms: [propext,\n Quot.sound]\nℹ [4/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.lean:270:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth.two_incoming_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\n✖ [5/13] Building P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:201:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  -6 ≤ 10*b - d ≤ 3\n  0 ≤ a ≤ 1\n  1 ≤ 10*a + 10*b - d ≤ 8\n  -6 ≤ 10*a + 10*b + c - 11*d ≤ 3\nwhere\n a := ↑(q 3 + 0) / 10\n b := ↑(3 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:208:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  3 ≤ 10*b - d ≤ 12\n  0 ≤ a ≤ 1\n  11 ≤ 10*a + 10*b - d ≤ 18\n  4 ≤ 10*a + 10*b + c - 11*d ≤ 13\nwhere\n a := ↑(q 3 + 1) / 10\n b := ↑(12 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:356:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases.two_incoming_ten_five_nine_nine_cases' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\nerror: Lean exited with code 1\n✖ [9/14] Building P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:95:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:111:50: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  -1 ≤ b ≤ 0\n  a ≥ 2\nwhere\n a := ↑(nextWidth q L)\n b := ↑(carry q 1)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:131:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:162:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:174:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:195:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:211:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:218:6: no goals to be solved\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:268:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.all_clock_eleven_eighteen_impossible' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:269:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.two_incoming_two_eleven_clock' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [12/14] Replayed P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:95:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.two_reverse_add_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:96:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.actual196_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\nℹ [14/14] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean:163:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile.ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\nSome required builds logged failures:\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\n- P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\nerror: build failed\n",
+      "returncode": 1,
+      "status": "failed"
+    },
+    "known_build_phase_source": "a3f1b15edb2a01d437a0641b6ecbdb510eec4719",
+    "review_git_blob": "fadb5f2ea23cecdc306d901019893a77a2aeee5d",
+    "observed_projection": {
+      "schema": 1,
+      "status": "failed",
+      "source_commit": "9925838a716b3d5154344f5681b5e842a964b348",
+      "mode": "changed",
+      "base": "d3b9d003f71f2f03e7304500c70fb48d23a25932",
+      "toolchain": "leanprover/lean4:v4.19.0",
+      "verification_script_sha256": "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+      "verification_support_sha256": {
+        "lean_source.py": "95d3a207389dca4ef4158f65a6e823005691ee9c9407726566b070a022e0d764"
+      },
+      "allowed_axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "requested_build_modules": [
+        "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingRefinement",
+        "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineFourIncomingReturn",
+        "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveNineNineIncomingCases",
+        "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingRefinement",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineFourIncomingReturn",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth",
+        "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock"
+      ],
+      "requested_audit_projects": [
+        "serotine90_ten_five_nine_nine_combined_incoming_refinement"
+      ],
+      "phases": {
+        "build": {
+          "diagnostic_tail": "ound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5277:0: 'DecimalUnboundedMass.digitSum_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5278:0: 'DecimalUnboundedMass.not_eventually_bounded_digitSum' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5279:0: 'DecimalUnboundedMass.digitSum_196_unbounded_after' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5483:0: 'DecimalQuantitativeMass.decimalLength_of_canonical' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5484:0: 'DecimalQuantitativeMass.bounded_prefix_time' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5485:0: 'DecimalQuantitativeMass.digitSum_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5486:0: 'DecimalQuantitativeMass.digitSum_escape_coarse' depends on axioms: [propext, Classical.choice, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5487:0: 'DecimalQuantitativeMass.runningMax_attained' depends on axioms: [propext, Quot.sound]\ninfo: ././././P196/Foundations/LychrelDigitSums.lean:5488:0: 'DecimalQuantitativeMass.runningMax_lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\nℹ [2/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:264:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_ten_five_zero_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:265:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.all_clock_ten_fourteen_nine_eighteen_impossible' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapOuterTenIncomingPrefixes.lean:266:0: 'P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes.growing_outer_ten_eight_prefix_restriction' depends on axioms: [propext,\n Quot.sound]\nℹ [3/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapFiveTwoIncomingGrowth.lean:43:0: 'P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth.growing_five_two_impossible' depends on axioms: [propext,\n Quot.sound]\nℹ [4/12] Replayed P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.lean:270:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth.two_incoming_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\n✖ [5/13] Building P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:201:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  -6 ≤ 10*b - d ≤ 3\n  0 ≤ a ≤ 1\n  1 ≤ 10*a + 10*b - d ≤ 8\n  -6 ≤ 10*a + 10*b + c - 11*d ≤ 3\nwhere\n a := ↑(q 3 + 0) / 10\n b := ↑(3 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:208:42: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  e ≥ 0\n  0 ≤ d ≤ 1\n  0 ≤ c ≤ 1\n  3 ≤ 10*b - d ≤ 12\n  0 ≤ a ≤ 1\n  11 ≤ 10*a + 10*b - d ≤ 18\n  4 ≤ 10*a + 10*b + c - 11*d ≤ 13\nwhere\n a := ↑(q 3 + 1) / 10\n b := ↑(12 + carry q (L - 3)) / 10\n c := ↑(carry q (L - 4))\n d := ↑(q 3 + carry q (L - 4)) / 10\n e := ↑(L - 4)\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineIncomingCases.lean:356:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases.two_incoming_ten_five_nine_nine_cases' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\nerror: Lean exited with code 1\n✖ [9/14] Building P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\ntrace: .> LEAN_PATH=././.lake/build/lib/lean /home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean -R ./././. -o ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.olean -i ././.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.ilean -c ././.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.c --json\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:95:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:111:50: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  -1 ≤ b ≤ 0\n  a ≥ 2\nwhere\n a := ↑(nextWidth q L)\n b := ↑(carry q 1)\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:131:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:162:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:174:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:195:4: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:211:6: no goals to be solved\nerror: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:218:6: no goals to be solved\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:268:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.all_clock_eleven_eighteen_impossible' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenIncomingClock.lean:269:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.two_incoming_two_eleven_clock' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\nerror: Lean exited with code 1\nℹ [12/14] Replayed P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:95:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.two_reverse_add_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.lean:96:0: 'P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth.actual196_two_eleven_four_fourth_cases' depends on axioms: [propext,\n Quot.sound]\nℹ [14/14] Built P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile\ninfo: ././././P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.lean:163:0: 'P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile.ten_four_eighteen_nine_incoming_profile' depends on axioms: [propext,\n Quot.sound]\nSome required builds logged failures:\n- P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineNineIncomingCases\n- P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock\nerror: build failed\n",
+          "returncode": 1,
+          "status": "failed"
+        },
+        "rules": {
+          "errors": [],
+          "status": "passed"
+        }
+      },
+      "errors": [
+        "lake build failed"
+      ],
+      "endpoint_audits": {}
+    },
+    "selected_product_records": {
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenFourIncomingFourth.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTwoElevenFourIncomingFourth.c.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.olean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.ilean.hash": null,
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.trace": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c": null,
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineIncomingProfile.c.hash": null
+    },
+    "original_pending_module_keys": {
+      "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenFourIncomingFourth": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenFourIncomingFourth": null,
+      "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineIncomingProfile": null
+    },
+    "diagnostic_retention": "The canonical report retains only its actual diagnostic_tail. Earlier discarded compiler output is not reconstructed. Exact raw bytes are authenticated and exported from the one required original223 intake.",
+    "raw_report_export": {
+      "member": "serotine90-ten-five-nine-nine-combined-incoming-refinement-verification.json",
+      "raw_chunk_bytes": 49152,
+      "chunks": 17,
+      "required_raw_identity": {
+        "bytes": 831884,
+        "computed_git_blob": "ed218cf939dc601c3ec840ef2ee68fa2f8555072",
+        "sha256": "7037567024a68efa2a5c6f1d5acbda23aa84877b2dbec84dc783055f2d5dbfc8"
+      },
+      "interpretation": "VERIFY_RAW_IDENTITY_BEFORE_PARSING; NO_RECONSTRUCTION_OF_DISCARDED_STDOUT",
+      "successor_mode": "PRESERVE_ALREADY_RECOVERED_REPORT_WITHOUT_REPEATED_BASE64_EXPORT"
+    },
+    "recovery_source": {
+      "whole_log_git_blob": "c9cf707a97a1a1216dad9ed3bc43fd1072ca1639",
+      "export_index_git_blob": "c48dccf3dfd401c1236fa066bf83094492b9c7c4",
+      "raw_report_git_blob": "ed218cf939dc601c3ec840ef2ee68fa2f8555072",
+      "root_recovery_verifier_git_blob": "83069ffcb86feb285da70ef5c192b88192160652",
+      "raw_bytes": 831884,
+      "chunks": 17,
+      "new_archive_acquisitions": 0
+    }
+  },
+  "original235": {
+    "status": "BOUND_ORIGINAL235_FAILED_ELEVEN_COMPILED_ONLY",
+    "source_commit": "f8ceef77b16bcad28a312f9a39c077e96d349caa",
+    "source_tree": "d88b462eaac652973c2a2ddfb6e60a34176a7876",
+    "base_commit": "d467792281e45ec36cc0ee0ff427fa8423a23973",
+    "run_id": 51931218188,
+    "job_id": 160560451804,
+    "run_attempt": 1,
+    "artifact": {
+      "id": 17906271179,
+      "name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-evidence-51931218188-1",
+      "bytes": 1728940939,
+      "sha256": "46c5197b268dc6ceeef46e5897d8e129ad6c8bcf5621694afa83632224398603"
+    },
+    "binding_pin": {
+      "bytes": 11083171,
+      "computed_git_blob": "246d9299b904ca4ce1b8a535f54d621cbfd795f6",
+      "sha256": "85cae746bfab7518f944df784758c2ba8f84f96f3cdb4140220b83b5ff2124a4"
+    },
+    "expected_bound_payloads": 21867,
+    "expected_missing": [
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.c.hash",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c",
+      "lean/.lake/build/ir/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.c.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFiveNineNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFifthColumnReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapActualTenFourEighteenNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFiveNineNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFifthColumnReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineFourIncomingReturn.trace",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.ilean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.olean.hash",
+      "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTenFourEighteenNineSixthColumnReturn.trace",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-acceptance.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-after.json",
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-full-imported-audits.json"
+    ],
+    "expected_custody_errors": [],
+    "raw_receipt_pins": {
+      "artifact-bindings.json": {
+        "bytes": 11083171,
+        "computed_git_blob": "246d9299b904ca4ce1b8a535f54d621cbfd795f6",
+        "sha256": "85cae746bfab7518f944df784758c2ba8f84f96f3cdb4140220b83b5ff2124a4"
+      },
+      "lean/.lake/kernel-replay-ok.json": {
+        "bytes": 7514,
+        "computed_git_blob": "32788c91bf6b1744dcfbd3671b64cac0702b2ddc",
+        "sha256": "1e840d022c12606d2ba7515f13d3f4f4abe9a69bca5002c7c2928525933f88ca"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-intake.json": {
+        "bytes": 23452060,
+        "computed_git_blob": "308bc4ba8906d922e735c4090429b95340c44860",
+        "sha256": "e93f337db5f59489967eebe6195c2d970e1fbb047c7f632cb9d6eb1b5b50ae3c"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-compiled-prefix-preparation.json": {
+        "bytes": 23301668,
+        "computed_git_blob": "3af45d14ddcb873014241c8593757a1e49f20b9a",
+        "sha256": "47cc51ede7c7ab43ba14277c319152224df135bf2eb6ab400b8f4c9343229c5f"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-intake.json": {
+        "bytes": 18856931,
+        "computed_git_blob": "aded1fb92531522e12b5b0ea6b738781f4de8161",
+        "sha256": "ba78f10767e023a374931236dc876ff5359d8503cfc76df1f16e884051f9bd13"
+      },
+      "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json": {
+        "bytes": 833875,
+        "computed_git_blob": "841c923d338c3d4d2ec32c1e566534baf0928a3c",
+        "sha256": "d407d8d50a25f2fd2279a9f2e2f13c155b2bcca892350e2a5664eee97175f2ed"
+      }
+    },
+    "diagnostic_report": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-verification.json",
+    "original231_view": "original/compiled231-carrier/",
+    "native_acceptance": false,
+    "native_outcomes_required": false,
+    "original223_view": "original/compiled231-carrier/original/compiled223-carrier/",
+    "original218_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/",
+    "original215_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/",
+    "original211_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/",
+    "original208_view": "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/"
+  },
+  "historical223_admission": {
+    "path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/admit_compiled223.py",
+    "git_blob": "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
+    "runner_path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/resume_compiled223.py",
+    "runner_git_blob": "1633cf26667a0f4be1a0bc347eeeb7353bb7900c",
+    "spec_path": "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/compiled223-admission-spec.json",
+    "spec_git_blob": "b1a0edaa9d63d150a2320429520fe6a6e2b06222",
+    "reviewed_index": "8fabd82623d5b052a20e078a94d7e0067065b3d5"
+  },
+  "original235_fixed_files": {
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/restore_inputs.py": "36a9156cbab80556a08c5dc31c94b6dd4092ffb1",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/target_constants.py": "cf3c333dc0d8ab38b03f2c436500a275325beef2",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/candidate-inputs.json": "93942db47c59f577b45249eb763faefddbd8fb4e",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/admit_compiled223.py": "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/resume_compiled223.py": "1633cf26667a0f4be1a0bc347eeeb7353bb7900c",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/check.py": "31809c3e2369869860f277e409266a2e1814cd9e",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/collect_evidence.py": "8e7b8a34cf018f62a7977dc4a04cca4aa4202dca",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/compiled223-admission-spec.json": "b1a0edaa9d63d150a2320429520fe6a6e2b06222",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/registry.json": "f3084b243543120b45b4df92bf8bffa17a2ccbee",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/preflight.py": "43036a31c598ce81105a15a1ae7e958536de011b",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/run_imported_audits.py": "3a44c12eb0730a77924d4185f4f0f7ad5a699311",
+    "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement/workflow.yml": "e61363daa61a210e6c235ce7d9543b03b565fbf0",
+    ".github/workflows/research-serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement.yml": "e61363daa61a210e6c235ce7d9543b03b565fbf0",
+    "lean/registry.d/serotine90_ten_five_nine_nine_eighteen_source_incoming_refinement.json": "f3084b243543120b45b4df92bf8bffa17a2ccbee"
+  },
+  "historical235_scope": {
+    "modules": 18,
+    "prior_compiled_modules": 3,
+    "prior_compiled_products": 21,
+    "remaining_build_plan": 15,
+    "first_replay_plan": 18,
+    "audit_plan": 29,
+    "explicit_arguments": 321,
+    "before_products": 336,
+    "original_first_replays": 0,
+    "original_full_imported_examples": 0,
+    "complete_pending_sets": 11,
+    "complete_pending_products": 77,
+    "partial_products_rejected": 2
+  },
+  "original235_prefix_validation": "Execute the unchanged archived331b reader from the authenticated original235 packet without main or proof execution. Validate its nested original231/223/218/215/211/208 authority and original235 exact preparation/intake336. Preserve all315 accepted and21 prior pending products. Admit only11 complete original235 sets77; reject both partial ilean files. Current392 fingerprints are a separate epoch; no historical after336 is invented."
 }''')
 
-RECEIPT_SCHEMA = "p196-original223-three-compiled-admission-v1"
-SNAPSHOT_SCHEMA = "p196-original223-three-compiled-current336-snapshot-v1"
+RECEIPT_SCHEMA = "p196-original235-eleven-compiled-admission-v1"
+SNAPSHOT_SCHEMA = "p196-original235-eleven-compiled-current392-snapshot-v1"
 
 def require(condition, message):
     if not condition:
@@ -2072,77 +2717,70 @@ def _valid_pin(pin):
             and re.fullmatch(r"[0-9a-f]{40}", pin["computed_git_blob"]))
 
 def require_bound_admission():
-    carrier, original, reviewed = SPEC["future_carrier"], SPEC["original231"], SPEC["report_review"]
-    require(carrier == {**original, "directory_name": SPEC["runtime"] + "-compiled231-carrier-donor"},
-            "Only the exact original231 physical carrier is allowed")
-    require(all(isinstance(carrier[name], str) and re.fullmatch(r"[0-9a-f]{40}", carrier[name])
-                for name in ("source_commit", "source_tree", "base_commit")),
-            "Original231 carrier commit/tree/base remain unbound")
+    carrier, original, reviewed = SPEC["future_carrier"], SPEC["original235"], SPEC["report_review"]
+    require(carrier == {**original, "directory_name": SPEC["runtime"] + "-compiled235-carrier-donor"},
+            "Only the exact original235 physical carrier is allowed")
     require((carrier["source_commit"], carrier["source_tree"], carrier["base_commit"]) == (
-                "4b0f59162f32f1c4a60604573d4a81b6cb100675",
-                "49ba990b161b9419ab7326eefadfed5870069104",
-                "a7e0321635c1bd8fb0244f1de06334f34c2e72e5")
+                "f8ceef77b16bcad28a312f9a39c077e96d349caa",
+                "d88b462eaac652973c2a2ddfb6e60a34176a7876",
+                "d467792281e45ec36cc0ee0ff427fa8423a23973")
             and (carrier["run_id"], carrier["job_id"], carrier["run_attempt"]) ==
-                (51926415481, 160545310905, 1),
-            "Actual original231 source/run identity differs")
-    artifact = carrier["artifact"]
-    require(artifact == {
-                "id": 17904017415,
-                "name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-evidence-51926415481-1",
-                "bytes": 1687265583,
-                "sha256": "414f27a1ad24674432253f190784cd80b376119d24ca13abb79d3ac12061e2e3"},
-            "Only the unconsumed original231 carrier artifact is permitted")
+                (51931218188, 160560451804, 1),
+            "Actual original235 source/run identity differs")
+    require(carrier["artifact"] == {
+                "id": 17906271179,
+                "name": "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-evidence-51931218188-1",
+                "bytes": 1728940939,
+                "sha256": "46c5197b268dc6ceeef46e5897d8e129ad6c8bcf5621694afa83632224398603"},
+            "Only the unconsumed original235 carrier artifact is permitted")
     require(_valid_pin(carrier["binding_pin"])
-            and carrier["expected_bound_payloads"] == 21211
+            and carrier["expected_bound_payloads"] == 21867
             and carrier["expected_missing"] == sorted(set(carrier["expected_missing"]))
-            and len(carrier["expected_missing"]) == 450
+            and len(carrier["expected_missing"]) == 50
             and carrier["expected_custody_errors"] == []
-            and carrier["original223_view"] == "original/compiled223-carrier/"
-            and all(carrier[key] == carrier["original223_view"] + SPEC["original223"][key]
-                    for key in ("original218_view", "original215_view",
+            and carrier["original231_view"] == "original/compiled231-carrier/"
+            and all(carrier[key] == carrier["original231_view"] + SPEC["historical235_carrier"][key]
+                    for key in ("original223_view", "original218_view", "original215_view",
                                 "original211_view", "original208_view"))
             and carrier["native_acceptance"] is False
             and carrier["native_outcomes_required"] is False,
-            "Original231 complete carrier identity or nested views differ")
-    require(set(carrier["raw_receipt_pins"]) ==
-                {"artifact-bindings.json", carrier["failure_receipt"]}
+            "Original235 complete carrier identity or nested views differ")
+    expected_receipts = {"artifact-bindings.json", "lean/.lake/kernel-replay-ok.json",
+                         SPEC["runtime"] + "-compiled-prefix-preparation.json",
+                         SPEC["runtime"] + "-compiled-prefix-intake.json",
+                         SPEC["runtime"] + "-intake.json", SPEC["runtime"] + "-verification.json"}
+    require(set(carrier["raw_receipt_pins"]) == expected_receipts
             and carrier["raw_receipt_pins"]["artifact-bindings.json"] == carrier["binding_pin"]
-            and all(_valid_pin(pin) for pin in carrier["raw_receipt_pins"].values())
-            and carrier["expected_failure"]["status"] == "FAILED_CLOSED"
-            and carrier["expected_failure"]["source_commit"] == carrier["source_commit"]
-            and carrier["expected_failure"]["mode"] == "prepare_restore_admit"
-            and carrier["expected_failure"]["failure"] == {
-                "type": "RuntimeError",
-                "message": "Missing regular file: research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py"},
-            "Original231 exact pre-installation failure identity differs")
-    require(carrier["historical_sparse_checkout_omissions"] == {
-                name: pin for name, pin in SPEC["original208"]["fixed_source_files"].items()
-                if not name.endswith("/continue_original202.py")},
-            "The three concrete current-worktree omissions changed")
-    require(reviewed["raw_report_pin"] == SPEC["original223"]["raw_receipt_pins"][
-                SPEC["original223"]["diagnostic_report"]]
+            and all(_valid_pin(pin) for pin in carrier["raw_receipt_pins"].values()),
+            "Original235 exact raw receipt identities differ")
+    require(reviewed["raw_report_pin"] == carrier["raw_receipt_pins"][carrier["diagnostic_report"]]
             and reviewed["full_raw_body_reviewed"] is True
-            and reviewed["review_git_blob"] == "fadb5f2ea23cecdc306d901019893a77a2aeee5d"
+            and reviewed["review_git_blob"] == "e53305152b39fc65322d90934adedede1fdc66ea"
             and reviewed["observed_projection"]["phases"]["build"] == reviewed["known_build_phase"]
             and reviewed["observed_projection"]["status"] == "failed"
+            and set(reviewed["observed_projection"]["phases"]) == {"rules", "build"}
             and reviewed["known_build_phase"]["status"] == "failed"
-            and reviewed["known_build_phase"]["returncode"] == 1
-            and isinstance(reviewed["known_build_phase"]["diagnostic_tail"], str)
-            and reviewed["raw_report_export"]["raw_chunk_bytes"] == 49152
-            and reviewed["raw_report_export"]["chunks"] == 17,
-            "Original223 exact recovered report and failed-build distinctions changed")
-    require(len(SPEC["original_modules"]) == 10 and len(SPEC["modules"]) == 18
-            and len(SPEC["selected_modules"]) == 3
-            and len(SPEC["selected_product_paths"]) == 21
+            and reviewed["known_build_phase"]["returncode"] == 1,
+            "Original235 failed-build status cannot supply replay or audit acceptance")
+    require(SPEC["original_modules"] == SPEC["modules"]
+            and len(SPEC["modules"]) == 18
+            and len(SPEC["selected_modules"]) == 11
+            and len(SPEC["selected_product_paths"]) == 77
             and len(SPEC["missing_original_products"]) == 47
             and len(SPEC["missing_original_receipts"]) == 3
-            and len(SPEC["rejected_partial_product_paths"]) == 2,
-            "Exact original223 complete21/partial2/missing47 partition differs")
+            and len(SPEC["rejected_partial_product_paths"]) == 2
+            and set(carrier["expected_missing"]) ==
+                set(SPEC["missing_original_products"]) | set(SPEC["missing_original_receipts"]),
+            "Original235 exact complete77/partial2/missing47+3 partition differs")
     require(set(reviewed["selected_product_records"]) == set(SPEC["selected_product_paths"])
             and set(reviewed["original_pending_module_keys"]) == set(SPEC["selected_modules"])
             and all(value is None for value in reviewed["selected_product_records"].values())
             and all(value is None for value in reviewed["original_pending_module_keys"].values()),
-            "Unobserved compiled-product bytes or pending keys were fabricated")
+            "Unobserved raw compiled-product identities or pending keys were fabricated")
+    require(SPEC["current_core"]["git_blob"] == "c45f102b76910c1f090bbfe1fc8bbd1bc7026ddf"
+            and SPEC["current_core"]["target_git_blob"] == "3fb33afcb1284ce86336a11ee69f8db337ae6213"
+            and SPEC["historical223_admission"]["git_blob"] == "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
+            "Current source and archived authority selection differs")
 
 def _load_exact(root, name, pin, module_name):
     root = Path(root).resolve(strict=True)
@@ -2224,97 +2862,65 @@ def read_future_carrier(directory, checkout, reader):
     require_bound_admission()
     t, p = reader, SPEC["future_carrier"]
     directory, binding, raw = _read_bound_directory(directory, t, p, {
-        "compiled223_carrier": p["original223_view"],
+        "compiled231_carrier": p["original231_view"],
+        "original223": p["original223_view"],
         "original218": p["original218_view"],
         "original215": p["original215_view"],
         "original211": p["original211_view"],
         "continuation202": p["original208_view"],
-    }, "Original231 complete transport")
-    for name, pin in SPEC["original231_fixed_files"].items():
+    }, "Original235 complete transport")
+    for name, pin in SPEC["original235_fixed_files"].items():
         require(t.git_blob(t.regular_bytes(directory, name)) == pin,
-                "Original231 preserved source body differs: " + name)
-    failure_raw = t.regular_bytes(directory, p["failure_receipt"])
-    t.check_pin(failure_raw, p["raw_receipt_pins"][p["failure_receipt"]],
-                "Original231 exact structured pre-installation failure")
-    failure = t.parse_json(failure_raw, "Original231 failed preparation")
-    require(failure == p["expected_failure"],
-            "Original231 stopped-stage failure differs")
-    nested = read_original223_carrier(
-        t.safe_path(directory, p["original223_view"].rstrip("/")), checkout, reader)
-    prefix = p["original223_view"]
-    require({name for name in binding["files"] if name.startswith(prefix)}
-            == {prefix + name for name in nested["binding"]["files"]}
-               | {prefix + "artifact-bindings.json"},
-            "The complete original223 subtree was not preserved exactly")
-    for name, pin in nested["binding"]["files"].items():
-        require(binding["files"][prefix + name] == pin,
-                "Original231 changed an original223 member")
-    require(nested["directory"] == directory / p["original223_view"].rstrip("/")
-            and nested["inner218"] == directory / p["original218_view"].rstrip("/")
-            and nested["inner215"] == directory / p["original215_view"].rstrip("/")
-            and nested["inner211"] == directory / p["original211_view"].rstrip("/")
-            and nested["inner208"] == directory / p["original208_view"].rstrip("/"),
-            "The original223/218/215/211/208 views moved inside original231")
-    # No failed231 product, ledger, replay key or acceptance is admitted.
-    return {**nested, "carrier": directory, "carrier_binding": binding,
-            "carrier_raw_binding": raw, "original231_failure": failure,
-            "original231_failure_raw": failure_raw}
-
-def read_original223_carrier(directory, checkout, reader):
-    require_bound_admission()
-    t, p = reader, SPEC["original223"]
-    directory, binding, raw = _read_bound_directory(directory, t, p, {
-        "compiled215_carrier": p["original218_view"],
-        "original215": p["original215_view"],
-        "original211": p["original211_view"],
-        "continuation202": p["original208_view"],
-    }, "Original223 complete transport")
-    row = SPEC["historical215_admission"]
+                "Original235 preserved runtime source differs: " + name)
+    row = SPEC["historical223_admission"]
     historical = _load_exact(directory, row["path"], row["git_blob"],
-                             "immutable_original223_prior215_admission")
-    require(historical.SPEC["future_carrier"] == SPEC["original218"]
-            and historical.SPEC["original215"] == SPEC["original215"]
-            and historical.SPEC["original211"] == SPEC["original211"]
-            and historical.SPEC["original208"] == SPEC["original208"],
-            "Historical215 validator was retargeted")
+                             "immutable_archived_original235_admission")
+    require(historical.SPEC == t.parse_json(t.regular_bytes(directory, row["spec_path"]),
+                                          "Immutable original235 admission spec")
+            and historical.SPEC["future_carrier"] == SPEC["historical235_carrier"]
+            and historical.SPEC["current_core"] == {
+                "git_blob": SPEC["historical_core"]["git_blob"],
+                "target_git_blob": SPEC["historical_core"]["target_git_blob"],
+                "registry_git_blob": SPEC["current_core"]["registry_git_blob"]}
+            and historical.SPEC["current_source_blobs"] == SPEC["original_source_blobs"],
+            "Archived original235 reader authority was retargeted")
+    for name in ("original231", "original223", "original218", "original215",
+                 "original211", "original208", "reader_authority"):
+        require(historical.SPEC[name] == SPEC[name],
+                "Historical original authority differs: " + name)
     nested = historical.read_future_carrier(
-        t.safe_path(directory, p["original218_view"].rstrip("/")), checkout, reader)
-    prefix = p["original218_view"]
-    require({name for name in binding["files"] if name.startswith(prefix)}
-            == {prefix + name for name in nested["carrier_binding"]["files"]}
-               | {prefix + "artifact-bindings.json"},
-            "The complete original218 subtree was not preserved exactly")
+        t.safe_path(directory, p["original231_view"].rstrip("/")), checkout, reader)
+    prefix = p["original231_view"]
+    require({name for name in binding["files"] if name.startswith(prefix)} ==
+                {prefix + name for name in nested["carrier_binding"]["files"]}
+                | {prefix + "artifact-bindings.json"},
+            "The whole original231 carrier subtree was not preserved")
     for name, pin in nested["carrier_binding"]["files"].items():
         require(binding["files"][prefix + name] == pin,
-                "Original223 changed an original218 member")
-    require(nested["directory"] == directory / p["original215_view"].rstrip("/")
-            and nested["inner211"] == directory / p["original211_view"].rstrip("/")
-            and nested["inner208"] == directory / p["original208_view"].rstrip("/"),
-            "Original215/211/208 views moved inside original223")
-    historical_core = historical.load_original215_core(nested)
-    prior = historical.validate_original215(nested, historical_core)
-    require(len(prior["selected_products"]) == 14
-            and len(prior["receipt"]["original_pending_module_keys"]) == 2
-            and prior["ledger_raw"] == t.regular_bytes(directory, t.LEDGER),
-            "Historical215 complete14 or genuine7514 authority differs")
-    return {"carrier": directory, "carrier_binding": binding, "carrier_raw_binding": raw,
-            "directory": directory, "binding": binding, "original_raw_binding": raw,
-            "inner218": nested["carrier"], "inner218_binding": nested["carrier_binding"],
-            "inner215": nested["directory"], "inner215_binding": nested["binding"],
-            "inner211": nested["inner211"], "inner211_binding": nested["inner211_binding"],
-            "inner208": nested["inner208"], "inner208_binding": nested["inner208_binding"],
-            "historical215_admission": historical, "historical215_core": historical_core,
-            "historical215_validated": prior,
-            "checkout": Path(checkout).resolve(strict=True)}
+                "Original235 changed a nested original231 member")
+    require(nested["carrier"] == directory / p["original231_view"].rstrip("/")
+            and nested["directory"] == directory / p["original223_view"].rstrip("/")
+            and all(nested[key] == directory / p[view].rstrip("/")
+                    for key, view in (("inner218", "original218_view"), ("inner215", "original215_view"),
+                                      ("inner211", "original211_view"), ("inner208", "original208_view"))),
+            "The nested historical views moved inside original235")
+    prior_core = historical.load_original223_core(nested)
+    prior = historical.validate_original223(nested, prior_core)
+    return {**nested, "directory": directory, "binding": binding, "raw_binding": raw,
+            "carrier": directory, "carrier_binding": binding, "carrier_raw_binding": raw,
+            "inner231": nested["carrier"], "inner231_binding": nested["carrier_binding"],
+            "inner223": nested["directory"], "inner223_binding": nested["binding"],
+            "historical223_bundle": nested, "historical223_admission": historical,
+            "historical223_core": prior_core, "historical223_validated": prior}
 
-def load_original223_core(bundle):
+def load_original235_core(bundle):
     directory = bundle["directory"]
     row = SPEC["historical_core"]
     target = directory / row["target_path"]
     require(target.is_file() and not target.is_symlink()
             and git_blob(target.read_bytes()) == row["target_git_blob"],
-            "Original223 target constants changed")
-    old = _load_exact(directory, row["path"], row["git_blob"], "immutable_original223_ten_source")
+            "Original235 target constants changed")
+    old = _load_exact(directory, row["path"], row["git_blob"], "immutable_original235_eighteen_source")
     require(old.TARGET_CONSTANTS_BLOB == row["target_git_blob"]
             and old.APPLICATION_BLOBS == SPEC["original_source_blobs"]
             and old.APPLICATION_MODULES == SPEC["original_modules"]
@@ -2323,10 +2929,10 @@ def load_original223_core(bundle):
             and len(old.APPLICATION_ACCEPTED_MODULES) == 45
             and len(old.APPLICATION_IMPORTED_MODULES) == 3
             and len(old.APPLICATION_OWNER_PINS) == 24
-            and len(old.APPLICATION_AUDITS) == 15
-            and sum(old.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 174,
-            "Immutable original223 source and authority scopes were retargeted")
-    prior_core = bundle["historical215_core"]
+            and len(old.APPLICATION_AUDITS) == 29
+            and sum(old.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 321,
+            "Immutable original235 source and authority scopes were retargeted")
+    prior_core = bundle["historical223_core"]
     for name in (
         "APPLICATION_ACCEPTED_MODULES", "APPLICATION_ACCEPTED_KEYS", "APPLICATION_ACCEPTED_SOURCE_BLOBS",
         "APPLICATION_ACCEPTED_IMPORTS", "APPLICATION_IMPORTED_MODULES", "APPLICATION_IMPORTED_KEYS",
@@ -2336,7 +2942,7 @@ def load_original223_core(bundle):
         "CONTINUATION_PRODUCER", "CARRIER211", "CONTROLS", "CONTROL_PINS", "TOOLCHAIN", "LEDGER",
     ):
         require(getattr(old, name) == getattr(prior_core, name),
-                "Historical223 and215 accepted authority differs: " + name)
+                "Historical235 and223 accepted authority differs: " + name)
     old.require_application_target_pins()
     return old
 
@@ -2345,7 +2951,7 @@ def require_current_core(current, old):
     require(current is not old and current.__name__ != "__main__"
             and path.is_file() and not path.is_symlink()
             and git_blob(path.read_bytes()) == SPEC["current_core"]["git_blob"],
-            "Current combined10599 core is not the exact selected source")
+            "Current original235 successor core is not the exact selected source")
     require(current.TARGET_CONSTANTS_BLOB == SPEC["current_core"]["target_git_blob"]
             and current.REGISTRY_BLOB == SPEC["current_core"]["registry_git_blob"]
             and current.APPLICATION_MODULES == SPEC["modules"]
@@ -2370,7 +2976,7 @@ def require_current_core(current, old):
     ):
         require(getattr(current, name) == getattr(old, name), "Preserved historical interface changed: " + name)
     require(all(SPEC["current_source_blobs"][module] == SPEC["original_source_blobs"][module]
-                for module in SPEC["selected_modules"]), "A reused original223 compiled source changed")
+                for module in SPEC["selected_modules"]), "A reused original235 compiled source changed")
     current.require_application_target_pins()
 
 def report_projection(report):
@@ -2381,11 +2987,11 @@ def report_projection(report):
     result["endpoint_audits"] = copy.deepcopy(report.get("endpoint_audits", {}))
     return result
 
-def validate_original223_report(old, directory, report):
-    expected, reviewed = SPEC["original223"], SPEC["report_review"]
+def validate_original235_report(old, directory, report):
+    expected, reviewed = SPEC["original235"], SPEC["report_review"]
     phases = report["phases"]
     require(report_projection(report) == reviewed["observed_projection"],
-            "The recovered exact original223 report projection changed")
+            "The recovered exact original235 report projection changed")
     require(report["schema"] == 1 and report["status"] == "failed"
             and report["source_commit"] == expected["source_commit"]
             and report["mode"] == "changed" and report["base"] == expected["base_commit"]
@@ -2402,15 +3008,11 @@ def validate_original223_report(old, directory, report):
             and phases["build"] == reviewed["known_build_phase"]
             and report["errors"] == ["lake build failed"]
             and not report.get("endpoint_audits"),
-            "Original223 is not the pinned failed build before official replay and audit")
+            "Original235 is not the pinned failed build before official replay and audit")
     for module in SPEC["original_modules"] + old.APPLICATION_IMPORTED_MODULES:
         raw = old.regular_bytes(directory, old.source_path(module))
         require(report["source_modules_sha256"][module] == old.sha(raw),
-                "Original223 report/source binding differs: " + module)
-    tail = phases["build"]["diagnostic_tail"]
-    inlet = SPEC["selected_modules"][2]
-    require(re.search(r"(?<![A-Za-z0-9_.])Built " + re.escape(inlet) + r"(?![A-Za-z0-9_.])", tail),
-            "Original223 saved tail lacks the new complete inlet build notice")
+                "Original235 report/source binding differs: " + module)
     return {"status": "COMPILED_ONLY_NO_OFFICIAL_FIRST_REPLAY_OR_AUDIT_ACCEPTANCE",
             "original_first_replays": 0, "original_full_source_audits": 0,
             "original_full_imported_examples": 0,
@@ -2423,14 +3025,14 @@ def validate_original223_report(old, directory, report):
             "diagnostic_retention": "FAILED_CANONICAL_REPORT_RETAINS_COMBINED_LAST8000_CHARACTERS_ONLY",
             "earlier_diagnostics_reconstructed": False}
 
-def validate_original223_intake(bundle, old, parent, selected, manifest, intake):
+def validate_original235_intake(bundle, old, parent, selected, manifest, intake):
     directory, inner = bundle["directory"], bundle["inner208"]
     raw_manifest = old.regular_bytes(directory, SPEC["historical_core"]["packet"] + "/candidate-inputs.json")
     expected = {
-        "schema": "p196-ten-five-nine-nine-combined-incoming-refinement-application",
+        "schema": "p196-ten-five-nine-nine-eighteen-source-incoming-refinement-application",
         "status": old.APPLICATION_SUCCESS,
-        "carrier_commit": SPEC["original223"]["source_commit"],
-        "candidate_base_commit": SPEC["original223"]["base_commit"],
+        "carrier_commit": SPEC["original235"]["source_commit"],
+        "candidate_base_commit": SPEC["original235"]["base_commit"],
         "candidate_manifest": old.record(raw_manifest),
         "target_modules": old.APPLICATION_MODULES,
         "requested_new_audits": old.APPLICATION_AUDITS,
@@ -2467,7 +3069,7 @@ def validate_original223_intake(bundle, old, parent, selected, manifest, intake)
         "target_ledger_entry_absent": True,
     }
     for name, value in expected.items():
-        require(intake[name] == value, "Historical original223 intake differs: " + name)
+        require(intake[name] == value, "Historical original235 intake differs: " + name)
     for name in ("source_overwrites", "ledger_entries_synthesized", "compiler_invocations",
                  "lake_build_invocations", "kernel_replay_invocations", "new_mathematical_results"):
         require(intake[name] == 0, "Historical restoration executed forbidden work: " + name)
@@ -2477,18 +3079,18 @@ def validate_original223_intake(bundle, old, parent, selected, manifest, intake)
     require(len(install) == 316 and intake["validated_install_plan"] == intake["installed_original_files"] == install
             and len(intake["installed_dependency_fingerprints"]) == 315
             and set(intake["installed_dependency_fingerprints"]) == set(install) - {old.LEDGER},
-            "Historical original223 restored315/316 scope differs")
+            "Historical original235 restored315/316 scope differs")
     for module in old.APPLICATION_ACCEPTED_MODULES:
         for name in [old.source_path(module), *old.build_paths(module)]:
             require(old.regular_bytes(directory, name) == selected[module][name],
-                    "Original223 changed an accepted source/product: " + name)
+                    "Original235 changed an accepted source/product: " + name)
         for name in old.build_paths(module):
             old._c.check_fingerprint(old._t, old.regular_bytes(directory, name),
                                      intake["installed_dependency_fingerprints"][name], name)
     require(old.regular_bytes(directory, old.LEDGER) == parent["ledger_raw"]
             and len(parent["ledger_raw"]) == 7514
             and all(module not in parent["ledger"] for module in SPEC["original_modules"]),
-            "Original223 genuine ledger changed or contains a fresh key")
+            "Original235 genuine ledger changed or contains a fresh key")
     membership = old.observed_ledger_membership(parent["ledger"])
     absent = [module for module in old.APPLICATION_ACCEPTED_MODULES if not membership[module]["present"]]
     require(intake["observed_ledger_membership"] == membership
@@ -2502,7 +3104,7 @@ def validate_original223_intake(bundle, old, parent, selected, manifest, intake)
             and intake["preserved_original_ledgers"] == {
                 "continuation202": {"path": old.LEDGER,
                                    **old.record(parent["ledger_raw"]), "installed_live": True}},
-            "Historical original223 ledger membership differs")
+            "Historical original235 ledger membership differs")
     helper_records = {}
     for tag, row in old.APPLICATION_AUTHORITY_HELPERS.items():
         raw = old.regular_bytes(directory, row["path"])
@@ -2518,64 +3120,69 @@ def validate_original223_intake(bundle, old, parent, selected, manifest, intake)
     mandatory |= {row["source_path"] for row in manifest["targets"]}
     mandatory |= {row["source_checkpoint_path"] for row in manifest["targets"]}
     require(mandatory <= set(protected) and set(protected) <= set(bundle["binding"]["files"]),
-            "Original223 protected-source coverage has an unrecorded omission")
+            "Original235 protected-source coverage has an unrecorded omission")
     for name, identity in protected.items():
-        old.check_record(old.regular_bytes(directory, name), identity, "Original223 protected source: " + name)
+        old.check_record(old.regular_bytes(directory, name), identity, "Original235 protected source: " + name)
     require(isinstance(intake["protected_absent_agents_files"], list),
-            "Original223 absent-instruction record differs")
+            "Original235 absent-instruction record differs")
     return install
 
 
-def validate_original223_prefix(bundle, old, manifest, intake, prior):
-    directory, historical = bundle["directory"], bundle["historical215_admission"]
+def validate_original235_prefix(bundle, old, manifest, intake, prior):
+    directory, historical = bundle["directory"], bundle["historical223_admission"]
     runtime = SPEC["historical_core"]["runtime"]
     manifest_raw = old.regular_bytes(directory, SPEC["historical_core"]["packet"] + "/candidate-inputs.json")
     intake_raw = old.regular_bytes(directory, runtime + "-intake.json")
     prep_name, prefix_name = runtime + "-compiled-prefix-preparation.json", runtime + "-compiled-prefix-intake.json"
     prep_raw, prefix_raw = old.regular_bytes(directory, prep_name), old.regular_bytes(directory, prefix_name)
     for name, raw in ((prep_name, prep_raw), (prefix_name, prefix_raw)):
-        old.check_pin(raw, SPEC["original223"]["raw_receipt_pins"][name], "Original223 exact prefix receipt: " + name)
-    prepared = old.parse_json(prep_raw, "Original223 historical preparation")
-    prefix = old.parse_json(prefix_raw, "Original223 historical fourteen-object admission")
+        old.check_pin(raw, SPEC["original235"]["raw_receipt_pins"][name], "Original235 exact prefix receipt: " + name)
+    prepared = old.parse_json(prep_raw, "Original235 historical preparation")
+    prefix = old.parse_json(prefix_raw, "Original235 historical twenty-one-object admission")
     helper_pins = {
         "restore_inputs.py": SPEC["historical_core"]["git_blob"],
-        "admit_compiled215.py": SPEC["historical215_admission"]["git_blob"],
+        "admit_compiled223.py": SPEC["historical223_admission"]["git_blob"],
         "target_constants.py": SPEC["historical_core"]["target_git_blob"],
     }
     original_path = Path(prepared["carrier_directory"])
+    carrier = SPEC["historical235_carrier"]
     require(original_path.is_absolute() and ".." not in original_path.parts
             and str(original_path).startswith("/home/runner/work/")
-            and original_path.name == SPEC["original218"]["directory_name"],
-            "Historical preparation directory is not its recorded GitHub-hosted transport")
+            and original_path.name == carrier["directory_name"],
+            "Historical preparation directory is not its recorded GitHub-hosted original231 transport")
     expected_preparation = {
-        "schema": "p196-original215-two-compiled-preparation-v1",
-        "status": "EXACT_FUTURE_CARRIER_AND_ORIGINAL211_PENDING_SETS_AUTHENTICATED",
-        "source_commit": SPEC["original223"]["source_commit"],
+        "schema": "p196-original223-three-compiled-preparation-v1",
+        "status": "EXACT_ORIGINAL223_AND_NESTED_AUTHORITIES_AUTHENTICATED",
+        "source_commit": SPEC["original235"]["source_commit"],
         "current_manifest": old.record(manifest_raw),
         "immutable_helpers": helper_pins,
-        "future_carrier": SPEC["original218"],
+        "future_carrier": carrier,
         "future_binding": old.record(prior["bundle"]["carrier_raw_binding"]),
+        "original223_binding": prior["receipt"]["original223_binding"],
+        "original218_binding": prior["receipt"]["original218_binding"],
         "original215_binding": prior["receipt"]["original215_binding"],
         "original211_binding": prior["receipt"]["original211_binding"],
         "original208_binding": prior["receipt"]["original208_binding"],
         "carrier_directory": str(original_path),
-        "original215_directory": str(original_path / SPEC["original218"]["original215_view"].rstrip("/")),
-        "original211_directory": str(original_path / SPEC["original218"]["original211_view"].rstrip("/")),
-        "logical208_directory": str(original_path / SPEC["original218"]["original208_view"].rstrip("/")),
-        "logical208_view": "original/compiled211-carrier/original/carrier211/original/continuation202/",
+        "original223_directory": str(original_path / carrier["original223_view"].rstrip("/")),
+        "original218_directory": str(original_path / carrier["original218_view"].rstrip("/")),
+        "original215_directory": str(original_path / carrier["original215_view"].rstrip("/")),
+        "original211_directory": str(original_path / carrier["original211_view"].rstrip("/")),
+        "logical208_directory": str(original_path / carrier["original208_view"].rstrip("/")),
+        "logical208_view": carrier["original208_view"],
         "original_admission": prior["receipt"],
         "accepted_modules": 45, "accepted_products": 315,
-        "compiled_pending_modules": 2, "compiled_pending_products": 14,
-        "first_replays_pending": 10, "full_source_audits_pending": 15,
+        "compiled_pending_modules": 3, "compiled_pending_products": 21,
+        "first_replays_pending": 18, "full_source_audits_pending": 29,
         "archive_acquisitions_by_helper": 0, "archive_zip_hash_checked_by_helper": False,
         "source_overwrites": 0, "ledger_entries_synthesized": 0,
         "compiler_invocations": 0, "kernel_replay_invocations": 0,
     }
-    require(prepared == expected_preparation, "Original223 historical preparation semantics differ")
+    require(prepared == expected_preparation, "Original235 historical preparation semantics differ")
     expected_prefix = {
-        "schema": "p196-original215-two-compiled-continuation-intake-v1",
-        "status": "TWO_ORIGINAL_COMPILED_SETS_INSTALLED_ALL_TEN_FIRST_REPLAYS_PENDING",
-        "source_commit": SPEC["original223"]["source_commit"],
+        "schema": "p196-original223-three-compiled-continuation-intake-v1",
+        "status": "THREE_ORIGINAL_COMPILED_SETS_INSTALLED_ALL_EIGHTEEN_FIRST_REPLAYS_PENDING",
+        "source_commit": SPEC["original235"]["source_commit"],
         "current_manifest": old.record(manifest_raw),
         "current_accepted_intake": old.record(intake_raw),
         "preparation_receipt": old.record(prep_raw),
@@ -2583,19 +3190,19 @@ def validate_original223_prefix(bundle, old, manifest, intake, prior):
         "admission": prior["receipt"],
         "copy_plan_records": prior["receipt"]["original_product_records"],
         "original_pending_module_keys": prior["receipt"]["original_pending_module_keys"],
-        "snapshot": prefix["snapshot"], "before": prefix["before"], "copied_products": 14,
+        "snapshot": prefix["snapshot"], "before": prefix["before"], "copied_products": 21,
         "compiler_invocations": 0, "kernel_replay_invocations": 0,
         "ledger_entries_synthesized": 0, "source_overwrites": 0,
     }
-    require(prefix == expected_prefix, "Original223 historical fourteen-object intake differs")
+    require(prefix == expected_prefix, "Original235 historical twenty-one-object intake differs")
     snapshot = prefix["snapshot"]
     pending = snapshot["installed_pending_fingerprints"]
     expected_snapshot = {
-        "schema": historical.SNAPSHOT_SCHEMA, "status": "EXACT329_FINGERPRINTS_BEFORE_NATIVE",
-        "current_source_commit": SPEC["original223"]["source_commit"],
-        "current_base_commit": SPEC["original223"]["base_commit"],
+        "schema": historical.SNAPSHOT_SCHEMA, "status": "EXACT336_FINGERPRINTS_BEFORE_NATIVE",
+        "current_source_commit": SPEC["original235"]["source_commit"],
+        "current_base_commit": SPEC["original235"]["base_commit"],
         "current_manifest_record": old.record(manifest_raw),
-        "original215_binding": prior["receipt"]["original215_binding"],
+        "original223_binding": prior["receipt"]["original223_binding"],
         "future_transport_binding": prior["receipt"]["future_transport_binding"],
         "original_pending_module_keys": prior["receipt"]["original_pending_module_keys"],
         "original_product_records": prior["receipt"]["original_product_records"],
@@ -2605,70 +3212,69 @@ def validate_original223_prefix(bundle, old, manifest, intake, prior):
         "protected_absent_agents_files": intake["protected_absent_agents_files"],
         "genuine_ledger": old.record(prior["ledger_raw"]),
         "expected_final_new_modules": SPEC["original_modules"],
-        "historical_original215_after329_claimed": False,
+        "historical_original223_after336_claimed": False,
         "source_overwrites": 0, "ledger_entries_synthesized": 0,
     }
-    require(snapshot == expected_snapshot and len(pending) == 14
+    require(snapshot == expected_snapshot and len(pending) == 21
             and set(pending) == set(prior["selected_products"]),
-            "Original223 historical329 before-snapshot differs")
+            "Original235 historical336 before-snapshot differs")
     for name, fingerprint in pending.items():
         raw = old.regular_bytes(directory, name)
         require(raw == prior["selected_products"][name],
-                "Original223 regenerated or changed an original215 compiled product: " + name)
+                "Original235 regenerated or changed an original223 compiled product: " + name)
         old._c.check_fingerprint(old._t, raw, fingerprint, name)
     protected = snapshot["protected_checkout_files"]
     require(set(intake["protected_checkout_files"]) <= set(protected)
             and set(protected) <= set(bundle["binding"]["files"]),
-            "Original223 prefix protected-source coverage differs")
+            "Original235 prefix protected-source coverage differs")
     for name, identity in intake["protected_checkout_files"].items():
         require(protected[name] == identity, "Historical prefix changed an intake source identity")
     for name, identity in protected.items():
-        old.check_record(old.regular_bytes(directory, name), identity, "Original223 historical protected source")
+        old.check_record(old.regular_bytes(directory, name), identity, "Original235 historical protected source")
     require(prefix["before"] == {
-        "status": "ORIGINAL329_PRESERVATION_PASSED_BEFORE",
-        "preserved_accepted_products": 315, "preserved_compiled_pending_products": 14,
+        "status": "ORIGINAL336_PRESERVATION_PASSED_BEFORE",
+        "preserved_accepted_products": 315, "preserved_compiled_pending_products": 21,
         "original_pending_module_keys": prior["receipt"]["original_pending_module_keys"],
         "final_new_module_keys": {}, "final_product_records": {},
         "genuine_baseline_ledger": old.record(prior["ledger_raw"]),
         "current_ledger": old.record(prior["ledger_raw"]),
         "first_replay_and_full_audit_acceptance": "CURRENT_CANONICAL_AND_FULL_IMPORTED_AUDITS_REQUIRED",
         "source_overwrites": 0, "ledger_entries_synthesized": 0,
-    }, "Original223 historical before-preservation result differs")
+    }, "Original235 historical before-preservation result differs")
     return {"preparation": old.record(prep_raw), "intake": old.record(prefix_raw),
-            "prior215_admission": prior["receipt"],
-            "original215_products_identical_in_original223": 14,
-            "historical_before_fingerprints_validated": 329,
-            "historical_after329_stats_claimed": False,
+            "prior223_admission": prior["receipt"],
+            "original223_products_identical_in_original235": 21,
+            "historical_before_fingerprints_validated": 336,
+            "historical_after336_stats_claimed": False,
             "historical_first_replays_or_audit_acceptance_claimed": False}
 
-
-def validate_original223(bundle, old):
+def validate_original235(bundle, old):
     directory = bundle["directory"]
     checkout = bundle["checkout"]
     for name, pin in SPEC["original_fixed_files"].items():
         require(old.git_blob(old.regular_bytes(directory, name)) == pin,
-                "Original223 fixed source/registry route differs: " + name)
+                "Original235 fixed source/registry route differs: " + name)
     manifest_raw = old.regular_bytes(directory, SPEC["historical_core"]["packet"] + "/candidate-inputs.json")
-    manifest = old.parse_json(manifest_raw, "Original223 complete bound manifest")
+    manifest = old.parse_json(manifest_raw, "Original235 complete bound manifest")
     require(old.git_blob(manifest_raw) == SPEC["historical_core"]["bound_manifest_git_blob"]
             and manifest == old.expected_manifest(SPEC["historical_core"]["git_blob"],
-                                              SPEC["original223"]["base_commit"]),
-            "Original223 historical manifest changed")
+                                              SPEC["original235"]["base_commit"]),
+            "Original235 historical manifest changed")
     for name in old.CONTROLS:
         require(old.regular_bytes(directory, name) == old.regular_bytes(checkout, name),
-                "Original223/current canonical control differs: " + name)
-    prior = bundle["historical215_validated"]
+                "Original235/current canonical control differs: " + name)
+    prior = bundle["historical223_validated"]
     parent = prior["parent"]
     old.load_authorities(directory)
     parser = old.load_pinned_parser(directory)
     selected_old = prior["selected_old"]
     intake_name = SPEC["historical_core"]["runtime"] + "-intake.json"
     intake_raw = old.regular_bytes(directory, intake_name)
-    old.check_pin(intake_raw, SPEC["original223"]["raw_receipt_pins"][intake_name],
-                  "Original223 exact restoration receipt")
-    intake = old.parse_json(intake_raw, "Original223 successful restoration")
-    install_records = validate_original223_intake(bundle, old, parent, selected_old, manifest, intake)
-    prefix_authority = validate_original223_prefix(bundle, old, manifest, intake, prior)
+    old.check_pin(intake_raw, SPEC["original235"]["raw_receipt_pins"][intake_name],
+                  "Original235 exact restoration receipt")
+    intake = old.parse_json(intake_raw, "Original235 successful restoration")
+    install_records = validate_original235_intake(bundle, old, parent, selected_old, manifest, intake)
+    prefix_authority = validate_original235_prefix(bundle, old, manifest, intake, prior)
     selected_sources = {}
     for row in manifest["targets"]:
         module = row["module"]
@@ -2677,47 +3283,47 @@ def validate_original223(bundle, old):
                 and raw == old.regular_bytes(directory, row["source_checkpoint_path"])
                 and parser.imports(raw.decode("utf-8")) == SPEC["imports"][module]
                 and old.declared_audits(module, raw) == old.APPLICATION_SOURCE_AUDITS[module],
-                "Original223 source/checkpoint/import/print differs: " + module)
+                "Original235 source/checkpoint/import/print differs: " + module)
         old.require_application_audit_contract(manifest, module, raw)
         if module in SPEC["selected_modules"]:
             selected_sources[row["source_path"]] = raw
             require(all(dep not in SPEC["original_modules"] or dep in SPEC["selected_modules"]
                         for dep in SPEC["imports"][module]),
-                    "A selected compiled object depends on a failed original223 target")
+                    "A selected compiled object depends on a failed original235 target")
     for row in manifest["imported_audit_inputs"]:
         require(old.git_blob(old.regular_bytes(directory, row["path"])) == row["git_blob"],
-                "Original223 complete imported-example source changed")
+                "Original235 complete imported-example source changed")
     for name, pin in {**old.APPLICATION_OWNER_PINS, **old.APPLICATION_SUPPORT_FILES}.items():
         raw = old.regular_bytes(directory, name)
         require(old.git_blob(raw) == pin and raw == old.regular_bytes(bundle["inner208"], name),
-                "Original223 retained ownership/support differs: " + name)
-    report_name = SPEC["original223"]["diagnostic_report"]
+                "Original235 retained ownership/support differs: " + name)
+    report_name = SPEC["original235"]["diagnostic_report"]
     report_raw = old.regular_bytes(directory, report_name)
-    old.check_pin(report_raw, SPEC["report_review"]["raw_report_pin"], "Exact reviewed original223 report")
-    report = old.parse_json(report_raw, "Original223 failed canonical report")
-    failed = validate_original223_report(old, directory, report)
+    old.check_pin(report_raw, SPEC["report_review"]["raw_report_pin"], "Exact reviewed original235 report")
+    report = old.parse_json(report_raw, "Original235 failed canonical report")
+    failed = validate_original235_report(old, directory, report)
     all_fresh = {name for module in SPEC["original_modules"] for name in old.build_paths(module)}
     present = set(bundle["binding"]["files"]) & all_fresh
     require(present == set(SPEC["selected_product_paths"]) | set(SPEC["rejected_partial_product_paths"])
             and set(SPEC["missing_original_products"]) == all_fresh - present
             and set(SPEC["missing_original_receipts"]).isdisjoint(bundle["binding"]["files"]),
-            "Original223 complete21/rejected2/missing47 partition differs")
+            "Original235 complete77/rejected2/missing47 partition differs")
     products, pending_keys = {}, {}
     for module in SPEC["selected_modules"]:
         for name in old.build_paths(module):
             raw = old.regular_bytes(directory, name)
             old.check_record(raw, bundle["binding"]["files"][name],
-                             "Original223 exact compiled pending product: " + name)
+                             "Original235 exact compiled pending product: " + name)
             products[name] = raw
         stem = old.object_stem(module)
         pending_keys[module] = old.replay_key(products[stem + ".olean"], products[stem + ".trace"])
     for module, key in prior["receipt"]["original_pending_module_keys"].items():
-        require(pending_keys[module] == key, "An original215 pending same-object key changed in223")
-    require(len(products) == 21 and len(pending_keys) == 3 and len(selected_sources) == 3
+        require(pending_keys[module] == key, "An original223 pending same-object key changed in235")
+    require(len(products) == 77 and len(pending_keys) == 11 and len(selected_sources) == 11
             and set(products) == set(SPEC["selected_product_paths"])
             and not (set(products) & set(SPEC["rejected_partial_product_paths"]))
             and all(module not in parent["ledger"] for module in SPEC["modules"]),
-            "Original223 pending admission count or genuine-ledger scope differs")
+            "Original235 pending admission count or genuine-ledger scope differs")
     observed_records = {name: old.record(raw) for name, raw in products.items()}
     for name, pinned in SPEC["report_review"]["selected_product_records"].items():
         require(name in observed_records and (pinned is None or observed_records[name] == pinned),
@@ -2727,14 +3333,16 @@ def validate_original223(bundle, old):
                 "A separately reviewed pending same-object key differs")
     receipt = {
         "schema": RECEIPT_SCHEMA,
-        "status": "THREE_ORIGINAL_COMPILED_SETS_AUTHENTICATED_ALL_EIGHTEEN_FIRST_REPLAYS_PENDING",
+        "status": "ELEVEN_ORIGINAL_COMPILED_SETS_AUTHENTICATED_ALL_EIGHTEEN_FIRST_REPLAYS_PENDING",
         "future_transport": copy.deepcopy(SPEC["future_carrier"]),
         "future_transport_binding": old.record(bundle["carrier_raw_binding"]),
         "original231_failure": {**old.record(bundle["original231_failure_raw"]),
                                 "computed_git_blob": old.git_blob(bundle["original231_failure_raw"])},
         "original231_native_started": False,
-        "original223": copy.deepcopy(SPEC["original223"]),
-        "original223_binding": old.record(old.regular_bytes(directory, "artifact-bindings.json")),
+        "original235": copy.deepcopy(SPEC["original235"]),
+        "original235_binding": old.record(old.regular_bytes(directory, "artifact-bindings.json")),
+        "original231_binding": old.record(old.regular_bytes(bundle["inner231"], "artifact-bindings.json")),
+        "original223_binding": old.record(old.regular_bytes(bundle["inner223"], "artifact-bindings.json")),
         "original218_binding": old.record(old.regular_bytes(bundle["inner218"], "artifact-bindings.json")),
         "original215_binding": old.record(old.regular_bytes(bundle["inner215"], "artifact-bindings.json")),
         "historical223_prefix_authority": prefix_authority,
@@ -2760,7 +3368,7 @@ def validate_original223(bundle, old):
         "accepted_module_keys_added": {},
         "genuine_ledger": {"path": old.LEDGER, **old.record(parent["ledger_raw"])},
         "historical_after315_stat_claimed": False,
-        "historical_after329_stat_claimed": False,
+        "historical_after336_stat_claimed": False,
         "source_overwrites": 0, "ledger_entries_synthesized": 0,
         "compiler_invocations": 0, "kernel_replay_invocations": 0,
     }
@@ -2904,13 +3512,13 @@ def validate_copy_plan(root, validated, current_intake, current_manifest, old, c
     for module in SPEC["modules"]:
         for name in old.build_paths(module):
             require(not old.safe_path(root, name).exists() and not old.safe_path(root, name).is_symlink(),
-                    "Fresh target path exists before original21 admission: " + name)
+                    "Fresh target path exists before original77 admission: " + name)
     require(set(validated["selected_products"]) == set(SPEC["selected_product_paths"])
-            and len(validated["selected_products"]) == 21
+            and len(validated["selected_products"]) == 77
             and old.LEDGER not in validated["selected_products"]
             and not (set(validated["selected_products"]) & set(SPEC["rejected_partial_product_paths"])),
-            "Copy plan is not exactly three complete original223 product sets")
-    return {"status": "EXACT21_COPY_PLAN_READY_NO_FILES_WRITTEN",
+            "Copy plan is not exactly eleven complete original235 product sets")
+    return {"status": "EXACT77_COPY_PLAN_READY_NO_FILES_WRITTEN",
             "files": dict(validated["selected_products"]),
             "records": dict(validated["receipt"]["original_product_records"]),
             "original_pending_module_keys": dict(validated["receipt"]["original_pending_module_keys"]),
@@ -2923,13 +3531,13 @@ def snapshot_preservation(root, validated, current_intake, current_manifest, old
     check_current_restore(root, validated, current_intake, current_manifest, old, current)
     pending = {}
     for name, raw in validated["selected_products"].items():
-        require(old.regular_bytes(root, name) == raw, "Original21 installed bytes differ")
+        require(old.regular_bytes(root, name) == raw, "Original77 installed bytes differ")
         pending[name] = old.installed_file_fingerprint(root, name)
-    require(len(pending) == 21 and len(current_intake["installed_dependency_fingerprints"]) == 315,
-            "Current336 snapshot scope differs")
+    require(len(pending) == 77 and len(current_intake["installed_dependency_fingerprints"]) == 315,
+            "Current392 snapshot scope differs")
     remaining = [name for module in SPEC["modules"] if module not in SPEC["selected_modules"]
                  for name in old.build_paths(module)]
-    require(len(remaining) == 105, "Exactly fifteen remaining seven-product sets are required")
+    require(len(remaining) == 49, "Exactly seven remaining seven-product sets are required")
     for name in remaining:
         require(not old.safe_path(root, name).exists() and not old.safe_path(root, name).is_symlink(),
                 "A failed or unbuilt target product was admitted")
@@ -2939,11 +3547,11 @@ def snapshot_preservation(root, validated, current_intake, current_manifest, old
         if path.is_file():
             protected[path.relative_to(root).as_posix()] = old.record(path.read_bytes())
     return {
-        "schema": SNAPSHOT_SCHEMA, "status": "EXACT336_FINGERPRINTS_BEFORE_NATIVE",
+        "schema": SNAPSHOT_SCHEMA, "status": "EXACT392_FINGERPRINTS_BEFORE_NATIVE",
         "current_source_commit": current_intake["carrier_commit"],
         "current_base_commit": current_manifest["base_commit"],
         "current_manifest_record": current.record(current.regular_bytes(root, SPEC["packet"] + "/candidate-inputs.json")),
-        "original223_binding": validated["receipt"]["original223_binding"],
+        "original235_binding": validated["receipt"]["original235_binding"],
         "future_transport_binding": validated["receipt"]["future_transport_binding"],
         "original_pending_module_keys": dict(validated["receipt"]["original_pending_module_keys"]),
         "original_product_records": dict(validated["receipt"]["original_product_records"]),
@@ -2953,7 +3561,7 @@ def snapshot_preservation(root, validated, current_intake, current_manifest, old
         "protected_absent_agents_files": list(current_intake["protected_absent_agents_files"]),
         "genuine_ledger": old.record(validated["ledger_raw"]),
         "expected_final_new_modules": list(SPEC["modules"]),
-        "historical_original223_after336_claimed": False,
+        "historical_original235_after336_claimed": False,
         "source_overwrites": 0, "ledger_entries_synthesized": 0,
     }
 
@@ -2963,25 +3571,25 @@ def validate_preservation(root, validated, snapshot, old, current, after=False):
     require_current_core(current, old)
     accepted, pending = snapshot["accepted_product_fingerprints"], snapshot["installed_pending_fingerprints"]
     require(snapshot["schema"] == SNAPSHOT_SCHEMA
-            and snapshot["status"] == "EXACT336_FINGERPRINTS_BEFORE_NATIVE"
+            and snapshot["status"] == "EXACT392_FINGERPRINTS_BEFORE_NATIVE"
             and snapshot["current_source_commit"] == os.environ["GITHUB_SHA"]
             and isinstance(snapshot["current_base_commit"], str)
             and re.fullmatch(r"[0-9a-f]{40}", snapshot["current_base_commit"])
             and snapshot["current_manifest_record"] ==
                 old.record(old.regular_bytes(root, SPEC["packet"] + "/candidate-inputs.json"))
-            and snapshot["original223_binding"] == validated["receipt"]["original223_binding"]
+            and snapshot["original235_binding"] == validated["receipt"]["original235_binding"]
             and snapshot["future_transport_binding"] == validated["receipt"]["future_transport_binding"]
             and snapshot["original_pending_module_keys"] == validated["receipt"]["original_pending_module_keys"]
             and snapshot["original_product_records"] == validated["receipt"]["original_product_records"]
             and snapshot["genuine_ledger"] == old.record(validated["ledger_raw"])
             and set(accepted) == set(validated["intake"]["installed_dependency_fingerprints"])
-            and len(accepted) == 315 and len(pending) == 21
+            and len(accepted) == 315 and len(pending) == 77
             and set(pending) == set(SPEC["selected_product_paths"])
             and not (set(accepted) & set(pending))
             and snapshot["expected_final_new_modules"] == SPEC["modules"]
-            and snapshot["historical_original223_after336_claimed"] is False
+            and snapshot["historical_original235_after336_claimed"] is False
             and snapshot["source_overwrites"] == snapshot["ledger_entries_synthesized"] == 0,
-            "Current336 preservation snapshot differs")
+            "Current392 preservation snapshot differs")
     for name, fingerprint in {**accepted, **pending}.items():
         require(old.installed_file_fingerprint(root, name) == fingerprint,
                 "An accepted or reused compiled product was regenerated: " + name)
@@ -3024,8 +3632,8 @@ def validate_preservation(root, validated, snapshot, old, current, after=False):
                 and all(final[module] == key for module, key in new_keys.items()),
                 "Final ledger is not genuine7514 plus exactly eighteen FIRST keys")
     return {
-        "status": "ORIGINAL336_PRESERVATION_PASSED_AFTER" if after else "ORIGINAL336_PRESERVATION_PASSED_BEFORE",
-        "preserved_accepted_products": 315, "preserved_compiled_pending_products": 21,
+        "status": "ORIGINAL392_PRESERVATION_PASSED_AFTER" if after else "ORIGINAL392_PRESERVATION_PASSED_BEFORE",
+        "preserved_accepted_products": 315, "preserved_compiled_pending_products": 77,
         "original_pending_module_keys": dict(validated["receipt"]["original_pending_module_keys"]),
         "final_new_module_keys": new_keys, "final_product_records": final_products,
         "genuine_baseline_ledger": old.record(validated["ledger_raw"]), "current_ledger": old.record(raw),
@@ -3037,7 +3645,7 @@ def validate_canonical_completion(root, validated, snapshot, manifest, report, l
     after = validate_preservation(root, validated, snapshot, old, current, after=True)
     current.validate_report(report, snapshot["current_source_commit"])
     require(report["source_commit"] == snapshot["current_source_commit"]
-            and report["source_commit"] != SPEC["original223"]["source_commit"]
+            and report["source_commit"] != SPEC["original235"]["source_commit"]
             and manifest == current.parse_json(
                 current.regular_bytes(root, SPEC["packet"] + "/candidate-inputs.json"), "Current bound manifest")
             and report["mode"] == "changed"
@@ -3045,7 +3653,7 @@ def validate_canonical_completion(root, validated, snapshot, manifest, report, l
             and report["requested_build_modules"] == sorted(SPEC["modules"])
             and report["requested_audit_projects"] == [SPEC["project"]]
             and report["phases"]["build"]["selected_module_count"] == 18,
-            "Current canonical original223 continuation identity/scope differs")
+            "Current canonical original235 continuation identity/scope differs")
     replay = report["phases"]["kernel_replay"]
     require(replay["module_count"] == replay["requested_replay_count"] == 18
             and replay["accepted_unchanged_count"] == replay["incomplete_count"] == 0
@@ -3072,24 +3680,24 @@ def validate_canonical_completion(root, validated, snapshot, manifest, report, l
                        for module in current.APPLICATION_ACCEPTED_MODULES + SPEC["selected_modules"])]
     require(not repeated, "An accepted or reused compiled original was compiled again")
     remaining = [module for module in SPEC["modules"] if module not in SPEC["selected_modules"]]
-    require(len(remaining) == 15
+    require(len(remaining) == 7
             and len(after["final_product_records"]) == 441,
-            "Fifteen initially absent complete product sets must be produced by the successful canonical build")
+            "Seven initially absent complete product sets must be produced by the successful canonical build")
     # tools/verify.py displays at most4000 characters per captured stream.
     # Missing log lines are not substituted for the full pre/post product evidence.
     observed_new_builds = [module for module in remaining
                           if any(has_module(line, module) for line in compiled_lines)]
     return {
-        "schema": "p196-original223-three-compiled-canonical-continuation-v1",
-        "status": "THREE_ORIGINAL_BUILDS_PRESERVED_EIGHTEEN_FIRST_REPLAYS_PASSED",
+        "schema": "p196-original235-eleven-compiled-canonical-continuation-v1",
+        "status": "ELEVEN_ORIGINAL_BUILDS_PRESERVED_EIGHTEEN_FIRST_REPLAYS_PASSED",
         "source_commit": report["source_commit"],
-        "original_source_commit": SPEC["original223"]["source_commit"],
-        "original_run_id": SPEC["original223"]["run_id"],
-        "preservation": after, "reused_source_builds": 3, "remaining_source_builds": 15,
+        "original_source_commit": SPEC["original235"]["source_commit"],
+        "original_run_id": SPEC["original235"]["run_id"],
+        "preservation": after, "reused_source_builds": 11, "remaining_source_builds": 7,
         "first_official_replays": 18, "full_source_audits": 29, "explicit_arguments": 321,
         "unexpected_original_compilations": repeated,
         "observed_new_compilation_modules_in_displayed_log": observed_new_builds,
-        "remaining_build_authority": "ALL105_ABSENT_BEFORE_SUCCESSFUL_CANONICAL_BUILD_AND_PRESENT_AFTER",
+        "remaining_build_authority": "ALL49_ABSENT_BEFORE_SUCCESSFUL_CANONICAL_BUILD_AND_PRESENT_AFTER",
         "displayed_build_log_may_be_truncated": True,
         "full_imported_example_acceptance": "EIGHTEEN_FILES_TWENTYNINE_FULL_EXAMPLES_STILL_REQUIRED",
         "source_overwrites": 0, "ledger_entries_synthesized": 0,

@@ -21,7 +21,7 @@ _CHECKOUT = Path.cwd().resolve(strict=True)
 PARENT_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions"
 PARENT_HELPER = PARENT_PACKET + "/continue_original202.py"
 PARENT_HELPER_BLOB = "a98c4482e1e198ae16debbeccdb4aefd1d226fc7"
-TARGET_CONSTANTS_BLOB = "cf3c333dc0d8ab38b03f2c436500a275325beef2"
+TARGET_CONSTANTS_BLOB = "3fb33afcb1284ce86336a11ee69f8db337ae6213"
 REGISTRY_BLOB = "f3084b243543120b45b4df92bf8bffa17a2ccbee"
 CONTINUATION_PRODUCER = json.loads(r'''{
   "status": "BOUND_ORIGINAL208_SUCCESS_RAW_RUNTIME_VALIDATION_REQUIRED",
@@ -219,6 +219,7 @@ CARRIER211 = json.loads(r'''{
 }''')
 SOURCE_PEER_INDEXES = ["5654135da72c5d4638206b9933fb0441a6203728","bd4157167cdace3767ff50ffdd7cab953b90ab3c","af534180dc1e9b2d73b96ae984bd43c85057bc83","49bf2677258487dc8b3574186ccb1cf3022db394","d3b267bc27df61296460199619b0433f02c4ec85","c9e3aef6b85a5043658adc2c45d87745c1c35493","2b20eb218c8afd89fa9273d7cbbbc4d2bc49c8de","a846d4b24a33eadf078f1d61c19ca3f83c00ed30","fce5047d52a49e3670bad0fe19c57effd0505379","a65c719132c5a39d253906201e32318198882f24","0aad776da56035b452041e8184c9292fc684baa1","e70aa97fc8daf82eef6af933d1b9ce7761ea66bc","50942bc02ca4680cacf91d2ff6878378c9a8909a"]
 SOURCE_REPAIR_PEER = "0950ac3b8785317e0a7e3c5b3a812102b6f3b420"
+CURRENT235_REPAIR_PEERS = ["bdfdf3ecc60dceb12b027745edd0186e44a98523", "98569e9f175196f0e3b82da0774d24a45c002d23"]
 
 
 def require(condition, message):
@@ -504,7 +505,9 @@ def require_application_target_pins():
     require_carrier211_pins()
     require(isinstance(SOURCE_REPAIR_PEER, str)
             and re.fullmatch(r"[0-9a-f]{40}", SOURCE_REPAIR_PEER)
-            and len(SOURCE_PEER_INDEXES) == 13,
+            and len(SOURCE_PEER_INDEXES) == 13
+            and CURRENT235_REPAIR_PEERS == ["bdfdf3ecc60dceb12b027745edd0186e44a98523",
+                                           "98569e9f175196f0e3b82da0774d24a45c002d23"],
             "Actual223 source repair and complete mathematical reviews remain unbound")
 
 def require_application_audit_contract(manifest, module, source):
@@ -928,7 +931,7 @@ def expected_manifest(restorer_blob, base_commit):
             row["path"]: row["git_blob"] for row in APPLICATION_AUTHORITY_HELPERS.values()},
         "donors": [producer_metadata(tag) for tag in PRODUCER_TAGS],
         "acquisition_carrier": carrier_metadata(),
-        "source_peer_indexes": [*SOURCE_PEER_INDEXES, SOURCE_REPAIR_PEER],
+        "source_peer_indexes": [*SOURCE_PEER_INDEXES, SOURCE_REPAIR_PEER, *CURRENT235_REPAIR_PEERS],
         "live_ledger_donor": "continuation202",
         "known_absent_accepted_ledger_keys": dict(APPLICATION_KNOWN_ABSENT_KEYS),
         "additional_ledger_membership": "OBSERVE_AUTHENTICATED_ORIGINAL_LEDGER_NO_INSERTION",
@@ -954,8 +957,8 @@ def main(input_arguments=None, verified_context=None):
     require(original.is_dir() and not original.is_symlink(),
             "Original211 carrier directory required")
     carrier = original.resolve(strict=True)
-    require(carrier == (tmp / (APPLICATION_RUNTIME + "-compiled231-carrier-donor")
-                        / "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211"),
+    require(carrier == (tmp / (APPLICATION_RUNTIME + "-compiled235-carrier-donor")
+                        / "original/compiled231-carrier/original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211"),
             "Only the authenticated nested original211 view of the single future carrier is allowed")
     receipt = Path(arguments[1]).absolute()
     require(receipt == tmp / (APPLICATION_RUNTIME + "-intake.json")
@@ -1206,8 +1209,8 @@ def main(input_arguments=None, verified_context=None):
             "outer211_new_results_admitted": 0,
             "known_absent_keys": len(APPLICATION_KNOWN_ABSENT_KEYS),
             "observed_absent_selected_keys": len(absent), "live_ledger_donor": "continuation202",
-            "target_modules_pending": 18, "fresh_builds_pending": 15,
-            "compiled_pending_modules_to_admit": 3, "first_replays_pending": 18, "fresh_audits_pending": 29,
+            "target_modules_pending": 18, "fresh_builds_pending": 7,
+            "compiled_pending_modules_to_admit": 11, "first_replays_pending": 18, "fresh_audits_pending": 29,
             "compiler_invocations": 0, "lake_build_invocations": 0, "kernel_replay_invocations": 0,
         }, sort_keys=True))
     except BaseException as error:

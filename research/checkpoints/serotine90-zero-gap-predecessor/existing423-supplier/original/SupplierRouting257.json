@@ -1,0 +1,107 @@
+{
+  "actual_source": {
+    "bytes": 10094,
+    "commit": "9fae483161c43b12a13e992221dcf35ed0979f24",
+    "git_blob": "4fb5a951d5ebac9f3d102a3ed1e0a7f67d4c4940",
+    "path": "lean/P196/Agent119EightFamilies/TemporalResidues.lean",
+    "sha256": "f367322c5bf8726e2286eb86d0a573605ca3ee194f470fe41b50805c9999c675",
+    "utf8": "import P196.Foundations.LychrelDigitSums\n\nset_option autoImplicit false\n\n/-!\nAgent #423: exact ordinary-decimal residue transport.\nThe first three 99-absorption endpoints repair Agent #315's written contract.\nLater results derive width-independent residue dynamics after the existing\nsix-step divisibility-by-11 theorem. This is periodicity of residues, NOT\nperiodicity, termination, or palindrome avoidance of the integer orbit.\n-/\nnamespace Agent423.TemporalResidues\n\nopen Lychrel196 DecimalDigits AstraModular\n\n/-- Every divisor of 99 gives a forward-invariant divisibility class. -/\ntheorem step_preserves_divisor99 (M n : Nat) (hM : M ∣ 99) (hn : M ∣ n) :\n    M ∣ step n := by\n  by_cases hz : n = 0\n  · subst n\n    simpa [step, reverse10, reverseFuel] using (Nat.dvd_zero M)\n  · obtain ⟨d, L, hc⟩ := canonical_exists n (by omega)\n    have hr := step_mod_of_dvd99 M n d L hM hc\n    have hm := Nat.mod_eq_zero_of_dvd hn\n    apply Nat.dvd_of_mod_eq_zero\n    simpa [Nat.mul_mod, hm] using hr\n\ntheorem step_preserves_dvd99 (n : Nat) (h : 99 ∣ n) : 99 ∣ step n :=\n  step_preserves_divisor99 99 n (by decide) h\n\ntheorem orbit_preserves_divisor99 (M n k : Nat) (hM : M ∣ 99) (hn : M ∣ n) :\n    M ∣ orbit n k := by\n  induction k with\n  | zero => exact hn\n  | succ k ih => exact step_preserves_divisor99 M (orbit n k) hM ih\n\ntheorem orbit_preserves_dvd99 (n k : Nat) (h : 99 ∣ n) : 99 ∣ orbit n k :=\n  orbit_preserves_divisor99 99 n k (by decide) h\n\ntheorem orbit_dvd99_of_dvd99_at (n t k : Nat) (h : 99 ∣ orbit n t) :\n    99 ∣ orbit n (t + k) := by\n  have hp := orbit_preserves_dvd99 (orbit n t) k h\n  simpa only [← LychrelCertificates.orbit_add] using hp\n\n/-- Width parity ceases to affect the modulo-99 transition once 11 divides\nan actual integer state. This premise is not a symbolic-model assumption. -/\ntheorem step_mod99_of_dvd11 (n : Nat) (hn : 11 ∣ n) :\n    step n % 99 = (2 * n) % 99 := by\n  by_cases hz : n = 0\n  · subst n\n    decide\n  · obtain ⟨d, L, hc⟩ := canonical_exists n (by omega)\n    have hr := step_mod99 n d L hc\n    obtain ⟨a, ha⟩ := hn\n    by_cases he : L % 2 = 0\n    · simp only [if_pos he] at hr\n      omega\n    · simpa only [if_neg he] using hr\n\n/-- Closed residue formula on the actual 11-divisible class. -/\ntheorem orbit_mod99_pow_of_dvd11 (n k : Nat) (hn : 11 ∣ n) :\n    orbit n k % 99 = (2 ^ k * n) % 99 := by\n  induction k with\n  | zero => simp [orbit]\n  | succ k ih =>\n      change step (orbit n k) % 99 = _\n      rw [step_mod99_of_dvd11 (orbit n k) (AstraModular.orbit_preserves_dvd11 n k hn)]\n      calc\n        (2 * orbit n k) % 99 = (2 * (orbit n k % 99)) % 99 := by omega\n        _ = (2 * ((2 ^ k * n) % 99)) % 99 := by rw [ih]\n        _ = (2 * (2 ^ k * n)) % 99 := by omega\n        _ = (2 ^ (k + 1) * n) % 99 := by\n          rw [Nat.pow_succ]\n          simp only [Nat.mul_assoc, Nat.mul_left_comm, Nat.mul_comm]\n\n/-- Six-step periodicity is only a residue statement. -/\ntheorem orbit_six_mod99_of_dvd11 (n : Nat) (hn : 11 ∣ n) :\n    orbit n 6 % 99 = n % 99 := by\n  have hr := orbit_mod99_pow_of_dvd11 n 6 hn\n  change orbit n 6 % 99 = (64 * n) % 99 at hr\n  obtain ⟨a, ha⟩ := hn\n  omega\n\n/-- All positive actual decimal trajectories have a six-periodic modulo-99\nsuffix from time six; no bound on the integer trajectory is inferred. -/\ntheorem orbit_mod99_period_six (n t : Nat) (hn : 0 < n) (ht : 6 ≤ t) :\n    orbit n (t + 6) % 99 = orbit n t % 99 := by\n  have hd : 11 ∣ orbit n t := Nat.dvd_of_mod_eq_zero\n    (AstraModular.orbit_mod11_eq_zero_of_six_le n t hn ht)\n  have hr := orbit_six_mod99_of_dvd11 (orbit n t) hd\n  simpa only [← LychrelCertificates.orbit_add] using hr\n\n/-- Exact initial phase for the eventual residue cycle of 196. -/\ntheorem orbit196_six_mod99 : orbit 196 6 % 99 = 88 := by decide\n\ntheorem orbit196_mod99_after_six (k : Nat) :\n    orbit 196 (6 + k) % 99 = (2 ^ k * 88) % 99 := by\n  have hr := orbit_mod99_pow_of_dvd11 (orbit 196 6) k\n    (AstraModular.orbit_six_dvd11 196 (by decide))\n  rw [← LychrelCertificates.orbit_add] at hr\n  calc\n    orbit 196 (6 + k) % 99 = (2 ^ k * orbit 196 6) % 99 := hr\n    _ = (2 ^ k * 88) % 99 := by\n      simp only [Nat.mul_mod, orbit196_six_mod99, Nat.mod_mod]\n\n\n/-- A periodic function on natural times is determined by its first p values.\nThis arithmetic reduction does not require a finiteness assumption on values. -/\ntheorem periodic_reduce {β : Type} (f : Nat → β) (p : Nat) (hp : 0 < p)\n    (hperiod : ∀ k, f (k + p) = f k) (k : Nat) : f k = f (k % p) := by\n  induction k using Nat.strongRecOn with\n  | ind k ih =>\n      by_cases hk : k < p\n      · rw [Nat.mod_eq_of_lt hk]\n      · have hlt : k - p < k := by omega\n        have he : k - p + p = k := by omega\n        have hm : (k - p) % p = k % p := by\n          have hh := congrArg (fun x => x % p) he\n          simpa only [Nat.add_mod, Nat.mod_self, Nat.add_zero, Nat.mod_mod] using hh\n        calc\n          f k = f (k - p) := by simpa only [he] using hperiod (k - p)\n          _ = f ((k - p) % p) := ih (k - p) hlt\n          _ = f (k % p) := by rw [hm]\n\ndef phase196 (k : Nat) : Nat :=\n  if k % 6 = 0 then 88 else if k % 6 = 1 then 77 else\n  if k % 6 = 2 then 55 else if k % 6 = 3 then 11 else\n  if k % 6 = 4 then 22 else 44\n\n/-- Complete residue table of the actual 196 orbit from time six. -/\ntheorem orbit196_mod99_table (k : Nat) :\n    orbit 196 (6 + k) % 99 = phase196 k := by\n  have hp : ∀ j, orbit 196 (6 + (j + 6)) % 99 = orbit 196 (6 + j) % 99 := by\n    intro j\n    simpa only [Nat.add_assoc] using\n      orbit_mod99_period_six 196 (6 + j) (by decide) (by omega)\n  have hr := periodic_reduce (fun j => orbit 196 (6 + j) % 99) 6 (by decide) hp k\n  rw [hr, orbit196_mod99_after_six]\n  have hb : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨\n      k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5 := by omega\n  rcases hb with h | h | h | h | h | h <;> simp [phase196, h]\n\n/-- The displayed six residues are pairwise distinct by phase. -/\ntheorem phase196_injective (a b : Nat) (ha : a < 6) (hb : b < 6)\n    (he : phase196 a = phase196 b) : a = b := by\n  have hA : a = 0 ∨ a = 1 ∨ a = 2 ∨ a = 3 ∨ a = 4 ∨ a = 5 := by omega\n  have hB : b = 0 ∨ b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 := by omega\n  rcases hA with rfl | rfl | rfl | rfl | rfl | rfl <;>\n    rcases hB with rfl | rfl | rfl | rfl | rfl | rfl <;>\n    simp_all [phase196]\n\n/-- Therefore the minimal positive period of this residue suffix is six:\nany period P valid from time six must be divisible by six. -/\ntheorem any_period_of_196_suffix_multiple_six (P : Nat)\n    (hperiod : ∀ k, orbit 196 (6 + (k + P)) % 99 = orbit 196 (6 + k) % 99) :\n    6 ∣ P := by\n  have h := hperiod 0\n  simp only [Nat.zero_add, orbit196_mod99_table] at h\n  have he : phase196 (P % 6) = phase196 0 := by\n    simpa only [phase196, Nat.mod_mod] using h\n  have hz := phase196_injective (P % 6) 0 (Nat.mod_lt _ (by decide)) (by decide) he\n  exact Nat.dvd_of_mod_eq_zero hz\n\ntheorem step_mod3 (n : Nat) : step n % 3 = (2 * n) % 3 := by\n  have hr := congrArg (fun x => x % 3) (Lychrel196.step_mod9 n)\n  simpa only [Nat.mod_mod_of_dvd _ (by decide : 3 ∣ 9)] using hr\n\ntheorem orbit_mod3_nonzero (n k : Nat) (hn : n % 3 ≠ 0) :\n    orbit n k % 3 ≠ 0 := by\n  induction k with\n  | zero => exact hn\n  | succ k ih =>\n      change step (orbit n k) % 3 ≠ 0\n      have hr := step_mod3 (orbit n k)\n      omega\n\ntheorem orbit196_mod3_nonzero (k : Nat) : orbit 196 k % 3 ≠ 0 :=\n  orbit_mod3_nonzero 196 k (by decide)\n\n/-- The 99-divisible invariant class is never entered by the actual 196 orbit.\nThis does not exclude palindromes in its nonzero residue classes. -/\ntheorem orbit196_never_dvd99 (k : Nat) : ¬ 99 ∣ orbit 196 k := by\n  intro h\n  have ht : 3 ∣ orbit 196 k := Nat.dvd_trans (by decide : 3 ∣ 99) h\n  exact orbit196_mod3_nonzero k (Nat.mod_eq_zero_of_dvd ht)\n\n\n/-- Each residue phase has an actual positive decimal-palindrome representative.\nTherefore the residue cycle alone cannot prove palindrome avoidance. -/\ntheorem phase_has_palindrome_representative (k : Nat) :\n    ∃ p : Nat, 0 < p ∧ Palindrome p ∧ p % 99 = orbit 196 (6 + k) % 99 := by\n  rw [orbit196_mod99_table]\n  have hb : k % 6 = 0 ∨ k % 6 = 1 ∨ k % 6 = 2 ∨\n      k % 6 = 3 ∨ k % 6 = 4 ∨ k % 6 = 5 := by omega\n  rcases hb with h | h | h | h | h | h\n  · refine ⟨88, by decide, by decide, ?_⟩; simp [phase196, h]\n  · refine ⟨77, by decide, by decide, ?_⟩; simp [phase196, h]\n  · refine ⟨55, by decide, by decide, ?_⟩; simp [phase196, h]\n  · refine ⟨11, by decide, by decide, ?_⟩; simp [phase196, h]\n  · refine ⟨22, by decide, by decide, ?_⟩; simp [phase196, h]\n  · refine ⟨44, by decide, by decide, ?_⟩; simp [phase196, h]\n\n/-- No predicate depending only on residue modulo 99 can both contain this\nentire suffix and exclude every decimal palindrome. Width restrictions or\nadditional state would be separate hypotheses, not covered by this theorem. -/\ntheorem no_mod99_only_palindrome_exclusion (R : Nat → Prop)\n    (contains : ∀ k, R (orbit 196 (6 + k) % 99))\n    (excludes : ∀ p, R (p % 99) → ¬ Palindrome p) : False := by\n  obtain ⟨p, _, hp, he⟩ := phase_has_palindrome_representative 0\n  have hr : R (p % 99) := by rw [he]; exact contains 0\n  exact excludes p hr hp\n\n#print axioms step_preserves_divisor99\n#print axioms step_preserves_dvd99\n#print axioms orbit_preserves_divisor99\n#print axioms orbit_preserves_dvd99\n#print axioms orbit_dvd99_of_dvd99_at\n#print axioms step_mod99_of_dvd11\n#print axioms orbit_mod99_pow_of_dvd11\n#print axioms orbit_six_mod99_of_dvd11\n#print axioms orbit_mod99_period_six\n#print axioms orbit196_six_mod99\n#print axioms orbit196_mod99_after_six\n\n#print axioms periodic_reduce\n#print axioms orbit196_mod99_table\n#print axioms phase196_injective\n#print axioms any_period_of_196_suffix_multiple_six\n#print axioms step_mod3\n#print axioms orbit_mod3_nonzero\n#print axioms orbit196_mod3_nonzero\n#print axioms orbit196_never_dvd99\n\n#print axioms phase_has_palindrome_representative\n#print axioms no_mod99_only_palindrome_exclusion\n\nend Agent423.TemporalResidues\n"
+  },
+  "correction": "Prior metadata-only search did not find declaration strings because they are not part of the manifest rows. The module it described as similar is exactly the second module requested in9180. Actual source inspection resolves that mistake.",
+  "declaration": "theorem orbit196_mod3_nonzero (k : Nat) : orbit 196 k % 3 ≠ 0 :=\n  orbit_mod3_nonzero 196 k (by decide)",
+  "exact_requested_declaration": "Agent423.TemporalResidues.orbit196_mod3_nonzero",
+  "existing_contract": {
+    "bytes": 616571,
+    "git_blob": "c934550e685730003db2016eab458db4f90165a0",
+    "sha256": "652303d284ad57593410f3faf156b72be68fd8ef6e20fc517c2655f551d361c9"
+  },
+  "foundation_compatibility": "NOT_ESTABLISHED_HERE; compare recorded dependency hashes against Root179 Foundation8a865 before composition",
+  "native_rebuilds": 0,
+  "native_replays": 0,
+  "new_mathematical_result": false,
+  "object_trace_archive_reacquisitions": 0,
+  "original_provider_acquisitions": 0,
+  "original_row": {
+    "acceptance_kind": "accepted_residue_pair",
+    "accepted_kernel_key_provenance": "757242e3702cd4152bc94137219aae1f63bc56a550170df64ee968ea2ff1be5d",
+    "donor_object_path": "/workspace/scratch/4b38b451f007/nonfull_b_phase70_intake/original/gate/legacy_objects/P196/Agent119EightFamilies/TemporalResidues.olean",
+    "donor_source_path": "/workspace/scratch/37786516200e/p196_formalizer70/verification/results/sharp_time51680131831/artifact/gate/accepted_component_objects/P196/Agent119EightFamilies/TemporalResidues.lean",
+    "imports": [
+      "P196.Foundations.LychrelDigitSums"
+    ],
+    "module": "P196.Agent119EightFamilies.TemporalResidues",
+    "object_bytes": 785024,
+    "object_path": "lean/P196/Agent119EightFamilies/TemporalResidues.olean",
+    "object_sha256": "bcb9f22e6db89de8119b7a50703274d52819249742cfa2c3dd00c15c439efafe",
+    "provenance": {
+      "acceptance_boundary": "Original accepted temporal carrier reused without a new proof claim.",
+      "aggregate_status": "R70_CLOCK_GATE_PASSED",
+      "module_status": "ORIGINAL_ACCEPTED_CARRIER_REUSED",
+      "original": {
+        "artifact_id": 17799005002,
+        "carrier_publication": {
+          "bytes": 1381887,
+          "file": "accepted_inputs/temporal-verified-proof-bundle.zip",
+          "git_blob": "815a447703488a96130f5122e831070b35302f9e",
+          "members": {
+            "binding": {
+              "bytes": 6954,
+              "path": "evidence/original-artifact-binding.json",
+              "sha256": "659a36099944f5aadd7b7f88bfb5c16bad3558a74a1c2f2dbe9da7031f7c2ef6"
+            },
+            "dependencies": {
+              "bytes": 9829,
+              "path": "evidence/dependencies-after.json",
+              "sha256": "4e03d321efa78adb9651c1a28857c728b05b2aecf1a67f009d47c2de545f931c"
+            },
+            "object": {
+              "bytes": 785024,
+              "path": "lean/.lake/build/lib/lean/P196/Agent119EightFamilies/TemporalResidues.olean",
+              "sha256": "bcb9f22e6db89de8119b7a50703274d52819249742cfa2c3dd00c15c439efafe"
+            },
+            "report": {
+              "bytes": 805104,
+              "path": "evidence/verification.json",
+              "sha256": "bb51283da9870f8c20e688a29f23b7bae443d4eca09a39ea70f9dc37303a490b"
+            },
+            "source": {
+              "bytes": 10094,
+              "path": "lean/P196/Agent119EightFamilies/TemporalResidues.lean",
+              "sha256": "f367322c5bf8726e2286eb86d0a573605ca3ee194f470fe41b50805c9999c675"
+            },
+            "trace": {
+              "bytes": 4965,
+              "path": "lean/.lake/build/lib/lean/P196/Agent119EightFamilies/TemporalResidues.trace",
+              "sha256": "564d7c96215d96df6c2a7d677f00ba41b75117cd2d4719c06ddfd423bf630209"
+            }
+          },
+          "module": "P196.Agent119EightFamilies.TemporalResidues",
+          "original_run_id": 51659333482,
+          "repository_path": "reports/research/Incoming1000PredecessorControls/verified-proof-bundle.zip",
+          "sha256": "541f4a40dc7ab97858e12c9fd04ae3204c0b6238ba26877ff4e9762a4b6e6edc",
+          "source_commit": "41b590464357cd6ebaa5d0eef6dfb359fa3ff4ee"
+        },
+        "job_id": 159684417528,
+        "original_binding": {
+          "bytes": 6954,
+          "path": "/workspace/scratch/4b38b451f007/nonfull_b_phase70_intake/original/gate/original_metadata/accepted_temporal_carrier/binding.json",
+          "sha256": "659a36099944f5aadd7b7f88bfb5c16bad3558a74a1c2f2dbe9da7031f7c2ef6"
+        },
+        "run_id": 51659333482,
+        "source_commit": "9fae483161c43b12a13e992221dcf35ed0979f24",
+        "zip_bytes": 22382698,
+        "zip_sha256": "525f82058a2ce420d00f8277e639da502bbbf0587996f49b73a411eba28704f9"
+      },
+      "record_path": "/workspace/scratch/da84c8fe8002/manager82_checkpoint/r70/consumer_acceptance/clock/original_receipt.json",
+      "steps": []
+    },
+    "source_bytes": 10094,
+    "source_path": "lean/P196/Agent119EightFamilies/TemporalResidues.lean",
+    "source_sha256": "f367322c5bf8726e2286eb86d0a573605ca3ee194f470fe41b50805c9999c675"
+  },
+  "original_row_index": 14,
+  "request_event": 9180,
+  "schema": "manager257-existing-mod3-supplier-routing-9180-v1",
+  "status": "EXACT_REQUESTED_SOURCE_FOUND_EXISTING_ACCEPTED_CARRIER_LOCATED_COMPATIBILITY_PENDING"
+}
+

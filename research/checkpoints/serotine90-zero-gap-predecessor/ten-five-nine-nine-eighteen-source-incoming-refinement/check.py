@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind three reused builds plus fifteen new builds to eighteen FIRSTs and29 complete endpoint types."""
+"""Bind eleven reused builds plus seven new builds to eighteen FIRSTs and29 complete endpoint types."""
 import importlib.util
 import json
 import os
@@ -19,7 +19,7 @@ assert manifest["restorer_source_git_blob"] == t.git_blob((packet / "restore_inp
 assert manifest == t.expected_manifest(manifest["restorer_source_git_blob"], manifest["base_commit"])
 assert len(manifest) == 39
 assert manifest["acquisition_carrier"] == t.carrier_metadata()
-assert manifest["source_peer_indexes"] == [*t.SOURCE_PEER_INDEXES, t.SOURCE_REPAIR_PEER]
+assert manifest["source_peer_indexes"] == [*t.SOURCE_PEER_INDEXES, t.SOURCE_REPAIR_PEER, *t.CURRENT235_REPAIR_PEERS]
 assert isinstance(manifest["base_commit"], str) and re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"])
 assert manifest["accepted_dependencies"] == t.APPLICATION_ACCEPTED_KEYS
 assert manifest["imported_dependencies"] == t.APPLICATION_IMPORTED_KEYS
@@ -84,17 +84,17 @@ assert intake["acceptance_authorities"] == t.APPLICATION_ACCEPTANCE_AUTHORITIES
 assert set(intake["used_original_files"]) == set(intake["original_producer_histories"]) == set(t.PRODUCER_TAGS)
 assert set(intake["original_bindings"]) == set(intake["original_raw_receipts"]) == set(t.PRODUCER_TAGS)
 resume_path = packet / "resume_compiled223.py"
-assert t.git_blob(resume_path.read_bytes()) == "1633cf26667a0f4be1a0bc347eeeb7353bb7900c"
-resume_spec = importlib.util.spec_from_file_location("exact_original223_resume_checker", resume_path)
+assert t.git_blob(resume_path.read_bytes()) == "b88f078bfdf99218be9033de2a70abdcade19be8"
+resume_spec = importlib.util.spec_from_file_location("exact_original235_resume_checker", resume_path)
 assert resume_spec is not None and resume_spec.loader is not None
 resume = importlib.util.module_from_spec(resume_spec)
 resume_spec.loader.exec_module(resume)
 continuation = resume.validate_resume(root, tmp, after=True, current_core=t)
 resumed = continuation["after"]
-assert resumed["original_compiled_modules"] == 3
-assert resumed["original_compiled_products_unchanged"] == 21
+assert resumed["original_compiled_modules"] == 11
+assert resumed["original_compiled_products_unchanged"] == 77
 assert resumed["accepted_products_unchanged"] == 315
-assert resumed["preserved_before_native_products"] == 336
+assert resumed["preserved_before_native_products"] == 392
 assert resumed["current_final_products"] == 441
 assert resumed["new_first_replays"] == 18
 assert resumed["unexpected_original_compilations"] == []
@@ -303,16 +303,16 @@ result = {
     "imported_module_keys": dict(t.APPLICATION_IMPORTED_KEYS),
     "original_dependency_products_and_stat_fingerprints_unchanged": True,
     "original_dependency_product_count": 315,
-    "original_compiled_modules_reused": 3,
-    "remaining_source_compilations": 15,
-    "original_compiled_product_count": 21,
+    "original_compiled_modules_reused": 11,
+    "remaining_source_compilations": 7,
+    "original_compiled_product_count": 77,
     "original_compiled_products_and_current_stat_fingerprints_unchanged": True,
-    "preserved_before_native_product_count": 336,
+    "preserved_before_native_product_count": 392,
     "original_pending_module_keys": continuation["intake"]["original_pending_module_keys"],
     "original_compiled_product_records": continuation["intake"]["copy_plan_records"],
     "compiled_prefix_intake": continuation["intake_receipt"],
     "compiled_prefix_after": continuation["after_receipt"],
-    "original_failed223_admission": continuation["original223"],
+    "original_failed235_admission": continuation["original235"],
     "unrelated_future_carrier_proof_results_admitted": 0,
     "explicit_endpoint_argument_counts": dict(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS),
     "complete_source_public_types": dict(t.APPLICATION_PUBLIC_TYPES),
@@ -333,7 +333,7 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.APPLICATION_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "Three unchanged original223 compiled modules and fifteen remaining source compilations receive eighteen FIRST official SAME-object replays and29 complete registered source audits with321 explicit arguments. Eighteen byte-pinned imported-example files compile every complete unspecialized statement and result. The actual old imported closure is Foundation, OuterTenIncomingPrefixes and FiveTwoIncomingGrowth; all45 old accepted sources,315 products and24 owners remain authenticated. All336 pre-native product bytes and full stat fingerprints remain unchanged, and all441 final products remain unchanged across imported audits. The genuine7514-byte completed208 ledger receives exactly eighteen actual same-object keys. One physical original231 carrier preserves complete original223 and its218,215,211 and208 chain. The historical215 validator remains immutable, and its two compiled sets are compared byte-for-byte with223 before admitting those14 plus the third seven-product inlet set. Original223 failed before official replay and audits; its complete pinned raw report was recovered from the saved231 log and is checked again against exact bytes during this required intake, without reconstructing discarded earlier stdout. All older source, receipt, instruction, ledger and authority predicates remain in force.",
+    "evidence_limit": "Eleven complete original235 pending compiled modules and seven remaining source compilations receive eighteen FIRST official SAME-object replays and29 complete registered source audits with321 explicit arguments. Eighteen byte-pinned imported-example files compile every complete unspecialized statement and result. All45 old accepted sources,315 products and24 owners remain authenticated. All392 pre-native product bytes and full stat fingerprints remain unchanged, and all441 final products remain unchanged across imported audits. The genuine7514-byte completed208 ledger receives exactly eighteen actual same-object keys. One physical original235 carrier preserves complete original231/223/218/215/211/208 history. The archived331b admission validates original223's three complete sets21 without any historical main or proof execution; their original235 byte identity and the historical336 before snapshot remain separate from the current392 epoch. Original235 failed during build before official replay and audits. Its exact raw report is pinned before parsing; two partial ilean files and all47 missing product paths supply no pending object admission or accepted credit. All older source, receipt, instruction, ledger and authority predicates remain in force.",
     "scope_limit": "Every selected generic, numeric and actual-orbit statement retains its complete original admissibility, SAME-row joins, clocks, supplied canonical target, width and age premises. The fifth/sixth-column returns and ten-thirteen profiles retain their full correlated conclusions; both closed finite controls retain their exact result types. These necessary restrictions and finite controls do not establish actual196 occurrence, unrestricted history realization or a resolution of P196.",
 }
 (tmp / "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -365,10 +365,10 @@ compact_acceptance = {
     "project": t.APPLICATION_PROJECT,
     "fresh_replay_keys": new_keys,
     "fresh_module_count": 18,
-    "original_compiled_module_count": 3,
-    "remaining_source_compilation_count": 15,
-    "original_compiled_product_count": 21,
-    "preserved_before_native_product_count": 336,
+    "original_compiled_module_count": 11,
+    "remaining_source_compilation_count": 7,
+    "original_compiled_product_count": 77,
+    "preserved_before_native_product_count": 392,
     "first_official_replay_count": replay["requested_replay_count"],
     "accepted_unchanged_count": replay["accepted_unchanged_count"],
     "incomplete_count": replay["incomplete_count"],

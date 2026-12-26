@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve eighteen-FIRST results and the complete original231 carrier with nested223 authority."""
+"""Preserve eighteen-FIRST results and the complete original235 carrier with nested231/223 authority."""
 import base64
 import hashlib
 import importlib.util
@@ -17,8 +17,8 @@ assert spec is not None and spec.loader is not None
 t = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(t)
 admission_path = packet / "admit_compiled223.py"
-assert t.git_blob(admission_path.read_bytes()) == "331b28065a27ec5f4ead19e80eaafc1320cd0abc"
-admission_spec = importlib.util.spec_from_file_location("collector_original223_admission", admission_path)
+assert t.git_blob(admission_path.read_bytes()) == "d3bff2e0cbbc0529031baf05108c1d4f52c07c8c"
+admission_spec = importlib.util.spec_from_file_location("collector_original235_admission", admission_path)
 assert admission_spec is not None and admission_spec.loader is not None
 admission = importlib.util.module_from_spec(admission_spec)
 admission_spec.loader.exec_module(admission)
@@ -75,7 +75,7 @@ if receipt_path.is_file():
     assert isinstance(consumed, dict) and set(consumed) <= set(t.PRODUCER_TAGS)
 custody_errors = []
 carrier_directory = tmp / carrier_spec["directory_name"]
-carrier_prefix = "original/compiled231-carrier/"
+carrier_prefix = "original/compiled235-carrier/"
 directory = carrier_directory / carrier_spec["original208_view"]
 prefix = carrier_prefix + carrier_spec["original208_view"]
 binding_path = t.safe_path(carrier_directory, "artifact-bindings.json")
@@ -88,22 +88,23 @@ else:
     original_files = original_binding.get("files")
     t.require(isinstance(original_files, dict), "Future carrier inventory is not a mapping")
     if len(original_files) != carrier_spec["expected_bound_payloads"]:
-        custody_errors.append({"donor": "compiled231_carrier", "error": "original_payload_count",
+        custody_errors.append({"donor": "compiled235_carrier", "error": "original_payload_count",
                                "expected": carrier_spec["expected_bound_payloads"],
                                "actual": len(original_files)})
     if original_binding.get("missing", []) != carrier_spec["expected_missing"]:
-        custody_errors.append({"donor": "compiled231_carrier", "error": "original_missing_inventory"})
+        custody_errors.append({"donor": "compiled235_carrier", "error": "original_missing_inventory"})
     if original_binding.get("custody_errors", []) != carrier_spec["expected_custody_errors"]:
-        custody_errors.append({"donor": "compiled231_carrier", "error": "original_custody_errors"})
+        custody_errors.append({"donor": "compiled235_carrier", "error": "original_custody_errors"})
     # One physical copy preserves every nested original; logical208 is never duplicated.
     for name in sorted(set(original_files) | {"artifact-bindings.json"}):
         copy(t.safe_path(carrier_directory, name), carrier_prefix + name, link_original=True)
     for name, identity in original_files.items():
         if copied.get(carrier_prefix + name) != identity:
-            custody_errors.append({"donor": "compiled231_carrier", "path": name,
+            custody_errors.append({"donor": "compiled235_carrier", "path": name,
                                    "expected": identity, "copied": copied.get(carrier_prefix + name)})
 view_prefixes = {
-    "compiled231_carrier": carrier_prefix,
+    "compiled235_carrier": carrier_prefix,
+    "original231": carrier_prefix + carrier_spec["original231_view"],
     "original223": carrier_prefix + carrier_spec["original223_view"],
     "original218": carrier_prefix + carrier_spec["original218_view"],
     "original215": carrier_prefix + carrier_spec["original215_view"],
@@ -136,7 +137,7 @@ binding = {
     "missing": sorted(set(missing)),
     "custody_errors": custody_errors,
     "preserved_original_view_prefixes": view_prefixes,
-    "scope": "Three complete original223 compiled sets are reused unchanged; fifteen remaining source roots build before all eighteen FIRST official SAME-object replays and29 complete source/imported audits with321 explicit arguments. The old three-module import closure and45 accepted originals/315 products/24 owners stay exact. The315 plus21 reused products have336 exact current before/after fingerprints; final441 products are protected across imported audits. One physical original231 carrier preserves complete original223 and its218,215,211 and logical208/205/202 history. Historical223 failed before official replay or imported audit acceptance. Only genuine7514 ledger plus eighteen actual SAME-object keys is allowed. Already recovered raw223 report bytes remain exact inside the retained carrier; no discarded canonical stdout is reconstructed.",
+    "scope": "Eleven complete original235 compiled sets77 are reused unchanged; seven remaining source roots build before all eighteen FIRST official SAME-object replays and29 complete source/imported audits with321 arguments. The old three-module import closure and45 accepted originals/315 products/24 owners stay exact. The315 plus77 reused products have392 exact current before/after fingerprints; final441 products are protected across imported audits. One physical original235 carrier preserves complete original231/223/218/215/211/208 history. Historical235 failed before replay and audits; its336 before epoch is validated separately. Both partial failed ilean files are excluded. Only genuine7514 ledger plus eighteen actual SAME-object keys is allowed. Already recovered raw235 report bytes remain exact inside the retained carrier; discarded stdout is never reconstructed.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"], "custody_errors": custody_errors}))
@@ -178,29 +179,28 @@ if diagnostic_path.is_file():
             "build_phase": diagnostic_build,
         }, sort_keys=True))
 
-# Original223 raw bytes were already recovered from the once-read original231 log.
+# Original235 raw bytes were already recovered from the once-read original235 log.
 # Retain and authenticate the exact member without repeating its base64 export.
-original = admission.SPEC["original223"]
+original = admission.SPEC["original235"]
 original_report_name = original["diagnostic_report"]
-original223_directory = carrier_directory / carrier_spec["original223_view"]
-original_report_path = original223_directory / original_report_name
+original_report_path = carrier_directory / original_report_name
 if original_report_path.is_file() and not original_report_path.is_symlink():
-    original_raw = t.regular_bytes(original223_directory, original_report_name)
+    original_raw = t.regular_bytes(carrier_directory, original_report_name)
     original_pin = original["raw_receipt_pins"][original_report_name]
-    t.check_pin(original_raw, original_pin, "Exact recovered original223 raw report retained")
+    t.check_pin(original_raw, original_pin, "Exact recovered original235 raw report retained")
     print(json.dumps({
-        "status": "PREVIOUSLY_RECOVERED_ORIGINAL223_REPORT_RETAINED",
+        "status": "PREVIOUSLY_RECOVERED_ORIGINAL235_REPORT_RETAINED",
         "original_source_commit": original["source_commit"],
         "original_run_id": original["run_id"],
         "original_member": original_report_name, "original_identity": original_pin,
-        "artifact_relative_path": carrier_prefix + carrier_spec["original223_view"] + original_report_name,
+        "artifact_relative_path": carrier_prefix + original_report_name,
         "recovery_review_git_blob": admission.SPEC["report_review"]["review_git_blob"],
         "repeated_raw_export_chunks": 0, "new_original_acquisitions": 0,
         "mathematical_acceptance_claim": False,
         "earlier_discarded_build_stdout_reconstructed": False,
     }, sort_keys=True))
 else:
-    print(json.dumps({"status": "ORIGINAL223_RETAINED_RAW_REPORT_UNAVAILABLE",
+    print(json.dumps({"status": "ORIGINAL235_RETAINED_RAW_REPORT_UNAVAILABLE",
                       "original_member": original_report_name}, sort_keys=True))
 
 # Export current native authority as raw bytes, independently of its semantic status.
