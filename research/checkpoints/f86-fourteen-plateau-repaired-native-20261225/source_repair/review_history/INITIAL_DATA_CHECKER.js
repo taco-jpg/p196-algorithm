@@ -1,0 +1,55 @@
+function verifyFourteenUnusedBinderRepair(input,H,buildGitTree,hashEntries){
+  const checks=[];const check=(id,passed,detail=null)=>checks.push({id,passed:!!passed,...(detail===null?{}:{detail})});
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==="object"?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+  const f=input.files,sourceName="OuterElevenTenEightSeventeenFourteenPlateauSupport.lean",auditName="AUDIT_OuterElevenTenEightSeventeenFourteenPlateauSupport.lean";
+  const source=f[sourceName],old=f["ORIGINAL_FAILED_SOURCE.lean"],audit=f[auditName],ep=JSON.parse(f["ENDPOINTS.json"]).endpoints[0],prov=JSON.parse(f["REPAIR_PROVENANCE.json"]),prior=JSON.parse(input.prior_review),closure=JSON.parse(f["ORIGINAL_EXACT_SOURCE_CLOSURE.json"]);
+  check("candidate-file-count",Object.keys(f).length===11);
+  for(const row of input.expected_rows){const fp=H.fingerprint(f[row.path]);for(const field of ["bytes","sha256","git_blob_sha1","mode"])check("body:"+row.path+":"+field,fp[field]===row[field]);const actual=input.git.packet.tree.find(x=>x.path===row.path);check("tree:"+row.path,!!actual&&actual.type==="blob"&&actual.mode===row.mode&&actual.sha===row.git_blob_sha1&&actual.size===row.bytes);}
+  check("complete-actual-untruncated-packet",input.git.packet.truncated===false&&input.git.packet.tree.length===11);
+  check("actual-packet-reconstructed",buildGitTree(input.expected_rows,H).sha===input.git.packet.sha&&input.git.packet.sha==="7a551490fd23620f4d02eadd5e201da0eb235f2b");
+  check("raw-candidate-parent",input.git.commit.sha==="5a6db092725b1c316a3f1565768217edafe9816e"&&input.git.commit.tree.sha==="b9203a327ce99ee5bfd57eeba257f5a99e3a0a62"&&eq(input.git.commit.parents.map(x=>x.sha),["3bde6312987314ae1910d8633e4a7fa13cd0b4dc"]));
+  const leaf="f86-fourteen-plateau-unused-binder-repair-source-20261225";
+  const cp=hashEntries(input.git.checkpoints.tree.filter(x=>x.path!==leaf),H),rs=hashEntries(input.git.research.tree.map(x=>x.path==="checkpoints"?{...x,sha:cp}:x),H),rt=hashEntries(input.git.root.tree.map(x=>x.path==="research"?{...x,sha:rs}:x),H);
+  check("only-current-subtree-added",rt===input.git.parent.tree.sha&&rt==="7d5cb0a16175a623f1a672193b92811ee4da7700");
+  check("exact-11-addition-delta",input.git.normal_commit.files.length===11&&input.git.normal_commit.files.every(x=>x.status==="added"&&x.filename.startsWith(input.root+"/")&&input.expected_rows.some(r=>input.root+"/"+r.path===x.filename&&r.git_blob_sha1===x.sha)));
+  const oldSpan="private theorem predecessor_positive (a11 a12 l b p : Nat)\n    (ha11 : a11 = 2 ∨ a11 = 11) (ha12 : a12 ≤ 18)\n    (hl : l ≤ 1) (hb : b ≤ 1)",newSpan=oldSpan.replace("(hl :","(_hl :");
+  check("single-original-anchor",old.split(oldSpan).length===2);check("single-current-anchor",source.split(newSpan).length===2);
+  check("exact-forward-one-byte-change",source===old.replace(oldSpan,newSpan)&&H.fingerprint(source).bytes===H.fingerprint(old).bytes+1);
+  check("exact-inverse-one-byte-change",source.replace(newSpan,oldSpan)===old);
+  check("source-original-authority",H.fingerprint(old).sha256==="9d1f4096e19c3becc482f2dc002f88d04072768d4b98e3b16f5b68c7dd4a1bd0"&&H.fingerprint(old).bytes===44975);
+  check("source-current-authority",H.fingerprint(source).sha256==="49aa918aa2a9d179fdb3278d8718ac25ce2671b2a164c18905b75ccb77dc0cf9"&&H.fingerprint(source).bytes===44976);
+  check("audit-exact-old-authority",H.fingerprint(audit).sha256==="a9afaf20b088b68bc3b5fd28343c6acc64d53393559658206955b91319fdf3ac"&&H.fingerprint(audit).bytes===5893);
+  const markers=s=>Array.from(s.matchAll(/^(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma|def|abbrev|structure)\s+([A-Za-z0-9_]+)/gm));
+  const a=markers(old),b=markers(source);check("all-34-declarations-preserved",a.length===34&&b.length===34&&eq(a.map(x=>x[1]),b.map(x=>x[1])));
+  for(let i=0;i<a.length;i++){const name=a[i][1],os=old.slice(a[i].index,i+1<a.length?a[i+1].index:old.length),ns=source.slice(b[i].index,i+1<b.length?b[i+1].index:source.length);check("declaration:"+name,name==="predecessor_positive"?ns.replace(newSpan,oldSpan)===os:ns===os);}
+  const hs=source.slice(source.indexOf("private theorem predecessor_positive"),source.indexOf("private theorem next_lower_five")),ho=old.slice(old.indexOf("private theorem predecessor_positive"),old.indexOf("private theorem next_lower_five"));
+  check("private-hypothesis-type-retained",hs.includes("(_hl : l ≤ 1)")&&ho.includes("(hl : l ≤ 1)"));
+  check("private-proof-body-identical",hs.slice(hs.indexOf(":= by"))===ho.slice(ho.indexOf(":= by")));
+  check("unused-name-not-referenced",!/\b_hl\b/.test(hs.slice(hs.indexOf(":= by")))&&!/\bhl\b/.test(hs.slice(hs.indexOf(":= by"))));
+  check("helper-call-positional-and-identical",source.includes("predecessor_positive (A 11) (A 12) (carry A 11) (carry A (V - 13)) (P 12)")&&!source.includes("predecessor_positive (hl :="));
+  const pub=source.slice(source.indexOf("theorem actual196_")),oldPub=old.slice(old.indexOf("theorem actual196_"));check("complete-public-suffix-identical",pub===oldPub&&H.fingerprint(pub).bytes===2769);
+  check("exact-source-type",source.includes(ep.full_declaration+" := by")&&ep.literal_type===prior.complete_source_type);
+  check("exact-expanded-audit-type",audit.includes("example"+ep.audit_literal_type+" := by")&&ep.audit_literal_type===prior.complete_literal_audit_type);
+  check("original-public-telescope",ep.public_telescope===prior.public_telescope&&ep.literal_type.startsWith(ep.public_telescope)&&ep.audit_literal_type.startsWith(ep.public_telescope));
+  check("original17-14-five",ep.original_binders===17&&ep.original_premises===14&&ep.conclusion_implications===5);
+  check("literal-leading-LF-preserved",ep.literal_type.startsWith("\n")&&ep.audit_literal_type.startsWith("\n"));
+  check("type-sha256-bindings",H.fingerprint(ep.literal_type).sha256===ep.literal_type_sha256&&H.fingerprint(ep.audit_literal_type).sha256===ep.audit_literal_type_sha256);
+  check("source-history-hash-is-explicitly-old",ep.source_sha256===H.fingerprint(old).sha256&&prov.repair.source.sha256===H.fingerprint(source).sha256);
+  check("no-new-import-or-options",eq(old.match(/^(?:import|set_option|open|namespace|end)\b.*$/gm),source.match(/^(?:import|set_option|open|namespace|end)\b.*$/gm)));
+  check("no-linter-relaxation",!source.includes("linter.unusedVariables false")&&!source.includes("warningAsError false"));
+  check("no-proof-holes-or-new-axioms",!/\b(?:sorry|admit|native_decide|axiom)\b/.test(source)&&!/\b(?:sorry|admit|native_decide|axiom)\b/.test(audit));
+  const log=f["ORIGINAL_FAILURE.compile.log"];check("only-one-actual-error",(log.match(/: error:/g)||[]).length===1&&log.includes(":429:5: error: unused variable \x60hl\x60"));
+  check("actual-error-line-matches-old-binder",old.split("\n")[428].includes("(hl : l ≤ 1)")&&source.split("\n")[428].includes("(_hl : l ≤ 1)"));
+  for(const [path,suffix] of [["ORIGINAL_FAILURE.compile.log","evidence/OuterElevenTenEightSeventeenFourteenPlateauSupport.compile.log"],["ORIGINAL_FAILED_SOURCE.lean","lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightSeventeenFourteenPlateauSupport.lean"],[auditName,"lean/Audits/OuterElevenTenEightSeventeenFourteenPlateauSupport.lean"]])check("actual-original-custody:"+path,input.git.custody_commit.files.some(x=>x.filename.endsWith(suffix)&&x.sha===H.fingerprint(f[path]).git_blob_sha1));
+  check("genuine-original-review-byte-binding",H.fingerprint(input.prior_review).sha256==="b9f6e1d46930b066a6f5f1ae782d0ca2153fbffca7f43040d7fd764feb182fda"&&input.git.prior_review_commit.sha==="625fef560acca8ffc57036b4f31fbfbdcdbbbfcf"&&input.git.prior_review_commit.files.some(x=>x.filename.endsWith("/INDEPENDENT_SOURCE_REVIEW.json")&&x.sha===H.fingerprint(input.prior_review).git_blob_sha1));
+  check("genuine-original-review-status",prior.schema===1&&prior.status==="PASS_UNCOMPILED"&&prior.candidate.commit==="df932d52f9d86294a3c99b9fdb3d91bb987a2a1a"&&prior.static_verification.failed.length===0);
+  check("whole-original-review-scope-bound",prior.source.sha256===H.fingerprint(old).sha256&&prior.audit.sha256===H.fingerprint(audit).sha256&&prior.static_verification.check_count===1170&&prior.static_verification.current_whole_bodies===55);
+  check("original-closure-historical-boundary",closure.accepted_inputs===48&&closure.new_modules===2&&closure.total_nodes===50&&closure.project_edges===86&&closure.standard_edges===5);
+  check("same-complete-project-graph",eq(canonical(closure.graph),canonical(prior.closure.complete_graph)));
+  check("repaired-import-remains-Twelve",source.match(/^import .+$/gm).length===1&&source.startsWith("import P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenTwelveSupport\n"));
+  check("repair-packet-honest-uncompiled",prov.status==="SOURCE_ONLY_UNCOMPILED_ONE_BYTE_PRIVATE_BINDER_REPAIR"&&prov.native_acceptance===false&&prov.independent_review_required===true);
+  check("new-native-plan-is49-1-1-3",eq(prov.dependencies.required_next_native_scope,{accepted_inputs:49,new_modules:1,new_endpoints:1,native_stages:3})&&prov.dependencies.successful_twelve_prefix_root_admission_pending===true);
+  check("author-report-exact-reproduction",eq(input.author_reproduced,JSON.parse(f["AUTHOR_DATA_CHECKS.json"]))&&input.author_reproduced.check_count===10&&input.author_reproduced.failed.length===0);
+  const failed=checks.filter(x=>!x.passed);return{schema:1,status:failed.length?"FAIL":"PASS_UNCOMPILED",check_count:checks.length,passed:checks.length-failed.length,failed,checks,source:H.fingerprint(source),audit:H.fingerprint(audit),declarations:34,unchanged_declarations:33,private_proof_bodies_changed:0,public_binders:17,public_premises:14,conclusion_implications:5,new_premises:0,author_checks_reproduced:10,actions:{Lean:0,model:0,controller:0,helper:0,native:0,original_provider:0,ref:0}};
+}
