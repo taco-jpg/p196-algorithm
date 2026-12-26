@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reuse six complete original contracts and verify only 32 remaining source modules."""
+"""Reuse seven complete original contracts and verify only 31 remaining source modules."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -52,16 +52,16 @@ def main():
     provenance = importlib.util.module_from_spec(provenance_spec)
     provenance_spec.loader.exec_module(provenance)
     accepted, provenance_counts = provenance.validate_prepared_inputs(root, out, policy)
-    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_six.py"
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_seven.py"
     require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
-            "pinned six-contract original validator")
-    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_six", resume_path)
+            "pinned seven-contract original validator")
+    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_seven", resume_path)
     resume = importlib.util.module_from_spec(resume_spec)
     resume_spec.loader.exec_module(resume)
     reused = list(resume.MODULES)
     reused_leaves = resume.validate_staged(root, out, policy)
-    require(reused == policy["target_order"][:6] and list(reused_leaves) == reused,
-            "exact first six complete original contracts")
+    require(reused == policy["target_order"][:7] and list(reused_leaves) == reused,
+            "exact first seven complete original contracts")
     compiler, checker = Path(args.compiler).resolve(), Path(args.checker).resolve()
     runtime = policy["runtime"]
     require(digest(compiler) == runtime["compiler_sha256"] and
@@ -114,7 +114,7 @@ def main():
         "targets":{},"canonical_full_gate_pass":False,"native_ledger_entries_created":False,
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"]}
-    record["original_completed_actions_reused"] = 24
+    record["original_completed_actions_reused"] = 28
     record["original_actions_repeated"] = 0
     record["reused_contract_origins"] = {}
     for name in reused:
@@ -122,7 +122,8 @@ def main():
         record["targets"][name] = dict(leaf)
         origin = (policy["resume_four"]["original"] if name in reused[:4] else
                   policy["resume_five"]["original"] if name == resume.MIXED_MODULE else
-                  policy["resume_six"]["original"])
+                  policy["resume_six"]["original"] if name == reused[5] else
+                  policy["resume_seven"]["original"])
         record["reused_contract_origins"][name] = {
             "source_commit":origin["source_commit"], "run_id":origin["run_id"],
             "receipt":leaf["receipt"],"receipt_sha256":leaf["receipt_sha256"]}
@@ -223,13 +224,13 @@ def main():
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
                 record["reused_native_modules"] == reused and
-                record["fresh_native_modules"] == order[6:], "all thirty-eight original or fresh complete source contracts")
+                record["fresh_native_modules"] == order[7:], "all thirty-eight original or fresh complete source contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 32
-        record["fresh_action_count"] = 128
-        record["reused_native_targets"] = 6
-        record["fresh_full_type_audit_count"] = 32
-        record["reused_full_type_audit_count"] = 6
+        record["fresh_native_targets"] = 31
+        record["fresh_action_count"] = 124
+        record["reused_native_targets"] = 7
+        record["fresh_full_type_audit_count"] = 31
+        record["reused_full_type_audit_count"] = 7
         record["new_mathematical_module_count"] = 38
         record["cumulative_source_successor_count"] = 0
         record["retained_previous_endpoint_count"] = 0
