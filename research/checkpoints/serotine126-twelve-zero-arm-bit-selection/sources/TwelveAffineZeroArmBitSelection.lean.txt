@@ -1,0 +1,497 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal
+
+namespace P196.Actual196NongrowthAdjacency.TwelveAffineZeroArmBitSelection
+
+open DecimalDigits FoldedDecimal Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! Actual bit selection after the twelve-headed zero branch.
+Both local a=0 carry arms are retained before the SAME-history Global exclusion.
+No assumption that the two-column prefix [1,10] is itself forbidden is used. -/
+
+private def NgCell (x lo hi y a b : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧
+  y + 10 * (a + hi) = 2 * x + lo + b
+
+private theorem ng_cell
+    (p : Nat → Nat) (L i lo hi y : Nat)
+    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)
+    (hl : carry p i = lo) (hh : carry p (L-i) = hi)
+    (hy : nextColumns p L i = y) :
+    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by
+  have hind : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition p L i hfit ha.2.2.2.1
+  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng
+  refine ⟨ha.2.2.1 i hfit,
+    carry_bounded p L ha.2.2.1 (i+1) (by omega),
+    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩
+  · simpa only [hl] using ht.1
+  · simpa only [hind, hh] using ht.2
+  · simpa only [hind, hl, hh, hy] using he
+
+private def GrowingHead (x a b y : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  y + 10*a = x+1 ∧ 1 = (x+b)/10
+
+private theorem growing_head
+    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)
+    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :
+    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by
+  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2
+  have he := next_column_overflow_outer p L ha.1 hg
+  refine ⟨ha.2.2.1 0 ha.1,
+    carry_bounded p L ha.2.2.1 1 ha.1,
+    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩
+  · simpa only [hy] using he
+  · simpa only [Nat.sub_zero, hg] using ht
+
+private theorem growing_emission
+    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)
+    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :
+    nextColumns p L i =
+      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by
+  have hprev : i-1 < L := by omega
+  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1
+  have hi1 : i-1+1 = i := by omega
+  have hi2 : L-1-(i-1) = L-i := by omega
+  rw [hi1, hi2] at hdelay
+  have he := folded_emission_overflow p L i hfit hg
+  rw [hdelay] at he
+  exact he
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+private theorem actual_predecessor
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :
+    ∃ a : Nat → Nat, ∃ L : Nat,
+      Canonical (orbit 196 (k-1)) a L ∧
+      Admissible L (columnSum a L) ∧ 4 ≤ L ∧
+      nextWidth (columnSum a L) L = W ∧
+      ∀ i : Nat, i < W →
+        nextColumns (columnSum a L) L i = columnSum d W i := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)
+      (DecimalDigits.orbit_positive 196 (by decide) k)
+    have ha : Admissible L (columnSum a L) :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth (columnSum a L) L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)
+    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL : 4 ≤ L := by omega
+    subst W
+    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩
+    intro i hi
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth (columnSum a L) L) hcur hf i hi
+    exact (hcols i hi).symm.trans heq.symm
+
+private theorem actual_nongrowing_pullback
+    (k W : Nat) (d : Nat → Nat) (x0 x1 x2 x3 : Nat)
+    (P : (Nat → Nat) → Nat → Prop)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (h0 : columnSum d W 0 = x0) (h1 : columnSum d W 1 = x1)
+    (h2 : columnSum d W 2 = x2) (h3 : columnSum d W 3 = x3)
+    (himage : ∀ (p : Nat → Nat) (L : Nat), Admissible L p → 4 ≤ L →
+      nextColumns p L 0 = x0 → nextColumns p L 1 = x1 →
+      nextColumns p L 2 = x2 → nextColumns p L 3 = x3 →
+      carry p L = 0 ∧ P p L) :
+    ∃ a : Nat → Nat,
+      Canonical (orbit 196 (k-1)) a W ∧
+      Admissible W (columnSum a W) ∧
+      carry (columnSum a W) W = 0 ∧
+      nextWidth (columnSum a W) W = W ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum a W) W i = columnSum d W i) ∧
+      P (columnSum a W) W := by
+  obtain ⟨a, L, hprev, ha, hL, hstep, he⟩ :=
+    actual_predecessor k W d hk hc hW
+  obtain ⟨hng, hP⟩ := himage (columnSum a L) L ha hL
+    ((he 0 (by omega)).trans h0) ((he 1 (by omega)).trans h1)
+    ((he 2 (by omega)).trans h2) ((he 3 (by omega)).trans h3)
+  have hwidth : L = W := by
+    simpa only [nextWidth, if_pos hng] using hstep
+  subst L
+  exact ⟨a, hprev, ha, hng, hstep, he, hP⟩
+
+private theorem growing_outer_at_most_ten
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by
+  have he := next_column_overflow_outer p L ha.1 hg
+  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).1
+  have hz : carry p 0 = 0 := rfl
+  simp only [hz, Nat.add_zero] at ht
+  omega
+
+private theorem ng_0_0_12
+    (x a b : Nat) (h : NgCell x 0 0 12 a b) :
+    x = 6 ∧ a = 0 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_0_0_eighteen
+    (x a b : Nat) (h : NgCell x 0 0 18 a b) :
+    x = 9 ∧ a = 0 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem ng_fourteen_second (x a h b : Nat) (hb : b ≤ 1)
+    (hc : NgCell x 0 0 (1+9*b) a h) :
+    x = 5*b ∧ a = 0 ∧ h = 1-b := by
+  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩
+  have hb' : b = 0 ∨ b = 1 := by omega
+  rcases hb' with rfl | rfl <;> omega
+
+private theorem ng_0_0_three (x a h : Nat)
+    (hc : NgCell x 0 0 3 a h) : x = 1 ∧ a = 0 ∧ h = 1 := by
+  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩
+  omega
+
+private theorem growing_head_three (x a h : Nat)
+    (hg : GrowingHead x a h 3) : x = 12 ∧ a = 1 := by
+  rcases hg with ⟨hx, ha, hh, he, hu⟩
+  omega
+
+private theorem ng_0_0_returned_fourth
+    (x a b c : Nat) (hc : c ≤ 1) (h : NgCell x 0 0 (9+5*c) a b) :
+    x = 4+3*c ∧ a = 0 ∧ b = 1-c := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  have hcCases : c = 0 ∨ c = 1 := by omega
+  rcases hcCases with rfl | rfl <;> omega
+
+private theorem ng_0_0_six (x a h : Nat) (hc : NgCell x 0 0 6 a h) :
+    x = 3 ∧ a = 0 ∧ h = 0 := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem ng_0_1_zero (x a h : Nat) (hc : NgCell x 0 1 0 a h) :
+    x = 10 ∧ a = 1 ∧ h = 0 := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem growing_head_six (x a h : Nat) (hg : GrowingHead x a h 6) :
+    x = 15 ∧ a = 1 := by
+  rcases hg with ⟨_hx, _ha, _hh, _he, _hu⟩
+  exact ⟨by omega, by omega⟩
+
+private theorem ng_0_1_eighteen_impossible
+    (x a b : Nat) (h : NgCell x 0 1 18 a b) : False := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem retained_zero_arm_counterexample :
+    NgCell 14 0 1 9 1 1 ∧ NgCell 9 1 1 0 1 1 := by
+  unfold NgCell
+  decide
+
+private theorem ng_0_0_zero (x a h : Nat) (hc : NgCell x 0 0 0 a h) :
+    x = 0 ∧ a = 0 ∧ h = 0 := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  exact ⟨by omega, by omega, by omega⟩
+
+private theorem ng_0_1_nine_two_arms (x a h : Nat)
+    (hc : NgCell x 0 1 9 a h) : x = 9+5*a ∧ h = 1 := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  exact ⟨by omega, by omega⟩
+
+private theorem ng_bit_one_zero (x a h r : Nat) (hr : r ≤ 1)
+    (hc : NgCell x r 1 0 a h) : x = 10-r ∧ a = 1 ∧ h = r := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  have hr' : r = 0 ∨ r = 1 := by omega
+  refine ⟨?_, ?_, ?_⟩ <;> rcases hr' with rfl | rfl <;> omega
+
+private theorem ng_zero_complement_ten_minus (x a h r : Nat) (hr : r ≤ 1)
+    (hc : NgCell x 0 (1-r) (10-r) a h) :
+    x = 15-11*r ∧ a = 1-r ∧ h = r := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  have hr' : r = 0 ∨ r = 1 := by omega
+  refine ⟨?_, ?_, ?_⟩ <;> rcases hr' with rfl | rfl <;> omega
+
+private theorem ng_one_zero_four_seven (x a h r : Nat) (hr : r ≤ 1)
+    (hc : NgCell x 1 0 (4+3*r) a h) :
+    x = 1+2*r ∧ a = 0 ∧ h = 1-r := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  have hr' : r = 0 ∨ r = 1 := by omega
+  refine ⟨?_, ?_, ?_⟩ <;> rcases hr' with rfl | rfl <;> omega
+
+private theorem ng_zero_zero_nine_bit (x a h e : Nat) (he : e ≤ 1)
+    (hc : NgCell x 0 0 (9*e) a h) :
+    x = 4*e ∧ a = 0 ∧ h = e := by
+  rcases hc with ⟨_hx, _ha, _hh, _hl, _hu, _he⟩
+  have he' : e = 0 ∨ e = 1 := by omega
+  refine ⟨?_, ?_, ?_⟩ <;> rcases he' with rfl | rfl <;> omega
+
+private theorem ng_affine_third_equal (x l h a c : Nat)
+    (ha : a ≤ 1) (hc : c ≤ 1) (hac : a ≤ c)
+    (hcell : NgCell x 0 (1-a) (9+9*c) l h) : c = a := by
+  have ha' : a = 0 ∨ a = 1 := by omega
+  rcases ha' with rfl | rfl
+  · have hc' : c = 0 ∨ c = 1 := by omega
+    rcases hc' with rfl | rfl
+    · rfl
+    · exact False.elim (ng_0_1_eighteen_impossible x l h hcell)
+  · omega
+
+private theorem outer_twelve_nongrowing
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (h0 : nextColumns p L 0 = 12) : carry p L = 0 := by
+  by_cases hng : carry p L = 0
+  · exact hng
+  · have hg : carry p L = 1 := by
+      have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+      omega
+    have hbound := growing_outer_at_most_ten p L ha hg
+    omega
+
+private theorem growing_six_zero_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hL : 4 ≤ L) (hg : carry p L = 1)
+    (h0 : nextColumns p L 0 = 6) (h1 : nextColumns p L 1 = 0) : False := by
+  obtain ⟨hp0, _hl1⟩ := growing_head_six _ _ _ (growing_head p L 6 ha hg h0)
+  have hh := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)
+  have he := growing_emission p L 1 ha (by decide) (by omega) hg
+  change nextColumns p L 1 =
+    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he
+  rw [h1, hp0] at he
+  have hh' : carry p (L-1) = 0 ∨ carry p (L-1) = 1 := by omega
+  rcases hh' with h | h <;>
+    simp only [h, Nat.reduceAdd, Nat.reduceMod] at he <;> omega
+
+private theorem growing_three_zero_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hL : 4 ≤ L) (hg : carry p L = 1)
+    (h0 : nextColumns p L 0 = 3) (h1 : nextColumns p L 1 = 0) : False := by
+  obtain ⟨hp0, _hl1⟩ := growing_head_three _ _ _ (growing_head p L 3 ha hg h0)
+  have hh := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)
+  have he := growing_emission p L 1 ha (by decide) (by omega) hg
+  change nextColumns p L 1 =
+    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he
+  rw [h1, hp0] at he
+  have hh' : carry p (L-1) = 0 ∨ carry p (L-1) = 1 := by omega
+  rcases hh' with h | h <;>
+    simp only [h, Nat.reduceAdd, Nat.reduceMod] at he <;> omega
+
+private theorem incoming_twelve_one_nine_zero
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (h0 : nextColumns p L 0 = 12) (h1 : nextColumns p L 1 = 1)
+    (h2 : nextColumns p L 2 = 9) (h3 : nextColumns p L 3 = 0) :
+    carry p L = 0 ∧ ∃ r : Nat, r ≤ 1 ∧ r = carry p 3 ∧
+      p 0 = 6 ∧ p 1 = 0 ∧ p 2 = 9+5*r ∧ p 3 = 10-r ∧
+      [carry p 0, carry p 1, carry p 2, carry p 3, carry p 4] = [0,0,0,r,1] ∧
+      [carry p L, carry p (L-1), carry p (L-2), carry p (L-3), carry p (L-4)] =
+        [0,0,1,1,r] := by
+  have hng := outer_twelve_nongrowing p L ha h0
+  have hl0 : carry p 0 = 0 := rfl
+  obtain ⟨hp0, hl1, hh1⟩ := ng_0_0_12 _ _ _
+    (ng_cell p L 0 0 0 12 ha (by omega) hng hl0
+      (by simpa only [Nat.sub_zero] using hng) h0)
+  obtain ⟨hp1, hl2, hh2⟩ := ng_fourteen_second _ _ _ 0 (by decide)
+    (ng_cell p L 1 0 0 1 ha (by omega) hng hl1 hh1 h1)
+  obtain ⟨hp2, hh3⟩ := ng_0_1_nine_two_arms _ _ _
+    (ng_cell p L 2 0 1 9 ha (by omega) hng hl2 hh2 h2)
+  have hr := carry_bounded p L ha.2.2.1 3 (by omega)
+  obtain ⟨hp3, hl4, hh4⟩ := ng_bit_one_zero _ _ _ (carry p 3) hr
+    (ng_cell p L 3 (carry p 3) 1 0 ha (by omega) hng rfl hh3 h3)
+  refine ⟨hng, carry p 3, hr, rfl, hp0, hp1, hp2, hp3, ?_, ?_⟩
+  · simp only [hl0, hl1, hl2, hl4]
+  · simp only [hng, hh1, hh2, hh3, hh4]
+
+private theorem incoming_six_zero_nine_fourteen
+    (p : Nat → Nat) (L r : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (hr : r ≤ 1)
+    (h0 : nextColumns p L 0 = 6) (h1 : nextColumns p L 1 = 0)
+    (h2 : nextColumns p L 2 = 9+5*r) (h3 : nextColumns p L 3 = 10-r) :
+    carry p L = 0 ∧
+      p 0 = 3 ∧ p 1 = 0 ∧ p 2 = 4+3*r ∧ p 3 = 15-11*r ∧
+      [carry p 0, carry p 1, carry p 2, carry p 3, carry p 4] = [0,0,0,0,1-r] ∧
+      [carry p L, carry p (L-1), carry p (L-2), carry p (L-3), carry p (L-4)] =
+        [0,0,0,1-r,r] := by
+  have hng : carry p L = 0 := by
+    by_cases hz : carry p L = 0
+    · exact hz
+    · have hg : carry p L = 1 := by
+        have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+        omega
+      exact False.elim (growing_six_zero_impossible p L ha hL hg h0 h1)
+  have hl0 : carry p 0 = 0 := rfl
+  obtain ⟨hp0, hl1, hh1⟩ := ng_0_0_six _ _ _
+    (ng_cell p L 0 0 0 6 ha (by omega) hng hl0
+      (by simpa only [Nat.sub_zero] using hng) h0)
+  obtain ⟨hp1, hl2, hh2⟩ := ng_0_0_zero _ _ _
+    (ng_cell p L 1 0 0 0 ha (by omega) hng hl1 hh1 h1)
+  obtain ⟨hp2, hl3, hh3⟩ := ng_0_0_returned_fourth _ _ _ r hr
+    (ng_cell p L 2 0 0 (9+5*r) ha (by omega) hng hl2 hh2 h2)
+  obtain ⟨hp3, hl4, hh4⟩ := ng_zero_complement_ten_minus _ _ _ r hr
+    (ng_cell p L 3 0 (1-r) (10-r) ha (by omega) hng hl3 hh3 h3)
+  refine ⟨hng, hp0, hp1, hp2, hp3, ?_, ?_⟩
+  · simp only [hl0, hl1, hl2, hl3, hl4]
+  · simp only [hng, hh1, hh2, hh3, hh4]
+
+private theorem incoming_three_zero_four_seven
+    (p : Nat → Nat) (L r : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (hr : r ≤ 1)
+    (h0 : nextColumns p L 0 = 3) (h1 : nextColumns p L 1 = 0)
+    (h2 : nextColumns p L 2 = 4+3*r) :
+    carry p L = 0 ∧ p 0 = 1 ∧ p 1 = 10 ∧ p 2 = 1+2*r ∧
+      [carry p 0, carry p 1, carry p 2, carry p 3] = [0,0,1,0] ∧
+      [carry p L, carry p (L-1), carry p (L-2), carry p (L-3)] = [0,1,0,1-r] := by
+  have hng : carry p L = 0 := by
+    by_cases hz : carry p L = 0
+    · exact hz
+    · have hg : carry p L = 1 := by
+        have hbit := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+        omega
+      exact False.elim (growing_three_zero_impossible p L ha hL hg h0 h1)
+  have hl0 : carry p 0 = 0 := rfl
+  obtain ⟨hp0, hl1, hh1⟩ := ng_0_0_three _ _ _
+    (ng_cell p L 0 0 0 3 ha (by omega) hng hl0
+      (by simpa only [Nat.sub_zero] using hng) h0)
+  obtain ⟨hp1, hl2, hh2⟩ := ng_0_1_zero _ _ _
+    (ng_cell p L 1 0 1 0 ha (by omega) hng hl1 hh1 h1)
+  obtain ⟨hp2, hl3, hh3⟩ := ng_one_zero_four_seven _ _ _ r hr
+    (ng_cell p L 2 1 0 (4+3*r) ha (by omega) hng hl2 hh2 h2)
+  refine ⟨hng, hp0, hp1, hp2, ?_, ?_⟩
+  · simp only [hl0, hl1, hl2, hl3]
+  · simp only [hng, hh1, hh2, hh3]
+
+private theorem actual_three_zero_four_seven_impossible
+    (k W r : Nat) (d : Nat → Nat) (hk : 0 < k)
+    (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) (hr : r ≤ 1)
+    (h0 : columnSum d W 0 = 3) (h1 : columnSum d W 1 = 0)
+    (h2 : columnSum d W 2 = 4+3*r) : False := by
+  obtain ⟨a, L, hca, ha, hL, hwidth, he⟩ :=
+    actual_predecessor k W d hk hcanon hW
+  obtain ⟨hng, hp0, hp1, hp2, _hlow, _hhigh⟩ :=
+    incoming_three_zero_four_seven (columnSum a L) L r ha hL hr
+      ((he 0 (by omega)).trans h0) ((he 1 (by omega)).trans h1)
+      ((he 2 (by omega)).trans h2)
+  have hLW : L = W := by simpa only [nextWidth, if_pos hng] using hwidth
+  subst L
+  have hglobal :=
+    P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail
+      (k-1) a W hca hp0
+  have hpositive : 0 < columnSum a W 1 := by omega
+  have hbound := (hglobal.2.2.2 hpositive).1
+  omega
+
+/-- Both local carry arms of [12,1,9,0] fail after three actual predecessor steps. -/
+theorem actual196_twelve_one_nine_zero_impossible
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 3 ≤ k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (h0 : columnSum d W 0 = 12) (h1 : columnSum d W 1 = 1)
+    (h2 : columnSum d W 2 = 9) (h3 : columnSum d W 3 = 0) : False := by
+  obtain ⟨p, hcp, _hp, _hpng, _hwp, _hep, r, hr, _hrCut,
+      hp0, hp1, hp2, hp3, _hpl, _hph⟩ :=
+    actual_nongrowing_pullback k W d 12 1 9 0
+      (fun q L => ∃ r : Nat, r ≤ 1 ∧ r = carry q 3 ∧
+        q 0 = 6 ∧ q 1 = 0 ∧ q 2 = 9+5*r ∧ q 3 = 10-r ∧
+        [carry q 0, carry q 1, carry q 2, carry q 3, carry q 4] = [0,0,0,r,1] ∧
+        [carry q L, carry q (L-1), carry q (L-2), carry q (L-3), carry q (L-4)] =
+          [0,0,1,1,r])
+      (by omega) hcanon hW h0 h1 h2 h3
+      (fun q L hq hL hq0 hq1 hq2 hq3 =>
+        incoming_twelve_one_nine_zero q L hq hL hq0 hq1 hq2 hq3)
+  obtain ⟨q, hcq, _hq, _hqng, _hwq, _heq, hq0, hq1, hq2, _hq3, _hql, _hqh⟩ :=
+    actual_nongrowing_pullback (k-1) W p 6 0 (9+5*r) (10-r)
+      (fun q L =>
+        q 0 = 3 ∧ q 1 = 0 ∧ q 2 = 4+3*r ∧ q 3 = 15-11*r ∧
+        [carry q 0, carry q 1, carry q 2, carry q 3, carry q 4] = [0,0,0,0,1-r] ∧
+        [carry q L, carry q (L-1), carry q (L-2), carry q (L-3), carry q (L-4)] =
+          [0,0,0,1-r,r])
+      (by omega) hcp hW hp0 hp1 hp2 hp3
+      (fun q L hq hL hq0 hq1 hq2 hq3 =>
+        incoming_six_zero_nine_fourteen q L r hq hL hr hq0 hq1 hq2 hq3)
+  exact actual_three_zero_four_seven_impossible
+    (k-1-1) W r q (by omega) hcq hW hr hq0 hq1 hq2
+
+/-- The SAME actual affine zero arm selects a=c=1 and its exact nongrowing predecessor. -/
+theorem actual196_twelve_affine_zero_arm_bit_selection
+    (k W a c e : Nat) (d : Nat → Nat)
+    (hk : 3 ≤ k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (haBit : a ≤ 1) (hcBit : c ≤ 1) (heBit : e ≤ 1)
+    (hac : a ≤ c) (hec : e ≤ c)
+    (h0 : columnSum d W 0 = 12) (h1 : columnSum d W 1 = 1+9*a)
+    (h2 : columnSum d W 2 = 9+9*c) (h3 : columnSum d W 3 = 9*e) :
+    a = 1 ∧ c = 1 ∧ ∃ p : Nat → Nat,
+      Canonical (orbit 196 (k-1)) p W ∧
+      Admissible W (columnSum p W) ∧
+      carry (columnSum p W) W = 0 ∧
+      nextWidth (columnSum p W) W = W ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum p W) W i = columnSum d W i) ∧
+      [columnSum p W 0, columnSum p W 1, columnSum p W 2, columnSum p W 3] =
+        [6,5,9,4*e] ∧
+      [carry (columnSum p W) 0, carry (columnSum p W) 1,
+        carry (columnSum p W) 2, carry (columnSum p W) 3,
+        carry (columnSum p W) 4] = [0,0,0,0,0] ∧
+      [carry (columnSum p W) W, carry (columnSum p W) (W-1),
+        carry (columnSum p W) (W-2), carry (columnSum p W) (W-3),
+        carry (columnSum p W) (W-4)] = [0,0,0,0,e] := by
+  obtain ⟨p, L, hprev, hp, _hL, hwidth, hcols⟩ :=
+    actual_predecessor k W d (by omega) hcanon hW
+  have hng := outer_twelve_nongrowing (columnSum p L) L hp
+    ((hcols 0 (by omega)).trans h0)
+  have hLW : L = W := by simpa only [nextWidth, if_pos hng] using hwidth
+  subst L
+  have hl0 : carry (columnSum p W) 0 = 0 := rfl
+  obtain ⟨hp0, hl1, hh1⟩ := ng_0_0_12 _ _ _
+    (ng_cell (columnSum p W) W 0 0 0 12 hp (by omega) hng hl0
+      (by simpa only [Nat.sub_zero] using hng) ((hcols 0 (by omega)).trans h0))
+  obtain ⟨hp1, hl2, hh2⟩ := ng_fourteen_second _ _ _ a haBit
+    (ng_cell (columnSum p W) W 1 0 0 (1+9*a) hp (by omega) hng hl1 hh1
+      ((hcols 1 (by omega)).trans h1))
+  have hca : c = a := ng_affine_third_equal _ _ _ a c haBit hcBit hac
+    (ng_cell (columnSum p W) W 2 0 (1-a) (9+9*c) hp (by omega) hng hl2 hh2
+      ((hcols 2 (by omega)).trans h2))
+  have ha1 : a = 1 := by
+    by_cases ha0 : a = 0
+    · have hc0 : c = 0 := by omega
+      have he0 : e = 0 := by omega
+      have h1zero : columnSum d W 1 = 1 := by simpa only [ha0] using h1
+      have h2zero : columnSum d W 2 = 9 := by simpa only [hc0] using h2
+      have h3zero : columnSum d W 3 = 0 := by simpa only [he0] using h3
+      exact False.elim (actual196_twelve_one_nine_zero_impossible
+        k W d hk hcanon hW h0 h1zero h2zero h3zero)
+    · omega
+  have hc1 : c = 1 := by omega
+  have hh2zero : carry (columnSum p W) (W-2) = 0 := by
+    simpa only [ha1] using hh2
+  have h2eighteen : columnSum d W 2 = 18 := by simpa only [hc1] using h2
+  obtain ⟨hp2, hl3, hh3⟩ := ng_0_0_eighteen _ _ _
+    (ng_cell (columnSum p W) W 2 0 0 18 hp (by omega) hng hl2 hh2zero
+      ((hcols 2 (by omega)).trans h2eighteen))
+  obtain ⟨hp3, hl4, hh4⟩ := ng_zero_zero_nine_bit _ _ _ e heBit
+    (ng_cell (columnSum p W) W 3 0 0 (9*e) hp (by omega) hng hl3 hh3
+      ((hcols 3 (by omega)).trans h3))
+  refine ⟨ha1, hc1, p, hprev, hp, hng, hwidth, hcols, ?_, ?_, ?_⟩
+  · simp only [hp0, hp1, hp2, hp3, ha1]
+  · simp only [hl0, hl1, hl2, hl3, hl4]
+  · simp only [hng, hh1, hh2zero, hh3, hh4]
+
+#print axioms P196.Actual196NongrowthAdjacency.TwelveAffineZeroArmBitSelection.actual196_twelve_one_nine_zero_impossible
+#print axioms P196.Actual196NongrowthAdjacency.TwelveAffineZeroArmBitSelection.actual196_twelve_affine_zero_arm_bit_selection
+
+end P196.Actual196NongrowthAdjacency.TwelveAffineZeroArmBitSelection
