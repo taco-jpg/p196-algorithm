@@ -1,0 +1,10 @@
+const fs=require("fs"),path=require("path");
+const read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");
+const s=read("evidence_utilities.js");
+const U=new Function(s+"\nreturn makeEvidenceUtilities;")()();
+const G=new Function(s+"\nreturn defsGitBlob;")();
+const P=new Function(read("python_regions.js")+"\nreturn pythonRegions;")();
+const v=new Function(read("review_controls.js")+"\nreturn reviewFour;")();
+const r=v(JSON.parse(["REVIEW_INPUTS.part01.txt","REVIEW_INPUTS.part02.txt","REVIEW_INPUTS.part03.txt"].map(read).join("")),U,G,P);
+process.stdout.write(JSON.stringify(r,null,2)+"\n");
+if(r.checks_failed)process.exitCode=1;
