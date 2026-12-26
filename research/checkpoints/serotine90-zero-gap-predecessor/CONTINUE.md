@@ -11,3 +11,7 @@ Original194 failure log313646 stays authoritative. Root repair98c78a/e1b618 pres
 The complete one-extra-incoming j19 full149 source 和 incomplete symbolic digit-family source are saved under mathematical checkpoint directories. The family remains incomplete; two-step incoming obstruction explains its selected-prefix limitation.
 
 Original192 provider stages passed but raw complete acceptance remains missing. Manager231's one artifact request ended UNKNOWN, no saved bytes; successor257 returned custody. Root owns one bounded DATA-only exporter, authored byCG, not yet activated. No same-reader retries or native duplication. Main244/234 和 owner94 first85036/527f remain protected.
+
+## Current198 activation
+
+Corrected manifest302926e64f30974088d4b29fe8a8ea391371d67e binds clean197 c85d09bd2ad4904056b994737e02d36693846e62. The SAME three never-compiled sources are restored to canonical paths for their first native gate. All37 expected manifest fields were independently matched against actual source helper order. Original196 downloaded0 archives 和 invoked0 Lean commands. Root retains one-run activation, one original log collection 和 exact raw acceptance. Do not repeat this gate or infer acceptance from source review. The prior197 mathematics, repairs 和 recovery instructions above remain current.
