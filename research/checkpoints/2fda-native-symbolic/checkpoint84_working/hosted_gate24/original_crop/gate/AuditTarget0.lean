@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkPhaseNineTwoTensObstruction
+#print axioms NeutralNineCap.EightBulkPhaseNineTwoTensObstruction.phase9_double_ten_zero_two_impossible
