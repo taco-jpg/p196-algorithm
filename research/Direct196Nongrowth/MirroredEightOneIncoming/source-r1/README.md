@@ -1,0 +1,5 @@
+# Mirrored eight-one incoming: exact zero-add repair
+
+This source-only repair addresses original Physical4 R2 run51965751021, attempt1, job160668996244, candidate884f6d51c1f106dbb0c8ba17a7096813020dd21c. The first MirroredNext module completed its three native stages; this second source failed at its zero_base_cases application. The actual hOffset had right side0+10*carry while the callee required10*carry. The single inserted rewrite uses Nat.zero_add. No public statement, argument, branch, import, audit or other proof byte changes. The inverse transformation recovers the complete failed original source.
+
+The previous full source review is preserved. Both full endpoints and all15/32 ordered arguments remain. This repair has not compiled; independent delta review and new native compilation/replay/full-type auditing are required. The generated sorryAx in the failed original log is retained as failure evidence and is not accepted. All prior original endpoints are closed; the complete original log is immutable blob1b731decbbf92c33ad0fd1180d0396ca35a91a71.

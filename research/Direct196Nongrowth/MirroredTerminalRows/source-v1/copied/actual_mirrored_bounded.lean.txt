@@ -1,0 +1,79 @@
+private theorem actual_mirrored_bounded
+    (u : Nat → Nat) (L k : Nat) (hu : Admissible L u) (hk : k<L)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u k=0) (hUB : carry u (L-k)=1)
+    (hTL : carry (nextColumns u L) k=1)
+    (hTB : carry (nextColumns u L) (L-k)=0)
+    (hRL : carry (nextColumns (nextColumns u L) L) k=0)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-k)=1)
+    (hUpper : u k≤16) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    (u k=9 ∨ u k=12 ∨ u k=13 ∨ u k=14) ∧
+    ((Q k=9 ∨ Q k=10 ∨ Q k=11 ∨ Q k=14) →
+      MirroredSeventeenRows (u k) (T k) (R k) (Q k)
+        (carry u (L-(k+1))) (carry T (L-(k+1))) (carry R (L-(k+1)))
+        (carry u (k+1)) (carry T (k+1)) (carry R (k+1))) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let eta := carry u (L-(k+1))
+  let theta := carry T (L-(k+1))
+  let phi := carry R (L-(k+1))
+  have hTNG : carry T L=0 := hT0
+  have hRNG : carry R L=0 := hR0
+  have hTLow : carry T k=1 := hTL
+  have hTBack : carry T (L-k)=0 := hTB
+  have hRLow : carry R k=0 := hRL
+  have hRBack : carry R (L-k)=1 := hRB
+  have hTAdm : Admissible L T := by
+    simpa [nextWidth,hU0] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa [nextWidth,hTNG] using NormalizationBridge.admissible_next T L hTAdm
+  have hEta : eta≤1 :=
+    carry_bounded u L hu.2.2.1 (L-(k+1)) (Nat.sub_le L (k+1))
+  have hTheta : theta≤1 :=
+    carry_bounded T L hTAdm.2.2.1 (L-(k+1)) (Nat.sub_le L (k+1))
+  have hPhi : phi≤1 :=
+    carry_bounded R L hRAdm.2.2.1 (L-(k+1)) (Nat.sub_le L (k+1))
+  have hUBEq := back_equation u L k hu hk
+  have hTBEq := back_equation T L k hTAdm hk
+  have hRBEq := back_equation R L k hRAdm hk
+  rw [hUB] at hUBEq
+  rw [hTBack] at hTBEq
+  rw [hRBack] at hRBEq
+  change 1=(u k+eta)/10 at hUBEq
+  change 0=(T k+theta)/10 at hTBEq
+  change 1=(R k+phi)/10 at hRBEq
+  have hind : L-1-k=L-(k+1) := by omega
+  have hTF := folded_emission_no_overflow u L k hk hu.2.2.2.1 hU0
+  have hRF := folded_emission_no_overflow T L k hk hTAdm.2.2.2.1 hTNG
+  have hQF := folded_emission_no_overflow R L k hk hRAdm.2.2.2.1 hRNG
+  rw [hind] at hTF hRF hQF
+  change T k=(u k+carry u k)%10+(u k+eta)%10 at hTF
+  change R k=(T k+carry T k)%10+(T k+theta)%10 at hRF
+  change Q k=(R k+carry R k)%10+(R k+phi)%10 at hQF
+  rw [hUL,Nat.add_zero] at hTF
+  rw [hTLow] at hRF
+  rw [hRLow,Nat.add_zero] at hQF
+  have hUNext : carry u (k+1)=u k/10 := by
+    change (u k+carry u k)/10=u k/10
+    rw [hUL,Nat.add_zero]
+  have hTNext : carry T (k+1)=(T k+1)/10 := by
+    change (T k+carry T k)/10=(T k+1)/10
+    rw [hTLow]
+  have hRNext : carry R (k+1)=R k/10 := by
+    change (R k+carry R k)/10=R k/10
+    rw [hRLow,Nat.add_zero]
+  have hValues := mirrored_upper_sixteen_values (u k) (T k) (R k) eta theta phi
+    hUpper hEta hTheta hPhi hUBEq hTBEq hRBEq hTF hRF
+  refine ⟨hValues,?_⟩
+  intro hAllowed
+  exact scalar_mirrored_seven_rows (u k) (T k) (R k) (Q k) eta theta phi
+    (carry u (k+1)) (carry T (k+1)) (carry R (k+1))
+    hEta hTheta hPhi hUBEq hTBEq hRBEq hTF hRF hQF
+    hUNext hTNext hRNext hValues hAllowed
+
