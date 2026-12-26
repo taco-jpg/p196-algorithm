@@ -1,0 +1,520 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+Local necessary prefix in the third outer-five growth placement.
+All seven rows, clocks, widths and six full joins are the same supplied rows.
+No target census, centre completion or actual196 occurrence is asserted.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapOuterFiveThirdGrowth
+
+open DecimalDigits FoldedDecimal
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 16000000
+
+private theorem ng_cell
+    (v : Nat → Nat) (L i : Nat) (hv : Admissible L v)
+    (hNG : carry v L = 0) (hi : i < L) :
+    v i ≤ 18 ∧ carry v (L-(i+1)) ≤ 1 ∧
+      carry v (L-i) = (v i+carry v (L-(i+1)))/10 ∧
+      nextColumns v L i =
+        (v i+carry v i)%10+(v i+carry v (L-(i+1)))%10 := by
+  have hidx : L-1-i = L-(i+1) := by omega
+  refine ⟨hv.2.2.1 i hi,
+    carry_bounded v L hv.2.2.1 _ (by omega), ?_, ?_⟩
+  · simpa only [hidx] using
+      (folded_carry_transition v L i hi hv.2.2.2.1).2
+  · simpa only [hidx] using
+      folded_emission_no_overflow v L i hi hv.2.2.2.1 hNG
+
+private theorem g_cell
+    (v : Nat → Nat) (L i : Nat) (hv : Admissible L v)
+    (hG : carry v L = 1) (hi0 : 1 ≤ i) (hi : i < L) :
+    v i ≤ 18 ∧ carry v (L-i) ≤ 1 ∧ carry v (L-(i+1)) ≤ 1 ∧
+      carry v (L-i) = (v i+carry v (L-(i+1)))/10 ∧
+      nextColumns v L i =
+        (v i+carry v i)%10+(v (i-1)+carry v (L-i))%10 := by
+  have hidx : L-1-i = L-(i+1) := by omega
+  have hprev : i-1+1 = i := by omega
+  have hdelay : L-1-(i-1) = L-i := by omega
+  have hd := folded_delay_update v L (i-1) (by omega) hv.2.2.2.1
+  rw [hprev, hdelay] at hd
+  refine ⟨hv.2.2.1 i hi,
+    carry_bounded v L hv.2.2.1 _ (by omega),
+    carry_bounded v L hv.2.2.1 _ (by omega), ?_, ?_⟩
+  · simpa only [hidx] using
+      (folded_carry_transition v L i hi hv.2.2.2.1).2
+  · exact (folded_emission_overflow v L i hi hG).trans
+      (congrArg (fun z => (v i+carry v i)%10+z) hd)
+
+
+private theorem ng_outer
+    (v : Nat → Nat) (L : Nat) (hv : Admissible L v)
+    (hNG : carry v L = 0) :
+    nextColumns v L 0 = 2*v 0+carry v (L-1) := by
+  have hhigh : 0 = (v 0+carry v (L-1))/10 := by
+    simpa only [Nat.sub_zero, hNG] using
+      (folded_carry_transition v L 0 hv.1 hv.2.2.2.1).2
+  have hsum : v 0+carry v (L-1) < 10 := by omega
+  have hsmall : v 0 < 10 := by omega
+  have he : nextColumns v L 0 =
+      v 0%10+(v 0+carry v (L-1))%10 := by
+    simpa only [Nat.sub_zero, carry, Nat.add_zero] using
+      folded_emission_no_overflow v L 0 hv.1 hv.2.2.2.1 hNG
+  rw [Nat.mod_eq_of_lt hsmall, Nat.mod_eq_of_lt hsum] at he
+  omega
+private theorem qa_prefix
+    (q a b : Nat → Nat) (U : Nat) (hU : 4 ≤ U)
+    (hq : Admissible (U+1) q) (ha : Admissible (U+2) a)
+    (hqG : carry q (U+1) = 1) (haNG : carry a (U+2) = 0)
+    (hqa : ∀ i, i < U+2 → nextColumns q (U+1) i = a i)
+    (hab : ∀ i, i < U+2 → nextColumns a (U+2) i = b i)
+    (hq0 : q 0 = 10) (ha0 : a 0 = 1) (hb0 : b 0 = 2)
+    (hbOne : b 1 = 4) (hbTwo : b 2 = 17) (hbThree : b 3 = 14) :
+    a 1 = 2 ∧ a 2 = 8 ∧ a 3 = 17 ∧
+      (q 1 = 1 ∨ q 1 = 10) ∧ q 2 = 7 ∧ q 3 = 9 ∧
+      carry a ((U+2)-4) = 0 ∧ carry q ((U+1)-4) = 1 ∧
+      carry a 4 = 1 ∧ carry q 4 = 0 := by
+  have haOuter := ng_outer a (U+2) ha haNG
+  rw [hab 0 (by omega), hb0, ha0] at haOuter
+  have haH1 : carry a ((U+2)-1) = 0 := by omega
+  have haL1 : carry a 1 = 0 := by simp [carry, ha0]
+  obtain ⟨ha1B, haH2B, haBack1, haE1⟩ :=
+    ng_cell a (U+2) 1 ha haNG (by omega)
+  change carry a ((U+2)-2) ≤ 1 at haH2B
+  change carry a ((U+2)-1) =
+    (a 1+carry a ((U+2)-2))/10 at haBack1
+  change nextColumns a (U+2) 1 =
+    (a 1+carry a 1)%10+(a 1+carry a ((U+2)-2))%10 at haE1
+  rw [haH1] at haBack1
+  rw [hab 1 (by omega), hbOne, haL1] at haE1
+  have haFirst : a 1 = 2 ∧ carry a ((U+2)-2) = 0 := by omega
+  obtain ⟨ha1, haH2⟩ := haFirst
+  have haL2 : carry a 2 = 0 := by simp [carry, ha0, ha1]
+  obtain ⟨ha2B, haH3B, haBack2, haE2⟩ :=
+    ng_cell a (U+2) 2 ha haNG (by omega)
+  change carry a ((U+2)-3) ≤ 1 at haH3B
+  change carry a ((U+2)-2) =
+    (a 2+carry a ((U+2)-3))/10 at haBack2
+  change nextColumns a (U+2) 2 =
+    (a 2+carry a 2)%10+(a 2+carry a ((U+2)-3))%10 at haE2
+  rw [haH2] at haBack2
+  rw [hab 2 (by omega), hbTwo, haL2] at haE2
+  have haSecond : a 2 = 8 ∧ carry a ((U+2)-3) = 1 := by omega
+  obtain ⟨ha2, haH3⟩ := haSecond
+  have haL3 : carry a 3 = 0 := by simp [carry, ha0, ha1, ha2]
+  obtain ⟨ha3B, haH4B, haBack3, haE3⟩ :=
+    ng_cell a (U+2) 3 ha haNG (by omega)
+  change carry a ((U+2)-4) ≤ 1 at haH4B
+  change carry a ((U+2)-3) =
+    (a 3+carry a ((U+2)-4))/10 at haBack3
+  change nextColumns a (U+2) 3 =
+    (a 3+carry a 3)%10+(a 3+carry a ((U+2)-4))%10 at haE3
+  rw [haH3] at haBack3
+  rw [hab 3 (by omega), hbThree, haL3] at haE3
+  have haThird : a 3 = 17 ∧ carry a ((U+2)-4) = 0 := by omega
+  obtain ⟨ha3, haH4⟩ := haThird
+  have hqL1 : carry q 1 = 1 := by simp [carry, hq0]
+  obtain ⟨hq1B, hqH1B, hqH2B, hqBack1, hqE1⟩ :=
+    g_cell q (U+1) 1 hq hqG (by decide) (by omega)
+  change carry q ((U+1)-2) ≤ 1 at hqH2B
+  change carry q ((U+1)-1) =
+    (q 1+carry q ((U+1)-2))/10 at hqBack1
+  change nextColumns q (U+1) 1 =
+    (q 1+carry q 1)%10+(q 0+carry q ((U+1)-1))%10 at hqE1
+  rw [hqa 1 (by omega), ha1, hq0, hqL1] at hqE1
+  have hqOne : q 1 = 1 ∨ q 1 = 10 := by omega
+  obtain ⟨hq2B, hqH2B, hqH3B, hqBack2, hqE2⟩ :=
+    g_cell q (U+1) 2 hq hqG (by decide) (by omega)
+  change carry q ((U+1)-3) ≤ 1 at hqH3B
+  change carry q ((U+1)-2) =
+    (q 2+carry q ((U+1)-3))/10 at hqBack2
+  change nextColumns q (U+1) 2 =
+    (q 2+carry q 2)%10+(q 1+carry q ((U+1)-2))%10 at hqE2
+  rw [hqa 2 (by omega), ha2] at hqE2
+  have hqTwo : q 2 = 7 ∨ q 2 = 16 := by
+    rcases hqOne with h1 | h10
+    · have hqL2 : carry q 2 = 0 := by simp [carry, hq0, h1]
+      rw [h1, hqL2] at hqE2
+      omega
+    · have hqL2 : carry q 2 = 1 := by simp [carry, hq0, h10]
+      rw [h10, hqL2] at hqE2
+      omega
+  obtain ⟨hq3B, hqH3B, hqH4B, hqBack3, hqE3⟩ :=
+    g_cell q (U+1) 3 hq hqG (by decide) (by omega)
+  change carry q ((U+1)-4) ≤ 1 at hqH4B
+  change carry q ((U+1)-3) =
+    (q 3+carry q ((U+1)-4))/10 at hqBack3
+  change nextColumns q (U+1) 3 =
+    (q 3+carry q 3)%10+(q 2+carry q ((U+1)-3))%10 at hqE3
+  rw [hqa 3 (by omega), ha3] at hqE3
+  have hq2 : q 2 = 7 := by
+    rcases hqTwo with h7 | h16
+    · exact h7
+    · rw [h16] at hqE3
+      omega
+  have hqL2B : carry q 2 ≤ 1 :=
+    carry_bounded q (U+1) hq.2.2.1 2 (by omega)
+  have hqL3 : carry q 3 = 0 := by
+    change (q 2+carry q 2)/10 = 0
+    rw [hq2]
+    omega
+  rw [hq2, hqL3] at hqE3
+  have hqThird : q 3 = 9 ∧ carry q ((U+1)-4) = 1 := by omega
+  obtain ⟨hq3, hqH4⟩ := hqThird
+  have haL4 : carry a 4 = 1 := by simp [carry, ha0, ha1, ha2, ha3]
+  have hqL4 : carry q 4 = 0 := by
+    change (q 3+carry q 3)/10 = 0
+    rw [hq3, hqL3]
+    decide
+  exact ⟨ha1, ha2, ha3, hqOne, hq2, hq3, haH4, hqH4, haL4, hqL4⟩
+
+/-- The third incoming growth placement, together with the actual
+2/4/17/14 ending prefix, forces the SAME four-column profiles below. -/
+theorem third_growth_nine_prefix
+    (u t s r q a b : Nat → Nat) (U : Nat) (hU : 4 ≤ U)
+    (hu : Admissible U u)
+    (ht : Admissible (U+1) t) (hs : Admissible (U+1) s)
+    (hr : Admissible (U+1) r) (hq : Admissible (U+1) q)
+    (ha : Admissible (U+2) a) (hb : Admissible (U+2) b)
+    (huG : carry u U = 1) (htNG : carry t (U+1) = 0)
+    (hsNG : carry s (U+1) = 0) (hrNG : carry r (U+1) = 0)
+    (hqG : carry q (U+1) = 1) (haNG : carry a (U+2) = 0)
+    (hut : ∀ i, i < U+1 → nextColumns u U i = t i)
+    (hts : ∀ i, i < U+1 → nextColumns t (U+1) i = s i)
+    (hsr : ∀ i, i < U+1 → nextColumns s (U+1) i = r i)
+    (hrq : ∀ i, i < U+1 → nextColumns r (U+1) i = q i)
+    (hqa : ∀ i, i < U+2 → nextColumns q (U+1) i = a i)
+    (hab : ∀ i, i < U+2 → nextColumns a (U+2) i = b i)
+    (hHeads : u 0 = 10 ∧ t 0 = 1 ∧ s 0 = 2 ∧ r 0 = 5 ∧
+      q 0 = 10 ∧ a 0 = 1 ∧ b 0 = 2)
+    (hbOne : b 1 = 4) (hbTwo : b 2 = 17) (hbThree : b 3 = 14) :
+    a 1 = 2 ∧ a 2 = 8 ∧ a 3 = 17 ∧
+    q 1 = 10 ∧ q 2 = 7 ∧ q 3 = 9 ∧
+    r 1 = 5 ∧ r 2 = 3 ∧ r 3 = 9 ∧
+    s 1 = 12 ∧ s 2 = 11 ∧ s 3 = 9 ∧
+    t 1 = 6 ∧ t 2 = 5 ∧ t 3 = 9 ∧
+    (u 1 = 5 ∨ u 1 = 14) ∧ (u 2 = 0 ∨ u 2 = 9) ∧
+    (u 3 = 9 ∨ u 3 = 18) ∧
+    carry a 4 = 1 ∧ carry a ((U+2)-4) = 0 ∧
+    carry q 4 = 0 ∧ carry q ((U+1)-4) = 1 ∧
+    carry r 4 = 0 ∧ carry r ((U+1)-4) = 1 ∧
+    carry s 4 = 1 ∧ carry s ((U+1)-4) = 0 ∧
+    carry t 4 = 0 ∧ carry t ((U+1)-4) = 1 := by
+  obtain ⟨hu0, ht0, hs0, hr0, hq0, ha0, hb0⟩ := hHeads
+  obtain ⟨ha1, ha2, ha3, hqOne, hq2, hq3, haH4, hqH4, haL4, hqL4⟩ :=
+    qa_prefix q a b U hU hq ha hqG haNG hqa hab
+      hq0 ha0 hb0 hbOne hbTwo hbThree
+  have hrOuter := ng_outer r (U+1) hr hrNG
+  rw [hrq 0 (by omega), hq0, hr0] at hrOuter
+  have hrH1 : carry r ((U+1)-1) = 0 := by omega
+  have hsOuter := ng_outer s (U+1) hs hsNG
+  rw [hsr 0 (by omega), hr0, hs0] at hsOuter
+  have hsH1 : carry s ((U+1)-1) = 1 := by omega
+  have htOuter := ng_outer t (U+1) ht htNG
+  rw [hts 0 (by omega), hs0, ht0] at htOuter
+  have htH1 : carry t ((U+1)-1) = 0 := by omega
+  have hrL1 : carry r 1 = 0 := by simp [carry, hr0]
+  have hsL1 : carry s 1 = 0 := by simp [carry, hs0]
+  have htL1 : carry t 1 = 0 := by simp [carry, ht0]
+  have huL1 : carry u 1 = 1 := by simp [carry, hu0]
+  obtain ⟨hr1B, hrH2B, hrBack1, hrE1⟩ :=
+    ng_cell r (U+1) 1 hr hrNG (by omega)
+  change carry r ((U+1)-2) ≤ 1 at hrH2B
+  change carry r ((U+1)-1) =
+    (r 1+carry r ((U+1)-2))/10 at hrBack1
+  change nextColumns r (U+1) 1 =
+    (r 1+carry r 1)%10+(r 1+carry r ((U+1)-2))%10 at hrE1
+  rw [hrH1] at hrBack1
+  rw [hrq 1 (by omega), hrL1] at hrE1
+  obtain ⟨hs1B, hsH2B, hsBack1, hsE1⟩ :=
+    ng_cell s (U+1) 1 hs hsNG (by omega)
+  change carry s ((U+1)-2) ≤ 1 at hsH2B
+  change carry s ((U+1)-1) =
+    (s 1+carry s ((U+1)-2))/10 at hsBack1
+  change nextColumns s (U+1) 1 =
+    (s 1+carry s 1)%10+(s 1+carry s ((U+1)-2))%10 at hsE1
+  rw [hsH1] at hsBack1
+  rw [hsr 1 (by omega), hsL1] at hsE1
+  obtain ⟨ht1B, htH2B, htBack1, htE1⟩ :=
+    ng_cell t (U+1) 1 ht htNG (by omega)
+  change carry t ((U+1)-2) ≤ 1 at htH2B
+  change carry t ((U+1)-1) =
+    (t 1+carry t ((U+1)-2))/10 at htBack1
+  change nextColumns t (U+1) 1 =
+    (t 1+carry t 1)%10+(t 1+carry t ((U+1)-2))%10 at htE1
+  rw [htH1] at htBack1
+  rw [hts 1 (by omega), htL1] at htE1
+  obtain ⟨hu1B, huH1B, huH2B, huBack1, huE1⟩ :=
+    g_cell u U 1 hu huG (by decide) (by omega)
+  change carry u (U-2) ≤ 1 at huH2B
+  change carry u (U-1) =
+    (u 1+carry u (U-2))/10 at huBack1
+  change nextColumns u U 1 =
+    (u 1+carry u 1)%10+(u 0+carry u (U-1))%10 at huE1
+  rw [hut 1 (by omega), hu0, huL1] at huE1
+  rcases hqOne with hq1 | hq1
+  · rw [hq1] at hrE1
+    have hrFirst : r 1 = 0 ∧ carry r ((U+1)-2) = 1 := by omega
+    obtain ⟨hr1, hrH2⟩ := hrFirst
+    rw [hr1] at hsE1
+    have hsFirst : s 1 = 10 ∧ carry s ((U+1)-2) = 0 := by omega
+    obtain ⟨hs1, hsH2⟩ := hsFirst
+    rw [hs1] at htE1
+    have htFirst : t 1 = 5 ∧ carry t ((U+1)-2) = 0 := by omega
+    obtain ⟨ht1, htH2⟩ := htFirst
+    rw [ht1] at huE1
+    have huOne : u 1 = 4 ∨ u 1 = 13 := by omega
+    have hrL2 : carry r 2 = 0 := by simp [carry, hr0, hr1]
+    have hsL2 : carry s 2 = 1 := by simp [carry, hs0, hs1]
+    have htL2 : carry t 2 = 0 := by simp [carry, ht0, ht1]
+    obtain ⟨hr2B, hrH3B, hrBack2, hrE2⟩ :=
+      ng_cell r (U+1) 2 hr hrNG (by omega)
+    change carry r ((U+1)-3) ≤ 1 at hrH3B
+    change carry r ((U+1)-2) =
+      (r 2+carry r ((U+1)-3))/10 at hrBack2
+    change nextColumns r (U+1) 2 =
+      (r 2+carry r 2)%10+(r 2+carry r ((U+1)-3))%10 at hrE2
+    rw [hrH2] at hrBack2
+    rw [hrq 2 (by omega), hq2, hrL2] at hrE2
+    have hrSecond : r 2 = 13 ∧ carry r ((U+1)-3) = 1 := by omega
+    obtain ⟨hr2, hrH3⟩ := hrSecond
+    obtain ⟨hs2B, hsH3B, hsBack2, hsE2⟩ :=
+      ng_cell s (U+1) 2 hs hsNG (by omega)
+    change carry s ((U+1)-3) ≤ 1 at hsH3B
+    change carry s ((U+1)-2) =
+      (s 2+carry s ((U+1)-3))/10 at hsBack2
+    change nextColumns s (U+1) 2 =
+      (s 2+carry s 2)%10+(s 2+carry s ((U+1)-3))%10 at hsE2
+    rw [hsH2] at hsBack2
+    rw [hsr 2 (by omega), hr2, hsL2] at hsE2
+    have hsSecond : s 2 = 6 ∧ carry s ((U+1)-3) = 0 := by omega
+    obtain ⟨hs2, hsH3⟩ := hsSecond
+    obtain ⟨ht2B, htH3B, htBack2, htE2⟩ :=
+      ng_cell t (U+1) 2 ht htNG (by omega)
+    change carry t ((U+1)-3) ≤ 1 at htH3B
+    change carry t ((U+1)-2) =
+      (t 2+carry t ((U+1)-3))/10 at htBack2
+    change nextColumns t (U+1) 2 =
+      (t 2+carry t 2)%10+(t 2+carry t ((U+1)-3))%10 at htE2
+    rw [htH2] at htBack2
+    rw [hts 2 (by omega), hs2, htL2] at htE2
+    have htSecond : t 2 = 3 ∧ carry t ((U+1)-3) = 0 := by omega
+    obtain ⟨ht2, htH3⟩ := htSecond
+    obtain ⟨hu2B, huH2B, huH3B, huBack2, huE2⟩ :=
+      g_cell u U 2 hu huG (by decide) (by omega)
+    change carry u (U-3) ≤ 1 at huH3B
+    change carry u (U-2) =
+      (u 2+carry u (U-3))/10 at huBack2
+    change nextColumns u U 2 =
+      (u 2+carry u 2)%10+(u 1+carry u (U-2))%10 at huE2
+    rw [hut 2 (by omega), ht2] at huE2
+    have hu1 : u 1 = 13 := by
+      rcases huOne with h4 | h13
+      · rw [h4] at huE2
+        omega
+      · exact h13
+    have huL2 : carry u 2 = 1 := by simp [carry, hu0, hu1]
+    rw [hu1, huL2] at huE2
+    have huSecond : u 2 = 9 ∧ carry u (U-3) = 0 := by omega
+    obtain ⟨hu2, huH3⟩ := huSecond
+    have hrL3 : carry r 3 = 1 := by simp [carry, hr0, hr1, hr2]
+    have hsL3 : carry s 3 = 0 := by simp [carry, hs0, hs1, hs2]
+    have htL3 : carry t 3 = 0 := by simp [carry, ht0, ht1, ht2]
+    obtain ⟨hr3B, hrH4B, hrBack3, hrE3⟩ :=
+      ng_cell r (U+1) 3 hr hrNG (by omega)
+    change carry r ((U+1)-4) ≤ 1 at hrH4B
+    change carry r ((U+1)-3) =
+      (r 3+carry r ((U+1)-4))/10 at hrBack3
+    change nextColumns r (U+1) 3 =
+      (r 3+carry r 3)%10+(r 3+carry r ((U+1)-4))%10 at hrE3
+    rw [hrH3] at hrBack3
+    rw [hrq 3 (by omega), hq3, hrL3] at hrE3
+    have hr3 : r 3 = 14 := by omega
+    obtain ⟨hs3B, hsH4B, hsBack3, hsE3⟩ :=
+      ng_cell s (U+1) 3 hs hsNG (by omega)
+    change carry s ((U+1)-4) ≤ 1 at hsH4B
+    change carry s ((U+1)-3) =
+      (s 3+carry s ((U+1)-4))/10 at hsBack3
+    change nextColumns s (U+1) 3 =
+      (s 3+carry s 3)%10+(s 3+carry s ((U+1)-4))%10 at hsE3
+    rw [hsH3] at hsBack3
+    rw [hsr 3 (by omega), hr3, hsL3] at hsE3
+    have hs3 : s 3 = 7 := by omega
+    obtain ⟨ht3B, htH4B, htBack3, htE3⟩ :=
+      ng_cell t (U+1) 3 ht htNG (by omega)
+    change carry t ((U+1)-4) ≤ 1 at htH4B
+    change carry t ((U+1)-3) =
+      (t 3+carry t ((U+1)-4))/10 at htBack3
+    change nextColumns t (U+1) 3 =
+      (t 3+carry t 3)%10+(t 3+carry t ((U+1)-4))%10 at htE3
+    rw [htH3] at htBack3
+    rw [hts 3 (by omega), hs3, htL3] at htE3
+    have ht3 : t 3 = 3 := by omega
+    obtain ⟨hu3B, huH3B, huH4B, huBack3, huE3⟩ :=
+      g_cell u U 3 hu huG (by decide) (by omega)
+    change carry u (U-4) ≤ 1 at huH4B
+    change carry u (U-3) =
+      (u 3+carry u (U-4))/10 at huBack3
+    change nextColumns u U 3 =
+      (u 3+carry u 3)%10+(u 2+carry u (U-3))%10 at huE3
+    rw [hut 3 (by omega), ht3, hu2, huH3] at huE3
+    have hfalse : False := by omega
+    exact False.elim hfalse
+  · rw [hq1] at hrE1
+    have hrFirst : r 1 = 5 ∧ carry r ((U+1)-2) = 0 := by omega
+    obtain ⟨hr1, hrH2⟩ := hrFirst
+    rw [hr1] at hsE1
+    have hsFirst : s 1 = 12 ∧ carry s ((U+1)-2) = 1 := by omega
+    obtain ⟨hs1, hsH2⟩ := hsFirst
+    rw [hs1] at htE1
+    have htFirst : t 1 = 6 ∧ carry t ((U+1)-2) = 0 := by omega
+    obtain ⟨ht1, htH2⟩ := htFirst
+    rw [ht1] at huE1
+    have huOne : u 1 = 5 ∨ u 1 = 14 := by omega
+    have hrL2 : carry r 2 = 0 := by simp [carry, hr0, hr1]
+    have hsL2 : carry s 2 = 1 := by simp [carry, hs0, hs1]
+    have htL2 : carry t 2 = 0 := by simp [carry, ht0, ht1]
+    obtain ⟨hr2B, hrH3B, hrBack2, hrE2⟩ :=
+      ng_cell r (U+1) 2 hr hrNG (by omega)
+    change carry r ((U+1)-3) ≤ 1 at hrH3B
+    change carry r ((U+1)-2) =
+      (r 2+carry r ((U+1)-3))/10 at hrBack2
+    change nextColumns r (U+1) 2 =
+      (r 2+carry r 2)%10+(r 2+carry r ((U+1)-3))%10 at hrE2
+    rw [hrH2] at hrBack2
+    rw [hrq 2 (by omega), hq2, hrL2] at hrE2
+    have hrSecond : r 2 = 3 ∧ carry r ((U+1)-3) = 1 := by omega
+    obtain ⟨hr2, hrH3⟩ := hrSecond
+    obtain ⟨hs2B, hsH3B, hsBack2, hsE2⟩ :=
+      ng_cell s (U+1) 2 hs hsNG (by omega)
+    change carry s ((U+1)-3) ≤ 1 at hsH3B
+    change carry s ((U+1)-2) =
+      (s 2+carry s ((U+1)-3))/10 at hsBack2
+    change nextColumns s (U+1) 2 =
+      (s 2+carry s 2)%10+(s 2+carry s ((U+1)-3))%10 at hsE2
+    rw [hsH2] at hsBack2
+    rw [hsr 2 (by omega), hr2, hsL2] at hsE2
+    have hsSecond : s 2 = 11 ∧ carry s ((U+1)-3) = 0 := by omega
+    obtain ⟨hs2, hsH3⟩ := hsSecond
+    obtain ⟨ht2B, htH3B, htBack2, htE2⟩ :=
+      ng_cell t (U+1) 2 ht htNG (by omega)
+    change carry t ((U+1)-3) ≤ 1 at htH3B
+    change carry t ((U+1)-2) =
+      (t 2+carry t ((U+1)-3))/10 at htBack2
+    change nextColumns t (U+1) 2 =
+      (t 2+carry t 2)%10+(t 2+carry t ((U+1)-3))%10 at htE2
+    rw [htH2] at htBack2
+    rw [hts 2 (by omega), hs2, htL2] at htE2
+    have htSecond : t 2 = 5 ∧ carry t ((U+1)-3) = 1 := by omega
+    obtain ⟨ht2, htH3⟩ := htSecond
+    obtain ⟨hu2B, huH2B, huH3B, huBack2, huE2⟩ :=
+      g_cell u U 2 hu huG (by decide) (by omega)
+    change carry u (U-3) ≤ 1 at huH3B
+    change carry u (U-2) =
+      (u 2+carry u (U-3))/10 at huBack2
+    change nextColumns u U 2 =
+      (u 2+carry u 2)%10+(u 1+carry u (U-2))%10 at huE2
+    rw [hut 2 (by omega), ht2] at huE2
+    have huTwo : u 2 = 0 ∨ (u 2 = 9 ∧ carry u (U-3) = 1) := by
+      rcases huOne with h5 | h14
+      · have huL2 : carry u 2 = 0 := by simp [carry, hu0, h5]
+        rw [h5, huL2] at huE2
+        omega
+      · have huL2 : carry u 2 = 1 := by simp [carry, hu0, h14]
+        rw [h14, huL2] at huE2
+        omega
+    obtain ⟨hu3B, huH3B, huH4B, huBack3, huE3⟩ :=
+      g_cell u U 3 hu huG (by decide) (by omega)
+    change carry u (U-4) ≤ 1 at huH4B
+    change carry u (U-3) =
+      (u 3+carry u (U-4))/10 at huBack3
+    change nextColumns u U 3 =
+      (u 3+carry u 3)%10+(u 2+carry u (U-3))%10 at huE3
+    rw [hut 3 (by omega)] at huE3
+    have ht3Bound : t 3 ≤ 10 := by
+      rcases huTwo with h0 | ⟨h9, hH3⟩
+      · rw [h0] at huE3
+        omega
+      · rw [h9, hH3] at huE3
+        omega
+    have hrL3 : carry r 3 = 0 := by simp [carry, hr0, hr1, hr2]
+    have hsL3 : carry s 3 = 1 := by simp [carry, hs0, hs1, hs2]
+    have htL3 : carry t 3 = 0 := by simp [carry, ht0, ht1, ht2]
+    obtain ⟨hr3B, hrH4B, hrBack3, hrE3⟩ :=
+      ng_cell r (U+1) 3 hr hrNG (by omega)
+    change carry r ((U+1)-4) ≤ 1 at hrH4B
+    change carry r ((U+1)-3) =
+      (r 3+carry r ((U+1)-4))/10 at hrBack3
+    change nextColumns r (U+1) 3 =
+      (r 3+carry r 3)%10+(r 3+carry r ((U+1)-4))%10 at hrE3
+    rw [hrH3] at hrBack3
+    rw [hrq 3 (by omega), hq3, hrL3] at hrE3
+    obtain ⟨hs3B, hsH4B, hsBack3, hsE3⟩ :=
+      ng_cell s (U+1) 3 hs hsNG (by omega)
+    change carry s ((U+1)-4) ≤ 1 at hsH4B
+    change carry s ((U+1)-3) =
+      (s 3+carry s ((U+1)-4))/10 at hsBack3
+    change nextColumns s (U+1) 3 =
+      (s 3+carry s 3)%10+(s 3+carry s ((U+1)-4))%10 at hsE3
+    rw [hsH3] at hsBack3
+    rw [hsr 3 (by omega), hsL3] at hsE3
+    obtain ⟨ht3B, htH4B, htBack3, htE3⟩ :=
+      ng_cell t (U+1) 3 ht htNG (by omega)
+    change carry t ((U+1)-4) ≤ 1 at htH4B
+    change carry t ((U+1)-3) =
+      (t 3+carry t ((U+1)-4))/10 at htBack3
+    change nextColumns t (U+1) 3 =
+      (t 3+carry t 3)%10+(t 3+carry t ((U+1)-4))%10 at htE3
+    rw [htH3] at htBack3
+    rw [hts 3 (by omega), htL3] at htE3
+    have hrThree : r 3 = 9 ∨ r 3 = 14 := by omega
+    have hr3 : r 3 = 9 := by
+      rcases hrThree with h9 | h14
+      · exact h9
+      · rw [h14] at hsE3
+        have hs3Six : s 3 = 6 := by omega
+        rw [hs3Six] at htE3
+        omega
+    rw [hr3] at hsE3
+    have hsThree : s 3 = 4 ∨ s 3 = 9 := by omega
+    have hs3 : s 3 = 9 := by
+      rcases hsThree with h4 | h9
+      · rw [h4] at htE3
+        omega
+      · exact h9
+    rw [hs3] at htE3
+    have ht3 : t 3 = 9 := by omega
+    have hrH4 : carry r ((U+1)-4) = 1 := by omega
+    have hsH4 : carry s ((U+1)-4) = 0 := by omega
+    have htH4 : carry t ((U+1)-4) = 1 := by omega
+    rw [ht3] at huE3
+    have huL2B : carry u 2 ≤ 1 := carry_bounded u U hu.2.2.1 2 (by omega)
+    have huL3B : carry u 3 ≤ 1 := carry_bounded u U hu.2.2.1 3 (by omega)
+    have huThree : u 3 = 9 ∨ u 3 = 18 := by
+      rcases huTwo with h0 | ⟨h9, hH3⟩
+      · have huL3 : carry u 3 = 0 := by
+          change (u 2+carry u 2)/10 = 0
+          rw [h0]
+          omega
+        rw [h0, huL3] at huE3
+        omega
+      · rw [h9, hH3] at huE3
+        omega
+    have huTwoWeak : u 2 = 0 ∨ u 2 = 9 := by
+      rcases huTwo with h0 | ⟨h9, _⟩
+      · exact Or.inl h0
+      · exact Or.inr h9
+    have hrL4 : carry r 4 = 0 := by simp [carry, hr0, hr1, hr2, hr3]
+    have hsL4 : carry s 4 = 1 := by simp [carry, hs0, hs1, hs2, hs3]
+    have htL4 : carry t 4 = 0 := by simp [carry, ht0, ht1, ht2, ht3]
+    exact ⟨ha1, ha2, ha3, hq1, hq2, hq3,
+      hr1, hr2, hr3, hs1, hs2, hs3, ht1, ht2, ht3,
+      huOne, huTwoWeak, huThree,
+      haL4, haH4, hqL4, hqH4, hrL4, hrH4, hsL4, hsH4, htL4, htH4⟩
+
+#print axioms third_growth_nine_prefix
+
+end P196.Actual196NongrowthAdjacency.ZeroGapOuterFiveThirdGrowth
