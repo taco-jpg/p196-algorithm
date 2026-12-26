@@ -1,0 +1,118 @@
+name: Preserve original PR502 and PR503 gate evidence
+on:
+  push:
+    branches: [ci/pr502-pr503-publication-20261225-268]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: pr502-pr503-publication-268
+  cancel-in-progress: false
+jobs:
+  custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verify original archive and preserve exact checked tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json, os, subprocess, zipfile, io
+          from pathlib import Path
+          repo = os.environ["GITHUB_REPOSITORY"]
+          if repo != "taco-jpg/p196-algorithm":
+              raise SystemExit("Unexpected repository")
+          prefix = "/repos/" + repo
+          branch = "ci/pr502-pr503-publication-20261225-268"
+          start = os.environ["GITHUB_SHA"]
+          candidate = "bc5645a375ba51537d7a915830a1357b97e2897b"
+          tree = "483cc1210ee7585d7807c6040f46909a478d2a68"
+          base = "9efee64bcc5b7ff22183df860cf2d1847d2c70f4"
+          digest = "fd48346c4b8ba3df8966b440af10063b03278de67fc7e40949b04fd9c72f9347"
+          def api(path, data=None, method=None):
+              cmd = ["gh", "api", prefix + path]
+              if data is not None:
+                  cmd += ["--method", method or "POST", "--input", "-"]
+              return json.loads(subprocess.check_output(cmd, input=json.dumps(data).encode() if data is not None else None))
+          def blob(data):
+              return api("/git/blobs", {"content": base64.b64encode(data).decode(), "encoding": "base64"})["sha"]
+          if api("/git/ref/heads/" + branch)["object"]["sha"] != start:
+              raise SystemExit("Isolated branch moved before custody")
+          metadata = api("/actions/artifacts/17893674886")
+          if metadata["expired"] or metadata["digest"] != "sha256:" + digest:
+              raise SystemExit("Original artifact metadata mismatch")
+          raw = subprocess.check_output(["gh", "api", prefix + "/actions/artifacts/17893674886/zip"])
+          if len(raw) != 349533 or hashlib.sha256(raw).hexdigest() != digest:
+              raise SystemExit("Original artifact bytes mismatch")
+          with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+              if len(archive.infolist()) != 51 or archive.testzip() is not None:
+                  raise SystemExit("Original 51-file archive integrity failure")
+              final_raw = archive.read("final_validation.json")
+              candidate_raw = archive.read("candidate.json")
+              proof_raw = archive.read("verification.json")
+              final = json.loads(final_raw)
+              recorded = json.loads(candidate_raw)
+              if (final["status"] != "PASSED" or final["validated_tree"] != tree
+                      or final["input_commit"] != "7242c4db60e3c18eb7a0b39f6bbe8d356db0e21d"
+                      or final["base_commit"] != base
+                      or recorded["commit"] != candidate or recorded["tree"] != tree
+                      or recorded["base_commit"] != base):
+                  raise SystemExit("Original final-tree binding mismatch")
+              if any(item["returncode"] != 0 for item in final["records"]):
+                  raise SystemExit("An original gate failed")
+              labels = {item["label"] for item in final["records"]}
+              if not {"final-catalog-check", "final-references", "final-checkpoints", "final-preservation", "final-language", "canonical-verification"} <= labels:
+                  raise SystemExit("Missing original gate records")
+              if hashlib.sha256(proof_raw).hexdigest() != "1d84f9d704521c5f7aee885f1f7c431db419c17b08c66d377eefa45fd106ebc3":
+                  raise SystemExit("Canonical report bytes mismatch")
+          if api("/git/commits/" + candidate)["tree"]["sha"] != tree:
+              raise SystemExit("Candidate commit no longer has the recorded tree")
+          archive_blob = blob(raw)
+          final_blob = blob(final_raw)
+          candidate_blob = blob(candidate_raw)
+          root = "reports/research/PR502503PublicationRepair20261225/retained"
+          receipt = {
+              "status": "VERIFIED_ORIGINAL_ARCHIVE_AND_FINAL_TREE",
+              "original_run": 51902227119, "original_job": 160468115939, "artifact": 17893674886,
+              "sha256": digest, "bytes": len(raw), "members": 51,
+              "validated_commit": candidate, "validated_tree": tree,
+              "original_final_gate_records": len(final["records"]),
+              "archive_git_blob": archive_blob,
+              "decoded_job_log_git_blob": "af5d4c39f9a0b025efc6991e59cfd31fbdd9bf5d",
+              "canonical_report_sha256": hashlib.sha256(proof_raw).hexdigest(),
+              "new_Lean_or_kernel_calls": 0,
+              "custody_mode": "Exact original records retained in reachable Git history; current publication tree unchanged.",
+          }
+          receipt_blob = blob((json.dumps(receipt, indent=2, sort_keys=True) + "\n").encode())
+          entries = [
+              {"path": root + "/original_gate_artifact.zip", "mode": "100644", "type": "blob", "sha": archive_blob},
+              {"path": root + "/final_validation.json", "mode": "100644", "type": "blob", "sha": final_blob},
+              {"path": root + "/candidate.json", "mode": "100644", "type": "blob", "sha": candidate_blob},
+              {"path": root + "/decoded_job.log", "mode": "100644", "type": "blob", "sha": "af5d4c39f9a0b025efc6991e59cfd31fbdd9bf5d"},
+              {"path": root + "/custody.json", "mode": "100644", "type": "blob", "sha": receipt_blob},
+          ]
+          custody_tree = api("/git/trees", {"base_tree": tree, "tree": entries})["sha"]
+          custody_commit = api("/git/commits", {
+              "message": "Retain original PR502/503 CI artifact and exact final-tree records",
+              "tree": custody_tree, "parents": [start]})["sha"]
+          final_commit = api("/git/commits", {
+              "message": "Preserve CI custody history with the exact validated publication tree",
+              "tree": tree, "parents": [custody_commit]})["sha"]
+          if api("/git/ref/heads/" + branch)["object"]["sha"] != start:
+              raise SystemExit("Isolated branch moved; custody objects retained without ref update")
+          api("/git/refs/heads/" + branch, {"sha": final_commit, "force": False}, "PATCH")
+          result = {**receipt, "custody_commit": custody_commit, "final_commit": final_commit,
+                    "original_final_validation": final, "original_candidate": recorded}
+          Path(os.environ["RUNNER_TEMP"], "publication_custody_result.json").write_text(
+              json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          print(json.dumps(result, sort_keys=True))
+          PY
+      - name: Save custody result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr502-pr503-custody-${{ github.run_id }}
+          path: ${{ runner.temp }}/publication_custody_result.json
+          if-no-files-found: error
+          retention-days: 30
