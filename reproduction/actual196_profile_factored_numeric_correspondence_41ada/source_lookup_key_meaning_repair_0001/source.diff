@@ -1,0 +1,56 @@
+--- a/ProfileFactoredNumericCorrespondence.lean.txt
++++ b/ProfileFactoredNumericCorrespondence.lean.txt
+@@ -39,1 +39,22 @@
+-factored_decl_progress "00_before_Key"
++/-- Eliminate only an abstract list. This opaque theorem leaves the concrete
++profile table outside the case split and receives the singleton meaning as
++an explicit argument. It computes no table and introduces no new assumption
++at the public endpoint. -/
++private theorem singleton_pair_alias_meaning {α β γ : Type}
++    (meaning : γ → Prop) (fallback : γ) (pick : α → β → γ)
++    (entries : List (α × β))
++    (single : ∀ x y, entries = [(x, y)] →
++      meaning (pick x y) ↔ meaning fallback) :
++    meaning (match entries with
++      | [(x, y)] => pick x y
++      | _ => fallback) ↔ meaning fallback := by
++  cases entries with
++  | nil => exact Iff.rfl
++  | cons entry rest =>
++      cases rest with
++      | nil =>
++          cases entry with
++          | mk x y => exact single x y rfl
++      | cons next rest => exact Iff.rfl
++
++factored_decl_progress "00_before_Key"
+@@ -104,21 +125,8 @@
+-  | route target letter a b =>
+-      change
+-        Meaning M rc z last
+-          (match IncomingProfile.Quotient.Table.targetApplications (target, letter) with
+-            | [(sources, out)] => Key.z sources out a b
+-            | _ => Key.route target letter a b) ↔
+-          Meaning M rc z last (Key.route target letter a b)
+-      generalize h :
+-        IncomingProfile.Quotient.Table.targetApplications (target, letter) = applications
+-      cases applications with
+-      | nil => exact Iff.rfl
+-      | cons application rest =>
+-          cases rest with
+-          | nil =>
+-              rcases application with ⟨sources, out⟩
+-              change z sources out a b ↔
+-                IncomingProfile.Quotient.routesFromZ
+-                  IncomingProfile.Quotient.Table.rep z target letter a b
+-              exact (IncomingProfile.Quotient.Table.route_singleton_eq
+-                z target letter out sources h a b).symm
+-          | cons next rest => exact Iff.rfl
++  | route target letter a b =>
++      exact singleton_pair_alias_meaning
++        (Meaning M rc z last) (Key.route target letter a b)
++        (fun sources out => Key.z sources out a b)
++        (IncomingProfile.Quotient.Table.targetApplications (target, letter))
++        (fun sources out h =>
++          (IncomingProfile.Quotient.Table.route_singleton_eq
++            z target letter out sources h a b).symm)
