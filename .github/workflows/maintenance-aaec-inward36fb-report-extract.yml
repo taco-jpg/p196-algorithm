@@ -1,0 +1,612 @@
+name: Original inward36fb failure report extraction
+
+on:
+  push:
+    branches:
+      - maintenance/aaec-inward36fb-report-extract-01
+    paths:
+      - .github/workflows/maintenance-aaec-inward36fb-report-extract.yml
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-original-inward36fb-report-extraction
+  cancel-in-progress: false
+
+jobs:
+  extract-original-report:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.event.created == true && github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONOPTIMIZE: '0'
+    steps:
+      - name: Authenticate the fixed original ZIP and read four evidence members only
+        timeout-minutes: 5
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXTRACTOR_EVENT_CREATED: '${{ github.event.created }}'
+        run: |
+          set -euo pipefail
+          # Inline source Git fd7aa3c81e4c8ab09690a12cdab96017c59a28b2
+          # Inline source SHA256 8fb7ddc816d3879376df4d02e38ab7d031b6c4a5503c1e186540a59065e570b9
+          python3 -I -B - <<'PY'
+          """Read only four fixed evidence members from one original failure artifact.
+          
+          The whole ZIP is authenticated before in-memory inspection. This is one
+          additional artifact retrieval, never a proof, helper, test or replay.
+          """
+          import base64
+          import hashlib
+          import io
+          import json
+          import os
+          import re
+          import stat
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import zipfile
+          import zlib
+          
+          REPOSITORY = "taco-jpg/p196-algorithm"
+          REPOSITORY_ID = 1417407400
+          API_ROOT = "https://api.github.com/repos/" + REPOSITORY
+          SOURCE_RUN = 51933796625
+          SOURCE_JOB = 160568610962
+          SOURCE_WORKFLOW_ID = 468784123
+          SOURCE_ATTEMPT = 1
+          SOURCE_HEAD = "36fb199e581723064c83b0fcb85995b4ddbfbec7"
+          SOURCE_BRANCH = "research/aaec-right-phase-thirty-inward-refinement-native-01"
+          SOURCE_WORKFLOW = ".github/workflows/research-aaec-right-phase-thirty-inward-refinement.yml"
+          SOURCE_JOB_NAME = "selective-native"
+          BASELINE = "4b93657d8ea66663d1c5b8042d496eb6ceb2c767"
+          PROJECT = "UniformCapRightPhaseThirtyInwardRefinement"
+          ARTIFACT_ID = 17906199175
+          ARTIFACT_NAME = "aaec-right-phase-thirty-inward-refinement-51933796625-1"
+          ZIP_BYTES = 7875207
+          ZIP_SHA256 = "71b341cc85ad8904d2e52bc4747426a348712f0ef44e9969682cd813ba1d8994"
+          INDEX_RECORDS = 107
+          RUN_PATH = "/actions/runs/" + str(SOURCE_RUN)
+          JOB_PATH = "/actions/jobs/" + str(SOURCE_JOB)
+          ARTIFACT_PATH = "/actions/artifacts/" + str(ARTIFACT_ID)
+          ZIP_PATH = ARTIFACT_PATH + "/zip"
+          API_PATHS = frozenset((RUN_PATH, JOB_PATH, ARTIFACT_PATH, ZIP_PATH))
+          MEMBER_ROOT = "aaec-right-phase-thirty-inward-refinement/run_51933796625_attempt_1/"
+          SETUP_ROOT = "aaec-right-phase-thirty-inward-refinement-setup/"
+          EXTRACTOR_BRANCH = "maintenance/aaec-inward36fb-report-extract-01"
+          EXTRACTOR_WORKFLOW = ".github/workflows/maintenance-aaec-inward36fb-report-extract.yml"
+          API_JSON_LIMIT = 2 * 1024 * 1024
+          REPORT_FULL_LIMIT = 1024 * 1024
+          REPORT_PARSE_LIMIT = 32 * 1024 * 1024
+          SUPPORT_LIMIT = 512 * 1024
+          ZIP_ENTRY_LIMIT = 256
+          ZIP_MEMBER_LIMIT = 32 * 1024 * 1024
+          ZIP_TOTAL_LIMIT = 128 * 1024 * 1024
+          STRUCTURED_LIMIT = 128 * 1024
+          OUTPUT_LIMIT = 2 * 1024 * 1024
+          CHUNK_BYTES = 3072
+          WORK_SECONDS = 240
+          PREFIX = "P196_FIXED_ORIGINAL_ARTIFACT_REPORT_V1 "
+          STARTED = time.monotonic()
+          PINNED_FILES = {
+              "verification_report.json": "1c603113b9b6568e1d6b95733246aa0ac1294e24261376addb720c23063e081c",
+              "canonical_verify/receipt.json": "9e485172b3da0d856f969560f057627ed65a1d55e878ee5d12312b9a2434317e",
+              "ACCEPTANCE_BINDING.json": "2202169d48023729fa8636be73a4d4ae352a5e9d0ce281ba6b7098c535445b45",
+              "ARTIFACT_INDEX.json": "e9f9850bc01043f717700a4f7155eb782cce213262a303411e9fddd739bc3cf1"
+          }
+          MODULE_SOURCE_SHA256 = {
+              "P196.UniformCapGluing.RightPhaseThirtyFourteenZero35Predecessor": "6bbeb2d9aadb13dc354382412b41143a5d61e9bb6b4520f28110bf7e98a40cd1",
+              "P196.UniformCapGluing.RightPhaseThirtyThirdSix": "cc9ebd0b374b63dfdf03db237a9d90a62cc1f3d75a571886d9963fc49cca18bc",
+              "P196.UniformCapGluing.RightZero35SuffixRigidity": "4ded6563968029f84ac09e6d4ccafe55d46d5edf0f432b8751bb17e697ccc22d",
+              "P196.UniformCapGluing.RightZero35WindowObstruction": "59b00a1ea8e73f35fe507a004b1e563e29dd6fcd140ae260312d94616f830fa7"
+          }
+          
+          class StopCourier(Exception):
+              pass
+          
+          def require(ok, code):
+              if not ok:
+                  raise StopCourier(code)
+          
+          def digest(raw):
+              return hashlib.sha256(raw).hexdigest()
+          
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          
+          def remaining_timeout():
+              remaining = WORK_SECONDS - (time.monotonic() - STARTED)
+              require(remaining > 0, "COURIER_WALL_BOUND")
+              return min(45.0, remaining)
+          
+          def opener():
+              # Ignore inherited proxies and disable automatic credential-bearing redirects.
+              return urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+          
+          def read_limited(response, limit):
+              require(response.status == 200, "RESPONSE_STATUS")
+              require(response.headers.get("Content-Encoding", "").lower() in ("", "identity"),
+                      "UNEXPECTED_CONTENT_ENCODING")
+              declared = response.headers.get("Content-Length")
+              if declared is not None:
+                  require(re.fullmatch(r"[0-9]+", declared) is not None, "CONTENT_LENGTH_FORMAT")
+                  require(int(declared) <= limit, "DECLARED_BYTE_BOUND")
+              blocks, used = [], 0
+              while True:
+                  remaining_timeout()
+                  block = response.read(min(65536, limit + 1 - used))
+                  if not block:
+                      break
+                  used += len(block)
+                  require(used <= limit, "OBSERVED_BYTE_BOUND")
+                  blocks.append(block)
+              raw = b"".join(blocks)
+              if declared is not None:
+                  require(len(raw) == int(declared), "CONTENT_LENGTH_MISMATCH")
+              return raw
+          
+          def unique_object(pairs):
+              result = {}
+              for key, value in pairs:
+                  require(key not in result, "DUPLICATE_JSON_KEY")
+                  result[key] = value
+              return result
+          
+          def reject_constant(value):
+              raise StopCourier("NONFINITE_JSON_CONSTANT")
+          
+          def require_integer(value, expected, code):
+              require(type(value) is int and value == expected, code)
+          
+          
+          def api_open(path, token):
+              require(path in API_PATHS, "API_PATH_NOT_ALLOWED")
+              request = urllib.request.Request(API_ROOT + path, method="GET", headers={
+                  "Authorization": "Bearer " + token,
+                  "Accept": "application/vnd.github+json",
+                  "Accept-Encoding": "identity",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "p196-fixed-artifact-diagnostic-extractor",
+              })
+              return opener().open(request, timeout=remaining_timeout())
+          
+          
+          def parse_json(raw):
+              try:
+                  value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object,
+                                     parse_constant=reject_constant)
+              except (UnicodeDecodeError, json.JSONDecodeError):
+                  raise StopCourier("INVALID_JSON") from None
+              require(type(value) is dict, "JSON_OBJECT_REQUIRED")
+              return value
+          
+          
+          def api_json(path, token):
+              require(path in (RUN_PATH, JOB_PATH, ARTIFACT_PATH), "METADATA_PATH_NOT_ALLOWED")
+              try:
+                  response = api_open(path, token)
+              except urllib.error.HTTPError as error:
+                  error.close()
+                  raise StopCourier("METADATA_HTTP_STATUS") from None
+              with response:
+                  raw = read_limited(response, API_JSON_LIMIT)
+              return parse_json(raw), {"path": path, "bytes": len(raw), "sha256": digest(raw)}
+          
+          
+          def validate_run(value):
+              require_integer(value.get("id"), SOURCE_RUN, "SOURCE_RUN_ID")
+              require_integer(value.get("workflow_id"), SOURCE_WORKFLOW_ID, "SOURCE_WORKFLOW_ID")
+              require_integer(value.get("run_attempt"), SOURCE_ATTEMPT, "SOURCE_ATTEMPT")
+              for key, expected in (("head_sha", SOURCE_HEAD), ("head_branch", SOURCE_BRANCH),
+                                    ("path", SOURCE_WORKFLOW), ("event", "push"),
+                                    ("status", "completed"), ("conclusion", "failure")):
+                  require(value.get(key) == expected, "SOURCE_RUN_" + key.upper())
+              for key in ("repository", "head_repository"):
+                  row = value.get(key)
+                  require(type(row) is dict, "SOURCE_REPOSITORY_OBJECT")
+                  require_integer(row.get("id"), REPOSITORY_ID, "SOURCE_REPOSITORY_ID")
+                  require(row.get("full_name") == REPOSITORY, "SOURCE_REPOSITORY_NAME")
+              return {key: value[key] for key in
+                      ("id", "workflow_id", "run_attempt", "head_sha", "head_branch",
+                       "path", "event", "status", "conclusion")}
+          
+          
+          def validate_job(value):
+              require_integer(value.get("id"), SOURCE_JOB, "SOURCE_JOB_ID")
+              require_integer(value.get("run_id"), SOURCE_RUN, "SOURCE_JOB_RUN")
+              require_integer(value.get("run_attempt"), SOURCE_ATTEMPT, "SOURCE_JOB_ATTEMPT")
+              for key, expected in (("head_sha", SOURCE_HEAD), ("head_branch", SOURCE_BRANCH),
+                                    ("name", SOURCE_JOB_NAME), ("status", "completed"),
+                                    ("conclusion", "failure")):
+                  require(value.get(key) == expected, "SOURCE_JOB_" + key.upper())
+              require(value.get("run_url") == API_ROOT + RUN_PATH, "SOURCE_JOB_RUN_URL")
+              steps = value.get("steps")
+              require(type(steps) is list and len(steps) == 14
+                      and all(type(row) is dict for row in steps), "SOURCE_JOB_STEPS")
+              required = {
+                  "One bounded canonical changed-source verification": "failure",
+                  "Export original outcomes and reviewable text receipts": "success",
+                  "Retain exact native evidence even on failure": "success",
+                  "Save genuine cache progress even on failure": "success",
+              }
+              names = [row.get("name") for row in steps]
+              require(len(set(names)) == len(names), "DUPLICATE_SOURCE_JOB_STEP")
+              require(all(row.get("status") == "completed" for row in steps),
+                      "SOURCE_JOB_STEPS_INCOMPLETE")
+              for name, conclusion in required.items():
+                  require(names.count(name) == 1, "REQUIRED_SOURCE_STEP")
+                  require(steps[names.index(name)].get("conclusion") == conclusion,
+                          "SOURCE_STEP_CONCLUSION")
+              return {"id": SOURCE_JOB, "run_id": SOURCE_RUN, "run_attempt": SOURCE_ATTEMPT,
+                      "head_sha": SOURCE_HEAD, "head_branch": SOURCE_BRANCH,
+                      "name": SOURCE_JOB_NAME, "status": "completed", "conclusion": "failure",
+                      "steps": [{"name": row["name"], "status": row["status"],
+                                 "conclusion": row.get("conclusion")} for row in steps]}
+          
+          
+          def validate_artifact(value):
+              require_integer(value.get("id"), ARTIFACT_ID, "ARTIFACT_ID")
+              require_integer(value.get("size_in_bytes"), ZIP_BYTES, "ARTIFACT_API_BYTES")
+              require(value.get("name") == ARTIFACT_NAME, "ARTIFACT_NAME")
+              require(value.get("digest") == "sha256:" + ZIP_SHA256, "ARTIFACT_API_DIGEST")
+              require(value.get("expired") is False, "ARTIFACT_EXPIRED")
+              require(value.get("archive_download_url") == API_ROOT + ZIP_PATH,
+                      "ARTIFACT_ARCHIVE_URL")
+              row = value.get("workflow_run")
+              require(type(row) is dict, "ARTIFACT_RUN_OBJECT")
+              for key, expected in (("id", SOURCE_RUN), ("repository_id", REPOSITORY_ID),
+                                    ("head_repository_id", REPOSITORY_ID)):
+                  require_integer(row.get(key), expected, "ARTIFACT_RUN_" + key.upper())
+              require(row.get("head_sha") == SOURCE_HEAD and row.get("head_branch") == SOURCE_BRANCH,
+                      "ARTIFACT_SOURCE_HEAD")
+              return {"id": ARTIFACT_ID, "name": ARTIFACT_NAME, "size_in_bytes": ZIP_BYTES,
+                      "digest": "sha256:" + ZIP_SHA256, "expired": False,
+                      "run_id": SOURCE_RUN, "head_sha": SOURCE_HEAD, "head_branch": SOURCE_BRANCH}
+          
+          
+          def observe_source(token):
+              run, run_pin = api_json(RUN_PATH, token)
+              job, job_pin = api_json(JOB_PATH, token)
+              artifact, artifact_pin = api_json(ARTIFACT_PATH, token)
+              return {"run": validate_run(run), "job": validate_job(job),
+                      "artifact": validate_artifact(artifact)}, [run_pin, job_pin, artifact_pin]
+          
+          
+          def validate_storage_location(location):
+              require(type(location) is str and 0 < len(location) <= 16384, "STORAGE_LOCATION_SIZE")
+              try:
+                  target = urllib.parse.urlsplit(location)
+                  host = (target.hostname or "").lower()
+                  port = target.port
+              except ValueError:
+                  raise StopCourier("STORAGE_LOCATION_FORMAT") from None
+              require(target.scheme == "https" and target.username is None and target.password is None
+                      and port in (None, 443) and not target.fragment, "STORAGE_LOCATION_ORIGIN")
+              require(host.endswith(".blob.core.windows.net")
+                      or host.endswith(".githubusercontent.com")
+                      or host.endswith(".amazonaws.com"), "STORAGE_LOCATION_HOST")
+              return location
+          
+          def read_original_zip(token):
+              try:
+                  response = api_open(ZIP_PATH, token)
+              except urllib.error.HTTPError as error:
+                  try:
+                      require(error.code in (301, 302, 303, 307, 308), "ZIP_REDIRECT_STATUS")
+                      location = validate_storage_location(error.headers.get("Location", ""))
+                  finally:
+                      error.close()
+                  # This second request has no Authorization header. Further redirects are rejected.
+                  request = urllib.request.Request(location, method="GET", headers={
+                      "Accept-Encoding": "identity",
+                      "User-Agent": "p196-fixed-artifact-diagnostic-extractor",
+                  })
+                  try:
+                      response = opener().open(request, timeout=remaining_timeout())
+                  except urllib.error.HTTPError as error:
+                      error.close()
+                      raise StopCourier("STORAGE_HTTP_STATUS") from None
+              with response:
+                  raw = read_limited(response, ZIP_BYTES)
+              require(len(raw) == ZIP_BYTES and digest(raw) == ZIP_SHA256,
+                      "ORIGINAL_ZIP_BYTES_OR_HASH")
+              return raw
+          
+          
+          def safe_name(name, directory=False):
+              require(type(name) is str and 0 < len(name) <= 512 and name.isascii(),
+                      "ZIP_NAME_FORMAT")
+              require(all(32 <= ord(ch) < 127 for ch in name)
+                      and "\\" not in name and ":" not in name, "ZIP_NAME_CHARACTERS")
+              require(not name.startswith("/") and name.endswith("/") == directory,
+                      "ZIP_NAME_ABSOLUTE_OR_DIRECTORY")
+              parts = (name[:-1] if directory else name).split("/")
+              require(0 < len(parts) <= 32
+                      and all(part not in ("", ".", "..") and len(part) <= 255 for part in parts),
+                      "ZIP_NAME_COMPONENT")
+              return name
+          
+          
+          def read_member(archive, info, limit):
+              require(0 <= info.file_size <= limit, "WHITELIST_MEMBER_BOUND")
+              blocks, used, crc = [], 0, 0
+              with archive.open(info, "r") as stream:
+                  while True:
+                      remaining_timeout()
+                      block = stream.read(min(65536, limit + 1 - used))
+                      if not block:
+                          break
+                      used += len(block)
+                      require(used <= limit, "WHITELIST_DECOMPRESSION_BOUND")
+                      blocks.append(block)
+                      crc = zlib.crc32(block, crc)
+              raw = b"".join(blocks)
+              require(len(raw) == info.file_size, "WHITELIST_MEMBER_SIZE")
+              require((crc & 0xffffffff) == info.CRC, "WHITELIST_MEMBER_CRC")
+              return raw
+          
+          
+          
+          def inspect_archive(raw):
+              require(raw.startswith(b"PK\x03\x04"), "ZIP_LOCAL_HEADER")
+              members, selected, pins = {}, {}, {}
+              with zipfile.ZipFile(io.BytesIO(raw), "r") as archive:
+                  infos = archive.infolist()
+                  require(0 < len(infos) <= ZIP_ENTRY_LIMIT, "ZIP_ENTRY_COUNT")
+                  total, folded, offsets = 0, set(), set()
+                  directory_names = {MEMBER_ROOT, MEMBER_ROOT.split("/")[0] + "/", SETUP_ROOT}
+                  for info in infos:
+                      remaining_timeout()
+                      name = safe_name(info.filename, info.is_dir())
+                      require(info.orig_filename == name, "ZIP_ORIGINAL_NAME_CHANGED")
+                      require(name not in members and name.rstrip("/").lower() not in folded,
+                              "ZIP_DUPLICATE_NAME")
+                      folded.add(name.rstrip("/").lower())
+                      require(name.startswith(MEMBER_ROOT) or name.startswith(SETUP_ROOT)
+                              or (info.is_dir() and name in directory_names), "ZIP_UNEXPECTED_ROOT")
+                      kind = stat.S_IFMT(info.external_attr >> 16)
+                      require(kind in (0, stat.S_IFDIR if info.is_dir() else stat.S_IFREG),
+                              "ZIP_LINK_OR_SPECIAL_MEMBER")
+                      require((info.flag_bits & 1) == 0, "ZIP_ENCRYPTED_MEMBER")
+                      require(info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),
+                              "ZIP_COMPRESSION_METHOD")
+                      require(0 <= info.file_size <= ZIP_MEMBER_LIMIT
+                              and 0 <= info.compress_size <= ZIP_BYTES, "ZIP_DECLARED_MEMBER_BOUND")
+                      require(0 <= info.header_offset < ZIP_BYTES
+                              and info.header_offset not in offsets, "ZIP_HEADER_OFFSET")
+                      offsets.add(info.header_offset)
+                      require(not info.is_dir() or info.file_size == 0, "ZIP_DIRECTORY_DATA")
+                      total += info.file_size
+                      require(total <= ZIP_TOTAL_LIMIT, "ZIP_DECLARED_TOTAL_BOUND")
+                      members[name] = info
+                  for name in members:
+                      parts = name.rstrip("/").split("/")
+                      for count in range(1, len(parts)):
+                          ancestor = "/".join(parts[:count])
+                          require(ancestor not in members, "ZIP_FILE_AS_DIRECTORY")
+                  for relative, expected_sha in PINNED_FILES.items():
+                      name = MEMBER_ROOT + relative
+                      require(name in members and not members[name].is_dir(), "WHITELIST_MEMBER_MISSING")
+                      limit = REPORT_PARSE_LIMIT if relative == "verification_report.json" else SUPPORT_LIMIT
+                      body = read_member(archive, members[name], limit)
+                      require(digest(body) == expected_sha, "WHITELIST_MEMBER_SHA256")
+                      selected[relative] = body
+                      pins[relative] = {"archive_path": name, "bytes": len(body),
+                                        "sha256": expected_sha, "crc32": members[name].CRC,
+                                        "crc_checked": True}
+                  index = parse_json(selected["ARTIFACT_INDEX.json"])
+                  require(index.get("input_commit") == SOURCE_HEAD, "INDEX_SOURCE_HEAD")
+                  files = index.get("files")
+                  require(type(files) is dict and len(files) == INDEX_RECORDS, "INDEX_FILE_COUNT")
+                  require("ARTIFACT_INDEX.json" not in files, "INDEX_SELF_REFERENCE")
+                  for relative, row in files.items():
+                      safe_name(relative)
+                      require(type(row) is dict and set(row) == {"sha256", "bytes"}, "INDEX_ROW_SCHEMA")
+                      require(type(row["bytes"]) is int and 0 <= row["bytes"] <= ZIP_MEMBER_LIMIT,
+                              "INDEX_ROW_SIZE")
+                      require(type(row["sha256"]) is str
+                              and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is not None,
+                              "INDEX_ROW_SHA256")
+                      name = MEMBER_ROOT + relative
+                      require(name in members and not members[name].is_dir()
+                              and members[name].file_size == row["bytes"], "INDEX_MEMBER_SIZE_BINDING")
+                  for relative in PINNED_FILES:
+                      if relative != "ARTIFACT_INDEX.json":
+                          require(relative in files and files[relative]["sha256"] == pins[relative]["sha256"]
+                                  and files[relative]["bytes"] == pins[relative]["bytes"],
+                                  "INDEX_WHITELIST_BINDING")
+              return selected, pins, {
+                  "archive_members": len(members), "declared_uncompressed_bytes": total,
+                  "index_records": INDEX_RECORDS, "indexed_member_sizes_checked": INDEX_RECORDS,
+                  "body_read_whitelist": list(PINNED_FILES), "unselected_bodies_read": 0,
+                  "crc_scope": "All four selected bodies only; other bodies are authenticated by the exact whole-ZIP SHA256 but are not decompressed or individually CRC-tested.",
+              }
+          
+          
+          
+          def encoded_json(value):
+              return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                ensure_ascii=True, allow_nan=False).encode("ascii")
+          
+          
+          def validate_evidence(selected):
+              report = parse_json(selected["verification_report.json"])
+              receipt = parse_json(selected["canonical_verify/receipt.json"])
+              binding = parse_json(selected["ACCEPTANCE_BINDING.json"])
+              require(report.get("source_commit") == SOURCE_HEAD
+                      and report.get("mode") == "changed" and report.get("base") == BASELINE,
+                      "REPORT_SOURCE_AND_MODE")
+              require(report.get("requested_build_modules") == sorted(MODULE_SOURCE_SHA256)
+                      and report.get("requested_audit_projects") == [PROJECT], "REPORT_SELECTED_SCOPE")
+              require(report.get("verification_script_sha256") ==
+                      "825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9",
+                      "REPORT_VERIFIER_IDENTITY")
+              sources = report.get("source_modules_sha256")
+              require(type(sources) is dict
+                      and all(sources.get(module) == expected
+                              for module, expected in MODULE_SOURCE_SHA256.items()),
+                      "REPORT_SELECTED_SOURCE_IDENTITIES")
+              require(report.get("status") == "failed", "REPORT_FAILURE_STATUS")
+              phases = report.get("phases")
+              require(type(phases) is dict and type(phases.get("build")) is dict
+                      and type(phases.get("rules")) is dict, "REPORT_PHASE_OBJECTS")
+              require(phases["rules"].get("status") == "passed"
+                      and phases["build"].get("status") == "failed", "REPORT_PHASE_STATUSES")
+              require_integer(phases["build"].get("returncode"), 1, "REPORT_BUILD_RETURN_CODE")
+              tail = phases["build"].get("diagnostic_tail")
+              require(type(tail) is str and len(tail) <= 8000, "REPORT_ORIGINAL_DIAGNOSTIC_TAIL")
+              require(type(report.get("errors")) is list, "REPORT_ERRORS_LIST")
+              require("kernel_replay" not in phases and "axioms" not in phases,
+                      "UNEXPECTED_LATER_VERIFICATION_PHASE")
+              require(binding.get("input_commit") == SOURCE_HEAD
+                      and binding.get("baseline_commit") == BASELINE
+                      and binding.get("modules") == list(MODULE_SOURCE_SHA256), "ACCEPTANCE_SOURCE_SCOPE")
+              require(binding.get("status") == "FAILED_OR_INCOMPLETE"
+                      and binding.get("checker_mode") == "not_established", "ACCEPTANCE_FAILURE_ONLY")
+              require(binding.get("raw_report_sha256") == PINNED_FILES["verification_report.json"]
+                      and binding.get("native_receipt_sha256") == PINNED_FILES["canonical_verify/receipt.json"],
+                      "ACCEPTANCE_REPORT_RECEIPT_HASHES")
+              require(binding.get("canonical_whole_repository_claim") is False,
+                      "UNEXPECTED_WHOLE_REPOSITORY_CLAIM")
+              module_bindings = binding.get("module_bindings")
+              require(type(module_bindings) is dict and set(module_bindings) == set(MODULE_SOURCE_SHA256),
+                      "ACCEPTANCE_MODULE_BINDINGS")
+              require(all(type(module_bindings[module]) is dict
+                          and module_bindings[module].get("source_sha256") == expected
+                          for module, expected in MODULE_SOURCE_SHA256.items()),
+                      "ACCEPTANCE_SELECTED_SOURCE_IDENTITIES")
+              require_integer(receipt.get("native_returncode"), 1, "RECEIPT_NATIVE_EXIT")
+              require(receipt.get("status") == "FAILED_OR_INCOMPLETE"
+                      and receipt.get("watchdog_trigger") is None, "RECEIPT_FAILURE_WITHOUT_WATCHDOG")
+              require(receipt.get("stdout_sha256") ==
+                      "8e9c132f93cbc58958c3682bc8cdce7362d4a5bdb9caf8a4c1e6af702ad0ba4c",
+                      "RECEIPT_CURRENT_STDOUT")
+              require(receipt.get("stderr_sha256") ==
+                      "c4a27db198c4d8632369ee6102944ef46e83c20d685f7c17a6aaff9cfcfc710f",
+                      "RECEIPT_CURRENT_STDERR")
+              processes = receipt.get("observed_processes")
+              require(type(processes) is list, "RECEIPT_PROCESS_LIST")
+              fields = {key: report[key] for key in (
+                  "schema", "status", "source_commit", "mode", "base", "requested_build_modules",
+                  "requested_audit_projects", "toolchain", "compiler_version", "errors", "phases",
+              ) if key in report}
+              require(len(encoded_json(fields)) <= STRUCTURED_LIMIT, "REPORT_FIELD_OUTPUT_BOUND")
+              receipt_fields = {key: value for key, value in receipt.items() if key != "observed_processes"}
+              summary = {"report_fields": fields, "receipt_fields": receipt_fields,
+                         "observed_process_count": len(processes), "process_list_transmitted": False,
+                         "acceptance_binding_values": binding,
+                         "support_raw_files_transmitted": False}
+              require(len(encoded_json(summary)) <= STRUCTURED_LIMIT, "SUPPORT_SUMMARY_OUTPUT_BOUND")
+              return fields, summary
+          
+          
+          def extractor_context():
+              require(os.environ.get("GITHUB_ACTIONS") == "true", "ACTUAL_ACTIONS_REQUIRED")
+              require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY, "EXTRACTOR_REPOSITORY")
+              require(os.environ.get("GITHUB_REPOSITORY_ID") == str(REPOSITORY_ID),
+                      "EXTRACTOR_REPOSITORY_ID")
+              require(os.environ.get("GITHUB_EVENT_NAME") == "push", "EXTRACTOR_EVENT")
+              require(os.environ.get("EXTRACTOR_EVENT_CREATED") == "true", "EXTRACTOR_INITIAL_PUSH")
+              require(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "EXTRACTOR_FIRST_ATTEMPT")
+              require(os.environ.get("GITHUB_REF") == "refs/heads/" + EXTRACTOR_BRANCH, "EXTRACTOR_REF")
+              require(os.environ.get("GITHUB_WORKFLOW_REF") ==
+                      REPOSITORY + "/" + EXTRACTOR_WORKFLOW + "@refs/heads/" + EXTRACTOR_BRANCH,
+                      "EXTRACTOR_WORKFLOW_REF")
+              require(os.environ.get("GITHUB_JOB") == "extract-original-report", "EXTRACTOR_JOB")
+              run_id, head = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_SHA", "")
+              require(re.fullmatch(r"[1-9][0-9]*", run_id) is not None
+                      and int(run_id) != SOURCE_RUN, "EXTRACTOR_RUN")
+              require(re.fullmatch(r"[0-9a-f]{40}", head) is not None
+                      and head != SOURCE_HEAD, "EXTRACTOR_HEAD")
+              return {"repository": REPOSITORY, "run_id": int(run_id), "attempt": 1,
+                      "head": head, "ref": "refs/heads/" + EXTRACTOR_BRANCH,
+                      "job": "extract-original-report"}
+          
+          
+          def rendered_frames(records):
+              return b"".join((PREFIX + json.dumps(row, sort_keys=True, separators=(",", ":"),
+                                                 ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+                              for row in records)
+          
+          
+          def main():
+              require(len(sys.argv) == 1, "NO_RUNTIME_INPUTS_ALLOWED")
+              extractor = extractor_context()
+              token = os.environ.get("GH_TOKEN", "")
+              require(0 < len(token) <= 8192 and "\r" not in token and "\n" not in token,
+                      "READ_ONLY_TOKEN_REQUIRED")
+              before, before_pins = observe_source(token)
+              raw_zip = read_original_zip(token)
+              after, after_pins = observe_source(token)
+              require(before == after, "ORIGINAL_IDENTITY_CHANGED_DURING_READ")
+              selected, member_pins, archive_scope = inspect_archive(raw_zip)
+              fields, summary = validate_evidence(selected)
+              raw_report = selected["verification_report.json"]
+              if len(raw_report) <= REPORT_FULL_LIMIT:
+                  body, mode = raw_report, "EXACT_RAW_REPORT_BYTES"
+              else:
+                  body, mode = encoded_json(fields), "EXACT_SELECTED_REPORT_VALUES_ONLY"
+                  require(len(body) <= STRUCTURED_LIMIT, "STRUCTURED_REPORT_OUTPUT_BOUND")
+              payload = {"mode": mode, "bytes": len(body), "sha256": digest(body),
+                         "raw_report_bytes": len(raw_report),
+                         "raw_report_sha256": PINNED_FILES["verification_report.json"],
+                         "raw_report_fully_transmitted": mode == "EXACT_RAW_REPORT_BYTES"}
+              count = (len(body) + CHUNK_BYTES - 1) // CHUNK_BYTES
+              records = [{
+                  "kind": "BEGIN", "extractor": extractor, "original": before,
+                  "metadata_before": before_pins, "metadata_after": after_pins,
+                  "zip": {"artifact_id": ARTIFACT_ID, "bytes": ZIP_BYTES, "sha256": ZIP_SHA256,
+                          "whole_zip_hash_checked": True, "zip_bytes_transmitted": False},
+                  "members": member_pins, "archive_scope": archive_scope,
+                  "payload": payload, "diagnostic_values": summary,
+                  "retrieval_accounting": {"prior_connector_zip_acquisitions": 1,
+                                           "additional_fixed_artifact_gets_this_job": 1,
+                                           "prior_file_reference": "file_00000000243c91f5a1c7037c43cf8c38"},
+                  "limits": {"report_full_bytes": REPORT_FULL_LIMIT, "report_parse_bytes": REPORT_PARSE_LIMIT,
+                             "structured_bytes": STRUCTURED_LIMIT, "encoded_output_bytes": OUTPUT_LIMIT,
+                             "chunk_bytes": CHUNK_BYTES},
+                  "chunk_count": count, "encoding": "base64",
+                  "qualification": "Only current original failure evidence. No proof, helper, test, replay, cache, ref or publication operation. The original verifier may already have truncated its report tail; missing text is never reconstructed.",
+              }]
+              for chunk, offset in enumerate(range(0, len(body), CHUNK_BYTES)):
+                  records.append({"kind": "CHUNK", "chunk": chunk, "offset": offset,
+                                  "base64": base64.b64encode(body[offset:offset + CHUNK_BYTES]).decode("ascii")})
+              records.append({"kind": "END", "status": "AUTHENTICATED_ORIGINAL_FAILURE_DIAGNOSTICS_ONLY",
+                              "extractor": extractor, "payload": payload, "chunk_count": count,
+                              "frame_count": count + 2, "original_acceptance_claimed": False,
+                              "full_artifact_audit_claimed": False, "automatic_publication": False})
+              wire = rendered_frames(records)
+              require(len(wire) <= OUTPUT_LIMIT, "ENCODED_OUTPUT_BOUND")
+              remaining_timeout()
+              require(sys.stdout.buffer.write(wire) == len(wire), "STDOUT_SHORT_WRITE")
+              sys.stdout.buffer.flush()
+              return 0
+          
+          
+          if __name__ == "__main__":
+              try:
+                  result = main()
+              except Exception as error:
+                  code = str(error) if isinstance(error, StopCourier) else "READ_ONLY_EXTRACTOR_EXCEPTION"
+                  if re.fullmatch(r"[A-Z0-9_]{1,96}", code) is None:
+                      code = "INVALID_ERROR_CODE"
+                  failure = rendered_frames([{"kind": "REJECTED", "code": code,
+                                              "artifact_id": ARTIFACT_ID, "source_run": SOURCE_RUN,
+                                              "source_job": SOURCE_JOB, "source_head": SOURCE_HEAD,
+                                              "original_acceptance_claimed": False}])
+                  try:
+                      sys.stdout.buffer.write(failure)
+                      sys.stdout.buffer.flush()
+                  except Exception:
+                      pass
+                  result = 1
+              raise SystemExit(result)
+          PY
