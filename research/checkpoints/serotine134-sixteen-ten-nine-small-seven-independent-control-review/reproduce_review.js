@@ -1,0 +1,14 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");
+const D=Function(read("digests.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("hash_text.js")+";return hashText;")(D);
+const P=Function(read("lean_text.js")+";return {declarations,explicitArguments,auditExamples};")();
+const R=Function(read("python_regions.js")+";return pythonRegions;")();
+const I=JSON.parse(read("REVIEW_INPUTS.json"));
+const result=Function(read("verify_current_control.js")+";return verifyCurrentControl;")()(I,H,P,R);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("CHECK_RESULTS.json"))))throw Error("Current check reproduction mismatch");
+const contract=Function(read("verify_report_contract.js")+";return verifyReportContract;")()(JSON.parse(read("COMBINED_REVIEW.json")),I,H);
+if(JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("CONTRACT_CHECK.json"))))throw Error("Report contract reproduction mismatch");
+if(result.checks_failed||contract.checks_failed)throw Error("Review failed");
+process.stdout.write(JSON.stringify({static:result.checks_passed,contract:contract.checks_passed,failed:0,production_invocations:0})+"\n");
