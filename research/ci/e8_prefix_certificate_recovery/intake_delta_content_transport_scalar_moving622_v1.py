@@ -16,7 +16,7 @@ BASE = {
 BASE_HELPER_SHA = "fb9186c679848c7cdee03a5ec9c1978755eb71194f6af9a2284bee90b253e7e8"
 INTAKE_STATUS = "EXACT_FIXED_SCALAR_MOVING622_BINDINGS_RESTORED_NO_PROOF_EXECUTION"
 INTAKE_PATH = "research/ci/e8_prefix_certificate_recovery/intake_scalar_moving_compatible622_v1.py"
-INTAKE_SHA = "b5db94557ddda2eff8abd70eb41d9c67b0b57cbc27364aa366223ce621edf58a"
+INTAKE_SHA = "c01c7b39ebd8a20db380bd589750236aef81a656a17be4a0e674acf6f934c231"
 PIN_KEYS = {
     "source_pins.json": "source_plan_sha256",
     "intake_receipt.json": "intake_receipt_sha256",
