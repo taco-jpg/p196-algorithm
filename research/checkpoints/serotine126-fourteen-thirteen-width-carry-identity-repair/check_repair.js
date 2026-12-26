@@ -1,0 +1,43 @@
+function checkFourteenThirteenRepair(input,H){
+ const checks=[],check=(id,pass)=>checks.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const pin=s=>{const p=H.pin(s);return {bytes:p.bytes,git_blob:p.git_blob_sha1,sha256:p.sha256};};
+ for(const [name,r]of Object.entries(input.records))check("complete text identity "+name,eq(pin(r.content),r.pin));
+ const old=input.records.baseline_source.content,s=input.records.source.content,a=input.records.audit.content,oa=input.records.baseline_audit.content,f=input.delta;
+ check("unique forward frame",old.split(f.before).length===2);
+ check("unique inverse frame",s.split(f.after).length===2);
+ check("whole source forward",old.replace(f.before,f.after)===s);
+ check("whole source inverse",s.replace(f.after,f.before)===old);
+ check("exact plus118 bytes",pin(s).bytes-pin(old).bytes===118);
+ check("exact unchanged audit",a===oa);
+ const blocks=text=>{const ms=[...text.matchAll(/^(?:(?:private )?(?:def|theorem)|structure) ([A-Za-z0-9_]+)/gm)];return ms.map((m,i)=>{const end=i+1<ms.length?ms[i+1].index:text.length,sep=text.indexOf(":=",m.index);return{name:m[1],header:text.slice(m.index,sep),block:text.slice(m.index,end)}});};
+ const before=blocks(old),after=blocks(s);
+ check("all nine declaration names",eq(before.map(x=>x.name),after.map(x=>x.name))&&before.length===9);
+ for(let i=0;i<before.length;i++){check("unchanged full declaration header "+before[i].name,before[i].header===after[i].header);if(i<8)check("unchanged private body "+before[i].name,before[i].block===after[i].block);}
+ const extract=(text,re)=>{const m=[...text.matchAll(re)][0];return text.slice(m.index+m[0].length,text.indexOf(":=",m.index+m[0].length));};
+ const raw=extract(s,/^theorem [A-Za-z0-9_]+/gm),prior=extract(old,/^theorem [A-Za-z0-9_]+/gm),expanded=extract(a,/^example\b/gm);
+ check("one public theorem",[...s.matchAll(/^theorem /gm)].length===1);
+ check("one literal audit example",[...a.matchAll(/^example\b/gm)].length===1);
+ check("public raw type unchanged",raw===prior);
+ check("audit full type matches public",raw.trim()===expanded.trim());
+ check("full9 audit application",a.includes(input.endpoint+" k W d hk hcanon hW h0 h1 h2"));
+ check("source single exact import",eq([...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Foundations.LychrelDigitSums"]));
+ check("audit sole module import",eq([...a.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[input.module]));
+ check("source and audit exact axiom command",eq([...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),[input.endpoint])&&eq([...a.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),[input.endpoint]));
+ check("source print within exact namespace",s.indexOf("#print axioms "+input.endpoint)>s.indexOf("namespace "+input.module)&&s.indexOf("#print axioms "+input.endpoint)<s.indexOf("end "+input.module));
+ check("imports and options unchanged",eq(old.split("\n").filter(l=>/^(import |set_option )/.test(l)),s.split("\n").filter(l=>/^(import |set_option )/.test(l))));
+ check("carry2 elaboration normalization explicit",f.after.includes("have hl2n : carry (columnSum r W) 2 = 0 := hl2"));
+ check("typed zero equals one derived explicitly",f.after.includes("have hfalse : (0 : Nat) = 1 := hl2n.symm.trans hbad"));
+ check("constructor contradiction explicit",f.after.includes("cases hfalse"));
+ check("actual high carry witness preserved",f.after.includes("have hbad : carry (columnSum r W) 2 = 1 := by\n        simpa only [hind] using hh3"));
+ const boundary=t=>t.slice(t.indexOf("  have hboundary"),t.indexOf("  refine ⟨hW6"));
+ check("remaining W6 boundary exact and typed",boundary(old)===boundary(s)&&boundary(s).includes("carry (columnSum r W) 3 = 1")&&boundary(s).includes("simpa only [hind] using hh3"));
+ check("no explicit proof escape",!/\b(sorry|admit|native_decide|run_tac)\b/.test(s)&&!/^ *(axiom|unsafe|opaque)\b/m.test(s));
+ check("both current paired origins",input.records.source.commit===input.records.audit.commit&&input.records.source.commit===input.paired_commit);
+ const peer=JSON.parse(input.records.baseline_review.content);
+ check("prior genuine exact original source binding",peer.source.commit===input.records.baseline_source.commit&&peer.source.git_blob_sha1===input.records.baseline_source.pin.git_blob);
+ check("prior genuine exact original audit binding",peer.audit.commit===input.records.baseline_audit.commit&&peer.audit.git_blob_sha1===input.records.baseline_audit.pin.git_blob);
+ check("prior genuine full public type retained",peer.full_public_types[input.endpoint]===raw.trim());
+ check("current source never marked accepted",input.native_acceptance===false);
+ check("no original native or proof execution",Object.values(input.operations).every(v=>v===0));
+ return{schema:"p196-fourteen-thirteen-width-carry-identity-author-checks-v1",status:checks.every(x=>x.pass)?"SOURCE_ONLY_STATIC_PASS":"STATIC_CHECK_FAILED",checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,source:pin(s),audit:pin(a),raw_public_type:raw,raw_expanded_type:expanded,full_public_type:raw.trim(),explicit_argument_count:9,native_acceptance:false};
+}
