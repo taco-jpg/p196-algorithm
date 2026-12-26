@@ -26,6 +26,8 @@ BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 WORKFLOW_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml\Z")
 ACTIVE_STATUSES = ("queued", "in_progress", "waiting", "pending", "requested")
 BATCH_SIZE = 50
+# Temporary containment; resumption requires a separately reviewed source change.
+RETIREMENT_APPLY_PAUSED = True
 MAX_REPAIR_LEASE_SECONDS = 2 * 60 * 60
 
 
@@ -289,6 +291,8 @@ def deletion_command(rows):
 
 
 def execute(data, *, apply=False, merged_pr=None):
+    if apply and RETIREMENT_APPLY_PAUSED:
+        raise Refusal("Retirement apply is temporarily paused pending active-research ownership protection")
     rows = list(validate_receipt(data))
     check_repository()
     if merged_pr is not None:
