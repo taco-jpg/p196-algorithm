@@ -1,0 +1,45 @@
+import P196.W20ScalarT240.ClockZeroFiveRowCellFiniteDefs
+
+namespace W20ScalarT240.ClockZeroFiveRowCellFinite
+set_option autoImplicit false
+set_option Elab.async false
+
+def boundaryCode (z : Boundary) : Nat :=
+  100 * (512*z.qLow + 256*z.qHigh + 128*z.rLow + 64*z.rHigh +
+    32*z.sLow + 16*z.sHigh + 8*z.tLow + 4*z.tHigh + z.uHigh) +
+    10*z.rPreviousHighDigit + z.tPreviousHighDigit
+
+inductive CaseTree where
+  | empty
+  | leaf (z : Boundary)
+  | branch (pivot : Nat) (left right : CaseTree)
+
+def CaseTree.contains : CaseTree → Boundary → Bool
+  | .empty, _ => false
+  | .leaf a, b => decide (b = a)
+  | .branch p l r, b =>
+      if boundaryCode b < p then l.contains b else r.contains b
+
+def CaseTree.AllClosed : CaseTree → Prop
+  | .empty => True
+  | .leaf a => CaseClosed a
+  | .branch _ l r => l.AllClosed ∧ r.AllClosed
+
+theorem CaseTree.membership_closed (tree : CaseTree) :
+    tree.AllClosed → ∀ z : Boundary, tree.contains z = true → CaseClosed z := by
+  induction tree with
+  | empty =>
+      intro h z hz
+      simp [CaseTree.contains] at hz
+  | leaf a =>
+      intro ha z hz
+      have he : z = a := of_decide_eq_true hz
+      simpa [he] using ha
+  | branch pivot left right ihl ihr =>
+      intro h z hz
+      by_cases hp : boundaryCode z < pivot
+      · exact ihl h.1 z (by simpa [CaseTree.contains, hp] using hz)
+      · exact ihr h.2 z (by simpa [CaseTree.contains, hp] using hz)
+
+#print axioms CaseTree.membership_closed
+end W20ScalarT240.ClockZeroFiveRowCellFinite

@@ -1,0 +1,167 @@
+import P196.W20ScalarT240.Terminal53LateCarryMaskTrace
+import P196.W20ScalarT240.ActualPrefixLateForward
+
+namespace W20ScalarT240.Terminal53LateCarryMasks
+open ExceptionalPrefix PrefixTreeMembership JointChargeSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+def lateDepth (s : Nat) : Nat := 4-(s-53)/4
+
+private theorem lateDepth_bounds (s : Nat) (hlo : 53≤s) (hhi : s≤65) :
+    0<lateDepth s ∧ lateDepth s≤4 := by
+  unfold lateDepth
+  omega
+
+private theorem lateDepth_succ (s : Nat) (hlo : 53≤s) (hhi : s≤64) :
+    lateDepth (s+1)=lateDepth s-advance s := by
+  unfold lateDepth advance
+  split <;> omega
+
+/-- A necessary pair mask for the SAME actual late rows. The source family
+is the complete saved86-row phase53 universe; the three middle profiles
+remain explicit. No inward bit at65 is fixed, no edge after64 is used, and
+no relation between unknown rows at the three bases is assumed. -/
+theorem caps_late53_carry_pair_mask
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw4 : 4≤width)
+    (h53 : (rows.getD (b+53) []).take 4∈rows53)
+    (h55 : (rows.getD (b+55) []).take 2=[7,6])
+    (h56 : (rows.getD (b+56) []).take 2=[14,12])
+    (h57 : (rows.getD (b+57) []).getD 1 0∈[2,7,9]) :
+    (rows.getD (b+53) []).take 4 ++
+      [highCarry (b+53) (rows.getD (b+53) []) 4,
+       highCarry (b+54) (rows.getD (b+54) []) 4]∈mask53 := by
+  let Q (s : Nat) := (rows.getD (b+s) []).take (lateDepth s)
+  let C (s : Nat) := highCarry (b+s) (rows.getD (b+s) []) (lateDepth s)
+  have positive (s : Nat) (hlo : 53≤s) (hhi : s≤65) :
+      0<lateDepth s := (lateDepth_bounds s hlo hhi).1
+  have within (s : Nat) (hlo : 53≤s) (hhi : s≤65) :
+      lateDepth s≤width := by
+    have h := (lateDepth_bounds s hlo hhi).2
+    omega
+  have time (s : Nat) (hhi : s≤65) : b+s<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hcarry : ∀ s,53≤s → s≤65 → C s≤1 := by
+    intro s hlo hhi
+    have payload := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge
+      width rows hc (b+s) (time s hhi)
+    simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload
+    rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,_⟩,_⟩,hbound⟩,_⟩,_⟩,_⟩,_⟩
+    have bound : ∀ x∈rows.getD (b+s) [],x≤18 := by
+      simpa only [List.all_eq_true,decide_eq_true_eq] using hbound
+    exact norm_carry_le_one ((rows.getD (b+s) []).drop (lateDepth s)).reverse
+      (scalarCarry (b+s))
+      (fun x hx => bound x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))
+      (scalarCarry_le_one (b+s))
+  have hedge : ∀ s,53≤s → s≤64 →
+      partialEdgeB s (Q s) (Q (s+1)) (C s)=true := by
+    intro s hlo hhi
+    have h := ActualPrefixLateForward.caps_window_partial_edge78
+      width rows hc b hb s (by omega) (lateDepth s)
+      (positive s hlo (by omega)) (within s hlo (by omega))
+    change partialEdgeB s (Q s)
+      ((rows.getD (b+(s+1)) []).take (lateDepth s-advance s)) (C s)=true at h
+    rw [← lateDepth_succ s hlo hhi] at h
+    exact h
+  have p55 : (Q 55).take 2=[7,6] := by
+    change ((rows.getD (b+55) []).take 4).take 2=[7,6]
+    simpa only [List.take_take] using h55
+  have p56 : (Q 56).take 2=[14,12] := by
+    change ((rows.getD (b+56) []).take 4).take 2=[14,12]
+    simpa only [List.take_take] using h56
+  have p57 : (Q 57).getD 1 0∈[2,7,9] := by
+    change ((rows.getD (b+57) []).take 3).getD 1 0∈[2,7,9]
+    simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_take_of_lt (by decide : 1<3)] using h57
+  have hguard : ∀ s,53≤s → s≤65 → lateGuard s (Q s)=true := by
+    intro s hlo hhi
+    have hd := caps_head_domain width rows hc (b+s) (time s hhi)
+    have h80 : (b+s)%80=s%80 := by
+      rcases hb with rfl | rfl | rfl <;> omega
+    have h8 : (b+s)%8=s%8 := by
+      rcases hb with rfl | rfl | rfl <;> omega
+    have hcut : cut (b+s)%20=cut s%20 := by
+      unfold cut
+      rcases hb with rfl | rfl | rfl <;> omega
+    have hoff : headDomain (b+s)=headDomain s := by
+      simp only [headDomain,leftRow,h80,h8,hcut]
+    rw [hoff] at hd
+    change (rows.getD (b+s) []).getD 0 0∈headDomain s at hd
+    have hh : (Q s).getD 0 0∈headDomain s := by
+      simpa only [Q,List.getD_eq_getElem?_getD,
+        List.getElem?_take_of_lt (positive s hlo hhi)] using hd
+    have g55 : (if s=55 then decide ((Q s).take 2=[7,6]) else true)=true := by
+      by_cases h : s=55
+      · subst s
+        simpa only [if_pos rfl,decide_eq_true_eq] using p55
+      · simp only [if_neg h]
+    have g56 : (if s=56 then decide ((Q s).take 2=[14,12]) else true)=true := by
+      by_cases h : s=56
+      · subst s
+        simpa only [if_pos rfl,decide_eq_true_eq] using p56
+      · simp only [if_neg h]
+    have g57 : (if s=57 then decide ((Q s).getD 1 0∈[2,7,9]) else true)=true := by
+      by_cases h : s=57
+      · subst s
+        simpa only [if_pos rfl,decide_eq_true_eq] using p57
+      · simp only [if_neg h]
+    simp only [lateGuard,Bool.and_eq_true,decide_eq_true_eq]
+    exact ⟨⟨⟨hh,g55⟩,g56⟩,g57⟩
+  have hone : ∀ s,53≤s → s≤64 →
+      ClockOneBoundaryCompatibility.boundaryCompatible
+        s (Q s) (C s) (C (s+1))=true := by
+    intro s hlo hhi
+    have h4 : (b+s)%4=s%4 := by
+      rcases hb with rfl | rfl | rfl <;> omega
+    have ha : advance (b+s)=advance s := by
+      simp only [advance,h4]
+    have hn : b+s+1=b+(s+1) := by omega
+    have h := ClockOneBoundaryCompatibility.caps_boundary_compatible
+      width rows hc (b+s) (by have := time (s+1) (by omega); omega)
+      (lateDepth s) (positive s hlo (by omega)) (within s hlo (by omega))
+    rw [ha,hn,← lateDepth_succ s hlo hhi] at h
+    change ClockOneBoundaryCompatibility.boundaryCompatible
+      (b+s) (Q s) (C s) (C (s+1))=true at h
+    rw [CarryTaggedPrefixTransport.boundaryCompatible_offset
+      b s hb (Q s) (C s) (C (s+1))] at h
+    exact h
+  have hthree : ∀ s,53≤s → s≤63 →
+      ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+        s (Q s) (Q (s+1)) (C s) (C (s+1)) (C (s+2))=true := by
+    intro s hlo hhi
+    by_cases hclock : clock s=0
+    · have hnot4 : s%4≠0 := by
+        intro hz
+        have heven : s%2=0 := by omega
+        simp only [clock,if_pos heven] at hclock
+        omega
+      have ha0 : advance s=0 := by
+        simp only [advance,if_neg hnot4]
+      have d1 : lateDepth (s+1)=lateDepth s := by
+        rw [lateDepth_succ s hlo (by omega),ha0,Nat.sub_zero]
+      have d2 : lateDepth (s+2)=lateDepth s-advance (s+1) := by
+        have h := lateDepth_succ (s+1) (by omega) (by omega)
+        simpa only [d1,Nat.add_assoc] using h
+      have h4 : (b+(s+1))%4=(s+1)%4 := by
+        rcases hb with rfl | rfl | rfl <;> omega
+      have ha : advance (b+(s+1))=advance (s+1) := by
+        simp only [advance,h4]
+      have hn1 : b+s+1=b+(s+1) := by omega
+      have hn2 : b+s+2=b+(s+2) := by omega
+      have h := ClockZeroThreeRowBoundaryCompatibility.caps_boundary_compatible
+        width rows hc (b+s) (by have := time (s+2) (by omega); omega)
+        (lateDepth s) (positive s hlo (by omega)) (within s hlo (by omega))
+      rw [hn1,hn2,ha] at h
+      rw [ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible_offset
+        b s hb] at h
+      simpa only [Q,C,d1,d2] using h
+    · simp only [ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible,if_neg hclock]
+  have initial : Q 53∈rows53 := h53
+  have result := mask_of_late_trace Q C initial hcarry hedge hguard hone hthree
+  exact result
+
+#print axioms caps_late53_carry_pair_mask
+end W20ScalarT240.Terminal53LateCarryMasks

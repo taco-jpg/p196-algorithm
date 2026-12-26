@@ -1,0 +1,136 @@
+import P196.W20ScalarT240.PrefixTreeMembership
+import P196.W20ScalarT240.HeadDomains
+import P196.W20ScalarT240.CarryTaggedPrefixTransport
+import P196.W20ScalarT240.ClockZeroThreeRowBoundaryCompatibility
+
+namespace W20ScalarT240.Terminal53LateCarryMasks
+open ExceptionalPrefix PrefixTreeMembership ActualPrefixForward
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+/-- The original saved suffix additionally retains these necessary middle
+profiles. These are explicit assumptions of the actual consumer. -/
+def lateGuard (s : Nat) (q : List Nat) : Bool :=
+  (decide (q.getD 0 0 ∈ headDomain s) &&
+    (if s=55 then decide (q.take 2=[7,6]) else true) &&
+    (if s=56 then decide (q.take 2=[14,12]) else true) &&
+    (if s=57 then decide (q.getD 1 0 ∈ [2,7,9]) else true))
+
+def admitted (table : List (List Nat)) (q : List Nat) (c d : Nat) : Bool :=
+  decide (q ++ [c,d] ∈ table)
+
+/-- Backward necessity keeps the actual next two carries and the SAME
+intermediate row. The destination table is a literal carry-pair relation. -/
+def backwardClaim (s : Nat) (srcs : List (List Nat))
+    (here after : List (List Nat)) : Prop :=
+  ∀ c d e : Fin 2,
+    srcs.all (fun q =>
+      let r := (partialRaw s q c.val).drop (advance s)
+      decide (
+        partialEdgeB s q r c.val=true →
+        lateGuard s q=true → lateGuard (s+1) r=true →
+        admitted after r d.val e.val=true →
+        ClockOneBoundaryCompatibility.boundaryCompatible s q c.val d.val=true →
+        ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+          s q r c.val d.val e.val=true →
+        admitted here q c.val d.val=true))=true
+
+/-- No phase65 outgoing edge is assumed. Both final inward bits are quantified. -/
+def finalClaim (srcs : List (List Nat)) (here : List (List Nat)) : Prop :=
+  ∀ c d : Fin 2,
+    srcs.all (fun q =>
+      let r := (partialRaw 64 q c.val).drop (advance 64)
+      decide (
+        partialEdgeB 64 q r c.val=true →
+        lateGuard 64 q=true → lateGuard 65 r=true →
+        ClockOneBoundaryCompatibility.boundaryCompatible 64 q c.val d.val=true →
+        admitted here q c.val d.val=true))=true
+
+theorem append_forward (s : Nat) (xs ys : List (List Nat))
+    (dst : PrefixTree) (guard : List Nat → Bool)
+    (hx : treeStepClaim s xs dst guard) (hy : treeStepClaim s ys dst guard) :
+    treeStepClaim s (xs++ys) dst guard := by
+  intro c
+  simpa only [List.all_append,Bool.and_eq_true] using And.intro (hx c) (hy c)
+
+theorem append_backward (s : Nat) (xs ys here after : List (List Nat))
+    (hx : backwardClaim s xs here after) (hy : backwardClaim s ys here after) :
+    backwardClaim s (xs++ys) here after := by
+  intro c d e
+  simpa only [List.all_append,Bool.and_eq_true] using And.intro (hx c d e) (hy c d e)
+
+theorem append_final (xs ys here : List (List Nat))
+    (hx : finalClaim xs here) (hy : finalClaim ys here) :
+    finalClaim (xs++ys) here := by
+  intro c d
+  simpa only [List.all_append,Bool.and_eq_true] using And.intro (hx c d) (hy c d)
+
+theorem forward_of_claim
+    (s : Nat) (q r : List Nat) (c : Nat) (srcs : List (List Nat))
+    (dst : PrefixTree) (guard : List Nat → Bool)
+    (hc : c≤1) (hq : q∈srcs) (he : partialEdgeB s q r c=true)
+    (hg : guard r=true) (hstep : treeStepClaim s srcs dst guard) :
+    r∈members dst := by
+  let bit : Fin 2 := ⟨c,Nat.lt_succ_of_le hc⟩
+  have out := partial_edge_forward s q r c he
+  have h := of_decide_eq_true (List.all_eq_true.mp (hstep bit) q hq)
+  change partialEdgeB s q ((partialRaw s q c).drop (advance s)) c=true →
+    guard ((partialRaw s q c).drop (advance s))=true →
+    contains ((partialRaw s q c).drop (advance s)) dst=true at h
+  rw [← out.2] at h
+  exact contains_mem r dst (h he hg)
+
+theorem backward_of_claim
+    (s : Nat) (q r : List Nat) (c d e : Nat)
+    (srcs here after : List (List Nat))
+    (hc : c≤1) (hd : d≤1) (hebit : e≤1)
+    (hq : q∈srcs) (he : partialEdgeB s q r c=true)
+    (hgq : lateGuard s q=true) (hgr : lateGuard (s+1) r=true)
+    (hnext : admitted after r d e=true)
+    (hone : ClockOneBoundaryCompatibility.boundaryCompatible s q c d=true)
+    (hthree : ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible s q r c d e=true)
+    (hstep : backwardClaim s srcs here after) :
+    admitted here q c d=true := by
+  let bc : Fin 2 := ⟨c,Nat.lt_succ_of_le hc⟩
+  let bd : Fin 2 := ⟨d,Nat.lt_succ_of_le hd⟩
+  let be : Fin 2 := ⟨e,Nat.lt_succ_of_le hebit⟩
+  have out := partial_edge_forward s q r c he
+  have h := of_decide_eq_true (List.all_eq_true.mp (hstep bc bd be) q hq)
+  change partialEdgeB s q ((partialRaw s q c).drop (advance s)) c=true →
+    lateGuard s q=true → lateGuard (s+1) ((partialRaw s q c).drop (advance s))=true →
+    admitted after ((partialRaw s q c).drop (advance s)) d e=true →
+    ClockOneBoundaryCompatibility.boundaryCompatible s q c d=true →
+    ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible
+      s q ((partialRaw s q c).drop (advance s)) c d e=true →
+    admitted here q c d=true at h
+  rw [← out.2] at h
+  exact h he hgq hgr hnext hone hthree
+
+theorem final_of_claim
+    (q r : List Nat) (c d : Nat) (srcs here : List (List Nat))
+    (hc : c≤1) (hd : d≤1) (hq : q∈srcs)
+    (he : partialEdgeB 64 q r c=true)
+    (hgq : lateGuard 64 q=true) (hgr : lateGuard 65 r=true)
+    (hone : ClockOneBoundaryCompatibility.boundaryCompatible 64 q c d=true)
+    (hstep : finalClaim srcs here) :
+    admitted here q c d=true := by
+  let bc : Fin 2 := ⟨c,Nat.lt_succ_of_le hc⟩
+  let bd : Fin 2 := ⟨d,Nat.lt_succ_of_le hd⟩
+  have out := partial_edge_forward 64 q r c he
+  have h := of_decide_eq_true (List.all_eq_true.mp (hstep bc bd) q hq)
+  change partialEdgeB 64 q ((partialRaw 64 q c).drop (advance 64)) c=true →
+    lateGuard 64 q=true → lateGuard 65 ((partialRaw 64 q c).drop (advance 64))=true →
+    ClockOneBoundaryCompatibility.boundaryCompatible 64 q c d=true →
+    admitted here q c d=true at h
+  rw [← out.2] at h
+  exact h he hgq hgr hone
+
+#print axioms append_forward
+#print axioms append_backward
+#print axioms append_final
+#print axioms forward_of_claim
+#print axioms backward_of_claim
+#print axioms final_of_claim
+end W20ScalarT240.Terminal53LateCarryMasks
