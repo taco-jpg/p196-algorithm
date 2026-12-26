@@ -8,8 +8,8 @@ import shutil, signal, stat, subprocess, sys, time, urllib.error, urllib.parse, 
 sys.dont_write_bytecode = True
 
 REPO = "taco-jpg/p196-algorithm"
-BRANCH = "research/e8-d4-next028224-split32-source-prepare01"
-WORKFLOW = ".github/workflows/research-e8-d4-next028224-split32-source-prepare01.yml"
+BRANCH = "research/e8-d4-next028224-split32-source-prepare02"
+WORKFLOW = ".github/workflows/research-e8-d4-next028224-split32-source-prepare02.yml"
 SCHEMA = "e8-d4-next028224-split32-hosted-source-prepare-plan-v1"
 BASE = "d788998ed6ac44d7ec5c3549ab48990e47ec417d"
 BASE_TREE = "920207a90fd9c0209ec66ab9059bd149e27a532f"
@@ -4974,7 +4974,7 @@ def validate_split32_plan(c, bundle, new):
              "original128_sources": 4, "new32_children": 16, "new128_facades": 4,
              "modules": 20, "endpoints": 20, "private_decisions": 16, "typed_joins": 12,
              "external_imports": 203, "actual_input_pairs": 646} and
-         packet["accepted_proofs_repeated"] is False and packet["source_predicate_evaluations"] == 0 and
+         type(packet["accepted_proofs_repeated"]) is int and packet["accepted_proofs_repeated"] == 0 and packet["source_predicate_evaluations"] == 0 and
          packet["complete_h4"] is False and
          all(packet[key] is None for key in
              ("source_preparation", "native_run", "new_objects", "new_acceptance")),
