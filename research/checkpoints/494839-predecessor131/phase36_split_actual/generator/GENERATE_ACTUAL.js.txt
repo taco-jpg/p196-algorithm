@@ -1,0 +1,128 @@
+function generatePhase36SplitActual(index,originalSource){
+ const early=index.stages.filter(s=>s.kind==="early"),late=index.stages.filter(s=>s.kind==="late");
+ if(early.length!==5||late.length!==9)throw Error("frozen fourteen-step interface");
+ const imports=[...early.map(s=>"P196.W20ScalarT240.Terminal31N12Phase36SplitEarlyStep"+s.phase),...late.map(s=>"P196.W20ScalarT240.Terminal31N12Phase36SplitLateStep"+s.phase),"P196.W20ScalarT240.Terminal20TwelvePhase27Guard","P196.W20ScalarT240.Terminal20TwelvePhase31Profile","P196.W20ScalarT240.Terminal20LowTwelveSources","P196.W20ScalarT240.Terminal53Caps"];
+ const start=originalSource.indexOf("theorem caps_phase20_low_twelve_phase27_prefix\n"),end=originalSource.indexOf(" :\n",start);
+ if(start<0||end<0)throw Error("original14 contract not found");
+ const originalHeader=originalSource.slice(start,end).replace("caps_phase20_low_twelve_phase27_prefix","caps_phase20_low_twelve_phase36_split");
+ const lines=imports.map(x=>"import "+x);
+ lines.push("","/-!","Actual-row consumption of the separately frozen phase31--45 split certificates.",
+ "The source lists are the complete saved early and bad-fifth tables. No",
+ "backward-selected survivor table is assumed. The late guard at phase45",
+ "comes from the existing original terminal profile; all other guards use",
+ "the actual head domain. Every omitted carry is supplied by the retained",
+ "caps_tree_forward_mem theorem on the SAME rows and base.",
+ "Source complete, NOT_INVOKED. No existing proof or transition census is rerun.",
+ "-/","namespace W20ScalarT240.Terminal31N12Phase36Split",
+ "open ExceptionalPrefix PrefixWindow45 PrefixTreeMembership",
+ "set_option autoImplicit false","set_option Elab.async false",
+ "set_option maxHeartbeats 2000000","set_option maxRecDepth 100000","",
+ "private theorem base_phase_lt240 (b s : Nat)",
+ "    (hb : b=0 ∨ b=80 ∨ b=160) (hs : s≤45) : b+s<240 := by",
+ "  rcases hb with rfl | rfl | rfl <;> omega","");
+ const context=()=>[
+ "  let Q (s : Nat) := rows.getD (b+s) []",
+ "  have hlen (s : Nat) (hs : s≤45) : (Q s).length=width :=",
+ "    (caps_head_data width rows hc (b+s) (base_phase_lt240 b s hb hs)).source_length",
+ "  have crop (s k j : Nat) (hs : s≤45) (hk : k≤width) (hj : j<k) :",
+ "      ((Q s).take k).getD j 0=(Q s).getD j 0 := by",
+ "    exact (retainedLowTenth% getD_take_before) (Q s) k j",
+ "      (by rw [hlen s hs]; exact hk) hj",
+ "  have actualHead (s k : Nat) (hs : s≤45) (hk0 : 0<k) (hk : k≤width)",
+ "      (ports : headDomain (b+s)=headDomain s) :",
+ "      headDigit ((Q s).take k)∈headDomain s := by",
+ "    unfold headDigit",
+ "    rw [crop s k 0 hs hk hk0]",
+ "    have original := caps_head_domain width rows hc (b+s) (base_phase_lt240 b s hb hs)",
+ "    change (Q s).getD 0 0∈headDomain (b+s) at original",
+ "    rw [ports] at original",
+ "    exact original"];
+ function guards(stages){
+  const out=[];
+  for(const row of stages){const s=row.phase+1,k=row.target_width;
+   out.push(`  have head${s} : headDigit ((Q ${s}).take ${k})∈headDomain ${s} :=`,
+   `    actualHead ${s} ${k} (by decide) (by decide) (by omega)`,
+   "      (by rcases hb with rfl | rfl | rfl <;> decide)",
+   `  have guard${s} : splitGuard ${s} ((Q ${s}).take ${k})=true := by`);
+   if(s===45){out.push(
+   "    have terminalPrefix : ((Q 45).take 4).take 4∈Terminal53.terminalDomain 45 := by",
+   "      rw [List.take_take]",
+   "      exact terminal 45 (by decide) (by decide)",
+   "    change (decide (headDigit ((Q 45).take 4)∈headDomain 45) &&",
+   "      decide (((Q 45).take 4).take 4∈Terminal53.terminalDomain 45))=true",
+   "    simpa only [Bool.and_eq_true, decide_eq_true_eq] using",
+   "      (And.intro head45 terminalPrefix)");
+   }else{out.push(
+   `    change (decide (headDigit ((Q ${s}).take ${k})∈headDomain ${s}) && true)=true`,
+   `    simpa only [Bool.and_true, decide_eq_true_eq] using head${s}`);}
+  }return out;
+ }
+ function transitions(stages,initial){
+  const out=[];
+  for(const row of stages){const s=row.phase,t=s+1,k=row.source_width,r=row.target_width,src=row.source,dst=row.target;
+   const targetList=row.kind==="early"?"earlyAt"+t:"lateAt"+t;
+   out.push(`  have reach${t} : (Q ${t}).take ${r}∈${targetList} := by`,
+   `    exact caps_tree_forward_mem width rows hc b hb ${s} (by decide)`,
+   `      ${k} (by decide) (by omega) ${src} ${dst} (splitGuard ${t})`,
+   `      ${s===stages[0].phase?initial:"reach"+s} guard${t} ${row.theorem}`);
+  }return out;
+ }
+ lines.push("/-- A SAME-row phase36 bad-fifth seed cannot reach its required original",
+ "phase45 terminal domain. No phase36 survivor hypothesis is introduced. -/",
+ "theorem caps_phase36_bad_fifth_impossible",
+ "    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)",
+ "    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw7 : 7≤width)",
+ "    (hcover : (rows.getD (b+36) []).take 7∈lateSeeds) : False := by",
+ ...context(),
+ "  change (Q 36).take 7∈lateSeeds at hcover",
+ "  have terminal := Terminal53Caps.caps_offset_terminal_profile width rows hc b hb",
+ ...guards(late),...transitions(late,"hcover"),
+ "  simpa only [lateAt45, lateTree45, members, List.not_mem_nil] using reach45","");
+ lines.push("/-- The complete retained phase31 eight-prefix list forces the original",
+ "phase36 fifth coefficient to13 or15. The other cases enter lateSeeds. -/",
+ "theorem caps_phase31_n12_phase36_split",
+ "    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)",
+ "    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw8 : 8≤width)",
+ "    (h31 : (rows.getD (b+31) []).take 8∈Terminal27N12Phase31Support.at31) :",
+ "    (rows.getD (b+36) []).getD 4 0=13 ∨",
+ "    (rows.getD (b+36) []).getD 4 0=15 := by",
+ ...context(),
+ "  change (Q 31).take 8∈Terminal27N12Phase31Support.at31 at h31",
+ ...guards(early),...transitions(early,"h31"),
+ "  by_cases h13 : (Q 36).getD 4 0=13",
+ "  · exact Or.inl h13",
+ "  · by_cases h15 : (Q 36).getD 4 0=15",
+ "    · exact Or.inr h15",
+ "    · have badPrefix : ((Q 36).take 7).getD 4 0≠13 ∧",
+ "          ((Q 36).take 7).getD 4 0≠15 := by",
+ "        simpa only [crop 36 7 4 (by decide) (by omega) (by decide)] using",
+ "          (And.intro h13 h15)",
+ "      have lateCover : (Q 36).take 7∈lateSeeds := by",
+ "        change (Q 36).take 7∈earlyAt36.filter",
+ "          (fun q => decide (q.getD 4 0≠13 ∧ q.getD 4 0≠15))",
+ "        apply List.mem_filter.mpr",
+ "        refine ⟨reach36, ?_⟩",
+ "        simpa only [decide_eq_true_eq] using badPrefix",
+ "      exact False.elim (caps_phase36_bad_fifth_impossible",
+ "        width rows hc b hb (by omega) lateCover)","");
+ lines.push("/-- The exact original fourteen LOW/N12 premises suffice. The phase27",
+ "guard is supplied internally before calling the retained phase31 profile.",
+ "There is no phase27 or phase36 assumption in this endpoint. -/",
+ originalHeader+" :",
+ "    (rows.getD (b+36) []).getD 4 0=13 ∨",
+ "    (rows.getD (b+36) []).getD 4 0=15 := by",
+ "  have prefix27 := Terminal20TwelvePhase27Guard.caps_phase20_low_twelve_phase27_prefix",
+ "    width rows hc b hb hw11 h20 hA hB hC hD h18 hN h21",
+ "  have h27 : (rows.getD (b+27) []).getD 6 0≠10 := by",
+ "    have seventh := prefix27.2",
+ "    omega",
+ "  have profile31 := Terminal20TwelvePhase31Profile.caps_phase20_low_twelve_phase31_profile",
+ "    width rows hc b hb hw11 h20 hA hB hC hD h18 hN h21 h27",
+ "  exact caps_phase31_n12_phase36_split width rows hc b hb (by omega)",
+ "    profile31.2.2.2.1","",
+ "#print axioms caps_phase36_bad_fifth_impossible",
+ "#print axioms caps_phase31_n12_phase36_split",
+ "#print axioms caps_phase20_low_twelve_phase36_split",
+ "end W20ScalarT240.Terminal31N12Phase36Split","");
+ return lines.join("\n");
+}

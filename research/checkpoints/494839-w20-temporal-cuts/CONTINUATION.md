@@ -1,13 +1,11 @@
-# P196 checkpoint130
+# P196 checkpoint131
 
-P196, ordinary196, the whole W20 cap, and original N12 remain unresolved.
+P196 and original196 remain undecided. The whole W20 cap and original N12 are unresolved.
 
-The noncircular phase27 supplier and h36-only wrapper pass complete independent source/math/API review. Both are NOT_INVOKED. The supplier is included in frozen218; the wrapper waits for pending original N12 dependencies.
+New complete source work: phase36 split31 files, with root's independent actual-source peer closed; finite30 review active. Original14 premises imply fifth13 or15, without h27 orh36. Parameter restriction31 files: original14 plus fifth13 imply one of nine(V,K) pairs. Its13 bad phase22 seeds are empty by36, using14 transports and129 finite partitions; no phase45 premise. Both cohorts are NOT_INVOKED. Their actual source, exact API records, graphs, generators, full saved data and readbacks are retained.
 
-The complete unrestricted phase31-to59 graph and30 finite Lean sources are saved for Q36[4]=13 or15. Full early coverage31–36 is followed by the473-row bad-fifth branch36–45, empty under the accepted global phase45 domain. Full source/generator readbacks and1054 structural bindings pass. These checks do not replace compilation. Semantic owns the actual-row adapter after runtime218 peer; Root will independently review it. Exact interfaces: phase36_split/FINITE_INDEX.json. Do not rerun transitions.
+Frontier's selected[13,17,3,1,13,15,0] parent has a saved two-cell obstruction by47. A smaller one-cell graph now reaches only[4,5,10,9] prefixes at45, so the owner is reusing official TenNineCut for its actual conditional exclusion. Do not duplicate that work or assume a backward survivor cover.
 
-Frontier saved both original fifth13 extension programs, boundaries, executions and complete data. One-cell survivors:128 over14 parents. Two-cell survivors:1224 over13 parents. The parent[13,17,3,1,13,15,0] is computationally empty over all361 two-cell extensions; Frontier formalizes that conditional cut. No unconditional exclusion is established. The backward23/9 rows remain computational evidence, not actual proof assumptions.
+Runtime218 scope is frozen. The complete37-fixture/source/inert-template packet is included. The stale58 foundation count was corrected to112 before invocation. Semantic finishes the final executable peer, then Runtime creates and verifies the candidate/activation. Native21 remains Runtime's original-result responsibility. Never duplicate original acquisition, replay existing proofs, or call source-only results accepted.
 
-Runtime alone owns native21 original intake and frozen218 controls. Digit8 exact actual source already passed; reuse authenticated retained output. Bounded-decode and digest-check raw objects before installation. Never replay accepted originals or duplicate original artifacts.
-
-Read CURRENT_STATE.json, MATH_RESULTS.json, RUNTIME.json and PACKET_ALIASES.json. Actual source/code/data are retained. Continue the active mathematical obligations after publication.
+Resume from CURRENT_STATE.json, MATH_RESULTS.json, RUNTIME.json and PACKET_ALIASES.json. Exact original qualifications and dependencies are preserved.
