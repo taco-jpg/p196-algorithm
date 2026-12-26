@@ -1,0 +1,182 @@
+name: Verify Serotine90 correlated zero-prefix nine from original291
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+    paths:
+      - .github/workflows/serotine90-source35-correlated-zero-prefix-nine-source-native.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-correlated-zero-prefix9-original291
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /AGENTS.md
+            **/AGENTS.md
+            /lean/
+            /tools/
+            /.github/workflows/verify.yml
+            /.github/workflows/serotine90-source35-correlated-zero-prefix-nine-source-native.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/
+            /research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-scope/
+      - name: Check the exact current source contract before any parent intake
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os, re
+          from pathlib import Path
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          root = Path.cwd().resolve(strict=True)
+          packet = root / "research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native"
+          pins = {
+              "target_constants.py": "3bb430cdb7e663421da741247bdf694b163f7bea",
+              "Registry.json": "019b1f96b13ce4671b88523ecc26ab6ddb6d2f0a",
+              "input_primitives.py": "8c6d600ce30f54608c1a2b3af48bc13d39bec432",
+              "future-parent.json": "fdaef52c8af271f0ea51bc875c224e7d86dfef47",
+              "producer_target_constants.py": "c870d40938435d18cebd60da59de5ccb1a3f77a4",
+              "producer_receipt_shapes.py": "4d359e4fd95d8f160c57f7e92545e3ecaa3d3a21",
+              "future_parent_guard.py": "6b66cc08cacf1db4ee2585f93821a1585f7520d7",
+              "run_imported_audits.py": "042d250a59ce4116590a4fe0b05743a9861b8447",
+              "check.py": "e50db09d063ea8b5dd0491d588c2d57290648076",
+              "preflight.py": "594cb4a8bd820647351f5c81d2502d0252bead43",
+              "manifest_contract.py": "d91762d02e131eb3369c35c71b2d52f879715552",
+              "parent_archive.py": "41d3d41ff182529ce2159d0fff548e0231c23693",
+              "original_parent_authority.py": "a6d91cc1bdbb622872d147ad8f2f5c1b10ddeb65",
+              "fetch_parent.py": "ac30d9c86e105c32f79fd1bb203d057c58ae8f75",
+              "collect_evidence.py": "5448d4ea050f1abb9afb9cdf256ade8c1b998c71",
+              "producer_manifest.template.json": "45f1f1cd8b53f234470ad8f2f8d677271ab94df2",
+              "parent-provider.json": "c86f62ad61c66f07c994a4f555dc34833f444fe6",
+              "restore_inputs.py": "2e54623a572aba4c9792057bda60ced9e09661ff"
+          }
+          for name, expected in pins.items():
+              path = packet / name
+              assert path.is_file() and not path.is_symlink()
+              assert path.resolve(strict=True).relative_to(packet).as_posix() == name
+              raw = path.read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              assert actual == expected, name
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          manifest = json.loads((packet / "candidate-inputs.json").read_text(encoding="utf-8"))
+          assert isinstance(manifest["base_commit"], str) and re.fullmatch("[0-9a-f]{40}", manifest["base_commit"])
+          assert manifest["restorer_source_git_blob"] == pins["restore_inputs.py"]
+          assert manifest["helper_blobs"] == {name: pin for name, pin in pins.items()
+                                              if name != "restore_inputs.py"}
+          loader = importlib.util.spec_from_file_location("next9_workflow_source_gate", packet / "restore_inputs.py")
+          assert loader is not None and loader.loader is not None
+          t = importlib.util.module_from_spec(loader)
+          loader.loader.exec_module(t)
+          assert manifest == t.expected_manifest(pins["restore_inputs.py"], manifest["base_commit"])
+          t.require_application_target_pins()
+          t.require_bound_parent_spec()
+          assert manifest["expected_new_builds"] == manifest["expected_first_replays"] == 9
+          assert manifest["expected_full_endpoints"] == 10 and manifest["expected_explicit_arguments"] == 143
+          assert manifest["expected_retained_products"] == manifest["expected_protected_products"] == 259
+          assert manifest["expected_final_products"] == 322 and manifest["expected_fresh_products"] == 63
+          assert manifest["compiled_cache_admission_allowed"] is False
+          parent = manifest["current_acquisition_carrier"]
+          assert manifest["compiler_observation_contract"]["timeout_seconds"] == 30
+          assert parent["artifact"]["id"] == 17933437945
+          assert parent["artifact"]["bytes"] == 2513322042
+          assert parent["artifact"]["sha256"] == "9136766243fc9d469f1cdc336c1486f8d63a832226f45cf85829a0a4fac75bee"
+          assert parent["source_commit"] == "3ef089d396eb3db62863e4e802ed070b3c17af2c"
+          assert parent["base_commit"] == "ebaf61089a8c73bacf1c347b93aab67cec7345c9"
+          assert parent["run_id"] == 52002539089 and parent["job_id"] == 160785936659
+          assert parent["attempt"] == 1 and parent["conclusion"] == "success"
+          assert parent["payload_files"] == 459 and parent["zip_files"] == 460
+          assert parent["missing"] == parent["custody_errors"] == []
+          assert manifest["genuine_parent_ledger"]["bytes"] == 15176
+          assert manifest["genuine_parent_ledger"]["computed_git_blob"] == "d567914abde94a738116606b441fc40bf328b689"
+          assert manifest["expected_installed_files_including_genuine_ledger"] == 260
+          assert manifest["retained_modules"] == t.APPLICATION_ACCEPTED_MODULES
+          assert manifest["expected_retained_modules"] == 37 and manifest["expected_imported_modules"] == 30
+          assert manifest["expected_mathematical_source_closure"] == 39
+          assert manifest["expected_custody_source_graph"] == 46
+          assert manifest["old_original_provider_acquisitions"] == manifest["separate_capsule_acquisitions"] == 0
+          assert manifest["current_parent_acquisitions"] == 1 and manifest["old_parent_reacquisitions"] == 0
+          assert manifest["historical_semantic_controller_calls"] == 0
+          assert manifest["resource_limits"] == {
+              "restore_wall_seconds": 300, "native_wall_seconds": 1800,
+              "native_cpu_seconds": 1800, "virtual_memory_kib": 8388608,
+              "imported_audit_wall_seconds": 900, "audit_file_wall_seconds": 60,
+              "lean_num_threads": 1}
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+              stream.write("BASE_COMMIT=" + manifest["base_commit"] + "\n")
+          PY
+      - name: Require the exact12-path activation and10 full public statements
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/preflight.py
+      - name: Install the pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/serotine90-next9-elan-init.sh"
+          curl --fail --show-error --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 90 --connect-timeout 15 --max-time 45 --output "$installer" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+          sh "$installer" -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          test -x "$HOME/.elan/bin/lean"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Record the exact compiler version and both raw streams before any parent intake
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/restore_inputs.py check_compiler
+      - name: Acquire original291 once and authenticate every member with the retained historical baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/fetch_parent.py
+      - name: Authenticate37 accepted modules and restore259 products with the entire genuine parent ledger
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/restore_inputs.py prepare_restore_admit
+      - name: Run unchanged canonical verification for nine builds and nine FIRST replays
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1800
+          timeout 1800 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-source35-correlated-zero-prefix-nine-source-native-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-source35-correlated-zero-prefix-nine-source-native-verification.log"
+      - name: Check10 full imported statements across9 files without writing product objects
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 900
+          timeout 900 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/run_imported_audits.py
+      - name: Freshly reauthenticate original291 and preserve259 installed and322 final products
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/check.py
+      - name: Retain complete original291 and every nested original with all raw current evidence
+        if: always()
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-correlated-zero-prefix-nine-source-native/collect_evidence.py
+      - name: Upload complete original custody and next9 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-source35-correlated-zero-prefix-nine-source-native-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-source35-correlated-zero-prefix-nine-source-native-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
