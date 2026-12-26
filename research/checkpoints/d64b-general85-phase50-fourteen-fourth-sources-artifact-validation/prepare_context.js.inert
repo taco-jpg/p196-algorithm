@@ -1,0 +1,56 @@
+function prepareSource17RemoteContext(I,H){
+ const checks=[],check=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);},pack=value=>{const body=JSON.stringify(value,null,2)+"\n";return{value,body,pin:H.hashes(body)};};
+ const s=I.source,c=s.configuration,m=I.manifest,t=I.template,old=JSON.parse(t.input_contract.body),peer=I.source_peer.value;
+ check("independent source-only PASS",typeof peer.status==="string"&&peer.status.startsWith("PASS")&&peer.final_remote_context_approved===false&&peer.execution_authorized===false);
+ for(const [k,v]of Object.entries({source_commit:c.source_commit,validator_sha256:s.validator.pin.sha256,launcher_sha256:s.launcher.pin.sha256,actual_pins_sha256:s.actual_pins.pin.sha256}))check("source peer "+k,peer[k]===v);
+ const accepted=I.accepted_handoff.value,contract=JSON.parse(t.input_contract.body);
+ Object.assign(contract,{
+ schema:"p196-source17-repair01-first-owner-input-contract-v1",
+ canonical_source:c.source_commit,canonical_tree:c.source_tree,immediate_parent:c.immediate_parent,canonical_base:c.accepted_base,
+ canonical_run:c.run_id,canonical_job:c.job_id,canonical_run_attempt:1,canonical_artifact:c.artifact_id,
+ archive_bytes:c.archive_bytes,archive_sha256:c.archive_sha256,
+ payload_files:Object.fromEntries(Object.entries(s.payload_files).map(([path,x])=>[path,x.pin])),
+ unchanged_tools_git_blobs:m.unchanged_tools_git_blobs,unchanged_lean_inputs_git_blobs:m.unchanged_lean_inputs_git_blobs,
+ expected_closure_modules:114,expected_baseline_modules:113,expected_selected_modules:1,expected_fresh_replays:1,expected_unchanged_replays:0,expected_endpoint_audits:2,minimum_fresh_replays:1,
+ required_final_endpoints:m.required_final_endpoints,required_fresh_modules:m.required_fresh_modules,
+ expected_archive_member_count:78,expected_archive_members:s.inventory.value.expected_names,expected_receipt_file_count:62,
+ expected_selected_modules_sorted:[...m.new_modules].sort(),validator:s.validator.pin,launcher:s.launcher.pin,delivery:s.delivery.pin,input_pins:s.input_pins,scope:m.scope,
+ canonical_manifest:I.pins.manifest,canonical_workflow:I.pins.workflow,canonical_controls_review:I.pins.canonical_final_peer,canonical_activation:I.pins.canonical_activation,
+ actual_source_binding_packet:I.pins.source_packet,actual_source_binding_review:I.source_peer.pin,actual_source_binding_comparison:I.pins.source_comparison,
+ original_canonical_outcome:I.pins.canonical_outcome,original_canonical_log:I.pins.canonical_log,
+ acceptance_qualification:"Canonical build, one fresh official replay and two audits passed. The78 original archive names remain derived until the single observed transfer; final controls, owner validation and independent actual-output acceptance remain mandatory.",
+ scope_qualification:m.scope,
+ accepted_transport_template:{transport:t.transport.pin,workflow:t.workflow.pin,contract:t.input_contract.pin,launcher:t.launcher.pin,final_controls_peer:accepted.evidence.intake_final_controls_peer,actual_output_peer:accepted.evidence.independent_actual_peer,root_actual_binding:accepted.evidence.root_exact_actual_binding,final_controls_packet:I.pins.accepted_final,accepted_handoff:I.accepted_handoff.pin},
+ actual_pins:s.actual_pins.pin,canonical_root_binding:I.pins.canonical_root_binding,canonical_compilation_peer:I.pins.canonical_compilation_peer
+ });
+ const contractEdits=[];for(const key of [...new Set([...Object.keys(old),...Object.keys(contract)])])if(JSON.stringify(old[key])!==JSON.stringify(contract[key]))contractEdits.push({key,old_present:Object.hasOwn(old,key),new_present:Object.hasOwn(contract,key),old:old[key],new:contract[key]});
+ const undo=JSON.parse(JSON.stringify(contract));for(const e of contractEdits){if(e.old_present)undo[e.key]=e.old;else delete undo[e.key];}
+ check("contract whole inverse exact",JSON.stringify(undo,null,2)+"\n"===t.input_contract.body);
+ check("168 runtime payload copies",Object.keys(contract.payload_files).length===168);
+ check("source-only hold retained",contract.final_remote_context_approved===false&&contract.owner_validator_preparation_only===true&&contract.owner_validator_invocations===0&&contract.original_archive_transports===0);
+ check("78 exact derived names",contract.expected_archive_members.length===78&&new Set(contract.expected_archive_members).size===78);
+ const cp=pack(contract),changes={transport:[],workflow:[]};let transport=t.transport.body,workflow=t.workflow.body;
+ function edit(role,label,from,to,count){let body=role==="transport"?transport:workflow;check(role+" exact change "+label,body.split(from).length-1===count);body=body.split(from).join(to);changes[role].push({label,from,to,count});if(role==="transport")transport=body;else workflow=body;}
+ const oldFamily=t.configuration.family.slice(5),newFamily=c.family.slice(5);
+ edit("transport","family",oldFamily,newFamily,7);
+ edit("transport","description","ThreeLeaf116Repair01","Source17Repair01",1);
+ edit("transport","fresh_count","EXPECTED_FRESH_REPLAYS = 3","EXPECTED_FRESH_REPLAYS = 1",1);
+ edit("transport","member_count","EXPECTED_ARCHIVE_MEMBER_COUNT = 98","EXPECTED_ARCHIVE_MEMBER_COUNT = 78",1);
+ edit("transport","receipt_count","EXPECTED_RECEIPT_FILE_COUNT = 82","EXPECTED_RECEIPT_FILE_COUNT = 62",1);
+ edit("transport","selected_partition","EXPECTED_FRESH_REPLAYS + EXPECTED_UNCHANGED_REPLAYS == 3","EXPECTED_FRESH_REPLAYS + EXPECTED_UNCHANGED_REPLAYS == 1",1);
+ const values={CANONICAL_SOURCE:[old.canonical_source,c.source_commit],CANONICAL_TREE:[old.canonical_tree,c.source_tree],RUN:[old.canonical_run,c.run_id],JOB:[old.canonical_job,c.job_id],ARTIFACT:[old.canonical_artifact,c.artifact_id],SIZE:[old.archive_bytes,c.archive_bytes],DIGEST:[old.archive_sha256,c.archive_sha256],REPORT_SHA256:[t.report.sha256,I.pins.report.sha256],RECEIPT_SHA256:[t.receipt.sha256,I.pins.receipt.sha256],CONTRACT_SHA256:[t.input_contract.pin.sha256,cp.pin.sha256],VALIDATOR_SHA256:[t.validator.pin.sha256,s.validator.pin.sha256],LAUNCHER_SHA256:[t.launcher.pin.sha256,s.launcher.pin.sha256],DELIVERY_SHA256:[old.delivery.sha256,s.delivery.pin.sha256]};
+ for(const [name,[from,to]]of Object.entries(values)){const quote=x=>typeof x==="number"?String(x):"'"+x+"'";edit("transport",name,name+" = "+quote(from),name+" = "+quote(to),1);}
+ edit("transport","scope_tuple","(116, 113, 3, EXPECTED_FRESH_REPLAYS, EXPECTED_UNCHANGED_REPLAYS, 6)","(114, 113, 1, EXPECTED_FRESH_REPLAYS, EXPECTED_UNCHANGED_REPLAYS, 2)",1);
+ const required=["preflight.json","verification.json","source_bound_receipt.json","verification_exit_code.txt","kernel-replay-ok.json","kernel-replay-before.json","control/manifest.json","control/source_closure.json",...Object.keys(m.registry_fragments).map(x=>"source/"+x),...m.new_modules.map(x=>"lake_traces/"+x+".trace"),...m.new_modules.map(x=>"source/"+m.modules[x].path)];
+ check("11 required emitted canonical files",required.length===11&&new Set(required).size===11);
+ const oldBlock=transport.match(/required = \{[\s\S]*?\n\}/)[0],newBlock="required = {\n"+required.map(x=>"    "+JSON.stringify(x)+",").join("\n")+"\n}";
+ edit("transport","selected_required_evidence",oldBlock,newBlock,1);
+ edit("transport","post_validator_scope","assert gate['endpoints_audited'] == 6 and gate['closure_source_byte_bindings_checked'] == 116","assert gate['endpoints_audited'] == 2 and gate['closure_source_byte_bindings_checked'] == 114",1);
+ const transportPin=H.hashes(transport);
+ edit("workflow","family",oldFamily,newFamily,6);
+ edit("workflow","transport_digest",t.transport.pin.sha256,transportPin.sha256,1);
+ for(const role of ["transport","workflow"]){let body=role==="transport"?transport:workflow;for(const e of [...changes[role]].reverse()){check(role+" inverse count "+e.label,body.split(e.to).length-1===e.count);body=body.split(e.to).join(e.from);}check(role+" whole inverse exact",body===t[role].body);}
+ for(const [name,values2]of Object.entries(values)){const value=values2[1],text=typeof value==="number"?String(value):"'"+value+"'";check("exact transport literal "+name,transport.includes(name+" = "+text));}
+ for(const line of ["resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2, 512 * 1024**2))","resource.setrlimit(resource.RLIMIT_CPU, (60, 60))","assert sum(item.file_size for item in infos) <= 128 * 1024**2","assert len(body) <= 4 * 1024**2","assert sum(len(b) for b in selected.values()) + len(body) <= 8 * 1024**2"])check("unchanged resource "+line,transport.includes(line)&&t.transport.body.includes(line));
+ return{configuration:c,input_contract:cp,transport:{body:transport,pin:transportPin},workflow:{body:workflow,pin:H.hashes(workflow)},exact_transport_inverse:changes.transport,exact_workflow_inverse:changes.workflow,contract_edits:contractEdits,required_evidence:required,resources:I.resources,comparison:{schema:1,status:"PASS",checks_passed:checks.length,checks,source_peer:I.source_peer.pin,source_owner_checks_reused:634,transport_inverse_groups:changes.transport.length,workflow_inverse_groups:changes.workflow.length,contract_inverse_fields:contractEdits.length,archive_requests:0,validator_invocations:0,compiler_invocations:0,ref_actions:0,physical_mirror:"PENDING_OFFLINE"}};
+}

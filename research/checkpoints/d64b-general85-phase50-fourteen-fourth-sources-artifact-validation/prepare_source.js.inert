@@ -1,0 +1,66 @@
+function prepareSource17Intake(I,H){
+ const checks=[],check=(label,pass)=>{checks.push({label,pass:!!pass});if(!pass)throw Error(label);},pack=value=>{const body=JSON.stringify(value,null,2)+"\n";return{value,body,pin:H.hashes(body)};},eqpin=(a,b)=>a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ const c=I.configuration,m=I.manifest,r=I.report,s=I.receipt,canonical=I.canonical_payload,payload={...canonical};
+ check("55 canonical payload files",Object.keys(canonical).length===55);
+ for(const [path,x]of Object.entries(canonical)){check("canonical raw "+path,eqpin(H.hashes(x.body),x.pin));check("canonical manifest index "+path,eqpin(x.pin,I.file_index.files[path]));check("actual canonical tree "+path,I.path_bindings[path].candidate.sha===x.pin.git_blob);}
+ for(const [name,x]of Object.entries(I.raw_sources.sources)){check("raw source "+name,eqpin(H.hashes(x.body),x.pin));check("source report manifest "+name,r.source_modules_sha256[name]===x.pin.sha256&&m.modules[name].sha256===x.pin.sha256);check("source actual tree "+name,I.path_bindings[x.path].candidate.sha===x.pin.git_blob);if(payload[x.path])check("exact overlap "+name,payload[x.path].body===x.body);payload[x.path]={body:x.body,pin:x.pin};}
+ check("114 closure",Object.keys(m.modules).length===114&&Object.keys(I.raw_sources.sources).length===114);
+ check("168 runtime payload copies",Object.keys(payload).length===168);
+ const ancillary=I.template.inventory.unchanged_ancillary_names,receiptNames=s.files.map(x=>x.path),expectedNames=[...receiptNames,...ancillary].sort();
+ check("62 exact receipt paths",receiptNames.length===62&&new Set(receiptNames).size===62);
+ check("16 ancillary names",ancillary.length===16&&new Set(ancillary).size===16);
+ check("78 derived distinct names",expectedNames.length===78&&new Set(expectedNames).size===78);
+ for(const row of s.files){if(row.path.startsWith("control/")){const path=c.control_path+"/"+row.path.slice(8);check("receipt control "+path,!!canonical[path]&&canonical[path].pin.sha256===row.sha256&&canonical[path].pin.bytes===row.bytes);}else if(row.path.startsWith("source/")){const path=row.path.slice(7);check("receipt source "+path,!!payload[path]&&payload[path].pin.sha256===row.sha256&&payload[path].pin.bytes===row.bytes);}}
+ const delivery=pack({schema:"p196-source17-repair01-canonical-delivery-v1",repository:"taco-jpg/p196-algorithm",commit:I.canonical_commit,run:I.terminal.run,jobs:I.terminal.jobs,artifacts:I.terminal.artifacts,canonical_outcome:I.pins.outcome,qualification:"Saved terminal canonical metadata and immutable commit. The original artifact inventory remains unobserved. This record performs and authorizes no transfer.",original_archive_transfers:0,validator_invocations:0,physical_mirror:"NOT_YET_MATERIALIZED"});
+ check("source and sole failed parent",delivery.value.commit.sha===c.source_commit&&delivery.value.commit.parents.length===1&&delivery.value.commit.parents[0].sha===c.immediate_parent);
+ check("completed canonical run",I.terminal.run.id===c.run_id&&I.terminal.run.head_sha===c.source_commit&&I.terminal.run.status==="completed"&&I.terminal.run.conclusion==="success");
+ const artifact=I.terminal.artifacts.artifacts[0];check("exact sole artifact",I.terminal.artifacts.artifacts.length===1&&artifact.id===c.artifact_id&&artifact.workflow_run.head_sha===c.source_commit&&artifact.workflow_run.id===c.run_id&&artifact.digest==="sha256:"+c.archive_sha256&&artifact.size_in_bytes===c.archive_bytes);
+ const endpoints=Object.values(m.registry_fragments).flatMap(x=>x.entry.endpoints);
+ check("two audited original finals",endpoints.length===2&&m.required_final_endpoints.length===2&&JSON.stringify(endpoints)===JSON.stringify(m.required_final_endpoints));
+ const transformations={validator:[],launcher:[]};let validator=I.template.validator,launcher=I.template.launcher;
+ function edit(role,label,from,to,count){let b=role==="validator"?validator:launcher;check(role+" transform "+label,b.split(from).length-1===count);b=b.split(from).join(to);transformations[role].push({label,from,to,count});if(role==="validator")validator=b;else launcher=b;}
+ edit("validator","family",I.template.configuration.family,c.family,4);
+ edit("validator","manifest_sha",I.template.actual_pins.manifest.sha256,I.pins.manifest.sha256,1);
+ const oldEndpoints=validator.match(/^EXPECTED_ENDPOINTS=(.*)$/m)[1],oldFinals=validator.match(/^EXPECTED_FINALS=(.*)$/m)[1];
+ edit("validator","two_endpoint_names","EXPECTED_ENDPOINTS="+oldEndpoints,"EXPECTED_ENDPOINTS="+JSON.stringify(endpoints),1);
+ edit("validator","two_final_names","EXPECTED_FINALS="+oldFinals,"EXPECTED_FINALS="+JSON.stringify(m.required_final_endpoints),1);
+ edit("validator","immediate_failed_parent",I.template.configuration.immediate_parent,c.immediate_parent,2);
+ edit("validator","canonical_workflow_sha",I.template.actual_pins.workflow.sha256,I.pins.workflow.sha256,1);
+ edit("validator","actual_report_sha",I.template.actual_pins.report.sha256,I.pins.report.sha256,1);
+ edit("validator","actual_receipt_sha",I.template.actual_pins.source_bound_receipt.sha256,I.pins.receipt.sha256,1);
+ edit("validator","closure","assert p['closure_modules']==len(m['modules'])==116 and p['existing_baseline_modules']==113","assert p['closure_modules']==len(m['modules'])==114 and p['existing_baseline_modules']==113",1);
+ edit("validator","archive_receipt_counts","assert len(names)==98 and len(s['files'])==len({row['path'] for row in s['files']})==82","assert len(names)==78 and len(s['files'])==len({row['path'] for row in s['files']})==62",1);
+ edit("validator","one_new_module","new=set(m['new_modules']);assert len(new)==3","new=set(m['new_modules']);assert len(new)==1",1);
+ edit("validator","selected_build_count","assert build['returncode']==0 and build['selected_module_count']==3","assert build['returncode']==0 and build['selected_module_count']==1",1);
+ edit("validator","replay_count","assert replay['module_count']==3 and replay['incomplete_count']==0","assert replay['module_count']==1 and replay['incomplete_count']==0",1);
+ edit("validator","fresh_count","assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==3","assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==1",1);
+ const oldFresh=validator.match(/^    assert required_fresh==set\((.*)\)$/m)[1];
+ edit("validator","named_fresh_module","assert required_fresh==set("+oldFresh+")","assert required_fresh==set("+JSON.stringify(m.required_fresh_modules)+")",1);
+ edit("validator","audit_count","assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==6","assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==2",1);
+ edit("validator","audit_log_count","assert '[axioms] 6 endpoints checked' in log","assert '[axioms] 2 endpoints checked' in log",1);
+ edit("validator","mathematical_scope",JSON.stringify(I.template.scope),JSON.stringify(m.scope),1);
+ edit("validator","gate_module_counts","'new_modules_built':3,'genuinely_new_math_modules':3","'new_modules_built':1,'genuinely_new_math_modules':1",1);
+ edit("validator","gate_audit_count","'endpoints_audited':6","'endpoints_audited':2",1);
+ edit("validator","gate_closure_count","'closure_source_byte_bindings_checked':116","'closure_source_byte_bindings_checked':114",1);
+ edit("validator","summary_counts","'modules':3,'endpoints':6","'modules':1,'endpoints':2",1);
+ const validatorPin=H.hashes(validator),inputPins={"original_artifact.zip":c.archive_sha256,"delivery.json":delivery.pin.sha256};
+ inputPins["payload/"+c.intake_control+"/validate_artifact.py"]=validatorPin.sha256;
+ inputPins["payload/"+c.control_path+"/manifest.json"]=I.pins.manifest.sha256;
+ inputPins["exact_artifact/verification.json"]=I.pins.report.sha256;
+ inputPins["exact_artifact/source_bound_receipt.json"]=I.pins.receipt.sha256;
+ edit("launcher","family",I.template.configuration.family,c.family,3);
+ const oldInputLine=launcher.match(/^INPUTS = (.*)$/m)[0];edit("launcher","six_actual_input_pins",oldInputLine,"INPUTS = "+JSON.stringify(inputPins),1);
+ edit("launcher","archive_size",String(I.template.configuration.archive_bytes),String(c.archive_bytes),1);
+ edit("launcher","canonical_source",I.template.configuration.source_commit,c.source_commit,2);
+ edit("launcher","canonical_run",String(I.template.configuration.run_id),String(c.run_id),2);
+ edit("launcher","canonical_job",String(I.template.configuration.job_id),String(c.job_id),2);
+ edit("launcher","canonical_artifact",String(I.template.configuration.artifact_id),String(c.artifact_id),2);
+ for(const role of ["validator","launcher"]){let b=role==="validator"?validator:launcher;for(const g of [...transformations[role]].reverse()){check(role+" inverse "+g.label,b.split(g.to).length-1===g.count);b=b.split(g.to).join(g.from);}check(role+" whole inverse",b===I.template[role]);}
+ const literals=b=>[...new Set([...b.matchAll(/['"]([a-f0-9]{64})['"]/g)].map(x=>x[1]))].sort();
+ check("four validator SHA literals",JSON.stringify(literals(validator))===JSON.stringify([I.pins.manifest.sha256,I.pins.workflow.sha256,I.pins.report.sha256,I.pins.receipt.sha256].sort()));
+ check("six launcher SHA literals",JSON.stringify(literals(launcher))===JSON.stringify([...new Set(Object.values(inputPins))].sort()));
+ const launcherPin=H.hashes(launcher);
+ const inventory=pack({schema:1,status:"DERIVED_FROM_SAVED_CANONICAL_RECEIPT_NOT_OBSERVED",source_commit:c.source_commit,receipt:I.pins.receipt,receipt_files:62,unchanged_ancillary_names:ancillary,derived_member_count:78,expected_names:expectedNames,archive_inventory_observed:false,archive_transfers:0});
+ const actualPins=pack({schema:1,source_commit:c.source_commit,source_tree:c.source_tree,canonical_base:c.accepted_base,immediate_parent:c.immediate_parent,run_id:c.run_id,job_id:c.job_id,artifact_id:c.artifact_id,archive_bytes:c.archive_bytes,archive_sha256:c.archive_sha256,manifest:I.pins.manifest,workflow:I.pins.workflow,report:I.pins.report,source_bound_receipt:I.pins.receipt,delivery:delivery.pin,validator:validatorPin,launcher:launcherPin,input_pins:inputPins,expected_inventory:inventory.pin,scope:{closure:114,baseline:113,new_modules:1,fresh:1,reuse:0,audits:2,original_finals:2},actual_inventory_observed:false,archive_requests:0,validator_invocations:0});
+ return{configuration:c,validator:{body:validator,pin:validatorPin},launcher:{body:launcher,pin:launcherPin},delivery,inventory,actual_pins:actualPins,input_pins:inputPins,transformations,payload_files:payload,canonical_payload:canonical,comparison:{schema:1,status:"PASS",checks_passed:checks.length,checks,source_only:true,archive_requests:0,validator_invocations:0,compiler_invocations:0,original_queries:0,final_remote_context_approved:false}};
+}

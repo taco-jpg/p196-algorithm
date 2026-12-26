@@ -1,0 +1,1674 @@
+{
+  "schema": "p196-source17-repair01-first-intake-source-controls-v1",
+  "status": "READY_FOR_INDEPENDENT_SOURCE_INPUT_REVIEW",
+  "owner": "/root/carry_invariant",
+  "reviewer": "/root",
+  "repository": "taco-jpg/p196-algorithm",
+  "source_commit": "2d5e4daa35f1e01507c13f1ea9dfd1fcd15e1e43",
+  "source_tree": "dd33a00c7a347eb6d727eed3e214eb3942e65fdb",
+  "immediate_parent": "434406cd23a26b31c72fdd70516e31fbe7291ecc",
+  "canonical_base": "269258a53b4155b5b7d4b5c5cf9049e926ac8146",
+  "canonical_run_id": 51999524268,
+  "canonical_job_id": 160776212388,
+  "canonical_artifact_id": 17932371724,
+  "canonical_run_attempt": 1,
+  "validator": {
+    "bytes": 13725,
+    "sha256": "641cece465f6b6631ea5379a6e06ccc3a6b1f8a63c923865b7eb5a8c5de4e75c",
+    "git_blob": "d78d8a6db45cb6de1ddbb275870b2df539723728"
+  },
+  "launcher": {
+    "bytes": 4109,
+    "sha256": "f690a806a5ed34edf576e35cdeabaaa8b35456bfd83062049a442d9013abcf12",
+    "git_blob": "4f2237e8cafd020678ca6198fa30dc8a1e083542"
+  },
+  "validator_sha256": "641cece465f6b6631ea5379a6e06ccc3a6b1f8a63c923865b7eb5a8c5de4e75c",
+  "launcher_sha256": "f690a806a5ed34edf576e35cdeabaaa8b35456bfd83062049a442d9013abcf12",
+  "actual_pins": {
+    "bytes": 2982,
+    "sha256": "a847d1164ab17456fded91c78971d513d800e9a2bd90c51ba0d896c8aa390441",
+    "git_blob": "110e36c0d40f398a833b0ccc45a068ee054b6e8f"
+  },
+  "actual_pins_sha256": "a847d1164ab17456fded91c78971d513d800e9a2bd90c51ba0d896c8aa390441",
+  "raw": {
+    "validator": "#!/usr/bin/env python3\n\"\"\"Validate actual canonical CI delivery; no Lean or construction query.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse, hashlib, json, stat, zipfile\nHERE=Path(__file__).resolve().parent\nPAYLOAD=HERE.parents[2]\nCONTROL=PAYLOAD/'research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources'\nMANIFEST_SHA='bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6'\nBASE='269258a53b4155b5b7d4b5c5cf9049e926ac8146'\nBRANCH='research/d64b-general85-phase50-fourteen-fourth-sources'\nALLOWED={'propext','Classical.choice','Quot.sound'}\nEXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_sources\",\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_cases\"]\nEXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_sources\",\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_cases\"]\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\nread=lambda p:json.loads(Path(p).read_text())\ndef binding(p):\n    p=Path(p);return {'path':str(p.resolve()),'sha256':sha(p),'bytes':p.stat().st_size}\ndef blob(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()\n\ndef main():\n    ap=argparse.ArgumentParser()\n    for name in ['artifact-dir','archive','delivery','output']:\n        ap.add_argument('--'+name,type=Path,required=True)\n    ap.add_argument('--commit',required=True)\n    for name in ['run-id','run-attempt','job-id','artifact-id']:\n        ap.add_argument('--'+name,type=int,required=True)\n    a=ap.parse_args();ART=a.artifact_dir.resolve();mp=CONTROL/'manifest.json'\n    assert sha(mp)==MANIFEST_SHA\n    m=read(mp);delivery=read(a.delivery);run=delivery['run'];commit=delivery['commit']\n    assert commit['sha']==a.commit and [x['sha'] for x in commit['parents']]==['434406cd23a26b31c72fdd70516e31fbe7291ecc']\n    assert run['id']==a.run_id and run['run_attempt']==a.run_attempt\n    assert run['status']=='completed' and run['conclusion']=='success' and run['event']=='push'\n    assert run['head_sha']==a.commit and run['head_branch']==BRANCH\n    job=next(x for x in delivery['jobs']['jobs'] if x['id']==a.job_id)\n    assert job['run_id']==a.run_id and job['status']=='completed' and job['conclusion']=='success'\n    artifact=next(x for x in delivery['artifacts']['artifacts'] if x['id']==a.artifact_id)\n    assert not artifact['expired'] and artifact['name']==f'd64b-general85-phase50-fourteen-fourth-sources-{a.run_id}-{a.run_attempt}'\n    assert artifact['workflow_run']['head_sha']==a.commit and artifact['workflow_run']['head_branch']==BRANCH\n    assert artifact['workflow_run']['id']==a.run_id and artifact['digest']=='sha256:'+sha(a.archive)\n    assert artifact['size_in_bytes']==a.archive.stat().st_size\n    names=set()\n    with zipfile.ZipFile(a.archive) as z:\n        for member in z.infolist():\n            if member.is_dir():continue\n            p=PurePosixPath(member.filename)\n            assert not p.is_absolute() and '..' not in p.parts\n            assert not stat.S_ISLNK(member.external_attr>>16) and member.filename not in names\n            names.add(member.filename)\n            assert (ART/Path(*p.parts)).read_bytes()==z.read(member),member.filename\n    assert {p.relative_to(ART).as_posix() for p in ART.rglob('*') if p.is_file()}==names\n    assert (ART/'control/manifest.json').read_bytes()==mp.read_bytes()\n    control=CONTROL\n    for p in control.rglob('*'):\n        if p.is_file():assert (ART/'control'/p.relative_to(control)).read_bytes()==p.read_bytes()\n    workflow=PAYLOAD/'.github/workflows/research-d64b-general85-phase50-fourteen-fourth-sources.yml'\n    assert sha(workflow)=='e7ba378d5c77b33051851aa1a29e7866ed7194cb7d80f5ec8e2aa5496ce033cc'\n    workflow_member_present=(ART/'workflow.yml').is_file()\n    if workflow_member_present:\n        assert (ART/'workflow.yml').read_bytes()==workflow.read_bytes()\n    rp=ART/'verification.json';r=read(rp);sp=ART/'source_bound_receipt.json';s=read(sp);p=read(ART/'preflight.json')\n    assert s['status']=='VERIFIED_CHANGED_ONLY' and not s['errors']\n    assert s['repository']==m['repository']=='taco-jpg/p196-algorithm'\n    assert s['source_commit']==r['source_commit']==p['source_commit']==a.commit\n    assert s['base_commit']==r['base']==p['base_commit']==m['base_commit']==BASE\n    assert s['branch']==p['branch']==m['branch']==BRANCH\n    assert s['run_id']==str(a.run_id) and s['run_attempt']==str(a.run_attempt)\n    assert s['verification_sha256']==sha(rp)=='fe6bae8e1313a6a20f4197fb848122b0a13ab6fd043fbadf5a79da157fd321ca'\n    assert sha(sp)=='2ab83886990d9986e5d54557e74446ab47b753f8b807763ddd282a575a9c51b5'\n    assert s['P196_status']=='UNRESOLVED' and s['main_branch_integration_claimed'] is False\n    for k in ['catalog_outcome','preflight_outcome','verification_outcome']:assert s[k]=='success'\n    assert (ART/'verification_exit_code.txt').read_text().strip()=='0'\n    assert p['status']=='PASS_EXACT_SOURCE_AND_BRANCH_BINDING' and p['manifest_sha256']==MANIFEST_SHA\n    assert p['closure_modules']==len(m['modules'])==114 and p['existing_baseline_modules']==113\n    assert r['status']=='passed' and r['mode']=='changed' and not r['errors']\n    assert r['toolchain']==m['toolchain']=='leanprover/lean4:v4.19.0'\n    assert set(r['allowed_axioms'])==set(m['allowed_axioms'])==ALLOWED\n    assert r['verification_script_sha256']==m['canonical_verifier_sha256']==sha(ART/'canonical_tools/verify.py')\n    for name,expected in m['unchanged_tools_git_blobs'].items():\n        assert blob((ART/'canonical_tools'/name).read_bytes())==expected\n    assert len(names)==78 and len(s['files'])==len({row['path'] for row in s['files']})==62\n    assert {row['path'] for row in s['files']}<=names\n    for row in s['files']:\n        rel=Path(row['path']);assert not rel.is_absolute() and '..' not in rel.parts\n        q=ART/rel;assert sha(q)==row['sha256'] and q.stat().st_size==row['bytes']\n    for module,row in m['modules'].items():\n        q=PAYLOAD/row['path']\n        assert sha(q)==r['source_modules_sha256'][module]==row['sha256']\n        assert blob(q.read_bytes())==row['git_blob'] and q.stat().st_size==row['bytes']\n        if module in m['new_modules']:\n            assert (ART/'source'/row['path']).read_bytes()==q.read_bytes()\n    new=set(m['new_modules']);assert len(new)==1\n    assert new==set(p['new_modules'])==set(r['requested_build_modules'])==set(s['requested_build_modules'])==set(s['module_objects'])\n    assert s['phases']==r['phases'] and s['endpoint_audits']==r['endpoint_audits']\n    assert set(r['phases'])=={'rules','build','kernel_replay','axioms'}\n    for phase in r['phases'].values():assert phase['status']=='passed' and not phase.get('errors',[])\n    build=r['phases']['build'];replay=r['phases']['kernel_replay']\n    assert build['returncode']==0 and build['selected_module_count']==1\n    assert replay['module_count']==1 and replay['incomplete_count']==0\n    assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==1\n    assert set(replay['accepted_module_keys'])==new\n    ledger=read(ART/'kernel-replay-ok.json')\n    prior_ledger=read(ART/'kernel-replay-before.json');assert isinstance(prior_ledger,dict)\n    required_fresh=set(m['required_fresh_modules'])\n    assert required_fresh==set([\"P196.N228ClosingPrefix85.Phase50FourteenFourthSources\"])\n    assert sum(row['path']=='kernel-replay-before.json' for row in s['files'])==1\n    for module in required_fresh:\n        assert prior_ledger.get(module)!=replay['accepted_module_keys'][module]\n        assert ledger[module]==replay['accepted_module_keys'][module]\n    fresh_modules={module for module in new if prior_ledger.get(module)!=replay['accepted_module_keys'][module]}\n    unchanged_modules=new-fresh_modules\n    assert required_fresh<=fresh_modules and len(unchanged_modules)==0\n    assert len(fresh_modules)==replay['requested_replay_count']\n    assert len(unchanged_modules)==replay['accepted_unchanged_count']\n    modules={}\n    for module in sorted(new):\n        row=m['modules'][module];q=ART/'source'/row['path'];tp=ART/'lake_traces'/(module+'.trace')\n        trace=read(tp);assert not any(x.get('level')=='error' for x in trace['log'])\n        objects=s['module_objects'][module]\n        assert objects['.olean']['bytes']>0 and len(objects['.olean']['sha256'])==64\n        assert sha(tp)==objects['.trace']['sha256']\n        key=replay['accepted_module_keys'][module];assert ledger[module]==key\n        modules[module]={'source':binding(q),'source_sha256':row['sha256'],\n          'build_evidence':{'kind':'canonical_successful_selected_module_build','phase':build},\n          'replay_evidence':{'kind':'canonical_official_lean4checker_acceptance','accepted_module_key':key,\n            'fresh_for_all_selected_modules':replay['accepted_unchanged_count']==0,\n            'fresh_for_module':module in fresh_modules,'accepted_unchanged_for_module':module in unchanged_modules},\n          'lake_trace':binding(tp),'remote_object_identity':objects,'local_olean_bytes_present':False}\n    projects={};endpoints={}\n    for path,row in m['registry_fragments'].items():\n        q=ART/'source'/path;assert sha(q)==row['sha256'] and q.read_bytes()==(PAYLOAD/path).read_bytes()\n        e=row['entry'];audit=r['endpoint_audits'][e['id']]\n        assert audit['requested']==e['endpoints']\n        assert set(audit['observed_axioms'])==set(e['endpoints'])==set(e['endpoint_modules'])\n        for endpoint,axioms in audit['observed_axioms'].items():\n            assert set(axioms)<=ALLOWED and e['endpoint_modules'][endpoint] in new and endpoint not in endpoints\n            endpoints[endpoint]=e['endpoint_modules'][endpoint]\n        projects[e['id']]={'registry':binding(q),'endpoint_modules':e['endpoint_modules'],'audit':audit}\n    assert set(projects)==set(r['requested_audit_projects'])==set(r['endpoint_audits'])\n    assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==2\n    assert set(EXPECTED_ENDPOINTS)==set(endpoints)\n    assert m['required_final_endpoints']==EXPECTED_FINALS and set(EXPECTED_FINALS)<=set(endpoints)\n    log=(ART/'verification.log').read_text()\n    assert '[axioms] 2 endpoints checked' in log and 'ALL CHECKS PASSED (changed files only, against '+BASE+')' in log\n    gate={'schema':'p196-canonical-remote-proof-gate-v1','status':'PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS',\n      'evidence_kind':'canonical_remote','scope':\"For the same original First228 word sequence and every k:Fin3, phase59 prefix9,11 together with phase50 prefix11,12,14 forces actual fourth-column families at phases49/50: (4,1,9), (5,0,10), or (6,0,12), where the middle value is the actual phase49 suffix reverse carry. The full actual words, all suffixes, and original-lap indices are retained. The second endpoint restricts the phase50 fourth coefficient to9,10,12. No equal-lap, fixed-width, global contradiction, original196 entry, or P196 decision is claimed.\",\n      'repository':s['repository'],'source_commit':a.commit,'base_commit':BASE,'immediate_parent_commit':'434406cd23a26b31c72fdd70516e31fbe7291ecc','branch':BRANCH,\n      'run_id':a.run_id,'run_attempt':a.run_attempt,'job_id':a.job_id,'artifact_id':a.artifact_id,'run_url':s['run_url'],\n      'archive':binding(a.archive),'source_closure_manifest':binding(mp),'source_bound_receipt':binding(sp),\n      'canonical_report':binding(rp),'canonical_log':binding(ART/'verification.log'),'preflight':binding(ART/'preflight.json'),\n      'pre_replay_ledger':binding(ART/'kernel-replay-before.json'),'required_fresh_modules':m['required_fresh_modules'],\n      'required_new_module_prior_keys_differ':True,\n      'fresh_selected_modules':sorted(fresh_modules),'accepted_unchanged_selected_modules':sorted(unchanged_modules),\n      'prior_and_current_replay_partition_verified':True,\n      'delivery':binding(a.delivery),'validator':binding(Path(__file__)),'compiler_version':r['compiler_version'],\n      'toolchain':r['toolchain'],'allowed_axioms':sorted(ALLOWED),'modules':modules,'projects':projects,\n      'endpoint_modules':endpoints,'required_final_endpoints':EXPECTED_FINALS,'all_audited_endpoints':EXPECTED_ENDPOINTS,\n      'new_modules_built':1,'genuinely_new_math_modules':1,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':0,'fresh_official_replays':replay['requested_replay_count'],\n      'accepted_unchanged_official_replays':replay['accepted_unchanged_count'],'endpoints_audited':2,\n      'local_Lean_launches':0,'original_queries':0,'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,\n      'canonical_workflow':binding(workflow),'workflow_member_present_in_original_artifact':workflow_member_present,\n      'original_archive_member_count':len(names),'original_receipt_file_count':len(s['files']),\n      'closure_source_byte_bindings_checked':114,'baseline_source_bytes_location':'Exact unchanged checkout, not claimed as members of the thin original artifact',\n      'limitations':['Remote object identities are recorded; object bytes are not in this artifact.',\n        'The selected canonical build has one return code; individual process exits are not invented.',\n        'Official checker acceptance is remote evidence; no local replay is claimed.',\n        'Runtime consumers still require exact source/theorem and implementation/ownership review.']}\n    body=json.dumps(gate,indent=2,sort_keys=True)+'\\n'\n    if a.output.exists():assert a.output.read_text()==body,'Immutable output differs.'\n    else:a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(body)\n    print(json.dumps({'status':gate['status'],'gate':binding(a.output),'modules':1,'endpoints':2}))\nif __name__=='__main__':main()\n",
+    "launcher": "\"\"\"Run the reviewed exact-artifact validator once; no compiler or search.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, subprocess, sys, time\n\nROOT = Path(__file__).resolve().parent\nVALIDATOR = ROOT / 'payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources-artifact-validation/validate_artifact.py'\nINPUTS = {\"original_artifact.zip\":\"d8df36079b9e277ec02acc6cfd4729efa1cbeacc0ea88b9cbbe70f8dae4a322b\",\"delivery.json\":\"187e0a56a1b1c8c4b5d4d2f0fbec214946e95c689f5142c498911386a8f23893\",\"payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources-artifact-validation/validate_artifact.py\":\"641cece465f6b6631ea5379a6e06ccc3a6b1f8a63c923865b7eb5a8c5de4e75c\",\"payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/manifest.json\":\"bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6\",\"exact_artifact/verification.json\":\"fe6bae8e1313a6a20f4197fb848122b0a13ab6fd043fbadf5a79da157fd321ca\",\"exact_artifact/source_bound_receipt.json\":\"2ab83886990d9986e5d54557e74446ab47b753f8b807763ddd282a575a9c51b5\"}\nsha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()\nbinding = lambda p: {'path': str(p), 'sha256': sha(p), 'bytes': Path(p).stat().st_size}\nfor path, expected in INPUTS.items():\n    assert sha(ROOT / path) == expected, path\nassert (ROOT / 'original_artifact.zip').stat().st_size == 9472761\nintent = ROOT / 'local_validation_intent.json'\noutput = ROOT / 'validated_gate.json'\nlog = ROOT / 'local_validation.log'\nexecution = ROOT / 'validation_execution.json'\nassert not any(p.exists() for p in [intent, output, log, execution]), 'Existing attempt must be inspected, never restarted.'\ncmd = [sys.executable, str(VALIDATOR), '--artifact-dir', str(ROOT / 'exact_artifact'),\n       '--archive', str(ROOT / 'original_artifact.zip'), '--delivery', str(ROOT / 'delivery.json'),\n       '--output', str(output), '--commit', '2d5e4daa35f1e01507c13f1ea9dfd1fcd15e1e43',\n       '--run-id', '51999524268', '--run-attempt', '1', '--job-id', '160776212388',\n       '--artifact-id', '17932371724']\nrecord = {'schema': 'p196-remote-exact-artifact-validation-execution-v1',\n          'status': 'STARTED', 'execution_kind': 'remote_python_artifact_validation',\n          'source_commit': '2d5e4daa35f1e01507c13f1ea9dfd1fcd15e1e43',\n          'canonical_run_id': 51999524268, 'canonical_job_id': 160776212388,\n          'canonical_artifact_id': 17932371724,\n          'validation_run_id': int(os.environ['GITHUB_RUN_ID']),\n          'validation_run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),\n          'validation_commit': os.environ['GITHUB_SHA'], 'producer': binding(Path(__file__)),\n          'validator': binding(VALIDATOR), 'archive': binding(ROOT / 'original_artifact.zip'),\n          'delivery': binding(ROOT / 'delivery.json'), 'input_pins': INPUTS, 'command': cmd,\n          'Lean_launches': 0, 'original_queries': 0, 'validator_runs': 1,\n          'P196_status': 'UNRESOLVED', 'main_branch_mutations': 0}\nwith intent.open('x') as f:\n    f.write(json.dumps(record, indent=2) + '\\n'); f.flush(); os.fsync(f.fileno())\nstarted = time.monotonic()\nreturncode = None\nfailure = None\ntry:\n    with log.open('xb') as stream:\n        process = subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=300)\n    returncode = process.returncode\nexcept BaseException as error:\n    failure = repr(error)\nrecord.update(status='PASS' if returncode == 0 and failure is None else 'FAILED',\n              validator_returncode=returncode, elapsed_seconds=time.monotonic()-started,\n              failure=failure)\nif log.exists():\n    record['validator_log'] = binding(log)\nif output.exists():\n    record['gate'] = binding(output)\nwith execution.open('x') as f:\n    f.write(json.dumps(record, indent=2, sort_keys=True) + '\\n'); f.flush(); os.fsync(f.fileno())\nprint(json.dumps({'status': record['status'], 'execution': binding(execution),\n                  'gate': record.get('gate'), 'validator_runs': 1, 'Lean_launches': 0,\n                  'original_queries': 0}), flush=True)\nassert returncode == 0 and failure is None, failure\n"
+  },
+  "accepted_templates": {
+    "accepted_handoff": {
+      "bytes": 34819,
+      "sha256": "e0a6981ba4bd21c25d291bd47f56079c06f57bbbdc456b91b330d7469392a415",
+      "git_blob": "c92643e66f1f068d6c40dc046377370a6fe310f1"
+    },
+    "source_packet": {
+      "bytes": 177130,
+      "sha256": "4eb8e9a13bd604fcce4cd133816a2a6a8cce6b6ca04958adc2b7a2c648762eae",
+      "git_blob": "b296bd445671d9465c601eb319943a90441c3804"
+    },
+    "validator": {
+      "bytes": 13958,
+      "sha256": "95980e58a45ad918a40b4f248882bd40135b98448a4c28e16f212e2aabc51c8a",
+      "git_blob": "6f01744e7de9626ae5cadf9766a0c2c59a2b48f3"
+    },
+    "launcher": {
+      "bytes": 4088,
+      "sha256": "35ddcf3c881d6d47e0734f6cfb9b2353fe14824c536a1c7b42648fc2c5834c18",
+      "git_blob": "e73c309fc34e0968b8d2b6019371e0c7b89fec63"
+    },
+    "final_controls": {
+      "bytes": 482584,
+      "sha256": "3ecc76cb97893edf94e04c0cc7830ceaf3bb227ac49571da25079a490e19d8b3",
+      "git_blob": "1530c4093b9f87e5a069a5b12b21860b43c2afe6"
+    },
+    "root_actual_binding": {
+      "bytes": 8539,
+      "sha256": "93f07cb6434bdc09c9e321ae0664b40d290224c119e62591efe4bcfc81ce84ad",
+      "git_blob": "e4ccb76ae765e67bdd837c0d7a2fe3e781b4c69f"
+    },
+    "active_acceptance_roles": {
+      "manifest": {
+        "git_blob": "4384bd3c7df26dffba3a1d1048653b193f3e24cb",
+        "sha256": "06a36c849a9ee7bfcc88280e5ee706b3b350e4ea5f405712187e97e2020adab5",
+        "bytes": 218973
+      },
+      "source_closure": {
+        "bytes": 172777,
+        "sha256": "95370fcf87b773cd219f173b2743ed4c6569b1ce80e997b88eb719061d402018",
+        "git_blob": "8effba3590b60e80f5225769aaa5f4e99ab337d5"
+      },
+      "gate": {
+        "bytes": 15694,
+        "sha256": "9820b741433b08112ae2838f5752727d28dcd90d77bea01d5a8f24d20ed5a7e6",
+        "git_blob": "9e8b637039b30d525099f947526ec7d0ff9e207d"
+      },
+      "execution": {
+        "bytes": 3799,
+        "sha256": "212beaa743bea23c1b376eedf4dd05a124fd262c63a05acc24fa2fdc77d6f871",
+        "git_blob": "4c5562ca5d3a4c6816b02a214143f3b8d0d9e1cc"
+      },
+      "peer": {
+        "bytes": 13391,
+        "sha256": "9d2ca0254d4f3f8259350e7e613a9011e7894d3d8046d053ee7693cbb4c180a8",
+        "git_blob": "34f9dceb78a56472a599b53e2c6c2bebeff0d06f"
+      },
+      "frozen": {
+        "bytes": 28629,
+        "sha256": "836cf3cd670b8ee93ec1be1643a5847cccbcd9eeddf58283a7a06da6ae495fca",
+        "git_blob": "f36eedf5982662c69257eb93a9c1e47ceba79b89"
+      },
+      "publication": {
+        "bytes": 3951,
+        "sha256": "0a5fcedcb883b9de7f56332e0e1fcbecada2335dc158625bc87a5ed0640b7e31",
+        "git_blob": "a19696faecb29d26057797340a8e6903f00d6b89"
+      },
+      "root_binding": {
+        "bytes": 8539,
+        "sha256": "93f07cb6434bdc09c9e321ae0664b40d290224c119e62591efe4bcfc81ce84ad",
+        "git_blob": "e4ccb76ae765e67bdd837c0d7a2fe3e781b4c69f"
+      }
+    }
+  },
+  "template_raw": {
+    "validator": "#!/usr/bin/env python3\n\"\"\"Validate actual canonical CI delivery; no Lean or construction query.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport argparse, hashlib, json, stat, zipfile\nHERE=Path(__file__).resolve().parent\nPAYLOAD=HERE.parents[2]\nCONTROL=PAYLOAD/'research/checkpoints/d64b-general85-phase44-three-exclusions'\nMANIFEST_SHA='06a36c849a9ee7bfcc88280e5ee706b3b350e4ea5f405712187e97e2020adab5'\nBASE='269258a53b4155b5b7d4b5c5cf9049e926ac8146'\nBRANCH='research/d64b-general85-phase44-three-exclusions'\nALLOWED={'propext','Classical.choice','Quot.sound'}\nEXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.phases44_45_no_prefix8713\",\"N228ClosingPrefix85.first228_phase46_no_prefix8713\",\"N228ClosingPrefix85.phases44_45_no_prefix8164\",\"N228ClosingPrefix85.first228_phase46_no_prefix8164\",\"N228ClosingPrefix85.phases44_45_no_prefix17_twelve_or_sixteen\",\"N228ClosingPrefix85.first228_phase46_no_prefix17_twelve_or_sixteen\"]\nEXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase46_no_prefix8713\",\"N228ClosingPrefix85.first228_phase46_no_prefix8164\",\"N228ClosingPrefix85.first228_phase46_no_prefix17_twelve_or_sixteen\"]\nsha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()\nread=lambda p:json.loads(Path(p).read_text())\ndef binding(p):\n    p=Path(p);return {'path':str(p.resolve()),'sha256':sha(p),'bytes':p.stat().st_size}\ndef blob(raw):return hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\0'+raw).hexdigest()\n\ndef main():\n    ap=argparse.ArgumentParser()\n    for name in ['artifact-dir','archive','delivery','output']:\n        ap.add_argument('--'+name,type=Path,required=True)\n    ap.add_argument('--commit',required=True)\n    for name in ['run-id','run-attempt','job-id','artifact-id']:\n        ap.add_argument('--'+name,type=int,required=True)\n    a=ap.parse_args();ART=a.artifact_dir.resolve();mp=CONTROL/'manifest.json'\n    assert sha(mp)==MANIFEST_SHA\n    m=read(mp);delivery=read(a.delivery);run=delivery['run'];commit=delivery['commit']\n    assert commit['sha']==a.commit and [x['sha'] for x in commit['parents']]==['6ee203ba8b29f8ed277c905df2e62dd21db9e1a1']\n    assert run['id']==a.run_id and run['run_attempt']==a.run_attempt\n    assert run['status']=='completed' and run['conclusion']=='success' and run['event']=='push'\n    assert run['head_sha']==a.commit and run['head_branch']==BRANCH\n    job=next(x for x in delivery['jobs']['jobs'] if x['id']==a.job_id)\n    assert job['run_id']==a.run_id and job['status']=='completed' and job['conclusion']=='success'\n    artifact=next(x for x in delivery['artifacts']['artifacts'] if x['id']==a.artifact_id)\n    assert not artifact['expired'] and artifact['name']==f'd64b-general85-phase44-three-exclusions-{a.run_id}-{a.run_attempt}'\n    assert artifact['workflow_run']['head_sha']==a.commit and artifact['workflow_run']['head_branch']==BRANCH\n    assert artifact['workflow_run']['id']==a.run_id and artifact['digest']=='sha256:'+sha(a.archive)\n    assert artifact['size_in_bytes']==a.archive.stat().st_size\n    names=set()\n    with zipfile.ZipFile(a.archive) as z:\n        for member in z.infolist():\n            if member.is_dir():continue\n            p=PurePosixPath(member.filename)\n            assert not p.is_absolute() and '..' not in p.parts\n            assert not stat.S_ISLNK(member.external_attr>>16) and member.filename not in names\n            names.add(member.filename)\n            assert (ART/Path(*p.parts)).read_bytes()==z.read(member),member.filename\n    assert {p.relative_to(ART).as_posix() for p in ART.rglob('*') if p.is_file()}==names\n    assert (ART/'control/manifest.json').read_bytes()==mp.read_bytes()\n    control=CONTROL\n    for p in control.rglob('*'):\n        if p.is_file():assert (ART/'control'/p.relative_to(control)).read_bytes()==p.read_bytes()\n    workflow=PAYLOAD/'.github/workflows/research-d64b-general85-phase44-three-exclusions.yml'\n    assert sha(workflow)=='66e91b07b986a7b51d450e499953448305389fe5fd83aa6d0273783def29f2e3'\n    workflow_member_present=(ART/'workflow.yml').is_file()\n    if workflow_member_present:\n        assert (ART/'workflow.yml').read_bytes()==workflow.read_bytes()\n    rp=ART/'verification.json';r=read(rp);sp=ART/'source_bound_receipt.json';s=read(sp);p=read(ART/'preflight.json')\n    assert s['status']=='VERIFIED_CHANGED_ONLY' and not s['errors']\n    assert s['repository']==m['repository']=='taco-jpg/p196-algorithm'\n    assert s['source_commit']==r['source_commit']==p['source_commit']==a.commit\n    assert s['base_commit']==r['base']==p['base_commit']==m['base_commit']==BASE\n    assert s['branch']==p['branch']==m['branch']==BRANCH\n    assert s['run_id']==str(a.run_id) and s['run_attempt']==str(a.run_attempt)\n    assert s['verification_sha256']==sha(rp)=='22d7c1bd661596fb2fab5b669a3533132f72e775a41aa78659330c86af503fe1'\n    assert sha(sp)=='ad1614b2d89c906b458781933afb92d1711cf05b746e4908f2b94bfcc6dae40c'\n    assert s['P196_status']=='UNRESOLVED' and s['main_branch_integration_claimed'] is False\n    for k in ['catalog_outcome','preflight_outcome','verification_outcome']:assert s[k]=='success'\n    assert (ART/'verification_exit_code.txt').read_text().strip()=='0'\n    assert p['status']=='PASS_EXACT_SOURCE_AND_BRANCH_BINDING' and p['manifest_sha256']==MANIFEST_SHA\n    assert p['closure_modules']==len(m['modules'])==116 and p['existing_baseline_modules']==113\n    assert r['status']=='passed' and r['mode']=='changed' and not r['errors']\n    assert r['toolchain']==m['toolchain']=='leanprover/lean4:v4.19.0'\n    assert set(r['allowed_axioms'])==set(m['allowed_axioms'])==ALLOWED\n    assert r['verification_script_sha256']==m['canonical_verifier_sha256']==sha(ART/'canonical_tools/verify.py')\n    for name,expected in m['unchanged_tools_git_blobs'].items():\n        assert blob((ART/'canonical_tools'/name).read_bytes())==expected\n    assert len(names)==98 and len(s['files'])==len({row['path'] for row in s['files']})==82\n    assert {row['path'] for row in s['files']}<=names\n    for row in s['files']:\n        rel=Path(row['path']);assert not rel.is_absolute() and '..' not in rel.parts\n        q=ART/rel;assert sha(q)==row['sha256'] and q.stat().st_size==row['bytes']\n    for module,row in m['modules'].items():\n        q=PAYLOAD/row['path']\n        assert sha(q)==r['source_modules_sha256'][module]==row['sha256']\n        assert blob(q.read_bytes())==row['git_blob'] and q.stat().st_size==row['bytes']\n        if module in m['new_modules']:\n            assert (ART/'source'/row['path']).read_bytes()==q.read_bytes()\n    new=set(m['new_modules']);assert len(new)==3\n    assert new==set(p['new_modules'])==set(r['requested_build_modules'])==set(s['requested_build_modules'])==set(s['module_objects'])\n    assert s['phases']==r['phases'] and s['endpoint_audits']==r['endpoint_audits']\n    assert set(r['phases'])=={'rules','build','kernel_replay','axioms'}\n    for phase in r['phases'].values():assert phase['status']=='passed' and not phase.get('errors',[])\n    build=r['phases']['build'];replay=r['phases']['kernel_replay']\n    assert build['returncode']==0 and build['selected_module_count']==3\n    assert replay['module_count']==3 and replay['incomplete_count']==0\n    assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==3\n    assert set(replay['accepted_module_keys'])==new\n    ledger=read(ART/'kernel-replay-ok.json')\n    prior_ledger=read(ART/'kernel-replay-before.json');assert isinstance(prior_ledger,dict)\n    required_fresh=set(m['required_fresh_modules'])\n    assert required_fresh==set([\"P196.N228ClosingPrefix85.Phase44NoEightSevenThirteen\",\"P196.N228ClosingPrefix85.Phase44NoEightSixteenFour\",\"P196.N228ClosingPrefix85.Phase44NoSeventeenPairs\"])\n    assert sum(row['path']=='kernel-replay-before.json' for row in s['files'])==1\n    for module in required_fresh:\n        assert prior_ledger.get(module)!=replay['accepted_module_keys'][module]\n        assert ledger[module]==replay['accepted_module_keys'][module]\n    fresh_modules={module for module in new if prior_ledger.get(module)!=replay['accepted_module_keys'][module]}\n    unchanged_modules=new-fresh_modules\n    assert required_fresh<=fresh_modules and len(unchanged_modules)==0\n    assert len(fresh_modules)==replay['requested_replay_count']\n    assert len(unchanged_modules)==replay['accepted_unchanged_count']\n    modules={}\n    for module in sorted(new):\n        row=m['modules'][module];q=ART/'source'/row['path'];tp=ART/'lake_traces'/(module+'.trace')\n        trace=read(tp);assert not any(x.get('level')=='error' for x in trace['log'])\n        objects=s['module_objects'][module]\n        assert objects['.olean']['bytes']>0 and len(objects['.olean']['sha256'])==64\n        assert sha(tp)==objects['.trace']['sha256']\n        key=replay['accepted_module_keys'][module];assert ledger[module]==key\n        modules[module]={'source':binding(q),'source_sha256':row['sha256'],\n          'build_evidence':{'kind':'canonical_successful_selected_module_build','phase':build},\n          'replay_evidence':{'kind':'canonical_official_lean4checker_acceptance','accepted_module_key':key,\n            'fresh_for_all_selected_modules':replay['accepted_unchanged_count']==0,\n            'fresh_for_module':module in fresh_modules,'accepted_unchanged_for_module':module in unchanged_modules},\n          'lake_trace':binding(tp),'remote_object_identity':objects,'local_olean_bytes_present':False}\n    projects={};endpoints={}\n    for path,row in m['registry_fragments'].items():\n        q=ART/'source'/path;assert sha(q)==row['sha256'] and q.read_bytes()==(PAYLOAD/path).read_bytes()\n        e=row['entry'];audit=r['endpoint_audits'][e['id']]\n        assert audit['requested']==e['endpoints']\n        assert set(audit['observed_axioms'])==set(e['endpoints'])==set(e['endpoint_modules'])\n        for endpoint,axioms in audit['observed_axioms'].items():\n            assert set(axioms)<=ALLOWED and e['endpoint_modules'][endpoint] in new and endpoint not in endpoints\n            endpoints[endpoint]=e['endpoint_modules'][endpoint]\n        projects[e['id']]={'registry':binding(q),'endpoint_modules':e['endpoint_modules'],'audit':audit}\n    assert set(projects)==set(r['requested_audit_projects'])==set(r['endpoint_audits'])\n    assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==6\n    assert set(EXPECTED_ENDPOINTS)==set(endpoints)\n    assert m['required_final_endpoints']==EXPECTED_FINALS and set(EXPECTED_FINALS)<=set(endpoints)\n    log=(ART/'verification.log').read_text()\n    assert '[axioms] 6 endpoints checked' in log and 'ALL CHECKS PASSED (changed files only, against '+BASE+')' in log\n    gate={'schema':'p196-canonical-remote-proof-gate-v1','status':'PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS',\n      'evidence_kind':'canonical_remote','scope':\"Three independent original-lap restrictions on the actual phase46 word: prefixes8,7,13 and8,16,4 are excluded; prefixes17,y,z are excluded when y=12 or16. Each proof uses complete actual phases44 and45, the same intermediate word, actual suffix carries and arbitrary finite tails. The third target cell remains explicit in the17-pair theorem. No formal connection to the phase50 c14 route, global First228 contradiction, original196 entry or P196 decision is claimed.\",\n      'repository':s['repository'],'source_commit':a.commit,'base_commit':BASE,'immediate_parent_commit':'6ee203ba8b29f8ed277c905df2e62dd21db9e1a1','branch':BRANCH,\n      'run_id':a.run_id,'run_attempt':a.run_attempt,'job_id':a.job_id,'artifact_id':a.artifact_id,'run_url':s['run_url'],\n      'archive':binding(a.archive),'source_closure_manifest':binding(mp),'source_bound_receipt':binding(sp),\n      'canonical_report':binding(rp),'canonical_log':binding(ART/'verification.log'),'preflight':binding(ART/'preflight.json'),\n      'pre_replay_ledger':binding(ART/'kernel-replay-before.json'),'required_fresh_modules':m['required_fresh_modules'],\n      'required_new_module_prior_keys_differ':True,\n      'fresh_selected_modules':sorted(fresh_modules),'accepted_unchanged_selected_modules':sorted(unchanged_modules),\n      'prior_and_current_replay_partition_verified':True,\n      'delivery':binding(a.delivery),'validator':binding(Path(__file__)),'compiler_version':r['compiler_version'],\n      'toolchain':r['toolchain'],'allowed_axioms':sorted(ALLOWED),'modules':modules,'projects':projects,\n      'endpoint_modules':endpoints,'required_final_endpoints':EXPECTED_FINALS,'all_audited_endpoints':EXPECTED_ENDPOINTS,\n      'new_modules_built':3,'genuinely_new_math_modules':3,'shared_uncompiled_dependency_modules':0,'previously_checked_dependency_modules':0,'fresh_official_replays':replay['requested_replay_count'],\n      'accepted_unchanged_official_replays':replay['accepted_unchanged_count'],'endpoints_audited':6,\n      'local_Lean_launches':0,'original_queries':0,'P196_status':'UNRESOLVED','main_branch_integration_claimed':False,\n      'canonical_workflow':binding(workflow),'workflow_member_present_in_original_artifact':workflow_member_present,\n      'original_archive_member_count':len(names),'original_receipt_file_count':len(s['files']),\n      'closure_source_byte_bindings_checked':116,'baseline_source_bytes_location':'Exact unchanged checkout, not claimed as members of the thin original artifact',\n      'limitations':['Remote object identities are recorded; object bytes are not in this artifact.',\n        'The selected canonical build has one return code; individual process exits are not invented.',\n        'Official checker acceptance is remote evidence; no local replay is claimed.',\n        'Runtime consumers still require exact source/theorem and implementation/ownership review.']}\n    body=json.dumps(gate,indent=2,sort_keys=True)+'\\n'\n    if a.output.exists():assert a.output.read_text()==body,'Immutable output differs.'\n    else:a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(body)\n    print(json.dumps({'status':gate['status'],'gate':binding(a.output),'modules':3,'endpoints':6}))\nif __name__=='__main__':main()\n",
+    "launcher": "\"\"\"Run the reviewed exact-artifact validator once; no compiler or search.\"\"\"\nfrom pathlib import Path\nimport hashlib, json, os, subprocess, sys, time\n\nROOT = Path(__file__).resolve().parent\nVALIDATOR = ROOT / 'payload/research/checkpoints/d64b-general85-phase44-three-exclusions-artifact-validation/validate_artifact.py'\nINPUTS = {\"original_artifact.zip\":\"908b251f79884cb43f7a4658bb0292de01e7bee04704a8a3f4f9ada2497e1fbe\",\"delivery.json\":\"88606f38f3abfc73b0f1fe4ad35ecd401a0332a2e95753389687ab584a734983\",\"payload/research/checkpoints/d64b-general85-phase44-three-exclusions-artifact-validation/validate_artifact.py\":\"95980e58a45ad918a40b4f248882bd40135b98448a4c28e16f212e2aabc51c8a\",\"payload/research/checkpoints/d64b-general85-phase44-three-exclusions/manifest.json\":\"06a36c849a9ee7bfcc88280e5ee706b3b350e4ea5f405712187e97e2020adab5\",\"exact_artifact/verification.json\":\"22d7c1bd661596fb2fab5b669a3533132f72e775a41aa78659330c86af503fe1\",\"exact_artifact/source_bound_receipt.json\":\"ad1614b2d89c906b458781933afb92d1711cf05b746e4908f2b94bfcc6dae40c\"}\nsha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()\nbinding = lambda p: {'path': str(p), 'sha256': sha(p), 'bytes': Path(p).stat().st_size}\nfor path, expected in INPUTS.items():\n    assert sha(ROOT / path) == expected, path\nassert (ROOT / 'original_artifact.zip').stat().st_size == 9600895\nintent = ROOT / 'local_validation_intent.json'\noutput = ROOT / 'validated_gate.json'\nlog = ROOT / 'local_validation.log'\nexecution = ROOT / 'validation_execution.json'\nassert not any(p.exists() for p in [intent, output, log, execution]), 'Existing attempt must be inspected, never restarted.'\ncmd = [sys.executable, str(VALIDATOR), '--artifact-dir', str(ROOT / 'exact_artifact'),\n       '--archive', str(ROOT / 'original_artifact.zip'), '--delivery', str(ROOT / 'delivery.json'),\n       '--output', str(output), '--commit', 'c6772731c6d2540129310374fc5d2541bba69ee9',\n       '--run-id', '51988017143', '--run-attempt', '1', '--job-id', '160739500324',\n       '--artifact-id', '17927553881']\nrecord = {'schema': 'p196-remote-exact-artifact-validation-execution-v1',\n          'status': 'STARTED', 'execution_kind': 'remote_python_artifact_validation',\n          'source_commit': 'c6772731c6d2540129310374fc5d2541bba69ee9',\n          'canonical_run_id': 51988017143, 'canonical_job_id': 160739500324,\n          'canonical_artifact_id': 17927553881,\n          'validation_run_id': int(os.environ['GITHUB_RUN_ID']),\n          'validation_run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),\n          'validation_commit': os.environ['GITHUB_SHA'], 'producer': binding(Path(__file__)),\n          'validator': binding(VALIDATOR), 'archive': binding(ROOT / 'original_artifact.zip'),\n          'delivery': binding(ROOT / 'delivery.json'), 'input_pins': INPUTS, 'command': cmd,\n          'Lean_launches': 0, 'original_queries': 0, 'validator_runs': 1,\n          'P196_status': 'UNRESOLVED', 'main_branch_mutations': 0}\nwith intent.open('x') as f:\n    f.write(json.dumps(record, indent=2) + '\\n'); f.flush(); os.fsync(f.fileno())\nstarted = time.monotonic()\nreturncode = None\nfailure = None\ntry:\n    with log.open('xb') as stream:\n        process = subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT, timeout=300)\n    returncode = process.returncode\nexcept BaseException as error:\n    failure = repr(error)\nrecord.update(status='PASS' if returncode == 0 and failure is None else 'FAILED',\n              validator_returncode=returncode, elapsed_seconds=time.monotonic()-started,\n              failure=failure)\nif log.exists():\n    record['validator_log'] = binding(log)\nif output.exists():\n    record['gate'] = binding(output)\nwith execution.open('x') as f:\n    f.write(json.dumps(record, indent=2, sort_keys=True) + '\\n'); f.flush(); os.fsync(f.fileno())\nprint(json.dumps({'status': record['status'], 'execution': binding(execution),\n                  'gate': record.get('gate'), 'validator_runs': 1, 'Lean_launches': 0,\n                  'original_queries': 0}), flush=True)\nassert returncode == 0 and failure is None, failure\n"
+  },
+  "exact_transformations": {
+    "validator": [
+      {
+        "label": "family",
+        "from": "d64b-general85-phase44-three-exclusions",
+        "to": "d64b-general85-phase50-fourteen-fourth-sources",
+        "count": 4
+      },
+      {
+        "label": "manifest_sha",
+        "from": "06a36c849a9ee7bfcc88280e5ee706b3b350e4ea5f405712187e97e2020adab5",
+        "to": "bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6",
+        "count": 1
+      },
+      {
+        "label": "two_endpoint_names",
+        "from": "EXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.phases44_45_no_prefix8713\",\"N228ClosingPrefix85.first228_phase46_no_prefix8713\",\"N228ClosingPrefix85.phases44_45_no_prefix8164\",\"N228ClosingPrefix85.first228_phase46_no_prefix8164\",\"N228ClosingPrefix85.phases44_45_no_prefix17_twelve_or_sixteen\",\"N228ClosingPrefix85.first228_phase46_no_prefix17_twelve_or_sixteen\"]",
+        "to": "EXPECTED_ENDPOINTS=[\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_sources\",\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_cases\"]",
+        "count": 1
+      },
+      {
+        "label": "two_final_names",
+        "from": "EXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase46_no_prefix8713\",\"N228ClosingPrefix85.first228_phase46_no_prefix8164\",\"N228ClosingPrefix85.first228_phase46_no_prefix17_twelve_or_sixteen\"]",
+        "to": "EXPECTED_FINALS=[\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_sources\",\"N228ClosingPrefix85.first228_phase59_prefix911_prefix111214_fourth_cases\"]",
+        "count": 1
+      },
+      {
+        "label": "immediate_failed_parent",
+        "from": "6ee203ba8b29f8ed277c905df2e62dd21db9e1a1",
+        "to": "434406cd23a26b31c72fdd70516e31fbe7291ecc",
+        "count": 2
+      },
+      {
+        "label": "canonical_workflow_sha",
+        "from": "66e91b07b986a7b51d450e499953448305389fe5fd83aa6d0273783def29f2e3",
+        "to": "e7ba378d5c77b33051851aa1a29e7866ed7194cb7d80f5ec8e2aa5496ce033cc",
+        "count": 1
+      },
+      {
+        "label": "actual_report_sha",
+        "from": "22d7c1bd661596fb2fab5b669a3533132f72e775a41aa78659330c86af503fe1",
+        "to": "fe6bae8e1313a6a20f4197fb848122b0a13ab6fd043fbadf5a79da157fd321ca",
+        "count": 1
+      },
+      {
+        "label": "actual_receipt_sha",
+        "from": "ad1614b2d89c906b458781933afb92d1711cf05b746e4908f2b94bfcc6dae40c",
+        "to": "2ab83886990d9986e5d54557e74446ab47b753f8b807763ddd282a575a9c51b5",
+        "count": 1
+      },
+      {
+        "label": "closure",
+        "from": "assert p['closure_modules']==len(m['modules'])==116 and p['existing_baseline_modules']==113",
+        "to": "assert p['closure_modules']==len(m['modules'])==114 and p['existing_baseline_modules']==113",
+        "count": 1
+      },
+      {
+        "label": "archive_receipt_counts",
+        "from": "assert len(names)==98 and len(s['files'])==len({row['path'] for row in s['files']})==82",
+        "to": "assert len(names)==78 and len(s['files'])==len({row['path'] for row in s['files']})==62",
+        "count": 1
+      },
+      {
+        "label": "one_new_module",
+        "from": "new=set(m['new_modules']);assert len(new)==3",
+        "to": "new=set(m['new_modules']);assert len(new)==1",
+        "count": 1
+      },
+      {
+        "label": "selected_build_count",
+        "from": "assert build['returncode']==0 and build['selected_module_count']==3",
+        "to": "assert build['returncode']==0 and build['selected_module_count']==1",
+        "count": 1
+      },
+      {
+        "label": "replay_count",
+        "from": "assert replay['module_count']==3 and replay['incomplete_count']==0",
+        "to": "assert replay['module_count']==1 and replay['incomplete_count']==0",
+        "count": 1
+      },
+      {
+        "label": "fresh_count",
+        "from": "assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==3",
+        "to": "assert replay['accepted_unchanged_count']==0 and replay['requested_replay_count']==1",
+        "count": 1
+      },
+      {
+        "label": "named_fresh_module",
+        "from": "assert required_fresh==set([\"P196.N228ClosingPrefix85.Phase44NoEightSevenThirteen\",\"P196.N228ClosingPrefix85.Phase44NoEightSixteenFour\",\"P196.N228ClosingPrefix85.Phase44NoSeventeenPairs\"])",
+        "to": "assert required_fresh==set([\"P196.N228ClosingPrefix85.Phase50FourteenFourthSources\"])",
+        "count": 1
+      },
+      {
+        "label": "audit_count",
+        "from": "assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==6",
+        "to": "assert len(endpoints)==r['phases']['axioms']['endpoint_entries_checked']==2",
+        "count": 1
+      },
+      {
+        "label": "audit_log_count",
+        "from": "assert '[axioms] 6 endpoints checked' in log",
+        "to": "assert '[axioms] 2 endpoints checked' in log",
+        "count": 1
+      },
+      {
+        "label": "mathematical_scope",
+        "from": "\"Three independent original-lap restrictions on the actual phase46 word: prefixes8,7,13 and8,16,4 are excluded; prefixes17,y,z are excluded when y=12 or16. Each proof uses complete actual phases44 and45, the same intermediate word, actual suffix carries and arbitrary finite tails. The third target cell remains explicit in the17-pair theorem. No formal connection to the phase50 c14 route, global First228 contradiction, original196 entry or P196 decision is claimed.\"",
+        "to": "\"For the same original First228 word sequence and every k:Fin3, phase59 prefix9,11 together with phase50 prefix11,12,14 forces actual fourth-column families at phases49/50: (4,1,9), (5,0,10), or (6,0,12), where the middle value is the actual phase49 suffix reverse carry. The full actual words, all suffixes, and original-lap indices are retained. The second endpoint restricts the phase50 fourth coefficient to9,10,12. No equal-lap, fixed-width, global contradiction, original196 entry, or P196 decision is claimed.\"",
+        "count": 1
+      },
+      {
+        "label": "gate_module_counts",
+        "from": "'new_modules_built':3,'genuinely_new_math_modules':3",
+        "to": "'new_modules_built':1,'genuinely_new_math_modules':1",
+        "count": 1
+      },
+      {
+        "label": "gate_audit_count",
+        "from": "'endpoints_audited':6",
+        "to": "'endpoints_audited':2",
+        "count": 1
+      },
+      {
+        "label": "gate_closure_count",
+        "from": "'closure_source_byte_bindings_checked':116",
+        "to": "'closure_source_byte_bindings_checked':114",
+        "count": 1
+      },
+      {
+        "label": "summary_counts",
+        "from": "'modules':3,'endpoints':6",
+        "to": "'modules':1,'endpoints':2",
+        "count": 1
+      }
+    ],
+    "launcher": [
+      {
+        "label": "family",
+        "from": "d64b-general85-phase44-three-exclusions",
+        "to": "d64b-general85-phase50-fourteen-fourth-sources",
+        "count": 3
+      },
+      {
+        "label": "six_actual_input_pins",
+        "from": "INPUTS = {\"original_artifact.zip\":\"908b251f79884cb43f7a4658bb0292de01e7bee04704a8a3f4f9ada2497e1fbe\",\"delivery.json\":\"88606f38f3abfc73b0f1fe4ad35ecd401a0332a2e95753389687ab584a734983\",\"payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources-artifact-validation/validate_artifact.py\":\"95980e58a45ad918a40b4f248882bd40135b98448a4c28e16f212e2aabc51c8a\",\"payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/manifest.json\":\"06a36c849a9ee7bfcc88280e5ee706b3b350e4ea5f405712187e97e2020adab5\",\"exact_artifact/verification.json\":\"22d7c1bd661596fb2fab5b669a3533132f72e775a41aa78659330c86af503fe1\",\"exact_artifact/source_bound_receipt.json\":\"ad1614b2d89c906b458781933afb92d1711cf05b746e4908f2b94bfcc6dae40c\"}",
+        "to": "INPUTS = {\"original_artifact.zip\":\"d8df36079b9e277ec02acc6cfd4729efa1cbeacc0ea88b9cbbe70f8dae4a322b\",\"delivery.json\":\"187e0a56a1b1c8c4b5d4d2f0fbec214946e95c689f5142c498911386a8f23893\",\"payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources-artifact-validation/validate_artifact.py\":\"641cece465f6b6631ea5379a6e06ccc3a6b1f8a63c923865b7eb5a8c5de4e75c\",\"payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/manifest.json\":\"bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6\",\"exact_artifact/verification.json\":\"fe6bae8e1313a6a20f4197fb848122b0a13ab6fd043fbadf5a79da157fd321ca\",\"exact_artifact/source_bound_receipt.json\":\"2ab83886990d9986e5d54557e74446ab47b753f8b807763ddd282a575a9c51b5\"}",
+        "count": 1
+      },
+      {
+        "label": "archive_size",
+        "from": "9600895",
+        "to": "9472761",
+        "count": 1
+      },
+      {
+        "label": "canonical_source",
+        "from": "c6772731c6d2540129310374fc5d2541bba69ee9",
+        "to": "2d5e4daa35f1e01507c13f1ea9dfd1fcd15e1e43",
+        "count": 2
+      },
+      {
+        "label": "canonical_run",
+        "from": "51988017143",
+        "to": "51999524268",
+        "count": 2
+      },
+      {
+        "label": "canonical_job",
+        "from": "160739500324",
+        "to": "160776212388",
+        "count": 2
+      },
+      {
+        "label": "canonical_artifact",
+        "from": "17927553881",
+        "to": "17932371724",
+        "count": 2
+      }
+    ]
+  },
+  "input_pins": {
+    "original_artifact.zip": "d8df36079b9e277ec02acc6cfd4729efa1cbeacc0ea88b9cbbe70f8dae4a322b",
+    "delivery.json": "187e0a56a1b1c8c4b5d4d2f0fbec214946e95c689f5142c498911386a8f23893",
+    "payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources-artifact-validation/validate_artifact.py": "641cece465f6b6631ea5379a6e06ccc3a6b1f8a63c923865b7eb5a8c5de4e75c",
+    "payload/research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/manifest.json": "bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6",
+    "exact_artifact/verification.json": "fe6bae8e1313a6a20f4197fb848122b0a13ab6fd043fbadf5a79da157fd321ca",
+    "exact_artifact/source_bound_receipt.json": "2ab83886990d9986e5d54557e74446ab47b753f8b807763ddd282a575a9c51b5"
+  },
+  "actual_canonical_outcome": {
+    "bytes": 9488,
+    "sha256": "f843418f2005aa8e58e67786e3dbca40317688dbb226e5fb30c1678966ec793a",
+    "git_blob": "744b5996b91660315e70b5f5fa3a3cfc4556ffb3"
+  },
+  "canonical_compilation_review": "PENDING_ROOT_SAVED_RECORD_REVIEW; not required as an extra program input",
+  "delivery": {
+    "bytes": 22580,
+    "sha256": "187e0a56a1b1c8c4b5d4d2f0fbec214946e95c689f5142c498911386a8f23893",
+    "git_blob": "bf14332514f3bebcf3c2fe848a1a2aa0473b4ef7"
+  },
+  "canonical_report": {
+    "bytes": 803074,
+    "sha256": "fe6bae8e1313a6a20f4197fb848122b0a13ab6fd043fbadf5a79da157fd321ca",
+    "git_blob": "5b3670383827cc562be33e1b320a8fb3189cacd3"
+  },
+  "source_bound_receipt": {
+    "bytes": 13880,
+    "sha256": "2ab83886990d9986e5d54557e74446ab47b753f8b807763ddd282a575a9c51b5",
+    "git_blob": "d9d40aac7432f059300534fe7182c1b614857b12"
+  },
+  "original_saved_log": {
+    "bytes": 1082938,
+    "sha256": "1c54624a3d5fa666a8aeb6b701b37010321333a5fec35c1db80e9868e6fea6fb",
+    "git_blob": "ae6c05b9a5d0a867139119eaa087f961a4b3c601"
+  },
+  "saved_log_reconstruction": {
+    "bytes": 1162,
+    "sha256": "d33d231ca61d28865fb6b709e6438a1f96f793b803aa51247d01511be3222379",
+    "git_blob": "1ce502374b788e5e433583ac3c338950c94f5158"
+  },
+  "canonical_final_controls_packet": {
+    "bytes": 166625,
+    "sha256": "c5bef58de8de0b22e50cc143427d5e5745e8bebc7916c6480f4845190493a74a",
+    "git_blob": "1b86b32217fb898dd44b3c5a920d2f617020728c"
+  },
+  "canonical_final_peer": {
+    "bytes": 11004,
+    "sha256": "2a2788aa85377157b3f474a10a828b1a7dbbe2afe9b02ca338ebfb73ced45d5a",
+    "git_blob": "58a9ea028e1a6296b3b6978ff3c582763dc236b8"
+  },
+  "canonical_root_binding": {
+    "bytes": 4484,
+    "sha256": "dcba636068bd1ea919f85ddeccde8ce6d8a0213681135fd7fc0cc304d965882c",
+    "git_blob": "4fd72d426a8ea8ef633770a50eb0dbadffe31d25"
+  },
+  "canonical_manifest": {
+    "bytes": 196750,
+    "sha256": "bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6",
+    "git_blob": "98f0c5777599d3578c16805822ae47595ce37440"
+  },
+  "canonical_source_closure": {
+    "bytes": 163922,
+    "sha256": "0a3f89fee457f85ab8a22da953907eec6bb4728370985a02ac4c7636d3eaa51e",
+    "git_blob": "ebe3e962ab44efe2174a5401ba48cd51b9072712"
+  },
+  "canonical_raw_sources": {
+    "bytes": 857628,
+    "sha256": "f532f8f67f18adad73a5316954eb2b850ac12f596286acf61a623d6bcb27579c",
+    "git_blob": "969b1666e7667895499536531fde7bd4c4f2c0e3"
+  },
+  "canonical_actual_git_evidence": {
+    "bytes": 109963,
+    "sha256": "2979a9debb62810bc18d83e38ffba1f18378362dbcbe641667c8296995614220",
+    "git_blob": "025e5c1a42a7a8e36224455b3cfa3a6dae55ee70"
+  },
+  "canonical_raw_payload_reconstruction": {
+    "bytes": 6136,
+    "sha256": "3a6b2ac0dbdaac393610569995beb2ec937d7cbb01f5de1bae7ac1fb381c1771",
+    "git_blob": "2a456e1dcc5603376ba91b7fef57ca007c14f18d"
+  },
+  "canonical_delta_raw_parts": [
+    {
+      "bytes": 532586,
+      "sha256": "e064c8f11422a42ad11b69d73517124ef7e6d996522d66ea38c60accb69b3a7c",
+      "git_blob": "7b34fa6f6470ddaaf7ef9379f98744473b6786e5"
+    },
+    {
+      "bytes": 1137242,
+      "sha256": "97a4078214811e3b25a9fd7b1889f0f6f9c8e0c5465f8639f2217ec043d5dfdc",
+      "git_blob": "6663036bfc412f4c51d567afc6d15d2b6c7b7ad4"
+    },
+    {
+      "bytes": 1065339,
+      "sha256": "d01b63943e7e53d447adc60985c357c903d9c337dc171f9b4756c4a30585779c",
+      "git_blob": "5010abe86e5633370970fe5a895d722ba49e56cd"
+    },
+    {
+      "bytes": 400830,
+      "sha256": "7e1e9b55dd85f77f807e0513d162c2743589e271293ed06a7e1e4d2b02f57838",
+      "git_blob": "afc142216eba464eb4a1d12089b631bdf351bf3e"
+    }
+  ],
+  "canonical_file_index": {
+    "bytes": 16210,
+    "sha256": "88c8354e191c281878d38fdb472efcbc42eadcffd629655ec00cb370870d0502",
+    "git_blob": "a2172d5f3a206c4bf7dadb77ffc0cebf95f6cb01"
+  },
+  "actual_payload_path_bindings": {
+    ".github/workflows/research-d64b-general85-phase50-fourteen-fourth-sources.yml": {
+      "bytes": 6210,
+      "sha256": "e7ba378d5c77b33051851aa1a29e7866ed7194cb7d80f5ec8e2aa5496ce033cc",
+      "git_blob": "2cc7562add760409f940af2a8ee660601a0f713c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/Agent2SaturatedProfile/ExteriorCharge.lean": {
+      "git_blob": "3020c27a4f65aa5c59a76d2facecc6739fc25d00",
+      "sha256": "32e9c2bdf3f632b42ebce9a4fcda09856e4d3389e352a54a2e00904895be93b2",
+      "bytes": 15966,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/Drafts/Agent120NeutralBandCalibration/A120Base.lean": {
+      "git_blob": "5929c7a0510e646b455e9e3f79a6bd64e71c6d32",
+      "sha256": "48ef6e2a65172a13d85a93692cee067086189583d71dfd7dc8b477c6db87160a",
+      "bytes": 10974,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/Drafts/Agent120NeutralBandCalibration/A120Certificate.lean": {
+      "git_blob": "0ef1c369ffbfa71ab2f225c0a4f6d7d8f005dc6d",
+      "sha256": "a5fbde7ebe77f5afbc3e22225021d204f9c90e56040c6aed560af3f2885065f4",
+      "bytes": 8226,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/Drafts/Agent120NeutralBandCalibration/A120Template.lean": {
+      "git_blob": "695c687d8ce46ef30845a4cc73ace37943a3c470",
+      "sha256": "806638be0de005bd350ba61fafef03e12a8718721762c2f55feeed2ffccc7e01",
+      "bytes": 15956,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/Drafts/D20261015Agent2ComplementarySearchAlternatingCharge/AlternatingCharge.lean": {
+      "git_blob": "533ebd2642f66fe309bb3aac2f88fcc911c3e1af",
+      "sha256": "ada961df1c000ba587a1c9c003a3ed4f27d0197a25f428c4f9e599b94a830243",
+      "bytes": 8516,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/LatticeBand/Band.lean": {
+      "git_blob": "91d0e5134442c2d6ef4e3cd2928b71d708206b34",
+      "sha256": "acc3b2e85ea35d6ee18f11f3e396a0219f635f54bf9b1e73309c149770f53730",
+      "bytes": 4317,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/LatticeBand/Cert.lean": {
+      "git_blob": "86f4860e33a0f431aaf868ecb09f201fb67798c3",
+      "sha256": "8a863284ce9ea489996a9d0d8e11016d3c451d18e2345e9c7105baff2c827278",
+      "bytes": 8205,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/LatticeBand/Digits.lean": {
+      "git_blob": "4f016196da18ecee145b61b86bb2a6f0c980026a",
+      "sha256": "58ba266c07832249cad7b2c06862b6beb2d556cbecb03aa7d4748a3849d3071a",
+      "bytes": 7301,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/LatticeBand/Pairs.lean": {
+      "git_blob": "65a9800298aaf48cac42f67e7834adf37f5e8058",
+      "sha256": "52dc623a511503509bace1102a86896155d7f6ccf59276e8d4ef31c1b5d1f927",
+      "bytes": 11741,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/LatticeBand/Step.lean": {
+      "git_blob": "141347c701a4aed28c3e53c0ff4abcb595cd602f",
+      "sha256": "ad8a6a2c578fd6bcd2b78ad302da7fbd1163d4d0c9c0483d8317587293657d22",
+      "bytes": 6752,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/MovingWall/Cert.lean": {
+      "git_blob": "55f39f3f21e113d6e0b14f21af7fe6066b3f759f",
+      "sha256": "a4f55c0a3f3a78680ab07b9d81d3fa3bf17372bbb4731fda328011a686f94d01",
+      "bytes": 10981,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/MovingWall/Norm.lean": {
+      "git_blob": "203c63f589de6ea67c56d32361c3022cf8e2a3cb",
+      "sha256": "68071da55e0fff1b5fa0faaee25a66f40afac3415daa3c9d227f5d01a37bf9b9",
+      "bytes": 11749,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/MovingWall/Step.lean": {
+      "git_blob": "570adbd8fc9d6188969e05e2712585b56034bcdc",
+      "sha256": "5042776188debee5d73d15b29ca1b4b8b69f8bdf6ed59cc792502f0e5ac75097",
+      "bytes": 13930,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/CarrySeparation.lean": {
+      "git_blob": "f575da48661c99f11cfbee5e451e1c65b8afb9e5",
+      "sha256": "082505ab8fd7e4448f4b6a89ea794b0f2b70c3897146b5b451d8eed0d3c06876",
+      "bytes": 13552,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/NeutralEvenBarrier.lean": {
+      "git_blob": "f854b95af0e0a604f8eafd8a89afc89d9cf1bd11",
+      "sha256": "94081d4eaec3521de939657e30699a347543e46d937e54b2620a0053ce89e888",
+      "bytes": 8415,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/NeutralRunInverse.lean": {
+      "git_blob": "9394114b2aa52e7be3defef1d190c6ed8853aa99",
+      "sha256": "bc1a20736048b5e2cc991c62b9ba2a30a13c9c59d114833312a07d62fe81640c",
+      "bytes": 17784,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/PhaseSevenCutJoin.lean": {
+      "git_blob": "e28e6bd04fa8a85788d5bd473ffe6137e0ecb2c3",
+      "sha256": "e848af344842c8a504bf9bfbcd5a229a11d623d2613e770b32739991326ecbee",
+      "bytes": 6211,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/PhaseSevenRenewalHead.lean": {
+      "git_blob": "9c9a47ad97a51f7e968ac29d6994deb9dbf42b66",
+      "sha256": "bf54cd6230dcdbe9f176e04230ad068cd8d1486560035ce1f956bb7c87aeb9cc",
+      "bytes": 6724,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/PhaseSevenTwelve.lean": {
+      "git_blob": "59de693eb02917bb46b9b2b1e4584bef30c0b8a2",
+      "sha256": "5ba669360b805be205db588c94b83db61a00f265c1c543ddbd25320b26bfe787",
+      "bytes": 12943,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/RenewalPrefixBarrier.lean": {
+      "git_blob": "fcd3f312241693da16bf4105dc51d588b16e35e2",
+      "sha256": "30d155a1c090b854de3da1407878a23ad64e5252abcf6d00e508cc7bb0e75ccc",
+      "bytes": 10318,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/SevenFrameConstruct.lean": {
+      "git_blob": "5010907545533134a90926a5528c8cd4f9178fbe",
+      "sha256": "939987a13d37a58d29a3d5b4c017453e98278c15301b01abcc11de2ea5ca888b",
+      "bytes": 6572,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/SevenFrameEntry.lean": {
+      "git_blob": "aeb4f6745f41e5760ddd0e2f1879cf6722dc3973",
+      "sha256": "93c89932a7795f1e9f287a37621cbb15289de0e3ffc9d29e7729e9ec55852cd2",
+      "bytes": 717,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/SevenFrameLiteralBridge.lean": {
+      "git_blob": "bd32404beed25976500a4b4fcd7bed7db8927071",
+      "sha256": "29cf012f33293eeb02c8d2daab434c06f0626d4899158d44b391636c8efce869",
+      "bytes": 8184,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/TerminalPrefixConstruct.lean": {
+      "git_blob": "23fe5c98b0b0063ae8a4a4f3a067d1db3c481c0b",
+      "sha256": "047e85679834bd6a9d6e1a81249e9260e1fa3dce7396f8cc8b579ed79e638fdd",
+      "bytes": 12715,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/TerminalPrefixProduct.lean": {
+      "git_blob": "689366c453c47d9f4c63870b240bd5bbac33474c",
+      "sha256": "13218b1bccda22fea82d00620b678ab626959dac9993721be4ac5daee81d121e",
+      "bytes": 9753,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/TraceExit.lean": {
+      "git_blob": "59bff92fbd41545875811495f210beed7c947815",
+      "sha256": "c681cb8a831dc1e3c5d1b434dd6b193b09691eec500a7ca5c32a52c1506dc0e2",
+      "bytes": 568,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/TwoColumnJoin.lean": {
+      "git_blob": "853c757360dbdc920d71828b93e9736aba579563",
+      "sha256": "869f310566e9c1d916b552deb9fe86070e3f46d18231b716058e80fea8227a37",
+      "bytes": 8477,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N152CarrySeparation/WidthEighteenRepair.lean": {
+      "git_blob": "9b6969799dc125d9baf17af7c8a90c621e79ffb7",
+      "sha256": "fbb1563317605d9315cdf95857e3185527fdba0169b7faf5855bc79f54417fc7",
+      "bytes": 8360,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix/Core.lean": {
+      "git_blob": "03854646252b204155ed657660846170131c9c04",
+      "sha256": "2f7fdbe09450b5e9f2c0edfc8e4ee807117acca3e6f0de4c0702ae748fd8c740",
+      "bytes": 6274,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix844/Core.lean": {
+      "git_blob": "c18fbdda388a256d4d12c65f900f355e0525fe1a",
+      "sha256": "b5ee13f87a94779523f9e82a3244f0a27700c6e404eb10ac352fd0ffbf7eae1e",
+      "bytes": 10336,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix844/Scalars.lean": {
+      "git_blob": "81738e1cd8ca926b022e9c2d9d922f4856ac6760",
+      "sha256": "eda1999ed2ff423c9a93253d78727cdaefb592fc3241656bb23b26161541eb5c",
+      "bytes": 853,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase44EarlierSources.lean": {
+      "git_blob": "8099d285f0082a7d2f41e1b426a75332a2c5a6fa",
+      "sha256": "eca95238dec87fb2ed21f74db6ae53688a1695ae9feda5a6a8553d04349857ac",
+      "bytes": 19479,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase46PairExclusions.lean": {
+      "git_blob": "4ecdc0acdd27594169f9df863f92158ece4924c9",
+      "sha256": "4f89d843ce161bfd78c0ce3f3717b793a727444a856d0128d081035be47cb2fc",
+      "bytes": 26328,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase48FurtherPairExclusions.lean": {
+      "git_blob": "da5538d1dcfa643f332a8f3f838195e109923e00",
+      "sha256": "c39c45a9b354b27298770f5e621de3af072e3c7559de369c5b7de9b613b180f0",
+      "bytes": 13653,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase48HeadTwoExclusion.lean": {
+      "git_blob": "7bbd57bce2e62aab85258a52ce93386e8ce0fcbf",
+      "sha256": "6d005f8e6800850d23388d1689003af320ca870ad090a0e05f982d3b35b51ad0",
+      "bytes": 7760,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase49NoSixEighteen.lean": {
+      "git_blob": "0503cc3eb36339c5162c090fa41a3ac3b012e288",
+      "sha256": "4c7456742673668ac5fd8dcfe5d52211e5e7f6e55b87473caa6fa68a3751c862",
+      "bytes": 7451,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase50FourteenFourthSources.lean": {
+      "bytes": 25065,
+      "sha256": "efe01d4496aa3bb1af6ea2c478435eace51ec63cae790cf3aae59bcb69b1117d",
+      "git_blob": "568bd0a7ec945698086e0a1abad51613bc093e33",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase50ThreePairSources.lean": {
+      "git_blob": "9e99304e69df3d6b5ef04f9c8b296e023f49fd0f",
+      "sha256": "0f606913378293ce9ae989216d4b7f663217e7490de141baa7d07570c95720af",
+      "bytes": 12507,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase51ThreePairSources.lean": {
+      "git_blob": "9e825694041686cc6d195654e0d927d99eb082ad",
+      "sha256": "8017dca9a9cb15a2ff81d3f16d17203db8dce32a2728ee5b196324dbb34dec22",
+      "bytes": 8094,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase52NineSevenSources.lean": {
+      "git_blob": "1044a298b4f3865494331022fb4a0ca755529613",
+      "sha256": "3daeec055337efdc26356378a048c99e9b9707098fa196c3584e969adbd89179",
+      "bytes": 11992,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase53FourteenSources.lean": {
+      "git_blob": "f3678e3d56d0270563a05d348417f6c2d1e1daef",
+      "sha256": "9b15a83f83ea128279f27c047aaaf5636de47d190c09b13f5e3beaacc1c05c9e",
+      "bytes": 10990,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase53HeadLowerBound.lean": {
+      "git_blob": "330ec07aea792afbf3e7efbf806e0fc0b29a5a59",
+      "sha256": "542999e29e92be8a1049e0c7e2b70b0bec9686de01626e5be482b873de101bf8",
+      "bytes": 7091,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase53TenSuccessor.lean": {
+      "git_blob": "b60f044345f4bae1b972b0a0a01289be2fc2fd3c",
+      "sha256": "48cee2f594291bd62f2fd3c217fb46113e42a7507fba480919e708a78859ece2",
+      "bytes": 10251,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase54FourteenSources.lean": {
+      "git_blob": "beb6ab37d5147833ce8fb96f2531eb93c9d5ae91",
+      "sha256": "2f1ad99d02f1320311bdad99326c1f23c26c9b21c02934ce6628f6eb56ddbed1",
+      "bytes": 7341,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase55EvenHeadDominance.lean": {
+      "git_blob": "554c0802f9e4d7eb7a3aacf53eb0a3970da8e384",
+      "sha256": "60c6518d28b11f823fc378caaf1c2b7d2a9ee7a9ffeda911fb3b7dfc965721bc",
+      "bytes": 7936,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase55HighBranchExclusions.lean": {
+      "git_blob": "53505f8ad76b72bbade5b036e71a21f6a10a270f",
+      "sha256": "37fbf9b5083a1d0620c877c82505bc26aa35dfe93fd1f692fafedfc4b5b687aa",
+      "bytes": 18412,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase55NoHeadOne.lean": {
+      "git_blob": "6689cf80e3671cbf275cb25d6281dff7e8ef8b75",
+      "sha256": "71a3997abd00e85f3fac5788837dfdb221cd9bceb4fcd7ddf06c767346eddb62",
+      "bytes": 7426,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase55TenPairSources.lean": {
+      "git_blob": "f5ad1107abada39c89eb2610a2e2de1fbfd7f208",
+      "sha256": "31abdb0f74664f993ce94c1d48d760ec19c8f6737623d74fdfe6009a1ff074c8",
+      "bytes": 8476,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase56Pair6.lean": {
+      "git_blob": "a198e429e1eb66fc4843610ae066e73043d37f17",
+      "sha256": "479b18e6f8026f2157caa4b3a5c33b201d8b8791ad3603e9009a4ac2198e812c",
+      "bytes": 8563,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase56Pair6Refined.lean": {
+      "git_blob": "5c94d8eaf2b5fa6a212ba77057852a8188fd7d49",
+      "sha256": "37d2332aebca540585b46c140e77760b7b66c907f0cf57f05e2d58ab65ef29b6",
+      "bytes": 3987,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase57LowSource.lean": {
+      "git_blob": "31e23b70d8c9dde9ad424476388668e2c3a79e16",
+      "sha256": "a1f9d3ba4ff2ca733c07cf7373d2ee3208b351c0aff796018dbf5a1ce9ccea30",
+      "bytes": 5773,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase57Pair12.lean": {
+      "git_blob": "63296a5b6f1c8363a08f6f009eec5dae35ac9ea2",
+      "sha256": "63b9ce9de6814615976e7e7f6cc5f958ac6fec429e19567da2c9428a9c2c2550",
+      "bytes": 7171,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase58Exclusion.lean": {
+      "git_blob": "d392030ef146863e3cc5adfe54d84ed4320edc72",
+      "sha256": "405bd4517170772965b32dbf894f180cfa5ef46a7e30d9d11dc68516192358e6",
+      "bytes": 7587,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase58Pair911.lean": {
+      "git_blob": "8dff113d6df727e0f01b11ec4865fe8abf9db069",
+      "sha256": "8a4f6b28eda33858aecd17a8a670f3855fd6033b270deb2425b8a40386661dcc",
+      "bytes": 4626,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase59Sources.lean": {
+      "git_blob": "b632ed6ebfa04ac3f0d165e27634acf74a6e0d9e",
+      "sha256": "5747bce86f5b9829b75a70a0a28b6ad7429f130a85ac9f4e526f70443a3fda53",
+      "bytes": 13339,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase60Bounds.lean": {
+      "git_blob": "8db4461cdc87cb63622b184a42e8b38cc6eee3b6",
+      "sha256": "61704d1cae0f8aa430fe071259a261cda4aed85063a4ff2c64d16ae7cc0b3db9",
+      "bytes": 5253,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix85/Phase60RemainingBounds.lean": {
+      "git_blob": "05cfd25f0edfdb491bdfa932256848d74964dffc",
+      "sha256": "d70bcb59ed981e12ed5e4c8a8259ee56aab3e3fd2fe2a2d99c403955f5cf72a0",
+      "bytes": 17421,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856/Core.lean": {
+      "git_blob": "b1981ba3e13673ecc7b88785eb4d270f172d9f64",
+      "sha256": "1211a2272d3074cdc48ad9430cca9e558944b43e5aa2ac12ba03618c172a2719",
+      "bytes": 11271,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856/Scalars.lean": {
+      "git_blob": "73590317c88f1ff9d877a2faacf556de1bfa4346",
+      "sha256": "d2ea166eed2a235d153742a4c1c9fe9b9a5508c5b2122170f34db6c8ac51daf6",
+      "bytes": 1432,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856EightEdges/Core.lean": {
+      "git_blob": "b5ec91d9590dab8c95ebf2f2987e7914c1fa47d2",
+      "sha256": "d93ffe8aadf5721447f5fdb0c3e47dd6c6c8749b4d66bd317752b3f5f0cb32b6",
+      "bytes": 9335,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856EightEdges/Scalars.lean": {
+      "git_blob": "7ae3c86d1f01560c27ee0df7bb8739ea8ab95afc",
+      "sha256": "14104717505b46b17a880edab5e51f87113a2bda3f5a8af4eedb4ed658c02d5c",
+      "bytes": 4121,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856FourEdges/Core.lean": {
+      "git_blob": "f317ce81ee5eac574922d2099a42f74a72df1a75",
+      "sha256": "5fb0247e4770d62a92842081b749e9f480a9ac0a9809f0b6bbca57d33acfbe07",
+      "bytes": 8231,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856FourEdges/Scalars.lean": {
+      "git_blob": "2f2b9b479f4b7b216dacda26f615c9f14b348633",
+      "sha256": "941c4227522c14ed81857b41094f905e097b2bd0e9e50234807739da72cb99e0",
+      "bytes": 2512,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856SixEdges/Core.lean": {
+      "git_blob": "8e7dcf3f235e206c998c85de658fe58e333fc550",
+      "sha256": "5ea61cd1042fdc610d11c94b72aa54755dfbe04d54ef231d70078115f793347b",
+      "bytes": 7705,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856SixEdges/Scalars.lean": {
+      "git_blob": "046da28ddfeeadaef2ec5c385aac6da29f400358",
+      "sha256": "f15c4283fae77d2657c84064f250dcaee797d205910eca27236d0cb1374bb624",
+      "bytes": 3782,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856TenEdges/Core.lean": {
+      "git_blob": "00dc203b78ee2abea25bb0b46952e80bbc4327c6",
+      "sha256": "7098e896c137e4d1686bcc738b84798acf3f102a4d2daffe225a765038bc9da6",
+      "bytes": 9034,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856TenEdges/Scalars.lean": {
+      "git_blob": "c5c075fbb79ac14a9d6ea7af54dc9ced032f78b3",
+      "sha256": "163115488592c6dc7d49b100436185f9e3c30078318bfe6a7ec350746f609230",
+      "bytes": 2463,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856TwelveEdges/Core.lean": {
+      "git_blob": "9488badfab00edb656b300aadcec6ed4b74aaac6",
+      "sha256": "6b5aa9b6fa95cf24fa370e663a58387a11e7cc7781454847ec9bd641f0c93cea",
+      "bytes": 9315,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228ClosingPrefix856TwelveEdges/Scalars.lean": {
+      "git_blob": "6851b005884934ffde01ee5fe33cd9c1d48c751e",
+      "sha256": "540b4d7d9e295f68615678393ff9878c77853635e2e6ae694a5efd3a9aeeda3c",
+      "bytes": 2115,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228CycleLift/PhaseReduction.lean": {
+      "git_blob": "f04fafc2da9ca194b68da0496b125eabba06627e",
+      "sha256": "617b03705e7070fb5ebfc02e710888367b56080de53be0f9e21d0e811bd793e7",
+      "bytes": 979,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N228CycleLift/Target.lean": {
+      "git_blob": "9c5414b2dcc136bc569278d265063c2b9526f5e2",
+      "sha256": "6eb18af0c984aecbb7fe40eb34d1814a7fbf0855bcbda82a7fd547df1b13b821",
+      "bytes": 2524,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76AssemblyMod11/Core.lean": {
+      "git_blob": "fb33fad351d25aa15bf413dbbaec50d6e741f4f8",
+      "sha256": "ff42fdd059ddd67bef8928cf88de01d75ee54b3db4c609803ac5a1a14f10b80a",
+      "bytes": 3579,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76AssemblyMod11/Data.lean": {
+      "git_blob": "c887783d9b123447551d98269b24513e74f18bb8",
+      "sha256": "29400393b6a90517f252774ceb299fe3d5ef3fbfff2627df86bcd4585761de09",
+      "bytes": 10221,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/Acceptance.lean": {
+      "git_blob": "36a5e360b49bad96d147e32a13686b19ee39bd7a",
+      "sha256": "86567ae37a577238079c0556f2ba9cc72eaac707a8badd4fb2d5fc04a711b07d",
+      "bytes": 3343,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/Assembly.lean": {
+      "git_blob": "a70c1f2ce267f3d572565692c2748242b13ed24f",
+      "sha256": "b923ab149a9aa5444f6e38160eff75a0ab7d742e1f70908c43e57bc66130beb9",
+      "bytes": 7838,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock00.lean": {
+      "git_blob": "fd3cc0a9e85ce60578273a2aadf3a0962019cce5",
+      "sha256": "da4dd99d274274c57139eccf629e8866d06e229e0ccf17a97e86a0e7070dbb84",
+      "bytes": 595,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock01.lean": {
+      "git_blob": "c7efcf1b5af06ad197cee92372ee205fbb49c807",
+      "sha256": "33b74bb7a86627f4e54896bfa8e2e4727c185178aa6fc19360bf4cabcfc9a6bd",
+      "bytes": 600,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock02.lean": {
+      "git_blob": "761b0ef105bae43407f756bae44576a7a3dee2ac",
+      "sha256": "009dc799e089da5e900c3fded7c82013fa506c0052a5d52408b9995c2d3ae89f",
+      "bytes": 600,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock03.lean": {
+      "git_blob": "3c11ea8225a0cdf1eb5f68b3adac2f0c03148241",
+      "sha256": "8c6135836774a984e21819a28433858c81fa86548875bcc76ea44fc6b65d350f",
+      "bytes": 600,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock04.lean": {
+      "git_blob": "a9112ac7855c9fc8bd1c2b89d6388b730aeea1e7",
+      "sha256": "eccb6099d1bcc0838b37053d769f288f6f093e9ba28f4484f060304a5aa8b6e2",
+      "bytes": 601,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock05.lean": {
+      "git_blob": "f040870c2d0493ba4ab519903ccc527f2d0b6539",
+      "sha256": "a564156aeb7361eecbb40bfb16e6c20bd258a91894b41324ba2299ee0cf06ae8",
+      "bytes": 607,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock06.lean": {
+      "git_blob": "85cbac0abf71a27451e995630b4ccb171ba40359",
+      "sha256": "2edb4ee39ead5f71e83c942ef964eef5f58f5e9f41296e4c74a2fa088f22d0d1",
+      "bytes": 607,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock07.lean": {
+      "git_blob": "ccb872c9663973463eeefa96b5bf38615ed2ceab",
+      "sha256": "59451a1dd1abaf911ece500d5e88d296674a21ddaf2d8eb98a0029bce62e8cb1",
+      "bytes": 607,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock08.lean": {
+      "git_blob": "28cbc5f8d0ae3f55fb65eaaf5d08a545a9c43769",
+      "sha256": "f4500102549f8f142c672546f31e6f2f20d9219bc251101b8837769534af8087",
+      "bytes": 607,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock09.lean": {
+      "git_blob": "d514aa7e7bc2cf84533bca01a849896abc108595",
+      "sha256": "4f9453f0b9341af29e1ba4b934226e4e1c2206a60de28aeddc17289c9a28eb44",
+      "bytes": 607,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock10.lean": {
+      "git_blob": "3dbf094e79f94a6bd25b6614a4e52de6c59c7693",
+      "sha256": "f2dda2175a0a992b648da1560304021767ee9e684098059690dad7d83bdba00f",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock11.lean": {
+      "git_blob": "fadd7a8353f80d8db863cea172e24e45a698a944",
+      "sha256": "93f39449c48489ac2885e5274d55d781a7f85e693e60bac76bea382c8a640ac9",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock12.lean": {
+      "git_blob": "28031dcd1b29d5091d9f7571ed9afac2707d0f7b",
+      "sha256": "2e193e0213ee20084c07445277070241a9de717eadbc18a57f89447b37060780",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock13.lean": {
+      "git_blob": "7d07d60e4110921d71490d34de171dd8d7d0d3c5",
+      "sha256": "111d5cdccb4a791b8bb70b9a8ded4d6a299106e7541b0f2be5135f0f8b8a4c33",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock14.lean": {
+      "git_blob": "a492ffb628d6ce72488c70faadb3954c142203ca",
+      "sha256": "a8cbf3a8c18eb134885a1c3b8f9067b2380be7f974d837c03cd69f3860a6a2f1",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock15.lean": {
+      "git_blob": "afab421f449eb7912bd46c4a0478f85c6a5a918f",
+      "sha256": "50a1f392261cb7aa1d65302507d49acc6b6796f3e5167f14320d90c1c30df5a3",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock16.lean": {
+      "git_blob": "9a2eec0fd0a10a043b990a9ddc479bc07dcabaf9",
+      "sha256": "5cd5de73aab751cd99b1b76bc2d732d9e226b0be8a49328d4766a5a7edd4b2a5",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock17.lean": {
+      "git_blob": "b918c40be6e8bed51f2fad75e26c9bfe0fb34d47",
+      "sha256": "0b59351c724af5f6dbd31d754db5612738eb8e1d45c464b71fd53e7d7b8a90e9",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderBlock18.lean": {
+      "git_blob": "92809ae8af729ea53a598ff62436bbdd3b57893d",
+      "sha256": "07ac9624b68bb9ae7b4c080c14bbe5783c959a48b5d069a7c19de3777535fdcc",
+      "bytes": 608,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderChecks.lean": {
+      "git_blob": "d3da97dd7f193c1467103c0b0e74dbb94873ff37",
+      "sha256": "bb404876a75403421882384c9d7a79da6bc882e3a166bed9d72b3b431fd3aa89",
+      "bytes": 1242,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderData.lean": {
+      "git_blob": "96a0402fe7e426f70626fffbf77b185f1338e91b",
+      "sha256": "c8ddb148801db3d9b7c55e1441030169a6cc3e271b5d59e25d7cdb84da7a38ae",
+      "bytes": 2848,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/BorderFacts.lean": {
+      "git_blob": "3ed4cb41742b96e7bfdf5008d2b56077f7bd0aa5",
+      "sha256": "b7f0c9380d76af96d287df6e5e76845e2a549ffa71abfa865f7b697fd45a9f4b",
+      "bytes": 13966,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/Junction.lean": {
+      "git_blob": "5fd97b692d571b4dade36fb5844f01e36a959e8d",
+      "sha256": "9ed766a2e396e4601296fff95ce314d56057f566bd938bbd3da07773ed517777",
+      "bytes": 1887,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/Lift.lean": {
+      "git_blob": "c89819a9703f480689d52481908bc9245428c18e",
+      "sha256": "fc2b51c970ebead1be00cb0fae563c5f07f4de409c39aa223b8d9a4d5d82d18a",
+      "bytes": 2807,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/Normalization.lean": {
+      "git_blob": "f72ded9dda2d62f8bb04aa7185fa4621ef40b358",
+      "sha256": "80281e5581c440760145975aa0f674128cb565bc7534e4acc108953ce45110b7",
+      "bytes": 5087,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/PhaseFacts.lean": {
+      "git_blob": "c3e75ff95b92d96228c0130f25ba7b445e08f85f",
+      "sha256": "a72ca7d2f8182068b07df8b0f89f6542376a54581fc7f876551bbe87065d60c3",
+      "bytes": 5298,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/VariableAcceptance.lean": {
+      "git_blob": "ff1562b7ca1a7a5a3878e6eae810b3f904f4d980",
+      "sha256": "42d17a8d8d49b4f56a256b17734001e25720c013244209290d342b74e864cd3f",
+      "bytes": 2339,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/VariableLift.lean": {
+      "git_blob": "e3a422a3bce7de662c638f252d18205c3e0d1295",
+      "sha256": "c558ecd58ca837701248421739ea1e6831984ba7f9acb5ea2b0079608df56fee",
+      "bytes": 2146,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/VariableWindow.lean": {
+      "git_blob": "08e9eabf450ee962ef5ae5858fc47ce8937a90d4",
+      "sha256": "0ee40f122b4773cf08bfc1b54a15c13b7122bf5ac741e8951fb49c1722821416",
+      "bytes": 4558,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76CycleLift/Window.lean": {
+      "git_blob": "b12f18bed25ab5b5e66c4e5c07c2f093f6244286",
+      "sha256": "82bde6f0f2fd5b0d4a75dd282378669a49d6b7f0639e46804c4caab4c22286fa",
+      "bytes": 7422,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76DeterministicSuccessor/WidthControl.lean": {
+      "git_blob": "f02fc52fd1c2042ab95ac114fd68b587d1178174",
+      "sha256": "f43271b3b584fc5788d0b0e180b2c23f82e2aae423a8087db4b19d12e7491155",
+      "bytes": 3303,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76LiteralBridge/Adapter.lean": {
+      "git_blob": "12d944b6ba5a79625465fc312a284b5141ae013e",
+      "sha256": "192947e588fb21dbc13dc498a20a91f69469eb35b18aaba8ea616effcce78acc",
+      "bytes": 10923,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76LiteralBridge/PeriodicAdapter.lean": {
+      "git_blob": "79712eb6e376c4c231deaf61feffab94d7d01c2d",
+      "sha256": "67b24f62b7aebd944153a49960baf6a81efcaaf023a9b00965df770f02a21a8c",
+      "bytes": 1955,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/N76WidthFourExclusion/WidthFourFrames.lean": {
+      "git_blob": "ebe1c8ce5f336ca3213448046e11580c84177e67",
+      "sha256": "7842663ed80001f9fa893720c91d851ad7e74b308aa07426fdc82b92bcdcb4bc",
+      "bytes": 30606,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/P8UniversalPump/Data.lean": {
+      "git_blob": "2a453cf9b65b5460aee41a1e9d92245befadd875",
+      "sha256": "fb294242691b82712fb1031e02710fde8008029ecbda3ceec75256ef1145de63",
+      "bytes": 4679,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/PaperMod11/Words.lean": {
+      "git_blob": "d21875f3cad1c897f262e902263ebbdf5d98d155",
+      "sha256": "d49877722214f1db48f3edb88bf83dccd20ae51dd17a3b9ee04c3f2c7c3a3d95",
+      "bytes": 5570,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/RootedAllPhaseMod11/Core.lean": {
+      "git_blob": "84ed64392743ff81a9cc12aa923e5239e4880ba8",
+      "sha256": "3e6db038f01b10d914e5dbb769bbcf7d0613652a396e548b3ffc3e5a4e0157b1",
+      "bytes": 6405,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/V3JunctionClosure/Phases.lean": {
+      "git_blob": "9eea47d97ac2643714c312c516d20cf45a4c758f",
+      "sha256": "6806e6bce86c33b622650743a4b6dbeb79a2a0c8f103a3402df2b5a88e834228",
+      "bytes": 2120,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/P196/V3JunctionClosure/Step.lean": {
+      "git_blob": "b6d4d3a95f044099c7f837acaacd961f0dba895e",
+      "sha256": "08559821f9f017eb2c97368936ceb1227ae274a74933799b71da2aa4efa8db54",
+      "bytes": 6105,
+      "mode": "100644",
+      "type": "blob"
+    },
+    "lean/registry.d/N228ClosingPrefix85Phase50FourteenFourthSources.json": {
+      "bytes": 6673,
+      "sha256": "78cbb60d2035db32c5a6a49870c451d12f329f1bfbe6dad54b2944ef1aa21526",
+      "git_blob": "d354077401590eac643b4a7369c0212fe3004ddb",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/accepted_templates/collect.py.inert": {
+      "bytes": 6446,
+      "sha256": "9ebf1f787ed64ea1b7d760a56e1352d493959fd8962b2a8f4c7faae884d097ac",
+      "git_blob": "c62c714cd99456e882d7fbddf1038964ac92cdf0",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/accepted_templates/preflight.py.inert": {
+      "bytes": 3249,
+      "sha256": "3a77b5915bd56d870aded9b9552b2d5d722ab399f1cb2f66d1f02f441197edfd",
+      "git_blob": "bc0b087a939b7926d57b4c614849824efa699130",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/accepted_templates/workflow.yml.inert": {
+      "bytes": 6072,
+      "sha256": "e137b70782e6d32cc3f1f6b5f11cef537794c759d5daf3da9fc2b050de8a3693",
+      "git_blob": "b3a069eb7e7b6c7d2a738d323304a5730e9aa7d3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/activation_contract.json": {
+      "bytes": 1790,
+      "sha256": "b83d4ca8faa49be28a4329bf22dd1affe1852f4944a29faa9e549b5dfee1b2a3",
+      "git_blob": "d4bdd9c89ad92f3d8607f71eadada8f7b871aa86",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_actual_peer.json": {
+      "bytes": 13599,
+      "sha256": "9f5ae392fdb8e4953e2373334fb965ba44b3c1a8f6cd73085f94467a9349758f",
+      "git_blob": "787d406cde39d664d597ff0372bfdb36d8bba91b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_execution.json": {
+      "bytes": 3738,
+      "sha256": "fe9bfd01d3d66eaf4c891815145dfae3c386de7343e9ba62f5d88de79ea80705",
+      "git_blob": "09c8ffa9dc1d16ec41c5805f26734c9b9cfdb59c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_frozen.json": {
+      "bytes": 16853,
+      "sha256": "2004ed6b9847dc9bc75b11888ab766ca873b07f54791be32ef236c864c8f9e85",
+      "git_blob": "567afe9e8745b16f1a183f22c649ea8c0e4671cc",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_gate.json": {
+      "bytes": 8606,
+      "sha256": "ad2e36cedf367d12ee3a41fd37af617919291411d526bbf7e1d2762e1858d64a",
+      "git_blob": "8a76ec7fafa964b7140d285c2bf4ed991997f44d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_handoff.json": {
+      "bytes": 18760,
+      "sha256": "751f88a5ec7b08d865c52be979eae74c4aea8c38e4c07bd0a2e3f65e03fc398d",
+      "git_blob": "bcb9ef53abad7d9c7415feb9928ede6589e6f2f4",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_publication.json": {
+      "bytes": 1915,
+      "sha256": "6f2f625e59a3c42d95090194b57ca1cb0359c1e152e3f3a199582a9eb897d850",
+      "git_blob": "258f395119f124dc8900d9b14a4550fe129a556c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_source_closure.json": {
+      "bytes": 178515,
+      "sha256": "a731207428c19f6921631b1d02212afea089dade1ab2ab14391923f85010209a",
+      "git_blob": "525411953d1f3a17991fb8484cbe7437d14e7dc0",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/authority/accepted_phase41_verification_inputs.json": {
+      "bytes": 194530,
+      "sha256": "a524615e1a4c30ccd4cc675c0908d35ba6acd2f9548b520a134972be73b4ae33",
+      "git_blob": "eefc07ad24d7559595f0c3482ea7cb576faa84d2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/collect.py": {
+      "bytes": 6457,
+      "sha256": "cda8c51a8826a18bb47b09c64c8e82e7932df9847bab4b8a51a9fd2c467440a2",
+      "git_blob": "911b335c0eec1a9edd9c94b7b1a52d651896acab",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/controls_specialization.json": {
+      "bytes": 6067,
+      "sha256": "ea93d02d179759325c44b2f59f35c9c1ad19ffabadfb725ccd8b6467283cbce4",
+      "git_blob": "2c1b75b7a82927295e5a421cf8b2b0eaaf6640f9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/manifest.json": {
+      "bytes": 196750,
+      "sha256": "bc79667e61c70378dece45947808bfcd92375cb335488ae2b791f9eebfe177d6",
+      "git_blob": "98f0c5777599d3578c16805822ae47595ce37440",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/preflight.py": {
+      "bytes": 3276,
+      "sha256": "2b90781c89fbe0afffbf799d61c34c9b89491999e614bace54a67d170bac91a1",
+      "git_blob": "2ef59a02906f26a5fe01a1339f3e7a60a6d9672e",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/preparation/accepted_registry_schema.json": {
+      "bytes": 6635,
+      "sha256": "9978dab521866e42a93a07eba2f31ef9ebee2e351c23478c007e1ca8b0f961d8",
+      "git_blob": "061d35c6c84d99d67f86cafcce502cab84682a5c",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/preparation/registry_schema_binding.json": {
+      "bytes": 908,
+      "sha256": "be639c6df4404f82947326b844bdca9a9c1aee530718552425bef618ffdf03c0",
+      "git_blob": "f3f615490930d90f0e2317217c5dc9f436414539",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/preparation/retained_registry_review_gap.json": {
+      "bytes": 2124,
+      "sha256": "49e6ff58ca926dcd3f4b6f77982900cffb2c20d48cc95c2933a22bae261d78fc",
+      "git_blob": "4dc1fc3cb3b41e1f8561a70864b5e15f5e9bd669",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/activation_contract.json": {
+      "bytes": 2406,
+      "sha256": "feb88a9ffc7b2949852da334ac7930adee0de2d9b7fe1aa359195de40249550c",
+      "git_blob": "85795529ec59a0ae4eff23911cb4638bd2ffaee3",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/control_delta.json": {
+      "bytes": 4505,
+      "sha256": "232d703c1244dce8715438b95dd772659de744584d0be668636e4c1a9061fab1",
+      "git_blob": "3ece4e5eb1b49ee624f3267826952fc1e676e7f5",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/canonical_outcome.json": {
+      "bytes": 5823,
+      "sha256": "4196f8559aeeb884c62b86c9101cbf2456be5790541920aa1a143aad5891dc7b",
+      "git_blob": "6f423d22b0b7fce8289567ec0d114e457abeb937",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_activation_intent.json": {
+      "bytes": 44055,
+      "sha256": "d7cace5c24b3d9341a7721e28993adca5276909eb28001d4d7158e4bf0669a12",
+      "git_blob": "08da307671e99772a7349ebbb4ff876ea91653ec",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_activation_receipt.json": {
+      "bytes": 21899,
+      "sha256": "55d7070c59f67d8c9b0acc06339f4d35fb3eb21a541e18c3e608256297512a07",
+      "git_blob": "ed8b84a5bb03b309745c7f6d698057dd577188fa",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_final_controls_packet.json": {
+      "bytes": 26617,
+      "sha256": "0084836e4d83b82bd4baba163b5eb207b153d5e64d37c5745018ffcf6787bbf4",
+      "git_blob": "23e29ada359db0749ce72509ca8341451f89d469",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_independent_final_controls_review.json": {
+      "bytes": 17198,
+      "sha256": "ad585b3e2605e3093029f14440e37d2e0378c130c6302b1ff22eb4dde54a8d2b",
+      "git_blob": "a075dc12ee6ea433eb8a187a61ed6a6d5dda293b",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_preflight.py.inert": {
+      "bytes": 3276,
+      "sha256": "86e7ceceb9b37077ad5c2944abab833904c6d68f9fa9f622f743a84e5f8b106a",
+      "git_blob": "364be40d5fdccabdb5410b1d17daa1776a561e5a",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_root_final_binding.json": {
+      "bytes": 4154,
+      "sha256": "baa771eb326e77b1db94fa63517225a417bae7d1ac126a5c4d200fe5a5e1088b",
+      "git_blob": "de8ed40bf67fd1d1c1de5411d258e05371ad9c69",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_source.lean.txt": {
+      "bytes": 24203,
+      "sha256": "5d419c2f47d81b3a661be8501963c652e01e19423ee26e36e57804d07f5976e8",
+      "git_blob": "b44b7563a1666720e38fcfb83ad3dfc551e4beff",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_source_closure.json": {
+      "bytes": 162251,
+      "sha256": "26f00d75183c507a30b57c90d75b4d7464446e12bbd467d1534cb8248a378fdc",
+      "git_blob": "8d2ee63a5a1d1e0d2cf043badf8fd69d6a4ddd1e",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_verification_inputs.json": {
+      "bytes": 181174,
+      "sha256": "4b71a8c3fca5a6d23cb2ad0c4b60f5296b5d99d6a48fd737a1963ac2338ab14e",
+      "git_blob": "59f185aa455954572cf3db86218f970fd8c35538",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failed_workflow.yml.inert": {
+      "bytes": 6210,
+      "sha256": "b83c575f9c0b3bf2f5de4172ec6c5492daaf3ce97cc20e644b12e5a76f654352",
+      "git_blob": "e408e809dfdc0f4c152cb6d9c7bfdf629d7789d2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failure_comparison.json": {
+      "bytes": 13047,
+      "sha256": "49da25ab739bf397a796b80cef372079c0af82fd1da6720c0c617c71caf526f8",
+      "git_blob": "06dace092f969a2c3941ca5542425f784136f9a6",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failure_comparison_execution.json": {
+      "bytes": 783,
+      "sha256": "f9f1a9a640177838789ee116931a6bb1a7502b5ca355586ef87cdfaa2ad7e4c1",
+      "git_blob": "f840141c423ea0010be4cd612f6badbab76fc146",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failure_comparison_input.json": {
+      "bytes": 1357,
+      "sha256": "fb0491c6e82876fbbfdc9fcbf6eb61a48494edb42ef8a9be87bb033a076d18a1",
+      "git_blob": "843e67ceb7b3b0406422f68122f0d502f580e650",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/failure_comparison_producer.js.inert": {
+      "bytes": 3130,
+      "sha256": "caa056340545f3c7485bde3bf976e7d8dacdf190ba5dae70018a9729699dcfac",
+      "git_blob": "7e467867bf7603a9263768c648ab42f17f2a1437",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/original.log": {
+      "bytes": 1070942,
+      "sha256": "b85ffc0f0035fe1825e7bd0dd18ee2e4d8db6cde380b552f8debf0c7b0a4d407",
+      "git_blob": "e227f5b0eedb5a4f3491b2f017c7bf1cbf096a5d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/saved_log_reconstruction.json": {
+      "bytes": 1537,
+      "sha256": "bff55ebf604f0c076098dcbeb31ce8ea47e9a38344341f25be13ed0dc149b36d",
+      "git_blob": "33068eeb9db4b2fbcc31d0a63e36ae3fca8176e2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/source_bound_receipt.json": {
+      "bytes": 6092,
+      "sha256": "4170f293049da41a79fef357a609b98a514f01b04628cd319f51c3b0c4ac852a",
+      "git_blob": "fb3db3314654a55fba09b29b337f3774b4fff992",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/terminal_metadata.json": {
+      "bytes": 20558,
+      "sha256": "85926bee4ee297d93264a5e3baca75fdb275b0f2732bc5e6bafea72889e23e50",
+      "git_blob": "cbd0a2ec95207eae15e9f0781ba673630f4b604e",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/history/verification.json": {
+      "bytes": 810055,
+      "sha256": "27b0b075c86e07db19d8598209f43ca128ff96436b41622a53f50bdc6d0d5eca",
+      "git_blob": "60b67badc5b171c383067d1878fd8fe616143c2d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/author_comparison.json": {
+      "bytes": 4387,
+      "sha256": "76f1e48c45ee2d1a19486c9468d96b78cf44a23c92e899a6655505ce8140c982",
+      "git_blob": "f70e9d0347a4e2fcc4d808fb0ce58779994a2e77",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/independent_source_comparison.json": {
+      "bytes": 54758,
+      "sha256": "6d7f148aa6490af8ee5c8f0d3df410cbb1f9647bbe11bbf9ccfb5f34a6dbd651",
+      "git_blob": "c1633f249bac29c1f9a3264b2a46beabbb17caba",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/independent_source_execution.json": {
+      "bytes": 907,
+      "sha256": "6e737511089eddd903f123f7d254808b22e751e3478069f6544ebbec8a590855",
+      "git_blob": "c3417dec6b556cf867f3ed0c267f36702a5ca626",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/independent_source_input.json": {
+      "bytes": 8431,
+      "sha256": "f36098107dddde1301abc65bddf979125925536884126ada730ac8c714731849",
+      "git_blob": "106fbfd72b3401f61ae2ca5fcc66904ae4bb85e9",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/independent_source_producer.js.inert": {
+      "bytes": 10867,
+      "sha256": "6b5893c481db77c4412443a0f856bfff1fd9d9152a2faec4e699cf99dc12be84",
+      "git_blob": "5e02285b69fa2df1a9383b505b9a78b1348b75dc",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/independent_source_review.json": {
+      "bytes": 5266,
+      "sha256": "6fefa2e813480a7455afb2ce3ed268f2936453ad9f1855a8e729f3aecbf2b6bb",
+      "git_blob": "bc5430220441e4167cb277105737290ecd2e8a36",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/proof_changes.json": {
+      "bytes": 3640,
+      "sha256": "9e7b6dcf5a7273f05257e0fe704815aa89ff3504b01ddebf70b64a421c4d85cf",
+      "git_blob": "5bbfea82433ddf1296ac03d4d145a1baf872e51d",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/repair01/source_review/source_packet.json": {
+      "bytes": 55033,
+      "sha256": "8aeda9a61cbf70b0862a7fd8ce1fb1913158f33c325f0aca48dff65beb4accdc",
+      "git_blob": "9a6974724c62b1a926da7c2e9f0aa88bdba693b2",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/source_closure.json": {
+      "bytes": 163922,
+      "sha256": "0a3f89fee457f85ab8a22da953907eec6bb4728370985a02ac4c7636d3eaa51e",
+      "git_blob": "ebe3e962ab44efe2174a5401ba48cd51b9072712",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/source_review/recovery_attestation.json": {
+      "bytes": 2710,
+      "sha256": "d6a85d3f2d6bab9269a0ca6b7417dab3837877dd6bb5b71082ad3502f5e59eea",
+      "git_blob": "8303b7baebfc9dc634650a342dcfed1bb5ad718f",
+      "mode": "100644",
+      "type": "blob"
+    },
+    "research/checkpoints/d64b-general85-phase50-fourteen-fourth-sources/source_review/source_provenance.json": {
+      "bytes": 1989,
+      "sha256": "6a70b3b76567eb7feba12f86c5ddfd66d1ca773e5d9b281615b868103240b3bc",
+      "git_blob": "734bbeecfcfbea9bee58a138e17ee02b6b3064cc",
+      "mode": "100644",
+      "type": "blob"
+    }
+  },
+  "actual_counts": {
+    "canonical_payload_files": 55,
+    "runtime_payload_copies": 168,
+    "source_closure": 114,
+    "accepted_baseline_sources": 113,
+    "new_modules": 1,
+    "fresh_replays": 1,
+    "accepted_unchanged_replays": 0,
+    "audits": 2,
+    "original_finals": 2,
+    "receipt_files": 62,
+    "derived_archive_member_names": 78
+  },
+  "archive_contract": {
+    "original_archive_transfers": 0,
+    "original_extractions": 0,
+    "validator_invocations": 0,
+    "expected_inventory": {
+      "bytes": 4850,
+      "sha256": "6d2afbe41b3009fb1d011d32dda7b86bcf4a182c471ddd9133ef3642fd172457",
+      "git_blob": "1354edfcf496b576b45b6bd95e9ca3e3e1cc2d1b"
+    },
+    "archive_inventory_observed": false,
+    "archive_bytes": 9472761,
+    "archive_sha256": "d8df36079b9e277ec02acc6cfd4729efa1cbeacc0ea88b9cbbe70f8dae4a322b",
+    "unchanged_ancillary_names": [
+      "catalog-check.log",
+      "catalog-write.log",
+      "catalog.patch",
+      "generated-catalog.tar.gz",
+      "preflight.json",
+      "references-check.log",
+      "source_bound_receipt.json",
+      "verification.json",
+      "verification.log",
+      "verification_exit_code.txt",
+      "changed_diff.paths0",
+      "changed_diff.stderr",
+      "changed_diff.returncode",
+      "changed_untracked.paths0",
+      "changed_untracked.stderr",
+      "changed_untracked.returncode"
+    ],
+    "workflow_member_qualification": "The workflow is bound through the immutable source tree; absence from the thin artifact is retained exactly as in the accepted template.",
+    "remote_objects_qualification": "Recorded olean/trace identities do not claim local olean bytes or a local Lean replay.",
+    "maximum_original_archive_transfers": 1,
+    "maximum_original_extractions": 1,
+    "maximum_validator_invocations": 1,
+    "no_retry_after_dispatched_or_unknown": true
+  },
+  "author_comparison": {
+    "bytes": 81050,
+    "sha256": "e88a1db67675ea6013a755c1224031253c6a893a60822b6042c9a4a5c4ba8d15",
+    "git_blob": "f7de4225813cd5ba037a0708190fb93bb84d7e1a"
+  },
+  "author_producer": {
+    "bytes": 10738,
+    "sha256": "511fd5e2bfcc4a6ee15dfe9f48bf94cd0cb4ce85a38831fb49f3d04f650f9252",
+    "git_blob": "1a7a78f63fe7b942fa78b6699ee6252d0410cbdf"
+  },
+  "author_input": {
+    "bytes": 5344,
+    "sha256": "edaddad78034cc83321e715a50b76444b3fcd6b5283116c886ee5b69b586ed0a",
+    "git_blob": "f0c8e42ab983b077edc033b6a3719a4ca6731f67"
+  },
+  "author_execution": {
+    "bytes": 883,
+    "sha256": "aa0dff7de76fc10f373ab7d478c00c46790da0b95a5f9ecffd92e041fb8fab6f",
+    "git_blob": "46d333b62694d155d51f79c88ef8ced001ae1131"
+  },
+  "checks_passed": 634,
+  "execution_context": "SOURCE_INPUT_ONLY; exact remote candidate and runtime context require a separate final review",
+  "required_peer_fields": [
+    "status",
+    "source_commit",
+    "validator_sha256",
+    "launcher_sha256",
+    "actual_pins_sha256",
+    "final_remote_context_approved"
+  ],
+  "final_remote_context_approved": false,
+  "final_local_context_approved": false,
+  "execution_authorized": false,
+  "owner_validator_invocations": 0,
+  "compiler_invocations": 0,
+  "queries": 0,
+  "expected_peer_path": "/tmp/d64b-carry-recovery3-20261223/intake17/source_review/independent_source_controls_review.json",
+  "qualifications": [
+    "Report and receipt are exact reconstructions from the sole saved original job log; both emitted SHA256 footers match.",
+    "One fresh official Lean replay and two endpoint audits completed. This is the reviewed changed-only source gate, not a repository-wide full build.",
+    "Remote olean/trace identities are recorded; no local object bytes or local kernel replay are claimed.",
+    "Original archive extraction and validator remain unperformed; separate source/runtime review and first intake are required.",
+    "No global contradiction, equal-lap or fixed-width assumption, original196 entry, or P196 decision is inferred."
+  ],
+  "P196_status": "UNRESOLVED"
+}
