@@ -1,0 +1,232 @@
+"use strict";
+// Independent bounded certificate review. This verifier consumes only exact
+// saved source/JSON bodies. It never generates transitions or searches states.
+
+function utf8(s) {
+  const b=[];for(const c of s){const n=c.codePointAt(0);if(n<128)b.push(n);
+  else if(n<2048)b.push(192|(n>>6),128|(n&63));
+  else if(n<65536)b.push(224|(n>>12),128|((n>>6)&63),128|(n&63));
+  else b.push(240|(n>>18),128|((n>>12)&63),128|((n>>6)&63),128|(n&63));}return b;
+}
+function sha1Bytes(bytes) {
+  const a=bytes.slice(), bit=bytes.length*8; a.push(128);while(a.length%64!==56)a.push(0);
+  const high=Math.floor(bit/4294967296),low=bit>>>0;
+  for(let k=3;k>=0;k--)a.push((high>>>(k*8))&255);
+  for(let k=3;k>=0;k--)a.push((low>>>(k*8))&255);
+  let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;
+  const rol=(x,n)=>(x<<n)|(x>>>(32-n));
+  for(let off=0;off<a.length;off+=64){
+    const w=new Array(80);for(let t=0;t<16;t++)w[t]=(a[off+t*4]<<24)|(a[off+t*4+1]<<16)|(a[off+t*4+2]<<8)|a[off+t*4+3];
+    for(let t=16;t<80;t++)w[t]=rol(w[t-3]^w[t-8]^w[t-14]^w[t-16],1);
+    let A=h0,B=h1,C=h2,D=h3,E=h4;
+    for(let t=0;t<80;t++){let f,k;if(t<20){f=(B&C)|(~B&D);k=0x5a827999;}else if(t<40){f=B^C^D;k=0x6ed9eba1;}else if(t<60){f=(B&C)|(B&D)|(C&D);k=0x8f1bbcdc;}else{f=B^C^D;k=0xca62c1d6;}
+      const x=(rol(A,5)+f+E+k+w[t])|0;E=D;D=C;C=rol(B,30);B=A;A=x;}
+    h0=(h0+A)|0;h1=(h1+B)|0;h2=(h2+C)|0;h3=(h3+D)|0;h4=(h4+E)|0;
+  }return [h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+function gitBlob(s) {const b=utf8(s);return sha1Bytes([...utf8("blob "+b.length+"\0"),...b]);}
+
+function verifyLocalCyclePeer(input) {
+  const checks = [];
+  function check(name, ok, detail) {
+    checks.push({name, passed: Boolean(ok), ...(detail===undefined?{}:{detail})});
+    if (!ok) throw new Error(name);
+  }
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const source=input.source, api=JSON.parse(input.api), data=JSON.parse(input.data),
+    inverse=JSON.parse(input.inverse), oldPrefix=JSON.parse(input.oldPrefix),
+    oldNines=JSON.parse(input.oldNines), oldTail=JSON.parse(input.oldTail),
+    oldCentre=JSON.parse(input.oldCentre), oldControl=JSON.parse(input.oldControl);
+  const expected={
+    source:"a24fdd582bcc7cd4d370580651946f117c88b27a",
+    fullType:"5d3986465d0215b7e91890b4db054bfd5e6b6d2e",
+    api:"78dd1bb719cea7b041d73247d08240d996df3718",
+    audit:"eefff404ef3853b8a85835f49add7dfba502675c",
+    data:"aba67abe859f5b01b479fbc4f79c35b637454cf8",
+    inverse:"b5e89d886e7da5edc5b38524340ca0a08fbb151d",
+    oldPrefix:"72720e1058896cc2a9b22c74bf0b67899913dfbe",
+    oldNines:"79af0325d4c8e5fef7c8c0902c2362b591293d4a",
+    oldTail:"0c901e1f18e92b53d5ee469bffaa37160cd281be",
+    oldCentre:"ebecf99d69632759bda888a57cba6cc2e7603f75",
+    oldControl:"09e6644ef7f596acd4df1aa35dc2dd2c603c513f",
+    oldEngine:"5252c65ae77a59ec1961a0168b2a06d97c272b32"
+  };
+  for (const [name,sha] of Object.entries(expected))
+    check("Exact immutable input "+name,gitBlob(input[name])===sha);
+  const header=input.fullType.trimEnd();
+  const endpoint=api.public_endpoints[0];
+  check("Full closed public type equals source and API",
+    source.includes(header+" := by") && endpoint.source_header===header &&
+    endpoint.source_boundary===header+" := by" &&
+    endpoint.explicit_arguments===0 && endpoint.top_level_conjuncts===3);
+  const resultType=header.slice(header.indexOf(":")+1).trim();
+  const auditType=input.audit.slice(input.audit.indexOf("example :")+9,input.audit.indexOf(" := by",input.audit.indexOf("example :"))).trim();
+  check("Full imported example preserves both universal quantifiers",
+    resultType===auditType && endpoint.full_result_type===resultType &&
+    input.audit.includes("exact "+endpoint.fully_qualified));
+  check("Sole source import is Std and sole theorem print is selected",
+    same([...source.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["Std"]) &&
+    same([...source.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]),[endpoint.name]) &&
+    same([...source.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),[endpoint.name]));
+  check("No unproved axiom or proof escape",
+    !/\b(sorry|admit|native_decide)\b|^\s*(axiom|elab|macro|unsafe)\b/m.test(source) &&
+    !/^\s*(variable|parameter|constant)\b/m.test(source));
+  check("Exact eight-row seven-join order and clocks",
+    same(data.scope.rowOrder,["u","t","s","r","q","a","b","p"]) &&
+    data.scope.rowCount===8 && data.scope.edgeCountBetweenRows===7 &&
+    same(data.scope.clocks,[1,0,0,0,1,0,0,0]));
+  check("Source preserves growing-current versus nongrowing-next reflected cuts",
+    source.includes("(previousU c.source + highCut c.source r) % 10") &&
+    source.includes("(previousQ c.source + highCut c.source r) % 10") &&
+    source.includes("else (coefficient c r + highCut c.target r) % 10") &&
+    source.includes("if r < 7 then coefficient c (r+1) else c.output"));
+  check("All eight row laws and both delayed coefficients are retained",
+    source.includes("(List.range 8).all (fun r => decide (RowLaw c r)) = true") &&
+    source.includes("previousU c.target = coefficient c 0") &&
+    source.includes("previousQ c.target = coefficient c 4") &&
+    source.includes("c.coefficients.length = 8"));
+  check("Source decoder matches retained engine encoding",
+    source.includes("s / 65536 / 19") && source.includes("(s / 65536) % 19") &&
+    source.includes("2^(2*r)") && source.includes("2^(2*r+1)") &&
+    input.oldEngine.includes("(19*s[0]+s[1])*65536+bits") &&
+    input.oldEngine.includes("digit+(previous+high)%10"));
+  function decode(n) {
+    const x=BigInt(n), z=x/65536n, bits=x%65536n;
+    return [z/19n,z%19n,...Array.from({length:16},(_,i)=>(bits/(2n**BigInt(i)))%2n)];
+  }
+  function encode(a) {
+    return (19n*a[0]+a[1])*65536n+
+      a.slice(2).reduce((sum,b,i)=>sum+b*(2n**BigInt(i)),0n);
+  }
+  const low=(s,r)=>s[2+2*r], high=(s,r)=>s[3+2*r];
+  const between=x=>Number.isSafeInteger(x)&&x>=0&&x<361*65536;
+  const rowFacts=[];
+  function validCell(cell,label) {
+    const s=decode(cell.source),t=decode(cell.next),v=cell.coefficients.map(BigInt);
+    const rows=Array.from({length:8},(_,r)=>{
+      const highDigit=(r===0?s[0]+high(s,r):r===4?s[1]+high(s,r):v[r]+high(t,r))%10n;
+      const emitted=(v[r]+low(s,r))%10n+highDigit;
+      return {row:r,bound:v[r]>=0n&&v[r]<=18n,
+        low:low(t,r)===(v[r]+low(s,r))/10n,
+        reflected:high(s,r)===(v[r]+high(t,r))/10n,
+        emitted:Number(emitted),required:r===7?cell.out:Number(v[r+1]),
+        join:emitted===(r===7?BigInt(cell.out):v[r+1])};
+    });
+    const valid=between(cell.source)&&between(cell.next)&&v.length===8&&
+      s.every((x,i)=>i<2?x<=18n:x<=1n) &&
+      t[0]===v[0]&&t[1]===v[4]&&rows.every(r=>r.bound&&r.low&&r.reflected&&r.join);
+    rowFacts.push({label,source:cell.source,target:cell.next,output:cell.out,valid,rows});
+    return valid;
+  }
+  const parseCells=text=>[...text.matchAll(/⟨(\d+), (\d+), (\d+), \[([0-9, ]*)\]⟩/g)]
+    .map(m=>({source:Number(m[1]),next:Number(m[2]),out:Number(m[3]),
+      coefficients:m[4]?m[4].split(",").map(s=>Number(s.trim())):[]}));
+  const segment=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
+  const prefix=parseCells(segment("def fixedPrefix","def firstCycleCell"));
+  const cycle=parseCells(segment("def firstCycleCell","/-- The first eighteen"));
+  const suffix=parseCells(segment("def baseFront","def basePath"));
+  check("Four Lean prefix cells equal saved certificate",same(prefix,data.fixedPrefix)&&prefix.length===4);
+  check("Two Lean cycle cells equal saved certificate",same(cycle,data.cycle)&&cycle.length===2);
+  check("All twenty Lean suffix cells equal saved certificate",same(suffix,data.suffix)&&suffix.length===20);
+  const savedLinks=[...oldPrefix.links,...oldNines.links,...oldTail.links].map(({column,...x})=>x);
+  check("Entire suffix equals original three saved path records",same(suffix,savedLinks));
+  const originalPrefix=Array.from({length:4},(_,i)=>{
+    const stateAt=k=>Number(encode([BigInt(k?oldControl.rows[0][k-1]:0),
+      BigInt(k?oldControl.rows[4][k-1]:0),
+      ...oldControl.rows.flatMap((_,r)=>[BigInt(oldControl.cuts[r][k]),BigInt(oldControl.cuts[r][oldControl.widths[r]-k])])]));
+    return {source:stateAt(i),next:stateAt(i+1),
+      out:(oldControl.rows[7][i]+oldControl.cuts[7][i])%10+
+        (oldControl.rows[7][i]+oldControl.cuts[7][oldControl.widths[7]-1-i])%10,
+      coefficients:oldControl.rows.map(r=>r[i])};
+  });
+  check("Prefix extracts unchanged saved rows/cuts, without numeral recomputation",same(prefix,originalPrefix));
+  check("All four prefix cells pass exact BigInt scalar laws",prefix.map((c,i)=>validCell(c,"prefix"+i)).every(Boolean));
+  check("Both prescribed cycle cells pass exact BigInt scalar laws",cycle.map((c,i)=>validCell(c,"cycle"+i)).every(Boolean));
+  check("All twenty suffix cells pass exact BigInt scalar laws",suffix.map((c,i)=>validCell(c,"suffix"+i)).every(Boolean));
+  const linked=(xs,s,t)=>xs.length>0&&xs[0].source===s&&xs.at(-1).next===t&&xs.every((x,i)=>i===0||xs[i-1].next===x.source);
+  check("Boundary prefix joins cut-four inlet",linked(prefix,514,11818648));
+  check("Cycle returns to exactly the same inlet and emits nine twice",linked(cycle,11818648,11818648)&&same(cycle.map(x=>x.out),[9,9]));
+  check("Fixed suffix links inlet to terminal3072",linked(suffix,11818648,3072));
+  check("Boundary has zero low cuts and the eight stated clocks",
+    Array.from({length:8},(_,r)=>low(decode(514),r)).every(x=>x===0n)&&
+    same(Array.from({length:8},(_,r)=>Number(high(decode(514),r))),data.scope.clocks));
+  check("Prefix outputs and p1/p3 guards are exact",
+    same(prefix.map(x=>x.out),[9,9,10,9])&&prefix[1].coefficients[7]===9&&prefix[3].coefficients[7]===9);
+  check("Saved suffix is thirteen nines followed by exact correlated tail",
+    same(suffix.map(x=>x.out),[...Array(13).fill(9),4,17,16,5,9,13,2]));
+  const before=suffix[18],centre=suffix[19],prev=decode(before.source),cur=decode(centre.source),next=decode(centre.next);
+  const centreFacts={
+    linked:before.next===centre.source,
+    uMeeting:low(cur,0)===high(cur,0),
+    uCoefficient:BigInt(centre.coefficients[0])===cur[0],
+    uDelayed:high(next,0)===low(prev,0),
+    odd:[1,2,3,4].map(r=>({row:r,even:centre.coefficients[r]%2===0,
+      low:low(next,r)===high(cur,r),high:high(next,r)===low(cur,r)})),
+    even:[5,6,7].map(r=>({row:r,meeting:low(next,r)===high(next,r)}))
+  };
+  check("Proper centre retains linkage/u meeting/coefficient symmetry",centreFacts.linked&&centreFacts.uMeeting&&centreFacts.uCoefficient);
+  check("Delayed u reflected carry equals preceding low carry",centreFacts.uDelayed&&
+    source.includes("highCut current.target 0 = lowCut previous.source 0"));
+  check("All four odd centres retain even coefficients and both crossed carries",centreFacts.odd.every(x=>x.even&&x.low&&x.high));
+  check("All three even centres retain the outgoing meeting equality",centreFacts.even.every(x=>x.meeting));
+  check("Exact selected centre matches saved delayed-u-qualified record",
+    oldCentre.records.some(x=>x.state===3072&&x.from===596992&&x.wantedPreviousLow===0&&x.hasCompatiblePreviousCell&&same(x.coefficients,centre.coefficients))&&
+    oldCentre.keptStates.includes(3072));
+  check("Declared geometry matches all eight widths at final index j+6",
+    same(data.scope.widthRule,["2*j+12","2*j+13","2*j+13","2*j+13","2*j+13","2*j+14","2*j+14","2*j+14"])&&
+    source.includes("have h0 : 2*j+12 = 2*(j+6)")&&
+    source.includes("have h1 : 2*j+13 = 2*(j+6)+1")&&
+    source.includes("have h2 : 2*j+14 = 2*(j+6)+2"));
+  check("Pumping is only the two fixed cells prepended to unchanged suffix",
+    source.includes("| 0 => basePath")&&source.includes("| n+1 => firstCycleCell :: secondCycleCell :: pumped n")&&
+    source.includes("∃ front : List Cell, pumped n = front ++ [beforeCentre, centre]"));
+  check("Validity induction retains exact source/target identities",
+    source.includes("exact ⟨rfl, first_cycle_valid, rfl, second_cycle_valid, ih⟩"));
+  check("Output induction adds exactly two nines",
+    source.includes("13+2*(n+1) = (13+2*n)+1+1")&&
+    source.includes("9 :: 9 :: (pumped n).map Cell.output")&&
+    source.includes("9 :: 9 :: (nines (13+2*n) ++ tail)"));
+  check("Length induction and marker arithmetic retain exact starting index",
+    source.includes("(pumped n).length = 20+2*n")&&
+    source.includes("17+2*n-4 = 13+2*n")&&source.includes("4+cells.length = j+7"));
+  const once=[...cycle,...suffix];
+  check("The constructed first new witness has marker19 and final index25",
+    once.length===22&&linked(once,11818648,3072)&&
+    same(once.map(x=>x.out),[...Array(15).fill(9),4,17,16,5,9,13,2])&&
+    4+once.length-1===19+6&&same(once.slice(-2),suffix.slice(-2)));
+  check("Unbounded quantifiers use collar_at for every bound",
+    source.includes("refine ⟨collar_at 1, collar_at, ?_⟩")&&
+    source.includes("exact ⟨17+2*(bound+1), by omega, by omega, collar_at (bound+1)⟩"));
+  check("Local definition has no canonical-history or actual-orbit premise",
+    api.claimed_scope.canonical_numeral_history_at_pumped_widths===false&&
+    api.claimed_scope.original196_membership===false&&
+    !/\b(Canonical|Admissible|orbit196|orbit)\b/.test(segment("def LocalCollarWitness","private theorem fixed_prefix_valid")));
+  const expectedFiles={
+    "ZeroGapOuterFiveThirdGrowthNineCycle.lean":input.source,
+    "FULL_TYPE.txt":input.fullType,
+    "API.json":input.api,
+    "IMPORTED_AUDIT.lean":input.audit
+  };
+  const pairs=[];
+  for(const p of inverse.pairs) {
+    let text="";
+    check("Creation baseline "+p.path,p.before_git_blob===gitBlob("")&&p.before_bytes===0);
+    for(const s of p.stages) {
+      if(text.slice(s.offset,s.offset+s.old.length)!==s.old)throw Error("Forward span "+p.path);
+      text=text.slice(0,s.offset)+s.new+text.slice(s.offset+s.old.length);
+    }
+    check("Complete forward "+p.path,text===expectedFiles[p.path]&&gitBlob(text)===p.after_git_blob&&utf8(text).length===p.after_bytes);
+    for(const s of [...p.stages].reverse()) {
+      if(text.slice(s.offset,s.offset+s.new.length)!==s.new)throw Error("Inverse span "+p.path);
+      text=text.slice(0,s.offset)+s.old+text.slice(s.offset+s.new.length);
+    }
+    check("Complete inverse "+p.path,text===""&&gitBlob(text)===p.before_git_blob);
+    pairs.push({path:p.path,before:p.before_git_blob,after:p.after_git_blob,completeForward:true,completeInverse:true});
+  }
+  check("Exactly four complete creation pairs",pairs.length===4&&inverse.stage_count===4);
+  return {schema:"p196-independent-local-cycle-mechanical-v1",status:"PASS_SOURCE_ONLY_NATIVE_PENDING",
+    source:expected.source,checks,check_count:checks.length,explicit_cells:rowFacts.length,
+    row_law_checks:rowFacts.length*8*4,scalar_arithmetic:"BigInt",rowFacts,centreFacts,creation_pairs:pairs,
+    scope:{transitionGeneration:0,graphEnumeration:0,searches:0,numericalHistoryReconstruction:0,LeanExecutions:0,providerAcquisitions:0},
+    qualification:"Only the 26 prescribed saved cells and literal source/type/inverse records were checked. Structural induction and Lean elaboration are source-reviewed, not executed."};
+}

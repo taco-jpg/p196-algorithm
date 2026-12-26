@@ -1,0 +1,75 @@
+function verifyFull25Closure(dag, pending, authority, sourceTextByModule, sourceIdentityChecks, checkpointBindings) {
+  const checks = [];
+  function check(name, condition, detail) {
+    checks.push({name, passed:!!condition, detail});
+    if (!condition) throw new Error(name + ": " + JSON.stringify(detail));
+  }
+  const rows = new Map(dag.modules.map(r => [r.module, r]));
+  const order = dag.topological_order;
+  check("all module names unique", rows.size === dag.modules.length, rows.size);
+  check("selected root source exact", rows.get(dag.root).source_git_blob === "637074d23ba96e3a86208f256934a3aaaf59377c", dag.root);
+  check("all130 complete project sources", rows.size === 130 && dag.unresolved_source_pins.length === 0, rows.size);
+  const pos = new Map(order.map((m,i) => [m,i]));
+  check("order covers exact source set", order.length === rows.size && order.every(m => rows.has(m)) && new Set(order).size === order.length, order.length);
+  const unresolved = [], badOrder = [];
+  let edges = 0;
+  for (const r of rows.values()) for (const d of r.imports) if (d.startsWith("P196.")) {
+    edges++;
+    if (!rows.has(d)) unresolved.push([r.module,d]);
+    else if (!(pos.get(d) < pos.get(r.module))) badOrder.push([r.module,d]);
+  }
+  check("all imported project modules bound", unresolved.length === 0, unresolved);
+  check("all direct project edges topological", badOrder.length === 0, badOrder);
+  check("exact198 direct edges", edges === 198, edges);
+  const reached = new Set();
+  function visit(m) { if (reached.has(m)) return; reached.add(m); for (const d of rows.get(m).imports) if(d.startsWith("P196.")) visit(d); }
+  visit(dag.root);
+  check("source closure minimal by reachability", reached.size === rows.size, {reached:reached.size, listed:rows.size});
+  check("no contradictory source or import pin", dag.conflicts.length === 0, dag.conflicts);
+  check("standard imports only Std and Lean", JSON.stringify([...dag.counts.standard_imports].sort()) === JSON.stringify(["Lean","Std"]), dag.counts.standard_imports);
+  const pendingModules = pending.modules.map(r => r.module);
+  check("nine remaining source modules", pendingModules.length === 9 && new Set(pendingModules).size === 9, pendingModules);
+  check("pending order exact source projection", JSON.stringify(pending.topological_order) === JSON.stringify(order.filter(m => pendingModules.includes(m))), pending.topological_order);
+  const endpoints = pending.modules.flatMap(r => r.endpoints);
+  check("thirteen full endpoint contracts", endpoints.length === 13 && new Set(endpoints.map(e=>e.endpoint)).size === 13, endpoints.length);
+  check("201 explicit arguments", endpoints.reduce((n,e)=>n+e.explicit_arguments,0) === 201, endpoints.map(e=>e.explicit_arguments));
+  for (const r of pending.modules) {
+    const s = sourceTextByModule[r.module];
+    check("exact full source present: " + r.module, typeof s === "string" && s.length > 0, r.source);
+    check("source pin matches DAG: " + r.module, rows.get(r.module).source_git_blob === r.source, r.source);
+    check("imports match actual source: " + r.module,
+      JSON.stringify([...s.matchAll(/^import\s+(\S+)/gm)].map(m=>m[1])) === JSON.stringify(r.imports), r.imports);
+    check("checkpoint has exact source binding: " + r.module,
+      checkpointBindings.some(b => b.sha === r.source && r.checkpoint_paths.includes(b.path)), r.checkpoint_paths);
+    for(const e of r.endpoints) {
+      const name = e.endpoint.split(".").pop(), start = s.indexOf("theorem " + name), end = s.indexOf(" := by", start);
+      check("complete unspecialized type: " + e.endpoint, start >= 0 && end > start && s.slice(start,end).trim() === e.full_type.trim(), e.explicit_arguments);
+      if(e.argument_order) check("ordered argument count: " + e.endpoint, e.argument_order.length === e.explicit_arguments, e.argument_order);
+    }
+  }
+  check("nine independent Git/UTF8 identities match", sourceIdentityChecks.length === 9 && sourceIdentityChecks.every(r=>r.git_matches && r.bytes_match), sourceIdentityChecks);
+  check("99 canonical authorities have consistent real keys", authority.canonical_modules.length === 99 && authority.canonical_modules.every(r=>r.known_original_keys.length === 1), authority.key_consistency);
+  check("two legitimate direct authorities keep keys null", authority.direct_modules.length === 2 && authority.direct_modules.every(r=>r.canonical_key === null && r.synthetic_key_permitted === false), authority.direct_modules.map(r=>r.module));
+  check("source/object authority partition totals130",
+    Object.values(authority.authority_counts).reduce((a,b)=>a+b,0) === 130, authority.authority_counts);
+  check("Finite110 original key remains null", authority.unresolved_time_modules[0].historical_key === null && authority.unresolved_time_modules[0].current_authentication === null, authority.unresolved_time_modules[0].object_sha256);
+  check("EightFamilies original object authority remains null", authority.unresolved_time_modules[1].original_key === null && authority.unresolved_time_modules[1].original_object_receipt === null, authority.unresolved_time_modules[1].source);
+  check("85036 and527f original acceptance not inferred", authority.owner94_pending.length === 2 && authority.owner94_pending.every(r=>r.original_key === null && r.original_acceptance === null), authority.owner94_pending.map(r=>r.module));
+  check("current192 receipt stays delegated", authority.current192.raw_receipts === null && authority.current192.source_key_map === null && authority.current192.collector === "agent:231", authority.current192.required_modules);
+  check("only five current7 modules are needed", pending.current7_required_subset.length === 5, pending.current7_required_subset.map(r=>r.module));
+  check("all thirteen imminent modules are needed", pending.new13_prerequisite.modules.length === 13 && pending.new13_prerequisite.modules.every(r=>rows.has(r.module)), pending.new13_prerequisite.scope);
+  check("new13 remains independent of current7", pending.new13_prerequisite.modules.every(r=>rows.get(r.module).imports.every(d=>!pending.current7_required_subset.some(z=>z.module===d))), true);
+  check("future new13 ledger and keys genuinely unbound", authority.future_new13.live_ledger === null && authority.future_new13.fresh_keys === null, authority.future_new13.original_run);
+  check("no ledger union or accepted input reexecution selected", authority.future_full25.no_ledger_union && authority.future_full25.no_accepted_input_recompile_or_replay, authority.future_full25);
+  check("fifteen A6-only modules retain original three-product qualification", authority.prior_source_object_coverage_only.modules.length === 15 && authority.prior_source_object_coverage_only.seven_product_Lake_restore_not_established, authority.prior_source_object_coverage_only.modules);
+  const f = pending.modules.find(r=>r.source==="527fcbeb36df25e0c2af35308574e00fd7384fa0");
+  check("missing527f separate imported audit disclosed", f.audit === null && f.endpoints[0].explicit_arguments === 15 && f.full_type_blob === "bfade67e64985c4e14f9d79054d094fdc7f24a65", f.audit_status);
+  const removed = dag.prospective_time_only.removed_from_time_closure;
+  check("time-only closure compared by reachability", dag.prospective_time_only.original_order.length === 18 && dag.prospective_time_only.prospective_order.length === 17 && JSON.stringify(removed) === JSON.stringify(["P196.Agent119EightFamilies.EightFamilies"]), removed);
+  check("original637 still has both removed-library consumers", sourceTextByModule[dag.root].includes("Agent119.EightFamilies.orbit_mono") && sourceTextByModule[dag.root].includes("Agent119.EightFamilies.value_lt_pow"), dag.prospective_final_consumer_blocker);
+  check("old explicit-tau wrapper is outside closure", !rows.has("P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenThirdGrowthFirstHitWidth"), true);
+  check("fixed-control nonmembership corollary is outside closure", !rows.has("P196.Actual196NongrowthAdjacency.ZeroGapThirdGrowthControlNotActual196"), true);
+  check("six-row control and geometry are outside closure", !rows.has("P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenSixRowGrowingControl") && !rows.has("P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenSixRowGrowthGeometry"), true);
+  check("metadata-only actions preserved", Object.values(authority.operations).every(v=>v===0), authority.operations);
+  return {schema:"p196-full25-source-closure-mechanical-verdict-v1",status:"PASS_METADATA_ONLY",checks:checks.length,results:checks,counts:dag.counts,pending_scope:pending.scope_if_current7_and_new13_are_accepted_and_owner94_confirms_no_prior_execution,native_acceptance_claim:false};
+}

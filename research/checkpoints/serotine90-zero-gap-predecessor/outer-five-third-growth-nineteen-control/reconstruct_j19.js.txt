@@ -1,0 +1,107 @@
+"use strict";
+// Deterministic reconstruction of one j=19 witness.
+// No graph/census or digit-split search is performed.
+function reconstructThirdGrowth19(old, cycle) {
+  const j=19,v=26,U=50;
+  const names=["u","t","s","r","q","a","b","p"];
+  const widths=[50,51,51,51,51,52,52,52];
+  const clocks=[1,0,0,0,1,0,0,0];
+  const links=[...cycle,...old.links.map(({column,...e})=>e)];
+  const checks=[];
+  const test=(name,p,detail)=>{checks.push({name,pass:!!p,...(detail===undefined?{}:{detail})});if(!p)throw Error(name);};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const decode=code=>{
+    const z=Math.floor(code/65536),b=code%65536;
+    return [Math.floor(z/19),z%19,...Array.from({length:16},(_,i)=>Math.floor(b/2**i)%2)];
+  };
+  const prefixes=old.rows.map(r=>r.slice(0,4));
+  for(const e of links)for(let r=0;r<8;r++)prefixes[r].push(e.coefficients[r]);
+  function complete(xs,w) {
+    const row=Array(w).fill(null);
+    const put=(i,x)=>{if(row[i]!==null&&row[i]!==x)throw Error("centre conflict");row[i]=x;};
+    xs.forEach((x,i)=>{put(i,x);put(w-1-i,x);});
+    if(row.some(x=>x===null))throw Error("incomplete row");
+    return row;
+  }
+  function carry(row){const c=[0];for(const x of row)c.push(Math.floor((x+c.at(-1))/10));return c;}
+  function next(row){
+    const c=carry(row),d=row.map((x,i)=>(x+c[i])%10);
+    if(c.at(-1))d.push(c.at(-1));
+    return d.map((x,i)=>x+d[d.length-1-i]);
+  }
+  const rows=prefixes.map((x,r)=>complete(x,widths[r])),cuts=rows.map(carry);
+  test("exact single two-cell insertion",links.length===22&&j===old.j+2&&U===old.U+4);
+  for(let r=0;r<8;r++) {
+    const row=rows[r];
+    test(names[r]+" admissible",row[0]>0&&row.every((x,i)=>x>=0&&x<=18&&x===row[row.length-1-i])&&
+      (row.length%2===0||row[Math.floor(row.length/2)]%2===0));
+    test(names[r]+" clock",cuts[r].at(-1)===clocks[r]);
+    if(r<7)test(names[r]+" complete paired join",same(next(row),rows[r+1]));
+    const inserted=r===0?[0,9]:[9,9];
+    const expected=[...old.rows[r].slice(0,4),...inserted,
+      ...old.rows[r].slice(4,old.widths[r]-4),...inserted.slice().reverse(),...old.rows[r].slice(-4)];
+    test(names[r]+" exact reflected insertion",same(row,expected));
+  }
+  for(let k=0;k<links.length;k++)for(const [which,index]of[["source",4+k],["next",5+k]]) {
+    const s=decode(links[k][which]);
+    test("actual state "+index+" "+which,
+      s[0]===rows[0][index-1]&&s[1]===rows[4][index-1]&&
+      rows.every((_,r)=>s[2+2*r]===cuts[r][index]&&s[3+2*r]===cuts[r][widths[r]-index]));
+  }
+  const number=ds=>{let n=0n;for(let i=ds.length-1;i>=0;i--)n=n*10n+BigInt(ds[i]);return n;};
+  const digits=n=>n.toString().split("").reverse().map(Number);
+  const reverse=n=>BigInt(n.toString().split("").reverse().join(""));
+  const pair=n=>{const d=digits(n);return d.map((x,i)=>x+d[d.length-1-i]);};
+  const d=Array(U).fill(0);
+  for(let i=0;i<U/2;i++){d[i]=Math.min(9,rows[0][i]-(i===0?1:0));d[U-1-i]=rows[0][i]-d[i];}
+  const unadjusted=number(d),residue=Number(unadjusted%11n);
+  // U is even. Replacing the outer low digit9 by x changes mod11 by
+  // 2*(x-9); inverse2 modulo11 is6. This determines x, without trials.
+  const outerLow=((9-6*residue)%11+11)%11;
+  const outerHigh=rows[0][0]-outerLow;
+  test("deterministic outer split is canonical",1<=outerLow&&outerLow<=9&&1<=outerHigh&&outerHigh<=9);
+  d[0]=outerLow;d[U-1]=outerHigh;
+  const seed=number(d);
+  test("seed digit split reproduces complete u row",same(pair(seed),rows[0]));
+  test("seed divisible11",seed%11n===0n);
+  test("seed nondivisible3",seed%3n!==0n);
+  const nums=[seed];for(let i=0;i<13;i++)nums.push(nums.at(-1)+reverse(nums.at(-1)));
+  const numericRows=nums.map(pair),numericCuts=numericRows.map(carry),numericDigits=nums.map(digits);
+  for(let r=0;r<8;r++)test("numeric row "+names[r]+" complete identity",same(numericRows[r],rows[r]));
+  for(let t=0;t<14;t++) {
+    test("number "+t+" canonical",numericDigits[t].at(-1)>0&&numericDigits[t].every(x=>0<=x&&x<=9)&&number(numericDigits[t])===nums[t]);
+    test("number "+t+" div11/non3",nums[t]%11n===0n&&nums[t]%3n!==0n);
+    const value=numericRows[t].reduceRight((n,x)=>10n*n+BigInt(x),0n);
+    test("row "+t+" value div11/non3",value%11n===0n&&value%3n!==0n);
+    if(t<13) {
+      test("numeric step "+t,nums[t]+reverse(nums[t])===nums[t+1]);
+      test("full physical step "+t,same(next(numericRows[t]),numericRows[t+1]));
+      test("paired value step "+t,value===nums[t+1]);
+    }
+  }
+  const T=numericRows[8],E=numericRows[10],H=numericRows[11],K=numericRows[12],M=numericRows[13];
+  test("T initial9910",same(T.slice(0,3),[9,9,10]));
+  test("T nine strip3 through18",T.slice(3,j).every(x=>x===9));
+  test("T residual110",same(T.slice(j,j+7),[4,17,16,5,9,13,2]));
+  test("F8 collar and exit10",E[j+1]===8&&E[j+2]===9&&E.slice(j+2,v).every(x=>x===9)&&E[v]===10);
+  test("central continuation1/3/7",H[v]===1&&K[v]===3&&M[v]===7);
+  test("three F8 nongrowth edges",numericCuts[10].at(-1)===0&&numericCuts[11].at(-1)===0&&numericCuts[12].at(-1)===0);
+  test("final nongrowth",numericCuts[13].at(-1)===0);
+  test("final all-small row",M.every(x=>x<=9));
+  test("p first/third9 and full4159 profile",same(rows[7].slice(0,4),[4,9,15,9]));
+  const final=nums[13]+reverse(nums[13]);
+  const palindromes=nums.map(n=>n===reverse(n));
+  test("no palindrome at times0 through13",palindromes.every(x=>!x));
+  test("palindrome at time14",final===reverse(final));
+  return {schema:"p196-third-growth-j19-complete-physical-control-v1",
+    status:"SINGLE_FIXED_CONTROL_CHECKED_LEAN_NATIVE_PENDING",
+    j,v,U,names,widths,clocks,links,rows,cuts,
+    seedAdjustment:{method:"one algebraic outer-digit solution, no trials",unadjusted:String(unadjusted),unadjusted_mod11:residue,pair:0,low:outerLow,high:outerHigh},
+    numbers:nums.map(String),allWidths:numericRows.map(r=>r.length),allClocks:numericCuts.map(c=>c.at(-1)),
+    numericRows,numericCuts,numericDigits,
+    residues11:nums.map(n=>Number(n%11n)),residues3:nums.map(n=>Number(n%3n)),
+    residues9:nums.map(n=>Number(n%9n)),residues99:nums.map(n=>Number(n%99n)),
+    palindromes,firstPalindromeTime:14,firstPalindrome:String(final),checks,
+    arbitrary_pumping_numerical_embedding:false,actual196_membership:false,
+    graph_engine_calls:0,predecessor_searches:0,expanded_censuses:0};
+}

@@ -1,0 +1,88 @@
+
+function utf8(s) {
+  const b=[];for(const c of s){const n=c.codePointAt(0);if(n<128)b.push(n);
+  else if(n<2048)b.push(192|(n>>6),128|(n&63));
+  else if(n<65536)b.push(224|(n>>12),128|((n>>6)&63),128|(n&63));
+  else b.push(240|(n>>18),128|((n>>12)&63),128|((n>>6)&63),128|(n&63));}return b;
+}
+function sha1Bytes(bytes) {
+  const a=bytes.slice(), bit=bytes.length*8; a.push(128);while(a.length%64!==56)a.push(0);
+  const high=Math.floor(bit/4294967296),low=bit>>>0;
+  for(let k=3;k>=0;k--)a.push((high>>>(k*8))&255);
+  for(let k=3;k>=0;k--)a.push((low>>>(k*8))&255);
+  let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;
+  const rol=(x,n)=>(x<<n)|(x>>>(32-n));
+  for(let off=0;off<a.length;off+=64){
+    const w=new Array(80);for(let t=0;t<16;t++)w[t]=(a[off+t*4]<<24)|(a[off+t*4+1]<<16)|(a[off+t*4+2]<<8)|a[off+t*4+3];
+    for(let t=16;t<80;t++)w[t]=rol(w[t-3]^w[t-8]^w[t-14]^w[t-16],1);
+    let A=h0,B=h1,C=h2,D=h3,E=h4;
+    for(let t=0;t<80;t++){let f,k;if(t<20){f=(B&C)|(~B&D);k=0x5a827999;}else if(t<40){f=B^C^D;k=0x6ed9eba1;}else if(t<60){f=(B&C)|(B&D)|(C&D);k=0x8f1bbcdc;}else{f=B^C^D;k=0xca62c1d6;}
+      const x=(rol(A,5)+f+E+k+w[t])|0;E=D;D=C;C=rol(B,30);B=A;A=x;}
+    h0=(h0+A)|0;h1=(h1+B)|0;h2=(h2+C)|0;h3=(h3+D)|0;h4=(h4+E)|0;
+  }return [h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+function gitBlob(s) {const b=utf8(s);return sha1Bytes([...utf8("blob "+b.length+"\0"),...b]);}
+
+
+function sha256Utf8(text) {
+ const bytes=utf8(text),data=bytes.slice(),bits=bytes.length*8;
+ data.push(128);while(data.length%64!==56)data.push(0);
+ const hi=Math.floor(bits/4294967296),lo=bits>>>0;
+ for(const v of [hi,lo])for(let i=3;i>=0;i--)data.push((v>>>(8*i))&255);
+ const primes=[];for(let p=2;primes.length<64;p++){let yes=true;for(let d=2;d*d<=p;d++)if(p%d===0){yes=false;break;}if(yes)primes.push(p);}
+ const k=primes.map(p=>(Math.pow(p,1/3)%1*4294967296)>>>0);
+ const h=primes.slice(0,8).map(p=>(Math.sqrt(p)%1*4294967296)>>>0);
+ const r=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let off=0;off<data.length;off+=64){
+  const w=new Array(64);for(let i=0;i<16;i++)w[i]=((data[off+4*i]<<24)|(data[off+4*i+1]<<16)|(data[off+4*i+2]<<8)|data[off+4*i+3])>>>0;
+  for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2],s0=r(a,7)^r(a,18)^(a>>>3),s1=r(b,17)^r(b,19)^(b>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}
+  let [a,b,c,d,e,f,g,hh]=h;
+  for(let i=0;i<64;i++){const s1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(hh+s1+ch+k[i]+w[i])>>>0,s0=r(a,2)^r(a,13)^r(a,22),maj=(a&b)^(a&c)^(b&c),t2=(s0+maj)>>>0;
+   hh=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+  const hh2=[a,b,c,d,e,f,g,hh];for(let i=0;i<8;i++)h[i]=(h[i]+hh2[i])>>>0;
+ }return h.map(x=>x.toString(16).padStart(8,"0")).join("");
+}
+
+
+function verifyDependencyRepair(input, widthInverse, consumerInverse) {
+ const checks=[];
+ function need(name,ok,detail){if(!ok)throw Error(name);checks.push({name,passed:true,detail});}
+ function invert(before,after,record){
+  let s=before;
+  for(const [i,x] of record.stages.entries()){
+   need("stage forward before "+x.label,gitBlob(s)===x.before_git_blob&&s.slice(x.offset_utf16,x.offset_utf16+x.before.length)===x.before,{stage:i+1});
+   s=s.slice(0,x.offset_utf16)+x.after+s.slice(x.offset_utf16+x.before.length);
+   need("stage forward after "+x.label,gitBlob(s)===x.after_git_blob,{stage:i+1});
+  }need("complete forward "+record.selected.git_blob,s===after,{});
+  for(const x of [...record.stages].reverse()){
+   need("stage inverse "+x.label,s.slice(x.offset_utf16,x.offset_utf16+x.after.length)===x.after,{});
+   s=s.slice(0,x.offset_utf16)+x.before+s.slice(x.offset_utf16+x.after.length);
+  }need("complete inverse "+record.baseline.git_blob,s===before,{});
+ }
+ need("old width source",gitBlob(input.oldWidth)==="1a2bdbfb5762d64939d889b3dba504ce18b8654d",{});
+ need("new width source",gitBlob(input.newWidth)==="7ecfd1e8dadaadc55e9954189b4eb8a45754b088",{});
+ need("old consumer source",gitBlob(input.oldConsumer)==="637074d23ba96e3a86208f256934a3aaaf59377c",{});
+ need("new consumer source",gitBlob(input.newConsumer)==="083e55f7a6c6704d772d3ce88ad5b7ce57805c7a",{});
+ invert(input.oldWidth,input.newWidth,widthInverse);invert(input.oldConsumer,input.newConsumer,consumerInverse);
+ for(const row of input.widthApi.exact_public_types)need("unchanged public "+row.endpoint,
+  input.oldWidth.includes(row.literal_type+" := by")&&input.newWidth.includes(row.literal_type+" := by"),{arguments:row.explicit_arguments});
+ need("full25 complete header",input.oldConsumer.includes(input.originalApi.endpoint.full_header+" := by")&&input.newConsumer.includes(input.originalApi.endpoint.full_header+" := by"),{arguments:25});
+ need("86 retained return bindings",input.originalApi.preservation.third_growth_return_bindings.length===86,{bindings:input.originalApi.preservation.third_growth_return_bindings});
+ const suffix='  rw [hcan.2.2.2] at hUpper';
+ need("all remaining physical proof and constructor bytes exact",
+  input.oldConsumer.slice(input.oldConsumer.indexOf(suffix))===input.newConsumer.slice(input.newConsumer.indexOf(suffix)),{});
+ need("original full API artifact exact",gitBlob(input.originalApiRaw)==="ebd8ab5ba83dcce22bab7548e4ef6e07db519362",{});
+ need("original full audit artifact exact",gitBlob(input.originalAudit)==="44a4e2aa74d1527a4d6165418c092d4227195d3a",{});
+ const ex=input.originalApi.endpoint.full_header.replace(/^theorem\s+\S+/,"example")+" := by";
+ need("all25 imported audit header exact",input.originalAudit.split(ex).length===2,{});
+ const options=s=>s.split("\n").filter(x=>/^set_option |^#print axioms |^namespace |^end /.test(x)).join("\n");
+ need("width namespace/options/audits exact",options(input.oldWidth)===options(input.newWidth),{});
+ need("consumer namespace/options/audit exact",options(input.oldConsumer)===options(input.newConsumer),{});
+ need("no remaining qualified EightFamilies calls",!/Agent119\.EightFamilies/.test(input.newWidth+input.newConsumer),{});
+ need("no new import",input.newConsumer.split("\n").filter(x=>/^import /.test(x)).join("\n")===input.oldConsumer.split("\n").filter(x=>/^import /.test(x)).join("\n"),{});
+ need("width sole Finite110 import",input.newWidth.split("\n").filter(x=>/^import /.test(x)).join("\n")==="import P196.Direct196Overflow.Finite110",{});
+ need("no new finite decision in three local proof spans",
+ !/\b(?:decide|native_decide|sorry|admit)\b/.test(widthInverse.stages[1].after+consumerInverse.stages[1].after+consumerInverse.stages[2].after),{});
+ need("new consumer SHA256",sha256Utf8(input.newConsumer)==="faa07558d2e806073ba1ff5ae34a64bab6f3c6c5d3073e2d1b870351ffa0f094",{});
+ return {schema:"elementary-eightfamilies-dependency-repair-verifier-v1",status:"PASS",check_count:checks.length,checks,qualification:"Pure JavaScript exact-source/interface/inverse verification only. This is not Lean elaboration, native replay, a numerical trajectory calculation or a finite census."};
+}

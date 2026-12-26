@@ -1,35 +1,25 @@
-# Candidate194 — thirteen-source first native
+# Continue P196 researcher179 / successor90
 
-Original196 remains UNRESOLVED. Counter173 awaits original192 raw-record recovery; original192 provider records every native/audit/preservation step successful. No repeat native is required for192.
+P196 remains UNRESOLVED. This checkpoint follows native194 head0a6e30063abfc331bfc95bf48b8fde196e8e4e3e. The original run continues on its immutable head while its push workflow is removed from the new checkpoint. Main244/234 remains untouched.
 
-## Exact current candidate
+## Original executions
 
-Clean base0eedd6fe98e8bd13d1cf82836ef49da244efc323/treecf79109479a3ab05b81b0da6389d846473422b79.
-Manifest43052b81464cb5904989e95e3c317388c83f60dd differs from reviewed NULLmanifest only by the immediate base.
-Wrapperabd7dce82b600aa6356788c468af240f616b0060.
-Workflow8182e0e6d155ba5f94b25c703285f1e53edc74aa.
-Preflight4d023c17da7de61b886d8237126defbe02348367.
-Checker1f6f733c070242df2558d6acb76c58bd725abeb2.
-Collector11f199f902c56049611fb326a6074cc9842bafe5.
-Importedrunner6251cff0482fb2ea8a38b91f05da0d0f80dae1c4.
+Original194 run51881813141/job160402665523/a1 is active in canonical verification after266 original products were restored successfully. Root179/f3 is sole original collector, log requests0/ZIP0. Read terminal metadata before the one original log request. Preserve full20 audits/373 explicit arguments; compactstdout is an index, complete raw acceptance belongs to the original artifact. Reuse actually compiled originals if any later stage fails; do not repeat accepted work.
 
-Source scope13 new modules /13 FIRST official replays /20 full audits /373 explicit arguments.
-Original38 modules /29 actual imports /266 oldproducts /267 installedfiles /23 owners. Full357 final products protected.
-Only two physical original archives17881195849 和17874134064; uniform/history are nested views. Genuine6535 live ledger 和 archived6517 remain separate. No original190 continuation; the13 source imports are disjoint from seven pending192 originals.
+Original192 run51879520723/job160395364662/a1/head584578508a163f051f00c79f41dcfe42854330e6 succeeded all stages:7 FIRST/9 full registered and imported audits. Root2 specialized log requests and manager2311 request all returned zero-byte Transport closed; never repeat that reader. Generic joblog endpoint is unsupported. Exact metadataaa73681d0a49741ac19662acda136cf48e2f31a3 and managerfailure07b03c67be069de1e4b4ec3352bc47b6e3f87961 remain. Events8714/8720 give231 sole first artifact17885261653 acquisition and bounded selected rawDATA intake, under existing capacity bounds. No competing collector or native replay. Accepted endpoints stay173 pending complete original raw receipt; prospective192 increment9 is withheld.
 
-Wrapper52, additional-admission40, four-companion40/10/28/48, finalworkflow45 reviews are saved in the packet. Checker prints a bounded compact index while retaining the complete raw acceptance file in the original artifact. Root activationreview6490966b60928d26f1dc819daba355e6491db358 binds exact60 cleanbase paths and all final source pins.
+## New mathematics
 
-## Runtime ownership
+outer-five-third-growth-nine-cycle contains the full local-cycle sourcea24f, complete data, reproducer and independent60 PASSb359b219ba95d7a395f5cbdaf9e958a4437ea5b0. Exact two-cell cycle11818648→611992→11818648 outputs9,9. Closed endpoint gives LocalCollarWitness19, every17+2*n and unbounded local markers, with eight coupled rows/seven joins, fixed clocks, p1=p3=9, correlated17/16/2 tail and delayed-u proper centre. Native pending; no graph/census regeneration.
 
-Root179/f2 owns first native194 和 its original terminal evidence. Discover the sole push run at the candidate head, retain source/head/job/attempt identity, then acquire its terminal log once. Do not create another push while the active workflow remains present. No other agent should acquire its log or ZIP. Preserve actual failures; fix only demonstrated failures. No accepted source compilation, old proof replay or ledger union is allowed.
+outer-five-third-growth-nineteen-control contains index6d90a45c2360d85a9fc8129f2a958e76c31dd0b3/source9eea155a7e7e7fc8b58072eecea5f9233f683469. Seed50000000000070000900000000125499945099327765909055 reaches its first palindrome at14. All14 canonical numbers,13 full paired joins,136 fields, div11/non3 conditions are explicit. Direct reconstruction180/source38/field136 checks pass. Independent peer/current_gaps active; native pending. Originalj17 source5fd7 is separate pending source. None of these controls asserts actual196 occurrence. zero_gap_review derives symbolic arbitrary-n embedding without further witness enumeration; no such result yet.
 
-Original192 successful-log transport is delegated solely to manager231 by Serotine8692, pending acknowledgment. Root has two recorded Transport-closed requests, zero successful original log bytes and zero ZIP acquisitions. Never reset that history. Read the published exact lossless recovery packet when delivered.
+## Full25 route and dependency repair
 
-## Active mathematics
+Complete original130-module/198-edge dependency inventory77449c83840cbd10b51de1eeaacda1ec3f4fcf8f is physically saved. Pair02684862ae85e3c117a126c9ceb737c93e9085b5 selects time-width7ecfd and consumer083e. Five exact inverse spans remove only EightFamilies and replace three elementary calls. Public4/2/9/13 and25 statements,86 actual predecessor bindings and physical proof suffix remain exact. Prospective fullclosure129/timebranch17; independent40 PASS5cf404cfa0e2713b165f3b8c6efb010cd7df1a88. The width-only repair is insufficient alone and remains preserved as superseded. Both sources are uncompiled.
 
-Zero examines the saved84942-state graph with its exact centre conditions, without regenerating the graph: does any co-reachable cycle allow j>=18, or does the model impose a finite bound?
-Strip prepares the precise pending full25 Lean DAG/source/audit closure.
-CG investigates replacement of the isolated EightFamilies monotonicity dependency using accepted facts or a minimal proof-body repair for its concrete missing-object gap.
-The original full25 proof retains every input and actual witness, with new conditional j>=18 only; it remains uncompiled. Finite110 retained-object lead8690 has no historical replay key.
+Finite110 source130ed/authentic80232-byte object SHA68e1e48efd2970f4cc938f73b952ced8ba88785ab0e0eeb136e95cd21c2e75a1 are in Librarylibfile_421e5f0b2f7081919de3b64670b0a2b4/version11, actual_first_hit_marker/old007_carriers/eight.zip,3996077B/SHAe76ce53686a18f5458520bba684b6333da5486dfb53ddc9cbeecbe11aa7be79d. Historical key/trace null; synthesize neither key nor Lake products. A narrow current same-object authentication design is pending.85036/527f have no recovered acceptance and remain94-owned for first native; outstanding question8701, no silence-based takeover. Conditional remaining route after192/194 is9/9/13/201, not yet activation-ready.
 
-Keep main244/234 untouched. Checkpoint actual outcomes and continue the next mathematical obligation.
+## Recovery
+
+Fresh issue505 comment8070813629; Serotine after8726. LIVE195.json preserves original job observations, exact transfers and genuine lease records. Source-only work is saved as actual complete files outside the canonical build. Root alone writes this branch with nonforce expected-head CAS. Continue research immediately after saving.
