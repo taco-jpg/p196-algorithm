@@ -8,7 +8,7 @@ G = D / 'official_gate'
 B = A / 'native/lean'
 T = A / 'toolchain/lean-4.19.0-linux'
 C = A / 'toolchain/p196-checker-4265/bin/lean4checker'
-PLAN_SHA = '6275de2a0c0fd3297504d10814fabfba3befc8ccf245f7e3213118bba23b51c3'
+PLAN_SHA = '1bc2d45272612dfbbd2703f23650d756010bfc0e695d7e7900c00018dbb82d5d'
 SOURCE_PLAN_SHA = '4eaddaaf992d87dd6cb3f8a784540a875eb3672d264179ee5a17e0aa1ee48976'
 INVENTORY_SHA = '7dff121edbb69969b68110dca20a1d31199bba13f1b350864ef9e80969cb14f5'
 COMPILE_HARNESS_SHA = '1075563f9c5bf149d6af7c13082222a75af83ad67c636043b8eb3aff6a47f16d'
@@ -175,7 +175,7 @@ def main():
     need(plan['module_count'] == 1 and plan['endpoint_count'] == 3 and len(plan['modules']) == 1, 'Owned scope')
     row = next(r for r in plan['modules'] if r['name'] == args.name)
     review = json.loads((G / 'independent_replay_review.json').read_bytes())
-    need(review['status'] == 'PASS_NATIVE_LOOKUP_CLAUSE_CAPTURE_FIRST_REPLAY_SOURCE_REVIEW' and review['plan_sha256'] == PLAN_SHA and review['wrapper_sha256'] == sha(pathlib.Path(__file__)) and review['helper_sha256'] == HELPER_SHA, 'Independent execution-boundary review')
+    need(review['status'] == 'PASS_NATIVE_EDGE_ADMISSION_BRIDGE_FIRST_REPLAY_SOURCE_REVIEW' and review['plan_sha256'] == PLAN_SHA and review['wrapper_sha256'] == sha(pathlib.Path(__file__)) and review['helper_sha256'] == HELPER_SHA, 'Independent execution-boundary review')
     before = protected(plan)
     history = G / 'transport_kernel_verification' / args.name
     need(not list(history.glob('attempt_*')), 'Prior attempt exists; preserve its stages and review any recovery separately')

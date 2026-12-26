@@ -1,0 +1,56 @@
+function validateBridgeReviewStatusRepair(I,H) {
+ const {before,after,oldPins,newPins,derivations}=I,records=[],same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ const check=(name,actual,expected)=>records.push({name,actual,expected,pass:same(actual,expected)});
+ const oldStatus="PASS_NATIVE_LOOKUP_CLAUSE_CAPTURE_FIRST_REPLAY_SOURCE_REVIEW",status="PASS_NATIVE_EDGE_ADMISSION_BRIDGE_FIRST_REPLAY_SOURCE_REVIEW";
+ const plan=JSON.parse(after["plan.json"]),oldPlan=JSON.parse(before["plan.json"]),frozen=JSON.parse(after["frozen_inputs.json"]),oldFrozen=JSON.parse(before["frozen_inputs.json"]),expected=JSON.parse(after["expected/plan.json"]),oldExpected=JSON.parse(before["expected/plan.json"]);
+ const req=JSON.parse(after["requirements.json"]),oldReq=JSON.parse(before["requirements.json"]),idx=JSON.parse(after["checkout_payload_index.json"]),oldIdx=JSON.parse(before["checkout_payload_index.json"]);
+ const base="native_edge_admission_bridge/first_compile/official_gate/",root="/workspace/scratch/41adaf5a294f/";
+ check("wrapper status now matches coordinator plan",/review\['status'\] == '([^']+)'/.exec(after["run_first_replay.py.template"])[1],plan.required_review_status);
+ check("shared exact Bridge review status",plan.required_review_status,status);
+ check("old status absent from current template",after["run_first_replay.py.template"].includes(oldStatus),false);
+ check("frozen wrapper Bridge review status",/review\['status'\] == '([^']+)'/.exec(after["expected/run_first_replay.py"])[1],status);
+ check("coordinator unchanged except plan digest",after["run_first_official.py"].replace(newPins["plan.json"].sha256,oldPins["plan.json"].sha256),before["run_first_official.py"]);
+ check("template single literal exact inverse",after["run_first_replay.py.template"].replace(status,oldStatus),before["run_first_replay.py.template"]);
+ for(const[p,d]of Object.entries(derivations)){let s=before[p];for(const e of d.edits){check("immediate occurrence:"+p+":"+e.from,s.split(e.from).length-1,e.count);s=s.split(e.from).join(e.to);}check("immediate forward:"+p,H.identity(s),newPins[p]);for(const e of [...d.edits].reverse()){check("immediate inverse occurrence:"+p+":"+e.to,s.split(e.to).length-1,e.count);s=s.split(e.to).join(e.from);}check("immediate inverse:"+p,H.identity(s),oldPins[p]);}
+ check("one frozen template row changed",frozen.files.filter((r,i)=>!same(r,oldFrozen.files[i])).map(r=>r.path),[base+"run_first_replay.py.template"]);
+ check("frozen count retained",[frozen.files.length,oldFrozen.files.length],[298,298]);
+ const expectedChanges=Object.keys(expected.files).filter(p=>!same(expected.files[p],oldExpected.files[p]));
+ check("three expected plan input deltas",expectedChanges.sort(),["freeze_actual_plan.py","frozen_inputs.json","run_first_replay.py.template"].map(p=>base+p).sort());
+ check("expected plan key set",Object.keys(expected.files),Object.keys(oldExpected.files));
+ for(const p of ["freeze_actual_plan.py","frozen_inputs.json","run_first_replay.py.template"])check("expected descriptor:"+p,expected.files[base+p],{sha256:newPins[p].sha256,bytes:newPins[p].bytes});
+ const withoutFiles=o=>Object.fromEntries(Object.entries(o).filter(([k])=>k!=="files"));
+ check("expected plan mathematical bindings unchanged",withoutFiles(expected),withoutFiles(oldExpected));
+ check("wrapper exact source-only projection",after["run_first_replay.py.template"].replace("__ACTUAL_PLAN_SHA__",newPins["expected/plan.json"].sha256),after["expected/run_first_replay.py"]);
+ const changedDest=req.destinations.filter((r,i)=>!same(r,oldReq.destinations[i]));
+ check("three restored destinations only",changedDest.map(r=>r.path).sort(),["freeze_actual_plan.py","frozen_inputs.json","run_first_replay.py.template"].map(p=>root+base+p).sort());
+ check("destination identity order retained",req.destinations.map(r=>r.path),oldReq.destinations.map(r=>r.path));
+ check("restoration counts",[req.required_paths,req.destinations.length,req.distinct_payloads,Object.keys(req.contents).length],[300,300,244,244]);
+ check("restoration sizes unchanged",[req.required_bytes,req.unique_bytes],[oldReq.required_bytes,oldReq.unique_bytes]);
+ for(const r of changedDest){const p=r.path.slice((root+base).length),pin=newPins[p],content=req.contents[r.content_key];check("changed destination identity:"+p,[r.sha256,r.bytes,r.content_key],[pin.sha256,pin.bytes,pin.sha256]);check("changed payload identity:"+p,[content.blob,content.sha256,content.bytes],[pin.git_blob,pin.sha256,pin.bytes]);}
+ const oldKeys=Object.keys(oldReq.contents),newKeys=Object.keys(req.contents),removed=oldKeys.filter(k=>!Object.hasOwn(req.contents,k)),added=newKeys.filter(k=>!Object.hasOwn(oldReq.contents,k));
+ check("exact three removed payload pins",removed.sort(),["freeze_actual_plan.py","frozen_inputs.json","run_first_replay.py.template"].map(p=>oldPins[p].sha256).sort());
+ check("exact three added payload pins",added.sort(),["freeze_actual_plan.py","frozen_inputs.json","run_first_replay.py.template"].map(p=>newPins[p].sha256).sort());
+ for(const sha of oldKeys.filter(k=>Object.hasOwn(req.contents,k)))check("unchanged payload:"+sha,req.contents[sha],oldReq.contents[sha]);
+ check("checkout counts and sizes",[idx.entry_count,idx.entries.length,idx.total_payload_bytes,idx.maximum_payload_bytes],[214,214,oldIdx.total_payload_bytes,oldIdx.maximum_payload_bytes]);
+ const oldBy=Object.fromEntries(oldIdx.entries.map(r=>[r.sha256,r])),newBy=Object.fromEntries(idx.entries.map(r=>[r.sha256,r]));
+ for(const [sha,row]of Object.entries(oldBy))if(newBy[sha])check("unchanged checkout:"+sha,newBy[sha],row);
+ check("checkout tree",H.treeId(idx.entries),idx.git_tree);
+ check("current plan checkout",plan.checkout_payload_tree,idx.git_tree);
+ const pinFields=JSON.parse(before["metadata/hosted_plan_file_bindings.json"]);for(const[field,path]of Object.entries(pinFields))check("hosted digest:"+field,plan[field],newPins[path].sha256);
+ const literal=(s,k)=>new RegExp("^"+k+" = '([^']*)'","m").exec(s)[1];
+ check("freezer template pin",literal(after["freeze_actual_plan.py"],"TEMPLATE"),newPins["run_first_replay.py.template"].sha256);
+ check("freezer frozen pin",literal(after["freeze_actual_plan.py"],"INPUT_INVENTORY"),newPins["frozen_inputs.json"].sha256);
+ check("restorer requirements pin",literal(after["restore_inputs.py"],"REQUIREMENTS_SHA"),newPins["requirements.json"].sha256);
+ check("restorer index pin",literal(after["restore_inputs.py"],"CHECKOUT_INDEX_SHA"),newPins["checkout_payload_index.json"].sha256);
+ check("restorer checkout tree",literal(after["restore_inputs.py"],"CHECKOUT_TREE"),idx.git_tree);
+ check("coordinator plan pin",literal(after["run_first_official.py"],"PLAN_SHA"),newPins["plan.json"].sha256);
+ for(const p of Object.keys(oldPins).filter(p=>p.startsWith("original_hosted_compile_source/")||p.startsWith("original_compile_evidence/")))check("genuine retained evidence:"+p,newPins[p],oldPins[p]);
+ for(const p of ["source_scope.py.inc","actual_compile_acceptance.json","plan_seed.json","replay_owned_module.py","print_retained_diagnostics.py","decoder/decode_owned_official_stdout.js","stdout_export_contract.json","workflow_draft.yml","export_budget.json","validation/source_metadata_checks.json","validation/literal_predicate_checks.json","validation/diagnostic_source_checks.json","validation/metadata_derivation_checks.json"])check("unmodified parent body:"+p,newPins[p],oldPins[p]);
+ const dc=JSON.parse(after["decoder/decoder_contract.json"]),oldDC=JSON.parse(before["decoder/decoder_contract.json"]);
+ check("decoder contract exact sole plan-pin delta",{...dc,prepared_official_operations_plan_sha256:oldDC.prepared_official_operations_plan_sha256},oldDC);
+ check("decoder contract current prepared plan",dc.prepared_official_operations_plan_sha256,newPins["plan.json"].sha256);
+ for(const key of Object.keys(plan).filter(k=>k.startsWith("actual_official_")||k==="actual_activation_source"||k==="actual_freezer_receipt"))if(oldPlan[key]===null)check("future actual field stays null:"+key,plan[key],null);
+ check("same object and source",[plan.source_sha256,plan.source_bytes,plan.object_sha256,plan.object_bytes],[oldPlan.source_sha256,oldPlan.source_bytes,oldPlan.object_sha256,oldPlan.object_bytes]);
+ check("scope unchanged",[plan.accepted_dependencies,plan.target_closure,plan.endpoint_count,plan.protected_paths,plan.original_protected_paths,plan.original_compile_protection_entries,plan.actual_official_expected_protection_entries],[33,34,3,300,93,94,366]);
+ return {schema:"p196-bridge-shared-review-status-repair-metadata-checks-v1",status:records.every(r=>r.pass)?"PASS":"FAIL",checks:records.length,failed:records.filter(r=>!r.pass).length,records,scope:"NEW_NARROW_REPAIR_METADATA_ONLY",accepted_validator_reexecutions:0,subject_calls:0,wrapper_calls:0,freezer_calls:0,decoder_calls:0,fixture_calls:0,runtime_calls:0,compiler_calls:0,proof_calls:0,original_calls:0};
+}

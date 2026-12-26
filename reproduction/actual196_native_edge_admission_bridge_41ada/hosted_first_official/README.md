@@ -29,13 +29,19 @@ The new 25-role decoder is an exact three-name derivative of the accepted Lookup
 
 ## Review evidence and retained corrections
 
-- Eight inert operational source derivatives: 110 literal operations and 194 substitutions.
-- Four pure metadata helper derivatives bring the complete program record to 12 files, 121 operations and 205 substitutions.
+- Eight inert operational source derivatives: 111 literal operations and 195 substitutions.
+- Four pure metadata helper derivatives bring the complete program record to 12 files, 122 operations and 206 substitutions.
 - Forty-six function spans and five decoder byte helpers are unchanged.
-- Current metadata evidence: 2,795 main comparisons, 79 literal predicate comparisons, 61 protocol source comparisons, and 24 JSON forward/inverse comparisons.
+- Retained parent metadata evidence: 2,795 main comparisons, 79 literal predicate comparisons, 61 protocol source comparisons, and 24 JSON forward/inverse comparisons.
 - The initial main metadata result and exact correction of four reviewer-only whitespace/map-order assumptions are retained.
 - One prepublication unrestricted text substitution accidentally changed a source-size literal from 6224 to 6624. Its exact former bodies are retained; the final derivative replaces only the anchored alias-count predicate, and every dependent hash is propagated. The genuine Lean source and original object never changed.
 
 `derivation.json` indexes every exact source and metadata transformation. `validation/source_metadata_input_reference.json` identifies the complete retained input snapshot. `history/` preserves the rejected metadata and source drafts. The independent source reviewer must inspect the complete current packet and the matching decoder request. Root alone may provide the later execution review and original-intake binding.
 
 No Python, AST, parser, freezer, wrapper, decoder, Lean, compiler, proof, original log, archive, runtime, activation, or ref operation occurred during this preparation. Pure JavaScript metadata comparisons and immutable source publication are the only new activities. P196 and complete native-CNF equivalence remain unresolved.
+
+## Shared review-status repair
+
+The unexecuted parent `2d7696b8dd248b754b5c77540d20979b735d7d12` retained the Lookup review status in one consumed wrapper predicate. The corrected template requires `PASS_NATIVE_EDGE_ADMISSION_BRIDGE_FIRST_REPLAY_SOURCE_REVIEW`, matching the coordinator and the same copied review. All remaining changes are dependent digests, metadata, checkout aliases and reversible provenance. Source, object, imports, endpoint order, actual strict gates, producer, decoder, export contract and all counts remain unchanged.
+
+The complete old affected files are retained under `history/shared_review_status_repair_0001/`; the prior published source and readback remain immutable. `repairs/shared_review_status_0001/` contains immediate forward/inverse derivations, the new 798-comparison metadata result, and exact 20 JSON forward/inverse comparisons. Parent validators and successful comparison sets were not rerun. The independent original review at `4e2ec8e361cf9ce2c4ba657d60a0e9ace5bcbfdd` retained 438 passing comparisons and the single B1 finding. An author-only incorrect assumption about an export-contract selector is retained; the export contract has no such selector and remains byte-identical. Final independent repair review and Root-only activation remain pending.
