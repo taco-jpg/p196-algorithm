@@ -1,0 +1,81 @@
+{
+  "schema": "p196-eleven-fourteen-zero-reuse-v1",
+  "source_pair": "5eddea3eafe16d159e8235a7e28c8757a9dc6ffb",
+  "imports": [
+    "P196.Foundations.LychrelDigitSums"
+  ],
+  "utilities": [
+    {
+      "name": "NgCell",
+      "body": "private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b",
+      "origin": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+      "body_pin": {
+        "bytes": 172,
+        "sha256": "da3b0658f3e77e3ddbf168c8d3de8ea470c9f003fd6c02616827b2fc3fb4b1d3",
+        "git_blob": "911e12ff6f806ee4882355e2787e5def0d41addf"
+      },
+      "source_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt"
+    },
+    {
+      "name": "ng_cell",
+      "body": "private theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he",
+      "origin": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+      "body_pin": {
+        "bytes": 715,
+        "sha256": "5ef42228628a56d889054fbdfb42b760207e8a29b5b110564d99309c60379a77",
+        "git_blob": "d6a89ecadccb45a15781ca883f8c369a55fd1683"
+      },
+      "source_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt"
+    },
+    {
+      "name": "same_canonical_columns",
+      "body": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]",
+      "origin": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+      "body_pin": {
+        "bytes": 402,
+        "sha256": "59276b6d4b35b98c516cde0d3d5074c473c4a941e28fa66945eb59b4406bec95",
+        "git_blob": "5b4fdc627b0d10bf3eb164dc01956e277becf68f"
+      },
+      "source_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt"
+    },
+    {
+      "name": "actual_predecessor",
+      "body": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm",
+      "origin": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+      "body_pin": {
+        "bytes": 1508,
+        "sha256": "2d2a170d5a34ec6e7efea41cf22ef890ae74aced697fbe217e446a86da757ba5",
+        "git_blob": "94079b194bfea5404b193ca4c9599d7abefd2a5d"
+      },
+      "source_path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt"
+    }
+  ],
+  "origin": {
+    "commit": "3990ebf4e4854bb684aa7bb8d551ddd647334afa",
+    "path": "research/checkpoints/serotine134-nine-fourteen-ten-two-compile-repair1/sources/NineFourteenTenTwoIncomingProfile.lean.txt",
+    "pin": {
+      "bytes": 23451,
+      "sha256": "0d1ff5715c3b430d768df201d792bf209168f5fdd10e9a82e0df29fbc63453ef",
+      "git_blob": "ffdd21cd9082da4a95adecf66e97215d4d9b4292"
+    },
+    "original": {
+      "run_id": 51948507121,
+      "job_id": 160614847057,
+      "run_attempt": 1,
+      "evidence_commit": "06781b2d96afd0c0fbb0040da6e1fb9c973c1662",
+      "full_type_count": 1,
+      "stages": 3
+    }
+  },
+  "new_scalar_lemmas": [
+    "ng_eleven_head",
+    "ng_fourteen_second",
+    "ng_zero_third_impossible"
+  ],
+  "full_endpoints": [
+    "P196.Actual196NongrowthAdjacency.ElevenFourteenZeroIncomingObstruction.admissible_eleven_fourteen_zero_impossible",
+    "P196.Actual196NongrowthAdjacency.ElevenFourteenZeroIncomingObstruction.actual196_eleven_fourteen_zero_impossible",
+    "P196.Actual196NongrowthAdjacency.ElevenFourteenZeroIncomingObstruction.actual196_eleven_five_low_incoming_bit_constraint"
+  ],
+  "native_acceptance": false
+}
