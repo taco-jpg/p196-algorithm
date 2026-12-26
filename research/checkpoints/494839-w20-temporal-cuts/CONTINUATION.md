@@ -1,25 +1,19 @@
-# Checkpoint152 — persistent next-column five-case closure
+# P196 continuation checkpoint153
 
-P196, ordinary196, the whole W20 cap, and originalN12 remain UNDECIDED.
+P196, ordinary196, the whole W20 cap, and originalN12 remain undecided. This checkpoint extends 99b2a2dbd10f16bfc948c381e90aae7b1bd1bc80 without replaying prior searches or accepted Lean proofs.
 
-Parent checkpoint: 632a2f9b0a9f3c96a41de1a935bf4d8315e7e3f0. Root branch: research/494839-cp126-source-progress. Existing coordination issue505/comment8075880930.
+## Actual mathematical work
 
-## Actual new work
+The five-root persistent-column certificate is complete at source level: 123 finite modules, PrefixTreeUnion, the first seed's width13 supplier, and actual wrapper2f6f24aeaedd4dedfc2c45121ffb6fd1409c2cae. The full source/math/API peers are closed. These126 modules and561 print commands have NOT been invoked. The wrapper preserves the exact original15 premises and derives width13 internally.
 
-The once-only remaining150 query (program3b3bb329, boundary470640, execution9d7d2e8f, DATA d5e9fa65544e5cf19fa7b282b784d9355fa9faff) eliminates five width13 roots: (10,0,13,8),(10,0,13,17),(10,1,8,10),(14,1,9,18),(14,1,13,17). It leaves145, reuses8898 old dead states, and evaluates113116 new states in713ms. Full source/math peer indexf5d1eced is saved. This remains computational, not a Lean cap theorem.
+One new incoming/forced-carry query,125abf016c5a63e1be15628c1e6ff816cd691def, extends the saved122014-state memo by only2275 new future states. Data a700b0bee8f6376202ec0bb2f8c1720c879b87ad reduces the computational frontier145 to144 and639 compatible contexts to622. The newly excluded tuple is(10,1,5,18). Its only future extension is coefficient18, while its actual incoming preimage has low21=0 and H21(12)=1, which forbids18. Actual mathematical coverage is still being formalized. The isolated finite incoming-image source798d51c6b6b2ee70badf56c6e8a504434c296386 is NOT_INVOKED.
 
-Certificate extraction065b98775c753bfc16d2858f6143d1deb24543ce retains only15848 new states with24122 new links and640 links into290 old states. The new closure is empty at45. The existing8898-state finite100 is reused; no accepted transition is regenerated. All123 new finite sources are remotely saved at index895352dc824573de356a47d19c2ee87c4d4a7711. They contain507 new partitions,23 steps,555 prints. PrefixTreeUnion0f25b865 supplies the actual union transport; Frontier owns the full finite/source review. Everything in this new packet remains NOT_INVOKED.
+The saved18 other extensions for that tuple have a closed certificate with1302 new states,2116 new links and144 links into72 states of the prior five-root closure. Data b76929b4bb2258b9df4a1c5782c8f9e24c2f806e reaches empty45 and reuses the prior8898 and15848 states. The extractor2e5a24d0bf2d3fbc4afe07218cf31d888c9a2e35 was executed once as certificate extraction, not another feasibility search. The generic persistent forest transport source remains to be written; no saved or compiled forest source is claimed.
 
-The potentially problematic root(10,0,13,8) also forces width13: its actual next twelfth coefficient is12 for both inward bits, whereas the scalar tail at phase23 is4,16 or10. Source9f772c97 and root source/API peer8fea3bf4 preserve that proof under the exact original15 interface. Semantic is assembling the complete actual five-case wrapper. Other four roots use their phase22 scalar-tail mismatch.
+## Ownership and exact resumption
 
-## Existing verification, reused
+Runtime_setup solely owns frozen195 native controls:195 new subjects,209 original objects,404 closure modules,771 print commands. It is not activated. Semantic_review found a controller namespace qualification error affecting743 commands across158 subjects; repair only that controller, preserve exact sources, then finish executable/fixture peers. Frontier_audit owns fixture37 and metadata/parser review. Semantic_review then owns the actual incoming supplier for(10,1,5,18). Root continues the1302-state finite certificate and actual proof, using the already peer-reviewed union and actual five-root guard block.
 
-Std58 is permanently published at c12fef6688b7d950b8b82622fcba18ddd2d9619b; complete94-file index911cd2f8 includes537 original indexed paths and58 exact original object transports. LOCAL_QUALIFIED only.
+The local host is offline. Native7 official originals, Std58 locally qualified originals, Six/Seven locally qualified originals, and phase53 locally qualified original remain preserved with their existing qualifiers. Do not replay them or classify the new packets as compiled.
 
-The phase53 saved projection9d81 passed its first local invocation, five prints [propext,Quot.sound]. Index90decd51 preserves full original custody. It establishes no new four-prefix exhaustion, not cap existence.
-
-Runtime alone owns the frozen404-node graph ee58d766. The precise pending projection is195 subjects/771 prints with209 original reused modules. The earlier197/778 snapshot is retained; only two already-passed dependencies were reclassified. The new125-plus-actual packet stays outside that frozen invocation.
-
-## Resume without duplication
-
-Do not rerun the five/six/seven censuses, the seven-row join, the selected next-column lift800d, or the new150 queryd5e9. Reuse the saved original data. Finish the new finite/union peer, actual five wrapper and its source/API peer; compile only genuinely pending source after the exact old objects are restored. Keep runtime and unknown-history qualifications explicit. The root is continuing beyond this checkpoint; publication is not an endpoint.
+A shared runtime reset was recovered from CP152 exact remote files plus the actual2f6 sources. No model or native replay occurred. All actual work is remotely retained through the aliases, work files and this checkpoint. No global conjecture resolution is claimed.
