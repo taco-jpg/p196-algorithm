@@ -1,0 +1,126 @@
+name: Check migrated maintenance tools
+on:
+  push:
+    branches: [maintenance/subject-migration-tooling275]
+    paths: [.github/workflows/subject-migration-tooling-checks.yml]
+permissions:
+  contents: read
+concurrency:
+  group: p196-migrated-maintenance-tools
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONOPTIMIZE: "0"
+  GIT_OPTIONAL_LOCKS: "0"
+  P196_CANDIDATE_COMMIT: 0804b1488ad7d349fddeb5f1a2190b7fe55e25fb
+  P196_CANDIDATE_TREE: 9a06bd17b32f4aa7f28195a81bbe4608aba74bff
+  P196_CONTROL: ${{ github.workspace }}/control/docs/audit/migrations/final-full-gate
+  P196_EVIDENCE: ${{ runner.temp }}/migrated-maintenance-tools
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Initialize original evidence
+        timeout-minutes: 1
+        run: |
+          mkdir -p "$P196_EVIDENCE"
+          python3 -I -B - <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          value={k:os.environ[k] for k in ("GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","P196_CANDIDATE_COMMIT","P196_CANDIDATE_TREE")}
+          value.update(scope="maintenance regression suite only",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
+          (Path(os.environ["P196_EVIDENCE"])/"job-started.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
+          with Path(os.environ["GITHUB_ENV"]).open("a") as out:
+              out.write("P196_PYTHON="+str(Path(sys.executable).resolve())+"\n")
+          PY
+      - name: Obtain the exact phase runner
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          ref: 73e2a83194194fbeb016993cb312c673921e9e78
+          path: control
+          sparse-checkout: docs/audit/migrations/final-full-gate
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate the phase runner
+        timeout-minutes: 1
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          p=Path(os.environ["P196_CONTROL"])/"run_phase.py"
+          if p.is_symlink() or hashlib.sha256(p.read_bytes()).hexdigest()!="f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429":
+              raise SystemExit("Phase runner differs")
+          compile(p.read_bytes(),str(p),"exec")
+          PY
+      - name: Obtain the exact migrated source
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          ref: ${{ env.P196_CANDIDATE_COMMIT }}
+          path: repository
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Record exact source and test cohort
+        id: source_before
+        working-directory: repository
+        timeout-minutes: 2
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          def git(*args):return subprocess.check_output(["git",*args]).decode().strip()
+          if git("rev-parse","HEAD")!=os.environ["P196_CANDIDATE_COMMIT"] or git("rev-parse","HEAD^{tree}")!=os.environ["P196_CANDIDATE_TREE"]:
+              raise SystemExit("Candidate differs")
+          if git("status","--porcelain=v1","--untracked-files=all"):
+              raise SystemExit("Initial source is not clean")
+          files={}
+          for p in sorted(Path("tools").rglob("*.py")):
+              if p.is_symlink():raise SystemExit("Unexpected source symlink")
+              raw=p.read_bytes()
+              files[p.as_posix()]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          (Path(os.environ["P196_EVIDENCE"])/"source-before.json").write_text(json.dumps({"tools_tree":git("rev-parse","HEAD:tools"),"files":files},sort_keys=True,indent=2)+"\n")
+          PY
+      - name: Run the canonical repository-maintenance regression suite
+        id: regressions
+        working-directory: repository
+        timeout-minutes: 30
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 1740 maintenance-regressions -- \
+            "$P196_PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
+      - name: Preserve actual unchanged source and step outcomes
+        id: outcomes
+        if: always()
+        working-directory: repository
+        timeout-minutes: 2
+        env:
+          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          evidence=Path(os.environ["P196_EVIDENCE"])
+          files={}
+          for p in sorted(Path("tools").rglob("*.py")):
+              raw=p.read_bytes()
+              files[p.as_posix()]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
+          before=json.loads((evidence/"source-before.json").read_text())
+          status=subprocess.check_output(["git","status","--porcelain=v1","--untracked-files=all"]).decode()
+          value={"steps":json.loads(os.environ["P196_STEP_RESULTS"]),"tools_unchanged":files==before["files"],"git_status":status,"native_acceptance":False,"main_updated":False}
+          (evidence/"step-outcomes.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
+          if status or files!=before["files"]:raise SystemExit("Tests changed source")
+          PY
+      - name: Retain complete original test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 5
+        with:
+          name: migrated-maintenance-tools-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/migrated-maintenance-tools/
+          if-no-files-found: error
+          retention-days: 30
