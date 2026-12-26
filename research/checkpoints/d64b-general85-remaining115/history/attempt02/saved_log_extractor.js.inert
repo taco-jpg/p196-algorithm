@@ -1,0 +1,14 @@
+function extractRemaining115SavedLog(input,H){
+const lines=input.body.split("\n").map(s=>s.replace(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d+Z /,""));
+const outputs={};
+for(const [name,marker]of [["source_bound_receipt","D64B_SOURCE_BOUND_RECEIPT"],["canonical_report","D64B_CANONICAL_REPORT"]]){
+const starts=lines.map((s,i)=>s===marker+"_BEGIN"?i:-1).filter(i=>i>=0);
+const ends=lines.map((s,i)=>s===marker+"_END"?i:-1).filter(i=>i>=0);
+if(starts.length!==1||ends.length!==1||ends[0]<=starts[0])throw Error("marker cardinality "+name);
+const body=lines.slice(starts[0]+1,ends[0]).join("\n")+"\n",pin=H.hashes(body);
+const footers=lines.filter(s=>s.startsWith(marker+"_SHA256="));
+if(footers.length!==1||footers[0].split("=")[1]!==pin.sha256)throw Error("footer "+name);
+outputs[name]={body,pin,data:JSON.parse(body),begin_line:starts[0]+1,end_line:ends[0]+1};
+}
+return outputs;
+}

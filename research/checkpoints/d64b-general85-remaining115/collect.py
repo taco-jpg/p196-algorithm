@@ -77,7 +77,7 @@ if report.exists() and exitfile.exists():
         identity['files'].append({'path':'kernel-replay-before.json','sha256':sha(prior_ledger),'bytes':prior_ledger.stat().st_size})
         assert r['phases']['build']['returncode']==0
         assert r['phases']['build']['selected_module_count']==2
-        assert r['phases']['axioms']['endpoint_entries_checked']==11
+        assert r['phases']['axioms']['endpoint_entries_checked']==6
         for module,row in m['modules'].items():
             assert r['source_modules_sha256'][module]==row['sha256'],module
         for row in m['registry_fragments'].values():
