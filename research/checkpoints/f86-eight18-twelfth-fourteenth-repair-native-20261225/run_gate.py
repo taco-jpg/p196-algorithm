@@ -778,7 +778,7 @@ def preflight(packet, pins):
     need(claim.get("taskId") == TASK and claim.get("agentNumber") == 64
          and claim.get("owner") == "bowen"
          and type(claim.get("fence")) is int and claim["fence"] > 0
-         and claim["fence"] == pins.get("native_task_fence") == 3
+         and claim["fence"] == pins.get("native_task_fence") == 4
          and claim.get("status") == "active" and claim.get("resultEventId") is None
          and type(claim.get("updatedAt")) is int and type(claim.get("expiresAt")) is int
          and claim["expiresAt"] - claim["updatedAt"] == 900000

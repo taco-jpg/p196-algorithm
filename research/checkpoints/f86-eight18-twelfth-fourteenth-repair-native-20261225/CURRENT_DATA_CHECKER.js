@@ -65,8 +65,8 @@
  const native=s=>s.slice(s.indexOf("        def stage("),s.indexOf('        need(len(record["targets"])'));
  check("native_unit_exact3921",native(controller)===native(oldController)&&hash(native(controller)).bytes===3921&&hash(native(controller)).sha256==="cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4");
  const claim=json("ACTUAL_NATIVE_CLAIM.json");
- check("genuine_fence3_snapshot",claim.task.taskId==="p196-r64-eight18-twelfth-fourteenth-repair-native-48-4-4"&&claim.task.agentNumber===64&&claim.task.owner==="bowen"&&claim.task.fence===3&&claim.task.updatedAt===1798316959856&&claim.task.expiresAt===1798317859856&&claim.task.status==="active"&&claim.task.resultEventId===null);
- check("strict_fence3_guard",pins.native_task_fence===3&&controller.includes('claim["fence"] == pins.get("native_task_fence") == 3')&&claim.snapshot_not_live_lease_assertion===true);
+ check("genuine_fence4_snapshot",claim.task.taskId==="p196-r64-eight18-twelfth-fourteenth-repair-native-48-4-4"&&claim.task.agentNumber===64&&claim.task.owner==="bowen"&&claim.task.fence===4&&claim.task.updatedAt===1798319223746&&claim.task.expiresAt===1798320123746&&claim.task.status==="active"&&claim.task.resultEventId===null);
+ check("strict_fence4_guard",pins.native_task_fence===4&&controller.includes('claim["fence"] == pins.get("native_task_fence") == 4')&&claim.snapshot_not_live_lease_assertion===true);
  const amendment=json("FENCE3_AUTHORITY_AMENDMENT.json");
  check("fence_only_controller_inverse",body(amendment.intermediate_controller_file).split(amendment.controller_exact_change.after).join(amendment.controller_exact_change.before)===body("prior/fence2_early/run_gate.py"));
  for(const r of amendment.historical_files)check("fence2_history/"+r.path,same(fp("prior/fence2_early/"+r.path),{bytes:r.bytes,sha256:r.sha256,git_blob_sha1:r.git_blob_sha1,mode:r.mode}));
