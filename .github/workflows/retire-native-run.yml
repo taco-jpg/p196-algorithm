@@ -1,0 +1,89 @@
+name: Retire one superseded native run
+on:
+  push:
+    branches: [maintenance/subject-migration-native-retirement-20261225]
+permissions: {}
+# This cancellation-only group does not run or bypass native verification.
+# Both old and replacement native workflows keep p196-physical-subject-migration.
+concurrency:
+  group: p196-native-retirement-51860044015
+  cancel-in-progress: false
+jobs:
+  retire:
+    if: >-
+      github.repository == 'taco-jpg/p196-algorithm' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/maintenance/subject-migration-native-retirement-20261225' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      actions: write
+    defaults:
+      run:
+        shell: bash --noprofile --norc -e -o pipefail {0}
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONOPTIMIZE: "0"
+    steps:
+      - name: Initialize control evidence
+        timeout-minutes: 1
+        env:
+          P196_RETIREMENT_EVIDENCE: ${{ runner.temp }}/p196-native-retirement-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          mkdir -p "$P196_RETIREMENT_EVIDENCE"
+          python3 -I -B - <<'PY'
+          import datetime, json, os
+          from pathlib import Path
+          record = {key: os.environ.get(key) for key in
+                    ('GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT')}
+          record.update(status='before-control-checkout', recorded_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                        native_acceptance=False, original_evidence_acquisitions=0)
+          with (Path(os.environ['P196_RETIREMENT_EVIDENCE']) / 'workflow-started.json').open('x') as stream:
+              json.dump(record, stream, indent=2, sort_keys=True); stream.write('\n')
+              stream.flush(); os.fsync(stream.fileno())
+          PY
+      - name: Check out this exact control source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 1
+        with:
+          repository: taco-jpg/p196-algorithm
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Validate exact metadata and submit at most one cancellation
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P196_RETIREMENT_EVIDENCE: ${{ runner.temp }}/p196-native-retirement-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          run_control() {
+            git rev-parse HEAD >"$P196_RETIREMENT_EVIDENCE/checkout-head.txt" || return
+            test "$(cat "$P196_RETIREMENT_EVIDENCE/checkout-head.txt")" = "$GITHUB_SHA" || {
+              printf 'Control checkout mismatch\n' >&2
+              return 1
+            }
+            timeout --signal=TERM --kill-after=5s 170s python3 -I -B scripts/retire_native_run.py retirement-binding.json
+          }
+          set +e
+          run_control >"$P196_RETIREMENT_EVIDENCE/stdout.txt" 2>"$P196_RETIREMENT_EVIDENCE/stderr.txt"
+          result=$?
+          set -e
+          printf '%s\n' "$result" >"$P196_RETIREMENT_EVIDENCE/command-exit.txt"
+          cat "$P196_RETIREMENT_EVIDENCE/stdout.txt"
+          cat "$P196_RETIREMENT_EVIDENCE/stderr.txt" >&2
+          exit "$result"
+      - name: Retain complete control evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 1
+        with:
+          name: native-retirement-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-native-retirement-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+          overwrite: false
