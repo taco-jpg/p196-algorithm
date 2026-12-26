@@ -1,0 +1,44 @@
+            raw_packet=payload[prefix+'SOURCE_PACKET.json']; raw_review=payload[prefix+'independent_source_delta_review.json']
+            raw_original=payload[prefix+'original_full_source_packet.json']; raw_full_review=payload[prefix+'original_full_source_review.json']
+            require([pin(v)['git_blob'] for v in (raw_packet,raw_review,raw_original,raw_full_review)]==AUTHORITIES[row['module']],'Exact current and original source/review authorities differ')
+            packet=json.loads(raw_packet); review=json.loads(raw_review); original=json.loads(raw_original); full_review=json.loads(raw_full_review)
+            metadata=json.loads(payload[prefix+'ENDPOINTS.json']); original_metadata=json.loads(file_body(original['files']['ENDPOINTS.json']))
+            source=payload['sources/'+short+'.lean.txt']; audit=payload[row['audit_path']]
+            original_source=file_body(original['files'][short+'.lean.txt']).encode()
+            require(file_body(packet['files'][short+'.lean.txt']).encode()==source and file_body(packet['files']['ImportedAudit.lean.txt']).encode()==audit,'Exact source packet bodies differ')
+            require(file_body(packet['files']['ENDPOINTS.json']).encode()==payload[prefix+'ENDPOINTS.json'],'Current complete endpoint metadata differs')
+            require(file_body(original['files']['ImportedAudit.lean.txt']).encode()==audit,'Original full imported audit must remain unchanged')
+            for kind,raw in [('source',source),('audit',audit)]:
+                require(all(review[kind][k]==pin(raw)[k] for k in ('bytes','sha256','git_blob')),'Independent reviewed bytes differ')
+                require(row[kind+'_bytes']==len(raw) and row[kind+'_sha256']==pin(raw)['sha256'],'Current row identity differs')
+            require(review['module']==row['module'] and review['reviewer']=='/root/direct196_frontier' and review['source_author']=='/root','Independent delta authorship differs')
+            require(review['status']=='PASS_NARROW_INDEPENDENT_TYPED_ALIAS_REPAIR' and review['static_check_count']==DELTA_CHECK_COUNTS[index],'Exact independent delta scope differs')
+            require(len(review['static_checks'])==DELTA_CHECK_COUNTS[index] and all(c['pass'] is True for c in review['static_checks']),'Independent delta checks incomplete')
+            require(review['source_correction_requested'] is False and review['native_execution'] is False and review['original_run_reacquisition'] is False,'Delta review execution scope differs')
+            require(all(review['packet'][k]==pin(raw_packet)[k] for k in ('bytes','sha256','git_blob')),'Delta review packet differs')
+            require(all(review['original_source'][k]==pin(original_source)[k] for k in ('bytes','sha256','git_blob')),'Original source identity differs')
+            require(review['full_type_examples']==row['type_examples'] and review['full_audit']==audit.decode(),'Current complete type/audit review differs')
+            require(full_review['module']==row['module'] and full_review['status']==FULL_REVIEW_EXPECTATIONS[index][0],'Original independent review status differs')
+            require(all(full_review['packet'][k]==pin(raw_original)[k] for k in ('bytes','sha256','git_blob')),'Original review packet differs')
+            for kind,raw in [('source',original_source),('audit',audit)]:
+                require(all(full_review[kind][k]==pin(raw)[k] for k in ('bytes','sha256','git_blob')),'Original reviewed source/audit differs')
+            if index==0:
+                require(full_review['check_count']==FULL_REVIEW_EXPECTATIONS[index][1] and len(full_review['checks'])==full_review['check_count'] and all(isinstance(c,str) and c for c in full_review['checks']),'Original full1 checks incomplete')
+                require(full_review['correction_requested'] is False and full_review['full_imported_audit']==audit.decode(),'Original full1 review correction/audit differs')
+                original_headers=[full_review['reviewed_public_type']]
+            else:
+                require(full_review['static_check_count']==FULL_REVIEW_EXPECTATIONS[index][1] and len(full_review['static_checks'])==full_review['static_check_count'] and all(c['passed'] is True for c in full_review['static_checks']),'Original full3 checks incomplete')
+                require(full_review['source_corrections_requested']==[] and full_review['full_audit']==audit.decode(),'Original full3 review correction/audit differs')
+                original_headers=full_review['full_public_declarations']
+            require([v.strip() for v in original_headers]==[v.strip() for v in review['public_headers']],'Public declarations changed across typed-alias repair')
+            for key in ('module','endpoints','audit_header','type_examples','audit_layout'): require(original_metadata[key]==metadata[key],'Original public type metadata changed')
+            replacements=packet['repair']['replacements']; require(replacements==review['replacements'] and len(replacements)==2,'Exact reviewed two-site repair differs')
+            rebuilt=original_source.decode()
+            for replacement in replacements:
+                require(set(replacement)=={'before','after'},'Typed-alias replacement fields differ')
+                old,new=replacement['before'],replacement['after']
+                require(rebuilt.count(old)==1 and source.decode().count(new)==1,'Typed-alias replacement is not unique')
+                rebuilt=rebuilt.replace(old,new)
+            require(rebuilt.encode()==source,'Typed-alias repair has an unreviewed source delta')
+            origin=row['source_origin']
+            require([origin[k] for k in ('packet_blob','review_blob','original_packet_blob','original_full_review_blob')]==AUTHORITIES[row['module']],'Row source authorities differ')
