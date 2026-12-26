@@ -1,0 +1,88 @@
+// Pure text-only incremental review. Exact inputs/hash adapter are in INPUT_MANIFEST.json.
+function reviewSource35Syntax(I,H) {
+ const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const s=I.source.content,o=I.baseline_source.content,a=I.audit.content,p=JSON.parse(I.baseline_review.content);
+ const api=JSON.parse(I.docs["API_BINDINGS.json"].content),delta=JSON.parse(I.docs["SOURCE_DELTA.json"].content),failure=JSON.parse(I.docs["FAILURE_AND_PROVENANCE.json"].content),receipt=JSON.parse(I.docs["PUBLICATION_READBACK.json"].content),author=JSON.parse(I.docs["AUTHOR_STATIC_CHECKS.json"].content);
+ const module="P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint",names=["three_nongrowing_fifth_columns","growing_parent_fifth_column"],endpoints=names.map(n=>module+"."+n);
+ const args=[["x","y","z","W","e","hW","hx","hy","hz","hxng","hyng","hzng","hxl","hxh","hyl","hyh","hzl","hzh","hxy","hyz","hzq","he"],["a","L","e","w","H","hL","ha","hg","ha3","hal","hah","hnext","he","hw","hH","hwh"]];
+ const locations=["hxc","hr","hxlow","hxback","hxe","hyc","hs","hylow","hyback","hye","hzc","ht","hzlow","hzback","hze"];
+ const before="  simp only [hfour, Nat.add_zero] at\n    "+locations.join(" ");
+ const after="  simp only [hfour, Nat.add_zero] at "+locations.join(" ");
+ const norm=x=>x.replace(/\s+/g," ");
+ const pinOk=(r,pin=r.pin)=>{const h=H(r.content);return h.bytes===pin.bytes&&h.sha256===pin.sha256&&h.git_blob===(pin.git_blob??pin.git_blob_sha1);};
+ const ds=t=>{const ms=[...t.matchAll(/^(private )?(theorem|def)\s+([A-Za-z0-9_']+)/gm)];return ms.map((m,i)=>{let b=t.slice(m.index,ms[i+1]?.index??t.length),q=b.search(/\n(?:#print|end )/);if(q>=0)b=b.slice(0,q);return{name:m[3],private:!!m[1],kind:m[2],body:b.trim(),signature:b.slice(0,b.indexOf(":=")).trimEnd()};});};
+ const rawType=(t,n)=>{const key="theorem "+n,start=t.indexOf(key)+key.length,end=t.indexOf(":=",start);if(start<key.length||end<0)throw Error("Missing theorem");return t.slice(start,end);};
+ const ex=[...a.matchAll(/^example\b/gm)].map(m=>{const start=m.index+7,end=a.indexOf(":=",start),next=a.indexOf("\n\n",end);return{raw:a.slice(start,end),term:norm(a.slice(end+2,next<0?a.length:next).trim())};});
+ const binders=t=>{let i=0;const z=[];while(i<t.length){while(i<t.length&&/\s/.test(t[i]))i++;if(t[i]!=="(")break;let j=i+1,d=1;for(;j<t.length&&d;j++){if(t[j]==="(")d++;if(t[j]===")")d--;}const g=t.slice(i+1,j-1),c=g.indexOf(":");if(c<0)throw Error("Untyped group");z.push(...g.slice(0,c).trim().split(/\s+/));i=j;}return z;};
+ ck("Source exact pair",I.source.commit==="21c60b6f3b216a272de3ad28dba026d63478ea8e"&&I.source.path===I.identity.prefix+"/sources/Source35FifthColumnConstraint.lean.txt");
+ ck("Audit same paired origin",I.audit.commit===I.source.commit&&I.audit.path===I.identity.prefix+"/sources/ImportedAudit.lean.txt");
+ ck("Source exact pins",pinOk(I.source,{bytes:5764,git_blob:"fcec47e0a7534dec58a8653d3e0a858f237e5971",sha256:"911e6747a8cab4d1747ed2d6fe5a9feadee55acb973a28dbf3411b90b38558d7"}));
+ ck("Audit exact pins",pinOk(I.audit,{bytes:1655,git_blob:"034b00aff3552f4a48111821c7c7258d539d5c74",sha256:"2258bcaf99ef039289fe780a42db2d9b55b3c771e23a33774baa962bb604caaf"}));
+ ck("Baseline genuine report pins",pinOk(I.baseline_review,{bytes:20863,git_blob:"72ee528e667b7eb9c50682e597b41932d0a01570",sha256:"422f643fa2710be44c2772a5472b62795758a3c130a6455e1b896b17d4f35dbc"}));
+ ck("Baseline source origin",I.baseline_source.commit==="f2ead26d6bbf3e20180516952c836bc8d37152b3"&&p.reviewed_commit===I.baseline_source.commit&&p.source.commit===I.baseline_source.commit);
+ ck("Baseline source full bytes",pinOk(I.baseline_source,p.source));
+ ck("Audit identical to genuine baseline",pinOk(I.audit,p.audit));
+ ck("Baseline standard genuine review",p.schema==="p196-independent-source-api-review-v1"&&p.status==="SOURCE_API_PASS_NATIVE_PENDING"&&p.checks_failed===0&&p.blockers.length===0);
+ ck("One exact before block",o.split(before).length===2);
+ ck("One exact after block",s.split(after).length===2);
+ ck("Whole source forward substitution",o.replace(before,after)===s);
+ ck("Whole source inverse substitution",s.replace(after,before)===o);
+ ck("Exactly four whitespace bytes removed",H(o).bytes-H(s).bytes===4&&norm(o)===norm(s));
+ ck("All fifteen hypotheses stay in order",locations.length===15&&new Set(locations).size===15&&s.includes(after));
+ ck("Location is one physical line",!after.includes("\n")&&!s.includes(before));
+ const old=ds(o),cur=ds(s);
+ ck("Five declarations retained",cur.length===5&&eq(cur.map(d=>[d.name,d.kind,d.private]),old.map(d=>[d.name,d.kind,d.private])));
+ for(const d of cur){
+  const b=old.find(x=>x.name===d.name);
+  ck("Unchanged signature: "+d.name,d.signature===b.signature);
+  ck("Unchanged proof tokens: "+d.name,norm(d.body)===norm(b.body));
+  if(d.name!==names[0])ck("Unchanged entire body: "+d.name,d.body===b.body);
+ }
+ ck("Only first public proof layout differs",eq(cur.filter(d=>d.body!==old.find(x=>x.name===d.name).body).map(d=>d.name),[names[0]]));
+ ck("Exact public theorem order",eq(cur.filter(d=>!d.private).map(d=>module+"."+d.name),endpoints)&&eq(p.endpoints,endpoints));
+ const imports=[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+ ck("Foundation-only import",eq(imports,["P196.Foundations.LychrelDigitSums"]));
+ ck("Unchanged resource/options",eq([...s.matchAll(/^set_option .+$/gm)].map(m=>m[0]),[...o.matchAll(/^set_option .+$/gm)].map(m=>m[0])));
+ ck("Exact audit import",eq([...a.matchAll(/^import (.+)$/gm)].map(m=>m[1]),[module]));
+ ck("Two complete expanded examples",ex.length===2);
+ const maps={full_public_types:{},full_expanded_types:{},raw_public_types:{},raw_expanded_types:{},argument_order:{},explicit_argument_counts:{},raw_equal:{}};
+ for(let i=0;i<2;i++){
+  const f=endpoints[i],r=rawType(s,names[i]),ar=ex[i].raw;
+  maps.full_public_types[f]=r.trim();maps.full_expanded_types[f]=ar.trim();maps.raw_public_types[f]=r;maps.raw_expanded_types[f]=ar;maps.argument_order[f]=binders(r);maps.explicit_argument_counts[f]=binders(r).length;maps.raw_equal[f]=r===ar;
+  ck("Exact full public type: "+names[i],r===rawType(o,names[i])&&r.trim()===p.full_public_types[f]);
+  ck("Full audit equality: "+names[i],ar.trim()===r.trim()&&ar.trim()===p.full_expanded_types[f]);
+  ck("Inherited raw layouts: "+names[i],r===p.raw_public_types[f]&&ar===p.raw_expanded_types[f]);
+  ck("Exact caller order: "+names[i],eq(binders(r),args[i])&&eq(binders(r),p.argument_order[f])&&eq(binders(ar),args[i]));
+  ck("Direct full audit application: "+names[i],ex[i].term===f+" "+args[i].join(" "));
+  ck("Full trimmed type bytes: "+names[i],H(r.trim()).bytes===[578,352][i]);
+ }
+ const commands=[...s.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]),auditCommands=[...a.matchAll(/^#print axioms .+$/gm)].map(m=>m[0]);
+ ck("Exact source FQN axiom commands",eq(commands,endpoints.map(e=>"#print axioms "+e)));
+ ck("Exact audit FQN axiom commands",eq(commands,auditCommands));
+ ck("Source commands inside namespace",commands.every(c=>s.indexOf(c)<s.lastIndexOf("end "+module)));
+ const lean=s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ ck("No new axioms/holes",!/\b(axiom|sorry|admit|sorryAx)\b/.test(lean));
+ ck("No native bypass or linter suppression",!/\b(native_decide|unsafe|implemented_by)\b/.test(lean)&&!/^set_option linter/m.test(lean));
+ ck("Original explicit X/Y/Z bounds retained",["hXb","hYb","hZb"].every(n=>s.includes("have "+n+" : "))&&(s.match(/:= Nat.le_trans/g)||[]).length===3);
+ ck("hfour normalization retained",s.includes("have hfour : 4+1=5 := rfl")&&s.includes(after));
+ ck("Conditional caller scope unchanged",s.includes("This file does not prove original caller attachment.")&&!lean.includes("Canonical (orbit"));
+ ck("Exact saved diagnostic",pinOk(I.diagnostic,{bytes:643,git_blob:"3008433c23e5c8a5edb1bd9e4ae3337845b83be5",sha256:"1aa6a36d63164f1c27870ded086c9dacd0c6fcb763faf6bfd6df565dc85a5037"}));
+ ck("One actual parser diagnostic",(I.diagnostic.content.match(/: error:/g)||[]).length===1&&I.diagnostic.content.includes(".lean:94:4: error: expected '*' or checkColGt"));
+ ck("Failed elaboration output kept separate",I.diagnostic.content.includes("sorryAx")&&!lean.includes("sorryAx")&&p.native_acceptance===false);
+ for(const [name,r] of Object.entries(I.docs))ck("Complete document identity: "+name,pinOk(r)&&r.reported_git===r.pin.git_blob);
+ ck("Documented exact replacement",delta.replacements.length===1&&delta.replacements[0].before===before&&delta.replacements[0].after===after);
+ ck("Documented source origins/pins",delta.source_before.commit===I.baseline_source.commit&&delta.source_after.commit===I.source.commit&&pinOk(I.baseline_source,delta.source_before)&&pinOk(I.source,delta.source_after));
+ ck("Documented audit origins/pins",delta.audit_after.commit===I.audit.commit&&pinOk(I.audit,delta.audit_before)&&pinOk(I.audit,delta.audit_after));
+ ck("Current API identity",api.module===module&&api.source_packet_commit===I.source.commit&&eq(api.ordered_endpoints,endpoints));
+ ck("Current API source/audit origins",api.source.commit===I.source.commit&&api.audit.commit===I.audit.commit&&pinOk(I.source,api.source)&&pinOk(I.audit,api.audit));
+ ck("Current complete type map",eq(api.public_types,maps.full_public_types)&&eq(api.raw_public_types,maps.raw_public_types));
+ ck("Current full caller counts",eq(api.argument_counts,maps.explicit_argument_counts));
+ ck("Truthful current API pending flags",api.native_acceptance===false&&api.independent_current_review===null&&api.expanded_imported_audit_matches_public_types===true);
+ ck("Actual saved failure provenance",failure.evidence_commit===I.diagnostic.commit&&failure.saved_diagnostic.path===I.diagnostic.path&&pinOk(I.diagnostic,failure.saved_diagnostic));
+ ck("Original endpoint boundary preserved",failure.original_terminal_status==="CLOSED1_BY_ROOT"&&failure.original_terminal_acquisitions_by_this_author===0&&failure.new_native_attempt===false);
+ ck("Partial cohort attribution explicit",failure.partition_source.includes("Root")&&failure.partition_source.includes("only the saved")&&eq(failure.cohort_partition.failed,["Source35FifthColumnConstraint"]));
+ ck("Author static count recorded separately",author.checks_passed===41&&author.checks_failed===0);
+ ck("Author readback source origin",receipt.paired_source_commit===I.source.commit&&receipt.documentation_commit===I.identity.docs&&receipt.native_acceptance===false);
+ for(const e of receipt.documentation_readbacks)ck("Independent actual hash matches author readback: "+e.path,!!I.docs[e.path]&&pinOk(I.docs[e.path],e)&&e.pass===true);
+ return {schema:"p196-independent-source-layout-review-checks-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,module,endpoints,imports,...maps,source_commands:commands,audit_commands:auditCommands,repair:{before,after,removed_bytes:4,locations,complete_inverse:true},baseline_checks_reused:p.checks_passed,scalar_censuses:0,native_runs:0,original_endpoint_reads:0};
+}
