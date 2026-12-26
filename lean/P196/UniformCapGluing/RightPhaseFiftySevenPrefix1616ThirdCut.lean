@@ -163,6 +163,79 @@ private theorem low_arithmetic_with_collar (u a b y z : Nat)
     exact ⟨k,hk,hp.1.symm,hp.2.symm,hc⟩
   · simp [localStep,hc] at hs
 
+private theorem isolated_quotient_bound
+    (b k : Nat) (hb : b≤18) (hk : k≤1) : (b+k)/10≤1 := by omega
+
+private theorem isolated_quotient_cases
+    (b k : Nat) (hb : b≤18) (hk : k≤1) :
+    (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+
+private theorem isolated_one_middle
+    (q : Nat) (hq : q≤1) : (1+q)/10=0 := by omega
+
+private theorem isolated_sixteen_middle
+    (q : Nat) (hq : q≤1) : (16+q)/10=1 := by omega
+
+private theorem isolated_sixteen_remainder
+    (q : Nat) (hq : q≤1) : (16+q)%10=6+q := by omega
+
+private theorem isolated_second58
+    (q b : Nat) (h : 7+(6+q)=b) : b=13+q := by omega
+
+private theorem isolated_second58_bounds
+    (q b : Nat) (hq : q≤1) (h : b=13+q) : 13≤b ∧ b≤14 := by
+  constructor <;> omega
+
+private theorem isolated_middle58
+    (b q : Nat) (hb : 13≤b ∧ b≤14) (hq : q≤1) :
+    (b+q)/10=1 := by omega
+
+private theorem isolated_lower58
+    (b : Nat) (hb : 13≤b ∧ b≤14) : (b+1)/10=1 := by omega
+
+private theorem isolated_head62
+    (a b k y : Nat) (ha : a=3) (hb : b≤18) (hk : k≤1)
+    (hy : y=(a+4/10)%10+(a+(b+k)/10)%10) :
+    y=6 ∨ y=7 := by
+  have q := isolated_quotient_cases b k hb hk
+  rcases q with q|q <;>
+    simp only [ha,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,
+      Nat.add_zero] at hy <;> omega
+
+private theorem isolated_head63
+    (a b k y : Nat) (ha : a=6 ∨ a=7) (hb : b≤18) (hk : k≤1)
+    (hy : y=(a+8/10)%10+(8+(a+(b+k)/10)/10)%10) :
+    y=14 ∨ y=15 := by
+  have q := isolated_quotient_cases b k hb hk
+  rcases ha with a|a <;> rcases q with q|q <;>
+    simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,
+      Nat.add_zero] at hy <;> omega
+
+private theorem isolated_head64
+    (a b k y : Nat) (ha : a=14 ∨ a=15) (hb : b≤18) (hk : k≤1)
+    (hy : y=(a+16/10)%10+(a+(b+k)/10)%10) :
+    y=9 ∨ y=10 ∨ y=11 ∨ y=12 := by
+  have q := isolated_quotient_cases b k hb hk
+  rcases ha with a|a <;> rcases q with q|q <;>
+    simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at hy <;> omega
+
+private theorem isolated_head65
+    (a b k y : Nat) (ha : a=9 ∨ a=10 ∨ a=11 ∨ a=12)
+    (hb : b≤18) (hk : k≤1)
+    (hy : y=(a+14/10)%10+(14+(a+(b+k)/10)/10)%10) :
+    y≤8 := by
+  have q := isolated_quotient_cases b k hb hk
+  rcases ha with a|a|a|a <;> rcases q with q|q <;>
+    simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at hy <;> omega
+
+private theorem isolated_collar65
+    (a b k : Nat) (ha : a≤8) (hb : b≤18) (hk : k≤1)
+    (hc : (10+(a+(b+k)/10)/10)%10=(10+10/10)%10) : False := by
+  have qb := isolated_quotient_bound b k hb hk
+  have outer : (a+(b+k)/10)/10=0 := by omega
+  simp only [outer,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at hc
+  omega
+
 private theorem phase61_head_three_impossible
     (A B : Fin 228 → Fin 19)
     (h : PrefixOrbit 228 (by decide) Six.high Six.moving
@@ -174,73 +247,37 @@ private theorem phase61_head_three_impossible
   change LocalEdge false false 4 (A 61) (B 61) (A 62) (B 62) at e61
   obtain ⟨k61,hk61,first61,_second61,_collar61⟩ :=
     low_arithmetic_with_collar 4 _ _ _ _ e61
-  clear e61 _second61 _collar61
-  have q61bound : ((B 61 : Nat)+k61)/10≤1 := by
-    have bb := boundB 61
-    omega
-  have q61cases : ((B 61 : Nat)+k61)/10=0 ∨
-      ((B 61 : Nat)+k61)/10=1 := by omega
-  have a62 : (A 62 : Nat)=6 ∨ (A 62 : Nat)=7 := by
-    rcases q61cases with q|q <;>
-      simp only [a61,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,
-        Nat.add_zero] at first61 <;> omega
-  clear first61
+  have a62 := isolated_head62 (A 61) (B 61) k61 (A 62)
+    a61 (boundB 61) hk61 first61
+  clear e61 first61 _second61 _collar61
 
   have e62 := h (62 : Fin 228)
   change LocalEdge true false 8 (A 62) (B 62) (A 63) (B 63) at e62
   obtain ⟨k62,hk62,first62,_second62⟩ := high_arithmetic 8 _ _ _ _ e62
-  clear e62 _second62
-  have q62bound : ((B 62 : Nat)+k62)/10≤1 := by
-    have bb := boundB 62
-    omega
-  have q62cases : ((B 62 : Nat)+k62)/10=0 ∨
-      ((B 62 : Nat)+k62)/10=1 := by omega
-  have a63 : (A 63 : Nat)=14 ∨ (A 63 : Nat)=15 := by
-    rcases a62 with a|a <;> rcases q62cases with q|q <;>
-      simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod,
-        Nat.add_zero] at first62 <;> omega
-  clear first62 a62
+  have a63 := isolated_head63 (A 62) (B 62) k62 (A 63)
+    a62 (boundB 62) hk62 first62
+  clear e62 first62 _second62 a62
 
   have e63 := h (63 : Fin 228)
   change LocalEdge false false 16 (A 63) (B 63) (A 64) (B 64) at e63
   obtain ⟨k63,hk63,first63,_second63,_collar63⟩ :=
     low_arithmetic_with_collar 16 _ _ _ _ e63
-  clear e63 _second63 _collar63
-  have q63bound : ((B 63 : Nat)+k63)/10≤1 := by
-    have bb := boundB 63
-    omega
-  have q63cases : ((B 63 : Nat)+k63)/10=0 ∨
-      ((B 63 : Nat)+k63)/10=1 := by omega
-  have a64 : (A 64 : Nat)=9 ∨ (A 64 : Nat)=10 ∨
-      (A 64 : Nat)=11 ∨ (A 64 : Nat)=12 := by
-    rcases a63 with a|a <;> rcases q63cases with q|q <;>
-      simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first63 <;> omega
-  clear first63 a63
+  have a64 := isolated_head64 (A 63) (B 63) k63 (A 64)
+    a63 (boundB 63) hk63 first63
+  clear e63 first63 _second63 _collar63 a63
 
   have e64 := h (64 : Fin 228)
   change LocalEdge true false 14 (A 64) (B 64) (A 65) (B 65) at e64
   obtain ⟨k64,hk64,first64,_second64⟩ := high_arithmetic 14 _ _ _ _ e64
-  clear e64 _second64
-  have q64bound : ((B 64 : Nat)+k64)/10≤1 := by
-    have bb := boundB 64
-    omega
-  have q64cases : ((B 64 : Nat)+k64)/10=0 ∨
-      ((B 64 : Nat)+k64)/10=1 := by omega
-  have a65 : (A 65 : Nat)≤8 := by
-    rcases a64 with a|a|a|a <;> rcases q64cases with q|q <;>
-      simp only [a,q,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at first64 <;> omega
-  clear first64 a64
+  have a65 := isolated_head65 (A 64) (B 64) k64 (A 65)
+    a64 (boundB 64) hk64 first64
+  clear e64 first64 _second64 a64
 
   have e65 := h (65 : Fin 228)
   change LocalEdge false false 10 (A 65) (B 65) (A 66) (B 66) at e65
   obtain ⟨k65,hk65,_first65,_second65,collar65⟩ :=
     low_arithmetic_with_collar 10 _ _ _ _ e65
-  clear e65 _first65 _second65
-  have q65bound : ((B 65 : Nat)+k65)/10≤1 := by
-    have bb := boundB 65
-    omega
-  have outer65 : ((A 65 : Nat)+((B 65 : Nat)+k65)/10)/10=0 := by omega
-  simp only [outer65,Nat.reduceDiv,Nat.reduceAdd,Nat.reduceMod] at collar65 <;> omega
+  exact isolated_collar65 (A 65) (B 65) k65 a65 (boundB 65) hk65 collar65
 
 /-- The original moving60 pair [2,1] is incompatible with the later collar. -/
 theorem prefix_orbit_phase60_ne_2_1
@@ -252,8 +289,8 @@ theorem prefix_orbit_phase60_ne_2_1
   have e60 := h (60 : Fin 228)
   change LocalEdge true true 2 (A 60) (B 60) (A 61) (B 61) at e60
   rcases e60 with ⟨e,k,he,hk,_hm,hs⟩
-  have q60bound : (e+k)/10≤1 := by omega
-  have middle60 : (1+(e+k)/10)/10=0 := by omega
+  have q60bound : (e+k)/10≤1 := isolated_quotient_bound e k he hk
+  have middle60 : (1+(e+k)/10)/10=0 := isolated_one_middle ((e+k)/10) q60bound
   have pair61 : 3=(A 61 : Nat) ∧
       e%10+(1+(e+k)/10)%10=(B 61 : Nat) := by
     simpa [localStep,a60,b60,middle60] using hs
@@ -323,8 +360,9 @@ theorem right228_phase57_prefix1616_third_eight_values_impossible
   change lowJointValue 16 16 1 ((C 57+K 57)/10)=
       (coeff (R 58) 0,B 58) ∧
     lowJointValue 16 (C 57) 1 (K 57)=(B 58,C 58) at out58
-  have q57bound : (C 57+K 57)/10≤1 := by omega
-  have middle57 : (16+(C 57+K 57)/10)/10=1 := by omega
+  have q57bound : (C 57+K 57)/10≤1 := isolated_quotient_bound (C 57) (K 57) c57bound hk57
+  have middle57 : (16+(C 57+K 57)/10)/10=1 :=
+    isolated_sixteen_middle ((C 57+K 57)/10) q57bound
   have first58 := congrArg Prod.fst out58.1
   change (16+1)%10+(16+(16+(C 57+K 57)/10)/10)%10=
     coeff (R 58) 0 at first58
@@ -332,15 +370,17 @@ theorem right228_phase57_prefix1616_third_eight_values_impossible
     simpa only [middle57,Nat.reduceAdd,Nat.reduceMod] using first58.symm
   have second58 := congrArg Prod.snd out58.1
   change (16+(16+1)/10)%10+(16+(C 57+K 57)/10)%10=B 58 at second58
-  have rem57 : (16+(C 57+K 57)/10)%10=6+(C 57+K 57)/10 := by omega
-  have b58eq : B 58=13+(C 57+K 57)/10 := by
-    simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,rem57] at second58
-    omega
+  have rem57 : (16+(C 57+K 57)/10)%10=6+(C 57+K 57)/10 :=
+    isolated_sixteen_remainder ((C 57+K 57)/10) q57bound
+  have b58eq : B 58=13+(C 57+K 57)/10 :=
+    isolated_second58 ((C 57+K 57)/10) (B 58) (by
+      simpa only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,rem57] using second58)
   have third58 := congrArg Prod.snd out58.2
   change (C 57+(16+1)/10)%10+(C 57+K 57)%10=C 58 at third58
   have c58eq : C 58=(C 57+1)%10+(C 57+K 57)%10 := by
     simpa only [Nat.reduceAdd,Nat.reduceDiv] using third58.symm
-  have b58bounds : 13≤B 58 ∧ B 58≤14 := by omega
+  have b58bounds : 13≤B 58 ∧ B 58≤14 :=
+    isolated_second58_bounds ((C 57+K 57)/10) (B 58) q57bound b58eq
   clear edge57 out58 first58 second58 third58 row57
 
   have row58 := split_three (R 58) (hw (58 : Fin 228))
@@ -358,8 +398,9 @@ theorem right228_phase57_prefix1616_third_eight_values_impossible
       coeff (R 59) 0 ∧
     highPairValue 14 (B 58) 1 ((C 58+K 58)/10)=B 59 ∧
     highPairValue (B 58) (C 58) 1 (K 58)=C 59 at out59
-  have q58bound : (C 58+K 58)/10≤1 := by omega
-  have middle58 : (B 58+(C 58+K 58)/10)/10=1 := by omega
+  have q58bound : (C 58+K 58)/10≤1 := isolated_quotient_bound (C 58) (K 58) c58bound hk58
+  have middle58 : (B 58+(C 58+K 58)/10)/10=1 :=
+    isolated_middle58 (B 58) ((C 58+K 58)/10) b58bounds q58bound
   have a59 : coeff (R 59) 0=10 := by
     simpa only [middle58,highPairValue,Nat.reduceAdd,Nat.reduceDiv,
       Nat.reduceMod] using out59.1.symm
@@ -372,7 +413,7 @@ theorem right228_phase57_prefix1616_third_eight_values_impossible
   have third59 := out59.2.2
   change (C 58+(B 58+1)/10)%10+
     (B 58+(C 58+K 58)/10)%10=C 59 at third59
-  have lower58 : (B 58+1)/10=1 := by omega
+  have lower58 : (B 58+1)/10=1 := isolated_lower58 (B 58) b58bounds
   have c59eq : C 59=(C 58+1)%10+(B 58+(C 58+K 58)/10)%10 := by
     simpa only [lower58] using third59.symm
   clear edge58 out59 second59 third59 row58
