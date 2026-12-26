@@ -1,0 +1,6 @@
+import P196.UniformSixRelaxationProbe.Query22W12FiniteModel
+#print axioms UniformSixRelaxationProbe.Query22W12FiniteModel.saved_rules
+#print axioms UniformSixRelaxationProbe.Query22W12FiniteModel.saved_values
+#print axioms UniformSixRelaxationProbe.Query22W12FiniteModel.saved_inlets
+#print axioms UniformSixRelaxationProbe.Query22W12FiniteModel.exists_stencil_model
+#print axioms UniformSixRelaxationProbe.Query22W12FiniteModel.not_local_exclusion

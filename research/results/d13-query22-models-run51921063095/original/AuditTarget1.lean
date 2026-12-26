@@ -1,0 +1,11 @@
+import P196.UniformSixRelaxationProbe.Query22CoupledTwelveRules
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.Rules.bounds
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.Rules.low
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.Rules.high
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.Rules.even
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.Rules.odd
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.normalized_rules
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.fields_rules
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.first228_rules
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.fields_normalized_rules
+#print axioms UniformSixRelaxationProbe.Query22CoupledTwelveRules.first228_normalized_rules
