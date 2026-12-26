@@ -1,0 +1,58 @@
+name: Fresh4 catalog-only completion
+on:
+  push:
+    branches:
+      - ci/494839-w23-terminal16-leaf4-catalog-completion
+    paths:
+      - research/checkpoints/494839-w20-terminal16-leaf4-catalog-completion/**
+      - .github/workflows/ci-w20-terminal16-leaf4-catalog-completion.yml
+permissions:
+  contents: write
+concurrency:
+  group: p196-terminal16-leaf4-catalog-completion
+  cancel-in-progress: false
+jobs:
+  catalog-completion:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 80
+    env:
+      COMPLETION_ROOT: research/checkpoints/494839-w20-terminal16-leaf4-catalog-completion
+      COMPLETION_INPUTS_SHA256: "43691cbcf91db5613ba6655c6384659655c88b949d9153b2aceb6c200d586ae9"
+    steps:
+      - name: Check out the exact completion source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Check exact reviewed controller and activated input bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re
+          root = pathlib.Path(os.environ["COMPLETION_ROOT"])
+          source = (root / "controller.py").read_bytes()
+          expected = os.environ["COMPLETION_INPUTS_SHA256"]
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1", "Duplicate run attempt"
+          assert len(source) == 49279
+          assert hashlib.sha256(source).hexdigest() == "3800590896c5005f7c3c51cde6b05a2f69bbfe2ae1addda67bedc9924ecc2772"
+          assert re.fullmatch(r"[0-9a-f]{64}", expected), "Final INPUTS digest remains unbound"
+          assert hashlib.sha256((root / "INPUTS.json").read_bytes()).hexdigest() == expected
+          PY
+      - name: Complete only the original six metadata commands and scoped publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 6291456
+          ulimit -H -v 6291456
+          timeout --signal=TERM --kill-after=20s 4200s python3 "$COMPLETION_ROOT/controller.py"
+      - name: Retain complete metadata logs and confined generated outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-terminal16-leaf4-catalog-completion-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/w20-terminal16-leaf4-catalog-completion
+          include-hidden-files: true
+          if-no-files-found: warn
+          compression-level: 1
+          retention-days: 30
