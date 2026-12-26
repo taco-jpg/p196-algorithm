@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive fixed gate: seven-ancestor residue-zero witness; one module/four endpoints."""
+"""Inactive fixed gate: FiniteSeparatedCopy and unbounded central family; two modules/two endpoints."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -14,30 +14,22 @@ SCOPE=HERE/"scope.json"
 INTAKE=HERE/"INTAKE.json"
 CLOSURE=HERE/"minimal-dependency-closure.json"
 PROJECT=HERE/"PROJECT_CLOSURE.json"
-LEGACY=HERE/"LEGACY_IMPORTS.json"
+SEVEN_INTAKE=HERE/"SEVEN_ANCESTOR_INTAKE.json"
 SOURCE_PACKET="research/checkpoints/serotine95-head749-filter-arithmetic3-gate"
-BRANCH="research/serotine95-seven-ancestor-zero-native-20261224"
+BRANCH="research/serotine95-seven-history-pumping-native-20261224"
 WORKFLOW=".github/workflows/research-serotine95-head749-filter-arithmetic.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+SEVEN="P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness"
+ "P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy",
+ "P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness.residue_zero_ancestor_numeral_realizes_columns",
- "P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness.seven_predecessor_nine_step_window",
- "P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness.numeric_first_palindrome_at_seventeen",
- "P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness.seven_predecessors_and_residues_do_not_exclude_forward_terminal"
+ "P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy.finite_history_copy",
+ "P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily.seven_predecessor_nine_step_unbounded_central_family"
 ]
-EXPECTED_OLD_MODULES=[
- "P196.Foundations.LychrelDigitSums",
- "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
- "P196.Agent1PeriodicEighteenReturn.RunAncestry",
- "P196.Direct196Nongrowth.OuterOneSupportScalar",
- "P196.Direct196Nongrowth.OuterOneSupportWitness",
- "P196.Direct196Nongrowth.OuterOneSupport",
- "P196.Actual196NongrowthAdjacency.OuterThreeBound"
-]
+EXPECTED_OLD_MODULES=[FOUNDATION,SEVEN]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
 CAP=8*1024**3
@@ -45,29 +37,33 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
-ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="9f2d322208f3579e910e3eedea10d378023d4cd3d847068a690cac429a85e721"
+ADAPTER_SHA="56e9c4d945ad6d8f52d4145c9a2effc0912ccf1efca0ea2edf0a4c55a03782e4"
+ADAPTER_BYTES=42792
+TARGET_DESCRIPTOR_SHA="19cd189a8fa7ffdf8e9527e846affe833de5db82b44a69ab30710ce364b35d02"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 8736,
-  "sha256": "8ed15b7af01cfdbd85b9bf27da0143d6d725a6b2bef3a6633801014ca31f55a1"
+  "bytes": 5354,
+  "sha256": "c3d5fe195e53ebf17831b37f528378e7df29748b7a3152c8576ed176c27e2d60"
  },
- "LEGACY_IMPORTS.json": {
-  "bytes": 68229,
-  "sha256": "1786cc7359b8320e16486e4d11d2afd5456e2fcadbaa16645ad654c4dc8c91c8"
+ "SEVEN_ANCESTOR_INTAKE.json": {
+  "bytes": 8149,
+  "sha256": "f2d3276143589668ea8b48e9b5c8d271f4c12522eb6a05389f40f8b3b09d9416"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 3281,
-  "sha256": "ac434454be21cc3e2668f5f39d1bf2fe073f5f8618535ae8d8b5be8f61936bd0"
+  "bytes": 7274,
+  "sha256": "ef710471bd840121ab626795d67a6c517fe7240ad10c0b2ccf56bdcf885c622b"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
-  "bytes": 26189,
-  "sha256": "9b828d1c3fb168bd3c3367d32057c6f5a979f01a32de4945b7d01c8dbe2d3be9"
+  "bytes": 2195,
+  "sha256": "46dd7cbabcf3374894ea70b72a12d1c950c93c7a1661504ddc6a6244a6637de7"
  },
  "INTAKE.json": {
-  "bytes": 3226,
-  "sha256": "4ce7b644c15c1712718c1cf087b91752cbc35c5cabfa1a7060e18aeb4765b434"
+  "bytes": 3362,
+  "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924"
+ },
+ "FOUNDATION_ONLY_DEPENDENCY_SUBSTITUTION.json": {
+  "bytes": 4213,
+  "sha256": "9d1614d4437685ef787829a15989933922ddb61d205e1fe2c75c0e1a6aa6cb7d"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
@@ -75,45 +71,44 @@ CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
 CONTROL_FILES=[
  "scope.json",
  "PROJECT_CLOSURE.json",
- "LEGACY_IMPORTS.json",
+ "SEVEN_ANCESTOR_INTAKE.json",
  "FULL_TYPE_INVENTORY.json",
  "ORIGINAL_GIT_BINDINGS.json",
  "INTAKE.json",
+ "FOUNDATION_ONLY_DEPENDENCY_SUBSTITUTION.json",
  "minimal-dependency-closure.json",
  "original92_SHA256SUMS.json",
  "original-foundation-acceptance.json",
- "original-import-cache-manifest.json",
- "original-outer-three-manifest.json",
- "original-r17-control.json",
  "original_provider.py",
  "prepare_head749_filter_arithmetic_gate.py",
- "restore_existing_head312_imports.py",
+ "restore_seven_ancestor_original.py",
  "research-serotine95-head749-filter-arithmetic.yml.txt",
- "reviews/SevenAncestor.COMBINED_REVIEW.json",
- "SEVEN_ANCESTOR_CONTROL_DELTA.json",
- "SEVEN_ANCESTOR_FUNCTION_BINDINGS.json",
- "SEVEN_ANCESTOR_STATIC_CHECKS.json",
+ "reviews/FiniteCopy.COMBINED_REVIEW.json",
+ "reviews/UnboundedFamily.COMBINED_REVIEW.json",
+ "FAMILY_CONTROL_DELTA.json",
+ "FAMILY_FUNCTION_BINDINGS.json",
+ "FAMILY_STATIC_CHECKS.json",
  "READINESS.json",
  "CONTROL_REVIEW_CONTRACT.json",
  "CHECKPOINT.md"
 ]
-EXECUTABLE_INPUT_FILES=(
+EXECUTABLE_INPUT_FILES=[
  "PROJECT_CLOSURE.json",
- "LEGACY_IMPORTS.json",
+ "SEVEN_ANCESTOR_INTAKE.json",
  "FULL_TYPE_INVENTORY.json",
  "ORIGINAL_GIT_BINDINGS.json",
  "INTAKE.json",
+ "FOUNDATION_ONLY_DEPENDENCY_SUBSTITUTION.json",
  "minimal-dependency-closure.json",
  "original92_SHA256SUMS.json",
  "original-foundation-acceptance.json",
- "original-import-cache-manifest.json",
- "original-outer-three-manifest.json",
- "original-r17-control.json",
  "original_provider.py",
  "prepare_head749_filter_arithmetic_gate.py",
- "restore_existing_head312_imports.py",
+ "restore_seven_ancestor_original.py",
  "research-serotine95-head749-filter-arithmetic.yml.txt",
- "reviews/SevenAncestor.COMBINED_REVIEW.json")
+ "reviews/FiniteCopy.COMBINED_REVIEW.json",
+ "reviews/UnboundedFamily.COMBINED_REVIEW.json"
+]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
 def sha(data):
@@ -173,12 +168,12 @@ def canonical_json(value):
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-r95-seven-ancestor-zero-witness-fixed-one-four-scope-v1"
+    assert scope["schema"]=="p196-r134-finite-copy-unbounded-family-fixed-two-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==1 and scope["new_endpoint_count"]==4
-    assert scope["old_module_count"]==7 and scope["new_native_stages"]==3
+    assert scope["new_module_count"]==2 and scope["new_endpoint_count"]==2
+    assert scope["old_module_count"]==2 and scope["new_native_stages"]==6
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
@@ -186,7 +181,8 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
-        assert scope["status"]=="FROZEN", "BLOCKED: fixed seven-ancestor witness scope is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: fixed finite-copy/family scope is not frozen"
+        assert scope["seven_ancestor_original_bytes_ready"] is True, "BLOCKED: accepted SevenAncestor original intake is pending"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(scope["activation_base"],40) and is_hex(scope["source_commit"],40)
         assert isinstance(scope["root_control_review"],dict), "BLOCKED: root control review is pending"
@@ -209,20 +205,22 @@ def review_bytes(pin):
 def bind_control_review(pin,scope,label):
     raw=review_bytes(pin)
     review=json.loads(raw)
-    assert review["schema"]=="p196-r95-head312-fourth-incoming-control-review-v1"
+    assert review["schema"]=="p196-r134-finite-copy-unbounded-family-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==1 and review["new_endpoint_count"]==4
-    assert review["old_module_count"]==7 and review["new_native_stages"]==3
+    assert review["new_module_count"]==2 and review["new_endpoint_count"]==2
+    assert review["old_module_count"]==2 and review["new_native_stages"]==6
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
     assert review["blockers"]==[]
     expected={
         "controller":"prepare_head749_filter_arithmetic_gate.py",
-        "adapter":"restore_existing_head312_imports.py",
+        "adapter":"restore_seven_ancestor_original.py",
         "workflow":"research-serotine95-head749-filter-arithmetic.yml.txt",
         "project_closure":"PROJECT_CLOSURE.json",
-        "original_import_bindings":"LEGACY_IMPORTS.json"}
+        "original_import_bindings":"INTAKE.json",
+        "seven_intake_slot":"SEVEN_ANCESTOR_INTAKE.json",
+        "original_graft_bindings":"ORIGINAL_GIT_BINDINGS.json"}
     for role,name in expected.items():
         item=review[role]
         path=HERE/name
@@ -267,7 +265,7 @@ def preflight():
     check(ROOT/"tools/verify.py",VERIFIER_SHA)
     check(CLOSURE,CLOSURE_SHA,4268)
     check(HERE/"original_provider.py",PROVIDER_SHA,21943)
-    check(HERE/"restore_existing_head312_imports.py",ADAPTER_SHA,ADAPTER_BYTES)
+    check(HERE/"restore_seven_ancestor_original.py",ADAPTER_SHA,ADAPTER_BYTES)
     for name,pin in INPUT_PINS.items():
         check(HERE/name,pin["sha256"],pin["bytes"])
     allowed_workflows={"research-serotine95-head749-filter-arithmetic.yml","research-serotine95-metadata.yml"}
@@ -284,10 +282,9 @@ def preflight():
     for label,pin in control_reviews:
         bind_control_review(pin,scope,label)
     project=json.loads(PROJECT.read_text())
-    legacy=json.loads(LEGACY.read_text())
-    assert project["schema"]=="p196-r95-seven-ancestor-zero-witness-project-closure-v1"
-    assert project["old_module_count"]==7 and project["new_module_count"]==1
-    assert project["new_endpoint_count"]==4 and project["new_native_stages"]==3
+    assert project["schema"]=="p196-r134-finite-copy-unbounded-family-project-closure-v1"
+    assert project["old_module_count"]==2 and project["new_module_count"]==2
+    assert project["new_endpoint_count"]==2 and project["new_native_stages"]==6
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -300,10 +297,10 @@ def preflight():
         assert set(deps)<=seen
         seen.add(node["module"])
     assert seen==set(EXPECTED_OLD_MODULES+EXPECTED_MODULES)
-    assert legacy["old_modules"]==EXPECTED_OLD_MODULES[2:]
+    seven_reader_module().validated_specs(scope)
     bindings=json.loads((HERE/"ORIGINAL_GIT_BINDINGS.json").read_text())
-    assert bindings["schema"]=="p196-head312-original-git-bindings-v1"
-    assert bindings["original_payload_downloads"]==0 and len(bindings["grafts"])==59
+    assert bindings["schema"]=="p196-r134-finite-copy-original-git-bindings-v1"
+    assert bindings["original_payload_downloads"]==0 and len(bindings["grafts"])==4
     for item in bindings["grafts"]:
         path=HERE/relative(item["path"])
         assert path.is_file() and path.stat().st_size==item["bytes"]
@@ -323,11 +320,24 @@ def preflight():
         assert [s.strip()[7:] for s in audit.splitlines() if s.strip().startswith("import ")]==[target["module"]]
         assert re.findall(r"(?m)^#print axioms (.+)$",body)==target["source_axiom_commands"]
         assert re.findall(r"(?m)^#print axioms (.+)$",audit)==target["audit_axiom_commands"]
-        assert target["source_axiom_commands"]==target["audit_axiom_commands"]==target["endpoints"]
-        assert target["source_axiom_commands"]==target["audit_axiom_commands"]
+        assert target["audit_axiom_commands"]==target["endpoints"]
+        assert target["source_axiom_namespace"]==target["module"]
+        assert re.findall(r"(?m)^namespace (.+)$",body)==[target["module"]]
+        assert re.findall(r"(?m)^end (.+)$",body)==[target["module"]]
+        namespace_start=body.index("namespace "+target["module"]+"\n")
+        namespace_end=body.rindex("end "+target["module"])
+        commands=list(re.finditer(r"(?m)^#print axioms (.+)$",body))
+        assert len(commands)==len(target["endpoints"])
+        resolved=[]
+        for match in commands:
+            command=match.group(1)
+            assert namespace_start < match.start() < namespace_end
+            assert command in target["endpoints"] or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",command)
+            resolved.append(command if "." in command else target["module"]+"."+command)
+        assert resolved==target["source_axiom_resolved_endpoints"]==target["endpoints"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
         reviewed=json.loads(review_bytes(target["original_source_review"]))
-        assert index == 0
+        assert index in (0,1)
         assert reviewed["schema"]=="p196-independent-source-api-review-v1"
         assert reviewed["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert reviewed["reviewed_commit"]==target["source_origin_commit"]
@@ -362,13 +372,22 @@ def preflight():
     record("preflight.json",{"status":"PASS","head":git("rev-parse","HEAD").decode().strip(),
         "base":base,"scope_sha256":digest(SCOPE),"intake_sha256":digest(INTAKE),
         "closure_sha256":digest(CLOSURE),"project_closure_sha256":digest(PROJECT),
-        "legacy_imports_sha256":digest(LEGACY),"adapter_sha256":ADAPTER_SHA,
+        "seven_ancestor_intake_sha256":digest(SEVEN_INTAKE),"adapter_sha256":ADAPTER_SHA,
         "canonical_verifier_sha256":digest(ROOT/"tools/verify.py"),
         "mode":"standalone","canonical_verifier_invoked":False,"changed_paths":paths,
         "original_source_reviews":reviews,"control_reviews":[{"role":label,**pin} for label,pin in control_reviews],
         "new_modules":EXPECTED_MODULES,"new_endpoints":EXPECTED_ENDPOINTS,
         "old_modules":EXPECTED_OLD_MODULES,"source_audit_edits":0})
     return scope
+
+
+def seven_reader_module():
+    check(HERE/"restore_seven_ancestor_original.py",ADAPTER_SHA,ADAPTER_BYTES)
+    spec=importlib.util.spec_from_file_location("r134_original_seven_ancestor",
+        HERE/"restore_seven_ancestor_original.py")
+    adapter=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(adapter)
+    return adapter
 
 
 def provider_module():
@@ -431,7 +450,7 @@ def restore_original_imports(closure,intake):
     assert contains_node(foundation_record,entry)
     assert entry["module"]==FOUNDATION
     assert entry["accepted_kernel_key"]==old[FOUNDATION]["original_accepted_key"]
-    for item in old.values():
+    for item in [old[FOUNDATION]]:
         module=item["module"]
         for role,suffix in (("source",".lean"),("object",".olean")):
             data=bodies[item[role+"_member"]]
@@ -455,42 +474,37 @@ def restore_original_imports(closure,intake):
                  "prefix-object-recovery-official-replay.json","prefix-object-recovery-imported-audit.json",
                  "official-checker-identity.json","actual-kernel-replay-ok.json"):
         put(EVIDENCE/"original92"/name,bodies[name])
-    record("original-two-imports.json",{"status":"REUSED_ORIGINAL_ACCEPTED_SOURCE_OBJECTS",
-        "selected_modules":[FOUNDATION,PREFIX],"source_object_files":4,
+    record("original-foundation-import.json",{"status":"REUSED_ORIGINAL_ACCEPTED_SOURCE_OBJECTS",
+        "selected_modules":[FOUNDATION],"source_object_files":2,
+        "historical_archive_modules":[FOUNDATION,PREFIX],"unused_prefix_not_restored":True,
         "original_archive_sha256":digest(archive),"original_manifest_sha256":digest(manifest_path),
         "original_manifest_members_checked":66,"original_foundation_receipt_sha256":digest(receipt_path),
-        "original_accepted_keys":{m:old[m]["original_accepted_key"] for m in old},
+        "original_accepted_keys":{FOUNDATION:old[FOUNDATION]["original_accepted_key"]},
         "new_compilations":0,"new_replays":0,"new_mathematical_credit":0,
         "unused_original_f9_not_restored":True,"original_traces_kept_as_evidence_only":True,
         "ledger_written":False})
-    return old
+    return {FOUNDATION:old[FOUNDATION]}
 
 def prepare():
     scope=preflight()
     closure=json.loads(CLOSURE.read_text())
     intake=json.loads(INTAKE.read_text())
     project=json.loads(PROJECT.read_text())
-    legacy=json.loads(LEGACY.read_text())
     WORK.mkdir(exist_ok=False)
     CONTEXT.mkdir()
     old=restore_original_imports(closure,intake)
-    assert set(old)=={FOUNDATION,PREFIX}
-    check(HERE/"restore_existing_head312_imports.py",ADAPTER_SHA,ADAPTER_BYTES)
-    spec=importlib.util.spec_from_file_location("r95_existing_head312_imports",
-        HERE/"restore_existing_head312_imports.py")
-    adapter=importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(adapter)
-    extra=adapter.restore(HERE,CONTEXT,EVIDENCE,project,legacy,{
-        "sha":sha,"check":check,"put":put,"git":git,"module_path":module_path,
-        "observed_axioms":observed_axioms,"allowed":ALLOWED,"root":ROOT})
-    assert not (set(old)&set(extra)) and set(extra)==set(EXPECTED_OLD_MODULES[2:])
+    assert set(old)=={FOUNDATION}
+    adapter=seven_reader_module()
+    extra=adapter.restore(HERE,CONTEXT,EVIDENCE,closure,old,scope)
+    assert not (set(old)&set(extra)) and set(extra)=={SEVEN}
     old.update(extra)
     assert set(old)==set(EXPECTED_OLD_MODULES)
-    record("original-five-additional-imports.json",{
-        "status":"REUSED_FIVE_ORIGINAL_INPUT_OBJECTS","generated_restoration_receipt":True,
-        "selected_modules":EXPECTED_OLD_MODULES[2:],"project_closure_sha256":digest(PROJECT),
-        "legacy_imports_sha256":digest(LEGACY),"adapter_sha256":ADAPTER_SHA,
-        "provenance":{m:extra[m]["restoration_provenance"] for m in EXPECTED_OLD_MODULES[2:]},
+    record("original-seven-additional-import.json",{
+        "status":"REUSED_ORIGINAL_SEVEN_ANCESTOR_FULL4","generated_restoration_receipt":True,
+        "selected_modules":[SEVEN],"project_closure_sha256":digest(PROJECT),
+        "seven_ancestor_intake_sha256":digest(SEVEN_INTAKE),"adapter_sha256":ADAPTER_SHA,
+        "provenance":{SEVEN:{"original":adapter.FIXED_CASE["expected"],
+            "object":adapter.FIXED_CASE["object"],"intake_sha256":digest(SEVEN_INTAKE)}},
         "original_receipts_preserved_byte_for_byte":True,"new_compilations":0,"new_replays":0,
         "new_mathematical_credit":0,"original_trace_provenance_retained":True,
         "context_trace_written":False,"ledger_written":False})
@@ -523,7 +537,7 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==7 and set(dependencies)==set(EXPECTED_OLD_MODULES)
+        assert len(dependencies)==2 and set(dependencies)==set(EXPECTED_OLD_MODULES)
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
@@ -538,12 +552,12 @@ def prepare():
             "status":"RESTORED_ORIGINAL_ACCEPTED_CONTEXT","mode":"standalone",
             "head":git("rev-parse","HEAD").decode().strip(),"scope_sha256":digest(SCOPE),
             "closure_sha256":digest(CLOSURE),"intake_sha256":digest(INTAKE),
-            "project_closure_sha256":digest(PROJECT),"legacy_imports_sha256":digest(LEGACY),
+            "project_closure_sha256":digest(PROJECT),"seven_ancestor_intake_sha256":digest(SEVEN_INTAKE),
             "adapter_sha256":ADAPTER_SHA,"original_input_provenance":project["old_modules"],
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":7,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":14,"lake_trace_synthesized":False,"ledger_written":False})
+            "old_module_count":2,"old_builds":0,"old_replays":0,"new_tool_builds":0,
+            "source_object_files":4,"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
         record("provider-downloads.json",{"complete":complete,"records":inputs.records,
@@ -581,9 +595,9 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==7 and len(self.bound["dependencies"])==7
+        assert self.bound["old_module_count"]==2 and len(self.bound["dependencies"])==2
         assert self.bound["project_closure_sha256"]==digest(PROJECT)
-        assert self.bound["legacy_imports_sha256"]==digest(LEGACY) and self.bound["adapter_sha256"]==ADAPTER_SHA
+        assert self.bound["seven_ancestor_intake_sha256"]==digest(SEVEN_INTAKE) and self.bound["adapter_sha256"]==ADAPTER_SHA
         self.lean=self.bound["toolchain"]["lean"]["path"]
         self.checker=self.bound["toolchain"]["checker"]["path"]
         self.env={"LEAN_PATH":str(CONTEXT),"LEAN_SYSROOT":str(Path(self.lean).parent.parent),
@@ -767,7 +781,7 @@ class NativeGate:
             self.accepted[module]=accepted
             print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert len(self.receipts)==3 and len(self.accepted)==1
+        assert len(self.receipts)==6 and len(self.accepted)==2
         assert set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
@@ -775,9 +789,9 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":4,"explicit_imported_types":4,
-            "strict_compilations":1,"official_same_object_replays":1,"native_processes":3,
-            "old_source_object_files_unchanged":14,"old_module_builds":0,"old_module_replays":0,
+            "modules":self.accepted,"endpoint_count":2,"explicit_imported_types":2,
+            "strict_compilations":2,"official_same_object_replays":2,"native_processes":6,
+            "old_source_object_files_unchanged":4,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
@@ -811,7 +825,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,2):
+    for index in range(1,3):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:

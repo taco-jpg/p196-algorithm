@@ -1,0 +1,270 @@
+import P196.Foundations.LychrelDigitSums
+
+namespace P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
+open DecimalDigits Lychrel196 FoldedDecimal OverflowCarryNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! Two identical canonical blocks, separated by a fixed spacing.
+All trajectory claims below concern the supplied finite horizon.
+No assertion is made after the original width exceeds the spacing. -/
+
+def copiedDigits (d : Nat → Nat) (L M i : Nat) : Nat :=
+  if i < L then d i else if i < M then 0 else d (i - M)
+
+private theorem copied_initial_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :
+    value (copiedDigits d L M) M = value d L := by
+  have hbase : value (copiedDigits d L M) L = value d L := by
+    apply value_congr
+    intro i hi
+    simp only [copiedDigits, if_pos hi]
+  have hpadding : ∀ k, k ≤ M - L →
+      value (copiedDigits d L M) (L + k) = value d L := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      exact hbase
+    | succ k ih =>
+      intro hk
+      have hnot : ¬ L + k < L := by omega
+      have hlt : L + k < M := by omega
+      change value (copiedDigits d L M) (L + k) +
+        copiedDigits d L M (L + k) * 10 ^ (L + k) = value d L
+      rw [ih (by omega)]
+      simp only [copiedDigits, if_neg hnot, if_pos hlt, Nat.zero_mul, Nat.add_zero]
+  simpa only [Nat.add_sub_of_le hLM] using hpadding (M - L) (Nat.le_refl _)
+
+private theorem copied_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :
+    value (copiedDigits d L M) (M + L) = (10 ^ M + 1) * value d L := by
+  have hhigh : ∀ k, k ≤ L →
+      value (copiedDigits d L M) (M + k) = value d L + 10 ^ M * value d k := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      exact copied_initial_value d L M hLM
+    | succ k ih =>
+      intro hk
+      have hnotL : ¬ M + k < L := by omega
+      have hnotM : ¬ M + k < M := by omega
+      have hidx : M + k - M = k := by omega
+      have hd : copiedDigits d L M (M + k) = d k := by
+        simp only [copiedDigits, if_neg hnotL, if_neg hnotM, hidx]
+      change value (copiedDigits d L M) (M + k) +
+          copiedDigits d L M (M + k) * 10 ^ (M + k) =
+        value d L + 10 ^ M * (value d k + d k * 10 ^ k)
+      rw [ih (by omega), hd, Nat.pow_add, Nat.mul_add]
+      rw [Nat.mul_left_comm (d k) (10 ^ M) (10 ^ k)]
+      exact Nat.add_assoc _ _ _
+  calc
+    value (copiedDigits d L M) (M + L) = value d L + 10 ^ M * value d L :=
+      hhigh L (Nat.le_refl _)
+    _ = (10 ^ M + 1) * value d L := by
+      rw [Nat.add_mul, Nat.one_mul]
+      exact Nat.add_comm _ _
+
+private theorem copied_reflected_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :
+    value (reflected (copiedDigits d L M) (M + L)) (M + L) =
+      (10 ^ M + 1) * value (reflected d L) L := by
+  have hpoint : ∀ i, i < M + L →
+      reflected (copiedDigits d L M) (M + L) i =
+        copiedDigits (reflected d L) L M i := by
+    intro i hi
+    by_cases hlo : i < L
+    · have h₁ : ¬ M + L - 1 - i < L := by omega
+      have h₂ : ¬ M + L - 1 - i < M := by omega
+      have h₃ : M + L - 1 - i - M = L - 1 - i := by omega
+      simp only [reflected, copiedDigits, if_pos hlo, if_neg h₁, if_neg h₂]
+      exact congrArg d h₃
+    · by_cases hgap : i < M
+      · have h₁ : ¬ M + L - 1 - i < L := by omega
+        have h₂ : M + L - 1 - i < M := by omega
+        simp only [reflected, copiedDigits, if_neg hlo, if_pos hgap,
+          if_neg h₁, if_pos h₂]
+      · have h₁ : M + L - 1 - i < L := by omega
+        have h₂ : M + L - 1 - i = L - 1 - (i - M) := by omega
+        simp only [reflected, copiedDigits, if_neg hlo, if_neg hgap, if_pos h₁]
+        exact congrArg d h₂
+  calc
+    value (reflected (copiedDigits d L M) (M + L)) (M + L) =
+        value (copiedDigits (reflected d L) L M) (M + L) :=
+      value_congr _ _ _ hpoint
+    _ = (10 ^ M + 1) * value (reflected d L) L :=
+      copied_value (reflected d L) L M hLM
+
+private theorem copied_bounded (d : Nat → Nat) (L M : Nat)
+    (hd : ∀ i, i < L → d i ≤ 9) :
+    ∀ i, i < M + L → copiedDigits d L M i ≤ 9 := by
+  intro i hi
+  by_cases hlo : i < L
+  · simpa only [copiedDigits, if_pos hlo] using hd i hlo
+  · by_cases hgap : i < M
+    · simp only [copiedDigits, if_neg hlo, if_pos hgap, Nat.zero_le]
+    · simpa only [copiedDigits, if_neg hlo, if_neg hgap] using
+        hd (i - M) (by omega)
+
+private theorem copied_canonical (n : Nat) (d : Nat → Nat) (L M : Nat)
+    (hc : Canonical n d L) (hLM : L ≤ M) :
+    Canonical ((10 ^ M + 1) * n) (copiedDigits d L M) (M + L) := by
+  have hL : 0 < L := hc.1
+  refine ⟨by omega, copied_bounded d L M hc.2.1, ?_, ?_⟩
+  · have h₁ : ¬ M + L - 1 < L := by omega
+    have h₂ : ¬ M + L - 1 < M := by omega
+    have h₃ : M + L - 1 - M = L - 1 := by omega
+    simpa only [copiedDigits, if_neg h₁, if_neg h₂, h₃] using hc.2.2.1
+  · rw [copied_value d L M hLM, hc.2.2.2]
+
+private theorem copied_reverse (n : Nat) (d : Nat → Nat) (L M : Nat)
+    (hc : Canonical n d L) (hLM : L ≤ M) :
+    reverse10 ((10 ^ M + 1) * n) = (10 ^ M + 1) * reverse10 n := by
+  have hcopy := copied_canonical n d L M hc hLM
+  calc
+    reverse10 ((10 ^ M + 1) * n) =
+        value (reflected (copiedDigits d L M) (M + L)) (M + L) := by
+      rw [← hcopy.2.2.2,
+        reverse10_value (copiedDigits d L M) (M + L) hcopy.2.1
+          (Or.inr hcopy.2.2.1)]
+    _ = (10 ^ M + 1) * value (reflected d L) L :=
+      copied_reflected_value d L M hLM
+    _ = (10 ^ M + 1) * reverse10 n := by
+      rw [← reverse10_value d L hc.2.1 (Or.inr hc.2.2.1), hc.2.2.2]
+
+private theorem copied_step (n : Nat) (d : Nat → Nat) (L M : Nat)
+    (hc : Canonical n d L) (hLM : L ≤ M) :
+    step ((10 ^ M + 1) * n) = (10 ^ M + 1) * step n := by
+  unfold step
+  rw [copied_reverse n d L M hc hLM]
+  exact (Nat.mul_add _ _ _).symm
+
+private theorem copied_palindrome (n : Nat) (d : Nat → Nat) (L M : Nat)
+    (hc : Canonical n d L) (hLM : L ≤ M) :
+    Palindrome ((10 ^ M + 1) * n) ↔ Palindrome n := by
+  unfold Palindrome
+  rw [copied_reverse n d L M hc hLM]
+  constructor
+  · intro h
+    exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < 10 ^ M + 1) h
+  · intro h
+    rw [h]
+
+private theorem copied_column_low (d : Nat → Nat) (L M i : Nat)
+    (hLM : L ≤ M) (hi : i < L) :
+    columnSum (copiedDigits d L M) (M + L) i = columnSum d L i := by
+  have h₁ : ¬ M + L - 1 - i < L := by omega
+  have h₂ : ¬ M + L - 1 - i < M := by omega
+  have h₃ : M + L - 1 - i - M = L - 1 - i := by omega
+  simp only [columnSum, reflected, copiedDigits, if_pos hi, if_neg h₁, if_neg h₂, h₃]
+
+private theorem copied_column_gap (d : Nat → Nat) (L M i : Nat)
+    (hLi : L ≤ i) (hiM : i < M) :
+    columnSum (copiedDigits d L M) (M + L) i = 0 := by
+  have h₀ : ¬ i < L := by omega
+  have h₁ : ¬ M + L - 1 - i < L := by omega
+  have h₂ : M + L - 1 - i < M := by omega
+  simp only [columnSum, reflected, copiedDigits, if_neg h₀, if_pos hiM,
+    if_neg h₁, if_pos h₂, Nat.zero_add]
+
+private theorem copied_column_high (d : Nat → Nat) (L M i : Nat)
+    (hLM : L ≤ M) (hMi : M ≤ i) (hi : i < M + L) :
+    columnSum (copiedDigits d L M) (M + L) i = columnSum d L (i - M) := by
+  have h₀ : ¬ i < L := by omega
+  have h₁ : ¬ i < M := by omega
+  have h₂ : M + L - 1 - i < L := by omega
+  have h₃ : M + L - 1 - i = L - 1 - (i - M) := by omega
+  simp only [columnSum, reflected, copiedDigits, if_neg h₀, if_neg h₁, if_pos h₂, h₃]
+
+private theorem copied_low (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M)
+    (hlow : ∀ i, i < L → columnSum d L i ≤ 9) :
+    ∀ i, i < M + L → columnSum (copiedDigits d L M) (M + L) i ≤ 9 := by
+  intro i hi
+  by_cases hlo : i < L
+  · rw [copied_column_low d L M i hLM hlo]
+    exact hlow i hlo
+  · by_cases hgap : i < M
+    · rw [copied_column_gap d L M i (by omega) hgap]
+      exact Nat.zero_le 9
+    · rw [copied_column_high d L M i hLM (by omega) hi]
+      exact hlow (i - M) (by omega)
+
+/-- One supplied canonical history is transported in full, including its
+actual carry clock, every original outer coefficient, and firstness data.
+The fixed spacing bounds the widths through the entire stated horizon. -/
+theorem finite_history_copy
+    (n M T : Nat) (d : Nat → Nat → Nat) (W : Nat → Nat)
+    (hcan : ∀ t : Nat, t ≤ T → Canonical (orbit n t) (d t) (W t))
+    (hwidth : ∀ t : Nat, t ≤ T → W t ≤ M) :
+    (∀ t : Nat, t ≤ T →
+      orbit ((10 ^ M + 1) * n) t = (10 ^ M + 1) * orbit n t) ∧
+    (∀ t : Nat, t ≤ T →
+      Canonical (orbit ((10 ^ M + 1) * n) t)
+        (copiedDigits (d t) (W t) M) (M + W t)) ∧
+    (∀ t : Nat, t ≤ T → ∀ i : Nat, i < W t →
+      columnSum (copiedDigits (d t) (W t) M) (M + W t) i =
+        columnSum (d t) (W t) i) ∧
+    (∀ t : Nat, t < T →
+      carry (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t) =
+        carry (columnSum (d t) (W t)) (W t)) ∧
+    (∀ t : Nat, t ≤ T →
+      (Palindrome (orbit ((10 ^ M + 1) * n) t) ↔ Palindrome (orbit n t))) ∧
+    (∀ t : Nat, t ≤ T →
+      (∀ i : Nat, i < W t → columnSum (d t) (W t) i ≤ 9) →
+      ∀ i : Nat, i < M + W t →
+        columnSum (copiedDigits (d t) (W t) M) (M + W t) i ≤ 9) := by
+  have horbit : ∀ t : Nat, t ≤ T →
+      orbit ((10 ^ M + 1) * n) t = (10 ^ M + 1) * orbit n t := by
+    intro t
+    induction t with
+    | zero => intro _; rfl
+    | succ t ih =>
+      intro ht
+      change step (orbit ((10 ^ M + 1) * n) t) = (10 ^ M + 1) * step (orbit n t)
+      rw [ih (by omega)]
+      exact copied_step (orbit n t) (d t) (W t) M (hcan t (by omega))
+        (hwidth t (by omega))
+  have hcopy : ∀ t : Nat, t ≤ T →
+      Canonical (orbit ((10 ^ M + 1) * n) t)
+        (copiedDigits (d t) (W t) M) (M + W t) := by
+    intro t ht
+    rw [horbit t ht]
+    exact copied_canonical (orbit n t) (d t) (W t) M (hcan t ht) (hwidth t ht)
+  refine ⟨horbit, hcopy, ?_, ?_, ?_, ?_⟩
+  · intro t ht i hi
+    exact copied_column_low (d t) (W t) M i (hwidth t ht) hi
+  · intro t ht
+    obtain ⟨e₀, he₀, _⟩ := representation_next (orbit n t) (d t)
+      (columnSum (d t) (W t)) (W t) (hcan t (by omega)) (fun _ _ => rfl)
+    obtain ⟨e₁, he₁, _⟩ := representation_next
+      (orbit ((10 ^ M + 1) * n) t) (copiedDigits (d t) (W t) M)
+      (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t)
+      (hcopy t (by omega)) (fun _ _ => rfl)
+    have hw₀ : W (t + 1) = nextWidth (columnSum (d t) (W t)) (W t) :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (orbit n (t + 1)) (d (t + 1)) (W (t + 1)) (hcan (t + 1) (by omega))).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit n t)) e₀ (nextWidth (columnSum (d t) (W t)) (W t)) he₀)
+    have hw₁ : M + W (t + 1) =
+        nextWidth (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t) :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (orbit ((10 ^ M + 1) * n) (t + 1))
+        (copiedDigits (d (t + 1)) (W (t + 1)) M) (M + W (t + 1))
+        (hcopy (t + 1) (by omega))).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit ((10 ^ M + 1) * n) t)) e₁
+        (nextWidth (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t)) he₁)
+    have hb₀ : carry (columnSum (d t) (W t)) (W t) ≤ 1 :=
+      carry_bounded _ _ (columnSum_bounded _ _ (hcan t (by omega)).2.1) _ (Nat.le_refl _)
+    have hb₁ : carry (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t) ≤ 1 :=
+      carry_bounded _ _ (columnSum_bounded _ _ (hcopy t (by omega)).2.1) _ (Nat.le_refl _)
+    simp only [nextWidth] at hw₀ hw₁
+    split at hw₀ <;> split at hw₁ <;> omega
+  · intro t ht
+    rw [horbit t ht]
+    exact copied_palindrome (orbit n t) (d t) (W t) M (hcan t ht) (hwidth t ht)
+  · intro t ht hlow
+    exact copied_low (d t) (W t) M (hwidth t ht) hlow
+
+#print axioms P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy.finite_history_copy
+end P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
