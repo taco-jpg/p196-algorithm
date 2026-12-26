@@ -1,0 +1,58 @@
+{
+  "schema": "P196_NATIVE_SYMBOLIC_CHECKPOINT102_INVENTORY_BUILDER_V1",
+  "status": "DATA_ONLY_APPEND_INVENTORY_BUILDER",
+  "functions": {
+    "InventoryBuilder": "function(){\n const pin=eval(\"(\"+load(\"Gate10GitTextPinFunction\")+\")\");\n const prior=load(\"CP101:Catalog:Parsed\"), root=load(\"BRootReview:R7RootArtifactIndex:Parsed\"), restoration=load(\"BRootReview:R7RestorationArtifactIndex:Parsed\"), runtime=load(\"BRootReview:R7CurrentRuntimeIntake:Parsed\");\n const priorByBlob=new Map(), physical=[], aliases=[], logicalKeys=new Set(), currentByBlob=new Map();\n const norm=p=>{if(!p||!/^[0-9a-f]{40}$/.test(p.blob)||!/^[0-9a-f]{64}$/.test(p.sha256)||!Number.isSafeInteger(p.bytes)||p.bytes<0)throw Error(\"Invalid exact artifact pin\");return {blob:p.blob,sha256:p.sha256,bytes:p.bytes};};\n for(const a of [...prior.artifacts,...prior.aliases]){const p=norm(a);if(priorByBlob.has(p.blob)){const b=priorByBlob.get(p.blob);if(b.sha256!==p.sha256||b.bytes!==p.bytes)throw Error(\"Conflicting prior identity\");}else priorByBlob.set(p.blob,a);}\n function add(key,path,p,role,authority){\n  const n=norm(p);if(logicalKeys.has(key))throw Error(\"Duplicate logical key \"+key);logicalKeys.add(key);\n  const old=priorByBlob.get(n.blob);\n  if(old){if(old.sha256!==n.sha256||old.bytes!==n.bytes)throw Error(\"Prior mismatch\");aliases.push({key,...n,role,scope:\"PRIOR_CP101_CATALOG_IMMUTABLE\",prior_catalog:load(\"CP101:Catalog:Pin\"),prior_key:old.key,prior_record:old,authority});return;}\n  const existing=currentByBlob.get(n.blob);\n  if(existing){if(existing.sha256!==n.sha256||existing.bytes!==n.bytes)throw Error(\"Current mismatch\");aliases.push({key,...n,role,scope:\"CURRENT_INVENTORY_LOGICAL_ALIAS\",canonical_key:existing.key,canonical_path:existing.path,authority});return;}\n  if(physical.some(x=>x.path===path))throw Error(\"Duplicate physical path \"+path);\n  const a={key,path,...n,role,authority};physical.push(a);currentByBlob.set(n.blob,a);\n }\n add(\"cp101_publication_receipt\",\"prior_checkpoint/publication_receipt.json\",{blob:\"11f6f4b0ab19b1b771e073bd73208e12f2f4720d\",sha256:\"a6b65e8281f85fe39dcdcda635ed7908e458d0d1378b291954401f3bd48fc397\",bytes:152648},\"IMMUTABLE_PRIOR_PUBLICATION\",\"CAP_EXACT_PUBLISHED_READBACK\");\n add(\"cp101_continuity_receipt\",\"prior_checkpoint/continuity_receipt.json\",load(\"BRootReview:CP101Continuity:Pin\"),\"OWNED_CONTINUITY_ONLY\",\"EXACT_FRESH_TEXT_READBACK\");\n const ri=load(\"R6Evidence:Published:ArtifactIndex:Parsed\");\n add(\"r6_original_evidence_artifact_index\",\"r6_original/ARTIFACTS.json\",load(\"R6Evidence:Published:ArtifactIndex:Pin\"),\"COMPLETE_INDEPENDENT_ORIGINAL_EVIDENCE_INDEX\",\"CAP8393_EXACT_PUBLISHED_READBACK\");\n for(const a of ri.artifacts)add(\"r6_original_\"+a.key,\"r6_original/\"+a.key+\".json\",a,\"ORIGINAL_RUN_EVIDENCE_OR_COMPLETE_REVIEW\",\"CAP8393_EXACT_PUBLISHED_READBACK\");\n add(\"r7_root_working_recovery_v2\",\"r7_preparation/root_working_recovery_v2.json\",load(\"BRootReview:R7RootArtifactIndex:Pin\"),\"HISTORICAL_WORKING_INVENTORY_WITH_RUNTIME_SUPERSEDED\",\"EXACT_FRESH_TEXT_READBACK\");\n for(const a of root.exact_artifacts){\n  const historical=[\"h07R7RuntimeIntake\",\"h07R7Runtime_bootstrap\",\"h07R7TargetSelectionInitial\"].includes(a.key);\n  add(\"root_\"+a.key,(historical?\"historical_r7_drafts/\":\"root_r7/\")+a.path,a,historical?\"HISTORICAL_NONINVOKED_DRAFT\":\"ROOT_PUBLISHED_AUTHORITY\",load(\"BRootReview:R7RootArtifactIndex:Pin\"));\n }\n add(\"restoration151_artifact_index\",\"restoration151/ARTIFACTS.json\",load(\"BRootReview:R7RestorationArtifactIndex:Pin\"),\"COMPLETE_AUTHOR_RESTORATION_INDEX\",\"EXACT_FRESH_TEXT_READBACK\");\n for(const a of restoration.files)add(\"restoration151_\"+a.path,\"restoration151/\"+a.path,a.pin,a.role,load(\"BRootReview:R7RestorationArtifactIndex:Pin\"));\n add(\"r7_current_runtime_intake\",\"r7_runtime/current_intake.json\",load(\"BRootReview:R7CurrentRuntimeIntake:Pin\"),\"CURRENT_CORRECTED_RUNTIME_AUTHOR_INTAKE\",\"EXACT_FRESH_TEXT_READBACK\");\n add(\"r7_bootstrap_aggregate_correction\",\"r7_runtime/bootstrap_aggregate_correction.json\",runtime.supersedes.correction,\"EXACT_TWO_LINE_AGGREGATE_GUARD_CORRECTION\",load(\"BRootReview:R7CurrentRuntimeIntake:Pin\"));\n for(const [name,p]of Object.entries(runtime.current_runtime))add(\"r7_current_runtime_\"+name,\"r7_runtime/\"+name+\".py\",p,\"CURRENT_RUNTIME_SOURCE_PENDING_INDEPENDENT_REVIEW\",load(\"BRootReview:R7CurrentRuntimeIntake:Pin\"));\n for(const a of root.source_repair_pins)add(\"r7_current_repaired_\"+a.module,\"r7_sources/\"+a.module.replaceAll(\".\",\"/\")+\".lean\",a.source,\"STRICT_PENDING_CURRENT_SOURCE_REPAIR\",load(\"BRootReview:R7RootArtifactIndex:Pin\"));\n for(const k of [\"Review\",\"Intake\",\"Audit\",\"Helpers\",\"ComputedGraphs\"])add(\"cap3924_\"+k,\"reviews/cap3924/\"+k+\".json\",load(\"R7Cut:Published:\"+k+\":Pin\"),\"COMPLETE_INDEPENDENT_CURRENT151_SELECTION_GRAPH_REVIEW\",\"CAP_EXACT_PUBLISHED_READBACK\");\n add(\"orbit3006_review\",\"reviews/orbit3006/Review.json\",load(\"BRootReview:R7Orbit3006Review:Pin\"),\"COMPLETE_INDEPENDENT_CURRENT72_SOURCE_CONTRACT_REVIEW\",\"EXACT_FRESH_TEXT_READBACK\");\n add(\"orbit3006_audit\",\"reviews/orbit3006/Audit.json\",{blob:\"4e84d42354edda183d4f8f8ec6af77c7e9059493\",sha256:\"061f09e67813b44c149e7425a9a4b572ca2274b51610c07d18af23144b891e53\",bytes:1335070},\"COMPLETE_SOURCE_CONTRACT_AUDIT\",\"ORBIT_PUBLISHED_EXACT_READBACK_NOTICE\");\n add(\"orbit3006_helpers\",\"reviews/orbit3006/Helpers.json\",{blob:\"bc81fae5d845dec05b1cd654961a9691248a4158\",sha256:\"fe406d250d7c9848c923369b3d7ac28e0c02bd02a4ef0f7c323ce548fb9bbde4\",bytes:49937},\"SOURCE_CONTRACT_REVIEW_HELPERS\",\"ORBIT_PUBLISHED_EXACT_READBACK_NOTICE\");\n return {schema:\"P196_NATIVE_SYMBOLIC_CHECKPOINT102_PROVISIONAL_INVENTORY_V1\",status:\"PREPARED_APPEND_ONLY_INVENTORY_NOT_A_FROZEN_CHECKPOINT\",author:\"/root/cap_analysis\",repository:\"taco-jpg/p196-algorithm\",\n prior_checkpoint:{commit:\"c00b3f8daaaf965ab9c9d2eb3625a96b484f33ec\",root:\"47e4fd8bf9370d4d633c73ebe5334e2f842f2342\",catalog:load(\"CP101:Catalog:Pin\"),destination:\"research/checkpoints/2fda-native-symbolic/checkpoint101_continuation\"},\n counts:{unique_artifacts:physical.length,logical_aliases:aliases.length,artifact_raw_bytes:physical.reduce((a,b)=>a+b.bytes,0),logical_entries:logicalKeys.size},\n artifacts:physical,aliases,current_input_authority:{pairs:151,members:302,raw_bytes:88997065,registry:load(\"BRootReview:R7Registry151:Pin\"),metadata:load(\"BRootReview:R7Metadata151:Pin\"),sole_new_admission:load(\"BRootReview:R6RootAdmission:Pin\")},\n current_preparation:{source_cut:load(\"BRootReview:R7FullCut:Pin\"),targets:72,prints:157,source_bytes:2016061,groups:{a0:[26,57],b:[43,94],history:[3,6]},runtime_intake:load(\"BRootReview:R7CurrentRuntimeIntake:Pin\"),bootstrap:runtime.current_runtime.bootstrap,source_contract_review:load(\"BRootReview:R7Orbit3006Review:Pin\"),source_graph_review:load(\"R7Cut:Published:Review:Pin\")},\n qualifications:[\"Historical source selections and earlier runtime drafts remain historical. The current source selection is cf651983 and the corrected current bootstrap is ac847304.\",\"Artifact source pins are copied from their exact author/reviewer publication authority; the inventory does not claim a new raw reread of every leaf.\",\"Prior CP101 physical artifacts and aliases are retained by exact catalog reference instead of being copied again.\",\"No new strict result is inferred. R7 complete inner, runtime independent review, final outer, and activation/run receipts will require a later inventory addition.\",\"This inventory creates no tree, commit, checkpoint branch, or activation-reference change.\"],\n pending_additions:[\"R7 corrected-runtime independent review\",\"R7 complete inner and independent review\",\"R7 complete outer and independent review\",\"Root source activation/original run receipt when authorized\"],actual196_resolved:false};\n}"
+  },
+  "input_pins": {
+    "prior_catalog": {
+      "blob": "9799debb787eabe113d4a4bd830a64f958d1d453",
+      "sha256": "544bf8259c6c428ee1c1b2ffbb2bfdd833ec96f0b4af0372da9ac5f265446097",
+      "bytes": 67011,
+      "mode": 292
+    },
+    "root_working_recovery": {
+      "blob": "d512b6ab52e7fbb895bfc4145b52d8685b75daf9",
+      "sha256": "78258e3b9e402a7f79db6f29005a041d176282aa1b48e024c34d5fbebf651f78",
+      "bytes": 35866,
+      "mode": 292
+    },
+    "restoration_index": {
+      "blob": "41808d9c74541cbcab78885bb9937f96642c2fcc",
+      "sha256": "b05d9edbd9cfdb0f22432a1a8df12edffb9df85ef5dc1d8acea6a6b325ad1697",
+      "bytes": 5192,
+      "mode": 292
+    },
+    "runtime_intake": {
+      "blob": "13047aaf58c079dd15294202bbc570de9aa750a8",
+      "sha256": "5b11efa02e183a62143c1b0861d2aabb1671ede3bca8049ee32cc45bded314a6",
+      "bytes": 7451,
+      "mode": 292
+    },
+    "R6_evidence_index": {
+      "blob": "f0b0bd4caa59541bc66cec9ffa7fbe12be32c86c",
+      "sha256": "c18e4ab36118d243c26cab917687bb32590f09f70e0342282c30463a750c4cc8",
+      "bytes": 3615,
+      "mode": 292
+    },
+    "Cap3924": {
+      "blob": "cc2bc48d77f8e817c48ad6d21247379ef110312f",
+      "sha256": "9fdd01460746b9df525173b831d0b97d1c40685423a30f9f8124f13cd9212311",
+      "bytes": 7629,
+      "mode": 292
+    },
+    "Orbit3006": {
+      "blob": "03e8215fbca0608faf4d310821b2cd17287613e8",
+      "sha256": "6b232b7aa264b6f528d421cb39377aa2dc1d5d6153398f13a723ca90065b270a",
+      "bytes": 10147,
+      "mode": 292
+    }
+  },
+  "qualification": "Source data builder only; no project, restoration, compiler, checker, or proof invocation. Prior artifacts are referenced by exact immutable pin.",
+  "counts": {
+    "unique_artifacts": 91,
+    "logical_aliases": 7,
+    "artifact_raw_bytes": 12975410,
+    "logical_entries": 98
+  }
+}
