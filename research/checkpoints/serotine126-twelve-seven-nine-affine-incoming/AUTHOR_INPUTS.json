@@ -1,0 +1,111 @@
+{
+  "source": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! SAME-row incoming continuation of [12,7+9b,9+9c], with b <= c.\nThe predecessor third-nine wrap arm is retained explicitly through its actual low cut.\nNecessary profiles only; no occurrence or global exclusion. Native verification pending. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_outer_at_most_ten\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by\n  have he := next_column_overflow_outer p L ha.1 hg\n  have ht : carry p 1 = p 0 / 10 := by\n    simp only [carry, Nat.add_zero]\n  omega\n\nprivate theorem ng_0_1_eighteen_impossible\n    (x a b : Nat) (h : NgCell x 0 1 18 a b) : False := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem ng_twelve\n    (x a b : Nat) (h : NgCell x 0 0 12 a b) :\n    x = 6 ∧ a = 0 ∧ b = 0 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  have hx : x = 6 := by omega\n  have ha : a = 0 := by omega\n  have hb : b = 0 := by omega\n  exact ⟨hx,ha,hb⟩\n\nprivate theorem ng_twelve_affine_second\n    (x a h b : Nat) (hb : b ≤ 1)\n    (hcell : NgCell x 0 0 (7+9*b) a h) :\n    x = 3+5*b ∧ a = 0 ∧ h = 1-b := by\n  rcases hcell with ⟨_hx, _ha, _hhb, _hl, _hh, _he⟩\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  rcases hbCases with rfl | rfl\n  · have hx : x = 3 := by omega\n    have ha : a = 0 := by omega\n    have hh : h = 1 := by omega\n    exact ⟨hx,ha,hh⟩\n  · have hx : x = 8 := by omega\n    have ha : a = 0 := by omega\n    have hh : h = 0 := by omega\n    exact ⟨hx,ha,hh⟩\n\nprivate theorem ng_twelve_affine_third\n    (x a h b c : Nat) (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (hcell : NgCell x 0 (1-b) (9+9*c) a h) :\n    c = b ∧ x = 9+5*a ∧ b+a ≤ 1 ∧ h = 1-b := by\n  have hcb : c = b := by\n    by_cases hb0 : b = 0\n    · subst b\n      by_cases hc0 : c = 0\n      · exact hc0\n      · have hc1 : c = 1 := by omega\n        subst c\n        exact (ng_0_1_eighteen_impossible x a h hcell).elim\n    · omega\n  subst c\n  rcases hcell with ⟨_hx, _ha, _hhb, _hl, _hh, _he⟩\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  rcases hbCases with rfl | rfl\n  · have hx : x = 9+5*a := by omega\n    have hbound : 0+a ≤ 1 := by omega\n    have hh : h = 1 := by omega\n    exact ⟨rfl,hx,hbound,hh⟩\n  · have ha0 : a = 0 := by omega\n    have hx : x = 9+5*a := by omega\n    have hbound : 1+a ≤ 1 := by omega\n    have hh : h = 0 := by omega\n    exact ⟨rfl,hx,hbound,hh⟩\n\nprivate theorem third_nine_wrap_corner :\n    NgCell 14 0 1 9 1 1 := by\n  unfold NgCell\n  decide\n\ntheorem admissible_twelve_seven_nine_affine_incoming\n    (p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b] := by\n  have hng : carry p L = 0 := by\n    by_cases hzero : carry p L = 0\n    · exact hzero\n    · have hbound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)\n      have hg : carry p L = 1 := by omega\n      have hout := growing_outer_at_most_ten p L ha hg\n      omega\n  have hl0 : carry p 0 = 0 := rfl\n  have hh0 : carry p (L-0) = 0 := by simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_twelve _ _ _\n    (ng_cell p L 0 0 0 12 ha (by omega) hng hl0 hh0 h0)\n  obtain ⟨hp1,hl2,hh2⟩ := ng_twelve_affine_second _ _ _ b hb\n    (ng_cell p L 1 0 0 (7+9*b) ha (by omega) hng hl1 hh1 h1)\n  obtain ⟨hcb,hp2,hbe,hh3⟩ := ng_twelve_affine_third _ _ _ b c hb hc hbc\n    (ng_cell p L 2 0 (1-b) (9+9*c) ha (by omega) hng hl2 hh2 h2)\n  have he : carry p 3 ≤ 1 := carry_bounded p L ha.2.2.1 3 (by omega)\n  refine ⟨hcb,hng,carry p 3,he,hbe,?_,?_,?_⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2]\n  · simp only [hng,hh1,hh2,hh3]\n\ntheorem actual196_twelve_seven_nine_affine_incoming_profile\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b] := by\n  have hW5 : 5 ≤ W := by\n    by_cases hfour : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hi : W-1-1 = 2 := by omega\n      rw [hi,h1,h2] at hs\n      omega\n    · omega\n  obtain ⟨a,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW5\n  obtain ⟨hcb,hng,e,he,hbe,hp,hl,hh⟩ :=\n    admissible_twelve_seven_nine_affine_incoming (columnSum a L) L b c\n      ha (by omega) hb hc hbc\n      ((hcols 0 (by omega)).trans h0)\n      ((hcols 1 (by omega)).trans h1)\n      ((hcols 2 (by omega)).trans h2)\n  have hLW : L = W := by\n    simpa only [nextWidth,if_pos hng] using hwidth\n  exact ⟨hcb,hW5,a,L,e,hprev,ha,hL,hwidth,hcols,hng,hLW,he,hbe,hp,hl,hh⟩\n\n#print axioms P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming\n#print axioms P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile\n",
+  "audit": "import P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b] :=\n  P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming p L b c ha hL hb hc hbc h0 h1 h2\n\nexample\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b] :=\n  P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile k W b c d hk hcanon hW hb hc hbc h0 h1 h2\n\n#print axioms P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming\n#print axioms P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile\n",
+  "module": "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile",
+  "names": [
+    "admissible_twelve_seven_nine_affine_incoming",
+    "actual196_twelve_seven_nine_affine_incoming_profile"
+  ],
+  "rawTypes": {
+    "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": "\n    (p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b]",
+    "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": "\n    (k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b]"
+  },
+  "types": {
+    "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.admissible_twelve_seven_nine_affine_incoming": "(p : Nat → Nat) (L b c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : nextColumns p L 0 = 12)\n    (h1 : nextColumns p L 1 = 7+9*b)\n    (h2 : nextColumns p L 2 = 9+9*c) :\n    c = b ∧ carry p L = 0 ∧\n      ∃ e : Nat, e ≤ 1 ∧ b+e ≤ 1 ∧\n        [p 0,p 1,p 2] = [6,3+5*b,9+5*e] ∧\n        [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,0,e] ∧\n        [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] =\n          [0,0,1-b,1-b]",
+    "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile.actual196_twelve_seven_nine_affine_incoming_profile": "(k W b c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hb : b ≤ 1) (hc : c ≤ 1) (hbc : b ≤ c)\n    (h0 : columnSum d W 0 = 12)\n    (h1 : columnSum d W 1 = 7+9*b)\n    (h2 : columnSum d W 2 = 9+9*c) :\n    c = b ∧ 5 ≤ W ∧\n      ∃ a : Nat → Nat, ∃ L e : Nat,\n        Canonical (orbit 196 (k-1)) a L ∧\n        Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n        nextWidth (columnSum a L) L = W ∧\n        (∀ i : Nat, i < W →\n          nextColumns (columnSum a L) L i = columnSum d W i) ∧\n        carry (columnSum a L) L = 0 ∧ L = W ∧\n        e ≤ 1 ∧ b+e ≤ 1 ∧\n        [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n          [6,3+5*b,9+5*e] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,e] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] =\n          [0,0,1-b,1-b]"
+  },
+  "callers": [
+    [
+      "p",
+      "L",
+      "b",
+      "c",
+      "ha",
+      "hL",
+      "hb",
+      "hc",
+      "hbc",
+      "h0",
+      "h1",
+      "h2"
+    ],
+    [
+      "k",
+      "W",
+      "b",
+      "c",
+      "d",
+      "hk",
+      "hcanon",
+      "hW",
+      "hb",
+      "hc",
+      "hbc",
+      "h0",
+      "h1",
+      "h2"
+    ]
+  ],
+  "donors": [
+    {
+      "name": "NgCell",
+      "body": "private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b",
+      "origin_commit": "6530529ffd8ae046fe82ed4fed83059f91726f91",
+      "origin_path": "research/checkpoints/serotine126-fourteen-three-eight-affine-incoming/sources/FourteenThreeEightAffineIncomingProfile.lean.txt",
+      "status": "EXACT_SOURCE_REUSE_NATIVE_PENDING",
+      "bytes": 172,
+      "sha256": "da3b0658f3e77e3ddbf168c8d3de8ea470c9f003fd6c02616827b2fc3fb4b1d3",
+      "git_blob_sha1": "911e12ff6f806ee4882355e2787e5def0d41addf"
+    },
+    {
+      "name": "ng_cell",
+      "body": "private theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he",
+      "origin_commit": "6530529ffd8ae046fe82ed4fed83059f91726f91",
+      "origin_path": "research/checkpoints/serotine126-fourteen-three-eight-affine-incoming/sources/FourteenThreeEightAffineIncomingProfile.lean.txt",
+      "status": "EXACT_SOURCE_REUSE_NATIVE_PENDING",
+      "bytes": 715,
+      "sha256": "5ef42228628a56d889054fbdfb42b760207e8a29b5b110564d99309c60379a77",
+      "git_blob_sha1": "d6a89ecadccb45a15781ca883f8c369a55fd1683"
+    },
+    {
+      "name": "same_canonical_columns",
+      "body": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]",
+      "origin_commit": "6530529ffd8ae046fe82ed4fed83059f91726f91",
+      "origin_path": "research/checkpoints/serotine126-fourteen-three-eight-affine-incoming/sources/FourteenThreeEightAffineIncomingProfile.lean.txt",
+      "status": "EXACT_SOURCE_REUSE_NATIVE_PENDING",
+      "bytes": 402,
+      "sha256": "59276b6d4b35b98c516cde0d3d5074c473c4a941e28fa66945eb59b4406bec95",
+      "git_blob_sha1": "5b4fdc627b0d10bf3eb164dc01956e277becf68f"
+    },
+    {
+      "name": "actual_predecessor",
+      "body": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm",
+      "origin_commit": "6530529ffd8ae046fe82ed4fed83059f91726f91",
+      "origin_path": "research/checkpoints/serotine126-fourteen-three-eight-affine-incoming/sources/FourteenThreeEightAffineIncomingProfile.lean.txt",
+      "status": "EXACT_SOURCE_REUSE_NATIVE_PENDING",
+      "bytes": 1508,
+      "sha256": "2d2a170d5a34ec6e7efea41cf22ef890ae74aced697fbe217e446a86da757ba5",
+      "git_blob_sha1": "94079b194bfea5404b193ca4c9599d7abefd2a5d"
+    },
+    {
+      "name": "growing_outer_at_most_ten",
+      "body": "private theorem growing_outer_at_most_ten\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) : nextColumns p L 0 ≤ 10 := by\n  have he := next_column_overflow_outer p L ha.1 hg\n  have ht : carry p 1 = p 0 / 10 := by\n    simp only [carry, Nat.add_zero]\n  omega",
+      "origin_commit": "6530529ffd8ae046fe82ed4fed83059f91726f91",
+      "origin_path": "research/checkpoints/serotine126-fourteen-three-eight-affine-incoming/sources/FourteenThreeEightAffineIncomingProfile.lean.txt",
+      "status": "EXACT_SOURCE_REUSE_NATIVE_PENDING",
+      "bytes": 288,
+      "sha256": "db444f7f529204b3b1e58951bd34a5e13740060baa2e8a55f437363a6603b36f",
+      "git_blob_sha1": "09a085683b69a5918cf3e5a8b1ad443909112fa5"
+    },
+    {
+      "name": "ng_0_1_eighteen_impossible",
+      "body": "private theorem ng_0_1_eighteen_impossible\n    (x a b : Nat) (h : NgCell x 0 1 18 a b) : False := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega",
+      "origin_commit": "61105abfeb654867b8fc6cd70fd910a18407d771",
+      "origin_path": "research/checkpoints/serotine126-ten-twelve-explicit-carry-repair/sources/TenTwelveElevenNineIncomingProfile.lean.txt",
+      "status": "EXACT_SOURCE_REUSE_NATIVE_PENDING",
+      "bytes": 159,
+      "sha256": "18d6ff0b521f6b0610fdfe654e62580cfc92b8328cfaad467ade184865190868",
+      "git_blob_sha1": "fb3dc7c70700afeb65acb0c3a44c6a33db3fb3c8"
+    }
+  ]
+}
