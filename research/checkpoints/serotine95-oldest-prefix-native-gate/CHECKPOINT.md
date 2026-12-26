@@ -6,4 +6,6 @@ The fixed scope is one new module, two complete endpoints, three native stages, 
 
 Current delta, function bindings, 135 executed checks, 和 provenance are under initial-width-retry/. The top-level earlier CONTROL_DELTA/FUNCTION_BINDINGS/AUTHOR_CHECKS/publication records remain historical. The genuine prior 314-check independent 和 104-check root reviews remain at their immutable origins; new approvals are pending.
 
-This preparation is UNFROZEN on an isolated branch. Source snapshot binding follows its complete immutable readback; root/peer approvals 和 activation base remain null. No active workflow is added. Root owns review binding 和 activation. No native, original artifact/log, binary payload, or intake call was performed.
+This preparation is UNFROZEN on an isolated branch. The immutable source/control snapshot is 24dea1e455ba178352a615be8de9c4db086b2b3a; all 17 complete core readbacks matched, the exact 15-path core diff passed, 和 all four inherited original placements retained their metadata identities. Root/peer approvals 和 activation base remain null. No active workflow is added. Root owns review binding 和 activation. No native, original artifact/log, binary payload, or intake call was performed.
+
+Current controls must bind reviewed_commit 24dea1e455ba178352a615be8de9c4db086b2b3a under CONTROL_REVIEW_CONTRACT.json. Final documentary edits contain no executable, workflow, source, audit, or review-body changes.
