@@ -1,11 +1,9 @@
-# Mirrored Four Nine Incoming Modes — inactive full1 controller
+# Mirrored incoming modes R1 — inactive exact-source retry
 
-One new module, one complete endpoint audit, three native stages. Only the exact accepted Foundation source/object/trace are copied, with zero old proof stages.
+The original target compiled once and failed with six concrete local-let alias diagnostics. It produced no accepted object, replay or imported audit. Complete 32-file original custody remains byte-identical under original-failure/, including the whole original log, exact compile log and explicit absent members. The original provider intake remains LOG1/archive0 CLOSED.
 
-The current immutable source packet 05cf7cb287a752ba134a84b113a0b6e4687b1524 is bound to Root's independent full1 source review e05b62ec00d0594752491f575ea24a1c4228a4a0. Source, public types and audit remain byte-identical to those reviewed artifacts.
+This retry changes only the reviewed source to packet 82d70305babaae9454b036b16a5d435fca950dac and binds its actual Support 232+9 delta review 75388b4ab89c9fe716af05ece9cbfa5a9149f04e alongside the original Root187+19 complete source review. The five definitional change commands leave the 13 public arguments, whole public type, old private helpers and full1 audit unchanged. No performance or successful-compilation claim is made before its first original R1 run.
 
-The control model is accepted d38 R1 proposal 8290e38cebe6e54a7140b825ba2176ddd35ad057. Its actual original prepared control matches the retained model byte-for-byte and is bound by Root approval 5c19853d7c1ff4168ad00108dec18cb134d8eb36. The d38 theorem is neither imported nor scheduled here. Every original baseline body, including original failure records, remains unchanged in current or historical payload paths.
+One new target, one full endpoint audit, three new stages; only the exact original accepted Foundation is copied. Original branch, directory, native driver loop, engine, run_stage, runtime, 8GiB/1200s/thread1 and warningAsError limits, full audit/axiom checks, exporter and failure handling remain intact. The only driver change is its exact source-authority map. The preparer adds exact delta and original full-review validation, and copies both original authority files as provenance. Workflow R1 title and manifest/control pins are documentary derivations.
 
-The existing native engine, runtime artifact17786433755, hydration validation, 8GiB/1200s/thread1 limits, warningAsError, four-million-heartbeat source option, source policy and bounded failure exporter remain preserved. Current target identities, full1 counts and the exact current Root source-review schema are recorded as reversible changes.
-
-This is an inactive proposal. Root owns final candidate binding, fresh branch guards, activation and sole original intake. Review and publication metadata must stay outside the strict payload directory. Source review is not native acceptance.
+All 126 baseline payload files remain exact at current or historical paths. Root owns fresh branch/head/no-run guards, candidate publication, activation and original receipt collection. Independent review and publication metadata must remain outside the strict payload directory.

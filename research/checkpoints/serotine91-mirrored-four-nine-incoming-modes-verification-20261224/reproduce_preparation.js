@@ -8,7 +8,7 @@ function reproduceModesFoundationPreparation(payload,spec,driver,controlSchema) 
   const short=row.module.split(".").pop();
   stage("work/"+row.module.replaceAll(".","/")+".lean",B(payload["sources/"+short+".lean.txt"]));
   stage(row.audit_path,B(payload[row.audit_path]));
-  for(const name of ["SOURCE_PACKET.json","ENDPOINTS.json","support_source_review.json"]){
+  for(const name of ["SOURCE_PACKET.json","ENDPOINTS.json","support_source_review.json","original_source_packet.json","original_full_source_review.json"]){
    const path="targets/"+short+"/"+name;stage("provenance/"+path,B(payload[path]));
   }
  }
