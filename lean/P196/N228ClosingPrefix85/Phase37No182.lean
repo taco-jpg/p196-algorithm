@@ -155,7 +155,8 @@ private theorem phase37_prefix182_source (P T : List Nat) (z : Nat)
     change (if exitCarry (a::b::c::F).reverse 0=0 then true else false)=true at hgate
     by_cases he : exitCarry (a::b::c::F).reverse 0=0
     · exact he
-    · simp [he] at hgate
+    · rw [if_neg he] at hgate
+      cases hgate
   rw [high_cons,high_cons,high_cons] at hg
   have hp := prefix_three_shifted prior37 a b c 17 18 2 z F T rfl h37
   change prefixFrame prior37 [a,b,c] (exitCarry F.reverse 0)=[17,18,2] at hp
@@ -571,7 +572,8 @@ private theorem phase37_prefix1811_source (P T : List Nat) (z : Nat)
     change (if exitCarry (a::b::c::F).reverse 0=0 then true else false)=true at hgate
     by_cases he : exitCarry (a::b::c::F).reverse 0=0
     · exact he
-    · simp [he] at hgate
+    · rw [if_neg he] at hgate
+      cases hgate
   rw [high_cons,high_cons,high_cons] at hg
   have hp := prefix_three_shifted prior37 a b c 17 18 11 z F T rfl h37
   change prefixFrame prior37 [a,b,c] (exitCarry F.reverse 0)=[17,18,11] at hp
