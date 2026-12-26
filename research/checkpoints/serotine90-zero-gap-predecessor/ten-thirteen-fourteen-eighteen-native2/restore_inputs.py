@@ -29,7 +29,11 @@ HELPER_BLOBS = {
     "preflight.py": "e27171beb608971276347a723ed286db07f8e8a3",
     "run_imported_audits.py": "07d3d4f7eaa06026b6b45c9a4aae1b3b0e92a465",
     "check.py": "868561ac808d6864d63e14953b48f0942bbeb21b",
-    "collect_evidence.py": "19b3f52a61598f03a16b37aa53bf62bac2f73356"
+    "collect_evidence.py": "bfbe5629d762706a0ac0ca318398bd6de0a22d46",
+    "original255-carrier-spec.json": "b1f1263e587dc68597ef49c48da174d1b42deed4",
+    "original255-provider.json": "b7ca59334081aeaf8755d366d08cf0d2c826c971",
+    "original255-collector-summary.json": "9d4d782afbea8c7c150a6bce153e4d6cee877135",
+    "fetch_original255.py": "a06a853c0efc08b9a97f3786cac9adcb4314afe6"
 }
 INPUTS_BLOB = "c0f5a9d2da44edd9870ff7ff6f27856c2d38fc46"
 _bootstrap = _PACKET / "native2_inputs.py"
@@ -67,8 +71,10 @@ def _load_local(filename, module_name):
 
 a = _load_local("foundation_authority.py", "native2_current_foundation_authority")
 f = _load_local("fetch_foundation_parent.py", "native2_current_parent_reader")
-require(a.SPEC_RAW == f.a.SPEC_RAW, "Current helpers disagree on the original parent")
+g = _load_local("fetch_original255.py", "native2_current_outer255_reader")
+require(a.SPEC_RAW == f.a.SPEC_RAW == g.a.SPEC_RAW, "Current helpers disagree on the original parent")
 SPEC = a.SPEC
+CARRIER = g.CARRIER
 AXIOMS = set(t.AXIOMS)
 FOUNDATION = t.FOUNDATION
 
@@ -78,7 +84,9 @@ def regular_bytes(root, name, max_bytes=32 * 1024 * 1024):
 
 
 def require_bound_parent_spec():
-    return a.require_bound_parent_spec()
+    original = a.require_bound_parent_spec()
+    g.require_carrier_spec()
+    return original
 
 
 def require_application_target_pins():
@@ -126,6 +134,8 @@ def expected_manifest(restorer_blob, base_commit):
         "current_foundation_owner": copy.deepcopy(CURRENT_OWNER),
         "original239_genuine_ledger": copy.deepcopy(ORIGINAL239_LEDGER),
         "original_parent_selection": copy.deepcopy(SPEC),
+        "current_acquisition_carrier": copy.deepcopy(CARRIER),
+        "compiler_observation_contract": copy.deepcopy(CARRIER["compiler_observation"]),
         "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
         "separate_capsule_acquisitions": 0,
         "complete_parent_archive_retention_required": True,
@@ -189,7 +199,7 @@ def write_receipt(path, payload):
 def runtime_paths():
     root = Path.cwd().resolve(strict=True)
     tmp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
-    return root, tmp, tmp / SPEC["runtime"]["zip_name"], tmp / SPEC["runtime"]["view_name"]
+    return root, tmp, tmp / CARRIER["runtime"]["zip_name"], tmp / SPEC["runtime"]["view_name"]
 
 
 def protect_sources(root):
@@ -245,13 +255,112 @@ def fingerprint_modules(root, modules):
     return result
 
 
-def measured_compiler(root):
-    result = subprocess.run(["lake", "env", "lean", "--version"], cwd=root / "lean",
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            timeout=30, check=True)
-    text = result.stdout.decode("utf-8", errors="strict").strip()
-    require(text == COMPILER_VERSION, "Live compiler differs from the accepted4.19.0 authority")
+def measured_compiler(root, phase):
+    """Preserve both raw streams before any exit-code or exact-version decision."""
+    require(phase in ("before-acquisition", "before-installation", "after-native"),
+            "Unknown compiler observation phase")
+    root = Path(root).resolve(strict=True)
+    tmp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    stem = APPLICATION_RUNTIME + "-compiler-" + phase
+    stdout_name, stderr_name, receipt_name = stem + ".stdout", stem + ".stderr", stem + ".json"
+    for name in (stdout_name, stderr_name, receipt_name):
+        path = tmp / name
+        require(not path.exists() and not path.is_symlink(), "Compiler observation already exists")
+    command = ["lake", "env", "lean", "--version"]
+    observation = {
+        "schema": "p196-native2-compiler-observation-v1", "status": "STARTED",
+        "source_commit": os.environ["GITHUB_SHA"], "phase": phase,
+        "command": command, "cwd": str(root / "lean"), "timeout_seconds": 30,
+        "expected_version": COMPILER_VERSION, "stderr_used_for_version": False,
+        "returncode": None, "stdout": None, "stderr": None, "timed_out": False,
+        "acceptance_claimed": False,
+    }
+    write_receipt(tmp / receipt_name, observation)
+    started = time.monotonic()
+    failure = None
+    stdout_raw, stderr_raw = b"", b""
+    try:
+        result = subprocess.run(command, cwd=root / "lean",
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                timeout=30, check=False)
+        stdout_raw, stderr_raw = result.stdout, result.stderr
+        observation["returncode"] = result.returncode
+    except subprocess.TimeoutExpired as error:
+        stdout_raw, stderr_raw = error.stdout or b"", error.stderr or b""
+        observation["timed_out"] = True
+        failure = error
+    except BaseException as error:
+        failure = error
+    observation["elapsed_seconds"] = time.monotonic() - started
+    require(isinstance(stdout_raw, bytes) and isinstance(stderr_raw, bytes),
+            "Compiler did not return binary streams")
+    # Each raw stream is durable before return-code, UTF-8, or version checks.
+    f._owned_file_write(tmp, stdout_name, stdout_raw)
+    f._owned_file_write(tmp, stderr_name, stderr_raw)
+    observation.update({"status": "RAW_STREAMS_RETAINED",
+                        "stdout": {"path": stdout_name, "record": record(stdout_raw)},
+                        "stderr": {"path": stderr_name, "record": record(stderr_raw)}})
+    write_receipt(tmp / receipt_name, observation)
+    try:
+        if failure is not None:
+            raise failure
+        require(observation["returncode"] == 0, "Live compiler version command failed")
+        text = stdout_raw.decode("utf-8", errors="strict").strip()
+        require(text == COMPILER_VERSION, "Live compiler differs from the accepted4.19.0 authority")
+    except BaseException as error:
+        observation.update({"status": "FAILED_CLOSED",
+                            "error": {"type": type(error).__name__, "message": str(error)}})
+        write_receipt(tmp / receipt_name, observation)
+        raise
+    observation["status"] = "EXACT_COMPILER_VERSION_PASSED"
+    write_receipt(tmp / receipt_name, observation)
     return text
+
+
+def compiler_observation_record(root, tmp, phase):
+    require(phase in ("before-acquisition", "before-installation", "after-native"),
+            "Unknown compiler record phase")
+    stem = APPLICATION_RUNTIME + "-compiler-" + phase
+    raw = regular_bytes(tmp, stem + ".json")
+    stdout_raw = regular_bytes(tmp, stem + ".stdout")
+    stderr_raw = regular_bytes(tmp, stem + ".stderr")
+    observation = parse_json(raw, "Current strict compiler observation")
+    require(observation["schema"] == "p196-native2-compiler-observation-v1"
+            and observation["status"] == "EXACT_COMPILER_VERSION_PASSED"
+            and observation["source_commit"] == os.environ["GITHUB_SHA"]
+            and observation["phase"] == phase
+            and observation["command"] == ["lake", "env", "lean", "--version"]
+            and observation["cwd"] == str(Path(root).resolve(strict=True) / "lean")
+            and observation["timeout_seconds"] == 30 and observation["returncode"] == 0
+            and observation["timed_out"] is False and observation["stderr_used_for_version"] is False
+            and observation["expected_version"] == COMPILER_VERSION
+            and observation["stdout"] == {"path": stem + ".stdout", "record": record(stdout_raw)}
+            and observation["stderr"] == {"path": stem + ".stderr", "record": record(stderr_raw)}
+            and observation["acceptance_claimed"] is False
+            and stdout_raw.decode("utf-8", errors="strict").strip() == COMPILER_VERSION,
+            "Saved compiler streams or exact strict result differ")
+    return {"receipt": record(raw), "stdout": record(stdout_raw), "stderr": record(stderr_raw),
+            "returncode": 0, "timeout_seconds": 30}
+
+
+def check_compiler_before_acquisition():
+    root, tmp, archive, view = runtime_paths()
+    current_manifest(root)
+    protected = protect_sources(root)
+    c.require_fresh_products_absent(root)
+    retained = tmp / SPEC["runtime"]["zip_name"]
+    require(not archive.exists() and not archive.is_symlink()
+            and not retained.exists() and not retained.is_symlink()
+            and not view.exists() and not view.is_symlink(),
+            "Compiler pre-intake observation must precede original selection")
+    text = measured_compiler(root, "before-acquisition")
+    compare_protected(root, protected)
+    receipt = regular_bytes(tmp, APPLICATION_RUNTIME + "-compiler-before-acquisition.json")
+    print(json.dumps({"schema": "COMPACT_NATIVE2_COMPILER_OBSERVATION_V1",
+                      "status": "EXACT_COMPILER_VERSION_PASSED",
+                      "source_commit": os.environ["GITHUB_SHA"], "compiler_version": text,
+                      "observation": record(receipt), "acceptance_claimed": False},
+                     sort_keys=True))
 
 
 def install_exact(root, name, raw):
@@ -282,38 +391,64 @@ def install_exact(root, name, raw):
 
 
 def validate_acquisition(tmp, archive, authority):
-    """Rehash the complete retained archive; receipts are downstream comparisons only."""
-    identity = f.archive_identity(archive)
-    download_raw = regular_bytes(tmp, SPEC["runtime"]["download_receipt"])
-    selection_raw = regular_bytes(tmp, SPEC["runtime"]["selection_receipt"])
-    download = parse_json(download_raw, "Actual single original251 download")
-    selection = parse_json(selection_raw, "Actual15 raw original251 selection")
-    require(download["schema"] == "p196-native2-original251-download-v1"
-            and download["status"] == "COMPLETE_ARCHIVE_RETAINED_AND_FIFTEEN_RAW_MEMBERS_SELECTED"
+    """Freshly authenticate255 and retained251; receipt fields never install a product."""
+    started = time.monotonic()
+    def remaining():
+        require(time.monotonic() - started <= 300, "Carrier revalidation300-second limit exceeded")
+    retained = tmp / SPEC["runtime"]["zip_name"]
+    transport = g.retained_transport(archive, retained, remaining, materialize=False)
+    compiler = g.require_preacquisition_compiler(Path.cwd().resolve(strict=True), tmp)
+    download_raw = regular_bytes(tmp, CARRIER["runtime"]["download_receipt"])
+    selection_raw = regular_bytes(tmp, CARRIER["runtime"]["selection_receipt"])
+    download = parse_json(download_raw, "Actual single original255 download")
+    selection = parse_json(selection_raw, "Actual retained251 fifteen-member selection")
+    require(download["schema"] == "p196-native2-original255-download-v1"
+            and download["status"] == "COMPLETE255_RETAINED251_AND_FIFTEEN_RAW_MEMBERS_AUTHENTICATED"
             and download["source_commit"] == os.environ["GITHUB_SHA"]
-            and download["parent"] == SPEC["parent"] and download["archive"] == identity
+            and download["parent"] == CARRIER["parent"]
+            and download["archive"] == transport["archive"] and download["transport"] == transport
+            and download["compiler_before_acquisition"] == compiler
             and download["archive_endpoint_request_count"] == download["archive_transfer_count"]
                 == download["current_parent_acquisitions"] == 1
-            and download["old_provider_acquisitions"] == download["fresh_provider_metadata_request_count"] == 0
+            and download["original251_provider_acquisitions"] == download["old_provider_acquisitions"]
+                == download["fresh_provider_metadata_request_count"] == 0
             and download["selection"] == record(selection_raw)
             and download["acceptance_claimed"] is False and 0 <= download["elapsed_seconds"] <= 300,
-            "Actual single-parent intake accounting differs")
-    require(selection["schema"] == "p196-native2-original251-selected-raw-view-v1"
-            and selection["status"] == "FIFTEEN_RAW_MEMBERS_AUTHENTICATED_NO_PRODUCT_ADMISSION"
-            and selection["actual_carrier"] == SPEC["parent"] and selection["archive"] == identity
-            and selection["complete_archive_retained"] is True
-            and selection["archive_total_files"] == 22994
+            "Actual single255 intake accounting differs")
+    raw251binding = authority["selected_data"]["authority/carrier-binding.json"]
+    binding251 = parse_json(raw251binding, "Freshly authenticated original251 binding")
+    prior = {
+        "archive": transport["retained_original251_archive"], "archive_total_files": 22994,
+        "archive_declared_uncompressed_bytes": len(raw251binding) + sum(
+            pin["bytes"] for pin in binding251["files"].values()),
+        "all_unselected_payloads_inflated_or_rehashed": False,
+        "complete_archive_retained": True,
+        "original239_binding": authority["records"]["authority/original239-binding.json"],
+        "carrier_binding": authority["records"]["authority/carrier-binding.json"],
+        "exact_original239_prefix": SPEC["original239_prefix"],
+        "files": authority["records"],
+        "source_member_map": authority["compact_authority"]["source_member_map"],
+    }
+    require(selection["schema"] == "p196-native2-original255-retained251-selected-view-v1"
+            and selection["status"] == "COMPLETE255_AND_RETAINED251_AUTHENTICATED_FIFTEEN_RAW_MEMBERS_SELECTED"
+            and selection["source_commit"] == os.environ["GITHUB_SHA"]
+            and selection["actual_carrier"] == CARRIER["parent"]
+            and selection["transport"] == transport and selection["original251_selection"] == prior
             and selection["files"] == authority["records"]
             and selection["source_member_map"] == authority["compact_authority"]["source_member_map"]
-            and selection["exact_original239_prefix"] == SPEC["original239_prefix"]
-            and selection["old_provider_acquisitions"] == selection["separate_capsule_acquisitions"] == 0
+            and selection["original251_provider_acquisitions"] == selection["old_original_provider_acquisitions"]
+                == selection["separate_capsule_acquisitions"] == 0
             and selection["current_parent_acquisitions"] == 1
             and selection["accepted_input_compilations"] == selection["accepted_input_replays"]
-                == selection["ledger_entries_synthesized"] == 0
+                == selection["ledger_entries_synthesized"] == selection["source_overwrites"] == 0
             and selection["acceptance_claimed"] is False,
-            "Measured selected member identities differ from the actual intake")
-    return {"archive": identity, "download_receipt": record(download_raw),
-            "selection_receipt": record(selection_raw), "current_parent_acquisitions": 1,
+            "Measured retained251 member identities or provider scope differ")
+    return {"archive": transport["archive"],
+            "retained_original251_archive": transport["retained_original251_archive"],
+            "outer255_binding": transport["binding"],
+            "download_receipt": record(download_raw), "selection_receipt": record(selection_raw),
+            "compiler_before_acquisition": compiler,
+            "current_parent_acquisitions": 1, "original251_provider_acquisitions": 0,
             "old_original_provider_acquisitions": 0, "separate_capsule_acquisitions": 0}
 
 
@@ -337,7 +472,8 @@ def prepare_restore_admit():
         # This call establishes live authority immediately before installation.
         authority = a.authenticate_foundation(root, view)
         acquisition = validate_acquisition(tmp, archive, authority)
-        compiler = measured_compiler(root)
+        compiler = measured_compiler(root, "before-installation")
+        compiler_capture = compiler_observation_record(root, tmp, "before-installation")
         install = {**authority["products"], LEDGER: authority["ledger_raw"]}
         require(len(install) == 8 and len(authority["products"]) == 7,
                 "Only seven products plus the untouched genuine ledger may be installed")
@@ -376,6 +512,7 @@ def prepare_restore_admit():
             "foundation_key_present_in_genuine_ledger": False,
             "fresh_products_absent": list(APPLICATION_FRESH_PRODUCT_PATHS),
             "protected_sources": protected, "compiler_version_observation": compiler,
+            "compiler_observation_record": compiler_capture,
             "retained_modules": 1, "retained_products": 7, "installed_files_including_ledger": 8,
             "accepted_input_compilations": 0, "accepted_input_replays": 0,
             "ledger_entries_synthesized": 0, "source_overwrites": 0,
@@ -435,6 +572,7 @@ def validate_intake(root, tmp, manifest_raw, manifest, authority):
                 == intake["ledger_entries_synthesized"] == intake["source_overwrites"]
                 == intake["historical_controller_calls"] == 0
             and intake["compiler_version_observation"] == COMPILER_VERSION
+            and intake["compiler_observation_record"] == compiler_observation_record(root, tmp, "before-installation")
             and 0 <= intake["elapsed_seconds"] <= 300, "Old intake scope/limits differ")
     require(intake["installed_dependency_fingerprints"] ==
                 fingerprint_modules(root, APPLICATION_ACCEPTED_MODULES),
@@ -585,7 +723,9 @@ def finish_after_and_check():
     try:
         # Read all selected raw authorities anew. An old intake flag is never an authority.
         authority = a.authenticate_foundation(root, view)
-        measured_compiler(root)
+        measured_compiler(root, "after-native")
+        compiler_captures = {phase: compiler_observation_record(root, tmp, phase)
+                             for phase in ("before-acquisition", "before-installation", "after-native")}
         intake_raw, intake = validate_intake(root, tmp, manifest_raw, manifest, authority)
         canonical = validate_current_canonical(root, tmp, manifest, authority)
         full_raw, full = validate_full_imported(root, tmp, canonical)
@@ -597,6 +737,7 @@ def finish_after_and_check():
                 "Final seven retained products differ from their genuine current before epoch")
         after = {
             "schema": AFTER_SCHEMA, "status": "ALL7_RETAINED_PRODUCTS_PRESERVED_FINAL21_VERIFIED",
+            "compiler_observations": compiler_captures,
             "source_commit": os.environ["GITHUB_SHA"], "base_commit": manifest["base_commit"],
             "manifest": record(manifest_raw), "intake": record(intake_raw),
             "original_foundation_authority": authority["compact_authority"],
@@ -628,6 +769,7 @@ def finish_after_and_check():
         after_pin = write_receipt(after_path, after)
         result = {
             "schema": ACCEPTANCE_SCHEMA, "status": "TWO_FIRST_AND_SIX_FULL_STATEMENTS_ACCEPTED",
+            "compiler_observations": compiler_captures,
             "source_commit": os.environ["GITHUB_SHA"], "base_commit": manifest["base_commit"],
             "manifest": record(manifest_raw), "intake": record(intake_raw), "after": after_pin,
             "canonical_report": record(canonical["report_raw"]), "canonical_log": record(canonical["log_raw"]),
@@ -657,11 +799,12 @@ def finish_after_and_check():
             "separate_capsule_acquisitions": 0,
             "evidence_scope": (
                 "One previously accepted Foundation object is admitted through exact original239 "
-                "member records in the complete original251 carrier. Its seven products and source "
+                "member records in the complete original251 ZIP retained inside authenticated255. "
+                "No251 provider request is repeated. Its seven products and source "
                 "match the independently accepted92af replay key. The original239 raw ledger is "
                 "preserved before native and gains exactly two actual current FIRST keys. Foundation's "
                 "known absent ledger entry remains absent. This is not a new63-module historical "
-                "acceptance audit and does not require a successful251 fresh-native result."),
+                "acceptance audit and requires no successful251 or255 fresh-native result."),
             "mathematical_scope": (
                 "The two unchanged sources prove their exact six supplied-row and actual-orbit "
                 "incoming exclusions. Their complete premises are retained; no general P196 resolution "
@@ -696,9 +839,11 @@ def finish_after_and_check():
 
 
 if __name__ == "__main__":
-    require(len(sys.argv) == 2 and sys.argv[1] in ("prepare_restore_admit", "after"),
-            "Usage: restore_inputs.py prepare_restore_admit|after")
-    if sys.argv[1] == "prepare_restore_admit":
+    require(len(sys.argv) == 2 and sys.argv[1] in ("check_compiler", "prepare_restore_admit", "after"),
+            "Usage: restore_inputs.py check_compiler|prepare_restore_admit|after")
+    if sys.argv[1] == "check_compiler":
+        check_compiler_before_acquisition()
+    elif sys.argv[1] == "prepare_restore_admit":
         prepare_restore_admit()
     else:
         finish_after_and_check()
