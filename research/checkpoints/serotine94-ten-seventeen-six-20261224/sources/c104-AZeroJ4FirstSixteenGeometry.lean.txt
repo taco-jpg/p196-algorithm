@@ -1,0 +1,176 @@
+import P196.Direct196Overflow.AZeroJ4FirstSixteenPrefixRoom
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+At an actual H centre, upper carry reflection preserves upperScore mod11.
+The tracked first-Sixteen residue excludes the centre itself.
+The full Zero prefix locates a reflected earlier Sixteen before entry.
+No half-width assumption is supplied.
+-/
+namespace Direct196Overflow.AZeroJ4FirstSixteenGeometry
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4ZeroFLowerRun
+open Direct196Overflow.AZeroJ4UpperModEleven
+open Direct196Overflow.AZeroJ4FirstSixteenUpper
+open Direct196Overflow.AZeroJ4FirstSixteenPrefixRoom
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem physical_upper_centre_score
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (k : Nat)
+    (haP : Admissible (W 1) (q 1))
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r<6 → W r=W 6)
+    (hg : UpperGrowth (fun r => actualState (W r) (q r) k))
+    (hcentre : 2*k=W 1) :
+    upperScore (fun r => actualState (W r) (q r) k)%11=
+      upperScore (fun r => actualState (W r) (q r) (k+1))%11 := by
+  let s := fun r => actualState (W r) (q r) k
+  let t := fun r => actualState (W r) (q r) (k+1)
+  have positive : 0<k := by
+    have hw := haP.1
+    omega
+  have inside : k<W 1 := by omega
+  have previousInside : k-1<W 1 := by omega
+  have growth : carry (q 1) (W 1)=1 := hg.1
+  have currentIndex : W 1-k=k := by omega
+  have previousIndex : W 1-(k+1)=k-1 := by omega
+  have sl : (s 1).low=carry (q 1) k := rfl
+  have sh : (s 1).high=carry (q 1) k := by
+    change carry (q 1) (W 1-k)=carry (q 1) k
+    rw [currentIndex]
+  have sd : (s 1).delay.toNat=output (q 1) k := by
+    change (if carry (q 1) (W 1)=0 then (-1 : Int)
+      else Int.ofNat (extended (q 1) (W 1) (W 1-k))).toNat=
+        output (q 1) k
+    rw [growth]
+    change extended (q 1) (W 1) (W 1-k)=output (q 1) k
+    simp only [currentIndex,extended,if_pos inside]
+  have tl : (t 1).low=carry (q 1) (k+1) := rfl
+  have th : (t 1).high=carry (q 1) (k-1) := by
+    change carry (q 1) (W 1-(k+1))=carry (q 1) (k-1)
+    rw [previousIndex]
+  have td : (t 1).delay.toNat=output (q 1) (k-1) := by
+    change (if carry (q 1) (W 1)=0 then (-1 : Int)
+      else Int.ofNat (extended (q 1) (W 1) (W 1-(k+1)))).toNat=
+        output (q 1) (k-1)
+    rw [growth]
+    change extended (q 1) (W 1) (W 1-(k+1))=output (q 1) (k-1)
+    simp only [previousIndex,extended,if_pos previousInside]
+  have inputReflection : q 1 k=q 1 (k-1) := by
+    have reflected := haP.2.2.2.1 k inside
+    have index : W 1-1-k=k-1 := by omega
+    simpa only [index] using reflected
+
+  have previousStep : (k-1)+1=k := by omega
+  have previousOutput := column_equation (q 1) (k-1)
+  rw [previousStep] at previousOutput
+  have currentOutput := column_equation (q 1) k
+  have pWeight : pCarryWeight (s 1)+11*((t 1).low+(t 1).high)=
+      pCarryWeight (t 1)+22*(s 1).low := by
+    unfold pCarryWeight
+    rw [sl,sh,sd,tl,th,td]
+    omega
+  have swapped : ∀ r, 2≤r → r<6 →
+      (s r).high=(t r).low ∧ (t r).high=(s r).low := by
+    intro r hr h6
+    have width := hsame r hr h6
+    have indexCurrent : W r-k=k+1 := by omega
+    have indexNext : W r-(k+1)=k := by omega
+    change carry (q r) (W r-k)=carry (q r) (k+1) ∧
+      carry (q r) (W r-(k+1))=carry (q r) k
+    exact ⟨congrArg (carry (q r)) indexCurrent,
+      congrArg (carry (q r)) indexNext⟩
+  have lc := swapped 2 (by decide) (by decide)
+  have kc := swapped 3 (by decide) (by decide)
+  have jc := swapped 4 (by decide) (by decide)
+  have ic := swapped 5 (by decide) (by decide)
+  have upperWeight : upperLow s+upperHigh s=upperLow t+upperHigh t := by
+    unfold upperLow upperHigh
+    omega
+  change upperScore s%11=upperScore t%11
+  unfold upperScore
+  omega
+
+def UpperTrackedFirstSixteenGeometry
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i m : Nat) : Prop :=
+  ∃ k, i≤k ∧ k<W 1 ∧ k<W 6 ∧
+    (∀ j, i≤j → j<k →
+      ZeroFLowerProfile (fun r => actualState (W r) (q r) j) ∧
+      PNineLowerZero (fun r => actualState (W r) (q r) j)
+        (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) ∧
+    ZeroFLowerProfile (fun r => actualState (W r) (q r) k) ∧
+    PNineLowerSixteen (fun r => actualState (W r) (q r) k)
+      (fun r => actualState (W r) (q r) (k+1)) (fun r => q r k) ∧
+    (∀ j, i≤j → j≤k →
+      UpperGrowth (fun r => actualState (W r) (q r) j) ∧
+      UpperResidue (fun r => actualState (W r) (q r) j)) ∧
+    (∀ r, 1≤r → r<11 → k<W r) ∧
+    (∀ r, 2≤r → r<11 → k+1<W r) ∧
+    m+3≤k ∧ k+m+2<W 1 ∧ 2*m+6≤W 1 ∧
+    (∀ r, 1≤r → r<11 → k+m+2<W r) ∧
+    2*k≠W 1 ∧ q 6 (W 1-k)=16 ∧ m+3≤W 1-k ∧
+    (2*k<W 1 ∨ W 1-k<i)
+
+theorem physical_first_sixteen_geometry
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i m : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r<6 → W r=W 6)
+    (htracked : UpperTrackedFirstSixteenPrefixRoom W q i m) :
+    UpperTrackedFirstSixteenPrefixRoom W q i m ∧
+      UpperTrackedFirstSixteenGeometry W q i m := by
+  refine ⟨htracked,?_⟩
+  obtain ⟨k,hik,hkP,hkH,hzeroPrefix,hprofile,hSixteen,htrack,hfit,hnextFit,
+    leftRoom,rightRoom,width,allRoom⟩ := htracked
+  have sixteen : q 6 k=16 := hSixteen.2.1
+  have current := htrack k hik (Nat.le_refl k)
+  have ht : ∀ r, 1≤r → r<6 →
+      Transition (actualState (W r) (q r) k) (q r k)
+        (actualState (W r) (q r) (k+1)) := by
+    intro r hr h6
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      k (hfit r hr (by omega))
+  have he : ∀ r, 1≤r → r<6 →
+      emit (actualState (W r) (q r) k) (q r k)
+        (actualState (W r) (q r) (k+1)).high=q (r+1) k := by
+    intro r hr h6
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      k (hfit r hr (by omega))).trans
+        (hcols r (by omega) k (hfit (r+1) (by omega) (by omega))).symm
+  have scoreStep := (upper_score_column
+    (fun r => actualState (W r) (q r) k)
+    (fun r => actualState (W r) (q r) (k+1))
+    (fun r => q r k) current.1 ht he).2
+  rw [sixteen] at scoreStep
+  have notCentre : 2*k≠W 1 := by
+    intro centre
+    have equalScore := physical_upper_centre_score W q k
+      (ha 1 (by decide)) hgap hsame current.1 centre
+    have residue := current.2
+    unfold UpperResidue at residue
+    rcases residue with zero | nine <;> omega
+  have reflected : q 6 (W 1-k)=16 := by
+    have symmetry := (ha 6 (by decide)).2.2.2.1 k hkH
+    have index : W 6-1-k=W 1-k := by omega
+    rw [index] at symmetry
+    exact symmetry.symm.trans sixteen
+  have reflectedRoom : m+3≤W 1-k := by omega
+  have orientation : 2*k<W 1 ∨ W 1-k<i := by
+    by_cases left : 2*k<W 1
+    · exact Or.inl left
+    · apply Or.inr
+      by_cases before : W 1-k<i
+      · exact before
+      · have earlier : W 1-k<k := by omega
+        have nine := (hzeroPrefix (W 1-k) (by omega) earlier).2.2.1
+        omega
+  exact ⟨k,hik,hkP,hkH,hzeroPrefix,hprofile,hSixteen,htrack,hfit,hnextFit,
+    leftRoom,rightRoom,width,allRoom,notCentre,reflected,reflectedRoom,orientation⟩
+
+end Direct196Overflow.AZeroJ4FirstSixteenGeometry
