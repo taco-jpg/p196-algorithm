@@ -1,0 +1,1423 @@
+{
+  "schema": "P196.native195-recovery2-fixture-complete-api.v1",
+  "status": "SOURCE_ONLY_NOT_INVOKED",
+  "reader": {
+    "git_blob": "d45eb7cd186b5b8ae2db7d4017031f25baf65093",
+    "bytes": 21173,
+    "sha256": "9ca1b33ceb77e269ca9b4d621597abbdaf5a3b665099cb885505d0f999b3b3d2"
+  },
+  "fixture": {
+    "git_blob": "cb6d4704a3bbfbedb668b45ba0b6f3515a373ce2",
+    "bytes": 32241,
+    "sha256": "860f1eec69d270c62bab1b56a6629b347e81081f9ee98c5d57a5c9d34f3d9588"
+  },
+  "reader_declarations": [
+    {
+      "name": "require",
+      "first_line": 42,
+      "last_line": 44,
+      "full": "def require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n",
+      "pin": {
+        "git_blob": "ab5f9729d315720977565303a7f1f128eba18bf9",
+        "bytes": 91,
+        "sha256": "01ead212f2d2d8e5ff5888ace6d7b135a95e36bc19bff5231a515f0d30faa9d6"
+      }
+    },
+    {
+      "name": "strict_json",
+      "first_line": 46,
+      "last_line": 53,
+      "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+      "pin": {
+        "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+        "bytes": 280,
+        "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+      }
+    },
+    {
+      "name": "pin_bytes",
+      "first_line": 55,
+      "last_line": 57,
+      "full": "def pin_bytes(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n",
+      "pin": {
+        "git_blob": "82f9dce99741d517ba0072f90f5988ca3dfd6d89",
+        "bytes": 193,
+        "sha256": "7812c17c6d9877d8b4524d0f47f34b7953750087863bda7cebfbc6f951b08635"
+      }
+    },
+    {
+      "name": "verify_bytes",
+      "first_line": 59,
+      "last_line": 62,
+      "full": "def verify_bytes(raw, expected):\n    actual = pin_bytes(raw)\n    require(all(actual[k] == expected[k] for k in (\"bytes\", \"sha256\", \"git_blob\")), \"exact file pin\")\n    return actual\n",
+      "pin": {
+        "git_blob": "d440ba4099e923d84ccf72e5c16aba8b589e5983",
+        "bytes": 181,
+        "sha256": "fff7ebd4a6bdf4e5631800379bb0d3c4ffcef0ceeca13ca48e62c46eae9fc1c1"
+      }
+    },
+    {
+      "name": "atomic_json",
+      "first_line": 64,
+      "last_line": 71,
+      "full": "def atomic_json(path, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    temporary = path.with_name(path.name + \".new\")\n    with temporary.open(\"wb\") as handle:\n        handle.write(raw)\n        handle.flush()\n        os.fsync(handle.fileno())\n    os.replace(temporary, path)\n",
+      "pin": {
+        "git_blob": "9d164fb820168602771caef5659ef212dee545e7",
+        "bytes": 309,
+        "sha256": "fcc7437ea874b38ca6432e9d0f4da020477d2009f5a55e770cb63f95a46fca65"
+      }
+    },
+    {
+      "name": "git_read",
+      "first_line": 73,
+      "last_line": 80,
+      "full": "def git_read(args, root):\n    env = dict(os.environ)\n    env.pop(\"GH_TOKEN\", None)\n    env.pop(\"GITHUB_TOKEN\", None)\n    process = subprocess.run([\"git\", *args], cwd=root, env=env, check=False,\n                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)\n    require(process.returncode == 0 and len(process.stdout) <= 2097152, \"bounded Git metadata read\")\n    return process.stdout\n",
+      "pin": {
+        "git_blob": "2f1edb1a8b46798d6f2760e080657053f2855b07",
+        "bytes": 410,
+        "sha256": "25e828bf56bf3a8d85789a18e3673978c9f65c8bd80d346c47a4713a9db17e76"
+      }
+    },
+    {
+      "name": "validate_activation",
+      "first_line": 82,
+      "last_line": 114,
+      "full": "def validate_activation(raw, cfg, root):\n    require(cfg[\"ready\"] is True, \"inert configuration\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY, \"repository identity\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push-only recovery\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH, \"reserved recovery branch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated recovery run refused\")\n    require(os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n            REPOSITORY + \"/\" + WORKFLOW + \"@refs/heads/\" + BRANCH, \"workflow identity\")\n    require(hashlib.sha256(raw).hexdigest() == os.environ.get(\"P196_INPUTS_SHA256\"), \"bootstrap digest\")\n    head = os.environ[\"GITHUB_SHA\"]\n    require(re.fullmatch(\"[0-9a-f]{40}\", head) is not None, \"activation head\")\n    require(git_read([\"rev-parse\", \"HEAD\"], root).decode().strip() == head, \"checkout head\")\n    rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", head], root).decode().strip().split()\n    require(len(rows) == 2, \"activation sole parent\")\n    parent = rows[1]\n    previous_rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", parent], root).decode().strip().split()\n    require(len(previous_rows) == 2 and previous_rows[1] == cfg[\"source_stage_commit\"], \"source-stage parent\")\n    require(git_read([\"rev-parse\", cfg[\"source_stage_commit\"] + \"^{tree}\"], root).decode().strip()\n            == cfg[\"source_stage_tree\"], \"source-stage tree\")\n    config_path = GATE + \"/gate/INPUTS.json\"\n    before = git_read([\"show\", parent + \":\" + config_path], root)\n    require(before.count(b'\"ready\": false') == 1 and\n            before.replace(b'\"ready\": false', b'\"ready\": true', 1) == raw, \"ready-only inverse\")\n    before_workflow = git_read([\"show\", parent + \":\" + WORKFLOW], root)\n    after_workflow = (root / WORKFLOW).read_bytes()\n    old_digest = hashlib.sha256(before).hexdigest().encode()\n    new_digest = hashlib.sha256(raw).hexdigest().encode()\n    require(before_workflow.count(old_digest) == 1 and\n            before_workflow.replace(old_digest, new_digest, 1) == after_workflow, \"workflow digest-only inverse\")\n    changed = git_read([\"diff\", \"--name-status\", parent, head], root).decode().splitlines()\n    require(sorted(changed) == sorted([\"M\\t\" + config_path, \"M\\t\" + WORKFLOW]), \"exact two activation paths\")\n    return {\"head\": head, \"sole_parent\": parent, \"source_stage\": cfg[\"source_stage_commit\"],\n            \"source_stage_tree\": cfg[\"source_stage_tree\"], \"ready_only_inverse\": True}\n",
+      "pin": {
+        "git_blob": "3ef27f91e5fb1d6fa9d31595b008413f98a68088",
+        "bytes": 2508,
+        "sha256": "e8530be49688d7840d69f40de5b538c6c320d0afc8678b8b357482e54ca126a8"
+      }
+    },
+    {
+      "name": "validate_original",
+      "first_line": 116,
+      "last_line": 129,
+      "full": "def validate_original(run, jobs):\n    require(run[\"id\"] == ORIGINAL[\"run_id\"] and run[\"run_attempt\"] == 1, \"original run/attempt\")\n    require(run[\"head_sha\"] == ORIGINAL[\"head_sha\"] and run[\"head_branch\"] == ORIGINAL[\"branch\"],\n            \"original run source\")\n    require(run[\"path\"] == ORIGINAL[\"workflow\"] and run[\"event\"] == \"push\", \"original workflow\")\n    require(run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"cancelled\", \"original terminal state\")\n    require(jobs[\"total_count\"] == len(jobs[\"jobs\"]), \"complete original job page\")\n    selected = [job for job in jobs[\"jobs\"] if job[\"id\"] == ORIGINAL[\"job_id\"]]\n    require(len(selected) == 1, \"single exact original job\")\n    job = selected[0]\n    require(job[\"run_id\"] == ORIGINAL[\"run_id\"] and job[\"run_attempt\"] == 1, \"original job run/attempt\")\n    require(job[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"original job head\")\n    require(job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"cancelled\", \"original job terminal state\")\n    return job\n",
+      "pin": {
+        "git_blob": "ec643a51c69681b90e48a596644179de042f2308",
+        "bytes": 1018,
+        "sha256": "58ef9064576a7a114a66b5a165a3425d2abfb436b04912aee7129188b86caec4"
+      }
+    },
+    {
+      "name": "validate_frozen",
+      "first_line": 131,
+      "last_line": 161,
+      "full": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native195-original-log-recovery2-inputs-v1\", \"input schema\")\n    require(cfg[\"repository\"] == REPOSITORY and cfg[\"branch\"] == BRANCH and\n            cfg[\"workflow\"] == WORKFLOW, \"fixed recovery route\")\n    require(cfg[\"original\"] == ORIGINAL and cfg[\"limits\"] == LIMITS, \"fixed original identity and limits\")\n    require(cfg[\"original_log_acquisition_attempt\"] == 2 and cfg[\"required_synthetic_tests\"] == 12,\n            \"explicit second original-log acquisition\")\n    require(set(cfg[\"bindings\"]) == set(BINDING_FILES), \"exact three historical bindings\")\n    bound = {}\n    for label, filename in BINDING_FILES.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, cfg[\"bindings\"][label])\n        bound[label] = strict_json(raw)\n    terminal = bound[\"terminal_metadata\"]\n    validate_original(terminal[\"run\"], {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]})\n    require(terminal[\"artifacts\"] == [], \"preserved original artifact inventory\")\n    first = bound[\"first_request_failure\"]\n    require(first[\"run_id\"] == ORIGINAL[\"run_id\"] and first[\"job_id\"] == ORIGINAL[\"job_id\"] and\n            first[\"run_attempt\"] == 1 and first[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"first request identity\")\n    require(first[\"job_log_requests\"] == 1 and first[\"artifact_acquisitions\"] == 0 and\n            first[\"returned_original_log_bytes\"] == 0 and first[\"returned_original_result_bytes\"] == 0 and\n            first[\"returned_original_object_bytes\"] == 0, \"first request counts\")\n    require(first[\"underlying_transport_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"first unknown outcome preserved\")\n    latch = bound[\"first_request_latch\"]\n    require(latch[\"request_ordinal\"] == 1 and latch[\"run_id\"] == ORIGINAL[\"run_id\"] and\n            latch[\"job_id\"] == ORIGINAL[\"job_id\"] and latch[\"head_sha\"] == ORIGINAL[\"head_sha\"],\n            \"original first-request latch\")\n    return {\"original\": ORIGINAL, \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"current_original_log_acquisition_attempt\": 2,\n            \"complete_historical_pins\": cfg[\"bindings\"], \"proof_or_object_acceptance\": False}\n",
+      "pin": {
+        "git_blob": "283ca8099f86eec14ea6b696623d5899ae61b602",
+        "bytes": 2215,
+        "sha256": "27aad1d4d464cfde6afb9a630d01d638d107b8b70bfc845ce6663f954f47bb69"
+      }
+    },
+    {
+      "name": "validate_redirect",
+      "first_line": 163,
+      "last_line": 173,
+      "full": "def validate_redirect(location):\n    parsed = urllib.parse.urlsplit(location)\n    hostname = (parsed.hostname or \"\").lower()\n    trusted = (hostname.endswith(\".blob.core.windows.net\") or\n               hostname.endswith(\".actions.githubusercontent.com\") or\n               hostname == \"results-receiver.actions.githubusercontent.com\")\n    require(parsed.scheme == \"https\" and trusted and parsed.username is None and parsed.password is None\n            and parsed.port in (None, 443) and not parsed.fragment, \"trusted HTTPS log redirect\")\n    return {\"scheme\": \"https\", \"host\": hostname,\n            \"complete_signed_url_sha256\": hashlib.sha256(location.encode()).hexdigest(),\n            \"signed_url_not_retained\": True, \"authorization_forwarded\": False}\n",
+      "pin": {
+        "git_blob": "38354c857137a5d3f6ae7cc9eb643d79e0ba2928",
+        "bytes": 754,
+        "sha256": "7a3b05374670578d8318c7a49b6a05fec0337a96beae38cce113d9620cf4bf4b"
+      }
+    },
+    {
+      "name": "pin_file",
+      "first_line": 175,
+      "last_line": 194,
+      "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+      "pin": {
+        "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+        "bytes": 909,
+        "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+      }
+    },
+    {
+      "name": "stream_body",
+      "first_line": 196,
+      "last_line": 219,
+      "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+      "pin": {
+        "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+        "bytes": 1063,
+        "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+      }
+    },
+    {
+      "name": "NoRedirect",
+      "first_line": 221,
+      "last_line": 223,
+      "full": "class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, request, handle, code, message, headers, new_url):\n        return None\n",
+      "pin": {
+        "git_blob": "fbe4499908e250588a8d190f5a0fd41976b243fb",
+        "bytes": 156,
+        "sha256": "43e188f71641dee450dee542eded0daa624f828c26431e0b859be44ae23fa42a"
+      }
+    },
+    {
+      "name": "API",
+      "first_line": 225,
+      "last_line": 299,
+      "full": "class API:\n    def __init__(self, token, output):\n        self.token = token\n        self.output = output\n        self.opener = urllib.request.build_opener(NoRedirect())\n\n    def record(self, row):\n        HTTP_READS.append(row)\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return row\n\n    def request(self, path, label):\n        require(path.startswith(\"/repos/\" + REPOSITORY + \"/actions/\"), \"confined original Actions API\")\n        row = self.record({\"kind\": label, \"api_path\": path, \"request_started\": True,\n                           \"retry_count\": 0, \"status\": \"RESPONSE_PENDING\"})\n        request = urllib.request.Request(\"https://api.github.com\" + path, headers={\n            \"Accept\": \"application/vnd.github+json\", \"Authorization\": \"Bearer \" + self.token,\n            \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"p196-native195-log-recovery2\",\n            \"Accept-Encoding\": \"identity\"})\n        try:\n            response = self.opener.open(request, timeout=LIMITS[\"http_timeout_seconds\"])\n        except urllib.error.HTTPError as error:\n            row[\"http_status\"] = error.code\n            row[\"status\"] = \"HTTP_RESPONSE\"\n            atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n            raise\n        row[\"http_status\"] = response.status\n        row[\"status\"] = \"HTTP_RESPONSE\"\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return response\n\n    def get_json(self, path, label):\n        with self.request(path, label) as response:\n            require(response.status == 200, \"original metadata HTTP status\")\n            raw = response.read(LIMITS[\"metadata_bytes\"] + 1)\n        require(len(raw) <= LIMITS[\"metadata_bytes\"], \"metadata byte limit\")\n        return raw, strict_json(raw)\n\n    def log_location(self):\n        path = \"/repos/\" + REPOSITORY + \"/actions/jobs/\" + str(ORIGINAL[\"job_id\"]) + \"/logs\"\n        try:\n            response = self.request(path, \"SECOND_ORIGINAL_JOB_LOG_ACQUISITION\")\n        except urllib.error.HTTPError as error:\n            require(error.code == 302, \"original log redirect status\")\n            location = error.headers.get(\"Location\")\n            error.close()\n        else:\n            response.close()\n            raise RuntimeError(\"original log endpoint did not supply its expected redirect\")\n        require(isinstance(location, str) and len(location) <= 16384, \"bounded original log redirect\")\n        descriptor = validate_redirect(location)\n        atomic_json(self.output / \"SIGNED_REDIRECT_DESCRIPTOR.json\", descriptor)\n        return location\n\n    def download(self, location, path, deadline):\n        validate_redirect(location)\n        row = self.record({\"kind\": \"ORIGINAL_LOG_SIGNED_STORAGE_STREAM\", \"request_started\": True,\n                           \"retry_count\": 0, \"authorization_forwarded\": False, \"status\": \"RESPONSE_PENDING\"})\n        request = urllib.request.Request(location, headers={\n            \"Accept-Encoding\": \"identity\", \"User-Agent\": \"p196-native195-log-recovery2\"})\n        with self.opener.open(request, timeout=LIMITS[\"http_timeout_seconds\"]) as response:\n            require(response.status == 200, \"original log storage status\")\n            row[\"http_status\"] = response.status\n            row[\"status\"] = \"STREAMING\"\n            length = response.headers.get(\"Content-Length\")\n            require(length is None or re.fullmatch(\"[0-9]+\", length) is not None, \"storage content length\")\n            row[\"declared_content_length\"] = None if length is None else int(length)\n            atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n            total = stream_body(response, path, LIMITS[\"maximum_log_bytes\"], deadline,\n                                progress=lambda count: print(\"P196_NATIVE195_LOG_RECOVERY2_BYTES=\" + str(count), flush=True))\n            require(length is None or total == int(length), \"complete declared storage length\")\n        row[\"status\"] = \"COMPLETE\"\n        row[\"received_bytes\"] = total\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return total\n",
+      "pin": {
+        "git_blob": "0f12ddb3cb7f46d5cec9c104c881b7cbe8264ba0",
+        "bytes": 4074,
+        "sha256": "7dc0f0cc9a3cb6bd303450830f00de668f80389b226c46dbd0b3e0f5c1867d8d"
+      }
+    },
+    {
+      "name": "terminate",
+      "first_line": 301,
+      "last_line": 302,
+      "full": "def terminate(signum, frame):\n    raise InterruptedError(\"bounded reader interrupted\")\n",
+      "pin": {
+        "git_blob": "63ab6e4398222f1649c48480dfec4fb19c970d3f",
+        "bytes": 87,
+        "sha256": "fa0fb49ed6c5237dd1bd8d7ed17a3de4deb268414d2853d236c371bbc755b1c0"
+      }
+    },
+    {
+      "name": "main",
+      "first_line": 304,
+      "last_line": 394,
+      "full": "def main():\n    root = Path(os.environ.get(\"GITHUB_WORKSPACE\", \".\")).resolve()\n    output = Path(os.environ[\"RUNNER_TEMP\"]) / \"p196-native195-log-recovery2-evidence\"\n    require(not output.exists(), \"existing reader output refused\")\n    output.mkdir(parents=True)\n    original_path = output / \"ORIGINAL_JOB.log\"\n    result = {\"schema\": \"p196-native195-original-log-recovery2-result-v1\",\n              \"status\": \"READER_STARTED\", \"original\": ORIGINAL,\n              \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n              \"current_original_log_acquisition_attempt\": 2,\n              \"log_acquisition_started\": False, \"download_completed\": False,\n              \"source_invocations\": 0, \"Lean_invocations\": 0, \"source_replays\": 0,\n              \"original_artifact_acquisitions\": 0, \"proof_or_object_acceptance\": False}\n    signal.signal(signal.SIGTERM, terminate)\n    signal.signal(signal.SIGINT, terminate)\n    atomic_json(output / \"RESULT.json\", result)\n    phase = \"VALIDATE_FROZEN_ACTIVATION\"\n    exit_code = 2\n    try:\n        gate = root / GATE / \"gate\"\n        raw = (gate / \"INPUTS.json\").read_bytes()\n        cfg = strict_json(raw)\n        result[\"activation\"] = validate_activation(raw, cfg, root)\n        verify_bytes(Path(__file__).read_bytes(), cfg[\"reader\"])\n        verify_bytes((gate / \"tests.py\").read_bytes(), cfg[\"tests\"])\n        result[\"frozen_history\"] = validate_frozen(cfg, gate)\n        (output / \"INPUTS.original.json\").write_bytes(raw)\n        for filename in BINDING_FILES.values():\n            (output / filename).write_bytes((gate / filename).read_bytes())\n        require(shutil.disk_usage(output).free >= LIMITS[\"maximum_log_bytes\"] + 268435456,\n                \"free disk reserve for bounded original log\")\n        token = os.environ.get(\"GH_TOKEN\", \"\")\n        require(token, \"read-only Actions token missing\")\n        api = API(token, output)\n        phase = \"AUTHENTICATE_ORIGINAL_LIVE_METADATA\"\n        run_raw, run = api.get_json(\"/repos/\" + REPOSITORY + \"/actions/runs/\" +\n                                   str(ORIGINAL[\"run_id\"]), \"ORIGINAL_RUN_METADATA\")\n        jobs_raw, jobs = api.get_json(\"/repos/\" + REPOSITORY + \"/actions/runs/\" +\n                                     str(ORIGINAL[\"run_id\"]) + \"/jobs?filter=all&per_page=100\",\n                                     \"ORIGINAL_JOBS_METADATA\")\n        validate_original(run, jobs)\n        (output / \"LIVE_ORIGINAL_RUN.json\").write_bytes(run_raw)\n        (output / \"LIVE_ORIGINAL_JOBS.json\").write_bytes(jobs_raw)\n        result[\"live_original_metadata\"] = {\"run\": pin_bytes(run_raw), \"jobs\": pin_bytes(jobs_raw)}\n        phase = \"SECOND_ORIGINAL_LOG_ACQUISITION\"\n        latch = {\"schema\": \"p196-native195-second-original-log-acquisition-latch-v1\",\n                 \"original\": ORIGINAL, \"current_request_ordinal\": 2,\n                 \"first_request_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n                 \"first_request_failure\": cfg[\"bindings\"][\"first_request_failure\"],\n                 \"recovery_run_id\": os.environ[\"GITHUB_RUN_ID\"],\n                 \"recovery_run_attempt\": 1, \"retry_count\": 0}\n        with (output / \"ACQUISITION.STARTED.json\").open(\"xb\") as handle:\n            handle.write((json.dumps(latch, indent=2) + \"\\n\").encode())\n            handle.flush()\n            os.fsync(handle.fileno())\n        result[\"log_acquisition_started\"] = True\n        atomic_json(output / \"RESULT.json\", result)\n        deadline = time.monotonic() + LIMITS[\"stream_wall_seconds\"]\n        location = api.log_location()\n        api.download(location, original_path, deadline)\n        del location\n        result[\"download_completed\"] = True\n        result[\"status\"] = \"SECOND_ORIGINAL_LOG_RAW_BYTES_RECOVERED\"\n        exit_code = 0\n    except BaseException as error:\n        result[\"status\"] = \"RECOVERY_STOPPED_WITH_PRESERVED_EVIDENCE\"\n        result[\"failure\"] = {\"phase\": phase, \"type\": type(error).__name__,\n                             \"http_status\": getattr(error, \"code\", None),\n                             \"message\": \"No raw exception URL or signed storage location is published.\"}\n    finally:\n        if original_path.exists():\n            try:\n                result[\"retained_original_log\"] = pin_file(\n                    original_path, LIMITS[\"maximum_log_bytes\"], time.monotonic() + LIMITS[\"hash_wall_seconds\"])\n                result[\"retained_original_log\"][\"complete\"] = result[\"download_completed\"]\n                result[\"retained_original_log\"][\"encoding\"] = \"RAW_BYTES_NOT_DECODED_OR_RECONSTRUCTED\"\n            except BaseException as error:\n                result[\"retained_hash_failure\"] = {\"type\": type(error).__name__,\n                                                   \"original_file_preserved\": True}\n                exit_code = 2\n        result[\"current_original_log_request_count\"] = int(result[\"log_acquisition_started\"])\n        result[\"prior_original_log_request_count\"] = 1\n        result[\"http_request_count\"] = len(HTTP_READS)\n        result[\"recovery_run_id\"] = os.environ.get(\"GITHUB_RUN_ID\")\n        result[\"recovery_run_attempt\"] = os.environ.get(\"GITHUB_RUN_ATTEMPT\")\n        atomic_json(output / \"HTTP_READS.json\", HTTP_READS)\n        atomic_json(output / \"RESULT.json\", result)\n        encoded = base64.b64encode((output / \"RESULT.json\").read_bytes()).decode()\n        require(len(encoded) <= 65536, \"bounded metadata result marker\")\n        print(\"P196_NATIVE195_LOG_RECOVERY2_RESULT_BASE64=\" + encoded, flush=True)\n    return exit_code\n",
+      "pin": {
+        "git_blob": "64ece90e0437e5bd9f7f93c0044a426ef529bc4e",
+        "bytes": 5486,
+        "sha256": "d2165fc84899f59be56068b452272c9ceec9aa5bfede168b8a0079c6d81bb959"
+      }
+    }
+  ],
+  "fixture_declarations": [
+    {
+      "name": "require",
+      "first_line": 50,
+      "last_line": 52,
+      "full": "def require(condition, message):\n    if not condition:\n        raise AssertionError(message)\n",
+      "pin": {
+        "git_blob": "ec98abcb0a3f9ea574e2106887b872701567cd5d",
+        "bytes": 93,
+        "sha256": "a552c62ab916f0e5a3200b9319df64a4be469f2cfbc237649836376a64282579"
+      }
+    },
+    {
+      "name": "pins",
+      "first_line": 55,
+      "last_line": 57,
+      "full": "def pins(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n",
+      "pin": {
+        "git_blob": "45b100059105de0310a183deec4c61122b71d022",
+        "bytes": 188,
+        "sha256": "3837071c37afbdd1b8188b99376c66e2c98a6f533d6986e98dbda49435279713"
+      }
+    },
+    {
+      "name": "json_bytes",
+      "first_line": 60,
+      "last_line": 61,
+      "full": "def json_bytes(value):\n    return (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n",
+      "pin": {
+        "git_blob": "4457aa5fccedb0a51f842afd0088e39235bba087",
+        "bytes": 96,
+        "sha256": "c7e28bf36bd2c85271e3af31ab7304724f2a32482cb23ccdc5effaa2aa1779c2"
+      }
+    },
+    {
+      "name": "rejects",
+      "first_line": 64,
+      "last_line": 71,
+      "full": "def rejects(call, kind=RuntimeError, fragment=None):\n    try:\n        call()\n    except kind as error:\n        if fragment is not None:\n            require(fragment in str(error), \"expected rejection category\")\n        return\n    raise AssertionError(\"required rejection did not occur\")\n",
+      "pin": {
+        "git_blob": "ef3804c2faa630590d53da34c1eb9b293420af97",
+        "bytes": 287,
+        "sha256": "0a18b8298cb6f490231574b34adc34f4a5ecb13f1e5cb75b91ec1dc614f7b457"
+      }
+    },
+    {
+      "name": "forbidden",
+      "first_line": 74,
+      "last_line": 75,
+      "full": "def forbidden(*args, **kwargs):\n    raise AssertionError(\"real network or subprocess forbidden in synthetic fixtures\")\n",
+      "pin": {
+        "git_blob": "a95c7029e8d25fc4148ccb79ec071e049290312d",
+        "bytes": 119,
+        "sha256": "5c00466a077bb0e436fac9cddf0f4bd4ee7121f8a1c4367f6be4c983a6c027ba"
+      }
+    },
+    {
+      "name": "deny_external_io",
+      "first_line": 78,
+      "last_line": 88,
+      "full": "@contextlib.contextmanager\ndef deny_external_io():\n    with contextlib.ExitStack() as stack:\n        for owner, name in [\n            (socket, \"create_connection\"), (socket.socket, \"connect\"),\n            (socket.socket, \"connect_ex\"), (urllib.request, \"urlopen\"),\n            (urllib.request.OpenerDirector, \"open\"),\n            (subprocess, \"run\"), (subprocess, \"Popen\"), (os, \"system\"), (os, \"popen\"),\n        ]:\n            stack.enter_context(mock.patch.object(owner, name, side_effect=forbidden))\n        yield\n",
+      "pin": {
+        "git_blob": "d9bcb87d586ce00ad903df8d1664b3baecf0c075",
+        "bytes": 517,
+        "sha256": "d1da2fbf93b65476b5e8c5e9639cc652dad1469468f30691f23035c3fe1516e2"
+      }
+    },
+    {
+      "name": "Response",
+      "first_line": 91,
+      "last_line": 110,
+      "full": "class Response:\n    def __init__(self, raw=b\"\", status=200, headers=None):\n        self.raw = io.BytesIO(raw)\n        self.status = status\n        self.headers = {} if headers is None else headers\n        self.read_sizes = []\n        self.closed = False\n\n    def read(self, size):\n        self.read_sizes.append(size)\n        return self.raw.read(size)\n\n    def close(self):\n        self.closed = True\n\n    def __enter__(self):\n        return self\n\n    def __exit__(self, *args):\n        self.close()\n",
+      "pin": {
+        "git_blob": "4e91ab31ca246637e685dec42187a0ec6f217c6c",
+        "bytes": 501,
+        "sha256": "3b3b0156b908cf4469169268b8b799e31d677df3066478178ae2af4ff0e4c2f5"
+      }
+    },
+    {
+      "name": "SequenceClock",
+      "first_line": 113,
+      "last_line": 122,
+      "full": "class SequenceClock:\n    def __init__(self, values):\n        self.values = list(values)\n        self.index = 0\n\n    def __call__(self):\n        require(self.index < len(self.values), \"unexpected extra clock read\")\n        value = self.values[self.index]\n        self.index += 1\n        return value\n",
+      "pin": {
+        "git_blob": "dd866e93bf8fe62c77af71d85d9caaf20acb0077",
+        "bytes": 299,
+        "sha256": "ef614bb0430396031fcd9cf3ac02189a149a1c518dc7bc3445964a3cb7ddb1fa"
+      }
+    },
+    {
+      "name": "BrokenResponse",
+      "first_line": 125,
+      "last_line": 133,
+      "full": "class BrokenResponse(Response):\n    def __init__(self, prefix, error):\n        super().__init__(prefix)\n        self.error = error\n\n    def read(self, size):\n        if self.raw.tell() == len(self.raw.getvalue()):\n            raise self.error\n        return super().read(size)\n",
+      "pin": {
+        "git_blob": "43848fbaab35e5e93e4091bbcaa17ae2321d9ec9",
+        "bytes": 277,
+        "sha256": "8e270dcc5f70c1bb0bf0f405fdce9ac6d6635ebaaf19e277c66ae97e2bb62beb"
+      }
+    },
+    {
+      "name": "load_context",
+      "first_line": 136,
+      "last_line": 153,
+      "full": "def load_context(reader_path):\n    raw = reader_path.read_bytes()\n    require(pins(raw) == READER_PIN, \"frozen reader identity\")\n    spec = importlib.util.spec_from_file_location(\"recovery2_fixture_reader\", reader_path)\n    require(spec is not None and spec.loader is not None, \"reader import specification\")\n    api = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(api)\n    gate = reader_path.parent\n    cfg = api.strict_json((gate / \"INPUTS.json\").read_bytes())\n    require(cfg[\"reader\"] == READER_PIN and cfg[\"bindings\"] == HISTORY_PINS,\n            \"fixed reader and three actual staged metadata pins\")\n    history = {}\n    for label, filename in api.BINDING_FILES.items():\n        value = (gate / filename).read_bytes()\n        require(pins(value) == HISTORY_PINS[label], \"exact staged historical metadata\")\n        history[label] = value\n    return SimpleNamespace(api=api, gate=gate, cfg=cfg, history=history,\n                           reader_path=reader_path, reader_raw=raw)\n",
+      "pin": {
+        "git_blob": "b443aba4b6fde58922e766fb575a47abd0059d49",
+        "bytes": 1004,
+        "sha256": "9689e11559e33e4aef516b3eb27c46dbdef8d9c7dc6fe767d9f6b2acd89fa60a"
+      }
+    },
+    {
+      "name": "history_gate",
+      "first_line": 156,
+      "last_line": 165,
+      "full": "def history_gate(ctx, directory, overrides=None):\n    directory.mkdir(parents=True)\n    cfg = copy.deepcopy(ctx.cfg)\n    for label, filename in ctx.api.BINDING_FILES.items():\n        raw = ctx.history[label]\n        if overrides and label in overrides:\n            raw = json_bytes(overrides[label])\n            cfg[\"bindings\"][label] = pins(raw)\n        (directory / filename).write_bytes(raw)\n    return cfg\n",
+      "pin": {
+        "git_blob": "787bb4cfa71fa5c8a360cbd5c92a36a1eed0917d",
+        "bytes": 410,
+        "sha256": "5eb156dd5796043ca9336065b73b758571428e38faf520a6d1117b25d99f1cb4"
+      }
+    },
+    {
+      "name": "mock_main",
+      "first_line": 168,
+      "last_line": 228,
+      "full": "def mock_main(ctx, directory, download, inject_latch=False):\n    \"\"\"Real main with fake API/activation; case11 checks activation separately.\"\"\"\n    api = ctx.api\n    root, runner = directory / \"checkout\", directory / \"runner\"\n    root.mkdir(parents=True)\n    runner.mkdir(parents=True)\n    gate = root / api.GATE / \"gate\"\n    cfg = history_gate(ctx, gate)\n    tests_raw = b\"# invented fixture placeholder; never executed\\n\"\n    (gate / \"tests.py\").write_bytes(tests_raw)\n    cfg[\"tests\"] = pins(tests_raw)\n    (gate / \"INPUTS.json\").write_bytes(json_bytes(cfg))\n    terminal = json.loads(ctx.history[\"terminal_metadata\"])\n    events = []\n    output = runner / \"p196-native195-log-recovery2-evidence\"\n    old_latch = b\"INVENTED_EXISTING_LATCH\\x00\\xff\"\n\n    class FakeAPI:\n        def __init__(self, token, output_path):\n            require(token == FAKE_TOKEN and output_path == output, \"mock API identity\")\n\n        def get_json(self, path, label):\n            events.append((\"metadata\", path, label))\n            if label == \"ORIGINAL_RUN_METADATA\":\n                value = terminal[\"run\"]\n            else:\n                require(label == \"ORIGINAL_JOBS_METADATA\", \"only two original metadata reads\")\n                value = {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]}\n                if inject_latch:\n                    (output / \"ACQUISITION.STARTED.json\").write_bytes(old_latch)\n            return json_bytes(value), copy.deepcopy(value)\n\n        def log_location(self):\n            events.append((\"log_location\",))\n            return FAKE_LOCATION\n\n        def download(self, location, path, deadline):\n            require(location == FAKE_LOCATION and path == output / \"ORIGINAL_JOB.log\",\n                    \"mock download confinement\")\n            events.append((\"download\",))\n            return download(api, path, deadline)\n\n    env = {\"GITHUB_WORKSPACE\": str(root), \"RUNNER_TEMP\": str(runner),\n           \"GH_TOKEN\": FAKE_TOKEN, \"GITHUB_RUN_ID\": \"987654321\", \"GITHUB_RUN_ATTEMPT\": \"1\"}\n    stream = io.StringIO()\n    api.HTTP_READS.clear()\n    with mock.patch.dict(os.environ, env, clear=True), \\\n            mock.patch.object(api, \"validate_activation\", return_value={\"fixture_mock\": True}), \\\n            mock.patch.object(api, \"API\", FakeAPI), \\\n            mock.patch.object(api.signal, \"signal\", return_value=None), \\\n            mock.patch.object(api.shutil, \"disk_usage\", return_value=SimpleNamespace(free=3 * 1024**3)), \\\n            contextlib.redirect_stdout(stream):\n        code = api.main()\n    result = api.strict_json((output / \"RESULT.json\").read_bytes())\n    lines = stream.getvalue().splitlines()\n    require(len(lines) == 1 and lines[0].startswith(\"P196_NATIVE195_LOG_RECOVERY2_RESULT_BASE64=\"),\n            \"one bounded metadata result marker\")\n    marker = lines[0].split(\"=\", 1)[1]\n    require(len(marker) <= 65536 and json.loads(base64.b64decode(marker, validate=True)) == result,\n            \"metadata marker preserves exact result\")\n    return code, result, output, events, old_latch\n",
+      "pin": {
+        "git_blob": "866299b6511b66bc93e2994a9aa943bf45d526f7",
+        "bytes": 3025,
+        "sha256": "615c2d52c3178ad9365368825b61da571b105484f1f1624ec6e2971b8937acd9"
+      }
+    },
+    {
+      "name": "test_01_strict_json_and_complete_pins",
+      "first_line": 231,
+      "last_line": 247,
+      "full": "def test_01_strict_json_and_complete_pins(ctx):\n    api = ctx.api\n    raw = b'{\"a\":[0,1],\"nested\":{\"value\":\"synthetic\"}}'\n    require(api.strict_json(raw) == {\"a\": [0, 1], \"nested\": {\"value\": \"synthetic\"}},\n            \"valid exact JSON\")\n    for duplicate in [b'{\"a\":1,\"a\":2}', b'{\"x\":{\"a\":1,\"a\":2}}']:\n        rejects(lambda value=duplicate: api.strict_json(value), RuntimeError, \"duplicate\")\n    rejects(lambda: api.strict_json(b\"\\xff\"), UnicodeDecodeError)\n    binary = b\"\\x00\\xff\\xfe\\r\\nSYNTHETIC\\x80\"\n    expected = pins(binary)\n    require(api.pin_bytes(binary) == expected and api.verify_bytes(binary, expected) == expected,\n            \"raw byte/hash/Git identity\")\n    for field, wrong in [(\"bytes\", len(binary) + 1), (\"sha256\", \"0\" * 64), (\"git_blob\", \"0\" * 40)]:\n        altered = dict(expected, **{field: wrong})\n        rejects(lambda p=altered: api.verify_bytes(binary, p), RuntimeError, \"exact file pin\")\n    rejects(lambda: api.verify_bytes(binary + b\"!\", expected), RuntimeError)\n    require(pins(ctx.reader_raw) == READER_PIN, \"actual bound source\")\n",
+      "pin": {
+        "git_blob": "a7e2d469cacded0c87e2819b719286e3cb1fbcf8",
+        "bytes": 1069,
+        "sha256": "fb3f785163d02f47f99c14d284a9ac05eff2ed84627d9a501ac4f99176873a8b"
+      }
+    },
+    {
+      "name": "test_02_fixed_config_and_three_histories",
+      "first_line": 250,
+      "last_line": 287,
+      "full": "def test_02_fixed_config_and_three_histories(ctx):\n    api = ctx.api\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        cfg = history_gate(ctx, base / \"valid\")\n        result = api.validate_frozen(cfg, base / \"valid\")\n        require(result[\"first_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\" and\n                result[\"current_original_log_acquisition_attempt\"] == 2 and\n                result[\"complete_historical_pins\"] == HISTORY_PINS and\n                result[\"proof_or_object_acceptance\"] is False, \"history qualification preserved\")\n        changes = [(\"schema\", \"wrong\"), (\"repository\", \"other/repository\"),\n                   (\"branch\", \"wrong\"), (\"workflow\", \"wrong\"),\n                   (\"original_log_acquisition_attempt\", 1), (\"required_synthetic_tests\", 13)]\n        for field, wrong in changes:\n            altered = copy.deepcopy(cfg)\n            altered[field] = wrong\n            rejects(lambda c=altered: api.validate_frozen(c, base / \"valid\"))\n        altered = copy.deepcopy(cfg)\n        altered[\"limits\"][\"maximum_log_bytes\"] += 1\n        rejects(lambda: api.validate_frozen(altered, base / \"valid\"))\n        for mutate in [lambda c: c[\"bindings\"].pop(\"first_request_latch\"),\n                       lambda c: c[\"bindings\"].update({\"extra\": HISTORY_PINS[\"terminal_metadata\"]}),\n                       lambda c: c[\"bindings\"][\"terminal_metadata\"].update({\"sha256\": \"0\" * 64})]:\n            altered = copy.deepcopy(cfg)\n            mutate(altered)\n            rejects(lambda c=altered: api.validate_frozen(c, base / \"valid\"))\n        semantic_changes = [\n            (\"terminal_metadata\", lambda v: v.update({\"artifacts\": [{\"id\": 1}]})),\n            (\"first_request_failure\", lambda v: v.update({\"returned_original_log_bytes\": 1})),\n            (\"first_request_failure\", lambda v: v.update({\"underlying_transport_acquisition_outcome\": \"PASS\"})),\n            (\"first_request_latch\", lambda v: v.update({\"request_ordinal\": 2})),\n        ]\n        for i, (label, mutate) in enumerate(semantic_changes):\n            value = json.loads(ctx.history[label])\n            mutate(value)\n            target = base / (\"semantic\" + str(i))\n            altered = history_gate(ctx, target, {label: value})\n            rejects(lambda c=altered, p=target: api.validate_frozen(c, p))\n",
+      "pin": {
+        "git_blob": "8e653d0d99f05e19ccae88a3a8bf41f30d8600dc",
+        "bytes": 2336,
+        "sha256": "82ea1dad8a4955f9c7fd50cf05181b6c388bc50162f117df97906d72b5826a08"
+      }
+    },
+    {
+      "name": "test_03_exact_live_original_identity",
+      "first_line": 290,
+      "last_line": 309,
+      "full": "def test_03_exact_live_original_identity(ctx):\n    api = ctx.api\n    terminal = json.loads(ctx.history[\"terminal_metadata\"])\n    run, job = terminal[\"run\"], terminal[\"job\"]\n    jobs = {\"total_count\": 1, \"jobs\": [job]}\n    require(api.validate_original(run, jobs) == job, \"exact cancelled original\")\n    for field, wrong in [(\"id\", 1), (\"run_attempt\", 2), (\"head_sha\", \"0\" * 40),\n                         (\"head_branch\", \"other\"), (\"path\", \"other\"), (\"event\", \"workflow_dispatch\"),\n                         (\"status\", \"in_progress\"), (\"conclusion\", \"success\")]:\n        altered = copy.deepcopy(run)\n        altered[field] = wrong\n        rejects(lambda r=altered: api.validate_original(r, jobs))\n    for field, wrong in [(\"id\", 1), (\"run_id\", 1), (\"run_attempt\", 2),\n                         (\"head_sha\", \"0\" * 40), (\"status\", \"in_progress\"), (\"conclusion\", \"success\")]:\n        altered = copy.deepcopy(job)\n        altered[field] = wrong\n        rejects(lambda j=altered: api.validate_original(run, {\"total_count\": 1, \"jobs\": [j]}))\n    for altered in [{\"total_count\": 2, \"jobs\": [job]}, {\"total_count\": 2, \"jobs\": [job, job]},\n                    {\"total_count\": 0, \"jobs\": []}]:\n        rejects(lambda j=altered: api.validate_original(run, j))\n",
+      "pin": {
+        "git_blob": "188a84b71db741dade3c218a66b2612e1bd7096d",
+        "bytes": 1246,
+        "sha256": "87f6dc5d84d5330c76213dceeb241c4241f90d3bda53304811edb9904a041efa"
+      }
+    },
+    {
+      "name": "test_04_trusted_redirect_and_no_auto_redirect",
+      "first_line": 312,
+      "last_line": 328,
+      "full": "def test_04_trusted_redirect_and_no_auto_redirect(ctx):\n    api = ctx.api\n    for url in [FAKE_LOCATION, \"https://results-receiver.actions.githubusercontent.com/x\",\n                \"https://example.actions.githubusercontent.com:443/x?token=INVENTED\"]:\n        result = api.validate_redirect(url)\n        require(result[\"complete_signed_url_sha256\"] == hashlib.sha256(url.encode()).hexdigest()\n                and result[\"authorization_forwarded\"] is False and result[\"signed_url_not_retained\"] is True,\n                \"redacted trusted redirect descriptor\")\n        require(url not in json.dumps(result), \"signed URL absent from descriptor\")\n    invalid = [\"http://example.blob.core.windows.net/x\", \"https://evil.example/x\",\n               \"https://example.blob.core.windows.net.evil.example/x\", \"https://blob.core.windows.net/x\",\n               \"https://user@example.blob.core.windows.net/x\", \"https://user:pass@example.blob.core.windows.net/x\",\n               \"https://example.blob.core.windows.net:444/x\", \"https://example.blob.core.windows.net/x#fragment\"]\n    for url in invalid:\n        rejects(lambda value=url: api.validate_redirect(value))\n    require(api.NoRedirect().redirect_request(None, None, 302, \"synthetic\", {}, FAKE_LOCATION) is None,\n            \"automatic redirects refused\")\n",
+      "pin": {
+        "git_blob": "844b269759a7a0a257900d5f6bb37f7944e35ef4",
+        "bytes": 1297,
+        "sha256": "b7e53abf6017da28ac921ecacef0b15b80e93750358c6bceb687c698a73e47f8"
+      }
+    },
+    {
+      "name": "test_05_stream_exact_cap_and_raw_bytes",
+      "first_line": 331,
+      "last_line": 344,
+      "full": "def test_05_stream_exact_cap_and_raw_bytes(ctx):\n    api = ctx.api\n    raw = b\"\\x00\\xff\\r\\n\" + bytes(range(256)) * 257\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        response = Response(raw)\n        path = base / \"exact.bin\"\n        total = api.stream_body(response, path, len(raw), 7, now=lambda: 7)\n        require(total == len(raw) and path.read_bytes() == raw, \"exact cap accepts raw bytes unchanged\")\n        require(all(1 <= size <= 65536 for size in response.read_sizes), \"bounded requested read sizes\")\n        require(api.pin_file(path, len(raw), 7, now=lambda: 7) == pins(raw), \"complete exact byte pins\")\n        empty = base / \"empty.bin\"\n        require(api.stream_body(Response(), empty, 0, 0, now=lambda: 0) == 0\n                and empty.read_bytes() == b\"\", \"empty stream with zero cap\")\n",
+      "pin": {
+        "git_blob": "ea9cd22c5642917ee63729f9a370fbe93a6a1357",
+        "bytes": 850,
+        "sha256": "56194509f0a48391ddfa018a9bf04d283187e27a72fa35425dc8f8d9ff932968"
+      }
+    },
+    {
+      "name": "test_06_overflow_preserves_bounded_prefix",
+      "first_line": 347,
+      "last_line": 361,
+      "full": "def test_06_overflow_preserves_bounded_prefix(ctx):\n    api = ctx.api\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        for i, raw in enumerate([b\"ABCDE\", b\"\\x00\\xff\\xfe\\xfd\\xfc\"]):\n            response = Response(raw)\n            path = base / (str(i) + \".bin\")\n            rejects(lambda: api.stream_body(response, path, 4, 1, now=lambda: 0), RuntimeError, \"byte limit\")\n            require(path.read_bytes() == raw[:4] and path.stat().st_size == 4,\n                    \"overflow retains exactly permitted prefix\")\n            require(response.read_sizes == [5], \"one-byte overflow detection, no retry\")\n        response = SimpleNamespace(read=lambda size: \"not raw bytes\")\n        path = base / \"wrong-type.bin\"\n        rejects(lambda: api.stream_body(response, path, 10, 1, now=lambda: 0), RuntimeError, \"raw response bytes\")\n        require(path.read_bytes() == b\"\", \"wrong-type response never encoded or written\")\n",
+      "pin": {
+        "git_blob": "47a901ae88d02e5c1e2b78717a9b4d109b1e8b76",
+        "bytes": 962,
+        "sha256": "ff74e46b92fbeb944347e1568e77a8338489987b4d413bc74ec6a57511e1f210"
+      }
+    },
+    {
+      "name": "test_07_stream_deadlines_including_final_eof",
+      "first_line": 364,
+      "last_line": 379,
+      "full": "def test_07_stream_deadlines_including_final_eof(ctx):\n    api = ctx.api\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        cases = [([2], b\"\", \"wall limit\"), ([0, 2], b\"\", \"read deadline\"),\n                 ([0, 0, 0, 2], b\"AB\", \"read deadline\"),\n                 ([0, 0, 0, 0, 2], b\"AB\", \"final deadline\")]\n        for i, (times, retained, fragment) in enumerate(cases):\n            path = base / (str(i) + \".bin\")\n            response = Response(b\"AB\")\n            rejects(lambda p=path, r=response, t=times:\n                    api.stream_body(r, p, 2, 1, now=SequenceClock(t)), RuntimeError, fragment)\n            require(path.read_bytes() == retained, \"deadline retains only previously accepted prefix\")\n        equality = base / \"equality.bin\"\n        require(api.stream_body(Response(b\"AB\"), equality, 2, 1, now=SequenceClock([1] * 5)) == 2,\n                \"exact deadline equality accepted through final EOF\")\n",
+      "pin": {
+        "git_blob": "cbed4e92948c830a70870f32ab84272024065bd1",
+        "bytes": 961,
+        "sha256": "7f92b881263b6606a0071ac98024875f42374bcdcb2ebb9c9d90a57ce52f6c71"
+      }
+    },
+    {
+      "name": "test_08_partial_prefix_and_main_failure_retention",
+      "first_line": 382,
+      "last_line": 413,
+      "full": "def test_08_partial_prefix_and_main_failure_retention(ctx):\n    api = ctx.api\n    prefix = b\"INVENTED\\x00\\xff\\r\\nPARTIAL\"\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        direct = base / \"interrupted.bin\"\n        response = BrokenResponse(prefix, InterruptedError(\"invented interruption\"))\n        rejects(lambda: api.stream_body(response, direct, 4096, 1, now=lambda: 0), InterruptedError)\n        require(direct.read_bytes() == prefix, \"interrupted raw prefix unchanged\")\n\n        def fail_download(reader, path, deadline):\n            return reader.stream_body(BrokenResponse(prefix, OSError(\"invented read failure\")),\n                                      path, 4096, deadline)\n\n        code, result, output, events, _ = mock_main(ctx, base / \"main\", fail_download)\n        require(code == 2 and result[\"status\"] == \"RECOVERY_STOPPED_WITH_PRESERVED_EVIDENCE\",\n                \"partial main failure is not success\")\n        require(result[\"download_completed\"] is False and result[\"log_acquisition_started\"] is True\n                and result[\"current_original_log_request_count\"] == 1\n                and result[\"prior_original_log_request_count\"] == 1,\n                \"separate second attempt and retained first unknown\")\n        require(result[\"first_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\"\n                and result[\"failure\"][\"phase\"] == \"SECOND_ORIGINAL_LOG_ACQUISITION\", \"history preserved\")\n        retained = result[\"retained_original_log\"]\n        require(all(retained[k] == pins(prefix)[k] for k in (\"bytes\", \"sha256\", \"git_blob\"))\n                and retained[\"complete\"] is False\n                and retained[\"encoding\"] == \"RAW_BYTES_NOT_DECODED_OR_RECONSTRUCTED\", \"bounded partial pins\")\n        require((output / \"ORIGINAL_JOB.log\").read_bytes() == prefix, \"partial file is never removed\")\n        require([e[0] for e in events] == [\"metadata\", \"metadata\", \"log_location\", \"download\"],\n                \"one mocked acquisition, no retry\")\n        encoded = json.dumps(result)\n        require(FAKE_TOKEN not in encoded and FAKE_LOCATION not in encoded, \"failure receipt excludes secrets and URL\")\n",
+      "pin": {
+        "git_blob": "54e1de6728031ac5f029bb15e30ba654c4e4b922",
+        "bytes": 2172,
+        "sha256": "f0a4884d67cee38a81faeac22e764bd5d2099ec31cb15c3e9db8c6eee53034a1"
+      }
+    },
+    {
+      "name": "test_09_pin_file_final_deadline_and_regular_file",
+      "first_line": 416,
+      "last_line": 433,
+      "full": "def test_09_pin_file_final_deadline_and_regular_file(ctx):\n    api = ctx.api\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        path = base / \"raw.bin\"\n        raw = b\"\\x00\\xffPIN\\r\\n\"\n        path.write_bytes(raw)\n        require(api.pin_file(path, len(raw), 1, now=SequenceClock([1, 1, 1])) == pins(raw),\n                \"complete raw pin at exact deadline\")\n        rejects(lambda: api.pin_file(path, len(raw) - 1, 1, now=lambda: 0), RuntimeError, \"file bound\")\n        rejects(lambda: api.pin_file(path, len(raw), 1, now=SequenceClock([0, 0, 2])),\n                RuntimeError, \"final deadline\")\n        rejects(lambda: api.pin_file(path, len(raw), 1, now=SequenceClock([2])), RuntimeError, \"hash wall\")\n        alias = base / \"alias.bin\"\n        alias.symlink_to(path)\n        rejects(lambda: api.pin_file(alias, len(raw), 1, now=lambda: 0), RuntimeError, \"regular file\")\n        rejects(lambda: api.pin_file(base, len(raw), 1, now=lambda: 0), RuntimeError, \"regular file\")\n        require(path.read_bytes() == raw, \"pin failure preserves original bytes\")\n",
+      "pin": {
+        "git_blob": "ff1432a8cba2be912e0a13f724270c5a92b741db",
+        "bytes": 1102,
+        "sha256": "bc3f7042d32031351949dd84213802dae857dcb1c48edb56e5c3ccc8acc2079a"
+      }
+    },
+    {
+      "name": "test_10_exclusive_output_stream_and_acquisition_latch",
+      "first_line": 436,
+      "last_line": 459,
+      "full": "def test_10_exclusive_output_stream_and_acquisition_latch(ctx):\n    api = ctx.api\n    with tempfile.TemporaryDirectory() as temporary:\n        base = Path(temporary)\n        path = base / \"existing.bin\"\n        old = b\"EXISTING\\x00\\xff\"\n        path.write_bytes(old)\n        response = Response(b\"NEW\")\n        rejects(lambda: api.stream_body(response, path, 20, 1, now=lambda: 0), FileExistsError)\n        require(path.read_bytes() == old and response.read_sizes == [], \"existing stream never read or overwritten\")\n        runner = base / \"existing-runner\"\n        output = runner / \"p196-native195-log-recovery2-evidence\"\n        output.mkdir(parents=True)\n        (output / \"sentinel\").write_bytes(old)\n        with mock.patch.dict(os.environ, {\"RUNNER_TEMP\": str(runner), \"GITHUB_WORKSPACE\": str(base)}, clear=True):\n            rejects(api.main, RuntimeError, \"existing reader output\")\n        require((output / \"sentinel\").read_bytes() == old, \"existing execution refused before acquisition\")\n        code, result, output, events, latch = mock_main(ctx, base / \"latch\", forbidden, inject_latch=True)\n        require(code == 2 and result[\"failure\"][\"type\"] == \"FileExistsError\"\n                and result[\"log_acquisition_started\"] is False\n                and result[\"current_original_log_request_count\"] == 0, \"exclusive latch failure precedes log call\")\n        require((output / \"ACQUISITION.STARTED.json\").read_bytes() == latch, \"original latch unchanged\")\n        require([e[0] for e in events] == [\"metadata\", \"metadata\"]\n                and not (output / \"ORIGINAL_JOB.log\").exists(), \"no download after duplicate latch\")\n",
+      "pin": {
+        "git_blob": "13f7ec418819c69bb809dabe1c1b2cfa2f5b03e9",
+        "bytes": 1635,
+        "sha256": "1065f2b151cba2d162a81794c51ac4ba99cfe6aec44f6d9bd38cb99b042be592"
+      }
+    },
+    {
+      "name": "test_11_real_activation_inverse_with_mocked_git",
+      "first_line": 462,
+      "last_line": 523,
+      "full": "def test_11_real_activation_inverse_with_mocked_git(ctx):\n    api = ctx.api\n    head, parent, stage, tree = (str(i) * 40 for i in (1, 2, 3, 4))\n    cfg = copy.deepcopy(ctx.cfg)\n    cfg.update({\"ready\": True, \"source_stage_commit\": stage, \"source_stage_tree\": tree})\n    raw = json_bytes(cfg)\n    before = raw.replace(b'\"ready\": true', b'\"ready\": false', 1)\n    old_hash, new_hash = hashlib.sha256(before).hexdigest(), hashlib.sha256(raw).hexdigest()\n    old_workflow = (\"name: invented\\nenv:\\n  P196_INPUTS_SHA256: \" + old_hash + \"\\n\").encode()\n    new_workflow = old_workflow.replace(old_hash.encode(), new_hash.encode(), 1)\n    config_path = api.GATE + \"/gate/INPUTS.json\"\n    answers = {\n        (\"rev-parse\", \"HEAD\"): (head + \"\\n\").encode(),\n        (\"rev-list\", \"--parents\", \"-n\", \"1\", head): (head + \" \" + parent + \"\\n\").encode(),\n        (\"rev-list\", \"--parents\", \"-n\", \"1\", parent): (parent + \" \" + stage + \"\\n\").encode(),\n        (\"rev-parse\", stage + \"^{tree}\"): (tree + \"\\n\").encode(),\n        (\"show\", parent + \":\" + config_path): before,\n        (\"show\", parent + \":\" + api.WORKFLOW): old_workflow,\n        (\"diff\", \"--name-status\", parent, head): (\"M\\t\" + config_path + \"\\nM\\t\" + api.WORKFLOW + \"\\n\").encode(),\n    }\n    env = {\"GITHUB_REPOSITORY\": api.REPOSITORY, \"GITHUB_EVENT_NAME\": \"push\",\n           \"GITHUB_REF\": \"refs/heads/\" + api.BRANCH, \"GITHUB_RUN_ATTEMPT\": \"1\",\n           \"GITHUB_WORKFLOW_REF\": api.REPOSITORY + \"/\" + api.WORKFLOW + \"@refs/heads/\" + api.BRANCH,\n           \"P196_INPUTS_SHA256\": new_hash, \"GITHUB_SHA\": head}\n    with tempfile.TemporaryDirectory() as temporary:\n        root = Path(temporary)\n        path = root / api.WORKFLOW\n        path.parent.mkdir(parents=True)\n        path.write_bytes(new_workflow)\n\n        def run(overrides=None, environment=None):\n            calls = []\n            current = dict(answers)\n            current.update(overrides or {})\n\n            def fake_git(arguments, directory):\n                require(directory == root and tuple(arguments) in current, \"only exact mocked Git read\")\n                calls.append(tuple(arguments))\n                return current[tuple(arguments)]\n\n            with mock.patch.dict(os.environ, environment or env, clear=True), \\\n                    mock.patch.object(api, \"git_read\", side_effect=fake_git):\n                value = api.validate_activation(raw, cfg, root)\n            return value, calls\n\n        result, calls = run()\n        require(result == {\"head\": head, \"sole_parent\": parent, \"source_stage\": stage,\n                           \"source_stage_tree\": tree, \"ready_only_inverse\": True}\n                and len(calls) == 7, \"full actual activation API succeeds with exact inverse\")\n        for variable, wrong in [(\"GITHUB_EVENT_NAME\", \"workflow_dispatch\"), (\"GITHUB_RUN_ATTEMPT\", \"2\"),\n                                (\"GITHUB_REF\", \"refs/heads/other\"), (\"P196_INPUTS_SHA256\", \"0\" * 64)]:\n            altered = dict(env, **{variable: wrong})\n            rejects(lambda e=altered: run(environment=e))\n        mutations = [\n            {(\"rev-list\", \"--parents\", \"-n\", \"1\", head): (head + \" \" + parent + \" \" + stage).encode()},\n            {(\"rev-parse\", stage + \"^{tree}\"): b\"0\" * 40},\n            {(\"show\", parent + \":\" + config_path): before + b\" \"},\n            {(\"show\", parent + \":\" + api.WORKFLOW): old_workflow + b\"# extra edit\\n\"},\n            {(\"diff\", \"--name-status\", parent, head): answers[(\"diff\", \"--name-status\", parent, head)] + b\"A\\textra.txt\\n\"},\n        ]\n        for mutation in mutations:\n            rejects(lambda m=mutation: run(overrides=m))\n",
+      "pin": {
+        "git_blob": "e84d364789784b2afbbd16b5319bf574d54be1d1",
+        "bytes": 3590,
+        "sha256": "3960f0c6a7c8c3112c03715ca34221e599f4a9feca96e2041ae46b9ef3a20a6b"
+      }
+    },
+    {
+      "name": "test_12_mocked_api_redirect_download_and_no_token_forwarding",
+      "first_line": 526,
+      "last_line": 585,
+      "full": "def test_12_mocked_api_redirect_download_and_no_token_forwarding(ctx):\n    api = ctx.api\n    raw = b\"INVENTED FULL LOG\\r\\n\\x00\\xff\\x80\"\n    with tempfile.TemporaryDirectory() as temporary:\n        output = Path(temporary)\n        calls = []\n        api.HTTP_READS.clear()\n        metadata = json_bytes({\"synthetic\": True})\n        response = Response(raw, headers={\"Content-Length\": str(len(raw))})\n\n        class Opener:\n            def open(self, request, timeout):\n                calls.append((request, timeout))\n                if len(calls) == 1:\n                    return Response(metadata)\n                if len(calls) == 2:\n                    raise urllib.error.HTTPError(request.full_url, 302, \"invented redirect\",\n                                                 {\"Location\": FAKE_LOCATION}, io.BytesIO())\n                require(len(calls) == 3, \"no retry or extra endpoint\")\n                return response\n\n        with mock.patch.object(api.urllib.request, \"build_opener\", return_value=Opener()):\n            client = api.API(FAKE_TOKEN, output)\n        path = \"/repos/\" + api.REPOSITORY + \"/actions/runs/\" + str(api.ORIGINAL[\"run_id\"])\n        received, value = client.get_json(path, \"SYNTHETIC_METADATA\")\n        require(received == metadata and value == {\"synthetic\": True}, \"exact mocked metadata response\")\n        location = client.log_location()\n        require(location == FAKE_LOCATION, \"expected validated storage location\")\n        target = output / \"invented.bin\"\n        require(client.download(location, target, api.time.monotonic() + 60) == len(raw)\n                and target.read_bytes() == raw and response.closed, \"complete mocked raw download\")\n        require(len(calls) == 3 and all(timeout == api.LIMITS[\"http_timeout_seconds\"] for _, timeout in calls),\n                \"three exact mocked HTTP calls without retries\")\n        first_headers = {k.lower(): v for k, v in calls[0][0].header_items()}\n        log_headers = {k.lower(): v for k, v in calls[1][0].header_items()}\n        storage_headers = {k.lower(): v for k, v in calls[2][0].header_items()}\n        require(first_headers[\"authorization\"] == \"Bearer \" + FAKE_TOKEN\n                and log_headers[\"authorization\"] == \"Bearer \" + FAKE_TOKEN,\n                \"invented token only on confined API requests\")\n        require(\"authorization\" not in storage_headers and \"cookie\" not in storage_headers\n                and storage_headers[\"accept-encoding\"] == \"identity\", \"no token forwarded to storage\")\n        require(calls[1][0].full_url == \"https://api.github.com/repos/\" + api.REPOSITORY +\n                \"/actions/jobs/\" + str(api.ORIGINAL[\"job_id\"]) + \"/logs\"\n                and calls[2][0].full_url == FAKE_LOCATION, \"exact redirect/download path\")\n        descriptor = api.strict_json((output / \"SIGNED_REDIRECT_DESCRIPTOR.json\").read_bytes())\n        require(descriptor[\"authorization_forwarded\"] is False\n                and descriptor[\"complete_signed_url_sha256\"] == hashlib.sha256(FAKE_LOCATION.encode()).hexdigest(),\n                \"signed URL is hashed only\")\n        records = api.strict_json((output / \"HTTP_READS.json\").read_bytes())\n        require(len(records) == 3 and all(r[\"retry_count\"] == 0 for r in records)\n                and records[-1][\"status\"] == \"COMPLETE\" and records[-1][\"received_bytes\"] == len(raw),\n                \"complete three-call audit\")\n        require(FAKE_TOKEN not in json.dumps(records) and FAKE_LOCATION not in json.dumps(records),\n                \"no credential or signed URL in retained audit\")\n        rejects(lambda: client.request(\"/repos/other/repository/actions/runs/1\", \"BAD\"), RuntimeError, \"confined\")\n        require(len(calls) == 3, \"rejected API route makes no request\")\n        with mock.patch.object(client, \"request\", return_value=Response(b\"x\" * (api.LIMITS[\"metadata_bytes\"] + 1))):\n            rejects(lambda: client.get_json(path, \"OVERSIZE\"), RuntimeError, \"metadata byte limit\")\n        with mock.patch.object(client, \"request\", return_value=Response(status=200)):\n            rejects(client.log_location, RuntimeError, \"expected redirect\")\n",
+      "pin": {
+        "git_blob": "d0f4e06238840afac5e396d0d4787904f1035019",
+        "bytes": 4114,
+        "sha256": "2bf79a1cd61c07b08e9c3690577eb44bc1ba99f8426b0bf7cea05b694fd8884e"
+      }
+    },
+    {
+      "name": "main",
+      "first_line": 604,
+      "last_line": 634,
+      "full": "def main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--report\", required=True, type=Path)\n    parser.add_argument(\"--reader\", type=Path, default=Path(__file__).with_name(\"reader.py\"))\n    options = parser.parse_args()\n    require(len(TESTS) == REQUIRED_TESTS == 12 and len({t.__name__ for t in TESTS}) == 12,\n            \"exact twelve distinct required cases\")\n    outcomes = []\n    with deny_external_io():\n        ctx = load_context(options.reader)\n        for test in TESTS:\n            ctx.api.HTTP_READS.clear()\n            try:\n                test(ctx)\n            except BaseException as error:\n                outcomes.append({\"name\": test.__name__, \"passed\": False, \"error_type\": type(error).__name__})\n            else:\n                outcomes.append({\"name\": test.__name__, \"passed\": True})\n    passed = sum(row[\"passed\"] for row in outcomes)\n    report = {\"schema\": \"p196-native195-recovery2-synthetic12-result-v1\",\n              \"status\": \"PASS\" if passed == 12 else \"FAIL\", \"required\": 12,\n              \"executed\": len(outcomes), \"passed\": passed, \"failed\": len(outcomes) - passed,\n              \"reader\": READER_PIN, \"history_pins\": HISTORY_PINS, \"cases\": outcomes,\n              \"real_network_requests\": 0, \"real_subprocess_invocations\": 0,\n              \"original_log_or_payload_access\": 0, \"Lean_invocations\": 0,\n              \"scope\": \"Only synthetic streams and mocked reader/Git/HTTP behavior.\"}\n    options.report.parent.mkdir(parents=True, exist_ok=True)\n    with options.report.open(\"xb\") as handle:\n        handle.write(json_bytes(report))\n    print(json.dumps({\"status\": report[\"status\"], \"required\": 12, \"executed\": len(outcomes), \"passed\": passed}))\n    return 0 if passed == 12 and len(outcomes) == 12 else 1\n",
+      "pin": {
+        "git_blob": "dd8b1d86a593b5fb9cb57e8f564c1dff87726b55",
+        "bytes": 1764,
+        "sha256": "255f4d57e5a84b759c757afa77117873521ca2271ba2a47c1a5957b6a66c53b0"
+      }
+    }
+  ],
+  "actual_calls": [
+    {
+      "line": 144,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json((gate / \"INPUTS.json\").read_bytes())",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 221,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json((output / \"RESULT.json\").read_bytes())",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 220,
+      "owner": "api",
+      "name": "main",
+      "positional": 0,
+      "keywords": [],
+      "source": "api.main()",
+      "full_target": {
+        "name": "main",
+        "first_line": 304,
+        "last_line": 394,
+        "full": "def main():\n    root = Path(os.environ.get(\"GITHUB_WORKSPACE\", \".\")).resolve()\n    output = Path(os.environ[\"RUNNER_TEMP\"]) / \"p196-native195-log-recovery2-evidence\"\n    require(not output.exists(), \"existing reader output refused\")\n    output.mkdir(parents=True)\n    original_path = output / \"ORIGINAL_JOB.log\"\n    result = {\"schema\": \"p196-native195-original-log-recovery2-result-v1\",\n              \"status\": \"READER_STARTED\", \"original\": ORIGINAL,\n              \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n              \"current_original_log_acquisition_attempt\": 2,\n              \"log_acquisition_started\": False, \"download_completed\": False,\n              \"source_invocations\": 0, \"Lean_invocations\": 0, \"source_replays\": 0,\n              \"original_artifact_acquisitions\": 0, \"proof_or_object_acceptance\": False}\n    signal.signal(signal.SIGTERM, terminate)\n    signal.signal(signal.SIGINT, terminate)\n    atomic_json(output / \"RESULT.json\", result)\n    phase = \"VALIDATE_FROZEN_ACTIVATION\"\n    exit_code = 2\n    try:\n        gate = root / GATE / \"gate\"\n        raw = (gate / \"INPUTS.json\").read_bytes()\n        cfg = strict_json(raw)\n        result[\"activation\"] = validate_activation(raw, cfg, root)\n        verify_bytes(Path(__file__).read_bytes(), cfg[\"reader\"])\n        verify_bytes((gate / \"tests.py\").read_bytes(), cfg[\"tests\"])\n        result[\"frozen_history\"] = validate_frozen(cfg, gate)\n        (output / \"INPUTS.original.json\").write_bytes(raw)\n        for filename in BINDING_FILES.values():\n            (output / filename).write_bytes((gate / filename).read_bytes())\n        require(shutil.disk_usage(output).free >= LIMITS[\"maximum_log_bytes\"] + 268435456,\n                \"free disk reserve for bounded original log\")\n        token = os.environ.get(\"GH_TOKEN\", \"\")\n        require(token, \"read-only Actions token missing\")\n        api = API(token, output)\n        phase = \"AUTHENTICATE_ORIGINAL_LIVE_METADATA\"\n        run_raw, run = api.get_json(\"/repos/\" + REPOSITORY + \"/actions/runs/\" +\n                                   str(ORIGINAL[\"run_id\"]), \"ORIGINAL_RUN_METADATA\")\n        jobs_raw, jobs = api.get_json(\"/repos/\" + REPOSITORY + \"/actions/runs/\" +\n                                     str(ORIGINAL[\"run_id\"]) + \"/jobs?filter=all&per_page=100\",\n                                     \"ORIGINAL_JOBS_METADATA\")\n        validate_original(run, jobs)\n        (output / \"LIVE_ORIGINAL_RUN.json\").write_bytes(run_raw)\n        (output / \"LIVE_ORIGINAL_JOBS.json\").write_bytes(jobs_raw)\n        result[\"live_original_metadata\"] = {\"run\": pin_bytes(run_raw), \"jobs\": pin_bytes(jobs_raw)}\n        phase = \"SECOND_ORIGINAL_LOG_ACQUISITION\"\n        latch = {\"schema\": \"p196-native195-second-original-log-acquisition-latch-v1\",\n                 \"original\": ORIGINAL, \"current_request_ordinal\": 2,\n                 \"first_request_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n                 \"first_request_failure\": cfg[\"bindings\"][\"first_request_failure\"],\n                 \"recovery_run_id\": os.environ[\"GITHUB_RUN_ID\"],\n                 \"recovery_run_attempt\": 1, \"retry_count\": 0}\n        with (output / \"ACQUISITION.STARTED.json\").open(\"xb\") as handle:\n            handle.write((json.dumps(latch, indent=2) + \"\\n\").encode())\n            handle.flush()\n            os.fsync(handle.fileno())\n        result[\"log_acquisition_started\"] = True\n        atomic_json(output / \"RESULT.json\", result)\n        deadline = time.monotonic() + LIMITS[\"stream_wall_seconds\"]\n        location = api.log_location()\n        api.download(location, original_path, deadline)\n        del location\n        result[\"download_completed\"] = True\n        result[\"status\"] = \"SECOND_ORIGINAL_LOG_RAW_BYTES_RECOVERED\"\n        exit_code = 0\n    except BaseException as error:\n        result[\"status\"] = \"RECOVERY_STOPPED_WITH_PRESERVED_EVIDENCE\"\n        result[\"failure\"] = {\"phase\": phase, \"type\": type(error).__name__,\n                             \"http_status\": getattr(error, \"code\", None),\n                             \"message\": \"No raw exception URL or signed storage location is published.\"}\n    finally:\n        if original_path.exists():\n            try:\n                result[\"retained_original_log\"] = pin_file(\n                    original_path, LIMITS[\"maximum_log_bytes\"], time.monotonic() + LIMITS[\"hash_wall_seconds\"])\n                result[\"retained_original_log\"][\"complete\"] = result[\"download_completed\"]\n                result[\"retained_original_log\"][\"encoding\"] = \"RAW_BYTES_NOT_DECODED_OR_RECONSTRUCTED\"\n            except BaseException as error:\n                result[\"retained_hash_failure\"] = {\"type\": type(error).__name__,\n                                                   \"original_file_preserved\": True}\n                exit_code = 2\n        result[\"current_original_log_request_count\"] = int(result[\"log_acquisition_started\"])\n        result[\"prior_original_log_request_count\"] = 1\n        result[\"http_request_count\"] = len(HTTP_READS)\n        result[\"recovery_run_id\"] = os.environ.get(\"GITHUB_RUN_ID\")\n        result[\"recovery_run_attempt\"] = os.environ.get(\"GITHUB_RUN_ATTEMPT\")\n        atomic_json(output / \"HTTP_READS.json\", HTTP_READS)\n        atomic_json(output / \"RESULT.json\", result)\n        encoded = base64.b64encode((output / \"RESULT.json\").read_bytes()).decode()\n        require(len(encoded) <= 65536, \"bounded metadata result marker\")\n        print(\"P196_NATIVE195_LOG_RECOVERY2_RESULT_BASE64=\" + encoded, flush=True)\n    return exit_code\n",
+        "pin": {
+          "git_blob": "64ece90e0437e5bd9f7f93c0044a426ef529bc4e",
+          "bytes": 5486,
+          "sha256": "d2165fc84899f59be56068b452272c9ceec9aa5bfede168b8a0079c6d81bb959"
+        }
+      }
+    },
+    {
+      "line": 255,
+      "owner": "api",
+      "name": "validate_frozen",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_frozen(cfg, base / \"valid\")",
+      "full_target": {
+        "name": "validate_frozen",
+        "first_line": 131,
+        "last_line": 161,
+        "full": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native195-original-log-recovery2-inputs-v1\", \"input schema\")\n    require(cfg[\"repository\"] == REPOSITORY and cfg[\"branch\"] == BRANCH and\n            cfg[\"workflow\"] == WORKFLOW, \"fixed recovery route\")\n    require(cfg[\"original\"] == ORIGINAL and cfg[\"limits\"] == LIMITS, \"fixed original identity and limits\")\n    require(cfg[\"original_log_acquisition_attempt\"] == 2 and cfg[\"required_synthetic_tests\"] == 12,\n            \"explicit second original-log acquisition\")\n    require(set(cfg[\"bindings\"]) == set(BINDING_FILES), \"exact three historical bindings\")\n    bound = {}\n    for label, filename in BINDING_FILES.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, cfg[\"bindings\"][label])\n        bound[label] = strict_json(raw)\n    terminal = bound[\"terminal_metadata\"]\n    validate_original(terminal[\"run\"], {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]})\n    require(terminal[\"artifacts\"] == [], \"preserved original artifact inventory\")\n    first = bound[\"first_request_failure\"]\n    require(first[\"run_id\"] == ORIGINAL[\"run_id\"] and first[\"job_id\"] == ORIGINAL[\"job_id\"] and\n            first[\"run_attempt\"] == 1 and first[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"first request identity\")\n    require(first[\"job_log_requests\"] == 1 and first[\"artifact_acquisitions\"] == 0 and\n            first[\"returned_original_log_bytes\"] == 0 and first[\"returned_original_result_bytes\"] == 0 and\n            first[\"returned_original_object_bytes\"] == 0, \"first request counts\")\n    require(first[\"underlying_transport_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"first unknown outcome preserved\")\n    latch = bound[\"first_request_latch\"]\n    require(latch[\"request_ordinal\"] == 1 and latch[\"run_id\"] == ORIGINAL[\"run_id\"] and\n            latch[\"job_id\"] == ORIGINAL[\"job_id\"] and latch[\"head_sha\"] == ORIGINAL[\"head_sha\"],\n            \"original first-request latch\")\n    return {\"original\": ORIGINAL, \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"current_original_log_acquisition_attempt\": 2,\n            \"complete_historical_pins\": cfg[\"bindings\"], \"proof_or_object_acceptance\": False}\n",
+        "pin": {
+          "git_blob": "283ca8099f86eec14ea6b696623d5899ae61b602",
+          "bytes": 2215,
+          "sha256": "27aad1d4d464cfde6afb9a630d01d638d107b8b70bfc845ce6663f954f47bb69"
+        }
+      }
+    },
+    {
+      "line": 316,
+      "owner": "api",
+      "name": "validate_redirect",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.validate_redirect(url)",
+      "full_target": {
+        "name": "validate_redirect",
+        "first_line": 163,
+        "last_line": 173,
+        "full": "def validate_redirect(location):\n    parsed = urllib.parse.urlsplit(location)\n    hostname = (parsed.hostname or \"\").lower()\n    trusted = (hostname.endswith(\".blob.core.windows.net\") or\n               hostname.endswith(\".actions.githubusercontent.com\") or\n               hostname == \"results-receiver.actions.githubusercontent.com\")\n    require(parsed.scheme == \"https\" and trusted and parsed.username is None and parsed.password is None\n            and parsed.port in (None, 443) and not parsed.fragment, \"trusted HTTPS log redirect\")\n    return {\"scheme\": \"https\", \"host\": hostname,\n            \"complete_signed_url_sha256\": hashlib.sha256(location.encode()).hexdigest(),\n            \"signed_url_not_retained\": True, \"authorization_forwarded\": False}\n",
+        "pin": {
+          "git_blob": "38354c857137a5d3f6ae7cc9eb643d79e0ba2928",
+          "bytes": 754,
+          "sha256": "7a3b05374670578d8318c7a49b6a05fec0337a96beae38cce113d9620cf4bf4b"
+        }
+      }
+    },
+    {
+      "line": 338,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(response, path, len(raw), 7, now=lambda: 7)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 550,
+      "owner": "client",
+      "name": "get_json",
+      "positional": 2,
+      "keywords": [],
+      "source": "client.get_json(path, \"SYNTHETIC_METADATA\")",
+      "full_target": {
+        "name": "get_json",
+        "first_line": 256,
+        "last_line": 261,
+        "full": "    def get_json(self, path, label):\n        with self.request(path, label) as response:\n            require(response.status == 200, \"original metadata HTTP status\")\n            raw = response.read(LIMITS[\"metadata_bytes\"] + 1)\n        require(len(raw) <= LIMITS[\"metadata_bytes\"], \"metadata byte limit\")\n        return raw, strict_json(raw)\n",
+        "pin": {
+          "git_blob": "7c932a3bdaaf91040b2d296b8e7e5efa12784c4f",
+          "bytes": 342,
+          "sha256": "8dc6a30d0c34990b9666431b7e27eadf67e1e41debe7fbcc274c467025c4c890"
+        }
+      }
+    },
+    {
+      "line": 552,
+      "owner": "client",
+      "name": "log_location",
+      "positional": 0,
+      "keywords": [],
+      "source": "client.log_location()",
+      "full_target": {
+        "name": "log_location",
+        "first_line": 263,
+        "last_line": 277,
+        "full": "    def log_location(self):\n        path = \"/repos/\" + REPOSITORY + \"/actions/jobs/\" + str(ORIGINAL[\"job_id\"]) + \"/logs\"\n        try:\n            response = self.request(path, \"SECOND_ORIGINAL_JOB_LOG_ACQUISITION\")\n        except urllib.error.HTTPError as error:\n            require(error.code == 302, \"original log redirect status\")\n            location = error.headers.get(\"Location\")\n            error.close()\n        else:\n            response.close()\n            raise RuntimeError(\"original log endpoint did not supply its expected redirect\")\n        require(isinstance(location, str) and len(location) <= 16384, \"bounded original log redirect\")\n        descriptor = validate_redirect(location)\n        atomic_json(self.output / \"SIGNED_REDIRECT_DESCRIPTOR.json\", descriptor)\n        return location\n",
+        "pin": {
+          "git_blob": "8c303df023d0c5f116a382967b94c082a808c262",
+          "bytes": 806,
+          "sha256": "cdd8844aba7407ce96042e9314a1e31fc8d7dea552df660eee7aaf0e592c43e9"
+        }
+      }
+    },
+    {
+      "line": 570,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json((output / \"SIGNED_REDIRECT_DESCRIPTOR.json\").read_bytes())",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 574,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json((output / \"HTTP_READS.json\").read_bytes())",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 234,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json(raw)",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 238,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json(b\"\\xff\")",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 246,
+      "owner": "api",
+      "name": "verify_bytes",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.verify_bytes(binary + b\"!\", expected)",
+      "full_target": {
+        "name": "verify_bytes",
+        "first_line": 59,
+        "last_line": 62,
+        "full": "def verify_bytes(raw, expected):\n    actual = pin_bytes(raw)\n    require(all(actual[k] == expected[k] for k in (\"bytes\", \"sha256\", \"git_blob\")), \"exact file pin\")\n    return actual\n",
+        "pin": {
+          "git_blob": "d440ba4099e923d84ccf72e5c16aba8b589e5983",
+          "bytes": 181,
+          "sha256": "fff7ebd4a6bdf4e5631800379bb0d3c4ffcef0ceeca13ca48e62c46eae9fc1c1"
+        }
+      }
+    },
+    {
+      "line": 295,
+      "owner": "api",
+      "name": "validate_original",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_original(run, jobs)",
+      "full_target": {
+        "name": "validate_original",
+        "first_line": 116,
+        "last_line": 129,
+        "full": "def validate_original(run, jobs):\n    require(run[\"id\"] == ORIGINAL[\"run_id\"] and run[\"run_attempt\"] == 1, \"original run/attempt\")\n    require(run[\"head_sha\"] == ORIGINAL[\"head_sha\"] and run[\"head_branch\"] == ORIGINAL[\"branch\"],\n            \"original run source\")\n    require(run[\"path\"] == ORIGINAL[\"workflow\"] and run[\"event\"] == \"push\", \"original workflow\")\n    require(run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"cancelled\", \"original terminal state\")\n    require(jobs[\"total_count\"] == len(jobs[\"jobs\"]), \"complete original job page\")\n    selected = [job for job in jobs[\"jobs\"] if job[\"id\"] == ORIGINAL[\"job_id\"]]\n    require(len(selected) == 1, \"single exact original job\")\n    job = selected[0]\n    require(job[\"run_id\"] == ORIGINAL[\"run_id\"] and job[\"run_attempt\"] == 1, \"original job run/attempt\")\n    require(job[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"original job head\")\n    require(job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"cancelled\", \"original job terminal state\")\n    return job\n",
+        "pin": {
+          "git_blob": "ec643a51c69681b90e48a596644179de042f2308",
+          "bytes": 1018,
+          "sha256": "58ef9064576a7a114a66b5a165a3425d2abfb436b04912aee7129188b86caec4"
+        }
+      }
+    },
+    {
+      "line": 393,
+      "owner": "reader",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [],
+      "source": "reader.stream_body(BrokenResponse(prefix, OSError(\"invented read failure\")),\n                                      path, 4096, deadline)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 237,
+      "owner": "api",
+      "name": "strict_json",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.strict_json(value)",
+      "full_target": {
+        "name": "strict_json",
+        "first_line": 46,
+        "last_line": 53,
+        "full": "def strict_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, \"duplicate JSON key\")\n            result[key] = value\n        return result\n    return json.loads(raw.decode(\"utf-8\"), object_pairs_hook=pairs)\n",
+        "pin": {
+          "git_blob": "91176f920ad0d8fbece65eeadb52e5850ed6ccf9",
+          "bytes": 280,
+          "sha256": "264e59cd9f601fa86317936bc37591b24739c9b29de9f34679ea5110b4d39e9c"
+        }
+      }
+    },
+    {
+      "line": 241,
+      "owner": "api",
+      "name": "pin_bytes",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.pin_bytes(binary)",
+      "full_target": {
+        "name": "pin_bytes",
+        "first_line": 55,
+        "last_line": 57,
+        "full": "def pin_bytes(raw):\n    return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n            \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n",
+        "pin": {
+          "git_blob": "82f9dce99741d517ba0072f90f5988ca3dfd6d89",
+          "bytes": 193,
+          "sha256": "7812c17c6d9877d8b4524d0f47f34b7953750087863bda7cebfbc6f951b08635"
+        }
+      }
+    },
+    {
+      "line": 241,
+      "owner": "api",
+      "name": "verify_bytes",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.verify_bytes(binary, expected)",
+      "full_target": {
+        "name": "verify_bytes",
+        "first_line": 59,
+        "last_line": 62,
+        "full": "def verify_bytes(raw, expected):\n    actual = pin_bytes(raw)\n    require(all(actual[k] == expected[k] for k in (\"bytes\", \"sha256\", \"git_blob\")), \"exact file pin\")\n    return actual\n",
+        "pin": {
+          "git_blob": "d440ba4099e923d84ccf72e5c16aba8b589e5983",
+          "bytes": 181,
+          "sha256": "fff7ebd4a6bdf4e5631800379bb0d3c4ffcef0ceeca13ca48e62c46eae9fc1c1"
+        }
+      }
+    },
+    {
+      "line": 245,
+      "owner": "api",
+      "name": "verify_bytes",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.verify_bytes(binary, p)",
+      "full_target": {
+        "name": "verify_bytes",
+        "first_line": 59,
+        "last_line": 62,
+        "full": "def verify_bytes(raw, expected):\n    actual = pin_bytes(raw)\n    require(all(actual[k] == expected[k] for k in (\"bytes\", \"sha256\", \"git_blob\")), \"exact file pin\")\n    return actual\n",
+        "pin": {
+          "git_blob": "d440ba4099e923d84ccf72e5c16aba8b589e5983",
+          "bytes": 181,
+          "sha256": "fff7ebd4a6bdf4e5631800379bb0d3c4ffcef0ceeca13ca48e62c46eae9fc1c1"
+        }
+      }
+    },
+    {
+      "line": 269,
+      "owner": "api",
+      "name": "validate_frozen",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_frozen(altered, base / \"valid\")",
+      "full_target": {
+        "name": "validate_frozen",
+        "first_line": 131,
+        "last_line": 161,
+        "full": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native195-original-log-recovery2-inputs-v1\", \"input schema\")\n    require(cfg[\"repository\"] == REPOSITORY and cfg[\"branch\"] == BRANCH and\n            cfg[\"workflow\"] == WORKFLOW, \"fixed recovery route\")\n    require(cfg[\"original\"] == ORIGINAL and cfg[\"limits\"] == LIMITS, \"fixed original identity and limits\")\n    require(cfg[\"original_log_acquisition_attempt\"] == 2 and cfg[\"required_synthetic_tests\"] == 12,\n            \"explicit second original-log acquisition\")\n    require(set(cfg[\"bindings\"]) == set(BINDING_FILES), \"exact three historical bindings\")\n    bound = {}\n    for label, filename in BINDING_FILES.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, cfg[\"bindings\"][label])\n        bound[label] = strict_json(raw)\n    terminal = bound[\"terminal_metadata\"]\n    validate_original(terminal[\"run\"], {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]})\n    require(terminal[\"artifacts\"] == [], \"preserved original artifact inventory\")\n    first = bound[\"first_request_failure\"]\n    require(first[\"run_id\"] == ORIGINAL[\"run_id\"] and first[\"job_id\"] == ORIGINAL[\"job_id\"] and\n            first[\"run_attempt\"] == 1 and first[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"first request identity\")\n    require(first[\"job_log_requests\"] == 1 and first[\"artifact_acquisitions\"] == 0 and\n            first[\"returned_original_log_bytes\"] == 0 and first[\"returned_original_result_bytes\"] == 0 and\n            first[\"returned_original_object_bytes\"] == 0, \"first request counts\")\n    require(first[\"underlying_transport_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"first unknown outcome preserved\")\n    latch = bound[\"first_request_latch\"]\n    require(latch[\"request_ordinal\"] == 1 and latch[\"run_id\"] == ORIGINAL[\"run_id\"] and\n            latch[\"job_id\"] == ORIGINAL[\"job_id\"] and latch[\"head_sha\"] == ORIGINAL[\"head_sha\"],\n            \"original first-request latch\")\n    return {\"original\": ORIGINAL, \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"current_original_log_acquisition_attempt\": 2,\n            \"complete_historical_pins\": cfg[\"bindings\"], \"proof_or_object_acceptance\": False}\n",
+        "pin": {
+          "git_blob": "283ca8099f86eec14ea6b696623d5899ae61b602",
+          "bytes": 2215,
+          "sha256": "27aad1d4d464cfde6afb9a630d01d638d107b8b70bfc845ce6663f954f47bb69"
+        }
+      }
+    },
+    {
+      "line": 301,
+      "owner": "api",
+      "name": "validate_original",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_original(r, jobs)",
+      "full_target": {
+        "name": "validate_original",
+        "first_line": 116,
+        "last_line": 129,
+        "full": "def validate_original(run, jobs):\n    require(run[\"id\"] == ORIGINAL[\"run_id\"] and run[\"run_attempt\"] == 1, \"original run/attempt\")\n    require(run[\"head_sha\"] == ORIGINAL[\"head_sha\"] and run[\"head_branch\"] == ORIGINAL[\"branch\"],\n            \"original run source\")\n    require(run[\"path\"] == ORIGINAL[\"workflow\"] and run[\"event\"] == \"push\", \"original workflow\")\n    require(run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"cancelled\", \"original terminal state\")\n    require(jobs[\"total_count\"] == len(jobs[\"jobs\"]), \"complete original job page\")\n    selected = [job for job in jobs[\"jobs\"] if job[\"id\"] == ORIGINAL[\"job_id\"]]\n    require(len(selected) == 1, \"single exact original job\")\n    job = selected[0]\n    require(job[\"run_id\"] == ORIGINAL[\"run_id\"] and job[\"run_attempt\"] == 1, \"original job run/attempt\")\n    require(job[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"original job head\")\n    require(job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"cancelled\", \"original job terminal state\")\n    return job\n",
+        "pin": {
+          "git_blob": "ec643a51c69681b90e48a596644179de042f2308",
+          "bytes": 1018,
+          "sha256": "58ef9064576a7a114a66b5a165a3425d2abfb436b04912aee7129188b86caec4"
+        }
+      }
+    },
+    {
+      "line": 306,
+      "owner": "api",
+      "name": "validate_original",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_original(run, {\"total_count\": 1, \"jobs\": [j]})",
+      "full_target": {
+        "name": "validate_original",
+        "first_line": 116,
+        "last_line": 129,
+        "full": "def validate_original(run, jobs):\n    require(run[\"id\"] == ORIGINAL[\"run_id\"] and run[\"run_attempt\"] == 1, \"original run/attempt\")\n    require(run[\"head_sha\"] == ORIGINAL[\"head_sha\"] and run[\"head_branch\"] == ORIGINAL[\"branch\"],\n            \"original run source\")\n    require(run[\"path\"] == ORIGINAL[\"workflow\"] and run[\"event\"] == \"push\", \"original workflow\")\n    require(run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"cancelled\", \"original terminal state\")\n    require(jobs[\"total_count\"] == len(jobs[\"jobs\"]), \"complete original job page\")\n    selected = [job for job in jobs[\"jobs\"] if job[\"id\"] == ORIGINAL[\"job_id\"]]\n    require(len(selected) == 1, \"single exact original job\")\n    job = selected[0]\n    require(job[\"run_id\"] == ORIGINAL[\"run_id\"] and job[\"run_attempt\"] == 1, \"original job run/attempt\")\n    require(job[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"original job head\")\n    require(job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"cancelled\", \"original job terminal state\")\n    return job\n",
+        "pin": {
+          "git_blob": "ec643a51c69681b90e48a596644179de042f2308",
+          "bytes": 1018,
+          "sha256": "58ef9064576a7a114a66b5a165a3425d2abfb436b04912aee7129188b86caec4"
+        }
+      }
+    },
+    {
+      "line": 309,
+      "owner": "api",
+      "name": "validate_original",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_original(run, j)",
+      "full_target": {
+        "name": "validate_original",
+        "first_line": 116,
+        "last_line": 129,
+        "full": "def validate_original(run, jobs):\n    require(run[\"id\"] == ORIGINAL[\"run_id\"] and run[\"run_attempt\"] == 1, \"original run/attempt\")\n    require(run[\"head_sha\"] == ORIGINAL[\"head_sha\"] and run[\"head_branch\"] == ORIGINAL[\"branch\"],\n            \"original run source\")\n    require(run[\"path\"] == ORIGINAL[\"workflow\"] and run[\"event\"] == \"push\", \"original workflow\")\n    require(run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"cancelled\", \"original terminal state\")\n    require(jobs[\"total_count\"] == len(jobs[\"jobs\"]), \"complete original job page\")\n    selected = [job for job in jobs[\"jobs\"] if job[\"id\"] == ORIGINAL[\"job_id\"]]\n    require(len(selected) == 1, \"single exact original job\")\n    job = selected[0]\n    require(job[\"run_id\"] == ORIGINAL[\"run_id\"] and job[\"run_attempt\"] == 1, \"original job run/attempt\")\n    require(job[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"original job head\")\n    require(job[\"status\"] == \"completed\" and job[\"conclusion\"] == \"cancelled\", \"original job terminal state\")\n    return job\n",
+        "pin": {
+          "git_blob": "ec643a51c69681b90e48a596644179de042f2308",
+          "bytes": 1018,
+          "sha256": "58ef9064576a7a114a66b5a165a3425d2abfb436b04912aee7129188b86caec4"
+        }
+      }
+    },
+    {
+      "line": 326,
+      "owner": "api",
+      "name": "validate_redirect",
+      "positional": 1,
+      "keywords": [],
+      "source": "api.validate_redirect(value)",
+      "full_target": {
+        "name": "validate_redirect",
+        "first_line": 163,
+        "last_line": 173,
+        "full": "def validate_redirect(location):\n    parsed = urllib.parse.urlsplit(location)\n    hostname = (parsed.hostname or \"\").lower()\n    trusted = (hostname.endswith(\".blob.core.windows.net\") or\n               hostname.endswith(\".actions.githubusercontent.com\") or\n               hostname == \"results-receiver.actions.githubusercontent.com\")\n    require(parsed.scheme == \"https\" and trusted and parsed.username is None and parsed.password is None\n            and parsed.port in (None, 443) and not parsed.fragment, \"trusted HTTPS log redirect\")\n    return {\"scheme\": \"https\", \"host\": hostname,\n            \"complete_signed_url_sha256\": hashlib.sha256(location.encode()).hexdigest(),\n            \"signed_url_not_retained\": True, \"authorization_forwarded\": False}\n",
+        "pin": {
+          "git_blob": "38354c857137a5d3f6ae7cc9eb643d79e0ba2928",
+          "bytes": 754,
+          "sha256": "7a3b05374670578d8318c7a49b6a05fec0337a96beae38cce113d9620cf4bf4b"
+        }
+      }
+    },
+    {
+      "line": 341,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(path, len(raw), 7, now=lambda: 7)",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 360,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(response, path, 10, 1, now=lambda: 0)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 378,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(Response(b\"AB\"), equality, 2, 1, now=SequenceClock([1] * 5))",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 389,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(response, direct, 4096, 1, now=lambda: 0)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 423,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(path, len(raw), 1, now=SequenceClock([1, 1, 1]))",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 425,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(path, len(raw) - 1, 1, now=lambda: 0)",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 426,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(path, len(raw), 1, now=SequenceClock([0, 0, 2]))",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 428,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(path, len(raw), 1, now=SequenceClock([2]))",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 431,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(alias, len(raw), 1, now=lambda: 0)",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 432,
+      "owner": "api",
+      "name": "pin_file",
+      "positional": 3,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.pin_file(base, len(raw), 1, now=lambda: 0)",
+      "full_target": {
+        "name": "pin_file",
+        "first_line": 175,
+        "last_line": 194,
+        "full": "def pin_file(path, maximum, deadline, now=time.monotonic):\n    require(path.is_file() and not path.is_symlink(), \"retained regular file\")\n    size = path.stat().st_size\n    require(0 <= size <= maximum, \"retained file bound\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(size).encode() + b\"\\0\")\n    total = 0\n    with path.open(\"rb\") as handle:\n        while True:\n            require(now() <= deadline, \"retained hash wall limit\")\n            chunk = handle.read(65536)\n            if not chunk:\n                break\n            total += len(chunk)\n            require(total <= size, \"retained file grew\")\n            sha.update(chunk)\n            git.update(chunk)\n    require(now() <= deadline and total == size and path.stat().st_size == size,\n            \"complete retained hash and final deadline\")\n    return {\"bytes\": size, \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n",
+        "pin": {
+          "git_blob": "ee3fc1f15bdf8dec775d97aec41b62b5f995d6ae",
+          "bytes": 909,
+          "sha256": "193a8e3df9bf2f443842c497cd0b69ed96f362d00ea8d21519cd373b353d4c71"
+        }
+      }
+    },
+    {
+      "line": 444,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(response, path, 20, 1, now=lambda: 0)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 504,
+      "owner": "api",
+      "name": "validate_activation",
+      "positional": 3,
+      "keywords": [],
+      "source": "api.validate_activation(raw, cfg, root)",
+      "full_target": {
+        "name": "validate_activation",
+        "first_line": 82,
+        "last_line": 114,
+        "full": "def validate_activation(raw, cfg, root):\n    require(cfg[\"ready\"] is True, \"inert configuration\")\n    require(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY, \"repository identity\")\n    require(os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\", \"push-only recovery\")\n    require(os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH, \"reserved recovery branch\")\n    require(os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\", \"repeated recovery run refused\")\n    require(os.environ.get(\"GITHUB_WORKFLOW_REF\") ==\n            REPOSITORY + \"/\" + WORKFLOW + \"@refs/heads/\" + BRANCH, \"workflow identity\")\n    require(hashlib.sha256(raw).hexdigest() == os.environ.get(\"P196_INPUTS_SHA256\"), \"bootstrap digest\")\n    head = os.environ[\"GITHUB_SHA\"]\n    require(re.fullmatch(\"[0-9a-f]{40}\", head) is not None, \"activation head\")\n    require(git_read([\"rev-parse\", \"HEAD\"], root).decode().strip() == head, \"checkout head\")\n    rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", head], root).decode().strip().split()\n    require(len(rows) == 2, \"activation sole parent\")\n    parent = rows[1]\n    previous_rows = git_read([\"rev-list\", \"--parents\", \"-n\", \"1\", parent], root).decode().strip().split()\n    require(len(previous_rows) == 2 and previous_rows[1] == cfg[\"source_stage_commit\"], \"source-stage parent\")\n    require(git_read([\"rev-parse\", cfg[\"source_stage_commit\"] + \"^{tree}\"], root).decode().strip()\n            == cfg[\"source_stage_tree\"], \"source-stage tree\")\n    config_path = GATE + \"/gate/INPUTS.json\"\n    before = git_read([\"show\", parent + \":\" + config_path], root)\n    require(before.count(b'\"ready\": false') == 1 and\n            before.replace(b'\"ready\": false', b'\"ready\": true', 1) == raw, \"ready-only inverse\")\n    before_workflow = git_read([\"show\", parent + \":\" + WORKFLOW], root)\n    after_workflow = (root / WORKFLOW).read_bytes()\n    old_digest = hashlib.sha256(before).hexdigest().encode()\n    new_digest = hashlib.sha256(raw).hexdigest().encode()\n    require(before_workflow.count(old_digest) == 1 and\n            before_workflow.replace(old_digest, new_digest, 1) == after_workflow, \"workflow digest-only inverse\")\n    changed = git_read([\"diff\", \"--name-status\", parent, head], root).decode().splitlines()\n    require(sorted(changed) == sorted([\"M\\t\" + config_path, \"M\\t\" + WORKFLOW]), \"exact two activation paths\")\n    return {\"head\": head, \"sole_parent\": parent, \"source_stage\": cfg[\"source_stage_commit\"],\n            \"source_stage_tree\": cfg[\"source_stage_tree\"], \"ready_only_inverse\": True}\n",
+        "pin": {
+          "git_blob": "3ef27f91e5fb1d6fa9d31595b008413f98a68088",
+          "bytes": 2508,
+          "sha256": "e8530be49688d7840d69f40de5b538c6c320d0afc8678b8b357482e54ca126a8"
+        }
+      }
+    },
+    {
+      "line": 580,
+      "owner": "client",
+      "name": "request",
+      "positional": 2,
+      "keywords": [],
+      "source": "client.request(\"/repos/other/repository/actions/runs/1\", \"BAD\")",
+      "full_target": {
+        "name": "request",
+        "first_line": 236,
+        "last_line": 254,
+        "full": "    def request(self, path, label):\n        require(path.startswith(\"/repos/\" + REPOSITORY + \"/actions/\"), \"confined original Actions API\")\n        row = self.record({\"kind\": label, \"api_path\": path, \"request_started\": True,\n                           \"retry_count\": 0, \"status\": \"RESPONSE_PENDING\"})\n        request = urllib.request.Request(\"https://api.github.com\" + path, headers={\n            \"Accept\": \"application/vnd.github+json\", \"Authorization\": \"Bearer \" + self.token,\n            \"X-GitHub-Api-Version\": \"2022-11-28\", \"User-Agent\": \"p196-native195-log-recovery2\",\n            \"Accept-Encoding\": \"identity\"})\n        try:\n            response = self.opener.open(request, timeout=LIMITS[\"http_timeout_seconds\"])\n        except urllib.error.HTTPError as error:\n            row[\"http_status\"] = error.code\n            row[\"status\"] = \"HTTP_RESPONSE\"\n            atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n            raise\n        row[\"http_status\"] = response.status\n        row[\"status\"] = \"HTTP_RESPONSE\"\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return response\n",
+        "pin": {
+          "git_blob": "202940f40a47a0fabb16768646808fd93de211b5",
+          "bytes": 1118,
+          "sha256": "526381ccba41be9b5482e3704518665002869b9ec6601f668dbdf82f7c3c85f6"
+        }
+      }
+    },
+    {
+      "line": 266,
+      "owner": "api",
+      "name": "validate_frozen",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_frozen(c, base / \"valid\")",
+      "full_target": {
+        "name": "validate_frozen",
+        "first_line": 131,
+        "last_line": 161,
+        "full": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native195-original-log-recovery2-inputs-v1\", \"input schema\")\n    require(cfg[\"repository\"] == REPOSITORY and cfg[\"branch\"] == BRANCH and\n            cfg[\"workflow\"] == WORKFLOW, \"fixed recovery route\")\n    require(cfg[\"original\"] == ORIGINAL and cfg[\"limits\"] == LIMITS, \"fixed original identity and limits\")\n    require(cfg[\"original_log_acquisition_attempt\"] == 2 and cfg[\"required_synthetic_tests\"] == 12,\n            \"explicit second original-log acquisition\")\n    require(set(cfg[\"bindings\"]) == set(BINDING_FILES), \"exact three historical bindings\")\n    bound = {}\n    for label, filename in BINDING_FILES.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, cfg[\"bindings\"][label])\n        bound[label] = strict_json(raw)\n    terminal = bound[\"terminal_metadata\"]\n    validate_original(terminal[\"run\"], {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]})\n    require(terminal[\"artifacts\"] == [], \"preserved original artifact inventory\")\n    first = bound[\"first_request_failure\"]\n    require(first[\"run_id\"] == ORIGINAL[\"run_id\"] and first[\"job_id\"] == ORIGINAL[\"job_id\"] and\n            first[\"run_attempt\"] == 1 and first[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"first request identity\")\n    require(first[\"job_log_requests\"] == 1 and first[\"artifact_acquisitions\"] == 0 and\n            first[\"returned_original_log_bytes\"] == 0 and first[\"returned_original_result_bytes\"] == 0 and\n            first[\"returned_original_object_bytes\"] == 0, \"first request counts\")\n    require(first[\"underlying_transport_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"first unknown outcome preserved\")\n    latch = bound[\"first_request_latch\"]\n    require(latch[\"request_ordinal\"] == 1 and latch[\"run_id\"] == ORIGINAL[\"run_id\"] and\n            latch[\"job_id\"] == ORIGINAL[\"job_id\"] and latch[\"head_sha\"] == ORIGINAL[\"head_sha\"],\n            \"original first-request latch\")\n    return {\"original\": ORIGINAL, \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"current_original_log_acquisition_attempt\": 2,\n            \"complete_historical_pins\": cfg[\"bindings\"], \"proof_or_object_acceptance\": False}\n",
+        "pin": {
+          "git_blob": "283ca8099f86eec14ea6b696623d5899ae61b602",
+          "bytes": 2215,
+          "sha256": "27aad1d4d464cfde6afb9a630d01d638d107b8b70bfc845ce6663f954f47bb69"
+        }
+      }
+    },
+    {
+      "line": 275,
+      "owner": "api",
+      "name": "validate_frozen",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_frozen(c, base / \"valid\")",
+      "full_target": {
+        "name": "validate_frozen",
+        "first_line": 131,
+        "last_line": 161,
+        "full": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native195-original-log-recovery2-inputs-v1\", \"input schema\")\n    require(cfg[\"repository\"] == REPOSITORY and cfg[\"branch\"] == BRANCH and\n            cfg[\"workflow\"] == WORKFLOW, \"fixed recovery route\")\n    require(cfg[\"original\"] == ORIGINAL and cfg[\"limits\"] == LIMITS, \"fixed original identity and limits\")\n    require(cfg[\"original_log_acquisition_attempt\"] == 2 and cfg[\"required_synthetic_tests\"] == 12,\n            \"explicit second original-log acquisition\")\n    require(set(cfg[\"bindings\"]) == set(BINDING_FILES), \"exact three historical bindings\")\n    bound = {}\n    for label, filename in BINDING_FILES.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, cfg[\"bindings\"][label])\n        bound[label] = strict_json(raw)\n    terminal = bound[\"terminal_metadata\"]\n    validate_original(terminal[\"run\"], {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]})\n    require(terminal[\"artifacts\"] == [], \"preserved original artifact inventory\")\n    first = bound[\"first_request_failure\"]\n    require(first[\"run_id\"] == ORIGINAL[\"run_id\"] and first[\"job_id\"] == ORIGINAL[\"job_id\"] and\n            first[\"run_attempt\"] == 1 and first[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"first request identity\")\n    require(first[\"job_log_requests\"] == 1 and first[\"artifact_acquisitions\"] == 0 and\n            first[\"returned_original_log_bytes\"] == 0 and first[\"returned_original_result_bytes\"] == 0 and\n            first[\"returned_original_object_bytes\"] == 0, \"first request counts\")\n    require(first[\"underlying_transport_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"first unknown outcome preserved\")\n    latch = bound[\"first_request_latch\"]\n    require(latch[\"request_ordinal\"] == 1 and latch[\"run_id\"] == ORIGINAL[\"run_id\"] and\n            latch[\"job_id\"] == ORIGINAL[\"job_id\"] and latch[\"head_sha\"] == ORIGINAL[\"head_sha\"],\n            \"original first-request latch\")\n    return {\"original\": ORIGINAL, \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"current_original_log_acquisition_attempt\": 2,\n            \"complete_historical_pins\": cfg[\"bindings\"], \"proof_or_object_acceptance\": False}\n",
+        "pin": {
+          "git_blob": "283ca8099f86eec14ea6b696623d5899ae61b602",
+          "bytes": 2215,
+          "sha256": "27aad1d4d464cfde6afb9a630d01d638d107b8b70bfc845ce6663f954f47bb69"
+        }
+      }
+    },
+    {
+      "line": 287,
+      "owner": "api",
+      "name": "validate_frozen",
+      "positional": 2,
+      "keywords": [],
+      "source": "api.validate_frozen(c, p)",
+      "full_target": {
+        "name": "validate_frozen",
+        "first_line": 131,
+        "last_line": 161,
+        "full": "def validate_frozen(cfg, gate):\n    require(cfg[\"schema\"] == \"p196-native195-original-log-recovery2-inputs-v1\", \"input schema\")\n    require(cfg[\"repository\"] == REPOSITORY and cfg[\"branch\"] == BRANCH and\n            cfg[\"workflow\"] == WORKFLOW, \"fixed recovery route\")\n    require(cfg[\"original\"] == ORIGINAL and cfg[\"limits\"] == LIMITS, \"fixed original identity and limits\")\n    require(cfg[\"original_log_acquisition_attempt\"] == 2 and cfg[\"required_synthetic_tests\"] == 12,\n            \"explicit second original-log acquisition\")\n    require(set(cfg[\"bindings\"]) == set(BINDING_FILES), \"exact three historical bindings\")\n    bound = {}\n    for label, filename in BINDING_FILES.items():\n        raw = (gate / filename).read_bytes()\n        verify_bytes(raw, cfg[\"bindings\"][label])\n        bound[label] = strict_json(raw)\n    terminal = bound[\"terminal_metadata\"]\n    validate_original(terminal[\"run\"], {\"total_count\": 1, \"jobs\": [terminal[\"job\"]]})\n    require(terminal[\"artifacts\"] == [], \"preserved original artifact inventory\")\n    first = bound[\"first_request_failure\"]\n    require(first[\"run_id\"] == ORIGINAL[\"run_id\"] and first[\"job_id\"] == ORIGINAL[\"job_id\"] and\n            first[\"run_attempt\"] == 1 and first[\"head_sha\"] == ORIGINAL[\"head_sha\"], \"first request identity\")\n    require(first[\"job_log_requests\"] == 1 and first[\"artifact_acquisitions\"] == 0 and\n            first[\"returned_original_log_bytes\"] == 0 and first[\"returned_original_result_bytes\"] == 0 and\n            first[\"returned_original_object_bytes\"] == 0, \"first request counts\")\n    require(first[\"underlying_transport_acquisition_outcome\"] == \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"first unknown outcome preserved\")\n    latch = bound[\"first_request_latch\"]\n    require(latch[\"request_ordinal\"] == 1 and latch[\"run_id\"] == ORIGINAL[\"run_id\"] and\n            latch[\"job_id\"] == ORIGINAL[\"job_id\"] and latch[\"head_sha\"] == ORIGINAL[\"head_sha\"],\n            \"original first-request latch\")\n    return {\"original\": ORIGINAL, \"first_acquisition_outcome\": \"UNKNOWN_NO_BYTES_RETURNED\",\n            \"current_original_log_acquisition_attempt\": 2,\n            \"complete_historical_pins\": cfg[\"bindings\"], \"proof_or_object_acceptance\": False}\n",
+        "pin": {
+          "git_blob": "283ca8099f86eec14ea6b696623d5899ae61b602",
+          "bytes": 2215,
+          "sha256": "27aad1d4d464cfde6afb9a630d01d638d107b8b70bfc845ce6663f954f47bb69"
+        }
+      }
+    },
+    {
+      "line": 343,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(Response(), empty, 0, 0, now=lambda: 0)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 354,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(response, path, 4, 1, now=lambda: 0)",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 375,
+      "owner": "api",
+      "name": "stream_body",
+      "positional": 4,
+      "keywords": [
+        "now"
+      ],
+      "source": "api.stream_body(r, p, 2, 1, now=SequenceClock(t))",
+      "full_target": {
+        "name": "stream_body",
+        "first_line": 196,
+        "last_line": 219,
+        "full": "def stream_body(response, path, maximum, deadline, now=time.monotonic, progress=None):\n    total = 0\n    next_progress = 16 * 1024 * 1024\n    with path.open(\"xb\") as handle:\n        while True:\n            require(now() <= deadline, \"log stream wall limit\")\n            chunk = response.read(min(65536, maximum - total + 1))\n            require(isinstance(chunk, bytes), \"raw response bytes\")\n            require(now() <= deadline, \"log stream read deadline\")\n            if not chunk:\n                break\n            allowed = min(len(chunk), maximum - total)\n            if allowed:\n                handle.write(chunk[:allowed])\n                handle.flush()\n                total += allowed\n            require(len(chunk) == allowed, \"original log byte limit\")\n            if progress is not None and total >= next_progress:\n                progress(total)\n                next_progress = total + 16 * 1024 * 1024\n        handle.flush()\n        os.fsync(handle.fileno())\n    require(now() <= deadline, \"complete log stream final deadline\")\n    return total\n",
+        "pin": {
+          "git_blob": "fc3eb0811068717732dd8759a17efda441b8933c",
+          "bytes": 1063,
+          "sha256": "a0c977fbd7cefedc29b70d39930010710107240d9b226e907e8709dd9ff3785f"
+        }
+      }
+    },
+    {
+      "line": 555,
+      "owner": "client",
+      "name": "download",
+      "positional": 3,
+      "keywords": [],
+      "source": "client.download(location, target, api.time.monotonic() + 60)",
+      "full_target": {
+        "name": "download",
+        "first_line": 279,
+        "last_line": 299,
+        "full": "    def download(self, location, path, deadline):\n        validate_redirect(location)\n        row = self.record({\"kind\": \"ORIGINAL_LOG_SIGNED_STORAGE_STREAM\", \"request_started\": True,\n                           \"retry_count\": 0, \"authorization_forwarded\": False, \"status\": \"RESPONSE_PENDING\"})\n        request = urllib.request.Request(location, headers={\n            \"Accept-Encoding\": \"identity\", \"User-Agent\": \"p196-native195-log-recovery2\"})\n        with self.opener.open(request, timeout=LIMITS[\"http_timeout_seconds\"]) as response:\n            require(response.status == 200, \"original log storage status\")\n            row[\"http_status\"] = response.status\n            row[\"status\"] = \"STREAMING\"\n            length = response.headers.get(\"Content-Length\")\n            require(length is None or re.fullmatch(\"[0-9]+\", length) is not None, \"storage content length\")\n            row[\"declared_content_length\"] = None if length is None else int(length)\n            atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n            total = stream_body(response, path, LIMITS[\"maximum_log_bytes\"], deadline,\n                                progress=lambda count: print(\"P196_NATIVE195_LOG_RECOVERY2_BYTES=\" + str(count), flush=True))\n            require(length is None or total == int(length), \"complete declared storage length\")\n        row[\"status\"] = \"COMPLETE\"\n        row[\"received_bytes\"] = total\n        atomic_json(self.output / \"HTTP_READS.json\", HTTP_READS)\n        return total\n",
+        "pin": {
+          "git_blob": "5a541c3328a0ff782c0916c06f208678f12c7efa",
+          "bytes": 1491,
+          "sha256": "d8cfcef1622d098b9aa9c10d73158988b705e47261c2accebc2f592da523b97d"
+        }
+      }
+    },
+    {
+      "line": 583,
+      "owner": "client",
+      "name": "get_json",
+      "positional": 2,
+      "keywords": [],
+      "source": "client.get_json(path, \"OVERSIZE\")",
+      "full_target": {
+        "name": "get_json",
+        "first_line": 256,
+        "last_line": 261,
+        "full": "    def get_json(self, path, label):\n        with self.request(path, label) as response:\n            require(response.status == 200, \"original metadata HTTP status\")\n            raw = response.read(LIMITS[\"metadata_bytes\"] + 1)\n        require(len(raw) <= LIMITS[\"metadata_bytes\"], \"metadata byte limit\")\n        return raw, strict_json(raw)\n",
+        "pin": {
+          "git_blob": "7c932a3bdaaf91040b2d296b8e7e5efa12784c4f",
+          "bytes": 342,
+          "sha256": "8dc6a30d0c34990b9666431b7e27eadf67e1e41debe7fbcc274c467025c4c890"
+        }
+      }
+    }
+  ],
+  "coverage": [
+    {
+      "case": 1,
+      "name": "test_01_strict_json_and_complete_pins",
+      "scope": "Duplicate/nested JSON, invalid UTF8, raw binary byte/SHA/Git pins and each mismatched field."
+    },
+    {
+      "case": 2,
+      "name": "test_02_fixed_config_and_three_histories",
+      "scope": "Fixed config/limits/attempt/count, three exact histories and repinned semantic mutation negatives."
+    },
+    {
+      "case": 3,
+      "name": "test_03_exact_live_original_identity",
+      "scope": "Cancelled original run/job identities, complete job page, missing or duplicate job rejection."
+    },
+    {
+      "case": 4,
+      "name": "test_04_trusted_redirect_and_no_auto_redirect",
+      "scope": "Trusted HTTPS redirects, userinfo/port/fragment/host spoof rejection and automatic redirect disabled."
+    },
+    {
+      "case": 5,
+      "name": "test_05_stream_exact_cap_and_raw_bytes",
+      "scope": "Exact stream cap, zero-byte stream, binary/CRLF preservation, bounded reads and complete pins."
+    },
+    {
+      "case": 6,
+      "name": "test_06_overflow_preserves_bounded_prefix",
+      "scope": "One-byte overflow preserves exactly the permitted prefix; nonbyte response is not encoded."
+    },
+    {
+      "case": 7,
+      "name": "test_07_stream_deadlines_including_final_eof",
+      "scope": "Pre-read, post-read, post-EOF and final deadlines; equality at the deadline remains accepted."
+    },
+    {
+      "case": 8,
+      "name": "test_08_partial_prefix_and_main_failure_retention",
+      "scope": "Interrupted prefix and mocked complete main failure path, partial pins, prior UNKNOWN and no retries."
+    },
+    {
+      "case": 9,
+      "name": "test_09_pin_file_final_deadline_and_regular_file",
+      "scope": "Final file-hash deadline, size bound, regular nonsymlink file and unchanged bytes after rejection."
+    },
+    {
+      "case": 10,
+      "name": "test_10_exclusive_output_stream_and_acquisition_latch",
+      "scope": "Exclusive stream/output/acquisition latch; existing latch prevents any log call or download."
+    },
+    {
+      "case": 11,
+      "name": "test_11_real_activation_inverse_with_mocked_git",
+      "scope": "Actual activation validator with seven mocked Git reads, both full inverses, source tree and changed-path checks."
+    },
+    {
+      "case": 12,
+      "name": "test_12_mocked_api_redirect_download_and_no_token_forwarding",
+      "scope": "Actual mocked API metadata/302/storage sequence, token stripping, raw download, audit and bounded negatives."
+    }
+  ],
+  "tests_required": 12,
+  "fixture_invocations": 0,
+  "reader_function_invocations": 0,
+  "network_calls": 0,
+  "subprocess_calls": 0
+}
