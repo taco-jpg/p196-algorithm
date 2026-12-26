@@ -1,0 +1,1 @@
+function canonical(v){const f=v=>JSON.stringify((function s(x){return Array.isArray(x)?x.map(s):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,s(x[k])])):x;})(v),null,2)+"\n";return f(v);}
