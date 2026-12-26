@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_profile_original_pool_assignment_first_compile_staging')
-PLAN_SHA = 'cef11719107da2e073b45a6122e8348df36c1ad9edc7d42fdcfc6165d1eddbd3'
+PLAN_SHA = '2062e16e3ff670a561702605cdabc917313a614ed125a46b4a7036080d56b5bd'
 PROTECTED_COUNT = int('2853')
 MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileOriginalPoolAssignment'
 GROUP = 'ProfileOriginalPoolAssignment'
@@ -219,7 +219,8 @@ def context(package, plan, evidence):
                 'dependency_guard_sha256': plan['dependency_guard_sha256'],
                 'dependency_binding_sha256': plan['dependency_binding_sha256'],
                 'compile_contract_sha256': plan['compile_contract_sha256'],
-                'acceptance_contracts_sha256': plan['acceptance_contracts_sha256']}
+                'acceptance_contracts_sha256': plan['acceptance_contracts_sha256'],
+                'original_failure_contract_sha256': plan['original_failure_contract_sha256']}
     for key, value in bindings.items():
         need(review[key] == value and dispatch[key] == value, 'Exact reviewed dispatch field: ' + key)
     manifest = load_json(package / 'source_manifest.json')
@@ -256,6 +257,65 @@ def context(package, plan, evidence):
                 'compiler_helper_invocations': 0, 'official_replays': 0}
     dump(evidence / 'context.json', observed)
     return workspace, parent_inventory, observed
+
+def require_original_failure(package, plan, provenance):
+    contract = load_json(package / 'original_failure_contract.json', plan['original_failure_contract_sha256'])
+    need(contract['schema'] == 'p196-original-pool-assignment-preflight-repair-original-failure-contract-v1' and
+         contract['status'] == 'PINNED_ORIGINAL_ZERO_COMPILER_FAILURE_NO_RETRY' and
+         contract['source_commit'] == 'f9d8f4af071ea54c6a869a293dfef343a8c90c06' and
+         contract['run_id'] == 51916582752 and contract['job_id'] == 160513789451 and
+         contract['attempt'] == 1 and contract['original_compiler_calls'] == 0 and
+         contract['original_object'] is None and contract['original_intake_closed'] is True and
+         contract['same_head_replay_authorized'] is False,
+         'Exact consumed original zero-compiler failure boundary')
+    records = {}
+    for role in ('failure', 'verification'):
+        row = contract[role]
+        path = checked(package / safe_relative(row['path']), row['sha256'], row['bytes'])
+        records[role] = load_json(path)
+    failure, verification = records['failure'], records['verification']
+    need(verification['schema'] == 'p196-original-pool-first-compile-preflight-failure-verification-v1' and
+         verification['status'] == 'ORIGINAL_PREFLIGHT_FAILURE_RETAINED_NO_COMPILER_OR_PROOF_ACCEPTANCE' and
+         verification['all_checks_pass'] is True and
+         all(verification[key] == contract[key] for key in ('source_commit', 'run_id', 'job_id', 'attempt')) and
+         verification['original_failure'] == failure and
+         verification['original_failure_sha256'] == contract['failure']['sha256'] and
+         verification['diagnostic_cause'] == 'UNKNOWN_RUNTIMEERROR_PREFLIGHT_DETAIL_NOT_EXPORTED' and
+         type(verification['compiler_helper_invocations']) is int and verification['compiler_helper_invocations'] == 0 and
+         verification['actual_compiler_receipt'] is verification['actual_object'] is None and
+         verification['proof_acceptance'] is verification['full_kernel_acceptance'] is False and
+         verification['original_log_requests'] == verification['decoder_invocations'] == 1 and
+         verification['original_artifact_reads'] == 0 and verification['artifact']['id'] == 17899078444 and
+         verification['original_intake_closed'] is True and verification['same_head_replay_authorized'] is False and
+         failure['status'] == 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW' and
+         failure['phase'] == 'SOURCE_AND_DISPATCH_PREFLIGHT' and failure['error_class'] == 'RuntimeError' and
+         all(type(failure[key]) is int and failure[key] == 0 for key in
+             ('compile_helper_invocations', 'official_replays', 'old_import_compiles', 'old_proof_replays')) and
+         failure['http_status'] is failure['provider_http_failure'] is None and
+         failure['no_automatic_retry'] is True and
+         failure['actual_compile_status_must_be_read_from_retained_original_stage'] is True and
+         provenance['original_run']['head_sha'] != contract['source_commit'] and
+         provenance['original_run']['id'] != contract['run_id'],
+         'Preserve original incomplete failure without repeating its source, intake or target')
+
+def source_locations(error, package):
+    allowed = {
+        str(package / 'run_first_compile.py'): 'run_first_compile.py',
+        str(package / 'require_actual_dependencies.py'): 'require_actual_dependencies.py',
+    }
+    records, visited, frame = [], 0, error.__traceback__
+    while frame is not None and visited < 64 and len(records) < 8:
+        visited += 1
+        code = frame.tb_frame.f_code
+        basename = allowed.get(code.co_filename)
+        function = code.co_name
+        line = frame.tb_lineno
+        if (basename is not None and type(function) is str and
+                re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,127}|<module>', function) is not None and
+                type(line) is int and line > 0):
+            records.append({'source': basename, 'function': function, 'line': line})
+        frame = frame.tb_next
+    return records
 
 def sanitized_environment():
     return {key: value for key, value in os.environ.items()
@@ -368,6 +428,7 @@ def execute(package, evidence, state):
          plan['first_timeout_seconds'] == 60 and plan['address_space_limit_bytes'] == 8589934592,
          'Frozen first-compile-only scope')
     workspace, parent_inventory, provenance = context(package, plan, evidence)
+    require_original_failure(package, plan, provenance)
     checked(package / 'history/independent_source_api_review.json', plan['source_preparation_review_sha256'])
     guard_source = checked(package / 'require_actual_dependencies.py', plan['dependency_guard_sha256'])
     spec = importlib.util.spec_from_file_location('p196_original_pool_assignment_actual_parent_guard', guard_source)
@@ -468,6 +529,7 @@ def main():
         dump(evidence / 'failure.json', {
             'status': 'INCOMPLETE_REQUIRES_EXPLICIT_REVIEW', **state,
             'error_class': type(error).__name__, 'official_replays': 0,
+            'source_locations': source_locations(error, package),
             'http_status': error.code if isinstance(error, urllib.error.HTTPError) else None,
             'provider_http_failure': getattr(error, 'p196_http_metadata', None),
             'old_import_compiles': 0, 'old_proof_replays': 0,

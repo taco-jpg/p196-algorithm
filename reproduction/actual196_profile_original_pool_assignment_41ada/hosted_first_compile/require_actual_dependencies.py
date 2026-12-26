@@ -278,9 +278,44 @@ def require_dependencies(package, plan):
          'Exact 86 accepted base rows, three actual additions and preserved source snapshot')
     need(len(native_rows) == len(native_inventory['modules']) == 30 and
          len(custody_rows) == len(native_custody['modules']) == 89 and
-         native_custody['all_actual_object_carriers_bound'] is True and
-         native_custody['missing_original_object_carriers'] == [],
-         'Accepted NativeCNF source and original object-custody inventories')
+         set(custody_rows) == set(by_name) and
+         native_custody['schema'] == 'p196-original-pool-assignment-source-dependency-inventory-v1' and
+         native_custody['status'] == 'SOURCE_DEPENDENCY_CLAUSERULES_CUSTODY_BOUND_EXISTINGPOOL_PENDING' and
+         native_custody['module'] == MODULE and
+         native_custody['source_sha256'] == plan['source_sha256'] and
+         native_custody['source_bytes'] == 7758 and
+         native_custody['direct_p196_imports'] == direct and
+         type(native_custody['accepted_source_bound_import_modules']) is int and
+         native_custody['accepted_source_bound_import_modules'] == 88 and
+         type(native_custody['available_accepted_source_object_pairs']) is int and
+         native_custody['available_accepted_source_object_pairs'] == 88 and
+         native_custody['prospective_import_module_count'] == 89 and
+         native_custody['prospective_total_module_closure'] == 90 and
+         native_custody['all_actual_object_carriers_bound'] is False and
+         native_custody['pending_import_modules'] == native_custody['pending_new_original_objects'] == [name] and
+         native_custody['missing_original_object_carriers'] == [] and
+         native_custody['original_86_rows_unchanged'] is True and
+         all(type(native_custody[key]) is int and native_custody[key] == 0 for key in
+             ('old_import_compiles', 'old_import_replays', 'target_compile_calls', 'target_official_calls')),
+         'Exact historical 88-bound plus singleton-pending custody; current acceptance is separate')
+    pending_row = custody_rows[name]
+    need(all(key in pending_row and pending_row[key] is None for key in
+             ('object_sha256', 'object_bytes', 'object_git_blob', 'actual_strict_acceptance', 'actual_full_acceptance')) and
+         pending_row['source_status'] == 'REPAIRED_SOURCE_API_PEER_PASSED_STRICT_AND_FULL_PENDING' and
+         pending_row['source_recompile'] is pending_row['import_replay'] is False and
+         all(pending_row[key] == by_name[name][key] for key in
+             ('source_sha256', 'source_bytes', 'source_git_blob', 'direct_p196_imports')) and
+         {module for module, row in custody_rows.items()
+          if row['object_sha256'] is None or row['object_bytes'] is None} == {name},
+         'Only the historical ExistingPool object and acceptance fields are unresolved')
+    for module, row in custody_rows.items():
+        if module != name:
+            need(type(row['object_sha256']) is str and
+                 re.fullmatch('[0-9a-f]{64}', row['object_sha256']) is not None and
+                 type(row['object_bytes']) is int and row['object_bytes'] > 0 and
+                 all(row[key] == by_name[module][key] for key in
+                     ('source_sha256', 'source_bytes', 'object_sha256', 'object_bytes', 'direct_p196_imports')),
+                 'Every historically bound pair remains the same accepted current pair: ' + module)
     for module, row in native_rows.items():
         projected = custody_rows[module]
         need(all(row[key] == projected[key] for key in

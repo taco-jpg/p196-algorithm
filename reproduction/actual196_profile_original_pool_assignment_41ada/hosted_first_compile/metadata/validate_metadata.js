@@ -163,5 +163,90 @@ function validateOriginalPoolMetadata(F, C, H) {
   test("installer current contract literal",F["install_new_source.py"].includes(H(F["compile_source/first_compile_contract.json"]).sha256));
   test("harness current inputs literal",F["compile_source/harness/compile_new_module.py"].includes(H(F["compile_source/harness/execution_inputs.json"]).sha256));
   for(const key of ["first_compile_run_id","first_compile_job_id","first_compile_source_commit","first_compile_artifact_id","actual_compile_receipt","actual_object","actual_compiled_only_report","independent_hosted_review_sha256"])eq("future plan field "+key,p[key],null);
+  const pendingName=ep.module, historicalPending=custodyRows[pendingName];
+  eq("historical custody schema",nc.schema,"p196-original-pool-assignment-source-dependency-inventory-v1");
+  eq("historical custody status",nc.status,"SOURCE_DEPENDENCY_CLAUSERULES_CUSTODY_BOUND_EXISTINGPOOL_PENDING");
+  eq("historical custody module",nc.module,C.module);
+  eq("historical custody source",nc.source_sha256,C.source_sha256);
+  eq("historical custody source bytes",nc.source_bytes,7758);
+  eq("historical custody direct imports",nc.direct_p196_imports,i.direct_p196_imports);
+  for(const key of ["accepted_source_bound_import_modules","available_accepted_source_object_pairs"]){
+    eq("historical exact accepted count "+key,nc[key],88);test("historical integer count "+key,Number.isInteger(nc[key]));
+  }
+  eq("historical prospective imports",nc.prospective_import_module_count,89);
+  eq("historical prospective closure",nc.prospective_total_module_closure,90);
+  eq("historical all-carriers flag remains false",nc.all_actual_object_carriers_bound,false);
+  eq("historical pending imports",nc.pending_import_modules,[pendingName]);
+  eq("historical pending objects",nc.pending_new_original_objects,[pendingName]);
+  eq("historical missing carriers",nc.missing_original_object_carriers,[]);
+  eq("historical original base unchanged",nc.original_86_rows_unchanged,true);
+  for(const key of ["old_import_compiles","old_import_replays","target_compile_calls","target_official_calls"]){
+    eq("historical zero "+key,nc[key],0);test("historical integer zero "+key,Number.isInteger(nc[key]));
+  }
+  eq("historical complete current module set",Object.keys(custodyRows).sort(),Object.keys(current).sort());
+  eq("historical sole unresolved object",nc.modules.filter(r=>r.object_sha256===null||r.object_bytes===null).map(r=>r.module),[pendingName]);
+  for(const key of ["object_sha256","object_bytes","object_git_blob","actual_strict_acceptance","actual_full_acceptance"]){
+    test("historical pending key present "+key,Object.prototype.hasOwnProperty.call(historicalPending,key));
+    eq("historical pending exact null "+key,historicalPending[key],null);
+  }
+  eq("historical pending source status",historicalPending.source_status,"REPAIRED_SOURCE_API_PEER_PASSED_STRICT_AND_FULL_PENDING");
+  eq("historical pending no compile",historicalPending.source_recompile,false);
+  eq("historical pending no replay",historicalPending.import_replay,false);
+  for(const key of ["source_sha256","source_bytes","source_git_blob","direct_p196_imports"])
+    eq("historical pending same accepted source "+key,historicalPending[key],current[pendingName][key]);
+  for(const r of nc.modules){
+    if(r.module===pendingName)continue;
+    test("historical actual object hash "+r.module,typeof r.object_sha256==="string"&&/^[0-9a-f]{64}$/.test(r.object_sha256));
+    test("historical actual object bytes "+r.module,Number.isInteger(r.object_bytes)&&r.object_bytes>0);
+    for(const key of ["source_sha256","source_bytes","object_sha256","object_bytes","direct_p196_imports"])
+      eq("historical preserved accepted pair "+r.module+" "+key,r[key],current[r.module][key]);
+  }
+  const guardSource=F["require_actual_dependencies.py"];
+  test("current guard explicitly accepts immutable false flag",guardSource.includes("native_custody['all_actual_object_carriers_bound'] is False"));
+  test("superseded all-carriers true predicate absent",!guardSource.includes("native_custody['all_actual_object_carriers_bound'] is True"));
+  for(const key of ["source_sha256","source_bytes","source_git_blob","object_sha256","object_bytes","object_git_blob"])
+    eq("current ExistingPool FULL descriptor "+key,current[pendingName][key],ep[key]);
+  const fc=j("original_failure_contract.json"),fv=j(fc.verification.path),ff=j(fc.failure.path);
+  eq("failure contract named plan hash",H(F["original_failure_contract.json"]).sha256,p.original_failure_contract_sha256);
+  eq("failure contract schema",fc.schema,"p196-original-pool-assignment-preflight-repair-original-failure-contract-v1");
+  eq("failure contract status",fc.status,"PINNED_ORIGINAL_ZERO_COMPILER_FAILURE_NO_RETRY");
+  eq("failure exact source",fc.source_commit,"f9d8f4af071ea54c6a869a293dfef343a8c90c06");
+  eq("failure exact source parent",fc.source_parent_commit,"90721a23f5d530402723b2b2f8ba26e6d8213925");
+  eq("failure exact run",fc.run_id,51916582752);eq("failure exact job",fc.job_id,160513789451);eq("failure original attempt",fc.attempt,1);
+  for(const role of ["failure","verification"])eq("failure original raw "+role,H(F[fc[role].path]),{sha256:fc[role].sha256,bytes:fc[role].bytes});
+  eq("original verification schema",fv.schema,"p196-original-pool-first-compile-preflight-failure-verification-v1");
+  eq("original verification status",fv.status,"ORIGINAL_PREFLIGHT_FAILURE_RETAINED_NO_COMPILER_OR_PROOF_ACCEPTANCE");
+  eq("original verification accepted",fv.all_checks_pass,true);
+  for(const key of ["source_commit","run_id","job_id","attempt"])eq("original verified identity "+key,fv[key],fc[key]);
+  eq("original verification failure body",fv.original_failure,ff);eq("original failure pin",fv.original_failure_sha256,fc.failure.sha256);
+  eq("original cause remains unknown",fv.diagnostic_cause,"UNKNOWN_RUNTIMEERROR_PREFLIGHT_DETAIL_NOT_EXPORTED");
+  eq("original compiler invocations",fv.compiler_helper_invocations,0);
+  eq("original no receipt",fv.actual_compiler_receipt,null);eq("original no object",fv.actual_object,null);
+  eq("original no proof acceptance",fv.proof_acceptance,false);eq("original no FULL",fv.full_kernel_acceptance,false);
+  eq("original log acquisition closed",fv.original_log_requests,1);eq("original decode closed",fv.decoder_invocations,1);
+  eq("original artifact unread",fv.original_artifact_reads,0);eq("original artifact identity",fv.artifact.id,17899078444);
+  eq("original intake closed",fv.original_intake_closed,true);eq("original same-head forbidden",fv.same_head_replay_authorized,false);
+  eq("original failure status",ff.status,"INCOMPLETE_REQUIRES_EXPLICIT_REVIEW");
+  eq("original failure phase",ff.phase,"SOURCE_AND_DISPATCH_PREFLIGHT");eq("original failure class",ff.error_class,"RuntimeError");
+  for(const key of ["compile_helper_invocations","official_replays","old_import_compiles","old_proof_replays"])eq("original failure zero "+key,ff[key],0);
+  eq("original HTTP unknown",ff.http_status,null);eq("original provider metadata absent",ff.provider_http_failure,null);
+  eq("original automatic retry forbidden",ff.no_automatic_retry,true);
+  eq("original actual compile inference forbidden",ff.actual_compile_status_must_be_read_from_retained_original_stage,true);
+  test("failure guard before dependency module",provider.indexOf("require_original_failure(package, plan, provenance)\n")<provider.indexOf("guard_source = checked"));
+  test("failure digest in actual dispatch",provider.includes("'original_failure_contract_sha256': plan['original_failure_contract_sha256']"));
+  const locationStart=provider.indexOf("def source_locations(error, package):\n"),locationEnd=provider.indexOf("def sanitized_environment():\n",locationStart);
+  test("bounded trace helper exists",locationStart>=0&&locationEnd>locationStart);
+  const locationSource=provider.slice(locationStart,locationEnd);
+  eq("exact bounded trace helper",H(locationSource).sha256,"721e60cc978f4d3b640ab9568ecbf254b1ba8c37b06ec84463521d5209993684");
+  test("trace traversal bound",locationSource.includes("visited < 64 and len(records) < 8"));
+  test("trace only three scalar fields",locationSource.includes("records.append({'source': basename, 'function': function, 'line': line})"));
+  test("trace does not read values or source lines",!/(f_locals|f_globals|linecache|format_exc|format_exception|os\.environ|read_text|read_bytes|repr\()/.test(locationSource));
+  eq("trace plan bound",p.failure_source_locations,{maximum_emitted_frames:8,maximum_traceback_walk_frames:64,allowed_source_basenames:["run_first_compile.py","require_actual_dependencies.py"],record_fields:["source","function","line"],maximum_function_characters:128,values_or_source_lines_exported:false});
+  eq("unchanged reviewed producer",H(F["print_retained_diagnostics.py"]).sha256,"ed7489bcfb0a7e77e1157a43706a85507891d5b5d6dbcf2319592e3fab627b78");
+  eq("unchanged reviewed decoder",H(F["reference/accepted_owned_decoder.js"]).sha256,"a66e3c76ffd1e42a2fdeaf91b1774ae5751003c4bda8055e66e6485863fd55de");
+  eq("unchanged reviewed decoder contract",H(F["reference/accepted_owned_decoder_contract.json"]).sha256,"463f0d5191776261a4146aad31650139bb6c8d108bc91e0d84d229cfc2313bee");
+  eq("genuine decoder peer",H(F["reference/accepted_owned_decoder_review.json"]).sha256,"6b993eb7b30426205631152c67a11fce5136bb2f311d3c4e8cd185e60fac16b8");
+  eq("fresh decoder actual binding remains null",p.owned_stdout_decoder.actual_binding,null);
+  eq("fresh decoder calls remain zero",p.owned_stdout_decoder.decoder_invocations,0);
   return {schema:"p196-original-pool-assignment-source-metadata-checks-v1",status:checks.every(r=>r.pass)?"PASS_SOURCE_METADATA_ONLY":"METADATA_CHECK_FAILED",checks:checks.length,failures:checks.filter(r=>!r.pass),records:checks,subject_calls:0,compiler_calls:0,checker_calls:0,original_intake_calls:0};
 }
