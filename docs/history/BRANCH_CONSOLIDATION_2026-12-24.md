@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **2511 observed branch names**, including `main`, and **32 live refs** at this observation.
+The receipt retains **2511 observed branch names**, including `main`, and **33 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `d89242ffd6d3450a9bb5a8742e3a6f94e74cbe55`.
+Snapshot main: `0ba66bb10e1d3951c94dd956b879c78af01d2e2f`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -1338,7 +1338,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/d64b-main-whole5-twelve856-20261223` | [c201c2755576](https://github.com/taco-jpg/p196-algorithm/tree/c201c27555763dcc98af82a63d7e84dfe8ecd68a) | no |
 | branch `research/d64b-paired-row-runtime` | [1aaa43f7fd53](https://github.com/taco-jpg/p196-algorithm/tree/1aaa43f7fd53ae80d44247d236d7ced5eb55d1f6) | no |
 | branch `research/d64b-paired-row-support` | [4c9d15c1674c](https://github.com/taco-jpg/p196-algorithm/tree/4c9d15c1674ceb83f66ae0a158a1d8dacc60498f) | no |
-| branch `research/d64b-phase37-no1540` | [3b3361bfda86](https://github.com/taco-jpg/p196-algorithm/tree/3b3361bfda86792bbebc46239cee64b200a85dbf) | no |
+| branch `research/d64b-phase37-no1540` | [f59d5fb70339](https://github.com/taco-jpg/p196-algorithm/tree/f59d5fb703393277ffca0330fdd5f7ebdea95a6b) | yes |
 | branch `research/d64b-phase38-six-lower` | [618ecbaa774d](https://github.com/taco-jpg/p196-algorithm/tree/618ecbaa774dba9cb96c27d361b7cef068df9880) | no |
 | branch `research/d64b-phase38-six-lower-artifact-validation` | [0c4535c3c22d](https://github.com/taco-jpg/p196-algorithm/tree/0c4535c3c22de03b3f36c6a9ad6151e3b4673015) | no |
 | branch `research/d64b-phase38-zero-tail` | [9c1db611bfee](https://github.com/taco-jpg/p196-algorithm/tree/9c1db611bfee68f067563c5a9e730e96b4d66543) | yes |
