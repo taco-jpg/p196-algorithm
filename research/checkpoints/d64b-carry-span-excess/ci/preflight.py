@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 PACKAGE=HERE.parent
-EXPECTED_INPUTS='4ad59399b3de383e039f8fc6f93ec14de451cf53fe54f34339d40ecd22f4ec48'
+EXPECTED_INPUTS='841801436677c2fd94d5a7d0b0da2f7ed79f7db55bd1cce397323edafd193ed3'
 raw=(HERE/'verification_inputs.json').read_bytes()
 assert hashlib.sha256(raw).hexdigest()==EXPECTED_INPUTS
 m=json.loads(raw)
@@ -32,7 +32,13 @@ parent_parents=[line.split()[1] for line in parent_header.splitlines() if line.s
 assert parent_parents==m['immediate_parent_parents']
 assert m['immediate_parent_commit']==m['failed_attempt']['source_commit']
 assert m['immediate_parent_tree']==m['failed_attempt']['source_tree']
-assert m['immediate_parent_parents']==[m['baseline_commit']]
+assert m['immediate_parent_parents']==[m['preceding_failed_attempt']['source_commit']]
+assert m['preceding_failed_attempt']['status']=='FAILED_BEFORE_LEAN'
+assert git('rev-parse',m['preceding_failed_attempt']['source_commit']+'^{tree}')==m['preceding_failed_attempt']['source_tree']
+preceding_header=git('cat-file','-p',m['preceding_failed_attempt']['source_commit']).split('\n\n',1)[0]
+preceding_parents=[line.split()[1] for line in preceding_header.splitlines() if line.startswith('parent ')]
+assert preceding_parents==[m['baseline_commit']]
+assert m['preceding_failed_attempt']['source_commit'] in m['historical_checkpoint_commits']
 assert m['failed_attempt']['status']=='FAILED_BEFORE_LEAN'
 assert git('rev-parse',m['baseline_commit']+'^{tree}')==m['baseline_tree']
 assert os.environ['LEAN_NUM_THREADS']==os.environ['KERNEL_REPLAY_JOBS']=='1'
@@ -58,6 +64,12 @@ assert accepted['source_commit']==m['baseline_commit'] and accepted['source_tree
 assert accepted['canonical_artifact_accepted'] is True and accepted['source_result_published'] is True
 assert accepted['all_comment_readbacks_exact'] is True and accepted['full_source_reconstruction_exact'] is True
 assert accepted['roles']==m['accepted_parent_roles']
+accepted_inputs_wrapper=json.loads((PACKAGE/'accepted_spanflux/canonical_manifest.json').read_text())
+assert accepted_inputs_wrapper['schema']=='p196-retained-accepted-verification-input-wrapper-v1'
+assert accepted_inputs_wrapper['files']=={'verification_inputs.json':m['accepted_parent_roles']['canonical_manifest']}
+assert m['evidence_files']['accepted_spanflux/verification_inputs.json']==m['accepted_parent_roles']['canonical_manifest']
+assert accepted_inputs_wrapper['accepted_source_commit']==m['baseline_commit'] and accepted_inputs_wrapper['accepted_source_tree']==m['baseline_tree']
+assert accepted_inputs_wrapper['original_git_blob']==m['accepted_parent_roles']['canonical_manifest']['git_blob']
 assert len(accepted['source_modules'])==91
 assert all(m['source_modules'][module]==row for module,row in accepted['source_modules'].items())
 gate=json.loads((PACKAGE/'accepted_spanflux/gate.json').read_text())
