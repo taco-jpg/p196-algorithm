@@ -1,0 +1,98 @@
+function prepareIncomingFivePacket(input,H,extract){
+ const checks=[], check=(id,pass,evidence)=>{checks.push({id,pass:!!pass,evidence});if(!pass)throw Error(id);};
+ const source=input.actual.text, pin=input.actual.pin, ns="W20ScalarT240.Terminal22TenOneFiveEighteenIncoming", module="P196."+ns;
+ check("source_pin",JSON.stringify(H.pin(source))===JSON.stringify(pin),pin);
+ check("assembly_source",input.assembly.value.source.git_blob===pin.git_blob,input.assembly.pin);
+ check("assembly_sections",input.assembly.value.sections.map(x=>x.text).join("")===source,input.assembly.value.sections.map(x=>({name:x.name,pin:x.pin})));
+ for(const sec of input.assembly.value.sections)check("section_pin:"+sec.name,JSON.stringify(H.pin(sec.text))===JSON.stringify(sec.pin),sec.pin);
+ const names=[...source.matchAll(/^theorem (\S+)/gm)].map(x=>x[1]);
+ check("six_declarations",names.length===6,names);
+ const declarations=names.map(name=>{const d=extract(source,name);return {...d,qualified_name:ns+"."+name,full_pin:H.pin(d.full),type_pin:H.pin(d.type),body_pin:H.pin(d.body)};});
+ const prints=[...source.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]);
+ check("six_exact_prints",JSON.stringify(prints)===JSON.stringify(names),prints);
+ check("no_proof_bypass",!/\b(sorry|admit|native_decide)\b|^axiom\s/m.test(source),null);
+ check("explicit_carry_namespace",source.includes("open ExceptionalPrefix PrefixWindow45 JointChargeSupport\n"),null);
+ const imports=[...source.matchAll(/^import (.+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+ check("two_direct_imports",JSON.stringify(imports)===JSON.stringify(["P196.W20ScalarT240.Terminal21IncomingTwoColumnActual","P196.W20ScalarT240.Tail"]),imports);
+ let template=extract(input.template.text,"caps_phase21_ten_one_three_fifteen_preimage").full;
+ const originalTemplate=template;
+ const inverse=[];
+ for(const [before,after] of input.template_edits){
+   const occurrences=template.split(before).length-1;
+   inverse.push({before,after,occurrences});
+   template=template.split(before).join(after);
+ }
+ const currentTemplate=extract(source,"caps_phase21_ten_one_five_eighteen_preimage").full;
+ check("whole_preimage_template_adaptation",template===currentTemplate,{parent:input.template.pin,operations:inverse});
+ const originalEndpoint=declarations.find(d=>d.name==="caps_phase20_low_twelve_ten_one_five_eighteen_incoming");
+ const binderStart=originalEndpoint.type.indexOf("    (width : Nat)");
+ const binderEnd=originalEndpoint.type.indexOf(" :\n",binderStart);
+ const binders=originalEndpoint.type.slice(binderStart,binderEnd);
+ check("exact_original15_binders",binders===input.original15,input.assembly.value.original15_binders);
+ check("original15_retained_h36",binders.includes("(h36 : (rows.getD (b+36) []).getD 4 0=13)"),null);
+ check("endpoint_tuple",originalEndpoint.type.includes(")=(10,1,5,18) →"),null);
+ check("endpoint_width_and_next_entry",originalEndpoint.type.endsWith("13≤width ∧ (rows.getD (b+22) []).getD 12 0≠18"),null);
+ check("endpoint_no_extra_hypotheses",!/\(h27\b|preimages|saved|future|seed/i.test(originalEndpoint.type),null);
+ check("symbolic_unique",declarations[0].body==="by\n  omega",{type:declarations[0].type});
+ check("raw_formula_rfl",declarations[1].body==="by\n  rfl",{type:declarations[1].type});
+ check("actual_q_not_fresh_choice",source.includes("let q := Q.getD 12 0")&&source.includes("let eta := highCarry (b+21) Q 13"),null);
+ check("same_actual_depth13_edge",source.includes("21 (by decide) 13 (by decide) hw13")&&source.includes("change partialEdgeB 21 (Q.take 13) (R.take 13) eta=true at edge"),null);
+ check("actual_next_carry_step",source.includes("have carry12 := high_carry_step (b+21) Q 12")&&source.includes("have quotient : (q+eta)/10=1 := carry12.symm.trans boundary"),null);
+ check("width_derived_from_scalar_tail",source.includes("have tail := caps_scalar_tail width rows hc (b+22) ht")&&source.includes("have scalar_ne : scalar (b+22)≠18"),null);
+ check("guard_free_incoming",!source.includes("targetGuard")&&!source.includes("treeStepClaim")&&!source.includes("remainingParameters"),null);
+ const api=[];
+ for(const spec of input.api_specs){
+   const obj=input.sources[spec.key];
+   check("api_source_pin:"+spec.module,JSON.stringify(H.pin(obj.text))===JSON.stringify(obj.pin),obj.pin);
+   const actualImports=[...obj.text.matchAll(/^import (.+)$/gm)].flatMap(x=>x[1].trim().split(/\s+/));
+   check("api_imports:"+spec.module,JSON.stringify(actualImports)===JSON.stringify(input.graph.imports[spec.module]),actualImports);
+   for(const name of spec.names){
+     const d=extract(obj.text,name);
+     check("api_complete:"+spec.module+"."+name,obj.text.slice(d.source_offset,d.source_offset+d.full.length)===d.full,{source:obj.pin,name});
+     api.push({module:spec.module,source:obj.pin,...d,full_pin:H.pin(d.full),type_pin:H.pin(d.type),body_pin:H.pin(d.body)});
+   }
+ }
+ const low=input.sources.low_core.text,macroStart=low.indexOf('elab "retainedLowProfiles% "'),macroEnd=low.indexOf("\ntheorem stationary_output",macroStart);
+ check("retained_accessor_boundaries",macroStart>=0&&macroEnd>macroStart,null);
+ const macro=low.slice(macroStart,macroEnd);
+ check("retained_accessor_private0",macro.includes("`_private.P196.W20ScalarT240.Terminal16To18LowProfiles 0"),null);
+ check("retained_accessor_environment_check",macro.includes("unless (← Lean.getEnv).contains name do"),null);
+ const wrappers=["stationary_output","partial_bounds","take_succ_getD","high_carry_step"];
+ const exactPrivate=[];
+ for(const name of wrappers){
+   const publicD=api.find(x=>x.module.endsWith(".Terminal20ThreeFiveFourteenLowCoreSupport")&&x.name===name);
+   const privateD=api.find(x=>x.module.endsWith(".Terminal16To18LowProfiles")&&x.name===name);
+   check("retained_signature:"+name,privateD.private&&privateD.type.replace(/^private /,"")===publicD.type,{public:publicD.type_pin,private:privateD.type_pin});
+   check("retained_accessor_call:"+name,publicD.body.includes("(retainedLowProfiles% "+name+")"),null);
+   exactPrivate.push({name,public:publicD.full_pin,private:privateD.full_pin});
+ }
+ const norm=api.find(x=>x.name==="norm");
+ check("norm_exact_signature",norm.type==="def norm : List Nat → Nat → List Nat × Nat",norm.type);
+ check("outerhead_origin",api.find(x=>x.name==="caps_head_data").module==="P196.W20ScalarT240.OuterHead",null);
+ const R=input.restoration,graph=input.graph,originals=[];
+ const originalMap=new Map(R.original_objects.map(x=>[x.module,x]));
+ const foundationMap=new Map(R.foundation_bundle.selected.map(x=>[x.module,x]));
+ for(const m of graph.originals){
+   const kind=foundationMap.has(m)?"accepted_foundation":"retained_original";
+   const record=foundationMap.get(m)||originalMap.get(m);
+   check("exact_original_record:"+m,!!record,{kind,source:record?.source||{sha256:record?.source_sha256}});
+   originals.push({module:m,kind,record});
+ }
+ const pending=graph.pending.map(x=>{const r=R.subjects.find(y=>y.module===x.module);check("pending_exact:"+x.module,r.source.git_blob===x.source.git_blob&&r.prior_status===x.prior_status,r);return {module:x.module,source:x.source,prior_status:x.prior_status,original_native_history:r.previous_native_outcome||r.prior_status,restoration_subject:r};});
+ check("exact_closure",graph.order.length===87&&originals.length===83&&pending.length===3,{nodes:graph.order.length,originals:originals.length,pending:pending.length});
+ check("d432_unknown_preserved",pending.find(x=>x.module.endsWith(".Terminal21IncomingTwelfth")).prior_status==="UNKNOWN",null);
+ check("no_scaffold_dependency",!graph.order.some(x=>x.endsWith(".Terminal22ThirteenPrefixScaffold")),null);
+ const saved=input.saved_preimage;
+ check("saved_parent_identity",saved.parent.git_blob==="7681c911865804e94d84947f7608d16b4f3e5937",saved.parent);
+ check("saved_record79_exact",saved.index===79&&Object.entries({V:10,a:12,d:8,c21:1,K:1,x:5,y:18,low21:0,row21:[9,5,13,6,8,7,9,13,12,10,12,8]}).every(([key,value])=>JSON.stringify(saved.record[key])===JSON.stringify(value)),saved.record);
+ return {
+   checks,
+   declarations:{schema:"p196-ten-one-five-eighteen-incoming-complete-declarations-v1",source:pin,namespace:ns,records:declarations,axiom_commands:prints.map(n=>ns+"."+n),status:"NOT_INVOKED"},
+   api:{schema:"p196-ten-one-five-eighteen-incoming-complete-called-api-v1",source:pin,records:api,retained_accessor:{module:"P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport",source:input.sources.low_core.pin,full:macro,pin:H.pin(macro),private_original_source:input.sources.low_profiles.pin,exactPrivate},standard_library_symbols:["List.getD_eq_getElem?_getD","List.getElem?_take_of_lt","List.cons_append","List.nil_append","Prod.mk.injEq"],qualification:"Full repository API text/source identities only; standard Lean/Std library symbols are named, not recompiled."},
+   graph:{schema:"p196-ten-one-five-eighteen-incoming-source-closure-v1",source:pin,module,baseline:input.restoration_pin,full_graph:input.full_graph_pin,counts:{new_subjects:1,pending_dependencies:3,retained_originals:83,foundations:50,other_originals:33,total_nodes:87,prints:6},imports:graph.imports,topological_order:graph.order,external:graph.external,original_records:originals,pending_dependencies:pending,qualification:"New source is NOT_INVOKED. D432 retains UNKNOWN prior Native103 history. The other pending suppliers remain NOT_INVOKED; no accepted-object claim is inferred."},
+   template_comparison:{parent:input.template.pin,original_full:originalTemplate,current_full:currentTemplate,operations:inverse,current_source:pin},
+   saved_origin:{...saved,usage:"Provenance only. No saved preimage list or future-state table occurs in any theorem premise or proof."},
+   execution:{lean:0,python:0,fixtures:0,model:0,transitions:0,census:0,original_log_acquisitions:0,original_artifact_acquisitions:0,payload_decodes:0,proof_replays:0,activation:0},
+   qualification:"Author static assembly/API/identity checks; independent source/math peer and native invocation remain pending."
+ };
+}
