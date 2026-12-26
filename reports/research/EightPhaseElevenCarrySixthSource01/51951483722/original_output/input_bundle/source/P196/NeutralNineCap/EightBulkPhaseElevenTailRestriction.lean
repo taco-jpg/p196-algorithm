@@ -1,0 +1,838 @@
+import P196.NeutralNineCap.EightBulkLocalColumns
+import P196.NeutralNineCap.EightBulkEvenTerminalBoundary
+import P196.NeutralNineCap.EightBulkWidthTwoScalarObstruction
+
+/-! Actual phase-eleven and phase-nine tail obstructions for the SAME
+complete positive 304*k return. Every scalar carry is supplied by the
+actual forward or reverse scan. The phase-fifteen crop is used at its
+true source and target coordinates. No clock observation, adjacent-pair
+supplier, or realization of a candidate suffix is assumed.
+
+SOURCE ONLY: this module has not been compiled.
+-/
+namespace NeutralNineCap.EightBulkPhaseElevenTailRestriction
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge N76UniformCapGluing
+open NeutralNineCap.EightBulkRotation
+open NeutralNineCap.EightBulkPrefixReturn
+open NeutralNineCap.EightBulkLocalColumns
+open NeutralNineCap.EightBulkEvenTerminalBoundary
+open NeutralNineCap.EightBulkWidthTwoScalarObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 1000
+
+macro "existingPhaseElevenPorts" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkRotation
+    `NeutralNineCap.EightBulkRotation.port_facts))
+
+macro "existingPhaseElevenWidth" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkPrefixReturn
+    `NeutralNineCap.EightBulkPrefixReturn.periodic_width))
+
+macro "existingPhaseElevenEdge" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkPrefixReturn
+    `NeutralNineCap.EightBulkPrefixReturn.periodic_edge))
+
+macro "existingPhaseElevenCellBound" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.cell_bound))
+
+macro "existingPhaseElevenLowBound" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.low_bound))
+
+macro "existingPhaseElevenLowSucc" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.low_succ))
+
+macro "existingPhaseElevenHighSucc" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.high_succ))
+
+macro "existingPhaseElevenAppendGet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.append_get_right))
+
+macro "existingPhaseElevenMiddleGet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.middle_get))
+
+macro "existingPhaseElevenZipGet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.zip_get))
+
+macro "existingPhaseElevenZipTerminal" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkEvenTerminalBoundary
+    `NeutralNineCap.EightBulkEvenTerminalBoundary.zip_prefix_terminal))
+
+private theorem reverse_head_at_last (Q : List Nat) (j : Nat)
+    (hlen : Q.length=j+1) :
+    Q.reverse.headD 0=cell Q j := by
+  cases hr : Q.reverse with
+  | nil =>
+    have hn : Q=[] := by
+      have hh := congrArg List.reverse hr
+      simpa only [List.reverse_reverse,List.reverse_nil] using hh
+    have hz : Q.length=0 := congrArg List.length hn
+    omega
+  | cons a P =>
+    have hs : Q=P.reverse++[a] := by
+      have hh := congrArg List.reverse hr
+      simpa only [List.reverse_reverse,List.reverse_cons] using hh
+    have hp : P.reverse.length=j := by
+      have hh := congrArg List.length hs
+      simp only [List.length_append,List.length_cons,List.length_nil] at hh
+      omega
+    change a=cell Q j
+    rw [hs,←hp]
+    have hg := existingPhaseElevenAppendGet P.reverse [a] 0
+    simpa only [cell,Nat.add_zero] using hg.symm
+
+/-- The odd raw terminal is at the complete source length. It is not an
+application of the interior theorem outside that theorem's range. -/
+
+private theorem odd_terminal_exit_zero
+    (F : PeriodicCapGluing.CapFrame) (Q Z : List Nat) (b : Nat)
+    (hli : F.lowIn≤1) (h : Accept F Q Z) (hlen : Q.length=Z.length)
+    (hf : F.lowHead0=[b] ∧ F.lowHead1=[b+1] ∧
+      F.highLeft0=[] ∧ F.highLeft1=[] ∧
+      F.highRight0=[b] ∧ F.highRight1=[b] ∧
+      F.targetLeft=[] ∧ F.targetRight=[b+b]) :
+    exitCarry Q F.lowIn=0 := by
+  have he : exitCarry Q F.lowIn≤1 := exit_bound Q F.lowIn hli h.1
+  have hpad : (if exitCarry Q F.lowIn=0 then F.lowHead0 else F.lowHead1)=
+      [b+exitCarry Q F.lowIn] := by
+    have hb : exitCarry Q F.lowIn=0 ∨ exitCarry Q F.lowIn=1 := by omega
+    rcases hb with hb | hb
+    · simpa only [hb,ite_true,Nat.add_zero] using hf.1
+    · simpa only [hb,Nat.one_ne_zero,ite_false] using hf.2.1
+  have hwin : frameWindow F Q=
+      window Q F.lowIn F.highIn [b+exitCarry Q F.lowIn] [] [b] := by
+    simp only [frameWindow,hpad,hf.2.2.1,hf.2.2.2.1,
+      hf.2.2.2.2.1,hf.2.2.2.2.2.1,ite_self]
+  have hout : window Q F.lowIn F.highIn [b+exitCarry Q F.lowIn] [] [b]=
+      Z++[b+b] := by
+    have hh := h.2.2.1
+    rw [hwin,hf.2.2.2.2.2.2.1,hf.2.2.2.2.2.2.2,List.nil_append] at hh
+    exact hh
+  have hdigits : (digits Q F.lowIn).length=
+      (digits Q.reverse F.highIn).reverse.length := by
+    simp only [digits_length,List.length_reverse]
+  have hz := existingPhaseElevenZipTerminal (digits Q F.lowIn)
+    (digits Q.reverse F.highIn).reverse (b+exitCarry Q F.lowIn) b [] [] hdigits
+  change ((window Q F.lowIn F.highIn [b+exitCarry Q F.lowIn] [] [b]).drop
+    (digits Q F.lowIn).length).headD 0=(b+exitCarry Q F.lowIn)+b at hz
+  simp only [digits_length] at hz
+  rw [hout,hlen,List.drop_left] at hz
+  change b+b=(b+exitCarry Q F.lowIn)+b at hz
+  omega
+
+
+/-- A raw odd terminal coordinate is read by the complete zip. -/
+private theorem odd_raw_terminal_cell (Q : List Nat) (li hi a b : Nat) :
+    (window Q li hi [a] [] [b]).getD Q.length 0=a+b := by
+  have ha : Q.length<(digits Q li++[a]).length := by
+    simp only [List.length_append,digits_length,List.length_cons,List.length_nil]
+    omega
+  have hb : Q.length<((digits Q.reverse hi).reverse++[b]).length := by
+    simp only [List.length_append,digits_length,List.length_reverse,
+      List.length_cons,List.length_nil]
+    omega
+  have hz := existingPhaseElevenZipGet (digits Q li++[a])
+    ((digits Q.reverse hi).reverse++[b]) Q.length ha hb
+  have hl : (digits Q li++[a]).getD Q.length 0=a := by
+    have hh := existingPhaseElevenAppendGet (digits Q li) [a] 0
+    simpa only [digits_length,Nat.add_zero] using hh
+  have hr : ((digits Q.reverse hi).reverse++[b]).getD Q.length 0=b := by
+    have hh := existingPhaseElevenAppendGet (digits Q.reverse hi).reverse [b] 0
+    simpa only [digits_length,List.length_reverse,Nat.add_zero] using hh
+  change (List.zipWith Nat.add (digits Q li++[a])
+    ((digits Q.reverse hi).reverse++[b])).getD Q.length 0=a+b
+  rw [hz,hl,hr]
+
+
+private theorem late_tail_fibers
+    (A L H : Nat → Nat → Nat)
+    (hA : ∀ u i, A u i≤18) (hL : ∀ u i, L u i≤1)
+    (hlow : ∀ u i, i≤3 → L u (i+1)=(A u i+L u i)/10)
+    (hhigh : ∀ u i, i≤3 → H u i=(A u i+H u (i+1))/10)
+    (h16 : H 16 4=1) (h17 : H 17 4=0)
+    (even16 : A 17 3=(A 16 3+L 16 3)%10+(A 16 2+H 16 3)%10)
+    (odd17 : A 18 3=(A 17 3+L 17 3)%10+(A 17 3+H 17 4)%10)
+    (raw16 : A 16 3=10+L 15 4)
+    (term16 : 2=L 16 4+(A 16 3+1)%10)
+    (term18 : 1=L 18 4+A 18 3%10)
+    (exit17 : L 17 4=0) :
+    A 16 3=10 ∧ L 15 4=0 ∧
+      ((A 17 3=0 ∧ L 17 3=1) ∨ (A 17 3=5 ∧ L 17 3=0)) ∧
+      (A 16 2=4 ∨ A 16 2=9 ∨ A 16 2=13) := by
+  have l154 := hL 15 4
+  have l162 := hL 16 2
+  have l163 := hL 16 3
+  have lo162 : L 16 3=(A 16 2+L 16 2)/10 := hlow 16 2 (by omega)
+  have lo163 : L 16 4=(A 16 3+L 16 3)/10 := hlow 16 3 (by omega)
+  have hi163 : H 16 3=(A 16 3+H 16 4)/10 := hhigh 16 3 (by omega)
+  have at16 : A 16 3=10 ∧ L 15 4=0 := by omega
+  have l173 := hL 17 3
+  have lo173 : L 17 4=(A 17 3+L 17 3)/10 := hlow 17 3 (by omega)
+  have lo183 : L 18 4=(A 18 3+L 18 3)/10 := hlow 18 3 (by omega)
+  have fiber18 := terminal_fiber 1 0 (A 18 3) (L 18 3)
+    (by omega) (hA 18 3) (hL 18 3)
+    (by simpa only [Nat.add_zero,lo183] using term18)
+  have last18 : A 18 3=1 ∨ A 18 3=10 := by
+    simpa [terminalBase] using fiber18.2
+  have small17 : A 17 3+L 17 3<10 := by omega
+  have next18 : A 18 3=2*A 17 3+L 17 3 := by omega
+  have last17 : (A 17 3=0 ∧ L 17 3=1) ∨
+      (A 17 3=5 ∧ L 17 3=0) := by
+    rcases last18 with ha | ha <;> omega
+  have last17eq : A 17 3=(A 16 2+L 16 2)/10+(A 16 2+1)%10 := by
+    omega
+  have p16 : A 16 2=4 ∨ A 16 2=9 ∨ A 16 2=13 := by
+    rcases last17 with ⟨hz,_⟩ | ⟨hf,_⟩
+    · have ff := terminal_fiber 0 1 (A 16 2) (L 16 2)
+        (by omega) (hA 16 2) (hL 16 2) (by omega)
+      have hh : A 16 2=0 ∨ A 16 2=9 := by
+        simpa [terminalBase] using ff.2
+      omega
+    · have ff := terminal_fiber 5 1 (A 16 2) (L 16 2)
+        (by omega) (hA 16 2) (hL 16 2) (by omega)
+      have hh : A 16 2=4 ∨ A 16 2=13 := by
+        simpa [terminalBase] using ff.2
+      omega
+  exact ⟨at16.1,at16.2,last17,p16⟩
+
+
+private theorem phase_eleven_tail_scalar
+    (A L H : Nat → Nat → Nat)
+    (hA : ∀ u i, A u i≤18) (hL : ∀ u i, L u i≤1)
+    (hlow : ∀ u i, i≤3 → L u (i+1)=(A u i+L u i)/10)
+    (hhigh : ∀ u i, i≤3 → H u i=(A u i+H u (i+1))/10)
+    (h11 : H 11 4=0) (h12 : H 12 4=1) (h13 : H 13 4=0)
+    (h14 : H 14 4=0) (h15 : H 15 4=0)
+    (h16 : H 16 4=1) (h17 : H 17 4=0)
+    (hodd : ∀ u, u=11 ∨ u=13 ∨ u=17 → ∀ i, i≤3 →
+      A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10)
+    (heven : ∀ u, u=12 ∨ u=14 ∨ u=16 → ∀ i, 1≤i → i≤3 →
+      A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10)
+    (ha : A 11 0=8 ∨ A 11 0=9)
+    (hb : A 11 1=5) (hc : A 11 2=2) (hd : A 11 3=5)
+    (raw16 : A 16 3=10+L 15 4)
+    (crop15last : A 16 2=(A 15 3+L 15 3)%10+A 15 3%10)
+    (crop15middle : A 16 1=
+      (A 15 2+L 15 2)%10+(A 15 2+H 15 3)%10)
+    (term16 : 2=L 16 4+(A 16 3+1)%10)
+    (term18 : 1=L 18 4+A 18 3%10)
+    (exit17 : L 17 4=0) : False := by
+  have late := late_tail_fibers A L H hA hL hlow hhigh h16 h17
+    (heven 16 (Or.inr (Or.inr rfl)) 3 (by omega) (by omega))
+    (hodd 17 (Or.inr (Or.inr rfl)) 3 (by omega))
+    raw16 term16 term18 exit17
+
+  have l110 := hL 11 0
+  have l111 := hL 11 1
+  have l112 := hL 11 2
+  have l113 := hL 11 3
+  have lo110 : L 11 1=(A 11 0+L 11 0)/10 := hlow 11 0 (by omega)
+  have lo111 : L 11 2=(A 11 1+L 11 1)/10 := hlow 11 1 (by omega)
+  have lo112 : L 11 3=(A 11 2+L 11 2)/10 := hlow 11 2 (by omega)
+  have hi111 : H 11 1=(A 11 1+H 11 2)/10 := hhigh 11 1 (by omega)
+  have hi112 : H 11 2=(A 11 2+H 11 3)/10 := hhigh 11 2 (by omega)
+  have hi113 : H 11 3=(A 11 3+H 11 4)/10 := hhigh 11 3 (by omega)
+  have od110 : A 12 0=(A 11 0+L 11 0)%10+(A 11 0+H 11 1)%10 := hodd 11 (Or.inl rfl) 0 (by omega)
+  have od111 : A 12 1=(A 11 1+L 11 1)%10+(A 11 1+H 11 2)%10 := hodd 11 (Or.inl rfl) 1 (by omega)
+  have od112 : A 12 2=(A 11 2+L 11 2)%10+(A 11 2+H 11 3)%10 := hodd 11 (Or.inl rfl) 2 (by omega)
+  have od113 : A 12 3=(A 11 3+L 11 3)%10+(A 11 3+H 11 4)%10 := hodd 11 (Or.inl rfl) 3 (by omega)
+  have last12 : A 12 2=4 ∧ A 12 3=10 := by omega
+  have first12 :
+      (16≤A 12 0 ∧ A 12 0≤18 ∧ A 12 1=10) ∨
+      (A 12 0=9 ∧ A 12 1=11) := by
+    rcases ha with ha | ha <;> omega
+
+  have l120 := hL 12 0
+  have l121 := hL 12 1
+  have l122 := hL 12 2
+  have l123 := hL 12 3
+  have lo120 : L 12 1=(A 12 0+L 12 0)/10 := hlow 12 0 (by omega)
+  have lo121 : L 12 2=(A 12 1+L 12 1)/10 := hlow 12 1 (by omega)
+  have lo122 : L 12 3=(A 12 2+L 12 2)/10 := hlow 12 2 (by omega)
+  have hi121 : H 12 1=(A 12 1+H 12 2)/10 := hhigh 12 1 (by omega)
+  have hi122 : H 12 2=(A 12 2+H 12 3)/10 := hhigh 12 2 (by omega)
+  have hi123 : H 12 3=(A 12 3+H 12 4)/10 := hhigh 12 3 (by omega)
+  have ev121 : A 13 1=(A 12 1+L 12 1)%10+(A 12 0+H 12 1)%10 := heven 12 (Or.inl rfl) 1 (by omega) (by omega)
+  have ev122 : A 13 2=(A 12 2+L 12 2)%10+(A 12 1+H 12 2)%10 := heven 12 (Or.inl rfl) 2 (by omega) (by omega)
+  have ev123 : A 13 3=(A 12 3+L 12 3)%10+(A 12 2+H 12 3)%10 := heven 12 (Or.inl rfl) 3 (by omega) (by omega)
+
+  have l131 := hL 13 1
+  have l132 := hL 13 2
+  have l133 := hL 13 3
+  have lo131 : L 13 2=(A 13 1+L 13 1)/10 := hlow 13 1 (by omega)
+  have lo132 : L 13 3=(A 13 2+L 13 2)/10 := hlow 13 2 (by omega)
+  have hi132 : H 13 2=(A 13 2+H 13 3)/10 := hhigh 13 2 (by omega)
+  have hi133 : H 13 3=(A 13 3+H 13 4)/10 := hhigh 13 3 (by omega)
+  have od131 : A 14 1=(A 13 1+L 13 1)%10+(A 13 1+H 13 2)%10 := hodd 13 (Or.inr (Or.inl rfl)) 1 (by omega)
+  have od132 : A 14 2=(A 13 2+L 13 2)%10+(A 13 2+H 13 3)%10 := hodd 13 (Or.inr (Or.inl rfl)) 2 (by omega)
+  have od133 : A 14 3=(A 13 3+L 13 3)%10+(A 13 3+H 13 4)%10 := hodd 13 (Or.inr (Or.inl rfl)) 3 (by omega)
+
+  have l141 := hL 14 1
+  have l142 := hL 14 2
+  have l143 := hL 14 3
+  have lo141 : L 14 2=(A 14 1+L 14 1)/10 := hlow 14 1 (by omega)
+  have lo142 : L 14 3=(A 14 2+L 14 2)/10 := hlow 14 2 (by omega)
+  have hi142 : H 14 2=(A 14 2+H 14 3)/10 := hhigh 14 2 (by omega)
+  have hi143 : H 14 3=(A 14 3+H 14 4)/10 := hhigh 14 3 (by omega)
+  have ev142 : A 15 2=(A 14 2+L 14 2)%10+(A 14 1+H 14 2)%10 := heven 14 (Or.inr (Or.inl rfl)) 2 (by omega) (by omega)
+  have ev143 : A 15 3=(A 14 3+L 14 3)%10+(A 14 2+H 14 3)%10 := heven 14 (Or.inr (Or.inl rfl)) 3 (by omega) (by omega)
+
+  have l152 := hL 15 2
+  have l153 := hL 15 3
+  have lo152 : L 15 3=(A 15 2+L 15 2)/10 := hlow 15 2 (by omega)
+  have hi153 : H 15 3=(A 15 3+H 15 4)/10 := hhigh 15 3 (by omega)
+  have l161 := hL 16 1
+  have l162 := hL 16 2
+  have l163 := hL 16 3
+  have lo161 : L 16 2=(A 16 1+L 16 1)/10 := hlow 16 1 (by omega)
+  have lo162 : L 16 3=(A 16 2+L 16 2)/10 := hlow 16 2 (by omega)
+  have hi162 : H 16 2=(A 16 2+H 16 3)/10 := hhigh 16 2 (by omega)
+  have hi163 : H 16 3=(A 16 3+H 16 4)/10 := hhigh 16 3 (by omega)
+  have ev162 : A 17 2=(A 16 2+L 16 2)%10+(A 16 1+H 16 2)%10 := heven 16 (Or.inr (Or.inr rfl)) 2 (by omega) (by omega)
+  have ev163 : A 17 3=(A 16 3+L 16 3)%10+(A 16 2+H 16 3)%10 := heven 16 (Or.inr (Or.inr rfl)) 3 (by omega) (by omega)
+  have l172 := hL 17 2
+  have lo172 : L 17 3=(A 17 2+L 17 2)/10 := hlow 17 2 (by omega)
+
+  rcases first12 with hlarge | hnine
+  · have row13 : 8≤A 13 1 ∧ A 13 1≤10 ∧
+        A 13 2=5 ∧ A 13 3=5 := by omega
+    have row14 : A 14 2=10+L 13 2 ∧ A 14 3=10 := by omega
+    have last15 : A 15 3=2+L 13 2 := by omega
+    have next16 : A 16 2=4+2*L 13 2+L 15 3 := by omega
+    have fixed16 : A 16 2=4 ∧ L 13 2=0 ∧ L 15 3=0 := by
+      rcases late.2.2.2 with hf | hn | ht <;> omega
+    have small13 : A 13 1+L 13 1<10 := by omega
+    have first14 : A 14 1=2*A 13 1+L 13 1 ∧
+        16≤A 14 1 ∧ A 14 1≤18 := by
+      have hb14 := hA 14 1
+      omega
+    have middle15 : A 15 2+8=A 14 1 ∧ 8≤A 15 2 := by omega
+    have middle15small : A 15 2+L 15 2<10 := by omega
+    have first16 : A 16 1=2*A 15 2+L 15 2 ∧
+        16≤A 16 1 ∧ A 16 1≤18 := by
+      have hb16 := hA 16 1
+      omega
+    have row17 : 11≤A 17 2 ∧ A 17 2≤13 ∧ A 17 3=5 := by omega
+    have carry17 : L 17 3=1 := by omega
+    rcases late.2.2.1 with hz | hf <;> omega
+  · have row13 : 1≤A 13 1 ∧ A 13 1≤2 ∧
+        A 13 2=6 ∧ A 13 3=5 := by omega
+    have row14 : 2≤A 14 1 ∧ A 14 1≤5 ∧
+        A 14 2=12 ∧ A 14 3=10 := by omega
+    have row15 : A 15 2=A 14 1+3 ∧ A 15 3=4 := by omega
+    have carry15 : L 15 3=0 := by omega
+    have next16 : A 16 2=8 := by omega
+    rcases late.2.2.2 with hf | hn | ht <;> omega
+
+/-- Actual cap coordinate counted from the right; depth1 is the last
+cap coefficient. The public width bounds keep every displayed depth in range. -/
+def capCell (k : Nat) (R : Nat → List Nat) (u d : Nat) : Nat :=
+  (periodicRow (304*k) R u).getD ((R 0).length-d) 0
+
+/-- The two phase-eleven terminal cap tails [8,5,2,5] and [9,5,2,5]
+cannot occur in the SAME complete positive304*k return. All four displayed
+coordinates are inside the cap, including at the minimal width4. -/
+theorem returning_phase_eleven_tail_obstruction
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 4≤(R 0).length)
+    (hb : capCell k R 11 3=5)
+    (hc : capCell k R 11 2=2)
+    (hd : capCell k R 11 1=5) :
+    capCell k R 11 4≠8 ∧ capCell k R 11 4≠9 := by
+  have impossible (ha : capCell k R 11 4=8 ∨ capCell k R 11 4=9) : False := by
+    let Q := fun u => fullRow k R u
+    let j := 4+(R 0).length
+    let A := fun u i => cell (Q u) (j+i)
+    let L := fun u i => lowAt (Q u) (rightFrameAt u).lowIn (j+i)
+    let H := fun u i => highAt (Q u) (rightFrameAt u).highIn (j+i)
+    have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+      existingPhaseElevenEdge k R hk h u
+    have hlen (u : Nat) : (Q u).length=j+4 := by
+      have hb := (existingPhaseElevenPorts u).1
+      have hr := existingPhaseElevenWidth k R hk h u
+      simp only [Q,fullRow,List.length_append,hb,hr,j] <;> omega
+    have hcrop (u : Nat) (hu : (11≤u ∧ u≤14) ∨ (16≤u ∧ u≤18)) :
+        (rightFrameAt u).targetLeft.length=0 := by
+      have hc : u=11 ∨ u=12 ∨ u=13 ∨ u=14 ∨ u=16 ∨ u=17 ∨ u=18 := by omega
+      rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    have hA (u i : Nat) : A u i≤18 :=
+      existingPhaseElevenCellBound (Q u) (hedge u).1 (j+i)
+    have hL (u i : Nat) : L u i≤1 :=
+      existingPhaseElevenLowBound (Q u) (hedge u).1 (rightFrameAt u).lowIn
+        (j+i) (low_in_le u)
+    have hlow (u i : Nat) (hi : i≤3) :
+        L u (i+1)=(A u i+L u i)/10 := by
+      have hh := existingPhaseElevenLowSucc (Q u) (rightFrameAt u).lowIn (j+i)
+        (by rw [hlen]; omega)
+      simpa only [A,L,Nat.add_assoc] using hh
+    have hhigh (u i : Nat) (hi : i≤3) :
+        H u i=(A u i+H u (i+1))/10 := by
+      have hh := existingPhaseElevenHighSucc (Q u) (rightFrameAt u).highIn (j+i)
+        (by rw [hlen]; omega)
+      simpa only [A,H,Nat.add_assoc] using hh
+    have hhighEnd (u : Nat) : H u 4=(rightFrameAt u).highIn := by
+      change exitCarry ((Q u).drop (j+4)).reverse (rightFrameAt u).highIn=_
+      rw [←hlen u,List.drop_length] <;> rfl
+    have hlowEnd (u : Nat) : L u 4=exitCarry (Q u) (rightFrameAt u).lowIn := by
+      change exitCarry ((Q u).take (j+4)) (rightFrameAt u).lowIn=_
+      rw [←hlen u,List.take_length]
+    have hlast (u : Nat) : (Q u).reverse.headD 0=A u 3 :=
+      reverse_head_at_last (Q u) (j+3) (by rw [hlen] <;> omega)
+    have hodd (u : Nat) (hu : u=11 ∨ u=13 ∨ u=17)
+        (i : Nat) (hi : i≤3) :
+        A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10 := by
+      have hb : (11≤u ∧ u≤14) ∨ (16≤u ∧ u≤18) := by
+        rcases hu with rfl | rfl | rfl <;> omega
+      have hp : ¬u%2=0 := by
+        rcases hu with rfl | rfl | rfl <;> omega
+      have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+        (hedge u) (by dsimp [j]; omega) (by rw [hlen]; omega)
+        (by rw [hcrop u hb]; omega) (by rw [hcrop u hb,Nat.sub_zero,hlen]; omega)
+      simpa only [A,L,H,cell,hcrop u hb,Nat.sub_zero,hp,ite_false,Nat.add_assoc] using hs
+    have heven (u : Nat) (hu : u=12 ∨ u=14 ∨ u=16)
+        (i : Nat) (hi : 1≤i) (hi3 : i≤3) :
+        A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10 := by
+      have hb : (11≤u ∧ u≤14) ∨ (16≤u ∧ u≤18) := by
+        rcases hu with rfl | rfl | rfl <;> omega
+      have hp : u%2=0 := by
+        rcases hu with rfl | rfl | rfl <;> omega
+      have hj : j+i-1=j+(i-1) := by omega
+      have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+        (hedge u) (by dsimp [j]; omega) (by rw [hlen]; omega)
+        (by rw [hcrop u hb]; omega) (by rw [hcrop u hb,Nat.sub_zero,hlen]; omega)
+      simpa only [A,L,H,cell,hcrop u hb,Nat.sub_zero,hp,ite_true,hj] using hs
+    have crop15last : A 16 2=(A 15 3+L 15 3)%10+A 15 3%10 := by
+      have hc : (rightFrameAt 15).targetLeft.length=1 := rfl
+      have hp : ¬15%2=0 := by omega
+      have hj : j+3-1=j+2 := by omega
+      have hh : highAt (Q 15) (rightFrameAt 15).highIn (j+4)=0 := by
+        change H 15 4=0
+        rw [hhighEnd] <;> rfl
+      have hs := right_cap_interior_step 15 (j+3) (Q 15) (Q 16)
+        (hedge 15) (by dsimp [j]; omega) (by rw [hlen]; omega)
+        (by rw [hc]; dsimp [j]; omega) (by rw [hc,hlen]; omega)
+      simpa only [A,L,H,cell,hc,hj,hp,ite_false,Nat.add_assoc,hh,Nat.add_zero] using hs
+    have crop15middle : A 16 1=
+        (A 15 2+L 15 2)%10+(A 15 2+H 15 3)%10 := by
+      have hc : (rightFrameAt 15).targetLeft.length=1 := rfl
+      have hp : ¬15%2=0 := by omega
+      have hj : j+2-1=j+1 := by omega
+      have hs := right_cap_interior_step 15 (j+2) (Q 15) (Q 16)
+        (hedge 15) (by dsimp [j]; omega) (by rw [hlen]; omega)
+        (by rw [hc]; dsimp [j]; omega) (by rw [hc,hlen]; omega)
+      simpa only [A,L,H,cell,hc,hj,hp,ite_false,Nat.add_assoc] using hs
+    have raw16 : A 16 3=10+L 15 4 := by
+      have he : exitCarry (Q 15) (rightFrameAt 15).lowIn≤1 :=
+        exit_bound (Q 15) (rightFrameAt 15).lowIn (low_in_le 15) (hedge 15).1
+      have fhi : (rightFrameAt 15).highIn=0 := rfl
+      have fl0 : (rightFrameAt 15).lowHead0=[5] := rfl
+      have fl1 : (rightFrameAt 15).lowHead1=[6] := rfl
+      have fh0 : (rightFrameAt 15).highLeft0=[] := rfl
+      have fh1 : (rightFrameAt 15).highLeft1=[] := rfl
+      have fr0 : (rightFrameAt 15).highRight0=[5] := rfl
+      have fr1 : (rightFrameAt 15).highRight1=[5] := rfl
+      have hpad : (if exitCarry (Q 15) (rightFrameAt 15).lowIn=0
+          then (rightFrameAt 15).lowHead0 else (rightFrameAt 15).lowHead1)=
+          [5+exitCarry (Q 15) (rightFrameAt 15).lowIn] := by
+        have hb : exitCarry (Q 15) (rightFrameAt 15).lowIn=0 ∨
+            exitCarry (Q 15) (rightFrameAt 15).lowIn=1 := by omega
+        rcases hb with hb | hb
+        · simpa only [hb,ite_true,Nat.add_zero] using fl0
+        · simpa only [hb,Nat.one_ne_zero,ite_false] using fl1
+      have hwin : frameWindow (rightFrameAt 15) (Q 15)=
+          window (Q 15) (rightFrameAt 15).lowIn 0
+            [5+exitCarry (Q 15) (rightFrameAt 15).lowIn] [] [5] := by
+        simp only [frameWindow,hpad,fh0,fh1,fr0,fr1,fhi,ite_self]
+      have hraw : (frameWindow (rightFrameAt 15) (Q 15)).getD (Q 15).length 0=
+          10+exitCarry (Q 15) (rightFrameAt 15).lowIn := by
+        rw [hwin]
+        have hh := odd_raw_terminal_cell (Q 15) (rightFrameAt 15).lowIn 0
+          (5+exitCarry (Q 15) (rightFrameAt 15).lowIn) 5
+        omega
+      have hout := (hedge 15).2.2.1
+      change frameWindow (rightFrameAt 15) (Q 15)=
+        (rightFrameAt 15).targetLeft++Q 16++[] at hout
+      have hc : (rightFrameAt 15).targetLeft.length=1 := rfl
+      have hj : (rightFrameAt 15).targetLeft.length+(j+3)=(Q 15).length := by
+        rw [hc,hlen]
+        omega
+      have hm := existingPhaseElevenMiddleGet (rightFrameAt 15).targetLeft (Q 16) []
+        (j+3) (by rw [hlen]; omega)
+      rw [hj] at hm
+      have hh := congrArg (fun W : List Nat => W.getD (Q 15).length 0) hout
+      have ht : (frameWindow (rightFrameAt 15) (Q 15)).getD (Q 15).length 0=A 16 3 :=
+        hh.trans hm
+      rw [hlowEnd]
+      exact ht.symm.trans hraw
+    have term16 : 2=L 16 4+(A 16 3+1)%10 := by
+      have ht := even_edge_last_output 16 (periodicRow (304*k) R 16) (Q 17)
+        (by rw [existingPhaseElevenWidth k R hk h 16]; omega) (hedge 16)
+        (by rfl) (by rfl) (by change (Q 16).length=(Q 17).length; rw [hlen,hlen])
+      change 2=0+exitCarry (Q 16) (rightFrameAt 16).lowIn+
+        ((Q 16).reverse.headD 0+1)%10 at ht
+      simpa only [Nat.zero_add,←hlowEnd 16,hlast 16] using ht
+    have term18 : 1=L 18 4+A 18 3%10 := by
+      have ht := even_edge_last_output 18 (periodicRow (304*k) R 18) (Q 19)
+        (by rw [existingPhaseElevenWidth k R hk h 18]; omega) (hedge 18)
+        (by rfl) (by rfl) (by change (Q 18).length=(Q 19).length; rw [hlen,hlen])
+      change 5=4+exitCarry (Q 18) (rightFrameAt 18).lowIn+
+        ((Q 18).reverse.headD 0+0)%10 at ht
+      simp only [Nat.add_zero,←hlowEnd 18,hlast 18] at ht
+      omega
+    have exit17 : L 17 4=0 := by
+      rw [hlowEnd]
+      exact odd_terminal_exit_zero (rightFrameAt 17) (Q 17) (Q 18) 2
+        (low_in_le 17) (hedge 17) (by rw [hlen,hlen])
+        ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+    have hcap (i : Nat) (hi : i≤3) : A 11 i=capCell k R 11 (4-i) := by
+      have hb : (word 11).length=8 := (existingPhaseElevenPorts 11).1
+      have hj : j+i=(word 11).length+((R 0).length-(4-i)) := by
+        dsimp [j]
+        omega
+      change (word 11++periodicRow (304*k) R 11).getD (j+i) 0=
+        (periodicRow (304*k) R 11).getD ((R 0).length-(4-i)) 0
+      rw [hj]
+      exact existingPhaseElevenAppendGet (word 11) (periodicRow (304*k) R 11)
+        ((R 0).length-(4-i))
+    have hc0 : A 11 0=capCell k R 11 4 := hcap 0 (by omega)
+    have hc1 : A 11 1=capCell k R 11 3 := hcap 1 (by omega)
+    have hc2 : A 11 2=capCell k R 11 2 := hcap 2 (by omega)
+    have hc3 : A 11 3=capCell k R 11 1 := hcap 3 (by omega)
+    exact phase_eleven_tail_scalar A L H hA hL hlow hhigh
+      (by rw [hhighEnd] <;> rfl) (by rw [hhighEnd] <;> rfl)
+      (by rw [hhighEnd] <;> rfl) (by rw [hhighEnd] <;> rfl)
+      (by rw [hhighEnd] <;> rfl) (by rw [hhighEnd] <;> rfl)
+      (by rw [hhighEnd] <;> rfl) hodd heven
+      (by simpa only [hc0] using ha) (by simpa only [hc1] using hb)
+      (by simpa only [hc2] using hc) (by simpa only [hc3] using hd)
+      raw16 crop15last crop15middle term16 term18 exit17
+  exact ⟨fun ha => impossible (Or.inl ha),fun ha => impossible (Or.inr ha)⟩
+
+/-- The actual next-row fifth-last cap coefficient cannot be2 when
+the final four phase-nine cap coefficients are [6,10,10,6]. The proof
+uses the actual predecessor inlet at phase9, the SAME rows at phases9
+and10, and the phase-eleven obstruction above. -/
+theorem returning_phase_nine_fifth_last_not_two
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 5≤(R 0).length)
+    (ha : capCell k R 9 4=6)
+    (hb : capCell k R 9 3=10)
+    (hc : capCell k R 9 2=10)
+    (hd : capCell k R 9 1=6) :
+    capCell k R 9 5≠2 := by
+  intro hy
+  let Q := fun u => fullRow k R u
+  let j := 4+(R 0).length
+  let A := fun u i => cell (Q u) (j+i)
+  let L := fun u i => lowAt (Q u) (rightFrameAt u).lowIn (j+i)
+  let H := fun u i => highAt (Q u) (rightFrameAt u).highIn (j+i)
+  let y := cell (Q 9) (j-1)
+  let p := cell (Q 10) (j-1)
+  let s9 := lowAt (Q 9) (rightFrameAt 9).lowIn (j-1)
+  let s10 := lowAt (Q 10) (rightFrameAt 10).lowIn (j-1)
+  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+    existingPhaseElevenEdge k R hk h u
+  have hlen (u : Nat) : (Q u).length=j+4 := by
+    have hb := (existingPhaseElevenPorts u).1
+    have hr := existingPhaseElevenWidth k R hk h u
+    simp only [Q,fullRow,List.length_append,hb,hr,j] <;> omega
+  have hcap (u i : Nat) (hi : i≤3) : A u i=capCell k R u (4-i) := by
+    have hb : (word u).length=8 := (existingPhaseElevenPorts u).1
+    have hj : j+i=(word u).length+((R 0).length-(4-i)) := by
+      dsimp [j]
+      omega
+    change (word u++periodicRow (304*k) R u).getD (j+i) 0=
+      (periodicRow (304*k) R u).getD ((R 0).length-(4-i)) 0
+    rw [hj]
+    exact existingPhaseElevenAppendGet (word u) (periodicRow (304*k) R u)
+      ((R 0).length-(4-i))
+  have hycap : y=capCell k R 9 5 := by
+    have hb : (word 9).length=8 := (existingPhaseElevenPorts 9).1
+    have hj : j-1=(word 9).length+((R 0).length-5) := by
+      dsimp [j]
+      omega
+    change (word 9++periodicRow (304*k) R 9).getD (j-1) 0=
+      (periodicRow (304*k) R 9).getD ((R 0).length-5) 0
+    rw [hj]
+    exact existingPhaseElevenAppendGet (word 9) (periodicRow (304*k) R 9)
+      ((R 0).length-5)
+  have start : A 9 0=6 ∧ A 9 1=10 ∧ A 9 2=10 ∧ A 9 3=6 ∧ y=2 := by
+    have h0 : A 9 0=capCell k R 9 4 := hcap 9 0 (by omega)
+    have h1 : A 9 1=capCell k R 9 3 := hcap 9 1 (by omega)
+    have h2 : A 9 2=capCell k R 9 2 := hcap 9 2 (by omega)
+    have h3 : A 9 3=capCell k R 9 1 := hcap 9 3 (by omega)
+    omega
+  have hL (u i : Nat) : L u i≤1 :=
+    existingPhaseElevenLowBound (Q u) (hedge u).1 (rightFrameAt u).lowIn
+      (j+i) (low_in_le u)
+  have hs9 : s9≤1 :=
+    existingPhaseElevenLowBound (Q 9) (hedge 9).1 (rightFrameAt 9).lowIn
+      (j-1) (low_in_le 9)
+  have hs10 : s10≤1 :=
+    existingPhaseElevenLowBound (Q 10) (hedge 10).1 (rightFrameAt 10).lowIn
+      (j-1) (low_in_le 10)
+  have hlow (u i : Nat) (hi : i≤3) :
+      L u (i+1)=(A u i+L u i)/10 := by
+    have hh := existingPhaseElevenLowSucc (Q u) (rightFrameAt u).lowIn (j+i)
+      (by rw [hlen]; omega)
+    simpa only [A,L,Nat.add_assoc] using hh
+  have hhigh (u i : Nat) (hi : i≤3) :
+      H u i=(A u i+H u (i+1))/10 := by
+    have hh := existingPhaseElevenHighSucc (Q u) (rightFrameAt u).highIn (j+i)
+      (by rw [hlen]; omega)
+    simpa only [A,H,Nat.add_assoc] using hh
+  have hhighEnd (u : Nat) : H u 4=(rightFrameAt u).highIn := by
+    change exitCarry ((Q u).drop (j+4)).reverse (rightFrameAt u).highIn=_
+    rw [←hlen u,List.drop_length] <;> rfl
+  have h9 : H 9 4=0 := by rw [hhighEnd] <;> rfl
+  have h10 : H 10 4=1 := by rw [hhighEnd] <;> rfl
+  have inlet9 : L 9 0=(y+s9)/10 := by
+    have hh := existingPhaseElevenLowSucc (Q 9) (rightFrameAt 9).lowIn (j-1)
+      (by rw [hlen]; dsimp [j]; omega)
+    have hj : j-1+1=j := by dsimp [j]; omega
+    simpa only [L,y,s9,hj,Nat.add_zero] using hh
+  have inlet10 : L 10 0=(p+s10)/10 := by
+    have hh := existingPhaseElevenLowSucc (Q 10) (rightFrameAt 10).lowIn (j-1)
+      (by rw [hlen]; dsimp [j]; omega)
+    have hj : j-1+1=j := by dsimp [j]; omega
+    simpa only [L,p,s10,hj,Nat.add_zero] using hh
+  have predecessor9 : p=(y+s9)%10+(y+H 9 0)%10 := by
+    have hc : (rightFrameAt 9).targetLeft.length=0 := rfl
+    have hp : ¬9%2=0 := by omega
+    have hj : j-1+1=j := by dsimp [j]; omega
+    have hs := right_cap_interior_step 9 (j-1) (Q 9) (Q 10)
+      (hedge 9) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+    simpa only [p,y,s9,H,cell,hc,Nat.sub_zero,hp,ite_false,hj,Nat.add_zero] using hs
+  have hodd9 (i : Nat) (hi : i≤3) :
+      A 10 i=(A 9 i+L 9 i)%10+(A 9 i+H 9 (i+1))%10 := by
+    have hc : (rightFrameAt 9).targetLeft.length=0 := rfl
+    have hp : ¬9%2=0 := by omega
+    have hs := right_cap_interior_step 9 (j+i) (Q 9) (Q 10)
+      (hedge 9) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,cell,hc,Nat.sub_zero,hp,ite_false,Nat.add_assoc] using hs
+  have edge100 : A 11 0=(A 10 0+L 10 0)%10+(p+H 10 0)%10 := by
+    have hc : (rightFrameAt 10).targetLeft.length=0 := rfl
+    have hp : 10%2=0 := by omega
+    have hs := right_cap_interior_step 10 j (Q 10) (Q 11)
+      (hedge 10) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,p,cell,hc,Nat.sub_zero,Nat.add_zero,hp,ite_true] using hs
+  have heven10 (i : Nat) (hi : 1≤i) (hi3 : i≤3) :
+      A 11 i=(A 10 i+L 10 i)%10+(A 10 (i-1)+H 10 i)%10 := by
+    have hc : (rightFrameAt 10).targetLeft.length=0 := rfl
+    have hp : 10%2=0 := by omega
+    have hj : j+i-1=j+(i-1) := by omega
+    have hs := right_cap_interior_step 10 (j+i) (Q 10) (Q 11)
+      (hedge 10) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,cell,hc,Nat.sub_zero,hp,ite_true,hj] using hs
+  have l90 := hL 9 0
+  have l91 := hL 9 1
+  have l92 := hL 9 2
+  have l93 := hL 9 3
+  have lo90 : L 9 1=(A 9 0+L 9 0)/10 := hlow 9 0 (by omega)
+  have lo91 : L 9 2=(A 9 1+L 9 1)/10 := hlow 9 1 (by omega)
+  have lo92 : L 9 3=(A 9 2+L 9 2)/10 := hlow 9 2 (by omega)
+  have hi90 : H 9 0=(A 9 0+H 9 1)/10 := hhigh 9 0 (by omega)
+  have hi91 : H 9 1=(A 9 1+H 9 2)/10 := hhigh 9 1 (by omega)
+  have hi92 : H 9 2=(A 9 2+H 9 3)/10 := hhigh 9 2 (by omega)
+  have hi93 : H 9 3=(A 9 3+H 9 4)/10 := hhigh 9 3 (by omega)
+  have od90 : A 10 0=(A 9 0+L 9 0)%10+(A 9 0+H 9 1)%10 := hodd9 0 (by omega)
+  have od91 : A 10 1=(A 9 1+L 9 1)%10+(A 9 1+H 9 2)%10 := hodd9 1 (by omega)
+  have od92 : A 10 2=(A 9 2+L 9 2)%10+(A 9 2+H 9 3)%10 := hodd9 2 (by omega)
+  have od93 : A 10 3=(A 9 3+L 9 3)%10+(A 9 3+H 9 4)%10 := hodd9 3 (by omega)
+  have row10 : A 10 0=13 ∧ A 10 1=1 ∧ A 10 2=1 ∧ A 10 3=13 ∧ p=4+s9 := by
+    omega
+  have l100 := hL 10 0
+  have l101 := hL 10 1
+  have l102 := hL 10 2
+  have l103 := hL 10 3
+  have lo100 : L 10 1=(A 10 0+L 10 0)/10 := hlow 10 0 (by omega)
+  have lo101 : L 10 2=(A 10 1+L 10 1)/10 := hlow 10 1 (by omega)
+  have lo102 : L 10 3=(A 10 2+L 10 2)/10 := hlow 10 2 (by omega)
+  have hi100 : H 10 0=(A 10 0+H 10 1)/10 := hhigh 10 0 (by omega)
+  have hi101 : H 10 1=(A 10 1+H 10 2)/10 := hhigh 10 1 (by omega)
+  have hi102 : H 10 2=(A 10 2+H 10 3)/10 := hhigh 10 2 (by omega)
+  have hi103 : H 10 3=(A 10 3+H 10 4)/10 := hhigh 10 3 (by omega)
+  have ev101 : A 11 1=(A 10 1+L 10 1)%10+(A 10 0+H 10 1)%10 := heven10 1 (by omega) (by omega)
+  have ev102 : A 11 2=(A 10 2+L 10 2)%10+(A 10 1+H 10 2)%10 := heven10 2 (by omega) (by omega)
+  have ev103 : A 11 3=(A 10 3+L 10 3)%10+(A 10 2+H 10 3)%10 := heven10 3 (by omega) (by omega)
+  have row11 : (A 11 0=8 ∨ A 11 0=9) ∧
+      A 11 1=5 ∧ A 11 2=2 ∧ A 11 3=5 := by omega
+  have c0 : A 11 0=capCell k R 11 4 := hcap 11 0 (by omega)
+  have c1 : A 11 1=capCell k R 11 3 := hcap 11 1 (by omega)
+  have c2 : A 11 2=capCell k R 11 2 := hcap 11 2 (by omega)
+  have c3 : A 11 3=capCell k R 11 1 := hcap 11 3 (by omega)
+  have impossible := returning_phase_eleven_tail_obstruction k R hk h (by omega)
+    (by omega) (by omega) (by omega)
+  rcases row11.1 with he | he
+  · exact impossible.1 (by omega)
+  · exact impossible.2 (by omega)
+
+/-- A conditional leftward obstruction for the actual phase-eight cap.
+If the last five coefficients have the necessary pattern
+[z,a,a,c,10], with z in{1,10} and a,c in{5,14}, then the sixth-last
+coefficient is neither1 nor10. These suffix conditions remain explicit;
+this theorem does not supply the adjacent-pair equality. -/
+theorem returning_phase_eight_sixth_last_not_one_or_ten
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 6≤(R 0).length)
+    (hz : capCell k R 8 5=1 ∨ capCell k R 8 5=10)
+    (hpair : capCell k R 8 4=capCell k R 8 3)
+    (ha : capCell k R 8 3=5 ∨ capCell k R 8 3=14)
+    (hc : capCell k R 8 2=5 ∨ capCell k R 8 2=14)
+    (hd : capCell k R 8 1=10) :
+    capCell k R 8 6≠1 ∧ capCell k R 8 6≠10 := by
+  have impossible (hp : capCell k R 8 6=1 ∨ capCell k R 8 6=10) : False := by
+    let Q := fun u => fullRow k R u
+    let j := 3+(R 0).length
+    let A := fun u i => cell (Q u) (j+i)
+    let L := fun i => lowAt (Q 8) (rightFrameAt 8).lowIn (j+i)
+    let H := fun i => highAt (Q 8) (rightFrameAt 8).highIn (j+i)
+    let p := cell (Q 8) (j-1)
+    let plow := lowAt (Q 8) (rightFrameAt 8).lowIn (j-1)
+    have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+      existingPhaseElevenEdge k R hk h u
+    have hlen (u : Nat) : (Q u).length=j+5 := by
+      have hb := (existingPhaseElevenPorts u).1
+      have hr := existingPhaseElevenWidth k R hk h u
+      simp only [Q,fullRow,List.length_append,hb,hr,j] <;> omega
+    have hcap (u i : Nat) (hi : i≤4) : A u i=capCell k R u (5-i) := by
+      have hb : (word u).length=8 := (existingPhaseElevenPorts u).1
+      have hj : j+i=(word u).length+((R 0).length-(5-i)) := by
+        dsimp [j]
+        omega
+      change (word u++periodicRow (304*k) R u).getD (j+i) 0=
+        (periodicRow (304*k) R u).getD ((R 0).length-(5-i)) 0
+      rw [hj]
+      exact existingPhaseElevenAppendGet (word u) (periodicRow (304*k) R u)
+        ((R 0).length-(5-i))
+    have hpcap : p=capCell k R 8 6 := by
+      have hb : (word 8).length=8 := (existingPhaseElevenPorts 8).1
+      have hj : j-1=(word 8).length+((R 0).length-6) := by
+        dsimp [j]
+        omega
+      change (word 8++periodicRow (304*k) R 8).getD (j-1) 0=
+        (periodicRow (304*k) R 8).getD ((R 0).length-6) 0
+      rw [hj]
+      exact existingPhaseElevenAppendGet (word 8) (periodicRow (304*k) R 8)
+        ((R 0).length-6)
+    have hz0 : A 8 0=1 ∨ A 8 0=10 := by
+      have hh : A 8 0=capCell k R 8 5 := hcap 8 0 (by omega)
+      omega
+    have hpair12 : A 8 1=A 8 2 := by
+      have h1 : A 8 1=capCell k R 8 4 := hcap 8 1 (by omega)
+      have h2 : A 8 2=capCell k R 8 3 := hcap 8 2 (by omega)
+      omega
+    have ha2 : A 8 2=5 ∨ A 8 2=14 := by
+      have hh : A 8 2=capCell k R 8 3 := hcap 8 2 (by omega)
+      omega
+    have hc3 : A 8 3=5 ∨ A 8 3=14 := by
+      have hh : A 8 3=capCell k R 8 2 := hcap 8 3 (by omega)
+      omega
+    have hd4 : A 8 4=10 := by
+      have hh : A 8 4=capCell k R 8 1 := hcap 8 4 (by omega)
+      omega
+    have hp0 : p=1 ∨ p=10 := by omega
+    have hL (i : Nat) : L i≤1 :=
+      existingPhaseElevenLowBound (Q 8) (hedge 8).1 (rightFrameAt 8).lowIn
+        (j+i) (low_in_le 8)
+    have hplow : plow≤1 :=
+      existingPhaseElevenLowBound (Q 8) (hedge 8).1 (rightFrameAt 8).lowIn
+        (j-1) (low_in_le 8)
+    have hlow (i : Nat) (hi : i≤4) : L (i+1)=(A 8 i+L i)/10 := by
+      have hh := existingPhaseElevenLowSucc (Q 8) (rightFrameAt 8).lowIn (j+i)
+        (by rw [hlen]; omega)
+      simpa only [A,L,Nat.add_assoc] using hh
+    have hhigh (i : Nat) (hi : i≤4) : H i=(A 8 i+H (i+1))/10 := by
+      have hh := existingPhaseElevenHighSucc (Q 8) (rightFrameAt 8).highIn (j+i)
+        (by rw [hlen]; omega)
+      simpa only [A,H,Nat.add_assoc] using hh
+    have hhighEnd : H 5=0 := by
+      change exitCarry ((Q 8).drop (j+5)).reverse (rightFrameAt 8).highIn=0
+      rw [←hlen 8,List.drop_length] <;> rfl
+    have inlet8 : L 0=(p+plow)/10 := by
+      have hh := existingPhaseElevenLowSucc (Q 8) (rightFrameAt 8).lowIn (j-1)
+        (by rw [hlen]; dsimp [j]; omega)
+      have hj : j-1+1=j := by dsimp [j]; omega
+      simpa only [L,p,plow,hj,Nat.add_zero] using hh
+    have edge0 : A 9 0=(A 8 0+L 0)%10+(p+H 0)%10 := by
+      have hc : (rightFrameAt 8).targetLeft.length=0 := rfl
+      have hp : 8%2=0 := by omega
+      have hs := right_cap_interior_step 8 j (Q 8) (Q 9)
+        (hedge 8) (by dsimp [j]; omega) (by rw [hlen]; omega)
+        (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+      simpa only [A,L,H,p,cell,hc,Nat.sub_zero,Nat.add_zero,hp,ite_true] using hs
+    have edge (i : Nat) (hi : 1≤i) (hi4 : i≤4) :
+        A 9 i=(A 8 i+L i)%10+(A 8 (i-1)+H i)%10 := by
+      have hc : (rightFrameAt 8).targetLeft.length=0 := rfl
+      have hp : 8%2=0 := by omega
+      have hj : j+i-1=j+(i-1) := by omega
+      have hs := right_cap_interior_step 8 (j+i) (Q 8) (Q 9)
+        (hedge 8) (by dsimp [j]; omega) (by rw [hlen]; omega)
+        (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+      simpa only [A,L,H,cell,hc,Nat.sub_zero,hp,ite_true,hj] using hs
+    have l0 := hL 0
+    have l1 := hL 1
+    have l2 := hL 2
+    have l3 := hL 3
+    have l4 := hL 4
+    have lo0 : L 1=(A 8 0+L 0)/10 := hlow 0 (by omega)
+    have lo1 : L 2=(A 8 1+L 1)/10 := hlow 1 (by omega)
+    have lo2 : L 3=(A 8 2+L 2)/10 := hlow 2 (by omega)
+    have lo3 : L 4=(A 8 3+L 3)/10 := hlow 3 (by omega)
+    have hi0 : H 0=(A 8 0+H 1)/10 := hhigh 0 (by omega)
+    have hi1 : H 1=(A 8 1+H 2)/10 := hhigh 1 (by omega)
+    have hi2 : H 2=(A 8 2+H 3)/10 := hhigh 2 (by omega)
+    have hi3 : H 3=(A 8 3+H 4)/10 := hhigh 3 (by omega)
+    have hi4 : H 4=(A 8 4+H 5)/10 := hhigh 4 (by omega)
+    have ev1 : A 9 1=(A 8 1+L 1)%10+(A 8 0+H 1)%10 := edge 1 (by omega) (by omega)
+    have ev2 : A 9 2=(A 8 2+L 2)%10+(A 8 1+H 2)%10 := edge 2 (by omega) (by omega)
+    have ev3 : A 9 3=(A 8 3+L 3)%10+(A 8 2+H 3)%10 := edge 3 (by omega) (by omega)
+    have ev4 : A 9 4=(A 8 4+L 4)%10+(A 8 3+H 4)%10 := edge 4 (by omega) (by omega)
+    have row9 : A 9 0=2 ∧ A 9 1=6 ∧ A 9 2=10 ∧ A 9 3=10 ∧ A 9 4=6 := by
+      rcases hz0 with hz0 | hz0 <;> rcases hp0 with hp0 | hp0 <;>
+        rcases ha2 with ha2 | ha2 <;> rcases hc3 with hc3 | hc3 <;> omega
+    have c0 : A 9 0=capCell k R 9 5 := hcap 9 0 (by omega)
+    have c1 : A 9 1=capCell k R 9 4 := hcap 9 1 (by omega)
+    have c2 : A 9 2=capCell k R 9 3 := hcap 9 2 (by omega)
+    have c3 : A 9 3=capCell k R 9 2 := hcap 9 3 (by omega)
+    have c4 : A 9 4=capCell k R 9 1 := hcap 9 4 (by omega)
+    have contradiction := returning_phase_nine_fifth_last_not_two k R hk h (by omega)
+      (by omega) (by omega) (by omega) (by omega)
+    exact contradiction (by omega)
+  exact ⟨fun hp => impossible (Or.inl hp),fun hp => impossible (Or.inr hp)⟩
+
+#print axioms returning_phase_eleven_tail_obstruction
+#print axioms returning_phase_nine_fifth_last_not_two
+#print axioms returning_phase_eight_sixth_last_not_one_or_ten
+
+end NeutralNineCap.EightBulkPhaseElevenTailRestriction
