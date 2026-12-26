@@ -1,11 +1,9 @@
-# Reviewed Q16 closure — inactive R1 retry
+# Frozen18 R2: module0 scalar repair
 
-This revision retains the exact eighteen-module order, twenty-six full imported types, fifty-four new proof stages, thirty-five genuine copied dependencies, zero old compilation or replay, and closure fifty-three. Only the first IncomingEleventh source changes to the independently reviewed statement-preserving arithmetic isolation at source owner 68071e03808fdcfcc1ba20ff1ee14bb582d50ffd. The other seventeen source rows and every audit remain byte-identical.
+This inactive revision binds the independently reviewed IncomingEleventh R4a source from 279499d252be589d369cdd237fb1d049610a5b26. All eighteen targets, twenty-six complete type audits, thirty-five genuine reused imports and zero old native stages retain the R1 scope. Only module0 source bytes and its two preparer owner/digest guard literals change; all seventeen later source rows, native code, runtime and caps are unchanged.
 
-The original candidate 54fe3ace3c922c8b4ba972335d4cf790b55f70be produced actual failure carrier 16f8b4f05a39903159ad44f3d81e4b7eb635d8de, run 51854387515. Its first compile timed out with exit 124 after about 1200.009 seconds and an empty log. No declaration location, object, replay, audit, later target execution or acceptance is inferred. All eleven original files and the complete custody bundle are retained. The source optimization has not been measured.
+The primary parent must be genuine failed R1 carrier b625c9997fe9f408338b8f2bda9ca26b9b654561. Its exact eleven original files and failure ledger are retained under history/original-b625/. Earlier failures and the complete prior payload bodies remain preserved. The R1 outcome is still unaccepted.
 
-Exactly two preparer literals change: the first target source owner and hash. Driver, publisher, adapters, ordered accepted-prefix result binding, fail-closed import restoration, runtime, all per-process limits, the 1015-byte native call block and the 2118-byte run_stage helper remain unchanged. The 210-minute job ceiling remains a ceiling; the 1080-minute sum of stage caps is not an expected runtime. A failed target blocks every later target. Partial evidence never constitutes full batch acceptance.
+The source owner reports local strict compilation, same-object replay and a full3 audit using copied accepted dependencies, with a partial runtime-manifest limitation. That diagnostic is not canonical acceptance. This controller author executed no generated controller, Lean/checker process, original reintake or ref mutation.
 
-All 436 original payload files are available verbatim at the paths in BASELINE_BYTE_MAP.json. The source repair packet, independent Support52+10 review and original nineteen source reviews are preserved. The original full packet was recovered from its exact gzip archive in functions memory with checked length, SHA256 and CRC, without a host or proof execution.
-
-This is an inactive controller packet. Independent controller review, immutable publication binding and Root activation are separate. No preparer, driver, Lean compiler, checker, native process or ref mutation was executed by the assembler.
+Independent control review and Root fresh activation guards remain required.
