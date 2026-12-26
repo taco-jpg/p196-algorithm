@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22RowsSevenTenSeam
+#print axioms UniformSixRelaxationProbe.Query22RowsSevenTenSeam.actual_four_branches
+#print axioms UniformSixRelaxationProbe.Query22RowsSevenTenSeam.no_zero_zero_boundary
