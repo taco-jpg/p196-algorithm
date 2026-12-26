@@ -1,0 +1,80 @@
+name: Serotine91 Q5 Nine Row Scalar R3 and Physical
+on:
+  push:
+    branches: [research/serotine91-q5-nine-rows-r3-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine91-q5-nine-rows-r3-verification-20261224/**'
+      - '.github/workflows/serotine91-q5-nine-rows-r3.yml'
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: serotine91-q5-nine-rows-r3
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine91-q5-nine-rows-r3-verification-20261224
+      - name: Copy only pinned Foundation Git blobs and prepare two new full1 targets
+        id: prepare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 research/checkpoints/serotine91-q5-nine-rows-r3-verification-20261224/prepare_rows.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare" --expected-manifest __PAYLOAD_MANIFEST_SHA256__ --expected-control __PREPARED_CONTROL_SHA256__ 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare.log"
+          python3 "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare/packet/q5_nine_rows_gate.py" --packet "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare/packet" --expected-control __PREPARED_CONTROL_SHA256__ --output "$RUNNER_TEMP/r91-q5-nine-rows-r3-preflight" --prepare-only 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-rows-r3-preflight.log"
+      - name: Hydrate the unchanged original accepted runtime
+        id: runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r91-q5-nine-rows-r3-runtime.zip"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare/packet/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r91-q5-nine-rows-r3-runtime.zip" --receipt "$RUNNER_TEMP/r91-q5-nine-rows-r3-runtime-receipt.json" 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-rows-r3-runtime.log"
+      - name: Compile scalar then physical replay each same object and audit both complete types
+        id: native
+        run: |
+          python3 "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare/packet/q5_nine_rows_gate.py" --packet "$RUNNER_TEMP/r91-q5-nine-rows-r3-prepare/packet" --expected-control __PREPARED_CONTROL_SHA256__ --output "$RUNNER_TEMP/r91-q5-nine-rows-r3-run" 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-rows-r3-gate.log"
+      - name: Record actual workflow outcomes without publishing acceptance
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+        run: |
+          python3 research/checkpoints/serotine91-q5-nine-rows-r3-verification-20261224/save_job_outcomes.py --output "$RUNNER_TEMP/r91-q5-nine-rows-r3-job-outcomes.json"
+      - name: Export exact allowlisted original bytes for remote custody
+        if: always()
+        run: |
+          python3 research/checkpoints/serotine91-q5-nine-rows-r3-verification-20261224/export_console_evidence.py --runner-temp "$RUNNER_TEMP"
+
+      - name: Preserve every original source object receipt and failure log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-q5-nine-rows-r3-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-prepare
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-preflight
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-runtime-receipt.json
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-run
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-prepare.log
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-preflight.log
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-runtime.log
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-gate.log
+            ${{ runner.temp }}/r91-q5-nine-rows-r3-job-outcomes.json
+          if-no-files-found: warn
+          retention-days: 30
