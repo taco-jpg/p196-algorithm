@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkThreeTenThreeFivesArithmetic
+#print axioms NeutralNineCap.EightBulkThreeTenThreeFivesArithmetic.short_selection
