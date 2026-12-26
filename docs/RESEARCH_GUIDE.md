@@ -50,6 +50,12 @@ The [exact RIGHT source/publication map](../research/boundaries/spatial-three684
 
 This overview retains the concurrent publication's newcomer crosswalk, with the exact width premise and root-at-time-zero distinction made explicit. The detailed families below and [research index](RESEARCH_INDEX.md) give the source/endpoint map; overview rows do not count additional discoveries.
 
+## Authoritative mathematical obligations
+
+[OPEN_PROBLEMS](OPEN_PROBLEMS.md#authoritative-obligation-table) is the single authoritative entry point for the remaining mathematical and exact-statement formalization obligations. It keeps the actual196 conclusion and entry problem, First228 witness and physical realization, and conditional transport premises separate from the established Lean implications. Its rows link the source statements, existing formal correspondence and hypotheses.
+
+The generated [FORMALIZATION_BACKLOG](FORMALIZATION_BACKLOG.md) is a document-coverage queue. Unmatched-document totals do not count missing theorems. The [curated coverage annotations](catalog/coverage_annotations.json) retain precise partial mappings, unreviewed claims, corrections and failed approaches; an unreviewed record is not promoted to a proved, disproved or missing statement by its filename or count.
+
 ## The two questions
 
 1. **The orbit of 196:** does repeated decimal reverse-and-add starting from 196 ever reach a palindrome?
