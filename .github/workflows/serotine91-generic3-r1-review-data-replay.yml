@@ -1,0 +1,53 @@
+name: Serotine91 Generic3 R1 Independent DATA Replay
+on:
+  push:
+    branches: ['research/serotine91-generic3-r1-review-data-replay-20261224']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: serotine91-generic3-r1-independent-data-replay
+  cancel-in-progress: false
+jobs:
+  independent-data-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PYTHONHASHSEED: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout isolated DATA candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Validate exact text inputs
+        working-directory: research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224
+        run: python3 assemble_inputs.py
+      - name: Replay unchanged independent checker
+        id: replay
+        working-directory: research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224
+        run: |
+          set +e
+          timeout 600s python3 independent_controller_review.py --root replay-inputs --prior-review ORIGINAL_INDEPENDENT_CONTROLLER_REVIEW.json --output replay-results > replay.stdout 2> replay.stderr
+          replay_exit=$?
+          printf '%s\n' "$replay_exit" > replay.exit
+          exit "$replay_exit"
+      - name: Export bounded exact DATA outputs
+        if: always()
+        working-directory: research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224
+        run: python3 export_replay.py
+      - name: Preserve DATA replay outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-generic3-r1-independent-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224/replay-results
+            research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224/replay.stdout
+            research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224/replay.stderr
+            research/checkpoints/serotine91-generic3-r1-review-data-replay-20261224/replay.exit
+          if-no-files-found: error
+          retention-days: 14
