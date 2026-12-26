@@ -1,0 +1,460 @@
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet
+
+/- SAME E8/base1 U9 successor. The complete incoming parent and every selected U9 entry family remain. One existing actual-carry point supplies all9; the new A/E classification retains both distinct A9 cut patterns. -/
+namespace P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneNineFollowing
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredNext
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem reflected_carry (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i<L) :
+    carry q (L-i)=(q i+carry q (L-(i+1)))/10 := by
+  have hIndex : L-i=L-(i+1)+1 := by omega
+  have hMirrorIndex : L-1-i=L-(i+1) := by omega
+  have hMirror := hq.2.2.2.1 i hi
+  rw [hMirrorIndex] at hMirror
+  rw [hIndex]
+  change (q (L-(i+1))+carry q (L-(i+1)))/10 =
+    (q i+carry q (L-(i+1)))/10
+  rw [hMirror]
+
+private theorem incoming_a_base (a alpha delta back lowNext c : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)
+    (hC0 : 1≤c) (hC8 : c≤8)
+    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)
+    (hBalance : a+back=c+10*lowNext) :
+    a=c+9*back ∧ lowNext=back := by
+  by_cases hSmall : a≤8
+  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hBDiv] at hBack
+    rw [hLDiv] at hLow
+    omega
+  · by_cases hNine : a=9
+    · have hBackBound : back≤1 := by omega
+      have hLowBound : lowNext≤1 := by omega
+      omega
+    · have hBDiv : (a+delta)/10=1 := by
+        clear hBalance
+        omega
+      have hLDiv : (a+alpha)/10=1 := by
+        clear hBalance
+        omega
+      rw [hBDiv] at hBack
+      rw [hLDiv] at hLow
+      omega
+
+private theorem incoming_column_balance (a e : Nat → Nat) (A E j : Nat)
+    (ha : Admissible A a) (hEA : E=A+1)
+    (hag : carry a A=1) (hae : ∀ k, k<E → nextColumns a A k=e k)
+    (hRoom : j+1<A) :
+    a (j+1)+carry a (j+1)+a j+carry a (A-(j+1))=
+      e (j+1)+10*carry a (A-j)+10*carry a ((j+1)+1) := by
+  have hj0 : 0<j+1 := Nat.zero_lt_succ j
+  have hjE : j+1<E := by omega
+  have hPrevious : j+1-1=j := Nat.add_sub_cancel j 1
+  have hGrowth := growth_identity a A (j+1) ha hag hj0 hRoom
+  rw [hPrevious,hae (j+1) hjE] at hGrowth
+  have hColumn := column_equation a (j+1)
+  omega
+
+private theorem shifted_balance
+    (a previous backPrevious back lowPrevious lowNext e base : Nat)
+    (hPrevious : previous=base+9*backPrevious)
+    (hLowPrevious : lowPrevious=backPrevious)
+    (hBalance : a+lowPrevious+previous+back=e+10*backPrevious+10*lowNext) :
+    a+back+base=e+10*lowNext := by
+  omega
+
+private theorem nine_not_other (x : Nat)
+    (hNine : x=9) (hOther : x=12 ∨ x=13 ∨ x=14) : False := by
+  omega
+
+private theorem nine_next_ports
+    (u : Nat → Nat) (L p : Nat)
+    (hRows : ElevenFiveFourMirroredNext.MirroredInletFourRows u L p)
+    (hNine : u p=9) :
+    carry u (L-(p+1))=1 ∧ carry (nextColumns u L) (L-(p+1))=0 ∧
+    carry (nextColumns (nextColumns u L) L) (L-(p+1))=1 ∧
+    carry u (p+1)=0 ∧ carry (nextColumns u L) (p+1)=1 ∧
+    carry (nextColumns (nextColumns u L) L) (p+1)=0 := by
+  rcases hRows with hNineRow | hTwelve | hThirteen | hFourteen
+  · exact hNineRow.2.2.2
+  · exact False.elim (nine_not_other (u p) hNine (Or.inl hTwelve.1))
+  · exact False.elim
+      (nine_not_other (u p) hNine (Or.inr (Or.inl hThirteen.1)))
+  · exact False.elim
+      (nine_not_other (u p) hNine (Or.inr (Or.inr hFourteen.1)))
+
+private theorem next_one_room (A E L v : Nat)
+    (hEA : E=A+1) (hLE : L=E+1) (hRoom : v+2<A) :
+    v+2<E ∧ v+2<L := by
+  omega
+
+private theorem zero_previous_bound (e digit back : Nat)
+    (hDigit : digit≤9) (hBack : back≤1)
+    (hGrowth : e+10*0=digit+0+back) : e≤10 := by
+  omega
+
+private theorem high_nine_previous_bound (e digit : Nat)
+    (hDigit : digit≤9)
+    (hGrowth : e+10*1=digit+9+1) : e≤9 := by
+  omega
+
+private theorem low_nine_previous_bound (e digit : Nat)
+    (hGrowth : e+10*0=digit+9+0) : 9≤e := by
+  omega
+
+private theorem next_e_small (e : Nat)
+    (hSmall : e≤10) (hCover : e=8 ∨ e=17) : e=8 := by
+  omega
+
+private theorem next_e_large (e : Nat)
+    (hLarge : 9≤e) (hCover : e=8 ∨ e=17) : e=17 := by
+  omega
+
+private theorem cancel_eight_offset (a back low e base : Nat)
+    (hE : e=base+8) (hBalance : a+back+base=e+10*low) :
+    a+back=8+10*low := by
+  omega
+
+private theorem e_cut_values (e back low : Nat)
+    (hValue : e=8+9*back) (hLow : low=back) :
+    (e=8 → back=0 ∧ low=0) ∧
+    (e=17 → back=1 ∧ low=1) := by
+  omega
+
+private theorem eighteen_eight_output (digit back : Nat)
+    (hGrowth : 8+10*1=digit+18+back) : digit=0 ∧ back=0 := by
+  omega
+
+private theorem zero_output_nine
+    (a inner back low : Nat)
+    (hBackZero : back=0) (hBack : back=(a+inner)/10)
+    (hOutput : (a+1)%10=0) (hLow : low=(a+1)/10) :
+    a=9 ∧ inner=0 ∧ low=1 := by
+  have hSmall : a≤9 := by omega
+  by_cases hNine : a=9
+  · have hInnerZero : inner=0 := by omega
+    have hLowOne : low=1 := by
+      rw [hNine] at hLow
+      exact hLow
+    exact ⟨hNine,hInnerZero,hLowOne⟩
+  · have hMod : (a+1)%10=a+1 := Nat.mod_eq_of_lt (by omega)
+    rw [hMod] at hOutput
+    omega
+
+
+theorem physical_eight_one_nine_following
+    (a e u : Nat → Nat) (A E L v : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hEA : E=A+1) (hLE : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hRoom : v+1<A)
+    (hEPrevious : e v=8) (hEBackPrevious : carry e (E-v)=0)
+    (hELow : carry e (v+1)=0)
+    (hAPrevious : a v=1+9*carry a (A-v))
+    (hALow : carry a (v+1)=carry a (A-v))
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u (v+1)=0) (hUB : carry u (L-(v+1))=1)
+    (hTL : carry (nextColumns u L) (v+1)=1)
+    (hTB : carry (nextColumns u L) (L-(v+1))=0)
+    (hRL : carry (nextColumns (nextColumns u L) L) (v+1)=0)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-(v+1))=1)
+    (hQ9 : nextColumns (nextColumns (nextColumns u L) L) L (v+1)=9)
+    (hNextRoom : v+2<A) :
+    (    let w := v+1
+    let alpha := carry a (A-v)
+    let beta := carry a (A-w)
+    let delta := carry a (A-(w+1))
+    let epsilon := carry e (E-w)
+    MirroredInletFourRows u L w ∧
+    alpha≤1 ∧ beta≤1 ∧ delta≤1 ∧ carry a (w+1)≤1 ∧
+    epsilon≤1 ∧ carry e (E-(w+1))≤1 ∧
+    (a v=1 ∨ a v=10) ∧ e w≤11 ∧
+    e w+alpha=output a w+1+beta ∧
+    a w+beta+1=e w+10*carry a (w+1) ∧
+    u w=e w%10+8+epsilon ∧ carry e (w+1)=e w/10 ∧
+    ((u w=9 ∧ e w=1 ∧ epsilon=0 ∧ carry e (w+1)=0 ∧
+        a w=0 ∧ beta=0 ∧ carry a (w+1)=0) ∨
+     (u w=9 ∧ e w=1 ∧ epsilon=0 ∧ carry e (w+1)=0 ∧
+        a w=9 ∧ beta=1 ∧ carry a (w+1)=1 ∧
+        alpha=1 ∧ delta=1 ∧ a v=10) ∨
+     (u w=9 ∧ e w=10 ∧ epsilon=1 ∧ carry e (w+1)=1 ∧
+        a w=9 ∧ beta=0 ∧ carry a (w+1)=0 ∧
+        alpha=0 ∧ delta=0 ∧ a v=1) ∨
+     (u w=9 ∧ e w=10 ∧ epsilon=1 ∧ carry e (w+1)=1 ∧
+        a w=18 ∧ beta=1 ∧ carry a (w+1)=1) ∨
+     (u w=12 ∧ e w=4 ∧ epsilon=0 ∧ carry e (w+1)=0 ∧
+        a w=3+9*beta ∧ carry a (w+1)=beta) ∨
+     (u w=13 ∧ e w=5 ∧ epsilon=0 ∧ carry e (w+1)=0 ∧
+        a w=4+9*beta ∧ carry a (w+1)=beta) ∨
+     (u w=14 ∧ e w=6 ∧ epsilon=0 ∧ carry e (w+1)=0 ∧
+        a w=5+9*beta ∧ carry a (w+1)=beta))) ∧
+    let w := v+1
+    let z := w+1
+    u w=9 →
+    (    (    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    u z=9 ∧ T z=9 ∧ R z=9 ∧ Q z=9 ∧
+    carry u (L-(z+1))=1 ∧ carry T (L-(z+1))=0 ∧ carry R (L-(z+1))=1 ∧
+    carry u (z+1)=0 ∧ carry T (z+1)=1 ∧ carry R (z+1)=0) ∧
+    carry e (E-(z-1))≤1 ∧ carry e (E-z)≤1 ∧
+    carry e (E-(z+1))≤1 ∧ carry e (z+1)≤1 ∧
+    u z+carry e (E-(z-1))=output e z+1+carry e (E-z) ∧
+    e z+carry e (E-z)=8+10*carry e (z+1) ∧
+    e z=8+9*carry e (E-z) ∧ carry e (z+1)=carry e (E-z) ∧
+    ((e z=8 ∧ carry e (E-z)=0 ∧ carry e (z+1)=0) ∨
+      (e z=17 ∧ carry e (E-z)=1 ∧ carry e (z+1)=1))) ∧
+    carry a (A-z)≤1 ∧ carry a (A-(z+1))≤1 ∧ carry a (z+1)≤1 ∧
+    e z+10*carry a (A-w)=output a z+a w+carry a (A-z) ∧
+    a z+carry a z+a w+carry a (A-z)=
+      e z+10*carry a (A-w)+10*carry a (z+1) ∧
+    (((u w=9 ∧ e w=1 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=0 ∧ carry a (A-w)=0 ∧ carry a z=0) ∧
+      e z=8 ∧ carry e (E-z)=0 ∧ carry e (z+1)=0 ∧
+        a z=8+9*carry a (A-z) ∧ carry a (z+1)=carry a (A-z)) ∨
+     ((u w=9 ∧ e w=1 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=9 ∧ carry a (A-w)=1 ∧ carry a z=1 ∧
+        carry a (A-v)=1 ∧ carry a (A-z)=1 ∧ a v=10) ∧
+      e z=8 ∧ carry e (E-z)=0 ∧ carry e (z+1)=0 ∧
+        a z=17 ∧ carry a (A-z)=1 ∧ carry a (z+1)=1) ∨
+     ((u w=9 ∧ e w=10 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧
+        a w=9 ∧ carry a (A-w)=0 ∧ carry a z=0 ∧
+        carry a (A-v)=0 ∧ carry a (A-z)=0 ∧ a v=1) ∧
+      e z=17 ∧ carry e (E-z)=1 ∧ carry e (z+1)=1 ∧
+        a z=8 ∧ carry a (A-z)=0 ∧ carry a (z+1)=0) ∨
+     ((u w=9 ∧ e w=10 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧
+        a w=18 ∧ carry a (A-w)=1 ∧ carry a z=1) ∧
+      e z=8 ∧ carry e (E-z)=0 ∧ carry e (z+1)=0 ∧
+        a z=9 ∧ carry a (A-z)=0 ∧ carry a (A-(z+1))=0 ∧ carry a (z+1)=1) ∨
+     ((u w=9 ∧ e w=10 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧
+        a w=18 ∧ carry a (A-w)=1 ∧ carry a z=1) ∧
+      e z=17 ∧ carry e (E-z)=1 ∧ carry e (z+1)=1 ∧
+        a z=8+9*carry a (A-z) ∧ carry a (z+1)=carry a (A-z))) := by
+  have hParent :=
+    ElevenFiveFourMirroredEightOneIncoming.physical_eight_one_incoming_rows
+      a e u A E L v ha he hu hEA hLE hag heg hae heu hRoom
+      hEPrevious hEBackPrevious hELow hAPrevious hALow hU0 hT0 hR0
+      hUL hUB hTL hTB hRL hRB hQ9
+  refine ⟨hParent,?_⟩
+  let w := v+1
+  let z := w+1
+  intro hUNine
+  have hParentData := hParent
+  obtain ⟨hRows,_hAlpha,_hBeta,_hOldInner,_hOldLow,_hEBack,_hEInner,
+    _hOldACases,_hEOldBound,_hEOldGrowth,_hAOldBalance,_hUOldGrowth,_hELowOld,hCases⟩ :=
+    hParentData
+  change
+    (u w=9 ∧ e w=1 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=0 ∧ carry a (A-w)=0 ∧ carry a z=0) ∨
+     (u w=9 ∧ e w=1 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=9 ∧ carry a (A-w)=1 ∧ carry a z=1 ∧
+        carry a (A-v)=1 ∧ carry a (A-z)=1 ∧ a v=10) ∨
+     (u w=9 ∧ e w=10 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧
+        a w=9 ∧ carry a (A-w)=0 ∧ carry a z=0 ∧
+        carry a (A-v)=0 ∧ carry a (A-z)=0 ∧ a v=1) ∨
+     (u w=9 ∧ e w=10 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧
+        a w=18 ∧ carry a (A-w)=1 ∧ carry a z=1) ∨
+     (u w=12 ∧ e w=4 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=3+9*carry a (A-w) ∧ carry a z=carry a (A-w)) ∨
+     (u w=13 ∧ e w=5 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=4+9*carry a (A-w) ∧ carry a z=carry a (A-w)) ∨
+     (u w=14 ∧ e w=6 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧
+        a w=5+9*carry a (A-w) ∧ carry a z=carry a (A-w)) at hCases
+  have hEFrame :
+      e w=1+9*carry e (E-w) ∧ carry e z=carry e (E-w) := by
+    rcases hCases with h0 | h1 | h2 | h3 | h12 | h13 | h14
+    · have hE := h0.2.1
+      have hB := h0.2.2.1
+      have hL := h0.2.2.2.1
+      exact ⟨by rw [hE,hB],hL.trans hB.symm⟩
+    · have hE := h1.2.1
+      have hB := h1.2.2.1
+      have hL := h1.2.2.2.1
+      exact ⟨by rw [hE,hB],hL.trans hB.symm⟩
+    · have hE := h2.2.1
+      have hB := h2.2.2.1
+      have hL := h2.2.2.2.1
+      exact ⟨by rw [hE,hB],hL.trans hB.symm⟩
+    · have hE := h3.2.1
+      have hB := h3.2.2.1
+      have hL := h3.2.2.2.1
+      exact ⟨by rw [hE,hB],hL.trans hB.symm⟩
+    · exact False.elim (nine_not_other (u w) hUNine (Or.inl h12.1))
+    · exact False.elim (nine_not_other (u w) hUNine (Or.inr (Or.inl h13.1)))
+    · exact False.elim (nine_not_other (u w) hUNine (Or.inr (Or.inr h14.1)))
+  obtain ⟨hUBack,hTBack,hRBack,hULow,hTLow,hRLow⟩ :=
+    nine_next_ports u L w hRows hUNine
+  have hzA : z<A := hNextRoom
+  have hz0 : 0<z := Nat.zero_lt_succ w
+  have hPrevious : z-1=w := Nat.add_sub_cancel w 1
+  obtain ⟨hzE,_hzL⟩ := next_one_room A E L v hEA hLE hNextRoom
+  have hEPreviousAt : e (z-1)=1+9*carry e (E-(z-1)) := by
+    rw [hPrevious]
+    exact hEFrame.1
+  have hELowAt : carry e z=carry e (E-(z-1)) := by
+    rw [hPrevious]
+    exact hEFrame.2
+  have hPoint :=
+    ElevenFiveFourMirroredFourNineInlet.physical_one_ten_incoming_nine
+      e u E L z he hu hLE heg heu hz0 hzE hEPreviousAt hELowAt
+      hU0 hT0 hR0 hULow hUBack hTLow hTBack hRLow hRBack
+  have hPointData := hPoint
+  obtain ⟨_hAllNine,_hEPrevBit,_hEBit,_hEInnerBit,_hENextLowBit,
+    _hUGrowth,_hEColumn,hEValue,hELowMatch,hNextECases⟩ := hPointData
+  have hNextCover : e z=8 ∨ e z=17 := by
+    rcases hNextECases with hEight | hSeventeen
+    · exact Or.inl hEight.1
+    · exact Or.inr hSeventeen.1
+  have hECuts := e_cut_values (e z) (carry e (E-z)) (carry e (z+1))
+    hEValue hELowMatch
+  have hDelta : carry a (A-z)≤1 :=
+    carry_bounded a A ha.2.2.1 (A-z) (Nat.sub_le _ _)
+  have hKappa : carry a (A-(z+1))≤1 :=
+    carry_bounded a A ha.2.2.1 (A-(z+1)) (Nat.sub_le _ _)
+  have hLowNext : carry a (z+1)≤1 :=
+    carry_bounded a A ha.2.2.1 (z+1) (Nat.succ_le_of_lt hzA)
+  have hGrowth := growth_identity a A z ha hag hz0 hzA
+  rw [hPrevious,hae z hzE] at hGrowth
+  have hBalance := incoming_column_balance a e A E w ha hEA hag hae hzA
+  have hAzBound : a z≤18 := ha.2.2.1 z hzA
+  have hBack := reflected_carry a A z ha hzA
+  have hLow : carry a (z+1)=(a z+carry a z)/10 := rfl
+  refine ⟨hPoint,hDelta,hKappa,hLowNext,hGrowth,hBalance,?_⟩
+  rcases hCases with h0 | h1 | h2 | h3 | h12 | h13 | h14
+  · have hFields := h0
+    obtain ⟨_hU,_hE,_hEB,_hEL,hAZero,hBetaZero,hLowZero⟩ := hFields
+    have hEBound := zero_previous_bound (e z) (output a z) (carry a (A-z))
+      (output_bounded a z) hDelta
+      (by simpa only [hAZero,hBetaZero] using hGrowth)
+    have hE8 := next_e_small (e z) hEBound hNextCover
+    have hPreviousA : a w=0+9*carry a (A-w) := by
+      rw [hAZero,hBetaZero]
+    have hLowMatch : carry a z=carry a (A-w) :=
+      hLowZero.trans hBetaZero.symm
+    have hShift := shifted_balance (a z) (a w) (carry a (A-w))
+      (carry a (A-z)) (carry a z) (carry a (z+1)) (e z) 0
+      hPreviousA hLowMatch hBalance
+    have hBalance8 := cancel_eight_offset (a z) (carry a (A-z))
+      (carry a (z+1)) (e z) 0 hE8 hShift
+    have hLowRec : carry a (z+1)=(a z+0)/10 := by
+      simpa only [hLowZero] using hLow
+    have hAProfile := incoming_a_base (a z) 0 (carry a (A-(z+1)))
+      (carry a (A-z)) (carry a (z+1)) 8
+      hAzBound (by decide) hKappa (by decide) (by decide)
+      hBack hLowRec hBalance8
+    have hCuts := hECuts.1 hE8
+    exact Or.inl ⟨h0,hE8,hCuts.1,hCuts.2,hAProfile.1,hAProfile.2⟩
+  · have hFields := h1
+    obtain ⟨_hU,_hE,_hEB,_hEL,hANine,hBetaOne,hLowOne,
+      _hOldAlphaOne,hDeltaOne,_hOldATen⟩ := hFields
+    have hEBound := high_nine_previous_bound (e z) (output a z)
+      (output_bounded a z)
+      (by simpa only [hANine,hBetaOne,hDeltaOne] using hGrowth)
+    have hE8 := next_e_small (e z) (Nat.le_trans hEBound (by decide)) hNextCover
+    have hPreviousA : a w=0+9*carry a (A-w) := by
+      rw [hANine,hBetaOne]
+    have hLowMatch : carry a z=carry a (A-w) :=
+      hLowOne.trans hBetaOne.symm
+    have hShift := shifted_balance (a z) (a w) (carry a (A-w))
+      (carry a (A-z)) (carry a z) (carry a (z+1)) (e z) 0
+      hPreviousA hLowMatch hBalance
+    have hBalance8 := cancel_eight_offset (a z) (carry a (A-z))
+      (carry a (z+1)) (e z) 0 hE8 hShift
+    have hLowRec : carry a (z+1)=(a z+1)/10 := by
+      simpa only [hLowOne] using hLow
+    have hAProfile := incoming_a_base (a z) 1 (carry a (A-(z+1)))
+      (carry a (A-z)) (carry a (z+1)) 8
+      hAzBound (by decide) hKappa (by decide) (by decide)
+      hBack hLowRec hBalance8
+    have hASeventeen : a z=17 := by
+      simpa only [hDeltaOne] using hAProfile.1
+    have hCuts := hECuts.1 hE8
+    exact Or.inr (Or.inl ⟨h1,hE8,hCuts.1,hCuts.2,hASeventeen,
+      hDeltaOne,hAProfile.2.trans hDeltaOne⟩)
+  · have hFields := h2
+    obtain ⟨_hU,_hE,_hEB,_hEL,hANine,hBetaZero,hLowZero,
+      _hOldAlphaZero,hDeltaZero,_hOldAOne⟩ := hFields
+    have hELower := low_nine_previous_bound (e z) (output a z)
+      (by simpa only [hANine,hBetaZero,hDeltaZero] using hGrowth)
+    have hE17 := next_e_large (e z) hELower hNextCover
+    have hPreviousA : a w=9+9*carry a (A-w) := by
+      rw [hANine,hBetaZero]
+    have hLowMatch : carry a z=carry a (A-w) :=
+      hLowZero.trans hBetaZero.symm
+    have hShift := shifted_balance (a z) (a w) (carry a (A-w))
+      (carry a (A-z)) (carry a z) (carry a (z+1)) (e z) 9
+      hPreviousA hLowMatch hBalance
+    have hBalance8 := cancel_eight_offset (a z) (carry a (A-z))
+      (carry a (z+1)) (e z) 9 hE17 hShift
+    have hLowRec : carry a (z+1)=(a z+0)/10 := by
+      simpa only [hLowZero] using hLow
+    have hAProfile := incoming_a_base (a z) 0 (carry a (A-(z+1)))
+      (carry a (A-z)) (carry a (z+1)) 8
+      hAzBound (by decide) hKappa (by decide) (by decide)
+      hBack hLowRec hBalance8
+    have hAEight : a z=8 := by
+      simpa only [hDeltaZero] using hAProfile.1
+    have hCuts := hECuts.2 hE17
+    exact Or.inr (Or.inr (Or.inl ⟨h2,hE17,hCuts.1,hCuts.2,hAEight,
+      hDeltaZero,hAProfile.2.trans hDeltaZero⟩))
+  · have hFields := h3
+    obtain ⟨_hU,_hE,_hEB,_hEL,hAEighteen,hBetaOne,hLowOne⟩ := hFields
+    have hPreviousA : a w=9+9*carry a (A-w) := by
+      rw [hAEighteen,hBetaOne]
+    have hLowMatch : carry a z=carry a (A-w) :=
+      hLowOne.trans hBetaOne.symm
+    have hShift := shifted_balance (a z) (a w) (carry a (A-w))
+      (carry a (A-z)) (carry a z) (carry a (z+1)) (e z) 9
+      hPreviousA hLowMatch hBalance
+    have hLowRec : carry a (z+1)=(a z+1)/10 := by
+      simpa only [hLowOne] using hLow
+    rcases hNextCover with hE8 | hE17
+    · obtain ⟨hDigitZero,hBackZero⟩ :=
+        eighteen_eight_output (output a z) (carry a (A-z))
+          (by simpa only [hE8,hAEighteen,hBetaOne] using hGrowth)
+      have hOutputZero : (a z+1)%10=0 := by
+        change (a z+carry a z)%10=0 at hDigitZero
+        simpa only [hLowOne] using hDigitZero
+      obtain ⟨hANine,hInnerZero,hLowNextOne⟩ :=
+        zero_output_nine (a z) (carry a (A-(z+1))) (carry a (A-z))
+          (carry a (z+1)) hBackZero hBack hOutputZero hLowRec
+      have hCuts := hECuts.1 hE8
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h3,hE8,hCuts.1,hCuts.2,
+        hANine,hBackZero,hInnerZero,hLowNextOne⟩)))
+    · have hBalance8 := cancel_eight_offset (a z) (carry a (A-z))
+        (carry a (z+1)) (e z) 9 hE17 hShift
+      have hAProfile := incoming_a_base (a z) 1 (carry a (A-(z+1)))
+        (carry a (A-z)) (carry a (z+1)) 8
+        hAzBound (by decide) hKappa (by decide) (by decide)
+        hBack hLowRec hBalance8
+      have hCuts := hECuts.2 hE17
+      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h3,hE17,hCuts.1,hCuts.2,
+        hAProfile.1,hAProfile.2⟩)))
+  · exact False.elim (nine_not_other (u w) hUNine (Or.inl h12.1))
+  · exact False.elim (nine_not_other (u w) hUNine (Or.inr (Or.inl h13.1)))
+  · exact False.elim (nine_not_other (u w) hUNine (Or.inr (Or.inr h14.1)))
+
+#print axioms P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneNineFollowing.physical_eight_one_nine_following
+end P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneNineFollowing
