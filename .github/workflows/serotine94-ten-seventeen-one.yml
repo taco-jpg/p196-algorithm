@@ -16,7 +16,7 @@ permissions:
   actions: read
 concurrency:
   group: p196-r94-core-inverse-canonical
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verify:
     permissions:
@@ -39,8 +39,15 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
+          sparse-checkout: |
+            .github/workflows
+            tools
+            lean
+            research/checkpoints/serotine94-ten-seventeen-one-20261224
+            research/checkpoints/serotine94-ten-seventeen-six-20261224
+          sparse-checkout-cone-mode: true
       - name: Bind controller inputs before executing them
         id: binding
         shell: bash
@@ -71,6 +78,95 @@ jobs:
           if ! git cat-file -e "$BASE_COMMIT^{commit}" 2>/dev/null; then
             git fetch --no-tags --depth=1 origin "$BASE_COMMIT"
           fi
+      - name: Require the superseded original proof gate to be terminal and skipped
+        id: superseded_proof
+        timeout-minutes: 6
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B - <<'PY'
+          import hashlib,json,os,pathlib,time,urllib.error,urllib.request
+          repo="taco-jpg/p196-algorithm"
+          branch="research/serotine94-ten-seventeen-one-verify-20261224"
+          old_job=160546983006
+          old_run=51926945668
+          old_source="767391b5dbf3f9cd2bad980065ae921f0340486b"
+          gate_name="Compile replay and audit five endpoints from three modules"
+          url="https://api.github.com/repos/"+repo+"/actions/jobs/"+str(old_job)
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"r94-evidence"
+          out.mkdir(parents=True,exist_ok=True)
+          observations=[]
+          decision={"schema":"p196-superseded-original-proof-guard-v1","status":"blocked",
+                    "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
+                    "attempt":os.environ["GITHUB_RUN_ATTEMPT"],"old_job_id":old_job,
+                    "old_run_id":old_run,"old_run_attempt":1,"old_source_commit":old_source,
+                    "old_branch":branch,"metadata_url":url,"observations":observations,
+                    "target_proof_permission":False,"mathematical_acceptance_added":False}
+          def save(name,data):
+              path=out/name
+              temporary=path.with_name(path.name+".tmp")
+              temporary.write_bytes(data)
+              temporary.replace(path)
+          def require(ok,message):
+              if not ok: raise RuntimeError(message)
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,request,fp,code,msg,headers,newurl): return None
+          try:
+              require(os.environ["GITHUB_REPOSITORY"]==repo and os.environ["GITHUB_REF_NAME"]==branch,"New workflow repository or branch mismatch")
+              token=os.environ.get("GH_TOKEN","")
+              require(bool(token),"Missing Actions metadata token")
+              opener=urllib.request.build_opener(NoRedirect())
+              deadline=time.monotonic()+300
+              for poll in range(21):
+                  remaining=deadline-time.monotonic()
+                  require(remaining>0,"Old-job completion metadata deadline exceeded")
+                  request=urllib.request.Request(url,headers={
+                      "Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
+                      "X-GitHub-Api-Version":"2022-11-28"},method="GET")
+                  with opener.open(request,timeout=min(20,remaining)) as response:
+                      require(response.status==200,"Unexpected metadata status")
+                      raw=response.read(2*1024*1024+1)
+                  require(len(raw)<=2*1024*1024,"Oversized old-job metadata")
+                  require(token.encode() not in raw,"Metadata unexpectedly contains credential material")
+                  job=json.loads(raw.decode("utf-8"))
+                  save("superseded-job-response.json",raw)
+                  decision["response_bytes"]=len(raw)
+                  decision["response_sha256"]=hashlib.sha256(raw).hexdigest()
+                  require(job["id"]==old_job and job["run_id"]==old_run and job["run_attempt"]==1,"Old job/run/attempt identity mismatch")
+                  require(job["head_sha"]==old_source and job["head_branch"]==branch,"Old source or branch mismatch")
+                  require(job["run_url"]=="https://api.github.com/repos/"+repo+"/actions/runs/"+str(old_run),"Old run URL mismatch")
+                  steps=job["steps"]
+                  require(isinstance(steps,list),"Missing old step metadata")
+                  gates=[step for step in steps if step.get("number")==9]
+                  require(len(gates)==1 and gates[0].get("name")==gate_name,"Old proof step identity mismatch")
+                  require(sum(step.get("name")==gate_name for step in steps)==1,"Ambiguous old proof step name")
+                  gate=gates[0]
+                  observations.append({"poll":poll+1,"job_status":job["status"],"job_conclusion":job["conclusion"],
+                      "gate_status":gate["status"],"gate_conclusion":gate["conclusion"],
+                      "response_sha256":decision["response_sha256"]})
+                  decision["old_preflight_steps"]=[step for step in steps if step.get("number")==5]
+                  if job["status"]=="completed":
+                      require(gate["status"]=="completed" and gate["conclusion"]=="skipped","Old target proof gate was not terminal and skipped")
+                      decision.update(status="passed",target_proof_permission=True,
+                                      reason="Exact superseded job completed with its unique original target proof gate skipped")
+                      break
+                  require(job["status"] in ("queued","waiting","in_progress"),"Unexpected old job status")
+                  require((gate["status"] in ("queued","pending") and gate["conclusion"] is None) or
+                          (gate["status"]=="completed" and gate["conclusion"]=="skipped"),
+                          "Old target proof gate started or has a non-skipped outcome")
+                  remaining=deadline-time.monotonic()
+                  require(poll<20 and remaining>0,"Old-job completion metadata deadline exceeded")
+                  time.sleep(min(15,remaining))
+              require(decision["target_proof_permission"],"Old target proof exclusion was not established")
+          except Exception as exc:
+              decision["error_type"]=type(exc).__name__
+              if isinstance(exc,urllib.error.HTTPError): decision["http_status"]=exc.code
+              save("superseded-proof-guard.json",(json.dumps(decision,indent=2,sort_keys=True)+"\n").encode())
+              raise SystemExit("Superseded original proof exclusion not established; target verification is blocked")
+          save("superseded-proof-guard.json",(json.dumps(decision,indent=2,sort_keys=True)+"\n").encode())
+          print("Exact superseded original target proof gate is terminal and skipped")
+          PY
       - name: Validate three targets and unchanged active source tree
         id: preflight
         run: python3 -B "$P196_PACKET/run_gate.py" preflight
