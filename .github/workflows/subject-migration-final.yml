@@ -116,18 +116,142 @@ jobs:
             repository/lean/.lake/kernel-replay-ok.json
             repository/lean/.lake/p196-runtime-binding.json
             repository/lean/.lake/p196-final-source-cache.json
-          key: p196-final-${{ env.P196_FINAL_BINDING_SHA256 }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            p196-final-${{ env.P196_FINAL_BINDING_SHA256 }}-
+          key: p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51874664191-1
+          fail-on-cache-miss: true
       - name: Check all source bytes and restored cache identity
         id: cache_guard
         working-directory: repository
         timeout-minutes: 4
+        env:
+          P196_CONTINUATION_CACHE_HIT: ${{ steps.cache_restore.outputs.cache-hit }}
+          P196_CONTINUATION_CACHE_MATCHED_KEY: ${{ steps.cache_restore.outputs.cache-matched-key }}
+          P196_ORIGINAL_CACHE_MARKER_SHA256: "26d07f2b10675068a3c5d0d659809cc2e6384a43f6c13a37805ce6a59a43070d"
+          P196_ORIGINAL_CACHE_MARKER_BYTES: "3675378"
         run: |
+          if [[ "$P196_CONTINUATION_CACHE_HIT" != "true" || "$P196_CONTINUATION_CACHE_MATCHED_KEY" != "p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51874664191-1" ]]; then
+            printf '%s\n' 'The exact original progress cache must be restored successfully' >&2
+            exit 1
+          fi
           unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
           "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-preflight -- \
             "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" cache-check \
               --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib, json, os, re, stat
+          from pathlib import Path
+          
+          def require(value, message):
+              if not value:
+                  raise SystemExit(message)
+          
+          def stable(value):
+              return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                      value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          
+          def pairs(items):
+              result = {}
+              for key, value in items:
+                  require(key not in result, 'Duplicate continuation receipt key')
+                  result[key] = value
+              return result
+          
+          expected_sha = os.environ['P196_ORIGINAL_CACHE_MARKER_SHA256']
+          expected_bytes_text = os.environ['P196_ORIGINAL_CACHE_MARKER_BYTES']
+          require(re.fullmatch(r'[0-9a-f]{64}', expected_sha)
+                  and re.fullmatch(r'[1-9][0-9]*', expected_bytes_text),
+                  'Original archive marker identity remains unbound')
+          expected_bytes = int(expected_bytes_text)
+          root = Path.cwd()
+          marker = root / 'lean/.lake/p196-final-source-cache.json'
+          for parent in (root, root / 'lean', root / 'lean/.lake'):
+              observed = parent.lstat()
+              require(stat.S_ISDIR(observed.st_mode) and not parent.is_symlink(),
+                      'Restored marker parent is not a regular directory')
+          before = marker.lstat()
+          require(stat.S_ISREG(before.st_mode) and before.st_size == expected_bytes,
+                  'Restored marker type or exact original size differs')
+          fd = os.open(marker, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+          sha = hashlib.sha256()
+          git = hashlib.sha1(b'blob ' + str(expected_bytes).encode('ascii') + b'\0')
+          count = 0
+          try:
+              require(stable(os.fstat(fd)) == stable(before), 'Restored marker changed on open')
+              while True:
+                  block = os.read(fd, 65536)
+                  if not block:
+                      break
+                  count += len(block)
+                  require(count <= expected_bytes, 'Restored marker exceeded original size')
+                  sha.update(block)
+                  git.update(block)
+              require(stable(os.fstat(fd)) == stable(before) == stable(marker.lstat()),
+                      'Restored marker changed during complete read')
+          finally:
+              os.close(fd)
+          require(count == expected_bytes and sha.hexdigest() == expected_sha,
+                  'Restored marker is not the exact original archive-bound marker')
+          receipt_path = Path(os.environ['P196_EVIDENCE']) / 'cache-source-check.json'
+          receipt_stat = receipt_path.lstat()
+          require(stat.S_ISREG(receipt_stat.st_mode), 'Cache source receipt is not regular')
+          fd = os.open(receipt_path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+          try:
+              require(stable(os.fstat(fd)) == stable(receipt_stat), 'Cache receipt changed on open')
+              with os.fdopen(fd, 'rb', closefd=False) as stream:
+                  receipt_raw = stream.read(receipt_stat.st_size + 1)
+              require(len(receipt_raw) == receipt_stat.st_size
+                      and stable(os.fstat(fd)) == stable(receipt_stat) == stable(receipt_path.lstat()),
+                      'Cache source receipt changed during read')
+          finally:
+              os.close(fd)
+          receipt = json.loads(receipt_raw, object_pairs_hook=pairs,
+                               parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))
+          require(receipt.get('schema_version') == 1
+                  and receipt.get('action') == 'resume-identical-final-candidate'
+                  and receipt.get('native_verification') == 'not-run'
+                  and receipt.get('main_updated') is False,
+                  'Strict continuation requires the actual resume-only cache-check outcome')
+          previous = receipt.get('previous_marker')
+          require(type(previous) is dict and previous.get('schema_version') == 1,
+                  'Original restored progress marker is missing')
+          previous_raw = (json.dumps(previous, indent=2, sort_keys=True) + '\n').encode()
+          require(len(previous_raw) == expected_bytes
+                  and hashlib.sha256(previous_raw).hexdigest() == expected_sha,
+                  'Cache-check previous_marker differs from the exact original marker')
+          source = receipt.get('cache_source')
+          require(type(source) is dict and previous.get('source') == source
+                  and source.get('binding_sha256') == os.environ['P196_FINAL_BINDING_SHA256']
+                  and source.get('candidate_commit') == os.environ['P196_CANDIDATE_COMMIT']
+                  and source.get('candidate_tree') == os.environ['P196_CANDIDATE_TREE'],
+                  'Resume receipt is not bound to this unchanged final candidate')
+          restore_key = 'p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51874664191-1'
+          save_key = 'p196-final-' + os.environ['P196_FINAL_BINDING_SHA256'] + '-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
+          require(save_key != restore_key, 'Continuation must preserve progress under a distinct new-run key')
+          require(os.environ['GITHUB_REF'] == 'refs/heads/maintenance/subject-migration-final-current244-20261225',
+                  'Original branch cache namespace differs')
+          value = {
+              'schema': 'p196.strict-original-final-cache-continuation.v1',
+              'status': 'EXACT_ORIGINAL_CACHE_AND_RESUME_ACTION_CONFIRMED',
+              'authorized_continuation_executor': '275', 'authorized_continuation_fence': 13,
+              'original_controller': '33144a968913f7000505cae5d498e979ebd9acea',
+              'original_native_run': 51874664191, 'original_attempt': 1,
+              'original_native_outcome': 'failure', 'native_acceptance': False,
+              'restore_key': restore_key, 'future_save_key': save_key,
+              'cache_hit': os.environ['P196_CONTINUATION_CACHE_HIT'],
+              'cache_matched_key': os.environ['P196_CONTINUATION_CACHE_MATCHED_KEY'],
+              'original_marker': {'bytes': count, 'sha256': sha.hexdigest(), 'git_blob': git.hexdigest()},
+              'cache_source_check': {'bytes': len(receipt_raw), 'sha256': hashlib.sha256(receipt_raw).hexdigest()},
+              'cache_source': source, 'gate_action': receipt['action'],
+              'current_provider': {name: os.environ[name] for name in ('GITHUB_REPOSITORY', 'GITHUB_SHA',
+                  'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_REF')},
+              'native_verification': 'not-run', 'main_updated': False,
+          }
+          destination = Path(os.environ['P196_EVIDENCE']) / 'strict-cache-continuation.json'
+          with destination.open('x', encoding='utf-8') as stream:
+              json.dump(value, stream, indent=2, sort_keys=True)
+              stream.write('\n')
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
       - name: Install elan for the job-local pinned toolchain
         id: elan_install
         working-directory: repository
