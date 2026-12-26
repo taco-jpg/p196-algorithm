@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const read=name=>fs.readFileSync(new URL(name,import.meta.url),"utf8");
+const H=new Function(read("pin_factory.js"))();
+const manifest=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));
+const inputText=manifest.parts.map(p=>{const t=read(p.filename);if(H.pin(t).sha256!==p.sha256)throw Error("input part mismatch");return t;}).join("");
+if(H.pin(inputText).sha256!==manifest.whole.sha256)throw Error("whole input mismatch");
+const inputs=JSON.parse(inputText);
+const parse=new Function("return ("+read("lean_declaration_parser.js")+")")();
+const review=new Function("return ("+read("check_source_review.js")+")")();
+const result=review(inputs,parse,H.pin);
+console.log(JSON.stringify(result,null,2));
+if(result.checks_failed)process.exitCode=1;
