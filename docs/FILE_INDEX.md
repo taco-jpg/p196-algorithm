@@ -33,7 +33,7 @@ Use [projects.json](catalog/projects.json) for endpoints and modules, [sources.j
 
 Evidence roles distinguish registered Lean inputs, scoped source assessments, unresolved artifact ownership, historical archives, generated navigation and explicit maintenance receipts. A nearby README is context, not a proof certificate. Source records use the exact file-byte SHA-256 even when a PDF has not been text-extracted.
 
-The nongenerated source-tree fingerprint is addd7aece3d844f73ea1ca52859ecabc5fe64e6f9901ba6ac7f8c54c161dd829. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
+The nongenerated source-tree fingerprint is a44864908a13354aa4e05c377750ed28301ceb9aa4c43b653f7437f7d67c75cf. Its precise sorting and separator convention is recorded in summary.json; generated outputs alone are excluded to avoid a self-referential digest.
 
 
 ## Directory responsibilities
