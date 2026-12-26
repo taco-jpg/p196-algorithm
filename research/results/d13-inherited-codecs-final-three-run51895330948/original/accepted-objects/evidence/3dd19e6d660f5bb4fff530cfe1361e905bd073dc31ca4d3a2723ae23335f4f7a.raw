@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.FiniteInheritedNinthMaskCodec
+#print axioms UniformSixRelaxationProbe.FiniteInheritedNinthMaskCodec.next_bit
+#print axioms UniformSixRelaxationProbe.FiniteInheritedNinthMaskCodec.decode_reset
+#print axioms UniformSixRelaxationProbe.FiniteInheritedNinthMaskCodec.decode_step
+#print axioms UniformSixRelaxationProbe.FiniteInheritedNinthMaskCodec.monitorOK_iff
