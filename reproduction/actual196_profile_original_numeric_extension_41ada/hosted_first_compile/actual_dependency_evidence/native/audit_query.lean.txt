@@ -1,0 +1,2 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactNativeWitness
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.CompactNativeWitness.original_invariant_has_compact_native_witness
