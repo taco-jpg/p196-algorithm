@@ -1,0 +1,11 @@
+# Edge first official preparation
+
+This packet preserves the repaired 14,846-byte Edge source, four endpoints, 31 accepted imports, and 81 original input descriptors. The source templates were prepared with all actual result slots null. A subsequently supplied genuine original compile is now recorded under `actual_evidence/`: source `81df36f10ecbb952ae8c0c0c8a16dc1714a61f53`, run `51936514384`, job `160577194637`, and the exact 545,280-byte object. The independent strict peer and Root strict adoption are still null. These descriptors do not authorize rendering, replay, audit, or activation.
+
+`binding_contract.json` describes the unbound templates; `actual_evidence/known_binding_values.json` supplies the twelve already observed literal values for a later reviewed binding. The final protection map, expected plan, wrapper, restoration index, combined review, and Root dispatch remain pending. The final closure is 31 accepted modules plus the same actual target object; the original compile map is 81 prior inputs plus the exact source.
+
+The immediate accepted Native procedure is retained only for the eight derived source files and their source review. No recursive parent history is copied. One immutable inventory references all 746 paths of the Edge compile preparation. All operational Python files remain templates or a source-scope include. The workflow is a draft outside `.github/workflows`. The producer and decoder have not been invoked.
+
+The module path is `P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation`; the theorem namespace is `Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation`. The unchanged replay helper reconstructs the four exact ordered audit names from the theorem suffix. The matching producer retains 25 fixed roles, 4 MiB per body, 16 MiB total raw bytes, and 3,072-byte chunks. The decoder preserves the accepted 64 MiB complete UTF-8 bound before splitting or JSON parsing and refuses unpaired surrogates.
+
+The earlier failed Edge source/run is retained separately with its closed original 1/1 intake and no object. This preparation read only published Git copies. No original log, artifact, decoder, compiler, checker, runtime, freezer, or proof operation occurred. Bridge staging remains inert.
