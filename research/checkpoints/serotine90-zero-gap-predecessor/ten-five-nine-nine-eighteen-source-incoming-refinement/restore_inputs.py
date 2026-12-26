@@ -954,8 +954,8 @@ def main(input_arguments=None, verified_context=None):
     require(original.is_dir() and not original.is_symlink(),
             "Original211 carrier directory required")
     carrier = original.resolve(strict=True)
-    require(carrier == (tmp / (APPLICATION_RUNTIME + "-compiled223-carrier-donor")
-                        / "original/compiled215-carrier/original/compiled211-carrier/original/carrier211"),
+    require(carrier == (tmp / (APPLICATION_RUNTIME + "-compiled231-carrier-donor")
+                        / "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211"),
             "Only the authenticated nested original211 view of the single future carrier is allowed")
     receipt = Path(arguments[1]).absolute()
     require(receipt == tmp / (APPLICATION_RUNTIME + "-intake.json")
@@ -1159,7 +1159,7 @@ def main(input_arguments=None, verified_context=None):
         state["target_ledger_entry_absent"] = True
         state["provenance_only_modules"] = list(APPLICATION_PROVENANCE_ONLY_MODULES)
         state["download_integrity_scope"] = (
-            "The separately authenticated original223 carrier retains complete original218 and original215 "
+            "The separately authenticated original231 carrier retains complete original223, original218 and original215 "
             "with its original211 subtree. This restoration reads the unchanged completed208 continuation through all19474 "
             "original211 payloads. No outer211 new source, object, key, "
             "ledger or proof result is selected. The completed208 validates its original205 carrier "

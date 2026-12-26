@@ -12,8 +12,8 @@ sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-five-nine-nine-eighteen-source-incoming-refinement"
 RUNTIME = "serotine90-ten-five-nine-nine-eighteen-source-incoming-refinement"
 PINS = {
-    "restore_inputs.py": "d55b800d1a90c4f3736f02826d9bf9a61c36c2b8",
-    "admit_compiled223.py": "a608a8a476af63eba48a6ffd3d093ec67f1e48c5",
+    "restore_inputs.py": "36a9156cbab80556a08c5dc31c94b6dd4092ffb1",
+    "admit_compiled223.py": "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
     "target_constants.py": "cf3c333dc0d8ab38b03f2c436500a275325beef2"
 }
 
@@ -95,7 +95,7 @@ def expected_preparation(context):
         "original215_directory": str(bundle["inner215"]),
         "original211_directory": str(bundle["inner211"]),
         "logical208_directory": str(bundle["inner208"]),
-        "logical208_view": a.SPEC["original223"]["original208_view"],
+        "logical208_view": a.SPEC["future_carrier"]["original208_view"],
         "original_admission": v["receipt"],
         "accepted_modules": 45, "accepted_products": 315,
         "compiled_pending_modules": 3, "compiled_pending_products": 21,

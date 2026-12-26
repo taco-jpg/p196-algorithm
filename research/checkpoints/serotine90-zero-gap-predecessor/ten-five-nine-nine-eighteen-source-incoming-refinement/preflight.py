@@ -27,8 +27,8 @@ assert manifest["acquisition_carrier"] == t.carrier_metadata()
 assert manifest["source_peer_indexes"] == [*t.SOURCE_PEER_INDEXES, t.SOURCE_REPAIR_PEER]
 assert len(manifest["source_peer_indexes"]) == 14
 extra_pins = {
-    "admit_compiled223.py": "a608a8a476af63eba48a6ffd3d093ec67f1e48c5",
-    "resume_compiled223.py": "6d29880712a03ef18992e48005d412b5f041dfa5",
+    "admit_compiled223.py": "331b28065a27ec5f4ead19e80eaafc1320cd0abc",
+    "resume_compiled223.py": "1633cf26667a0f4be1a0bc347eeeb7353bb7900c",
 }
 for name, blob in extra_pins.items():
     assert git("hash-object", str(packet / name)) == blob, name
@@ -49,11 +49,16 @@ assert len(admission.SPEC["selected_modules"]) == 3
 assert len(admission.SPEC["selected_product_paths"]) == 21
 assert len(admission.SPEC["rejected_partial_product_paths"]) == 2
 assert admission.SPEC["future_carrier"]["native_outcomes_required"] is False
-assert admission.SPEC["future_carrier"]["original208_view"] == "original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/"
+assert admission.SPEC["future_carrier"]["original223_view"] == "original/compiled223-carrier/"
+assert admission.SPEC["future_carrier"]["original208_view"] == "original/compiled223-carrier/original/compiled215-carrier/original/compiled211-carrier/original/carrier211/original/continuation202/"
 for name in ("path", "target_path"):
     source_path = admission.SPEC["reader_authority"][name]
     pin_name = "git_blob" if name == "path" else "target_git_blob"
     assert git("hash-object", source_path) == admission.SPEC["reader_authority"][pin_name]
+# These current-file comparisons are reachable through the immutable six-source reader.
+# Check them before any archive acquisition; they are not archived-only helpers.
+for name, blob in t.CONTINUATION_PRODUCER["fixed_source_files"].items():
+    assert git("hash-object", name) == blob, name
 assert manifest["donors"] == [t.producer_metadata(tag) for tag in t.PRODUCER_TAGS]
 assert t.PRODUCER_TAGS == ["continuation202"]
 assert manifest["accepted_dependencies"] == t.APPLICATION_ACCEPTED_KEYS
@@ -156,4 +161,4 @@ assert entry["endpoint_modules"] == {name: module for module in t.APPLICATION_MO
 for name, digest in t.CONTROL_PINS.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 assert (root / "lean/lean-toolchain").read_text().strip() == t.TOOLCHAIN
-print("Exact eighteen-source10599:3 reused original223 compiled sets/15 remaining builds/18 FIRST replays/29 full endpoints/321 arguments;3 old imports/45 restored/315 accepted products plus21 pending products;336 protected before/final441; one authenticated original223 carrier with nested218/215/211/208 and genuine7514 ledger.")
+print("Exact eighteen-source10599:3 reused original223 compiled sets/15 remaining builds/18 FIRST replays/29 full endpoints/321 arguments;3 old imports/45 restored/315 accepted products plus21 pending products;336 protected before/final441; one authenticated original231 carrier with nested223/218/215/211/208 and genuine7514 ledger.")
