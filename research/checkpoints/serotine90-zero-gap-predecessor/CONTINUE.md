@@ -1,4 +1,36 @@
-# Root179 checkpoint270 continuation
+# Root179 checkpoint272 continuation
+
+P196 remains UNRESOLVED. Scoped accepted endpoints242. The last actual native acceptance is original267, source33095983e81afc144fb31f8e02edbfb55d9c4154/run51973228699/job160692674355. Root101 and peer204 exact results are preserved. No original196 entry, First228 witness or physical return is established.
+
+## Immediate exact-nine verification boundary
+
+Complete inactive host e2bb05919e62916ce159cf32c7fb5cff99ecfd2e, inventoryfc6425725f9f7165a2ebbdf28413916d86196909, contract9235cbdbf4f1919c8d464053d2746390cd55576f. Root actually reproduced all879 author checks from the full5,436,919-byte assembled input and all342 independent checks from the full12,774,994-byte assembled input. Peer f83d7bf92f81eba6f7c3a68b27791d40adb25264 also reproduces input-layer147. Root receipt28840bbc1649aa616f7aa619e9022cb2da75c575 is physically saved.
+
+Scope is exactly5 new builds/5 FIRST/5 full endpoints/53 arguments, ordered13/10/12/9/9. Preserve10 accepted modules/70 products, with15 modules/105 final products;13 modules in the mathematical source closure, two accepted257 modules separately retained. Whole26-file derivation has139 stages174 positions, plus six historical components30/35. The read closure1447da5a11687bb8552bd37808430f4befbaec4e lists121 current paths/eight sparse patterns.
+
+Current267 carrier17922041228 remains UNACQUIRED and Root-reserved. The complete original log is already SPENT and must not be reacquired. Genuine ledger11217B/be5210a1 must remain literal. FiveTwoG key41d57ce8255c39261f99f34ba46385c01299957dfe1880ed6883e6063a1ae020 must already be present in both genuine239 and267 ledgers; no synthesis or insertion. Hosted hash/AST/import and exact8-path preflight run before any original267 request. Local Python execution remains unclaimed.
+
+After this clean checkpoint is published, bind only candidate-inputs.json base_commit fromNULL to this exact clean parent. Activation changes exactly5 fresh canonical sources, one registry, one manifest and one workflow; no existing accepted source/control change. Verify actual parent/tree/diff/ref, all required121 source paths, new-path absence, current task ownership and zero prior head runs, then reserve one original run and perform ordinary expected-head CAS. The workflow is still inactive in this checkpoint; no future source/run/receipt/key is invented.
+
+## Current source continuations
+
+Corrected first-non9 packet2da4/full24+9 remains unchanged; independent193 Root-exact. Root16 a6e012/full22+9 now has peer7bc07fea/76 Root-exact, receipt a4a7abb41af145cd1448dbb6d5594aa87023a734. Genuine earlier first-high cca376/full10 has complete peercfbcbca7/107, author142 exact at peer; Root has not yet reproduced this peer.
+
+Matched-forward source35 packet ed06fdada2c4a669c788fc90ba1255e36ebae78e contains generic00b8a5a/full30 and actualbd614654/full13. Its supplied SAME next canonical row at k+1 has pairedcolumn2=15 and actual reflectedcut(W−3)=1. All65 parentfacts/76tuplecomponents remain; a single profile appends first-v14/18 restriction. Actualdelta stays free. Author152 and peer af183bc1/137 pass; Root peer reproduction remains pending. This is no arbitrary5279/global source35 selector.
+
+Silent14 packet3514e237/full22+20+9, author347, preserves65 facts and gives successor9/2/11 profiles plus ordinary mirror transfer. Mirror packet1932d93c/full20+19+9, author349, preserves66 facts and constructs the least mirror departure4..8 through the actual q-cut contradiction. Both complete bodies/audits/types/inverses/inputs are saved; Root author reproduction and Zero full peers are pending here.
+
+New first18 draft09ac0c7fe1fd84712c7d3ddedbb43dcf3435896e contains generic67cd42b4/full21 and actualb698b629/full9, full audits and inverse. At the next physical cell, alpha=beta=0 would forcepNext>=16 andpNext<=9. It therefore derivesalpha+beta>=1 and15<=d_i<=17 while preserving the original9 actual callers and all65 facts. Root executable author checker and Strip full peer are in progress; no native acceptance. Full source/audits were also saved byte-exact in Serotine9669 during the temporary GitHub quota block.
+
+CG is checking a bounded actual196 orbit diagnostic for occurrence of the matched local5279 forward profile before pursuing blanket exclusions. Any computed match must remain computational evidence until a matching Lean computation/theorem is actually executed. The later global first-palindrome condition is not supplied by the local profile.
+
+## Continuity
+
+Shared GitHub403 was observed17:02:22UTC; the same connection recovered at Root's single17:12:32UTC probe. No alternate identity or original retry occurred. Sixteen existing leases briefly expired during full-input reproduction; actual same-task claims now renewed their fences, with complete receipt f4bb39147f37b286783aa20c970d13594cc027dc. STATE contains the actual new assignments; stale fences are not reused.
+
+The following older270 notes preserve prior exact mathematical and custody context; the current statuses above and STATE.json take precedence.
+
+## Retained checkpoint270 context
 
 P196 UNRESOLVED. Scoped accepted endpoints242. No original196 entry, First228 witness or physical return. Continue immediately from the saved exact work.
 
@@ -51,3 +83,7 @@ Same Serotine identity179; nonsecret recovery request r90-continuity-recovery-17
 ## State status corrections
 
 STATE now records the accepted original267 generic/actual/high-cut/fifth modules consistently, while retaining original263 failed source history. The generic/numeric10131418 pair is accepted257; its separate attachment remains source-only. Historical packets remain exact in prior commits. Main reorganization is assigned by the service to301/fence19; this branch does not mutate main.
+
+## Source-peer addenda at publication
+
+Silent14 independent157 PASS index4911b6186866ab1f20f360aa597071789405b9de, author347 reproduced by peer. First18 independent113 PASS index2c14ec708771ea2e5b3745306c7ac341e1cc518b; author checker remains unfinished. Root read both indexes but has not executed these peers. Both packets remain SOURCE_ONLY/native-pending. Mirror peer and separate SAME source35/first18 conjunction assigned; frozen native host unchanged.
