@@ -1,26 +1,17 @@
-# NativeLookupPoolTransport
+# Native Lookup Pool Transport
 
-## Status
+The 6,763-byte Lean source is unchanged from 40310854c6bb65b40a6da48fe80b660a670e5922. It proposes four endpoints transporting the existing lookup/capture certificate from a finite projected pool to the caller's full pool, assuming the pools agree on keys of actual observed getter events.
 
-Source-only and uncompiled. The new module imports NativeLookupClauseCapture, whose genuine FULL acceptance is an explicit pending dependency. The packet retains the parent's 31 already accepted source/object rows unchanged, adds one pending Lookup import, and declares a prospective 33-module closure including this new target. It does not authorize execution or assert a Lean result.
+The checker congruence uses structural induction through checkFrom with identical event tapes and ledgers. Semantic applications use the full pool q and preserve the same DFA, reachable-state set, parameter, label, old formula, and old satisfying assignment. AcceptanceAgreement q label and the old SAT premise remain required.
 
-## Concrete missing connection
+## Current parent binding
 
-The literal renderer may supply a finite projected pool with default zero. The semantic application must use the caller's full original pool q and the caller's fixed label and old assignment. The existing Lookup endpoints establish exact capture semantics for the pool passed to the checker, but provide no public congruence theorem for changing that pool.
+The sole pending direct import is repaired NativeLookupClauseCapture at bf8ebb8a0b31d80265d69bf9945678acbb1c0484, SHA 2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb, 22,119 bytes. Its genuine Root source/API review is 7362cffb5c0055644def26c4270bdb7c71fb6233. The repair preserves the checker definitions and public theorem statements used here. The failed 22,032-byte parent and complete original candidate packet are retained under history/original_parent_binding_40310854.
 
-ObservedPoolAgreement p q observed requires p and q to agree only on the keys in getterReturns observed. It does not require total pool equality, equality at unobserved keys, or agreement on arbitrary initial ledger keys. The checkFrom proof keeps the expected tape, observed tape and ledger identical and proceeds by structural induction. Getter branches rewrite the single pool lookup actually checked and recurse with the same recorded value; emit branches use the same ledger-dependent emitCheck expression.
+Lookup FULL acceptance remains null. No parent object, successful compiler receipt, or official receipt is inferred. This new module stays uncompiled until the parent obtains genuine FULL acceptance.
 
-## Four proposed endpoints
+## Review and limits
 
-1. checkCapture_pool_congr gives equality of the Boolean checker results, including for rejected event tapes.
-2. checked_prefix_capture_transport turns a successful check using p into exact positive getter-return facts and the ordered signed prefixDelta for q.
-3. checked_acceptance_capture_transport derives the corresponding exact signed acceptanceDelta for q, reusing the existing checker cadence, clause order, literal order, cache-hit silence and one-hot vector reuse.
-4. checked_acceptance_same_assignment_transport retains AcceptanceAgreement q label and satisfiability of the old CNF under the same truthAssignment (Meaning M rc x) composed with label, and preserves that very assignment after appending q's delta.
+Root's preliminary semantic review 265928bc5faf97b3df82cde91d671f7797ea3f54 contains 73 completed checks against the unchanged proof source. Its pending-parent and author-readback limitations remain visible. The original 91 author source checks are preserved without rerunning them. This child performs a narrow metadata rebinding and exact publication readback.
 
-The semantic endpoints call the existing public Lookup theorems at q. They do not duplicate prefix/acceptance erasure or DFA semantics.
-
-## Explicit remaining obligations
-
-An application must establish agreement between the projected pool and the authentic full pool on every observed getter key. Authentic capture, complete call boundaries, allocator preservation, request/key interpretation, the supplied pool's provenance, and AcceptanceAgreement remain external. The same old assignment must satisfy the old CNF. Equality outside observed keys, other encoder families, whole-CNF equivalence and native enablement are not established here.
-
-The frozen 22,032-byte Lookup source is retained unchanged as a reference. No original log, archive, runtime, compiler, decoder, fixture or proof call was made during preparation.
+Actual capture completeness, allocator preservation, request/key interpretation, pool authenticity, and other emitted CNF families remain external. Agreement outside observed getter keys and whole-current-CNF equivalence are not claimed. P196 remains unresolved.
