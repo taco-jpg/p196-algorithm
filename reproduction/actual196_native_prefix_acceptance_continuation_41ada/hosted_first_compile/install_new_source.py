@@ -3,11 +3,11 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'native_prefix_acceptance_continuation/first_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='4b5d6a220c5a48c853d5521522cba62254d066d5fdeddfaa5777a894830f21e4';contract=json.loads(contract_raw)
-assert contract['schema']=='p196-native-prefix-acceptance-continuation-new-compile-contract-v1' and contract['status']=='BOUND_SOURCE_API_FIRST_COMPILE_PENDING_ACTIVATION' and contract['source_boundary_commit']=='e68b1d257faea4c66e647d710580ae0a768dea40'
-assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==67
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='4028a623db13684fabc3ff95692a19835f250a8737b6b050a987646e0475f754';contract=json.loads(contract_raw)
+assert contract['schema']=='p196-native-prefix-acceptance-continuation-new-compile-contract-v1' and contract['status']=='BOUND_REPAIR_SOURCE_API_FIRST_CHANGED_COMPILE_PENDING_ACTIVATION' and contract['source_boundary_commit']=='8d98c21d98741b580214e18fac0e1abb861e293c'
+assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_BOOLEAN_REDUCTION_REPAIR_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==71
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]
-assert sha(P/'PrefixAcceptanceContinuation.lean.txt')==contract['source_sha256']=='63242033ad3fb1ac8ab98c2820a1ed5cca1f1d5395059296f68d221b4748c1e0'
+assert sha(P/'PrefixAcceptanceContinuation.lean.txt')==contract['source_sha256']=='a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba'
 assert sha(P/'independent_source_API_review.json')==contract['source_review_sha256']
 assert not target.exists() and not target.with_suffix('.olean').exists() and not (D/'compile_history').exists() and not (D/'harness').exists()
 inputs=json.loads((P/'harness/execution_inputs.json').read_bytes());before={row['path']:sha(Path(row['path'])) for row in inputs['protected_files']};assert len(before)==contract['protected_paths'] and all(before[row['path']]==row['sha256'] for row in inputs['protected_files'])

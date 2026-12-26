@@ -74,11 +74,11 @@ def require_dependencies(package, plan):
          binding['source_commit'] == plan['compile_preparation_commit'] ==
          contracts['source_api']['required_subject_commit'] and
          binding['module'] == MODULE and binding['source_sha256'] == plan['source_sha256'] and
-         binding['source_bytes'] == plan['source_bytes'] == 17527,
+         binding['source_bytes'] == plan['source_bytes'] == 17533,
          'Exact new source and accepted-dependency binding')
     need(contracts['schema'] == 'p196-native-prefix-acceptance-continuation-acceptance-contracts-v1' and
          contracts['source_api']['required_status'] == source_review['status'] ==
-         'PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_SOURCE_API' and
+         'PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_BOOLEAN_REDUCTION_REPAIR_SOURCE_API' and
          source_review.get('reviewed_commit', source_review.get('source_commit')) ==
          plan['compile_preparation_commit'], 'Exact independent source/API subject')
     for key, expected in contracts['source_api']['required_fields'].items():
@@ -114,7 +114,7 @@ def require_dependencies(package, plan):
          source_inventory['target_closure_module_count'] == 31 and
          source_inventory['pending_import_modules'] == [] and
          source_inventory['source_sha256'] == plan['source_sha256'] and
-         source_inventory['source_bytes'] == 17527, 'Exact accepted source inventory')
+         source_inventory['source_bytes'] == 17533, 'Exact accepted source inventory')
     source_rows = source_inventory['modules']
     rows = inventory['modules']
     original_by_name = {row['module']: row for row in source_rows}
@@ -177,15 +177,15 @@ def require_dependencies(package, plan):
     destinations = requirements['destinations']
     contents = requirements['contents']
     protected = inputs['protected_files']
-    need(requirements['required_paths'] == binding['protected_paths'] == plan['protected_paths'] == 67 and
-         requirements['distinct_payloads'] == binding['distinct_payloads'] == len(contents) == 67 and
-         len(destinations) == len({row['path'] for row in destinations}) == 67 and
-         len(protected) == len({row['path'] for row in protected}) == 67 and
+    need(requirements['required_paths'] == binding['protected_paths'] == plan['protected_paths'] == 71 and
+         requirements['distinct_payloads'] == binding['distinct_payloads'] == len(contents) == 71 and
+         len(destinations) == len({row['path'] for row in destinations}) == 71 and
+         len(protected) == len({row['path'] for row in protected}) == 71 and
          requirements['accepted_dependencies'] == inputs['dependency_count'] == 30 and
          requirements['target_closure'] == inputs['complete_closure_count'] == 31 and
          inputs['status'] == 'FROZEN_ACCEPTED_IMPORTS_ONLY' and
          requirements['source_api_review_pending'] is inputs['source_api_review_pending'] is False,
-         'Exact sixty-seven protected inputs, thirty imports and fresh review')
+         'Exact seventy-one protected inputs, thirty imports and fresh repair review')
     expected = dict(accepted_files)
     expected[str(ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean')] = {
         'path': str(ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'),
@@ -198,14 +198,18 @@ def require_dependencies(package, plan):
         ('accepted_dependencies/accepted_source_inventory.json', 'reference/accepted_source_inventory.json'),
         ('accepted_dependencies/native_cnf_verification.json', 'reference/native_cnf_verification.json'),
         ('accepted_dependencies/native_cnf_canonical_summary.json', 'reference/native_cnf_canonical_summary.json'),
-        ('source_api_review.json', 'compile_source/independent_source_API_review.json')]
+        ('source_api_review.json', 'compile_source/independent_source_API_review.json'),
+        ('original_failure/failure_verification.json', 'original_failure/failure_verification.json'),
+        ('original_failure/compile_receipt.json', 'original_failure/compile_receipt.json'),
+        ('original_failure/compiler.log', 'original_failure/compiler.log'),
+        ('original_failure/failed_source.lean.txt', 'original_failure/failed_source.lean.txt')]
     for destination, source in evidence_paths:
         raw = (package / relative(source)).read_bytes()
         path = str(D / relative(destination))
         expected[path] = {'path': path, 'sha256': digest(raw), 'bytes': len(raw)}
     need({row['path']: row for row in protected} == expected and
          {row['path']: {key: row[key] for key in ('path', 'sha256', 'bytes')} for row in destinations} == expected,
-         'Exactly sixty pair files, two tools and five evidence files')
+         'Exactly sixty pair files, two tools and nine evidence files')
     for row in destinations:
         item = contents[row['content_key']]
         need(item['sha256'] == row['sha256'] == row['content_key'] and item['bytes'] == row['bytes'] and
@@ -224,16 +228,16 @@ def require_dependencies(package, plan):
     transport = pinned_json(package, 'checkout_transport_contract.json', plan['checkout_transport_contract_sha256'])
     git_rows = {row['sha256']: {'sha256': row['sha256'], 'git_blob': row['blob'], 'bytes': row['bytes']}
                 for row in contents.values() if row['kind'] == 'git_blob'}
-    need(len(git_rows) == 37 and len(index['entries']) == 37 and
+    need(len(git_rows) == 41 and len(index['entries']) == 41 and
          {row['sha256']: row for row in index['entries']} == git_rows and
          index['git_tree'] == plan['checkout_payload_tree'] == transport['checkout']['git_tree'] and
-         transport['checkout']['unique_payloads'] == 37 and
+         transport['checkout']['unique_payloads'] == 41 and
          transport['checkout']['index']['sha256'] == plan['checkout_payload_index_sha256'],
          'Every exact Git input is in the immutable checkout bundle')
     return {'schema': 'p196-native-prefix-acceptance-continuation-actual-dependency-readback-v1',
             'status': 'PASS_EXACT_ACCEPTED_CLAUSE_RULES_IMPORT_BINDING',
             'accepted_dependency_modules': 30, 'complete_target_closure': 31,
-            'protected_paths': 67, 'accepted_module_pins': pins,
+            'protected_paths': 71, 'accepted_module_pins': pins,
             'source_api_review_sha256': plan['source_api_review_sha256'],
             'compiler_calls': 0, 'checker_calls': 0, 'old_proof_replays': 0,
             'restoration_calls': 0, 'native_enablement': False}
