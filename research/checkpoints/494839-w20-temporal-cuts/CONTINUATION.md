@@ -1,21 +1,27 @@
-# CP105 continuation
+# CP106 continuation
 
 P196 和 original196 remain UNRESOLVED.
 
-Latest mathematical delta: three root modules 和 two frontier modules passed qualified local Lean. They add18 public theorems (8 finite zero-axiom,10 actual standard-three-axiom) plus4 private linear helpers. Original objects, sources, logs, harnesses, 和 both failed histories are preserved. No old proof compile/replay or accepted-count change.
+## Verified mathematical advance
 
-## Actual frontier
+The V17 Q22 prefix [18,11,6,13,16,15,9,7,9,17] forces Q36[4]<=14. Source cf580b15920c02450318288ed5624e49b2207cd0, actual endpoints in Terminal22SeventeenForwardCut. Width>=10 is derived; no later27/31 filter is needed. ActualPrefixForward833866 supplies the exact same-source carry bridge.
 
-The SAME Q22 prefix [18,11,6,13,16,15,9,7,9,9], width>=10, 和 Q36[4]=15 force H22(10)=0 和 Q23take10=[16,11,8,10,11,13,5,17,16,18]. The alternative high-carry branch first forces H23(10)=0 by the existing physical stationary-nine theorem, then Q24take10=[14,3,18,1,4,7,12,15,15,9]. New actual forward blocks give Q28take8 ending10/11, Q32take6=[18,1,2,0,7,1], 和 5<=Q36[4]<=8, contradicting15. No phase27/31 filter is needed for this exclusion.
+Terminal20FourteenPhase36Refinement24feae2120fb8bd39e10dfaed887566d055555fd composes this with CP104/105. Original R5/LOW,N14,width>=12,Q27[6]!=10,Q36[4]=15 now force Q20[10]1or10, H21(9)=H21(10)=H22(10)=0, 和 fixed Q21/22/23 ten-prefixes. E6 further forces Q20[10]=1; original zero arm is excluded only under these explicit later guards. E6 depth13 has9<=Q17[11]<=18 with the two exact endpoint carries.
 
-The Q22 prefix ending17 is a separate active component assigned to semantic_review. Its focused computation excludes15; its actual-row theorem must pass before composition with CP104's two-case phase20-to22 theorem. ActualPrefixForward generic adapter has passed; source833866648ac7576893da7d2960736e2f97e4bd41. Do not rerun the earlier census.
+Terminal21NineNextZeroProfilead46a3881144180332b51702ec1c1cacd3fb506e sharpens the next column. With fixed Q21take10 和 its two zero carries, let A=Q21[10],B=Q22[10],H=H21(11). Either A<=4,B=2A+1+H,1<=B<=9, or A=9,H=0,B=9.
 
-The E15/Z9 moving-output8 source now forces the phase16 twelfth source0, or the physical9 corner with its correlated carries. E6 depth13 separately gives the complete permitted Q17[11]/H17(12) corners under explicit H21(9)=0; both original Q20[10] arms remain. The later phase27 guard can supply that initial zero carry when its premise is present.
+Four new mathematical modules,11 public theorems (2 finite,9 actual),15 private finite certificates; original objects/sources/logs/failed attempts retained. No old proof recompilation/replay. Local compilation provenance remains qualified; canonical native acceptance is separate.
 
-## Native custody
+## Research ownership 和 exhausted query
 
-Next8 exact ready/hash childf1672fb9dffc930eb4d101c0a3d14687264724b1 is activated on ci/494839-w23-after34-next8, after closed final peer4887f9f. Only the two reviewed fields changed; full committed text 和 nonforce ref readback passed. No duplicate dispatch. runtime_setup alone owns original resulting logs/artifacts. Scope remains5 reused objects,3 fresh builds,8 first official replays,97 mandatory cases, ledger6639->6647 only on success.
+Root continues E15/Z9 next-column pullback using the new A<=4-or9 restriction. A preliminary scalar calculation suggests twelve (Q17[11],H17(12)) pairs; it is not yet an actual-row theorem. Frontier owns the guarded E6 source1 next column after its catalog controller.
 
-Fresh4's original four replays/audits 和 one new build passed; its sole compact inner pass is authenticated in59a73cfd/60180f16. Permanent custody 和 catalog-only completion remain active. Do not repeat those successful proofs.
+Exactly640 already retained H22zero paths were tested against physical-nine obstructions at the outside cut, then every observed cut22..34. Both tests retain all640. These are new filters of the stored original paths, not a repeated census. Do not rerun them. Their phase36 prefixes are computationally [13,17,3,1,15,15,V],V0..11; an actual theorem would need its own proof. The original22..36 census remains unchanged.
 
-All checkpoint Lean source copies use .lean.txt outside the verified source tree. Restore the suffix for compilation. Shared-library provenance remains qualified; official canonical acceptance is separate. Global seed196 entry 和 the overall conjecture remain unresolved.
+## Native recovery
+
+Next8 original run51866883132/job160354591115 built all three new targets successfully. The canonical command then failed before replay: --changed could not determine the complete changed file set. Rules passed over7056 sources,97 fixtures passed, monitor violations0, ledger6639 unchanged. runtime_setup is sole original log/artifact owner 和 preserves these three successful objects. Do not rebuild the five retained or three newly successful modules. Repair only the Git changed-set boundary.
+
+Fresh4 original four passes remain authenticated;209-entry permanent custody has129 full readbacks/outside-subtree equality passed, final guard pending. Catalog-only completion must preserve original successful proofs.
+
+CP104/105 coherent source review is assigned to semantic_review. E6 depth13 independent peer ef4a987f/7f8ab734 is closed. V17/adapter peer is requested. All checkpoint Lean copies keep .lean.txt outside the verified source tree.
