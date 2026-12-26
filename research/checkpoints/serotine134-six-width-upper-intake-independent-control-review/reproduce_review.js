@@ -1,0 +1,13 @@
+const fs = require("fs"), path = require("path");
+const read = p => fs.readFileSync(path.join(__dirname,p),"utf8");
+const digests = Function(read("utilities/DIGESTS.js")+";return makeStreamingDigests();")();
+const hash = Function("D",read("utilities/HASH_TEXT.js")+";return hashText;")(digests);
+const parser = Function(read("utilities/LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const input = JSON.parse(read("REVIEW_INPUTS.json"));
+const result = Function(read("review_controls.js")+";return reviewSavedSixControls;")()(input,hash,parser);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("STATIC_CHECKS.json"))))throw Error("Independent static reproduction differs");
+const report=JSON.parse(read("COMBINED_REVIEW.json"));
+const contract=Function(read("check_report_contract.js")+";return checkControlReport;")()(report,input,result);
+if(JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Report contract reproduction differs");
+if(result.checks_failed||contract.failed)throw Error("Static blocker");
+console.log(JSON.stringify({status:"PASS",static:result.checks_passed,report_contract:contract.passed,production_components_invoked:0,binary_reads:0,original_endpoint_requests:0}));
