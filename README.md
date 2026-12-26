@@ -1,38 +1,33 @@
-# P196 physical reorganization recovery checkpoint
+# P196 repository reorganization recovery
 
-This checkpoint preserves an unfinished, physically migrated repository and its exact verification controls. It is not a claim of completed publication or a proof of P196.
+P196 remains unresolved. This records actual physical migration and unfinished verification. It is not a publication or mathematical-success claim. CHECKPOINT.json is the structured authority; all retained artifacts have exact paths, byte counts, SHA256 and Git-blob identities.
 
-## Actual adopted source
+## Physical trees
 
-- Assembly branch: `maintenance/subject-layout-assembly275`.
-- Actual assembly commit: `f359cf6dde3e9f053b8dbe835c1c27b8cfddd773`.
-- Actual tree: `73ef5b116f2378f68d40445cd49c7fa14c29d836`; 21,177 files.
-- Ordered parents: `dae4491f922662269b7c001f3a270dba942cdb7e`, `d57c1c712bc83d08a7202c1569bfd31948540a75`.
-- The full subject-organized source is already physically present on that assembly branch. The latest adoption changes exactly the reviewed reconciliation production and test files, keeps the entire Lean subtree unchanged, and preserves both histories.
-- Independent actual-tree review: `reviews/reconciliation-pause-actual-tree.json`.
-- Current main observation remains `d57c1c712bc83d08a7202c1569bfd31948540a75`; the physical migration is not yet published to main.
+The assembly is f359cf6dde3e9f053b8dbe835c1c27b8cfddd773, tree73ef5b116f2378f68d40445cd49c7fa14c29d836, on maintenance/subject-layout-assembly275. Its21,177 files include7203 Lean modules in mathematical subject packages. Reports, results, research, calculations, reproduction, documentation and verification infrastructure have also been physically routed.
 
-## Active native verification
+Incoming candidate c64d4d7ad24d7522397aa03afc3e30f34018d3e8, treef4b0d63e68d5d8a90d82e82171b40f0775163855, adds exactly55 independently reviewed leaves:44 modules,2 registry fragments and9 evidence/reproduction files. Existing leaves remain exact. Its derived source population is21,232 files,7247 modules,650 projects,13250 endpoint entries and7901 mathematical inputs. All33 changed immediate trees were actually authenticated. These counts are additive source accounting, not native acceptance.
 
-Run `51950175185`, attempt 1, job `160620100631`, controller `d8f4c5d07481a99a4c69794fab1747b5ae71578c`, is still in progress in the latest recorded metadata. The exact full source is `0103aef8bfa7f5d153a4650076caad8e4dd0421c`: 7,202 modules, 647 projects, 13,105 endpoint entries and 7,853 inputs. The separately accepted one-module delta produces the eventual 7,203-module scope.
+Main was freshly observed at d57c1c712bc83d08a7202c1569bfd31948540a75. The completed migration has not been published to main.
 
-Original new-run acquisitions remain LOG0/ZIP0, reserved to logical organizer301. On terminal state use the reviewed preservation-corrected collector, bind actual provider metadata and INPUT, and preserve one complete original archive before interpreting members. A cache restoration, source review, or in-progress job is not native acceptance.
+## Running native verification
 
-## Current finite inputs
+Full baseline51950175185/a1/job160620100631 remains in progress on immutable source0103aef8bfa7f5d153a4650076caad8e4dd0421c. Its7202-module official compilation, kernel replay and axiom requirements remain unchanged.
 
-- Accounting: the exact 25-part plan and 93-alias DATA input are in `migration/current-accounting-plan.json` and `migration/current-accounting-inputs.json`. They preserve the original24 parts and70 aliases, append the actual two-path component, advance tooling to `da2bcb25...`, and include the required `5e294fe6...` carrier. No map or generated17 output is accepted here.
-- Native packaging: `sources/native-packager.json` contains the reviewed successful-eight-object exporter successor. Use its current hosted SOURCE review. The older capsule-only transport cannot supply the eight required Git payload objects.
-- Final11: `sources/final-eleven-checks.json` and its genuine Root SOURCE reviews expect 968 actual maintenance tests. All eleven gates and their original commands, budgets and strict acceptance rules remain intact. Historical963 results remain historical.
-- Publication document: fill all eight pending outcomes from genuine full/native8 evidence before the final accounting and source freeze. Final11 success stays in the separate stable custody record.
+New delta51983912838/a1/job160726483968 started2026-12-26T17:39:06Z. Controllerfab7bc632af96243b6cf1f8be8f85ccc09266473/treee32c71c844b30993b12abbf8a4f40be66f9a13b3 has sole parentc64d and23 exact new control leaves. Independent actual-controller review passed; genuine control authentication passed. Runtime source is c64d and comparison is1008964c6e29da23072429ff23b61a15c5dabeba. Fresh44-module replay,141 endpoint audits and the separate complete-type reproduction audit are required.
 
-## Remaining acceptance
+Root301 exclusively owns both original intakes: reservation9449 for full and9696 for new44. Both LOG0/ZIP0 at this checkpoint. No native acceptance is inferred from source inspection or an active run. Final coverage requires full0103, the unchanged accepted RightWidthThree delta1, then separately accepted delta44. There is no single-run full7247 claim.
 
-Actual successful full originals and independent acceptance; successful native8 packaging and actual eight-object adoption; truthful final document; instantiated accounting with exact INPUT and actual17 output adoption; independent final-tree and exact final-merge review; all eleven gates on that exact immutable merge; sole-writer expected-head publication; inspection of the published main tree.
+## Remaining acceptance work
 
-The E17 and Eight17 accepted-source intakes are preserved under `queue/`. Eight17 has a separately reviewed subject-route proposal and full selected original source custody. Exact migrated suppliers/imports, registry and native bindings remain pending. An exact retained archive-member source projection was requested from owner64 in event9629. These records do not alter the frozen native scope or become a P196 proof.
+The native9 packaging source has a finite correction for the actual theorem-audit identity contract under independent review. The first faulty source packet and finding remain preserved. Old native8 approvals do not transfer. Genuine complete reports, source/runtime/phase/provider custody, current input maps and9 actual exported Git objects remain mandatory.
+
+The25-part preservation DATA describes f359 only. Incorporate the55 incoming additions, actual native9 outputs, truthful status documentation and independently reviewed preservation-only intake before running the accounting worker. It must export17 actual fully read-back Git objects. Do not load the60MB map into Functions.
+
+Run all11 final repository gates, including968 maintenance checks, on the exact completed immutable merge. Retain its ordered history. After actual success, publish with a nonforce expected-head main update and inspect the published tree.
 
 ## Ownership and recovery
 
-Logical organizer301 owns the original canonical reorganization task at actual fence19, assembly at fence15 and immutable transport at fence16 in the recorded renewals. The canonical assignment was obtained through the existing task, not a new parallel task name; receipt and coordination event9624 are preserved. This does not claim an explicit release message from prior writer244. Reconcile any distinctly asserted live main responsibility before ref mutation. Short task leases are not long execution authorizations. No private session is stored here.
+Resume genuine Root301 continuity. Actual responsibilities are assembly15, transport16 and canonical organization20. Historical canonical19 expired; the real same-task recovery is retained. Renew current15-minute task leases. They are distinct from the new44 finite execution authorization, which expires2026-12-26T21:33:58Z.
 
-Read `CHECKPOINT.json` first. It contains full immutable identities, latest observations, artifact paths and explicit unaccepted outcomes. Earlier checkpoint history remains reachable through the parent commit. Continue the existing organization work without restarting the mathematical migration or relabelling old verification.
+Local execution is unavailable. Reuse reviewed GitHub-hosted execution, keep failures and unknown outcomes exact, and avoid UTF8 endpoints for binary artifacts. The earlier GitHub quota interruption recovered at17:14 UTC. Aborted-before-dispatch calls did not run. Read current provider metadata and Serotine messages before resuming. No private session or credential is stored here.
