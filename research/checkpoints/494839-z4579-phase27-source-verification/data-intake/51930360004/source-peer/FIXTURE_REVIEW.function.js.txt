@@ -1,0 +1,98 @@
+function reviewMissing139Fixture(source,controller,fixturePin,cfgOldText,cfgNewText,workflowOld,workflowNew,inverse,H){
+ const checks=[],methods=[],top=[];
+ const eq=(a,b)=>a===b||(a&&b&&typeof a==="object"&&typeof b==="object"&&Array.isArray(a)===Array.isArray(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.prototype.hasOwnProperty.call(b,k)&&eq(a[k],b[k])));
+ const check=(id,pass)=>checks.push({id,pass:!!pass});
+ const cfg=JSON.parse(cfgNewText),oldCfg=JSON.parse(cfgOldText);
+ check("fixture_three_field_pin",eq(H.pin(source),fixturePin));
+ const literal=source.match(/CONTROLLER_PIN = (\{[\s\S]*?\n\})/)[1].replace(/,\s*}/g,"}");
+ check("fixture_controller_pin",eq(JSON.parse(literal),H.pin(controller))&&eq(cfg.controller,H.pin(controller)));
+ const classes=[...source.matchAll(/^class ([A-Za-z0-9_]+).*:$/gm)];
+ for(let i=0;i<classes.length;i++){
+  const start=classes[i].index,end=i+1<classes.length?classes[i+1].index:source.indexOf("\ndef main():",start);
+  const text=source.slice(start,end<0?source.length:end);
+  const defs=[...text.matchAll(/^    def ([A-Za-z0-9_]+)[^\n]*/gm)];
+  for(let j=0;j<defs.length;j++){
+   const a=defs[j].index,b=j+1<defs.length?defs[j+1].index:text.length;
+   const method=text.slice(a,b).trimEnd()+"\n";
+   methods.push({class:classes[i][1],name:defs[j][1],signature:defs[j][0],text:method,pin:H.pin(method)});
+  }
+ }
+ const tests=methods.filter(m=>m.class==="ReaderFixtures"&&m.name.startsWith("test_"));
+ check("twenty_exact_cases",tests.length===20);
+ check("twenty_number_order",eq(tests.map(t=>t.name.match(/^test_(\d\d)_/)[1]),Array.from({length:20},(_,i)=>String(i+1).padStart(2,"0"))));
+ check("required_twenty_literal",source.includes("REQUIRED_TESTS = 20")&&cfg.required_synthetic_tests===20);
+ check("no_skipped_cases",!/@unittest\.skip|@unittest\.expectedFailure|self\.skipTest\(/.test(source));
+ const calls=[...new Set([...source.matchAll(/\bm\.([A-Za-z0-9_]+)\(/g)].map(m=>m[1]))].sort();
+ const available=new Set([...controller.matchAll(/^def ([A-Za-z0-9_]+)\(/gm)].map(m=>m[1]));
+ for(const c of calls)check("current_controller_api_"+c,available.has(c));
+ const lookup=n=>methods.find(m=>m.class==="ReaderFixtures"&&m.name===n)?.text||"";
+ check("frozen_source_before_import",lookup("setUpClass").indexOf("identity(source) != CONTROLLER_PIN")<lookup("setUpClass").indexOf("spec.loader.exec_module(module)"));
+ check("import_network_forbidden",lookup("setUpClass").includes('mock.patch("urllib.request.build_opener", side_effect=AssertionError("import network forbidden"))')&&lookup("setUpClass").includes('mock.patch("socket.create_connection", side_effect=AssertionError("import network forbidden"))'));
+ check("test_network_forbidden",lookup("setUp").includes('mock.patch("urllib.request.build_opener", side_effect=AssertionError("real network forbidden"))')&&lookup("setUp").includes('mock.patch("socket.create_connection", side_effect=AssertionError("real network forbidden"))'));
+ check("synthetic_token",lookup("setUp").includes('"GH_TOKEN": "synthetic-fixture-token"'));
+ check("ten_inputs_pinned",lookup("setUpClass").includes('set(cls.config["bindings"]) != BOUND_NAMES')&&lookup("setUpClass").includes('identity(raw) != cls.config["bindings"][name]'));
+ const boundSet=source.match(/BOUND_NAMES = \{([\s\S]*?)\n\}/)[1],boundNames=[...boundSet.matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+ check("bound_names_actual",eq(boundNames.sort(),Object.keys(cfg.bindings).sort()));
+ for(const name of ["CFG","BINDINGS","PLAN","LIMITS","ORIGINAL","DEADLINE","LAST_POST","API_CALLS","TREE_CACHE","LOG_BYTES"]){check("reset_"+name,lookup("setUp").includes("self.m."+name+" ="));}
+ check("synthetic_payload_generation",lookup("invented_envelope").includes('raw=b"synthetic original bytes"')&&lookup("invented_envelope").includes("gzip.compress(raw, mtime=0)")&&lookup("invented_selection").includes("range(139)"));
+ check("synthetic_phase27_first",lookup("invented_selection").includes("self.m.PRIORITY_MODULE if number == 0"));
+ const coverage=[
+ ["test_01_strict_json_and_exact_full_identity",["duplicate","m.strict_json","m.full_pin","m.verify_bytes"]],
+ ["test_02_confined_paths_and_create_new_bytes",["symlink_to","m.output_path","FileExistsError","replacement forbidden"]],
+ ["test_03_exact_zip_directory_selection_without_payload_reads",["99932354","archive.opened, []","payload_hash_computed_in_this_directory_record"]],
+ ["test_04_zip_metadata_rejects_unsafe_or_unbounded_members",["symlink","encrypted","compression","oversized-member","compressed-bound","total_declared_uncompressed_bytes"]],
+ ["test_05_exact_actual139_selection_and19_inline_exclusions",["len(selected), 139","len(inline), 19","72b44a63ada94d1a010504deac987aabcefda269","324162736","99932351"]],
+ ["test_06_selection_rejects_widening_reordering_or_invented_identity",["widen","narrow","reorder","invented-git","invented-sha","cost","source","object","inline-missing"]],
+ ["test_07_selection_authentication_chain_and_failure_history",["publication-commit","publication-boundary","retention","old-recompile","failed-history","INLINE_RECORDS.json"]],
+ ["test_08_frozen_context_identity_limits_and_rerun_boundary",["GITHUB_RUN_ATTEMPT","workflow_dispatch","ready","required_synthetic_tests","controller.py","tests.py","SELECTION.json"]],
+ ["test_09_invented_envelope_roundtrip_full_provenance",["authenticate_envelope","checked[\"source\"]","checked[\"execution\"]","bounded_gzip_verified","raw_object_installed"]],
+ ["test_10_envelope_provenance_flags_size_and_compressed_identity",["integer-false","extra-field","missing-field","compressed-digest","noncanonical-base64","raw=b\"\""]],
+ ["test_11_bounded_gzip_raw_pin_overflow_truncation_and_concatenation",["compressed + gzip.compress","compressed[:-8]","git_blob","sha256","not a gzip stream"]],
+ ["test_12_first_acquisition_latch_one_stream_and_exact_readback",["m.acquire_once()","ORIGINAL_ACQUISITION_LATCH.json","opener.open.call_count, 1","original_zip"]],
+ ["test_13_failed_acquisition_keeps_latch_partial_bytes_and_no_retry",["transport-before","partial","wrong-whole-hash","overflow","opener.open.call_count, 1"]],
+ ["test_14_api_operation_allowlist_http_errors_and_no_retry",["/git/ref/heads/main","PATCH","DELETE","absent_ok=True","denied before I/O"]],
+ ["test_15_git_blob_complete_readback_and_corruption_rejection",["len(calls), 2","encoding","content","bound before write"]],
+ ["test_16_complete_raw_trees_exact_delta_and_absent_prefix",["truncated","duplicate","require_absent_prefix","before_git_blob","changed_expected"]],
+ ["test_17_incomplete_publication_existing_ref_and_lease_refused",["count","partial","ref-retry","refused before API","../escape.json"]],
+ ["test_18_exact158_leaf_publication_fixed_ref_and_unknown_create_latch",["unknown-create","len(body[\"tree\"]), 158","reference_create_attempts","[skip ci]","/git/trees","/git/commits","/git/refs"]],
+ ["test_19_phase27_raw_survives_later_envelope_failure",["standalone_git_blob_readback","scope_completion_independent","completed_objects","second_saved","opened.call_count, 1"]],
+ ["test_20_priority_order_corruption_and_member_overflow_are_retained",["wrong-order","priority-provenance","overflow","truncated","invalid priority cannot publish"]]
+ ];
+ for(const[name,markers]of coverage){
+  const body=lookup(name);
+  for(const marker of markers)check("coverage_"+name+"_"+marker,body.includes(marker)||marker==="duplicate"&&(name.startsWith("test_01")?body.includes('b\'{"x":1,"x":2}\''):body.includes("expected + expected")));
+ }
+ const main=source.slice(source.indexOf("\ndef main():")+1,source.indexOf('\nif __name__ == "__main__":')).trimEnd()+"\n";
+ top.push({name:"main",text:main,pin:H.pin(main)});
+ check("report_cli",main.includes('parser.add_argument("--report", required=True)'));
+ check("memory_bound",main.includes("resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))"));
+ check("cpu_wall_bound",main.includes("resource.setrlimit(resource.RLIMIT_CPU, (120, 120))")&&main.includes("signal.alarm(120)"));
+ check("exact_collected20",main.includes("len(names) != REQUIRED_TESTS or suite.countTestCases() != REQUIRED_TESTS"));
+ check("all20_pass_required",main.includes("result.wasSuccessful() and result.testsRun == REQUIRED_TESTS"));
+ check("all_skip_outcomes_rejected",main.includes("not result.skipped and not result.expectedFailures")&&main.includes("and not result.unexpectedSuccesses"));
+ check("report_exclusive_write",main.includes('with destination.open("xb") as stream:'));
+ check("timeout_stops_suite",source.includes("if isinstance(err[1], TimeoutError):\n            self.stop()"));
+ check("report_exit",main.includes('return 0 if report["status"] == "PASS" else 1'));
+ check("no_native_process",!/\bsubprocess\b|\bos\.system\b|\bos\.exec/.test(source));
+ check("new_cfg_fixture_binding",eq(cfg.tests,fixturePin));
+ check("new_cfg_inert",cfg.ready===false);
+ check("only_two_config_fields",eq(Object.keys(cfg).filter(k=>!eq(cfg[k],oldCfg[k])).sort(),["qualification","tests"]));
+ let reverted=JSON.parse(cfgNewText);
+ for(const op of inverse.inputs_operations){check("inverse_after_"+op.path[0],eq(reverted[op.path[0]],op.after));reverted[op.path[0]]=op.before;}
+ check("whole_config_inverse",JSON.stringify(reverted,null,2)+"\n"===cfgOldText);
+ const wo=inverse.workflow_operation;
+ check("single_bootstrap_region",workflowNew.split(wo.after).length===2&&workflowOld.split(wo.before).length===2);
+ check("whole_workflow_inverse",workflowNew.replace(wo.after,wo.before)===workflowOld);
+ check("full_final_digest",workflowNew.includes("P196_INPUTS_SHA256: "+H.pin(cfgNewText).sha256));
+ check("normalized_workflow_shape",H.pin(workflowNew.replace(H.pin(cfgNewText).sha256,"INPUTS_SHA256_PLACEHOLDER")).sha256===cfg.workflow_shape_sha256);
+ check("final_source_binding",eq(cfg.controller,H.pin(controller)));
+ check("final_metadata_exact",eq(cfg.bindings,oldCfg.bindings));
+ check("final_limits_exact",eq(cfg.limits,oldCfg.limits));
+ check("final_stage_pending",cfg.source_stage.commit==="PENDING_IMMUTABLE_SOURCE_STAGE"&&cfg.reviews.full_controller_fixture_workflow_peer===null);
+ return{schema:"p196-native218-missing139-independent-fixture-comparison-v1",status:checks.every(x=>x.pass)?"SOURCE_API_AND_BINDING_PASS_NOT_INVOKED":"STATIC_REVIEW_FAILURE",
+ counts:{checks:checks.length,failures:checks.filter(x=>!x.pass).length,tests:tests.length,methods:methods.length,controller_APIs:calls.length},
+ checks,methods,top_level_main:top,current_controller_APIs:calls,coverage,
+ bindings:{fixture:fixturePin,controller:H.pin(controller),inert_inputs:H.pin(cfgNewText),workflow:H.pin(workflowNew)},
+ execution:{Python:0,synthetic_fixture:0,controller:0,original_artifact:0,original_log:0,ZIP:0,gzip:0,Git_mutations:0},
+ qualification:"Complete fixture source reading and static API/metadata comparison only. The20 hosted cases have not been invoked; their required gate remains unchanged."};
+}
