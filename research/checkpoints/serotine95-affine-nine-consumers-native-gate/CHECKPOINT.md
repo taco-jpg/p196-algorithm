@@ -1,11 +1,9 @@
-# Inactive fixed Sixteen repair / three unattempted / two new affine profiles
+# Inactive fixed three carry-port profiles
 
-Exact scope: six new modules, ten complete endpoints, eighteen stages, six original imports. Actual inactive base aa6c5fb2907019d1f9afb07785a8583a2c13a4dd.
+Exact order: TwoNineAffineUpperIncomingProfile full2, FourteenThirteenNineIncomingProfile full1, OneSevenSixCarryPortIncomingProfile full1. Scope is three new modules, four complete endpoints, nine native stages and six original import-only modules. All three selected paired sources and genuine peer reports are immutable.
 
-Saved original run51983357077 accepted zero modules. It failed the original Sixteen proof and left TenNineOne, FiveNineSmall and SevenSixEleven unattempted. The repaired Sixteen pair has a genuine exact-delta/API review. Root UpperSmall and R134 FourteenFourThree have separate genuine source reviews. The same twenty-six accepted targets are excluded. Incoming NG branches and pure compositions are outside this fixed selection.
+Actual inactive base 7ce6e2e17793f15f1c777912b0c4e311064ef086 preserves the successful six/full10/18 original result. All thirty-two established targets are excluded; no accepted proof is selected for replay. The original six-module restoration and111 grafts remain unchanged. SevenSixNine and FourteenFourFour are outside this scope.
 
-Controller changes are eighteen complete reversible substitutions; workflow changes are three display labels. The strict stage, parsers, resource limits, restoration implementation, old-six bindings and111 grafts remain unchanged. Five count/identity-bearing callables change; twenty-seven whole callables and both closures remain exact.
+Controller changes are nineteen reversible identity/count/pin substitutions, including the fixed-three scope schema. Workflow changes are three display labels only. Twenty-seven of thirty-two whole callables and both nested closures remain exact; the remaining five callables change only by recorded literals. The strict parser, runtime, replay, axioms, source/object integrity, caps and restoration engines retain the accepted implementation.
 
-Authorship: Incoming authored TenNineOne and SevenSixEleven, with genuine R126 source reviews; R134 authored FourteenFourThree, with the genuine Root source review. R134 prepared this control packet. Root and Incoming current control approvals are pending.
-
-No ref, original endpoint, binary, production validator, intake or native action was performed.
+R126 prepared this packet and authored the second and third sources. Their genuine Root/R134 source reports remain bound; Incoming authored the first source with the existing genuine R126 report. Root and Incoming separately review current controls. Scope and approval fields remain UNFROZEN/null pending their real reviews and Root activation. No native, original endpoint, binary, intake, accepted proof replay, or ref action occurred.
