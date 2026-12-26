@@ -1,0 +1,75 @@
+{
+  "schema": "p196.actual196-tagged-clock.stable-machine-interface-draft.v1",
+  "status": "STABLE_MACHINE_BODY_FULL_PHYSICAL_PROOF_PACKAGE_IN_PREPARATION",
+  "namespace": "Actual196AZeroTaggedClock",
+  "module": "P196.Actual196AZeroTaggedClock",
+  "entries": [
+    {
+      "name": "UpperFrame",
+      "raw_text": "structure UpperFrame where\n  xp : Nat\n  xl : Nat\n  xh : Nat\n  yp : Nat\n  yl : Nat\n  yh : Nat\n  zl : Nat\n  zh : Nat\n  deriving DecidableEq"
+    },
+    {
+      "name": "Frame",
+      "raw_text": "structure Frame where\n  upper : UpperFrame\n  base : Actual196AZeroSixClockGapBound.Frame\n  deriving DecidableEq"
+    },
+    {
+      "name": "PrefixGuard",
+      "raw_text": "def PrefixGuard (j i x y z : Nat) : Prop :=\n  if i = 1 then\n    if j = 0 then x = 2 ∧ y = 4 ∧ z = 9\n    else if j = 1 then x = 12 ∧ y = 5 ∧ z = 9\n    else x = 5 ∧ y = 7 ∧ z = 14\n  else if i = 2 then\n    if j = 0 then x = 8 ∧ y = 17 ∧ z = 15\n    else if j = 1 then x = 14 ∧ y = 9 ∧ z = 15\n    else (x = 2 ∨ x = 11) ∧ y = 7 ∧ z = 15\n  else True"
+    },
+    {
+      "name": "upperStep",
+      "raw_text": "def upperStep (j i : Nat) (s : UpperFrame) (x a b c : Nat) :\n    Option (Nat × UpperFrame) :=\n  let xp := if ninthGrowth j = 1 then s.xp else x\n  let y := (x+s.xl)%10 + (xp+a)%10\n  let yp := if eighthGrowth j = 1 then s.yp else y\n  let z := (y+s.yl)%10 + (yp+b)%10\n  let w := (z+s.zl)%10 + (z+c)%10\n  if s.xh = (xp+a)/10 ∧\n      (ninthGrowth j = 0 ∨ a=x/10 ∨ a=(x+1)/10) ∧\n      s.yh = (yp+b)/10 ∧\n      (eighthGrowth j = 0 ∨ b=y/10 ∨ b=(y+1)/10) ∧\n      s.zh = (z+c)/10 ∧ y≤18 ∧ z≤18 ∧ w≤18 ∧\n      PrefixGuard j i x y z\n  then some (w,⟨if ninthGrowth j=1 then x else 0,(x+s.xl)/10,a,\n    if eighthGrowth j=1 then y else 0,(y+s.yl)/10,b,(z+s.zl)/10,c⟩)\n  else none"
+    },
+    {
+      "name": "step",
+      "raw_text": "def step (j i wanted : Nat) (s : Frame)\n    (x a b c bw bu z4 z3 z2 z1 : Nat) : Option Frame :=\n  match upperStep j i s.upper x a b c with\n  | none => none\n  | some (w,t) =>\n    match Actual196AZeroSixClockGapBound.step wanted s.base w bw bu z4 z3 z2 z1 with\n    | none => none\n    | some q => some ⟨t,q⟩"
+    },
+    {
+      "name": "Next",
+      "raw_text": "def Next (j i wanted : Nat) (s t : Frame) : Prop :=\n  ∃ x : Fin 19, ∃ a b c bw bu z4 z3 z2 z1 : Fin 2,\n    step j i wanted s x.val a.val b.val c.val bw.val bu.val\n      z4.val z3.val z2.val z1.val = some t"
+    },
+    {
+      "name": "Certificate",
+      "raw_text": "def Certificate (j i wanted : Nat) (s : Frame) (next : List Frame) : Prop :=\n  ∀ x : Fin 19, ∀ a b c : Fin 2,\n    match upperStep j i s.upper x.val a.val b.val c.val with\n    | none => True\n    | some (w,t) =>\n      ∀ bw bu z4 z3 z2 z1 : Fin 2,\n        match Actual196AZeroSixClockGapBound.step wanted s.base w\n          bw.val bu.val z4.val z3.val z2.val z1.val with\n        | none => True\n        | some q => (⟨t,q⟩ : Frame) ∈ next"
+    },
+    {
+      "name": "initial",
+      "raw_text": "def initial (j : Nat) : Frame :=\n  if j=0 then\n    ⟨⟨0,0,0,0,0,0,0,1⟩,Actual196AZeroSixClockGapBound.initial⟩\n  else if j=1 then\n    ⟨⟨0,0,1,13,1,1,0,1⟩,Actual196AZeroSixClockGapBound.initial⟩\n  else\n    ⟨⟨11,1,1,0,0,0,0,1⟩,Actual196AZeroSixClockGapBound.initial⟩"
+    },
+    {
+      "name": "physicalUpper",
+      "raw_text": "def physicalUpper (j L i : Nat) (z y x : Nat → Nat) : UpperFrame :=\n  ⟨if ninthGrowth j=1 then x (i-1) else 0,\n    carry x i,carry x (L-2-eighthGrowth j-ninthGrowth j+ninthGrowth j-i),\n    if eighthGrowth j=1 then y (i-1) else 0,\n    carry y i,carry y (L-2-eighthGrowth j+eighthGrowth j-i),\n    carry z i,carry z (L-2-i)⟩"
+    },
+    {
+      "name": "physicalFrame",
+      "raw_text": "def physicalFrame (j L i : Nat) (v1 v2 v3 v4 u w z y x : Nat → Nat) : Frame :=\n  ⟨physicalUpper j L i z y x,\n    Actual196AZeroSixClockGapBound.physicalFrame L i v1 v2 v3 v4 u w⟩"
+    }
+  ],
+  "base_Frame_source": {
+    "blob": "c45b88c5eea59a8f4ee93a952f8b138ac3b0ecda",
+    "sha256": "f5a59e3d09fc29540dd787604b042d5f3ffafd6f3b2e37cf536584442b52c9a4",
+    "bytes": 26296
+  },
+  "base_Frame_fields": [
+    "wPrev",
+    "wLow",
+    "wHigh",
+    "uPrev",
+    "uLow",
+    "uHigh",
+    "l4",
+    "h4",
+    "l3",
+    "h3",
+    "l2",
+    "h2",
+    "l1",
+    "h1"
+  ],
+  "scope": "Machine bodies include tag0 for Root's separate tenth-row extension. Current new mathematical certificates exclude tag1 or constrain tag2; tag0 is not excluded here.",
+  "execution": {
+    "Lean": 0,
+    "native": 0
+  },
+  "planned_exact_input_physical_API": "physical_step_eq j wanted L i p v1 v2 v3 v4 u w z y x (h : NineRows j L p v1 v2 v3 v4 u w z y x) hi0 hi hemitted"
+}

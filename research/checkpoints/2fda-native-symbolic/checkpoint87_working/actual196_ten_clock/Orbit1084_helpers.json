@@ -1,0 +1,142 @@
+{
+  "schema": "p196.actual196-ten-clock.complete-independent-data-helpers.v1",
+  "reviewer": "/root/orbit_route",
+  "scope": "Pure JavaScript source/text/graph and finite mathematical data checks. No Lean, AST, project restoration helper, accepted binary, replay or activation.",
+  "functions": {
+    "auditTenClock": "function auditTenClock(ctx, pinOf, extract, utf8) {\n  const checks=[], add=(name,pass,details)=>checks.push({name,pass:!!pass,...(details===undefined?{}:{details})});\n  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n  const equalPin=(a,b)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>a[k]===b[k]);\n  const s=ctx.current.raw, old=ctx.original.raw, delta=JSON.parse(ctx.delta.raw);\n  for(const [name,o] of Object.entries(ctx.authorities)) add(\"raw_identity:\"+name,equalPin(pinOf(o.raw),o.pin),o.pin);\n  add(\"source_delta_baseline\",equalPin(delta.baseline,ctx.original.pin));\n  add(\"source_delta_successor\",equalPin(delta.successor,ctx.current.pin));\n  add(\"source_delta_unique_before\",old.split(delta.before).length-1===1);\n  add(\"source_delta_unique_after\",s.split(delta.after).length-1===1);\n  add(\"source_delta_forward\",old.replace(delta.before,delta.after)===s);\n  add(\"source_delta_reverse\",s.replace(delta.after,delta.before)===old);\n  add(\"source_delta_minus19\",ctx.current.pin.bytes===ctx.original.pin.bytes-19);\n  const decls=[...s.matchAll(/^(?:(private|protected|noncomputable) )?(theorem|def|structure|abbrev) (\\w+)/gm)].map(m=>({modifier:m[1]||null,kind:m[2],name:m[3],start:m.index}));\n  const originalDecls=[...old.matchAll(/^(?:(private|protected|noncomputable) )?(theorem|def|structure|abbrev) (\\w+)/gm)].map(m=>({modifier:m[1]||null,kind:m[2],name:m[3],start:m.index}));\n  add(\"same_ordered_declaration_inventory\",eq(decls.map(d=>[d.modifier,d.kind,d.name]),originalDecls.map(d=>[d.modifier,d.kind,d.name])));\n  add(\"declaration_counts\",decls.length===53&&decls.filter(d=>d.kind===\"theorem\").length===44&&decls.filter(d=>d.kind===\"def\").length===7&&decls.filter(d=>d.kind===\"structure\").length===2);\n  const header=t=>t.includes(\":=\")?t.slice(0,t.indexOf(\":=\")).trimEnd():t;\n  const declarationRows=[];\n  for(const d of decls) {\n    const a=extract(s,d.name,d.start),o=extract(old,d.name,originalDecls.find(x=>x.name===d.name).start);\n    add(\"unchanged_header:\"+d.name,header(a.text)===header(o.text));\n    if(d.name!==\"physical_initial\") add(\"unchanged_body:\"+d.name,a.text===o.text);\n    declarationRows.push({...d,header:header(a.text),header_pin:pinOf(header(a.text)),body_pin:pinOf(a.text)});\n  }\n  add(\"all53_headers_preserved\",declarationRows.length===53);\n  const imports=[...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]),prints=[...s.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]);\n  add(\"sole_project_import\",eq(imports,[\"P196.Actual196AZeroTaggedClock\"]));\n  add(\"exact3_prints\",eq(prints,[\"tag_zero_no_seventh_nine_or_return\",\"joined_tag_zero_gap_le_three\",\"actual_A0_gap_le_four\"]));\n  add(\"all_options_unchanged\",eq(s.match(/^set_option .*$/gm),old.match(/^set_option .*$/gm)));\n  add(\"four_options_retained\",eq(s.match(/^set_option .*$/gm),[\"set_option autoImplicit false\",\"set_option Elab.async false\",\"set_option maxRecDepth 100000\",\"set_option maxHeartbeats 4000000\"]));\n  add(\"581_terminated_source_lines\",s.split(\"\\n\").length-1===581&&s.endsWith(\"\\n\"));\n  add(\"no_new_admission_or_axiom_command\",!/\\b(?:sorry|admit|axiom|unsafe)\\b/.test(s.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\")));\n  for(const e of ctx.provenance.public_endpoints) {\n    const name=e.name.split(\".\").pop(),row=declarationRows.find(x=>x.name===name);\n    add(\"public_endpoint_header:\"+name,row&&row.header===e.header&&equalPin(pinOf(row.header),e.pin));\n  }\n  for(const name of [\"reverse_choice\",\"overflow_adjacent_digits\",\"preceding_reverse\"]) {\n    const a=extract(s,name),b=extract(ctx.six.raw,name);\n    add(\"exact_attributed_helper:\"+name,a.text===b.text,{source:ctx.six.pin,body_pin:pinOf(a.text)});\n  }\n  const ca=extract(s,\"reverse_choice\"),cb=extract(s,\"preceding_reverse\");\n  add(\"copied_block_pin\",equalPin(pinOf(s.slice(ca.start,cb.end)+\"\\n\\n\"),ctx.provenance.reuse.copied_helpers.block_pin));\n\n  for(const a of ctx.independentAPIs.entries) {\n    const raw=ctx.bodies[a.source.blob];\n    add(\"API_source:\"+a.name,typeof raw===\"string\"&&equalPin(pinOf(raw),a.source));\n    add(\"API_exact_span:\"+a.name,raw.slice(a.start_character,a.end_character)===a.excerpt&&equalPin(pinOf(a.excerpt),a.excerpt_pin));\n    add(\"API_UTF8_offsets:\"+a.name,utf8(raw.slice(0,a.start_character)).length===a.start_byte&&utf8(raw.slice(0,a.end_character)).length===a.end_byte);\n  }\n  add(\"independent_API_inventory\",ctx.independentAPIs.entries.length===47&&ctx.independentAPIs.full_source_bodies.length===8);\n  for(const a of ctx.authorAPIs.entries) {\n    const raw=ctx.bodies[a.source.blob];\n    add(\"author_API_exact_span:\"+a.name,raw.slice(a.start_character,a.end_character)===a.excerpt&&equalPin(pinOf(a.excerpt),a.excerpt_pin)&&utf8(raw.slice(0,a.start_character)).length===a.start_byte&&utf8(raw.slice(0,a.end_character)).length===a.end_byte);\n  }\n  add(\"author_API_inventory\",ctx.authorAPIs.entries.length===42&&ctx.authorAPIs.full_source_bodies.length===7);\n  add(\"author_API_comment_boundary_qualified\",ctx.independentAPIs.boundary_notes.length===1&&ctx.independentAPIs.boundary_notes[0].name===\"Actual196AZeroSixClockGapBound.Frame\");\n  const C=ctx.closure,B=ctx.baselineClosure,N=new Map(C.nodes.map(x=>[x.module,x])),idx=new Map(C.order.map((x,i)=>[x,i])),project=C.edges.filter(e=>e[1]!==\"Std\"),std=C.edges.filter(e=>e[1]===\"Std\");\n  add(\"closure_exact_counts\",C.total===142&&C.nodes.length===142&&C.order.length===142&&C.accepted_count===137&&C.pending_count===5&&project.length===234&&std.length===5);\n  add(\"closure_unique_nodes_and_order\",N.size===142&&idx.size===142);\n  add(\"closure_reported_missing_cycles\",C.missing.length===0&&C.cycles.length===0);\n  const pending=C.nodes.filter(n=>!/ACCEPTED/.test(n.status));\n  add(\"five_pending_names\",eq(pending.map(n=>n.module).sort(),[\"P196.Actual196AZeroEarlierClock\",\"P196.Actual196AZeroSixClockGapBound\",\"P196.Actual196AZeroEarlierInverse\",\"P196.Actual196AZeroTaggedClock\",\"P196.Actual196AZeroTenClockGapBound\"].sort()));\n  for(const n of B.nodes) {\n    const q=N.get(n.module);\n    add(\"inherited_source_and_imports:\"+n.module,!!q&&eq(n.source,q.source)&&eq(n.imports,q.imports));\n    if(/ACCEPTED/.test(n.status)) add(\"complete_accepted_record:\"+n.module,eq(n,q));\n  }\n  add(\"accepted_authorities_preserved\",eq(C.accepted_map,B.accepted_map)&&eq(C.accepted_NineRun_authority,B.accepted_NineRun_authority)&&eq(C.metadata_authority,B.metadata_authority));\n  add(\"only_one_added_module\",C.nodes.filter(n=>!B.nodes.some(b=>b.module===n.module)).length===1&&equalPin(N.get(C.module).source,ctx.current.pin));\n  const edgeKey=e=>JSON.stringify(e),sortEdges=a=>a.map(edgeKey).sort();\n  add(\"closure_declared_edges_exact\",eq(sortEdges(C.edges),sortEdges(C.nodes.flatMap(n=>n.imports.map(i=>[n.module,i])))));\n  add(\"inherited_edges_plus_one_exact\",eq(sortEdges(C.edges),sortEdges([...B.edges,[\"P196.Actual196AZeroTenClockGapBound\",\"P196.Actual196AZeroTaggedClock\"]])));\n  for(const [a,b] of C.edges) add(\"topological_edge:\"+a+\"->\"+b,N.has(a)&&(b===\"Std\"||(N.has(b)&&idx.get(b)<idx.get(a))));\n  const reach=new Set();function visit(n){if(reach.has(n))return;reach.add(n);for(const i of N.get(n).imports)if(i!==\"Std\")visit(i);}visit(C.module);\n  add(\"all_nodes_reachable_from_target\",reach.size===142&&C.nodes.every(n=>reach.has(n.module)));\n  for(const key of [\"TaggedClock\",\"SixClock\"]) {\n    const n=N.get(\"P196.Actual196AZero\"+(key===\"TaggedClock\"?\"TaggedClock\":\"SixClockGapBound\"));\n    add(\"current_corrected_dependency:\"+key,equalPin(n.source,ctx.intake.current_dependencies[key]));\n  }\n  add(\"Cap1926_binds_current_TaggedClock\",ctx.capTagged.counts.total===1926&&ctx.capTagged.findings.remaining.length===0&&equalPin(ctx.capTagged.current_source,N.get(\"P196.Actual196AZeroTaggedClock\").source)&&ctx.capTagged.strict.compilation===\"PENDING\"&&ctx.capTagged.strict.admission===\"NOT_CLAIMED\");\n  add(\"Cap113_binds_current_SixClock\",ctx.capSix.checks.total===113&&ctx.capSix.remaining_findings.length===0&&equalPin(ctx.capSix.current_source,N.get(\"P196.Actual196AZeroSixClockGapBound\").source)&&ctx.capSix.strict.compiled===false);\n\n  const F=ctx.finite,parseFrame=t=>(t.match(/\\d+/g)||[]).map(Number);\n  const levelDecl=extract(s,\"level\").text,parsedLevels={};\n  for(const m of levelDecl.matchAll(/  \\| (\\d+) => ([\\s\\S]*?)(?=\\n  \\||$)/g)) {\n    const values=parseFrame(m[2]);if(values.length%25)throw Error(\"Malformed literal level \"+m[1]);\n    parsedLevels[m[1]]=[];for(let i=0;i<values.length;i+=25)parsedLevels[m[1]].push(values.slice(i,i+25));\n  }\n  parsedLevels[\"7\"]=[];\n  for(let i=0;i<=7;i++) add(\"literal_level:\"+i,eq(parsedLevels[i],F.levels[i]));\n  const closed=decls.filter(x=>/^row_\\d+_\\d+$|^return_row_\\d+$/.test(x.name));\n  add(\"exact28_closed_certificates\",closed.length===28&&F.records.length===28);\n  const finiteBindings=[];\n  for(const d of closed) {\n    const q=extract(s,d.name),m=q.text.match(/Certificate (\\d+) (\\d+) \\((⟨[\\s\\S]*?⟩)\\) (\\(level (\\d+)\\)|\\[\\]) := by\\n  decide \\+kernel$/);\n    if(!m)throw Error(\"Unparsed finite certificate \"+d.name);\n    const record=F.records.find(r=>r.name===d.name),input=parseFrame(m[3]),next=m[5]===undefined?[]:parsedLevels[m[5]];\n    add(\"finite_literal_input:\"+d.name,!!record&&+m[1]===record.index&&+m[2]===record.wanted&&eq(input,record.state)&&input.length===25);\n    add(\"independent_transition_result:\"+d.name,record.direct_balance_exact&&record.covered&&record.successors.every(x=>next.some(y=>eq(x,y))));\n    add(\"finite_target_list:\"+d.name,(record.wanted===9&&+m[5]===record.index)||(record.wanted===16&&m[4]===\"[]\"&&record.index===7));\n    add(\"unchanged_certificate_body:\"+d.name,q.text===extract(old,d.name).text);\n    finiteBindings.push({name:d.name,index:+m[1],wanted:+m[2],state:input,target_level:m[5]===undefined?null:+m[5],declaration_pin:pinOf(q.text),independent_successors:record.successors});\n  }\n  const norm=a=>a.map(JSON.stringify).sort();\n  for(let i=0;i<7;i++){\n    const records=F.records.filter(r=>r.wanted===9&&r.index===i+1);\n    const union=[...new Set(records.flatMap(r=>r.successors.map(JSON.stringify)))].map(JSON.parse);\n    add(\"complete_frontier:\"+i,eq(norm(records.map(r=>r.state)),norm(parsedLevels[i]))&&eq(norm(union),norm(parsedLevels[i+1])));\n  }\n  add(\"terminal_nine_and_return_empty\",F.records.filter(r=>r.index===7).every(r=>r.successors.length===0)&&F.records.filter(r=>r.index===7&&r.wanted===9).length===6&&F.records.filter(r=>r.index===7&&r.wanted===16).length===6);\n  add(\"independent_levels\",eq(F.level_counts,[1,2,4,2,5,2,6,0]));\n  add(\"finite_domain_representation\",F.logical_full_input_combinations===28*19*1024&&F.certificate_count===28&&F.all_pass===true);\n  add(\"author_independent_frontier_agreement\",eq(ctx.authorAudit.finite.level_sizes,F.level_counts)&&ctx.authorAudit.finite.certificates===28&&ctx.authorAudit.finite.represented_full_choices===28*19*1024);\n  const outerRows=[];for(let a=1;a<=18;a++)for(let z=0;z<=1;z++)for(let g=0;g<=1;g++){\n    const low=Math.floor(a/10),high=Math.floor((a+z)/10),emitted=g===0?2*a+z-10*(low+g):a+1-10*low;\n    const admitted=high===g&&emitted===1;\n    if(admitted)outerRows.push({q0:a,z,g});\n    add(\"outer_one_scalar:\"+a+\"/\"+z+\"/\"+g,!admitted||(g===1&&a===10));\n  }\n  add(\"outer_one_exact_survivors\",eq(outerRows,[{q0:10,z:0,g:1},{q0:10,z:1,g:1}])&&eq(outerRows,ctx.authorAudit.outer_one_scalar));\n  add(\"author_intake_source\",equalPin(ctx.intake.source,ctx.current.pin)&&equalPin(ctx.provenance.source,ctx.current.pin));\n  add(\"author_reported_counts\",ctx.intake.counts.theorems===44&&ctx.intake.counts.definitions===7&&ctx.intake.counts.structures===2&&ctx.intake.counts.closed_finite_certificates===28&&ctx.intake.counts.API_spans===42&&ctx.intake.counts.closure_nodes===142);\n  add(\"author_audit_all508\",ctx.authorAudit.count===508&&ctx.authorAudit.all_pass===true&&ctx.authorAudit.checks.length===508&&ctx.authorAudit.checks.every(x=>x.pass===true));\n  add(\"no_strict_result_claimed\",ctx.intake.strict.compiled===false&&ctx.intake.strict.replayed===false&&ctx.intake.strict.axioms_audited===false&&ctx.intake.strict.admitted===false&&ctx.intake.actual196_resolved===false);\n  return {schema:\"p196.actual196-ten-clock.complete-independent-data-audit.v1\",source:ctx.current.pin,checks,count:checks.length,all_pass:checks.every(x=>x.pass),failures:checks.filter(x=>!x.pass),declarations:declarationRows,finite_bindings:finiteBindings,outer_one_scalar:outerRows,API_boundary_qualification:ctx.independentAPIs.boundary_notes,closure_pending_classification:pending,execution:{native:0,Lean:0,accepted_binary_decode:0,accepted_rebuild:0,activation:0,rerun:0}};\n}",
+    "tenRowsFinite": "function tenRowsFinite(state,index,wanted,balanceMode){\n const rowSpecs=[\n  {g:1,p:state[0],l:state[1],h:state[2]},\n  {g:0,p:0,l:state[4],h:state[5]},\n  {g:0,p:0,l:state[7],h:state[8]},\n  {g:0,p:0,l:state[9],h:state[10]},\n  {g:1,p:state[11],l:state[12],h:state[13]},\n  {g:1,p:state[14],l:state[15],h:state[16]},\n  {g:0,p:0,l:state[17],h:state[18]},\n  {g:0,p:0,l:state[19],h:state[20]},\n  {g:0,p:0,l:state[21],h:state[22]},\n  {g:0,p:0,l:state[23],h:state[24]}\n ];\n const outputs=new Map();let bitChoicesVisited=0,completedAssignments=0;\n function rec(k,q,path){\n  if(k===10){\n   completedAssignments++;\n   if(q!==wanted)return;\n   const p=path,vector=[p[0].q,p[0].low,p[0].bit,0,p[1].low,p[1].bit,0,p[2].low,p[2].bit,p[3].low,p[3].bit,p[4].q,p[4].low,p[4].bit,p[5].q,p[5].low,p[5].bit,...p.slice(6).flatMap(x=>[x.low,x.bit])];\n   outputs.set(JSON.stringify(vector),vector);return;\n  }\n  if(index===1&&k>=1&&k<=3&&q!==[0,2,4,9][k])return;\n  if(index===2&&k>=1&&k<=3&&q!==[0,8,17,15][k])return;\n  const row=rowSpecs[k],mirror=row.g?row.p:q;\n  for(let bit=0;bit<2;bit++){\n   bitChoicesVisited++;\n   const high=Math.floor((mirror+bit)/10),low=Math.floor((q+row.l)/10);\n   if(high!==row.h)continue;\n   if(row.g&&bit!==Math.floor(q/10)&&bit!==Math.floor((q+1)/10))continue;\n   const output=balanceMode?q+mirror+row.l+bit-10*(low+high):(q+row.l)%10+(mirror+bit)%10;\n   if(output<0||output>18)continue;\n   rec(k+1,output,[...path,{q,low,bit}]);\n  }\n }\n for(let a=0;a<19;a++)rec(0,a,[]);\n return {states:[...outputs.values()],bitChoicesVisited,completedAssignments};\n}",
+    "checkFiniteRecords": "function checkFiniteRecords(inputs, transition) {\n const norm=xs=>xs.map(x=>JSON.stringify(x)).sort(),records=[];\n let visited=0,completed=0;\n for(const r of inputs.records){\n  const direct=transition(r.state,r.index,r.wanted,false),balance=transition(r.state,r.index,r.wanted,true);\n  visited+=direct.bitChoicesVisited;completed+=direct.completedAssignments;\n  records.push({name:r.name,index:r.index,wanted:r.wanted,state:r.state,successors:direct.states,\n    direct_balance_exact:JSON.stringify(norm(direct.states))===JSON.stringify(norm(balance.states)),\n    stored_result_exact:JSON.stringify(norm(direct.states))===JSON.stringify(norm(r.successors))});\n }\n return{records,bit_choices_visited_direct:visited,complete_assignments_after_guards_direct:completed,\n logical_full_input_combinations:records.length*19*1024,\n all_pass:records.every(r=>r.direct_balance_exact&&r.stored_result_exact)};\n}",
+    "extractDeclaration": "function extractDecl(raw,name,expectedStart){const safe=name.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\");const re=new RegExp(\"^(?:(?:private|protected|noncomputable) )?(?:theorem|def|abbrev|structure) \"+safe+\"\\\\b\",\"gm\");const matches=[...raw.matchAll(re)].filter(m=>expectedStart===undefined||m.index===expectedStart);if(matches.length!==1)throw Error(\"Declaration ambiguous \"+name+\" \"+matches.length);const start=matches[0].index;const next=/^(?:(?:private|protected|noncomputable) )?(?:theorem|def|abbrev|structure|inductive)\\b|^(?:namespace|end|#print|set_option)\\b/gm;next.lastIndex=start+matches[0][0].length;const m=next.exec(raw);let end=m?m.index:raw.length;const comment=raw.lastIndexOf(\"\\n/--\",end);if(comment>start&&raw.slice(comment,end).includes(\"-/\"))end=comment+1;while(end>start&&/\\s/.test(raw[end-1]))end--;return {start,end,text:raw.slice(start,end)};}"
+  },
+  "input_authorities": {
+    "a0_ten_clock_current_source": {
+      "blob": "03c042ec9561f78b7723307ddc27fc807fbc695f",
+      "sha256": "6231e432611366cef5594ef73c1108374586c1bee1ad293a99bfd70340f28b0d",
+      "bytes": 24807
+    },
+    "a0_ten_clock_root_source": {
+      "blob": "3bb92e7ec43725ad6f4d4991c9558844c17e7bf1",
+      "sha256": "9661fdbc6abc731a3e7734edfc147490a2c795f9ba32ec10596b891be1c9e5ca",
+      "bytes": 24826
+    },
+    "a0_ten_clock_source_delta": {
+      "blob": "d350fc2feb49e896484788a6e30146a320ad291f",
+      "sha256": "cb15a55bfeb0ec1d242283e76ce85569ade626b2084cc8e61ea2ffe5051656ea",
+      "bytes": 969
+    },
+    "a0_ten_clock_root_intake": {
+      "blob": "7740efa3079a25d7a78f2494e213259dac41977b",
+      "sha256": "d8d5129f566025dcafc2ef03e4dbe958038d5a5ba6f67bccd70ac9048cb1edd5",
+      "bytes": 3686
+    },
+    "a0_ten_clock_root_provenance": {
+      "blob": "80cc9a038cfd034761528acde102348ce7b1714a",
+      "sha256": "a4c8da33ba4facffc9ab9b3f076f89ee5a91a9dd6061042147b441e58dd39669",
+      "bytes": 8743
+    },
+    "a0_ten_clock_root_apis": {
+      "blob": "748a925c82460adfa5101b417ffb4b791510aff6",
+      "sha256": "55c05a69fe643747c0d842f18355f76caa54a50f8e345149f6936ffbd0bb74e6",
+      "bytes": 50591
+    },
+    "a0_ten_clock_root_closure": {
+      "blob": "7ef0c76e81a9369d83f95af18e847a0d97ca3aac",
+      "sha256": "22adbdb7b2bffe34efd194fe3ef3882e96c5823918d7c878cde8c4c9e07eacb6",
+      "bytes": 96621
+    },
+    "a0_ten_clock_root_audit": {
+      "blob": "26b24b8af8c4b5e259784a5eca8594550b918397",
+      "sha256": "2ba5069f77f90eb4900fd6c7384375705646640a4d4d337ea6e5d198ecee262e",
+      "bytes": 97978
+    },
+    "a0_ten_clock_root_helpers": {
+      "blob": "bacf843c266ad45c4f6a5d155d0ae5d8d74c0fb2",
+      "sha256": "cf2808be1624058652640a6e93c6ead626391863aa2e406dbae370624877b11f",
+      "bytes": 15250
+    },
+    "a0_ten_clock_tagged_independent_review": {
+      "blob": "b9176887254dd67058d81cb47450589505914533",
+      "sha256": "00ba336610e30c32053834bab3b1f5abed90991c9d3c2ea480f966ef4c56e7c5",
+      "bytes": 12829
+    },
+    "a0_ten_clock_six_independent_addendum": {
+      "blob": "0d327814bf117afde5c0588fec0b86f182335aa2",
+      "sha256": "70b313fe1d04587625d2bb26770005fb68cf6cf4053b1d6a9a3700c6857d507e",
+      "bytes": 3171
+    },
+    "a0_six_clock_symmetry_repair_source_published": {
+      "blob": "4aeab368b0700c0c6e2eb740f6b9a302812bfbdc",
+      "sha256": "2a0de2375fad6cd2861df7f8f5ca2f1a2bf2ea3e1d6dc0673b4a745e8f3a0681",
+      "bytes": 26302
+    },
+    "a0_tagged_clock_repair_source_published": {
+      "blob": "b02950c60768499bdf311a9736e05249bce23aa8",
+      "sha256": "69064f89170502a0e8a856fbeceab4c0fe7af315f10c6290622436bd6ea0ae4f",
+      "bytes": 76077
+    },
+    "a0_ten_clock_previous_columns_source": {
+      "blob": "0627fd8413ed702cf77112898a4be969d1be6e7b",
+      "sha256": "277ae593045686ad29a01f10736e467911c521d7a5b4be7d9e6f7fa8e12d42d8",
+      "bytes": 6941
+    },
+    "a0_ten_clock_core_list_source": {
+      "blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+      "bytes": 148264,
+      "mode": 292
+    }
+  },
+  "defining_bodies": [
+    {
+      "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "bytes": 218799
+    },
+    {
+      "blob": "0e6940925d04ed18948f7160d24cac93754ea4ca",
+      "sha256": "f60800f98e4a61bcae518796be93d9b3c0ddd39626f1bd9d1d9acd751efdd352",
+      "bytes": 25357
+    },
+    {
+      "blob": "214ad919e544f1f0c7b1ceaf873cc497da4e50b9",
+      "sha256": "0123f64845508b2afa25a575c875139641129b4671a783cfb6fee14ebac8bae7",
+      "bytes": 4677
+    },
+    {
+      "blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+      "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+      "bytes": 12661
+    },
+    {
+      "blob": "b02950c60768499bdf311a9736e05249bce23aa8",
+      "sha256": "69064f89170502a0e8a856fbeceab4c0fe7af315f10c6290622436bd6ea0ae4f",
+      "bytes": 76077
+    },
+    {
+      "blob": "4aeab368b0700c0c6e2eb740f6b9a302812bfbdc",
+      "sha256": "2a0de2375fad6cd2861df7f8f5ca2f1a2bf2ea3e1d6dc0673b4a745e8f3a0681",
+      "bytes": 26302
+    },
+    {
+      "blob": "0627fd8413ed702cf77112898a4be969d1be6e7b",
+      "sha256": "277ae593045686ad29a01f10736e467911c521d7a5b4be7d9e6f7fa8e12d42d8",
+      "bytes": 6941
+    },
+    {
+      "blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+      "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+      "bytes": 148264
+    }
+  ],
+  "baseline_closure": {
+    "blob": "1f962ab434f88e2727b372623ad76ad230a5b105",
+    "sha256": "040eb14196743164ce983fcb81c6c9fb3b14950aed090fb93801eceab117dda4",
+    "bytes": 97009
+  },
+  "hashing_authority": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407
+  },
+  "context_note": "auditTenClock takes the named pinned text objects, parsed JSON authority objects, independently bound API spans and finite records preserved in the full audit bundle. pinOf, extract and utf8 are explicit functional parameters. The caller supplies no binary objects."
+}

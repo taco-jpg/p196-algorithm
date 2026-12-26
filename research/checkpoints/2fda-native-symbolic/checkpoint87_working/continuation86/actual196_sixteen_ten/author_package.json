@@ -1,0 +1,3442 @@
+{
+  "schema": "p196.actual196-sixteen-ten-predecessor.source-review-intake.v1",
+  "status": "AUTHOR_COMPLETE_INDEPENDENT_REVIEW_AND_STRICT_EXECUTION_PENDING",
+  "module": "P196.Actual196SixteenTenPredecessor",
+  "source": {
+    "blob": "f2727ce4d51db649461a8c1ebf332a5dfd287a8e",
+    "sha256": "b414571aecee1d04af139180d547b4926ce68adc7187a8c246b5cc278d53e67d",
+    "bytes": 6390,
+    "mode": 292
+  },
+  "source_body": "import P196.Direct196Overflow.ZeroGapASecondActual\n\n/-! The genuine predecessor of an actual prefix [16,10].\nThe two local port/emission helpers are exact attributed copies from\nActual196AZeroTagTwoPredecessor. All reflected and low carries below\nbelong to the same canonical source row. -/\n\nnamespace Actual196SixteenTenPredecessor\n\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth\nopen OverflowCarryNormalization NormalizationBridge CarryHistory\nopen SevenColumnProjection Direct196Overflow\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 2000000\n\ndef TargetPrefix (q : Nat → Nat) : Prop :=\n  q 0=16 ∧ q 1=10\n\ndef SourcePorts (q : Nat → Nat) (L : Nat) : Prop :=\n  q 0=8 ∧ q 1=5 ∧\n    DecimalDigits.carry q 1=0 ∧ DecimalDigits.carry q 2=0 ∧\n    DecimalDigits.carry q (L-1)=0 ∧ DecimalDigits.carry q (L-2)=0\n\nprivate theorem actual_ports (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    DecimalDigits.carry q 1 = q 0 / 10 ∧\n      DecimalDigits.carry q 2 = (q 1 + DecimalDigits.carry q 1) / 10 ∧\n      DecimalDigits.carry q 3 = (q 2 + DecimalDigits.carry q 2) / 10 ∧\n      DecimalDigits.carry q L =\n        (q 0 + DecimalDigits.carry q (L - 1)) / 10 ∧\n      DecimalDigits.carry q (L - 1) =\n        (q 1 + DecimalDigits.carry q (L - 2)) / 10 ∧\n      DecimalDigits.carry q (L - 2) =\n        (q 2 + DecimalDigits.carry q (L - 3)) / 10 := by\n  have hp0 := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  have hp1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2\n  have hp2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hp0\n  rw [show L - 1 - 1 = L - 2 by omega] at hp1\n  rw [show L - 1 - 2 = L - 3 by omega] at hp2\n  refine ⟨?_,rfl,rfl,hp0,hp1,hp2⟩\n  change (q 0 + 0) / 10 = q 0 / 10\n  rw [Nat.add_zero]\n\nprivate theorem zero_emissions (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hg : DecimalDigits.carry q L = 0) :\n    nextColumns q L 0 + 10 * DecimalDigits.carry q 1 =\n        2 * q 0 + DecimalDigits.carry q (L - 1) ∧\n      nextColumns q L 1 + 10 *\n          (DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 1)) =\n        2 * q 1 + DecimalDigits.carry q 1 + DecimalDigits.carry q (L - 2) ∧\n      nextColumns q L 2 + 10 *\n          (DecimalDigits.carry q 3 + DecimalDigits.carry q (L - 2)) =\n        2 * q 2 + DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 3) := by\n  have h0 := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg\n  have h1 := next_column_no_overflow q L 1 (by omega) ha.2.2.2.1 hg\n  have h2 := next_column_no_overflow q L 2 (by omega) ha.2.2.2.1 hg\n  have hc0 : DecimalDigits.carry q 0 = 0 := rfl\n  simp only [Nat.zero_add,Nat.sub_zero,hg,hc0,Nat.add_zero] at h0\n  simp only [Nat.reduceAdd,show L - 1 - 1 = L - 2 by omega] at h1\n  simp only [Nat.reduceAdd,show L - 1 - 2 = L - 3 by omega] at h2\n  exact ⟨h0,h1,h2⟩\n\nprivate theorem overflow_sixteen_impossible (a c : Nat)\n    (hc : c=a/10) (he : 16+10*c=a+1) : False := by\n  have hr : a%10<10 := Nat.mod_lt a (by decide)\n  have hs := Nat.mod_add_div a 10\n  rw [← hc] at hs\n  omega\n\nprivate theorem zero_even (k a c r : Nat)\n    (hr : r≤1) (hc : c=a/10) (hg : (a+r)/10=0)\n    (he : 2*k+10*c=2*a+r) :\n    a=k ∧ c=0 ∧ r=0 := by\n  have hsum : a+r<10 := by omega\n  have ha : a<10 := by omega\n  have hc0 : c=0 := hc.trans (Nat.div_eq_of_lt ha)\n  have hr0 : r=0 := by omega\n  have hak : a=k := by omega\n  exact ⟨hak,hc0,hr0⟩\n\n/-- Both outer columns force a nongrowing source with exact prefix[8,5]\nand four zero boundary carries. -/\ntheorem sixteen_ten_source_ports (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3≤L)\n    (hp : TargetPrefix (nextColumns q L)) :\n    DecimalDigits.carry q L=0 ∧ SourcePorts q L := by\n  change nextColumns q L 0=16 ∧ nextColumns q L 1=10 at hp\n  obtain ⟨hl1,hl2,_hl3,hr0,hr1,_hr2⟩ := actual_ports q L ha hL\n  have hcL := DecimalDigits.carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hrb1 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hrb2 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-2) (by omega)\n  by_cases hg : DecimalDigits.carry q L=0\n  · obtain ⟨he0,he1,_he2⟩ := zero_emissions q L ha hL hg\n    rw [hp.1] at he0\n    obtain ⟨h08,hc10,hr10⟩ :=\n      zero_even 8 (q 0) (DecimalDigits.carry q 1)\n        (DecimalDigits.carry q (L-1)) hrb1 hl1 (hr0.symm.trans hg) he0\n    rw [hc10,Nat.add_zero] at hl2\n    rw [hr10] at hr1\n    simp only [hp.2,hr10,hc10,Nat.add_zero] at he1\n    obtain ⟨h15,hc20,hr20⟩ :=\n      zero_even 5 (q 1) (DecimalDigits.carry q 2)\n        (DecimalDigits.carry q (L-2)) hrb2 hl2 hr1.symm he1\n    exact ⟨hg,h08,h15,hc10,hc20,hr10,hr20⟩\n  · have hg1 : DecimalDigits.carry q L=1 := by omega\n    have he := next_column_overflow_outer q L ha.1 hg1\n    rw [hp.1] at he\n    exact False.elim (overflow_sixteen_impossible (q 0)\n      (DecimalDigits.carry q 1) hl1 he)\n\n/-- This is the ordinary predecessor of the supplied actual row.\nIts canonical width and every full addition identity are retained. -/\ntheorem actual_sixteen_ten_before (t L : Nat) (d : Nat → Nat)\n    (ht : 0<t) (hL : 4≤L)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hp : TargetPrefix (columnSum d L)) :\n    ∃ e : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L=0 ∧\n      SourcePorts (columnSum e L) L ∧\n      (∀ i, i<L → nextColumns (columnSum e L) L i=columnSum d L i) := by\n  obtain ⟨e,K,he,hW,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d ht hcan\n  let q := columnSum e K\n  change nextWidth q K=L at hW\n  change (∀ i, i<L → nextColumns q K i=columnSum d L i) at hcols\n  have ha : Admissible K q := canonical_admissible _ _ _ he\n  have hmax : nextWidth q K≤K+1 := by\n    unfold nextWidth\n    split <;> omega\n  have hK : 3≤K := by omega\n  have hnext : TargetPrefix (nextColumns q K) := by\n    change nextColumns q K 0=16 ∧ nextColumns q K 1=10\n    rw [hcols 0 (by omega),hcols 1 (by omega)]\n    exact hp\n  obtain ⟨hg,hports⟩ := sixteen_ten_source_ports q K ha hK hnext\n  have hKL : K=L := by\n    simpa only [nextWidth,hg,if_true] using hW\n  subst K\n  exact ⟨e,he,hg,hports,hcols⟩\n\n#print axioms sixteen_ten_source_ports\n#print axioms actual_sixteen_ten_before\n\nend Actual196SixteenTenPredecessor\n",
+  "prints": [
+    "Actual196SixteenTenPredecessor.sixteen_ten_source_ports",
+    "Actual196SixteenTenPredecessor.actual_sixteen_ten_before"
+  ],
+  "declarations": [
+    {
+      "private": false,
+      "kind": "def",
+      "name": "TargetPrefix",
+      "span": {
+        "start": 630,
+        "end": 692,
+        "text": "def TargetPrefix (q : Nat → Nat) : Prop :=\n  q 0=16 ∧ q 1=10\n\n"
+      }
+    },
+    {
+      "private": false,
+      "kind": "def",
+      "name": "SourcePorts",
+      "span": {
+        "start": 692,
+        "end": 889,
+        "text": "def SourcePorts (q : Nat → Nat) (L : Nat) : Prop :=\n  q 0=8 ∧ q 1=5 ∧\n    DecimalDigits.carry q 1=0 ∧ DecimalDigits.carry q 2=0 ∧\n    DecimalDigits.carry q (L-1)=0 ∧ DecimalDigits.carry q (L-2)=0\n\n"
+      }
+    },
+    {
+      "private": true,
+      "kind": "theorem",
+      "name": "actual_ports",
+      "span": {
+        "start": 889,
+        "end": 1859,
+        "text": "private theorem actual_ports (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    DecimalDigits.carry q 1 = q 0 / 10 ∧\n      DecimalDigits.carry q 2 = (q 1 + DecimalDigits.carry q 1) / 10 ∧\n      DecimalDigits.carry q 3 = (q 2 + DecimalDigits.carry q 2) / 10 ∧\n      DecimalDigits.carry q L =\n        (q 0 + DecimalDigits.carry q (L - 1)) / 10 ∧\n      DecimalDigits.carry q (L - 1) =\n        (q 1 + DecimalDigits.carry q (L - 2)) / 10 ∧\n      DecimalDigits.carry q (L - 2) =\n        (q 2 + DecimalDigits.carry q (L - 3)) / 10 := by\n  have hp0 := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  have hp1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2\n  have hp2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hp0\n  rw [show L - 1 - 1 = L - 2 by omega] at hp1\n  rw [show L - 1 - 2 = L - 3 by omega] at hp2\n  refine ⟨?_,rfl,rfl,hp0,hp1,hp2⟩\n  change (q 0 + 0) / 10 = q 0 / 10\n  rw [Nat.add_zero]\n\n"
+      }
+    },
+    {
+      "private": true,
+      "kind": "theorem",
+      "name": "zero_emissions",
+      "span": {
+        "start": 1859,
+        "end": 2923,
+        "text": "private theorem zero_emissions (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hg : DecimalDigits.carry q L = 0) :\n    nextColumns q L 0 + 10 * DecimalDigits.carry q 1 =\n        2 * q 0 + DecimalDigits.carry q (L - 1) ∧\n      nextColumns q L 1 + 10 *\n          (DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 1)) =\n        2 * q 1 + DecimalDigits.carry q 1 + DecimalDigits.carry q (L - 2) ∧\n      nextColumns q L 2 + 10 *\n          (DecimalDigits.carry q 3 + DecimalDigits.carry q (L - 2)) =\n        2 * q 2 + DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 3) := by\n  have h0 := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg\n  have h1 := next_column_no_overflow q L 1 (by omega) ha.2.2.2.1 hg\n  have h2 := next_column_no_overflow q L 2 (by omega) ha.2.2.2.1 hg\n  have hc0 : DecimalDigits.carry q 0 = 0 := rfl\n  simp only [Nat.zero_add,Nat.sub_zero,hg,hc0,Nat.add_zero] at h0\n  simp only [Nat.reduceAdd,show L - 1 - 1 = L - 2 by omega] at h1\n  simp only [Nat.reduceAdd,show L - 1 - 2 = L - 3 by omega] at h2\n  exact ⟨h0,h1,h2⟩\n\n"
+      }
+    },
+    {
+      "private": true,
+      "kind": "theorem",
+      "name": "overflow_sixteen_impossible",
+      "span": {
+        "start": 2923,
+        "end": 3139,
+        "text": "private theorem overflow_sixteen_impossible (a c : Nat)\n    (hc : c=a/10) (he : 16+10*c=a+1) : False := by\n  have hr : a%10<10 := Nat.mod_lt a (by decide)\n  have hs := Nat.mod_add_div a 10\n  rw [← hc] at hs\n  omega\n\n"
+      }
+    },
+    {
+      "private": true,
+      "kind": "theorem",
+      "name": "zero_even",
+      "span": {
+        "start": 3139,
+        "end": 3583,
+        "text": "private theorem zero_even (k a c r : Nat)\n    (hr : r≤1) (hc : c=a/10) (hg : (a+r)/10=0)\n    (he : 2*k+10*c=2*a+r) :\n    a=k ∧ c=0 ∧ r=0 := by\n  have hsum : a+r<10 := by omega\n  have ha : a<10 := by omega\n  have hc0 : c=0 := hc.trans (Nat.div_eq_of_lt ha)\n  have hr0 : r=0 := by omega\n  have hak : a=k := by omega\n  exact ⟨hak,hc0,hr0⟩\n\n/-- Both outer columns force a nongrowing source with exact prefix[8,5]\nand four zero boundary carries. -/\n"
+      }
+    },
+    {
+      "private": false,
+      "kind": "theorem",
+      "name": "sixteen_ten_source_ports",
+      "span": {
+        "start": 3583,
+        "end": 5038,
+        "text": "theorem sixteen_ten_source_ports (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3≤L)\n    (hp : TargetPrefix (nextColumns q L)) :\n    DecimalDigits.carry q L=0 ∧ SourcePorts q L := by\n  change nextColumns q L 0=16 ∧ nextColumns q L 1=10 at hp\n  obtain ⟨hl1,hl2,_hl3,hr0,hr1,_hr2⟩ := actual_ports q L ha hL\n  have hcL := DecimalDigits.carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  have hrb1 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have hrb2 := DecimalDigits.carry_bounded q L ha.2.2.1 (L-2) (by omega)\n  by_cases hg : DecimalDigits.carry q L=0\n  · obtain ⟨he0,he1,_he2⟩ := zero_emissions q L ha hL hg\n    rw [hp.1] at he0\n    obtain ⟨h08,hc10,hr10⟩ :=\n      zero_even 8 (q 0) (DecimalDigits.carry q 1)\n        (DecimalDigits.carry q (L-1)) hrb1 hl1 (hr0.symm.trans hg) he0\n    rw [hc10,Nat.add_zero] at hl2\n    rw [hr10] at hr1\n    simp only [hp.2,hr10,hc10,Nat.add_zero] at he1\n    obtain ⟨h15,hc20,hr20⟩ :=\n      zero_even 5 (q 1) (DecimalDigits.carry q 2)\n        (DecimalDigits.carry q (L-2)) hrb2 hl2 hr1.symm he1\n    exact ⟨hg,h08,h15,hc10,hc20,hr10,hr20⟩\n  · have hg1 : DecimalDigits.carry q L=1 := by omega\n    have he := next_column_overflow_outer q L ha.1 hg1\n    rw [hp.1] at he\n    exact False.elim (overflow_sixteen_impossible (q 0)\n      (DecimalDigits.carry q 1) hl1 he)\n\n/-- This is the ordinary predecessor of the supplied actual row.\nIts canonical width and every full addition identity are retained. -/\n"
+      }
+    },
+    {
+      "private": false,
+      "kind": "theorem",
+      "name": "actual_sixteen_ten_before",
+      "span": {
+        "start": 5038,
+        "end": 6147,
+        "text": "theorem actual_sixteen_ten_before (t L : Nat) (d : Nat → Nat)\n    (ht : 0<t) (hL : 4≤L)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hp : TargetPrefix (columnSum d L)) :\n    ∃ e : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e L ∧\n      DecimalDigits.carry (columnSum e L) L=0 ∧\n      SourcePorts (columnSum e L) L ∧\n      (∀ i, i<L → nextColumns (columnSum e L) L i=columnSum d L i) := by\n  obtain ⟨e,K,he,hW,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d ht hcan\n  let q := columnSum e K\n  change nextWidth q K=L at hW\n  change (∀ i, i<L → nextColumns q K i=columnSum d L i) at hcols\n  have ha : Admissible K q := canonical_admissible _ _ _ he\n  have hmax : nextWidth q K≤K+1 := by\n    unfold nextWidth\n    split <;> omega\n  have hK : 3≤K := by omega\n  have hnext : TargetPrefix (nextColumns q K) := by\n    change nextColumns q K 0=16 ∧ nextColumns q K 1=10\n    rw [hcols 0 (by omega),hcols 1 (by omega)]\n    exact hp\n  obtain ⟨hg,hports⟩ := sixteen_ten_source_ports q K ha hK hnext\n  have hKL : K=L := by\n    simpa only [nextWidth,hg,if_true] using hW\n  subst K\n  exact ⟨e,he,hg,hports,hcols⟩\n\n"
+      }
+    }
+  ],
+  "api_bindings": [
+    {
+      "name": "Canonical",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 33488,
+        "end": 33699,
+        "text": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n\n\n/-- Every positive natural number has bounded decimal digits with a nonzero lead. -/\n"
+      },
+      "pin": {
+        "blob": "45861336b7cbdd82115946999d24d416627bd7cc",
+        "sha256": "9fa59a2fba412f03527ecfa3da8f2691b4e3d3b0f6fd32f9634018d59ba88649",
+        "bytes": 225,
+        "mode": 292
+      }
+    },
+    {
+      "name": "Admissible",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 58023,
+        "end": 58276,
+        "text": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)\n\n/-- The two exact predecessor patterns producing a palindrome next. -/\n"
+      },
+      "pin": {
+        "blob": "4859fb24d26b358d21963adaf83d5491fafd7d56",
+        "sha256": "726d057dda2bbfff3608df55b288ffa53d7dcb5d01d406d50cfe1d60c495653b",
+        "bytes": 279,
+        "mode": 292
+      }
+    },
+    {
+      "name": "carry",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 18949,
+        "end": 19082,
+        "text": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10\n\n/-- The actual result digit in each column. -/\n"
+      },
+      "pin": {
+        "blob": "4bb96fc28386028cbf712c2cca7cc317a2274df2",
+        "sha256": "781eb9fb79cba4c39708651ef7248fd7639d67f77ce26e9715aa31b915ffaefa",
+        "bytes": 137,
+        "mode": 292
+      }
+    },
+    {
+      "name": "columnSum",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 18785,
+        "end": 18949,
+        "text": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i\n\n/-- The incoming carry, calculated recursively by ordinary decimal addition. -/\n"
+      },
+      "pin": {
+        "blob": "45f3ed0706b2c44f38ba0d4adb1783284773ac2f",
+        "sha256": "2ef482ba5965358538f67bf60fda6206a8e3e820957e595eac74159b91d1239b",
+        "bytes": 166,
+        "mode": 292
+      }
+    },
+    {
+      "name": "output",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 19082,
+        "end": 19154,
+        "text": "def output (q : Nat → Nat) (i : Nat) : Nat :=\n  (q i + carry q i) % 10\n\n"
+      },
+      "pin": {
+        "blob": "cc79a491c5de4967959b37e73b009071600305bb",
+        "sha256": "72791b833110f91f191847e7e9b966ce8caa24fc7e23c2b5f1f4580ca8d53e21",
+        "bytes": 74,
+        "mode": 292
+      }
+    },
+    {
+      "name": "nextWidth",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 57804,
+        "end": 58023,
+        "text": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1\n\n/-- The exact finite-word admissibility conditions. Values outside the\nfirst L positions are irrelevant to digit representation. -/\n"
+      },
+      "pin": {
+        "blob": "a92c7caf91cc4964b1619a9b4edebd2bf487d5c0",
+        "sha256": "9e62725ff43d099cd0e776621afc8f850599dbdefca2fbb07d408ad5033c659b",
+        "bytes": 221,
+        "mode": 292
+      }
+    },
+    {
+      "name": "nextColumns",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 42857,
+        "end": 43139,
+        "text": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i\n\n/-- In the no-overflow case the computed digits form the canonical\nrepresentation of the actual numeric reverse-and-add step. -/\n"
+      },
+      "pin": {
+        "blob": "edbc54535dc4df9f91fff347fd6cee2710a248b6",
+        "sha256": "a101a1c2a2a6ceddc05752bf97e6c1b08a91f2329729a7678b0acd0e71a1ead7",
+        "bytes": 284,
+        "mode": 292
+      }
+    },
+    {
+      "name": "canonical_admissible",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 95503,
+        "end": 95870,
+        "text": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega\n\n"
+      },
+      "pin": {
+        "blob": "26dde32665a9beacd39086ef826e6050d500459b",
+        "sha256": "55ea2292d42ffbcbdd6e26b0269d15854fad60d5248738113ccd1d7164c8b95e",
+        "bytes": 377,
+        "mode": 292
+      }
+    },
+    {
+      "name": "carry_bounded",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 19791,
+        "end": 20098,
+        "text": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n\n"
+      },
+      "pin": {
+        "blob": "15d19920feca208030dae2ceb9964e3b6072ce74",
+        "sha256": "b59beec0f45c9fd7cf6f4c161052dae40616b9b54e675543885ff7b1f3f47cdb",
+        "bytes": 323,
+        "mode": 292
+      }
+    },
+    {
+      "name": "folded_carry_transition",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 46751,
+        "end": 47217,
+        "text": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]\n\n/-- Without overflow the emitted folded symbol is the sum of the two\ndigits calculated by the forward and backward carry states. -/\n"
+      },
+      "pin": {
+        "blob": "9cd0ba5e8d6c573b8e33f609e427bb3a067f8cbf",
+        "sha256": "b59b57d27ded04d45c5e3dacadea39e776589a5dcdd1a8ac3d4310ebc021406a",
+        "bytes": 478,
+        "mode": 292
+      }
+    },
+    {
+      "name": "next_column_no_overflow",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 44622,
+        "end": 45259,
+        "text": "theorem next_column_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i)) =\n      2 * q i + carry q i + carry q (L - 1 - i) := by\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - 1 - i)\n  have hind : L - 1 - i + 1 = L - i := by omega\n  rw [hind, ← hs i hi] at hhigh\n  simp only [nextColumns, hc, ite_true, columnSum, reflected]\n  omega\n\n/-- Overflow shifts the reflected alignment by one column. The new\nouter pair consists of the low output digit and the appended carry 1. -/\n"
+      },
+      "pin": {
+        "blob": "827aace766c01c6790a30f5824a0f658d2c827c0",
+        "sha256": "187bb292fcf3abdc069a54dcc95b3f259adf5156a1132f0fe63bf105ba91bcf7",
+        "bytes": 645,
+        "mode": 292
+      }
+    },
+    {
+      "name": "next_column_overflow_outer",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 45259,
+        "end": 45865,
+        "text": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1 := by\n  have h := column_equation q 0\n  have hc0 : carry q 0 = 0 := rfl\n  rw [hc0] at h\n  simp only [Nat.zero_add, Nat.add_zero] at h\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  simp only [extended, hL, if_pos, Nat.lt_irrefl, if_false, hc]\n  omega\n\n/-- Every interior column in the overflow branch combines two adjacent\nold column sums, with the exact four carry contributions. -/\n"
+      },
+      "pin": {
+        "blob": "57447fe5fb43cfa041ab5f50c891ff86ae58e893",
+        "sha256": "68828867d58ffe4e7fc34a3e3d4dcf8a805cc887a3ef499a5542dd59a33ce4f9",
+        "bytes": 608,
+        "mode": 292
+      }
+    },
+    {
+      "name": "orbit",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "span": {
+        "start": 5540,
+        "end": 5688,
+        "text": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)\n\n/-- No iterate, including the starting value, is a decimal palindrome. -/\n"
+      },
+      "pin": {
+        "blob": "7557e7fb86b5af586cbfc3167f6ecb9ce34c3299",
+        "sha256": "dc7e371f312fdf83d67add517554d9394c1aa8236fdeb4d9b63f69ab0f3a988a",
+        "bytes": 150,
+        "mode": 292
+      }
+    },
+    {
+      "name": "previous_columns",
+      "source": {
+        "blob": "0627fd8413ed702cf77112898a4be969d1be6e7b",
+        "sha256": "277ae593045686ad29a01f10736e467911c521d7a5b4be7d9e6f7fa8e12d42d8",
+        "bytes": 6941,
+        "mode": 292
+      },
+      "span": {
+        "start": 1240,
+        "end": 2107,
+        "text": "theorem previous_columns (t L : Nat) (d : Nat → Nat)\n    (ht : 0 < t) (hcan : Canonical (orbit 196 t) d L) :\n    ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧\n      nextWidth (columnSum e K) K = L ∧\n      ∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i := by\n  obtain ⟨e,K,hprev,_,_⟩ := numeric196_width_bounds (t - 1)\n  obtain ⟨f,hnext,hrep⟩ :=\n    representation_next (orbit 196 (t - 1)) e (columnSum e K) K\n      hprev (fun _ _ => rfl)\n  have htime : (t - 1) + 1 = t := by omega\n  change Canonical (orbit 196 ((t - 1) + 1)) f (nextWidth (columnSum e K) K) at hnext\n  rw [htime] at hnext\n  obtain ⟨hW,hdigits⟩ :=\n    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hcan\n  rw [hW] at hrep hdigits\n  refine ⟨e,K,hprev,hW,?_⟩\n  intro i hi\n  rw [← hrep i hi]\n  simp only [columnSum, reflected]\n  rw [hdigits i hi, hdigits (L - 1 - i) (by omega)]\n\n"
+      },
+      "pin": {
+        "blob": "b6550da26069f78e54222e1b9223258923d9ef56",
+        "sha256": "fd2f35acd5aaf178ec83c6e92dec3a47ba642f4f07adcbb56918f6c7ae16484b",
+        "bytes": 897,
+        "mode": 292
+      }
+    },
+    {
+      "name": "actual_ports",
+      "role": "exact attributed helper copy",
+      "source": {
+        "blob": "6be19c3b3a51486ec261df70861b2d44c02fb98b",
+        "sha256": "c414485968092d05559f6ffd8496c1045a4dbabbac4d0f568a09bd840444b755",
+        "bytes": 8182,
+        "mode": 292
+      },
+      "span": {
+        "start": 1247,
+        "end": 2217,
+        "text": "private theorem actual_ports (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L) :\n    DecimalDigits.carry q 1 = q 0 / 10 ∧\n      DecimalDigits.carry q 2 = (q 1 + DecimalDigits.carry q 1) / 10 ∧\n      DecimalDigits.carry q 3 = (q 2 + DecimalDigits.carry q 2) / 10 ∧\n      DecimalDigits.carry q L =\n        (q 0 + DecimalDigits.carry q (L - 1)) / 10 ∧\n      DecimalDigits.carry q (L - 1) =\n        (q 1 + DecimalDigits.carry q (L - 2)) / 10 ∧\n      DecimalDigits.carry q (L - 2) =\n        (q 2 + DecimalDigits.carry q (L - 3)) / 10 := by\n  have hp0 := (folded_carry_transition q L 0 ha.1 ha.2.2.2.1).2\n  have hp1 := (folded_carry_transition q L 1 (by omega) ha.2.2.2.1).2\n  have hp2 := (folded_carry_transition q L 2 (by omega) ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at hp0\n  rw [show L - 1 - 1 = L - 2 by omega] at hp1\n  rw [show L - 1 - 2 = L - 3 by omega] at hp2\n  refine ⟨?_,rfl,rfl,hp0,hp1,hp2⟩\n  change (q 0 + 0) / 10 = q 0 / 10\n  rw [Nat.add_zero]\n\n"
+      },
+      "pin": {
+        "blob": "b28f359bc8ff2ca0106785d11411e88c6062fa28",
+        "sha256": "8d32578828299408c1409340032e2099ae995f4d8c047de4638e997453dd91da",
+        "bytes": 988,
+        "mode": 292
+      }
+    },
+    {
+      "name": "zero_emissions",
+      "role": "exact attributed helper copy",
+      "source": {
+        "blob": "6be19c3b3a51486ec261df70861b2d44c02fb98b",
+        "sha256": "c414485968092d05559f6ffd8496c1045a4dbabbac4d0f568a09bd840444b755",
+        "bytes": 8182,
+        "mode": 292
+      },
+      "span": {
+        "start": 2217,
+        "end": 3281,
+        "text": "private theorem zero_emissions (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hL : 3 ≤ L)\n    (hg : DecimalDigits.carry q L = 0) :\n    nextColumns q L 0 + 10 * DecimalDigits.carry q 1 =\n        2 * q 0 + DecimalDigits.carry q (L - 1) ∧\n      nextColumns q L 1 + 10 *\n          (DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 1)) =\n        2 * q 1 + DecimalDigits.carry q 1 + DecimalDigits.carry q (L - 2) ∧\n      nextColumns q L 2 + 10 *\n          (DecimalDigits.carry q 3 + DecimalDigits.carry q (L - 2)) =\n        2 * q 2 + DecimalDigits.carry q 2 + DecimalDigits.carry q (L - 3) := by\n  have h0 := next_column_no_overflow q L 0 ha.1 ha.2.2.2.1 hg\n  have h1 := next_column_no_overflow q L 1 (by omega) ha.2.2.2.1 hg\n  have h2 := next_column_no_overflow q L 2 (by omega) ha.2.2.2.1 hg\n  have hc0 : DecimalDigits.carry q 0 = 0 := rfl\n  simp only [Nat.zero_add,Nat.sub_zero,hg,hc0,Nat.add_zero] at h0\n  simp only [Nat.reduceAdd,show L - 1 - 1 = L - 2 by omega] at h1\n  simp only [Nat.reduceAdd,show L - 1 - 2 = L - 3 by omega] at h2\n  exact ⟨h0,h1,h2⟩\n\n"
+      },
+      "pin": {
+        "blob": "fd6c983883632aed2e94c5588b046973ece5f3ba",
+        "sha256": "0321dd01bee84bd5e370200390f831086f900fc16b647ab6579655b555c9d11f",
+        "bytes": 1076,
+        "mode": 292
+      }
+    }
+  ],
+  "closure": {
+    "root": "P196.Actual196SixteenTenPredecessor",
+    "direct_imports": [
+      "P196.Direct196Overflow.ZeroGapASecondActual"
+    ],
+    "accepted_authority": {
+      "blob": "41f486571bc01162ae0bc91e044fa1387282fc97",
+      "sha256": "ebbac0d3a4f7542abb37248d28531f1dc67a7edbf0adc148624bc6f4d6507338",
+      "bytes": 300724,
+      "mode": 292
+    },
+    "accepted_records": [
+      {
+        "module": "P196.Agent104P620Witness.ActualPrefix",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+          "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+          "bytes": 12661
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Agent104P620Witness.PrefixInverse"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.Agent124PrefixK",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "9d68408664dbc5d4f2ef39015b5cb0cbb7a37397",
+          "sha256": "af9f666849f967a71b7f8fe7b7bff6f6bdf16395faeb4c2380270c52dde214f8",
+          "bytes": 19080
+        },
+        "imports": [
+          "P196.Agent104P620Witness.ActualPrefix",
+          "P196.Agent104P620Witness.FastRowsBase",
+          "P196.Agent104P620Witness.PalindromeBridge",
+          "P196.Agent104P620Witness.ShortBoundary"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.FastInverse",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "a5e80f654296ce09aae0d129ece2f3448e74c8b4",
+          "sha256": "5687c6ff30c63fe23eaf807aa1b53b52fbb2ab318bc53e583894bfa730685e38",
+          "bytes": 7070
+        },
+        "imports": [
+          "P196.Agent104P620Witness.PrefixInverse"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.FastRowsBase",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "9758211e88204abc6b892f460bf6c0dac386c406",
+          "sha256": "d8d6594dc14fbd827e2a8e1937b0729b64e0aa33f54378428b7d527df812446f",
+          "bytes": 853
+        },
+        "imports": [
+          "P196.Agent104P620Witness.LongRowsBase",
+          "P196.Agent104P620Witness.FastInverse"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.LongRowsBase",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "431a6c7377bffbf8e1e0f8fed58c025b791c7f7e",
+          "sha256": "42eaa76087cdb47ffbfaeb49ee13e09120fc1ed0ea16034703cef6e85f9fb59a",
+          "bytes": 1088
+        },
+        "imports": [
+          "P196.Agent104P620Witness.PrefixCertificate",
+          "P196.Agent104P620Witness.PrefixInverse"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.PalindromeBridge",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81",
+          "sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
+          "bytes": 7688
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.PrefixCertificate",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "ad2f0d745b82ac796e7008894254f753ee396817",
+          "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+          "bytes": 7753
+        },
+        "imports": [
+          "Std"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.PrefixInverse",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+          "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+          "bytes": 10333
+        },
+        "imports": [
+          "Std"
+        ]
+      },
+      {
+        "module": "P196.Agent104P620Witness.ShortBoundary",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "122f92db189b242d8cb2d2ebeff7f0db28f77f34",
+          "sha256": "99a6ef062750ce50ee1ffa11bcf178e5dca628b2a219d944fe6c1995c251132b",
+          "bytes": 11729
+        },
+        "imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ]
+      },
+      {
+        "module": "P196.Agent117P2641.Agent124CodeCert",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0",
+          "sha256": "9509a0dae4d4726411d4e6599a420f14553ab47b73a1d36190931dd617f39495",
+          "bytes": 16407
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124FastPred",
+          "P196.Agent117P2641.Agent124PrefixR"
+        ]
+      },
+      {
+        "module": "P196.Agent117P2641.Agent124FastPred",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+          "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+          "bytes": 8157
+        },
+        "imports": [
+          "P196.Agent104P620Witness.FastRowsBase"
+        ]
+      },
+      {
+        "module": "P196.Agent117P2641.Agent124LeadOne",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "a4124680dba7cca16a68fee3c91d84381c9a7237",
+          "sha256": "b97445e66ecd32ce441cfc65eb07a9c798ee069a3fadd1b64be93dabaee80a58",
+          "bytes": 7463
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124PrefixR"
+        ]
+      },
+      {
+        "module": "P196.Agent117P2641.Agent124PrefixL",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "17fc2a9f8d1c60db1e86e4edeca3e4ef02470b50",
+          "sha256": "cbe4a61984667ae8ffca3d2c6fcdcdd4aa7b2559d93139727a53d26252f18e33",
+          "bytes": 10080
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124LeadOne"
+        ]
+      },
+      {
+        "module": "P196.Agent117P2641.Agent124PrefixR",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "187ee398deddde7422de05ac3a197655e6cb774f",
+          "sha256": "1b5b038f33f0c0221d7c70215aa5981d6d02d7b5f4ab80315a94c6975a3400f7",
+          "bytes": 5673
+        },
+        "imports": [
+          "P196.Agent104P620Witness.Agent124PrefixK"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Branch",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "67c568fe4700c5ba9fbd028071e4b85a37145055",
+          "sha256": "c2fd0d5303e7a8a1e189df7aa20a1c07124984a01e435ad517170a3320d7a921",
+          "bytes": 1422
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Tree",
+          "P196.Agent124ForwardInvariant.Agent124Forward"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Data000",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "e67df34f67fd8800f7549e0733b242be34324fb2",
+          "sha256": "a187a2ca29a66df8b9c0946d13723c4afa374835651cd46b790932296718a7d6",
+          "bytes": 47093
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124CodeCert"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Data001",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "e8fc3151f65252daa0b29411f66444c55aeef128",
+          "sha256": "4cfd2e35e2983b66b6671ca070975994ed5022237fbcd29dd9316b75ec73aeae",
+          "bytes": 48686
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124CodeCert"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Final",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "1a0a060799de7456027e361da08047cc64fc0e4a",
+          "sha256": "f2b990f651f121dc8c0036b586175e16ecee9c35590efc5e8fa57be1b1d6dd7c",
+          "bytes": 1816
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Fwd000",
+          "P196.Agent124ForwardInvariant.A124W3Fwd001",
+          "P196.Agent124ForwardInvariant.A124W3Fwd002",
+          "P196.Agent124ForwardInvariant.A124W3Fwd003",
+          "P196.Agent124ForwardInvariant.A124W3Branch"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "b0352393da7bf068b1c34e1b3d24d9bdc00325ed",
+          "sha256": "4545dbb660cefe0ce667ae1eae0fd38c7885009f552298cfe8abcf8049a8cc1e",
+          "bytes": 743
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Tree",
+          "P196.Agent124ForwardInvariant.Agent124Forward"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "8dfcf714a7cc5c5e8528238360ab1e5a4f15e044",
+          "sha256": "945c2c2c9f4457ef9509cefad0280725c3aca9957e44b738240b40e6495df651",
+          "bytes": 743
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Tree",
+          "P196.Agent124ForwardInvariant.Agent124Forward"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "6594ac38d1364dc501ede6d145ce84939dc059f3",
+          "sha256": "6ffa4a6aeef7c4b7af19be18b9917b9bb8a3f6e824df03410b2c9189d105432c",
+          "bytes": 743
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Tree",
+          "P196.Agent124ForwardInvariant.Agent124Forward"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "8c2f10fa78445b118ca89ea0c9484f356c2f7c89",
+          "sha256": "fa42c6dc597490673a17af1dc9ae15298d1142f17e941e38b5545b69f960c101",
+          "bytes": 743
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Tree",
+          "P196.Agent124ForwardInvariant.Agent124Forward"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.A124W3Tree",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "46db660016cf59b08212b170d08a1fcf6f1dd273",
+          "sha256": "c6c129d427e2b87fa3a17ed5951d3918ec5c33def5e8bac2599a3f8f7c81d0a6",
+          "bytes": 774
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Data000",
+          "P196.Agent124ForwardInvariant.A124W3Data001"
+        ]
+      },
+      {
+        "module": "P196.Agent124ForwardInvariant.Agent124Forward",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "81b4aa1677282a13aea40acec8a3209b0664ba31",
+          "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+          "bytes": 8542
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124PrefixL",
+          "P196.Agent117P2641.Agent124CodeCert"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Boundary",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "adb61fec6fec5a9fcfb94dd483ba9e0bd8b100b5",
+          "sha256": "eb8577105f4cc91bc890a1d917269413e0447b43473efdb18d8321c9d5cf8a42",
+          "bytes": 4534
+        },
+        "imports": [
+          "P196.Direct196Overflow.ForwardPrefix",
+          "P196.Direct196Overflow.Prefix11011",
+          "P196.Direct196Overflow.Prefix1011Fifth"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.DigitBoundary",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "79304b62939c62bab5aca62bac2b9c192f97aee6",
+          "sha256": "bcb7c426d74c53221daad1ba979418e3401c8b1a13aef63da9eb8e24c631cbdc",
+          "bytes": 3378
+        },
+        "imports": [
+          "P196.Direct196Overflow.Boundary",
+          "P196.Agent117P2641.Agent124PrefixL"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ForwardPrefix",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "184ab69243849aff1ccc1cf83d5f2e69abb19f5d",
+          "sha256": "8bcda9bd08518591b79c05323dac515eed865c9fded8334851c2eedf855d8271",
+          "bytes": 5027
+        },
+        "imports": [
+          "P196.Agent124ForwardInvariant.A124W3Final"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001Seventh",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "f153da84613ced7e3770a90af4d54efcca61802e",
+          "sha256": "24d23afa9b711ec019bf1d94347c7f4058f2b53c05b875466c140d255d986773",
+          "bytes": 9863
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhRows0",
+          "P196.Direct196Overflow.Prefix101001SeventhRows1",
+          "P196.Direct196Overflow.Prefix101001SeventhRows2",
+          "P196.Direct196Overflow.Prefix101001SeventhRows3",
+          "P196.Direct196Overflow.Prefix101001SeventhRows4",
+          "P196.Direct196Overflow.Prefix101001SeventhRows5",
+          "P196.Direct196Overflow.Prefix101001SeventhRows6",
+          "P196.Direct196Overflow.Prefix101001SeventhRows7",
+          "P196.Direct196Overflow.Prefix101001SeventhRows8",
+          "P196.Direct196Overflow.Prefix101001SeventhRows9",
+          "P196.Direct196Overflow.Prefix101001SeventhRows10",
+          "P196.Direct196Overflow.Prefix101001SeventhRows11",
+          "P196.Direct196Overflow.Prefix101001SeventhRows12",
+          "P196.Direct196Overflow.Prefix101001SeventhRows13",
+          "P196.Direct196Overflow.Prefix101001SeventhRows14",
+          "P196.Direct196Overflow.Prefix101001SeventhRows15",
+          "P196.Direct196Overflow.Prefix101001SeventhShort"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhData",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "d8c0c4c0531ff03ef67228712110a075794d4de0",
+          "sha256": "0129a4e7d2e91b3b48960e821328484b04e40910f49450ab7c764873ec31337e",
+          "bytes": 163441
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124CodeCert"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows0",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "54f9178add19c4d6a912ca3739c15c6b4ba7c205",
+          "sha256": "a0671895388759ca3e1dcbd382fe50db0304967c70558d8bb2c3ff98d1613d27",
+          "bytes": 1898
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows1",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "5e0beadac0e986a293f98d26194093a6787cd423",
+          "sha256": "95535e3117e1aec68c38e4d30c8b4db847b8f3112e01ecac29aaf424f822be0a",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows10",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "c044206599adbc82bd5c090bbc78c873e851a3bf",
+          "sha256": "3a85bb98e4853fedd07d486a5e25c4aa54314cddb297557fd77c615acb31ff5e",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows11",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "861e9a9d3c38ae0197330e7d1c0e20b599f70588",
+          "sha256": "f3b1d9d7f961e80aa44104dac702c33474a84f29657aa0148f6f4fb465d51a25",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows12",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "57e6940b275fe45b7854f3a7550e50fa9962d7e9",
+          "sha256": "68350686d264f6eb813c2e92db7a4f1515783e75b79cf81e8c840c3b63118edf",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows13",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "24740479aa1ed1c431d73cd6e68c5f9b1da14545",
+          "sha256": "981490d8aefa1309dd2efb1d62bca70fb04145c298c2c710f482f21a73433b47",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows14",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "f677af1c543e8093a8ae54e24f34cd9cea2374ba",
+          "sha256": "e04ce321d31cb5c18938160bd4f5765cbe66061913fe614d58c6647871aef959",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows15",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "fd7ab0f27a72e99a130c2c75d426df87c316f50a",
+          "sha256": "4d47bea394ee0779a4c08f8ca348eac00c7c854e4ba83381db73e1af4af3489a",
+          "bytes": 1815
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows2",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "d30128edc58eab72312ae0125ee74b2add4b5792",
+          "sha256": "971b96dad2bb7774d888f546169fec817c6dade380e43207840b8692a4054140",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows3",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "a89eaf32005c16ef30a5196c857456586fd8671a",
+          "sha256": "a2b2292bee8625d2b3b4ad903e748c297caa6eb3d08516456ddf99964330d350",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows4",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "441a6fd6f1d1250f4d7219bf944ca132ae8da73d",
+          "sha256": "124a244ff698f4224829826fbe43fc079a4bea2dcf9ad5ddb1649f90f46d0deb",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows5",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "aaa3ddc1a213620155a297549013450f201bab51",
+          "sha256": "2f46921642037614be07732b3a7451fc6aaeced509f8c6984102a2de89fbc7a6",
+          "bytes": 1897
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows6",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "8f1268138e2386547d9516b6b16b4ded6f1af7a9",
+          "sha256": "a97052e2b927714d7a7895be98714255ed5273d98c953ef1a7a927921556253c",
+          "bytes": 1899
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows7",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "35e7ea70c8e25a814fcb0454cd20a1c051dc9755",
+          "sha256": "4ed9be44d9d284838ca39e5df9176f8691dfea092aa178b0d8104414adfb6307",
+          "bytes": 1898
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows8",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "df10b2aa1cb600d2aaf8091dd9cd04504124007b",
+          "sha256": "9caa591eee11cdd962e0f77e964fbea8bd0219cdd0dd2c692c93ec04b1e2f6fa",
+          "bytes": 1899
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhRows9",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "4f16e3460b68a51af270c24393840d2d68c01a5d",
+          "sha256": "aed3850dce41c79bab21f7ca679fb99c7389ed6476986ba3272fbf3076d9156e",
+          "bytes": 1898
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "675af33f6dff2022fb150e06c6fe7ace47c42b56",
+          "sha256": "c45d72f7cc6944320cdf120503832e0fd0e95e203adfd15788b3985c0446e6bc",
+          "bytes": 3618
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+          "P196.Direct196Overflow.Prefix101001SeventhShortSlices9"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "9138e08599866d645b920bcc5d8691b69919e1ff",
+          "sha256": "892913c2723bed9800538ad4bbc456b0ccffb54040635a4a13f2872c0e5ad701",
+          "bytes": 1201
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "81426a42290bd0b61bf629087f2e2942df26e212",
+          "sha256": "c98993394eddd3ba130c394e7ea8fbb18498656f48a89de9c791fc6ec267a356",
+          "bytes": 692
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "0f0ba6324a8032f54b94c06f60f1630c854504ed",
+          "sha256": "27ba73250b7f77ef3c7c7239c2f4ad98d246ea6c1da0a4ddebbade36d7a68105",
+          "bytes": 692
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "da65982f94dc3be58ef06b623e4a8dfa2b109f8d",
+          "sha256": "9e22d75862bd7656e3f76b9ecb05ad8d5855dfe3abf4a3c4ba317987f97f49af",
+          "bytes": 692
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "9cbd89568d2bb54a23d7c75aaab3865436ec162b",
+          "sha256": "d6038862f2eefd477de990e9cfc0483d8d4b69a25f319205e97c8e4fb9f637f3",
+          "bytes": 692
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "4a7b213a42c3ac96f838be4dc5af8ed97dee41cb",
+          "sha256": "cf9d5880aaebf1ce5627796bec72ba28e2e21eb8d45caea88193a58a8d2eef2e",
+          "bytes": 692
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "4520ab69903d8b6fc06359f393213ce991f1da86",
+          "sha256": "e4f2a8aaacbf426f9ded48327922178d2f9fd057198c17e186d2d2e44b824e08",
+          "bytes": 696
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "349ff1a890b885a473247edd34960a90ab44c9f5",
+          "sha256": "46aebe71b1a629e250565d18b29ce66e19a19f4910028201a47df21e4d866318",
+          "bytes": 696
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "589913ffb5898462bc38739478040a1c2102c1c1",
+          "sha256": "e2683282eb9307510e8afe696e446dc9a59fd8054717872411f870cd571bcca4",
+          "bytes": 696
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "1def75d3b87ef587ab4d4b499df158f41565761d",
+          "sha256": "3015c0dfa38d79040e11834341155d4d2dd94ece5a9397b349f37ce7009ab3df",
+          "bytes": 696
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "2f6454f3160dca2f1a639b752e13d71a2c878856",
+          "sha256": "6e284b79534ceca32f89c5152ffa9fd174b9f60e4d1f78f03727a01d38b90f45",
+          "bytes": 512
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101Sixth",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "28f39d78d849b526ea8fb17e7528b9cb2382a446",
+          "sha256": "f8d8fbf626297b06c2d28308fe4c3a32338bc136e2a0792b37b2642ef5c9bd2e",
+          "bytes": 5122
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix10101SixthRows0",
+          "P196.Direct196Overflow.Prefix10101SixthRows1",
+          "P196.Direct196Overflow.Prefix10101SixthRows2",
+          "P196.Direct196Overflow.Prefix10101SixthRows3",
+          "P196.Direct196Overflow.Prefix10101SixthShort"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101SixthData",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "2103dccd8b22ce7adb7c0e82ef16f4b4e1782d83",
+          "sha256": "f146aad8514564829b18bb6951c5f8111c4bc16bea11b832e5c4acc6e006635f",
+          "bytes": 39784
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124CodeCert"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101SixthRows0",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "4617461d210541bda3094e7dc586d5decc2b1453",
+          "sha256": "1489f2b5dd04cd5d2c641c4403da4aeff0c9980e7ec9c2354a96f671def10258",
+          "bytes": 1875
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix10101SixthData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101SixthRows1",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "442d5d7b2930f9c7804d2822800bd53366f46db2",
+          "sha256": "12569c34f5233830d7c48153547ca271f0adfd60178b058f9187f6cf47c0eb7d",
+          "bytes": 1874
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix10101SixthData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101SixthRows2",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "3dc372dc09acd64384350977a64f7a0799687a9c",
+          "sha256": "396fdfd46f09b451333af82d6df3619555d1229555367fffe986bb03eb94c92a",
+          "bytes": 1874
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix10101SixthData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101SixthRows3",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "ddd7893f879d3d56fea525ec7cbc931c72c3928c",
+          "sha256": "4a82aa50c6fff9f523ff86d5b4c255917c5453d8dd98529904e4cf47cf9fa6fc",
+          "bytes": 1793
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix10101SixthData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix10101SixthShort",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "0b084cae48937cab6b94138e7a53aaa48b44c8c9",
+          "sha256": "80b592df68e1e6baf5aa995fd0e0d74a238da354f9ba3463b5d4432be610e513",
+          "bytes": 1232
+        },
+        "imports": [
+          "P196.Direct196Overflow.Prefix10101SixthData"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix1011Fifth",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "fe56b9aae5973708ab4af09008ea250e7e4fca87",
+          "sha256": "8ecb026fb62d7e18a27b13ddd53b264d38d7a8a36154a8c0268fe8444d3454c3",
+          "bytes": 13464
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124PrefixR"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix1100Sixth",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "2a085a7e3511a3a5facc7bf6b83eb9a393201875",
+          "sha256": "65c9592668fbc3db53be4b0cad95a700ac692d0f183cca4cbc655b70c9d0cf76",
+          "bytes": 11152
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124PrefixR"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.Prefix11011",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "085a86eff75bbd18807770be658814d3b741b576",
+          "sha256": "c286c63976e7f7109cc5e87fc1bdbfd634c9c94185dbd86b036533f5e2b6defe",
+          "bytes": 5258
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124PrefixR"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.SeventhBoundary",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "845942ebadc3e09a5fad2156a8b59e3ef6332e40",
+          "sha256": "eb486257c20d39ac70b4642f61ec94f57a93c4b8a403137257bc9482fa8a8967",
+          "bytes": 5647
+        },
+        "imports": [
+          "P196.Direct196Overflow.SixthBoundary",
+          "P196.Direct196Overflow.Prefix101001Seventh",
+          "P196.Direct196Overflow.DigitBoundary"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.SixthBoundary",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "90ee5ee4743eaaaec8e2627df1a1d48e0d5a79a4",
+          "sha256": "51a3a15c358d22c2a6951af7fc0d7d5540c838f53803a16f091e3780668a9f83",
+          "bytes": 6150
+        },
+        "imports": [
+          "P196.Direct196Overflow.Boundary",
+          "P196.Direct196Overflow.Prefix10101Sixth",
+          "P196.Direct196Overflow.Prefix1100Sixth",
+          "P196.Direct196Overflow.DigitBoundary"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGap196",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "489bd194b7c1a1a2c2714ff1032248ce1986a3fd",
+          "sha256": "69df3f087b1c8a5483666b84e4fca31d2e1a48568d567e4eee6f082e5152bfe7",
+          "bytes": 4148
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapCoverage",
+          "P196.Direct196Overflow.ZeroGapBWhole"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGap196Strong",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "5503f29dbed759705e966c45db32c060f1ab0415",
+          "sha256": "3a730006baf93f7f1340348baec1af14f88834357a719cb19699633b296e177c",
+          "bytes": 4915
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapAImageWidth",
+          "P196.Direct196Overflow.ZeroGapBImageWidth"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapA",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "214ad919e544f1f0c7b1ceaf873cc497da4e50b9",
+          "sha256": "0123f64845508b2afa25a575c875139641129b4671a783cfb6fee14ebac8bae7",
+          "bytes": 4677
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124FastPred"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapAActual",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "2d330a5f8887f3d3f84233a6f942c7d4e0ab6a1b",
+          "sha256": "24ad8f3df25db7b72ca2d66a40eeaba13188db1f9b48c4f318cef7ca599dd0ff",
+          "bytes": 1511
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapA",
+          "P196.Direct196Overflow.ZeroGapBActual"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapAImageWidth",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "4f3317f307c3b922ab4778abea36368dc8cbc1e6",
+          "sha256": "1458c5b58c9944f572bca39860a3a4efbdc3c13d2995c2fb1cb11b68fc9d9932",
+          "bytes": 3365
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapAWhole"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapASecond",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "a3d206e444ce5e8ae16aa7a206d46fb4bbf0e755",
+          "sha256": "2440ce8fc2b39d26be4d821b38b34f86f94ca1e10c2c512e68bfb567843bc6cd",
+          "bytes": 4466
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapA"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapASecondActual",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "0627fd8413ed702cf77112898a4be969d1be6e7b",
+          "sha256": "277ae593045686ad29a01f10736e467911c521d7a5b4be7d9e6f7fa8e12d42d8",
+          "bytes": 6941
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGap196Strong",
+          "P196.Direct196Overflow.ZeroGapASecond"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapAWhole",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "3006b70420fca0f6586c3bdf5c115c78d91f2914",
+          "sha256": "f2bb631185010bb504ed231c2ec81caf67f77eedee0212c6ecc4662aa07e64d3",
+          "bytes": 4217
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapAActual",
+          "P196.Direct196Overflow.ZeroGapBWhole"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapB",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "e814090f9c39f35c99f4eef0abdaa6bdd4c298f3",
+          "sha256": "54c7c63bfb761b9e026a0d89ce9741270724ead47aad0f6770d6c0e1786bc030",
+          "bytes": 4250
+        },
+        "imports": [
+          "P196.Agent117P2641.Agent124FastPred"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapBActual",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "a7c8d8e6d3e1d7e53f594e863488e070820c9af6",
+          "sha256": "103666f822c48a9488106f82b1f4a7a429ab02917e8e6fe1224e125d0d0fb832",
+          "bytes": 2419
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapB",
+          "P196.Agent104P620Witness.ActualPrefix"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapBImageWidth",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "f07ed0697c495098bf93e8e92252591f32b4f2da",
+          "sha256": "e0504be525eb7a28ec455714ff46ef95e624d98d4e20594f832c415a64b5d7e7",
+          "bytes": 3825
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGap196"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapBWhole",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "f7048144dff964a3e9a70cb44b13dd24a2e8be42",
+          "sha256": "8e15e501de3ac66c11a247b0d0016c60e6e32e813d22b9edc2cb6dc3cab9ff19",
+          "bytes": 5028
+        },
+        "imports": [
+          "P196.Direct196Overflow.ZeroGapBActual",
+          "P196.Agent104P620Witness.Agent124PrefixK"
+        ]
+      },
+      {
+        "module": "P196.Direct196Overflow.ZeroGapCoverage",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "c46b7fcf083f4211a94258cd1437dc638d50d4e0",
+          "sha256": "560f46f31647c6df431dd102770a66483c14a2a2c87738542318311447586fe0",
+          "bytes": 7746
+        },
+        "imports": [
+          "P196.Direct196Overflow.SeventhBoundary",
+          "P196.Direct196Overflow.ZeroGapA",
+          "P196.Direct196Overflow.ZeroGapB"
+        ]
+      },
+      {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "status": "ACCEPTED_METADATA_REUSED_NO_BINARY_READ",
+        "source": {
+          "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+          "bytes": 218799
+        },
+        "imports": [
+          "Std"
+        ]
+      }
+    ],
+    "project_edges": [
+      [
+        "P196.Actual196SixteenTenPredecessor",
+        "P196.Direct196Overflow.ZeroGapASecondActual"
+      ],
+      [
+        "P196.Agent104P620Witness.ActualPrefix",
+        "P196.Agent104P620Witness.PrefixInverse"
+      ],
+      [
+        "P196.Agent104P620Witness.ActualPrefix",
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      [
+        "P196.Agent104P620Witness.Agent124PrefixK",
+        "P196.Agent104P620Witness.ActualPrefix"
+      ],
+      [
+        "P196.Agent104P620Witness.Agent124PrefixK",
+        "P196.Agent104P620Witness.FastRowsBase"
+      ],
+      [
+        "P196.Agent104P620Witness.Agent124PrefixK",
+        "P196.Agent104P620Witness.PalindromeBridge"
+      ],
+      [
+        "P196.Agent104P620Witness.Agent124PrefixK",
+        "P196.Agent104P620Witness.ShortBoundary"
+      ],
+      [
+        "P196.Agent104P620Witness.FastInverse",
+        "P196.Agent104P620Witness.PrefixInverse"
+      ],
+      [
+        "P196.Agent104P620Witness.FastRowsBase",
+        "P196.Agent104P620Witness.FastInverse"
+      ],
+      [
+        "P196.Agent104P620Witness.FastRowsBase",
+        "P196.Agent104P620Witness.LongRowsBase"
+      ],
+      [
+        "P196.Agent104P620Witness.LongRowsBase",
+        "P196.Agent104P620Witness.PrefixCertificate"
+      ],
+      [
+        "P196.Agent104P620Witness.LongRowsBase",
+        "P196.Agent104P620Witness.PrefixInverse"
+      ],
+      [
+        "P196.Agent104P620Witness.PalindromeBridge",
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      [
+        "P196.Agent104P620Witness.ShortBoundary",
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      [
+        "P196.Agent117P2641.Agent124CodeCert",
+        "P196.Agent117P2641.Agent124FastPred"
+      ],
+      [
+        "P196.Agent117P2641.Agent124CodeCert",
+        "P196.Agent117P2641.Agent124PrefixR"
+      ],
+      [
+        "P196.Agent117P2641.Agent124FastPred",
+        "P196.Agent104P620Witness.FastRowsBase"
+      ],
+      [
+        "P196.Agent117P2641.Agent124LeadOne",
+        "P196.Agent117P2641.Agent124PrefixR"
+      ],
+      [
+        "P196.Agent117P2641.Agent124PrefixL",
+        "P196.Agent117P2641.Agent124LeadOne"
+      ],
+      [
+        "P196.Agent117P2641.Agent124PrefixR",
+        "P196.Agent104P620Witness.Agent124PrefixK"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Branch",
+        "P196.Agent124ForwardInvariant.A124W3Tree"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Branch",
+        "P196.Agent124ForwardInvariant.Agent124Forward"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Data000",
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Data001",
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Final",
+        "P196.Agent124ForwardInvariant.A124W3Branch"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Final",
+        "P196.Agent124ForwardInvariant.A124W3Fwd000"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Final",
+        "P196.Agent124ForwardInvariant.A124W3Fwd001"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Final",
+        "P196.Agent124ForwardInvariant.A124W3Fwd002"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Final",
+        "P196.Agent124ForwardInvariant.A124W3Fwd003"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "P196.Agent124ForwardInvariant.A124W3Tree"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "P196.Agent124ForwardInvariant.Agent124Forward"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "P196.Agent124ForwardInvariant.A124W3Tree"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "P196.Agent124ForwardInvariant.Agent124Forward"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "P196.Agent124ForwardInvariant.A124W3Tree"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "P196.Agent124ForwardInvariant.Agent124Forward"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "P196.Agent124ForwardInvariant.A124W3Tree"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "P196.Agent124ForwardInvariant.Agent124Forward"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Tree",
+        "P196.Agent124ForwardInvariant.A124W3Data000"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.A124W3Tree",
+        "P196.Agent124ForwardInvariant.A124W3Data001"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.Agent124Forward",
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      [
+        "P196.Agent124ForwardInvariant.Agent124Forward",
+        "P196.Agent117P2641.Agent124PrefixL"
+      ],
+      [
+        "P196.Direct196Overflow.Boundary",
+        "P196.Direct196Overflow.ForwardPrefix"
+      ],
+      [
+        "P196.Direct196Overflow.Boundary",
+        "P196.Direct196Overflow.Prefix1011Fifth"
+      ],
+      [
+        "P196.Direct196Overflow.Boundary",
+        "P196.Direct196Overflow.Prefix11011"
+      ],
+      [
+        "P196.Direct196Overflow.DigitBoundary",
+        "P196.Agent117P2641.Agent124PrefixL"
+      ],
+      [
+        "P196.Direct196Overflow.DigitBoundary",
+        "P196.Direct196Overflow.Boundary"
+      ],
+      [
+        "P196.Direct196Overflow.ForwardPrefix",
+        "P196.Agent124ForwardInvariant.A124W3Final"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows0"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows1"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows10"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows11"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows12"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows13"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows14"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows15"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows2"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows3"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows4"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows5"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows6"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows7"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows8"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhRows9"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001Seventh",
+        "P196.Direct196Overflow.Prefix101001SeventhShort"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhData",
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows0",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows1",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows10",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows11",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows12",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows13",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows14",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows15",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows2",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows3",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows4",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows5",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows6",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows7",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows8",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhRows9",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices0"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices1"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices2"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices3"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices4"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices5"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices6"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices7"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices8"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShort",
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices9"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "P196.Direct196Overflow.Prefix101001SeventhData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101Sixth",
+        "P196.Direct196Overflow.Prefix10101SixthRows0"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101Sixth",
+        "P196.Direct196Overflow.Prefix10101SixthRows1"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101Sixth",
+        "P196.Direct196Overflow.Prefix10101SixthRows2"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101Sixth",
+        "P196.Direct196Overflow.Prefix10101SixthRows3"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101Sixth",
+        "P196.Direct196Overflow.Prefix10101SixthShort"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101SixthData",
+        "P196.Agent117P2641.Agent124CodeCert"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101SixthRows0",
+        "P196.Direct196Overflow.Prefix10101SixthData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101SixthRows1",
+        "P196.Direct196Overflow.Prefix10101SixthData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101SixthRows2",
+        "P196.Direct196Overflow.Prefix10101SixthData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101SixthRows3",
+        "P196.Direct196Overflow.Prefix10101SixthData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix10101SixthShort",
+        "P196.Direct196Overflow.Prefix10101SixthData"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix1011Fifth",
+        "P196.Agent117P2641.Agent124PrefixR"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix1100Sixth",
+        "P196.Agent117P2641.Agent124PrefixR"
+      ],
+      [
+        "P196.Direct196Overflow.Prefix11011",
+        "P196.Agent117P2641.Agent124PrefixR"
+      ],
+      [
+        "P196.Direct196Overflow.SeventhBoundary",
+        "P196.Direct196Overflow.DigitBoundary"
+      ],
+      [
+        "P196.Direct196Overflow.SeventhBoundary",
+        "P196.Direct196Overflow.Prefix101001Seventh"
+      ],
+      [
+        "P196.Direct196Overflow.SeventhBoundary",
+        "P196.Direct196Overflow.SixthBoundary"
+      ],
+      [
+        "P196.Direct196Overflow.SixthBoundary",
+        "P196.Direct196Overflow.Boundary"
+      ],
+      [
+        "P196.Direct196Overflow.SixthBoundary",
+        "P196.Direct196Overflow.DigitBoundary"
+      ],
+      [
+        "P196.Direct196Overflow.SixthBoundary",
+        "P196.Direct196Overflow.Prefix10101Sixth"
+      ],
+      [
+        "P196.Direct196Overflow.SixthBoundary",
+        "P196.Direct196Overflow.Prefix1100Sixth"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGap196",
+        "P196.Direct196Overflow.ZeroGapBWhole"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGap196",
+        "P196.Direct196Overflow.ZeroGapCoverage"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGap196Strong",
+        "P196.Direct196Overflow.ZeroGapAImageWidth"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGap196Strong",
+        "P196.Direct196Overflow.ZeroGapBImageWidth"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapA",
+        "P196.Agent117P2641.Agent124FastPred"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapAActual",
+        "P196.Direct196Overflow.ZeroGapA"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapAActual",
+        "P196.Direct196Overflow.ZeroGapBActual"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapAImageWidth",
+        "P196.Direct196Overflow.ZeroGapAWhole"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapASecond",
+        "P196.Direct196Overflow.ZeroGapA"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapASecondActual",
+        "P196.Direct196Overflow.ZeroGap196Strong"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapASecondActual",
+        "P196.Direct196Overflow.ZeroGapASecond"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapAWhole",
+        "P196.Direct196Overflow.ZeroGapAActual"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapAWhole",
+        "P196.Direct196Overflow.ZeroGapBWhole"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapB",
+        "P196.Agent117P2641.Agent124FastPred"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapBActual",
+        "P196.Agent104P620Witness.ActualPrefix"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapBActual",
+        "P196.Direct196Overflow.ZeroGapB"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapBImageWidth",
+        "P196.Direct196Overflow.ZeroGap196"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapBWhole",
+        "P196.Agent104P620Witness.Agent124PrefixK"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapBWhole",
+        "P196.Direct196Overflow.ZeroGapBActual"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapCoverage",
+        "P196.Direct196Overflow.SeventhBoundary"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapCoverage",
+        "P196.Direct196Overflow.ZeroGapA"
+      ],
+      [
+        "P196.Direct196Overflow.ZeroGapCoverage",
+        "P196.Direct196Overflow.ZeroGapB"
+      ]
+    ],
+    "std_edges": [
+      [
+        "P196.Agent104P620Witness.PrefixCertificate",
+        "Std"
+      ],
+      [
+        "P196.Agent104P620Witness.PrefixInverse",
+        "Std"
+      ],
+      [
+        "P196.Foundations.LychrelDigitSums",
+        "Std"
+      ]
+    ],
+    "counts": {
+      "accepted": 83,
+      "pending": 1,
+      "project_edges": 145,
+      "std_edges": 3
+    },
+    "scope": "Metadata-only inherited accepted closure; no accepted binary read or proof execution"
+  },
+  "accepted_metadata_authority": {
+    "blob": "c7a09266cf37475812ede5d4a4052b1bab6a17c9",
+    "sha256": "7a6c93a8926b71dce55fb6c9bf2394a1407fd228a8fc925b465a19e670d11e44",
+    "bytes": 7813
+  },
+  "related_reviewed_ordinary_predecessor_method": {
+    "source": {
+      "blob": "c0b5043a1d1a264b0a295c36546b3297b1d5503f",
+      "sha256": "e37b2800f02a16076ef14ac8ee13cfec6b21133246808bf21bb6ae3925990a9c",
+      "bytes": 12610,
+      "mode": 292
+    },
+    "root_review": {
+      "blob": "0d634912487c48fb0dc273be1aa52a1fa8f61bea",
+      "sha256": "20d9c004530fc7752314ac8798cd0ab7cc79a73268462848a88d809adb092f11",
+      "bytes": 7246
+    },
+    "qualification": "Related prior source/API authority only; not an independent review of this new module."
+  },
+  "audit": {
+    "checks": [
+      {
+        "name": "one exact accepted project import",
+        "pass": true
+      },
+      {
+        "name": "two expected printed endpoints",
+        "pass": true
+      },
+      {
+        "name": "strict raw forbidden-token filter",
+        "pass": true
+      },
+      {
+        "name": "eight complete candidate declarations",
+        "pass": true,
+        "details": [
+          {
+            "private": false,
+            "kind": "def",
+            "name": "TargetPrefix"
+          },
+          {
+            "private": false,
+            "kind": "def",
+            "name": "SourcePorts"
+          },
+          {
+            "private": true,
+            "kind": "theorem",
+            "name": "actual_ports"
+          },
+          {
+            "private": true,
+            "kind": "theorem",
+            "name": "zero_emissions"
+          },
+          {
+            "private": true,
+            "kind": "theorem",
+            "name": "overflow_sixteen_impossible"
+          },
+          {
+            "private": true,
+            "kind": "theorem",
+            "name": "zero_even"
+          },
+          {
+            "private": false,
+            "kind": "theorem",
+            "name": "sixteen_ten_source_ports"
+          },
+          {
+            "private": false,
+            "kind": "theorem",
+            "name": "actual_sixteen_ten_before"
+          }
+        ]
+      },
+      {
+        "name": "API exact source span Canonical",
+        "pass": true
+      },
+      {
+        "name": "API exact source span Admissible",
+        "pass": true
+      },
+      {
+        "name": "API exact source span carry",
+        "pass": true
+      },
+      {
+        "name": "API exact source span columnSum",
+        "pass": true
+      },
+      {
+        "name": "API exact source span output",
+        "pass": true
+      },
+      {
+        "name": "API exact source span nextWidth",
+        "pass": true
+      },
+      {
+        "name": "API exact source span nextColumns",
+        "pass": true
+      },
+      {
+        "name": "API exact source span canonical_admissible",
+        "pass": true
+      },
+      {
+        "name": "API exact source span carry_bounded",
+        "pass": true
+      },
+      {
+        "name": "API exact source span folded_carry_transition",
+        "pass": true
+      },
+      {
+        "name": "API exact source span next_column_no_overflow",
+        "pass": true
+      },
+      {
+        "name": "API exact source span next_column_overflow_outer",
+        "pass": true
+      },
+      {
+        "name": "API exact source span orbit",
+        "pass": true
+      },
+      {
+        "name": "API exact source span previous_columns",
+        "pass": true
+      },
+      {
+        "name": "API exact source span actual_ports",
+        "pass": true
+      },
+      {
+        "name": "copied helper body actual_ports",
+        "pass": true
+      },
+      {
+        "name": "API exact source span zero_emissions",
+        "pass": true
+      },
+      {
+        "name": "copied helper body zero_emissions",
+        "pass": true
+      },
+      {
+        "name": "83 exact accepted dependency metadata rows",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.ActualPrefix",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.ActualPrefix -> P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.ActualPrefix -> P196.Agent104P620Witness.PrefixInverse",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.Agent124PrefixK",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.Agent124PrefixK -> P196.Agent104P620Witness.ActualPrefix",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.Agent124PrefixK -> P196.Agent104P620Witness.FastRowsBase",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.Agent124PrefixK -> P196.Agent104P620Witness.PalindromeBridge",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.Agent124PrefixK -> P196.Agent104P620Witness.ShortBoundary",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.FastInverse",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.FastInverse -> P196.Agent104P620Witness.PrefixInverse",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.FastRowsBase",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.FastRowsBase -> P196.Agent104P620Witness.LongRowsBase",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.FastRowsBase -> P196.Agent104P620Witness.FastInverse",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.LongRowsBase",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.LongRowsBase -> P196.Agent104P620Witness.PrefixCertificate",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.LongRowsBase -> P196.Agent104P620Witness.PrefixInverse",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.PalindromeBridge",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.PalindromeBridge -> P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.PrefixCertificate",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.PrefixCertificate -> Std",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.PrefixInverse",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.PrefixInverse -> Std",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent104P620Witness.ShortBoundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent104P620Witness.ShortBoundary -> P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent117P2641.Agent124CodeCert",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent117P2641.Agent124CodeCert -> P196.Agent117P2641.Agent124FastPred",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent117P2641.Agent124CodeCert -> P196.Agent117P2641.Agent124PrefixR",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent117P2641.Agent124FastPred",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent117P2641.Agent124FastPred -> P196.Agent104P620Witness.FastRowsBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent117P2641.Agent124LeadOne",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent117P2641.Agent124LeadOne -> P196.Agent117P2641.Agent124PrefixR",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent117P2641.Agent124PrefixL",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent117P2641.Agent124PrefixL -> P196.Agent117P2641.Agent124LeadOne",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent117P2641.Agent124PrefixR",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent117P2641.Agent124PrefixR -> P196.Agent104P620Witness.Agent124PrefixK",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Branch",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Branch -> P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Branch -> P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Data000",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Data000 -> P196.Agent117P2641.Agent124CodeCert",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Data001",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Data001 -> P196.Agent117P2641.Agent124CodeCert",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Final",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Final -> P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Final -> P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Final -> P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Final -> P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Final -> P196.Agent124ForwardInvariant.A124W3Branch",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Fwd000",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd000 -> P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd000 -> P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Fwd001",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd001 -> P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd001 -> P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Fwd002",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd002 -> P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd002 -> P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Fwd003",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd003 -> P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Fwd003 -> P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.A124W3Tree",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Tree -> P196.Agent124ForwardInvariant.A124W3Data000",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.A124W3Tree -> P196.Agent124ForwardInvariant.A124W3Data001",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Agent124ForwardInvariant.Agent124Forward",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.Agent124Forward -> P196.Agent117P2641.Agent124PrefixL",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Agent124ForwardInvariant.Agent124Forward -> P196.Agent117P2641.Agent124CodeCert",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Boundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Boundary -> P196.Direct196Overflow.ForwardPrefix",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Boundary -> P196.Direct196Overflow.Prefix11011",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Boundary -> P196.Direct196Overflow.Prefix1011Fifth",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.DigitBoundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.DigitBoundary -> P196.Direct196Overflow.Boundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.DigitBoundary -> P196.Agent117P2641.Agent124PrefixL",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ForwardPrefix",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ForwardPrefix -> P196.Agent124ForwardInvariant.A124W3Final",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001Seventh",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows0",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows1",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows2",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows3",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows4",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows5",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows6",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows7",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows8",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows9",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows10",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows11",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows12",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows13",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows14",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhRows15",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001Seventh -> P196.Direct196Overflow.Prefix101001SeventhShort",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhData -> P196.Agent117P2641.Agent124CodeCert",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows0",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows0 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows1",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows1 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows10",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows10 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows11",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows11 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows12",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows12 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows13",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows13 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows14",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows14 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows15",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows15 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows2",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows2 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows3",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows3 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows4",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows4 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows5",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows5 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows6",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows6 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows7",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows7 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows8",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows8 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhRows9",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhRows9 -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShort",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShort -> P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortBase -> P196.Direct196Overflow.Prefix101001SeventhData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices0",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices0 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices1",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices1 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices2",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices2 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices3",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices3 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices4",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices4 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices5",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices5 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices6",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices6 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices7",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices7 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices8",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices8 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix101001SeventhShortSlices9",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix101001SeventhShortSlices9 -> P196.Direct196Overflow.Prefix101001SeventhShortBase",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101Sixth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101Sixth -> P196.Direct196Overflow.Prefix10101SixthRows0",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101Sixth -> P196.Direct196Overflow.Prefix10101SixthRows1",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101Sixth -> P196.Direct196Overflow.Prefix10101SixthRows2",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101Sixth -> P196.Direct196Overflow.Prefix10101SixthRows3",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101Sixth -> P196.Direct196Overflow.Prefix10101SixthShort",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101SixthData -> P196.Agent117P2641.Agent124CodeCert",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101SixthRows0",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101SixthRows0 -> P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101SixthRows1",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101SixthRows1 -> P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101SixthRows2",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101SixthRows2 -> P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101SixthRows3",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101SixthRows3 -> P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix10101SixthShort",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix10101SixthShort -> P196.Direct196Overflow.Prefix10101SixthData",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix1011Fifth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix1011Fifth -> P196.Agent117P2641.Agent124PrefixR",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix1100Sixth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix1100Sixth -> P196.Agent117P2641.Agent124PrefixR",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.Prefix11011",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.Prefix11011 -> P196.Agent117P2641.Agent124PrefixR",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.SeventhBoundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SeventhBoundary -> P196.Direct196Overflow.SixthBoundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SeventhBoundary -> P196.Direct196Overflow.Prefix101001Seventh",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SeventhBoundary -> P196.Direct196Overflow.DigitBoundary",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.SixthBoundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SixthBoundary -> P196.Direct196Overflow.Boundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SixthBoundary -> P196.Direct196Overflow.Prefix10101Sixth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SixthBoundary -> P196.Direct196Overflow.Prefix1100Sixth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.SixthBoundary -> P196.Direct196Overflow.DigitBoundary",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGap196",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGap196 -> P196.Direct196Overflow.ZeroGapCoverage",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGap196 -> P196.Direct196Overflow.ZeroGapBWhole",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGap196Strong",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGap196Strong -> P196.Direct196Overflow.ZeroGapAImageWidth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGap196Strong -> P196.Direct196Overflow.ZeroGapBImageWidth",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapA",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapA -> P196.Agent117P2641.Agent124FastPred",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapAActual",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapAActual -> P196.Direct196Overflow.ZeroGapA",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapAActual -> P196.Direct196Overflow.ZeroGapBActual",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapAImageWidth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapAImageWidth -> P196.Direct196Overflow.ZeroGapAWhole",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapASecond",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapASecond -> P196.Direct196Overflow.ZeroGapA",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapASecondActual",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapASecondActual -> P196.Direct196Overflow.ZeroGap196Strong",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapASecondActual -> P196.Direct196Overflow.ZeroGapASecond",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapAWhole",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapAWhole -> P196.Direct196Overflow.ZeroGapAActual",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapAWhole -> P196.Direct196Overflow.ZeroGapBWhole",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapB",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapB -> P196.Agent117P2641.Agent124FastPred",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapBActual",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapBActual -> P196.Direct196Overflow.ZeroGapB",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapBActual -> P196.Agent104P620Witness.ActualPrefix",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapBImageWidth",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapBImageWidth -> P196.Direct196Overflow.ZeroGap196",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapBWhole",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapBWhole -> P196.Direct196Overflow.ZeroGapBActual",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapBWhole -> P196.Agent104P620Witness.Agent124PrefixK",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Direct196Overflow.ZeroGapCoverage",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapCoverage -> P196.Direct196Overflow.SeventhBoundary",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapCoverage -> P196.Direct196Overflow.ZeroGapA",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Direct196Overflow.ZeroGapCoverage -> P196.Direct196Overflow.ZeroGapB",
+        "pass": true
+      },
+      {
+        "name": "accepted source identity P196.Foundations.LychrelDigitSums",
+        "pass": true
+      },
+      {
+        "name": "closed dependency P196.Foundations.LychrelDigitSums -> Std",
+        "pass": true
+      },
+      {
+        "name": "19 overflow scalar assignments have no solution",
+        "pass": true
+      },
+      {
+        "name": "76 scalar zero-even assignments, exactly two surviving triples",
+        "pass": true
+      },
+      {
+        "name": "1368 correlated two-column inputs have unique necessary predecessor",
+        "pass": true
+      }
+    ],
+    "check_count": 256,
+    "all_pass": true,
+    "declarations": [
+      {
+        "private": false,
+        "kind": "def",
+        "name": "TargetPrefix"
+      },
+      {
+        "private": false,
+        "kind": "def",
+        "name": "SourcePorts"
+      },
+      {
+        "private": true,
+        "kind": "theorem",
+        "name": "actual_ports"
+      },
+      {
+        "private": true,
+        "kind": "theorem",
+        "name": "zero_emissions"
+      },
+      {
+        "private": true,
+        "kind": "theorem",
+        "name": "overflow_sixteen_impossible"
+      },
+      {
+        "private": true,
+        "kind": "theorem",
+        "name": "zero_even"
+      },
+      {
+        "private": false,
+        "kind": "theorem",
+        "name": "sixteen_ten_source_ports"
+      },
+      {
+        "private": false,
+        "kind": "theorem",
+        "name": "actual_sixteen_ten_before"
+      }
+    ],
+    "scalar": {
+      "overflow_assignments": [
+        {
+          "a": 0,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 1,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 2,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 3,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 4,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 5,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 6,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 7,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 8,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 9,
+          "c": 0,
+          "antecedent": false
+        },
+        {
+          "a": 10,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 11,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 12,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 13,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 14,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 15,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 16,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 17,
+          "c": 1,
+          "antecedent": false
+        },
+        {
+          "a": 18,
+          "c": 1,
+          "antecedent": false
+        }
+      ],
+      "zero_even_inputs": 76,
+      "zero_even_survivors": [
+        {
+          "k": 5,
+          "a": 5,
+          "c": 0,
+          "r": 0
+        },
+        {
+          "k": 8,
+          "a": 8,
+          "c": 0,
+          "r": 0
+        }
+      ],
+      "correlated_inputs": 1368,
+      "correlated_survivors": [
+        {
+          "a": 8,
+          "b": 5,
+          "c1": 0,
+          "c2": 0,
+          "r1": 0,
+          "r2": 0,
+          "g": 0
+        }
+      ]
+    },
+    "manual": [
+      {
+        "name": "overflow branch",
+        "disposition": "The exact growth head equation plus quotient/remainder decomposition rules out head16 for every natural a; finite checks only cover the physical bounded domain.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "first nongrowing column",
+        "disposition": "Terminal carry0 forces a+r1<10. The even output16 and one-bit r1 force a=8,c1=0,r1=0.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "second nongrowing column",
+        "disposition": "The same r1=0 is the high carry for column1. Its quotient equation and even output10 force b=5,c2=0,r2=0.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "same physical source",
+        "disposition": "All four carry terms refer to the single q supplied by Admissible; no independent carry witness is substituted.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "actual predecessor",
+        "disposition": "The accepted previous_columns theorem chooses an actual canonical predecessor at t-1 and retains every nextColumns equality.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "width identification",
+        "disposition": "Its source width is initially K; nextWidth<=K+1 and target L>=4 give K>=3. Terminal carry0 then forces K=L.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "age",
+        "disposition": "Only 0<t is needed for the actual endpoint. Applying W3 to this predecessor would require a separate predecessor age>=100.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "scope",
+        "disposition": "The theorem gives a necessary predecessor prefix and carries, not an exclusion of gaps2/3, not a canonical realization of finite paths.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      },
+      {
+        "name": "execution",
+        "disposition": "No Lean, AST, controller, restoration helper, accepted binary, or original proof execution was performed.",
+        "status": "MANUAL_SOURCE_REVIEW_STRICT_PENDING"
+      }
+    ],
+    "manual_count": 9
+  },
+  "audit_code": "function(source,apiBodies,closure){\n const checks=[],push=(name,pass,details)=>{checks.push({name,pass:!!pass,details});if(!pass)throw Error(name);};\n push(\"one exact accepted project import\",JSON.stringify([...source.matchAll(/^import\\s+(\\S+)/gm)].map(x=>x[1]))===JSON.stringify([\"P196.Direct196Overflow.ZeroGapASecondActual\"]));\n push(\"two expected printed endpoints\",JSON.stringify([...source.matchAll(/^#print axioms\\s+(\\S+)/gm)].map(x=>x[1]))===JSON.stringify([\"sixteen_ten_source_ports\",\"actual_sixteen_ten_before\"]));\n push(\"strict raw forbidden-token filter\",!/\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(source));\n const decls=[...source.matchAll(/^(private )?(def|theorem)\\s+(\\S+)/gm)].map(x=>({private:!!x[1],kind:x[2],name:x[3]}));\n push(\"eight complete candidate declarations\",decls.length===8,decls);\n const ex=Function(\"return (\"+load(\"M4Physical:ExtractFunction\")+\")\")();\n for(const a of apiBodies){push(\"API exact source span \"+a.name,a.span.text.length>0&&a.span.end>a.span.start);if(a.role===\"exact attributed helper copy\")push(\"copied helper body \"+a.name,ex(source,a.name).text===a.span.text);}\n const mp=new Map(closure.accepted_records.map(x=>[x.module,x]));\n push(\"83 exact accepted dependency metadata rows\",mp.size===83);\n for(const r of closure.accepted_records){push(\"accepted source identity \"+r.module,/^[0-9a-f]{40}$/.test(r.source.blob)&&/^[0-9a-f]{64}$/.test(r.source.sha256)&&r.source.bytes>0);for(const dep of r.imports)push(\"closed dependency \"+r.module+\" -> \"+dep,dep===\"Std\"||dep.startsWith(\"Std.\")||mp.has(dep));}\n const overflow=[],even=[],pairs=[];\n for(let a=0;a<=18;a++){const c=Math.floor(a/10);overflow.push({a,c,antecedent:16+10*c===a+1});}\n push(\"19 overflow scalar assignments have no solution\",overflow.every(x=>!x.antecedent));\n let zeroEvenAssignments=0;\n for(const k of[5,8])for(let a=0;a<=18;a++)for(let r=0;r<=1;r++){\n  const c=Math.floor(a/10),g=Math.floor((a+r)/10),antecedent=g===0&&2*k+10*c===2*a+r;\n  zeroEvenAssignments++;if(antecedent)even.push({k,a,c,r});\n }\n push(\"76 scalar zero-even assignments, exactly two surviving triples\",zeroEvenAssignments===76&&JSON.stringify(even)===JSON.stringify([{k:5,a:5,c:0,r:0},{k:8,a:8,c:0,r:0}]));\n let pairAssignments=0;\n for(let a=1;a<=18;a++)for(let b=0;b<=18;b++)for(let r1=0;r1<=1;r1++)for(let r2=0;r2<=1;r2++){\n  pairAssignments++;const c1=Math.floor(a/10),c2=Math.floor((b+c1)/10),g=Math.floor((a+r1)/10);\n  if(r1!==Math.floor((b+r2)/10))continue;\n  const out0=g===0?2*a+r1-10*c1:a+1-10*c1;\n  const out1=g===0?2*b+c1+r2-10*(c2+r1):a+b+c1+r1-10*(c2+g);\n  if(out0===16&&out1===10)pairs.push({a,b,c1,c2,r1,r2,g});\n }\n push(\"1368 correlated two-column inputs have unique necessary predecessor\",pairAssignments===1368&&JSON.stringify(pairs)===JSON.stringify([{a:8,b:5,c1:0,c2:0,r1:0,r2:0,g:0}]));\n const manual=[\n [\"overflow branch\",\"The exact growth head equation plus quotient/remainder decomposition rules out head16 for every natural a; finite checks only cover the physical bounded domain.\"],\n [\"first nongrowing column\",\"Terminal carry0 forces a+r1<10. The even output16 and one-bit r1 force a=8,c1=0,r1=0.\"],\n [\"second nongrowing column\",\"The same r1=0 is the high carry for column1. Its quotient equation and even output10 force b=5,c2=0,r2=0.\"],\n [\"same physical source\",\"All four carry terms refer to the single q supplied by Admissible; no independent carry witness is substituted.\"],\n [\"actual predecessor\",\"The accepted previous_columns theorem chooses an actual canonical predecessor at t-1 and retains every nextColumns equality.\"],\n [\"width identification\",\"Its source width is initially K; nextWidth<=K+1 and target L>=4 give K>=3. Terminal carry0 then forces K=L.\"],\n [\"age\",\"Only 0<t is needed for the actual endpoint. Applying W3 to this predecessor would require a separate predecessor age>=100.\"],\n [\"scope\",\"The theorem gives a necessary predecessor prefix and carries, not an exclusion of gaps2/3, not a canonical realization of finite paths.\"],\n [\"execution\",\"No Lean, AST, controller, restoration helper, accepted binary, or original proof execution was performed.\"]\n ].map(([name,disposition])=>({name,disposition,status:\"MANUAL_SOURCE_REVIEW_STRICT_PENDING\"}));\n return{checks,check_count:checks.length,all_pass:checks.every(x=>x.pass),declarations:decls,scalar:{overflow_assignments:overflow,zero_even_inputs:zeroEvenAssignments,zero_even_survivors:even,correlated_inputs:pairAssignments,correlated_survivors:pairs},manual,manual_count:manual.length};\n}",
+  "preparation_changes": {
+    "unpublished_draft": {
+      "blob": "febe34308f41d94b6927ee63f3a81553564161f1",
+      "sha256": "4f4862e0981e1b88c5dbf10af38a2f776b0fcb8eec5d9e13205667940ef18d86",
+      "bytes": 6322,
+      "mode": 292
+    },
+    "current_source": {
+      "blob": "f2727ce4d51db649461a8c1ebf332a5dfd287a8e",
+      "sha256": "b414571aecee1d04af139180d547b4926ce68adc7187a8c246b5cc278d53e67d",
+      "bytes": 6390,
+      "mode": 292
+    },
+    "description": "Before publication, made the target conjunction explicit and normalized all zero additions in the second emission via simp only; no public header change."
+  },
+  "mathematical_scope": {
+    "target": "actual canonical row with column prefix [16,10]",
+    "conclusion": "actual canonical predecessor at t-1, same width, prefix[8,5], low carries at1/2 and reflected carries atL-1/L-2 all zero",
+    "minimum_age": "0<t",
+    "minimum_target_width": 4,
+    "actual_196_ancestry_retained": true,
+    "excluded_gap_claim": false,
+    "finite_paths_prove_actual_reachability": false,
+    "W3_use": false
+  },
+  "execution": {
+    "native": 0,
+    "AST": 0,
+    "Lean": 0,
+    "proof": 0,
+    "accepted_binary_decode": 0,
+    "accepted_rebuild": 0,
+    "original_rerun": 0,
+    "activation": 0
+  }
+}
