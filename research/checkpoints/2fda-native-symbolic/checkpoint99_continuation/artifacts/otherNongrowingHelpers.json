@@ -1,0 +1,112 @@
+{
+  "schema": "P196_SECOND_NONGROWING_RECOVERED_PATH_AND_INVERSE_HELPERS_V1",
+  "status": "DATA_HELPERS_SOURCE_SAVED_NO_LEAN_EXECUTION",
+  "recovery": "New durable recovery helper; prior helper publication was unconfirmed after shared runtime reset. No identity is inherited from the unconfirmed publication.",
+  "scope": {
+    "prefixes": [
+      [
+        10,
+        4,
+        13
+      ],
+      [
+        10,
+        13,
+        4
+      ],
+      [
+        10,
+        13,
+        13
+      ]
+    ],
+    "length": 9,
+    "actual_width_binding": "Separate source/API review required. Three predecessor steps consume at most three units of canonical width.",
+    "case0_census_repeated": false,
+    "post_column8_transitions_computed": false
+  },
+  "authorities": {
+    "engine_handoff": {
+      "blob": "ea0c66bd4eef6a6aaaa15573ff319479c09b0e56",
+      "sha256": "08a9490adfbe94b3f0468de3e8d2c180f6053510ee4d22628288dabca090c231",
+      "bytes": 11848,
+      "mode": 292
+    },
+    "inverse_donor": {
+      "blob": "1149df9029edfbbca3a9cb51d8482e4c2895ea27",
+      "sha256": "758b540526f2e9d248d231a0b92eb9b4ec0e2582a752837e74877e89cb56c870",
+      "bytes": 34738,
+      "mode": 292
+    },
+    "FastPred": {
+      "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+      "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+      "bytes": 8157
+    },
+    "FastInverse": {
+      "blob": "a5e80f654296ce09aae0d129ece2f3448e74c8b4",
+      "sha256": "5687c6ff30c63fe23eaf807aa1b53b52fbb2ab318bc53e583894bfa730685e38",
+      "bytes": 7070
+    },
+    "PrefixInverse": {
+      "blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+      "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+      "bytes": 10333
+    }
+  },
+  "functions": {
+    "direct_follow": "function literalEvaluator(spec,state,column){\n const stats={nodes:0,bitChoices:0,stepSuccesses:0,leaves:0,maxDepth:0,perInput:[]};\n function walk(k,a,cells){\n  stats.nodes++;stats.maxDepth=Math.max(stats.maxDepth,k);\n  if(k===spec.length&&k===state.length){stats.leaves++;return [[a,cells]];}\n  if(k>=spec.length||k>=state.length)return [];\n  const [g,prefix]=spec[k],[prev,low,high]=state[k],out=[];\n  for(const b of [0,1]){\n   stats.bitChoices++;\n   if(column<prefix.length&&a!==prefix[column])continue;\n   const x=g===1?prev:a;\n   if(high!==Math.floor((x+b)/10))continue;\n   if(!(g===0||b===Math.floor(a/10)||b===Math.floor((a+1)/10)))continue;\n   const y=(a+low)%10+(x+b)%10;if(y>18)continue;\n   stats.stepSuccesses++;\n   const next=[g===1?a:0,Math.floor((a+low)/10),b];\n   out.push(...walk(k+1,y,[...cells,next]));\n  }return out;\n }\n const outputs=[];\n for(let a=0;a<19;a++){const n=stats.nodes,b=stats.bitChoices,l=stats.leaves;for(const [y,s] of walk(0,a,[]))outputs.push({a,y,state:s});stats.perInput.push({a,nodes:stats.nodes-n,choices:stats.bitChoices-b,leaves:stats.leaves-l});}\n return {outputs,stats};\n}",
+    "independent_decimal_balance": "function linearEvaluator(spec,state,column){\n const outputs=[],stats={path_visits:0,bit_pairs:0,edges:0};\n for(let root=0;root<=18;root++){\n  let paths=[{y:root,state:[]}];\n  for(let k=0;k<spec.length;k++){\n   const [grow,prefix]=spec[k],[prev,low,high]=state[k],next=[];\n   for(const p of paths){stats.path_visits++;const a=p.y;if(column<prefix.length&&a!==prefix[column])continue;\n    for(let b=0;b<=1;b++)for(let c=0;c<=1;c++){\n     stats.bit_pairs++;\n     const d0=a+low-10*c,d1=(grow===1?prev:a)+b-10*high;\n     if(d0<0||d0>9||d1<0||d1>9)continue;\n     if(grow===1&&!([0,1].some(u=>10*b<=a+u&&a+u<10*b+10)))continue;\n     const y=d0+d1;if(y<0||y>18)continue;\n     stats.edges++;next.push({y,state:[...p.state,[grow===1?a:0,c,b]]});\n    }\n   }\n   paths=next;\n  }\n  for(const p of paths)outputs.push({a:root,y:p.y,state:p.state});\n }\n return {outputs,stats};\n}",
+    "complete_correlated_path_recovery": "function savedCorrelatedPaths(c){\n const heads=c.spec.map(r=>r[1][0]);let paths=[{frame:c.initial,oldest_word:[heads[0]],row_words:heads.map(x=>[x]),output_columns:[],edges:[]}];const sizes=[1];\n for(let column=1;column<=8;column++){const idx=new Map(c.certificates.map((r,i)=>[r.column+\":\"+JSON.stringify(r.state),{r,i}]).filter(([k])=>k.startsWith(column+\":\")));const next=[];\n for(const p of paths){const rec=idx.get(column+\":\"+JSON.stringify(p.frame));if(!rec)throw Error(\"Missing exact saved frame\");for(let oi=0;oi<rec.r.outputs.length;oi++){const o=rec.r.outputs[oi];if(!rec.r.wanted.includes(o.y))continue;let a=o.a;const coeffs=[];\n for(let k=0;k<c.spec.length;k++){coeffs.push(a);const [g,pre]=c.spec[k],[prev,low,high]=p.frame[k],[np,nl,b]=o.state[k];if(column<pre.length&&pre[column]!==a)throw Error(\"Saved prefix drift\");const x=g===1?prev:a,y=(a+low)%10+(x+b)%10;if(high!==Math.floor((x+b)/10)||nl!==Math.floor((a+low)/10)||np!==(g===1?a:0)||y>18)throw Error(\"Saved physical transition drift\");a=y;}\n if(a!==o.y)throw Error(\"Saved output mismatch\");next.push({frame:o.state,oldest_word:[...p.oldest_word,o.a],row_words:p.row_words.map((w,k)=>[...w,coeffs[k]]),output_columns:[...p.output_columns,o.y],edges:[...p.edges,[rec.i,oi]]});\n }}paths=next;sizes.push(paths.length);}\n const words=new Map();for(let i=0;i<paths.length;i++){const k=JSON.stringify(paths[i].oldest_word);if(!words.has(k))words.set(k,{word:paths[i].oldest_word,path_indices:[]});words.get(k).path_indices.push(i);}\n return{path_counts:sizes,paths,oldest_words:[...words.values()],all_terminal_frame_count:new Set(paths.map(x=>JSON.stringify(x.frame))).size};\n}",
+    "source_pred2": "function sourcePred2(target){\n const natSub=(a,b)=>Math.max(0,a-b),floor=x=>Math.floor(x/10),digit=x=>x%10,stats={nongrowth_guesses:0,overflow_guesses:0};\n function no(i,x,y){if(i===target.length)return[[]];const v=target[i],out=[];for(const b of[0,1])for(const z of[0,1]){stats.nongrowth_guesses++;const a=Math.floor(natSub(natSub(v+10*(b+y),x),z)/2);if(a<19&&floor(a+x)===b&&floor(a+z)===y&&v===digit(a+x)+digit(a+z))for(const tail of no(i+1,b,z))out.push([a,...tail]);}return out;}\n function ov(i,prev,x,y){if(i===target.length)return floor(prev)===y||floor(prev+1)===y?[[]]:[];const v=target[i],out=[];for(const b of[0,1])for(const z of[0,1]){stats.overflow_guesses++;const a=natSub(natSub(natSub(v+10*y,prev),z)+10*b,x);if(a<19&&floor(a+x)===b&&floor(prev+z)===y&&v===digit(a+x)+digit(prev+z))for(const tail of ov(i+1,a,b,z))out.push([a,...tail]);}return out;}\n const out=no(0,0,0).filter(x=>(x[0]||0)>0);if(target.length&&target[0]>0&&target[0]<=10){const a=target[0]<=9?target[0]+9:9;for(const tail of ov(1,a,floor(a),1))out.push([a,...tail]);}return{predecessors:out,stats};\n}",
+    "independent_forward_digit_balance_nine": "function forwardDigitBalanceNine(target){\n if(!Array.isArray(target)||target.length!==9||target.some(x=>!Number.isInteger(x)||x<0||x>18))throw Error(\"Exact nine-column target required\");\n const stats={nongrowth_candidate_assignments:0,overflow_head_assignments:0,overflow_candidate_assignments:0,overflow_terminal_assignments:0,nongrowth_retained_by_depth:Array(10).fill(0),overflow_retained_by_depth:Array(10).fill(0),complete_carry_witnesses:0};\n const words=new Map(),witnesses=[];\n const digit=x=>Number.isInteger(x)&&0<=x&&x<=9;\n const keep=(growth,q,ports,terminal)=>{const key=JSON.stringify(q);if(!words.has(key))words.set(key,{word:q.slice(),growths:[],witnesses:0});const x=words.get(key);if(!x.growths.includes(growth))x.growths.push(growth);x.witnesses++;stats.complete_carry_witnesses++;witnesses.push({growth,word:q.slice(),ports:ports.slice(),...(terminal===undefined?{}:{terminal_high_in:terminal})});};\n function no(i,low,high,q,ports){if(i===9){keep(0,q,ports);return;}for(let a=i===0?1:0;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++)for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.nongrowth_candidate_assignments++;const dl=a+low-10*nextLow,dr=a+nextHigh-10*high;if(!digit(dl)||!digit(dr)||dl+dr!==target[i])continue;stats.nongrowth_retained_by_depth[i+1]++;no(i+1,nextLow,nextHigh,[...q,a],[...ports,{index:i,coefficient:a,low_in:low,low_out:nextLow,high_out:high,high_in:nextHigh,low_digit:dl,high_digit:dr}]);}}\n function ov(i,low,high,q,ports){if(i===9){const prev=q[8];for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.overflow_terminal_assignments++;if(digit(prev+nextHigh-10*high))keep(1,q,ports,nextHigh);}return;}const prev=q[i-1];for(let a=0;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++)for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.overflow_candidate_assignments++;const dl=a+low-10*nextLow,dr=prev+nextHigh-10*high;if(!digit(dl)||!digit(dr)||dl+dr!==target[i])continue;stats.overflow_retained_by_depth[i+1]++;ov(i+1,nextLow,nextHigh,[...q,a],[...ports,{index:i,coefficient:a,preceding_coefficient:prev,low_in:low,low_out:nextLow,high_out:high,high_in:nextHigh,low_digit:dl,high_digit:dr}]);}}\n stats.nongrowth_retained_by_depth[0]=1;no(0,0,0,[],[]);\n for(let a=1;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++){stats.overflow_head_assignments++;const dl=a-10*nextLow;if(!digit(dl)||1+dl!==target[0])continue;stats.overflow_retained_by_depth[1]++;ov(1,nextLow,1,[a],[{index:0,coefficient:a,low_in:0,low_out:nextLow,high_out:1,low_digit:dl,leading_digit:1}]);}\n const cmp=(a,b)=>{for(let k=0;k<9;k++)if(a[k]!==b[k])return a[k]-b[k];return 0;};\n return{target:target.slice(),predecessors:[...words.values()].sort((a,b)=>cmp(a.word,b.word)),stats,witnesses,method:\"Enumerate coefficient0..18 and binary carry ports recursively; accept only decimal digits0..9 whose sum equals the supplied output. Nongrowth starts low0/high0. Growth starts with leading digit1, delayed high digit from the preceding coefficient, and a final binary reverse-port compatibility check. No source inverse formula is evaluated.\"};\n}"
+  },
+  "width_adapter": {
+    "before_function": "function forwardDigitBalanceEight(target){\n if(!Array.isArray(target)||target.length!==8||target.some(x=>!Number.isInteger(x)||x<0||x>18))throw Error(\"Exact eight-column target required\");\n const stats={nongrowth_candidate_assignments:0,overflow_head_assignments:0,overflow_candidate_assignments:0,overflow_terminal_assignments:0,nongrowth_retained_by_depth:Array(9).fill(0),overflow_retained_by_depth:Array(9).fill(0),complete_carry_witnesses:0};\n const words=new Map(),witnesses=[];\n const digit=x=>Number.isInteger(x)&&0<=x&&x<=9;\n const keep=(growth,q,ports,terminal)=>{const key=JSON.stringify(q);if(!words.has(key))words.set(key,{word:q.slice(),growths:[],witnesses:0});const x=words.get(key);if(!x.growths.includes(growth))x.growths.push(growth);x.witnesses++;stats.complete_carry_witnesses++;witnesses.push({growth,word:q.slice(),ports:ports.slice(),...(terminal===undefined?{}:{terminal_high_in:terminal})});};\n function no(i,low,high,q,ports){if(i===8){keep(0,q,ports);return;}for(let a=i===0?1:0;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++)for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.nongrowth_candidate_assignments++;const dl=a+low-10*nextLow,dr=a+nextHigh-10*high;if(!digit(dl)||!digit(dr)||dl+dr!==target[i])continue;stats.nongrowth_retained_by_depth[i+1]++;no(i+1,nextLow,nextHigh,[...q,a],[...ports,{index:i,coefficient:a,low_in:low,low_out:nextLow,high_out:high,high_in:nextHigh,low_digit:dl,high_digit:dr}]);}}\n function ov(i,low,high,q,ports){if(i===8){const prev=q[7];for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.overflow_terminal_assignments++;if(digit(prev+nextHigh-10*high))keep(1,q,ports,nextHigh);}return;}const prev=q[i-1];for(let a=0;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++)for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.overflow_candidate_assignments++;const dl=a+low-10*nextLow,dr=prev+nextHigh-10*high;if(!digit(dl)||!digit(dr)||dl+dr!==target[i])continue;stats.overflow_retained_by_depth[i+1]++;ov(i+1,nextLow,nextHigh,[...q,a],[...ports,{index:i,coefficient:a,preceding_coefficient:prev,low_in:low,low_out:nextLow,high_out:high,high_in:nextHigh,low_digit:dl,high_digit:dr}]);}}\n stats.nongrowth_retained_by_depth[0]=1;no(0,0,0,[],[]);\n for(let a=1;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++){stats.overflow_head_assignments++;const dl=a-10*nextLow;if(!digit(dl)||1+dl!==target[0])continue;stats.overflow_retained_by_depth[1]++;ov(1,nextLow,1,[a],[{index:0,coefficient:a,low_in:0,low_out:nextLow,high_out:1,low_digit:dl,leading_digit:1}]);}\n const cmp=(a,b)=>{for(let k=0;k<8;k++)if(a[k]!==b[k])return a[k]-b[k];return 0;};\n return{target:target.slice(),predecessors:[...words.values()].sort((a,b)=>cmp(a.word,b.word)),stats,witnesses,method:\"Enumerate coefficient0..18 and binary carry ports recursively; accept only decimal digits0..9 whose sum equals the supplied output. Nongrowth starts low0/high0. Growth starts with leading digit1, delayed high digit from the preceding coefficient, and a final binary reverse-port compatibility check. No source inverse formula is evaluated.\"};\n}",
+    "groups": [
+      {
+        "before": "forwardDigitBalanceEight",
+        "after": "forwardDigitBalanceNine",
+        "count": 1
+      },
+      {
+        "before": "target.length!==8",
+        "after": "target.length!==9",
+        "count": 1
+      },
+      {
+        "before": "Exact eight-column target required",
+        "after": "Exact nine-column target required",
+        "count": 1
+      },
+      {
+        "before": "Array(9)",
+        "after": "Array(10)",
+        "count": 2
+      },
+      {
+        "before": "i===8",
+        "after": "i===9",
+        "count": 2
+      },
+      {
+        "before": "q[7]",
+        "after": "q[8]",
+        "count": 1
+      },
+      {
+        "before": "k<8",
+        "after": "k<9",
+        "count": 1
+      }
+    ],
+    "forward_reverse_exact": true
+  },
+  "method_constraints": {
+    "same_path_all_row_coefficients": true,
+    "pred2_comparison": "Unique complete predecessor word sets; repeated carry witnesses are not duplicate words.",
+    "source_nat_subtractions": "Natural subtraction truncates at each source subtraction, before subsequent additions.",
+    "old_accepted_binary_decode": false,
+    "native_or_Lean_invocation": false
+  }
+}
