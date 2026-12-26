@@ -4,7 +4,7 @@
 
 ## 1. Existing results reused
 
-The [X07 quotient identity](scalar-repunit-quotient-renewal.md), [three-addition return classification](repunit-quotient-three-step-return.md), 和 [eleven-addition construction with its nonrestart theorem](repunit-quotient-eleven-step-exponent-doubling.md) are existing work. The present computation extends the existing per-prefix inverse test to the complete four-pair graph. The earlier five-step landing encountered by the solver was identified as a duplicate; no new-family claim attaches to it.
+The [X07 quotient identity](scalar-repunit-quotient-renewal.md), [three-addition return classification](repunit-quotient-three-step-return.md), and [eleven-addition construction with its nonrestart theorem](repunit-quotient-eleven-step-exponent-doubling.md) are existing work. The present computation extends the existing per-prefix inverse test to the complete four-pair graph. The earlier five-step landing encountered by the solver was identified as a duplicate; no new-family claim attaches to it.
 
 The symbolic integer search imports the existing N29 `geometric_checker.py`. Its polynomial soundness machinery receives no new-format credit here.
 
@@ -47,7 +47,7 @@ This defines an exact finite relation for the **relaxed outer-prefix rules**. It
 | Quantity | Value |
 |---|---:|
 | Valid states | 123,462 |
-| Edges labelled by growth 和 inner borrow | 246,924 |
+| Edges labelled by growth and inner borrow | 246,924 |
 | Distinct directed source-to-target edges | 185,193 |
 | States with arbitrarily deep graph ancestry | 47,980 |
 | Strongly connected components among those states | One |
@@ -61,13 +61,13 @@ This statement applies along the guarded scalar phase, not across an unprotected
 
 ### Independent validation
 
-The implementation removes zero-indegree states, then computes strongly connected components. The independent audit instead uses individual subtraction columns, repeated images of the full state set, 和 separate forward/backward reachability traversals. It also compares every valid target under both growth choices with the existing `X07_Renewal.py::previous` implementation: **246,924 comparisons, zero mismatches**.
+The implementation removes zero-indegree states, then computes strongly connected components. The independent audit instead uses individual subtraction columns, repeated images of the full state set, and separate forward/backward reachability traversals. It also compares every valid target under both growth choices with the existing `X07_Renewal.py::previous` implementation: **246,924 comparisons, zero mismatches**.
 
 Compact observed results: [prefix_audit_result.json](../../../calculation/new_structures/agent-X07Continuation20261221/prefix_audit_result.json). The complete graph JSON is generated on demand rather than committed.
 
 ## 3. Return-synthesis record
 
-The decimal models normalize actual carries, require the first addition to exit the guard, exclude intermediate palindromes, 和 require a first guarded return **at the selected target exponent**. Earlier guards at other exponents are not globally excluded. Source core membership at small widths is a design restriction; the 21-step necessity does not automatically apply to every such source.
+The decimal models normalize actual carries, require the first addition to exit the guard, exclude intermediate palindromes, and require a first guarded return **at the selected target exponent**. Earlier guards at other exponents are not globally excluded. Source core membership at small widths is a design restriction; the 21-step necessity does not automatically apply to every such source.
 
 **COMPUTED — recorded finite solver outcomes.** No independent UNSAT certificate replay or Lean certification was performed. An UNSAT entry concerns only its explicit finite formula. **UNDECIDED** entries are timeouts, not exclusions.
 
@@ -84,13 +84,13 @@ The decimal models normalize actual carries, require the first addition to exit 
 | 14 | 17 | 11 | \(r_0=0\); clock `11000100001` | UNSAT |
 | 18 | 22 | 17 | \(r_0=0\); clock `11000100010101001` | Timed out, 60 s |
 
-Every fixed-clock row additionally imposes core4 membership, gauge capacity at least eight, 和 exclusion of the known three-step landing descendants.
+Every fixed-clock row additionally imposes core4 membership, gauge capacity at least eight, and exclusion of the known three-step landing descendants.
 
-For equal-outer exits, the first two growth bits must be `11`: the first exit begins in one 和 ends in nine. The additional tested clocks beginning `10` are incompatible controls only, not meaningful coverage of that route.
+For equal-outer exits, the first two growth bits must be `11`: the first exit begins in one and ends in nine. The additional tested clocks beginning `10` are incompatible controls only, not meaningful coverage of that route.
 
 Eight available symmetric digit increments suffice for the residue adjustment used by the model. This capacity restriction is sufficient, not a complete characterization of realizable source words. Earlier midpoint-zero models omit general interiors; positive-outer models omit equal-outer exits.
 
-Two early loaded solver versions were reconstructed from subsequent recorded edits. Their immutable reproducer filenames, original execution commands, reconstruction disclosures, hashes, 和 exact predicates appear in [attempt_manifest.json](../../../calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/attempt_manifest.json). Recorded outcomes appear in [recorded_outcomes.json](../../../calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/recorded_outcomes.json). Reproduction commands use the named immutable files, not a later edited source.
+Two early loaded solver versions were reconstructed from subsequent recorded edits. Their immutable reproducer filenames, original execution commands, reconstruction disclosures, hashes, and exact predicates appear in [attempt_manifest.json](../../../calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/attempt_manifest.json). Recorded outcomes appear in [recorded_outcomes.json](../../../calculation/new_structures/agent-X07Continuation20261221/renewal_synthesis/recorded_outcomes.json). Reproduction commands use the named immutable files, not a later edited source.
 
 ## 4. Other completed constructive attempts
 
@@ -101,9 +101,9 @@ Two early loaded solver versions were reconstructed from subsequent recorded edi
 - Exact quotient-template search for \(q=A10^r+b\): normalized \(1\le A\le1000\), \(10\nmid A\), \(|b|\le1000\), charge two. The recorded finite graph contains 200,100 states; no cycle contained in this box was found.
 - Exact complete-integer symbolic search from the existing family \(N(H)=(100H-1)11H\), \(H=10^r\): no shifted-parameter cycle was accepted in 80 symbolic transitions. This search crosses failed guards using the existing N29 checker. It is not an infinite-orbit claim or a new survival result.
 
-The symbolic driver supports sparse polynomials with terminating decimal rational coefficients. Automatically inferred templates use literal blocks 和 zero/nine runs; general nontrivial periodic words remain outside that automatic canonicalizer. Independent integer controls covered 120 reversal/materialization comparisons. Details: [recorded_outcome.json](../../../calculation/new_structures/agent-X07Continuation20261221/quotient_dynamics/recorded_outcome.json).
+The symbolic driver supports sparse polynomials with terminating decimal rational coefficients. Automatically inferred templates use literal blocks and zero/nine runs; general nontrivial periodic words remain outside that automatic canonicalizer. Independent integer controls covered 120 reversal/materialization comparisons. Details: [recorded_outcome.json](../../../calculation/new_structures/agent-X07Continuation20261221/quotient_dynamics/recorded_outcome.json).
 
-## 5. Reproduction 和 remaining obligation
+## 5. Reproduction and remaining obligation
 
 Dependencies are pinned in [requirements.txt](../../../calculation/new_structures/agent-X07Continuation20261221/requirements.txt). From the repository root:
 
@@ -112,8 +112,8 @@ python3 calculation/dynamics/repunit-renewal/continuation-2026-12-21/prefix_core
 python3 calculation/dynamics/repunit-renewal/continuation-2026-12-21/prefix_audit.py
 ```
 
-Run solver-manifest commands from `calculation/dynamics/repunit-renewal/continuation-2026-12-21/renewal_synthesis/`. Run symbolic commands from its parent directory. The old X07 inverse test 和 N29 checker are imported from their existing repository locations.
+Run solver-manifest commands from `calculation/dynamics/repunit-renewal/continuation-2026-12-21/renewal_synthesis/`. Run symbolic commands from its parent directory. The old X07 inverse test and N29 checker are imported from their existing repository locations.
 
 The remaining constructive obligation is an actual finite decimal return family whose output supplies another valid input indefinitely. None of the recorded outcomes closes that obligation.
 
-Publication validation rebuilt the graph 和 repeated the independent audit after the path changes. Both passed; the official changed-file verifier reported `ALL CHECKS PASSED`, 和 the workflow regression reported `U44_ALERT_CHECK_TESTS_PASS`. No Lean file changed. Exact validation scope: [publication_validation.json](../../../calculation/new_structures/agent-X07Continuation20261221/publication_validation.json).
+Publication validation rebuilt the graph and repeated the independent audit after the path changes. Both passed; the official changed-file verifier reported `ALL CHECKS PASSED`, and the workflow regression reported `U44_ALERT_CHECK_TESTS_PASS`. No Lean file changed. Exact validation scope: [publication_validation.json](../../../calculation/new_structures/agent-X07Continuation20261221/publication_validation.json).

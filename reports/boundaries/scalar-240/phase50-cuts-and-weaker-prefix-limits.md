@@ -1,12 +1,12 @@
-# Actual phase50 cuts 和 limits of weaker prefix relations
+# Actual phase50 cuts and limits of weaker prefix relations
 
 Status: PENDING CANONICAL VERIFICATION.
 
 ## Registered scope
 
-This group contains **3 modules / 9 public endpoints**. The canonical sources are `lean/P196/Boundaries/Scalar240/OuterColumns/Outer51Downstream.lean`, `Outer51DownstreamCaps.lean`, 和 `Outer51LightLimit.lean` in that same directory. The first two use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`; the third uses `W20ScalarT240.Outer51LightLimit`.
+This group contains **3 modules / 9 public endpoints**. The canonical sources are `lean/P196/Boundaries/Scalar240/OuterColumns/Outer51Downstream.lean`, `Outer51DownstreamCaps.lean`, and `Outer51LightLimit.lean` in that same directory. The first two use namespace `W20ScalarT240.PrefixWindow45.Outer51Downstream`; the third uses `W20ScalarT240.Outer51LightLimit`.
 
-The actual-cap consumers require the original `capsB width rows = true` 和 one independent offset `b = 0 ∨ b = 80 ∨ b = 160`. Existing width bounds supply the required prefixes; no extra outer51, frozen-mask, or row-period premise remains.
+The actual-cap consumers require the original `capsB width rows = true` and one independent offset `b = 0 ∨ b = 80 ∨ b = 160`. Existing width bounds supply the required prefixes; no extra outer51, frozen-mask, or row-period premise remains.
 
 | Final cap endpoint | Actual consequence |
 | --- | --- |
@@ -14,15 +14,15 @@ The actual-cap consumers require the original `capsB width rows = true` 和 one 
 | `caps_phase50_third_ne_five` | Row b+50 has third coefficient different from5. |
 | `caps_phase49_two_forces_highCarry_zero` | If row b+49 has third coefficient2, that same row's actual high suffix carry after three coefficients is0. |
 
-The claims concerning10 和14 exclude complete tuples. They do not exclude those third coefficients globally. The conditional carry result does not exclude third coefficient2.
+The claims concerning10 and 14 exclude complete tuples. They do not exclude those third coefficients globally. The conditional carry result does not exclude third coefficient2.
 
-## Actual-row argument 和 accepted dependency
+## Actual-row argument and accepted dependency
 
-The core keeps the outer51 premise explicit. The retained relation supplies one same physical source, inward carry, 和 successor. Edges49 和50 are nonmoving, so both observed lengths are3.
+The core keeps the outer51 premise explicit. The retained relation supplies one same physical source, inward carry, and successor. Edges49 and 50 are nonmoving, so both observed lengths are3.
 
 Each listed bad phase50 source forces its same target's third coefficient to9. Forward50 identifies `[0,13,5]` as its unique source with third coefficient5. A retained49 check then forces carry0 when source third2 has a target whose third differs from5. This is the existing `JointChargeSupport.highCarry (b+49) row 3`, computed from the actual reversed omitted suffix.
 
-The wrapper reuses `OuterThird51.caps_outer_third_ne_nine`. Explicit cases map offsets0/80/160 to Fin3 indices0/1/2, preserving `51+80*k=b+51`. The dependency receipt at [main dd106](https://github.com/taco-jpg/p196-algorithm/blob/dd106cd8c8873e38494b5f844541bc37a31ba803/reports/research/W20ScalarT240OuterThird51/verification.json), for source `721f187bbdb3cd23337a328bdb2890904f0b407d`, records one fresh consumer replay, one accepted unchanged finite module, two audits, 和 no errors. The five-edge obstruction 和 its actual-cap lift are reused.
+The wrapper reuses `OuterThird51.caps_outer_third_ne_nine`. Explicit cases map offsets0/80/160 to Fin3 indices0/1/2, preserving `51+80*k=b+51`. The dependency receipt at [main dd106](https://github.com/taco-jpg/p196-algorithm/blob/dd106cd8c8873e38494b5f844541bc37a31ba803/reports/research/W20ScalarT240OuterThird51/verification.json), for source `721f187bbdb3cd23337a328bdb2890904f0b407d`, records one fresh consumer replay, one accepted unchanged finite module, two audits, and no errors. The five-edge obstruction and its actual-cap lift are reused.
 
 ## Two precise limitation witnesses
 
@@ -34,17 +34,17 @@ Its phase51 third coefficient is8. This necessary-relation witness prevents an u
 
 `phase50_pair_constraints_allow_third_five` checks two literal original partial edges:
 
-`[0,8,5] → [6,8,13]` 和 `[0,17,5] → [6,8,13]`, at time50 with inward0.
+`[0,8,5] → [6,8,13]` and `[0,17,5] → [6,8,13]`, at time50 with inward0.
 
-Both source second coefficients belong to the explicit proposed list `[8,13,17]`; the target second belongs to `[4,8]`. Actual head domains hold, source third is5, 和 target third is13, hence differs from9. Consequently those particular one-edge conditions cannot replace the stronger Forward relation in the global third5 argument. The lists are explicit constraints in this witness, not an additional claim deriving them from caps.
+Both source second coefficients belong to the explicit proposed list `[8,13,17]`; the target second belongs to `[4,8]`. Actual head domains hold, source third is5, and target third is13, hence differs from9. Consequently those particular one-edge conditions cannot replace the stronger Forward relation in the global third5 argument. The lists are explicit constraints in this witness, not an additional claim deriving them from caps.
 
 Neither witness asserts an actual cap, deeper temporal compatibility, or a full return.
 
-## Finite accounting 和 limits
+## Finite accounting and limits
 
-The core reuses40 retained50 records,20 Forward50 rows, 和20 retained49 records, plus four literal memberships 和 two coefficient facts. The light module adds only two literal source cases, using the original `partialEdgeB`; it introduces no census or new transition table. The nine endpoints include conditional interfaces 和 limitation witnesses.
+The core reuses40 retained50 records,20 Forward50 rows, and 20 retained49 records, plus four literal memberships and two coefficient facts. The light module adds only two literal source cases, using the original `partialEdgeB`; it introduces no census or new transition table. The nine endpoints include conditional interfaces and limitation witnesses.
 
-The unchanged two-module arguments remain at [checkpoint027fc551](https://github.com/taco-jpg/p196-algorithm/commit/027fc551e01cd4289565fe8fc6b5bd511c1fea85). This continuation adds the third source 和 extends the registry/report. No accepted cap witness or P196 decision is supplied.
+The unchanged two-module arguments remain at [checkpoint027fc551](https://github.com/taco-jpg/p196-algorithm/commit/027fc551e01cd4289565fe8fc6b5bd511c1fea85). This continuation adds the third source and extends the registry/report. No accepted cap witness or P196 decision is supplied.
 
 <!-- w20-predecessor-integration:start -->
 

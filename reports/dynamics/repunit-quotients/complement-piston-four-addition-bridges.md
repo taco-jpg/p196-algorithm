@@ -2,7 +2,7 @@
 
 **PAPER PROOF with finite, independently checked carry certificates.**
 
-Let $S(n)=n+\operatorname{rev}(n)$ use ordinary decimal reversal, 和 let
+Let $S(n)=n+\operatorname{rev}(n)$ use ordinary decimal reversal, and let
 $M_h=10^h-1$. An X07 guarded input satisfies
 $$
 N=M_hq,\qquad 0<q<10^h,\qquad q\equiv2\pmod9.
@@ -15,13 +15,13 @@ The following two explicit infinite families give four-addition, palindrome-free
 | $h=9+10m$, $m\ge0$ | $71\cdot10^{h-1}-6$ | $S^4(M_hq_m)=M_{h+1}(71\cdot10^{h-1}-6)$ |
 | $h=13+22m$, $m\ge0$ | $221\cdot10^{h-2}-12$ | $S^4(M_hq_m)=M_{h+1}(221\cdot10^{h-2}-12)$ |
 
-Both returned quotients satisfy $Q\equiv2\pmod9$ 和 have full length: $10^h\le Q<10^{h+1}$. Thus these bridges return directly to the boundary of the guard, rather than producing a short quotient with a long intervening guarded phase.
+Both returned quotients satisfy $Q\equiv2\pmod9$ and have full length: $10^h\le Q<10^{h+1}$. Thus these bridges return directly to the boundary of the guard, rather than producing a short quotient with a long intervening guarded phase.
 
 **Limitation.** Indefinite iteration of these identities remains unproved. Neither family supplies a proven decimal Lychrel number. No Lean verification is claimed.
 
 ## 1. Explicit source construction
 
-Write words from least to most significant digit position. A minus sign negates every entry of a word, 和 a tilde reverses its order.
+Write words from least to most significant digit position. A minus sign negates every entry of a word, and a tilde reverses its order.
 
 For family A, use
 $$
@@ -93,13 +93,13 @@ The actual length increments of both families are $(1,0,1,0)$. The proof handles
 
 ### Ordinary digit columns
 
-At a paired column, record four low incoming carry bits, four high outgoing carry bits, 和 the two high digits delayed by the length increases. A state can be written
+At a paired column, record four low incoming carry bits, four high outgoing carry bits, and the two high digits delayed by the length increases. A state can be written
 $$
 (c,e,z_1,z_3),
 $$
 where $c,e$ encode four binary carries. The root state equals $(0,5,1,1)$: low incoming carries vanish; the high outgoing carries match the clock $(1,0,1,0)$; a new leading digit equals one.
 
-For raw paired coefficient $p$, low carry $c_t$, 和 high incoming carry $e'_t$, ordinary decimal normalization gives
+For raw paired coefficient $p$, low carry $c_t$, and high incoming carry $e'_t$, ordinary decimal normalization gives
 $$
 u= (p+c_t)\bmod10,\qquad
 c'_t=\left\lfloor\frac{p+c_t}{10}\right\rfloor,
@@ -114,9 +114,9 @@ At a nongrowing step, the next paired coefficient equals $u+w$. At a growing ste
 
 The lengths pass through even, odd, odd, even, even parity. The source midpoint contains no unpaired digit. Its two meeting carries must agree. The first delayed high digit becomes the first odd midpoint; normalize its double at the next step. Normalize the resulting odd midpoint again at the following step, then append the second delayed high digit. The resulting two central digits undergo ordinary two-column normalization at the final step. The verifier checks these equalities explicitly.
 
-### Folding the source 和 endpoint
+### Folding the source and endpoint
 
-Source coefficients on opposite sides of their first-half midpoint sum to 18. Endpoint low 和 high digits, with the one-column offset caused by the exponent increase, sum to nine. A two-ended certificate records these exact equalities, the physical carry ports, 和 the midpoint conditions.
+Source coefficients on opposite sides of their first-half midpoint sum to 18. Endpoint low and high digits, with the one-column offset caused by the exponent increase, sum to nine. A two-ended certificate records these exact equalities, the physical carry ports, and the midpoint conditions.
 
 The compact certificates contain a finite prefix followed by a closed carry-state cycle:
 
@@ -135,7 +135,7 @@ $$
 $$
 where the superscript denotes a repeated digit string. These words represent $Q-1$. The checked complement relation fixes the entire low half as $10^{h+1}-Q$, establishing both stated integer identities.
 
-The finite proof requires 14 physical product edges for family A 和 28 for family B, plus their root, cycle, midpoint, 和 terminal checks. It does not infer arbitrary parameters from sampled widths.
+The finite proof requires 14 physical product edges for family A and 28 for family B, plus their root, cycle, midpoint, and terminal checks. It does not infer arbitrary parameters from sampled widths.
 
 ## 4. Nonpalindrome guard
 
@@ -145,9 +145,9 @@ For family A, the least/most significant digit pairs at phases zero through four
 $$
 (7,9),\ (6,1),\ (7,8),\ (5,1),\ (6,7).
 $$
-For family B, phases zero, one, 和 two have pairs $(5,9),(4,1),(5,6)$. At phase three, the second digits from the ends are zero 和 one; at phase four, they are one 和 two. Therefore every displayed phase remains nonpalindromic for all parameters.
+For family B, phases zero, one, and two have pairs $(5,9),(4,1),(5,6)$. At phase three, the second digits from the ends are zero and one; at phase four, they are one and two. Therefore every displayed phase remains nonpalindromic for all parameters.
 
-## 5. Reproduction 和 independent audit
+## 5. Reproduction and independent audit
 
 The [standalone verifier](../../../calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.py) loads the [compact certificates](../../../calculation/new_structures/agent-X07F4/X07_Four_Step_Bridges.json) from its own directory. From the repository root, run:
 
@@ -155,9 +155,9 @@ The [standalone verifier](../../../calculation/new_structures/agent-X07F4/X07_Fo
 python3 calculation/dynamics/repunit-renewal/four-step-bridges/four_step_bridges.py
 ```
 
-The portable verifier uses ordinary integer carry arithmetic to check the finite certificates. It includes separate true-integer controls at widths 49, 59, 101, 和 123. Those controls validate implementation; the closed finite carry cycles establish the unbounded-parameter statement.
+The portable verifier uses ordinary integer carry arithmetic to check the finite certificates. It includes separate true-integer controls at widths 49, 59, 101, and 123. Those controls validate implementation; the closed finite carry cycles establish the unbounded-parameter statement.
 
-An independent reviewer implemented the arithmetic checks without importing the search transducer or product routines. That audit checked every local carry equation, the midpoint, product-memory updates, accepted cycle positions, complete source construction, 和 returned quotient formulas. It found no discrepancy.
+An independent reviewer implemented the arithmetic checks without importing the search transducer or product routines. That audit checked every local carry equation, the midpoint, product-memory updates, accepted cycle positions, complete source construction, and returned quotient formulas. It found no discrepancy.
 
 ## 6. Remaining recurrence obligation
 
@@ -176,14 +176,14 @@ $$
 $$
 The first two arrows remain guarded; the third exits. The last guarded input complement equals $138X-832$, giving the signed prefix $(7,3,-6,0)$.
 
-The explicit family entrances begin with signed pairs $(7,9)$ 和 $(5,-5)$. The actual next exits begin with $(4,-9)$ 和 $(7,3)$, respectively, so neither immediately starts either constructed family. This observation concerns the displayed constructions; no complete classification of four-addition returns is asserted.
+The explicit family entrances begin with signed pairs $(7,9)$ and $(5,-5)$. The actual next exits begin with $(4,-9)$ and $(7,3)$, respectively, so neither immediately starts either constructed family. This observation concerns the displayed constructions; no complete classification of four-addition returns is asserted.
 
 This identifies the required missing connection: a different exact bridge must take one of those actual endpoint-induced exit states into a productive entrance family, with all intervening phases nonpalindromic. The present work supplies two new all-parameter bridge identities, not that connection or an all-time decimal orbit.
 
-## 7. Novelty 和 provenance
+## 7. Novelty and provenance
 
-The repository baseline checked for duplication was commit [`9959500fc224934d808725feff52f5175b6bdf1d`](https://github.com/taco-jpg/p196-algorithm/commit/9959500fc224934d808725feff52f5175b6bdf1d). The prior [Y13 renewal report](https://github.com/taco-jpg/p196-algorithm/blob/9959500fc224934d808725feff52f5175b6bdf1d/reports/AgentY13X07Renewal.md) already proves the rigid three-addition endpoint 和 an eleven-addition exponent-doubling construction. Neither result was re-derived here.
+The repository baseline checked for duplication was commit [`9959500fc224934d808725feff52f5175b6bdf1d`](https://github.com/taco-jpg/p196-algorithm/commit/9959500fc224934d808725feff52f5175b6bdf1d). The prior [Y13 renewal report](https://github.com/taco-jpg/p196-algorithm/blob/9959500fc224934d808725feff52f5175b6bdf1d/reports/AgentY13X07Renewal.md) already proves the rigid three-addition endpoint and an eleven-addition exponent-doubling construction. Neither result was re-derived here.
 
-The new contribution consists of the two four-addition, full-quotient families above, their explicit alternating source blocks, 和 their finite all-parameter carry proofs. Their source widths begin at 9 和 13, respectively. These exact return identities are distinct from merely extending an old seed's finite survival horizon.
+The new contribution consists of the two four-addition, full-quotient families above, their explicit alternating source blocks, and their finite all-parameter carry proofs. Their source widths begin at 9 and 13, respectively. These exact return identities are distinct from merely extending an old seed's finite survival horizon.
 
-The source-to-endpoint bridge proof needs only ordinary digit arithmetic. Calling these returns *first* returns additionally uses the earlier Y13 no-return-before-three theorem 和 three-addition rigidity. The new phase-three words begin with 16 or 11, whereas the rigid three-addition endpoint begins with 10, so that earlier return cannot intervene.
+The source-to-endpoint bridge proof needs only ordinary digit arithmetic. Calling these returns *first* returns additionally uses the earlier Y13 no-return-before-three theorem and three-addition rigidity. The new phase-three words begin with 16 or 11, whereas the rigid three-addition endpoint begins with 10, so that earlier return cannot intervene.

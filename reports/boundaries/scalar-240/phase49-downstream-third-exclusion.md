@@ -6,7 +6,7 @@ Status: PENDING CANONICAL VERIFICATION.
 
 The single registered endpoint
 `W20ScalarT240.PrefixWindow45.Outer49Downstream.caps_phase49_third_ne_two`
-has the original premise `capsB width rows = true` 和 an offset
+has the original premise `capsB width rows = true` and an offset
 `b = 0 ∨ b = 80 ∨ b = 160`. It concludes
 
 `(rows.getD (b+49) []).getD 2 0 ≠ 2`.
@@ -15,14 +15,14 @@ Thus the actual outer third coefficient is excluded at rows49,129,209.
 There is no copied-domain, native SAT assignment, extra carry, or row-period
 premise. The required width follows from the existing cap width theorem.
 
-## Reused physical result 和 projection
+## Reused physical result and projection
 
 The accepted physical endpoint
 `OuterThird49.caps_phase49_prefix_ne_10_6_2` excludes the complete prefix
-`[10,6,2]` at indices `49+80*k.val`, for `k : Fin 3` 和 width at least3.
+`[10,6,2]` at indices `49+80*k.val`, for `k : Fin 3` and width at least3.
 Its eight-edge proof remains unchanged. The [accepted dependency receipt](https://github.com/taco-jpg/p196-algorithm/blob/cc760e060228f5e24a70ed529f7098fd2b67f00a/reports/research/W20ScalarT240OuterThird49/verification.json)
 binds source `aaab426de4f383290b624764ef166af89de76c98`, two selected
-builds, two fresh official replays, two audited endpoints, 和 no errors.
+builds, two fresh official replays, two audited endpoints, and no errors.
 
 The existing actual-cap Forward theorem places the same row's first three
 coefficients in `forwardDomain 49`. Among its13 already published tuples,
@@ -34,7 +34,7 @@ three-coefficient prefix to the excluded tuple. Three explicit Fin3 cases
 map offsets0/80/160 to indices0/1/2. These cases preserve the actual row
 equations; no unknown rows or carries are identified between laps.
 
-## Scope 和 limits
+## Scope and limits
 
 This group contains **1 module / 1 public endpoint** at
 `lean/P196/Boundaries/Scalar240/OuterColumns/Outer49Downstream.lean`. Its only new finite check

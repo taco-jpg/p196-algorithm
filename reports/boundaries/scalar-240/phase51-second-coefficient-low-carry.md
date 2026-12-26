@@ -1,16 +1,16 @@
-# Phase51 second coefficient 和 actual low carry
+# Phase51 second coefficient and actual low carry
 
-Status: PENDING. Source is complete; canonical compilation, official kernel replay 和 endpoint axiom audit remain pending.
+Status: PENDING. Source is complete; canonical compilation, official kernel replay and endpoint axiom audit remain pending.
 
 This group contains **1 module / 2 public endpoints** in
 `lean/P196/Boundaries/Scalar240/OuterColumns/OuterSecond51.lean`.
 
 | Public endpoint under W20ScalarT240.OuterSecond51 | Exact scope |
 | --- | --- |
-| `second_carry_of_forward51` | For Q in the existing Forward51 domain, Q[2] != 9, 和 inlet <= 1, Q[1] = 4 + 4 * (norm Q inlet).2. |
-| `caps_phase51_second_lowCarry` | For the original capsB predicate 和 b in {0,80,160}, actual row[b+51][1] = 4 + 4 * actual lowCarry(b+51,row[b+51],3). |
+| `second_carry_of_forward51` | For Q in the existing Forward51 domain, Q[2] != 9, and inlet <= 1, Q[1] = 4 + 4 * (norm Q inlet).2. |
+| `caps_phase51_second_lowCarry` | For the original capsB predicate and b in {0,80,160}, actual row[b+51][1] = 4 + 4 * actual lowCarry(b+51,row[b+51],3). |
 
-## Argument 和 reuse
+## Argument and reuse
 
 The already accepted Forward51 list has 17 three-coefficient prefixes.
 The separately accepted `OuterThird51.caps_outer_third_ne_nine` removes
@@ -28,22 +28,22 @@ The actual-cap consumer uses `caps_offset_forward_profile` and derives its
 width condition from `caps_width_four`. It instantiates the existing
 outer51 theorem separately at Fin3 values 0,1,2. The actual low inlet remains
 `leftLow (b+51) (cut (b+51))`; only its established binary bound is used.
-Existing take/getD lemmas transfer the same row's second 和 third values.
+Existing take/getD lemmas transfer the same row's second and third values.
 
 The resulting equality retains the correlation between the second coefficient
-和 the actual low carry after three coefficients. It imposes no frozen domain,
+and the actual low carry after three coefficients. It imposes no frozen domain,
 chosen inward carry, or identification of rows across laps.
 
-## Accepted dependencies 和 limits
+## Accepted dependencies and limits
 
-Forward51 和 WidthFour are bound to accepted profile source
+Forward51 and WidthFour are bound to accepted profile source
 `e3daa7fa3883510d57441a65b93c2f9e4057f73a`, with receipt retained at
 `9d3abb0ab89f5ca88b57d07e4562769aa259aaaf` under
 `reports/boundaries/scalar-240/exceptional-prefix-profiles/evidence/verification.json`.
 The outer51 consumer is accepted source
 `721f187bbdb3cd23337a328bdb2890904f0b407d`, published at
 `dd106cd8c8873e38494b5f844541bc37a31ba803`.
-The dependency manifest records exact source hashes 和 accepted keys.
+The dependency manifest records exact source hashes and accepted keys.
 
 This is a necessary actual-cap relation. It supplies no full cap, ordinary
 Lychrel witness, or P196 resolution. No serializer, native clause, constructor,

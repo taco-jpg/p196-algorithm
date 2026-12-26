@@ -1,4 +1,4 @@
-# REPORT_215 — Interfaces, global residues, 和 affine run growth
+# REPORT_215 — Interfaces, global residues, and affine run growth
 
 <!-- organization:coverage start -->
 > **Coverage cross-reference:** Mapped subsets and supporting results: [Agent105AffineComponents](../../../lean/registry.json), [Agent2SaturatedProfile](../../../lean/registry.json), [PaperAffineDynamics](../../../lean/registry.d/PaperAffineDynamics.json), [PaperAffineRuns](../../../lean/registry.d/PaperAffineRuns.json), [PaperLeastCyclePeriods](../../../lean/registry.d/PaperLeastCyclePeriods.json), [PaperMultiBand](../../../lean/registry.d/PaperMultiBand.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
@@ -8,25 +8,25 @@ Agent: **215**. Direction: **5**. Date: **2026-10-22**.
 
 ## Answer — one paragraph
 
-**THEOREM —** Exact interface bookkeeping gives global residues modulo \(9\) for an arbitrary number of mirrored constant bands. If the outer band symbol 和 every adjacent band difference are invertible modulo \(9\), a closed return must increase each paired band length by a multiple of \(9\); strict growth of \(r\) paired bands therefore requires at least \(18r\) overflows 和 return time \(m\ge36r\). More generally, suffix-gain divisibility gives an explicit sharp lower bound for the necessary arithmetic constraints. **THEOREM —** An integer-affine return valid for every independently sufficiently long run-length vector 有 a nonnegative, length-conserving linear part; if every run grows without bound, the matrix must be a weight-preserving permutation. An exact finite guard test follows. These 是 obstruction 和 conditional classification results. Decimal Lychrel existence remains unresolved here: the missing object 是 a concrete closed interface cycle with admissible growth 和 palindrome avoidance at every phase. The accompanying checks include \(1000\) consecutive ordinary decimal steps; they validate the formulas, without supplying the missing cycle.
+**THEOREM —** Exact interface bookkeeping gives global residues modulo \(9\) for an arbitrary number of mirrored constant bands. If the outer band symbol and every adjacent band difference are invertible modulo \(9\), a closed return must increase each paired band length by a multiple of \(9\); strict growth of \(r\) paired bands therefore requires at least \(18r\) overflows and return time \(m\ge36r\). More generally, suffix-gain divisibility gives an explicit sharp lower bound for the necessary arithmetic constraints. **THEOREM —** An integer-affine return valid for every independently sufficiently long run-length vector has a nonnegative, length-conserving linear part; if every run grows without bound, the matrix must be a weight-preserving permutation. An exact finite guard test follows. These are obstruction and conditional classification results. Decimal Lychrel existence remains unresolved here: the missing object is a concrete closed interface cycle with admissible growth and palindrome avoidance at every phase. The accompanying checks include \(1000\) consecutive ordinary decimal steps; they validate the formulas, without supplying the missing cycle.
 
-## Status 和 scope
+## Status and scope
 
-**THEOREM** labels below mean complete paper proofs, including explicitly identified applications of existing results. The new statements 没有 Lean formalizations; their status 是 **THEOREM**, with complete paper proofs only. Numerical checks supplement the proofs. Statements labeled **IDEA** remain proposed next steps.
+**THEOREM** labels below mean complete paper proofs, including explicitly identified applications of existing results. The new statements do not have Lean formalizations; their status is **THEOREM**, with complete paper proofs only. Numerical checks supplement the proofs. Statements labeled **IDEA** remain proposed next steps.
 
-Repository baseline inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`. Existing 2-band normalization, width accounting, carry budgets, 和 scalar affine-family results were inspected before developing these extensions. The report claims neither repository-wide novelty nor a new certificate instance. The task concerns arbitrary decimal seeds 和 templates.
+Repository baseline inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`. Existing 2-band normalization, width accounting, carry budgets, and scalar affine-family results were inspected before developing these extensions. The report claims neither repository-wide novelty nor a new certificate instance. The task concerns arbitrary decimal seeds and templates.
 
-## 1. Model 和 exact carry conventions
+## 1. Model and exact carry conventions
 
-Words run from the units column toward the leading column. Write \(W^R\) for reversal, \(|W|\) for length, 和 \(\Sigma W\) for the sum of its entries. Concatenation uses juxtaposition; \(s^n\) denotes \(n\) copies of the symbol \(s\).
+Words run from the units column toward the leading column. Write \(W^R\) for reversal, \(|W|\) for length, and \(\Sigma W\) for the sum of its entries. Concatenation uses juxtaposition; \(s^n\) denotes \(n\) copies of the symbol \(s\).
 
 A canonical column-sum word \(q\) satisfies:
 
 - entries in \(\{0,\ldots,18\}\);
 - \(q=q^R\), with positive outer coefficient;
-- an even central coefficient when its length 是 odd.
+- an even central coefficient when its length is odd.
 
-These conditions give an ordinary decimal realization: for each mirrored pair with sum \(s\), choose the more significant digit \(\min(9,s)\) 和 the less significant digit \(s-\min(9,s)\); at an unpaired center use half its coefficient. The positive outer coefficient makes the leading digit positive.
+These conditions give an ordinary decimal realization: for each mirrored pair with sum \(s\), choose the more significant digit \(\min(9,s)\) and the less significant digit \(s-\min(9,s)\); at an unpaired center use half its coefficient. The positive outer coefficient makes the leading digit positive.
 
 For normalization, set
 
@@ -36,14 +36,14 @@ c_{i+1}=\left\lfloor\frac{q_i+c_i}{10}\right\rfloor,\qquad
 e_i=q_i+c_i-10c_{i+1}.
 \]
 
-Every carry belongs to \(\{0,1\}\). Put \(\gamma=c_L\). When \(\gamma=0\), the normalized word 有 length \(L\): its leading digit equals \(q_{L-1}+c_{L-1}>0\). When \(\gamma=1\), append the leading digit \(1\), giving length \(L+1\). Pairing the normalized word with its reversal preserves its length. Thus
+Every carry belongs to \(\{0,1\}\). Put \(\gamma=c_L\). When \(\gamma=0\), the normalized word has length \(L\): its leading digit equals \(q_{L-1}+c_{L-1}>0\). When \(\gamma=1\), append the leading digit \(1\), giving length \(L+1\). Pairing the normalized word with its reversal preserves its length. Thus
 
 \[
 |T(q)|-|q|=\gamma.
 \tag{1}
 \]
 
-For a finite word \(A\), let \(\operatorname{norm}(A,c)=(D,u)\) denote its same-length normalized digits 和 final carry. Let \(K_D\) denote the sum of **every outgoing carry** during the normalization, including the final carry. Summing the column equations gives
+For a finite word \(A\), let \(\operatorname{norm}(A,c)=(D,u)\) denote its same-length normalized digits and final carry. Let \(K_D\) denote the sum of **every outgoing carry** during the normalization, including the final carry. Summing the column equations gives
 
 \[
 \Sigma D=\Sigma A+c-u-9K_D.
@@ -58,7 +58,7 @@ For \(s\ne9\), define
 k_s=\mathbf1_{s\ge10},\qquad t_s=s-9k_s,\qquad f(s)=2t_s.
 \]
 
-**THEOREM 1 — Constant-band normalization.** For \(n\ge1\) 和 incoming carry \(a\in\{0,1\}\),
+**THEOREM 1 — Constant-band normalization.** For \(n\ge1\) and incoming carry \(a\in\{0,1\}\),
 
 \[
 \operatorname{norm}(s^n,a)
@@ -67,7 +67,7 @@ k_s=\mathbf1_{s\ge10},\qquad t_s=s-9k_s,\qquad f(s)=2t_s.
 \tag{3}
 \]
 
-For \(s\le8\), the first sum \(s+a\le9\), so the outgoing carry resets to \(0\), the first digit equals \(s+a\), 和 subsequent digits equal \(s\). For \(s\ge10\), the first sum lies between \(10\) 和 \(19\), so the carry resets to \(1\), the first digit equals \(s+a-10\), 和 subsequent digits equal \(s-9\). These give the 两 cases of (3).
+For \(s\le8\), the first sum \(s+a\le9\), so the outgoing carry resets to \(0\), the first digit equals \(s+a\), and subsequent digits equal \(s\). For \(s\ge10\), the first sum lies between \(10\) and \(19\), so the carry resets to \(1\), the first digit equals \(s+a-10\), and subsequent digits equal \(s-9\). These give the two cases of (3).
 
 The excluded symbol follows a different exact rule:
 
@@ -90,7 +90,7 @@ s_r^{n_r}B_{r-1}^{R}\cdots s_2^{n_2}B_1^{R}s_1^{n_1}B_0^{R},
 \tag{5}
 \]
 
-where \(r\ge1\), \(n_i\ge2\), \(s_i\ne9\), 和 the word satisfies the canonical conditions above. Set
+where \(r\ge1\), \(n_i\ge2\), \(s_i\ne9\), and the word satisfies the canonical conditions above. Set
 
 \[
 s_i'=f(s_i),\qquad \varepsilon=2-\gamma.
@@ -107,7 +107,7 @@ Put \(s=s_1\), \(B=B_0\). Normalize
 \operatorname{norm}(B^R,k_s)=(E,\gamma).
 \]
 
-The latter final carry 是 the actual overflow, 因为 the reflected outer band resets its carry to \(k_s\) before \(B^R\). Define \(v_s=s+u-10k_s\). Then
+The latter final carry is the actual overflow, because the reflected outer band resets its carry to \(k_s\) before \(B^R\). Define \(v_s=s+u-10k_s\). Then
 
 \[
 B_{0,\rm raw}=
@@ -122,7 +122,7 @@ In each case \(|B_{0,\rm raw}|=|B_0|+1\).
 
 ### Interior block
 
-For an interface \(A=B_j\) between \(a=s_j\) 和 \(b=s_{j+1}\), normalize
+For an interface \(A=B_j\) between \(a=s_j\) and \(b=s_{j+1}\), normalize
 
 \[
 \operatorname{norm}(A,k_a)=(D,u),\qquad
@@ -150,7 +150,7 @@ Its length equals \(|A|+\varepsilon\).
 
 ### Central block
 
-Put \(s=s_r\) 和 \(\operatorname{norm}(C,k_s)=(D,u)\). With \(v_s=s+u-10k_s\),
+Put \(s=s_r\) and \(\operatorname{norm}(C,k_s)=(D,u)\). With \(v_s=s+u-10k_s\),
 
 \[
 C_{\rm raw}=
@@ -165,11 +165,11 @@ Its length equals \(|C|+\varepsilon\).
 
 ### Proof of the whole-word alignment
 
-Equation (3) identifies the first digit of each band 和 its remaining constant tail. If \(\gamma=0\), reflection retains the original width. At an exterior, its 两 boundary strings 有 length \(|B_0|+1\), as in (6). At an interior interface, allocating one stable digit from each adjacent band produces the 两 strings of length \(|A|+2\) in (7). At the center, allocating the stable digit 和 entrance digit produces the length-\(|C|+2\) string in (8). The residual mirrored constant tails each 有 length \(n_i-2\).
+Equation (3) identifies the first digit of each band and its remaining constant tail. If \(\gamma=0\), reflection retains the original width. At an exterior, its two boundary strings have length \(|B_0|+1\), as in (6). At an interior interface, allocating one stable digit from each adjacent band produces the two strings of length \(|A|+2\) in (7). At the center, allocating the stable digit and entrance digit produces the length-\(|C|+2\) string in (8). The residual mirrored constant tails each have length \(n_i-2\).
 
-If \(\gamma=1\), the appended leading \(1\) shifts reflected alignment by one column. The exterior strings become \(D[v_s]\) 和 \([1]E^R\). Each interior pair becomes \(D[v_b]\) 和 \([v_a]E^R\), of length \(|A|+1\). The central string becomes \(D[v_s]\), of length \(|C|+1\). The residual tails each 有 length \(n_i-1\). Each displayed pair 有 equal length, so coordinatewise pairing concatenates the raw blocks 和 constant bands exactly. The partition accounts for every column in each overflow case. \(\square\)
+If \(\gamma=1\), the appended leading \(1\) shifts reflected alignment by one column. The exterior strings become \(D[v_s]\) and \([1]E^R\). Each interior pair becomes \(D[v_b]\) and \([v_a]E^R\), of length \(|A|+1\). The central string becomes \(D[v_s]\), of length \(|C|+1\). The residual tails each have length \(n_i-1\). Each displayed pair has equal length, so coordinatewise pairing concatenates the raw blocks and constant bands exactly. The partition accounts for every column in each overflow case. \(\square\)
 
-### Legal trimming 和 the affine length map
+### Legal trimming and the affine length map
 
 A transition may redistribute actual band letters by literal equalities
 
@@ -183,7 +183,7 @@ C_{\rm raw}&=(s_r')^\kappa C'(s_r')^\kappa.
 \tag{9}
 \]
 
-Define \(\beta_0=j_0\) 和 \(\alpha_r=\kappa\). The exact update 是
+Define \(\beta_0=j_0\) and \(\alpha_r=\kappa\). The exact update is
 
 \[
 \boxed{n_i'=n_i-\varepsilon+\beta_{i-1}+\alpha_i.}
@@ -201,13 +201,13 @@ The block-length updates are
 \tag{11}
 \]
 
-They follow by taking lengths in (6)–(9). In particular, fixing a finite interface transition fixes an integer **translation** of the run-length vector. Arbitrarily chosen carry bits or trim counts 不 define an edge: equations (6)–(9) must hold literally.
+They follow by taking lengths in (6)–(9). In particular, fixing a finite interface transition fixes an integer **translation** of the run-length vector. Arbitrarily chosen carry bits or trim counts do not define an edge: equations (6)–(9) must hold literally.
 
 ## 3. THEOREM — Global interface residues
 
 ### Interior charge: exact integer identity
 
-For the interface in (7), put \(\ell=|A|\), 和 let \(K_D,K_E\) be its 两 outgoing-carry sums. Equation (2) gives
+For the interface in (7), put \(\ell=|A|\), and let \(K_D,K_E\) be its two outgoing-carry sums. Equation (2) gives
 
 \[
 \Sigma D=\Sigma A+k_a-u-9K_D,\qquad
@@ -234,14 +234,14 @@ Consequently, for
 Q=2\Sigma A-(a+b)|A|,
 \]
 
-the cases 都 give the exact integer identity
+the cases both give the exact integer identity
 
 \[
 Q_{\rm raw}=2Q+18[(k_a+k_b)\ell-K_D-K_E].
 \tag{12}
 \]
 
-Removing the actual prefix \((a')^\alpha\) 和 suffix \((b')^\beta\) in (9) gives
+Removing the actual prefix \((a')^\alpha\) and suffix \((b')^\beta\) in (9) gives
 
 \[
 Q_{\rm raw}=Q'+(a'-b')(\alpha-\beta).
@@ -250,7 +250,7 @@ Q_{\rm raw}=Q'+(a'-b')(\alpha-\beta).
 
 ### The global length term
 
-For interface \(B_j\), let \(M_j\) be the full centered subword inside its 两 reflected copies:
+For interface \(B_j\), let \(M_j\) be the full centered subword inside its two reflected copies:
 
 \[
 M_j=2\sum_{i=j+1}^r n_i+
@@ -303,7 +303,7 @@ For (6), equation (2) gives
 \Sigma E=\Sigma B+k_s-\gamma-9K_E.
 \]
 
-When \(\gamma=0\), adding \(v_s+t_s\) gives \(2\Sigma B+2t_s-9(K_D+K_E)\). When \(\gamma=1\), adding \(v_s+1\) gives \(2\Sigma B+t_s-9(K_D+K_E)\). With \(R=\Sigma B-s|B|\), the cases 都 yield
+When \(\gamma=0\), adding \(v_s+t_s\) gives \(2\Sigma B+2t_s-9(K_D+K_E)\). When \(\gamma=1\), adding \(v_s+1\) gives \(2\Sigma B+t_s-9(K_D+K_E)\). With \(R=\Sigma B-s|B|\), the cases both yield
 
 \[
 R_{\rm raw}=2R-\gamma s+
@@ -322,9 +322,9 @@ J=2s_1^{-1}\bigl(\Sigma B_0-s_1|B_0|\bigr)+|q|\pmod9
 
 remains invariant: \(2(2s)^{-1}(2R-\gamma s)+|q|+\gamma=2s^{-1}R+|q|\) modulo \(9\). \(\square\)
 
-## 4. THEOREM — Growth residues 和 sharp arithmetic budgets
+## 4. THEOREM — Growth residues and sharp arithmetic budgets
 
-Suppose an \(m\)-step legal return restores every symbol 和 finite block in (5), with
+Suppose an \(m\)-step legal return restores every symbol and finite block in (5), with
 
 \[
 n_i\longmapsto n_i+\delta_i.
@@ -344,7 +344,7 @@ For a unit adjacent difference, (15) implies
 \tag{19}
 \]
 
-因为 its charge 和 finite-block length return, while its centered length changes by twice the suffix sum. For a unit outer symbol, (17) implies \(K\equiv0\pmod9\), hence \(\sum_i\delta_i\equiv0\pmod9\). Subtracting successive suffix congruences establishes
+Because its charge and finite-block length return, while its centered length changes by twice the suffix sum. For a unit outer symbol, (17) implies \(K\equiv0\pmod9\), hence \(\sum_i\delta_i\equiv0\pmod9\). Subtracting successive suffix congruences establishes
 
 \[
 \boxed{
@@ -360,7 +360,7 @@ The statement needs neither a guessed carry sequence nor an unproved bound on in
 
 ### Carry budget, with every outer-column case displayed
 
-Let \(a=q_0\in\{1,\ldots,18\}\) 和 let \(e\in\{0,1\}\) be the carry entering the leading column. Exact outer evolution gives
+Let \(a=q_0\in\{1,\ldots,18\}\) and let \(e\in\{0,1\}\) be the carry entering the leading column. Exact outer evolution gives
 
 \[
 \gamma=\left\lfloor\frac{a+e}{10}\right\rfloor,\qquad
@@ -368,7 +368,7 @@ a'=\begin{cases}2a+e,&\gamma=0,\\a\bmod10+1,&\gamma=1.\end{cases}
 \tag{21}
 \]
 
-For \(\gamma=0\), the endpoint digits 都 come from the original outer coefficient; for \(\gamma=1\), the units digit pairs with the appended \(1\). Define the potential \(h\) by the complete table. The last columns give the slack \(1-2\gamma+h(a)-h(a')\), evaluated using (21).
+For \(\gamma=0\), the endpoint digits both come from the original outer coefficient; for \(\gamma=1\), the units digit pairs with the appended \(1\). Define the potential \(h\) by the complete table. The last columns give the slack \(1-2\gamma+h(a)-h(a')\), evaluated using (21).
 
 | \(a\) | \(h(a)\) | slack for \(e=0\) | slack for \(e=1\) |
 |---:|---:|---:|---:|
@@ -391,21 +391,21 @@ For \(\gamma=0\), the endpoint digits 都 come from the original outer coefficie
 | 17 | 2 | 0 | 0 |
 | 18 | 3 | 0 | 0 |
 
-Every slack 是 nonnegative. Summing around a return of the outer coefficient cancels the potentials 和 gives
+Every slack is nonnegative. Summing around a return of the outer coefficient cancels the potentials and gives
 
 \[
 2K\le m.
 \tag{22}
 \]
 
-Combining (18), (20), 和 (22), strict growth of every paired band gives
+Combining (18), (20), and (22), strict growth of every paired band gives
 
 \[
 \boxed{\delta_i\ge9,\qquad K\ge18r,\qquad m\ge36r.}
 \tag{23}
 \]
 
-For complementary bands \(c,18-c\) with \(c\in\{2,4,8,10,14,16\}\), the unit hypotheses 都 hold. Thus strict growth of the 两 paired bands requires \(m\ge72\). The existing repository already records the separate 2-band gain divisibilities; (15)–(23) extend the mechanism to arbitrary \(r\).
+For complementary bands \(c,18-c\) with \(c\in\{2,4,8,10,14,16\}\), the unit hypotheses both hold. Thus strict growth of the two paired bands requires \(m\ge72\). The existing repository already records the separate 2-band gain divisibilities; (15)–(23) extend the mechanism to arbitrary \(r\).
 
 ### Nonunit differences: an exact suffix-divisibility system
 
@@ -415,7 +415,7 @@ Assume \(6\mid m\), allowing arbitrary noncritical band symbols. The condition h
 2\to4\to8\to16\to14\to10\to2.
 \]
 
-Write \(A_j=\sum_{t<m}\alpha_{j,t}\), \(B_j=\sum_{t<m}\beta_{j,t}\) for trim totals in the present paragraph only. Iterating (12)–(13) modulo \(9\), multiplying step \(t\) by \(2^{-(t+1)}\), 和 using \(2^m\equiv1\pmod9\) gives
+Write \(A_j=\sum_{t<m}\alpha_{j,t}\), \(B_j=\sum_{t<m}\beta_{j,t}\) for trim totals in the present paragraph only. Iterating (12)–(13) modulo \(9\), multiplying step \(t\) by \(2^{-(t+1)}\), and using \(2^m\equiv1\pmod9\) gives
 
 \[
 (s_j-s_{j+1})(A_j-B_j)\equiv0\pmod9.
@@ -452,9 +452,9 @@ R_j^*=D_j\left(\left\lfloor\frac{R_{j+1}^*}{D_j}\right\rfloor+1\right).
 \tag{25}
 \]
 
-**THEOREM —** Every positive gain vector satisfying (24) satisfies \(R_j\ge R_j^*\). The differences \(\delta_j^*=R_j^*-R_{j+1}^*\) themselves satisfy these arithmetic constraints, so \(R_1^*\) 是 their exact minimum total gain.
+**THEOREM —** Every positive gain vector satisfying (24) satisfies \(R_j\ge R_j^*\). The differences \(\delta_j^*=R_j^*-R_{j+1}^*\) themselves satisfy these arithmetic constraints, so \(R_1^*\) is their exact minimum total gain.
 
-**Proof.** Positivity gives \(R_j>R_{j+1}\). Formula (25) chooses the smallest multiple of \(D_j\) strictly above the next suffix. Descending induction gives the lower bound. Conversely, the selected suffixes are strictly decreasing outward-to-inward 和 satisfy the required divisibility; their differences therefore give a positive permissible arithmetic vector. The argument establishes arithmetic optimality only, without asserting a decimal realization. \(\square\)
+**Proof.** Positivity gives \(R_j>R_{j+1}\). Formula (25) chooses the smallest multiple of \(D_j\) strictly above the next suffix. Descending induction gives the lower bound. Conversely, the selected suffixes are strictly decreasing outward-to-inward and satisfy the required divisibility; their differences therefore give a positive permissible arithmetic vector. The argument establishes arithmetic optimality only, without asserting a decimal realization. \(\square\)
 
 Consequently
 
@@ -473,11 +473,11 @@ Consequently
 
 ### THEOREM — Additional saturation corollary from an existing repository result
 
-The inspected theorem `P196.Agent4.Saturation.saturated_closed_prefix_period` establishes \(8\mid m\) for a closed three-column prefix path at equality \(2K=m\). Its published finite-prefix relation 和 theorem are in `PrefixModel.lean` 和 `SaturationTheorem.lean`. The direct whole-word application 是 `P196.Agent4.WholeWord.actual_saturated_prefix_return` in `WholeWordBridge.lean`. The report reuses those existing statements; their Lean proofs were inspected without rerunning them.
+The inspected theorem `P196.Agent4.Saturation.saturated_closed_prefix_period` establishes \(8\mid m\) for a closed three-column prefix path at equality \(2K=m\). Its published finite-prefix relation and theorem are in `PrefixModel.lean` and `SaturationTheorem.lean`. The direct whole-word application is `P196.Agent4.WholeWord.actual_saturated_prefix_return` in `WholeWordBridge.lean`. The report reuses those existing statements; their Lean proofs were inspected without rerunning them.
 
-To supply the exact bridge, put \(p_t=(q_t(0),q_t(1),q_t(2))\) 和 \(e_t=c_t(L_t-3)\). The existing `iterPairs_prefix_evolution` gives \(\operatorname{advance}(p_t,e_t)=(p_{t+1},\gamma_t)\). Section 1 supplies admissibility; width monotonicity preserves \(L_t\ge3\). Prefix closure gives \(p_m=p_0\), 和 saturation gives \(2L_m=2L_0+m\), exactly the hypotheses of `actual_saturated_prefix_return`.
+To supply the exact bridge, put \(p_t=(q_t(0),q_t(1),q_t(2))\) and \(e_t=c_t(L_t-3)\). The existing `iterPairs_prefix_evolution` gives \(\operatorname{advance}(p_t,e_t)=(p_{t+1},\gamma_t)\). Section 1 supplies admissibility; width monotonicity preserves \(L_t\ge3\). Prefix closure gives \(p_m=p_0\), and saturation gives \(2L_m=2L_0+m\), exactly the hypotheses of `actual_saturated_prefix_return`.
 
-For a return in (5), the three-column prefix returns whenever \(|B_0|+\min(n_1,n_1+\delta_1)\ge3\). For strict growth, \(|B_0|+n_1\ge3\) suffices. A uniform positive-drift return can start with such a band length; an indefinitely repeatable strictly growing return eventually reaches it. Under the additional prefix-closure condition, equality in (23) forces \(8\mid36r\). Odd \(r\) therefore excludes equality. A returning label must be even, since every value of \(f\) 是 even. The even unit labels are exactly \(2,4,8,10,14,16\), whose displayed \(f\)-cycle has period \(6\). Therefore \(6\mid m\), giving
+For a return in (5), the three-column prefix returns whenever \(|B_0|+\min(n_1,n_1+\delta_1)\ge3\). For strict growth, \(|B_0|+n_1\ge3\) suffices. A uniform positive-drift return can start with such a band length; an indefinitely repeatable strictly growing return eventually reaches it. Under the additional prefix-closure condition, equality in (23) forces \(8\mid36r\). Odd \(r\) therefore excludes equality. A returning label must be even, since every value of \(f\) is even. The even unit labels are exactly \(2,4,8,10,14,16\), whose displayed \(f\)-cycle has period \(6\). Therefore \(6\mid m\), giving
 
 \[
 m\ge
@@ -488,22 +488,22 @@ m\ge
 \tag{27}
 \]
 
-Equality in \(m\ge4R_1^*\) forces \(K=2R_1^*\) 和 \(2K=m\), including the rows with nonunit adjacent differences. The first, third, 和 fifth rows of the table therefore strengthen to \(42\), 和 the fourth to \(114\), under the same prefix-closure condition. Even \(r\) remains compatible with equality at the stated arithmetic level.
+Equality in \(m\ge4R_1^*\) forces \(K=2R_1^*\) and \(2K=m\), including the rows with nonunit adjacent differences. The first, third, and fifth rows of the table therefore strengthen to \(42\), and the fourth to \(114\), under the same prefix-closure condition. Even \(r\) remains compatible with equality at the stated arithmetic level.
 
-## 5. THEOREM — Finite interface states 和 exact translation guards
+## 5. THEOREM — Finite interface states and exact translation guards
 
-Fix \(r\) 和 a finite-block cap \(H\). Put \(S_H=\sum_{j=0}^H19^j\). An upper bound on the number of label/block states 是
+Fix \(r\) and a finite-block cap \(H\). Put \(S_H=\sum_{j=0}^H19^j\). An upper bound on the number of label/block states is
 
 \[
 18^r S_H^{r+1}
 \tag{28}
 \]
 
-for states of type (5): \(r\) noncritical symbols, \(r\) finite exterior/interface blocks, 和 one center. Canonicality 和 central symmetry can only reduce the count.
+for states of type (5): \(r\) noncritical symbols, \(r\) finite exterior/interface blocks, and one center. Canonicality and central symmetry can only reduce the count.
 
-Compute each raw successor using (6)–(8), enumerate the finitely many literal trims (9), 和 retain only successor blocks within the cap. Each retained edge carries its actual overflow, the translation vector from (10), 和 the input guard \(n_i\ge2\). The bound (28) requires a supplied cap; it establishes neither a universal cap nor existence of a cycle.
+Compute each raw successor using (6)–(8), enumerate the finitely many literal trims (9), and retain only successor blocks within the cap. Each retained edge carries its actual overflow, the translation vector from (10), and the input guard \(n_i\ge2\). The bound (28) requires a supplied cap; it establishes neither a universal cap nor existence of a cycle.
 
-The next normalized digit word admits the equal-length mirrored block partition used in the proof of (6)–(8). Its intervening constant digit runs occur with matching lengths. Reversing it therefore preserves those runs, 和 equality with its reversal reduces to equality of each finite block with the reversal of its opposite block, plus central-block symmetry. Splitting concatenations at the matched segment lengths proves both implications. Hence next-output palindromicity depends only on the interface state; it can be tested exactly with \(n_1=\cdots=n_r=2\).
+The next normalized digit word admits the equal-length mirrored block partition used in the proof of (6)–(8). Its intervening constant digit runs occur with matching lengths. Reversing it therefore preserves those runs, and equality with its reversal reduces to equality of each finite block with the reversal of its opposite block, plus central-block symmetry. Splitting concatenations at the matched segment lengths proves both implications. Hence next-output palindromicity depends only on the interface state; it can be tested exactly with \(n_1=\cdots=n_r=2\).
 
 Consider a specified closed edge sequence with length increments \(d_0,\ldots,d_{m-1}\). Define
 
@@ -511,23 +511,23 @@ Consider a specified closed edge sequence with length increments \(d_0,\ldots,d_
 p_0=0,\quad p_j=\sum_{t<j}d_t,\quad \Delta=p_m.
 \]
 
-After \(k\) complete traversals, phase \(j\) 有 lengths
+After \(k\) complete traversals, phase \(j\) has lengths
 
 \[
 n^{(k,j)}=n^{(0)}+k\Delta+p_j.
 \tag{29}
 \]
 
-**THEOREM —** Some finite initial vector permits indefinite traversal with every phase guard \(n_i\ge2\) exactly when \(\Delta_i\ge0\) for every coordinate. A sufficient initial vector, coordinatewise minimal for the guard, 是
+**THEOREM —** Some finite initial vector permits indefinite traversal with every phase guard \(n_i\ge2\) exactly when \(\Delta_i\ge0\) for every coordinate. A sufficient initial vector, coordinatewise minimal for the guard, is
 
 \[
 n_i^{(0)}=2-\min_{0\le j<m}p_{j,i}.
 \tag{30}
 \]
 
-If \(\Delta_i<0\), equation (29) eventually violates the guard at phase zero for any finite initial length. If \(\Delta_i\ge0\), (30) 和 (29) preserve every phase guard. Every run tends to infinity exactly when every \(\Delta_i>0\). \(\square\)
+If \(\Delta_i<0\), equation (29) eventually violates the guard at phase zero for any finite initial length. If \(\Delta_i\ge0\), (30) and (29) preserve every phase guard. Every run tends to infinity exactly when every \(\Delta_i>0\). \(\square\)
 
-If each retained edge additionally fails its exact palindrome test, a canonical realization of the initial template gives an infinite palindrome-free ordinary orbit starting after its first step. The implication follows by induction from the whole-word identities 和 the finite guards. The report 没有 such a closed edge sequence.
+If each retained edge additionally fails its exact palindrome test, a canonical realization of the initial template gives an infinite palindrome-free ordinary orbit starting after its first step. The implication follows by induction from the whole-word identities and the finite guards. The report does not contain such a closed edge sequence.
 
 ## 6. THEOREM — General affine returns cannot amplify every independent run
 
@@ -544,7 +544,7 @@ T^m(W(x))=W(Ax+b),\qquad Ax+b\ge0,
 \tag{31}
 \]
 
-where \(m\ge1\), \(A\) 和 \(b\) are integer-valued.
+where \(m\ge1\), \(A\) and \(b\) are integer-valued.
 
 Then
 
@@ -560,7 +560,7 @@ Then
 0\le w^{\mathsf T}(A-I)x+w^{\mathsf T}b\le m.
 \]
 
-Increasing an individual coordinate \(x_j\) independently forces its coefficient to vanish: a positive coefficient violates the upper bound; a negative coefficient violates the lower bound. The argument establishes length conservation 和 the bound on \(w^{\mathsf T}b\). If \(A_{ij}<0\), increasing only \(x_j\) eventually makes \((Ax+b)_i<0\), contradicting (31). \(\square\)
+Increasing an individual coordinate \(x_j\) independently forces its coefficient to vanish: a positive coefficient violates the upper bound; a negative coefficient violates the lower bound. The argument establishes length conservation and the bound on \(w^{\mathsf T}b\). If \(A_{ij}<0\), increasing only \(x_j\) eventually makes \((Ax+b)_i<0\), contradicting (31). \(\square\)
 
 ### Graph classification
 
@@ -571,9 +571,9 @@ w_j=\sum_iw_iA_{ij}.
 \tag{33}
 \]
 
-Every column 有 an outgoing edge. An edge gives \(w_i\le w_j\). Along a directed cycle the inequalities force equal weights. Its cycle edge then consumes the whole right-hand side of (33), so its coefficient equals \(1\), 和 every other entry in the column equals \(0\). Thus directed cycles are disjoint, closed permutation components.
+Every column has an outgoing edge. An edge gives \(w_i\le w_j\). Along a directed cycle the inequalities force equal weights. Its cycle edge then consumes the whole right-hand side of (33), so its coefficient equals \(1\), and every other entry in the column equals \(0\). Thus directed cycles are disjoint, closed permutation components.
 
-Vertices outside those cycles form an acyclic transient part. A path of length at least \(r\) cannot end at a transient vertex: it would repeat a vertex, enter a cycle, 和 subsequently be unable to leave. Hence a transient row of \(A^t\) vanishes for \(t\ge r\). Using
+Vertices outside those cycles form an acyclic transient part. A path of length at least \(r\) cannot end at a transient vertex: it would repeat a vertex, enter a cycle, and subsequently be unable to leave. Hence a transient row of \(A^t\) vanishes for \(t\ge r\). Using
 
 \[
 x_t=A^tx_0+\sum_{j=0}^{t-1}A^jb,
@@ -591,11 +591,11 @@ Therefore
 
 The classification excludes genuine branching or merging from a uniform affine return that grows every independent run. It allows transient coordinates when only some runs grow.
 
-For a permutation cycle \(C\), let \(\Delta_C=\sum_{i\in C}b_i\). Each coordinate on \(C\) gains \(\Delta_C\) after \(|C|\) returns. Positive \(\Delta_C\) gives divergence to infinity, zero gives periodicity, 和 negative \(\Delta_C\) eventually makes the coordinate negative. Thus every run grows exactly when every cycle drift 是 positive, subject to the guards.
+For a permutation cycle \(C\), let \(\Delta_C=\sum_{i\in C}b_i\). Each coordinate on \(C\) gains \(\Delta_C\) after \(|C|\) returns. Positive \(\Delta_C\) gives divergence to infinity, zero gives periodicity, and negative \(\Delta_C\) eventually makes the coordinate negative. Thus every run grows exactly when every cycle drift is positive, subject to the guards.
 
 ### THEOREM — Finite guard test
 
-For any conserved nonnegative integer matrix in (32), let \(u=r\), 和 let \(p\) be the least common multiple of its directed cycle lengths. The graph classification gives \(A^{u+p}=A^u\). Set
+For any conserved nonnegative integer matrix in (32), let \(u=r\), and let \(p\) be the least common multiple of its directed cycle lengths. The graph classification gives \(A^{u+p}=A^u\). Set
 
 \[
 D=\sum_{j=u}^{u+p-1}A^jb.
@@ -608,7 +608,7 @@ x_{t+p}-x_t
 =(A^{t+p}-A^t)x_0+\sum_{j=t}^{t+p-1}A^jb=D,
 \]
 
-因为 the first term vanishes 和 the second sums one full period. In particular,
+Because the first term vanishes and the second sums one full period. In particular,
 
 \[
 x_{u+s+np}=x_{u+s}+nD
@@ -625,13 +625,13 @@ Gx_t\ge h\quad(0\le t<u+p),\qquad GD\ge0.
 \tag{36}
 \]
 
-Sufficiency follows from (35). If a row of \(GD\) 是 negative, the guard eventually fails along each residue class. The criterion applies **after** the exact return identity 和 its guards are established; it cannot turn an arbitrary proposed matrix into a decimal construction.
+Sufficiency follows from (35). If a row of \(GD\) is negative, the guard eventually fails along each residue class. The criterion applies **after** the exact return identity and its guards are established; it cannot turn an arbitrary proposed matrix into a decimal construction.
 
 ### Counterexamples to stronger, false claims
 
 **THEOREM — Positive total drift alone is insufficient.** The translation \((x,y)\mapsto(x-1,y+2)\) increases total length, yet its first coordinate becomes negative from \((10,10)\) at return \(11\).
 
-**THEOREM — Positive individual offsets are unnecessary for permutations.** The map \((x,y)\mapsto(y+2,x-1)\) gains \((1,1)\) after 两 returns. Starting from \((10,10)\), the coordinates 都 stay positive 和 diverge.
+**THEOREM — Positive individual offsets are unnecessary for permutations.** The map \((x,y)\mapsto(y+2,x-1)\) gains \((1,1)\) after two returns. Starting from \((10,10)\), the coordinates both stay positive and diverge.
 
 **THEOREM — The independent-tail hypothesis is essential.** The signed map
 
@@ -639,19 +639,19 @@ Sufficiency follows from (35). If a row of \(GD\) 是 negative, the guard eventu
 (x,y)\mapsto(2x-y+1,-x+2y+1)
 \]
 
-sends \((n,n)\) to \((n+1,n+1)\), despite negative matrix entries 和 an eigenvalue \(3\). It fails the independent orthant hypothesis; (34) cannot be inferred from an identity known only along a correlated ray. These examples 是 algebraic controls, without claimed reverse 和 add realizations.
+sends \((n,n)\) to \((n+1,n+1)\), despite negative matrix entries and an eigenvalue \(3\). It fails the independent orthant hypothesis; (34) cannot be inferred from an identity known only along a correlated ray. These examples are algebraic controls, without claimed reverse and add realizations.
 
 ## 7. Executed validation
 
-The reproducible program 是 [`calculation/digit-carry/multi-band-interfaces/interface_checks.py`](../../../calculation/agent215_interface_checks.py), reproduced in full below. It uses Python's standard library. Run:
+The reproducible program is [`calculation/digit-carry/multi-band-interfaces/interface_checks.py`](../../../calculation/agent215_interface_checks.py), reproduced in full below. It uses Python's standard library. Run:
 
 ```sh
 python3 calculation/digit-carry/multi-band-interfaces/interface_checks.py
 ```
 
-The checks test explicit identities; they 不 perform seed searches. They cover every incoming-carry possibility for each constant symbol, \(1000\) small generated canonical templates, actual ordinary-integer addition, palindrome-test independence of band lengths, literal trimming, global residues, 和 \(1000\) consecutive steps of one explicitly defined large template. The latter starts with phases \((2,4,2)\), blocks \([1,9,10]\), \([7,9,11]\), \([4,9,12]\), center \([8,6,8]\), 和 lengths \((2002,2003,2004)\). The realization follows section 1 exactly.
+The checks test explicit identities; they do not perform seed searches. They cover every incoming-carry possibility for each constant symbol, \(1000\) small generated canonical templates, actual ordinary-integer addition, palindrome-test independence of band lengths, literal trimming, global residues, and \(1000\) consecutive steps of one explicitly defined large template. The latter starts with phases \((2,4,2)\), blocks \([1,9,10]\), \([7,9,11]\), \([4,9,12]\), center \([8,6,8]\), and lengths \((2002,2003,2004)\). The realization follows section 1 exactly.
 
-**THEOREM — Finite validation facts.** The executed output below records exact finite checks only. In the long calibration, raw interface blocks grow 和 protected runs shrink. Consequently, its \(1000\) nonpalindromic outputs 不 supply a returning template or an infinite avoidance theorem.
+**THEOREM — Finite validation facts.** The executed output below records exact finite checks only. In the long calibration, raw interface blocks grow and protected runs shrink. Consequently, its \(1000\) nonpalindromic outputs do not supply a returning template or an infinite avoidance theorem.
 
 ```text
 normalization: 114 symbol/carry/length cases passed
@@ -673,21 +673,21 @@ guard counterexample: finite prefix passes; drift=-6; first failure=52
 ALL AGENT 215 CHECKS PASSED
 ```
 
-The weighted matrix control additionally exercises transient branching, cycles of lengths \(2\) 和 \(3\), signed offsets, 和 every residue in (35). A guard passes the entire prescribed finite prefix but fails at return \(52\), demonstrating 为什么 the \(GD\ge0\) condition in (36) cannot be omitted.
+The weighted matrix control additionally exercises transient branching, cycles of lengths \(2\) and \(3\), signed offsets, and every residue in (35). A guard passes the entire prescribed finite prefix but fails at return \(52\), demonstrating why the \(GD\ge0\) condition in (36) cannot be omitted.
 
-Repository validation: `python3 tools/verify.py --changed` returned `ALL CHECKS PASSED`. The repository rules check covered 4823 Lean files 和 287 registered projects. The changed-file scope contained 0 Lean modules 和 0 axiom-audit endpoints; the command therefore supplies repository consistency validation, without a new Lean verification of the paper proofs.
+Repository validation: `python3 tools/verify.py --changed` returned `ALL CHECKS PASSED`. The repository rules check covered 4823 Lean files and 287 registered projects. The changed-file scope contained 0 Lean modules and 0 axiom-audit endpoints; the command therefore supplies repository consistency validation, without a new Lean verification of the paper proofs.
 
-## 8. Source relationship 和 the sharpest remaining question
+## 8. Source relationship and the sharpest remaining question
 
 Primary repository sources inspected, pinned to the baseline commit:
 
 - [`TemplateStep.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/TemplateStep.lean): existing exact complementary 2-band transition.
-- [`ReturnCertificate.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean): literal trimming, output-palindrome test, 和 conditional certificate soundness.
-- [`CertificateCharge.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCharge.lean) 和 [`CertificateConsequences.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateConsequences.lean): prior 2-band charge 和 gain divisibilities. Those special cases are credited here rather than presented as new.
+- [`ReturnCertificate.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean): literal trimming, output-palindrome test, and conditional certificate soundness.
+- [`CertificateCharge.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCharge.lean) and [`CertificateConsequences.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateConsequences.lean): prior 2-band charge and gain divisibilities. Those special cases are credited here rather than presented as new.
 - [`PeriodObstructions.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Foundations/PeriodObstructions.lean): the existing outer potential reused in the fully displayed table.
 - [`SaturationTheorem.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/SaturationTheorem.lean): the existing saturated three-column period restriction used only for (27).
-- [`WholeWordBridge.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/WholeWordBridge.lean): the exact actual-prefix evolution 和 actual saturated-prefix return theorem supplying the application to (5).
-- [`Agent105ReturnTimeBound.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent105AffineComponents/Agent105ReturnTimeBound.lean) 和 the `Agent102AffineRuns` / `Agent105UniformSafeReturn` entries in `lean/registry.json`: existing scalar affine closure 和 return-time results. The multivariable independent-tail classification in section 6 uses a different hypothesis 和 conclusion.
+- [`WholeWordBridge.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/WholeWordBridge.lean): the exact actual-prefix evolution and actual saturated-prefix return theorem supplying the application to (5).
+- [`Agent105ReturnTimeBound.lean`](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent105AffineComponents/Agent105ReturnTimeBound.lean) and the `Agent102AffineRuns` / `Agent105UniformSafeReturn` entries in `lean/registry.json`: existing scalar affine closure and return-time results. The multivariable independent-tail classification in section 6 uses a different hypothesis and conclusion.
 
 **IDEA — Sharp next question.** For the complementary six-cycle bands, does an actual finite interface cycle exist with
 
@@ -695,9 +695,9 @@ Primary repository sources inspected, pinned to the baseline commit:
 \boxed{m=72,\qquad (\delta_1,\delta_2)=(9,9),\qquad K=36,}
 \]
 
-with literal transitions at every phase, guarded run lengths, a canonical realization, 和 failure of the exact next-output palindrome test at every phase? These 是 the smallest simultaneous positive gains 和 return time surviving the displayed arithmetic 和 saturated-prefix restrictions for the 2-band class. Feasibility remains open here. A counterexample to a proposed cycle must be reported as rejection of the cycle, even if its numerical budget satisfies every congruence.
+with literal transitions at every phase, guarded run lengths, a canonical realization, and failure of the exact next-output palindrome test at every phase? These are the smallest simultaneous positive gains and return time surviving the displayed arithmetic and saturated-prefix restrictions for the 2-band class. Feasibility remains open here. A counterexample to a proposed cycle must be reported as rejection of the cycle, even if its numerical budget satisfies every congruence.
 
-For wider searches, (15), (17), 和 (25) supply residue filters before interface exploration; (30) or (36) supplies a complete run-length guard check after a candidate return is obtained. The unresolved step remains finding the actual safe return.
+For wider searches, (15), (17), and (25) supply residue filters before interface exploration; (30) or (36) supplies a complete run-length guard check after a candidate return is obtained. The unresolved step remains finding the actual safe return.
 
 ## Appendix — Complete reproducible code
 

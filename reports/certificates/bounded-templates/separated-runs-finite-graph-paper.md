@@ -2,9 +2,9 @@
 
 ## Answer in one paragraph
 
-**THEOREM / scope:** A complete, explicitly bounded finite-graph reduction holds for constant-run templates with a fixed bound on the interface blocks at **every phase**, provided long runs remain separated from those blocks by the quantitative threshold stated below. The graph must retain integer run-length displacements: clipping lengths, even together with arbitrary fixed residue information, fails to define a deterministic quotient. A second complete obstruction shows that a palindrome-free orbit cannot contain 3 consecutive column-sum words whose maximal runs 都有 length at least 3; short interfaces are unavoidable. The report supplies complete carry proofs, an executable symbolic successor 和 decision procedure, 和 1000-step independent arithmetic audits of each concrete numerical example. **没有 decimal Lychrel construction is supplied.** The unrestricted reduction for templates bounded only at return times remains open; the missing hypothesis is identified explicitly. **LEAN-VERIFIED status:** 没有 new Lean formalization is claimed.
+**THEOREM / scope:** A complete, explicitly bounded finite-graph reduction holds for constant-run templates with a fixed bound on the interface blocks at **every phase**, provided long runs remain separated from those blocks by the quantitative threshold stated below. The graph must retain integer run-length displacements: clipping lengths, even together with arbitrary fixed residue information, fails to define a deterministic quotient. A second complete obstruction shows that a palindrome-free orbit cannot contain 3 consecutive column-sum words whose maximal runs all have length at least 3; short interfaces are unavoidable. The report supplies complete carry proofs, an executable symbolic successor and decision procedure, and 1000-step independent arithmetic audits of each concrete numerical example. **No decimal Lychrel construction is supplied.** The unrestricted reduction for templates bounded only at return times remains open; the missing hypothesis is identified explicitly. **LEAN-VERIFIED status:** no new Lean formalization is claimed.
 
-## 1. Definitions 和 exact scope
+## 1. Definitions and exact scope
 
 Write \(R(n)=n+\operatorname{rev}_{10}(n)\). For a positive integer with canonical decimal digits \(d_0,\ldots,d_{L-1}\), indexed from the units end, put
 
@@ -23,15 +23,15 @@ L\ge1,\qquad q=q^{\mathrm{rev}},\qquad
 
 with the additional condition that the middle symbol is even when \(L\) is odd.
 
-**Proof.** Necessity follows from the definition, the nonzero leading digit, 和 the self-paired middle digit. For sufficiency, for each pair \(i<j=L-1-i\), assign
+**Proof.** Necessity follows from the definition, the nonzero leading digit, and the self-paired middle digit. For sufficiency, for each pair \(i<j=L-1-i\), assign
 
 \[
 d_i=\max(0,q_i-9),\qquad d_j=\min(9,q_i).
 \]
 
-The digits belong to \(\{0,\ldots,9\}\), their sum equals \(q_i\), 和 \(d_{L-1}=\min(9,q_0)>0\). At an unpaired middle position assign \(d_i=q_i/2\). For \(L=1\), evenness 和 positivity give a nonzero digit directly. The assignments construct the required integer. \(\square\)
+The digits belong to \(\{0,\ldots,9\}\), their sum equals \(q_i\), and \(d_{L-1}=\min(9,q_0)>0\). At an unpaired middle position assign \(d_i=q_i/2\). For \(L=1\), evenness and positivity give a nonzero digit directly. The assignments construct the required integer. \(\square\)
 
-Fix integers \(r\ge1\), \(B\ge0\), 和 set
+Fix integers \(r\ge1\), \(B\ge0\), and set
 
 \[
 H=B+5.
@@ -45,16 +45,16 @@ q=b_0s_1^{n_1}b_1\cdots s_k^{n_k}b_k,
 \tag{1}
 \]
 
-where \(n_i\ge H\), every gap satisfies \(|b_j|\le B\), 和 each displayed band is a **maximal constant run**. The gaps include the exterior blocks. Since \(B<H\), the displayed bands are exactly the maximal runs of length at least \(H\); the decomposition is unique. Symmetry forces
+where \(n_i\ge H\), every gap satisfies \(|b_j|\le B\), and each displayed band is a **maximal constant run**. The gaps include the exterior blocks. Since \(B<H\), the displayed bands are exactly the maximal runs of length at least \(H\); the decomposition is unique. Symmetry forces
 
 \[
 s_i=s_{k+1-i},\quad n_i=n_{k+1-i},\quad
 b_j=b_{k-j}^{\mathrm{rev}}.
 \]
 
-The decision problem below asks for **existence from some seed**, with every successive column-sum word in \(\mathcal C_{r,B}\). It excludes prescribed-seed reachability, periodic rather than constant bands, 和 a bound imposed only on the return phase. Each requires a separate result.
+The decision problem below asks for **existence from some seed**, with every successive column-sum word in \(\mathcal C_{r,B}\). It excludes prescribed-seed reachability, periodic rather than constant bands, and a bound imposed only on the return phase. Each requires a separate result.
 
-## 2. THEOREM 2 — Full carry law 和 exact next-palindrome test
+## 2. THEOREM 2 — Full carry law and exact next-palindrome test
 
 Set
 
@@ -75,7 +75,7 @@ c,&s=9,\\
 \tag{2}
 \]
 
-Let \(h=c_L\in\{0,1\}\). If \(h=0\), the digit word 有 length \(L\): its leading column receives \(q_{L-1}+c_{L-1}\ge q_0>0\), so its leading digit remains nonzero. If \(h=1\), append \(e_L=1\), obtaining length \(L+1\).
+Let \(h=c_L\in\{0,1\}\). If \(h=0\), the digit word has length \(L\): its leading column receives \(q_{L-1}+c_{L-1}\ge q_0>0\), so its leading digit remains nonzero. If \(h=1\), append \(e_L=1\), obtaining length \(L+1\).
 
 **Exact folding, \(h=0\):**
 
@@ -98,7 +98,7 @@ T(q)_i=q_i+q_{i-1}+c_i+c_{L-i}
 \tag{5}
 \]
 
-Equations \(3\)–\(5\) follow by substituting the emitted digits into the fold. The reflection index is \(L-1-i\) without overflow 和 \(L-i\) with overflow; in the latter case symmetry gives \(q_{L-i}=q_{i-1}\).
+Equations \(3\)–\(5\) follow by substituting the emitted digits into the fold. The reflection index is \(L-1-i\) without overflow and \(L-i\) with overflow; in the latter case symmetry gives \(q_{L-i}=q_{i-1}\).
 
 The complete next-palindrome criterion is
 
@@ -127,7 +127,7 @@ The left side belongs to \(\{-1,0,1\}\), while the right side belongs to \(\{-10
 c_i=c_{L-1-i},\qquad c_{i+1}=c_{L-i}.
 \]
 
-Combining the first equality at \(i\) with the second at \(i+1\) gives \(c_{i+2}=c_i\) for \(0\le i\le L-2\). Moreover \(c_0=0\), 和 the second equality at \(i=0\) gives \(c_1=c_L=0\). Every carry vanishes, so \(q_i\le9\). When \(L=1\), the identities \(c_0=c_1=0\) give the conclusion directly.
+Combining the first equality at \(i\) with the second at \(i+1\) gives \(c_{i+2}=c_i\) for \(0\le i\le L-2\). Moreover \(c_0=0\), and the second equality at \(i=0\) gives \(c_1=c_L=0\). Every carry vanishes, so \(q_i\le9\). When \(L=1\), the identities \(c_0=c_1=0\) give the conclusion directly.
 
 Conversely, if every \(q_i\le9\), induction from \(c_0=0\) gives zero at every carry position. The emitted word equals the symmetric word \(q\).
 
@@ -173,7 +173,7 @@ b=\mathbf1_{\{q_k+c_{L-k-1}\ge10\}}.
 
 If \(a=0\), then \(q_k=b\le1\), so the last displayed carry must be \(b=0\). Thus \(q_k=0=11a\). If \(a=1\), then \(q_k=10+b\ge10\), forcing \(b=1\), so \(q_k=11=11a\). Each case gives \(b=a\), closing the induction.
 
-For the converse, write \(q_i=11a_i\), where \(a_i\in\{0,1\}\). Positivity at the exterior gives \(a_0=a_{L-1}=1\). Set \(a_{-1}=a_L=0\). Equation \(2\) gives \(c_{i+1}=a_i\), 和 the full digit word is
+For the converse, write \(q_i=11a_i\), where \(a_i\in\{0,1\}\). Positivity at the exterior gives \(a_0=a_{L-1}=1\). Set \(a_{-1}=a_L=0\). Equation \(2\) gives \(c_{i+1}=a_i\), and the full digit word is
 
 \[
 e_i=a_i+a_{i-1},\qquad 0\le i\le L.
@@ -181,7 +181,7 @@ e_i=a_i+a_{i-1},\qquad 0\le i\le L.
 
 Reflection exchanges the summands, proving symmetry. For \(L=1\), the required value \(q_0=11\) violates realizability's even-center condition, so the overflowing palindrome case is empty. \(\square\)
 
-**Consequence of THEOREM 2.** For a fixed symbol skeleton with positive run lengths, the overflow bit 和 next-palindrome status are independent of those lengths. The carry transfer through any run is independent of its positive length by the idempotence \(f_s\circ f_s=f_s\).
+**Consequence of THEOREM 2.** For a fixed symbol skeleton with positive run lengths, the overflow bit and next-palindrome status are independent of those lengths. The carry transfer through any run is independent of its positive length by the idempotence \(f_s\circ f_s=f_s\).
 
 ## 3. THEOREM 3 — Exact finite-state transition on separated bands
 
@@ -199,9 +199,9 @@ u\,z^{n-1}.
 \tag{7}
 \]
 
-The first column receives \(\alpha\); every subsequent column receives \(\kappa\), 因为 \(f_s(\kappa)=\kappa\). The final carry is \(\kappa\). Equation \(7\) explicitly covers the reset-to-zero, neutral, 和 reset-to-one cases in \(2\).
+The first column receives \(\alpha\); every subsequent column receives \(\kappa\), because \(f_s(\kappa)=\kappa\). The final carry is \(\kappa\). Equation \(7\) explicitly covers the reset-to-zero, neutral, and reset-to-one cases in \(2\).
 
-Consider a source band on positions \([a,b]\), of length \(n=b-a+1\ge3\), 和 its mirrored band. Let \(\alpha\), \(\beta\) be their respective incoming carries.
+Consider a source band on positions \([a,b]\), of length \(n=b-a+1\ge3\), and its mirrored band. Let \(\alpha\), \(\beta\) be their respective incoming carries.
 
 For \(s\ne9\), write
 
@@ -227,9 +227,9 @@ When \(s=9\), the corresponding whole interval is
 
 Thus, without overflow, the marked interval \([a+1,b-1]\) always gives a constant core of length \(n-2\).
 
-With overflow, for \(a+1\le i\le b\), the adjacent symbols \(q_{i-1},q_i\) equal \(s\). Equation \(5\) gives \(F(s)\) when \(s\ne9\), since the relevant carries inside each mirrored band have stabilized to \(\kappa(s)\). For \(s=9\), the source-direction carries equal \(\alpha\), the reflected-direction carries equal \(\beta\), 和 the output again equals \(18-9(\alpha+\beta)\). The marked core is therefore \([a+1,b]\), of length \(n-1\).
+With overflow, for \(a+1\le i\le b\), the adjacent symbols \(q_{i-1},q_i\) equal \(s\). Equation \(5\) gives \(F(s)\) when \(s\ne9\), since the relevant carries inside each mirrored band have stabilized to \(\kappa(s)\). For \(s=9\), the source-direction carries equal \(\alpha\), the reflected-direction carries equal \(\beta\), and the output again equals \(18-9(\alpha+\beta)\). The marked core is therefore \([a+1,b]\), of length \(n-1\).
 
-The remaining positions are completely determined by the finite gaps 和 the boundary carry bits. Their sizes are:
+The remaining positions are completely determined by the finite gaps and the boundary carry bits. Their sizes are:
 
 | Case | Core length | Raw interior gap length | Raw exterior gap length |
 | --- | ---: | ---: | ---: |
@@ -243,7 +243,7 @@ n_i'=n_i+\delta_i,
 \tag{10}
 \]
 
-where the integer displacement vector \(\delta\) 和 the residual gap words depend only on the finite source skeleton. Explicit bounds are
+where the integer displacement vector \(\delta\) and the residual gap words depend only on the finite source skeleton. Explicit bounds are
 
 \[
 -2\le\delta_i\le2B+2\quad(h=0),\qquad
@@ -251,9 +251,9 @@ where the integer displacement vector \(\delta\) 和 the residual gap words depe
 \tag{11}
 \]
 
-For example, in the first case a core loses \(2\) positions, then can absorb at most \(B+2\) positions from each neighboring raw gap. Exterior bands obey at least as strong a bound. The second case loses \(1\) position 和 can absorb at most \(B+1\) from each side. Merging decisions depend only on the intervening finite words, so they are independent of the lengths too. The argument establishes \(10\) uniformly for symmetric admissible assignments of run lengths. \(\square\)
+For example, in the first case a core loses \(2\) positions, then can absorb at most \(B+2\) positions from each neighboring raw gap. Exterior bands obey at least as strong a bound. The second case loses \(1\) position and can absorb at most \(B+1\) from each side. Merging decisions depend only on the intervening finite words, so they are independent of the lengths too. The argument establishes \(10\) uniformly for symmetric admissible assignments of run lengths. \(\square\)
 
-## 4. THEOREM 4 — Explicit graph, cycle criterion, 和 witness bound
+## 4. THEOREM 4 — Explicit graph, cycle criterion, and witness bound
 
 Define
 
@@ -266,8 +266,8 @@ N(r,B)=\sum_{k=1}^{r}2^k19^k S_B^{k+1}.
 
 An explicitly constructible finite directed graph with at most \(N(r,B)\) vertices satisfies:
 
-1. A positive ordinary reverse-add orbit with nonpalindromic outputs at every step, whose column-sum words remain in \(\mathcal C_{r,B}\), exists **if 和 only if** the graph contains a directed cycle with componentwise nonnegative total drift.
-2. Such an orbit whose persistent long bands 都 tend to infinity exists **if 和 only if** the graph contains a directed cycle with componentwise strictly positive total drift.
+1. A positive ordinary reverse-add orbit with nonpalindromic outputs at every step, whose column-sum words remain in \(\mathcal C_{r,B}\), exists **if and only if** the graph contains a directed cycle with componentwise nonnegative total drift.
+2. Such an orbit whose persistent long bands all tend to infinity exists **if and only if** the graph contains a directed cycle with componentwise strictly positive total drift.
 3. A successful cycle can be chosen with period \(m\le N(r,B)\). Its starting band lengths can be chosen at most
 
 \[
@@ -292,7 +292,7 @@ For \(k=1,\ldots,r\), a vertex records
 v=(s_1,\ldots,s_k; b_0,\ldots,b_k; \varepsilon_1,\ldots,\varepsilon_k),
 \]
 
-where \(\varepsilon_i\in\{0,1\}\) records \(n_i\bmod2\). Impose symmetry, maximality, the gap bound, positive exterior, 和 center realizability. The parity vector retains the even-center condition through every width change. Discard invalid descriptions. There are at most \(19^kS_B^{k+1}2^k\) descriptions before discarding, giving \(12\).
+where \(\varepsilon_i\in\{0,1\}\) records \(n_i\bmod2\). Impose symmetry, maximality, the gap bound, positive exterior, and center realizability. The parity vector retains the even-center condition through every width change. Discard invalid descriptions. There are at most \(19^kS_B^{k+1}2^k\) descriptions before discarding, giving \(12\).
 
 Choose the representative lengths
 
@@ -301,38 +301,38 @@ Choose the representative lengths
 \tag{15}
 \]
 
-Perform one exact carry step on the representative. Every marked output core 有 length at least \(H-2=B+3\), while every raw gap 有 length at most \(B+2\). Hence the maximal output runs of length **strictly greater than \(B+2\)** are exactly those containing marked cores.
+Perform one exact carry step on the representative. Every marked output core has length at least \(H-2=B+3\), while every raw gap has length at most \(B+2\). Hence the maximal output runs of length **strictly greater than \(B+2\)** are exactly those containing marked cores.
 
 Retain an edge precisely when:
 
 - The representative's emitted digit word is nonpalindromic, using \(6\).
 - There are exactly \(k\) output maximal runs longer than \(B+2\), so different marked cores remain distinct.
-- Every residual gap 有 length at most \(B\).
+- Every residual gap has length at most \(B\).
 
-The successor records those output run symbols, gaps, 和 length parities. Label the edge by
+The successor records those output run symbols, gaps, and length parities. Label the edge by
 
 \[
 \delta_i=\widehat n_i'-\widehat n_i.
 \]
 
-Theorem 3 makes the successor 和 displacement exact for **every** symmetric length assignment with the recorded parities 和 lengths at least \(H\). A representative output band can be of length \(H-2\) or \(H-1\); that is allowed when constructing the edge. The representative identifies the symbolic identity. Actual iteration later imposes the guard \(n_i\ge H\) at every phase. Rejecting an edge solely 因为 its shortest representative violates the next guard would be an error.
+Theorem 3 makes the successor and displacement exact for **every** symmetric length assignment with the recorded parities and lengths at least \(H\). A representative output band can be of length \(H-2\) or \(H-1\); that is allowed when constructing the edge. The representative identifies the symbolic identity. Actual iteration later imposes the guard \(n_i\ge H\) at every phase. Rejecting an edge solely because its shortest representative violates the next guard would be an error.
 
-Each vertex 有 at most one outgoing edge. The graph is therefore deterministic, with integer vector weights.
+Each vertex has at most one outgoing edge. The graph is therefore deterministic, with integer vector weights.
 
 ### Necessity: reduction of an actual infinite orbit
 
-Assume an orbit remains in \(\mathcal C_{r,B}\). Every source band produces a core of length at least \(B+3\). Such a core cannot fit in a permitted output gap of length at most \(B\); it must belong to an output long band. Conversely, an output long band cannot arise entirely inside a raw gap of length at most \(B+2<H\). Thus every output long band contains a source core, 和 the long-band count cannot increase.
+Assume an orbit remains in \(\mathcal C_{r,B}\). Every source band produces a core of length at least \(B+3\). Such a core cannot fit in a permitted output gap of length at most \(B\); it must belong to an output long band. Conversely, an output long band cannot arise entirely inside a raw gap of length at most \(B+2<H\). Thus every output long band contains a source core, and the long-band count cannot increase.
 
 The count is a positive integer at most \(r\), so after finitely many mergers it stabilizes at some \(k\ge1\). On that tail the core-to-band correspondence is bijective. The exact nonmerging graph applies at every step.
 
-A deterministic infinite path in a finite graph eventually follows a directed cycle. Write its edge weights as \(\delta^{(0)},\ldots,\delta^{(m-1)}\), 和 put
+A deterministic infinite path in a finite graph eventually follows a directed cycle. Write its edge weights as \(\delta^{(0)},\ldots,\delta^{(m-1)}\), and put
 
 \[
 \Delta=\sum_{j=0}^{m-1}\delta^{(j)}.
 \tag{16}
 \]
 
-Successive visits to its starting vertex 有 length vectors
+Successive visits to its starting vertex have length vectors
 
 \[
 \boldsymbol n,\quad \boldsymbol n+\Delta,\quad
@@ -356,7 +356,7 @@ n_i\ge H-\min_{0\le t\le m}P_i(t).
 \tag{17}
 \]
 
-Mirrored coordinates 有 equal displacements 和 equal starting parities, so the choices respect symmetry. Each edge displacement is at least \(-2\), giving
+Mirrored coordinates have equal displacements and equal starting parities, so the choices respect symmetry. Each edge displacement is at least \(-2\), giving
 
 \[
 H\le n_i\le H+2m+1\le H+2N(r,B)+1.
@@ -368,11 +368,11 @@ At lap \(a\ge0\), phase \(t\), the actual length is
 n_i+P_i(t)+a\Delta_i\ge H.
 \]
 
-The carry identities therefore remain applicable for every lap. Each emitted digit word is nonpalindromic by the graph's safety check. Theorem 1 supplies an ordinary initial integer realizing the starting column word; its first emitted integer is itself nonpalindromic 和 continues with nonpalindromic iterates forever. The seed shift addresses time zero without requiring the chosen initial realizer itself to be nonpalindromic.
+The carry identities therefore remain applicable for every lap. Each emitted digit word is nonpalindromic by the graph's safety check. Theorem 1 supplies an ordinary initial integer realizing the starting column word; its first emitted integer is itself nonpalindromic and continues with nonpalindromic iterates forever. The seed shift addresses time zero without requiring the chosen initial realizer itself to be nonpalindromic.
 
-If every \(\Delta_i>0\), each persistent run grows without bound. Conversely, a zero coordinate stays bounded along the repeated cycle, establishing the strict-growth equivalence. Equation \(14\) follows by summing the starting band lengths, the \(k+1\) gaps, 和 the possible first overflow. \(\square\)
+If every \(\Delta_i>0\), each persistent run grows without bound. Conversely, a zero coordinate stays bounded along the repeated cycle, establishing the strict-growth equivalence. Equation \(14\) follows by summing the starting band lengths, the \(k+1\) gaps, and the possible first overflow. \(\square\)
 
-### THEOREM 4A — Drift conservation 和 elementary cycle exclusions
+### THEOREM 4A — Drift conservation and elementary cycle exclusions
 
 For a vertex \(v\), put \(G(v)=\sum_j|b_j|\). Each edge satisfies
 
@@ -380,7 +380,7 @@ For a vertex \(v\), put \(G(v)=\sum_j|b_j|\). Each edge satisfies
 \sum_i\delta_i+G(v')-G(v)=h,
 \]
 
-因为 the total word length increases exactly by its overflow bit. Summing around a cycle gives
+Because the total word length increases exactly by its overflow bit. Summing around a cycle gives
 
 \[
 \boxed{\sum_i\Delta_i=\sum_{j=0}^{m-1}h_j\le m.}
@@ -393,7 +393,7 @@ A realizable zero-drift cycle is impossible. It would repeat the same column-sum
 
 ### THEOREM 4B — Bulk-symbol pruning
 
-For a nonneutral persistent band, the bulk symbol follows \(F(s)=2s\) for \(s\le8\), 和 \(F(s)=2s-18\) for \(s\ge10\). Its cycles are exactly
+For a nonneutral persistent band, the bulk symbol follows \(F(s)=2s\) for \(s\le8\), and \(F(s)=2s-18\) for \(s\ge10\). Its cycles are exactly
 
 \[
 (0),\quad(18),\quad(6,12),\quad(2,4,8,16,14,10).
@@ -403,7 +403,7 @@ To check completeness, a nonneutral odd symbol becomes even at the first step; t
 
 ## 5. THEOREM 5 — Short interfaces are unavoidable every 3 phases
 
-Let \(\mathcal D_3\) be the realizable symmetric column-sum words whose every maximal constant run 有 length at least \(3\). If \(q\in\mathcal D_3\) 和 the next ordinary output is nonpalindromic, then
+Let \(\mathcal D_3\) be the realizable symmetric column-sum words whose every maximal constant run has length at least \(3\). If \(q\in\mathcal D_3\) and the next ordinary output is nonpalindromic, then
 
 \[
 \boxed{T(q)\notin\mathcal D_3\quad\text{or}\quad
@@ -411,11 +411,11 @@ T^2(q)\notin\mathcal D_3.}
 \tag{19}
 \]
 
-Thus every 3 consecutive column-sum words of a palindrome-free orbit include a maximal run of length \(1\) or \(2\). In particular, the graph from Theorem 4 没有 directed cycles when \(B=0\), for every \(r\).
+Thus every 3 consecutive column-sum words of a palindrome-free orbit include a maximal run of length \(1\) or \(2\). In particular, the graph from Theorem 4 has no directed cycles when \(B=0\), for every \(r\).
 
 ### Proof: overflow
 
-Call \(0,\ldots,8\) low, \(9\) neutral, 和 \(10,\ldots,18\) high. Let \(s=q_0\). An overflowing transition excludes a low outer symbol, since the last column would reset the carry to zero.
+Call \(0,\ldots,8\) low, \(9\) neutral, and \(10,\ldots,18\) high. Let \(s=q_0\). An overflowing transition excludes a low outer symbol, since the last column would reset the carry to zero.
 
 For a high outer symbol, equations \(4\)–\(5\) give
 
@@ -423,7 +423,7 @@ For a high outer symbol, equations \(4\)–\(5\) give
 T(q)_0=s-9,\qquad T(q)_1=2s-18.
 \]
 
-The values differ 因为 \(s-9>0\). Therefore the first maximal output run is a singleton.
+The values differ because \(s-9>0\). Therefore the first maximal output run is a singleton.
 
 For a neutral outer symbol, the first 9-run receives carry 0. Its mirrored final 9-run receives carry 1, as required for overflow. Hence
 
@@ -433,11 +433,11 @@ T(q)_0=10,\qquad T(q)_1=9,
 
 again giving a singleton. Therefore every overflowing transition leaves \(\mathcal D_3\).
 
-### Proof: without overflow 和 a direct low/high interface
+### Proof: without overflow and a direct low/high interface
 
 Assume \(q'=T(q)\in\mathcal D_3\). The preceding paragraph forces \(h=0\). By \(6\), safety requires some high symbol. The outermost nonneutral run must be low: a high outermost nonneutral run would, by symmetry, send carry 1 into the final outer 9-run, or itself be the final run, forcing overflow. An entirely neutral word produces a palindrome.
 
-There is therefore a low-to-high change in the sequence obtained by omitting neutral runs. Between the relevant low run \(\ell^a\) 和 high run \(u^c\), either the runs are adjacent or a single maximal 9-run intervenes.
+There is therefore a low-to-high change in the sequence obtained by omitting neutral runs. Between the relevant low run \(\ell^a\) and high run \(u^c\), either the runs are adjacent or a single maximal 9-run intervenes.
 
 In the adjacent case, equation \(8\) gives the boundary values
 
@@ -445,9 +445,9 @@ In the adjacent case, equation \(8\) gives the boundary values
 2\ell+1,\qquad 2u-19.
 \]
 
-The adjacent interior cores 有 even values \(2\ell\), \(2u-18\), 和 positive lengths 因为 the source run lengths are at least 3. The odd boundary values therefore form maximal output runs of length at most \(2\), whether they agree or differ. The short run contradicts \(q'\in\mathcal D_3\).
+The adjacent interior cores have even values \(2\ell\), \(2u-18\), and positive lengths because the source run lengths are at least 3. The odd boundary values therefore form maximal output runs of length at most \(2\), whether they agree or differ. The short run contradicts \(q'\in\mathcal D_3\).
 
-### Proof: a neutral bridge 和 the second transition
+### Proof: a neutral bridge and the second transition
 
 The remaining case is
 
@@ -456,7 +456,7 @@ The remaining case is
 \qquad \ell\le8,\quad u\ge10.
 \]
 
-The neutral run receives carry 0 from the low run. Its mirrored run receives carry 1 from the mirrored high run. Equation \(9\) makes the neutral output identically 9. The adjoining boundary values are \(2\ell+1\) 和 \(2u-19\). Each would be an isolated odd symbol unless it equaled 9, 因为 the neighboring nonneutral interior cores are even 和 nonempty. Membership of \(q'\) in \(\mathcal D_3\) therefore forces
+The neutral run receives carry 0 from the low run. Its mirrored run receives carry 1 from the mirrored high run. Equation \(9\) makes the neutral output identically 9. The adjoining boundary values are \(2\ell+1\) and \(2u-19\). Each would be an isolated odd symbol unless it equaled 9, because the neighboring nonneutral interior cores are even and nonempty. Membership of \(q'\) in \(\mathcal D_3\) therefore forces
 
 \[
 2\ell+1=9,\qquad 2u-19=9,
@@ -464,15 +464,15 @@ The neutral run receives carry 0 from the low run. Its mirrored run receives car
 
 so \(\ell=4\), \(u=14\). The word \(q'\) consequently contains consecutive maximal runs with symbols \(8,9,10\), each of length at least 3.
 
-If the next transition overflows, the endpoint argument already gives a singleton. If it 没有 overflow, the neutral bridge again 有 bulk 9, while the neighboring boundary values become
+If the next transition overflows, the endpoint argument already gives a singleton. If it does not overflow, the neutral bridge again has bulk 9, while the neighboring boundary values become
 
 \[
 2(8)+1=17,\qquad 2(10)-19=1.
 \]
 
-The adjoining cores 有 even symbols 16 和 2 和 positive lengths. Thus 17 和 1 occur as isolated maximal runs. In either overflow case, \(T(q')\notin\mathcal D_3\). \(\square\)
+The adjoining cores have even symbols 16 and 2 and positive lengths. Thus 17 and 1 occur as isolated maximal runs. In either overflow case, \(T(q')\notin\mathcal D_3\). \(\square\)
 
-For the graph corollary, any hypothetical 2-edge path can be realized by sufficiently padding its starting bands so that the 3 successive words remain above \(H\). When \(B=0\), those words belong to \(\mathcal D_3\), contradicting \(19\). Thus even a negative-drift cycle is impossible; the graph 没有 2-edge directed path.
+For the graph corollary, any hypothetical 2-edge path can be realized by sufficiently padding its starting bands so that the 3 successive words remain above \(H\). When \(B=0\), those words belong to \(\mathcal D_3\), contradicting \(19\). Thus even a negative-drift cycle is impossible; the graph has no 2-edge directed path.
 
 ### THEOREM 5A — The 2-transition exit bound is attained
 
@@ -490,13 +490,13 @@ The exact finite example is
 \tag{20}
 \]
 
-For the first step, the consecutive run entry carries are \((0,0,0,1,1)\), the exit carries are \((0,0,1,1,0)\), 和 the emitted digit word is
+For the first step, the consecutive run entry carries are \((0,0,0,1,1)\), the exit carries are \((0,0,1,1,0)\), and the emitted digit word is
 
 \[
 4^4\,9^3\,4\,5^4\,0^3\,5\,4^3.
 \]
 
-For the second step, the consecutive run entry carries are again \((0,0,0,1,1)\), the exit carries are \((0,0,1,1,0)\), 和 the emitted word is
+For the second step, the consecutive run entry carries are again \((0,0,0,1,1)\), the exit carries are \((0,0,1,1,0)\), and the emitted word is
 
 \[
 8^3\,9^5\,0\,1^2\,0^5\,9\,8^2.
@@ -506,7 +506,7 @@ Neither step overflows. Folding the displayed digits gives \(20\). The first 2 c
 
 ## 6. THEOREM 6 — Clipping plus fixed residues cannot be an exact quotient
 
-Let \(C_{K,M}(q)\) record the maximal-run symbol sequence 和, for each run length \(n\), the pair
+Let \(C_{K,M}(q)\) record the maximal-run symbol sequence and, for each run length \(n\), the pair
 
 \[
 (\min(n,K),\ n\bmod M),\qquad K,M\ge1.
@@ -522,7 +522,7 @@ C_{K,M}(T(q))\ne C_{K,M}(T(\widetilde q)).
 
 Consequently an exact deterministic quotient of the specified form is impossible, even if parity or any other fixed modulus is retained.
 
-### Exact family 和 complete carry table
+### Exact family and complete carry table
 
 For \(a\ge1\), \(b\ge2\), put \(q=10^a8^b10^a\), of length \(L=2a+b\). The complete addition is:
 
@@ -567,15 +567,15 @@ An ordinary nonpalindromic realizer, written most-significant digit first, is
 N(a,b)=\overline{9\,5^{a-1}\,4^b\,5^{a-1}\,1}.
 \]
 
-Every outer-band pair sums to 10; every central pair sums to 8. The outer digits 9 和 1 differ.
+Every outer-band pair sums to 10; every central pair sums to 8. The outer digits 9 and 1 differ.
 
-For \(K\ge2\), take \(a=K\) versus \(a=K+M\), 和 \(b=K+2\). The input clipped lengths 和 residues agree. The output 2-runs 有 lengths \(K-1\) versus \(K+M-1\); the clipped lengths differ. For \(K=1\), use \(a=1\) versus \(a=1+M\), 和 \(b=3\). The first output lacks 2-runs, while the second contains them, so the output symbol sequences differ. The argument establishes \(21\) in every case. \(\square\)
+For \(K\ge2\), take \(a=K\) versus \(a=K+M\), and \(b=K+2\). The input clipped lengths and residues agree. The output 2-runs have lengths \(K-1\) versus \(K+M-1\); the clipped lengths differ. For \(K=1\), use \(a=1\) versus \(a=1+M\), and \(b=3\). The first output lacks 2-runs, while the second contains them, so the output symbol sequences differ. The argument establishes \(21\) in every case. \(\square\)
 
-**Scope of THEOREM 6.** The obstruction concerns a saturated-length quotient. It leaves the weighted graph of Theorem 4 intact: that graph retains exact translations 和 explicitly checks the possibility of repeating their guards. Mere recurrence of a finite description cannot replace the sign test on \(\Delta\).
+**Scope of THEOREM 6.** The obstruction concerns a saturated-length quotient. It leaves the weighted graph of Theorem 4 intact: that graph retains exact translations and explicitly checks the possibility of repeating their guards. Mere recurrence of a finite description cannot replace the sign test on \(\Delta\).
 
-## 7. Verification record 和 executable code
+## 7. Verification record and executable code
 
-**Finite verification record.** The audit checks the \(38\) symbol/carry cases, \(36\) clipping-plus-residue counterexamples, \(24\) symbolic translation instances drawn from \(6\) accepted skeletons, the complete finite example \(20\), 和 \(1000\) ordinary steps for each of \(3\) explicit integer realizers. Each numerical trajectory independently compares integer reversal/addition with the column-sum implementation 和 the exact palindrome criterion. A finite absence of palindromes establishes only the tested interval. The full graph enumeration is supplied as an algorithm but was **never invoked** in this investigation.
+**Finite verification record.** The audit checks the \(38\) symbol/carry cases, \(36\) clipping-plus-residue counterexamples, \(24\) symbolic translation instances drawn from \(6\) accepted skeletons, the complete finite example \(20\), and \(1000\) ordinary steps for each of \(3\) explicit integer realizers. Each numerical trajectory independently compares integer reversal/addition with the column-sum implementation and the exact palindrome criterion. A finite absence of palindromes establishes only the tested interval. The full graph enumeration is supplied as an algorithm but was **never invoked** in this investigation.
 
 Copy the following block to `agent211_check.py`, then run `python3 agent211_check.py`. It uses only the Python standard library.
 
@@ -875,14 +875,14 @@ ALL AUDITS PASSED; no infinite-survival claim
 
 ## 8. Existing repository interfaces
 
-**IDEA — integration, with inspected source references.** The graph construction is a new prose reduction in this report; the carry definitions agree with the existing whole-word model in [PeriodObstructions.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Foundations/PeriodObstructions.lean). The existing [ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean) supplies the narrower complementary-band certificate interface; its introductory scope explicitly retains certificate existence as a premise. A future Lean implementation of the finite graph should import the existing normalization 和 ordinary-word bridge, rather than duplicate them.
+**IDEA — integration, with inspected source references.** The graph construction is a new prose reduction in this report; the carry definitions agree with the existing whole-word model in [PeriodObstructions.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Foundations/PeriodObstructions.lean). The existing [ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean) supplies the narrower complementary-band certificate interface; its introductory scope explicitly retains certificate existence as a premise. A future Lean implementation of the finite graph should import the existing normalization and ordinary-word bridge, rather than duplicate them.
 
-The inspected [Agent102AffineBoundary.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent102AffineBoundary/Agent102AffineBoundary.lean) already records failure of a template-independent equality cutoff for general affine run words. The inspected [Agent105UniformReturnPlain.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent105UniformIntegerReturn/Agent105UniformReturnPlain.lean) 和 its entries in [RESULTS.md](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/RESULTS.md) concern uniformizing returns within an already supplied affine family. A separate finite catalogue is still required when indexing only by \(r,B\). Priority for the supporting carry identities or elementary cycle-drift argument is unclaimed.
+The inspected [Agent102AffineBoundary.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent102AffineBoundary/Agent102AffineBoundary.lean) already records failure of a template-independent equality cutoff for general affine run words. The inspected [Agent105UniformReturnPlain.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent105UniformIntegerReturn/Agent105UniformReturnPlain.lean) and its entries in [RESULTS.md](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/RESULTS.md) concern uniformizing returns within an already supplied affine family. A separate finite catalogue is still required when indexing only by \(r,B\). Priority for the supporting carry identities or elementary cycle-drift argument is unclaimed.
 
-**LEAN-VERIFIED status:** the newly stated graph 和 short-interface theorems 都有 complete prose proofs here; Lean formalization remains future work. Existing source files 和 theorem registries remain unchanged.
+**LEAN-VERIFIED status:** the newly stated graph and short-interface theorems both have complete prose proofs here; Lean formalization remains future work. Existing source files and theorem registries remain unchanged.
 
 ## 9. IDEA — Sharpest open question
 
-**Can one compute a bound \(B_*(r,B_0)\), independent of the unknown return period, such that whenever a strictly growing constant-run return exists with at most \(r\) long runs 和 return-phase blocks of length at most \(B_0\), some such return keeps every intermediate block bounded by \(B_*(r,B_0)\)?**
+**Can one compute a bound \(B_*(r,B_0)\), independent of the unknown return period, such that whenever a strictly growing constant-run return exists with at most \(r\) long runs and return-phase blocks of length at most \(B_0\), some such return keeps every intermediate block bounded by \(B_*(r,B_0)\)?**
 
 A positive answer, together with a precise canonical treatment of persistent versus bounded runs, would turn Theorem 4 into the desired finite decision for the return-phase-bounded template class. An estimate depending on the unknown period, such as \(B_0+2m\), is insufficient for that conclusion. More broadly, a bound on the number of syntactically designated runs permits repeated visits to states where some runs are short; obtaining an eventual uniformly separated representation with a computable bound remains open. Theorem 5 shows that finite interface blocks must remain part of any viable invariant. The next mathematical target is control of those interfaces, rather than erasure of their length information.

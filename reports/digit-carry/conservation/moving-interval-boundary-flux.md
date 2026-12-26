@@ -2,15 +2,15 @@
 
 **LEAN-VERIFIED.** This result supplies a kernel-checked necessary condition for an arbitrary-period translated interval in an ordinary reverse-add orbit. It closes the formal connection from actual canonical digits to the moving-boundary congruence used when searching for repeating interfaces. It supplies no returned interface, palindrome-avoidance theorem, or decimal Lychrel seed.
 
-## Provenance 和 exact new scope
+## Provenance and exact new scope
 
-The fixed-interval mod-9 和 mod-11 laws already appear in [`round12/t12_m1/flux.py`](../../../calculation/decimal_frontier/round12/t12_m1/flux.py). [`Agent3CentreBoundaryFlux.md`](../../boundaries/centre-flux/centre-boundary-flux.md) gives weighted charge accounting with a fixed outer cut 和 a moving physical midpoint. [`MovingWallFormatAndWireNoGo.md`](../../certificates/moving-walls/format-and-wire-obstructions.md), Section 5.2, states the moving-wall mod-9 consequence as PAPER PROOF.
+The fixed-interval mod-9 and mod-11 laws already appear in [`round12/t12_m1/flux.py`](../../../calculation/decimal_frontier/round12/t12_m1/flux.py). [`Agent3CentreBoundaryFlux.md`](../../boundaries/centre-flux/centre-boundary-flux.md) gives weighted charge accounting with a fixed outer cut and a moving physical midpoint. [`MovingWallFormatAndWireNoGo.md`](../../certificates/moving-walls/format-and-wire-obstructions.md), Section 5.2, states the moving-wall mod-9 consequence as PAPER PROOF.
 
-The present addition formalizes ordinary-digit carry conservation with **both cuts moving independently**, retains every entering/leaving term, 和 proves the translated-return divisibility condition for arbitrary period. It does not claim discovery of the earlier basic charge law. The older `verify_mod_b1_flux` differential test uses fixed cuts; its generated displacement variable is unused, so that test alone does not validate moving-cut accounting. No error in the earlier paper theorem is asserted.
+The present addition formalizes ordinary-digit carry conservation with **both cuts moving independently**, retains every entering/leaving term, and proves the translated-return divisibility condition for arbitrary period. It does not claim discovery of the earlier basic charge law. The older `verify_mod_b1_flux` differential test uses fixed cuts; its generated displacement variable is unused, so that test alone does not validate moving-cut accounting. No error in the earlier paper theorem is asserted.
 
 ## Ordinary arithmetic, not independent carry symbols
 
-Let `N_t` be `Agent120.Neutral.orbit b seed t`, with `b>=2` 和 `seed>0`. Let `D_t` be its canonical digit list, least significant first, of length `n_t`. Define
+Let `N_t` be `Agent120.Neutral.orbit b seed t`, with `b>=2` and `seed>0`. Let `D_t` be its canonical digit list, least significant first, of length `n_t`. Define
 
 \[
 P_t(i)=D_t(i)+D_t(n_t-1-i),\qquad
@@ -37,9 +37,9 @@ P_{t+1}(c+g_t)={}&P_t(c+g_t)+P_t(c)\\
 
 ## Both moving cuts
 
-Write `W_f(L,R)` for the oriented sum on `[L,R)`. It equals the ordinary finite sum when `L<=R`; reversing the cuts negates it. Finite digit fields use zero outside their lists. The final ordinary-orbit return theorem requires `L_t<=R_t` 和 `R_t+g_t<=n_t` at every `t<T`, followed by `L_T<=R_T<=n_T` at the endpoint. The extra overflow allowance excludes the old last source column on growth steps; it is stronger than merely placing the cuts within the digit row.
+Write `W_f(L,R)` for the oriented sum on `[L,R)`. It equals the ordinary finite sum when `L<=R`; reversing the cuts negates it. Finite digit fields use zero outside their lists. The final ordinary-orbit return theorem requires `L_t<=R_t` and `R_t+g_t<=n_t` at every `t<T`, followed by `L_T<=R_T<=n_T` at the endpoint. The extra overflow allowance excludes the old last source column on growth steps; it is stronger than merely placing the cuts within the digit row.
 
-Let the current cuts be `L,R` 和 the next cuts be `L',R'`. Define
+Let the current cuts be `L,R` and the next cuts be `L',R'`. Define
 
 \[
 \begin{aligned}
@@ -68,7 +68,7 @@ Define the weighted accumulation by
 
 so `Phi_T` is the sum of `2^(T-1-t) F_t` over `t<T`. `ordinary_orbit_accounting` proves the exact accumulated identity, including the analogous weighted internal carry sum.
 
-Suppose the endpoint cuts are translated by a common nonnegative integer `shift`, 和 the actual endpoint pair row equals the starting row on that translated interval. Then `S_T=S_0`. For every integer `d` satisfying
+Suppose the endpoint cuts are translated by a common nonnegative integer `shift`, and the actual endpoint pair row equals the starting row on that translated interval. Then `S_T=S_0`. For every integer `d` satisfying
 
 \[
 d\mid b-1,\qquad d\mid 2^T-1,
@@ -80,21 +80,21 @@ d\mid b-1,\qquad d\mid 2^T-1,
 \boxed{d\mid\Phi_T.}
 \]
 
-Its inputs are only the base/seed bounds, valid interval bounds at each time, the literal translated return, 和 the two divisibility facts. All digits, coefficients, carries, overflow values, 和 fluxes are defined from the actual ordinary orbit. The result permits arbitrary period 和 interval width. The period-76 decimal specialization proves `3 | Phi_76` because `3 | 9` 和 `3 | (2^76-1)`.
+Its inputs are only the base/seed bounds, valid interval bounds at each time, the literal translated return, and the two divisibility facts. All digits, coefficients, carries, overflow values, and fluxes are defined from the actual ordinary orbit. The result permits arbitrary period and interval width. The period-76 decimal specialization proves `3 | Phi_76` because `3 | 9` and `3 | (2^76-1)`.
 
-A candidate satisfying this necessary condition still needs exact root, interval, centre, phase 和 resource restoration, together with nonpalindromicity at every step. This theorem certifies the arithmetic condition used in that work; it does not construct such a candidate.
+A candidate satisfying this necessary condition still needs exact root, interval, centre, phase and resource restoration, together with nonpalindromicity at every step. This theorem certifies the arithmetic condition used in that work; it does not construct such a candidate.
 
-## Proof files 和 verification
+## Proof files and verification
 
 | Module | Responsibility |
 |---|---|
-| `Core.lean` | Exact interval telescoping 和 both moving-cut corrections. |
+| `Core.lean` | Exact interval telescoping and both moving-cut corrections. |
 | `Physical.lean` | Actual prefix carries, canonical normalization, ordinary one-step semantics. |
-| `Cyclic.lean` | Arbitrary-period accumulation 和 literal translated-return divisibility. |
+| `Cyclic.lean` | Arbitrary-period accumulation and literal translated-return divisibility. |
 | `OrdinaryOrbit.lean` | Final endpoints entirely on ordinary reverse-add orbits. |
 | `BoundaryExample.lean` | Kernel-checked example requiring the moving-cut terms. |
 
-The project uses Lean 4.19.0, no Mathlib, 和 imports existing canonical-digit correctness. Registry endpoints permit only `propext`, `Classical.choice`, 和 `Quot.sound`; the concrete boundary examples use no axioms.
+The project uses Lean 4.19.0, no Mathlib, and imports existing canonical-digit correctness. Registry endpoints permit only `propext`, `Classical.choice`, and `Quot.sound`; the concrete boundary examples use no axioms.
 
 Reproduce the repository gate from its root:
 
@@ -102,4 +102,4 @@ Reproduce the repository gate from its root:
 python3 tools/verify.py --changed <parent-commit>
 ```
 
-This checks registration 和 source policy, builds all changed modules, replays declarations with `lean4checker`, 和 audits endpoint axioms. The public result is limited to the theorems listed in the registry.
+This checks registration and source policy, builds all changed modules, replays declarations with `lean4checker`, and audits endpoint axioms. The public result is limited to the theorems listed in the registry.

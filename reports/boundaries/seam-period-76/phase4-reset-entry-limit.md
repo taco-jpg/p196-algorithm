@@ -1,6 +1,6 @@
 # A phase4 bound for the reset-entry suffix
 
-**LEAN-VERIFIED:** 2 new modules /5 audited endpoints. Compilation, official kernel replay, independent semantic review, 和 the unchanged repository gate passed.
+**LEAN-VERIFIED:** 2 new modules /5 audited endpoints. Compilation, official kernel replay, independent semantic review, and the unchanged repository gate passed.
 
 ## Result
 
@@ -58,4 +58,4 @@ The publication candidate contains exactly [PhaseFourResetScalar.lean](../../../
 
 ## Original repository gate
 
-`python3 tools/verify.py --changed c98b7936c3377303f37827f58b85f36139ead427` passed: 2 builds/2 fresh official kernel replays/5 audits;62.210447seconds wall,61.543714seconds CPU,715060KiB peak RSS,one CPU/8GiB. Source 和 registry bytes match the frozen reviewed candidate.
+`python3 tools/verify.py --changed c98b7936c3377303f37827f58b85f36139ead427` passed: 2 builds/2 fresh official kernel replays/5 audits;62.210447seconds wall,61.543714seconds CPU,715060KiB peak RSS,one CPU/8GiB. Source and registry bytes match the frozen reviewed candidate.

@@ -4,7 +4,7 @@ Status: LEAN-VERIFIED. Compilation, official kernel replay and endpoint axiom au
 
 ## Current physical follow-through
 
-[W20PrefixPhysical](physical-partial-prefix-projection.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](saved-prefix-representative-exclusion.md) uses the same actual coefficients 和 suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps.
+[W20PrefixPhysical](physical-partial-prefix-projection.md) now supplies the actual-edge partial-prefix projection. [W20SavedPrefixCap](saved-prefix-representative-exclusion.md) uses the same actual coefficients and suffix carries to exclude the specified phases47..53 prefixes, hence exactly eight saved traceFor representatives, at every width>=5. The weaker finite certificates remain valid; this does not exclude their head masks, other triple paths, smaller widths or all caps.
 
 ## Exact finite statements
 

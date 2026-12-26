@@ -1,6 +1,6 @@
 # X07: a uniform five-addition return
 
-**LEAN-VERIFIED** for the return identity 和 all six nonpalindromicity statements. **PAPER PROOF** for minimality of this family’s return time.
+**LEAN-VERIFIED** for the return identity and all six nonpalindromicity statements. **PAPER PROOF** for minimality of this family’s return time.
 
  Let `S(N)=N+reverse10(N)`, let `n>=0`, put `x=10^n`, `H=100000*x`, and set
 
@@ -53,10 +53,10 @@ Its length is `k+m`. Every intermediate word N1 through N4 has length `2h+1`. If
 
 The word N4 has central three digits 494, so a larger guarded exponent must have exactly one central nine; hence `k=h+1` and `m=h`. Its first h digits have value `11H/20+4`, while its last h digits have value `H/2-55`. Their sum is `21H/20-51`, which differs from `H-1` by `H/20-50>0` because `H>=100000`. Therefore these two blocks are not digitwise nine-complements, ruling out N4 as well.
 
-## Reproduction 和 formal endpoints
+## Reproduction and formal endpoints
 
-Run `python3 calculation/bands/complementary-piston/five-return/five_bridge_symbolic.py`. It represents the six literal decimal words as exact polynomials in an indeterminate x using the concatenation identities above, reverses each word, and checks all six values and all five transition identities. It does not import repository arithmetic. The script uses SymPy for exact polynomial expansion, The corresponding unrestricted-width identity 和 nonpalindromicity proof are in `lean/P196/Dynamics/RepunitQuotients/FiveStepReturn/Basic.lean`.
+Run `python3 calculation/bands/complementary-piston/five-return/five_bridge_symbolic.py`. It represents the six literal decimal words as exact polynomials in an indeterminate x using the concatenation identities above, reverses each word, and checks all six values and all five transition identities. It does not import repository arithmetic. The script uses SymPy for exact polynomial expansion, The corresponding unrestricted-width identity and nonpalindromicity proof are in `lean/P196/Dynamics/RepunitQuotients/FiveStepReturn/Basic.lean`.
 
-The registered endpoints are `X07FiveReturn.return_all_h`, `X07FiveReturn.return_all_h_nonpal`, `X07FiveReturn.seed_formula`, 和 `X07FiveReturn.endpoint_formula`; registration: `lean/registry.d/dynamics/repunit-quotients/five-step-return/RepunitQuotientFiveStepReturn.json`. The module imports the existing canonical decimal semantics in `P196.Bands.MultiCounterJunction.Step`.
+The registered endpoints are `X07FiveReturn.return_all_h`, `X07FiveReturn.return_all_h_nonpal`, `X07FiveReturn.seed_formula`, and `X07FiveReturn.endpoint_formula`; registration: `lean/registry.d/dynamics/repunit-quotients/five-step-return/RepunitQuotientFiveStepReturn.json`. The module imports the existing canonical decimal semantics in `P196.Bands.MultiCounterJunction.Step`.
 
 The result was recovered from the completed December 21 checkpoint; this publication does not claim a second discovery. Its endpoint coincides with the existing three-addition landing family in `reports/dynamics/repunit-quotients/repunit-quotient-eleven-step-exponent-doubling.md`. The remaining problem is an indefinitely composable return.

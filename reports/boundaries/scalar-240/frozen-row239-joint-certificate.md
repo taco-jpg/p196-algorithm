@@ -8,7 +8,7 @@ Current follow-up: [W20Row239Downstream](closing-edge-downstream-exclusions.md) 
 
 Historical scope note (retained): Exact23 by8 input masks,46 checked forward/backward steps,184 output masks and ten direct exclusions. Accepted capsB23 plus explicit frozen-domain membership implies exclusions at actual row0 coefficients8 and9. Seven downstream physical-propagation deletions remain computational evidence. No branch search or global domain hypothesis.
 
-Current follow-through: [W20Row239Downstream](closing-edge-downstream-exclusions.md) now proves the seven downstream exclusions under exactly capsB 23 rows=true 和 Row239Application.DomainsFit rows. Together with the ten direct closing-edge cuts, all17 measured deletions have conditional physical formalizations. Frozen masks remain explicit hypotheses; producer compatibility, external JavaScript/serialization provenance 和 clock-one440 support are separate.
+Current follow-through: [W20Row239Downstream](closing-edge-downstream-exclusions.md) now proves the seven downstream exclusions under exactly capsB 23 rows=true and Row239Application.DomainsFit rows. Together with the ten direct closing-edge cuts, all17 measured deletions have conditional physical formalizations. Frozen masks remain explicit hypotheses; producer compatibility, external JavaScript/serialization provenance and clock-one440 support are separate.
 
 Current modules: `P196.Boundaries.Scalar240.ClosingEdge239.Row239JointCertificate`, `P196.Boundaries.Scalar240.ClosingEdge239.Row239Application`.
 

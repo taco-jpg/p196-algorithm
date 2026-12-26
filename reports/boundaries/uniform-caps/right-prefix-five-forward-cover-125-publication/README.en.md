@@ -2,7 +2,7 @@
 
 # Forward cover125 archival publication input
 
-This input publishes exactly125 already accepted coverage/composition targets, with125 endpoint inventories and250 historical zero-return compilation/replay steps. The final physical result excludes the root coefficient pair(4,5) under original Right228 R 0 and widths of at least six for all original rows. No external phase-envelope or global RankChecked3 premise remains.
+This input publishes exactly125 already accepted coverage/composition targets, with125 endpoint inventories and 250 historical zero-return compilation/replay steps. The final physical result excludes the root coefficient pair(4,5) under original Right228 R 0 and widths of at least six for all original rows. No external phase-envelope or global RankChecked3 premise remains.
 
 The unchanged publication helper is pinned in [manifest.json](manifest.json). [HELPER_DERIVATION.json](HELPER_DERIVATION.json) records its13 reversible edits from the accepted149 helper; [HELPER_INDEPENDENT_REVIEW.json](HELPER_INDEPENDENT_REVIEW.json) retains source-only review. Its13 common functions, eight metadata commands, resource bounds, protected-source guards and no-ref lifecycle remain unchanged.
 

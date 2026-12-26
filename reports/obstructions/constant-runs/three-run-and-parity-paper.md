@@ -1,4 +1,4 @@
-# REPORT_207 — Three-run 和 parity obstructions
+# REPORT_207 — Three-run and parity obstructions
 
 <!-- organization:coverage start -->
 > **Coverage cross-reference:** Mapped subsets and supporting results: [Agent2SaturatedProfile](../../../lean/registry.json), [PaperEvenProfiles](../../../lean/registry.d/PaperEvenProfiles.json), [PaperThreeRun](../../../lean/registry.d/PaperThreeRun.json). See the [statement-level coverage evidence](../../verification/paper-coverage/legacy-statement-audit.md) and [remaining obligations](../../../docs/FORMALIZATION_BACKLOG.md). This cross-reference does not promote every claim or computation in the original source below to a Lean theorem.
@@ -8,20 +8,20 @@ Agent #207 · Direction 7 · 2026-10-22
 
 ## Answer in one paragraph
 
-**THEOREM.** A positive palindrome-free decimal reverse-add orbit cannot remain forever, or eventually forever, within three maximal constant runs in its full column-sum word. More precisely, from width at least five, a state with at most three runs must produce a palindrome or a state with at least five runs within the next 两 additions. Consequently a hypothetical palindrome-free orbit must visit at least five runs in every three consecutive sufficiently late states, giving lower asymptotic density at least \(1/3\). **THEOREM.** 两 consecutive column-sum words consisting entirely of even coefficients force a palindrome; in a nonoverflow step, the odd successor coefficients identify exactly the unequal mirrored output-digit pairs. The results exclude precise classes of invariant templates, including any entire trajectory restricted to three runs or to even coefficients. The decimal existence question remains unresolved. The new results below are **THEOREM** with complete hand proofs; Lean formalization remains pending. Complete reproducible code, actual finite outputs, sharp counterexamples to stronger claims, 和 the remaining question appear below.
+**THEOREM.** A positive palindrome-free decimal reverse-add orbit cannot remain forever, or eventually forever, within three maximal constant runs in its full column-sum word. More precisely, from width at least five, a state with at most three runs must produce a palindrome or a state with at least five runs within the next two additions. Consequently a hypothetical palindrome-free orbit must visit at least five runs in every three consecutive sufficiently late states, giving lower asymptotic density at least \(1/3\). **THEOREM.** two consecutive column-sum words consisting entirely of even coefficients force a palindrome; in a nonoverflow step, the odd successor coefficients identify exactly the unequal mirrored output-digit pairs. The results exclude precise classes of invariant templates, including any entire trajectory restricted to three runs or to even coefficients. The decimal existence question remains unresolved. The new results below are **THEOREM** with complete hand proofs; Lean formalization remains pending. Complete reproducible code, actual finite outputs, sharp counterexamples to stronger claims, and the remaining question appear below.
 
-## 1. Definitions 和 scope
+## 1. Definitions and scope
 
 For a positive decimal integer \(n\), define
 \[
 R(n)=n+\operatorname{rev}(n).
 \]
 Write its digits in units-first order as \(d_0,\ldots,d_{L-1}\), with
-\(d_{L-1}>0\), 和 put
+\(d_{L-1}>0\), and put
 \[
 q_i=d_i+d_{L-1-i}.
 \]
-Thus \(q\) is symmetric, \(0\le q_i\le18\), 和 \(q_0\ge1\).
+Thus \(q\) is symmetric, \(0\le q_i\le18\), and \(q_0\ge1\).
 At odd width the central coefficient is even. The run-count argument
 below actually works without using the central-parity restriction.
 
@@ -35,7 +35,7 @@ For example,
 The number of long bands in a template can be smaller than \(\rho(q)\),
 since bounded interface blocks contribute runs too.
 
-The exact incoming carries 和 output digits satisfy
+The exact incoming carries and output digits satisfy
 \[
 c_0=0,\qquad
 c_{i+1}=\left\lfloor\frac{q_i+c_i}{10}\right\rfloor,
@@ -44,23 +44,23 @@ e_i=q_i+c_i-10c_{i+1}.
 \tag{1}
 \]
 Since \(q_i\le18\), induction gives \(c_i\in\{0,1\}\). If \(c_L=1\),
-append \(e_L=1\). The resulting canonical digit word 有 length
+append \(e_L=1\). The resulting canonical digit word has length
 \(L'=L+c_L\). Define the folded successor by
 \[
 T(q)_i=e_i+e_{L'-1-i}.
 \tag{2}
 \]
-It 是 precisely the column-sum word of \(R(n)\).
+It is precisely the column-sum word of \(R(n)\).
 
 In word formulas, \(s^k\) means \(k\) repeated copies of the symbol
 \(s\); exponent zero means the empty word. Juxtaposition means
 concatenation, including for parenthesized symbols such as \((2a+1)\).
 Displayed digit words remain units-first. A final \(1\) in an overflow
-formula 是 the new most significant digit.
+formula is the new most significant digit.
 
 ## 2. THEOREM 207.1 — Escape from at most three runs
 
-**Statement.** Let \(n>0\) 有 width \(L\ge5\), 和 suppose
+**Statement.** Let \(n>0\) have width \(L\ge5\), and suppose
 \(\rho(q)\le3\). Then
 \[
 \boxed{
@@ -74,9 +74,9 @@ R(n)\text{ is palindromic}
 
 ### 2.1 Reduction to one run or three runs
 
-A nonempty symmetric word 有 an odd number of maximal runs. Indeed,
+A nonempty symmetric word has an odd number of maximal runs. Indeed,
 reflection reverses its maximal-run decomposition while preserving run
-labels 和 lengths. An even number of runs would give equal adjacent
+labels and lengths. An even number of runs would give equal adjacent
 central labels, contradicting maximality.
 
 Therefore the only possible shapes under the hypothesis are
@@ -87,7 +87,7 @@ q=a^u b^v a^u,
 \tag{4}
 \]
 where \(1\le s,a\le18\), \(0\le b\le18\), \(a\ne b\),
-\(u,v\ge1\), 和 \(L=2u+v\).
+\(u,v\ge1\), and \(L=2u+v\).
 
 For an incoming carry \(c\in\{0,1\}\), equation (1) gives the
 complete one-column table:
@@ -105,8 +105,8 @@ intervals include the terminal carry explicitly.
 ### 2.2 Case I: \(a\le8,\ b\le9\)
 
 The initial carry is zero. The outer low columns preserve zero,
-the central columns preserve zero, 和 the final outer columns preserve
-zero. Thus \(c_i=0\) for \(0\le i\le L\), 和 \(e=q\) 是 a palindrome.
+the central columns preserve zero, and the final outer columns preserve
+zero. Thus \(c_i=0\) for \(0\le i\le L\), and \(e=q\) is a palindrome.
 
 ### 2.3 Case II: \(a\le8,\ b\ge10\)
 
@@ -126,7 +126,7 @@ column resets it, so overflow is absent. The output is
 e=a^u(b-10)(b-9)^{v-1}(a+1)a^{u-1}.
 \tag{6}
 \]
-Set \(X=2a\), \(Y=2a+1\), \(Z=2b-19\), 和 \(W=2b-18\).
+Set \(X=2a\), \(Y=2a+1\), \(Z=2b-19\), and \(W=2b-18\).
 Folding (6) gives
 \[
 T(q)=
@@ -137,7 +137,7 @@ X^{u-1}YZW^{v-2}ZYX^{u-1},&v\ge2.
 \tag{7}
 \]
 
-Here \(X\ne Y\), \(Z\ne W\), 和 \(Y\) can equal \(Z\) exactly when
+Here \(X\ne Y\), \(Z\ne W\), and \(Y\) can equal \(Z\) exactly when
 \[
 b=a+10.
 \tag{8}
@@ -145,16 +145,16 @@ b=a+10.
 The cases with empty displayed runs require separate treatment:
 
 - If \(v=1\), width at least five forces \(u\ge2\). The five displayed
-  blocks alternate even 和 odd labels, so 有 exactly five runs.
+  blocks alternate even and odd labels, so there are exactly five runs.
 - If \(v=2\), then \(u\ge2\). The central \(W\)-run is empty. If
-  \(Y\ne Z\), 有 five runs; if \(Y=Z\), the result collapses
+  \(Y\ne Z\), there are five runs; if \(Y=Z\), the result collapses
   to \(X^{u-1}Y^4X^{u-1}\).
-- If \(v\ge3,\ u\ge2\), 有 seven runs when \(Y\ne Z\), 和
+- If \(v\ge3,\ u\ge2\), there are seven runs when \(Y\ne Z\), and
   five when \(Y=Z\).
 - If \(v\ge3,\ u=1\), the outer \(X\)-runs are empty. There are five
-  runs when \(Y\ne Z\), 和 three when \(Y=Z\).
+  runs when \(Y\ne Z\), and three when \(Y=Z\).
 
-Thus exactly 两 families can retain at most three runs:
+Thus exactly two families can retain at most three runs:
 \[
 \begin{aligned}
 \mathrm{IIA}:&\quad u=1,\ v\ge3,\ b=a+10,\qquad
@@ -168,9 +168,9 @@ Their second transitions are resolved in Section 2.9.
 
 ### 2.4 Case III: \(a=9,\ b\le8\)
 
-The first outer 9-run receives zero 和 preserves zero. The central low
-run resets or preserves zero, 和 the final 9-run receives zero. Thus
-\(c_i=0\) throughout, 和 the output \(e=q\) is palindromic.
+The first outer 9-run receives zero and preserves zero. The central low
+run resets or preserves zero, and the final 9-run receives zero. Thus
+\(c_i=0\) throughout, and the output \(e=q\) is palindromic.
 
 ### 2.5 Case IV: \(a=9,\ b\ge10\)
 
@@ -181,7 +181,7 @@ c_i=0\quad(0\le i\le u),
 c_i=1\quad(u+1\le i\le L).
 \tag{10}
 \]
-The central high run creates a carry, 和 the final 9-run propagates it
+The central high run creates a carry, and the final 9-run propagates it
 to overflow. Consequently
 \[
 \begin{aligned}
@@ -190,15 +190,15 @@ T(q)&=10\,9^{u-1}(B-1)(2B)^{v-1}(B-1)9^{u-1}10.
 \end{aligned}
 \tag{11}
 \]
-The neighboring labels satisfy \(10\ne9\), \(9\ne B-1\), 和
+The neighboring labels satisfy \(10\ne9\), \(9\ne B-1\), and
 \(B-1\ne2B\). If \(u=1\), width at least five forces \(v\ge3\),
 giving five runs. If \(u\ge2,\ v=1\), the empty \((2B)\)-run merges
 the central copies of \(B-1\), giving five runs. If \(u\ge2,\ v\ge2\),
-有 seven runs.
+there are seven runs.
 
 ### 2.6 Case V: \(a\ge10,\ b\le8\)
 
-Put \(A=a-9\) 和 \(B=b\). Here
+Put \(A=a-9\) and \(B=b\). Here
 \[
 \begin{aligned}
 c_0&=0,\\
@@ -222,9 +222,9 @@ At either interface, the exceptional digits sum to
 
 ### 2.7 Case VI: \(a\ge10,\ b=9\)
 
-Put \(A=a-9\) 和 \(B=0\). The first column starts the carry. High
+Put \(A=a-9\) and \(B=0\). The first column starts the carry. High
 columns force one, while the central 9-run preserves one. Thus
-\(c_0=0\) 和 \(c_i=1\) for \(1\le i\le L\). Explicitly,
+\(c_0=0\) and \(c_i=1\) for \(1\le i\le L\). Explicitly,
 \[
 \begin{aligned}
 e&=(A-1)A^{u-1}0^vA^u1,\\
@@ -237,9 +237,9 @@ distinct carry behavior.
 
 ### 2.8 Case VII: \(a\ge10,\ b\ge10\)
 
-Put \(A=a-9\) 和 \(B=b-9\). Each column forces carry one after the
-initial column, so \(c_0=0\) 和 \(c_i=1\) for \(1\le i\le L\).
-The output 和 fold are
+Put \(A=a-9\) and \(B=b-9\). Each column forces carry one after the
+initial column, so \(c_0=0\) and \(c_i=1\) for \(1\le i\le L\).
+The output and fold are
 \[
 \begin{aligned}
 e&=(A-1)A^{u-1}B^vA^u1,\\
@@ -248,7 +248,7 @@ T(q)&=A(2A)^{u-1}(A+B)(2B)^{v-1}(A+B)(2A)^{u-1}A.
 \tag{15}
 \]
 
-### 2.9 Complete survivor classification 和 the second step
+### 2.9 Complete survivor classification and the second step
 
 First resolve the shared high-outer formula (13)–(15). Its parameters
 satisfy \(1\le A\le9\), \(0\le B\le9\).
@@ -259,50 +259,50 @@ T(q)=A(2A)^{L-1}A.
 \tag{16}
 \]
 Since \(b\ne a\), equality \(B=A\) can occur only in Case V, with
-\(b=A\le8\) 和 \(a=A+9\). For \(A\le4\), each coefficient of (16)
+\(b=A\le8\) and \(a=A+9\). For \(A\le4\), each coefficient of (16)
 is at most eight, so its next output is palindromic. For
 \(5\le A\le8\), (16) enters Case II with outer run length one,
-central run length \(L-1\ge4\), outer symbol \(A\), 和 center
+central run length \(L-1\ge4\), outer symbol \(A\), and center
 symbol \(2A\). The sole possible three-run merger would require
 \(2A=A+10\), which is impossible for the specified values. Therefore its
-next fold 有 five runs.
+next fold has five runs.
 
-**If \(B\ne A\):** the equalities \(2A=A+B\) 和 \(A+B=2B\) fail,
+**If \(B\ne A\):** the equalities \(2A=A+B\) and \(A+B=2B\) fail,
 while \(A\ne2A\) follows from \(A>0\).
 
-- For \(u\ge2,\ v=1\), the fold 有 five runs.
-- For \(u\ge2,\ v\ge2\), the fold 有 seven runs.
+- For \(u\ge2,\ v=1\), the fold has five runs.
+- For \(u\ge2,\ v\ge2\), the fold has seven runs.
 - For \(u=1\), width at least five forces \(v\ge3\). If \(B>0\),
-  the endpoint labels \(A\) 和 \(A+B\) differ, giving five runs.
+  the endpoint labels \(A\) and \(A+B\) differ, giving five runs.
   If \(B=0\), the fold becomes \(A^2 0^{v-1}A^2\); its coefficients
   are at most nine, so its next output is palindromic.
 
-It remains to resolve families IIA 和 IIB from (9):
+It remains to resolve families IIA and IIB from (9):
 
 **Family IIA.** For \(a=1,2,3\), each successor coefficient is at most
 eight, giving a palindrome next. For \(a=4\), the successor is
 \(9^2 10^{v-2}9^2\); Case IV gives at least five runs on its next
-step, including \(v-2=1\). For \(a=5,6,7,8\), the outer 和 central
+step, including \(v-2=1\). For \(a=5,6,7,8\), the outer and central
 successor symbols are high. In (15), their reduced parameters satisfy
-\(B=A+1\), 和 the outer run length is 两. Thus \(B\ne A\); the
+\(B=A+1\), and the outer run length is two. Thus \(B\ne A\); the
 preceding high-outer analysis gives five runs if the central length is
-one, 和 seven if it is at least 两.
+one, and seven if it is at least two.
 
 **Family IIB.** For \(a=1,2,3,4\), each successor coefficient is at
 most nine, giving a palindrome next. For \(a=5,6,7,8\), the successor
-有 high outer 和 central symbols, with reduced parameters
-\(B=A+1>0\), central length four, 和 outer length \(u-1\). When
-\(u=2\), formula (15) 有 five runs. When \(u\ge3\), it 有 seven.
+has high outer and central symbols, with reduced parameters
+\(B=A+1>0\), central length four, and outer length \(u-1\). When
+\(u=2\), formula (15) has five runs. When \(u\ge3\), it has seven.
 
 The cases settle every three-run input.
 
 ### 2.10 One-run inputs
 
-Let \(q=s^L\). For \(s\le9\), the carries remain zero 和 the output
-是 the palindrome \(s^L\).
+Let \(q=s^L\). For \(s\le9\), the carries remain zero and the output
+is the palindrome \(s^L\).
 
 For \(s\ge10\), put \(A=s-9\), so \(1\le A\le9\). The carries
-are \(c_0=0\) 和 \(c_i=1\) for \(1\le i\le L\), giving
+are \(c_0=0\) and \(c_i=1\) for \(1\le i\le L\), giving
 \[
 e=(A-1)A^{L-1}1,
 \qquad
@@ -313,7 +313,7 @@ For \(A\le4\), the next output is palindromic. For \(5\le A\le8\),
 Case II gives five runs next, since \(2A=A+10\) fails. For \(A=9\),
 Case IV gives five runs next. The case analysis completes the proof of (3). \(\square\)
 
-## 3. THEOREM 207.2 — Orbit 和 template consequences
+## 3. THEOREM 207.2 — Orbit and template consequences
 
 **Statement.** In a positive palindrome-free decimal orbit
 \(n_t=R^t(n_0)\), choose \(t_0\) so its width is at least five.
@@ -323,34 +323,34 @@ For every \(N\ge0\),
 \ \ge\ \left\lfloor\frac N3\right\rfloor.
 \tag{18}
 \]
-Consequently the counted times 有 lower asymptotic density at least
+Consequently the counted times have lower asymptotic density at least
 \(1/3\). An eventually permanent bound \(\rho(q_t)\le3\) is
 incompatible with a palindrome-free orbit.
 
 **Proof.** Reversal of a positive integer is positive, even when its
 decimal expansion ends in zero. Thus \(R(n)\ge n+1\), so the orbit
-eventually reaches width five 和 retains the same lower bound.
+eventually reaches width five and retains the same lower bound.
 
 In any three-state window starting at \(t\ge t_0\), a starting run
 count at least five already supplies the desired state. Otherwise
-symmetry gives \(\rho(q_t)\le3\), 和 Theorem 207.1 supplies a state
+symmetry gives \(\rho(q_t)\le3\), and Theorem 207.1 supplies a state
 with at least five runs at \(t+1\) or \(t+2\), since the palindrome
 alternatives are excluded. Partition the first \(3\lfloor N/3\rfloor\)
 states into disjoint triples. Each triple contributes at least one
-counted state, proving (18). Dividing by \(N\) 和 taking the lower
+counted state, proving (18). Dividing by \(N\) and taking the lower
 limit proves the density claim. \(\square\)
 
 **Exact exclusion scope.** The theorem excludes an invariant family
-whose entire intermediate trajectory 有 at most three maximal
-column-sum runs. A certificate with 两 long bands 和 bounded interface
-blocks can already 有 five or more total runs, so the certificate format remains
+whose entire intermediate trajectory has at most three maximal
+column-sum runs. A certificate with two long bands and bounded interface
+blocks can already have five or more total runs, so the certificate format remains
 outside the exclusion. A return observed only at separated times may
-也 leave the three-run class between returns. Optimality of the
+Also leave the three-run class between returns. Optimality of the
 density constant \(1/3\) remains unclaimed.
 
 ## 4. THEOREM 207.3 — Parity detects asymmetry without overflow
 
-**Statement.** Suppose the transition (1) 有 \(c_L=0\). For each
+**Statement.** Suppose the transition (1) has \(c_L=0\). For each
 \(0\le i<L\), with \(j=L-1-i\),
 \[
 \boxed{T(q)_i\equiv0\pmod2\quad\Longleftrightarrow\quad e_i=e_j.}
@@ -365,8 +365,8 @@ e_i-e_j=c_i-c_j-10(c_{i+1}-c_{j+1}).
 \tag{20}
 \]
 If \(T(q)_i=e_i+e_j\) is even, then \(e_i-e_j\) is even, so
-\(c_i-c_j\) is even. The difference of the 两 carry bits belongs
-to \(\{-1,0,1\}\), hence \(c_i=c_j\). Equal coefficients 和 equal
+\(c_i-c_j\) is even. The difference of the two carry bits belongs
+to \(\{-1,0,1\}\), hence \(c_i=c_j\). Equal coefficients and equal
 incoming carries give equal output digits directly from (1).
 Conversely \(e_i=e_j\) gives \(T(q)_i=2e_i\).
 
@@ -375,14 +375,14 @@ same observation covers width one. \(\square\)
 
 ## 5. THEOREM 207.4 — Consecutive even profiles are impossible in a palindrome-free orbit
 
-**Statement.** If \(q\) 和 \(T(q)\) consist entirely of even
-coefficients, then \(R(n)\) 是 a palindrome.
+**Statement.** If \(q\) and \(T(q)\) consist entirely of even
+coefficients, then \(R(n)\) is a palindrome.
 
 **Proof, nonoverflow case.** When \(c_L=0\), apply (19) to each
 coefficient of the even successor. Its output digit word is symmetric.
 
-**Proof, overflow case.** When \(c_L=1\), the final carry equation 和
-symmetry give \(q_0+c_{L-1}\ge10\). Since \(q_0\) is even 和
+**Proof, overflow case.** When \(c_L=1\), the final carry equation and
+symmetry give \(q_0+c_{L-1}\ge10\). Since \(q_0\) is even and
 \(c_{L-1}\le1\), necessarily \(q_0\ge10\). The units digit is
 \(e_0=q_0-10\), while the new leading digit is one. Therefore
 \[
@@ -390,7 +390,7 @@ T(q)_0=e_0+1=q_0-9,
 \tag{21}
 \]
 which is odd, contradicting the even-successor hypothesis. Only the
-nonoverflow case remains, 和 it gives the claimed palindrome. \(\square\)
+nonoverflow case remains, and it gives the claimed palindrome. \(\square\)
 
 **THEOREM — predecessor restriction.** If the output is nonpalindromic
 while \(T(q)\) consists entirely of even coefficients, then
@@ -406,7 +406,7 @@ For \(q_0=9\), the final incoming carry must be one.
 **THEOREM — cyclic template budget.** Consider a palindrome-free
 period-\(m\) template return whose even-profile property repeats with
 the phase. Let \(E\) count the phases consisting entirely of even
-coefficients, 和 let \(g\) be the total width increase over the
+coefficients, and let \(g\) be the total width increase over the
 \(m\) transitions. Then
 \[
 \boxed{E\le g,\qquad 2E\le m.}
@@ -460,7 +460,7 @@ Direct addition gives
 | \(16225\) | \((6,8,4,8,6)\) | 5 |
 
 The displayed integers are nonpalindromic. Starting at \(1990\), neither of
-the next 两 additions produces a palindrome or five runs. Therefore
+the next two additions produces a palindrome or five runs. Therefore
 the width hypothesis cannot be lowered to four while retaining (3).
 
 ### 6.3 An isolated even profile is possible
@@ -469,7 +469,7 @@ The exact nonpalindromic segment
 \[
 158\to1009\to10010
 \]
-有 profiles
+has profiles
 \[
 (9,10,9),\qquad(10,0,0,10),\qquad(1,1,0,1,1).
 \]
@@ -477,47 +477,47 @@ The respective carry words for the three inputs are
 \[
 (0,0,1,1),\quad(0,1,0,0,1),\quad(0,0,0,0,0,0),
 \]
-和 the next value after \(10010\) 是 the palindrome \(11011\).
+and the next value after \(10010\) is the palindrome \(11011\).
 Thus Theorem 207.4 excludes consecutive even profiles while allowing
 an isolated one.
 
 The examples are finite counterexamples to stronger obstruction
 statements. They are ordinary terminating examples: the first
 palindromes occur at step five for \(47770\), step five for \(1990\),
-和 step three for \(158\). Each example was nevertheless continued
+and step three for \(158\). Each example was nevertheless continued
 for 1,000 steps as a numerical consistency check.
 
-## 7. Repository comparison 和 verification status
+## 7. Repository comparison and verification status
 
 Source snapshot inspected:
 [`c6902ac6c366ce018e68a810f58b400dda07145a`](https://github.com/taco-jpg/p196-algorithm/tree/c6902ac6c366ce018e68a810f58b400dda07145a).
 
-The relevant prior source files were opened 和 inspected:
+The relevant prior source files were opened and inspected:
 
 - [Foundations/LychrelDigitSums.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Foundations/LychrelDigitSums.lean),
-  especially `DecimalDigits.step_palindrome_iff` 和 its overflow/nonoverflow
+  especially `DecimalDigits.step_palindrome_iff` and its overflow/nonoverflow
   components. The exact next-palindrome classification already appears
   there; it is prior work.
 - [Agent2SaturatedProfile/ReturnCertificate.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/ReturnCertificate.lean),
-  including `LocalOK`, `Valid`, `StepPal`, 和 `certificate_sound`.
+  including `LocalOK`, `Valid`, `StepPal`, and `certificate_sound`.
 - [Agent2SaturatedProfile/CertificatePhases.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificatePhases.lean),
-  including `valid_phase_even` 和 `valid_period_mod6`.
+  including `valid_phase_even` and `valid_period_mod6`.
 - [Agent2SaturatedProfile/CertificateCarryBudget.lean](https://github.com/taco-jpg/p196-algorithm/blob/c6902ac6c366ce018e68a810f58b400dda07145a/lean/P196/Agent2SaturatedProfile/CertificateCarryBudget.lean),
   including `certificate_carry_budget`.
 
-The phase 和 carry-budget restrictions were therefore omitted from
-the new results. Searches of `docs/history/research/legacy-results.md`, `lean/registry.json`, 和
-relevant Lean sources returned the following limited result: 没有 explicit
+The phase and carry-budget restrictions were therefore omitted from
+the new results. Searches of `docs/history/research/legacy-results.md`, `lean/registry.json`, and
+relevant Lean sources returned the following limited result: no explicit
 match for the three-run obstruction or the consecutive-even-profile theorem. Global novelty remains unclaimed.
 
 The new results remain hand proofs. The report introduces zero Lean
-modules 和 changes zero Lean declarations. Repository verification of
+modules and changes zero Lean declarations. Repository verification of
 the documentation-only change checks repository rules; the mathematical arguments remain outside its formal verification scope.
 
 ## 8. Reproducible finite checks
 
 The proof above uses exhaustive symbolic cases with unrestricted run
-lengths. The following finite computation only audits the formulas 和
+lengths. The following finite computation only audits the formulas and
 their implementation. It performs:
 
 - 10,368 three-run formula checks, including short boundary lengths;
@@ -530,7 +530,7 @@ The formula checks intentionally include abstract odd-center words
 that need not represent an integer; the identities hold on the larger
 domain. The parity census filters to realizable words. Ordinary-integer
 trajectory checks use decimal reversal independently of the carry
-normalizer 和 compare their complete outputs.
+normalizer and compare their complete outputs.
 
 ### Code
 
@@ -727,10 +727,10 @@ a^u b^v c^w b^v a^u,
 with the appropriate central-parity condition. The case \(c=a\)
 must remain included: nonadjacent runs may share a label.
 
-The present proof stops 因为 a five-run word 有 两 distinct
-interfaces in each half, allowing new mergers 和 carry interactions
+The present proof stops because a five-run word has two distinct
+interfaces in each half, allowing new mergers and carry interactions
 absent from the three-run classification. The parity theorem requires
-odd coefficients to recur, 可是 a lower bound on
+odd coefficients to recur, but a lower bound on
 growth of their number or total width remains unavailable. A proof that bounded interface
 complexity eventually fails would address a larger template class.
-Such growth 和 five-run escape remain open in the present report.
+Such growth and five-run escape remain open in the present report.

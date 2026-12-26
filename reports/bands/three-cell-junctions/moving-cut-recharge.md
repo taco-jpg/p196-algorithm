@@ -1,30 +1,30 @@
 # V3MovingRecharge: actual-carry recharge with moving inner cuts
 
-**LEAN-VERIFIED.** This package supplies complete original W20/V3 junction identities for a coupled neutral conversion, resolves its returned carry mismatch, 和 charges the absorbed inner tile to the ordinary decimal orbit's counter. It also proves the actual post-conversion boundary conditions through the first required moving repair. The remaining problem is a source-compatible return with a sustainable counter budget. No such return, invariant class, decimal Lychrel witness, or decision about196 is supplied.
+**LEAN-VERIFIED.** This package supplies complete original W20/V3 junction identities for a coupled neutral conversion, resolves its returned carry mismatch, and charges the absorbed inner tile to the ordinary decimal orbit's counter. It also proves the actual post-conversion boundary conditions through the first required moving repair. The remaining problem is a source-compatible return with a sustainable counter budget. No such return, invariant class, decimal Lychrel witness, or decision about196 is supplied.
 
 **Current follow-through for the displayed returned-state pairing:** [V3MovingCarryFailure](moving-carry-failure.md) proves the next three complete original splices at phases11–13, then `Left.phase14_equal_inlets` gives both actual inlets0. The opposed-carry premise of this prescribed neutral formula therefore fails at14. Its later right-only factorizations are conditional diagnostics, not a whole continued trajectory. Different actual returns or channel states remain outside that scoped failure.
 
-## Exact setting 和 attribution
+## Exact setting and attribution
 
-The background words `B t`, `U t`, `V t`, `C t`, the actual carry normalizations, 和 `mwNextJ` are the existing definitions in `V3JunctionClosure`, `V3JunctionTail`, 和 `V3NeutralChannel`. Write
+The background words `B t`, `U t`, `V t`, `C t`, the actual carry normalizations, and `mwNextJ` are the existing definitions in `V3JunctionClosure`, `V3JunctionTail`, and `V3NeutralChannel`. Write
 
 \[
 \operatorname{word}(L,q,R)=L\mathbin{++}9^q\mathbin{++}R.
 \]
 
-The complete symmetric template is `MovingWall.mwtm B U J V C a k`; `a` counts outer U tiles 和 `k` counts inner V tiles. These counters are distinct from a neutral-run length.
+The complete symmetric template is `MovingWall.mwtm B U J V C a k`; `a` counts outer U tiles and `k` counts inner V tiles. These counters are distinct from a neutral-run length.
 
-Theorem7 of [REPORT_220](../constant-runs/exact-band-algebra-paper.md) already gives the erosion/absorption law for neutral spacers 和 nonuniform4/14 production of9s. That local production mechanism is prior work. `PaperBandBudgets`, [`AgentW27TwelveEdgeNineRecharge`](../../boundaries/centre-renewal/twelve-edge-nine-recharge.md), [`AgentN24HybridNeutralLatticeFront`](../mixed-band-interfaces/hybrid-neutral-lattice-front.md), 和 `Agent6NineRailCentreRenewal` provide relevant prior formalizations or differently scoped constructions. This package adds the actual complete W20/V3 coupling, its compatible returned caps, 和 its exact moving-cut accounting; it does not relabel the old production law as a discovery.
+Theorem7 of [REPORT_220](../constant-runs/exact-band-algebra-paper.md) already gives the erosion/absorption law for neutral spacers and nonuniform4/14 production of9s. That local production mechanism is prior work. `PaperBandBudgets`, [`AgentW27TwelveEdgeNineRecharge`](../../boundaries/centre-renewal/twelve-edge-nine-recharge.md), [`AgentN24HybridNeutralLatticeFront`](../mixed-band-interfaces/hybrid-neutral-lattice-front.md), and `Agent6NineRailCentreRenewal` provide relevant prior formalizations or differently scoped constructions. This package adds the actual complete W20/V3 coupling, its compatible returned caps, and its exact moving-cut accounting; it does not relabel the old production law as a discovery.
 
-## Mirrored left source 和 the consumed packet
+## Mirrored left source and the consumed packet
 
-For any bounded prefix P, w in {6,15}, 和 y in {7,16}, the source
+For any bounded prefix P, w in {6,15}, and y in {7,16}, the source
 
 \[
 L=P\mathbin{++}[w,y,4]
 \]
 
-has actual low exit0. `Mirror.paired_left_recharge` establishes its even/odd transport, including the intermediate actual low exit1 和 returned actual low exit0. The intermediate suffix is `[13,11,14]`; the returned suffix is `[7+κ,4,9]`, where κ is the actual carry of the computed remainder. This is a local suffix statement, with no cap return assumed.
+has actual low exit0. `Mirror.paired_left_recharge` establishes its even/odd transport, including the intermediate actual low exit1 and returned actual low exit0. The intermediate suffix is `[13,11,14]`; the returned suffix is `[7+κ,4,9]`, where κ is the actual carry of the computed remainder. This is a local suffix statement, with no cap return assumed.
 
 `Consumed` appends a separate transient packet:
 
@@ -42,7 +42,7 @@ The right source is
 R_0=[4,9,14,2,9,10],\qquad R_1=[14,14,4,7,12,0].
 \]
 
-Their actual high exits at phases2 和3 are0 和1. At the second step the complete right output is
+Their actual high exits at phases2 and 3 are0 and 1. At the second step the complete right output is
 
 \[
 9^3\mathbin{++}[15,4,1]\mathbin{++}V_4.
@@ -70,7 +70,7 @@ J_2(n,q)&=\operatorname{word}(L_2,n+q+6,R_2).
 \end{aligned}
 \]
 
-`Coupled.first_complete_splice` 和 `second_complete_splice` prove
+`Coupled.first_complete_splice` and `second_complete_splice` prove
 
 \[
 \begin{aligned}
@@ -81,13 +81,13 @@ J_2(n,q)&=\operatorname{word}(L_2,n+q+6,R_2).
 \end{aligned}
 \]
 
-Every source bound, carry condition, 和 port equality in these two identities is discharged. Neither endpoint assumes an accepted edge or a cap return. They include n=0 和 q=0.
+Every source bound, carry condition, and port equality in these two identities is discharged. Neither endpoint assumes an accepted edge or a cap return. They include n=0 and q=0.
 
-At the returned state, `lowCarry 4 L2=0` 和 `highCarry 4 R2=1`, so the actual carries remain opposite. The neutral count increases by4, from `(n+1)+(q+1)` to `n+q+6`. One transient14 has been consumed 和 one V tile has been absorbed. Positive neutral growth alone therefore does not supply a sustainable cycle.
+At the returned state, `lowCarry 4 L2=0` and `highCarry 4 R2=1`, so the actual carries remain opposite. The neutral count increases by4, from `(n+1)+(q+1)` to `n+q+6`. One transient14 has been consumed and one V tile has been absorbed. Positive neutral growth alone therefore does not supply a sustainable cycle.
 
-## Ordinary decimal meaning 和 the exact tile cost
+## Ordinary decimal meaning and the exact tile cost
 
-`Ordinary.trim_edge_iff_junction` changes only `pJR`, the inner cut at the junction, in the existing full MovingWall edge. For every bounded source J 和 every r≥0,
+`Ordinary.trim_edge_iff_junction` changes only `pJR`, the inner cut at the junction, in the existing full MovingWall edge. For every bounded source J and every r≥0,
 
 \[
 \operatorname{mwedgeOK}_{10}(\operatorname{trimEdge}(t,r,J,K))
@@ -97,7 +97,7 @@ At the returned state, `lowCarry 4 L2=0` 和 `highCarry 4 R2=1`, so the actual c
 
 All nonjunction conditions come from the existing actual-carry background theorem. This equivalence retains the full original edge checker; integer equality does not replace word equality.
 
-For the coupled pair, the checked inner cuts are1 和0. Both centre cuts are1. `Ordinary.ordinary_pair` uses the existing `MovingWall.mwedge_step` soundness theorem to prove, for a,k≥2,
+For the coupled pair, the checked inner cuts are1 and 0. Both centre cuts are1. `Ordinary.ordinary_pair` uses the existing `MovingWall.mwedge_step` soundness theorem to prove, for a,k≥2,
 
 \[
 \operatorname{step}_{10}^{2}
@@ -123,7 +123,7 @@ The returned state can itself be a starting family. A successful invariant based
 |9|`[15,11,10,10,10,5]`|
 |10|`[11,4,2,2,1,11]`|
 
-`PostLeft` starts at the concrete L2 和 computes the left cap using these actual right exits. It proves the source bounds, actual carry opposition, 和 required odd left ports. Thus `PostLeft.complete_steps` gives six **complete original** fixed-cut splices, indexed by n<6:
+`PostLeft` starts at the concrete L2 and computes the left cap using these actual right exits. It proves the source bounds, actual carry opposition, and required odd left ports. Thus `PostLeft.complete_steps` gives six **complete original** fixed-cut splices, indexed by n<6:
 
 \[
 \operatorname{mwNextJ}_{4+n}
@@ -139,14 +139,14 @@ At phase10 the actual right port is `[6,5,2]`, which is unequal to V11. `post_fi
 R_{\mathrm{repair}}=[1,6,6,4,3,3,6,5,2].
 \]
 
-`PostLeft.complete_moving_repair` proves the full zero-inner-cut splice with the actual left cap, 和 `repair_carries` proves actual opposition at phase11. The non-V port is retained in the new cap.
+`PostLeft.complete_moving_repair` proves the full zero-inner-cut splice with the actual left cap, and `repair_carries` proves actual opposition at phase11. The non-V port is retained in the new cap.
 
-For the twelve-step block beginning at phase2, zero inner cuts at phases3 和10, with every other inner cut equal to1, leave the total inner budget one tile below a returning cycle's requirement. `post_budget_obligation` proves this exact ledger. It neither supplies the remaining steps nor excludes a different moving-cut schedule or a return based directly at phase4.
+For the twelve-step block beginning at phase2, zero inner cuts at phases3 and 10, with every other inner cut equal to1, leave the total inner budget one tile below a returning cycle's requirement. `post_budget_obligation` proves this exact ledger. It neither supplies the remaining steps nor excludes a different moving-cut schedule or a return based directly at phase4.
 
-## Verification 和 remaining obligation
+## Verification and remaining obligation
 
-Seven Lean4.19 modules expose41 audited endpoints. Each public source was compiled on one CPU with an8GiB address-space limit 和 independently replayed by the version-matched official `lean4checker`. The six contributed modules retain their frozen private source provenance. The shared `word_bound` helper is imported rather than duplicated. Root's ordinary-integer bridge receives a separate semantic review.
+Seven Lean4.19 modules expose41 audited endpoints. Each public source was compiled on one CPU with an8GiB address-space limit and independently replayed by the version-matched official `lean4checker`. The six contributed modules retain their frozen private source provenance. The shared `word_bound` helper is imported rather than duplicated. Root's ordinary-integer bridge receives a separate semantic review.
 
-The open construction obligation is an actual source-compatible cap return, or a closed invariant family, with every boundary condition 和 every counter cost accounted for. This package does not prove that obligation. It supplies a concrete compatible state 和 the exact repair/cost equations that a completion must satisfy.
+The open construction obligation is an actual source-compatible cap return, or a closed invariant family, with every boundary condition and every counter cost accounted for. This package does not prove that obligation. It supplies a concrete compatible state and the exact repair/cost equations that a completion must satisfy.
 
-The unmodified repository gate `python3 tools/verify.py --changed 4e2e713003d97114c93a9b5a1cfb5b9ae2725893` completed **ALL CHECKS PASSED**: seven builds, seven fresh official independent kernel replays, 和41 standard-axiom endpoint audits. It used one CPU, an8GiB limit,113.480 seconds, 和614148KiB peak child RSS. The exact ordinary bridge received an independent semantic review, including the possibility that final k−1=1 when the initial k=2; the theorem does not assert another step in that case.
+The unmodified repository gate `python3 tools/verify.py --changed 4e2e713003d97114c93a9b5a1cfb5b9ae2725893` completed **ALL CHECKS PASSED**: seven builds, seven fresh official independent kernel replays, and 41 standard-axiom endpoint audits. It used one CPU, an8GiB limit,113.480 seconds, and 614148KiB peak child RSS. The exact ordinary bridge received an independent semantic review, including the possibility that final k−1=1 when the initial k=2; the theorem does not assert another step in that case.

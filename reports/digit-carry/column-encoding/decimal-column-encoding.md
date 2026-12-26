@@ -2,12 +2,12 @@
 
 This package formalizes the arithmetic relation used by the exterior searches.
 It supplies an explicit bridge from the five-bit encoding to ordinary decimal
-quotients 和 remainders, followed by induction over the number of appended
+quotients and remainders, followed by induction over the number of appended
 columns. It does not supply a concrete unreachable target or a Lychrel integer.
 
 ## Local arithmetic
 
-For `0 <= x <= 18` 和 incoming/outgoing carry bits `a,b`, the encoding uses
+For `0 <= x <= 18` and incoming/outgoing carry bits `a,b`, the encoding uses
 
 ```text
 residue = x + a - 10*b    in five-bit arithmetic.
@@ -25,15 +25,15 @@ lag; the outgoing lag is the current high normalized digit. At a nongrowth
 phase, the two current normalized digits are added. The proof explicitly rules
 out five-bit addition wraparound by bounding both digits below 10.
 
-## Cyclic columns 和 width induction
+## Cyclic columns and width induction
 
-`Interface period` holds the lower carries, upper carries, 和 high-side lags at
-the temporal phases. `ColumnStep` uses ordinary natural division 和 remainder,
+`Interface period` holds the lower carries, upper carries, and high-side lags at
+the temporal phases. `ColumnStep` uses ordinary natural division and remainder,
 with the last phase returning to phase zero. `EncodedColumnStep` uses the bounded
 bit-vector equations; `column_step_iff` proves their equivalence.
 
 `Reachable growth width state` starts from lower carry zero, upper carry equal
-to the actual growth bit, 和 leading high-side lag one. Each step appends one
+to the actual growth bit, and leading high-side lag one. Each step appends one
 coefficient column. The first appended column must be strictly positive at every
 phase; later columns may contain zeros. Nongrowth lag coordinates are unused.
 A packed invariant must therefore ignore those unused coordinates when it is
@@ -41,14 +41,14 @@ instantiated through this representation.
 
 `invariant_of_reachable` proves width induction. `target_unreachable` requires
 three explicit mathematical premises: the proposed invariant contains the root,
-every legal column preserves it, 和 the selected target violates it. A solver's
+every legal column preserves it, and the selected target violates it. A solver's
 status string discharges none of these premises.
 
 ## Positive regression control
 
 For period 72 with growth clock `(1000)^18`, the positive column
 `[10,1,2,5]^18` is checked exactly. Its destination has lower carry one precisely
-at phases `t mod 4 = 0`, upper carry one precisely at phases `t mod 4 = 2`, 和
+at phases `t mod 4 = 0`, upper carry one precisely at phases `t mod 4 = 2`, and
 zero high-side lag on growth. `KnownRootControl.reachable` proves this destination
 is reachable at width one. `accepted_by_inductive_invariant` proves that every
 inductive invariant containing the root must accept it.
@@ -76,9 +76,9 @@ The U5 cut certificate reuses this relation for its concrete periodic columns;
 an eventual complete integer still requires the existing full-cycle checker.
 
 The official changed-file verifier passed on the five new column/cut modules:
-source policy, build, independent `lean4checker` replay, 和 the 27 endpoints of
+source policy, build, independent `lean4checker` replay, and the 27 endpoints of
 the two affected registered projects. The 20 new endpoints are the 14 column
-endpoints 和 the 6 U5 cut endpoints. The remaining 7 were already published in
+endpoints and the 6 U5 cut endpoints. The remaining 7 were already published in
 the finite U5 table. The receipt is `calculation/boundaries/reflected-five-interface/
 cut_verification.json`.
 
@@ -87,12 +87,12 @@ cut_verification.json`.
 The archived solver interpretation is explicitly invalid. Its 85-conjunct
 interpretation includes the exact top-level clause `(not D)`, where `D` is
 `started`. `RejectedStartedClause.lean` translates this single literal clause,
-kernel-checks its rejection of the known destination, 和 proves
+kernel-checks its rejection of the known destination, and proves
 `no_inductive_refinement`: a root-containing inductive predicate cannot imply
 that clause. This is a proved diagnostic, not a repair of the model.
 
 `calculation/obstructions/solver-models/decimal-column-regressions/` preserves the complete
-rejected model, original query, independent audit, literal clause, 和 source
+rejected model, original query, independent audit, literal clause, and source
 SHA-256 provenance. The complete SMT AST extraction remains an explicit external
 step; Lean proves the translated clause's consequence without claiming to parse
 the full solver file. The archived model must never be used as a certificate of
@@ -116,10 +116,10 @@ This is the mathematical projection used by the target-distance filters.
 
 The generic theorem does not certify the generated BFS tables, BDD translation,
 or a particular solver run. Those computations receive separate independent
-audits, 和 a successful integer candidate must still pass the complete Lean
+audits, and a successful integer candidate must still pass the complete Lean
 MState/MEdge certificate. No absence result is inferred from a timeout.
 
 The temporal-window extension independently passed the official changed-file
-verifier, including `lean4checker` replay 和 all 19 registered endpoints, in
-43.247 seconds. The exact receipt 和 verification log are preserved in
+verifier, including `lean4checker` replay and all 19 registered endpoints, in
+43.247 seconds. The exact receipt and verification log are preserved in
 `calculation/boundaries/reflected-five-interface/search_records/`.

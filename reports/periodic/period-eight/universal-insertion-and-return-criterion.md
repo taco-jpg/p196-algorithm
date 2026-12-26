@@ -3,8 +3,8 @@
 Label: LEAN-VERIFIED.
 
 This package closes the missing Lean connection between the published rec0
-insertion rule 和 ordinary decimal reverse-and-add. The input arithmetic,
-every carry, the returned raw word 和 every intermediate nonpalindrome are
+insertion rule and ordinary decimal reverse-and-add. The input arithmetic,
+every carry, the returned raw word and every intermediate nonpalindrome are
 part of the theorem statements or their proofs. The returning-centre
 existence premise remains unproved.
 
@@ -16,17 +16,17 @@ The all-centre insertion mathematics comes from
 using a sharper two-inlet shield. The period240 paper threshold appears in
 `calculation/boundaries/periodic-lattice-centres/sat-windows/FINAL.md`, Section1.
 These results are credited as prior mathematics. The new contribution is
-the complete kernel-checked normalization/pairing argument 和 its ordinary
+the complete kernel-checked normalization/pairing argument and its ordinary
 all-time consequence using the conservative reserve q0>=T.
 
-The literal eight phase caps of length39 和 tiles of length20 are imported
+The literal eight phase caps of length39 and tiles of length20 are imported
 from `N76AssemblyMod11.Data`, where they already exist. No duplicate table
-is introduced. Existing `LatticeBand` normalization 和 `MovingWall` pairing
+is introduced. Existing `LatticeBand` normalization and `MovingWall` pairing
 lemmas provide the general list arithmetic.
 
 ## Exact ordinary one-step statement
 
-Write B_t for the cap, W_t for the tile, 和
+Write B_t for the cap, W_t for the tile, and
 
 \[
 P(t,q,C)=B_t W_t^q C\operatorname{rev}(W_t)^q\operatorname{rev}(B_t).
@@ -54,11 +54,11 @@ For every r>=0, `actual_pair_step` proves
 The function F_t computes the exact normalized central digits, including
 their actual outgoing carry, then pairs them. It is independent of r.
 Thus the same returned-centre calculation applies at every exterior width.
-The transformed centre is symmetric 和 still bounded by18.
+The transformed centre is symmetric and still bounded by18.
 
 An absorbing copy of the high-side tile removes dependence on the centre's
 outgoing carry before the repeated high blocks. If an overflow digit is
-added, the first high-cap digit moves into the centre 和 the high tile is
+added, the first high-cap digit moves into the centre and the high tile is
 rotated. Two finite list identities establish this move for each phase;
 the marker transport lemma establishes it for every repetition count.
 No finite list of sampled centres is used to infer centre generality.
@@ -72,7 +72,7 @@ its normalized value nonpalindromic.
 
 ## One reference return gives all widths and all time
 
-Suppose T>0, 8 divides T, q0>=T, e is a natural number, 和 the following
+Suppose T>0, 8 divides T, q0>=T, e is a natural number, and the following
 complete equality of raw coefficient lists is proved for one finite C:
 
 \[
@@ -80,7 +80,7 @@ complete equality of raw coefficient lists is proved for one finite C:
 \]
 
 Iterating the exact one-step decomposition consumes T exterior tiles.
-Cancellation of the identical raw prefix 和 suffix determines the full
+Cancellation of the identical raw prefix and suffix determines the full
 transformed centre:
 
 \[
@@ -120,13 +120,13 @@ candidate whose local junction equations establish the return at all widths.
 
 Five Lean4.19.0 modules expose21 registered endpoints. The official
 changed-files verifier passed against commit7f404a15d8aca252db56b4bc6b7b2e763bea10c1,
-with all five modules independently replayed by lean4checker 和 all21
+with all five modules independently replayed by lean4checker and all21
 registered endpoints axiom-audited. Independent semantic review also passed.
 Only the permitted standard axioms occur. The finite phase identities use
 kernel reduction.
 
 The distinct T240 moving-junction search is separate from this theorem.
-Solver timeouts, implementation controls 和 private parameter ledgers are
+Solver timeouts, implementation controls and private parameter ledgers are
 not proofs of an accepted centre or of nonexistence. This formalization
-supplies a missing all-time validation lemma; decimal existence 和196 remain
+supplies a missing all-time validation lemma; decimal existence and 196 remain
 unresolved.

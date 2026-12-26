@@ -10,24 +10,24 @@ Repository base inspected: `c6902ac6c366ce018e68a810f58b400dda07145a`.
 
 ## Answer in one paragraph
 
-**IDEA — status:** Decimal Lychrel existence remains unresolved by 这 report; the result supplies an obstruction 和 bulk classifications, with finite Lychrel existence 还 open. **THEOREM:** An exactly aligned periodic bulk fixed 点, of any spatial period, must be constant 0, 9, or 18, with opposite directional carries required for constant 9. Every spatial-period-2 band collapses to a constant at an overflow, including bands containing 9. Consequently, fixed-length growing return families made entirely from a fixed number of period-1/2 bands 和 bounded intervening blocks cannot retain an alternating band of unbounded length. The nonconstant period-2 no-overflow dynamics 有 exactly three labelled 10-cycles 和 两 labelled 30-cycles. For the restricted alphabet `{1,...,17} \ {9}`, the forced-overflow bulk map 有 exactly three temporal 2-cycles 和 thirteen temporal 6-cycles of genuine spatial period 3, 和 six temporal 24-cycles of genuine spatial period 4. These latter cycles cannot themselves be actual indefinitely overflowing integer orbits: actual decimal reverse-add permits at most three consecutive overflows. Complete proofs, failed extensions, 和 reproducible 1000-step checks follow. **IDEA — remaining task:** connect mixed overflow/no-overflow bulk phases to returning finite interfaces, a compatible center, positive length growth, 和 a persistent nonsymmetric output.
+**IDEA — status:** Decimal Lychrel existence remains unresolved by this report; the result supplies an obstruction and bulk classifications, with finite Lychrel existence still open. **THEOREM:** An exactly aligned periodic bulk fixed point, of any spatial period, must be constant 0, 9, or 18, with opposite directional carries required for constant 9. Every spatial-period-2 band collapses to a constant at an overflow, including bands containing 9. Consequently, fixed-length growing return families made entirely from a fixed number of period-1/2 bands and bounded intervening blocks cannot retain an alternating band of unbounded length. The nonconstant period-2 no-overflow dynamics have exactly three labelled 10-cycles and two labelled 30-cycles. For the restricted alphabet `{1,...,17} \ {9}`, the forced-overflow bulk map has exactly three temporal 2-cycles and thirteen temporal 6-cycles of genuine spatial period 3, and six temporal 24-cycles of genuine spatial period 4. These latter cycles cannot themselves be actual indefinitely overflowing integer orbits: actual decimal reverse-add permits at most three consecutive overflows. Complete proofs, failed extensions, and reproducible 1000-step checks follow. **IDEA — remaining task:** connect mixed overflow/no-overflow bulk phases to returning finite interfaces, a compatible center, positive length growth, and a persistent nonsymmetric output.
 
-## 1. Scope, conventions, 和 prior work
+## 1. Scope, conventions, and prior work
 
 **THEOREM — scope of the results below.** The proofs concern arbitrary valid decimal column-sum words. The scope is independent of any particular previously studied seed. Spatial period refers to the length of a repeated coefficient block; temporal period refers to the number of map applications before a labelled block returns. Cycle counts distinguish spatial rotations.
 
-**LEAN-VERIFIED — existing repository results, cited rather than rebuilt here.** The repository already provides stable repeated-block normalization 和 exact period-4 quotient bookkeeping. Relevant inspected sources are:
+**LEAN-VERIFIED — existing repository results, cited rather than rebuilt here.** The repository already provides stable repeated-block normalization and exact period-4 quotient bookkeeping. Relevant inspected sources are:
 
 - [`Agent1PeriodicDigits.lean`](../../../lean/P196/Foundations/Agent1PeriodicDigits.lean): `normalize_periodicWord`, `scan_carry_stable`.
 - [`Agent1PeriodicPhase.lean`](../../../lean/P196/Foundations/Agent1PeriodicPhase.lean): `terminalCarry_eq_of_nonNine`, `rawPeriod_eq_phaseImage`.
 - [`Agent1PeriodicQuotient.lean`](../../../lean/P196/Foundations/Agent1PeriodicQuotient.lean): `quotient_step_bounded`, `quotient_width_balance`.
 - [`Agent1PeriodicPhaseCatalog.lean`](../../../lean/P196/Agent1PeriodicPhaseCatalog/Agent1PeriodicPhaseCatalog.lean): the retained 59-phase, 124-labelled-edge catalog. Its coverage requires initial catalog membership; its domain excludes arbitrary period-4 blocks.
 - [`persist_exterior_bulk_collapse.lean`](../../../lean/P196/Drafts/Research/persist_exterior_bulk_collapse.lean): the specific alternating 13/14 collapse to 9, which is a special case of Section 4.
-- [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 和 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
+- [`Agent112TwoPhaseObstruction`](../../../lean/P196/Drafts/Agent112TwoPhaseObstruction): temporal alternation of constant bands 6 and 12 at a fixed cut. Its hypotheses differ from the spatial-period-2 statement below.
 
-**IDEA — verification status:** New Lean modules submitted: **0**. The new results carry the label **THEOREM** 因为 complete mathematical proofs are supplied. Numerical checks validate formulas 和 displayed examples; the proofs establish the general statements. The existing Lean definitions establish context, without a claim that the new theorems were checked by Lean.
+**IDEA — verification status:** New Lean modules submitted: **0**. The new results carry the label **THEOREM** because complete mathematical proofs are supplied. Numerical checks validate formulas and displayed examples; the proofs establish the general statements. The existing Lean definitions establish context, without a claim that the new theorems were checked by Lean.
 
-## 2. THEOREM — exact carries 和 the periodic block maps
+## 2. THEOREM — exact carries and the periodic block maps
 
 Write digits from the units end. For a finite input of length \(L\), let
 
@@ -47,7 +47,7 @@ c,&s=9,\\
 \qquad c\in\{0,1\}.
 \]
 
-The actual carries 和 emitted digits satisfy
+The actual carries and emitted digits satisfy
 
 \[
 c_0=0,\quad c_{i+1}=H(q_i,c_i),\quad
@@ -66,7 +66,7 @@ Symmetry of \(q\) gives the opposing recurrences
 A_{i+1}=H(q_i,A_i),\qquad B_i=H(q_i,B_{i+1}).
 \]
 
-For a stabilized cyclic block of spatial period \(p\), indices are modulo \(p\). Define the digits emitted in the 两 directions by
+For a stabilized cyclic block of spatial period \(p\), indices are modulo \(p\). Define the digits emitted in the two directions by
 
 \[
 U_i=q_i+A_i-10A_{i+1},\qquad
@@ -94,16 +94,16 @@ F_1(q)_i=q_i+q_{i-1}+A_i+B_i
 \tag{2.3}
 \]
 
-**Proof.** Without overflow, the reflected digit is \(e_{L-1-i}\); its coefficient is \(q_i\), incoming carry is \(B_{i+1}\), 和 outgoing carry is \(B_i\). With overflow, the reflected digit is \(e_{L-i}\); for \(1\le i\le L-1\), its coefficient is \(q_{i-1}\), incoming carry is \(B_i\), 和 outgoing carry is \(B_{i-1}\). Substitution gives (2.2) 和 (2.3). The overflow endpoints are handled separately:
+**Proof.** Without overflow, the reflected digit is \(e_{L-1-i}\); its coefficient is \(q_i\), incoming carry is \(B_{i+1}\), and outgoing carry is \(B_i\). With overflow, the reflected digit is \(e_{L-i}\); for \(1\le i\le L-1\), its coefficient is \(q_{i-1}\), incoming carry is \(B_i\), and outgoing carry is \(B_{i-1}\). Substitution gives (2.2) and (2.3). The overflow endpoints are handled separately:
 
 \[
 q'_0=q'_L=e_0+1=q_0-10c_1+1.
 \tag{2.4}
 \]
 
-Thus an overflowing step shifts the reflected periodic band by one position. Formula (2.1) includes 那 shift.
+Thus an overflowing step shifts the reflected periodic band by one position. Formula (2.1) includes that shift.
 
-For carry stabilization, a coefficient below 9 resets either incoming carry to 0, a coefficient above 9 resets it to 1, 和 coefficient 9 transmits it unchanged. A block containing a non-9 coefficient therefore induces a constant map on the incoming carry bit. After one complete copy, its outgoing carry is the unique cyclic starting carry for every subsequent copy. The reversed block obeys the same explicit reset/transmit rules. A constant-9 block instead preserves each directional entry bit throughout the band; those 两 bits can differ. 这 accounts for every carry case. \(\square\)
+For carry stabilization, a coefficient below 9 resets either incoming carry to 0, a coefficient above 9 resets it to 1, and coefficient 9 transmits it unchanged. A block containing a non-9 coefficient therefore induces a constant map on the incoming carry bit. After one complete copy, its outgoing carry is the unique cyclic starting carry for every subsequent copy. The reversed block obeys the same explicit reset/transmit rules. A constant-9 block instead preserves each directional entry bit throughout the band; those two bits can differ. This accounts for every carry case. \(\square\)
 
 **THEOREM — useful specialization without coefficient 9.** Let
 
@@ -111,7 +111,7 @@ For carry stabilization, a coefficient below 9 resets either incoming carry to 0
 s_i=\mathbf1_{\{q_i\ge10\}},\qquad f(q_i)=q_i-9s_i.
 \]
 
-Then \(A_i=s_{i-1}\), \(B_i=s_i\), 和
+Then \(A_i=s_{i-1}\), \(B_i=s_i\), and
 
 \[
 \boxed{F_0(q)_i=2q_i-20s_i+s_{i-1}+s_{i+1}},
@@ -120,11 +120,11 @@ Then \(A_i=s_{i-1}\), \(B_i=s_i\), 和
 \tag{2.5}
 \]
 
-**Proof.** The outgoing carry of every coefficient is its bit \(s_i\), regardless of the entering bit. Substitute those carries into (2.2) 和 (2.3). In (2.3), the entering contributions \(s_{i-1}+s_i\) reduce the coefficient \(-10\) to \(-9\) at the 两 positions. \(\square\)
+**Proof.** The outgoing carry of every coefficient is its bit \(s_i\), regardless of the entering bit. Substitute those carries into (2.2) and (2.3). In (2.3), the entering contributions \(s_{i-1}+s_i\) reduce the coefficient \(-10\) to \(-9\) at the two positions. \(\square\)
 
-## 3. THEOREM — every exactly aligned bulk fixed 点 is constant
+## 3. THEOREM — every exactly aligned bulk fixed point is constant
 
-For any positive spatial period \(p\), any consistent cyclic directional carries, 和 either \(\gamma\in\{0,1\}\),
+For any positive spatial period \(p\), any consistent cyclic directional carries, and either \(\gamma\in\{0,1\}\),
 
 \[
 F_\gamma(q)=q
@@ -135,13 +135,13 @@ q\equiv0,\quad q\equiv9,\quad\text{or}\quad q\equiv18.
 
 The constant-9 case requires opposite directional carries. Conversely, the three listed constant blocks are fixed with their stated compatible carries.
 
-**Proof.** The fixed 点 equation 和 the formula for \(U_i\) give
+**Proof.** The fixed point equation and the formula for \(U_i\) give
 
 \[
 V_{i-\gamma}=q_i-U_i=10A_{i+1}-A_i.
 \]
 
-Every \(V_i\) is a decimal digit. The carry transition \((A_i,A_{i+1})=(0,1)\) would require digit 10; the transition \((1,0)\) would require digit \(-1\). Those digits 都 fall outside the permitted range. Thus \(A_i=a\) is constant, with \(a\in\{0,1\}\), 和 \(V_i=9a\) for every \(i\).
+Every \(V_i\) is a decimal digit. The carry transition \((A_i,A_{i+1})=(0,1)\) would require digit 10; the transition \((1,0)\) would require digit \(-1\). Those digits both fall outside the permitted range. Thus \(A_i=a\) is constant, with \(a\in\{0,1\}\), and \(V_i=9a\) for every \(i\).
 
 The forward carry condition yields
 
@@ -164,11 +164,11 @@ Every nonconstant reverse-carry transition is excluded explicitly:
 | 1 | (1,0) | 8 | forward carry requires \(q_i\ge9\) |
 | 1 | (0,1) | 19 | \(q_i\le18\) |
 
-Therefore \(B_i=b\) is constant 和 \(q_i=9(a+b)\). The compatible pairs are \((a,b)=(0,0)\) for 0, \((0,1),(1,0)\) for 9, 和 \((1,1)\) for 18. Direct substitution gives \(U_i+V_{i-\gamma}=q_i\) in each case. \(\square\)
+Therefore \(B_i=b\) is constant and \(q_i=9(a+b)\). The compatible pairs are \((a,b)=(0,0)\) for 0, \((0,1),(1,0)\) for 9, and \((1,1)\) for 18. Direct substitution gives \(U_i+V_{i-\gamma}=q_i\) in each case. \(\square\)
 
 **IDEA — limitation:** Exact equality in a fixed coordinate alignment is required. A return up to spatial rotation, a multi-step cycle, or a return of finite interfaces needs additional analysis. Constant 9 remains a possible bulk state; its boundary compatibility remains open.
 
-## 4. THEOREM — complete period-2 bulk obstruction 和 cycles
+## 4. THEOREM — complete period-2 bulk obstruction and cycles
 
 ### 4.1 Overflow destroys every genuine period-2 bulk
 
@@ -193,7 +193,7 @@ Then
 \tag{4.1}
 \]
 
-**Proof with the full carry table.** In period 2, predecessor 和 successor indices agree. The reversed cyclic carry equations are consequently the same equations as the forward equations at corresponding symbols. Uniqueness gives matching directional digits \((u,v)\). A non-overflow step pairs each digit with itself; overflow pairs it with the other digit. The cases, including each placement of 9, are:
+**Proof with the full carry table.** In period 2, predecessor and successor indices agree. The reversed cyclic carry equations are consequently the same equations as the forward equations at corresponding symbols. Uniqueness gives matching directional digits \((u,v)\). A non-overflow step pairs each digit with itself; overflow pairs it with the other digit. The cases, including each placement of 9, are:
 
 | \(a\) | \(b\) | \((\alpha,\beta)\) | \((u,v)\) | Overflow constant |
 |---|---|---|---|---|
@@ -206,17 +206,17 @@ Then
 | 9 | \(10\ldots18\) | (1,1) | \((0,b-9)\) | \(b-9\) |
 | \(10\ldots18\) | 9 | (1,1) | \((a-9,0)\) | \(a-9\) |
 
-For the excluded constant-9 case, let the independently inherited directional carries be \(\alpha,\beta\). The carries 都 remain constant, emitting digits \(9-9\alpha\) 和 \(9-9\beta\). The maps 都 give the constant
+For the excluded constant-9 case, let the independently inherited directional carries be \(\alpha,\beta\). The carries both remain constant, emitting digits \(9-9\alpha\) and \(9-9\beta\). The maps both give the constant
 
 \[
 18-9(\alpha+\beta)\in\{0,9,18\}.
 \]
 
-Thus every period-at-most-2 bulk becomes constant at an overflow. A constant bulk stays constant: its next value is \(2s\) for \(s\le8\), \(2s-18\) for \(s\ge10\), 和 the displayed carry-dependent value for \(s=9\). \(\square\)
+Thus every period-at-most-2 bulk becomes constant at an overflow. A constant bulk stays constant: its next value is \(2s\) for \(s\le8\), \(2s-18\) for \(s\ge10\), and the displayed carry-dependent value for \(s=9\). \(\square\)
 
 ### 4.2 Complete nonconstant cycles without overflow
 
-After one \(F_0\) step, every nonconstant period-2 block 有 even coefficients. Write
+After one \(F_0\) step, every nonconstant period-2 block has even coefficients. Write
 
 \[
 q=(2d_0,2d_1),\qquad N=d_0+10d_1,\qquad0\le d_0,d_1\le9.
@@ -236,9 +236,9 @@ so
 \tag{4.2}
 \]
 
-For \(1\le N\le98\), 这 is exactly doubling modulo 99, with the unique representative in 那 interval. The values 0 和 99 are separate fixed 点. The spatial word is constant exactly when \(11\mid N\).
+For \(1\le N\le98\), this is exactly doubling modulo 99, with the unique representative in that interval. The values 0 and 99 are separate fixed points. The spatial word is constant exactly when \(11\mid N\).
 
-**Proof of the cycle counts.** For \(g=\gcd(N,99)\), its return time is the multiplicative order of 2 modulo \(99/g\). The powers modulo 11 give \(2^5\equiv-1\), \(2^{10}\equiv1\), 和 orders 1 和 2 excluded, hence order 10. Modulo 9, \(2^3\equiv-1\), \(2^6\equiv1\), 和 orders 1 or 2 fail, hence order 6. The Chinese remainder theorem gives orders 10 modulo 33 和 30 modulo 99. Counting residues with each gcd gives:
+**Proof of the cycle counts.** For \(g=\gcd(N,99)\), its return time is the multiplicative order of 2 modulo \(99/g\). The powers modulo 11 give \(2^5\equiv-1\), \(2^{10}\equiv1\), and orders 1 and 2 excluded, hence order 10. Modulo 9, \(2^3\equiv-1\), \(2^6\equiv1\), and orders 1 or 2 fail, hence order 6. The Chinese remainder theorem gives orders 10 modulo 33 and 30 modulo 99. Counting residues with each gcd gives:
 
 | \(g\) | Number of residues | Temporal period | Number of labelled cycles | Representatives \(N\) |
 |---:|---:|---:|---:|---|
@@ -246,7 +246,7 @@ For \(1\le N\le98\), 这 is exactly doubling modulo 99, with the unique represen
 | 3 | 20 | 10 | 2 | 3, 15 |
 | 1 | 60 | 30 | 2 | 1, 5 |
 
-The listed representatives distinguish the cycles: \(5\) cannot be a power of 2 modulo 33 or 99, 因为 \(2^4\equiv5\pmod{11}\) would force an even exponent, while \(5\equiv2\pmod3\) would force an odd exponent. Thus 3 和 15 lie in different gcd-3 cycles, 和 1 和 5 lie in different gcd-1 cycles. The counts leave no further cycles.
+The listed representatives distinguish the cycles: \(5\) cannot be a power of 2 modulo 33 or 99, because \(2^4\equiv5\pmod{11}\) would force an even exponent, while \(5\equiv2\pmod3\) would force an odd exponent. Thus 3 and 15 lie in different gcd-3 cycles, and 1 and 5 lie in different gcd-1 cycles. The counts leave no further cycles.
 
 The constant nonneutral cycles are
 
@@ -258,11 +258,11 @@ The constant nonneutral cycles are
 2\to4\to8\to16\to14\to10\to2.
 \]
 
-The neutral constant 9 也 有 a fixed branch when its directional carries differ; its other branches lead to 0 or 18. These exhaust recurrent constant states. Since an overflow destroys a nonconstant period-2 block permanently at the bulk level, every nonconstant recurrent period-2 path uses only \(F_0\), so the table exhausts its possible labelled cycles. \(\square\)
+The neutral constant 9 also has a fixed branch when its directional carries differ; its other branches lead to 0 or 18. These exhaust recurrent constant states. Since an overflow destroys a nonconstant period-2 block permanently at the bulk level, every nonconstant recurrent period-2 path uses only \(F_0\), so the table exhausts its possible labelled cycles. \(\square\)
 
 ### 4.3 A uniform obstruction for finite growing templates
 
-Fix nonnegative integers \(r,B\) 和 a positive integer \(m\). Suppose a valid finite column-sum word is partitioned into at most \(r\) interval bands of spatial period at most 2, together with at most \(B\) other columns. If its next \(m\) reverse-add steps include an overflow, its final column-sum word 有 at most
+Fix nonnegative integers \(r,B\) and a positive integer \(m\). Suppose a valid finite column-sum word is partitioned into at most \(r\) interval bands of spatial period at most 2, together with at most \(B\) other columns. If its next \(m\) reverse-add steps include an overflow, its final column-sum word has at most
 
 \[
 \boxed{B+r+m(4r+1)}
@@ -271,7 +271,7 @@ Fix nonnegative integers \(r,B\) 和 a positive integer \(m\). Suppose a valid f
 
 maximal constant runs.
 
-**Proof.** At each step, trim 两 positions from each end of each current band, retaining indices \([l+2,r_0-2]\) from an interval \([l,r_0]\). If the band 有 at most four positions, retain none. For a nonconstant period-2 band, or a non-9 constant band, every consecutive pair 有 a reset. The exact required carry dependencies are:
+**Proof.** At each step, trim two positions from each end of each current band, retaining indices \([l+2,r_0-2]\) from an interval \([l,r_0]\). If the band has at most four positions, retain none. For a nonconstant period-2 band, or a non-9 constant band, every consecutive pair has a reset. The exact required carry dependencies are:
 
 | Carry | Sufficient input positions |
 |---|---|
@@ -281,19 +281,19 @@ maximal constant runs.
 | \(B_{i+1}\) | \(i+1,i+2\) |
 | \(B_{i-1}\) | \(i-1,i\) |
 
-Every listed position stays in the original band for each retained index. Therefore the finite-word carries equal the cyclic carries on the retained core. Formula (2.3) 也 uses \(q_{i-1}\), which lies inside the same interval. A constant-9 band is handled separately: each directional carry is constant throughout 那 band, so the last case of Section 4.1 applies without a reset.
+Every listed position stays in the original band for each retained index. Therefore the finite-word carries equal the cyclic carries on the retained core. Formula (2.3) also uses \(q_{i-1}\), which lies inside the same interval. A constant-9 band is handled separately: each directional carry is constant throughout that band, so the last case of Section 4.1 applies without a reset.
 
-Before the first overflow, every retained core 还 有 period at most 2. At the first overflow, every retained core becomes constant. Every later retained core remains constant by the explicit constant-band formulas in Section 4.1.
+Before the first overflow, every retained core still has period at most 2. At the first overflow, every retained core becomes constant. Every later retained core remains constant by the explicit constant-band formulas in Section 4.1.
 
-Each step transfers at most \(4r\) core positions into the exceptional part, 和 appends at most one overflow position. After \(m\) steps, the exceptional part therefore 有 at most \(B+m(4r+1)\) positions, while at most \(r\) constant cores remain. Counting each exceptional position as a separate run gives (4.3). \(\square\)
+Each step transfers at most \(4r\) core positions into the exceptional part, and appends at most one overflow position. After \(m\) steps, the exceptional part therefore has at most \(B+m(4r+1)\) positions, while at most \(r\) constant cores remain. Counting each exceptional position as a separate run gives (4.3). \(\square\)
 
-**THEOREM — consequence.** A fixed-\(m\) return family constructed entirely from period-at-most-2 bands 和 uniformly bounded intervening blocks cannot increase total length while retaining a genuine period-2 band whose length is unbounded across the family. Positive length gain forces an overflow during the return. The output then satisfies (4.3), independently of the input exponents. An alternating band of length \(\ell\) with distinct adjacent symbols requires at least \(\ell\) constant runs, contradicting 那 uniform bound as \(\ell\to\infty\).
+**THEOREM — consequence.** A fixed-\(m\) return family constructed entirely from period-at-most-2 bands and uniformly bounded intervening blocks cannot increase total length while retaining a genuine period-2 band whose length is unbounded across the family. Positive length gain forces an overflow during the return. The output then satisfies (4.3), independently of the input exponents. An alternating band of length \(\ell\) with distinct adjacent symbols requires at least \(\ell\) constant runs, contradicting that uniform bound as \(\ell\to\infty\).
 
-**IDEA — exact limitation:** Constant-band templates remain outside 这 obstruction. Mixtures containing spatial periods 3 or higher, changing numbers of bands, unbounded interface blocks, 和 return times growing with the parameters 也 remain outside its hypotheses. The theorem excludes an entire essential-period-2 template class, without an assertion about unrestricted Lychrel existence.
+**IDEA — exact limitation:** Constant-band templates remain outside this obstruction. Mixtures containing spatial periods 3 or higher, changing numbers of bands, unbounded interface blocks, and return times growing with the parameters also remain outside its hypotheses. The theorem excludes an entire essential-period-2 template class, without an assertion about unrestricted Lychrel existence.
 
-## 5. THEOREM — saturated forced-overflow cycles for periods 3 和 4
+## 5. THEOREM — saturated forced-overflow cycles for periods 3 and 4
 
-The scope of **every classification in 这 section** is
+The scope of **every classification in this section** is
 
 \[
 q_i\in\{1,\ldots,17\}\setminus\{9\}
@@ -301,7 +301,7 @@ q_i\in\{1,\ldots,17\}\setminus\{9\}
 \tag{5.1}
 \]
 
-The endpoints 0 和 18, coefficient 9, 和 mixed schedules containing \(F_0\) are excluded from 这 classification. Set
+The endpoints 0 and 18, coefficient 9, and mixed schedules containing \(F_0\) are excluded from this classification. Set
 
 \[
 x_i=q_i-9\mathbf1_{\{q_i\ge10\}}\in\{1,\ldots,8\}.
@@ -314,9 +314,9 @@ x'=\mathcal A x,\qquad \mathcal A=I+S,
 \tag{5.2}
 \]
 
-where \(S\) is cyclic predecessor shift. The output coefficient lies between 2 和 16; it leaves (5.1) exactly when it equals 9, equivalently when a coordinate of \(\mathcal A x\) vanishes modulo 9.
+where \(S\) is cyclic predecessor shift. The output coefficient lies between 2 and 16; it leaves (5.1) exactly when it equals 9, equivalently when a coordinate of \(\mathcal A x\) vanishes modulo 9.
 
-**Proof of the lifting correspondence.** A recurrent residue cycle avoiding zero determines each coefficient word uniquely: take the ordinary integer adjacent sums of the preceding phase's representatives in \(\{1,\ldots,8\}\). Reduction modulo 9 recovers the next residue vector. Conversely, every recurrent coefficient cycle reduces to such a residue cycle. A shorter period of either representation would give the same shorter period of the other by these formulas. Thus recurrent-state counts 和 minimum temporal periods agree. An arbitrary initial coefficient word can 有 one transient step before its unique recurrent lift.
+**Proof of the lifting correspondence.** A recurrent residue cycle avoiding zero determines each coefficient word uniquely: take the ordinary integer adjacent sums of the preceding phase's representatives in \(\{1,\ldots,8\}\). Reduction modulo 9 recovers the next residue vector. Conversely, every recurrent coefficient cycle reduces to such a residue cycle. A shorter period of either representation would give the same shorter period of the other by these formulas. Thus recurrent-state counts and minimum temporal periods agree. An arbitrary initial coefficient word can have one transient step before its unique recurrent lift.
 
 ### 5.1 Spatial period 3
 
@@ -325,9 +325,9 @@ Let \(R=x_0+x_1+x_2\pmod9\). Exactly the following residue vectors avoid zero fo
 - \(R=0\pmod9\), with every coordinate nonzero;
 - \(R=3\) or \(6\pmod9\), with every coordinate a unit modulo 9.
 
-There are 92 recurrent labelled states: four temporal 2-cycles 和 fourteen temporal 6-cycles. Removing constant bands leaves **three temporal 2-cycles 和 thirteen temporal 6-cycles of genuine spatial period 3**.
+There are 92 recurrent labelled states: four temporal 2-cycles and fourteen temporal 6-cycles. Removing constant bands leaves **three temporal 2-cycles and thirteen temporal 6-cycles of genuine spatial period 3**.
 
-**Proof.** Put \(J=I+S+S^2\), the matrix whose entries 都 equal 1. Direct multiplication modulo 9 gives
+**Proof.** Put \(J=I+S+S^2\), the matrix whose entries all equal 1. Direct multiplication modulo 9 gives
 
 \[
 \mathcal A^2=J+S,\qquad
@@ -336,7 +336,7 @@ There are 92 recurrent labelled states: four temporal 2-cycles 和 fourteen temp
 \tag{5.3}
 \]
 
-Suppose first \(R\not\equiv0\pmod3\). A coordinate of \(x\) or \(\mathcal A x\) vanishes modulo 3. Indeed, if every coordinate of \(x\) is nonzero modulo 3 和 they are equal, their sum is zero modulo 3, contradicting the hypothesis. If those residues differ, a cyclically adjacent unequal pair sums to zero modulo 3. At a phase \(t\) with such a coordinate, (5.3) advances its value by \(3R_t\) every six steps. The total \(R_t\) stays unchanged after those six steps, 和 is nonzero modulo 3. The three values at \(t,t+6,t+12\) therefore include zero modulo 9. Such a vector cannot remain in (5.1).
+Suppose first \(R\not\equiv0\pmod3\). A coordinate of \(x\) or \(\mathcal A x\) vanishes modulo 3. Indeed, if every coordinate of \(x\) is nonzero modulo 3 and they are equal, their sum is zero modulo 3, contradicting the hypothesis. If those residues differ, a cyclically adjacent unequal pair sums to zero modulo 3. At a phase \(t\) with such a coordinate, (5.3) advances its value by \(3R_t\) every six steps. The total \(R_t\) stays unchanged after those six steps, and is nonzero modulo 3. The three values at \(t,t+6,t+12\) therefore include zero modulo 9. Such a vector cannot remain in (5.1).
 
 If \(R\equiv0\pmod3\), (5.3) gives \(\mathcal A^3x=-x\). Consequently the complete avoidance conditions are
 
@@ -346,7 +346,7 @@ x_i\ne0,\qquad R-x_i\ne0,\qquad R+x_i\ne0\pmod9.
 
 When \(R=0\), the conditions reduce to nonzero coordinates. Choose \(x_0,x_1\) in 64 ways, excluding the eight choices with \(x_0+x_1=0\); the sum fixes \(x_2\), giving 56 vectors.
 
-When \(R=3\) or 6, the excluded values are exactly 0, 3, 和 6. Every coordinate must therefore be a unit. Their residues modulo 3 must agree: three residues from \(\{1,2\}\) sum to zero only when they are equal. For either common residue, choosing the first 两 of their three possible lifts fixes the third; 这 gives \(2\cdot3^2=18\) vectors for each total. Hence the count is \(56+18+18=92\).
+When \(R=3\) or 6, the excluded values are exactly 0, 3, and 6. Every coordinate must therefore be a unit. Their residues modulo 3 must agree: three residues from \(\{1,2\}\) sum to zero only when they are equal. For either common residue, choosing the first two of their three possible lifts fixes the third; this gives \(2\cdot3^2=18\) vectors for each total. Hence the count is \(56+18+18=92\).
 
 The identity \(\mathcal A^3x=-x\) excludes odd temporal periods. Solving \(\mathcal A^2x=x\), using \(\mathcal A^2=J+S\), gives \(x_i-x_{i-1}=R\), hence
 
@@ -354,7 +354,7 @@ The identity \(\mathcal A^3x=-x\) excludes odd temporal periods. Solving \(\math
 x=a(1,4,7)\pmod9,\qquad a=1,\ldots,8.
 \]
 
-Those eight states form four 2-cycles. The remaining 84 form fourteen 6-cycles. The eight constant states form one 2-cycle 和 one 6-cycle. Since 3 is prime, every remaining spatial period is exactly 3. \(\square\)
+Those eight states form four 2-cycles. The remaining 84 form fourteen 6-cycles. The eight constant states form one 2-cycle and one 6-cycle. Since 3 is prime, every remaining spatial period is exactly 3. \(\square\)
 
 One explicit coefficient cycle is
 
@@ -365,7 +365,7 @@ One explicit coefficient cycle is
 
 ### 5.2 Spatial period 4
 
-Every recurrent vector is in the image of \(\mathcal A\), so its alternating sum is zero modulo 9. On 那 subspace define, in \(\mathbb Z/9\mathbb Z\),
+Every recurrent vector is in the image of \(\mathcal A\), so its alternating sum is zero modulo 9. On that subspace define, in \(\mathbb Z/9\mathbb Z\),
 
 \[
 M=\frac{x_0+x_1+x_2+x_3}{4},\qquad
@@ -385,7 +385,7 @@ D=\begin{pmatrix}1&-1\\1&1\end{pmatrix}.
 \tag{5.4}
 \]
 
-Call \((U,V)\) primitive when its coordinates are 不都 divisible by 3. Set \(P=UV(U-V)(U+V)\pmod9\). Exactly the following four disjoint classes avoid zero forever:
+Call \((U,V)\) primitive when its coordinates are not both divisible by 3. Set \(P=UV(U-V)(U+V)\pmod9\). Exactly the following four disjoint classes avoid zero forever:
 
 | Conditions | Recurrent states |
 |---|---:|
@@ -394,7 +394,7 @@ Call \((U,V)\) primitive when its coordinates are 不都 divisible by 3. Set \(P
 | \(M\in\{3,6\}\); \((U,V)\) primitive; \(P=0\) | 48 |
 | \(M\in\{3,6\}\); \(U=V=0\) | 2 |
 
-There are therefore 152 recurrent labelled states: the constant temporal 2-cycle 和 6-cycle, plus **six temporal 24-cycles of genuine spatial period 4**.
+There are therefore 152 recurrent labelled states: the constant temporal 2-cycle and 6-cycle, plus **six temporal 24-cycles of genuine spatial period 4**.
 
 **Proof of the matrix periods.** For \(J_0(U,V)=(-V,U)\), direct multiplication gives
 
@@ -408,28 +408,28 @@ Modulo 3, the orbit of \((1,0)\) is
 (1,0),(1,1),(0,2),(1,2),(2,0),(2,2),(0,1),(2,1),(1,0).
 \]
 
-It 有 every nonzero vector modulo 3, so every primitive vector's period is divisible by 8. Since \(D^{8k}=7^k I\) 和 7 有 order 3 modulo 9, a primitive vector 有 exact period 24. A nonzero vector divisible by 3 有 exact period 8.
+It contains every nonzero vector modulo 3, so every primitive vector's period is divisible by 8. Since \(D^{8k}=7^k I\) and 7 has order 3 modulo 9, a primitive vector has exact period 24. A nonzero vector divisible by 3 has exact period 8.
 
-也 \(P(D(U,V))=-4P(U,V)\). For a primitive vector, exactly one of \(U,V,U-V,U+V\) is divisible by 3. The other three are units, so \(P=0\pmod9\) means 那 factor equals zero modulo 9. Thus the primitive zero set of \(P\) is exactly the four lines \(U=0,V=0,U=V,U=-V\). Each 有 six primitive vectors, with empty primitive intersections: 24 in total. Since primitive periods are 24, these 24 点 form one orbit. The remaining \(81-9-24=48\) primitive vectors 有 \(P\ne0\).
+Also \(P(D(U,V))=-4P(U,V)\). For a primitive vector, exactly one of \(U,V,U-V,U+V\) is divisible by 3. The other three are units, so \(P=0\pmod9\) means that factor equals zero modulo 9. Thus the primitive zero set of \(P\) is exactly the four lines \(U=0,V=0,U=V,U=-V\). Each has six primitive vectors, with empty primitive intersections: 24 in total. Since primitive periods are 24, these 24 points form one orbit. The remaining \(81-9-24=48\) primitive vectors have \(P\ne0\).
 
 **Proof of every avoidance case.**
 
-1. If \(M\) is a unit 和 \(U,V\) are divisible by 3, every coordinate is congruent to \(M\ne0\pmod3\). Zero is impossible. The count is \(6\cdot9=54\).
-2. If \(M\) is a unit 和 \((U,V)\) is primitive, at least one pair \(M\pm U/2\) or \(M\pm V/2\) 有 a coordinate divisible by 3. Under eight steps, a coordinate \(z=M+N\) becomes \(4M+7N=7z-3M\). For \(3\mid z\), 这 is \(z-3M\pmod9\). At eight-step intervals, the mean stays unchanged modulo 3. Thus three such phases include zero. Every vector in 这 case eventually reaches a zero.
-3. If \(M=0\) 和 \((U,V)\) is primitive, coordinates are \(\pm U/2,\pm V/2\). The orbit with \(P=0\) meets an axis, giving a zero. An orbit with \(P\ne0\) never meets either axis, since multiplication by \(-4\) preserves nonzero \(P\). Exactly 48 vectors survive.
-4. If \(M=3\) or 6 和 \((U,V)\) is primitive with \(P=0\), a value of \(U\) divisible by 3 must equal zero modulo 9; its coordinate pair then equals \(M,M\). A unit \(U\) gives coordinates nonzero modulo 3. The identical explicit alternatives for \(V\) are: \(V=0\) gives \(M,M\), 和 unit \(V\) gives nonzero coordinates modulo 3. Therefore every phase survives. The count is \(2\cdot24=48\).
-5. If \(M=3\) or 6 和 \((U,V)\) is primitive with \(P\ne0\), its modulo-3 orbit reaches \(U=0\pmod3\). The condition \(P\ne0\) forces \(U\in\{3,6\}\pmod9\) there. Since \(U/2\in\{3,6\}\), one of \(M+U/2,M-U/2\) equals zero. Every vector in 这 case eventually reaches a zero.
-6. If \(M,U,V\) are divisible by 3, a vector initially avoiding zero uses only coordinates 3 和 6. A nonconstant cyclic word 有 an adjacent unequal pair, whose sum is zero modulo 9 at the next step. The constant words 3 和 6 survive; these correspond exactly to \(M\in\{3,6\},U=V=0\). The zero constant word fails.
+1. If \(M\) is a unit and \(U,V\) are divisible by 3, every coordinate is congruent to \(M\ne0\pmod3\). Zero is impossible. The count is \(6\cdot9=54\).
+2. If \(M\) is a unit and \((U,V)\) is primitive, at least one pair \(M\pm U/2\) or \(M\pm V/2\) has a coordinate divisible by 3. Under eight steps, a coordinate \(z=M+N\) becomes \(4M+7N=7z-3M\). For \(3\mid z\), this is \(z-3M\pmod9\). At eight-step intervals, the mean stays unchanged modulo 3. Thus three such phases include zero. Every vector in this case eventually reaches a zero.
+3. If \(M=0\) and \((U,V)\) is primitive, coordinates are \(\pm U/2,\pm V/2\). The orbit with \(P=0\) meets an axis, giving a zero. An orbit with \(P\ne0\) never meets either axis, since multiplication by \(-4\) preserves nonzero \(P\). Exactly 48 vectors survive.
+4. If \(M=3\) or 6 and \((U,V)\) is primitive with \(P=0\), a value of \(U\) divisible by 3 must equal zero modulo 9; its coordinate pair then equals \(M,M\). A unit \(U\) gives coordinates nonzero modulo 3. The identical explicit alternatives for \(V\) are: \(V=0\) gives \(M,M\), and unit \(V\) gives nonzero coordinates modulo 3. Therefore every phase survives. The count is \(2\cdot24=48\).
+5. If \(M=3\) or 6 and \((U,V)\) is primitive with \(P\ne0\), its modulo-3 orbit reaches \(U=0\pmod3\). The condition \(P\ne0\) forces \(U\in\{3,6\}\pmod9\) there. Since \(U/2\in\{3,6\}\), one of \(M+U/2,M-U/2\) equals zero. Every vector in this case eventually reaches a zero.
+6. If \(M,U,V\) are divisible by 3, a vector initially avoiding zero uses only coordinates 3 and 6. A nonconstant cyclic word has an adjacent unequal pair, whose sum is zero modulo 9 at the next step. The constant words 3 and 6 survive; these correspond exactly to \(M\in\{3,6\},U=V=0\). The zero constant word fails.
 
-These cases exhaust the mean 和 difference possibilities. The map on the alternating-sum-zero subspace is invertible: multiplication by 2 和 the matrix \(D\), with determinant 2, are invertible modulo 9. Its surviving states are consequently recurrent.
+These cases exhaust the mean and difference possibilities. The map on the alternating-sum-zero subspace is invertible: multiplication by 2 and the matrix \(D\), with determinant 2, are invertible modulo 9. Its surviving states are consequently recurrent.
 
-The eight constant states 有 temporal periods 2 和 6. Every other survivor 有 period 24. A primitive difference already requires 24; a nonzero difference divisible by 3 requires 8, combined with a unit mean of period 6, yielding \(\operatorname{lcm}(8,6)=24\). Thus \((152-8)/24=6\) nonconstant cycles occur. Period 2 cannot occur spatially in a nonconstant recurrent \(F_1\) state, by Section 4.1; their spatial period is therefore exactly 4. \(\square\)
+The eight constant states have temporal periods 2 and 6. Every other survivor has period 24. A primitive difference already requires 24; a nonzero difference divisible by 3 requires 8, combined with a unit mean of period 6, yielding \(\operatorname{lcm}(8,6)=24\). Thus \((152-8)/24=6\) nonconstant cycles occur. Period 2 cannot occur spatially in a nonconstant recurrent \(F_1\) state, by Section 4.1; their spatial period is therefore exactly 4. \(\square\)
 
-## 6. THEOREM — actual clocks 和 failed extensions
+## 6. THEOREM — actual clocks and failed extensions
 
 ### 6.1 At most three consecutive actual overflows
 
-Let \(a=d_0+d_{L-1}\) be the actual outer coefficient. Overflow requires \(a\ge9\), since the final column receives at most one incoming carry. After an overflow, the new leading digit is 1 和 the new units digit is \(a\bmod10\), so the new outer sum is
+Let \(a=d_0+d_{L-1}\) be the actual outer coefficient. Overflow requires \(a\ge9\), since the final column receives at most one incoming carry. After an overflow, the new leading digit is 1 and the new units digit is \(a\bmod10\), so the new outer sum is
 
 \[
 a'=1+(a\bmod10).
@@ -457,7 +457,7 @@ For a period-4 block without 9, equation (2.5) gives
 F_1(q)_0-F_1(q)_1+F_1(q)_2-F_1(q)_3=0.
 \]
 
-Each \(f(q_i)\) occurs once with each sign. Extending 这 identity to blocks containing 9 is false. The explicit counterexample is
+Each \(f(q_i)\) occurs once with each sign. Extending this identity to blocks containing 9 is false. The explicit counterexample is
 
 \[
 q=(10,9,0,0),\quad A=(0,1,1,0),\quad B=(1,0,0,0),
@@ -479,7 +479,7 @@ The proposed extension “every saturated period-3 block stays saturated under \
 \xrightarrow{F_1}(9,14,7).
 \]
 
-The second image 有 9. The candidate is rejected at 那 step; the saturated formula cannot be continued past it without switching to the exact directional-carry map.
+The second image has 9. The candidate is rejected at that step; the saturated formula cannot be continued past it without switching to the exact directional-carry map.
 
 ### 6.4 A period-3 constraint for mixed schedules
 
@@ -495,7 +495,7 @@ F_0(q)_i-F_0(q)_j\equiv2(q_i-q_j)\pmod{21},
 \sum_iF_0(q)_i=2\sum_iq_i-18k.
 \]
 
-These follow by writing \(s_{i-1}+s_{i+1}=k-s_i\), then subtracting or summing. After six consecutive \(F_0\) steps whose inputs avoid 9, pairwise differences return modulo 21 因为 \(2^6\equiv1\pmod{21}\). 这 is a necessary congruence, without a sufficient return condition.
+These follow by writing \(s_{i-1}+s_{i+1}=k-s_i\), then subtracting or summing. After six consecutive \(F_0\) steps whose inputs avoid 9, pairwise differences return modulo 21 because \(2^6\equiv1\pmod{21}\). This is a necessary congruence, without a sufficient return condition.
 
 ## 7. IDEA — sharpest open question
 
@@ -506,7 +506,7 @@ Q(k)=B\,w^k\,H\,(w^{\mathrm{rev}})^k\,B^{\mathrm{rev}},
 \qquad |w|\in\{3,4\},
 \]
 
-with \(w\) of genuine spatial period \(|w|\), bounded fixed blocks, valid decimal realizations, 和 integers \(m,g>0\), such that
+with \(w\) of genuine spatial period \(|w|\), bounded fixed blocks, valid decimal realizations, and integers \(m,g>0\), such that
 
 \[
 T^m Q(k)=Q(k+g)
@@ -514,31 +514,31 @@ T^m Q(k)=Q(k+g)
 
 for every sufficiently large \(k\), while every intermediate emitted digit word is nonsymmetric?
 
-Here \(T\) denotes the exact normalize/refold map. Every intermediate overflow bit must come from its entire finite word. Coefficient 9 must retain its actual directional carries. The displayed family would need its intermediate guards 和 exponent updates 都 to close; a cycle of \(w\) alone cannot establish the claim.
+Here \(T\) denotes the exact normalize/refold map. Every intermediate overflow bit must come from its entire finite word. Coefficient 9 must retain its actual directional carries. The displayed family would need its intermediate guards and exponent updates all to close; a cycle of \(w\) alone cannot establish the claim.
 
-For 这 single mirrored-band family, length accounting gives the necessary identity
+For this single mirrored-band family, length accounting gives the necessary identity
 
 \[
 \#\{\text{overflows during the return}\}=2|w|g.
 \]
 
-**THEOREM — necessary lower bound.** Combining 那 identity with at most three consecutive overflows gives
+**THEOREM — necessary lower bound.** Combining that identity with at most three consecutive overflows gives
 
 \[
 m\ge \left\lceil\frac{8|w|g}{3}\right\rceil.
 \]
 
-**Proof.** Write \(C=2|w|g\). Repeating the proposed return \(N\) times gives \(NC\) overflows in \(Nm\) steps. Those overflows need at least \(\lceil NC/3\rceil\) runs, separated by at least \(\lceil NC/3\rceil-1\) non-overflow steps. Thus \(Nm\ge NC+\lceil NC/3\rceil-1\) for every positive \(N\). If \(m<4C/3\), sufficiently large \(N\) contradicts 那 inequality. Therefore \(m\ge\lceil4C/3\rceil\), which gives the displayed bound. In particular, spatial period 3 requires \(m\ge8g\), 和 spatial period 4 requires \(m\ge\lceil32g/3\rceil\). \(\square\)
+**Proof.** Write \(C=2|w|g\). Repeating the proposed return \(N\) times gives \(NC\) overflows in \(Nm\) steps. Those overflows need at least \(\lceil NC/3\rceil\) runs, separated by at least \(\lceil NC/3\rceil-1\) non-overflow steps. Thus \(Nm\ge NC+\lceil NC/3\rceil-1\) for every positive \(N\). If \(m<4C/3\), sufficiently large \(N\) contradicts that inequality. Therefore \(m\ge\lceil4C/3\rceil\), which gives the displayed bound. In particular, spatial period 3 requires \(m\ge8g\), and spatial period 4 requires \(m\ge\lceil32g/3\rceil\). \(\square\)
 
-**IDEA — remaining scope:** The general mixed-clock recurrence classification for periods 3 和 4 remains open in 这 report. The forced-overflow classification in Section 5 supplies exact algebraic information, but its cycles alone cannot meet the finite-word clock requirement. The strongest unconditional construction obstruction obtained here is Section 4.3.
+**IDEA — remaining scope:** The general mixed-clock recurrence classification for periods 3 and 4 remains open in this report. The forced-overflow classification in Section 5 supplies exact algebraic information, but its cycles alone cannot meet the finite-word clock requirement. The strongest unconditional construction obstruction obtained here is Section 4.3.
 
 **LEAN-VERIFIED — comparison with prior accounting:** For the existing exact period-4 quotient-return setting, the repository's [`quotient_return_clock_gain`](../../../lean/P196/Agent1PeriodicReturnClock/Agent1PeriodicReturnClock.lean) already supplies the stronger bound \(m\ge16g\). The elementary bound above extends immediately to period 3; the existing period-4 accounting remains stronger.
 
 ## 8. IDEA — reproducible numerical validation
 
-The code below uses only Python's standard library. Its tasks are a 361-block period-2 carry audit, 1000-step checks of each displayed cycle representative, independent forward/reverse carry normalization, explicit rejected candidates, 和 the 1000-step ordinary-integer check of 9129. The checks use only the explicitly described small finite sets 和 trajectories. The ordinary-integer check reaches a palindrome; integer-orbit realizability of the periodic bulk cycles remains unestablished.
+The code below uses only Python's standard library. Its tasks are a 361-block period-2 carry audit, 1000-step checks of each displayed cycle representative, independent forward/reverse carry normalization, explicit rejected candidates, and the 1000-step ordinary-integer check of 9129. The checks use only the explicitly described small finite sets and trajectories. The ordinary-integer check reaches a palindrome; integer-orbit realizability of the periodic bulk cycles remains unestablished.
 
-The code 和 recorded output are included directly so 这 report is self-contained.
+The code and recorded output are included directly so this report is self-contained.
 
 ### Complete executable check
 
