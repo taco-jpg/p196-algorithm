@@ -1,0 +1,47 @@
+function reviewCertificateStage0OriginalEvidence(x) {
+ const checks=[]; const check=(label,condition)=>{checks.push({label,pass:!!condition});if(!condition)throw Error(label);};
+ const canon=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canon).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
+ const eq=(a,b)=>canon(a)===canon(b); const root='/workspace/scratch/41adaf5a294f/';
+ const normalized=(m,label)=>{const out={};for(const [k,v] of Object.entries(m)){const p=k.startsWith(root)?k.slice(root.length):k;check(label+':consistent alias:'+p,!(p in out)||eq(out[p],v));out[p]=v;}return out;};
+ const {report:r,receipt:c,invocation:i,plan:p,oldCompile:o,oldPlan:op,context:ctx,preservation:pv,restored:z,binding:b}=x;
+ const target=p.modules[0],eps=target.endpoints.map(e=>target.namespace+'.'+e);
+ check('Sole source/run/job/attempt identity',b.original_source_commit==='88a3f731276c8836b8b375290a96bef7b840695c'&&b.original_run_id===51882710531&&b.original_job_id===160405600075&&b.original_attempt===1);
+ check('One preserved original intake',b.original_log_reads===1&&x.intake.log_reads===1&&x.intake.decoder_invocations===1&&x.intake.artifact_downloads===0);
+ check('Actual original binding and frozen source peer',b.independent_decoder_review_sha256==='b76cffbc6e1c52d5f97cfc844d8d424c176f7ad5bf430bad0e3fd9383e94a4a5'&&b.decoder_sha256==='52834faeb8736035e6e70ff95f3f132aad82ea223d0ff801db22ab9a8291fdbb');
+ check('Provider success is corroborated by genuine receipts',b.provider_metadata.run.conclusion==='success'&&c.status==='PASS'&&i.status==='PASS');
+ check('Unchanged genuine original compiled target',c.module===target.module&&target.source_sha256==='700247aeb98c7369fdd3a815b0ffb85e2fd7cbe6ce74bd06c671bb10ad0fc2b4'&&target.object_sha256==='0e02486873171b820044263daef2d6aa07ae03a8c106f747bc74cf1e637ae179'&&target.object_bytes===128520&&o.status==='COMPILER_SUCCESS'&&o.returncode===0&&o.object_sha256===target.object_sha256&&o.source_sha256===target.source_sha256);
+ check('Exact frozen official plan bytes',x.bodyHashes.official_plan==='cb18ae8cfbf3ecf32041a743579ef7c6d155f76cd349d250fa8eb541af44e33a');
+ check('Exact frozen official wrapper bytes',x.bodyHashes.official_wrapper==='34f58d1cf151537015852e227d6a4d92a3ef7ac01c428aa25ba2bd7fff54d8ae');
+ check('Exact unchanged official helper',i.helper_sha256==='6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c');
+ const closure=p.closures.ProfileCompactCertificateCompleteness;
+ check('Exact 87-module before/after closure',Object.keys(closure).length===87&&eq(c.before,closure)&&eq(c.after,closure)&&eq(i.expected_closure,closure));
+ check('Exact three ordered endpoints',eq(c.endpoints,eps)&&eps.length===3);
+ check('Pinned compiler/checker',c.compiler_sha256==='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'&&c.checker_sha256==='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9');
+ check('No source recompile or accepted import replay',c.source_recompile===false&&i.source_recompile===false&&i.accepted_import_replays===0);
+ check('Pinned official resources',c.address_space_limit_bytes===8589934592&&c.timeout_per_step===1200&&c.environment.LEAN_NUM_THREADS==='1');
+ check('Exactly kernel replay and axiom audit',c.steps.length===2&&c.steps[0].stage==='official_kernel_replay'&&c.steps[1].stage==='imported_axiom_audit');
+ for(const [n,role] of ['kernel_log','audit_log'].entries()){const step=c.steps[n];check('Genuine successful step:'+role,step.returncode===0&&step.seconds>0&&step.seconds<1200&&step.log_sha256===x.bodyHashes[role]);}
+ check('Exact sole target replay command',eq(c.steps[0].command,['/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker','--verbose',target.module]));
+ check('Exact sole imported audit command',eq(c.steps[1].command,['/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean','-j1','-s65536','-DwarningAsError=true',x.auditPath]));
+ check('Exact kernel stdout','replaying '+target.module+'\n'===x.kernelLog);
+ check('Exact fresh imported audit source',x.auditQuery==='import '+target.module+'\n'+eps.map(e=>'#print axioms '+e+'\n').join(''));
+ check('Exact allowed ordered axiom log',x.auditLog===eps.map(e=>"'"+e+"' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n").join(''));
+ check('Exact structured ordered axiom audit',eq(i.ordered_axiom_audit,Object.fromEntries(eps.map(e=>[e,['propext','Classical.choice','Quot.sound']]))));
+ check('All2920 raw protections retained',Object.keys(i.protected_before).length===2920&&eq(i.protected_before,i.protected_after));
+ const before=normalized(i.protected_before,'official protection'),old=normalized(o.protected_inputs_before,'original strict protection');
+ check('Original strict map unchanged',eq(o.protected_inputs_before,o.protected_inputs_after)&&Object.keys(o.protected_inputs_before).length===2513);
+ for(const [path,hash] of Object.entries(old))check('Original strict retained:'+path,before[path]===hash);
+ check('Original official2523 and recovery2535 maps',Object.keys(op.files).length===2523&&Object.keys(p.files).length===2535);
+ for(const [path,row] of Object.entries(op.files))check('Original official retained:'+path,before[path]===row.sha256);
+ for(const [path,row] of Object.entries(p.files))check('Recovery plan retained:'+path,before[path]===row.sha256&&z.restored_files[root+path]===row.sha256);
+ check('Exact restored2535 and no restoration compilation',Object.keys(z.restored_files).length===2535&&z.source_or_object_recompiled===false&&z.p196_compilations===0&&z.p196_replays===0);
+ check('Preservation receipt matches observed inputs',pv.status==='PASS_EXACT_ORIGINAL_INPUTS_BEFORE_FIRST_OFFICIAL_PROOF'&&pv.original_object_sha256===target.object_sha256&&pv.original_compile_protection_entries===2513&&pv.original_official_plan_files===2523&&pv.restored_paths===2535&&pv.all_original_files_unchanged===true);
+ check('Context is startup context, not final counters',ctx.status==='EXACT_REVIEWED_STAGE0_OFFICIAL_RECOVERY_CONTEXT'&&ctx.source_commit===b.original_source_commit&&ctx.new_target_compilations===0&&ctx.official_wrapper_invocations===0&&ctx.actual_official_helper_calls===0&&ctx.stage1_started===false);
+ for(const key of ['new_target_compilations','old_import_compiles','old_proof_replays','solver_calls','native_queries'])check('Final zero operation:'+key,r[key]===0);
+ check('Exactly one actual official helper and replay',r.actual_official_helper_calls===1&&r.same_object_official_replays===1&&i.official_replays===1);
+ check('Three fresh audits and no stage1',r.fresh_endpoint_audits===3&&i.fresh_endpoint_audits===3&&r.stage1_started===false);
+ check('Report exact source/object and closure',r.source_sha256===target.source_sha256&&r.object_sha256===target.object_sha256&&r.object_bytes===128520&&r.closure_modules===87&&r.accepted_dependency_modules===86);
+ check('Report exact primary raw receipt bindings',r.official_receipt_sha256===x.bodyHashes.official_receipt&&r.invocation_sha256===x.bodyHashes.official_invocation&&r.kernel_log_sha256===x.bodyHashes.kernel_log&&r.audit_log_sha256===x.bodyHashes.audit_log&&r.audit_query_sha256===x.bodyHashes.audit_query&&i.official_receipt_sha256===x.bodyHashes.official_receipt);
+ check('Original mathematical scope unchanged',r.P196==='UNRESOLVED'&&r.original_successful_compilation_reused===true);
+ return {schema:'p196-certificate-stage0-original-root-metadata-checks-v1',status:'PASS_ORIGINAL_SAME_OBJECT_KERNEL_AND_AXIOM_EVIDENCE',checks:checks.length,failed:0,check_results:checks,normalized_protection_paths:Object.keys(before).length,source_calls:0,compiler_calls:0,checker_calls:0,proof_calls:0,original_log_reads:0,archive_scans:0};
+}
