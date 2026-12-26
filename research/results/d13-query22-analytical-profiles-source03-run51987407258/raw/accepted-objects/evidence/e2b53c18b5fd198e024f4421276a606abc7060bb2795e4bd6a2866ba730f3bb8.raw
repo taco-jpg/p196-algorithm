@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22SeventhEighthProfile
+#print axioms UniformSixRelaxationProbe.Query22SeventhEighthProfile.seventh_eighth_profile

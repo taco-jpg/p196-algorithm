@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22LeftSixthRigidity
+#print axioms UniformSixRelaxationProbe.Query22LeftSixthRigidity.left_sixth_rigidity
+#print axioms UniformSixRelaxationProbe.Query22LeftSixthRigidity.left_sixth_carry_one

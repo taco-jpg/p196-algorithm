@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.Query22SeamSixthRigidity
+#print axioms UniformSixRelaxationProbe.Query22SeamSixthRigidity.seam_sixth_profile_at
+#print axioms UniformSixRelaxationProbe.Query22SeamSixthRigidity.seam_sixth_profile
+#print axioms UniformSixRelaxationProbe.Query22SeamSixthRigidity.seam_sixth_options
