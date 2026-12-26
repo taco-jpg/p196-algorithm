@@ -1,0 +1,730 @@
+#!/usr/bin/env python3
+"""Exact CP114 six-source verification. Existing objects are imports only."""
+from __future__ import annotations
+import base64
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import resource
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+REPOSITORY = "taco-jpg/p196-algorithm"
+BRANCH = "ci/494839-cp114-six-source-verification"
+WORKFLOW = ".github/workflows/p196_cp114_six_source_verification.yml"
+GATE = "research/checkpoints/494839-cp114-six-source-verification"
+SUBJECTS = (
+    ("P196.W20ScalarT240.Terminal20TwelveFiveOneForced", "93454b3b92f56a73be730dc57e87d9392936501d"),
+    ("P196.W20ScalarT240.Terminal20TwelveWidthTwelve", "21ef6140c747193c53fa415401154a14a8e3df7f"),
+    ("P196.W20ScalarT240.Terminal45TenNineCut", "e7a0aa951212d960b6af9438dc33ce7b6af998a3"),
+    ("P196.W20ScalarT240.Terminal45TwelveFourteenCut", "9e926def8477827420c21356873a855f8b3a8e72"),
+    ("P196.W20ScalarT240.Terminal37N12FifteenTerminalProfile", "27e82c1c3ff95b973de6139cdcf4bda9cccb0440"),
+    ("P196.W20ScalarT240.Terminal20TwelvePhase45Survivor", "34180b8aa783fff2fb5da28904b0f15c3354c04c"),
+)
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+MODULE_RE = re.compile(r"P196(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
+ACTIVE = set()
+HTTP_CALLS = []
+START = time.monotonic()
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+def strict_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    return json.loads(raw, object_pairs_hook=pairs)
+
+def pin_bytes(data):
+    return {
+        "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest(),
+        "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+    }
+
+def verify_bytes(data, expected, label):
+    actual = pin_bytes(data)
+    for key in ("bytes", "sha256", "git_blob"):
+        if key in expected:
+            require(actual[key] == expected[key], label + ": " + key + " mismatch")
+    return actual
+
+def pin_file(path):
+    size = path.stat().st_size
+    sha = hashlib.sha256()
+    git = hashlib.sha1(b"blob " + str(size).encode() + b"\0")
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            sha.update(block)
+            git.update(block)
+    return {"bytes": size, "sha256": sha.hexdigest(), "git_blob": git.hexdigest()}
+
+def atomic_json(path, value):
+    data = (json.dumps(value, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("xb") as stream:
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+    return pin_bytes(data)
+
+def safe_name(name):
+    require(isinstance(name, str) and name and "\\" not in name and "\0" not in name,
+            "invalid archive name")
+    while name.startswith("./"):
+        name = name[2:]
+    path = PurePosixPath(name)
+    require(not path.is_absolute() and all(p not in ("", ".", "..") for p in path.parts),
+            "unsafe archive path")
+    require(str(path) == name.rstrip("/"), "noncanonical archive name")
+    return str(path)
+
+def module_file(module, suffix):
+    require(MODULE_RE.fullmatch(module) is not None, "invalid module name")
+    return Path(*module.split(".")).with_suffix(suffix)
+
+def bounded_gzip(data, expected):
+    with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as stream:
+        raw = stream.read(expected["bytes"] + 1)
+        require(len(raw) == expected["bytes"], "gzip output size mismatch")
+        require(stream.read(1) == b"", "gzip output overflow")
+    verify_bytes(raw, expected, "decompressed original")
+    return raw
+
+def decode_object(transport, data, module, expected, expected_source):
+    verify_bytes(data, transport["pin"], "original object transport")
+    kind = transport["kind"]
+    if kind == "raw":
+        raw = data
+    elif kind == "gzip":
+        raw = bounded_gzip(data, expected)
+    else:
+        require(kind == "envelope", "unknown object encoding")
+        spec = transport["envelope"]
+        envelope = strict_json(data)
+        require(envelope["schema"] == spec["schema"], "object envelope schema")
+        require(envelope["module"] == module, "object envelope module")
+        require(envelope["encoding"] == spec["encoding"], "object envelope encoding")
+        original = envelope if spec["original_field"] is None else envelope[spec["original_field"]]
+        require(all(original[k] == expected[k] for k in ("bytes", "sha256", "git_blob")),
+                "object envelope original pin")
+        if "source" in envelope:
+            require(all(envelope["source"].get(k) == expected_source[k]
+                        for k in ("bytes", "sha256", "git_blob")), "object envelope source pin")
+        encoded = envelope[spec["content_field"]]
+        require(isinstance(encoded, str), "object payload type")
+        binary = base64.b64decode(encoded, validate=True)
+        if spec["encoding"] == "base64":
+            raw = binary
+        else:
+            require(spec["encoding"] in ("base64-gzip", "gzip+base64"), "compressed encoding")
+            verify_bytes(binary, spec["compressed"], "original compressed object")
+            raw = bounded_gzip(binary, expected)
+    verify_bytes(raw, expected, "original object")
+    return raw
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("authenticated API redirect refused")
+
+class ReleaseRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urllib.parse.urlsplit(newurl)
+        require(parsed.scheme == "https" and parsed.hostname in {
+            "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"
+        }, "unexpected official-release redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+def api_json(url, maximum, token):
+    require(url.startswith("https://api.github.com/repos/"), "API origin")
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "p196-cp114-six-source",
+               "X-GitHub-Api-Version": "2022-11-28"}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    started = time.monotonic()
+    record = {"url": url, "status": "STARTED"}
+    HTTP_CALLS.append(record)
+    request = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(request, timeout=60) as response:
+            raw = response.read(maximum + 1)
+            require(len(raw) <= maximum, "API response size limit")
+            require(response.status == 200, "API response status")
+            record.update(status="COMPLETE", bytes=len(raw), elapsed_seconds=time.monotonic()-started)
+            return strict_json(raw)
+    except urllib.error.HTTPError as error:
+        record.update(status="HTTP_ERROR", http_status=error.code,
+                      elapsed_seconds=time.monotonic()-started)
+        raise RuntimeError("GitHub API HTTP " + str(error.code)) from error
+    except BaseException:
+        record.update(status="FAILED", elapsed_seconds=time.monotonic()-started)
+        raise
+
+def git_blob(expected, token):
+    require(re.fullmatch("[0-9a-f]{40}", expected["git_blob"]) is not None, "Git object ID")
+    require(type(expected["bytes"]) is int and 0 <= expected["bytes"] <= 64 * 1024 * 1024,
+            "Git object size limit")
+    url = "https://api.github.com/repos/" + REPOSITORY + "/git/blobs/" + expected["git_blob"]
+    value = api_json(url, 2 * expected["bytes"] + 131072, token)
+    require(value["sha"] == expected["git_blob"] and value["size"] == expected["bytes"],
+            "Git blob response identity")
+    require(value["encoding"] == "base64", "Git blob response encoding")
+    raw = base64.b64decode("".join(value["content"].split()), validate=True)
+    verify_bytes(raw, expected, "Git blob")
+    return raw
+
+def kill_group(pid):
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+def run_process(command, cwd, env, stdout_path, stderr_path, seconds, memory, file_limit,
+                log_limit=32 * 1024 * 1024):
+    stdout_path.parent.mkdir(parents=True, exist_ok=True)
+    def limits():
+        resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (file_limit, file_limit))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    start = time.monotonic()
+    reason = None
+    status = usage = None
+    process = None
+    with stdout_path.open("xb") as out, stderr_path.open("xb") as err:
+        try:
+            process = subprocess.Popen(command, cwd=cwd, env=env, stdout=out, stderr=err,
+                                       start_new_session=True, preexec_fn=limits)
+            ACTIVE.add(process.pid)
+            while True:
+                child, candidate, candidate_usage = os.wait4(process.pid, os.WNOHANG)
+                if child:
+                    status, usage = candidate, candidate_usage
+                    break
+                if reason is None and time.monotonic() - start > seconds:
+                    reason = "WALL_TIMEOUT"
+                    kill_group(process.pid)
+                if reason is None and (stdout_path.stat().st_size > log_limit or
+                                       stderr_path.stat().st_size > log_limit):
+                    reason = "LOG_LIMIT"
+                    kill_group(process.pid)
+                time.sleep(0.05)
+            process.returncode = os.waitstatus_to_exitcode(status)
+        finally:
+            if process is not None:
+                if status is None:
+                    kill_group(process.pid)
+                    try:
+                        _, status, usage = os.wait4(process.pid, 0)
+                        process.returncode = os.waitstatus_to_exitcode(status)
+                    except ChildProcessError:
+                        pass
+                ACTIVE.discard(process.pid)
+    require(process is not None and status is not None and usage is not None, "missing process result")
+    return {
+        "command": command, "returncode": process.returncode, "termination": reason,
+        "elapsed_seconds": time.monotonic()-start, "user_seconds": usage.ru_utime,
+        "system_seconds": usage.ru_stime, "peak_rss_kib": usage.ru_maxrss,
+        "stdout": pin_file(stdout_path), "stderr": pin_file(stderr_path),
+        "wall_limit_seconds": seconds, "address_space_limit_bytes": memory,
+    }
+
+def git_read(arguments):
+    env = dict(os.environ)
+    command = ["git", "-c", "core.packedGitWindowSize=1m",
+               "-c", "core.packedGitLimit=32m", "-c", "pack.deltaCacheSize=8m"] + arguments
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            timeout=60, env=env)
+    require(result.returncode == 0, "read-only Git command failed: " +
+            " ".join(arguments[:2]) + " rc=" + str(result.returncode) +
+            " stderr=" + result.stderr[:4096].decode(errors="replace"))
+    require(len(result.stdout) <= 2 * 1024 * 1024, "Git metadata response limit")
+    return result.stdout
+
+def validate_activation(config_raw, cfg, root):
+    require(cfg["ready"] is True, "inert configuration")
+    require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY, "repository identity")
+    require(os.environ.get("GITHUB_EVENT_NAME") == "push", "push-only workflow")
+    require(os.environ.get("GITHUB_REF") == "refs/heads/" + BRANCH, "dedicated branch")
+    require(os.environ.get("GITHUB_RUN_ATTEMPT") == "1", "repeat run refused")
+    require(os.environ.get("GITHUB_WORKFLOW_REF") ==
+            REPOSITORY + "/" + WORKFLOW + "@refs/heads/" + BRANCH, "workflow identity")
+    require(hashlib.sha256(config_raw).hexdigest() == os.environ.get("P196_INPUTS_SHA256"),
+            "workflow configuration digest")
+    sha = os.environ["GITHUB_SHA"]
+    require(re.fullmatch("[0-9a-f]{40}", sha) is not None, "run commit")
+    require(git_read(["rev-parse", "HEAD"]).decode().strip() == sha, "checkout identity")
+    rows = git_read(["rev-list", "--parents", "-n", "1", "HEAD"]).decode().strip().split()
+    require(len(rows) == 2, "activation sole parent")
+    parent = rows[1]
+    parent_rows = git_read(["rev-list", "--parents", "-n", "1", parent]).decode().strip().split()
+    require(len(parent_rows) == 2 and parent_rows[1] == cfg["source_stage_commit"],
+            "inert source-stage parent")
+    require(git_read(["rev-parse", cfg["source_stage_commit"] + "^{tree}"]).decode().strip()
+            == cfg["source_stage_tree"], "source-stage tree")
+    config_path = GATE + "/gate/INPUTS.json"
+    previous = git_read(["show", parent + ":" + config_path])
+    require(previous.count(b'"ready": false') == 1, "inert ready literal")
+    require(previous.replace(b'"ready": false', b'"ready": true', 1) == config_raw,
+            "activation configuration inverse")
+    previous_workflow = git_read(["show", parent + ":" + WORKFLOW])
+    current_workflow = (root / WORKFLOW).read_bytes()
+    old_digest = hashlib.sha256(previous).hexdigest().encode()
+    new_digest = hashlib.sha256(config_raw).hexdigest().encode()
+    require(previous_workflow.count(old_digest) == 1, "inert workflow digest")
+    require(previous_workflow.replace(old_digest, new_digest, 1) == current_workflow,
+            "activation workflow inverse")
+    changed = git_read(["diff", "--name-status", parent, sha]).decode().splitlines()
+    require(sorted(changed) == sorted(["M\t" + config_path, "M\t" + WORKFLOW]),
+            "activation exact two paths")
+    return {"commit": sha, "parent": parent, "stage": cfg["source_stage_commit"],
+            "stage_tree": cfg["source_stage_tree"], "ready_only_inverse": True,
+            "workflow_hash_only_inverse": True, "run_id": os.environ["GITHUB_RUN_ID"],
+            "run_attempt": 1}
+
+def graph_order(graph, subjects):
+    visiting, visited = set(), set()
+    def visit(module):
+        if module in ("Std", "Lean", "Init") or module.startswith(("Std.", "Lean.", "Init.")):
+            return
+        require(MODULE_RE.fullmatch(module) is not None and module in graph, "missing import row")
+        require(module not in visiting, "cyclic import graph")
+        if module in visited:
+            return
+        visiting.add(module)
+        for dependency in graph[module]:
+            visit(dependency)
+        visiting.remove(module)
+        visited.add(module)
+    for module in subjects:
+        visit(module)
+    positions = {m: n for n, m in enumerate(subjects)}
+    for module in subjects:
+        for dependency in graph[module]:
+            if dependency in positions:
+                require(positions[dependency] < positions[module], "subject dependency order")
+    return visited
+
+def validate_scope(manifest):
+    require(manifest["schema"] == "p196-cp114-six-source-original-restoration-v1", "restoration schema")
+    require(manifest["status"] == "FROZEN_ORIGINAL_DEPENDENCY_INVENTORY_UNEXECUTED",
+            "restoration status")
+    subjects = manifest["subjects"]
+    require([(x["module"], x["source"]["git_blob"]) for x in subjects] == list(SUBJECTS),
+            "exact six source identities")
+    require(sum(len(x["axiom_commands"]) for x in subjects) == 29, "29 source axiom commands")
+    originals = manifest["original_objects"]
+    foundation = manifest["foundation_bundle"]["selected"]
+    require(len(originals) == 111 and len(foundation) == 108, "exact original-object partition")
+    restored = [x["module"] for x in originals + foundation]
+    require(len(set(restored)) == 219 and not set(restored).intersection(dict(SUBJECTS)),
+            "no subject preexisting object")
+    reached = graph_order(manifest["imports"], list(dict(SUBJECTS)))
+    require(reached == set(restored) | set(dict(SUBJECTS)) and len(reached) == 225,
+            "exact transitive import closure")
+    expected_scope = {"subjects": 6, "original_dependencies": 219, "accepted191_dependencies": 108,
+        "other_original_dependencies": 111, "total_modules": 225, "new_source_axiom_commands": 29,
+        "old_source_compiles": 0, "old_proof_replays": 0, "old_object_keys_recomputed": 0,
+        "ledger_adoption": False, "canonical_acceptance": False}
+    require(manifest["scope"] == expected_scope, "fixed verification scope")
+    limits = manifest["limits"]
+    require(limits["per_subject_wall_seconds"] == 1200 and
+            limits["per_subject_address_space_bytes"] == 6442450944 and
+            limits["per_subject_log_bytes"] == 33554432 and
+            limits["per_subject_file_bytes"] == 67108864, "unchanged subject limits")
+    return restored
+
+def download_toolchain(spec, work, output, token):
+    require(spec["tag"] == "v4.19.0" and spec["asset_id"] == 250981932 and
+            spec["asset_bytes"] == 343842845, "official toolchain identity")
+    metadata = api_json("https://api.github.com/repos/leanprover/lean4/releases/assets/250981932",
+                        1024 * 1024, token)
+    require(metadata["id"] == spec["asset_id"] and metadata["size"] == spec["asset_bytes"] and
+            metadata["name"] == "lean-4.19.0-linux.tar.zst", "official release asset metadata")
+    url = "https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst"
+    require(metadata["browser_download_url"] == url, "official release URL")
+    archive = work / "official-lean-4.19.0.tar.zst"
+    total, sha = 0, hashlib.sha256()
+    request = urllib.request.Request(url, headers={"User-Agent": "p196-cp114-six-source"})
+    begin = time.monotonic()
+    with urllib.request.build_opener(ReleaseRedirect()).open(request, timeout=60) as response:
+        require(response.status == 200, "release download status")
+        with archive.open("xb") as stream:
+            while block := response.read(1024 * 1024):
+                total += len(block)
+                require(total <= spec["asset_bytes"] and time.monotonic()-begin <= 900,
+                        "release download bound")
+                sha.update(block)
+                stream.write(block)
+    require(total == spec["asset_bytes"], "release archive size")
+    record = {"asset_id": metadata["id"], "url": url, "bytes": total,
+              "observed_archive_sha256": sha.hexdigest(),
+              "upstream_asset_digest": metadata.get("digest"),
+              "authentication": "official GitHub immutable asset ID and HTTPS release transport",
+              "historical_research_dependencies_reauthenticated_as_compiled": False}
+    tar_path = work / "official-lean.tar"
+    decompression = run_process(["zstd", "-d", "--no-progress", "-o", str(tar_path), str(archive)],
+        work, dict(os.environ), output / "toolchain-zstd.stdout.txt",
+        output / "toolchain-zstd.stderr.txt", 300, 2147483648, 4294967296)
+    require(decompression["returncode"] == 0 and decompression["termination"] is None,
+            "toolchain decompression")
+    require(tar_path.stat().st_size <= 4294967296, "toolchain tar bound")
+    destination = work / "toolchain"
+    destination.mkdir()
+    count = unpacked = 0
+    with tarfile.open(tar_path, "r|") as archive_stream:
+        for member in archive_stream:
+            name = safe_name(member.name)
+            require(name == "lean-4.19.0-linux" or name.startswith("lean-4.19.0-linux/"),
+                    "toolchain root")
+            count += 1
+            unpacked += member.size
+            require(count <= 100000 and unpacked <= 4294967296, "toolchain unpack bounds")
+            archive_stream.extract(member, path=destination, filter="data")
+    lean = destination / "lean-4.19.0-linux/bin/lean"
+    require(lean.is_file() and (destination / "lean-4.19.0-linux/lib/lean/Std.olean").is_file(),
+            "official compiler and Std")
+    version = run_process([str(lean), "--version"], work, dict(os.environ),
+        output / "lean-version.stdout.txt", output / "lean-version.stderr.txt",
+        30, 2147483648, 67108864)
+    require(version["returncode"] == 0 and version["termination"] is None, "Lean version command")
+    version_text = (output / "lean-version.stdout.txt").read_text()
+    require(re.search(r"\bversion 4\.19\.0\b", version_text) is not None, "Lean 4.19.0 version")
+    record.update(executable=pin_file(lean), version=version_text, version_process=version,
+                  decompression=decompression, unpacked_members=count, unpacked_bytes=unpacked)
+    atomic_json(output / "TOOLCHAIN.json", record)
+    archive.unlink()
+    tar_path.unlink()
+    return lean, record
+
+def copy_original(data, destination, expected):
+    require(not destination.exists() and not destination.is_symlink(), "original output already exists")
+    verify_bytes(data, expected, "restored import")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with destination.open("xb") as stream:
+        stream.write(data)
+    destination.chmod(0o444)
+
+def read_foundation_tar(path, cache_files, selected, library, maximum_members, maximum_bytes):
+    selected_map = {x["inner_path"]: x for x in selected}
+    require(len(selected_map) == len(selected), "duplicate selected archive paths")
+    seen_files, selected_seen, seen_names = set(), set(), set()
+    declared_bytes = 0
+    count = 0
+    with tarfile.open(path, "r|") as stream:
+        for member in stream:
+            count += 1
+            require(count <= maximum_members, "inner member count")
+            name = safe_name(member.name)
+            require(name not in seen_names, "duplicate inner member")
+            seen_names.add(name)
+            if member.isdir():
+                continue
+            require(member.isfile() and name in cache_files, "unexpected inner file or link")
+            meta = cache_files[name]
+            require(meta["archive_type"] == "regular" and member.size == meta["bytes"],
+                    "inner file metadata")
+            declared_bytes += member.size
+            require(declared_bytes <= maximum_bytes, "inner declared byte limit")
+            seen_files.add(name)
+            if name in selected_map:
+                row = selected_map[name]
+                require(member.size == row["object"]["bytes"] and
+                        meta["sha256"] == row["object"]["sha256"], "selected archive pin")
+                handle = stream.extractfile(member)
+                require(handle is not None, "selected member reader")
+                data = handle.read(row["object"]["bytes"] + 1)
+                require(handle.read(1) == b"", "selected member trailing bytes")
+                copy_original(data, library / module_file(row["module"], ".olean"), row["object"])
+                selected_seen.add(name)
+    require(seen_files == set(cache_files), "complete inner file-name inventory")
+    require(selected_seen == set(selected_map), "complete selected original restoration")
+    return {"all_regular_members": len(seen_files), "selected_object_files": len(selected_seen),
+            "declared_regular_bytes": declared_bytes, "inner_members_seen": count,
+            "unselected_payload_hashes_computed": 0}
+
+def restore_foundation(bundle, work, output, library, token):
+    archives = strict_json(git_blob(bundle["archives_manifest"], token))
+    cache = strict_json(git_blob(bundle["cache_files_manifest"], token))
+    locator = strict_json(git_blob(bundle["root_locator"], token))
+    archive = bundle["archive"]
+    require([x for x in archives["archives"] if x["name"] == "closure"] == [archive],
+            "retained archive descriptor")
+    require(locator["retention_commit"] == bundle["retained_commit"] and
+            locator["inner"] == bundle["inner"], "root retained-bundle locator")
+    require(len(cache["files"]) == bundle["cache_regular_members"] == 1338 and
+            sum(x["bytes"] for x in cache["files"].values()) == bundle["cache_regular_bytes"],
+            "original cache-file inventory")
+    require(len(archive["parts"]) == 167 and archive["zip_members"] == 281,
+            "fixed retained archive counts")
+    outer = work / "retained-native34-closure.zip"
+    digest = hashlib.sha256()
+    size = 0
+    with outer.open("xb") as combined:
+        for index, part in enumerate(archive["parts"]):
+            require(part["index"] == index, "retained part order")
+            data = git_blob(part, token)
+            combined.write(data)
+            digest.update(data)
+            size += len(data)
+    require(size == archive["zip_bytes"] and digest.hexdigest() == archive["zip_sha256"],
+            "retained whole ZIP identity")
+    inner = work / "foundation-lake.tar.zst"
+    with zipfile.ZipFile(outer) as zipped:
+        infos = zipped.infolist()
+        require(len(infos) == 281, "outer member count")
+        names = [safe_name(x.filename) for x in infos]
+        require(len(set(names)) == len(names), "duplicate outer member")
+        require(sum(x.file_size for x in infos) <= 536870912, "outer expanded size limit")
+        for info in infos:
+            require(not (info.flag_bits & 1), "encrypted member refused")
+            require(stat.S_IFMT(info.external_attr >> 16) != stat.S_IFLNK, "outer symlink")
+        info = zipped.getinfo(bundle["inner"]["path"])
+        require(info.file_size == bundle["inner"]["bytes"], "inner container size")
+        with zipped.open(info) as stream, inner.open("xb") as target:
+            remaining = bundle["inner"]["bytes"]
+            while remaining:
+                block = stream.read(min(1024 * 1024, remaining))
+                require(block, "truncated inner container")
+                target.write(block)
+                remaining -= len(block)
+            require(stream.read(1) == b"", "inner trailing bytes")
+    inner_pin = pin_file(inner)
+    require(all(inner_pin[k] == bundle["inner"][k] for k in ("bytes", "sha256")),
+            "inner container hash")
+    tar_path = work / "foundation-lake.tar"
+    process = run_process(["zstd", "-d", "--no-progress", "-o", str(tar_path), str(inner)],
+        work, dict(os.environ), output / "foundation-zstd.stdout.txt",
+        output / "foundation-zstd.stderr.txt", 300, 2147483648, 536870912)
+    require(process["returncode"] == 0 and process["termination"] is None, "foundation decompression")
+    require(tar_path.stat().st_size <= 536870912, "inner tar size limit")
+    inventory = read_foundation_tar(tar_path, cache["files"], bundle["selected"], library, 4096, 536870912)
+    require(inventory["selected_object_files"] == 108 and
+            inventory["declared_regular_bytes"] == bundle["cache_regular_bytes"],
+            "foundation restoration totals")
+    receipt = {"retained_commit": bundle["retained_commit"], "original_run_id": bundle["original_run_id"],
+        "archive_sha256": archive["zip_sha256"], "archive_bytes": size, "inner": inner_pin,
+        "inspection": inventory, "decompression": process, "selected": bundle["selected"],
+        "original_actions_artifact_downloads": 0, "new_scoped_inner_streams": 1,
+        "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
+        "ledger_read_or_installed": False, "old_acceptance_reclassified": False}
+    atomic_json(output / "FOUNDATION_RESTORATION.json", receipt)
+    outer.unlink()
+    inner.unlink()
+    tar_path.unlink()
+    return receipt
+
+def audit_axioms(text, module, commands):
+    pattern = re.compile(r"'([^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",
+                         re.MULTILINE)
+    records = []
+    for match in pattern.finditer(text):
+        axioms = [] if match.group(2) is None else [x.strip() for x in match.group(2).split(",") if x.strip()]
+        require(set(axioms) <= ALLOWED_AXIOMS, "unapproved axiom")
+        records.append({"declaration": match.group(1), "axioms": axioms})
+    require(len(records) == len(commands), "axiom-print count")
+    namespace = module.removeprefix("P196.")
+    for record, command in zip(records, commands):
+        expected = command if command.startswith(namespace + ".") else namespace + "." + command
+        name = record["declaration"]
+        require(name == expected or name.endswith("." + expected), "axiom declaration identity")
+    return records
+
+def original_envelope(data, module, source, process):
+    compressed = gzip.compress(data, mtime=0)
+    return {"schema": "p196-cp114-original-official-object-v1", "module": module,
+        "source": source, "original_object": pin_bytes(data), "encoding": "gzip+base64",
+        "compressed_bytes": len(compressed), "compressed_sha256": hashlib.sha256(compressed).hexdigest(),
+        "data": base64.b64encode(compressed).decode(), "execution": process,
+        "old_object_recompiled": False, "canonical_acceptance": False,
+        "inherited_research_distribution_qualification_preserved": True}
+
+def terminate(signum, frame):
+    for pid in tuple(ACTIVE):
+        kill_group(pid)
+    raise RuntimeError("controller interrupted by signal " + str(signum))
+
+def main():
+    root = Path(os.environ.get("GITHUB_WORKSPACE", ".")).resolve()
+    output = Path(os.environ["RUNNER_TEMP"]) / "p196-cp114-six-source-evidence"
+    require(not output.exists(), "existing run output refused")
+    output.mkdir(parents=True)
+    work = Path(os.environ["RUNNER_TEMP"]) / "p196-cp114-six-source-work"
+    result = {"schema": "p196-cp114-six-source-verification-result-v1", "status": "SETUP_STARTED",
+        "original_labeled_local_outcome": "UNKNOWN", "official_subjects": 6,
+        "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
+        "canonical_acceptance": False, "ledger_changed": False,
+        "subjects": [{"module": m, "source_git_blob": s, "status": "NOT_INVOKED"} for m, s in SUBJECTS]}
+    signal.signal(signal.SIGTERM, terminate)
+    signal.signal(signal.SIGINT, terminate)
+    atomic_json(output / "RESULT.json", result)
+    exit_code = 2
+    try:
+        require(not work.exists(), "existing work directory refused")
+        work.mkdir()
+        gate = root / GATE / "gate"
+        config_raw = (gate / "INPUTS.json").read_bytes()
+        cfg = strict_json(config_raw)
+        result["activation"] = validate_activation(config_raw, cfg, root)
+        require(cfg["schema"] == "p196-cp114-six-source-verification-inputs-v1", "configuration schema")
+        require(cfg["source_checkpoint"] == "dde267f30aa981e671261002f92882740f608d78",
+                "source checkpoint")
+        verify_bytes(Path(__file__).read_bytes(), cfg["controller"], "controller")
+        verify_bytes((gate / "tests.py").read_bytes(), cfg["tests"], "controller fixtures")
+        raw = (gate / "RESTORATION.json").read_bytes()
+        verify_bytes(raw, cfg["restoration"], "restoration manifest")
+        manifest = strict_json(raw)
+        restored_modules = validate_scope(manifest)
+        require(shutil.which("zstd") is not None and sys.version_info >= (3, 12),
+                "Python3.12 and zstd prerequisites")
+        (output / "INPUTS.original.json").write_bytes(config_raw)
+        (output / "RESTORATION.original.json").write_bytes(raw)
+        token = os.environ.get("GH_TOKEN", "")
+        require(token, "read-only repository token missing")
+        source_root, old_library, new_library = work / "src", work / "original-lib", work / "new-lib"
+        source_root.mkdir()
+        old_library.mkdir()
+        new_library.mkdir()
+        for subject in manifest["subjects"]:
+            data = (root / GATE / subject["stored_source"]).read_bytes()
+            verify_bytes(data, subject["source"], "selected source")
+            destination = source_root / module_file(subject["module"], ".lean")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(data)
+            evidence_source = output / "sources" / (subject["module"] + ".lean.txt")
+            evidence_source.parent.mkdir(parents=True, exist_ok=True)
+            evidence_source.write_bytes(data)
+        for review in manifest["source_reviews"]:
+            data = git_blob(review, token)
+            path = output / "source-reviews" / (review["git_blob"] + ".json")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        result["status"] = "RESTORING_ORIGINAL_IMPORTS"
+        atomic_json(output / "RESULT.json", result)
+        restore_started = time.monotonic()
+        result["foundation"] = restore_foundation(manifest["foundation_bundle"], work, output,
+                                                  old_library, token)
+        original_records = []
+        for row in manifest["original_objects"]:
+            require(time.monotonic()-restore_started <= 1800, "original restoration wall limit")
+            data = git_blob(row["transport"]["pin"], token)
+            original = decode_object(row["transport"], data, row["module"], row["object"], row["source"])
+            copy_original(original, old_library / module_file(row["module"], ".olean"), row["object"])
+            original_records.append({"module": row["module"], "source": row["source"],
+                "object": row["object"], "transport": row["transport"]["pin"],
+                "qualification": row["qualification"], "new_compile": False})
+            atomic_json(output / "RESEARCH_RESTORATION.json",
+                        {"status": "IN_PROGRESS", "restored": original_records})
+        actual_files = {p.relative_to(old_library).as_posix() for p in old_library.rglob("*") if p.is_file()}
+        require(actual_files == {module_file(m, ".olean").as_posix() for m in restored_modules},
+                "exact 219 restored import files")
+        for path in old_library.rglob("*"):
+            if path.is_dir():
+                path.chmod(0o555)
+        old_library.chmod(0o555)
+        atomic_json(output / "RESEARCH_RESTORATION.json",
+                    {"status": "EXACT_111_ORIGINALS_RESTORED", "restored": original_records,
+                     "source_compiles": 0, "proof_replays": 0, "canonical_acceptance": False})
+        result["restored_original_count"] = 219
+        lean, toolchain = download_toolchain(cfg["toolchain"], work, output, token)
+        result["toolchain"] = toolchain
+        result["status"] = "VERIFYING_SIX_NEW_SUBJECTS"
+        atomic_json(output / "RESULT.json", result)
+        env = dict(os.environ)
+        env.pop("GH_TOKEN", None)
+        env.pop("GITHUB_TOKEN", None)
+        env["LEAN_PATH"] = str(new_library) + os.pathsep + str(old_library)
+        passed = set()
+        subject_names = set(dict(SUBJECTS))
+        for index, subject in enumerate(manifest["subjects"]):
+            row = result["subjects"][index]
+            module = subject["module"]
+            prerequisites = subject_names.intersection(manifest["imports"][module])
+            if not prerequisites <= passed:
+                row.update(status="BLOCKED_BY_FAILED_SUBJECT", unmet_dependencies=sorted(prerequisites-passed))
+                atomic_json(output / "RESULT.json", result)
+                continue
+            relative = module_file(module, ".lean")
+            source = source_root / relative
+            require(not (new_library / module_file(module, ".olean")).exists(), "subject object already exists")
+            object_path = new_library / module_file(module, ".olean")
+            object_path.parent.mkdir(parents=True, exist_ok=True)
+            verify_bytes(source.read_bytes(), subject["source"], "pre-invocation source")
+            directory = output / "subjects" / module
+            directory.mkdir(parents=True)
+            row.update(status="OFFICIAL_INVOCATION_STARTED", source=subject["source"],
+                       prior_status=subject["prior_status"], source_changed=False)
+            atomic_json(output / "RESULT.json", result)
+            atomic_json(directory / "STARTED.json", row)
+            process = run_process([str(lean), "-j1", "-o", str(object_path), relative.as_posix()],
+                source_root, env, directory / "STDOUT.txt", directory / "STDERR.txt",
+                1200, 6442450944, 67108864, 33554432)
+            row["execution"] = process
+            verify_bytes(source.read_bytes(), subject["source"], "post-invocation source")
+            if process["returncode"] != 0 or process["termination"] is not None:
+                row["status"] = "OFFICIAL_COMPILE_FAILED"
+                if object_path.exists():
+                    row["partial_object"] = pin_file(object_path)
+                    shutil.copyfile(object_path, directory / "PARTIAL_UNACCEPTED.olean.bin")
+                    object_path.unlink()
+            else:
+                require(object_path.is_file(), "successful compiler output missing")
+                data = object_path.read_bytes()
+                require(len(data) <= 67108864, "subject object size limit")
+                row["object"] = pin_bytes(data)
+                try:
+                    audit = audit_axioms((directory / "STDOUT.txt").read_text(),
+                                         module, subject["axiom_commands"])
+                    row.update(status="OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS", axioms=audit)
+                    passed.add(module)
+                    object_path.chmod(0o444)
+                except BaseException as error:
+                    row.update(status="OFFICIAL_AXIOM_OUTPUT_REJECTED", audit_error=str(error))
+                    object_path.unlink()
+                atomic_json(directory / "ORIGINAL_OBJECT.json",
+                            original_envelope(data, module, subject["source"], process))
+            atomic_json(directory / "EXECUTION.json", row)
+            atomic_json(output / "RESULT.json", result)
+        result["status"] = "SIX_SOURCE_OFFICIAL_VERIFICATION_PASS" if len(passed) == 6 else "SUBJECT_FAILURES_PRESERVED"
+        result["successful_subjects"] = sorted(passed)
+        result["native_invocations"] = sum("execution" in row for row in result["subjects"])
+        exit_code = 0 if len(passed) == 6 else 1
+    except BaseException as error:
+        result["status"] = "STOPPED_WITH_PRESERVED_EVIDENCE"
+        result["error"] = {"type": type(error).__name__, "message": str(error)}
+        (output / "CONTROLLER_TRACEBACK.txt").write_text(traceback.format_exc())
+    finally:
+        for pid in tuple(ACTIVE):
+            kill_group(pid)
+        result["controller_elapsed_seconds"] = time.monotonic()-START
+        result["github_metadata_or_retained_blob_requests"] = len(HTTP_CALLS)
+        result["original_actions_artifact_downloads"] = 0
+        result["permanent_intake_owner"] = "runtime_setup; one original outcome intake after this job"
+        atomic_json(output / "HTTP_READS.json", HTTP_CALLS)
+        atomic_json(output / "RESULT.json", result)
+        encoded = base64.b64encode((output / "RESULT.json").read_bytes()).decode()
+        require(len(encoded) <= 2 * 1024 * 1024, "result envelope limit")
+        print("P196_CP114_SIX_SOURCE_RESULT_BASE64=" + encoded, flush=True)
+    return exit_code
+
+if __name__ == "__main__":
+    sys.exit(main())

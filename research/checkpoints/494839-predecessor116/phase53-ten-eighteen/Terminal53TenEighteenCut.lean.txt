@@ -1,0 +1,186 @@
+import P196.W20ScalarT240.ActualPrefixForward
+import P196.W20ScalarT240.Terminal53Caps
+import P196.W20ScalarT240.Terminal53CarryDomain
+import P196.W20ScalarT240.OuterThird53Ports
+
+namespace W20ScalarT240.Terminal53TenEighteenCut
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport ActualPrefixForward
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- Two original prefix outputs, with both inward bits still arbitrary.
+The actual adapter below supplies those bits from the SAME omitted suffixes. -/
+private theorem ten_eighteen_two_step_fourth_lower :
+    ∀ (k : Fin 3) (a c : Fin 2),
+      10 ≤ ((partialRaw (54+80*k.val)
+        ((partialRaw (53+80*k.val) [12,14,10,18] a.val).drop
+          (advance (53+80*k.val))) c.val).drop
+            (advance (54+80*k.val))).getD 3 0 := by
+  decide +kernel
+
+private theorem nonzero_quotient_contradiction (x h z : Nat)
+    (hx : 10≤x) (he : z=(x+h)/10) (hz : z=0) : False := by
+  omega
+
+private theorem prefix_four_of_two (q : List Nat) (hlen : 4≤q.length)
+    (h2 : q.take 2=[12,14]) (h3 : q.getD 2 0=10)
+    (h4 : q.getD 3 0=18) : q.take 4=[12,14,10,18] := by
+  cases q with
+  | nil => simp at hlen
+  | cons a xs =>
+    cases xs with
+    | nil => simp at hlen
+    | cons b ys =>
+      cases ys with
+      | nil => simp at hlen
+      | cons c zs =>
+        cases zs with
+        | nil => simp at hlen
+        | cons d ts =>
+          have ha := congrArg (fun r : List Nat => r.getD 0 0) h2
+          have hb := congrArg (fun r : List Nat => r.getD 1 0) h2
+          change a=12 at ha
+          change b=14 at hb
+          change c=10 at h3
+          change d=18 at h4
+          subst a
+          subst b
+          subst c
+          subst d
+          rfl
+
+/-- This actual proof uses edge_partial_prefix directly at53 and54.
+It does not extend the phase<=52 contract of caps_forward_prefix. -/
+private theorem actual_ten_eighteen_impossible
+    (width : Nat) (rows : List (List Nat)) (hw4 : 4≤width)
+    (hc : capsB width rows=true) (k : Fin 3)
+    (hp : (rows.getD (53+80*k.val) []).take 4=[12,14,10,18]) : False := by
+  have hk := k.isLt
+  have edges : ∀ s : Nat, s<240 →
+      edgeB width s (rows.getD s [])
+        (rows.getD ((s+1)%240) [])=true := by
+    have hh := hc
+    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+    intro s hs
+    exact (List.all_eq_true.mp hh.2) s (List.mem_range.mpr hs)
+  have next_edge (s : Nat) (hs : s+1<240) :
+      edgeB width s (rows.getD s []) (rows.getD (s+1) [])=true := by
+    simpa only [Nat.mod_eq_of_lt hs] using edges s (by omega)
+  have prefix_edge (s : Nat) (hs : s+1<240) :
+      partialEdgeB s ((rows.getD s []).take 4)
+        ((rows.getD (s+1) []).take (4-advance s))
+        (norm ((rows.getD s []).drop 4).reverse (scalarCarry s)).2=true := by
+    exact edge_partial_prefix width s (rows.getD s []) (rows.getD (s+1) [])
+      4 (next_edge s hs) (by omega) (by decide) hw4
+  have next_time (s : Nat) : (s+80*k.val)+1=(s+1)+80*k.val := by omega
+  have a53 : advance (53+80*k.val)=0 := by
+    unfold advance
+    split <;> omega
+  have a54 : advance (54+80*k.val)=0 := by
+    unfold advance
+    split <;> omega
+  let c53 : Nat :=
+    (norm ((rows.getD (53+80*k.val) []).drop 4).reverse
+      (scalarCarry (53+80*k.val))).2
+  let c54 : Nat :=
+    (norm ((rows.getD (54+80*k.val) []).drop 4).reverse
+      (scalarCarry (54+80*k.val))).2
+  have e53 : partialEdgeB (53+80*k.val) [12,14,10,18]
+      ((rows.getD (54+80*k.val) []).take 4) c53=true := by
+    have h := prefix_edge (53+80*k.val) (by omega)
+    simpa only [a53,Nat.sub_zero,next_time 53,c53,hp] using h
+  have e54 : partialEdgeB (54+80*k.val)
+      ((rows.getD (54+80*k.val) []).take 4)
+      ((rows.getD (55+80*k.val) []).take 4) c54=true := by
+    have h := prefix_edge (54+80*k.val) (by omega)
+    simpa only [a54,Nat.sub_zero,next_time 54,c54] using h
+  have raw53 := partial_edge_forward _ _ _ _ e53
+  have raw54 := partial_edge_forward _ _ _ _ e54
+  have hc53 : c53<2 := Nat.lt_succ_of_le raw53.1
+  have hc54 : c54<2 := Nat.lt_succ_of_le raw54.1
+  have lower_prefix :
+      10≤((rows.getD (55+80*k.val) []).take 4).getD 3 0 := by
+    rw [raw54.2,raw53.2]
+    exact ten_eighteen_two_step_fourth_lower k ⟨c53,hc53⟩ ⟨c54,hc54⟩
+  have lower : 10≤(rows.getD (55+80*k.val) []).getD 3 0 := by
+    simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_take_of_lt (by decide : 3<4)] using lower_prefix
+  have third : (rows.getD (53+80*k.val) []).getD 2 0=10 := by
+    have h := congrArg (fun q : List Nat => q.getD 2 0) hp
+    simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_take_of_lt (by decide : 2<4)] using h
+  have history := OuterThird53Ports.caps_high_port_history
+    width rows (by omega) hc k
+  have zero : highCarry (55+80*k.val) (rows.getD (55+80*k.val) []) 3=0 := by
+    simpa [OuterThird53Ports.CarryHistory,third] using history
+  have clock55 : clock (55+80*k.val)=0 := by
+    unfold clock
+    split <;> omega
+  have cell := edge_original_cell width (55+80*k.val)
+    (rows.getD (55+80*k.val) []) (rows.getD ((55+80*k.val)+1) [])
+    (next_edge (55+80*k.val) (by omega)) clock55 3 (by omega)
+  have high_record := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp cell.2.1
+  have high_equation :
+      highCarry (55+80*k.val) (rows.getD (55+80*k.val) []) 3 =
+        ((rows.getD (55+80*k.val) []).getD 3 0+
+          highCarry (55+80*k.val) (rows.getD (55+80*k.val) []) 4)/10 :=
+    high_record.2.2.2
+  exact nonzero_quotient_contradiction _ _ _ lower high_equation zero
+
+theorem caps_phase53_ten_eighteen_impossible
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hp : (rows.getD (b+53) []).take 4=[12,14,10,18]) : False := by
+  obtain ⟨k,hk⟩ : ∃ k : Fin 3, b=80*k.val := by
+    rcases hb with rfl | rfl | rfl
+    · exact ⟨⟨0,by decide⟩,rfl⟩
+    · exact ⟨⟨1,by decide⟩,rfl⟩
+    · exact ⟨⟨2,by decide⟩,rfl⟩
+  have prefix53 : (rows.getD (53+80*k.val) []).take 4=[12,14,10,18] := by
+    simpa only [hk,Nat.add_comm] using hp
+  exact actual_ten_eighteen_impossible width rows
+    (caps_width_four width rows hc) hc k prefix53
+
+/-- A necessary next-cell restriction for the accepted third53=10 branch.
+No fourth-cell or additional carry premise is required. -/
+theorem caps_phase53_ten_fourth_ne_eighteen
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hthird : (rows.getD (b+53) []).getD 2 0=10) :
+    (rows.getD (b+53) []).getD 3 0≠18 := by
+  intro hfourth
+  let q := rows.getD (b+53) []
+  have hw4 := caps_width_four width rows hc
+  have pair := Terminal53CarryDomain.caps_phase53_pair_domain width rows hc b hb
+  rw [hthird] at pair
+  have second : q.getD 1 0=14 := by
+    simpa [Terminal53CarryDomain.pairDomain] using pair
+  have profile := Terminal53Caps.caps_offset_terminal_profile width rows hc b hb
+  have member := profile 53 (by decide) (by decide)
+  change q.take 2∈[[12,10],[12,14]] at member
+  have alternatives : q.take 2=[12,10] ∨ q.take 2=[12,14] := by
+    simpa only [List.mem_cons,List.not_mem_nil,or_false] using member
+  have prefix2 : q.take 2=[12,14] := by
+    rcases alternatives with low | high
+    · have h := congrArg (fun r : List Nat => r.getD 1 0) low
+      have ten : q.getD 1 0=10 := by
+        simpa only [List.getD_eq_getElem?_getD,
+          List.getElem?_take_of_lt (by decide : 1<2)] using h
+      omega
+    · exact high
+  have hlen : q.length=width :=
+    (caps_head_data width rows hc (b+53)
+      (by rcases hb with rfl | rfl | rfl <;> omega)).source_length
+  have prefix4 := prefix_four_of_two q (by rw [hlen]; exact hw4)
+    prefix2 hthird hfourth
+  exact caps_phase53_ten_eighteen_impossible width rows hc b hb prefix4
+
+#print axioms ten_eighteen_two_step_fourth_lower
+#print axioms nonzero_quotient_contradiction
+#print axioms prefix_four_of_two
+#print axioms actual_ten_eighteen_impossible
+#print axioms caps_phase53_ten_eighteen_impossible
+#print axioms caps_phase53_ten_fourth_ne_eighteen
+end W20ScalarT240.Terminal53TenEighteenCut

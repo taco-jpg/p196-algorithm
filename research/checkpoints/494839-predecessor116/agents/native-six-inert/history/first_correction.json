@@ -1,0 +1,87 @@
+{
+  "schema": "p196-cp114-controller-first-review-corrections-v1",
+  "before": {
+    "git_blob": "48233d08ee1a1698bc78f3bb586d636301fa612e",
+    "bytes": 39506,
+    "sha256": "3d70bc4ceedd6a3242906865a260684ea39066087e960d12b0d27a9bd03dc21f"
+  },
+  "after": {
+    "git_blob": "76c6f67cb03d2fd6ac9720aa41f6f4614e74bd8b",
+    "bytes": 41081,
+    "sha256": "0a4b0a0593fe873d93c463e66afd76d6ece1cef2830ca46745145ec0fe5a51a6"
+  },
+  "specifications": [
+    {
+      "label": "atomic unique temporary",
+      "before": "temporary = path.with_name(path.name + \".tmp\")",
+      "after": "temporary = path.with_name(path.name + \".tmp-\" + str(os.getpid()) + \"-\" + str(time.monotonic_ns()))"
+    },
+    {
+      "label": "archive root rejection",
+      "before": "    path = PurePosixPath(name)\n",
+      "after": "    require(name not in (\"\", \".\"), \"empty or root archive file name\")\n    path = PurePosixPath(name)\n"
+    },
+    {
+      "label": "HTTP error body",
+      "before": "        record.update(status=\"HTTP_ERROR\", http_status=error.code,\n                      elapsed_seconds=time.monotonic()-started)",
+      "after": "        record.update(status=\"HTTP_ERROR\", http_status=error.code,\n                      response_body=error.read(8192).decode(errors=\"replace\"),\n                      elapsed_seconds=time.monotonic()-started)"
+    },
+    {
+      "label": "post-exit log bound",
+      "before": "    require(process is not None and status is not None and usage is not None, \"missing process result\")\n    return {",
+      "after": "    require(process is not None and status is not None and usage is not None, \"missing process result\")\n    if reason is None and (stdout_path.stat().st_size > log_limit or stderr_path.stat().st_size > log_limit):\n        reason = \"LOG_LIMIT\"\n    return {"
+    },
+    {
+      "label": "tar deadline argument",
+      "before": "def read_foundation_tar(path, cache_files, selected, library, maximum_members, maximum_bytes):",
+      "after": "def read_foundation_tar(path, cache_files, selected, library, maximum_members, maximum_bytes, deadline=None):"
+    },
+    {
+      "label": "tar deadline and root directory",
+      "before": "            require(count <= maximum_members, \"inner member count\")\n            name = safe_name(member.name)",
+      "after": "            require(count <= maximum_members, \"inner member count\")\n            require(deadline is None or time.monotonic() <= deadline, \"original restoration wall limit\")\n            if member.isdir() and member.name in (\".\", \"./\"):\n                require(\".\" not in seen_names, \"duplicate inner root directory\")\n                seen_names.add(\".\")\n                continue\n            name = safe_name(member.name)"
+    },
+    {
+      "label": "foundation deadline argument",
+      "before": "def restore_foundation(bundle, work, output, library, token):",
+      "after": "def restore_foundation(bundle, work, output, library, token, deadline):"
+    },
+    {
+      "label": "foundation initial progress",
+      "before": "    archive = bundle[\"archive\"]\n",
+      "after": "    archive = bundle[\"archive\"]\n    progress = {\"status\": \"READING_COMMITTED_PARTS\", \"verified_parts\": 0, \"inner_stream_started\": False,\n                \"original_actions_artifact_downloads\": 0}\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n"
+    },
+    {
+      "label": "part deadline and progress",
+      "before": "        for index, part in enumerate(archive[\"parts\"]):\n            require(part[\"index\"] == index, \"retained part order\")",
+      "after": "        for index, part in enumerate(archive[\"parts\"]):\n            require(time.monotonic() <= deadline, \"original restoration wall limit\")\n            require(part[\"index\"] == index, \"retained part order\")"
+    },
+    {
+      "label": "part progress record",
+      "before": "            size += len(data)\n    require(size == archive[\"zip_bytes\"]",
+      "after": "            size += len(data)\n            progress.update(verified_parts=index+1, verified_part_bytes=size)\n            atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    require(size == archive[\"zip_bytes\"]"
+    },
+    {
+      "label": "inner start progress",
+      "before": "    inventory = read_foundation_tar(tar_path, cache[\"files\"], bundle[\"selected\"], library, 4096, 536870912)",
+      "after": "    progress.update(status=\"READING_EXACT_INNER_ONCE\", inner_stream_started=True)\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n    inventory = read_foundation_tar(tar_path, cache[\"files\"], bundle[\"selected\"], library, 4096, 536870912, deadline)"
+    },
+    {
+      "label": "inner complete progress",
+      "before": "    atomic_json(output / \"FOUNDATION_RESTORATION.json\", receipt)\n",
+      "after": "    atomic_json(output / \"FOUNDATION_RESTORATION.json\", receipt)\n    progress.update(status=\"EXACT_108_ORIGINALS_RESTORED\", selected_objects=108)\n    atomic_json(output / \"FOUNDATION_PROGRESS.json\", progress)\n"
+    },
+    {
+      "label": "deadline caller",
+      "before": "                                                  old_library, token)\n",
+      "after": "                                                  old_library, token, restore_started + 1800)\n"
+    },
+    {
+      "label": "process receipt before postchecks",
+      "before": "            row[\"execution\"] = process\n            verify_bytes(source.read_bytes()",
+      "after": "            row[\"execution\"] = process\n            atomic_json(directory / \"PROCESS.json\", process)\n            atomic_json(output / \"RESULT.json\", result)\n            verify_bytes(source.read_bytes()"
+    }
+  ],
+  "whole_inverse": true,
+  "execution": false
+}
