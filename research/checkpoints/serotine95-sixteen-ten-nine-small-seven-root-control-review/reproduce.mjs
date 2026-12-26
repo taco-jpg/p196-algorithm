@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const c=vm.createContext({});
+for(const p of ['evidence_utilities.js','python_region_parser.js','review_controls.js'])vm.runInContext(fs.readFileSync(new URL(p,import.meta.url),'utf8'),c);
+const manifest=JSON.parse(fs.readFileSync(new URL('INPUT_MANIFEST.json',import.meta.url),'utf8'));
+c.I=JSON.parse(manifest.parts.map(p=>fs.readFileSync(new URL(p.name,import.meta.url),'utf8')).join(''));
+const r=vm.runInContext('reviewFrontierFour(I,makeEvidenceUtilities(),defsGitBlob,pythonRegions)',c);
+const saved=JSON.parse(fs.readFileSync(new URL('COMBINED_REVIEW.json',import.meta.url),'utf8'));
+if(JSON.stringify(r)!==JSON.stringify(saved)||r.checks_failed)throw Error('current control review mismatch');
+console.log(JSON.stringify({status:r.status,checks:r.checks_passed,native_executions:0}));
