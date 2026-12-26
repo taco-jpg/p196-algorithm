@@ -1,0 +1,113 @@
+import P196.Direct196Overflow.AZeroJ4UpperModEleven
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact actual carry reflection, including the Int delay and started flag.
+The upper score reflects between j and WP-j+1. Each row's state reflection
+uses its own width.
+-/
+namespace Direct196Overflow.AZeroJ4UpperReflection
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroJ4UpperModEleven
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem actual_reflected_state
+    (L : Nat) (q : Nat → Nat) (j : Nat) (hj : j<L) :
+    actualState L q (L-j)=
+      ⟨(actualState L q j).overflow,(actualState L q j).high,
+        (actualState L q j).low,
+        if carry q L=0 then -1 else Int.ofNat (output q j),true⟩ := by
+  have back : L-(L-j)=j := by omega
+  have positive : 0<L-j := by omega
+  simp [actualState,back,extended,hj,positive]
+
+theorem physical_upper_reflected_score
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (haP : Admissible (W 1) (q 1))
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r<6 → W r=W 6)
+    (hP : carry (q 1) (W 1)=1)
+    (positive : 0<j) (within : j≤W 1) :
+    upperScore (fun r => actualState (W r) (q r) j)%11=
+      upperScore (fun r => actualState (W r) (q r) (W 1-j+1))%11 := by
+  let r := W 1-j
+  let s := fun a => actualState (W a) (q a) j
+  let t := fun a => actualState (W a) (q a) (r+1)
+  have reflectedInside : r<W 1 := by
+    dsimp [r]
+    omega
+  have previousInside : j-1<W 1 := by omega
+  have currentIndex : W 1-r=j := by
+    dsimp [r]
+    omega
+  have previousIndex : W 1-(j-1)=r+1 := by
+    dsimp [r]
+    omega
+  have highIndex : W 1-(r+1)=j-1 := by
+    dsimp [r]
+    omega
+  have sl : (s 1).low=carry (q 1) j := rfl
+  have sh : (s 1).high=carry (q 1) r := rfl
+  have tl : (t 1).low=carry (q 1) (r+1) := rfl
+  have th : (t 1).high=carry (q 1) (j-1) := by
+    change carry (q 1) (W 1-(r+1))=carry (q 1) (j-1)
+    rw [highIndex]
+  have currentState := actual_reflected_state (W 1) (q 1) r reflectedInside
+  rw [currentIndex] at currentState
+  have previousState := actual_reflected_state (W 1) (q 1) (j-1) previousInside
+  rw [previousIndex] at previousState
+  have sd : (s 1).delay.toNat=output (q 1) r := by
+    have delay := congrArg State.delay currentState
+    change (s 1).delay=
+      (if carry (q 1) (W 1)=0 then -1 else Int.ofNat (output (q 1) r)) at delay
+    rw [hP] at delay
+    change (s 1).delay=Int.ofNat (output (q 1) r) at delay
+    exact congrArg Int.toNat delay
+  have td : (t 1).delay.toNat=output (q 1) (j-1) := by
+    have delay := congrArg State.delay previousState
+    change (t 1).delay=
+      (if carry (q 1) (W 1)=0 then -1 else Int.ofNat (output (q 1) (j-1))) at delay
+    rw [hP] at delay
+    change (t 1).delay=Int.ofNat (output (q 1) (j-1)) at delay
+    exact congrArg Int.toNat delay
+  have inputReflection : q 1 r=q 1 (j-1) := by
+    have symmetry := haP.2.2.2.1 r reflectedInside
+    have index : W 1-1-r=j-1 := by
+      dsimp [r]
+      omega
+    simpa only [index] using symmetry
+  have previousStep : (j-1)+1=j := by omega
+  have currentOutput := column_equation (q 1) r
+  have previousOutput := column_equation (q 1) (j-1)
+  rw [previousStep] at previousOutput
+  have weights : pCarryWeight (s 1)+11*((t 1).low+(t 1).high)=
+      pCarryWeight (t 1)+11*((s 1).low+(s 1).high) := by
+    unfold pCarryWeight
+    rw [sl,sh,sd,tl,th,td]
+    omega
+  have swapped : ∀ a, 2≤a → a<6 →
+      (s a).high=(t a).low ∧ (t a).high=(s a).low := by
+    intro a ha h6
+    have width := hsame a ha h6
+    have fit : j<W a := by omega
+    have index : W a-j=r+1 := by
+      dsimp [r]
+      omega
+    have state := actual_reflected_state (W a) (q a) j fit
+    rw [index] at state
+    have low := congrArg State.low state
+    have high := congrArg State.high state
+    exact ⟨low.symm,high⟩
+  have lc := swapped 2 (by decide) (by decide)
+  have kc := swapped 3 (by decide) (by decide)
+  have jc := swapped 4 (by decide) (by decide)
+  have ic := swapped 5 (by decide) (by decide)
+  have upperWeight : upperLow s+upperHigh s=upperLow t+upperHigh t := by
+    unfold upperLow upperHigh
+    omega
+  change upperScore s%11=upperScore t%11
+  unfold upperScore
+  omega
+
+end Direct196Overflow.AZeroJ4UpperReflection

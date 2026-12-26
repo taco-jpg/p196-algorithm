@@ -1,0 +1,95 @@
+import P196.Direct196Overflow.AZeroJ4ZeroFLowerTransport
+import P196.Direct196Overflow.AZeroNongrowingHighMargin
+import P196.Direct196Overflow.AZeroLowPositiveTailHighTrap
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The physical ZeroF lower profile retains only its complete Zero and
+Sixteen alternatives under the same global binary-D row.
+Current H.high1 supplies current lower fits. Only in the Eleven arm,
+successor G01 and the original H-to-G width gap supply the next lower
+fits needed by the shared lower-tail obstruction.
+No P/L fit, upper profile, or additional future-binary hypothesis is used.
+-/
+namespace Direct196Overflow.AZeroJ4ZeroFLowerPhysical
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroNongrowingHighMargin
+open Direct196Overflow.AZeroLowPositiveTailHighTrap
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem physical_zero_f_lower_avoids_eleven
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 7=W 6+1)
+    (hmin : ∀ r, 6≤r → r<11 → W 6≤W r)
+    (hFE : W 8≤W 9)
+    (hbinary : ∀ j, j<W 10 → q 10 j=0 ∨ q 10 j=11)
+    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) i)) :
+    (ZeroFLowerProfile (fun r => actualState (W r) (q r) i) ∧
+      ((q 10 i=0 ∨ q 10 i=11) → PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))) ∧
+    (∀ r, 6≤r → r<11 → i<W r) ∧
+    PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧
+    (PNineLowerZero (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∨
+      PNineLowerSixteen (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧
+    ¬ PNineLowerEleven (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) := by
+  have hHhigh : (actualState (W 6) (q 6) i).high=1 :=
+    hprofile.1.2.2.1
+  have fitH : i<W 6 := by
+    by_cases hi : i<W 6
+    · exact hi
+    · have hz : W 6-i=0 := by omega
+      have hzero : carry (q 6) (W 6-i)=0 := by
+        rw [hz]
+        rfl
+      have hone : carry (q 6) (W 6-i)=1 := hHhigh
+      omega
+  have fitCurrent : ∀ r, 6≤r → r<11 → i<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le fitH (hmin r hr h11)
+  have ht : ∀ r, 6≤r → r<10 →
+      Transition (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)) := by
+    intro r hr h10
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      i (fitCurrent r hr (by omega))
+  have he : ∀ r, 6≤r → r<10 →
+      emit (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)).high=q (r+1) i := by
+    intro r hr h10
+    have hm := hcols r (by omega) i
+      (fitCurrent (r+1) (by omega) (by omega))
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      i (fitCurrent r hr (by omega))).trans hm.symm
+  have retained := zero_f_lower_next_rows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) hprofile ht he
+  have terminal : q 10 i=0 ∨ q 10 i=11 :=
+    hbinary i (fitCurrent 10 (by decide) (by decide))
+  have rows : PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) := retained.2 terminal
+  have noEleven : ¬ PNineLowerEleven (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) := by
+    intro hEleven
+    rcases hEleven with ⟨_,_,_,_,_,_,hc,gc,fc,ec⟩
+    have margin := nongrowing_high_margin (q 7) (W 7) (i+1)
+      (ha 7 (by decide)) gc.1 gc.2.2
+    have fitHNext : i+1<W 6 := by omega
+    have fitNext : ∀ r, 6≤r → r<11 → i+1<W r := by
+      intro r hr h11
+      exact Nat.lt_of_lt_of_le fitHNext (hmin r hr h11)
+    have profileNext : LowPositiveTail (fun r => actualState (W r) (q r) (i+1)) := ⟨hc,gc,fc,ec⟩
+    have terminalNext : q 10 (i+1)=0 ∨ q 10 (i+1)=11 :=
+      hbinary (i+1) (fitNext 10 (by decide) (by decide))
+    exact physical_low_positive_tail_not_binary W q (i+1)
+      ha hcols fitNext hFE profileNext terminalNext
+  have reduced : PNineLowerZero (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∨
+      PNineLowerSixteen (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) := by
+    rcases rows with hz | h11 | hs
+    · exact Or.inl hz
+    · exact False.elim (noEleven h11)
+    · exact Or.inr hs
+  exact ⟨retained,fitCurrent,rows,reduced,noEleven⟩
+
+end Direct196Overflow.AZeroJ4ZeroFLowerPhysical

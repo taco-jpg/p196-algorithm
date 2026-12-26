@@ -1,0 +1,94 @@
+import P196.Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFContinuation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Attach the ElevenZeroF continuation to the same physical rows.
+The successor P fit follows from its low0 versus growing boundary carry1.
+P-width dominance then supplies all successor fits. If L has exactly one
+more column than P, the forced P18 and next L.high1 give one further P fit.
+The binaryD condition remains conclusion-side.
+-/
+namespace Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFPhysical
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFContinuation
+set_option autoImplicit false
+set_option Elab.async false
+
+theorem physical_p_one_eleven_zero_f_successor_rows
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hfitP : j<W 1)
+    (hwidth : ∀ r, 1≤r → r<11 → W 1≤W r)
+    (hrow : POneNextElevenZeroF (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) :
+    (POneNextElevenZeroF (fun r => actualState (W r) (q r) j) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j) ∧
+      ElevenZeroFUpperNext (fun r => actualState (W r) (q r) (j+2)) (fun r => q r (j+1)) ∧
+      ((q 10 (j+1)=0 ∨ q 10 (j+1)=11) →
+        PNineLowerRows (fun r => actualState (W r) (q r) (j+1)) (fun r => actualState (W r) (q r) (j+2)) (fun r => q r (j+1)) ∧
+        (ElevenZeroFNextZero (fun r => actualState (W r) (q r) (j+1)) (fun r => actualState (W r) (q r) (j+2)) (fun r => q r (j+1)) ∨
+         ElevenZeroFNextEleven (fun r => actualState (W r) (q r) (j+1)) (fun r => actualState (W r) (q r) (j+2)) (fun r => q r (j+1))))) ∧
+    (∀ r, 1≤r → r<11 → j+1<W r) ∧
+    (W 2=W 1+1 → j+2<W 1) := by
+  let s := fun r => actualState (W r) (q r) j
+  let t := fun r => actualState (W r) (q r) (j+1)
+  let u := fun r => actualState (W r) (q r) (j+2)
+  let a := fun r => q r j
+  let b := fun r => q r (j+1)
+  have pc : POneGrowthCut (t 1) 0 1 0 := hrow.1.2.2
+  have nextP : j+1<W 1 := by
+    by_cases hn : j+1<W 1
+    · exact hn
+    · have eP : W 1=j+1 := by omega
+      have low : carry (q 1) (j+1)=0 := pc.2.1
+      have over : carry (q 1) (W 1)=1 := pc.1
+      rw [eP] at over
+      omega
+  have nextFit : ∀ r, 1≤r → r<11 → j+1<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le nextP (hwidth r hr h11)
+  have ht : ∀ r, 1≤r → r<10 → Transition (t r) (b r) (u r) := by
+    intro r hr h10
+    have h11 : r<11 := by omega
+    exact actual_transition_full (W r) (q r) (ha r h11) (j+1)
+      (nextFit r hr h11)
+  have he : ∀ r, 1≤r → r<10 →
+      emit (t r) (b r) (u r).high=b (r+1) := by
+    intro r hr h10
+    have h11 : r<11 := by omega
+    exact (actual_emit_full (W r) (q r) (ha r h11) (j+1)
+      (nextFit r hr h11)).trans
+        (hcols r h10 (j+1) (nextFit (r+1) (by omega) (by omega))).symm
+  have raw := p_one_eleven_zero_f_successor_rows s t u a b hrow ht he
+  refine ⟨raw,nextFit,?_⟩
+  intro hgap
+  by_cases hn : j+2<W 1
+  · exact hn
+  · have eP : W 1=j+2 := by omega
+    have last : W 1-1=j+1 := by omega
+    have p18 : q 1 (j+1)=18 := raw.2.1.1
+    have pOuter : q 1 0=18 := by
+      have sym : q 1 0=q 1 (W 1-1) := by
+        simpa only [Nat.sub_zero] using
+          (ha 1 (by decide)).2.2.2.1 0 (ha 1 (by decide)).1
+      rw [last] at sym
+      exact sym.trans p18
+    have pCarry : carry (q 1) 1=1 := by
+      simp only [carry,pOuter,Nat.add_zero,Nat.reduceDiv]
+    have outer := _root_.FoldedDecimal.next_column_overflow_outer
+      (q 1) (W 1) (ha 1 (by decide)).1 pc.1
+    have lOuter : q 2 0=9 := by
+      have hm := hcols 1 (by decide) 0 (ha 2 (by decide)).1
+      omega
+    rcases raw.2.1 with ⟨_,_,_,_,_,_,_,lc,_,_,_,_,_⟩
+    have high : carry (q 2) (W 2-(j+2))=1 := lc.2.2
+    have gap : W 2-(j+2)=1 := by omega
+    rw [gap] at high
+    have lCarry : carry (q 2) 1=0 := by
+      simp only [carry,lOuter,Nat.add_zero,Nat.reduceDiv]
+    omega
+
+end Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFPhysical
