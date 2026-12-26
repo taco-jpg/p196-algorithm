@@ -1,0 +1,256 @@
+import P196.Foundations.LychrelDigitSums
+
+namespace P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction
+
+open DecimalDigits FoldedDecimal Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! This specific27-column oldest folded prefix has no admissible predecessor.
+Both overflow clocks are checked. This is not an exclusion of all seven-
+predecessor terminal windows. Source only; native verification is pending. -/
+
+def forbiddenPrefix : Nat → Nat
+  | 0 => 3
+  | 1 => 0
+  | 2 => 4
+  | 3 => 15
+  | 4 => 1
+  | 5 => 17
+  | 6 => 1
+  | 7 => 13
+  | 8 => 16
+  | 9 => 10
+  | 10 => 1
+  | 11 => 3
+  | 12 => 7
+  | 13 => 6
+  | 14 => 6
+  | 15 => 7
+  | 16 => 3
+  | 17 => 1
+  | 18 => 10
+  | 19 => 16
+  | 20 => 13
+  | 21 => 1
+  | 22 => 17
+  | 23 => 1
+  | 24 => 15
+  | 25 => 4
+  | 26 => 0
+  | _ => 0
+
+private theorem local_constraints
+    (p : Nat → Nat) (L i q a b : Nat)
+    (ha : Admissible L p) (hng : carry p L = 0) (hi : i < L)
+    (hq : nextColumns p L i = q)
+    (hlo : carry p i = a) (hhi : carry p (L - i) = b) :
+    ∃ x : Fin 19, ∃ y : Fin 2,
+      carry p (i + 1) = (x.val + a) / 10 ∧
+      carry p (L - (i + 1)) = y.val ∧
+      (x.val + y.val) / 10 = b ∧
+      (x.val + a) % 10 + (x.val + y.val) % 10 = q := by
+  have hx : p i < 19 := Nat.lt_succ_of_le (ha.2.2.1 i hi)
+  have hy : carry p (L - (i + 1)) < 2 :=
+    Nat.lt_succ_of_le
+      (carry_bounded p L ha.2.2.1 (L - (i + 1)) (Nat.sub_le L (i + 1)))
+  have hindex : L - 1 - i = L - (i + 1) := by omega
+  have ht := folded_carry_transition p L i hi ha.2.2.2.1
+  have he := folded_emission_no_overflow p L i hi ha.2.2.2.1 hng
+  refine ⟨⟨p i, hx⟩, ⟨carry p (L - (i + 1)), hy⟩, ?_, rfl, ?_, ?_⟩
+  · simpa only [hlo] using ht.1
+  · simpa only [hindex, hhi] using ht.2.symm
+  · simpa only [hlo, hindex] using he.symm.trans hq
+
+private theorem transfer
+    (p : Nat → Nat) (L i q a b c d : Nat)
+    (ha : Admissible L p) (hng : carry p L = 0) (hi : i < L)
+    (hq : nextColumns p L i = q)
+    (hlo : carry p i = a) (hhi : carry p (L - i) = b)
+    (checked : ∀ x : Fin 19, ∀ y : Fin 2,
+      (x.val + y.val) / 10 = b →
+      (x.val + a) % 10 + (x.val + y.val) % 10 = q →
+      (x.val + a) / 10 = c ∧ y.val = d) :
+    carry p (i + 1) = c ∧ carry p (L - (i + 1)) = d := by
+  obtain ⟨x, y, hlow, hhigh, hback, hem⟩ :=
+    local_constraints p L i q a b ha hng hi hq hlo hhi
+  have hc := checked x y hback hem
+  exact ⟨hlow.trans hc.1, hhigh.trans hc.2⟩
+
+private theorem nongrowing_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hL : 27 ≤ L) (hng : carry p L = 0)
+    (hp : ∀ i : Nat, i < 27 → nextColumns p L i = forbiddenPrefix i) : False := by
+  have s1 := transfer p L 0 3 0 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 0 < 27) hL)
+    (hp 0 (by decide)) (by rfl) hng (by decide)
+  have s2 := transfer p L 1 0 0 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 1 < 27) hL)
+    (hp 1 (by decide)) s1.1 s1.2 (by decide)
+  have s3 := transfer p L 2 4 1 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 2 < 27) hL)
+    (hp 2 (by decide)) s2.1 s2.2 (by decide)
+  have s4 := transfer p L 3 15 0 1 1 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 3 < 27) hL)
+    (hp 3 (by decide)) s3.1 s3.2 (by decide)
+  have s5 := transfer p L 4 1 1 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 4 < 27) hL)
+    (hp 4 (by decide)) s4.1 s4.2 (by decide)
+  have s6 := transfer p L 5 17 1 0 0 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 5 < 27) hL)
+    (hp 5 (by decide)) s5.1 s5.2 (by decide)
+  have s7 := transfer p L 6 1 0 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 6 < 27) hL)
+    (hp 6 (by decide)) s6.1 s6.2 (by decide)
+  have s8 := transfer p L 7 13 0 1 1 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 7 < 27) hL)
+    (hp 7 (by decide)) s7.1 s7.2 (by decide)
+  have s9 := transfer p L 8 16 1 1 1 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 8 < 27) hL)
+    (hp 8 (by decide)) s8.1 s8.2 (by decide)
+  have s10 := transfer p L 9 10 1 1 1 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 9 < 27) hL)
+    (hp 9 (by decide)) s9.1 s9.2 (by decide)
+  have s11 := transfer p L 10 1 1 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 10 < 27) hL)
+    (hp 10 (by decide)) s10.1 s10.2 (by decide)
+  have s12 := transfer p L 11 3 1 0 0 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 11 < 27) hL)
+    (hp 11 (by decide)) s11.1 s11.2 (by decide)
+  have s13 := transfer p L 12 7 0 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 12 < 27) hL)
+    (hp 12 (by decide)) s12.1 s12.2 (by decide)
+  have s14 := transfer p L 13 6 0 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 13 < 27) hL)
+    (hp 13 (by decide)) s13.1 s13.2 (by decide)
+  have s15 := transfer p L 14 6 1 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 14 < 27) hL)
+    (hp 14 (by decide)) s14.1 s14.2 (by decide)
+  have s16 := transfer p L 15 7 0 1 1 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 15 < 27) hL)
+    (hp 15 (by decide)) s15.1 s15.2 (by decide)
+  have s17 := transfer p L 16 3 1 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 16 < 27) hL)
+    (hp 16 (by decide)) s16.1 s16.2 (by decide)
+  have s18 := transfer p L 17 1 1 0 0 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 17 < 27) hL)
+    (hp 17 (by decide)) s17.1 s17.2 (by decide)
+  have s19 := transfer p L 18 10 0 0 0 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 18 < 27) hL)
+    (hp 18 (by decide)) s18.1 s18.2 (by decide)
+  have s20 := transfer p L 19 16 0 0 0 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 19 < 27) hL)
+    (hp 19 (by decide)) s19.1 s19.2 (by decide)
+  have s21 := transfer p L 20 13 0 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 20 < 27) hL)
+    (hp 20 (by decide)) s20.1 s20.2 (by decide)
+  have s22 := transfer p L 21 1 0 1 1 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 21 < 27) hL)
+    (hp 21 (by decide)) s21.1 s21.2 (by decide)
+  have s23 := transfer p L 22 17 1 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 22 < 27) hL)
+    (hp 22 (by decide)) s22.1 s22.2 (by decide)
+  have s24 := transfer p L 23 1 1 0 0 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 23 < 27) hL)
+    (hp 23 (by decide)) s23.1 s23.2 (by decide)
+  have s25 := transfer p L 24 15 0 0 0 1 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 24 < 27) hL)
+    (hp 24 (by decide)) s24.1 s24.2 (by decide)
+  have s26 := transfer p L 25 4 0 1 1 0 ha hng
+    (Nat.lt_of_lt_of_le (by decide : 25 < 27) hL)
+    (hp 25 (by decide)) s25.1 s25.2 (by decide)
+  obtain ⟨x, y, _hlow, _hhigh, hback, hem⟩ :=
+    local_constraints p L 26 0 1 0 ha hng
+      (Nat.lt_of_lt_of_le (by decide : 26 < 27) hL)
+      (hp 26 (by decide)) s26.1 s26.2
+  have impossible : ∀ x : Fin 19, ∀ y : Fin 2,
+      (x.val + y.val) / 10 = 0 →
+      (x.val + 1) % 10 + (x.val + y.val) % 10 = 0 → False := by decide
+  exact impossible x y hback hem
+
+private theorem growing_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hL : 27 ≤ L) (hg : carry p L = 1)
+    (hzero : nextColumns p L 0 = 3)
+    (hone : nextColumns p L 1 = 0) : False := by
+  have hlast : L - 1 < L := by have := ha.1; omega
+  have hb := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have hfirst := carry_bounded p L ha.2.2.1 1 (by omega)
+  have houter := next_column_overflow_outer p L ha.1 hg
+  rw [hzero] at houter
+  have hback := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2
+  simp only [Nat.sub_zero, hg] at hback
+  have hpzero : p 0 = 12 := by omega
+  have hsym : p (L - 1) = p 0 := by
+    simpa only [Nat.sub_zero] using (ha.2.2.2.1 0 ha.1).symm
+  have he := folded_emission_overflow p L 1 (by omega) hg
+  have hext : extended p L (L - 1) = (p 0 + carry p (L - 1)) % 10 := by
+    simp only [extended, if_pos hlast, output, hsym]
+  rw [hone, hext, hpzero] at he
+  omega
+
+/-- Every digit splitting of this specific folded prefix lacks a predecessor. -/
+theorem forbidden_oldest_prefix_no_predecessor
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (hL : 27 ≤ L)
+    (hp : ∀ i : Nat, i < 27 → nextColumns p L i = forbiddenPrefix i) : False := by
+  have hb := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  by_cases hng : carry p L = 0
+  · exact nongrowing_impossible p L ha hL hng hp
+  · have hg : carry p L = 1 := by omega
+    exact growing_impossible p L ha hL hg (hp 0 (by decide)) (hp 1 (by decide))
+
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+/-- This forbidden oldest prefix cannot occur on any original196 orbit row. -/
+theorem actual196_row_cannot_have_oldest_prefix
+    (k : Nat) (d : Nat → Nat) (W : Nat)
+    (hc : Canonical (orbit 196 k) d W) (hW : 28 ≤ W)
+    (hp : ∀ i : Nat, i < 27 → columnSum d W i = forbiddenPrefix i) : False := by
+  cases k with
+  | zero =>
+    have hlength := DecimalQuantitativeMass.decimalLength_of_canonical 196 d W hc
+    obtain ⟨e, L, he, _, hupp⟩ := DecimalWidthGrowth.numeric196_width_bounds 0
+    have hlength' := DecimalQuantitativeMass.decimalLength_of_canonical 196 e L he
+    omega
+  | succ k =>
+    have hpos := DecimalDigits.orbit_positive 196 (by decide) k
+    obtain ⟨e, L, hprev⟩ := canonical_exists (orbit 196 k) hpos
+    let p : Nat → Nat := columnSum e L
+    have ha : Admissible L p :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) e L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) e p L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth p L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth p L) hf)
+    subst W
+    have hmax : nextWidth p L ≤ L + 1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL : 27 ≤ L := by omega
+    apply forbidden_oldest_prefix_no_predecessor p L ha hL
+    intro i hi
+    have hfit : i < nextWidth p L := by omega
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth p L) hcur hf i hfit
+    exact (hcols i hfit).symm.trans (heq.symm.trans (hp i hi))
+
+#print axioms P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction.forbidden_oldest_prefix_no_predecessor
+#print axioms P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction.actual196_row_cannot_have_oldest_prefix
+
+end P196.Actual196NongrowthAdjacency.OldestSeedFoldedPrefixImageObstruction
