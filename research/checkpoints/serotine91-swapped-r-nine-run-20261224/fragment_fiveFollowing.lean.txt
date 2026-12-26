@@ -1,0 +1,106 @@
+def FiveFollowingProfile (a e u : Nat → Nat) (A E L i : Nat) : Prop :=
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := (i+1)+1
+  let eta := carry u (L-(j+1))
+  let theta := carry T (L-(j+1))
+  let phi := carry R (L-(j+1))
+  a j=14 ∧ e j=4 ∧ u j=10 ∧
+  carry a j=0 ∧ carry a (A-j)=1 ∧ carry a (j+1)=1 ∧ carry e (j+1)=0 ∧ carry e (E-j)=0 ∧
+  OrdinaryNinePorts Q L j ∧ OrdinaryNineStepProfile Q L j ∧
+  (Q j=2 ∨ Q j=4 ∨ Q j=9) ∧
+  carry u (j+1)=1 ∧ carry T (j+1)=0 ∧ carry R (j+1)=0 ∧
+  ((eta=0 ∧ T j=0 ∧ phi=0 ∧ R j=1+theta ∧
+      Q j=2+2*theta ∧ (Q j=2 ∨ Q j=4)) ∨
+   (eta=1 ∧ theta=1 ∧ phi=1 ∧ T j=1 ∧ R j=4 ∧ Q j=9))
+
+theorem same_rows_swapped_r_five_following
+    (a e u : Nat → Nat) (A E L i k : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hQg : carry (nextColumns (nextColumns (nextColumns u L) L) L) L=1)
+    (hS0 : carry (nextColumns (nextColumns (nextColumns (nextColumns u L) L) L) L) (L+1)=0)
+    (hZ0 : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns u L) L) L) L) (L+1)) (L+1)=0)
+    (hSmall : let Q := nextColumns (nextColumns (nextColumns u L) L) L
+      ∀ j, j<L+1 → nextColumns (nextColumns (nextColumns Q L) (L+1)) (L+1) j≤9)
+    (hroom : (i+1)+1<A)
+    (hPoint : SwappedRPoint a e u A E L i k)
+    (hFive : u (i+1)=5) :
+    FiveFollowingProfile a e u A E L i := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hT0
+  change carry R L=0 at hR0
+  change carry Q L=1 at hQg
+  change carry (nextColumns Q L) (L+1)=0 at hS0
+  change carry (nextColumns (nextColumns Q L) (L+1)) (L+1)=0 at hZ0
+  change (∀ j, j<L+1 → nextColumns (nextColumns (nextColumns Q L) (L+1)) (L+1) j≤9) at hSmall
+  obtain ⟨hProfile,hPorts,_hOrdinary,_hELower,_hEUpper,_hFour,hFiveIncoming,_hNine⟩ := hPoint
+  obtain ⟨_hk,_hAPrev,_hALowPrev,_hABackPrev,hANine,hABack,
+    hALow,hABackNext,hEFifteen,hELow,hEBack⟩ := hFiveIncoming hFive
+  obtain ⟨hUL,hUB,hTL,hTB,hRL,hRB,hQNine⟩ :=
+    swapped_profile_five u L (i+1) hProfile hFive
+  have wU : nextWidth u L=L := by simp [nextWidth,hU0]
+  have wT : nextWidth T L=L := by simp [nextWidth,hT0]
+  have wR : nextWidth R L=L := by simp [nextWidth,hR0]
+  have hT : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hR : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hT
+  have hQ : Admissible L Q := by
+    simpa only [wR] using NormalizationBridge.admissible_next R L hR
+  have hNext := ordinary_nine_prefix_boundary Q L (i+1) hQ (by omega)
+    hQg hS0 hZ0 hSmall hPorts 1 (by omega) (by
+      intro j hji hj
+      have hEq : j=i+1 := by omega
+      subst j
+      exact hQNine)
+  obtain ⟨hU10,hQCover,hULNext,hTLNext,hRLNext,hOutput⟩ :=
+    physical_five_exit_next_at u L ((i+1)+1) hu (by omega)
+      hU0 hT0 hR0 hUL hUB hTL hTB hRL hRB hNext.2.1
+  have hjE : (i+1)+1<E := by omega
+  have hjL : (i+1)+1<L := by omega
+  have hPrevious : ((i+1)+1)-1=i+1 := by omega
+  have hAGrowth := growth_identity a A ((i+1)+1) ha hag (by omega) hroom
+  rw [hPrevious,hae ((i+1)+1) hjE,hABack,hANine,hABackNext] at hAGrowth
+  have hEOutput : e ((i+1)+1)=output a ((i+1)+1) := by omega
+  have hAOut := output_bounded a ((i+1)+1)
+  have hEBound : e ((i+1)+1)≤9 := by omega
+  have hEGrowth := growth_identity e E ((i+1)+1) he heg (by omega) hjE
+  rw [hPrevious,heu ((i+1)+1) hjL,hEBack,hEFifteen,hU10] at hEGrowth
+  have hEReflection := back_equation e E ((i+1)+1) he hjE
+  have _hEBoundBit := carry_bounded e E he.2.2.1 (E-((i+1)+1)) (Nat.sub_le E ((i+1)+1))
+  have hENextBound := carry_bounded e E he.2.2.1 (E-(((i+1)+1)+1)) (Nat.sub_le E (((i+1)+1)+1))
+  have hEOut : output e ((i+1)+1)=(e ((i+1)+1)+1)%10 := by
+    simp only [output,hELow]
+  have hEBackZero : carry e (E-((i+1)+1))=0 := by
+    by_cases hz : carry e (E-((i+1)+1))=0
+    · exact hz
+    · have hE9 : e ((i+1)+1)=9 := by omega
+      rw [hE9] at hEOut
+      omega
+  have hEFour : e ((i+1)+1)=4 := by omega
+  have hELowNext : carry e (((i+1)+1)+1)=0 := by
+    change (e ((i+1)+1)+carry e ((i+1)+1))/10=0
+    rw [hEFour,hELow]
+  have hAReflection := back_equation a A ((i+1)+1) ha hroom
+  rw [hABackNext] at hAReflection
+  have hAHigh := carry_bounded a A ha.2.2.1 (A-(((i+1)+1)+1)) (Nat.sub_le A (((i+1)+1)+1))
+  have hABound := ha.2.2.1 ((i+1)+1) hroom
+  have hAOutEq : output a ((i+1)+1)=a ((i+1)+1)%10 := by
+    simp only [output,hALow,Nat.add_zero]
+  have hAFourteen : a ((i+1)+1)=14 := by omega
+  have hALowNext : carry a (((i+1)+1)+1)=1 := by
+    change (a ((i+1)+1)+carry a ((i+1)+1))/10=1
+    rw [hAFourteen,hALow]
+  exact ⟨hAFourteen,hEFour,hU10,hALow,hABackNext,hALowNext,hELowNext,hEBackZero,
+    hNext.1,hNext.2,hQCover,hULNext,hTLNext,hRLNext,hOutput⟩
+

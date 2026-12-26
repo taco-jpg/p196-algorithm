@@ -1,0 +1,124 @@
+private theorem first_five_scalar (x k b c p d : Nat)
+    (hk : k=4 ∨ k=5)
+    (_hx : x≤18) (_hb : b≤1) (_hc : c≤1) (_hd : d≤1)
+    (_hback : c=(x+d)/10) (_hlow : p=(x+b)/10)
+    (_hbalance : x+k+c=15+10*p) :
+    k=5 ∧ x=9 ∧ b=0 ∧ c=1 ∧ p=0 ∧ d=1 := by
+  rcases hk with hk4 | hk5
+  · omega
+  · have hp0 : p=0 := by omega
+    have hc1 : c=1 := by
+      by_cases hc0 : c=0
+      · have hx10 : x=10 := by omega
+        have hWrong : 0=(10+d)/10 := by simpa only [hc0,hx10] using _hback
+        omega
+      · omega
+    have hx9 : x=9 := by omega
+    have hb0 : b=0 := by
+      rw [hx9,hp0] at _hlow
+      omega
+    have hd1 : d=1 := by
+      rw [hx9,hc1] at _hback
+      omega
+    exact ⟨hk5,hx9,hb0,hc1,hp0,hd1⟩
+
+private theorem incoming_nine_step
+    (a e u : Nat → Nat) (A E L i k : Nat)
+    (ha : Admissible A a) (he : Admissible E e)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hroom : i+1<A) (hstate : IncomingNineState a e A E i k) :
+    9≤e (i+1) ∧ e (i+1)≤k+10 ∧
+    (u (i+1)≤5 ∨ u (i+1)=9) ∧
+    (u (i+1)=9 → IncomingNineState a e A E (i+1) (9-k)) ∧
+    (u (i+1)=4 → FourIncomingProfile a e A E i k) ∧
+    (u (i+1)=5 → FiveIncomingProfile a e A E i k) := by
+  obtain ⟨hk,haPrevious,haLow,hePrevious,heLow,heBackPrevious,heBack⟩ := hstate
+  have hiE : i+1<E := by omega
+  have hiL : i+1<L := by omega
+  have hprev : (i+1)-1=i := by omega
+  have haOut := output_bounded a (i+1)
+  have haLowBound := carry_bounded a A ha.2.2.1 (i+1) (by omega)
+  have haBack := carry_bounded a A ha.2.2.1 (A-(i+1)) (Nat.sub_le A (i+1))
+  have haNextLow := carry_bounded a A ha.2.2.1 ((i+1)+1) (by omega)
+  have haNextBack := carry_bounded a A ha.2.2.1 (A-((i+1)+1)) (Nat.sub_le A ((i+1)+1))
+  have heBalance := growth_identity a A (i+1) ha hag (by omega) hroom
+  rw [hprev,hae (i+1) hiE,haPrevious] at heBalance
+  have hkUpper : k≤5 := by rcases hk with h4 | h5 <;> omega
+  have heUpper : e (i+1)≤k+10 := by omega
+  have heUpper15 : e (i+1)≤15 := by omega
+  have heReflection := back_equation e E (i+1) he hiE
+  rw [heBack] at heReflection
+  have heBackNext := carry_bounded e E he.2.2.1 (E-((i+1)+1)) (Nat.sub_le E ((i+1)+1))
+  have heLower : 9≤e (i+1) := by omega
+  have huBalance := growth_identity e E (i+1) he heg (by omega) hiE
+  rw [hprev,heu (i+1) hiL,heBackPrevious,hePrevious,heBack] at huBalance
+  have huOutput : u (i+1)=output e (i+1) := by omega
+  have heColumn := column_equation e (i+1)
+  change output e (i+1)+10*carry e ((i+1)+1)=e (i+1)+carry e (i+1) at heColumn
+  rw [heLow,Nat.add_zero] at heColumn
+  have heOut := output_bounded e (i+1)
+  have huCases : u (i+1)≤5 ∨ u (i+1)=9 := by
+    by_cases hz : carry e ((i+1)+1)=0
+    · exact Or.inr (by omega)
+    · exact Or.inl (by omega)
+  have haColumn := column_equation a (i+1)
+  change output a (i+1)+10*carry a ((i+1)+1)=a (i+1)+carry a (i+1) at haColumn
+  rw [haLow] at haColumn
+  have haReflection := back_equation a A (i+1) ha hroom
+  have haLowEquation : carry a ((i+1)+1)=(a (i+1)+carry a (i+1))/10 := by rfl
+  refine ⟨heLower,heUpper,huCases,?_,?_,?_⟩
+  · intro huNine
+    have heNine : e (i+1)=9 := by omega
+    have heLowNext : carry e ((i+1)+1)=0 := by omega
+    have heBackNextOne : carry e (E-((i+1)+1))=1 := by omega
+    have hBalance : a (i+1)+carry a (A-(i+1))=(9-k)+10*carry a ((i+1)+1) := by omega
+    have hphase := middle_phase_of_nine (a (i+1)) k
+      (carry a ((i+1)+1)) (carry a (A-(i+1))) (carry a (A-((i+1)+1)))
+      hk haBack haNextBack haReflection hBalance
+    have hkNext : 9-k=4 ∨ 9-k=5 := by
+      rcases hk with h4 | h5
+      · exact Or.inr (by omega)
+      · exact Or.inl (by omega)
+    exact ⟨hkNext,hphase.2,hphase.1,heNine,heLowNext,heBack,heBackNextOne⟩
+  · intro huFour
+    have heFourteen : e (i+1)=14 := by omega
+    have heLowNext : carry e ((i+1)+1)=1 := by omega
+    have hBalance : a (i+1)+k+carry a (A-(i+1))=14+10*carry a ((i+1)+1) := by omega
+    have hcases := first_four_scalar (a (i+1)) k (carry a (i+1))
+      (carry a (A-(i+1))) (carry a ((i+1)+1)) (carry a (A-((i+1)+1)))
+      hk (ha.2.2.1 (i+1) hroom) haLowBound haBack haNextBack
+      haReflection haLowEquation hBalance
+    refine ⟨heFourteen,heLowNext,heBack,heBackNext,haLowBound,haBack,haNextLow,haNextBack,?_⟩
+    rcases hcases with h4 | h5
+    · obtain ⟨hk4,haNine,hLowZero,hBackOne,hLowNextZero,hBackNextOne⟩ := h4
+      have hPreviousBackZero : carry a (A-i)=0 := by omega
+      have hPreviousFour : a i=4 := by omega
+      have hNextRoom := next_room_of_zero_low a A (i+1) hag hroom hLowNextZero
+      exact Or.inl ⟨hk4,hPreviousFour,haNine,hLowZero,hPreviousBackZero,
+        hBackOne,hLowNextZero,hBackNextOne,hNextRoom⟩
+    · rcases h5 with hNine | hEighteen
+      · obtain ⟨hk5,haNine,hLowZero,hBackZero,hLowNextZero,hBackNextZero⟩ := hNine
+        have hPreviousBackZero : carry a (A-i)=0 := by omega
+        have hPreviousFive : a i=5 := by omega
+        have hNextRoom := next_room_of_zero_low a A (i+1) hag hroom hLowNextZero
+        exact Or.inr (Or.inl ⟨hk5,hPreviousFive,haNine,hLowZero,hPreviousBackZero,
+          hBackZero,hLowNextZero,hBackNextZero,hNextRoom⟩)
+      · obtain ⟨hk5,haEighteen,hBackOne,hLowNextOne⟩ := hEighteen
+        have hPrevious : a i=5+9*carry a (i+1) := by omega
+        exact Or.inr (Or.inr ⟨hk5,haEighteen,hBackOne,hLowNextOne,hPrevious⟩)
+  · intro huFive
+    have heFifteen : e (i+1)=15 := by omega
+    have heLowNext : carry e ((i+1)+1)=1 := by omega
+    have hBalance : a (i+1)+k+carry a (A-(i+1))=15+10*carry a ((i+1)+1) := by omega
+    obtain ⟨hk5,haNine,hLowZero,hBackOne,hLowNextZero,hBackNextOne⟩ :=
+      first_five_scalar (a (i+1)) k (carry a (i+1))
+        (carry a (A-(i+1))) (carry a ((i+1)+1)) (carry a (A-((i+1)+1)))
+        hk (ha.2.2.1 (i+1) hroom) haLowBound haBack haNextBack
+        haReflection haLowEquation hBalance
+    have hPreviousBackZero : carry a (A-i)=0 := by omega
+    have hPreviousFive : a i=5 := by omega
+    exact ⟨hk5,hPreviousFive,hLowZero,hPreviousBackZero,haNine,hBackOne,
+      hLowNextZero,hBackNextOne,heFifteen,heLowNext,heBack⟩

@@ -1,0 +1,509 @@
+"""Independent, text-only review of the frozen SwappedRNineRun full3 packet.
+
+This program does not import or execute any submitted generator, Lean file,
+controller, compiler, checker, search procedure, or assignment enumerator.
+"""
+from pathlib import Path
+import ast
+import hashlib
+import json
+import re
+
+ROOT = Path('/workspace/scratch/ab208c869d0b/research_cache')
+OUT = ROOT / 'swapped_r_nine_run_review'
+PACKET_PATH = ROOT / 'swapped_r_nine_run/SOURCE_PACKET.json'
+MODULE = 'P196.Direct196Nongrowth.ElevenSixFourteenSwappedRNineRun'
+PACKET_BLOB = 'dbd24bf362de0f3a33443e4ab8bbd1a3d4d37aa3'
+PACKET_SHA = 'a63938110cdc4c653a22409488508a827600b178d2a728b273e7288053473934'
+SOURCE_NAME = 'ElevenSixFourteenSwappedRNineRun.lean.txt'
+NAMES = ['same_rows_swapped_r_step', 'same_rows_swapped_r_first_exit',
+         'same_rows_swapped_r_five_following']
+
+
+def pin(value):
+    b = value.encode('utf-8') if isinstance(value, str) else value
+    return {'bytes': len(b), 'sha256': hashlib.sha256(b).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(b)).encode() + b'\0' + b).hexdigest()}
+
+
+checks = []
+
+
+def check(name, passed, evidence=None):
+    item = {'name': name, 'passed': bool(passed)}
+    if evidence is not None:
+        item['evidence'] = evidence
+    checks.append(item)
+
+
+def exact_pin(text, expected):
+    got = pin(text)
+    return all(got[k] == v for k, v in expected.items() if k in got)
+
+
+raw = PACKET_PATH.read_bytes()
+packet = json.loads(raw)
+files = packet['files']
+source = files[SOURCE_NAME]
+audit = files['ImportedAudit.lean.txt']
+meta = json.loads(files['ENDPOINTS.json'])
+assembly = json.loads(files['ASSEMBLY_INPUTS.json'])
+construction = json.loads(files['CONSTRUCTION.json'])
+expansion_record = json.loads(files['TYPE_EXPANSIONS.json'])
+provenance = json.loads(files['PROVENANCE.json'])
+repair = json.loads(files['diagnostics/v1/REPAIR.json'])
+original = files['diagnostics/v0/source.lean.txt']
+
+check('complete immutable packet byte identity',
+      len(raw) == 912831 and pin(raw)['sha256'] == PACKET_SHA and pin(raw)['git_blob'] == PACKET_BLOB)
+check('exact 65-file inventory and unique pin keys', len(files) == 65 and set(files) == set(packet['pins']))
+for name, text in files.items():
+    check('raw file identity: ' + name, pin(text) == packet['pins'][name], pin(text))
+check('current source exact frozen identity', pin(source) == {
+    'bytes': 51722, 'sha256': 'b152915a56d9e3a3963c3b0df4547edf98c01955965d82bb2538b5981dd16446',
+    'git_blob': '934627104e5698ee5db28d63350a13cd93216176'})
+check('current full3 audit exact frozen identity', pin(audit) == {
+    'bytes': 23282, 'sha256': '64a6cfa02e425379146ddb175fa041b932287ea81727a05a4a53eb3194a54b5c',
+    'git_blob': '8ae8a6919189577bd7692d432f16c10cdac768da'})
+for label, record in [('packet', packet), ('metadata', meta), ('construction', construction), ('provenance', provenance)]:
+    check(label + ' source/audit pins bind current bytes',
+          exact_pin(source, record['source']) and exact_pin(audit, record['audit']))
+
+# Independently assemble the declared literal pieces; the submitted builder is only read.
+assembled = assembly['prelude'] + ''.join(assembly['fragments'][n].rstrip() + '\n\n'
+                                        for n in assembly['fragment_order'])
+assembled += 'end ' + MODULE + '\n\n'
+assembled += '\n'.join('#print axioms ' + MODULE + '.' + n for n in NAMES) + '\n'
+check('literal source assembly reproduces full current source', assembled == source)
+check('assembly uses exactly twelve named fragments', len(assembly['fragment_order']) == 12 and
+      set(assembly['fragment_order']) == set(assembly['fragments']))
+for name, fragment in assembly['fragments'].items():
+    check('frozen fragment equality: ' + name, fragment == files['fragment_' + name + '.lean.txt'])
+check('assembly final source/audit/metadata pins agree',
+      pin(source) == assembly['expected_source'] and pin(audit) == assembly['expected_audit'] and
+      pin(files['ENDPOINTS.json']) == assembly['expected_metadata'])
+for name in [n for n in files if n.endswith('.py')]:
+    ast.parse(files[name], filename=name)
+    check('submitted Python text parses without execution: ' + name, True)
+
+
+DECL = re.compile(r'^(?:private )?(?:theorem|def) ([A-Za-z_][A-Za-z0-9_]*)\b|^end ', re.M)
+
+
+def declaration(text, name, separator=True):
+    matches = list(DECL.finditer(text))
+    for k, m in enumerate(matches):
+        if m.group(1) == name:
+            end = matches[k + 1].start() if k + 1 < len(matches) else len(text)
+            result = text[m.start():end]
+            return result if separator else result.rstrip() + '\n'
+    raise AssertionError('missing declaration ' + name)
+
+
+def header(text, name):
+    declaration_text = declaration(text, name)
+    return declaration_text[:declaration_text.index(' := by\n')]
+
+
+# Exact provenance of copied private proofs, with declaration separator retained.
+copy_records = []
+for context_name, names in construction['exact_helper_copies'].items():
+    context = files['context/' + context_name + '.lean.txt']
+    for name in names:
+        left, right = declaration(context, name), declaration(source, name)
+        check('copied proof signature/body, excluding separator LFs: ' + name,
+              left.rstrip('\n') == right.rstrip('\n'),
+              {'context': context_name, 'held_declaration': pin(left), 'current_span': pin(right),
+               'held_terminal_lfs': len(left) - len(left.rstrip('\n')),
+               'current_terminal_lfs': len(right) - len(right.rstrip('\n'))})
+        copy_records.append({'name': name, 'context': context_name,
+                             'held_declaration': pin(left), 'current_span': pin(right),
+                             'body_and_signature_equal': left.rstrip('\n') == right.rstrip('\n'),
+                             'comparison_excludes_only_terminal_inter_declaration_lfs': True})
+five_copy = declaration(source, 'five_next_scalar')
+held_five_copy = declaration(files['context/FiveContinuation.lean.txt'], 'five_next_scalar')
+check('five_next_scalar retains exact earlier 2428-byte proof plus one separator LF',
+      five_copy == held_five_copy + '\n' and len(held_five_copy.encode()) == 2428 and pin(held_five_copy)['sha256'] ==
+      '60a3cfddf9c51449843ff1317c2faa583ab64f0a54eaeb8f75963b135d3152f6')
+
+# The physical wrapper is an index generalization, not a new scalar search.
+old_physical = declaration(files['context/FiveContinuation.lean.txt'], 'physical_five_next')
+check('original physical wrapper pin matches recorded provenance',
+      pin(old_physical) == construction['physical_five_generalization']['original_declaration'])
+generalized = old_physical
+for k, edit in enumerate(construction['physical_five_generalization']['recorded_edits']):
+    if 'from' in edit:
+        count = generalized.count(edit['from'])
+        check('physical wrapper literal edit multiplicity ' + str(k), count == edit['occurrences'])
+        generalized = generalized.replace(edit['from'], edit['to'])
+    else:
+        pattern = r'\b' + re.escape(edit['token']) + r'\b'
+        positions = [m.start() for m in re.finditer(pattern, generalized)]
+        check('physical wrapper token edit positions ' + str(k), positions == edit['positions'])
+        generalized = re.sub(pattern, lambda _m: edit['to'], generalized)
+generalized = generalized.replace('theorem physical_five_exit_next_at',
+                                  'private theorem physical_five_exit_next_at', 1)
+check('complete generalized physical wrapper exactly reproduced',
+      generalized == declaration(source, 'physical_five_exit_next_at'))
+check('recorded generalized fragment includes unchanged scalar plus generalized wrapper',
+      pin(assembly['fragments']['fiveCopied']) == construction['physical_five_generalization']['generalized_body'] and
+      assembly['fragments']['fiveCopied'] == five_copy + generalized)
+
+# All six observed source repairs reverse to the exact failed source.
+replayed = original
+for k, edit in enumerate(repair['changes']):
+    check('private repair old occurrence ' + str(k), replayed.count(edit['before']) == edit['count'])
+    replayed = replayed.replace(edit['before'], edit['after'])
+check('six precise private repairs reconstruct final source', len(repair['changes']) == 6 and replayed == source)
+reversed_source = source
+for k, edit in reversed(list(enumerate(repair['changes']))):
+    check('private repair inverse occurrence ' + str(k), reversed_source.count(edit['after']) == edit['count'])
+    reversed_source = reversed_source.replace(edit['after'], edit['before'])
+check('inverse repairs recover exact failed original bytes', reversed_source == original and
+      pin(original) == repair['prior_source'] and pin(source) == repair['new_source'])
+for name in NAMES:
+    check('entire public header unchanged since v0: ' + name, header(source, name) == header(original, name))
+check('public endpoint inventory exactly three', re.findall(r'^theorem (\w+)', source, re.M) == NAMES)
+
+# Parse all proposition definitions from the actual source/context, not from generated examples.
+definitions = expansion_record['definitions']
+check('exact eleven expanded proposition definitions', len(definitions) == 11 and
+      definitions == assembly['expected_declarations'])
+
+
+def next_atom(text, start):
+    p = start
+    while p < len(text) and text[p].isspace():
+        p += 1
+    if text[p] == '(':
+        depth, q = 1, p + 1
+        while depth:
+            if text[q] == '(':
+                depth += 1
+            elif text[q] == ')':
+                depth -= 1
+            q += 1
+        return text[p:q], q
+    m = re.match(r"[A-Za-z_][A-Za-z0-9_']*", text[p:])
+    if not m:
+        raise AssertionError('unsupported atom: ' + text[p:p + 70])
+    return m.group(), p + len(m.group())
+
+
+def binder_names(text):
+    names, p = [], 0
+    while text[p:].strip():
+        block, p = next_atom(text, p)
+        assert block.startswith('(') and ':' in block
+        names.extend(block[1:block.index(':')].split())
+    return names
+
+
+for name, record in definitions.items():
+    context = files['context/OrdinaryNinePrefixR1.lean.txt'] if name.startswith('Ordinary') else source
+    actual = declaration(context, name, separator=False).rstrip()
+    expected_decl = record['declaration'].rstrip()
+    check('actual definition equality: ' + name, actual == expected_decl)
+    before, after = expected_decl.split(' : Prop :=\n', 1)
+    parsed_parameters = binder_names(before[len('def ' + name):])
+    check('definition formal parameters: ' + name, parsed_parameters == record['parameters'])
+    check('definition entire body: ' + name, after == record['body'].rstrip())
+
+expansion_trace = []
+
+
+def independent_expand(text):
+    substitutions = 0
+    # Select the leftmost declaration occurrence, then bind its actual arguments.
+    while True:
+        hits = []
+        for name in definitions:
+            found = re.search(r'\b' + name + r'\b', text)
+            if found:
+                hits.append((found.start(), found.end(), name))
+        if not hits:
+            break
+        left, right, name = min(hits)
+        record = definitions[name]
+        actuals, end = [], right
+        for _parameter in record['parameters']:
+            value, end = next_atom(text, end)
+            actuals.append(value)
+        lines = ['(']
+        lines.extend('let ' + p + ' := ' + a + ';' for p, a in zip(record['parameters'], actuals))
+        body_lines = []
+        for line in record['body'].splitlines(keepends=True):
+            content = line.rstrip('\n')
+            if content.lstrip().startswith('let '):
+                content += ';'
+            body_lines.append(content + ('\n' if line.endswith('\n') else ''))
+        replacement = '\n'.join(lines) + '\n' + ''.join(body_lines) + '\n)'
+        expansion_trace.append({'predicate': name, 'formal': record['parameters'], 'actual': actuals})
+        text = text[:left] + replacement + text[end:]
+        substitutions += 1
+        assert substitutions < 200
+    # Preserve the source's recursive function; do not substitute a different Nat.rec term.
+    pattern = re.compile(r'(?<![A-Za-z0-9_.])alternatingPhase\b')
+    while (found := pattern.search(text)):
+        k, q = next_atom(text, found.end())
+        n, end = next_atom(text, q)
+        text = text[:found.start()] + '(' + MODULE + '.alternatingPhase ' + k + ' ' + n + ')' + text[end:]
+    return text, substitutions
+
+
+expanded_entries = []
+examples = []
+for index, name in enumerate(NAMES):
+    original_type = header(source, name)[len('theorem ' + name + '\n'):]
+    supplied = expansion_record['endpoints'][index]
+    check('expanded endpoint order and original full type: ' + name,
+          supplied['name'] == name and supplied['original_type'] == original_type)
+    parameters = binder_names(original_type.split(' :\n', 1)[0])
+    expanded, count = independent_expand(original_type)
+    check('independent complete type expansion: ' + name, expanded == supplied['expanded_type'])
+    check('all arguments and recursive expansion count: ' + name,
+          parameters == supplied['arguments'] and count == supplied['replacement_count'])
+    example = 'example\n' + expanded + ' := by\n  exact ' + MODULE + '.' + name + ' ' + ' '.join(parameters) + '\n'
+    check('exact expanded imported example: ' + name, example == meta['type_examples'][index])
+    examples.append(example)
+    expanded_entries.append({'name': name, 'original_type': original_type,
+                             'expanded_type': expanded, 'parameters': parameters, 'expansion_count': count})
+expected_header = ('import ' + MODULE + '\n'
+    'open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization CarryHistory\n'
+    'open DecimalPrefixObstruction\nset_option autoImplicit false\nset_option Elab.async false\n'
+    'set_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n')
+prints = ''.join('#print axioms ' + MODULE + '.' + name + '\n' for name in NAMES)
+check('exact independent audit header', expected_header == meta['audit_header'])
+check('native batched audit renderer exact', expected_header + '\n'.join(examples) + '\n' + prints == audit)
+check('trimmed two-LF audit renderer exact', expected_header + '\n\n'.join(x.rstrip() for x in examples) + '\n\n' + prints == audit)
+check('all examples have exactly one terminal LF', all(x.endswith('\n') and not x.endswith('\n\n') for x in examples))
+check('metadata full3 layout and endpoint list', meta['audit_layout'] == 'batched' and meta['endpoints'] == [MODULE + '.' + n for n in NAMES])
+check('no unexpanded predicate remains in audit', all(not re.search(r'\b' + n + r'\b', audit) for n in definitions))
+check('phase name qualification retains exact recursive source definition',
+      construction['phase_definition'] in source and 'Nat.rec' not in audit and
+      audit.count(MODULE + '.alternatingPhase') == 3)
+
+# Audit-only repair history: explicit semicolons, then exact function qualification.
+old_audit = files['diagnostics/v1/audit.lean.txt']
+middle_audit = files['diagnostics/audit_r1/audit.lean.txt']
+semicolon_audit = re.sub(r'^(\s*let [^\n]+)$', r'\1;', old_audit, flags=re.M)
+check('first audit repair changes only generated let delimiters', semicolon_audit == middle_audit)
+qualified_audit = re.sub(r'Nat\.rec k \(fun _ previous => 9-previous\) ([rj])',
+                       lambda m: MODULE + '.alternatingPhase k ' + m.group(1), middle_audit)
+check('second audit repair changes only three phase expressions', qualified_audit == audit and
+      len(re.findall(r'Nat\.rec k \(fun _ previous => 9-previous\) [rj]', middle_audit)) == 3)
+check('audit-only repairs do not change current source', files['diagnostics/v1/source.lean.txt'] == source)
+
+# Exact dependency/API text and lexical boundaries.
+expected_imports = ['P196.Direct196Nongrowth.ElevenSixFourteenReflectedExitTransport',
+                    'P196.Direct196Nongrowth.Q1127161716OrdinaryNinePrefix']
+check('only the two declared direct imports', re.findall(r'^import (.+)$', source, re.M) == expected_imports == meta['imports'])
+for entry in provenance['context_only_sources']:
+    check('context provenance byte identity: ' + entry['name'],
+          exact_pin(files['context/' + entry['name'] + '.lean.txt'], entry['source']))
+for entry, context_name in zip(provenance['direct_imports'], ['ReflectedExitTransport', 'OrdinaryNinePrefixR1']):
+    check('direct API source byte identity: ' + context_name,
+          exact_pin(files['context/' + context_name + '.lean.txt'], entry['source']))
+check('accepted prefix differs from original only by the known unused open line',
+      files['context/OrdinaryNinePrefix.lean.txt'].replace('open DecimalPrefixObstruction\n', '', 1) ==
+      files['context/OrdinaryNinePrefixR1.lean.txt'])
+check('prefix public full type remains identical',
+      header(files['context/OrdinaryNinePrefix.lean.txt'], 'ordinary_nine_prefix_boundary') ==
+      header(files['context/OrdinaryNinePrefixR1.lean.txt'], 'ordinary_nine_prefix_boundary'))
+check('no unprovided canonical orbit, age, or palindrome premise introduced',
+      not re.search(r'\b(?:Canonical|Palindrome|orbit|age|firstHit)\b', '\n'.join(header(source, n) for n in NAMES)))
+check('no GrowingBoundary or ordinary-center import/call',
+      'GrowingBoundary' not in source and 'ordinary_nine_exit_center_restriction' not in source)
+for label, pattern in [
+    ('proof placeholders', r'\b(?:sorry|admit|sorryAx)\b|^\s*axiom\s'),
+    ('metaprogram or unsafe bypass', r'\b(?:unsafe|run_meta|run_elab|elab|addDecl|setEnv|modifyEnv|implemented_by)\b'),
+    ('native evaluation or assignment search', r'#eval|native_decide|interval_cases'),
+    ('disabled proof/linter checking', r'set_option\s+(?:linter\.[^ ]+\s+false|debug\.|trace\.)')]:
+    check('lexical guard: ' + label, not re.search(pattern, source, re.M))
+check('strict source options retained from v0', re.findall(r'^set_option .+$', source, re.M) ==
+      re.findall(r'^set_option .+$', original, re.M))
+check('source and audit print exactly the three public endpoints',
+      re.findall(r'^#print axioms (.+)$', source, re.M) == [MODULE + '.' + n for n in NAMES] and
+      re.findall(r'^#print axioms (.+)$', audit, re.M) == [MODULE + '.' + n for n in NAMES])
+
+# Necessary profiles and induction obligations are bound to literal source spans.
+profile_markers = {
+    'step cover retains six correlated rows': ('SwappedRStepProfile', ['u j=4 ∧ T j=9 ∧ R j=9 ∧ Q j=9',
+        'u j=4 ∧ T j=10 ∧ R j=0 ∧ Q j=1', 'u j=4 ∧ T j=10 ∧ R j=0 ∧ Q j=2',
+        'u j=4 ∧ T j=10 ∧ R j=1 ∧ Q j=4', 'u j=5 ∧ T j=12 ∧ R j=4 ∧ Q j=9',
+        'u j=9 ∧ T j=9 ∧ R j=9 ∧ Q j=9']),
+    'frame retains supplied incoming state and all ordinary ports': ('SwappedRFrame',
+        ['SwappedRNineState a e u A E L i k', 'OrdinaryNinePorts Q L i', 'Q i=9']),
+    'point retains full profiles and every branch': ('SwappedRPoint',
+        ['SwappedRStepProfile u L (i+1)', 'OrdinaryNinePorts Q L (i+1)',
+         'OrdinaryNineStepProfile Q L (i+1)', '9≤e (i+1)', 'e (i+1)≤k+10',
+         'FourIncomingProfile a e A E i k', 'FiveIncomingProfile a e A E i k',
+         'SwappedRFrame a e u A E L (i+1) (9-k)']),
+    'odd terminal retains all three same F profiles': ('OddCenterExitProfile',
+        ['f i=9 ∧ f (i+1)=9 ∧ f (i-1)=5', 'f i=18 ∧ f (i+1)=18 ∧ f (i-1)=5',
+         'f i=18 ∧ f (i+1)=18 ∧ f (i-1)=14', 'Q (i+1)=1', 'Q ((i+1)+1)=4']),
+    'five following retains actual predecessor and all outgoing alternatives': ('FiveFollowingProfile',
+        ['a j=14 ∧ e j=4 ∧ u j=10', 'Q j=2 ∨ Q j=4 ∨ Q j=9',
+         'eta=0', 'eta=1 ∧ theta=1 ∧ phi=1'])}
+for label, (name, markers) in profile_markers.items():
+    text = declaration(source, name)
+    check(label, all(marker in text for marker in markers), {'declaration': name, 'markers': markers})
+finite_header = header(source, NAMES[1])
+for marker in ['∃ r, r<A/2-i', 'SwappedRFrame a e u A E L (i+r) (alternatingPhase k r)',
+               'u (i+r+1)=4 ∨ u (i+r+1)=5', '∀ j, j<r → u (i+j+1)=9',
+               '∀ j, j≤r → SwappedRPoint', 'i+r+1<A/2 ∨',
+               'i+r+1=A/2 ∧ OddCenterExitProfile f a e u F A E L (i+r) (alternatingPhase k r)']:
+    check('finite endpoint preserves exact witness obligation: ' + marker, marker in finite_header)
+check('following theorem derives Q cover rather than adding an incoming range assumption',
+      'hui :' not in header(source, NAMES[2]) and 'hQCases :' not in header(source, NAMES[2]) and
+      'ordinary_nine_prefix_boundary' in declaration(source, NAMES[2]))
+check('finite proof uses actual bounded index without enumeration',
+      'hframe (A/2-i) (by omega)' in declaration(source, NAMES[1]) and
+      'run_or_first_exit' in declaration(source, NAMES[1]) and
+      'state_not_at_center' in declaration(source, NAMES[1]))
+
+# Bind saved diagnostics exactly; do not execute or promote them to canonical acceptance.
+v0 = json.loads(files['diagnostics/v0/RESULT.json'])
+v1 = json.loads(files['diagnostics/v1/RESULT.json'])
+a1 = json.loads(files['diagnostics/audit_r1/RESULT.json'])
+a2 = json.loads(files['diagnostics/audit_r2/RESULT.json'])
+prep = json.loads(files['diagnostics/v1/PREPARATION.json'])
+check('v0 original source and failure remain exact', exact_pin(original, v0['source']) and
+      v0['records'][0]['exit_code'] == 1 and v0['records'][0]['object'] is None)
+check('v0 observed proof/linter diagnostics retained', all(x in files['diagnostics/v0/compile.log'] for x in
+      ['154:18: error: omega', '305:29: error: omega', '308:12: error: tactic',
+       '600:16: error: unused variable `hbeta`', '807:4: error: omega', '814:4: error: omega']))
+check('failed v0 axiom output is not represented as successful', 'sorryAx' in files['diagnostics/v0/compile.log'])
+check('v1 successful compile/replay with original failed audit preserved',
+      [r['exit_code'] for r in v1['records']] == [0, 0, 1] and
+      v1['status'] == 'FAILED_LOCAL_NEW_SOURCE_DIAGNOSTIC')
+check('first audit-only attempt remains an actual type mismatch', a1['new_audit_record']['exit_code'] == 1 and
+      'type mismatch' in files['diagnostics/audit_r1/audit.log'].lower())
+check('final full3 audit success binds exact final source/audit', a2['new_audit_record']['exit_code'] == 0 and
+      exact_pin(source, a2['source']) and exact_pin(audit, a2['audit']))
+check('final diagnostic preserves exact compile/replay records', a2['original_compile_and_replay_records'] == v1['records'][:2])
+check('both audit-only attempts reference exact earlier result file',
+      exact_pin(files['diagnostics/v1/RESULT.json'], a1['original_compile_replay_result']) and
+      exact_pin(files['diagnostics/v1/RESULT.json'], a2['original_compile_replay_result']))
+for label, results in [('v0', v0['records']), ('v1', v1['records']),
+                       ('audit_r1', [a1['new_audit_record']]), ('audit_r2', [a2['new_audit_record']])]:
+    for index, stage in enumerate(results):
+        filename = 'diagnostics/' + label + '/' + Path(stage['log']['path']).name
+        check('saved diagnostic log identity: ' + label + '/' + str(index),
+              exact_pin(files[filename], stage['log']))
+        check('saved diagnostic caps unchanged: ' + label + '/' + str(index),
+              stage['memory_bytes'] == 8589934592 and stage['cpu_seconds'] == 1200 and
+              stage['wall_seconds'] == 1200 and stage['threads'] == 1 and stage['warning_as_error'] is True)
+same_object = a2['same_object']
+check('same object across compile/replay/final audit',
+      v1['records'][0]['object'] == same_object == v1['records'][1]['input_object'] ==
+      v1['records'][1]['object'] == a1['same_object'] == a2['new_audit_record']['object'] == packet['final_same_object'])
+object_path = Path(v1['records'][0]['command'][v1['records'][0]['command'].index('-o') + 1])
+object_readback = {'available': object_path.is_file(), 'path': str(object_path), 'executed': False}
+if object_path.is_file():
+    object_pin = pin(object_path.read_bytes())
+    object_readback['pin'] = object_pin
+    check('existing local final object byte hash readback', exact_pin(object_path.read_bytes(), same_object))
+check('compile and final full3 audit have identical standard-axiom output',
+      files['diagnostics/v1/compile.log'] == files['diagnostics/audit_r2/audit.log'] and
+      'sorryAx' not in files['diagnostics/v1/compile.log'])
+axiom_sets = re.findall(r"'([^']+)' depends on axioms: \[([^]]+)\]", files['diagnostics/audit_r2/audit.log'])
+check('all three actual axiom sets bind exactly the public endpoints',
+      [name for name, _ in axiom_sets] == [MODULE + '.' + name for name in NAMES] and
+      [{v.strip() for v in axioms.split(',')} for _, axioms in axiom_sets] ==
+      [{'propext', 'Classical.choice', 'Quot.sound'}, {'propext', 'Classical.choice', 'Quot.sound'}, {'propext', 'Quot.sound'}])
+check('diagnostic import inventory contains 33 copied dependencies', len(prep['imports']) == 33)
+for module_name in expected_imports:
+    entry = prep['imports'][module_name]
+    context_name = 'ReflectedExitTransport' if module_name.endswith('ReflectedExitTransport') else 'OrdinaryNinePrefixR1'
+    check('diagnostic direct dependency source matches reviewed API: ' + context_name,
+          exact_pin(files['context/' + context_name + '.lean.txt'], entry['files']['.lean']))
+check('new source diagnostics used exact stated compiler/checker identities',
+      v1['lean']['sha256'] == '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023' and
+      v1['checker']['sha256'] == '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9')
+for label, result in [('v0', v0), ('v1', v1), ('audit_r1', a1), ('audit_r2', a2)]:
+    check('diagnostic limitation and old-native-zero retained: ' + label,
+          result['canonical_acceptance_claim'] is False and result['runtime_full_manifest_verified'] is False and
+          result['old_compilations'] == 0 and result['old_replays'] == 0)
+check('packet itself makes no canonical acceptance or search claim',
+      packet['canonical_acceptance_claim'] is False and packet['canonical_native_executions'] == 0 and
+      packet['runtime_full_manifest_verified'] is False and packet['assignment_searches'] == 0 and
+      packet['inverse_orbit_queries'] == 0 and packet['ref_mutations'] == 0)
+
+findings = [
+    ('Full3 interface', 'All three public declarations retain their complete v0 parameter blocks and conclusions. The point and following theorems use supplied A/E/U rows; the finite theorem additionally retains the supplied F row and its actual growth agreement. No canonical-orbit, age, palindrome, or replacement-witness premise is introduced.'),
+    ('Index conventions', 'The incoming helper converts N-1-i to N-(i+1) and N-i+1 to N-(i-1) only under the supplied positive/in-range index. The outgoing quotient recurrences use the same next reflected index as the column equations.'),
+    ('Incoming state', 'The state retains A_i=k+9*AB_i and AL_(i+1)=AB_i, E_i=9, EL_(i+1)=0, EB_i=EB_(i+1)=1, with k in {4,5}. These are actual row coefficients and carry values, not independent Boolean witnesses.'),
+    ('Modified outgoing state', 'The modified state has next low cuts (1,0,1) and reflected cuts (0,1,0). The change in R cuts is carried through every emission and is not replaced by the earlier original-R state.'),
+    ('Incoming next bound', 'At v=i+1, the A growth identity is E_v+AB_i=output(A_v)+k+AB_v. The actual E reflected quotient gives E_v>=9; output<=9 and AB_v<=1 give E_v<=k+10. The E-to-U growth identity then gives U_v=E_v mod 10, hence U_v<=5 or U_v=9.'),
+    ('Nine-state closure', 'When U_v=9, the retained E bound forces E_v=9. Its low carry is zero and both required reflected E cuts are one. The A scalar identity gives A_v=(9-k)+9*AB_v with AL_(v+1)=AB_v, so the phase flips to 9-k on the same rows.'),
+    ('Four incoming alternatives', 'The full phase4 A9 family and both phase5 A9/A18 families are retained. The A9 cases derive an additional room inequality from low-next zero versus the supplied global A growth carry; the A18 family does not inherit that room without proof.'),
+    ('Five incoming alternative', 'U_v=5 selects phase5, A_i=5 with the retained low/back zeros, A_v=9 with upper-next one and low-next zero, E_v=15, EL_(v+1)=1 and EB_v=1. The corrected scalar proof uses both actual quotient equations to distinguish the 9/10 aliases.'),
+    ('Six complete outgoing rows', 'ReflectedExitTransport is applied with the actual U/T cuts. The R-low-one/back-zero emission plus the ordinary Q cover retains all six tuples: (4,9,9,9), (4,10,0,1), (4,10,0,2), (4,10,1,4), (5,12,4,9), (9,9,9,9), each with its original next low/back correlations.'),
+    ('Q cover provenance', 'The point proof derives OrdinaryNinePorts and OrdinaryNineStepProfile at i+1 by the accepted prefix theorem with start i and n=1. Its interval is exactly the supplied Q_i=9; no new future coefficient bound is assumed.'),
+    ('Admissibility transport', 'Zero terminal carries identify T/R/Q widths with L. The point proof derives admissibility through the actual nextColumns chain before using coefficient bounds or reflected carry recurrences.'),
+    ('Point completeness', 'SwappedRPoint retains the whole outgoing six-row profile, both ordinary Q interfaces, the E range, both exit incoming profiles, and the conditional new frame. No useful branch is projected away in the public result.'),
+    ('Finite induction base', 'At n=0 the exact initial frame and vacuous prior interval are retained. The auxiliary theorem is an exit-or-run disjunction on the same supplied functions, widths, and phase function.'),
+    ('Finite induction step', 'An existing selected exit is preserved unchanged. Otherwise the point theorem is applied at i+n with room derived from the finite horizon; U4/U5 selects r=n, while U9 extends the frame and every earlier point/first-exit condition using alternatingPhase.'),
+    ('No state at even center', 'For A=2i, L=2i+2 makes R low(i+1)=1 and R back(i+1)=0 the identical actual carry index. This excludes a continuing frame at the A center without assuming U_i=9.'),
+    ('No state at odd center', 'For A=2i+1, E=2i+2 makes E low(i+1)=0 and E back(i+1)=1 the same carry index. Thus the run alternative cannot reach the terminal center.'),
+    ('Even-center exit exclusion', 'At v=A/2 with even A, L=2v+2 identifies the low/back next cuts. Every one of the six retained outgoing rows has a contradiction in its actual T, U, or R pair, so no exit can lie at that even center.'),
+    ('Odd-center A parity', 'At A=2v+1, center parity makes A_v even. The A9 incoming alternatives and the five exit are excluded; a continuing nine frame is excluded by the state-center lemma. The remaining incoming family is phase5/A18/U4.'),
+    ('Same F center equation', 'The supplied F growth row has F=2v. Reflection gives F_v=F_(v-1), and the central growth equation forces the actual center output digit to be nine. The proof keeps the preceding F coefficient and every actual low/back quotient in the classification.'),
+    ('Three retained F families', 'The F scalar yields A_(v-1)=14 and exactly the three necessary families: F_(v-1)=F_v=9 with F_(v-2)=5 and low pair (0,0); F_(v-1)=F_v=18 with F_(v-2)=5 and low pair (0,1); or the same 18 pair with F_(v-2)=14 and low pair (1,1). These are conditional profiles, not realization claims.'),
+    ('Odd-center outgoing reduction', 'Reflection of E at the paired center gives E_(v+1)=14 and the actual growth output U_(v+1)=10. The central U/T/R emissions and their actual carry quotients eliminate the Q9, Q2, Q4, five, and nine rows; the Q1 row remains.'),
+    ('Odd terminal remains explicit', 'The surviving odd terminal has current (U,T,R,Q)=(4,10,0,1), next (10,0,2,4), next low cuts (0,1,0), and reflected cuts (1,0,0). The public theorem preserves this alternative at equality v=A/2 rather than claiming all exits lie strictly before the center.'),
+    ('Finite horizon and selected witness', 'With n=A/2-i, the original positive-index and before-center premises provide every step room. The returned r<n retains the same frame at i+r, every earlier U9, every complete point profile, and either a strict interior exit or the entire odd-center terminal profile.'),
+    ('Ordinary-center API limit', 'The inspected ordinary-center theorem is not imported or applied. Its allowed inequality is saturated by odd A=2v+1 and L=2v+3, so the source correctly makes no stronger exclusion of Q_v=1.'),
+    ('Copied five scalar provenance', 'The full held 2428-byte private five_next_scalar declaration is retained verbatim, followed by one additional separator LF. Two other copied helpers omit one separator LF; every copied signature and proof body is byte-identical. No inaccessible private-name reference or unsupported API substitution is used.'),
+    ('Arbitrary-index five wrapper', 'The physical wrapper is the recorded literal index-11 to variable-i generalization plus the documented visibility change. Its premises are actual U/T/R low/back cuts, actual three nongrowths, i<L, and the derived ordinary Q cover; there is no incoming U bound.'),
+    ('Following Q cover', 'For the U5 branch, the point profile gives Q_(i+1)=9 and its full ordinary ports. A second n=1 prefix application derives the complete Q cover at i+2 on the same Q row, using the explicit following-room premise.'),
+    ('Following U10', 'The unchanged five scalar and the actual outgoing quotient/emission equations force U_(i+2)=10, Q in {2,4,9}, next lows (1,0,0), and all two correlated reflected-output families. The final public result retains both families.'),
+    ('Following E4/A14', 'The selected A9 predecessor profile makes E_(i+2)=output(A_(i+2))<=9. U10 forces output(E)+Eback=5; Eback one would force E9 with output zero, a contradiction. Hence E=4 and Eback zero. Actual A low zero/back one with output four then yields A=14 and its next low one, without GrowingBoundary.'),
+    ('Expanded imported type audit', 'All eleven proposition definitions are expanded from their actual source declarations with explicit local-let delimiters and all quantified arguments retained. The recursive alternatingPhase function is qualified exactly; no unsupported definitional Nat.rec identification remains.'),
+    ('Diagnostic repair history', 'The six private proof/linter edits reverse exactly to the failed v0 source. Public headers are unchanged. Both audit-only failures remain preserved: missing let delimiters, then a non-definitional Nat.rec phase replacement. Neither is mislabeled a source theorem failure or successful acceptance.'),
+    ('Local diagnostic evidence limitation', 'Saved records bind the final source compile, checker replay, and corrected full3 audit to one unchanged object and standard axiom sets. The object is read as bytes only. The complete runtime manifest remains unverified and ReflectedExitTransport remains canonical-pending; this source/API review grants no canonical acceptance.')
+]
+
+report = {
+    'schema': 'serotine91-swapped-r-nine-run-independent-source-review-v1',
+    'status': 'PASS_STATIC_FULL3_SOURCE_API_MATH' if all(c['passed'] for c in checks) else 'BLOCKED_STATIC_REVIEW',
+    'reviewer': '/root/support_witness_lean', 'author': '/root/direct196_frontier',
+    'packet': {'blob': PACKET_BLOB, **pin(raw), 'local_path': str(PACKET_PATH), 'file_count': len(files)},
+    'source': pin(source), 'audit': pin(audit), 'metadata': pin(files['ENDPOINTS.json']),
+    'public_endpoints': [MODULE + '.' + n for n in NAMES],
+    'checks_total': len(checks), 'checks_passed': sum(c['passed'] for c in checks), 'checks': checks,
+    'mathematical_findings_count': len(findings),
+    'mathematical_findings': [{'topic': topic, 'finding': finding} for topic, finding in findings],
+    'full_public_types_and_audit_bindings': expanded_entries,
+    'definition_application_trace': expansion_trace,
+    'copied_helper_provenance': copy_records,
+    'prior_bounded_assessment': {
+        'blob': 'a790ccfe773453898d22a6d19e14c1614bf2a6a0', 'bytes': 41599,
+        'sha256': '972732f45146e9b6a18abee76fc1418ea229add2fcbfbf349f9236b156e61073',
+        'status': 'SEPARATE_PASS157_PLUS16_RETAINED_NOT_RECOUNTED_AS_FULL3_REVIEW'},
+    'saved_local_diagnostic_summary': {
+        'source_compile_seconds': v1['records'][0]['seconds'],
+        'same_object_replay_seconds': v1['records'][1]['seconds'],
+        'full3_audit_seconds': a2['new_audit_record']['seconds'],
+        'same_object': same_object, 'object_byte_readback': object_readback,
+        'axiom_sets': [{'endpoint': n, 'axioms': [v.strip() for v in values.split(',')]} for n, values in axiom_sets],
+        'source_compile_attempts': 2, 'checker_replays': 1, 'audit_attempts': 3,
+        'runtime_full_manifest_verified': False, 'canonical_acceptance_claim': False},
+    'review_method': 'Independent raw-byte/hash/declaration/argument-scope/recursive type-expansion/delta/API checks; complete manual symbolic review of all source declarations; saved diagnostic custody only. Submitted generators and proof programs were not executed.',
+    'scope_limits': {
+        'reviewer_native_executions': 0, 'reviewer_original_intakes': 0,
+        'reviewer_assignment_searches': 0, 'reviewer_inverse_orbit_queries': 0,
+        'reviewer_source_edits': 0, 'reviewer_ref_mutations': 0,
+        'canonical_acceptance_claim': False, 'global_realization_claim': False,
+        'pending_direct_import': 'P196.Direct196Nongrowth.ElevenSixFourteenReflectedExitTransport'},
+    'review_program': pin(Path(__file__).read_bytes()),
+}
+OUT.mkdir(parents=True, exist_ok=True)
+report_text = json.dumps(report, ensure_ascii=False, indent=2) + '\n'
+(OUT / 'support_source_review.json').write_text(report_text)
+failed = [c['name'] for c in checks if not c['passed']]
+print(json.dumps({'status': report['status'], 'checks': len(checks), 'passed': report['checks_passed'],
+                  'math_findings': len(findings), 'failed': failed, 'report': pin(report_text)}, ensure_ascii=False))
+if failed:
+    raise SystemExit(1)

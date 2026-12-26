@@ -1,0 +1,59 @@
+private theorem same_f_growth_center
+    (f a : Nat → Nat) (F A i : Nat)
+    (hf : Admissible F f) (hFA : A=F+1) (hF : F=2*(i+1))
+    (hfg : carry f F=1) (hfa : ∀ j, j<A → nextColumns f F j=a j)
+    (hi0 : 1≤i) (hA18 : a (i+1)=18) (hPrevious : a i=5 ∨ a i=14) :
+    a i=14 ∧
+    ((f i=9 ∧ f (i+1)=9 ∧ f (i-1)=5 ∧ carry f i=0 ∧ carry f (i+1)=0) ∨
+     (f i=18 ∧ f (i+1)=18 ∧ f (i-1)=5 ∧ carry f i=0 ∧ carry f (i+1)=1) ∨
+     (f i=18 ∧ f (i+1)=18 ∧ f (i-1)=14 ∧ carry f i=1 ∧ carry f (i+1)=1)) := by
+  have hiF : i<F := by omega
+  have hvF : i+1<F := by omega
+  have hiA : i<A := by omega
+  have hvA : i+1<A := by omega
+  have hMirrorIndex : F-1-(i+1)=i := by omega
+  have hMirror : f (i+1)=f i := by
+    have h := hf.2.2.2.1 (i+1) hvF
+    rw [hMirrorIndex] at h
+    exact h
+  have hExt : extended f F (i+1)=(f i+carry f (i+1))%10 := by
+    simp only [extended,if_pos hvF,output,hMirror]
+  have hCenter0 := even_center_overflow f (i+1) (by simpa only [hF] using hfg)
+  have hCenter : nextColumns f F (i+1)=2*extended f F (i+1) := by
+    simpa only [← hF] using hCenter0
+  rw [hfa (i+1) hvA,hA18,hExt] at hCenter
+  have hDigit : (f i+carry f (i+1))%10=9 := by omega
+  have hm := hf.2.2.1 i hiF
+  have hy := hf.2.2.1 (i-1) (by omega)
+  have hc := carry_bounded f F hf.2.2.1 (i+1) (by omega)
+  have hd := carry_bounded f F hf.2.2.1 i (by omega)
+  have hell := carry_bounded f F hf.2.2.1 (i-1) (by omega)
+  have hb := carry_bounded f F hf.2.2.1 (F-i) (Nat.sub_le F i)
+  have hbeta := carry_bounded f F hf.2.2.1 (F-(i-1)) (Nat.sub_le F (i-1))
+  have hcEquation : carry f (i+1)=(f i+carry f i)/10 := by rfl
+  have hIndex : (i-1)+1=i := by omega
+  have hdEquation : carry f i=(f (i-1)+carry f (i-1))/10 := by
+    have h : carry f ((i-1)+1)=(f (i-1)+carry f (i-1))/10 := by rfl
+    simpa only [hIndex] using h
+  have hbEquation := back_equation f F i hf hiF
+  have hCenterIndex : F-(i+1)=i+1 := by omega
+  rw [hCenterIndex] at hbEquation
+  have hbetaEquation := back_equation f F (i-1) hf (by omega)
+  rw [hIndex] at hbetaEquation
+  have hGrowth := growth_identity f F i hf hfg (by omega) hiF
+  rw [hfa i hiA] at hGrowth
+  change a i+10*carry f (F-(i-1))=
+    (f i+carry f i)%10+f (i-1)+carry f (F-i) at hGrowth
+  obtain ⟨hA14,hCases⟩ := incoming_center_f_scalar (f i) (carry f (i+1))
+    (carry f i) (f (i-1)) (carry f (i-1)) (carry f (F-i))
+    (carry f (F-(i-1))) (a i) hm hy hc hd hell hb hbeta
+    hcEquation hDigit hdEquation hbEquation hbetaEquation hPrevious hGrowth
+  refine ⟨hA14,?_⟩
+  rcases hCases with hNine | hEighteenFive | hEighteenFourteen
+  · obtain ⟨hm9,hy5,hd0,hc0⟩ := hNine
+    exact Or.inl ⟨hm9,hMirror.trans hm9,hy5,hd0,hc0⟩
+  · obtain ⟨hm18,hy5,hd0,hc1⟩ := hEighteenFive
+    exact Or.inr (Or.inl ⟨hm18,hMirror.trans hm18,hy5,hd0,hc1⟩)
+  · obtain ⟨hm18,hy14,hd1,hc1⟩ := hEighteenFourteen
+    exact Or.inr (Or.inr ⟨hm18,hMirror.trans hm18,hy14,hd1,hc1⟩)
+

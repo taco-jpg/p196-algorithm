@@ -1,0 +1,148 @@
+private theorem physical_swapped_r_profile
+    (u : Nat → Nat) (L i : Nat) (hu : Admissible L u) (hi : i<L)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u i=1) (hUB : carry u (L-i)=0)
+    (hTL : carry (nextColumns u L) i=0)
+    (hTB : carry (nextColumns u L) (L-i)=1)
+    (hRL : carry (nextColumns (nextColumns u L) L) i=1)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-i)=0)
+    (hui : u i≤5 ∨ u i=9)
+    (hCover : let Q := nextColumns (nextColumns (nextColumns u L) L) L
+      Q i=0 ∨ Q i=1 ∨ Q i=2 ∨ Q i=4 ∨ Q i=9) :
+    SwappedRStepProfile u L i := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let eta := carry u (L-(i+1))
+  let theta := carry T (L-(i+1))
+  let phi := carry R (L-(i+1))
+  change carry T L=0 at hT0
+  change carry R L=0 at hR0
+  change carry R i=1 at hRL
+  change carry R (L-i)=0 at hRB
+  change Q i=0 ∨ Q i=1 ∨ Q i=2 ∨ Q i=4 ∨ Q i=9 at hCover
+  have wU : nextWidth u L=L := by simp [nextWidth,hU0]
+  have wT : nextWidth T L=L := by simp [nextWidth,hT0]
+  have hT : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hR : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hT
+  have h := ElevenSixFourteenReflectedExitTransport.physical_reflected_five_nine_transport
+    u L i hu hi hU0 hT0 hUL hUB hTL hTB hui
+  obtain ⟨hEta,hTheta,hPhi,hCases,hNine,hFour0,hFour1,hFive⟩ := h
+  change eta≤1 at hEta
+  change theta≤1 at hTheta
+  change phi≤1 at hPhi
+  have hIndex : L-1-i=L-(i+1) := by omega
+  have hEmit := folded_emission_no_overflow R L i hi hR.2.2.2.1 hR0
+  rw [hIndex] at hEmit
+  change Q i=(R i+carry R i)%10+(R i+phi)%10 at hEmit
+  rw [hRL] at hEmit
+  refine ⟨hEta,hTheta,hPhi,hCases,?_⟩
+  rcases hCases with hFour | hFiveValue | hNineValue
+  · by_cases heta0 : eta=0
+    · obtain ⟨ht9,hr9,htheta1,hEq,hULNext,hTLNext⟩ := hFour0 hFour heta0
+      change R i=9 at hr9
+      change carry R (L-i)=phi at hEq
+      have hphi0 : phi=0 := hEq.symm.trans hRB
+      have hq9 : Q i=9 := by omega
+      have hRLNext : carry R (i+1)=1 := by
+        change (R i+carry R i)/10=1
+        rw [hr9,hRL]
+      exact Or.inl ⟨hFour,ht9,hr9,hq9,heta0,htheta1,hphi0,hULNext,hTLNext,hRLNext⟩
+    · have heta1 : eta=1 := by omega
+      obtain ⟨ht10,hrTheta,_hBack,hULNext,hTLNext⟩ := hFour1 hFour heta1
+      change R i=theta at hrTheta
+      have hQLinear : Q i=2*theta+1+phi := by omega
+      have hBits : (theta=0 ∧ phi=0) ∨ (theta=0 ∧ phi=1) ∨ (theta=1 ∧ phi=1) := by
+        rcases hCover with h0 | h1 | h2 | h4 | h9 <;> omega
+      have hRLNext : carry R (i+1)=0 := by
+        change (R i+carry R i)/10=0
+        rw [hRL]
+        omega
+      rcases hBits with h00 | h01 | h11
+      · have hr0 : R i=0 := by omega
+        have hq1 : Q i=1 := by omega
+        exact Or.inr (Or.inl ⟨hFour,ht10,hr0,hq1,heta1,h00.1,h00.2,hULNext,hTLNext,hRLNext⟩)
+      · have hr0 : R i=0 := by omega
+        have hq2 : Q i=2 := by omega
+        exact Or.inr (Or.inr (Or.inl ⟨hFour,ht10,hr0,hq2,heta1,h01.1,h01.2,hULNext,hTLNext,hRLNext⟩))
+      · have hr1 : R i=1 := by omega
+        have hq4 : Q i=4 := by omega
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hFour,ht10,hr1,hq4,heta1,h11.1,h11.2,hULNext,hTLNext,hRLNext⟩)))
+  · obtain ⟨ht,hr,hrBound,_hBack,hULNext,hTLNext⟩ := hFive hFiveValue
+    change T i=11+eta at ht
+    change R i=2+2*eta+theta at hr
+    have hQLinear : Q i=5+4*eta+2*theta+phi := by omega
+    have heta1 : eta=1 := by
+      rcases hCover with h0 | h1 | h2 | h4 | h9 <;> omega
+    have htheta0 : theta=0 := by
+      rcases hCover with h0 | h1 | h2 | h4 | h9 <;> omega
+    have hphi0 : phi=0 := by
+      rcases hCover with h0 | h1 | h2 | h4 | h9 <;> omega
+    have ht12 : T i=12 := by omega
+    have hr4 : R i=4 := by omega
+    have hq9 : Q i=9 := by omega
+    have hRLNext : carry R (i+1)=0 := by
+      change (R i+carry R i)/10=0
+      rw [hr4,hRL]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨hFiveValue,ht12,hr4,hq9,heta1,htheta0,hphi0,hULNext,hTLNext,hRLNext⟩))))
+  · obtain ⟨heta0,ht9,htheta1,hr9,hEq,hULNext,hTLNext⟩ := hNine hNineValue
+    change R i=9 at hr9
+    change carry R (L-i)=phi at hEq
+    have hphi0 : phi=0 := hEq.symm.trans hRB
+    have hq9 : Q i=9 := by omega
+    have hRLNext : carry R (i+1)=1 := by
+      change (R i+carry R i)/10=1
+      rw [hr9,hRL]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨hNineValue,ht9,hr9,hq9,heta0,htheta1,hphi0,hULNext,hTLNext,hRLNext⟩))))
+
+private theorem swapped_profile_nine
+    (u : Nat → Nat) (L i : Nat)
+    (h : SwappedRStepProfile u L i) (hNine : u i=9) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    carry u (i+1)=1 ∧ carry u (L-(i+1))=0 ∧
+    carry T (i+1)=0 ∧ carry T (L-(i+1))=1 ∧
+    carry R (i+1)=1 ∧ carry R (L-(i+1))=0 ∧ Q i=9 := by
+  rcases h.2.2.2.2 with h0 | h1 | h2 | h3 | h4 | h5
+  · have hz := h0.1
+    omega
+  · have hz := h1.1
+    omega
+  · have hz := h2.1
+    omega
+  · have hz := h3.1
+    omega
+  · have hz := h4.1
+    omega
+  · obtain ⟨_hu,_ht,_hr,hq,hUB,hTB,hRB,hUL,hTL,hRL⟩ := h5
+    exact ⟨hUL,hUB,hTL,hTB,hRL,hRB,hq⟩
+
+private theorem swapped_profile_five
+    (u : Nat → Nat) (L i : Nat)
+    (h : SwappedRStepProfile u L i) (hFive : u i=5) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    carry u (i+1)=0 ∧ carry u (L-(i+1))=1 ∧
+    carry T (i+1)=1 ∧ carry T (L-(i+1))=0 ∧
+    carry R (i+1)=0 ∧ carry R (L-(i+1))=0 ∧ Q i=9 := by
+  rcases h.2.2.2.2 with h0 | h1 | h2 | h3 | h4 | h5
+  · have hz := h0.1
+    omega
+  · have hz := h1.1
+    omega
+  · have hz := h2.1
+    omega
+  · have hz := h3.1
+    omega
+  · obtain ⟨_hu,_ht,_hr,hq,hUB,hTB,hRB,hUL,hTL,hRL⟩ := h4
+    exact ⟨hUL,hUB,hTL,hTB,hRL,hRB,hq⟩
+  · have hz := h5.1
+    omega

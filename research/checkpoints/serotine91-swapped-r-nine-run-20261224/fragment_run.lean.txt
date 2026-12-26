@@ -1,0 +1,86 @@
+private theorem run_or_first_exit
+    (a e u : Nat → Nat) (A E L i k : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hQg : carry (nextColumns (nextColumns (nextColumns u L) L) L) L=1)
+    (hS0 : carry (nextColumns (nextColumns (nextColumns (nextColumns u L) L) L) L) (L+1)=0)
+    (hZ0 : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns u L) L) L) L) (L+1)) (L+1)=0)
+    (hSmall : let Q := nextColumns (nextColumns (nextColumns u L) L) L
+      ∀ j, j<L+1 → nextColumns (nextColumns (nextColumns Q L) (L+1)) (L+1) j≤9)
+    (hi0 : 1≤i)
+    (hframe : SwappedRFrame a e u A E L i k) (n : Nat) :
+    i+n<A →
+    (∃ r, r<n ∧
+      SwappedRFrame a e u A E L (i+r) (alternatingPhase k r) ∧
+      (u (i+r+1)=4 ∨ u (i+r+1)=5) ∧
+      (∀ j, j<r → u (i+j+1)=9) ∧
+      (∀ j, j≤r → SwappedRPoint a e u A E L (i+j) (alternatingPhase k j))) ∨
+    (SwappedRFrame a e u A E L (i+n) (alternatingPhase k n) ∧
+      (∀ j, j<n → u (i+j+1)=9) ∧
+      (∀ j, j<n → SwappedRPoint a e u A E L (i+j) (alternatingPhase k j))) := by
+  induction n with
+  | zero =>
+      intro _hroom
+      refine Or.inr ⟨?_,?_,?_⟩
+      · simpa only [Nat.add_zero,alternatingPhase] using hframe
+      · intro j hj
+        omega
+      · intro j hj
+        omega
+  | succ n ih =>
+      intro hroom
+      rcases ih (by omega) with hExit | hRun
+      · obtain ⟨r,hrn,hFrameR,hExitR,hBefore,hPoints⟩ := hExit
+        exact Or.inl ⟨r,by omega,hFrameR,hExitR,hBefore,hPoints⟩
+      · obtain ⟨hFrameN,hBefore,hPoints⟩ := hRun
+        have hStep := same_rows_swapped_r_step a e u A E L (i+n)
+          (alternatingPhase k n) ha he hu hAE hEL hag heg hae heu
+          hU0 hT0 hR0 hQg hS0 hZ0 hSmall (by omega) (by omega) hFrameN
+        have hPointsNext :
+            ∀ j, j≤n → SwappedRPoint a e u A E L (i+j) (alternatingPhase k j) := by
+          intro j hj
+          by_cases hjn : j<n
+          · exact hPoints j hjn
+          · have hEq : j=n := by omega
+            subst j
+            exact hStep
+        have hCover : u (i+n+1)=4 ∨ u (i+n+1)=5 ∨ u (i+n+1)=9 :=
+          hStep.1.2.2.2.1
+        rcases hCover with hFour | hFive | hNine
+        · exact Or.inl ⟨n,by omega,hFrameN,Or.inl hFour,hBefore,hPointsNext⟩
+        · exact Or.inl ⟨n,by omega,hFrameN,Or.inr hFive,hBefore,hPointsNext⟩
+        · obtain ⟨_hProfile,_hPorts,_hOrdinary,_hLow,_hHigh,_hFour,_hFive,hContinue⟩ := hStep
+          refine Or.inr ⟨?_,?_,?_⟩
+          · simpa only [Nat.add_assoc,alternatingPhase] using hContinue hNine
+          · intro j hj
+            by_cases hjn : j<n
+            · exact hBefore j hjn
+            · have hEq : j=n := by omega
+              subst j
+              exact hNine
+          · intro j hj
+            exact hPointsNext j (by omega)
+
+private theorem state_not_at_center
+    (a e u : Nat → Nat) (A E L i k : Nat)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hstate : SwappedRNineState a e u A E L i k) :
+    i≠A/2 := by
+  intro hCenter
+  obtain ⟨hIncoming,_hUL,_hUB,_hTL,_hTB,hRL,hRB⟩ := hstate
+  obtain ⟨_hk,_ha,_hAL,_he,hELow,_hEBack,hEBackNext⟩ := hIncoming
+  have hParity : A=2*i ∨ A=2*i+1 := by omega
+  rcases hParity with hEven | hOdd
+  · have hIndex : L-(i+1)=i+1 := by omega
+    rw [hIndex] at hRB
+    omega
+  · have hIndex : E-(i+1)=i+1 := by omega
+    rw [hIndex] at hEBackNext
+    omega
+
