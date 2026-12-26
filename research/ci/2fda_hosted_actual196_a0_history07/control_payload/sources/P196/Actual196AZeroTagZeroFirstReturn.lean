@@ -46,14 +46,14 @@ private theorem dead_row_1 :
 
 private theorem return_certificate (s : Frame)
     (hs : s ∈ level 3) : Certificate 4 16 s afterReturn := by
-  simp only [level,List.mem_cons,List.mem_singleton] at hs
+  simp only [level,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact return_row_0
   · exact return_row_1
 
 private theorem dead_certificate (wanted : Fin 19) (s : Frame)
     (hs : s ∈ afterReturn) : Certificate 5 wanted.val s [] := by
-  simp only [afterReturn,List.mem_cons,List.mem_singleton] at hs
+  simp only [afterReturn,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact dead_row_0 wanted
   · exact dead_row_1 wanted

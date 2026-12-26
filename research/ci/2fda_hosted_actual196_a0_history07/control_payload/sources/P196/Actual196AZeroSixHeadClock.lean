@@ -53,7 +53,7 @@ private theorem row_0_0_0 :
 private theorem level_0_0_certificate (s : List Cell)
     (hs : s ∈ level 0 0) :
     Certificate (spec 0) 1 9 s (level 0 1) := by
-  simp only [level,List.mem_cons,List.mem_singleton] at hs
+  simp only [level,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_0_0_0
 
@@ -68,7 +68,7 @@ private theorem row_0_1_1 :
 private theorem level_0_1_certificate (s : List Cell)
     (hs : s ∈ level 0 1) :
     Certificate (spec 0) 2 9 s (level 0 2) := by
-  simp only [level,List.mem_cons,List.mem_singleton] at hs
+  simp only [level,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact row_0_1_0
   · exact row_0_1_1
@@ -86,7 +86,7 @@ private theorem row_1_0_0 :
 private theorem level_1_0_certificate (s : List Cell)
     (hs : s ∈ level 1 0) :
     Certificate (spec 1) 1 9 s (level 1 1) := by
-  simp only [level,List.mem_cons,List.mem_singleton] at hs
+  simp only [level,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_1_0_0
 
@@ -101,7 +101,7 @@ private theorem row_1_1_1 :
 private theorem level_1_1_certificate (s : List Cell)
     (hs : s ∈ level 1 1) :
     Certificate (spec 1) 2 9 s (level 1 2) := by
-  simp only [level,List.mem_cons,List.mem_singleton] at hs
+  simp only [level,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact row_1_1_0
   · exact row_1_1_1
@@ -141,7 +141,7 @@ private theorem row_1_2_7 :
 private theorem level_1_2_certificate (s : List Cell)
     (hs : s ∈ level 1 2) :
     Certificate (spec 1) 3 9 s (level 1 3) := by
-  simp only [level,List.mem_cons,List.mem_singleton] at hs
+  simp only [level,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact row_1_2_0
   · exact row_1_2_1

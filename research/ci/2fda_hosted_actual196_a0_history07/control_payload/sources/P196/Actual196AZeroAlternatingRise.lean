@@ -66,8 +66,19 @@ private theorem alternating_step
     rcases hp with h | h <;> omega
   have hc : c ≤ 1 := by omega
   have hd : d ≤ 1 := by omega
+  have hcs : c = 0 ∨ c = 1 := by omega
+  have hds : d = 0 ∨ d = 1 := by omega
+  have hss : s % 2 = 0 ∨ s % 2 = 1 := by omega
+  have hparity : (s % 2 = 0 ∧ (s + 1) % 2 = 1) ∨
+      (s % 2 = 1 ∧ (s + 1) % 2 = 0) := by
+    rcases hss with h | h
+    · exact Or.inl ⟨h,by simp [Nat.add_mod,h]⟩
+    · exact Or.inr ⟨h,by simp [Nat.add_mod,h]⟩
   simp only [AlternatingPort] at hp ⊢
-  rcases hp with h | h <;> omega
+  rcases hparity with hparity | hparity <;>
+    rcases hp with h | h <;>
+    rcases hcs with hcs | hcs <;>
+    rcases hds with hds | hds <;> omega
 
 private theorem onset_bound
     (s v a b x c d z y : Nat)
@@ -94,8 +105,14 @@ private theorem fourteen_onset
     rcases hp with h | h <;> omega
   have hc : c ≤ 1 := by omega
   have hd : d ≤ 1 := by omega
+  have hcs : c = 0 ∨ c = 1 := by omega
+  have hds : d = 0 ∨ d = 1 := by omega
+  have hss : s % 2 = 0 ∨ s % 2 = 1 := by omega
   simp only [AlternatingPort] at hp
-  rcases hp with h | h <;> omega
+  rcases hss with hss | hss <;>
+    rcases hp with h | h <;>
+    rcases hcs with hcs | hcs <;>
+    rcases hds with hds | hds <;> omega
 
 private theorem zero_carry_holding
     (p q : Nat → Nat) (N k : Nat)

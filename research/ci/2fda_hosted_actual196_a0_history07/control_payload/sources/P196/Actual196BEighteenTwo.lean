@@ -143,7 +143,7 @@ private theorem target_values (q : Nat → Nat) (m : Nat)
   have he1 : (ZeroGapB.target m 11).getD (m+3) 0=11 := by
     change (List.replicate m 0 ++ [11,11]).getD (m+1) 0=11
     rw [List.getD_eq_getElem?_getD,List.getElem?_append_right (by simp)]
-    simp
+    simp [show m+1-m=1 by omega]
   exact ⟨h0,h1,hz,hr0.trans he0,hr1.trans he1⟩
 
 private def tailSpec : List Spec :=
@@ -278,7 +278,7 @@ theorem sixth_eighteen_seventeen_two_impossible
             (physicalCells (spec 0) qs i) (physicalCells (spec 0) qs (i+1)) := by
         apply physical_next _ _ _ _ _ i hchain hi0
         intro a ha
-        simp only [qs,tailRows,List.mem_cons,List.mem_singleton] at ha
+        simp only [qs,tailRows,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           dsimp only <;> omega
       have h1 := hstep 1 (by decide) (by decide)
@@ -315,7 +315,7 @@ theorem sixth_eighteen_seventeen_two_impossible
             (physicalCells (spec 1) qs i) (physicalCells (spec 1) qs (i+1)) := by
         apply physical_next _ _ _ _ _ i hchain hi0
         intro a ha
-        simp only [qs,tailRows,List.mem_cons,List.mem_singleton] at ha
+        simp only [qs,tailRows,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           dsimp only <;> omega
       have h1 := hstep 1 (by decide) (by decide)
@@ -352,7 +352,7 @@ theorem sixth_eighteen_seventeen_two_impossible
             (physicalCells (spec 2) qs i) (physicalCells (spec 2) qs (i+1)) := by
         apply physical_next _ _ _ _ _ i hchain hi0
         intro a ha
-        simp only [qs,tailRows,List.mem_cons,List.mem_singleton] at ha
+        simp only [qs,tailRows,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           dsimp only <;> omega
       have h1 := hstep 1 (by decide) (by decide)
@@ -423,7 +423,7 @@ theorem sixth_eighteen_seventeen_two_impossible
           (physicalCells (spec 3) qs i) (physicalCells (spec 3) qs (i+1)) := by
       apply physical_next _ _ _ _ _ i hchain hi0
       intro a ha
-      simp only [qs,tailRows,List.mem_cons,List.mem_singleton] at ha
+      simp only [qs,tailRows,List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at ha
       rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         dsimp only <;> omega
     have h1 := hstep 1 (by decide) (by decide)

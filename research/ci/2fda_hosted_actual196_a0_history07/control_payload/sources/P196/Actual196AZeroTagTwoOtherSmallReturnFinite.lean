@@ -27,7 +27,7 @@ private theorem level_0_0_certificate (s : List Cell)
     (hs : s ∈ level 0 0) :
     Certificate (spec 0) 1 9 s (level 0 1) := by
   change s ∈ [initial 0] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_0_0_0
 
@@ -44,7 +44,7 @@ private theorem level_0_1_certificate (s : List Cell)
     Certificate (spec 0) 2 9 s (level 0 2) := by
   change s ∈ [[⟨8,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨7,0,0⟩,⟨0,1,1⟩,⟨5,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨9,0,1⟩,⟨9,1,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,0,1⟩],
       [⟨17,1,1⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨7,0,0⟩,⟨0,1,1⟩,⟨5,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨9,0,1⟩,⟨9,1,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,0,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact row_0_1_0
   · exact row_0_1_1
@@ -72,7 +72,7 @@ private theorem level_0_2_certificate (s : List Cell)
       [⟨7,0,0⟩,⟨0,1,0⟩,⟨0,1,1⟩,⟨3,0,0⟩,⟨0,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩],
       [⟨16,1,1⟩,⟨0,1,0⟩,⟨0,1,1⟩,⟨3,0,0⟩,⟨0,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,0⟩,⟨0,0,0⟩,⟨0,0,1⟩,⟨0,0,1⟩],
       [⟨16,1,1⟩,⟨0,1,0⟩,⟨0,1,1⟩,⟨3,0,0⟩,⟨0,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl
   · exact row_0_2_0
   · exact row_0_2_1
@@ -92,7 +92,7 @@ private theorem level_0_3_certificate (s : List Cell)
     Certificate (spec 0) 4 9 s (level 0 4) := by
   change s ∈ [[⟨9,1,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨9,0,1⟩,⟨0,1,0⟩,⟨7,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨9,1,1⟩,⟨2,0,0⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩],
       [⟨9,1,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨9,0,1⟩,⟨0,1,0⟩,⟨7,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨9,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨0,1,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact row_0_3_0
   · exact row_0_3_1
@@ -120,7 +120,7 @@ private theorem level_0_4_certificate (s : List Cell)
       [⟨2,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨12,1,1⟩,⟨0,0,0⟩,⟨5,0,0⟩,⟨0,1,1⟩,⟨0,0,0⟩,⟨11,1,1⟩,⟨2,0,0⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨0,1,1⟩],
       [⟨3,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨16,1,1⟩,⟨0,0,1⟩,⟨14,1,1⟩,⟨0,1,0⟩,⟨0,0,1⟩,⟨10,1,1⟩,⟨1,0,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,0⟩,⟨0,0,1⟩],
       [⟨3,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨16,1,1⟩,⟨0,0,1⟩,⟨14,1,1⟩,⟨0,1,1⟩,⟨0,0,0⟩,⟨11,1,1⟩,⟨2,0,0⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨0,1,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl
   · exact row_0_4_0
   · exact row_0_4_1
@@ -135,7 +135,7 @@ private theorem level_2_0_certificate (s : List Cell)
     (hs : s ∈ level 2 0) :
     Certificate (spec 2) 1 9 s (level 2 1) := by
   change s ∈ [initial 2] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_2_0_0
 
@@ -147,7 +147,7 @@ private theorem level_2_1_certificate (s : List Cell)
     (hs : s ∈ level 2 1) :
     Certificate (spec 2) 2 9 s (level 2 2) := by
   change s ∈ [[⟨10,1,1⟩,⟨0,0,0⟩,⟨16,1,1⟩,⟨0,1,1⟩,⟨5,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨9,0,1⟩,⟨9,1,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,0,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_2_1_0
 
@@ -174,7 +174,7 @@ private theorem level_2_2_certificate (s : List Cell)
       [⟨5,0,0⟩,⟨0,0,0⟩,⟨12,1,1⟩,⟨0,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩],
       [⟨14,1,1⟩,⟨0,0,0⟩,⟨12,1,1⟩,⟨0,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,0⟩,⟨0,0,0⟩,⟨0,0,1⟩,⟨0,0,1⟩],
       [⟨14,1,1⟩,⟨0,0,0⟩,⟨12,1,1⟩,⟨0,1,1⟩,⟨2,0,0⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl
   · exact row_2_2_0
   · exact row_2_2_1
@@ -201,7 +201,7 @@ private theorem level_3_0_certificate (s : List Cell)
     (hs : s ∈ level 3 0) :
     Certificate (spec 3) 1 9 s (level 3 1) := by
   change s ∈ [initial 3] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_3_0_0
 
@@ -218,7 +218,7 @@ private theorem level_3_1_certificate (s : List Cell)
     Certificate (spec 3) 2 9 s (level 3 2) := by
   change s ∈ [[⟨8,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨7,0,0⟩,⟨0,1,1⟩,⟨5,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨9,0,1⟩,⟨9,1,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,0,1⟩],
       [⟨17,1,1⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨7,0,0⟩,⟨0,1,1⟩,⟨5,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨9,0,1⟩,⟨9,1,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,0,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl
   · exact row_3_1_0
   · exact row_3_1_1
@@ -246,7 +246,7 @@ private theorem level_3_2_certificate (s : List Cell)
       [⟨8,0,0⟩,⟨0,1,1⟩,⟨0,1,0⟩,⟨8,0,0⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩],
       [⟨17,1,1⟩,⟨0,1,1⟩,⟨0,1,0⟩,⟨8,0,0⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,0⟩,⟨0,0,0⟩,⟨0,0,1⟩,⟨0,0,1⟩],
       [⟨17,1,1⟩,⟨0,1,1⟩,⟨0,1,0⟩,⟨8,0,0⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl
   · exact row_3_2_0
   · exact row_3_2_1
@@ -273,7 +273,7 @@ private theorem level_4_0_certificate (s : List Cell)
     (hs : s ∈ level 4 0) :
     Certificate (spec 4) 1 9 s (level 4 1) := by
   change s ∈ [initial 4] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_4_0_0
 
@@ -285,7 +285,7 @@ private theorem level_4_1_certificate (s : List Cell)
     (hs : s ∈ level 4 1) :
     Certificate (spec 4) 2 9 s (level 4 2) := by
   change s ∈ [[⟨10,1,1⟩,⟨0,0,0⟩,⟨16,1,1⟩,⟨0,1,1⟩,⟨5,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨9,0,1⟩,⟨9,1,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,0,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl
   · exact row_4_1_0
 
@@ -312,7 +312,7 @@ private theorem level_4_2_certificate (s : List Cell)
       [⟨3,0,0⟩,⟨0,0,0⟩,⟨8,0,0⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩],
       [⟨12,1,1⟩,⟨0,0,0⟩,⟨8,0,0⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,0⟩,⟨0,0,0⟩,⟨0,0,1⟩,⟨0,0,1⟩],
       [⟨12,1,1⟩,⟨0,0,0⟩,⟨8,0,0⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨0,0,1⟩,⟨0,1,0⟩,⟨11,1,1⟩,⟨1,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,1⟩]] at hs
-  simp only [List.mem_cons,List.mem_singleton] at hs
+  simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
   rcases hs with rfl | rfl | rfl | rfl
   · exact row_4_2_0
   · exact row_4_2_1
@@ -390,7 +390,7 @@ private theorem short_return (j n : Nat) (s : List Cell)
       [⟨2,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨12,1,1⟩,⟨0,0,0⟩,⟨5,0,0⟩,⟨0,1,1⟩,⟨0,0,0⟩,⟨11,1,1⟩,⟨2,0,0⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨0,1,1⟩],
       [⟨3,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨16,1,1⟩,⟨0,0,1⟩,⟨14,1,1⟩,⟨0,1,0⟩,⟨0,0,1⟩,⟨10,1,1⟩,⟨1,0,0⟩,⟨0,0,1⟩,⟨0,0,0⟩,⟨0,1,0⟩,⟨0,0,1⟩],
       [⟨3,0,0⟩,⟨0,1,1⟩,⟨0,0,1⟩,⟨16,1,1⟩,⟨0,0,1⟩,⟨14,1,1⟩,⟨0,1,1⟩,⟨0,0,0⟩,⟨11,1,1⟩,⟨2,0,0⟩,⟨0,0,0⟩,⟨0,0,0⟩,⟨0,1,1⟩,⟨0,1,1⟩]] at hs
-      simp only [List.mem_cons,List.mem_singleton] at hs
+      simp only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] at hs
       rcases hs with rfl | rfl | rfl | rfl
       · exact return_0_4_0
       · exact return_0_4_1

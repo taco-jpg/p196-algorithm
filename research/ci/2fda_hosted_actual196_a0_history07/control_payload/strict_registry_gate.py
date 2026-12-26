@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fresh hosted strict gate over 150 exact accepted source/object dependency pairs.
+"""Fresh hosted strict gate over 151 exact accepted source/object dependency pairs.
 
 Only new targets are compiled, replayed, and audited. The existing strict
 stage utility is reused byte-for-byte. All original source/object inputs,
@@ -15,7 +15,7 @@ CS='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
 KS='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
 CHECKER_COMMIT='e11f65c651edd58d68ba260015d2bfde5102cd7f'
 MIN_FREE_BYTES=64*1024**2
-GROUPS={'a0_and_b':(28,60),'history':(3,6)}
+GROUPS={'a0':(26,57),'b':(43,94),'history':(3,6)}
 
 def digest(data):return hashlib.sha256(data).hexdigest()
 def sha(path):
@@ -51,7 +51,7 @@ def main():
     plan=json.loads(plan_path.read_bytes())
     assert plan['group']==group and plan['controller_sha256']==sha(__file__)
     assert plan['utility_sha256']==US and sha(ROOT/'utility.py')==US
-    assert len(plan['modules'])==150
+    assert len(plan['modules'])==151
     count,eps=GROUPS[group]
     assert len(plan['target_order'])==len(plan['targets'])==count
     assert sum(len(v['endpoints']) for v in plan['targets'].values())==eps
@@ -70,7 +70,7 @@ def main():
         'existing_modules_recompiled':False,'existing_modules_replayed':False,
         'census_or_solver_invocations':0,'p196_status':'UNRESOLVED',
         'controller_sha256':sha(__file__),'source_plan_sha256':sha(plan_path),
-        'registry_sha256':plan['registry_sha256'],'accepted_input_count':150,
+        'registry_sha256':plan['registry_sha256'],'accepted_input_count':151,
         'strict_utility_sha256':US,'compiler_sha256':CS,'checker_sha256':KS,
         'checker_commit':CHECKER_COMMIT,'strict_limits':plan['strict_limits'],
         'independent_groups':list(GROUPS),'target_order':plan['target_order']}
@@ -81,7 +81,7 @@ def main():
         registry=json.loads(registry_path.read_bytes())
         expected={(x['module'],x['source_sha256'],x['object_sha256']) for x in registry['pairs']}
         actual={(n,x['source_sha256'],x['object_sha256']) for n,x in plan['modules'].items()}
-        assert registry['count']==150 and len(expected)==150 and expected==actual
+        assert registry['count']==151 and len(expected)==151 and expected==actual
         for rel,wanted in plan['control_hashes'].items():
             p=ROOT/safe(rel);readonly(p);assert sha(p)==wanted
         for rel,wanted in plan['provenance_hashes'].items():
@@ -175,7 +175,7 @@ def main():
             assert object_paths==wanted
         check_inputs()
         record.update(status='strict_gate_running',all_preflight_inputs_verified=True,
-            all150_inputs_bound_to_root_registry=True,all300_readonly_inputs_verified=True,
+            all151_inputs_bound_to_root_registry=True,all302_readonly_inputs_verified=True,
             accepted_inputs_materialization='verified_readonly_copies',
             accepted_input_hardlinks_claimed=False,all_new_outputs_in_ram=False,
             all_new_outputs_under_runner_temp=True,
