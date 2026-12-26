@@ -1,0 +1,108 @@
+{
+  "schema": "p196-loop-cut-fixed-blob-transport-repair-derivation-v1",
+  "original_source_commit": "5ddab9c9464f83e1612adf068836af41720f0976",
+  "parent_restorer_git_blob": "01da5dd752032c308fa5a6c147771c377bc99364",
+  "parent_sha256": "483f84457f62acad1ec141b4e06d07b4350468984cbaec1202bebd0234adf9f0",
+  "output_sha256": "cc8abe40faaad3d58101fd4d62b182cd3e05d60d7c29872e138923d9ab7d7703",
+  "edits": [
+    {
+      "before": "import urllib.request\n",
+      "after": "import urllib.request\nimport urllib.error\nimport http.client\nimport time\n",
+      "offsets": [
+        292
+      ],
+      "after_offsets": [
+        292
+      ],
+      "before_sha256": "483f84457f62acad1ec141b4e06d07b4350468984cbaec1202bebd0234adf9f0",
+      "after_sha256": "df031b354ab1679a6c928fbab4adc94b0c88a6becf625a161ba7433a63eeff17"
+    },
+    {
+      "before": "        self.runtime_paths = {}\n",
+      "after": "        self.runtime_paths = {}\n        self.last_git_blob_transport = None\n        self.blob_transport_trace = STATE / 'git_blob_transport_attempts.jsonl'\n        with self.blob_transport_trace.open('x'):\n            pass\n",
+      "offsets": [
+        2575
+      ],
+      "after_offsets": [
+        2575
+      ],
+      "before_sha256": "df031b354ab1679a6c928fbab4adc94b0c88a6becf625a161ba7433a63eeff17",
+      "after_sha256": "8f7be34da98f17eacb5d4f41d3b60e26155ab206096cb095bd87cb33e0d0bf75"
+    },
+    {
+      "before": "    def blob(self, row):\n",
+      "after": "    def blob_response(self, request, bound, row):\n        context = {\n            'role': 'PINNED_GIT_BLOB_GET',\n            'repository': REPOSITORY,\n            'git_blob': row['blob'],\n            'expected_sha256': row['sha256'],\n            'expected_bytes': row['bytes'],\n            'maximum_attempts': 3,\n            'request_timeout_seconds': 60,\n            'attempts': [],\n        }\n        self.last_git_blob_transport = context\n\n        def record(attempt, outcome, error=None, cause=None, http_status=None, retry=False):\n            need(type(http_status) is int and 100 <= http_status <= 599 or http_status is None,\n                 'Nonsecret numeric HTTP status only')\n            event = {\n                'attempt': attempt,\n                'outcome': outcome,\n                'error_class': type(error).__name__ if error is not None else None,\n                'connection_error_class': type(cause).__name__ if cause is not None else None,\n                'http_status': http_status,\n                'will_retry': retry,\n                'backoff_seconds': attempt if retry else 0,\n            }\n            context['attempts'].append(event)\n            need(len(context['attempts']) <= 3, 'At most three transport attempts per Git blob')\n            need(self.blob_transport_trace.is_file() and not self.blob_transport_trace.is_symlink(),\n                 'Regular owned transport trace')\n            entry = {key: value for key, value in context.items() if key != 'attempts'}\n            entry['event'] = event\n            with self.blob_transport_trace.open('a') as stream:\n                json.dump(entry, stream, separators=(',', ':'))\n                stream.write('\\n')\n                stream.flush()\n                os.fsync(stream.fileno())\n\n        for attempt in range(1, 4):\n            try:\n                with self.opener.open(request, timeout=60) as response:\n                    raw = response.read(bound + 1)\n            except urllib.error.HTTPError as error:\n                record(attempt, 'HTTP_ERROR_NOT_RETRIED', error=error, http_status=error.code)\n                raise\n            except Exception as error:\n                cause = error.reason if isinstance(error, urllib.error.URLError) else error\n                connection_failure = isinstance(\n                    cause, (http.client.RemoteDisconnected, ConnectionError, TimeoutError))\n                retry = connection_failure and attempt < 3\n                record(attempt, 'CONNECTION_FAILURE' if connection_failure else 'NONRETRYABLE_ERROR',\n                       error=error, cause=cause, retry=retry)\n                if not retry:\n                    raise\n                time.sleep(attempt)\n            else:\n                record(attempt, 'BOUNDED_RESPONSE_READ')\n                return raw\n        raise RuntimeError('Exhausted bounded Git-blob transport attempts')\n\n    def blob(self, row):\n",
+      "offsets": [
+        2799
+      ],
+      "after_offsets": [
+        2799
+      ],
+      "before_sha256": "8f7be34da98f17eacb5d4f41d3b60e26155ab206096cb095bd87cb33e0d0bf75",
+      "after_sha256": "5676d28e465e83dd4c4ddd9bf0f9d87b17b4925509db656044fda1f2446cc444"
+    },
+    {
+      "before": "        with self.opener.open(request, timeout=60) as response:\n            raw = response.read(bound + 1)\n        need(len(raw) <= bound, 'Bounded Git response')\n",
+      "after": "        raw = self.blob_response(request, bound, row)\n        need(len(raw) <= bound, 'Bounded Git response')\n",
+      "offsets": [
+        6465
+      ],
+      "after_offsets": [
+        6465
+      ],
+      "before_sha256": "5676d28e465e83dd4c4ddd9bf0f9d87b17b4925509db656044fda1f2446cc444",
+      "after_sha256": "f2a507540623d6b543b07813ff927d5f4b26fa59dc92f4088959ad309c2bfdcb"
+    },
+    {
+      "before": "            'restored_files': observed, 'original_bytes_reconstructed_or_recompiled': False,\n            'p196_compilations': 0, 'p196_replays': 0})\n",
+      "after": "            'restored_files': observed, 'original_bytes_reconstructed_or_recompiled': False,\n            'git_blob_transport_maximum_attempts': 3,\n            'git_blob_transport_http_retries': 0,\n            'git_blob_transport_log_sha256': digest(self.blob_transport_trace),\n            'git_blob_transport_log_bytes': self.blob_transport_trace.stat().st_size,\n            'p196_compilations': 0, 'p196_replays': 0})\n",
+      "offsets": [
+        17566
+      ],
+      "after_offsets": [
+        17566
+      ],
+      "before_sha256": "f2a507540623d6b543b07813ff927d5f4b26fa59dc92f4088959ad309c2bfdcb",
+      "after_sha256": "2d35c582877d73bbfc894bf9567a6830b24d6aa16fe16fd11b2bd935bd217502"
+    },
+    {
+      "before": "        dump(STATE / 'restoration_failure.json', {'status': 'RESTORATION_INCOMPLETE',\n             'error_class': type(error).__name__, 'p196_compilations': 0, 'p196_replays': 0})\n",
+      "after": "        dump(STATE / 'restoration_failure.json', {'status': 'RESTORATION_INCOMPLETE',\n             'error_class': type(error).__name__,\n             'last_git_blob_transport': restorer.last_git_blob_transport,\n             'git_blob_transport_log': 'git_blob_transport_attempts.jsonl',\n             'git_blob_transport_maximum_attempts': 3,\n             'git_blob_transport_http_retries': 0,\n             'p196_compilations': 0, 'p196_replays': 0})\n",
+      "offsets": [
+        19316
+      ],
+      "after_offsets": [
+        19316
+      ],
+      "before_sha256": "2d35c582877d73bbfc894bf9567a6830b24d6aa16fe16fd11b2bd935bd217502",
+      "after_sha256": "3d895614be463aa2f49d727b241dc348e81a0e63259f6f125b3f5ee0e99002f1"
+    },
+    {
+      "before": "git_blob_transport_attempts.jsonl",
+      "after": "git_blob_transport_attempts.log",
+      "offsets": [
+        2696,
+        19566
+      ],
+      "after_offsets": [
+        2696,
+        19564
+      ],
+      "before_sha256": "3d895614be463aa2f49d727b241dc348e81a0e63259f6f125b3f5ee0e99002f1",
+      "after_sha256": "cc8abe40faaad3d58101fd4d62b182cd3e05d60d7c29872e138923d9ab7d7703"
+    }
+  ],
+  "operation_count": 7,
+  "replacement_count": 8,
+  "exact_inverse": true,
+  "original_compiler_calls": 0,
+  "network_calls": 0,
+  "proof_calls": 0,
+  "output_bytes": 20007,
+  "filename_successor": {
+    "parent_sha256": "3d895614be463aa2f49d727b241dc348e81a0e63259f6f125b3f5ee0e99002f1",
+    "operations": 1,
+    "replacements": 2,
+    "complete_transport_helper_unchanged": true
+  }
+}
