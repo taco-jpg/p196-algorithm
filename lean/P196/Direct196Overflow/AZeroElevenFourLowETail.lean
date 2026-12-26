@@ -84,23 +84,36 @@ private theorem eighth_binary_tail
     ((ht 9 (by decide) (by decide)).2.2.2.1.trans e.2.2)
     (emit_n (s 9) (t 9) (a 9) (a 10) 1 0 (he 9 (by decide) (by decide)) e)
   have ev : a 9 = 5 ∧ a 10 = 11 := by
-    rcases hb with zero | eleven <;>
-      rcases ec with exceptional | ordinary <;> omega
+    have eHigh : (t 9).high ≤ 1 :=
+      (ht 9 (by decide) (by decide)).2.2.1
+    rcases ec with exceptional | ordinary
+    · have outputNine : a 10 = 9 := exceptional.2.2
+      rcases hb with zero | eleven <;> omega
+    · have outputEleven : a 10 = 11 := by
+        rcases hb with zero | eleven
+        · omega
+        · exact eleven
+      have inputFive : a 9 = 5 := by omega
+      exact ⟨inputFive,outputEleven⟩
+  have fEmission : (a 8+1)%10+(4+(s 8).high) = a 9 :=
+    emit_g (s 8) (t 8) (a 8) (a 9) 1 (4+(s 8).high)
+      (he 8 (by decide) (by decide)) f.1 f.2.1 f.2.2.2
+  have fFive : (a 8+1)%10+(4+(s 8).high) = 5 :=
+    fEmission.trans ev.1
   have fc := four_delay_to_five (a 8) (t 8).high (s 8).high
     (ht 8 (by decide) (by decide)).1 (ht 8 (by decide) (by decide)).2.2.1 f.2.2.1
-    (ht 8 (by decide) (by decide)).2.2.2.1
-    (by simpa only [ev.1] using
-      emit_g (s 8) (t 8) (a 8) (a 9) 1 (4+(s 8).high)
-        (he 8 (by decide) (by decide)) f.1 f.2.1 f.2.2.2)
+    (ht 8 (by decide) (by decide)).2.2.2.1 fFive
   have ge := n11 (a 7) (t 7).high (a 8)
     (ht 7 (by decide) (by decide)).1 (ht 7 (by decide) (by decide)).2.2.1
     ((ht 7 (by decide) (by decide)).2.2.2.1.trans g.2.2)
     (emit_n (s 7) (t 7) (a 7) (a 8) 1 1 (he 7 (by decide) (by decide)) g)
   refine ⟨ev.1,ev.2,?_⟩
   have bit := (ht 7 (by decide) (by decide)).2.2.1
-  rcases fc with zero | one
-  · exact Or.inl ⟨by omega,zero.2,zero.1⟩
-  · exact Or.inr ⟨by omega,one.2,one.1⟩
+  rcases fc with ⟨fHigh,fInput⟩ | ⟨fHigh,fInput⟩
+  · have gInput : a 7 = 9 := by omega
+    exact Or.inl ⟨gInput,fInput,fHigh⟩
+  · have gInput : a 7 = 14 := by omega
+    exact Or.inr ⟨gInput,fInput,fHigh⟩
 
 /-- Three SAME original G/F/E rows with G11, growing F of delay4+high,
 and E10. The old input9 quotient alternatives remain explicit. -/

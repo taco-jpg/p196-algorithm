@@ -31,6 +31,8 @@ class NineteenContractTests(unittest.TestCase):
         prior_fixture.EighteenContractTests.setUpClass()
         cls.prior = prior_fixture.EighteenContractTests(methodName="runTest")
         cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        latest_module = load("resume_twenty_one.py")
+        cls.policy = latest_module.predecessor_policy(ROOT, cls.policy)
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
         assert cls.original_policy == cls.prior.policy
         cls.records = prior_fixture.prior_fixture.prior_fixture.prior_fixture.pinned_records(ORIGINAL, cls.policy["resume_nineteen"]["files"])
