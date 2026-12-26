@@ -220,7 +220,9 @@ theorem right228_phase61_prefix46_third_ge_nine
   let C := fun t : Nat => coeff (R t) 2
   let K := fun t : Nat =>
     exitCarry ((R t).drop 3).reverse (tableFrame t).highIn
-  have c61small : C 61≤8 := by omega
+  have c61small : C 61≤8 := by
+    change coeff (R 61) 2≤8
+    omega
   have kb (p : Fin 76) : K p≤1 := by
     have v := actual_suffix_bound R h ⟨p.val,by have hp:=p.isLt; omega⟩ 3
     simpa only [Nat.mod_eq_of_lt p.isLt] using v
@@ -231,7 +233,7 @@ theorem right228_phase61_prefix46_third_ge_nine
       intro x hx
       exact (h p (by have hp:=p.isLt; omega)).1 x (by simp [hx])
     rw [row] at hb
-    exact hb _ (by simp)
+    exact hb _ (by simp [C])
   have qb (p : Fin 76) : (C p+K p)/10≤1 := by
     have a : C p≤18 := cb p
     have b : K p≤1 := kb p
@@ -273,7 +275,7 @@ theorem right228_phase61_prefix46_third_ge_nine
   clear out62 pair62 third62 row61 edge61
 
   have row62 := split_three (R 62) (hw (62 : Fin 228))
-  rw [a62,b62] at row62
+  rw [a62,(show coeff (R 62) 1=12 from b62)] at row62
   change R 62=8::12::C 62::(R 62).drop 3 at row62
   have edge62 := h 62 (by decide)
   change Accept (rightFrame (tableFrame 62) 0 8 16)
@@ -301,7 +303,7 @@ theorem right228_phase61_prefix46_third_ge_nine
   clear out63 third63 row62 edge62
 
   have row63 := split_three (R 63) (hw (63 : Fin 228))
-  rw [a63,b63] at row63
+  rw [a63,(show coeff (R 63) 1=11 from b63)] at row63
   change R 63=16::11::C 63::(R 63).drop 3 at row63
   have edge63 := h 63 (by decide)
   change Accept (rightFrame (tableFrame 63) 1 7 14)
