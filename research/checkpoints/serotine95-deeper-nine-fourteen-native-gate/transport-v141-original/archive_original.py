@@ -263,7 +263,7 @@ class Export:
         self.stage="original-metadata"
         run,raw=self.api("GET","/actions/runs/"+str(ORIGINAL["run_id"])+"/attempts/1")
         need(run.get("id")==ORIGINAL["run_id"] and run.get("run_attempt")==1,"ORIGINAL_RUN_IDENTITY")
-        need(run.get("head_sha")==ORIGINAL["head_sha"] and run.get("head_branch")=="research/serotine95-ten-thirteen-parent-bits-native-20261224","ORIGINAL_RUN_HEAD")
+        need(run.get("head_sha")==ORIGINAL["head_sha"] and run.get("head_branch")=="research/serotine95-deeper-nine-fourteen-native-20261224","ORIGINAL_RUN_HEAD")
         need(run.get("status")=="completed" and run.get("conclusion")==ORIGINAL["conclusion"]
             and run.get("event")=="push","ORIGINAL_RUN_STATUS")
         self.metadata["original-run.json"]=raw
