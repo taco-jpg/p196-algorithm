@@ -231,7 +231,7 @@ def main():
                 record["fresh_native_modules"] == order[12:], "all thirty-eight original or fresh complete source contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
         record["fresh_native_targets"] = 26
-        record["fresh_action_count"] = 108
+        record["fresh_action_count"] = 104
         record["reused_native_targets"] = 12
         record["fresh_full_type_audit_count"] = 26
         record["reused_full_type_audit_count"] = 12
