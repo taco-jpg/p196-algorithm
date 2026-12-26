@@ -1,0 +1,10 @@
+const fs=require('fs'),crypto=require('crypto'),path=require('path');
+const d=process.argv[2]||__dirname,j=n=>JSON.parse(fs.readFileSync(path.join(d,n),'utf8')),p=j('STATE.json'),b=fs.readFileSync(path.join(d,p.current_file));
+const sha=crypto.createHash('sha256').update(b).digest('hex'),git=crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex');
+if(b.length!==p.bytes||sha!==p.sha256||git!==p.git_blob_sha1)throw Error('State identity differs');
+const s=JSON.parse(b),v=s.latest_v169;
+if(s.current_checkpoint_version!==169||s.P196_status!=='UNDECIDED'||Object.keys(v.claims).length!==7)throw Error('Scope differs');
+if(v.current_publications.three_admission.commit!=='f2127f41d18ac88a128ac2e1d67f8c4a5ad375d3'||v.current_publications.four_failure.commit!=='201c9cad459b43367f0020b63573d9ba64df5efb')throw Error('Original outcome differs');
+if(v.new_native_activations!==0||v.three_zero_cut.native_acceptance||v.three_zero_cut.generic_first_native_owner!==64||v.three_zero_cut.delegation_event!==9935||v.main_owner!==301||!v.no_main_mutation)throw Error('Status or ownership differs');
+if(v.current_publications.three_zero_corrected.commit!=='82c2649cc94a021cc34a76c3a9a6e56c414fdda9'||v.current_publications.three_zero_context.commit!=='71e55aad60f3b8c26dd03ad7d1184a0469f1d754')throw Error('Corrected source differs');
+console.log(JSON.stringify({status:'PASS_V169_RECOVERY_DATA',bytes:b.length,sha256:sha,git_blob_sha1:git,old_native_outcomes_retained:true,new_native_activations:0,P196:'UNDECIDED'}));
