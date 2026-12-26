@@ -1,0 +1,251 @@
+"""Freeze only actual compiled inputs for the three new official replays.
+This reads source/object/receipt bytes and never calls Lean, a checker or a solver.
+"""
+from pathlib import Path
+import hashlib
+import json
+import os
+
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+D = ROOT / 'anchored_reachable_normalization'
+A = ROOT / 'anchored_successor_normalization'
+G = D / 'official_gate'
+B = A / 'native/lean'
+SOURCE_PACKET = '665ebc3ef0a975df58b795c2f7548266aa83485f'
+SOURCE_PLAN_SHA = 'd6c430c8b16a2cb17c2fd39a60fbf5242145c35c96c3b86f5f89d80e659d9ff6'
+SOURCE_MANIFEST_SHA = '212def7632264025ca297dc0661f6323180f568fe0de34c50f5f50aaa1e8bf6d'
+INVENTORY_SHA = '0e93c5e67d01c33256414e804333f6a9ca40fa355bb37147550e2e78c200b6f3'
+ACCEPTED_PLAN_SHA = 'c257e11c543d7d372c09298cb2d5a21fa8c8cb044592a64be759b8251d48eb9f'
+TEMPLATE_SHA = '83f7d896f74074763e1d35191696d5062c22c7b0c28ef8a4ea78a2822ea835a2'
+HELPER_SHA = '6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+COMPILE_HARNESS_SHA = '3245f0bbc3c69a5fd08e25af465a21a3cba88224977ac051736bb90fd84ee28d'
+SENTINEL = '__ACTUAL_THREE_COMPILE_RECEIPTS_PLAN_SHA256__'
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def sha(path):
+    with path.open('rb') as handle:
+        return hashlib.file_digest(handle, 'sha256').hexdigest()
+
+def checked_json(path, expected):
+    need(path.is_file() and not path.is_symlink() and sha(path) == expected,
+         'Exact JSON input differs: ' + str(path))
+    return json.loads(path.read_bytes())
+
+def encoded(value):
+    return (json.dumps(value, indent=2) + '\n').encode()
+
+def write_new(path, raw):
+    need(not path.exists(), 'Preserve existing preparation: ' + str(path))
+    with path.open('xb') as handle:
+        handle.write(raw)
+        handle.flush()
+        os.fsync(handle.fileno())
+
+def main():
+    need(__debug__, 'Optimized Python is forbidden')
+    source = checked_json(D / 'packet/endpoint_plan.json', SOURCE_PLAN_SHA)
+    manifest = checked_json(D / 'packet/source_manifest.json', SOURCE_MANIFEST_SHA)
+    inventory = checked_json(D / 'packet/import_inventory.json', INVENTORY_SHA)
+    old = checked_json(A / 'official_gate/plan.json', ACCEPTED_PLAN_SHA)
+    template_path = G / 'run_first_replay.py.template'
+    template = template_path.read_text()
+    need(sha(template_path) == TEMPLATE_SHA and template.count(SENTINEL) == 1,
+         'Exact inert template differs')
+    need(sha(G / 'replay_owned_module.py') == HELPER_SHA and
+         sha(D / 'harness/compile_new_module.py') == COMPILE_HARNESS_SHA,
+         'Original helper or reviewed compile harness differs')
+    need(source['module_count'] == 3 and source['endpoint_count'] == 7 and
+         [r['module'].rsplit('.', 1)[1] for r in source['modules']] ==
+         ['AnchorsReachable', 'Construction', 'OriginalInvariant'], 'Exact source scope')
+    rows = []
+    files = {}
+    def pin(path, expected=None, size=None):
+        need(path.is_file() and not path.is_symlink(), 'Regular file required: ' + str(path))
+        relative = str(path.relative_to(ROOT))
+        value = {'sha256': sha(path), 'bytes': path.stat().st_size}
+        need(expected is None or value['sha256'] == expected, 'File digest differs: ' + relative)
+        need(size is None or value['bytes'] == size, 'File length differs: ' + relative)
+        need(relative not in files or files[relative] == value, 'Conflicting file pin')
+        files[relative] = value
+        return relative
+    compile_evidence = {}
+    for spec in source['modules']:
+        found = []
+        for receipt in sorted((D / 'compile_history').glob('*/attempt_*/receipt.json')):
+            need(not receipt.is_symlink(), 'Symlink compile receipt')
+            cr = json.loads(receipt.read_bytes())
+            if (cr.get('module') == spec['module'] and
+                cr.get('source_sha256') == spec['source']['sha256'] and
+                cr.get('status') == 'COMPILER_SUCCESS'):
+                found.append((receipt, cr))
+        need(len(found) == 1, 'Exactly one actual matching successful compile required: ' + spec['module'])
+        cp, cr = found[0]
+        need(cr['workspace_attempt'] == str(cp.parent) and cr['returncode'] == 0 and
+             cr['harness_sha256'] == COMPILE_HARNESS_SHA and
+             cr['compiler_sha256'] == source['compiler_sha256'] and
+             cr['protected_inputs_unchanged'] is True and
+             cr['protected_inputs_before'] == cr['protected_inputs_after'] and
+             cr['official_replay'] is False and cr['old_import_build'] is False and
+             cr['virtual_memory_limit_bytes'] == 8 * 1024**3 and
+             1 <= cr['timeout_seconds'] <= 1200, 'Actual strict compile receipt differs')
+        sp = B.joinpath(*spec['module'].split('.')).with_suffix('.lean')
+        op = sp.with_suffix('.olean')
+        need(op.is_file() and not op.is_symlink() and op.stat().st_size == cr['object_bytes'] >= 64 and
+             op.open('rb').read(5) == b'olean' and sha(op) == cr['object_sha256'], 'Compiled object missing or different')
+        log, snap, copy = cp.parent / 'compiler.log', cp.parent / 'source.lean.snapshot', cp.parent / 'module.olean'
+        pin(ROOT / spec['source']['path'], spec['source']['sha256'], spec['source']['bytes'])
+        pin(copy, cr['object_sha256'], cr['object_bytes'])
+        row = {'name': spec['module'].rsplit('.', 1)[1], 'module': spec['module'],
+               'namespace': spec['namespace'],
+               'endpoints': [e.removeprefix(spec['namespace'] + '.') for e in spec['endpoints']],
+               'source': pin(sp, spec['source']['sha256'], spec['source']['bytes']),
+               'source_sha256': spec['source']['sha256'],
+               'object': pin(op, cr['object_sha256'], cr['object_bytes']),
+               'object_sha256': cr['object_sha256'], 'object_bytes': cr['object_bytes'],
+               'compile_receipt': pin(cp), 'compile_receipt_sha256': sha(cp),
+               'compile_log': pin(log, cr['compiler_log_sha256']), 'compile_log_sha256': sha(log),
+               'source_snapshot': pin(snap, spec['source']['sha256'], spec['source']['bytes']),
+               'compile_harness_sha256': COMPILE_HARNESS_SHA}
+        need([row['namespace'] + '.' + e for e in row['endpoints']] == spec['endpoints'],
+             'Exact endpoint namespace')
+        rows.append(row)
+        compile_evidence[row['module']] = cr
+
+    need(manifest['source_module_count'] == 3 and manifest['endpoint_count'] == 7 and
+         manifest['file_count'] == len(manifest['file_records']), 'Source manifest scope')
+    for entry in manifest['file_records']:
+        relative = Path(entry['path'])
+        need(not relative.is_absolute() and '..' not in relative.parts, 'Unsafe packet path')
+        pin(D / 'packet' / relative, entry['sha256'], entry['bytes'])
+    for path, digest in [
+        (D / 'packet/source_manifest.json', SOURCE_MANIFEST_SHA),
+        (D / 'packet/endpoint_plan.json', SOURCE_PLAN_SHA),
+        (D / 'packet/import_inventory.json', INVENTORY_SHA),
+        (A / 'official_gate/plan.json', ACCEPTED_PLAN_SHA),
+        (G / 'replay_owned_module.py', HELPER_SHA),
+        (template_path, TEMPLATE_SHA),
+        (D / 'harness/compile_new_module.py', COMPILE_HARNESS_SHA)]:
+        pin(path, digest)
+    for name in ['derive_replay_wrapper.py', 'wrapper_derivation.json',
+                 'source_scope.py.inc', 'history/run_first_replay.accepted.py.txt',
+                 'history/accepted_first_replay_review.json']:
+        pin(G / name)
+    pin(Path(__file__).resolve())
+    for path, value in old['files'].items():
+        pin(ROOT / path, value['sha256'], value['bytes'])
+    for previous in old['modules']:
+        pin(ROOT / previous['source'], previous['source_sha256'])
+        pin(ROOT / previous['object'], previous['object_sha256'], previous['object_bytes'])
+        pin(ROOT / previous['compile_receipt'], previous['compile_receipt_sha256'])
+        pin(ROOT / previous['compile_log'], previous['compile_log_sha256'])
+        pin(ROOT / previous['source_snapshot'], previous['source_sha256'])
+    accepted = {}
+    for entry in inventory['modules_topological']:
+        if not entry['owned_new_target']:
+            need(entry['module'] not in accepted, 'Duplicate accepted module')
+            accepted[entry['module']] = {
+                'source': entry['source']['sha256'], 'object': entry['object']['sha256']}
+            pin(ROOT / entry['source']['path'], entry['source']['sha256'], entry['source']['bytes'])
+            pin(ROOT / entry['object']['path'], entry['object']['sha256'], entry['object']['bytes'])
+    need(len(accepted) == 45, 'Exact existing import count')
+    allowed = dict(accepted)
+    for row in rows:
+        need(row['module'] not in allowed, 'New target overlaps accepted import')
+        allowed[row['module']] = {'source': row['source_sha256'], 'object': row['object_sha256']}
+
+    closures = {}
+    all_modules = set()
+    for row in rows:
+        observed = {}
+        pending = [row['module']]
+        while pending:
+            module = pending.pop()
+            if module in observed:
+                continue
+            need(module in allowed, 'Unlisted transitive P196 import')
+            source_path = B.joinpath(*module.split('.')).with_suffix('.lean')
+            object_path = source_path.with_suffix('.olean')
+            need(source_path.is_file() and object_path.is_file() and
+                 not source_path.is_symlink() and not object_path.is_symlink(),
+                 'Missing regular closure source/object')
+            identity = {'source': sha(source_path), 'object': sha(object_path)}
+            need(identity == allowed[module], 'Changed closure source/object')
+            recorded = compile_evidence[row['module']]['protected_inputs_before']
+            need(recorded.get(str(source_path)) == identity['source'],
+                 'Compile-time closure source identity differs')
+            if module != row['module']:
+                need(recorded.get(str(object_path)) == identity['object'],
+                     'Compile-time imported object identity differs')
+            observed[module] = identity
+            for line in source_path.read_text().splitlines():
+                if line.startswith('import '):
+                    pending.extend(m for m in line[7:].split() if m.startswith('P196.'))
+        closures[row['name']] = observed
+        all_modules.update(observed)
+    need(all_modules == set(allowed) and len(all_modules) == 48,
+         'Complete union must equal the exact three-target inventory')
+    plan = {
+        'schema': 'p196-anchored-reachable-first-official-plan-v1',
+        'status': 'PREPARED_PENDING_INDEPENDENT_REVIEW_AND_FIRST_OFFICIAL_REPLAY',
+        'source_packet_commit': SOURCE_PACKET,
+        'source_endpoint_plan_sha256': SOURCE_PLAN_SHA,
+        'source_manifest_sha256': SOURCE_MANIFEST_SHA,
+        'import_inventory_sha256': INVENTORY_SHA,
+        'modules': rows, 'module_count': 3, 'endpoint_count': 7,
+        'files': dict(sorted(files.items())),
+        'accepted_module_pins': accepted, 'closures': closures,
+        'compiler_sha256': source['compiler_sha256'],
+        'checker_sha256': source['checker_sha256'],
+        'accepted_import_module_count': 45,
+        'accepted_imports_compiled': 0, 'accepted_imports_replayed': 0,
+        'source_recompile': False, 'per_step_seconds': 1200,
+        'address_space_limit_bytes': 8 * 1024**3,
+        'allowed_axioms': ['propext', 'Classical.choice', 'Quot.sound']}
+    namespace = {'__name__': 'anchored_reachable_data_preparation',
+                 '__file__': str(template_path)}
+    exec(compile(template, str(template_path), 'exec'), namespace)
+    protected = namespace['protected'](plan)
+    raw = encoded(plan)
+    plan_sha = hashlib.sha256(raw).hexdigest()
+    wrapper = template.replace(SENTINEL, plan_sha)
+    need(wrapper.replace(plan_sha, SENTINEL, 1) == template,
+         'Plan substitution must be exactly reversible')
+    wrapper_raw = wrapper.encode()
+    need(not any((G / name).exists() for name in
+                 ['plan.json', 'run_first_replay.py', 'freeze_receipt.json']),
+         'Preserve any prior actual-plan preparation')
+
+    receipt = {
+        'schema': 'p196-anchored-reachable-first-replay-plan-freeze-v1',
+        'status': 'SOURCE_BOUND_PLAN_PREPARED_NOT_A_PROOF',
+        'plan_sha256': plan_sha,
+        'wrapper_sha256': hashlib.sha256(wrapper_raw).hexdigest(),
+        'template_sha256': TEMPLATE_SHA, 'helper_sha256': HELPER_SHA,
+        'freezer_sha256': sha(Path(__file__).resolve()),
+        'source_packet_commit': SOURCE_PACKET,
+        'module_count': 3, 'endpoint_count': 7,
+        'actual_matching_compile_receipts': [
+            {'module': r['module'], 'path': r['compile_receipt'],
+             'sha256': r['compile_receipt_sha256'],
+             'source_sha256': r['source_sha256'], 'object_sha256': r['object_sha256']}
+            for r in rows],
+        'protected_input_count': len(protected),
+        'protected_inputs': protected,
+        'closure_module_counts': {name: len(value) for name, value in closures.items()},
+        'complete_union_module_count': 48,
+        'compiler_calls': 0, 'checker_calls': 0, 'axiom_audit_calls': 0,
+        'old_proof_replays': 0, 'solver_calls': 0, 'control_calls': 0,
+        'independent_execution_review_required': True}
+    write_new(G / 'plan.json', raw)
+    write_new(G / 'run_first_replay.py', wrapper_raw)
+    write_new(G / 'freeze_receipt.json', encoded(receipt))
+    print(json.dumps({k: receipt[k] for k in
+                      ['status', 'plan_sha256', 'wrapper_sha256', 'module_count',
+                       'endpoint_count', 'compiler_calls', 'checker_calls']}))
+
+if __name__ == '__main__':
+    main()
+

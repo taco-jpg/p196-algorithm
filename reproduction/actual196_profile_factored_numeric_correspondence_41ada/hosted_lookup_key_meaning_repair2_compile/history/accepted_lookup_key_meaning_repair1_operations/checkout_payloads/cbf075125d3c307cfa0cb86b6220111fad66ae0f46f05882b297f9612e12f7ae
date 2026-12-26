@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Prepare the sole new bridge's same-object replay; no proof invocation."""
+from pathlib import Path
+import hashlib,json,re
+ROOT=Path('/workspace/scratch/41adaf5a294f')
+D=ROOT/'anchored_reachable_constructor'; G=D/'official_gate'
+OLD=ROOT/'anchored_reachable_normalization'; A=ROOT/'anchored_successor_normalization'
+B=A/'native/lean'; MOD='P196.FoldedDFAMonitor.AnchoredReachableOrder.AnchorPrefixBridge'
+SOURCE='d7cd6f85bc621471f1f7992b6cac47c3005ac666b81d020a634e059044a9dcbe'
+OBJECT='2c39c1043e9baa93d6e4d761806f328758901abe051a583a6c49724477fcb468'
+COMP='781231aad980c4dc3ce4fc316dd2ff4b678ef0d2f802faec49a5f9cc5596e3fa'
+OLDWRAPPER='4c6f0d37bf464b66513a2395eac9d4ac283a276b8c5d119c20bcf2a9aec24263'
+HELPER='6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+PRIMARY='41c701cce7dc878dba934359d9293081e731de22b985a9150b3446135eb2212a'
+ANCHOR='d5ac73fbe1182f17fa362da897ed5a324b34bd693b5fc30032c0ce280b49b3aa'
+SPLAN='f9d29e65e3f0d474ea06eaef5321297db4aeec03c1ef456625e865b2b06af0c1'
+INV='abb55fbfb3cbee9b70e66c3e5e43c4cdaf7e6166679d2ad679cca2ae18d2d663'
+HARNESS='deae7c273910eb92635b7d29640c42055b4fc3eede7a03f1ed5be7f0f8fc4647'
+COMMIT='43a9dca3a3778cb6d900af262508910b996fc7c3'
+def need(v,m):
+    if not v:raise ValueError(m)
+def sha(p):
+    with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def load(p):return json.loads(p.read_bytes())
+def dump(d):return (json.dumps(d,indent=2)+'\n').encode()
+def write(p,b):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    with p.open('xb') as f:f.write(b)
+def main():
+    need(not (G/'plan.json').exists() and not (G/'run_first_replay.py').exists(),'Gate already prepared')
+    need(sha(OLD/'official_gate/run_first_replay.py')==OLDWRAPPER and sha(OLD/'official_gate/replay_owned_module.py')==HELPER,'Prior wrapper/helper')
+    need(sha(OLD/'verification.json')==PRIMARY and sha(A/'verification.json')==ANCHOR,'Prior reports')
+    need(sha(D/'bridge_endpoint_plan.json')==SPLAN and sha(D/'bridge_import_inventory.json')==INV and sha(D/'harness/compile_new_module.py')==HARNESS,'Bridge metadata')
+    report,anchor=load(OLD/'verification.json'),load(A/'verification.json')
+    need(report['status']=='PASS' and report['module_count']==report['fresh_kernel_replays']==3 and report['fresh_endpoint_audits']==7 and report['incomplete_modules']==0,'Accepted3/7')
+    need(anchor['status']=='PASS' and anchor['module_count']==anchor['fresh_kernel_replays']==4 and anchor['fresh_endpoint_audits']==16 and anchor['incomplete_modules']==0,'Accepted4/16')
+    allowed=dict(report['accepted_module_pins'])
+    for r in report['modules']+anchor['modules']:
+        x={'source':r['source_sha256'],'object':r['object_sha256']}
+        need(r['module'] not in allowed or allowed[r['module']]==x,'Conflicting accepted input')
+        allowed[r['module']]=x
+    need(len(allowed)==49,'Accepted49 including PrefixSeen')
+    inv,spec=load(D/'bridge_import_inventory.json'),load(D/'bridge_endpoint_plan.json')
+    need(inv['logical_modules']==50 and inv['existing_modules']==49 and inv['new_modules']==1 and inv['Lean_calls']==inv['old_builds']==inv['old_replays']==0,'Inventory scope')
+    need(spec['module']==MOD and spec['source_sha256']==SOURCE and spec['scope']=={'modules':1,'endpoints':3},'Source endpoint scope')
+    source=B.joinpath(*MOD.split('.')).with_suffix('.lean');obj=source.with_suffix('.olean')
+    need(sha(source)==SOURCE and sha(obj)==OBJECT and obj.stat().st_size==84704 and obj.read_bytes()[:5]==b'olean','Actual bridge object')
+    matches=[]
+    for p in (D/'compile_history').glob('*/attempt_*/receipt.json'):
+        r=load(p)
+        if r.get('module')==MOD and r.get('source_sha256')==SOURCE and r.get('status')=='COMPILER_SUCCESS':matches.append((p,r))
+    need(len(matches)==1,'Unique actual successful compile')
+    cp,cr=matches[0];log=cp.parent/'compiler.log';snap=cp.parent/'source.lean.snapshot'
+    need(sha(cp)==COMP and cr['returncode']==0 and cr['object_sha256']==OBJECT and cr['object_bytes']==84704,'Actual receipt')
+    need(sha(log)==cr['compiler_log_sha256'] and sha(snap)==SOURCE and sha(cp.parent/'module.olean')==OBJECT,'Actual copies')
+    need(cr['harness_sha256']==HARNESS and cr['compiler_sha256']==report['compiler_sha256'] and cr['protected_inputs_before']==cr['protected_inputs_after'] and cr['protected_inputs_unchanged'],'Compile identity')
+    need(cr['official_replay'] is False and cr['old_import_build'] is False and cr['virtual_memory_limit_bytes']==8*1024**3 and cr['timeout_seconds']<=1200,'Compile limits')
+    closure={}
+    for r in inv['modules']:
+        m=r['module'];sp=B.joinpath(*m.split('.')).with_suffix('.lean');op=sp.with_suffix('.olean')
+        identity={'source':sha(sp),'object':sha(op)}
+        need(identity['source']==r['source_sha256'],'Inventory source')
+        imports=re.findall(r'^import\s+(P196\.[A-Za-z0-9_.]+)',sp.read_text(),re.M)
+        need(imports==r['imports'],'Inventory imports')
+        if m!=MOD:need(allowed[m]==identity and identity['object']==r['object_sha256'],'Accepted identity')
+        else:need(identity=={'source':SOURCE,'object':OBJECT},'New identity')
+        need(cr['protected_inputs_before'][str(sp)]==identity['source'],'Compile-time source')
+        if m!=MOD:need(cr['protected_inputs_before'][str(op)]==identity['object'],'Compile-time import object')
+        closure[m]=identity
+    need(len(closure)==50 and set(closure)==set(allowed)|{MOD},'Complete closure')
+    old=(OLD/'official_gate/run_first_replay.py').read_text();scope=(G/'source_scope.py.inc').read_text()
+    old_scope=old[old.index('def source_scope(plan):'):old.index('\ndef protected(plan):')]
+    edits=[
+      ("D = ROOT / 'anchored_reachable_normalization'","D = ROOT / 'anchored_reachable_constructor'"),
+      ("PLAN_SHA = '68169e62241ba9cf60cc5c4b8c5ea491a98785d6248656c650da2d96308c9011'","PLAN_SHA = '__ACTUAL_PLAN_SHA__'"),
+      ("SOURCE_PLAN_SHA = 'd6c430c8b16a2cb17c2fd39a60fbf5242145c35c96c3b86f5f89d80e659d9ff6'","SOURCE_PLAN_SHA = '"+SPLAN+"'"),
+      ("INVENTORY_SHA = '0e93c5e67d01c33256414e804333f6a9ca40fa355bb37147550e2e78c200b6f3'","INVENTORY_SHA = '"+INV+"'"),
+      ("ACCEPTED_REPORT_SHA = '"+ANCHOR+"'","ACCEPTED_REPORT_SHA = '"+PRIMARY+"'"),
+      ("COMPILE_HARNESS_SHA = '3245f0bbc3c69a5fd08e25af465a21a3cba88224977ac051736bb90fd84ee28d'","COMPILE_HARNESS_SHA = '"+HARNESS+"'"),
+      (old_scope,scope.rstrip()),
+      ("choices=['AnchorsReachable','Construction','OriginalInvariant']","choices=['AnchorPrefixBridge']"),
+      ("plan['module_count'] == 3 and plan['endpoint_count'] == 7 and len(plan['modules']) == 3","plan['module_count'] == 1 and plan['endpoint_count'] == 3 and len(plan['modules']) == 1"),
+      ("PASS_THREE_MODULE_FIRST_REPLAY_SOURCE_REVIEW","PASS_ANCHOR_PREFIX_BRIDGE_FIRST_REPLAY_SOURCE_REVIEW"),
+      ("p196-anchored-reachable-first-replay-invocation-v1","p196-anchor-prefix-bridge-first-replay-invocation-v1"),
+      ("Actual three successful compile receipts must be frozen first","Actual successful bridge compile receipt must be frozen first")]
+    new=old
+    for before,after in edits:need(new.count(before)==1,'Forward edit occurrence');new=new.replace(before,after)
+    inverse=new
+    for before,after in reversed(edits):need(inverse.count(after)==1,'Inverse edit occurrence');inverse=inverse.replace(after,before)
+    need(inverse==old,'Exact inverse')
+    write(G/'history/accepted_three_module_wrapper.py.txt',old.encode());write(G/'run_first_replay.py.template',new.encode())
+    write(G/'replay_owned_module.py',(OLD/'official_gate/replay_owned_module.py').read_bytes())
+    derivation={'schema':'p196-anchor-prefix-bridge-replay-wrapper-derivation-v1','status':'SOURCE_ONLY_EXACT_DERIVATION','original_wrapper_sha256':OLDWRAPPER,'template_sha256':sha(G/'run_first_replay.py.template'),'helper_sha256':HELPER,'edits':[{'before':a,'after':b}for a,b in edits],'inverse':'EXACT','proof_calls':0}
+    write(G/'wrapper_derivation.json',dump(derivation))
+    files={}
+    def keep(p,expected=None):
+        need(p.is_file() and not p.is_symlink(),'Missing exact file '+str(p))
+        h=sha(p)
+        if expected is not None:need(h==expected,'Changed file '+str(p))
+        files[str(p.relative_to(ROOT))]={'sha256':h,'bytes':p.stat().st_size}
+    for path,h in report['protected_inputs'].items():keep(ROOT/path,h)
+    for r in load(OLD/'accepted_result/accepted_result_manifest.json')['files']:keep(OLD/'accepted_result'/r['path'],r['sha256'])
+    for m in closure:
+        p=B.joinpath(*m.split('.')).with_suffix('.lean');keep(p);keep(p.with_suffix('.olean'))
+    for p in [OLD/'verification.json',A/'verification.json',D/'bridge_endpoint_plan.json',D/'bridge_import_inventory.json',D/'harness/compile_new_module.py',D/'harness/source_derivation.json',G/'source_scope.py.inc',G/'run_first_replay.py.template',G/'replay_owned_module.py',G/'wrapper_derivation.json',Path(__file__),cp,log,snap,cp.parent/'module.olean']:keep(p)
+    for folder in [D/'source_repairs/bridge_attempt_0001',D/'compile_history/anchor_prefix_bridge/attempt_0001']:
+        for p in folder.rglob('*'):
+            if p.is_file():keep(p)
+    ns='Agent104.DFASafety.AnchoredReachableOrder'
+    row={'name':'AnchorPrefixBridge','module':MOD,'namespace':ns,'endpoints':[e.removeprefix(ns+'.')for e in spec['endpoints']],'source':str(source.relative_to(ROOT)),'source_sha256':SOURCE,'object':str(obj.relative_to(ROOT)),'object_sha256':OBJECT,'object_bytes':84704,'compile_receipt':str(cp.relative_to(ROOT)),'compile_receipt_sha256':COMP,'compile_log':str(log.relative_to(ROOT)),'compile_log_sha256':sha(log),'source_snapshot':str(snap.relative_to(ROOT)),'compile_harness_sha256':HARNESS}
+    plan={'schema':'p196-anchor-prefix-bridge-first-official-plan-v1','status':'PREPARED_PENDING_INDEPENDENT_REVIEW_AND_FIRST_OFFICIAL_REPLAY','source_packet_commit':COMMIT,'source_endpoint_plan_sha256':SPLAN,'published_endpoint_plan_sha256':'35ac55732bc2e6f16d9f0564ba58cfd1c80935b0a6d9497e96afdc0399bd1688','import_inventory_sha256':INV,'module_count':1,'endpoint_count':3,'modules':[row],'files':files,'accepted_module_pins':allowed,'closures':{'AnchorPrefixBridge':closure},'accepted_import_module_count':49,'accepted_imports_compiled':0,'accepted_imports_replayed':0,'source_recompile':False,'compiler_sha256':report['compiler_sha256'],'checker_sha256':report['checker_sha256'],'per_step_seconds':1200,'address_space_limit_bytes':8*1024**3,'allowed_axioms':['propext','Classical.choice','Quot.sound'],'prior_reachable_verification_sha256':PRIMARY,'prior_anchored_verification_sha256':ANCHOR}
+    write(G/'plan.json',dump(plan));write(G/'run_first_replay.py',new.replace('__ACTUAL_PLAN_SHA__',sha(G/'plan.json')).encode())
+    for path,pin in files.items():need(sha(ROOT/path)==pin['sha256'],'Freeze altered file')
+    receipt={'schema':'p196-anchor-prefix-bridge-plan-freeze-v1','status':'SOURCE_BOUND_PLAN_PREPARED_NOT_A_PROOF','source_packet_commit':COMMIT,'plan_sha256':sha(G/'plan.json'),'wrapper_sha256':sha(G/'run_first_replay.py'),'template_sha256':sha(G/'run_first_replay.py.template'),'freezer_sha256':sha(Path(__file__)),'helper_sha256':HELPER,'source_sha256':SOURCE,'object_sha256':OBJECT,'compile_receipt_sha256':COMP,'modules':1,'endpoints':3,'accepted_imports':49,'closure_modules':50,'protected_files':len(files),'compiler_calls':0,'checker_calls':0,'controls_executed':0,'old_proof_replays':0}
+    write(G/'freeze_receipt.json',dump(receipt));print(json.dumps(receipt,indent=2))
+if __name__=='__main__':main()
