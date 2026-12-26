@@ -1,0 +1,269 @@
+import P196.Foundations.LychrelDigitSums
+
+namespace P196.Actual196NongrowthAdjacency.FourSeventeenFourIncomingProfile
+
+open DecimalDigits FoldedDecimal Lychrel196
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! The fourth output is 9+5*b. Every cut below belongs to the SAME
+admissible predecessor row. Its reflected depth-four cut is b; its low
+depth-four cut c gives q 3 = 4+2*b+5*c with b+c ≤ 1. The c=1 arm is retained. -/
+
+private def NgCell (x lo hi y a b : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧
+  y + 10 * (a + hi) = 2 * x + lo + b
+
+private theorem ng_cell
+    (p : Nat → Nat) (L i lo hi y : Nat)
+    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)
+    (hl : carry p i = lo) (hh : carry p (L-i) = hi)
+    (hy : nextColumns p L i = y) :
+    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by
+  have hind : L-1-i = L-(i+1) := by omega
+  have ht := folded_carry_transition p L i hfit ha.2.2.2.1
+  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng
+  refine ⟨ha.2.2.1 i hfit,
+    carry_bounded p L ha.2.2.1 (i+1) (by omega),
+    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩
+  · simpa only [hl] using ht.1
+  · simpa only [hind, hh] using ht.2
+  · simpa only [hind, hl, hh, hy] using he
+
+private def GrowingHead (x a b y : Nat) : Prop :=
+  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧
+  y + 10*a = x+1 ∧ 1 = (x+b)/10
+
+private theorem growing_head
+    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)
+    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :
+    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by
+  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2
+  have he := next_column_overflow_outer p L ha.1 hg
+  refine ⟨ha.2.2.1 0 ha.1,
+    carry_bounded p L ha.2.2.1 1 ha.1,
+    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩
+  · simpa only [hy] using he
+  · simpa only [Nat.sub_zero, hg] using ht
+
+private theorem growing_emission
+    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)
+    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :
+    nextColumns p L i =
+      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by
+  have hprev : i-1 < L := by omega
+  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1
+  have hi1 : i-1+1 = i := by omega
+  have hi2 : L-1-(i-1) = L-i := by omega
+  rw [hi1, hi2] at hdelay
+  have he := folded_emission_overflow p L i hfit hg
+  rw [hdelay] at he
+  exact he
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+private theorem actual_predecessor
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :
+    ∃ a : Nat → Nat, ∃ L : Nat,
+      Canonical (orbit 196 (k-1)) a L ∧
+      Admissible L (columnSum a L) ∧ 4 ≤ L ∧
+      nextWidth (columnSum a L) L = W ∧
+      ∀ i : Nat, i < W →
+        nextColumns (columnSum a L) L i = columnSum d W i := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)
+      (DecimalDigits.orbit_positive 196 (by decide) k)
+    have ha : Admissible L (columnSum a L) :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth (columnSum a L) L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)
+    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by
+      unfold nextWidth
+      split <;> omega
+    have hL : 4 ≤ L := by omega
+    subst W
+    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩
+    intro i hi
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth (columnSum a L) L) hcur hf i hi
+    exact (hcols i hi).symm.trans heq.symm
+
+private theorem ng_0_0_4 (x a b : Nat)
+    (h : NgCell x 0 0 4 a b) :
+    x = 2 ∧ a = 0 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_0_0_17 (x a b : Nat)
+    (h : NgCell x 0 0 17 a b) :
+    x = 8 ∧ a = 0 ∧ b = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_0_1_4 (x a b : Nat)
+    (h : NgCell x 0 1 4 a b) :
+    x = 12 ∧ a = 1 ∧ b = 0 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem ng_1_0_9 (x a b : Nat)
+    (h : NgCell x 1 0 9 a b) :
+    x = 4+5*a ∧ b = 0 ∧ a ≤ 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  have hacases : a = 0 ∨ a = 1 := by omega
+  have hbcases : b = 0 ∨ b = 1 := by omega
+  rcases hacases with rfl | rfl
+  · rcases hbcases with rfl | rfl <;> omega
+  · rcases hbcases with rfl | rfl <;> omega
+
+/-- A kernel-checkable scalar counterexample to the discarded zero-low-cut claim.
+It is a local cell statement, not an original196 occurrence. -/
+private theorem discarded_ng_1_0_9_counterexample :
+    NgCell 9 1 0 9 1 0 ∧ ¬ (9 = 4 ∧ 1 = 0 ∧ 0 = 0) := by
+  unfold NgCell
+  decide
+
+private theorem ng_1_0_14 (x a b : Nat)
+    (h : NgCell x 1 0 14 a b) :
+    x = 6 ∧ a = 0 ∧ b = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩
+  omega
+
+private theorem growing_head_four (x a b : Nat) (h : GrowingHead x a b 4) :
+    x = 13 ∧ a = 1 := by
+  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩
+  omega
+
+private theorem growing_four_seventeen_impossible
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p) (hL : 4 ≤ L)
+    (hg : carry p L = 1)
+    (h0 : nextColumns p L 0 = 4) (h1 : nextColumns p L 1 = 17) : False := by
+  obtain ⟨hp0, hc1⟩ := growing_head_four
+    (p 0) (carry p 1) (carry p (L-1)) (growing_head p L 4 ha hg h0)
+  have hb := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)
+  have he := growing_emission p L 1 ha (by decide) (by omega) hg
+  change nextColumns p L 1 =
+    (p 1 + carry p 1)%10 + (p 0 + carry p (L-1))%10 at he
+  rw [h1, hp0, hc1] at he
+  have hm := Nat.mod_lt (p 1 + 1) (by decide : 0 < 10)
+  omega
+
+/-- Every admissible image with prefix [4,17,4,9+5*b] has the
+displayed nongrowing predecessor and its actual low/reflected cuts. -/
+theorem nongrowing_four_seventeen_four_profile
+    (q : Nat → Nat) (L b : Nat) (ha : Admissible L q) (hL : 4 ≤ L)
+    (hb : b ≤ 1)
+    (h0 : nextColumns q L 0 = 4) (h1 : nextColumns q L 1 = 17)
+    (h2 : nextColumns q L 2 = 4) (h3 : nextColumns q L 3 = 9+5*b) :
+    carry q L = 0 ∧
+    ∃ c : Nat, c ≤ 1 ∧ b+c ≤ 1 ∧
+      q 0 = 2 ∧ q 1 = 8 ∧ q 2 = 12 ∧ q 3 = 4+2*b+5*c ∧
+      carry q 1 = 0 ∧ carry q 2 = 0 ∧ carry q 3 = 1 ∧ carry q 4 = c ∧
+      carry q (L-1) = 0 ∧ carry q (L-2) = 1 ∧
+      carry q (L-3) = 0 ∧ carry q (L-4) = b := by
+  have hng : carry q L = 0 := by
+    by_cases h : carry q L = 0
+    · exact h
+    · have hc := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)
+      have hg : carry q L = 1 := by omega
+      exact False.elim (growing_four_seventeen_impossible q L ha hL hg h0 h1)
+  have hh0 : carry q (L-0) = 0 := by simpa only [Nat.sub_zero] using hng
+  obtain ⟨hq0, hl1, hh1⟩ := ng_0_0_4
+    (q 0) (carry q 1) (carry q (L-1))
+    (ng_cell q L 0 0 0 4 ha (by omega) hng rfl hh0 h0)
+  obtain ⟨hq1, hl2, hh2⟩ := ng_0_0_17
+    (q 1) (carry q 2) (carry q (L-2))
+    (ng_cell q L 1 0 0 17 ha (by omega) hng hl1 hh1 h1)
+  obtain ⟨hq2, hl3, hh3⟩ := ng_0_1_4
+    (q 2) (carry q 3) (carry q (L-3))
+    (ng_cell q L 2 0 1 4 ha (by omega) hng hl2 hh2 h2)
+  have hlast :
+      q 3 = 4+2*b+5*carry q 4 ∧ carry q 4 ≤ 1 ∧
+      b+carry q 4 ≤ 1 ∧ carry q (L-4) = b := by
+    have hbcases : b = 0 ∨ b = 1 := by omega
+    rcases hbcases with rfl | rfl
+    · have h9 : nextColumns q L 3 = 9 := by
+        simpa only [Nat.mul_zero, Nat.add_zero] using h3
+      obtain ⟨hp3, hh4, hl4⟩ := ng_1_0_9
+        (q 3) (carry q 4) (carry q (L-4))
+        (ng_cell q L 3 1 0 9 ha (by omega) hng hl3 hh3 h9)
+      refine ⟨?_, hl4, ?_, hh4⟩
+      · simpa only [Nat.mul_zero, Nat.add_zero] using hp3
+      · simpa only [Nat.zero_add] using hl4
+    · have h14 : nextColumns q L 3 = 14 := by
+        simpa only [Nat.mul_one] using h3
+      obtain ⟨hp3, hl4, hh4⟩ := ng_1_0_14
+        (q 3) (carry q 4) (carry q (L-4))
+        (ng_cell q L 3 1 0 14 ha (by omega) hng hl3 hh3 h14)
+      refine ⟨?_, ?_, ?_, hh4⟩ <;> omega
+  rcases hlast with ⟨hq3, hc4, hbc4, hh4⟩
+  exact ⟨hng, carry q 4, hc4, hbc4, hq0, hq1, hq2, hq3,
+    hl1, hl2, hl3, rfl, hh1, hh2, hh3, hh4⟩
+
+/-- The same original196 canonical row has an actual predecessor at k-1
+with unchanged width, exact emitted digits/columns, and the correlated profile. -/
+theorem actual196_four_seventeen_four_incoming_profile
+    (k W b : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (hb : b ≤ 1)
+    (h0 : columnSum d W 0 = 4) (h1 : columnSum d W 1 = 17)
+    (h2 : columnSum d W 2 = 4) (h3 : columnSum d W 3 = 9+5*b) :
+    ∃ a : Nat → Nat, ∃ c : Nat,
+      Canonical (orbit 196 (k-1)) a W ∧
+      Admissible W (columnSum a W) ∧ c ≤ 1 ∧ b+c ≤ 1 ∧
+      carry (columnSum a W) W = 0 ∧ nextWidth (columnSum a W) W = W ∧
+      columnSum a W 0 = 2 ∧ columnSum a W 1 = 8 ∧
+      columnSum a W 2 = 12 ∧ columnSum a W 3 = 4+2*b+5*c ∧
+      carry (columnSum a W) 1 = 0 ∧ carry (columnSum a W) 2 = 0 ∧
+      carry (columnSum a W) 3 = 1 ∧ carry (columnSum a W) 4 = c ∧
+      carry (columnSum a W) (W-1) = 0 ∧ carry (columnSum a W) (W-2) = 1 ∧
+      carry (columnSum a W) (W-3) = 0 ∧ carry (columnSum a W) (W-4) = b ∧
+      (∀ i : Nat, i < W → output (columnSum a W) i = d i) ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum a W) W i = columnSum d W i) := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    obtain ⟨a, L, hca, haa, hL, hwa, hea⟩ :=
+      actual_predecessor (k+1) W d (by omega) hc hW
+    obtain ⟨hng, c, hc4, hbc4, hp0, hp1, hp2, hp3, hl1, hl2, hl3, hl4,
+      hh1, hh2, hh3, hh4⟩ :=
+      nongrowing_four_seventeen_four_profile (columnSum a L) L b haa hL hb
+        ((hea 0 (by omega)).trans h0) ((hea 1 (by omega)).trans h1)
+        ((hea 2 (by omega)).trans h2) ((hea 3 (by omega)).trans h3)
+    have hLW : L = W := by simpa only [nextWidth, hng, if_true] using hwa
+    subst L
+    have hca' : Canonical (orbit 196 k) a W := hca
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hnext : Canonical (step (orbit 196 k)) (output (columnSum a W)) W :=
+      canonical_next_no_overflow (orbit 196 k) a W hca' hng
+    have hdigits : ∀ i : Nat, i < W → output (columnSum a W) i = d i :=
+      value_injective (output (columnSum a W)) d W hnext.2.1 hcur.2.1
+        (hnext.2.2.2.trans hcur.2.2.2.symm)
+    exact ⟨a, c, hca, haa, hc4, hbc4, hng, hwa, hp0, hp1, hp2, hp3,
+      hl1, hl2, hl3, hl4, hh1, hh2, hh3, hh4, hdigits, hea⟩
+
+#print axioms P196.Actual196NongrowthAdjacency.FourSeventeenFourIncomingProfile.nongrowing_four_seventeen_four_profile
+#print axioms P196.Actual196NongrowthAdjacency.FourSeventeenFourIncomingProfile.actual196_four_seventeen_four_incoming_profile
+
+end P196.Actual196NongrowthAdjacency.FourSeventeenFourIncomingProfile
