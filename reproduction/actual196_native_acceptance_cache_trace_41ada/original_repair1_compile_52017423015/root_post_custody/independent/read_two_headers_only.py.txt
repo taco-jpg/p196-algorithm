@@ -1,0 +1,78 @@
+"""Inspect only two bounded headers after the saved raw identity gate."""
+from pathlib import Path
+import hashlib
+import json
+import re
+
+BASE = Path('/workspace/scratch/41adaf5a294f/cache_trace_elaboration_repair1_primary/post_custody_52017423015')
+receipt = json.loads((BASE / 'whole_raw_identity_before_parse.json').read_bytes())
+if receipt['status'] != 'EXACT_SAVED_RAW_IDENTITY_BEFORE_ANY_PROTOCOL_PARSE' or receipt['exact'] is not True:
+    raise SystemExit('No exact whole-raw gate; header inspection refused.')
+raw = (BASE / 'original_job.log').read_bytes()
+if len(raw) != receipt['observed']['bytes'] or len(raw) > 67108864:
+    raise SystemExit('Raw size changed or exceeds retained whole-input bound.')
+
+kinds = ['OWNED_DIAGNOSTIC_BEGIN', 'OWNED_DIAGNOSTIC_END']
+markers = {kind: ('"kind":"' + kind + '"').encode() for kind in kinds}
+selected = {kind: [] for kind in kinds}
+offset = 0
+for number, line in enumerate(raw.splitlines(keepends=True), 1):
+    for kind, marker in markers.items():
+        if marker in line:
+            selected[kind].append({'line_number': number, 'byte_offset': offset, 'line': line})
+    offset += len(line)
+
+observations = []
+issues = []
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('Duplicate header JSON key: ' + key)
+        result[key] = value
+    return result
+
+for kind in kinds:
+    rows = selected[kind]
+    if len(rows) != 1:
+        issues.append({'kind': kind, 'matching_lines': len(rows), 'problem': 'Exactly one frozen header required; no reconstruction.'})
+        continue
+    row = rows[0]
+    line = row['line']
+    if len(line) > 65536:
+        issues.append({'kind': kind, 'problem': 'Header exceeds 65536-byte bound; no JSON parse.'})
+        continue
+    at = line.find(b'{')
+    prefix = line[:at].decode('utf-8', errors='strict')
+    if at < 0 or (at != 0 and re.fullmatch(r'(?:\ufeff)?\d{4}-\d\d-\d\dT[^\s]+\s+', prefix) is None):
+        issues.append({'kind': kind, 'problem': 'Header line prefix mismatches retained protocol.'})
+        continue
+    payload = line[at:].strip()
+    try:
+        value = json.loads(payload.decode('utf-8', errors='strict'), object_pairs_hook=unique_object)
+    except (UnicodeError, ValueError) as error:
+        issues.append({'kind': kind, 'problem': type(error).__name__ + ': ' + str(error)})
+        continue
+    observations.append({'kind': kind, 'line_number': row['line_number'], 'byte_offset': row['byte_offset'],
+        'line_bytes': len(line), 'line_sha256': hashlib.sha256(line).hexdigest(),
+        'json_bytes': len(payload), 'json_sha256': hashlib.sha256(payload).hexdigest(),
+        'timestamp_prefix': prefix, 'value': value})
+    name = 'diagnostic_begin' if kind == kinds[0] else 'diagnostic_end'
+    with (BASE / (name + '.line.txt')).open('xb') as stream:
+        stream.write(line)
+    with (BASE / (name + '.json.raw')).open('xb') as stream:
+        stream.write(payload)
+
+result = {'schema': 'p196-cache-repair1-two-header-observation-v1',
+    'status': 'TWO_EXACT_BOUNDED_HEADERS_OBSERVED' if len(observations) == 2 and not issues else 'HEADER_BINDING_INCOMPLETE_OR_MISMATCHED',
+    'whole_raw_identity_gate': receipt['observed'], 'whole_raw_hash_preceded_header_inspection': True,
+    'maximum_header_line_bytes': 65536, 'matching_header_counts': {kind: len(selected[kind]) for kind in kinds},
+    'header_json_values_parsed': len(observations), 'headers': observations, 'issues': issues,
+    'file_payloads_decoded': 0, 'file_chunk_records_parsed': 0, 'other_original_lines_interpreted': 0,
+    'original_provider_requests': 0, 'saved_raw_git_fetches': 1, 'decoder_invocations': 0,
+    'primary_invocations': 0, 'compiler_diagnosis': None, 'P196': 'UNRESOLVED'}
+with (BASE / 'two_header_observation.json').open('x') as stream:
+    json.dump(result, stream, indent=2);stream.write('\n')
+print(json.dumps(result, indent=2))
+if issues:
+    raise SystemExit('Header binding incomplete or mismatched; exact observations preserved.')
