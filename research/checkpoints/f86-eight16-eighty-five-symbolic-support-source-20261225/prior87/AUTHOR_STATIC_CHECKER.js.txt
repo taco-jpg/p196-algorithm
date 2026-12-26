@@ -1,0 +1,100 @@
+function verifyEight16EleventhPacket(payload, pin) {
+  const checks = [];
+  function check(name, pass) { checks.push({name, pass: Boolean(pass)}); if (!pass) throw new Error(name); }
+  const source = payload["draft/OuterElevenTenEightFourNineSixteenEleventh.lean.txt"];
+  const audit = payload["draft/FullTypeAudit.lean.txt"];
+  const type = JSON.parse(payload["PUBLIC_TYPES.json"]);
+  const manifest = JSON.parse(payload["authority/ACCEPTED_INPUTS43.json"]);
+  const closure = JSON.parse(payload["EXACT_SOURCE_CLOSURE.json"]);
+  const oldClosure = JSON.parse(payload["reference/pending54a/EXACT_SOURCE_CLOSURE.json"]);
+  const input = JSON.parse(payload["INPUT_BINDINGS.json"]);
+  const oldInput = JSON.parse(payload["reference/pending54a/INPUT_BINDINGS.json"]);
+  check("source full pin", JSON.stringify(pin(source)) === JSON.stringify(type.source));
+  check("audit full pin", JSON.stringify(pin(audit)) === JSON.stringify(type.audit));
+  check("original17/14 and five implications", type.original_binders === 17 && type.original_premises === 14 && type.conclusion_implications === 5);
+  check("full public type literal", source.split(type.full_type).length === 2);
+  check("full expanded audit literal", audit.split(type.full_literal_type).length === 2);
+  check("one pending direct import", source.split("\n").filter(x => x.startsWith("import ")).join("\n") === "import P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineSixteen");
+  check("recursion1024", source.includes("set_option maxRecDepth 1024"));
+  check("heartbeats8000000", source.includes("set_option maxHeartbeats 8000000"));
+  check("no admissions", !/\b(sorry|admit|axiom|native_decide|run_tac|run_cmd|unsafe)\b/.test(source));
+  check("no source evaluation command", !/^#(?:eval|reduce)\b/m.test(source));
+  check("accepted43 manifest", manifest.imports.length === 43);
+  check("exact43 records", JSON.stringify(manifest.imports) === JSON.stringify(input.inputs));
+  check("prior43 records exact", JSON.stringify(oldInput.inputs) === JSON.stringify(input.inputs));
+  check("providers exact", JSON.stringify(oldInput.providers) === JSON.stringify(input.providers));
+  check("authority exact", JSON.stringify(oldInput.authority) === JSON.stringify(input.authority));
+  for (const row of manifest.imports) {
+    const node = closure.nodes.find(n => n.module === row.module);
+    check("accepted record " + row.module, Boolean(node) &&
+      JSON.stringify(node.source) === JSON.stringify(row.source) &&
+      JSON.stringify(node.object) === JSON.stringify(row.object) &&
+      JSON.stringify(node.original_acceptance) === JSON.stringify(row.original_acceptance) &&
+      JSON.stringify(node.imports) === JSON.stringify(row.imports));
+  }
+  check("45 unique closure nodes", closure.nodes.length === 45 && new Set(closure.nodes.map(n=>n.module)).size === 45);
+  check("43 accepted one pending one new", closure.accepted_inputs === 43 && closure.pending_inputs === 1 && closure.new_modules === 1);
+  check("81 project and5 Std edges", closure.project_edges.length === 81 && closure.standard_edges.length === 5);
+  const encode = e => e.from + "->" + e.to;
+  const oldProject = oldClosure.edges.filter(e => e.kind === "project").map(encode).sort();
+  const newProject = closure.project_edges.map(encode).sort();
+  check("old80 project edges retained", oldProject.length === 80 && oldProject.every(e=>newProject.includes(e)));
+  const added = newProject.filter(e=>!oldProject.includes(e));
+  check("one new target import edge", JSON.stringify(added) === JSON.stringify([type.module + "->P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineSixteen"]));
+  check("five Std edges exact", JSON.stringify(oldClosure.edges.filter(e=>e.kind!=="project").map(encode).sort()) === JSON.stringify(closure.standard_edges.map(encode).sort()));
+  const nodes = new Map(closure.nodes.map(n=>[n.module,n]));
+  const visited = new Set(), active = new Set();
+  function walk(module) {
+    check("reachable known module " + module, nodes.has(module));
+    if (visited.has(module)) return;
+    check("acyclic " + module, !active.has(module));
+    active.add(module);
+    for(const dep of nodes.get(module).imports || []) if(dep !== "Std") walk(dep);
+    active.delete(module); visited.add(module);
+  }
+  walk(type.module);
+  check("all45 reachable", visited.size === 45);
+  const incoming = [...source.matchAll(/^private theorem incoming_row_(2|11)_(\d+) :$/gm)];
+  const future = [...source.matchAll(/^private theorem future_row_(\d+)_(\d+)_(\d+) :$/gm)];
+  check("38 incoming rows", incoming.length === 38);
+  check("228 future rows", future.length === 228);
+  for(const a9 of [2,11]) for(let x=0;x<19;x++) {
+    const n="incoming_row_"+a9+"_"+x;
+    const expected="private theorem "+n+" :\n    (List.range 19).all (fun y => (List.range 2).all (fun a =>\n      (List.range 2).all (fun b => incomingCheck "+a9+" "+x+" y a b))) = true := by\n  decide";
+    check("fixed incoming certificate "+n, source.includes(expected));
+    check("incoming dispatch "+n, source.includes("extract_incoming "+a9+" "+x+" y a b "+n+" hy ha hb"));
+  }
+  for(const [w,q] of type.retained_tenth_pairs) for(let z=0;z<19;z++) {
+    const n="future_row_"+w+"_"+q+"_"+z;
+    const expected="private theorem "+n+" :\n    bitCube (fun u v r a b c d => futureCheck "+w+" "+q+" "+z+" u v r a b c d) = true := by\n  decide";
+    check("fixed future certificate "+n, source.includes(expected));
+    check("future dispatch "+n, source.includes(n+" u v r a b c d hu hv hr ha hb hc hd"));
+  }
+  check("87 distinct quadruples", type.eleventh_quadruples.length === 87 && new Set(type.eleventh_quadruples.map(x=>x.join(","))).size === 87);
+  check("all12 old pairs retained", new Set(type.eleventh_quadruples.map(x=>x.slice(0,2).join(","))).size === 12);
+  const reuse = JSON.parse(payload["SOURCE_REUSE.json"]);
+  const pendingSource = payload[reuse.pending_source.path];
+  for(const row of reuse.copied_private_declarations) {
+    check("exact copied private "+row.name, source.includes(row.body) && pendingSource.includes(row.body) &&
+      pin(row.body).sha256 === row.sha256 && pin(row.body).bytes === row.bytes);
+  }
+  const delta = JSON.parse(payload["TAIL_EXTENSION_DELTA.json"]);
+  let changed = delta.original_body;
+  for(const d of delta.changes) {
+    check("tail forward unique", changed.split(d.before).length === 2);
+    changed = changed.replace(d.before,d.after);
+  }
+  check("tail exact forward", changed === delta.updated_body && source.includes(changed));
+  for(const d of delta.changes.slice().reverse()) {
+    check("tail inverse unique", changed.split(d.after).length === 2);
+    changed = changed.replace(d.after,d.before);
+  }
+  check("tail exact inverse", changed === delta.original_body && pendingSource.includes(changed));
+  const modelReceipt = JSON.parse(payload["model/EXECUTION_RECEIPT.json"]);
+  check("one historical model execution", modelReceipt.executions === 1 && modelReceipt.assignments === 32072);
+  const admission = JSON.parse(payload["PENDING_ADMISSION.json"]);
+  check("pending acceptance stays null", admission.pending_source.native_acceptance === null && admission.new_source.native_acceptance === null);
+  check("new source review remains pending", JSON.parse(payload["ENDPOINTS.json"]).independent_source_review === null);
+  return {schema:1,status:"AUTHOR_STATIC_DATA_CHECKS_ONLY",check_count:checks.length,all_pass:checks.every(x=>x.pass),checks,
+    Lean_execution:false,model_execution:false,controller_execution:false,provider_original_acquisition:false,ref_action:false};
+}

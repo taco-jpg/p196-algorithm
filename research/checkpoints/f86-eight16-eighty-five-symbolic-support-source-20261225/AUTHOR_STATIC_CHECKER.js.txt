@@ -1,0 +1,83 @@
+function verify(data, H) {
+  const rows=[]; const check=(name, ok, detail=null)=>rows.push({name,passed:!!ok,detail});
+  const f=data.files, parse=p=>JSON.parse(f[p]), pin=s=>H.textPin(s);
+  const src=f["draft/OuterElevenTenEightSixteenEightyFiveSupport.lean.txt"];
+  const audit=f["draft/FullTypeAudit.lean.txt"], ep=parse("ENDPOINTS.json"), pt=parse("PUBLIC_TYPES.json");
+  const old=f["prior87/draft/OuterElevenTenEightFourNineSixteenEleventh.lean.txt"];
+  const oldAudit=f["prior87/draft/FullTypeAudit.lean.txt"], man=parse("prior87/SOURCE_MANIFEST.json");
+  for(const r of man.files) {
+    const b=f["prior87/"+r.path]; check("prior-body:"+r.path,typeof b==="string");
+    if(typeof b==="string") {const p=pin(b);for(const k of ["bytes","sha256","git_blob_sha1"])check("prior-pin:"+r.path+":"+k,p[k]===r[k]);}
+  }
+  for(const [path,p] of [[ep.source.path,ep.source],[ep.audit.path,ep.audit]]) {
+    const actual=pin(f[path]);for(const k of ["bytes","sha256","git_blob_sha1","mode"])check("current-pin:"+path+":"+k,actual[k]===p[k]);
+  }
+  const imports=src.split("\n").filter(x=>x.startsWith("import "));
+  check("sole-pending87-import",JSON.stringify(imports)===JSON.stringify(["import P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineSixteenEleventh"]));
+  const publicNames=[...src.matchAll(/^theorem (\S+)/gm)].map(m=>m[1]);
+  check("one-public-endpoint",publicNames.length===1&&ep.endpoint.endsWith("."+publicNames[0]));
+  check("no-forbidden-proof-token",!/\b(?:sorry|admit|axiom|native_decide)\b/.test(src));
+  check("no-new-finite-table",!src.includes("List.range")&&!/\bFin\s/.test(src)&&!src.includes("bitCube"));
+  for(const x of ["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 1024","set_option maxHeartbeats 8000000"])check("option:"+x,src.includes(x));
+  const sourceType=src.slice(src.indexOf("theorem "+publicNames[0])+("theorem "+publicNames[0]).length,src.indexOf(" := by",src.indexOf("theorem "+publicNames[0])));
+  const auditType=audit.slice(audit.indexOf("example")+7,audit.indexOf(" := by",audit.indexOf("example")));
+  check("complete-source-type",sourceType===pt.complete_source_type&&sourceType===ep.full_source_type);
+  check("complete-literal-audit-type",auditType===pt.complete_literal_audit_type);
+  const telescope=sourceType.slice(0,sourceType.indexOf(" :\n    columnSum"));
+  const oldName="actual196_0001000_ten_eight_four_nine_sixteen_eleventh", oi=old.indexOf("theorem "+oldName)+("theorem "+oldName).length;
+  const oldType=old.slice(oi,old.indexOf(" := by",oi)),oldTele=oldType.slice(0,oldType.indexOf(" :\n    columnSum"));
+  check("telescope-exact",telescope===oldTele&&telescope===pt.public_telescope);
+  const names=[...telescope.matchAll(/\(([A-Za-z_][\w']*) :/g)].map(m=>m[1]);
+  check("exact17-binders",JSON.stringify(names)===JSON.stringify(["t","ht","d","L","hcan","hL","hcU","hcT","hcR","hQ","hg","h0","h1","h2","hpal","hQone","hUthree"]));
+  check("exact14-premises",names.filter(n=>n.startsWith("h")).length===14);
+  const prefix=t=>t.slice(t.indexOf(" :\n    columnSum"),t.indexOf("17 ≤ L"));
+  check("five-implications-exact",prefix(sourceType)===prefix(oldType));
+  check("full-SAME-history-exact",sourceType.slice(sourceType.indexOf("(∃ (a p"))===oldType.slice(oldType.indexOf("(∃ (a p")));
+  check("selected-p-preserved",src.includes("have hHistorySaved := hHistory")&&src.includes("obtain ⟨_a,p,_V,W,_ha,hp,_hRest⟩ := hHistory")&&src.includes("hCurrent,hIncoming,hEighteen,hSupport,hExcluded,hSeventeen,hCuts,hHistorySaved"));
+  const oldQ=parse("prior87/MODEL_INTERPRETATION.json").quadruples, excluded=[[17,16,15,8],[17,16,16,8]];
+  const filtered=oldQ.filter(q=>!excluded.some(x=>JSON.stringify(x)===JSON.stringify(q)));
+  check("prior87-count",oldQ.length===87);
+  check("current85-count",filtered.length===85&&pt.retained_quadruples.length===85);
+  check("exact85-order",JSON.stringify(filtered)===JSON.stringify(pt.retained_quadruples));
+  check("only-two-removed",JSON.stringify(pt.removed_quadruples)===JSON.stringify(excluded));
+  for(const q of filtered)check("retained-literal:"+q.join(","),oldQ.some(x=>JSON.stringify(x)===JSON.stringify(q)));
+  const delta=parse("AUDIT_DELTA.json");
+  const transformed=oldAudit.replaceAll(delta.module_before,delta.module_after).replaceAll(delta.endpoint_before,delta.endpoint_after).replace(delta.old_chunk,delta.new_chunk).replace("    ((((columnSum d L 10) = 9 ∧ (Q (columnSum d L) L 9) = 10) →",delta.extra_before_carry+"    ((((columnSum d L 10) = 9 ∧ (Q (columnSum d L) L 9) = 10) →");
+  check("full-audit-exact-transform",transformed===audit);
+  const comp=parse("SOURCE_COMPOSITION.json");
+  for(const r of comp.copied_private_helpers) {
+    check("copied-helper-source:"+r.name,old.includes(r.complete_text));
+    check("copied-helper-current:"+r.name,src.includes(r.complete_text));
+    for(const k of ["bytes","sha256","git_blob_sha1"])check("copied-helper-pin:"+r.name+":"+k,pin(r.complete_text)[k]===r[k]);
+  }
+  const api=parse("API_BINDINGS.json");
+  for(const r of api.headers) {
+    const b=f[r.source];check("API-body:"+r.name,typeof b==="string");
+    if(typeof b==="string") {
+      check("API-header:"+r.name,b.includes(r.exact_header));
+      for(const k of ["bytes","sha256","git_blob_sha1"])check("API-pin:"+r.name+":"+k,pin(b)[k]===r.source_pin[k]);
+    }
+  }
+  const cl=parse("EXACT_SOURCE_CLOSURE.json"),oldcl=parse("prior87/EXACT_SOURCE_CLOSURE.json"),ib=parse("INPUT_BINDINGS.json"),oldib=parse("prior87/INPUT_BINDINGS.json");
+  check("scope43-2pending-1new",cl.accepted_inputs===43&&cl.pending_inputs===2&&cl.new_modules===1&&cl.endpoints===1);
+  check("46-node-82edge-5std",cl.nodes.length===46&&cl.project_edges.length===82&&cl.standard_edges.length===5);
+  check("accepted-manifest-exact",f["authority/ACCEPTED_INPUTS43.json"]===f["prior87/authority/ACCEPTED_INPUTS43.json"]);
+  for(let i=0;i<43;i++)check("accepted-input-exact:"+ib.inputs[i].module,JSON.stringify(ib.inputs[i])===JSON.stringify(oldib.inputs[i]));
+  for(const k of ["providers","authority","accepted_roots"])check("input-authority-exact:"+k,JSON.stringify(ib[k])===JSON.stringify(oldib[k]));
+  for(const n of oldcl.nodes.slice(0,43))check("accepted-node-exact:"+n.module,JSON.stringify(n)===JSON.stringify(cl.nodes.find(x=>x.module===n.module)));
+  check("old-project-edges-exact",JSON.stringify(cl.project_edges.slice(0,-1))===JSON.stringify(oldcl.project_edges));
+  check("std-edges-exact",JSON.stringify(cl.standard_edges)===JSON.stringify(oldcl.standard_edges));
+  const ids=new Set(cl.nodes.map(n=>n.module)), topo=new Map(cl.topological_order.map((x,i)=>[x,i]));
+  check("unique-nodes",ids.size===46&&cl.topological_order.length===46);
+  for(const e of cl.project_edges)check("edge-topology:"+e.from+"->"+e.to,ids.has(e.from)&&ids.has(e.to)&&topo.get(e.to)<topo.get(e.from));
+  for(const n of cl.nodes.filter(n=>cl.pending_modules.includes(n.module)))check("pending-not-admitted:"+n.module,n.status==="PENDING_REVIEWED_SOURCE_NO_NATIVE_ADMISSION"&&n.native_acceptance===null);
+  check("target-not-admitted",ib.new_target.status==="NEW_SOURCE_ONLY_UNCOMPILED"&&ib.new_target.native_acceptance===null);
+  const pr=parse("prior87_review/INDEPENDENT_SOURCE_REVIEW.json");
+  check("genuine-prior-review",pr.status==="PASS_UNCOMPILED"&&pr.candidate.commit==="aaa4b38b2f935675e8066b9e76fb43430039e86f"&&pr.source.sha256===pin(old).sha256&&pr.audit.sha256===pin(oldAudit).sha256);
+  check("reviewer-role-separated",pr.reviewer.agent==="/root/uniform_gluing"&&pr.reviewer.author==="/root/cap_continuation");
+  const scope=parse("PROOF_SCOPE_NO_MODEL.json");check("no-model-rerun",scope.prior_model.current_executions===0&&scope.prior_model.once_recorded_assignments===32072);
+  check("new-review-pending",parse("PENDING_ADMISSION.json").current_source_independent_review===null);
+  for(const key of ["new_model_evaluations","old_model_repetitions","lean","checker","controller","helper","native","original_provider_requests","ref_changes"])check("no-execution:"+key,ep.execution[key]===0);
+  const failed=rows.filter(x=>!x.passed);
+  return {schema:1,status:failed.length?"AUTHOR_DATA_CHECKS_FAILED":"AUTHOR_DATA_CHECKS_PASS_NOT_INDEPENDENT_APPROVAL",check_count:rows.length,failed,checks:rows,qualification:"Only full-body hashes, literal/type/delta/authority records and source syntax patterns were checked. No Lean elaboration, kernel checking, model evaluation or proof execution occurred."};
+}
