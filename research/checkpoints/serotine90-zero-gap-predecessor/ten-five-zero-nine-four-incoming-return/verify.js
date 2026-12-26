@@ -110,6 +110,7 @@ function verifyTenFiveZeroNineReturn(input) {
   ck("existing public growth restrictions reused directly",S.includes("growing_ten_five_zero_impossible q L hq (by omega) hG h0 h1 h2") && S.includes("growing_five_two_impossible q L hq (by omega) hG h0 h1"));
   ck("width-three growing boundary uses actual symmetry",S.includes("have hm := growing_width_three_mirror q L hL3 hG") && S.includes("rcases h3 with hfour | hfive | hsix | hnine <;> omega"));
   ck("oldest growing lower bound retains actual delayed coefficient",S.includes("(q 3 + carry q 3) % 10 + (q 2 + carry q (L-3)) % 10 at ge3") && S.includes("have hLower : 7 ≤ nextColumns q L 3"));
+  ck("all nine support definitions are nonempty named declarations",Object.keys(A.full_support_definitions).length===9 && Object.entries(A.full_support_definitions).every(([name,x])=>typeof x==="string" && x.trim().length>0 && x.startsWith("def "+name) && /(?:\s|\()/.test(x.slice(("def "+name).length,("def "+name).length+1))));
   ck("all nine full support definitions appear byte-exact",Object.values(A.full_support_definitions).every(x=>S.includes(x)||N.includes(x)));
   ck("first fourth 4/9 split is explicit before the fourth edge",A.full_support_definitions.FirstAlternatives.includes("q 3 = 4") && A.full_support_definitions.FirstAlternatives.includes("q 3 = 9") && S.indexOf("have aCases")<S.indexOf("obtain ⟨hvG, hvNine, hvReturn⟩"));
   const recomputed=input.scalar_queries.map(q=>({name:q.name,...fixedPrefix(q.clock,q.outputs)}));
