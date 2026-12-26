@@ -191,6 +191,7 @@ private theorem sat_append (assignment : Nat → Bool)
   change Std.Sat.CNF.eval assignment right = true at hr
   change Std.Sat.CNF.eval assignment (left ++ right) = true
   rw [Std.Sat.CNF.eval_append, hl, hr]
+  rfl
 
 private theorem call_preserves {N : Nat} (M : DFA N)
     (rc : Nat → Fin N → Fin N → Prop)
