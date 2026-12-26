@@ -9,3 +9,11 @@ The expected official plan and wrapper are source-derived bytes, not an executed
 The metadata record contains 3,155 source/JSON checks and 79 literal predicate checks. The final request names every consumed review field and all 14 coordinator dispatch digests. Independent operations review and Root activation remain required. The matching 25-role decoder has a separate pending source review; the producer is fixed, and its contract requires a 64 MiB UTF-8 input limit before parsing.
 
 All subject, freezer, restoration, compiler, checker, proof, original log/archive, and decoder invocation counts for this preparation are zero. This packet asserts no invariant existence, native enablement, full-CNF equivalence, or resolution of P196.
+
+## Helper-alias source repair 1
+
+The published source package lacked the two literal helpers/ paths consumed by restore_inputs.py. Their exact unchanged bytes now have those aliases. No accepted source, object, requirement, checkout blob, strict plan, wrapper, producer, or decoder contract changes.
+
+The restorer records one of four fixed stages and at most eight owned source frames after traversing at most 32 traceback nodes. Each record contains only an allowlisted relative file, bounded function identifier, and bounded line number. Environment values, frame locals, exception arguments, arbitrary paths, and source lines are omitted. Every existing restoration predicate and method body remains exact. The coordinator changes only its plan digest.
+
+The original Prefix first failing line remains UNKNOWN_NOT_EXPORTED. The missing helper aliases are a deterministic source blocker if that check is reached; no original runtime behavior is reconstructed. All original failure evidence and unchanged source history are retained. No subject or original intake ran during repair preparation.

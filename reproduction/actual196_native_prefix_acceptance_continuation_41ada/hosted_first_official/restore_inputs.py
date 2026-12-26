@@ -61,6 +61,30 @@ def safe_name(name):
     need(value.as_posix() == name.rstrip('/'), 'Canonical archive member name')
     return value
 
+def bounded_owned_failure_frames(error, package):
+    allowed = {
+        str(package / 'restore_inputs.py'): 'restore_inputs.py',
+        str(package / 'helpers/download_bootstrap_artifacts.py'): 'helpers/download_bootstrap_artifacts.py',
+        str(package / 'helpers/restore_runtime_portable.py'): 'helpers/restore_runtime_portable.py',
+    }
+    frames = []
+    cursor = error.__traceback__
+    traversed = 0
+    while cursor is not None and traversed < 32 and len(frames) < 8:
+        traversed += 1
+        code = cursor.tb_frame.f_code
+        label = allowed.get(code.co_filename)
+        function = code.co_name
+        line = cursor.tb_lineno
+        if (label is not None and type(line) is int and 0 < line <= 1000000 and
+                re.fullmatch(r'(?:[A-Za-z_][A-Za-z0-9_]{0,95}|<module>)', function)):
+            frames.append({'file': label, 'function': function, 'line': line})
+        cursor = cursor.tb_next
+    return {'frames': frames, 'frames_traversed': traversed,
+            'truncated': cursor is not None, 'maximum_frames': 8,
+            'maximum_traversal': 32, 'frame_values_included': False,
+            'environment_included': False}
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -432,14 +456,20 @@ def main():
     dump(STATE / 'restoration_started.json', {'status': 'RESTORATION_RUNNING', 'requirements_sha256': REQUIREMENTS_SHA,
          'p196_compilations': 0, 'p196_replays': 0})
     restorer = Restorer(package, requirements, token)
+    restoration_stage = 'BIND_CHECKOUT_INPUTS'
     try:
         restorer.bind_checkout_inputs()
+        restoration_stage = 'DOWNLOAD_DECLARED_ARTIFACTS'
         restorer.download_artifacts()
+        restoration_stage = 'RESTORE_PINNED_RUNTIME'
         restorer.restore_runtime()
+        restoration_stage = 'RESTORE_FROZEN_INPUTS'
         restorer.restore_inputs()
     except BaseException as error:
         dump(STATE / 'restoration_failure.json', {'status': 'RESTORATION_INCOMPLETE',
              'error_class': type(error).__name__,
+             'restoration_stage': restoration_stage,
+             'owned_failure_frames': bounded_owned_failure_frames(error, package),
              'last_git_blob_transport': restorer.last_git_blob_transport,
              'git_blob_transport_log': 'git_blob_transport_attempts.log',
              'git_blob_transport_maximum_attempts': 1,
