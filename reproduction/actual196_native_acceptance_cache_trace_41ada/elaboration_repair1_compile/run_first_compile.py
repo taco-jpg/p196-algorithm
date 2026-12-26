@@ -367,7 +367,7 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
 
 def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
-    need(plan['status'] == 'SOURCE_ONLY_FIRST_COMPILE_PREPARATION' and
+    need(plan['status'] == 'SOURCE_ONLY_TWO_SITE_ELABORATION_REPAIR1_COMPILE_PREPARATION' and
          plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 4 and
          plan['endpoints'] == ['Agent104.DFASafety.NativeCNF.NativeAcceptanceCacheTrace.checked_acceptance_cache_call', 'Agent104.DFASafety.NativeCNF.NativeAcceptanceCacheTrace.checked_edge_cache_call', 'Agent104.DFASafety.NativeCNF.NativeAcceptanceCacheTrace.checked_cache_trace_exact', 'Agent104.DFASafety.NativeCNF.NativeAcceptanceCacheTrace.checked_cache_trace_preserves_same_assignment'] and
          plan['accepted_dependencies'] == 34 and

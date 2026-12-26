@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""One new source-text selector correction and dependent metadata only."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+W=Path('/workspace/scratch/41adaf5a294f')
+B=W/'cache_trace_elaboration_repair1_ops'
+OLD=B/'construction_0001/packet'
+OUT=B/'status_selector_correction_0001'
+OUT.mkdir(exist_ok=False)
+PREFIX='reproduction/actual196_native_acceptance_cache_trace_41ada/elaboration_repair1_compile'
+EVIDENCE='reproduction/actual196_native_acceptance_cache_trace_41ada/elaboration_repair1_compile_status_correction_0001'
+PARENT='bcff0617095af1fb6221a117fedd8fd6c0fc43b9'
+BASE_TREE='9aa93dbba811e000817b91f8cf7849096a279229'
+old={str(p.relative_to(OLD)):p.read_bytes() for p in OLD.rglob('*') if p.is_file()}
+cur=dict(old)
+
+def pin(raw):
+    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),
+            'git_blob':hashlib.sha1(('blob '+str(len(raw))+'\0').encode()+raw).hexdigest()}
+
+def enc(value):return (json.dumps(value,indent=2,ensure_ascii=False)+'\n').encode()
+def put(name,value):cur[name]=enc(value)
+def save(path,raw):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    with path.open('xb') as f:f.write(raw)
+
+plan=json.loads(old['plan.json'])
+before="plan['status'] == 'SOURCE_ONLY_FIRST_COMPILE_PREPARATION'"
+after="plan['status'] == '"+plan['status']+"'"
+assert before!=after and old['run_first_compile.py'].count(before.encode())==1
+offset=old['run_first_compile.py'].index(before.encode())
+cur['run_first_compile.py']=old['run_first_compile.py'][:offset]+after.encode()+old['run_first_compile.py'][offset+len(before.encode()):]
+inverse=cur['run_first_compile.py'][:offset]+before.encode()+cur['run_first_compile.py'][offset+len(after.encode()):]
+assert inverse==old['run_first_compile.py']
+edit={'kind':'literal_replace_at_recorded_offsets','offset_unit':'UTF8_bytes','from':before,'to':after,
+      'count':1,'before_offsets':[offset],'after_offsets':[offset],
+      'before':pin(old['run_first_compile.py']),'after':pin(cur['run_first_compile.py']),'exact_inverse':True}
+
+d=json.loads(old['derivations/run_first_compile.py.json'])
+d['edits'].append(edit)
+d['derived']=pin(cur['run_first_compile.py'])
+d['operations']+=1;d['substitutions']+=1
+d['accepted_intermediate']={'commit':'9856103a72eda92b0d71a9c72c93ad390d2cc312',
+    'program':pin(old['run_first_compile.py']),'derivation':pin(old['derivations/run_first_compile.py.json']),
+    'review_commit':PARENT,'retained_prior_operations':8,'retained_prior_substitutions':10,
+    'prior_derivation_replayed':False,'new_correction_operations':1,'new_correction_substitutions':1}
+put('derivations/run_first_compile.py.json',d)
+index=json.loads(old['derivation.json'])
+row=next(r for r in index['programs'] if r['path']=='run_first_compile.py')
+row.update(derived=pin(cur['run_first_compile.py']),derivation=pin(cur['derivations/run_first_compile.py.json']),
+           operations=d['operations'],substitutions=d['substitutions'])
+index['operations']+=1;index['substitutions']+=1
+index['status_selector_correction']={'parent_source_commit':'9856103a72eda92b0d71a9c72c93ad390d2cc312',
+    'parent_review_commit':PARENT,'new_operations':1,'new_substitutions':1,
+    'accepted_43_operations_62_substitutions_retained_without_replay':True}
+put('derivation.json',index)
+dispatch=json.loads(old['activation_dispatch_contract.json'])
+dispatch['digests']['coordinator_sha256']=pin(cur['run_first_compile.py'])['sha256']
+put('activation_dispatch_contract.json',dispatch)
+manifest=json.loads(old['source_manifest.json'])
+for row in manifest['files']:
+    if row['path'] in cur and cur[row['path']]!=old[row['path']]:
+        row.update(pin(cur[row['path']]))
+put('source_manifest.json',manifest)
+request=json.loads(old['review_request.json'])
+request['coordinator']=pin(cur['run_first_compile.py'])
+request['source_manifest']=pin(cur['source_manifest.json'])
+request['required_review_fields']['coordinator_sha256']=pin(cur['run_first_compile.py'])['sha256']
+request['required_review_fields']['source_manifest_sha256']=pin(cur['source_manifest.json'])['sha256']
+request['status_selector_correction']={'accepted_source_commit':'9856103a72eda92b0d71a9c72c93ad390d2cc312',
+    'accepted_reviews_commit':PARENT,'new_scope':'Only the coordinator status literal and its dependent pins',
+    'coordinator_before':pin(old['run_first_compile.py']),'coordinator_after':pin(cur['run_first_compile.py']),
+    'required_plan_status':plan['status'],'new_literal_operations':1,'new_substitutions':1,
+    'prior_author_340_and_peer_1773_replays':0,'current_plan_unchanged':True,
+    'new_independent_correction_review':None,'Root_adoption':None}
+put('review_request.json',request)
+changed=sorted(name for name in old if cur[name]!=old[name])
+assert changed==['activation_dispatch_contract.json','derivation.json','derivations/run_first_compile.py.json',
+                'review_request.json','run_first_compile.py','source_manifest.json']
+for name,raw in cur.items():save(OUT/'packet'/name,raw)
+
+obs=(W/'cache_trace_elaboration_repair1_primary/preparation_evidence/ops_status_selector_observation.json').read_bytes()
+evidence={'selector_observation.json':obs,'new_source_delta.json':enc({
+    'schema':'p196-cache-trace-repair1-status-selector-exact-delta-v1',
+    'status':'SOURCE_ONLY_TEXT_CORRECTION_NOT_EXECUTED','parent_source_commit':'9856103a72eda92b0d71a9c72c93ad390d2cc312',
+    'parent_review_commit':PARENT,'path':'run_first_compile.py','edit':edit,
+    'exact_forward_and_inverse':True,'prior_successful_checks_replayed':0,'subject_invocations':0,
+    'execution_authorized':False})}
+for name in changed:evidence['prior/'+name]=old[name]
+delta={'schema':'p196-cache-trace-repair1-status-selector-dependent-pins-v1',
+    'accepted_parent_source_commit':'9856103a72eda92b0d71a9c72c93ad390d2cc312','accepted_parent_reviews_commit':PARENT,
+    'changed_files':[{'path':name,'before':pin(old[name]),'after':pin(cur[name])} for name in changed],
+    'source_text_changed_files':1,'source_text_literal_operations':1,'dependent_metadata_files':5,
+    'unchanged_current_plan':pin(cur['plan.json']),'unchanged_decoder':pin(cur['owned_decoder/decode_owned_original.js']),
+    'unchanged_decoder_contract':pin(cur['owned_decoder/binding_contract.json']),
+    'unchanged_producer':pin(cur['print_retained_diagnostics.py']),
+    'retained_author_comparisons':340,'retained_independent_comparisons':1773,
+    'prior_checks_replayed':0,'new_scope_only':True,'activation_absent_at_Root_confirmation':True,
+    'subject_calls':0,'compiler_calls':0,'decoder_calls':0,'primary_calls':0,'original_calls':0,'execution_authorized':False}
+evidence['dependent_pin_delta.json']=enc(delta)
+evidence['source_correction_request.json']=enc({
+    'schema':'p196-cache-trace-repair1-status-selector-correction-review-request-v1',
+    'status':'FROZEN_NEW_SOURCE_SELECTOR_CORRECTION_INDEPENDENT_REVIEW_PENDING',
+    'source_commit':None,'source_prefix':PREFIX,'evidence_prefix':EVIDENCE,
+    'accepted_operations_review_commit':PARENT,'accepted_operations_source_commit':'9856103a72eda92b0d71a9c72c93ad390d2cc312',
+    'required_correction_scope':'Current plan status literal equals the sole coordinator execute() selector; rebind only six changed path identities',
+    'plan':pin(cur['plan.json']),'coordinator':pin(cur['run_first_compile.py']),
+    'source_manifest':pin(cur['source_manifest.json']),'review_request':pin(cur['review_request.json']),
+    'new_source_delta':pin(evidence['new_source_delta.json']),'dependent_pin_delta':pin(evidence['dependent_pin_delta.json']),
+    'fixed_source_sha256':plan['source_sha256'],'fixed_source_bytes':19540,
+    'unchanged_imports':34,'unchanged_closure':35,'unchanged_endpoints':4,'unchanged_prior_protections':90,
+    'unchanged_compile_protections':91,'timeout_seconds':60,'address_space_limit_bytes':8589934592,
+    'lean_threads':1,'stack_kib':262144,'warnings_fatal':True,
+    'replay_prior_author_or_peer_checks':False,'new_primary_invocations':0,'source_only':True,
+    'execution_authorized':False,'actual_source_commit':None,'actual_run_id':None,'actual_job_id':None,
+    'actual_compile_receipt':None,'actual_object':None,'P196':'UNRESOLVED'})
+evidence['prepare_correction.py.txt']=Path(__file__).read_bytes()
+evidence['CORRECTION.md']=('''# CacheTrace repair1 coordinator status selector correction
+
+The accepted 9856103a source packet used a new plan status while its coordinator retained the old status selector. Root confirmed no activation had occurred. This packet changes exactly that one coordinator string to the exact existing plan status. The plan, workflow, source, import inventory, resource limits, producer and decoder remain unchanged.
+
+The six changed current paths are the coordinator, its derivation, the derivation index, dispatch contract, source manifest and review request. Exact prior bodies and the forward/inverse one-operation delta are retained here. The original 340 author and 1773 independent comparisons are adopted as historical evidence without replay. The new selector correction and dependent identities require fresh review and Root adoption.
+
+No subject, validator, fixture, primary, decoder, compiler, Lean, original-intake or activation operation occurred. Actual compile identities remain null. P196 remains unresolved.
+''').encode()
+for name,raw in evidence.items():save(OUT/'evidence'/name,raw)
+paths=[{'path':PREFIX+'/'+name,'local_path':str(OUT/'packet'/name),**pin(cur[name]),'existing':False} for name in changed]
+paths += [{'path':EVIDENCE+'/'+name,'local_path':str(OUT/'evidence'/name),**pin(raw),'existing':name.startswith('prior/') or name=='selector_observation.json' and False}
+          for name,raw in evidence.items()]
+unique={}
+for row in paths:
+    item=unique.setdefault(row['git_blob'],{k:row[k] for k in ['bytes','sha256','git_blob','local_path','existing']})
+    item.setdefault('paths',[]).append(row['path'])
+    assert item['sha256']==row['sha256'] and item['bytes']==row['bytes']
+
+def tree_hash(rows):
+    body=b''.join((('40000' if r['type']=='tree' else r['mode'])+' '+r['path']+'\0').encode()+bytes.fromhex(r['sha'])
+        for r in sorted(rows,key=lambda r:(r['path']+('/' if r['type']=='tree' else '')).encode()))
+    return hashlib.sha1(('tree '+str(len(body))+'\0').encode()+body).hexdigest()
+def subtree(rows):
+    trie={}
+    for name,sha in rows:
+        node=trie;bits=name.split('/')
+        for part in bits[:-1]:node=node.setdefault(part,{})
+        assert bits[-1] not in node
+        node[bits[-1]]=sha
+    def walk(node):
+        return tree_hash([{'path':k,'type':'tree' if isinstance(v,dict) else 'blob',
+            'mode':'040000' if isinstance(v,dict) else '100644','sha':walk(v) if isinstance(v,dict) else v} for k,v in node.items()])
+    return walk(trie)
+source_rows=[(r['path'],r['git_blob']) for r in manifest['files']]
+source_rows += [(n,pin(cur[n])['git_blob']) for n in ['source_manifest.json','review_request.json']]
+source_tree=subtree(source_rows)
+evidence_tree=subtree([(name,pin(raw)['git_blob']) for name,raw in evidence.items()])
+rb=W/'cache_trace_elaboration_repair1_independent_ops/publication_0001/readback'
+def update(name,replacements):
+    value=json.loads((rb/(name+'.json')).read_bytes());assert value['truncated'] is False
+    rows={r['path']:{k:r[k] for k in ['path','mode','type','sha']} for r in value['tree']}
+    for key,sha in replacements.items():rows[key]={'path':key,'mode':'040000','type':'tree','sha':sha}
+    return tree_hash(list(rows.values()))
+lane=update('lane',{'elaboration_repair1_compile':source_tree,'elaboration_repair1_compile_status_correction_0001':evidence_tree})
+repro=update('reproduction',{'actual196_native_acceptance_cache_trace_41ada':lane})
+root=update('root',{'reproduction':repro})
+pub={'schema':'p196-cache-trace-repair1-status-selector-publication-plan-v1','repository':'taco-jpg/p196-algorithm',
+    'parent_commit':PARENT,'base_tree':BASE_TREE,'source_prefix':PREFIX,'evidence_prefix':EVIDENCE,
+    'changed_source_packet_paths':len(changed),'paths':sorted(paths,key=lambda r:r['path']),
+    'unique_blobs':sorted(unique.values(),key=lambda r:r['git_blob']),
+    'computed_trees':{'source':source_tree,'evidence':evidence_tree,'lane':lane,'reproduction':repro,'root':root},
+    'actual_commit':None,'actual_tree':None,'source_only':True,'execution_authorized':False,'ref_mutations':0}
+save(OUT/'publication_plan.json',enc(pub))
+summary={'status':'FROZEN_SOURCE_ONLY_SINGLE_SELECTOR_CORRECTION',
+    'source_edit':edit,'changed_paths':changed,'new_unique_blobs':sum(not r['existing'] for r in unique.values()),
+    'existing_unique_blobs':sum(r['existing'] for r in unique.values()),'publication_paths':len(paths),
+    'coordinator':pin(cur['run_first_compile.py']),'manifest':pin(cur['source_manifest.json']),
+    'review_request':pin(cur['review_request.json']),'source_request':pin(evidence['source_correction_request.json']),
+    'computed_trees':pub['computed_trees'],'prior_accepted_checks_replayed':0,
+    'subject_calls':0,'validator_calls':0,'decoder_calls':0,'primary_calls':0,'original_calls':0,
+    'actual_compile_receipt':None,'actual_object':None,'execution_authorized':False}
+save(OUT/'preparation_receipt.json',enc(summary))
+print(json.dumps(summary,indent=2))
