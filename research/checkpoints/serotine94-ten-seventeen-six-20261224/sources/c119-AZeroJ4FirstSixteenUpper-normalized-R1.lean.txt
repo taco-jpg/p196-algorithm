@@ -1,0 +1,260 @@
+import P196.Direct196Overflow.AZeroJ4UpperModEleven
+import P196.Direct196Overflow.AZeroJ4ZeroFLowerRun
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The complete lower first-Sixteen witness retains a full upper carry residue.
+All ordinary P steps occur strictly before its selected exit. At the possible
+P boundary, a separate actual-map calculation gives score5 through7.
+The alternating residues0/9 therefore force the exit strictly inside P.
+No half-width bound or later-column fit is assumed.
+-/
+namespace Direct196Overflow.AZeroJ4FirstSixteenUpper
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4ZeroFLowerRun
+open Direct196Overflow.AZeroJ4UpperModEleven
+set_option autoImplicit false
+set_option Elab.async false
+
+def LastSixteenUpper (s : Nat → State) (a : Nat → Nat) : Prop :=
+  POneGrowthCut (s 1) 1 0 0 ∧
+  POneNongrowthCut (s 2) 0 0 ∧ POneNongrowthCut (s 3) 0 0 ∧
+  POneNongrowthCut (s 4) 0 0 ∧ POneNongrowthCut (s 5) 0 0 ∧
+  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8
+
+def UpperTrackedFirstSixteen
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=
+  ∃ k, i≤k ∧ k<W 1 ∧ k<W 6 ∧
+    (∀ j, i≤j → j<k →
+      ZeroFLowerProfile (fun r => actualState (W r) (q r) j) ∧
+      PNineLowerZero (fun r => actualState (W r) (q r) j)
+        (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) ∧
+    ZeroFLowerProfile (fun r => actualState (W r) (q r) k) ∧
+    PNineLowerSixteen (fun r => actualState (W r) (q r) k)
+      (fun r => actualState (W r) (q r) (k+1)) (fun r => q r k) ∧
+    (∀ j, i≤j → j≤k →
+      UpperGrowth (fun r => actualState (W r) (q r) j) ∧
+      UpperResidue (fun r => actualState (W r) (q r) j)) ∧
+    (∀ r, 1≤r → r<11 → k<W r) ∧
+    (∀ r, 2≤r → r<11 → k+1<W r)
+
+private theorem last_nongrowing_column
+    (L : Nat) (q : Nat → Nat) (i : Nat)
+    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :
+    (actualState L q i).high=0 ∧
+    emit (actualState L q i) (q i) (actualState L q (i+1)).high=
+      2*q i+(actualState L q i).low := by
+  have hfit : i<L := by omega
+  have ht := actual_transition_full L q ha i hfit
+  have tl : (actualState L q (i+1)).low=0 := by
+    change carry q (i+1)=0
+    simpa only [hi] using hc
+  have th : (actualState L q (i+1)).high=0 := by
+    change carry q (L-(i+1))=0
+    simp only [hi,Nat.sub_self,carry]
+  have hl := congrArg State.low ht.2.2.2.2
+  change (actualState L q (i+1)).low=
+    (q i+(actualState L q i).low)/10 at hl
+  have hsmall : q i+(actualState L q i).low<10 := by omega
+  have hq : q i<10 := by omega
+  have sh : (actualState L q i).high=0 := by
+    have hh := ht.2.2.2.1
+    rw [th,Nat.add_zero] at hh
+    exact hh.symm.trans (Nat.div_eq_of_lt hq)
+  refine ⟨sh,?_⟩
+  have sg : (actualState L q i).overflow=0 := hc
+  simp only [emit,sg,if_true,th,Nat.add_zero,
+    Nat.mod_eq_of_lt hsmall,Nat.mod_eq_of_lt hq]
+  omega
+
+theorem physical_upper_boundary_score
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)
+    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :
+    5≤upperScore (fun r => actualState (W r) (q r) (W 1)) ∧
+    upperScore (fun r => actualState (W r) (q r) (W 1))≤7 ∧
+    (q 6 (W 1)=16 →
+      LastSixteenUpper (fun r => actualState (W r) (q r) (W 1))
+        (fun r => q r (W 1)) ∧
+      upperScore (fun r => actualState (W r) (q r) (W 1))=5) := by
+  let s := fun r => actualState (W r) (q r) (W 1)
+  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by
+    intro r hr h6
+    rw [hsame r hr h6,hgap]
+    omega
+  have hP : carry (q 1) (W 1)=1 := hg.1
+  have pl : (s 1).low=1 := hP
+  have ph : (s 1).high=0 := by
+    change carry (q 1) (W 1-W 1)=0
+    simp only [Nat.sub_self,carry]
+  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by
+    change (if carry (q 1) (W 1)=0 then (-1 : Int)
+      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=
+        extended (q 1) (W 1) 0
+    rw [hP]
+    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0
+    rw [Nat.sub_self]
+  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))
+  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by
+    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,
+      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap
+  have pw : pCarryWeight (s 1)=q 2 (W 1) := by
+    unfold pCarryWeight
+    omega
+  have positiveL : 1≤q 2 (W 1) := by omega
+  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by
+    intro r hr h6
+    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases cases with rfl | rfl | rfl | rfl
+    · exact hg.2.1
+    · exact hg.2.2.1
+    · exact hg.2.2.2.1
+    · exact hg.2.2.2.2
+  have last : ∀ r, 2≤r → r<6 →
+      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by
+    intro r hr h6
+    have hlast : W 1+1=W r := by
+      rw [hsame r hr (by omega),hgap]
+    have row := last_nongrowing_column (W r) (q r) (W 1)
+      (ha r (by omega)) (ng r hr h6) hlast
+    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))
+      (W 1) (hfit r hr (by omega))).trans
+        (hcols r (by omega) (W 1)
+          (hfit (r+1) (by omega) (by omega))).symm
+    exact ⟨row.1,emitted.symm.trans row.2⟩
+  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)
+  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)
+  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)
+  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)
+  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le
+  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke
+  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je
+  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie
+  have identity : upperScore s+11*q 2 (W 1)=q 6 (W 1) := by
+    unfold upperScore upperLow upperHigh
+    rw [pw,lh,kh,jh,ih]
+    omega
+  have lower : 5≤upperScore s := by
+    unfold upperScore
+    omega
+  have hHbound := (ha 6 (by decide)).2.2.1 (W 1)
+    (hfit 6 (by decide) (by decide))
+  have upper : upperScore s≤7 := by omega
+  refine ⟨lower,upper,?_⟩
+  intro hSixteen
+  have scoreFive : upperScore s=5 := by omega
+  have columnOne : q 2 (W 1)=1 := by omega
+  have weightOne : pCarryWeight (s 1)=1 := pw.trans columnOne
+  have expanded := scoreFive
+  unfold upperScore upperLow upperHigh at expanded
+  have ll : (s 2).low=0 := by omega
+  have kl : (s 3).low=0 := by omega
+  have jl : (s 4).low=0 := by omega
+  have il : (s 5).low=0 := by omega
+  have delayZero : (s 1).delay.toNat=0 := by
+    unfold pCarryWeight at weightOne
+    omega
+  refine ⟨?_,scoreFive⟩
+  exact ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,
+    ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,jl,jh⟩,⟨hg.2.2.2.2,il,ih⟩,
+    columnOne,(by change q 3 (W 1)=2; omega),
+    (by change q 4 (W 1)=4; omega),(by change q 5 (W 1)=8; omega)⟩
+
+theorem physical_first_sixteen_upper_tracked
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)
+    (hmin : ∀ r, 2≤r → r<11 → W 6≤W r)
+    (hg : UpperGrowth (fun r => actualState (W r) (q r) i))
+    (hscore : upperScore (fun r => actualState (W r) (q r) i)%11=0)
+    (hfirst : ZeroFLowerFirstSixteen W q i) :
+    ZeroFLowerFirstSixteen W q i ∧ UpperTrackedFirstSixteen W q i := by
+  obtain ⟨k,hik,hk,hprefix,hprofile,hSixteen⟩ := hfirst
+  have hkP : k≤W 1 := by omega
+  have growth : ∀ v, UpperGrowth (fun r => actualState (W r) (q r) v) := by
+    intro v
+    simpa only [UpperGrowth,actualState] using hg
+  have residue : ∀ n : Nat, i+n≤k →
+      UpperResidue (fun r => actualState (W r) (q r) (i+n)) := by
+    intro n
+    induction n with
+    | zero =>
+      intro _hn
+      exact Or.inl (by simpa only [Nat.add_zero] using hscore)
+    | succ n ih =>
+      intro hn
+      have hnlt : i+n<k := by omega
+      have previous := ih (by omega)
+      have hfit : ∀ r, 1≤r → r<11 → i+n<W r := by
+        intro r hr h11
+        by_cases h1 : r=1
+        · subst r
+          omega
+        · exact Nat.lt_of_lt_of_le (by omega) (hmin r (by omega) h11)
+      have ht : ∀ r, 1≤r → r<6 →
+          Transition (actualState (W r) (q r) (i+n)) (q r (i+n))
+            (actualState (W r) (q r) ((i+n)+1)) := by
+        intro r hr h6
+        exact actual_transition_full (W r) (q r) (ha r (by omega))
+          (i+n) (hfit r hr (by omega))
+      have he : ∀ r, 1≤r → r<6 →
+          emit (actualState (W r) (q r) (i+n)) (q r (i+n))
+            (actualState (W r) (q r) ((i+n)+1)).high=q (r+1) (i+n) := by
+        intro r hr h6
+        exact (actual_emit_full (W r) (q r) (ha r (by omega))
+          (i+n) (hfit r hr (by omega))).trans
+            (hcols r (by omega) (i+n)
+              (hfit (r+1) (by omega) (by omega))).symm
+      have step := (upper_score_column
+        (fun r => actualState (W r) (q r) (i+n))
+        (fun r => actualState (W r) (q r) ((i+n)+1))
+        (fun r => q r (i+n)) (growth (i+n)) ht he).2
+      have hH : q 6 (i+n)=9 := (hprefix (i+n) (by omega) hnlt).2.2.1
+      have next : UpperResidue
+          (fun r => actualState (W r) (q r) ((i+n)+1)) := by
+        unfold UpperResidue at previous ⊢
+        rw [hH] at step
+        rcases previous with hp | hp <;> omega
+      simpa only [Nat.add_assoc] using next
+  have tracked : ∀ v, i≤v → v≤k →
+      UpperGrowth (fun r => actualState (W r) (q r) v) ∧
+      UpperResidue (fun r => actualState (W r) (q r) v) := by
+    intro v hiv hvk
+    have index : i+(v-i)=v := by omega
+    exact ⟨growth v,by simpa only [index] using residue (v-i) (by omega)⟩
+  have strict : k<W 1 := by
+    by_cases hstrict : k<W 1
+    · exact hstrict
+    · have atBoundary : k=W 1 := by omega
+      have terminal := physical_upper_boundary_score W q ha hcols hgap hsame
+        (growth (W 1))
+      have residueClass := (tracked k hik (Nat.le_refl k)).2
+      rw [atBoundary] at residueClass
+      unfold UpperResidue at residueClass
+      have lower := terminal.1
+      have upper := terminal.2.1
+      rcases residueClass with h0 | h9 <;> omega
+  have currentFit : ∀ r, 1≤r → r<11 → k<W r := by
+    intro r hr h11
+    by_cases h1 : r=1
+    · subst r
+      exact strict
+    · exact Nat.lt_of_lt_of_le hk (hmin r (by omega) h11)
+  have nextFit : ∀ r, 2≤r → r<11 → k+1<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le (by omega) (hmin r hr h11)
+  exact ⟨⟨k,hik,hk,hprefix,hprofile,hSixteen⟩,
+    ⟨k,hik,strict,hk,hprefix,hprofile,hSixteen,tracked,currentFit,nextFit⟩⟩
+
+end Direct196Overflow.AZeroJ4FirstSixteenUpper

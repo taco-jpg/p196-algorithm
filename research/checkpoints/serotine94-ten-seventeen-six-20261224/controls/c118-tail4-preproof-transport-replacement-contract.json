@@ -1,0 +1,603 @@
+{
+  "schema": "p196-r94-tail4-preproof-transport-replacement-v1",
+  "status": "SOURCE_ONLY_DISTINCT_PEER_AND_ACTUAL_ACTIVATION_PENDING",
+  "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c118-tail4-preproof-transport-replacement-contract.json",
+  "scope": {
+    "modules": 4,
+    "endpoints": 7,
+    "inputs": 53,
+    "originals": 19,
+    "base": "bb947104e15fd854c188c0195cd399110571e861",
+    "planned_parent": "464b3825a053245802792aafa396d9add6f3f262",
+    "canonical": "BLOCKED_SEPARATE_GATE_REQUIRED"
+  },
+  "baseline": {
+    "blob": "2425c9101244e21763c108100c2e598355cb8cbe",
+    "bytes": 9999,
+    "sha256": "dd6926ed4dbdba776b9ace6a537d7baa223f3edf14b9ab72bf69d31295d17849"
+  },
+  "selected": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/controls/c118-tail4-preproof-transport-replacement-workflow.yml.txt",
+    "blob": "5d0d6d59e1efe94903888372d0f4a7bb30aa2f91",
+    "bytes": 16363,
+    "sha256": "0799e6f8343a23028e8c64645ca332e451d8bb8f32536729b73998c3431d3ec7"
+  },
+  "complete_before": "name: P196 R94 four modules and seven endpoints\n'on':\n  push:\n    branches: [research/serotine94-ten-seventeen-one-verify-20261224]\n    paths:\n      - 'research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/**'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c115-AZeroJ4UpperModEleven-R2.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4UpperModEleven-full6-4.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4FirstSixteenUpper.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4FirstSixteenUpper-full7-11-scope-R1.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c105-AZeroJ4UpperReflection.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c105-AZeroJ4UpperReflection-full4-9.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c108-AZeroJ4FirstSixteenReflectedRun-closed-profile-R2.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c105-AZeroJ4FirstSixteenReflectedRun-full12-no-prefix-R1.lean.txt'\n      - '.github/workflows/serotine94-ten-seventeen-one.yml'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-r94-core-inverse-canonical\n  cancel-in-progress: false\njobs:\n  verify:\n    permissions:\n      contents: write\n      actions: read\n    runs-on: ubuntu-24.04\n    timeout-minutes: 355\n    env:\n      BASE_COMMIT: bb947104e15fd854c188c0195cd399110571e861\n      P196_PACKET: research/checkpoints/serotine94-ten-seventeen-one-20261224/gate\n      P196_EXPECTED_MANIFEST_SHA256: a5d594767f8dff1bafa88824efdb7ccb5a04628734ac973c55231936caaf9494\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      KERNEL_REPLAY_BUDGET_MIN: \"19\"\n      PYTHONDONTWRITEBYTECODE: \"1\"\n    steps:\n      - name: Check out the exact finite candidate\n        id: checkout\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Bind controller inputs before executing them\n        id: binding\n        shell: bash\n        run: |\n          set -euo pipefail\n          mkdir -p \"$RUNNER_TEMP/r94-evidence\"\n          python3 -B - <<'PY'\n          import ast,hashlib,json,os,pathlib\n          root=pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"])\n          packet=root/os.environ[\"P196_PACKET\"]\n          raw=(packet/\"gate_manifest.json\").read_bytes()\n          assert hashlib.sha256(raw).hexdigest()==os.environ[\"P196_EXPECTED_MANIFEST_SHA256\"]\n          manifest=json.loads(raw)\n          for row in manifest[\"files\"]:\n              rel=pathlib.PurePosixPath(row[\"path\"])\n              assert not rel.is_absolute() and all(x not in (\"\",\".\",\"..\") for x in row[\"path\"].split(\"/\"))\n              path=root/rel\n              assert path.is_file() and not path.is_symlink()\n              data=path.read_bytes()\n              assert len(data)==row[\"bytes\"] and hashlib.sha256(data).hexdigest()==row[\"sha256\"],row[\"path\"]\n          for name in (\"run_gate.py\",\"persist.py\"):\n              ast.parse((packet/name).read_text(),filename=name)\n          PY\n      - name: Fetch the exact checkpoint comparison base\n        id: base\n        shell: bash\n        run: git fetch --no-tags --depth=1 origin \"$BASE_COMMIT\"\n      - name: Validate four targets and unchanged active source tree\n        id: preflight\n        run: python3 -B \"$P196_PACKET/run_gate.py\" preflight\n      - name: Validate and restore the exact accepted import closure without proof processes\n        id: intake\n        run: python3 -B \"$P196_PACKET/run_gate.py\" restore\n      - name: Install the pinned official Lean 4.19 release\n        id: toolchain\n        timeout-minutes: 15\n        shell: bash\n        run: |\n          set -euo pipefail\n          P196_RUNTIME=\"$RUNNER_TEMP/r94-runtime\"\n          mkdir -p \"$P196_RUNTIME\"\n          curl --fail --show-error --location --retry 3 --max-time 600 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output \"$P196_RUNTIME/lean.tar.zst\" 2>&1 | tee \"$RUNNER_TEMP/r94-evidence/runtime-download.log\"\n          python3 -B - \"$P196_RUNTIME/lean.tar.zst\" <<'PY'\n          import hashlib,json,os,pathlib,sys\n          p=pathlib.Path(sys.argv[1]);digest=hashlib.file_digest(p.open(\"rb\"),\"sha256\").hexdigest()\n          record={\"archive_bytes\":p.stat().st_size,\"archive_sha256\":digest}\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          (out/\"runtime-download.json\").write_text(json.dumps(record,indent=2)+\"\\n\")\n          assert record[\"archive_bytes\"]==343842845\n          assert digest==\"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\"\n          PY\n          tar --zstd -xf \"$P196_RUNTIME/lean.tar.zst\" -C \"$P196_RUNTIME\"\n          python3 -B - \"$P196_RUNTIME/lean-4.19.0-linux\" <<'PY'\n          import hashlib,json,os,pathlib,subprocess,sys\n          root=pathlib.Path(sys.argv[1]);out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          pins={\"bin/lean\":\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n                \"lib/lean/libleanshared.so\":\"2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d\"}\n          actual={name:hashlib.file_digest((root/name).open(\"rb\"),\"sha256\").hexdigest() for name in pins}\n          assert actual==pins\n          version=subprocess.check_output([str(root/\"bin/lean\"),\"--version\"],text=True).strip()\n          assert version==\"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\"\n          (out/\"runtime-identity.json\").write_text(json.dumps({\"files\":actual,\"version\":version},indent=2)+\"\\n\")\n          PY\n          printf 'LEAN_SYSROOT=%s/lean-4.19.0-linux\\n' \"$P196_RUNTIME\" >> \"$GITHUB_ENV\"\n          printf '%s/lean-4.19.0-linux/bin\\n' \"$P196_RUNTIME\" >> \"$GITHUB_PATH\"\n          printf 'LD_LIBRARY_PATH=%s/lean-4.19.0-linux/lib/lean:%s/lean-4.19.0-linux/lib\\n' \"$P196_RUNTIME\" \"$P196_RUNTIME\" >> \"$GITHUB_ENV\"\n      - name: Build the official checker at the pinned commit\n        id: checker\n        timeout-minutes: 21\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -B \"$P196_PACKET/run_gate.py\" official_checker\n          printf 'LEAN4CHECKER=%s/lean/.lake/lean4checker/.lake/build/bin/lean4checker\\n' \"$GITHUB_WORKSPACE\" >> \"$GITHUB_ENV\"\n      - name: Compile replay and audit seven endpoints from four modules\n        id: gate\n        timeout-minutes: 305\n        run: python3 -B \"$P196_PACKET/run_gate.py\" verify\n      - name: Preserve actual sources objects receipts and diagnostics\n        id: collect\n        if: always() && steps.binding.outcome == 'success'\n        run: python3 -B \"$P196_PACKET/run_gate.py\" collect\n      - name: Record actual job outcomes\n        if: always()\n        shell: bash\n        env:\n          BINDING_OUTCOME: ${{ steps.binding.outcome }}\n          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}\n          INTAKE_OUTCOME: ${{ steps.intake.outcome }}\n          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}\n          CHECKER_OUTCOME: ${{ steps.checker.outcome }}\n          GATE_OUTCOME: ${{ steps.gate.outcome }}\n          COLLECT_OUTCOME: ${{ steps.collect.outcome }}\n        run: |\n          python3 -B - <<'PY'\n          import json,os,pathlib\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\";out.mkdir(exist_ok=True)\n          fields=[\"BINDING_OUTCOME\",\"PREFLIGHT_OUTCOME\",\"INTAKE_OUTCOME\",\"TOOLCHAIN_OUTCOME\",\"CHECKER_OUTCOME\",\"GATE_OUTCOME\",\"COLLECT_OUTCOME\"]\n          record={\"status\":\"ACTUAL_JOB_OUTCOMES_ONLY\",\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\n                  \"source_commit\":os.environ[\"GITHUB_SHA\"],\"outcomes\":{k:os.environ[k] for k in fields},\n                  \"mathematical_acceptance_present\":(out/\"acceptance.json\").is_file(),\n                  \"verification_scope\":\"TARGET_ONLY\",\"module_acceptances\":[p.name for p in out.glob(\"acceptance-*.json\") if \"invalidated\" not in p.name],\"p196\":\"UNRESOLVED\"}\n          (out/\"job-outcomes.json\").write_text(json.dumps(record,indent=2)+\"\\n\")\n          PY\n      - name: Publish actual evidence on the same finite branch\n        id: persist\n        if: always() && steps.binding.outcome == 'success'\n        timeout-minutes: 10\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 -B \"$P196_PACKET/persist.py\"\n      - name: Upload evidence after every outcome\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: p196-serotine94-c116-tail4-targets-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r94-evidence\n          include-hidden-files: true\n          if-no-files-found: error\n          compression-level: 6\n          retention-days: 30\n      - name: Preserve failure in the workflow conclusion\n        if: always()\n        shell: bash\n        env:\n          GATE_OUTCOME: ${{ steps.gate.outcome }}\n          COLLECT_OUTCOME: ${{ steps.collect.outcome }}\n          PERSIST_OUTCOME: ${{ steps.persist.outcome }}\n        run: |\n          test \"$GATE_OUTCOME\" = success\n          test \"$COLLECT_OUTCOME\" = success\n          test \"$PERSIST_OUTCOME\" = success\n          python3 -B - <<'PY'\n          import json,os,pathlib\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          acceptance=json.loads((out/\"acceptance.json\").read_text())\n          assert acceptance[\"status\"]==\"passed\" and acceptance[\"verification_scope\"]==\"TARGET_ONLY\"\n          assert acceptance[\"endpoint_count\"]==7 and acceptance[\"canonical_verifier_invoked\"] is False\n          assert json.loads((out/\"import-postcheck.json\").read_text())[\"status\"]==\"passed\"\n          PY\n",
+  "complete_after": "name: P196 R94 four modules and seven endpoints\n'on':\n  push:\n    branches: [research/serotine94-ten-seventeen-one-verify-20261224]\n    paths:\n      - 'research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/**'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c115-AZeroJ4UpperModEleven-R2.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4UpperModEleven-full6-4.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4FirstSixteenUpper.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4FirstSixteenUpper-full7-11-scope-R1.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c105-AZeroJ4UpperReflection.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c105-AZeroJ4UpperReflection-full4-9.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c108-AZeroJ4FirstSixteenReflectedRun-closed-profile-R2.lean.txt'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c105-AZeroJ4FirstSixteenReflectedRun-full12-no-prefix-R1.lean.txt'\n      - '.github/workflows/serotine94-ten-seventeen-one.yml'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-r94-core-inverse-canonical\n  cancel-in-progress: true\njobs:\n  verify:\n    permissions:\n      contents: write\n      actions: read\n    runs-on: ubuntu-24.04\n    timeout-minutes: 355\n    env:\n      BASE_COMMIT: bb947104e15fd854c188c0195cd399110571e861\n      P196_PACKET: research/checkpoints/serotine94-ten-seventeen-one-20261224/gate\n      P196_EXPECTED_MANIFEST_SHA256: a5d594767f8dff1bafa88824efdb7ccb5a04628734ac973c55231936caaf9494\n      LEAN_NUM_THREADS: \"1\"\n      KERNEL_REPLAY_JOBS: \"1\"\n      KERNEL_REPLAY_BATCH_SIZE: \"1\"\n      KERNEL_REPLAY_BUDGET_MIN: \"19\"\n      PYTHONDONTWRITEBYTECODE: \"1\"\n    steps:\n      - name: Check out the exact finite candidate\n        id: checkout\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          ref: ${{ github.sha }}\n          fetch-depth: 3\n          persist-credentials: false\n      - name: Bind controller inputs before executing them\n        id: binding\n        shell: bash\n        run: |\n          set -euo pipefail\n          mkdir -p \"$RUNNER_TEMP/r94-evidence\"\n          python3 -B - <<'PY'\n          import ast,hashlib,json,os,pathlib\n          root=pathlib.Path(os.environ[\"GITHUB_WORKSPACE\"])\n          packet=root/os.environ[\"P196_PACKET\"]\n          raw=(packet/\"gate_manifest.json\").read_bytes()\n          assert hashlib.sha256(raw).hexdigest()==os.environ[\"P196_EXPECTED_MANIFEST_SHA256\"]\n          manifest=json.loads(raw)\n          for row in manifest[\"files\"]:\n              rel=pathlib.PurePosixPath(row[\"path\"])\n              assert not rel.is_absolute() and all(x not in (\"\",\".\",\"..\") for x in row[\"path\"].split(\"/\"))\n              path=root/rel\n              assert path.is_file() and not path.is_symlink()\n              data=path.read_bytes()\n              assert len(data)==row[\"bytes\"] and hashlib.sha256(data).hexdigest()==row[\"sha256\"],row[\"path\"]\n          for name in (\"run_gate.py\",\"persist.py\"):\n              ast.parse((packet/name).read_text(),filename=name)\n          PY\n      - name: Fetch the exact checkpoint comparison base\n        id: base\n        shell: bash\n        run: |\n          if ! git cat-file -e \"$BASE_COMMIT^{commit}\" 2>/dev/null; then\n            git fetch --no-tags --depth=1 origin \"$BASE_COMMIT\"\n          fi\n      - name: Require the superseded original proof gate to be terminal and skipped\n        id: superseded_proof\n        timeout-minutes: 6\n        shell: bash\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          python3 -B - <<'PY'\n          import hashlib,json,os,pathlib,time,urllib.error,urllib.request\n          repo=\"taco-jpg/p196-algorithm\"\n          branch=\"research/serotine94-ten-seventeen-one-verify-20261224\"\n          old_job=160520752992\n          old_run=51918746327\n          old_source=\"464b3825a053245802792aafa396d9add6f3f262\"\n          gate_name=\"Compile replay and audit seven endpoints from four modules\"\n          url=\"https://api.github.com/repos/\"+repo+\"/actions/jobs/\"+str(old_job)\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          out.mkdir(parents=True,exist_ok=True)\n          observations=[]\n          decision={\"schema\":\"p196-superseded-original-proof-guard-v1\",\"status\":\"blocked\",\n                    \"source_commit\":os.environ[\"GITHUB_SHA\"],\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\n                    \"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"old_job_id\":old_job,\n                    \"old_run_id\":old_run,\"old_run_attempt\":1,\"old_source_commit\":old_source,\n                    \"old_branch\":branch,\"metadata_url\":url,\"observations\":observations,\n                    \"target_proof_permission\":False,\"mathematical_acceptance_added\":False}\n          def save(name,data):\n              path=out/name\n              temporary=path.with_name(path.name+\".tmp\")\n              temporary.write_bytes(data)\n              temporary.replace(path)\n          def require(ok,message):\n              if not ok: raise RuntimeError(message)\n          class NoRedirect(urllib.request.HTTPRedirectHandler):\n              def redirect_request(self,request,fp,code,msg,headers,newurl): return None\n          try:\n              require(os.environ[\"GITHUB_REPOSITORY\"]==repo and os.environ[\"GITHUB_REF_NAME\"]==branch,\"New workflow repository or branch mismatch\")\n              token=os.environ.get(\"GH_TOKEN\",\"\")\n              require(bool(token),\"Missing Actions metadata token\")\n              opener=urllib.request.build_opener(NoRedirect())\n              deadline=time.monotonic()+300\n              for poll in range(21):\n                  remaining=deadline-time.monotonic()\n                  require(remaining>0,\"Old-job completion metadata deadline exceeded\")\n                  request=urllib.request.Request(url,headers={\n                      \"Authorization\":\"Bearer \"+token,\"Accept\":\"application/vnd.github+json\",\n                      \"X-GitHub-Api-Version\":\"2022-11-28\"},method=\"GET\")\n                  with opener.open(request,timeout=min(20,remaining)) as response:\n                      require(response.status==200,\"Unexpected metadata status\")\n                      raw=response.read(2*1024*1024+1)\n                  require(len(raw)<=2*1024*1024,\"Oversized old-job metadata\")\n                  require(token.encode() not in raw,\"Metadata unexpectedly contains credential material\")\n                  job=json.loads(raw.decode(\"utf-8\"))\n                  save(\"superseded-job-response.json\",raw)\n                  decision[\"response_bytes\"]=len(raw)\n                  decision[\"response_sha256\"]=hashlib.sha256(raw).hexdigest()\n                  require(job[\"id\"]==old_job and job[\"run_id\"]==old_run and job[\"run_attempt\"]==1,\"Old job/run/attempt identity mismatch\")\n                  require(job[\"head_sha\"]==old_source and job[\"head_branch\"]==branch,\"Old source or branch mismatch\")\n                  require(job[\"run_url\"]==\"https://api.github.com/repos/\"+repo+\"/actions/runs/\"+str(old_run),\"Old run URL mismatch\")\n                  steps=job[\"steps\"]\n                  require(isinstance(steps,list),\"Missing old step metadata\")\n                  gates=[step for step in steps if step.get(\"number\")==9]\n                  require(len(gates)==1 and gates[0].get(\"name\")==gate_name,\"Old proof step identity mismatch\")\n                  require(sum(step.get(\"name\")==gate_name for step in steps)==1,\"Ambiguous old proof step name\")\n                  gate=gates[0]\n                  observations.append({\"poll\":poll+1,\"job_status\":job[\"status\"],\"job_conclusion\":job[\"conclusion\"],\n                      \"gate_status\":gate[\"status\"],\"gate_conclusion\":gate[\"conclusion\"],\n                      \"response_sha256\":decision[\"response_sha256\"]})\n                  decision[\"old_preflight_steps\"]=[step for step in steps if step.get(\"number\")==5]\n                  if job[\"status\"]==\"completed\":\n                      require(gate[\"status\"]==\"completed\" and gate[\"conclusion\"]==\"skipped\",\"Old target proof gate was not terminal and skipped\")\n                      decision.update(status=\"passed\",target_proof_permission=True,\n                                      reason=\"Exact superseded job completed with its unique original target proof gate skipped\")\n                      break\n                  require(job[\"status\"] in (\"queued\",\"waiting\",\"in_progress\"),\"Unexpected old job status\")\n                  require((gate[\"status\"] in (\"queued\",\"pending\") and gate[\"conclusion\"] is None) or\n                          (gate[\"status\"]==\"completed\" and gate[\"conclusion\"]==\"skipped\"),\n                          \"Old target proof gate started or has a non-skipped outcome\")\n                  remaining=deadline-time.monotonic()\n                  require(poll<20 and remaining>0,\"Old-job completion metadata deadline exceeded\")\n                  time.sleep(min(15,remaining))\n              require(decision[\"target_proof_permission\"],\"Old target proof exclusion was not established\")\n          except Exception as exc:\n              decision[\"error_type\"]=type(exc).__name__\n              if isinstance(exc,urllib.error.HTTPError): decision[\"http_status\"]=exc.code\n              save(\"superseded-proof-guard.json\",(json.dumps(decision,indent=2,sort_keys=True)+\"\\n\").encode())\n              raise SystemExit(\"Superseded original proof exclusion not established; target verification is blocked\")\n          save(\"superseded-proof-guard.json\",(json.dumps(decision,indent=2,sort_keys=True)+\"\\n\").encode())\n          print(\"Exact superseded original target proof gate is terminal and skipped\")\n          PY\n      - name: Validate four targets and unchanged active source tree\n        id: preflight\n        run: python3 -B \"$P196_PACKET/run_gate.py\" preflight\n      - name: Validate and restore the exact accepted import closure without proof processes\n        id: intake\n        run: python3 -B \"$P196_PACKET/run_gate.py\" restore\n      - name: Install the pinned official Lean 4.19 release\n        id: toolchain\n        timeout-minutes: 15\n        shell: bash\n        run: |\n          set -euo pipefail\n          P196_RUNTIME=\"$RUNNER_TEMP/r94-runtime\"\n          mkdir -p \"$P196_RUNTIME\"\n          curl --fail --show-error --location --retry 3 --max-time 600 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst --output \"$P196_RUNTIME/lean.tar.zst\" 2>&1 | tee \"$RUNNER_TEMP/r94-evidence/runtime-download.log\"\n          python3 -B - \"$P196_RUNTIME/lean.tar.zst\" <<'PY'\n          import hashlib,json,os,pathlib,sys\n          p=pathlib.Path(sys.argv[1]);digest=hashlib.file_digest(p.open(\"rb\"),\"sha256\").hexdigest()\n          record={\"archive_bytes\":p.stat().st_size,\"archive_sha256\":digest}\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          (out/\"runtime-download.json\").write_text(json.dumps(record,indent=2)+\"\\n\")\n          assert record[\"archive_bytes\"]==343842845\n          assert digest==\"6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe\"\n          PY\n          tar --zstd -xf \"$P196_RUNTIME/lean.tar.zst\" -C \"$P196_RUNTIME\"\n          python3 -B - \"$P196_RUNTIME/lean-4.19.0-linux\" <<'PY'\n          import hashlib,json,os,pathlib,subprocess,sys\n          root=pathlib.Path(sys.argv[1]);out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          pins={\"bin/lean\":\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n                \"lib/lean/libleanshared.so\":\"2ab605c74c78f9ba4431a7b5305a4b28a9071d8a826f223eb14fe5530f78e14d\"}\n          actual={name:hashlib.file_digest((root/name).open(\"rb\"),\"sha256\").hexdigest() for name in pins}\n          assert actual==pins\n          version=subprocess.check_output([str(root/\"bin/lean\"),\"--version\"],text=True).strip()\n          assert version==\"Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\"\n          (out/\"runtime-identity.json\").write_text(json.dumps({\"files\":actual,\"version\":version},indent=2)+\"\\n\")\n          PY\n          printf 'LEAN_SYSROOT=%s/lean-4.19.0-linux\\n' \"$P196_RUNTIME\" >> \"$GITHUB_ENV\"\n          printf '%s/lean-4.19.0-linux/bin\\n' \"$P196_RUNTIME\" >> \"$GITHUB_PATH\"\n          printf 'LD_LIBRARY_PATH=%s/lean-4.19.0-linux/lib/lean:%s/lean-4.19.0-linux/lib\\n' \"$P196_RUNTIME\" \"$P196_RUNTIME\" >> \"$GITHUB_ENV\"\n      - name: Build the official checker at the pinned commit\n        id: checker\n        timeout-minutes: 21\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -B \"$P196_PACKET/run_gate.py\" official_checker\n          printf 'LEAN4CHECKER=%s/lean/.lake/lean4checker/.lake/build/bin/lean4checker\\n' \"$GITHUB_WORKSPACE\" >> \"$GITHUB_ENV\"\n      - name: Compile replay and audit seven endpoints from four modules\n        id: gate\n        timeout-minutes: 305\n        run: python3 -B \"$P196_PACKET/run_gate.py\" verify\n      - name: Preserve actual sources objects receipts and diagnostics\n        id: collect\n        if: always() && steps.binding.outcome == 'success'\n        run: python3 -B \"$P196_PACKET/run_gate.py\" collect\n      - name: Record actual job outcomes\n        if: always()\n        shell: bash\n        env:\n          BINDING_OUTCOME: ${{ steps.binding.outcome }}\n          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}\n          INTAKE_OUTCOME: ${{ steps.intake.outcome }}\n          TOOLCHAIN_OUTCOME: ${{ steps.toolchain.outcome }}\n          CHECKER_OUTCOME: ${{ steps.checker.outcome }}\n          GATE_OUTCOME: ${{ steps.gate.outcome }}\n          COLLECT_OUTCOME: ${{ steps.collect.outcome }}\n        run: |\n          python3 -B - <<'PY'\n          import json,os,pathlib\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\";out.mkdir(exist_ok=True)\n          fields=[\"BINDING_OUTCOME\",\"PREFLIGHT_OUTCOME\",\"INTAKE_OUTCOME\",\"TOOLCHAIN_OUTCOME\",\"CHECKER_OUTCOME\",\"GATE_OUTCOME\",\"COLLECT_OUTCOME\"]\n          record={\"status\":\"ACTUAL_JOB_OUTCOMES_ONLY\",\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\n                  \"source_commit\":os.environ[\"GITHUB_SHA\"],\"outcomes\":{k:os.environ[k] for k in fields},\n                  \"mathematical_acceptance_present\":(out/\"acceptance.json\").is_file(),\n                  \"verification_scope\":\"TARGET_ONLY\",\"module_acceptances\":[p.name for p in out.glob(\"acceptance-*.json\") if \"invalidated\" not in p.name],\"p196\":\"UNRESOLVED\"}\n          (out/\"job-outcomes.json\").write_text(json.dumps(record,indent=2)+\"\\n\")\n          PY\n      - name: Publish actual evidence on the same finite branch\n        id: persist\n        if: always() && steps.binding.outcome == 'success'\n        timeout-minutes: 10\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: python3 -B \"$P196_PACKET/persist.py\"\n      - name: Upload evidence after every outcome\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: p196-serotine94-c116-tail4-targets-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/r94-evidence\n          include-hidden-files: true\n          if-no-files-found: error\n          compression-level: 6\n          retention-days: 30\n      - name: Preserve failure in the workflow conclusion\n        if: always()\n        shell: bash\n        env:\n          GATE_OUTCOME: ${{ steps.gate.outcome }}\n          COLLECT_OUTCOME: ${{ steps.collect.outcome }}\n          PERSIST_OUTCOME: ${{ steps.persist.outcome }}\n        run: |\n          test \"$GATE_OUTCOME\" = success\n          test \"$COLLECT_OUTCOME\" = success\n          test \"$PERSIST_OUTCOME\" = success\n          python3 -B - <<'PY'\n          import json,os,pathlib\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          acceptance=json.loads((out/\"acceptance.json\").read_text())\n          assert acceptance[\"status\"]==\"passed\" and acceptance[\"verification_scope\"]==\"TARGET_ONLY\"\n          assert acceptance[\"endpoint_count\"]==7 and acceptance[\"canonical_verifier_invoked\"] is False\n          assert json.loads((out/\"import-postcheck.json\").read_text())[\"status\"]==\"passed\"\n          PY\n",
+  "ordered_edits": [
+    {
+      "name": "checkout_depth",
+      "before": "          fetch-depth: 2",
+      "after": "          fetch-depth: 3"
+    },
+    {
+      "name": "local_exact_base_guard",
+      "before": "        run: git fetch --no-tags --depth=1 origin \"$BASE_COMMIT\"",
+      "after": "        run: |\n          if ! git cat-file -e \"$BASE_COMMIT^{commit}\" 2>/dev/null; then\n            git fetch --no-tags --depth=1 origin \"$BASE_COMMIT\"\n          fi"
+    },
+    {
+      "name": "same_group_cancellation",
+      "before": "  cancel-in-progress: false",
+      "after": "  cancel-in-progress: true"
+    },
+    {
+      "name": "superseded_original_proof_guard",
+      "before": "      - name: Validate four targets and unchanged active source tree\n",
+      "after": "      - name: Require the superseded original proof gate to be terminal and skipped\n        id: superseded_proof\n        timeout-minutes: 6\n        shell: bash\n        env:\n          GH_TOKEN: ${{ github.token }}\n        run: |\n          python3 -B - <<'PY'\n          import hashlib,json,os,pathlib,time,urllib.error,urllib.request\n          repo=\"taco-jpg/p196-algorithm\"\n          branch=\"research/serotine94-ten-seventeen-one-verify-20261224\"\n          old_job=160520752992\n          old_run=51918746327\n          old_source=\"464b3825a053245802792aafa396d9add6f3f262\"\n          gate_name=\"Compile replay and audit seven endpoints from four modules\"\n          url=\"https://api.github.com/repos/\"+repo+\"/actions/jobs/\"+str(old_job)\n          out=pathlib.Path(os.environ[\"RUNNER_TEMP\"])/\"r94-evidence\"\n          out.mkdir(parents=True,exist_ok=True)\n          observations=[]\n          decision={\"schema\":\"p196-superseded-original-proof-guard-v1\",\"status\":\"blocked\",\n                    \"source_commit\":os.environ[\"GITHUB_SHA\"],\"run_id\":os.environ[\"GITHUB_RUN_ID\"],\n                    \"attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\"old_job_id\":old_job,\n                    \"old_run_id\":old_run,\"old_run_attempt\":1,\"old_source_commit\":old_source,\n                    \"old_branch\":branch,\"metadata_url\":url,\"observations\":observations,\n                    \"target_proof_permission\":False,\"mathematical_acceptance_added\":False}\n          def save(name,data):\n              path=out/name\n              temporary=path.with_name(path.name+\".tmp\")\n              temporary.write_bytes(data)\n              temporary.replace(path)\n          def require(ok,message):\n              if not ok: raise RuntimeError(message)\n          class NoRedirect(urllib.request.HTTPRedirectHandler):\n              def redirect_request(self,request,fp,code,msg,headers,newurl): return None\n          try:\n              require(os.environ[\"GITHUB_REPOSITORY\"]==repo and os.environ[\"GITHUB_REF_NAME\"]==branch,\"New workflow repository or branch mismatch\")\n              token=os.environ.get(\"GH_TOKEN\",\"\")\n              require(bool(token),\"Missing Actions metadata token\")\n              opener=urllib.request.build_opener(NoRedirect())\n              deadline=time.monotonic()+300\n              for poll in range(21):\n                  remaining=deadline-time.monotonic()\n                  require(remaining>0,\"Old-job completion metadata deadline exceeded\")\n                  request=urllib.request.Request(url,headers={\n                      \"Authorization\":\"Bearer \"+token,\"Accept\":\"application/vnd.github+json\",\n                      \"X-GitHub-Api-Version\":\"2022-11-28\"},method=\"GET\")\n                  with opener.open(request,timeout=min(20,remaining)) as response:\n                      require(response.status==200,\"Unexpected metadata status\")\n                      raw=response.read(2*1024*1024+1)\n                  require(len(raw)<=2*1024*1024,\"Oversized old-job metadata\")\n                  require(token.encode() not in raw,\"Metadata unexpectedly contains credential material\")\n                  job=json.loads(raw.decode(\"utf-8\"))\n                  save(\"superseded-job-response.json\",raw)\n                  decision[\"response_bytes\"]=len(raw)\n                  decision[\"response_sha256\"]=hashlib.sha256(raw).hexdigest()\n                  require(job[\"id\"]==old_job and job[\"run_id\"]==old_run and job[\"run_attempt\"]==1,\"Old job/run/attempt identity mismatch\")\n                  require(job[\"head_sha\"]==old_source and job[\"head_branch\"]==branch,\"Old source or branch mismatch\")\n                  require(job[\"run_url\"]==\"https://api.github.com/repos/\"+repo+\"/actions/runs/\"+str(old_run),\"Old run URL mismatch\")\n                  steps=job[\"steps\"]\n                  require(isinstance(steps,list),\"Missing old step metadata\")\n                  gates=[step for step in steps if step.get(\"number\")==9]\n                  require(len(gates)==1 and gates[0].get(\"name\")==gate_name,\"Old proof step identity mismatch\")\n                  require(sum(step.get(\"name\")==gate_name for step in steps)==1,\"Ambiguous old proof step name\")\n                  gate=gates[0]\n                  observations.append({\"poll\":poll+1,\"job_status\":job[\"status\"],\"job_conclusion\":job[\"conclusion\"],\n                      \"gate_status\":gate[\"status\"],\"gate_conclusion\":gate[\"conclusion\"],\n                      \"response_sha256\":decision[\"response_sha256\"]})\n                  decision[\"old_preflight_steps\"]=[step for step in steps if step.get(\"number\")==5]\n                  if job[\"status\"]==\"completed\":\n                      require(gate[\"status\"]==\"completed\" and gate[\"conclusion\"]==\"skipped\",\"Old target proof gate was not terminal and skipped\")\n                      decision.update(status=\"passed\",target_proof_permission=True,\n                                      reason=\"Exact superseded job completed with its unique original target proof gate skipped\")\n                      break\n                  require(job[\"status\"] in (\"queued\",\"waiting\",\"in_progress\"),\"Unexpected old job status\")\n                  require((gate[\"status\"] in (\"queued\",\"pending\") and gate[\"conclusion\"] is None) or\n                          (gate[\"status\"]==\"completed\" and gate[\"conclusion\"]==\"skipped\"),\n                          \"Old target proof gate started or has a non-skipped outcome\")\n                  remaining=deadline-time.monotonic()\n                  require(poll<20 and remaining>0,\"Old-job completion metadata deadline exceeded\")\n                  time.sleep(min(15,remaining))\n              require(decision[\"target_proof_permission\"],\"Old target proof exclusion was not established\")\n          except Exception as exc:\n              decision[\"error_type\"]=type(exc).__name__\n              if isinstance(exc,urllib.error.HTTPError): decision[\"http_status\"]=exc.code\n              save(\"superseded-proof-guard.json\",(json.dumps(decision,indent=2,sort_keys=True)+\"\\n\").encode())\n              raise SystemExit(\"Superseded original proof exclusion not established; target verification is blocked\")\n          save(\"superseded-proof-guard.json\",(json.dumps(decision,indent=2,sort_keys=True)+\"\\n\").encode())\n          print(\"Exact superseded original target proof gate is terminal and skipped\")\n          PY\n      - name: Validate four targets and unchanged active source tree\n"
+    }
+  ],
+  "full_forward_inverse_exact": true,
+  "base_guard_proposal": {
+    "blob": "7bf385059cdb6e041e461167976d303e8824084b",
+    "bytes": 24031,
+    "sha256": "e470218f2e016283535e28bdd622f804e5ca91922f8873e0a48263a9dc5bce97"
+  },
+  "base_guard_peer25": {
+    "blob": "f6c21e9b06af28ae8eea9eb9cc58f42a9f1031ef",
+    "bytes": 14011,
+    "sha256": "c91c3173f7bc17ca46865514a715cc61d0d2b1b4192f0daa07dd3bde251b1046"
+  },
+  "unchanged_manifest": {
+    "blob": "7d3c21371b62ce96b8f013149f6618b695237281",
+    "bytes": 1080471,
+    "sha256": "a5d594767f8dff1bafa88824efdb7ccb5a04628734ac973c55231936caaf9494"
+  },
+  "unchanged_runner": {
+    "blob": "e123489c6a16af3f43cd642e039386f8b6ac8c55",
+    "bytes": 70087,
+    "sha256": "cbbb0f56b8a3345d61fe6050faeac4d5b8926e8f9e1f250c9bac693dc4a7d88b"
+  },
+  "unchanged_publisher": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py",
+    "blob": "56a7a6f0bf78024c5631e3cc29e629c888c52428",
+    "bytes": 11397,
+    "sha256": "45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369"
+  },
+  "guard": {
+    "placement": "After exact local-base guard, before unchanged preflight/restore/toolchain/checker/verify.",
+    "only_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/jobs/160520752992",
+    "identity": {
+      "job": 160520752992,
+      "run": 51918746327,
+      "attempt": 1,
+      "source": "464b3825a053245802792aafa396d9add6f3f262",
+      "branch": "research/serotine94-ten-seventeen-one-verify-20261224"
+    },
+    "required": "Job completed; unique old step9 named Compile replay and audit seven endpoints from four modules; step status completed and conclusion skipped.",
+    "fail_closed": "Missing/malformed/mismatched fields, network/API errors, started or non-skipped proof, and bounded timeout exit nonzero. No continue-on-error; every later normal stage is blocked.",
+    "bounds": {
+      "seconds": 300,
+      "polls": 21,
+      "request_seconds": 20,
+      "wait_seconds": 15,
+      "response_bytes": 2097152,
+      "step_minutes": 6
+    },
+    "outputs": [
+      "superseded-job-response.json",
+      "superseded-proof-guard.json"
+    ],
+    "token": "Existing GH_TOKEN scoped to this step; fixed metadata GET, no redirect, no token/header/body/error-text print.",
+    "step5": "Recorded separately, not a required stronger premise.",
+    "new_acceptance": false
+  },
+  "concurrency": {
+    "group": "p196-r94-core-inverse-canonical",
+    "cancel_in_progress": true,
+    "asynchronous": true,
+    "three_spans_alone_sufficient": false,
+    "live_guard_required": true,
+    "setting_persists": true,
+    "old_cleanup": "always() cleanup can remain eligible; literal publisher refuses remote writes once ref differs from old SOURCE, with repeated lease checks and nonforce final update."
+  },
+  "preservation": {
+    "manifest_runner_adapter_registry_dependencies_publisher": "Literal selected tail4 baseline; only workflow changed.",
+    "watches": 8,
+    "job_minutes": 355,
+    "proof_minutes": 305,
+    "runtime_minutes": 15,
+    "checker_minutes": 21,
+    "publisher_minutes": 10,
+    "permissions": "Unchanged",
+    "proof_command": "python3 -B \"$P196_PACKET/run_gate.py\" verify",
+    "terminal": "7 endpoints, canonicalfalse, passed import-postcheck"
+  },
+  "official_sources": [
+    {
+      "url": "https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency",
+      "ref": "turn391438496view0"
+    },
+    {
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation",
+      "ref": "turn391438496view1"
+    },
+    {
+      "url": "https://docs.github.com/en/rest/actions/workflow-jobs?apiVersion=2022-11-28#get-a-job-for-a-workflow-run",
+      "ref": "turn425365834view0"
+    },
+    {
+      "url": "https://github.com/actions/checkout",
+      "ref": "turn391438496view2"
+    }
+  ],
+  "old_step_snapshot": {
+    "id": 160520752992,
+    "name": "verify",
+    "status": "in_progress",
+    "conclusion": null,
+    "run_id": 51918746327,
+    "logs_url": null,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Check out the exact finite candidate",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Bind controller inputs before executing them",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Fetch the exact checkpoint comparison base",
+        "status": "in_progress",
+        "conclusion": null,
+        "number": 4
+      },
+      {
+        "name": "Validate four targets and unchanged active source tree",
+        "status": "pending",
+        "conclusion": null,
+        "number": 5
+      },
+      {
+        "name": "Validate and restore the exact accepted import closure without proof processes",
+        "status": "pending",
+        "conclusion": null,
+        "number": 6
+      },
+      {
+        "name": "Install the pinned official Lean 4.19 release",
+        "status": "pending",
+        "conclusion": null,
+        "number": 7
+      },
+      {
+        "name": "Build the official checker at the pinned commit",
+        "status": "pending",
+        "conclusion": null,
+        "number": 8
+      },
+      {
+        "name": "Compile replay and audit seven endpoints from four modules",
+        "status": "pending",
+        "conclusion": null,
+        "number": 9
+      },
+      {
+        "name": "Preserve actual sources objects receipts and diagnostics",
+        "status": "pending",
+        "conclusion": null,
+        "number": 10
+      },
+      {
+        "name": "Record actual job outcomes",
+        "status": "pending",
+        "conclusion": null,
+        "number": 11
+      },
+      {
+        "name": "Publish actual evidence on the same finite branch",
+        "status": "pending",
+        "conclusion": null,
+        "number": 12
+      },
+      {
+        "name": "Upload evidence after every outcome",
+        "status": "pending",
+        "conclusion": null,
+        "number": 13
+      },
+      {
+        "name": "Preserve failure in the workflow conclusion",
+        "status": "pending",
+        "conclusion": null,
+        "number": 14
+      },
+      {
+        "name": "Post Check out the exact finite candidate",
+        "status": "pending",
+        "conclusion": null,
+        "number": 28
+      }
+    ]
+  },
+  "snapshot_limit": "The retained full original metadata explicitly confirms run_attempt/head_branch/head_sha/run_url and exact step9. It is a pre-supersession snapshot only; the live guard must still recheck terminal/skipped evidence.",
+  "checks": [
+    {
+      "id": "four_unique_spans",
+      "passed": true
+    },
+    {
+      "id": "full_forward",
+      "passed": true
+    },
+    {
+      "id": "full_inverse",
+      "passed": true
+    },
+    {
+      "id": "complete_remote_readback",
+      "passed": true
+    },
+    {
+      "id": "guard25_baseline_exact",
+      "passed": true
+    },
+    {
+      "id": "same_group",
+      "passed": true
+    },
+    {
+      "id": "cancel_true",
+      "passed": true
+    },
+    {
+      "id": "checkout_exact_sha",
+      "passed": true
+    },
+    {
+      "id": "checkout_depth3",
+      "passed": true
+    },
+    {
+      "id": "checkout_credentials_false",
+      "passed": true
+    },
+    {
+      "id": "same_base",
+      "passed": true
+    },
+    {
+      "id": "same_manifest_digest",
+      "passed": true
+    },
+    {
+      "id": "eight_watches_literal",
+      "passed": true
+    },
+    {
+      "id": "same_target_endpoints",
+      "passed": true
+    },
+    {
+      "id": "job355_verify305",
+      "passed": true
+    },
+    {
+      "id": "runtime15_checker21",
+      "passed": true
+    },
+    {
+      "id": "unchanged_verify_command",
+      "passed": true
+    },
+    {
+      "id": "guard_before_preflight_and_proof",
+      "passed": true
+    },
+    {
+      "id": "normal_failure_gating",
+      "passed": true
+    },
+    {
+      "id": "fixed_old_job_GET",
+      "passed": true
+    },
+    {
+      "id": "exact_job_run_attempt",
+      "passed": true
+    },
+    {
+      "id": "exact_source_branch",
+      "passed": true
+    },
+    {
+      "id": "unique_old_gate9",
+      "passed": true
+    },
+    {
+      "id": "terminal_skipped_required",
+      "passed": true
+    },
+    {
+      "id": "default_proof_permission_false",
+      "passed": true
+    },
+    {
+      "id": "bounded_300s_21polls",
+      "passed": true
+    },
+    {
+      "id": "bounded_requests_sleep_body",
+      "passed": true
+    },
+    {
+      "id": "redirects_rejected",
+      "passed": true
+    },
+    {
+      "id": "token_scoped",
+      "passed": true
+    },
+    {
+      "id": "no_token_body_error_print",
+      "passed": true
+    },
+    {
+      "id": "response_decision_saved",
+      "passed": true
+    },
+    {
+      "id": "failure_nonzero",
+      "passed": true
+    },
+    {
+      "id": "old_preflight5_recorded",
+      "passed": true
+    },
+    {
+      "id": "original19_raw12_guards",
+      "passed": true
+    },
+    {
+      "id": "mandatory_active_tree_comparison",
+      "passed": true
+    },
+    {
+      "id": "active_workflow_not_self_pinned",
+      "passed": true
+    },
+    {
+      "id": "publisher_initial_lease_before_blobs",
+      "passed": true
+    },
+    {
+      "id": "publisher_final_nonforce_lease",
+      "passed": true
+    },
+    {
+      "id": "cleanup_and_terminal_literal",
+      "passed": true
+    },
+    {
+      "id": "terminal7_canonicalfalse_postcheck",
+      "passed": true
+    },
+    {
+      "id": "old_snapshot_gate_unstarted",
+      "passed": true
+    },
+    {
+      "id": "retained_complete_old_metadata_shape",
+      "passed": true
+    }
+  ],
+  "check_count": 42,
+  "all_passed": true,
+  "syntax_execution_boundary": {
+    "method": "Manual exact source/indentation review only. Attempted ast.parse command was not dispatched because no execution environment is selected.",
+    "execution_environment_available": false,
+    "guard_executed": false
+  },
+  "role": "Prior3 spans independently reviewed; fourth span authored at root request. Distinct independent peer required before activation.",
+  "preactivation": [
+    "Distinct exact guard peer.",
+    "Actual candidate sole parent464b; depth3 contains basebb947; protected Lean/tools trees and3154 pins unchanged.",
+    "Fresh464b lease and sole matching live concurrency group run; old gate unstarted at snapshot.",
+    "Actual commit/tree/diff and zero prior push runs; root-owned nonforce activation.",
+    "Live guard must capture terminal skipped old gate9 before normal proof stages."
+  ],
+  "candidate": null,
+  "new_run": null,
+  "ref_actions": 0,
+  "cancel_calls": 0,
+  "dispatch_calls": 0,
+  "original_log_requests": 0,
+  "original_payload_requests": 0,
+  "guard_execution": false,
+  "proof_execution": false,
+  "acceptance_added": 0,
+  "p196": "UNRESOLVED",
+  "actual_old_metadata": {
+    "pin": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/metadata/c118-tail4-before-transport-old-job.json",
+      "blob": "53f327edf8861857770e7019ce5625eace9fe428",
+      "bytes": 4853,
+      "sha256": "b6e5b0240f87a69ad704f63153437afcfd4c2e88778fbb5356ee396fde51f084"
+    },
+    "text": "{\n  \"total_count\": 1,\n  \"jobs\": [\n    {\n      \"id\": 160520752992,\n      \"run_id\": 51918746327,\n      \"workflow_name\": \"P196 R94 four modules and seven endpoints\",\n      \"head_branch\": \"research/serotine94-ten-seventeen-one-verify-20261224\",\n      \"run_url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51918746327\",\n      \"run_attempt\": 1,\n      \"node_id\": \"CR_kwDOVHvrqM8AAAAlX8hPYA\",\n      \"head_sha\": \"464b3825a053245802792aafa396d9add6f3f262\",\n      \"url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/actions/jobs/160520752992\",\n      \"html_url\": \"https://github.com/taco-jpg/p196-algorithm/actions/runs/51918746327/job/160520752992\",\n      \"status\": \"in_progress\",\n      \"conclusion\": null,\n      \"created_at\": \"2026-12-26T07:59:29Z\",\n      \"started_at\": \"2026-12-26T07:59:32Z\",\n      \"completed_at\": null,\n      \"name\": \"verify\",\n      \"steps\": [\n        {\n          \"name\": \"Set up job\",\n          \"status\": \"completed\",\n          \"conclusion\": \"success\",\n          \"number\": 1,\n          \"started_at\": \"2026-12-26T07:59:32Z\",\n          \"completed_at\": \"2026-12-26T07:59:33Z\"\n        },\n        {\n          \"name\": \"Check out the exact finite candidate\",\n          \"status\": \"completed\",\n          \"conclusion\": \"success\",\n          \"number\": 2,\n          \"started_at\": \"2026-12-26T07:59:33Z\",\n          \"completed_at\": \"2026-12-26T08:00:12Z\"\n        },\n        {\n          \"name\": \"Bind controller inputs before executing them\",\n          \"status\": \"completed\",\n          \"conclusion\": \"success\",\n          \"number\": 3,\n          \"started_at\": \"2026-12-26T08:00:12Z\",\n          \"completed_at\": \"2026-12-26T08:00:14Z\"\n        },\n        {\n          \"name\": \"Fetch the exact checkpoint comparison base\",\n          \"status\": \"in_progress\",\n          \"conclusion\": null,\n          \"number\": 4,\n          \"started_at\": \"2026-12-26T08:00:14Z\",\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Validate four targets and unchanged active source tree\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 5,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Validate and restore the exact accepted import closure without proof processes\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 6,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Install the pinned official Lean 4.19 release\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 7,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Build the official checker at the pinned commit\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 8,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Compile replay and audit seven endpoints from four modules\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 9,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Preserve actual sources objects receipts and diagnostics\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 10,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Record actual job outcomes\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 11,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Publish actual evidence on the same finite branch\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 12,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Upload evidence after every outcome\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 13,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Preserve failure in the workflow conclusion\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 14,\n          \"started_at\": null,\n          \"completed_at\": null\n        },\n        {\n          \"name\": \"Post Check out the exact finite candidate\",\n          \"status\": \"pending\",\n          \"conclusion\": null,\n          \"number\": 28,\n          \"started_at\": null,\n          \"completed_at\": null\n        }\n      ],\n      \"check_run_url\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/check-runs/160520752992\",\n      \"labels\": [\n        \"ubuntu-24.04\"\n      ],\n      \"runner_id\": 1000007013,\n      \"runner_name\": \"GitHub Actions 1000007013\",\n      \"runner_group_id\": 0,\n      \"runner_group_name\": \"GitHub Actions\"\n    }\n  ]\n}\n",
+    "parsed": {
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 160520752992,
+          "run_id": 51918746327,
+          "workflow_name": "P196 R94 four modules and seven endpoints",
+          "head_branch": "research/serotine94-ten-seventeen-one-verify-20261224",
+          "run_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51918746327",
+          "run_attempt": 1,
+          "node_id": "CR_kwDOVHvrqM8AAAAlX8hPYA",
+          "head_sha": "464b3825a053245802792aafa396d9add6f3f262",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/jobs/160520752992",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/actions/runs/51918746327/job/160520752992",
+          "status": "in_progress",
+          "conclusion": null,
+          "created_at": "2026-12-26T07:59:29Z",
+          "started_at": "2026-12-26T07:59:32Z",
+          "completed_at": null,
+          "name": "verify",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 1,
+              "started_at": "2026-12-26T07:59:32Z",
+              "completed_at": "2026-12-26T07:59:33Z"
+            },
+            {
+              "name": "Check out the exact finite candidate",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 2,
+              "started_at": "2026-12-26T07:59:33Z",
+              "completed_at": "2026-12-26T08:00:12Z"
+            },
+            {
+              "name": "Bind controller inputs before executing them",
+              "status": "completed",
+              "conclusion": "success",
+              "number": 3,
+              "started_at": "2026-12-26T08:00:12Z",
+              "completed_at": "2026-12-26T08:00:14Z"
+            },
+            {
+              "name": "Fetch the exact checkpoint comparison base",
+              "status": "in_progress",
+              "conclusion": null,
+              "number": 4,
+              "started_at": "2026-12-26T08:00:14Z",
+              "completed_at": null
+            },
+            {
+              "name": "Validate four targets and unchanged active source tree",
+              "status": "pending",
+              "conclusion": null,
+              "number": 5,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Validate and restore the exact accepted import closure without proof processes",
+              "status": "pending",
+              "conclusion": null,
+              "number": 6,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Install the pinned official Lean 4.19 release",
+              "status": "pending",
+              "conclusion": null,
+              "number": 7,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Build the official checker at the pinned commit",
+              "status": "pending",
+              "conclusion": null,
+              "number": 8,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Compile replay and audit seven endpoints from four modules",
+              "status": "pending",
+              "conclusion": null,
+              "number": 9,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Preserve actual sources objects receipts and diagnostics",
+              "status": "pending",
+              "conclusion": null,
+              "number": 10,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Record actual job outcomes",
+              "status": "pending",
+              "conclusion": null,
+              "number": 11,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Publish actual evidence on the same finite branch",
+              "status": "pending",
+              "conclusion": null,
+              "number": 12,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Upload evidence after every outcome",
+              "status": "pending",
+              "conclusion": null,
+              "number": 13,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Preserve failure in the workflow conclusion",
+              "status": "pending",
+              "conclusion": null,
+              "number": 14,
+              "started_at": null,
+              "completed_at": null
+            },
+            {
+              "name": "Post Check out the exact finite candidate",
+              "status": "pending",
+              "conclusion": null,
+              "number": 28,
+              "started_at": null,
+              "completed_at": null
+            }
+          ],
+          "check_run_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/check-runs/160520752992",
+          "labels": [
+            "ubuntu-24.04"
+          ],
+          "runner_id": 1000007013,
+          "runner_name": "GitHub Actions 1000007013",
+          "runner_group_id": 0,
+          "runner_group_name": "GitHub Actions"
+        }
+      ]
+    },
+    "encoding": "Canonicalized complete parsed original run/jobs response, not original HTTP byte encoding."
+  }
+}
