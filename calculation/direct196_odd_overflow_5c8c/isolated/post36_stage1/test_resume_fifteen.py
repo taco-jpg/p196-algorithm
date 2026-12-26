@@ -34,6 +34,10 @@ class FifteenContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         current_policy = json.loads((CONTROL / "policy.json").read_bytes())
+        newest_spec = importlib.util.spec_from_file_location("current_nineteen_for_prior_fifteen", CONTROL / "resume_nineteen.py")
+        newest_module = importlib.util.module_from_spec(newest_spec)
+        newest_spec.loader.exec_module(newest_module)
+        current_policy = newest_module.predecessor_policy(ROOT, current_policy)
         newest_spec = importlib.util.spec_from_file_location("current_eighteen_for_prior_fifteen", CONTROL / "resume_eighteen.py")
         newest_module = importlib.util.module_from_spec(newest_spec)
         newest_spec.loader.exec_module(newest_module)

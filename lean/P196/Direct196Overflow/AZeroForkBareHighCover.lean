@@ -143,9 +143,16 @@ theorem fork_bare_high_first_four_two_columns :
       intro r hr
       simpa only [Nat.add_assoc,Nat.reduceAdd]
         using he0 (r+6) (by omega) (by omega))
-    h.1 (by have hl := h.2.1; omega) h.2.2.2 g f e hb0 hg4
+    h.1 (by change (s 6).low ≤ 1; rw [h.2.1]; decide) h.2.2.2 g f e hb0 hg4
   rcases reset with ⟨hcases,hnew,gnew,fnew,enew,f9,e0,d0⟩
-  have ah : a 6 = 9*(s 6).high := by rcases hcases with zero | nine <;> omega
+  have ah : a 6 = 9*(s 6).high := by
+    rcases hcases with zero | nine
+    · have input : a 6 = 0 := zero.1
+      have high : (s 6).high = 0 := zero.2
+      simp only [input,high,Nat.mul_zero]
+    · have input : a 6 = 9 := nine.1
+      have high : (s 6).high = 1 := nine.2.2
+      simp only [input,high,Nat.mul_one]
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
     simpa only [emit,l.1,if_true,l.2.1,Nat.add_zero] using he0 2 (by decide) (by decide)
   have ek : (a 3+1)%10+(a 3+(t 3).high)%10 = a 4 := by

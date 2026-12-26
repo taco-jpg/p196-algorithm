@@ -31,6 +31,8 @@ class SeventeenContractTests(unittest.TestCase):
         prior_fixture.SixteenContractTests.setUpClass()
         cls.prior = prior_fixture.SixteenContractTests(methodName="runTest")
         current_policy = json.loads((CONTROL / "policy.json").read_bytes())
+        newest_module = load("resume_nineteen.py")
+        current_policy = newest_module.predecessor_policy(ROOT, current_policy)
         current_module = load("resume_eighteen.py")
         cls.policy = current_module.predecessor_policy(ROOT, current_policy)
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
