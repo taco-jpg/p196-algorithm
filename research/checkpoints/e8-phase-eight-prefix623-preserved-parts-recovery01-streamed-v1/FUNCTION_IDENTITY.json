@@ -1,0 +1,152 @@
+{
+  "schema": "e8-prefix623-preserved-parts-function-identity-v1",
+  "baseline": {
+    "git_blob": "08e902f03602806cf1d69fca9d992abcf8ad1d93",
+    "sha256": "913999b3958fdbd7db5477b3dccf73cd5cf3846a969a8bf8df52c9904f9effad",
+    "bytes": 25710
+  },
+  "successor": {
+    "git_blob": "64c32ca9504997e0d8eea9ce9b186d956c093f4d",
+    "sha256": "58b86fb5ea341a39ef867c4d676507c71cb5f17baff3a70a769affb57504033d",
+    "bytes": 35595
+  },
+  "unchanged_declarations": [
+    {
+      "name": "NoRedirect",
+      "indent": 0,
+      "type": "class",
+      "pin": {
+        "git_blob": "168937c542e751cd4140612019dd104a345d2a9f",
+        "sha256": "6d7e7e98f2ac0af6f6b081de78b181b7602067a73adf3c2859139cf326cd8865",
+        "bytes": 141
+      },
+      "text": "class NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, hdrs, newurl):\n        return None\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "sha",
+      "indent": 0,
+      "type": "def",
+      "pin": {
+        "git_blob": "5a6927c8efa3dc8ee557ff5a841fb3e0f7a3772f",
+        "sha256": "62ec5d555c55f75044d8903e6cbafe3f181a87304d3b26eb63e8abe9318134ab",
+        "bytes": 60
+      },
+      "text": "def sha(data):\n    return hashlib.sha256(data).hexdigest()\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "git_blob",
+      "indent": 0,
+      "type": "def",
+      "pin": {
+        "git_blob": "a6e39ce3927c45ca02dbe8f816337f0719ef5d08",
+        "sha256": "6017364ee05f16bebedae3ff66a63008f8ed95b32181a45443a01bd61a1df0fa",
+        "bytes": 108
+      },
+      "text": "def git_blob(data):\n    return hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "save",
+      "indent": 0,
+      "type": "def",
+      "pin": {
+        "git_blob": "00e9c1d9486effb046052511ec7e4b7f30560148",
+        "sha256": "a7e36a314f346205baa371fcc1ef1fbcdc6601e6d09b128967f089740f0cb406",
+        "bytes": 190
+      },
+      "text": "def save():\n    if RECEIPT is not None:\n        temp = RECEIPT.with_suffix(\".tmp\")\n        temp.write_text(json.dumps(STATE, indent=2, sort_keys=True) + \"\\n\")\n        temp.replace(RECEIPT)\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "stop",
+      "indent": 0,
+      "type": "def",
+      "pin": {
+        "git_blob": "60e2c941ef2ad86d7c110a236eac03f2b941d21c",
+        "sha256": "0337192ab8898d0c6193f5c94d2cfcec30720c1074c236364eab0d3da0dd6b05",
+        "bytes": 135
+      },
+      "text": "def stop(signum, frame):\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    raise TimeoutError(\"bounded immutable artifact publication\")\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "upload_blob",
+      "indent": 0,
+      "type": "def",
+      "pin": {
+        "git_blob": "b70fea8371d0c06404554905dc089e4d04514576",
+        "sha256": "0c9a35e6591d7208b4943a51c0d61b116d004ad818c8270acd1c098fd889076e",
+        "bytes": 510
+      },
+      "text": "def upload_blob(data, label):\n    expected = git_blob(data)\n    record = {\"label\": label, \"bytes\": len(data), \"sha256\": sha(data),\n              \"expected_git_blob\": expected, \"status\": \"STARTED\"}\n    STATE[\"uploads\"].append(record); save()\n    response = request(\"/git/blobs\", \"POST\",\n        {\"encoding\": \"base64\", \"content\": base64.b64encode(data).decode(\"ascii\")})\n    assert response[\"sha\"] == expected\n    record.update(status=\"UPLOADED_EXACT\", git_blob_sha=response[\"sha\"]); save()\n    return expected\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "inspect_packed_member",
+      "indent": 0,
+      "type": "def",
+      "pin": {
+        "git_blob": "811f2fccdf7b5a127331f8ee9112e182d5c414da",
+        "sha256": "e338d545965303033d9773fea1201144d5b445bbe134575e4a6b4e43d77e9546",
+        "bytes": 4163
+      },
+      "text": "def inspect_packed_member(z, aid, infos):\n    if aid != PACKED_ARTIFACT:\n        return None\n    by_name = {info.filename: info for info in infos}\n    assert len(by_name) == len(infos)\n    receipt_info = by_name[PACK_RECEIPT_MEMBER]\n    member = by_name[PACKED_MEMBER]\n    for info in (receipt_info, member):\n        assert not info.is_dir() and not info.flag_bits & 1\n        assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n    assert 0 < receipt_info.file_size <= 64 * 1024\n    raw = z.read(receipt_info)\n    assert len(raw) == receipt_info.file_size\n    receipt = json.loads(raw)\n    assert receipt[\"status\"] == \"EXACT_DELTA_CONTENT_TRANSPORT_PACK_PASS\"\n    assert receipt[\"producer_sha256\"] == PACKER_SHA\n    assert receipt[\"delta_archive\"] == \"intake_delta_content.zip\"\n    assert receipt[\"original_source_unchanged\"] is True\n    assert receipt[\"original_receipts_rewritten\"] is False\n    assert receipt[\"base_archive_modified\"] is False\n    assert receipt[\"proof_or_intake_invocations\"] == 0\n    accepted = receipt[\"accepted_input\"]\n    assert type(accepted[\"pairs\"]) is int and accepted[\"pairs\"] == 623\n    for key in (\"source_plan_sha256\", \"intake_receipt_sha256\", \"modules_sha256\"):\n        digest = accepted[key]\n        assert isinstance(digest, str) and len(digest) == 64\n        assert all(char in \"0123456789abcdef\" for char in digest)\n    # Bind the observed pack contract to the exact original metadata members.\n    # This preserves source custody only; original622 and Phase8 acceptance\n    # still require independent semantic comparison after preservation.\n    documents = {}\n    metadata = []\n    for name, key, cap in (\n        (\"source_pins.json\", \"source_plan_sha256\", 1024**2),\n        (\"intake_receipt.json\", \"intake_receipt_sha256\", 1024**2),\n        (\"modules.json\", \"modules_sha256\", 8 * 1024**2),\n    ):\n        info = by_name[\"prefix_intake/\" + name]\n        assert not info.is_dir() and not info.flag_bits & 1\n        assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n        assert 0 < info.file_size <= cap <= MAX_MEMBER\n        content = z.read(info)\n        assert len(content) == info.file_size and sha(content) == accepted[key]\n        document = json.loads(content)\n        assert isinstance(document, dict)\n        documents[name] = document\n        metadata.append({\"member\": info.filename, \"bytes\": len(content),\n            \"sha256\": sha(content), \"git_blob_sha\": git_blob(content)})\n    source_plan = documents[\"source_pins.json\"]\n    intake = documents[\"intake_receipt.json\"]\n    modules = documents[\"modules.json\"]\n    assert source_plan[\"intake_path\"] == INTAKE_PATH\n    assert source_plan[\"intake_sha256\"] == INTAKE_SHA\n    assert type(intake[\"pairs\"]) is int and intake[\"pairs\"] == len(modules) == 623\n    assert intake[\"status\"] == INTAKE_STATUS\n    assert intake[\"source_plan_sha256\"] == accepted[\"source_plan_sha256\"]\n    assert intake[\"modules_sha256\"] == accepted[\"modules_sha256\"]\n    assert intake[\"compilers_invoked\"] == intake[\"checkers_invoked\"] == intake[\"graph_queries_invoked\"] == 0\n    size = receipt[\"delta_archive_bytes\"]\n    digest = receipt[\"delta_archive_sha256\"]\n    assert type(size) is int and 0 < size == member.file_size <= MAX_EXPANDED\n    assert isinstance(digest, str) and len(digest) == 64\n    assert all(char in \"0123456789abcdef\" for char in digest)\n    return {\"artifact_id\": aid, \"member\": PACKED_MEMBER, \"bytes\": size,\n        \"sha256\": digest, \"compressed_bytes\": member.compress_size,\n        \"original_zip_mode\": oct(member.external_attr >> 16),\n        \"original_crc32\": member.CRC,\n        \"pack_receipt\": {\"member\": PACK_RECEIPT_MEMBER, \"bytes\": len(raw), \"sha256\": sha(raw)},\n        \"original_accepted_input_observed\": accepted,\n        \"original_metadata_bindings\": metadata,\n        \"original623_semantic_acceptance_claimed\": False,\n        \"representation\": \"opaque_member_parts\" if size > MAX_MEMBER else \"original_member_file\",\n        \"ordinary_member_cap\": MAX_MEMBER, \"unchanged_total_expanded_cap\": MAX_EXPANDED,\n        \"inner_archive_expanded\": False, \"recompression\": False,\n        \"acceptance_revalidation_performed\": False}\n\n",
+      "unchanged": true
+    },
+    {
+      "name": "flush",
+      "indent": 8,
+      "type": "def",
+      "pin": {
+        "git_blob": "e96dc5437adb9b2def9b6668afd4a7c4878478c1",
+        "sha256": "0aa14a3fe513c752f0f4cf465ff4e0f472e8e52c4ccae2d487b8759d51a280f2",
+        "bytes": 570
+      },
+      "text": "        def flush():\n            nonlocal tree, pending, pending_bytes\n            if not pending: return\n            record = {\"status\": \"STARTED\", \"base_tree\": tree, \"entries\": len(pending)}\n            STATE[\"trees\"].append(record); save()\n            result = request(\"/git/trees\", \"POST\", {\"base_tree\": tree, \"tree\": pending})\n            assert isinstance(result[\"sha\"], str) and len(result[\"sha\"]) == 40\n            tree = result[\"sha\"]; record.update(status=\"CREATED\", tree=tree)\n            pending = []; pending_bytes = 0; STATE[\"current_tree\"] = tree; save()\n",
+      "unchanged": true
+    },
+    {
+      "name": "add_large_packed_member",
+      "indent": 8,
+      "type": "def",
+      "pin": {
+        "git_blob": "4cae58f4065e5d868f4137c70963e96b1d6f5861",
+        "sha256": "385c969bbcb736e9635604360005e78322cb6ce744f62d2bfd545cdd921f451d",
+        "bytes": 2573
+      },
+      "text": "        def add_large_packed_member(z, info, aid, binding):\n            assert aid == PACKED_ARTIFACT and info.filename == PACKED_MEMBER\n            assert binding[\"member\"] == info.filename and binding[\"bytes\"] == info.file_size\n            assert MAX_MEMBER < info.file_size <= MAX_EXPANDED\n            digest = hashlib.sha256()\n            object_digest = hashlib.sha1(b\"blob \" + str(info.file_size).encode() + b\"\\0\")\n            offset = 0\n            pieces = []\n            prefix = PREFIX + \"/original_member_parts/\" + str(aid) + \"/\" + PACKED_MEMBER\n            with z.open(info) as stream:\n                while True:\n                    piece = stream.read(PART)\n                    if not piece:\n                        break\n                    assert 0 < len(piece) <= PART and offset + len(piece) <= info.file_size\n                    digest.update(piece); object_digest.update(piece)\n                    path = prefix + \"/part-\" + str(len(pieces)).zfill(3) + \".bin\"\n                    add(path, piece, {\"artifact_id\": aid, \"zip_member\": info.filename,\n                        \"offset\": offset, \"opaque_original_zip\": True, \"original_member_part\": True})\n                    pieces.append({\"path\": path, \"offset\": offset, \"bytes\": len(piece),\n                        \"sha256\": sha(piece), \"git_blob_sha\": git_blob(piece)})\n                    offset += len(piece)\n                assert stream.read(1) == b\"\"\n            assert offset == info.file_size and digest.hexdigest() == binding[\"sha256\"]\n            manifest = {\"schema\": \"e8-exact-original-large-zip-member-parts-v1\",\n                \"artifact_id\": aid, \"original_member\": info.filename,\n                \"original_member_path\": PREFIX + \"/\" + EXPECTED[aid][2] + \"/\" + info.filename,\n                \"original_member_bytes\": offset, \"original_member_sha256\": digest.hexdigest(),\n                \"original_member_git_blob_sha\": object_digest.hexdigest(),\n                \"original_member_git_blob_created\": False,\n                \"original_zip_mode\": oct(info.external_attr >> 16), \"original_crc32\": info.CRC,\n                \"parts\": pieces, \"pack_receipt_binding\": binding,\n                \"all_original_member_bytes_preserved\": True,\n                \"inner_archive_expanded\": False, \"recompression\": False}\n            add(prefix + \"/PARTS.json\",\n                (json.dumps(manifest, indent=2, sort_keys=True) + \"\\n\").encode(),\n                {\"generated_exact_original_member_slice_manifest\": True})\n            STATE.setdefault(\"large_original_members\", []).append(manifest)\n            save()\n",
+      "unchanged": true
+    }
+  ],
+  "changed_existing": [
+    "request",
+    "main",
+    "main.add"
+  ],
+  "removed_original_acquisition": "download",
+  "replaced_inactive_legacy_special_case": "main.add_large_fixed_journal_member",
+  "new_functions": [
+    "read_fixed_document",
+    "load_preserved_inputs",
+    "verify_preserved_prefix",
+    "from_preserved_parts",
+    "main.add_large_fixed_metadata_member"
+  ],
+  "original_intake_engine": {
+    "path": "research/ci/e8_prefix_certificate_recovery/intake_after_scalar_moving622_v1.py",
+    "sha256": "ebb3076341e7c565131e893d14e77f4d9577433e9edb264465c7ba8bb1afcbc2",
+    "invocations": 0,
+    "source_changes": 0
+  },
+  "actual623_semantic_acceptance_claimed": false,
+  "prior_unactivated_draft_source": {
+    "git_blob": "9aa98ed615559a51262d999ba282025e8767e157",
+    "sha256": "4dfbfdeb4708979e592af2b28d0fd2ac9725633aa58ee08ec607017fd87fb36b",
+    "bytes": 35706
+  },
+  "streaming_only_changed_function": "from_preserved_parts",
+  "temporary_file_reader": "zipfile.ZipFile(archive_path)",
+  "archive_bytes_retained_in_python_memory": false
+}

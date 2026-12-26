@@ -265,31 +265,40 @@ def verify_preserved_prefix(tree):
     STATE["rooted_files_reused"] = []
     save()
 
-def from_preserved_parts(aid):
+def from_preserved_parts(aid, add):
     size, digest, label = EXPECTED[aid]
     manifest = PRESERVED_PARTS[aid]
     record = {"artifact_id": aid, "bytes": size, "sha256": digest,
               "label": label, "status": "PRESERVED_GIT_ARCHIVE_READ_STARTED",
               "source": "EXACT_ROOTED_ORIGINAL_GIT_PARTS", "original_api_calls": 0}
     STATE["artifacts"].append(record); save()
-    data = bytearray()
-    for part in manifest["parts"]:
-        assert len(data) == part["offset"]
-        document = request("/git/blobs/" + part["git_blob_sha"])
-        assert document["sha"] == part["git_blob_sha"]
-        assert document["encoding"] == "base64" and document["size"] == part["bytes"]
-        piece = base64.b64decode("".join(document["content"].split()), validate=True)
-        assert len(piece) == part["bytes"] and sha(piece) == part["sha256"]
-        assert git_blob(piece) == part["git_blob_sha"]
-        data.extend(piece)
-        assert len(data) <= size
-        STATE.setdefault("retained_part_reads", []).append({
-            "artifact_id": aid, "path": part["path"], "bytes": len(piece),
-            "sha256": part["sha256"], "git_blob_sha": part["git_blob_sha"]})
-        save()
-    assert len(data) == size and sha(data) == digest
-    record["status"] = "PRESERVED_ORIGINAL_ARCHIVE_RECONSTRUCTED_EXACT"; save()
-    return bytes(data)
+    target = RECEIPT.parent / ("retained-original-" + str(aid) + ".zip")
+    assert not target.exists()
+    running_sha = hashlib.sha256()
+    offset = 0
+    with target.open("xb") as output:
+        for part in manifest["parts"]:
+            assert offset == part["offset"]
+            document = request("/git/blobs/" + part["git_blob_sha"])
+            assert document["sha"] == part["git_blob_sha"]
+            assert document["encoding"] == "base64" and document["size"] == part["bytes"]
+            piece = base64.b64decode("".join(document["content"].split()), validate=True)
+            assert len(piece) == part["bytes"] and sha(piece) == part["sha256"]
+            assert git_blob(piece) == part["git_blob_sha"]
+            assert output.write(piece) == len(piece)
+            running_sha.update(piece)
+            add(part["path"], piece, {"artifact_id": aid, "offset": offset, "opaque_original_zip": True})
+            offset += len(piece)
+            assert offset <= size
+            STATE.setdefault("retained_part_reads", []).append({
+                "artifact_id": aid, "path": part["path"], "bytes": len(piece),
+                "sha256": part["sha256"], "git_blob_sha": part["git_blob_sha"]})
+            save()
+    assert offset == target.stat().st_size == size and running_sha.hexdigest() == digest
+    record["status"] = "PRESERVED_ORIGINAL_ARCHIVE_RECONSTRUCTED_EXACT"
+    record["reconstruction_storage"] = "STREAMED_TEMPORARY_FILE"
+    save()
+    return target
 
 def inspect_packed_member(z, aid, infos):
     if aid != PACKED_ARTIFACT:
@@ -548,29 +557,21 @@ def main():
             STATE.setdefault("large_original_members", []).append(manifest)
             save()
         for aid in sorted(EXPECTED):
-            data = from_preserved_parts(aid)
-            archive_parts = []
-            for i, offset in enumerate(range(0, len(data), PART)):
-                piece = data[offset:offset + PART]
-                path = PREFIX + "/original_archives/" + str(aid) + "/part-" + str(i).zfill(3) + ".bin"
-                add(path, piece, {"artifact_id": aid, "offset": offset, "opaque_original_zip": True})
-                archive_parts.append({"path": path, "offset": offset, "bytes": len(piece),
-                    "sha256": sha(piece), "git_blob_sha": git_blob(piece)})
-            parts_manifest = {"artifact_id": aid, "archive_bytes": len(data), "archive_sha256": sha(data),
-                              "parts": archive_parts, "recompression": False}
+            archive_path = from_preserved_parts(aid, add)
+            parts_manifest = PRESERVED_PARTS[aid]
             add(PREFIX + "/original_archives/" + str(aid) + "/PARTS.json",
                 (json.dumps(parts_manifest, indent=2, sort_keys=True) + "\n").encode(),
                 {"generated_exact_byte_slice_manifest": True})
             flush()
             STATE["artifacts"][-1]["status"] = "OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"
             save()
-            with zipfile.ZipFile(io.BytesIO(data)) as z:
+            with zipfile.ZipFile(archive_path) as z:
                 infos = z.infolist()
                 assert 0 < len(infos) <= 10000
                 assert sum(i.file_size for i in infos) <= MAX_EXPANDED
                 packed = inspect_packed_member(z, aid, infos)
-                inspection = {"artifact_id": aid, "archive_bytes": len(data),
-                    "archive_sha256": sha(data), "member_count": len(infos),
+                inspection = {"artifact_id": aid, "archive_bytes": EXPECTED[aid][0],
+                    "archive_sha256": EXPECTED[aid][1], "member_count": len(infos),
                     "expanded_bytes": sum(i.file_size for i in infos),
                     "packed_member": packed,
                     "members": [{"name": i.filename, "bytes": i.file_size,
