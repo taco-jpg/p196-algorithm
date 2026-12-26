@@ -1,9 +1,11 @@
-# Frozen18 R2: module0 scalar repair
+# Remaining17 R3: retain the accepted original prefix
 
-This inactive revision binds the independently reviewed IncomingEleventh R4a source from 279499d252be589d369cdd237fb1d049610a5b26. All eighteen targets, twenty-six complete type audits, thirty-five genuine reused imports and zero old native stages retain the R1 scope. Only module0 source bytes and its two preparer owner/digest guard literals change; all seventeen later source rows, native code, runtime and caps are unchanged.
+This inactive controller copies genuine IncomingEleventh from original batch index zero, preserving its failed eighteen-module, twenty-six-type, thirty-five-import context and complete original acceptance. It then compiles, replays and audits only the seventeen remaining modules in their original order. The current scope is seventeen new modules, twenty-three full imported types, fifty-one new proof stages, thirty-six copied old modules and a total project closure of fifty-three.
 
-The primary parent must be genuine failed R1 carrier b625c9997fe9f408338b8f2bda9ca26b9b654561. Its exact eleven original files and failure ledger are retained under history/original-b625/. Earlier failures and the complete prior payload bodies remain preserved. The R1 outcome is still unaccepted.
+The primary parent must be original carrier e9c3d7d9fa189165a308da7ac338a78fbd10252c. Its failed FutureEighth full11 and complete batch ledger remain under history/original-e9c3/. All 530 baseline file bodies, earlier failures, original eighteen-module inventory and prior independent reviews remain byte-exact, either at their current paths or in history. Earlier failed targets retain their failed outcomes.
 
-The source owner reports local strict compilation, same-object replay and a full3 audit using copied accepted dependencies, with a partial runtime-manifest limitation. That diagnostic is not canonical acceptance. This controller author executed no generated controller, Lean/checker process, original reintake or ref mutation.
+Fifteen final source repairs have exact immutable owner bindings and independent source reviews; two source bodies are unchanged. Every original theorem header and complete audit remains exact. Root local diagnostics passed all seventeen using copied accepted dependencies, with an explicitly incomplete local runtime-manifest check. These diagnostics do not establish canonical acceptance.
 
-Independent control review and Root fresh activation guards remain required.
+The existing execution code, runtime identities, source guard, eight-GiB per-stage memory cap, 1200-second per-stage limit, single-thread settings and 210-minute workflow timeout are unchanged. The job budget remains the original budget; 51 stage ceilings sum to 1020 minutes and are not an expected runtime estimate.
+
+The recorded preparation-only review does not certify this final packet. Final independent controller and immutable-candidate review are required, followed by Root-owned fresh activation guards. This author executed no generated controller, compiler, checker, original reintake or ref mutation.

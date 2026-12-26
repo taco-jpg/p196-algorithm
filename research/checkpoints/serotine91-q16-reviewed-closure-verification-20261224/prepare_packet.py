@@ -21,7 +21,7 @@ sys.dont_write_bytecode = True
 
 ROOT = "research/checkpoints/serotine91-q16-reviewed-closure-verification-20261224"
 BRANCH = "research/serotine91-q16-reviewed-closure-verify-20261224"
-MODULES = ["P196.Direct196Nongrowth.ElevenSixFourteenIncomingEleventh", "P196.Direct196Nongrowth.ElevenSixFourteenFutureEighthCuts", "P196.Direct196Nongrowth.ElevenSixFourteenFutureNinthCuts", "P196.Direct196Nongrowth.ElevenSixFourteenFutureTenthCuts", "P196.Direct196Nongrowth.ElevenSixFourteenReflectedExitTransport", "P196.Direct196Nongrowth.ElevenSixFourteenFutureEleventhExits", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenTailAttachment", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveExit", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveContinuation", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveTwoExclusion", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourTwelve", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourThirteen", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineThirteen", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveWidth", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourNineThirteen", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourNineFourteen", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineFirstExit", "P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineWidthThirtyOne"]
+MODULES = ['P196.Direct196Nongrowth.ElevenSixFourteenFutureEighthCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureNinthCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureTenthCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenReflectedExitTransport', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureEleventhExits', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenTailAttachment', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveExit', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveContinuation', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveTwoExclusion', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourTwelve', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourThirteen', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineThirteen', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveWidth', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourNineThirteen', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourNineFourteen', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineFirstExit', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineWidthThirtyOne']
 FORK_PARENTS = ["P196.Direct196Nongrowth.ActualElevenTwoRankRefinedClock00111","P196.Direct196Nongrowth.OldestFiveIncomingFork","P196.Direct196Nongrowth.ElevenOlderIncomingBranches"]
 OLDER_FIVE = "P196.Direct196Nongrowth.OlderFiveForcedHistory"
 TWO_RANK_PARENTS = ["P196.Direct196Nongrowth.ActualElevenRefinedClock00111","P196.Direct196Nongrowth.ElevenOlderTwoRankCuts"]
@@ -65,7 +65,7 @@ RECENT = [
     "P196.Direct196Nongrowth.ElevenGrandparentGrowth",
 ]
 ADDED_NATIVE = ["P196.Direct196Nongrowth.ElevenSixFourteenIncomingSeventh", "P196.Direct196Nongrowth.ElevenIncomingSixthCorridor", "P196.Direct196Nongrowth.ElevenUpperSixthReflectedCut", "P196.Direct196Nongrowth.ElevenSixFourteenCoupledPrefix", "P196.Direct196Nongrowth.ElevenSixFourteenSixthCoupling", "P196.Direct196Nongrowth.Q1127161714FourStepObstruction", "P196.Direct196Nongrowth.ElevenSixFourteenSeventhPalindrome"]
-ADDED_BATCH = ["P196.Direct196Nongrowth.ElevenSixFourteenFutureSeventhCuts", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingEighth", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingNinth", "P196.Direct196Nongrowth.ElevenSixFourteenIncomingTenth", "P196.Direct196Nongrowth.Q1127161716NineTailCut", "P196.Direct196Nongrowth.Q1127161716NineTailStep", "P196.Direct196Nongrowth.Q1127161716FourTailStep", "P196.Direct196Nongrowth.Q1127161716MirroredNineTailStep"]
+ADDED_BATCH = ['P196.Direct196Nongrowth.ElevenSixFourteenFutureSeventhCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingEighth', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingNinth', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingTenth', 'P196.Direct196Nongrowth.Q1127161716NineTailCut', 'P196.Direct196Nongrowth.Q1127161716NineTailStep', 'P196.Direct196Nongrowth.Q1127161716FourTailStep', 'P196.Direct196Nongrowth.Q1127161716MirroredNineTailStep', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingEleventh']
 FETCHED = set()
 
 def require(ok, message):
@@ -5711,6 +5711,253 @@ def restore_mirrored_acceptance(repo, spec, packet, directory, original_dependen
     return restored
 
 
+def restore_incoming_eleventh_batch_acceptance(repo, spec, packet, directory, original_dependencies):
+    """Copy only accepted original module zero, preserving the failed eighteen-module batch and all thirty-five old imports."""
+    pins = spec["incoming_eleventh_acceptances"]
+    expected_modules = ["P196.Direct196Nongrowth.ElevenSixFourteenIncomingEleventh"]
+    original_modules = ['P196.Direct196Nongrowth.ElevenSixFourteenIncomingEleventh', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureEighthCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureNinthCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureTenthCuts', 'P196.Direct196Nongrowth.ElevenSixFourteenReflectedExitTransport', 'P196.Direct196Nongrowth.ElevenSixFourteenFutureEleventhExits', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenTailAttachment', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveExit', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveContinuation', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveTwoExclusion', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourTwelve', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourThirteen', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineThirteen', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveWidth', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourNineThirteen', 'P196.Direct196Nongrowth.ElevenSixFourteenIncomingFiveFourNineFourteen', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineFirstExit', 'P196.Direct196Nongrowth.ElevenSixFourteenQSixteenFiveFourNineWidthThirtyOne']
+    original_endpoint_counts = [3, 2, 1, 2, 1, 3, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1]
+    require([pin["module"] for pin in pins] == expected_modules
+            and all(pin["status"] == "READY_ORIGINAL_BATCH_ACCEPTANCE"
+                    and pin["required_restoration_mode"] == "ORIGINAL_BATCH_CONTEXT_WITH_ACCEPTED_PREFIX"
+                    and pin["source_commit"] == pin["expected_original_source_commit"]
+                    and str(pin["workflow_run"]) == str(pin["expected_original_workflow_run"])
+                    for pin in pins),
+            "The genuine accepted original IncomingEleventh prefix is required")
+    helper_spec = importlib.util.spec_from_file_location("r91_remaining17_original_prefix_receipt_helper",
+                                                        directory / "successor_gate.py")
+    helper = importlib.util.module_from_spec(helper_spec)
+    helper_spec.loader.exec_module(helper)
+    require(helper.NATIVE_PROCESSES == 0, "Accepted-receipt inspection cannot run proofs")
+    restored = {}
+    accepted_prefix = []
+    shared_origin = None
+    for selected_index, pin in enumerate(pins):
+        name = pin["module"]
+        original_index = selected_index
+        require(pin["original_batch_index"] == original_index,
+                "Exact original index zero required")
+        require(pin["folder"] == "modules/%02d-" % original_index + name.split(".")[-1],
+                "Selected original target index differs")
+        require(len(original_dependencies) == 35,
+                "Exactly thirty-five original accepted imports are required")
+        expected_dependencies = set(original_dependencies)
+        require(len(expected_dependencies) == 35
+                and pin["expected_original_dependency_count"] == 35
+                and set(pin["expected_dependencies"]) == set(pin["original_dependencies"]) == expected_dependencies
+                and pin["original_dependencies"] == original_dependencies,
+                "Complete original thirty-five-import context differs")
+        require(set(pin["files"]) ==
+                {"publication-manifest.json", "control.json", "runtime-receipt.json"},
+                "Exact selected original acceptance metadata required")
+        require(set(pin["module_files"]) ==
+                {"result.json", "ImportedAudit.lean", "evidence/control.json",
+                 "evidence/dependency-reuse.json", "evidence/compile.json", "evidence/compile.log",
+                 "evidence/replay.json", "evidence/replay.log", "evidence/audit.json", "evidence/audit.log"},
+                "All three original stage receipts and logs required")
+        provenance = packet / "provenance/remaining17-original-incoming-eleventh-acceptance" / name.split(".")[-1]
+        provenance.mkdir(parents=True)
+        publication = None
+
+        def copy_selected(relative, file_pin):
+            require(file_pin["commit"] == pin["carrier_commit"]
+                    and file_pin["encoding"] == "raw"
+                    and file_pin["path"].startswith(pin["publication_root"] + "/"),
+                    "Selected acceptance carrier/path differs")
+            raw = descriptor(repo, file_pin)
+            if publication is not None:
+                original_path = file_pin["path"][len(pin["publication_root"]) + 1:]
+                require(publication["files"][original_path] ==
+                        {"bytes": len(raw), "sha256": digest(raw)},
+                        "Selected file is not bound by its actual publication")
+            dest = provenance / safe_path(relative)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as handle:
+                handle.write(raw)
+            return raw
+
+        pub_raw = copy_selected("publication-manifest.json", pin["files"]["publication-manifest.json"])
+        publication = json.loads(pub_raw)
+        require(publication["status"] == pin["expected_original_publication_status"] == "FAILED"
+                and publication["gate_status"] == "FAILED"
+                and pin["original_batch_status"] == "FAILED"
+                and pin["original_expected_module_count"] == len(original_modules) == 18
+                and pin["accepted_original_prefix_count"] == 1
+                and publication["module_statuses"] == [
+                    {"module": module, "status":
+                        "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS"
+                        if index == 0 else "FAILED" if index == 1 else "NOT_COMPLETED"}
+                    for index, module in enumerate(original_modules)]
+                and publication["source_commit"] == pin["source_commit"]
+                and str(publication["workflow_run"]) == pin["workflow_run"]
+                and publication["validation_errors"] == []
+                and [x["module"] for x in publication["accepted_modules"]] == expected_modules,
+                "Selected actual publication identity or validation differs")
+        entries = [entry for entry in publication["accepted_modules"] if entry["module"] == name]
+        require(len(entries) == 1, "A genuine selected accepted-module entry is required")
+        entry = entries[0]
+        control_raw = copy_selected("control.json", pin["files"]["control.json"])
+        old_control = json.loads(control_raw)
+        runtime_raw = copy_selected("runtime-receipt.json", pin["files"]["runtime-receipt.json"])
+        runtime = json.loads(runtime_raw)
+        require(old_control["schema"] == pin["expected_control_schema"]
+                and old_control["dependencies"] == pin["original_dependencies"]
+                and set(old_control["dependencies"]) == expected_dependencies
+                and old_control["dependencies"] ==
+                    {dependency: original_dependencies[dependency] for dependency in expected_dependencies}
+                and [row["module"] for row in old_control["modules"]] == pin["original_module_order"]
+                and pin["original_module_order"] == original_modules
+                and [len(row["endpoints"]) for row in old_control["modules"]] == original_endpoint_counts
+                and sum(original_endpoint_counts) == 26
+                and all(old_control[key] == spec[key] for key in
+                        ["toolchain", "checker_commit", "runtime"])
+                and old_control["dependency_compilations"] == old_control["dependency_replays"] == 0,
+                "Selected complete original import/runtime/target-order identities differ")
+        require(runtime["status"] == "EXACT_ACCEPTED_RUNTIME_HYDRATED_NO_NATIVE_LAUNCH"
+                and runtime["native_processes_launched"] == 0
+                and all(runtime[key] == spec["runtime"][key] for key in
+                        ["manifest_sha256", "export_receipt_sha256"]),
+                "Selected original runtime hydration differs")
+        root_raw = copy_selected("root-result.json", pin["original_root_result"])
+        root_result = json.loads(root_raw)
+        require(root_result["status"] == pin["original_batch_status"] == "FAILED"
+                and root_result["failed_module"] == original_modules[1]
+                and root_result["source_commit"] == pin["source_commit"]
+                and str(root_result["workflow_run"]) == pin["workflow_run"]
+                and [x["module"] for x in root_result["accepted_modules"]] == expected_modules
+                and root_result["native_processes"] == 4,
+                "Exact original failed batch with one three-stage accepted prefix differs")
+        origin = (pin["carrier_commit"], pin["publication_root"], pin["source_commit"],
+                  pin["workflow_run"], digest(pub_raw), digest(control_raw),
+                  digest(runtime_raw), digest(root_raw))
+        if shared_origin is None:
+            shared_origin = origin
+        require(origin == shared_origin, "The selected original must retain the exact failed batch origin")
+        old_row = old_control["modules"][original_index]
+        expected_imports = ["P196.Direct196Nongrowth.ElevenSixFourteenIncomingTenth"]
+        require(old_row["imports"] == pin["expected_imports"] == expected_imports
+                and old_row.get("audit_layout", "batched") == "batched",
+                "Original selected direct imports or audit layout differ")
+        require(old_row["endpoints"] == pin["expected_endpoints"]
+                and old_row["type_examples"] == pin["expected_type_examples"]
+                and old_row["audit_header"] == pin["expected_audit_header"]
+                and old_row["original_source_commit"] == pin["original_source_commit"]
+                and old_row["source_sha256"] == pin["expected_source_sha256"]
+                and old_row["audit_sha256"] == pin["expected_audit_sha256"],
+                "Exact original incoming mathematical source and intended types differ")
+        raws = {rel: copy_selected(pin["folder"] + "/" + rel, file_pin)
+                for rel, file_pin in pin["module_files"].items()}
+        result = json.loads(raws["result.json"])
+        require(result["status"] == "STRICT_COMPILE_SAME_OBJECT_REPLAY_IMPORTED_TYPE_AXIOM_AUDIT_PASS"
+                and result["module"] == old_row["module"] == name
+                and result["source_commit"] == pin["source_commit"]
+                and str(result["workflow_run"]) == pin["workflow_run"]
+                and result["control_sha256"] == digest(control_raw)
+                and result["driver_sha256"] ==
+                    publication["files"]["frozen-input/" + pin["driver_filename"]]["sha256"]
+                and result["driver_sha256"] == old_control["files"][pin["driver_filename"]]["sha256"]
+                and result["original_source_commit"] == old_row["original_source_commit"],
+                "Selected actual module/control/driver origin differs")
+        require(entry["result_path"] == pin["folder"] + "/result.json"
+                and entry["result_sha256"] == digest(raws["result.json"])
+                and result["endpoints"] == pin["expected_endpoints"]
+                and len(result["endpoints"]) == 3
+                and result["explicit_type_examples"] == old_row["type_examples"]
+                and result["full_type_examples"] == len(result["endpoints"])
+                and result["source_sha256"] == entry["source_sha256"] == old_row["source_sha256"]
+                and result["object_sha256"] == entry["object_sha256"]
+                and result["native_processes"] == 3
+                and result["dependency_compilations"] == result["dependency_replays"] == 0,
+                "Selected actual endpoints, intended types or three-stage acceptance differs")
+        require(json.loads(raws["evidence/control.json"]) == old_row,
+                "Selected original per-module control differs")
+        audit = old_row["audit_header"] + "\n".join(old_row["type_examples"]) + "\n"
+        audit += "".join("#print axioms " + endpoint + "\n" for endpoint in result["endpoints"])
+        require(raws["ImportedAudit.lean"] == audit.encode()
+                and digest(raws["ImportedAudit.lean"]) == result["audit_sha256"] == old_row["audit_sha256"]
+                and len(raws["ImportedAudit.lean"]) == old_row["audit_bytes"],
+                "Selected original imported full-type audit differs")
+        root_entry = dict(result)
+        root_entry["result_path"] = pin["folder"] + "/result.json"
+        root_entry["result_sha256"] = digest(raws["result.json"])
+        require(root_result["accepted_modules"][original_index] == root_entry,
+                "Complete original root result must bind this exact accepted target")
+        material = {}
+        for suffix, kind in [(".lean", "source"), (".olean", "object")]:
+            file_pin = pin[kind]
+            require(file_pin["path"] == pin["publication_root"] +
+                    "/actual-files/" + name.replace(".", "/") + suffix,
+                    "Selected actual source/object path differs")
+            raw = copy_selected("material/" + name.replace(".", "/") + suffix, file_pin)
+            require(digest(raw) == result[kind + "_sha256"], "Selected actual material differs")
+            dest = packet / "work" / (name.replace(".", "/") + suffix)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as handle:
+                handle.write(raw)
+            material[suffix] = raw
+        require(len(material[".lean"]) == old_row["source_bytes"]
+                and len(material[".olean"]) == result["object_bytes"],
+                "Selected actual source/object size differs")
+        reuse = json.loads(raws["evidence/dependency-reuse.json"])
+        expected_prior = list(accepted_prefix)
+        require(len(expected_prior) == original_index
+                and pin["expected_prior_targets"] == expected_prior
+                and pin["prior_target_module_indices"] == list(range(original_index)),
+                "Exact ordered accepted original prefix differs")
+        require(reuse["original_dependencies"] == old_control["dependencies"]
+                and reuse["accepted_prior_targets"] == expected_prior
+                and reuse["dependency_compilations"] == reuse["dependency_replays"] == 0,
+                "Selected original imports or prior targets differ")
+        require(len(result["records"]) == 3, "Three original native records required")
+        for stage_index, stage in enumerate(["compile", "replay", "audit"]):
+            record = json.loads(raws["evidence/" + stage + ".json"])
+            work = Path(record["cwd"])
+            source = work / (name.replace(".", "/") + ".lean")
+            obj = source.with_suffix(".olean")
+            audit_path = work.parent / pin["folder"] / "ImportedAudit.lean"
+            compiler = "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean"
+            checker = "/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker"
+            commands = [[compiler, "-DwarningAsError=true", "-j1", "-o", str(obj), str(source)],
+                        [checker, "-v", name],
+                        [compiler, "-DwarningAsError=true", "-j1", str(audit_path)]]
+            require(record == result["records"][stage_index]
+                    and record["stage"] == stage and record["status"] == "PASS" and record["exit_code"] == 0
+                    and record["command"] == commands[stage_index]
+                    and record["cwd"] == record["LEAN_PATH"] and record["LEAN_NUM_THREADS"] == "1"
+                    and record["limits"] == helper.LIMITS
+                    and record["source_sha256"] == result["source_sha256"]
+                    and record["object_sha256"] == result["object_sha256"]
+                    and record["object_bytes"] == len(material[".olean"])
+                    and record["audit_source_sha256"] == result["audit_sha256"]
+                    and record["dependency_reuse_sha256"] == digest(raws["evidence/dependency-reuse.json"])
+                    and record["log_sha256"] == digest(raws["evidence/" + stage + ".log"]),
+                    "Selected original strict/replay/audit receipt differs")
+            if stage in {"replay", "audit"}:
+                require(record["input_object_sha256"] == result["object_sha256"],
+                        "Selected original replay/audit used a different object")
+        require(helper.parse_axioms(raws["evidence/audit.log"].decode(), result["endpoints"])
+                == result["axioms"], "Selected original imported axiom audit differs")
+        restored[name] = {
+            "status": "ACCEPTED_NATIVE_COMPILE_REPLAY_TYPE_AXIOM_AUDIT",
+            "source_sha256": result["source_sha256"], "object_sha256": result["object_sha256"],
+            "acceptance_result_sha256": digest(raws["result.json"]),
+            "acceptance_publication_sha256": digest(pub_raw),
+            "acceptance_source_commit": result["source_commit"],
+            "acceptance_workflow_run": result["workflow_run"],
+            "acceptance_audit_sha256": result["audit_sha256"],
+            "dependency_compilations": 0, "dependency_replays": 0,
+        }
+        accepted_prefix.append({
+            "module": name, "source_sha256": result["source_sha256"],
+            "object_sha256": result["object_sha256"],
+            "result_sha256": digest(raws["result.json"]),
+        })
+    require(len(restored) == len(accepted_prefix) == 1,
+            "Only the completed original IncomingEleventh prefix may be restored")
+    require(helper.NATIVE_PROCESSES == 0, "Copying old acceptance cannot execute native proofs")
+    return restored
+
+
 def prepare(args):
     require(not args.output.exists(), "Every preparation requires a fresh output")
     args.output.mkdir(parents=True, mode=0o700)
@@ -5729,12 +5976,12 @@ def prepare(args):
     require(spec["branch"] == BRANCH and [r["module"] for r in spec["modules"]] == MODULES,
             "Exact reviewed Q16 module order required")
     endpoints = [name for row in spec["modules"] for name in row["endpoints"]]
-    require(len(endpoints) == len(set(endpoints)) == 26, "Twenty-six distinct endpoints required")
-    require([len(r["endpoints"]) for r in spec["modules"]] == [3, 2, 1, 2, 1, 3, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1],
+    require(len(endpoints) == len(set(endpoints)) == 23, "Twenty-three distinct endpoints required")
+    require([len(r["endpoints"]) for r in spec["modules"]] == [2, 1, 2, 1, 3, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1],
             "Original per-module endpoint counts differ")
     require("PENDING" not in repr(spec), "Frozen source, full-type audit and independent review are required")
     require([(row["source"]["original_commit"], row["source"]["sha256"]) for row in spec["modules"]] ==
-            [('279499d252be589d369cdd237fb1d049610a5b26', 'fbb0a13c8f60dd4afb92b45504ba646974d5aaee2cd025bd9630a6fd4828b828'), ('f3ad4e2dabbfc046f965cd887daaeb5fed479b06', '79b2e5668e9b630f2c2dd14cc8a96a60ea5b8cf9c64acd80081f7cb4f49de35e'), ('f3ad4e2dabbfc046f965cd887daaeb5fed479b06', '345a6e1202dc5af8fdf439f0fa6c76d87e47a4c97cbb6e0751f414c330da3d85'), ('8aca8ca6f2eff2ac5f3ec593fe6edf1f43a95e2e', '3b1833806df3e0f8712a5c09fc14e571460814665a35b332ed9106e08144174d'), ('35796490e689b1f470767111fcfa55b7990279af', '550e532c608a97090444f0daf74e333a5f0d03680ebf220103a386f8a2251637'), ('35796490e689b1f470767111fcfa55b7990279af', '3a23703cca6402ade77daedeb4d3f3375704208e0c95df4012436c34c43f9044'), ('08bacaa4fa3ec200531331cee62e15eaa3939b63', '2ca7824aa15dfb08da26a8bf06ff542966880a88e5b23056a78f74f03beb2e38'), ('b3d15e69129b420db7612bce6b64e12c27b6f0bf', '98a5cf693344e4a79275306a2d34ac7dbc38dfc4d38e9a40f15c6904b659ec7c'), ('b3d15e69129b420db7612bce6b64e12c27b6f0bf', 'a501e8fc4387abf65ee8fe037210ac4cd0ce7dc94a2a514a1915347292687b12'), ('a81fdfda0be84f284047df49eb840c16ca62011b', 'ed088ebc566558cce6bd760e213533e6e5e5434a1c4ed9a0c474aef79aad99aa'), ('f38cc3bbc436d84ccf8efccb9afcfcb078ae8c8f', '30ce753fa9a8d32f6ef58047505ed52ab6f4dcef497774d74909917edd35efaf'), ('f38cc3bbc436d84ccf8efccb9afcfcb078ae8c8f', 'a6df85d9e9f9f3663b8800d7c0aaeef3e47e0b566262cb77c4ba8946d5313209'), ('e196ef0d3b12d28b82b950bc0938ce7d1c599b89', 'de08765455e1a99cf042e8629291447289401b600db73cf8acec60e4230deada'), ('f0a0d6820c875b70f5d242f73e664cd6bd88c86e', 'd8ccf9218f8ec3bdc2124375a7010800f45ecde91d07684bfe29f814dcc4b5d1'), ('f0e07ef018ab2dcf91b71d65d64c1796b38e612b', '929e0265fcdd19349c4f55ce3c2d9ea80b12de8b39cb53ab4b49903289ae01c0'), ('f0e07ef018ab2dcf91b71d65d64c1796b38e612b', 'c1ba150b7c231a73fc22876a13808fb677ce1fee5b89b5044a0c970081cf9d1e'), ('f0e07ef018ab2dcf91b71d65d64c1796b38e612b', '6b53a6a94ece3db9a52fdc9f56bc33e12386f8b40a00a59be7f23b4d4b5fed24'), ('42777a6f78b33e7904ec207190186e694e312551', '955654adffa17af6d3f3ebcbce2d77bc5f77a24556d42c70924ba7f75b5fb954')],
+            [('64de41f620ccb0de6bf7e31908464f0db5fb835a', 'cbb56adff4a95a2753244a21eecee8c525a08c2f205afcc20e7990ec13a88081'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '038f49b56080f04143042aa297b15cffdc4602153b5aeccaa750918e9ccce1d9'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '144da9e02282b4d7c443b4546e8a0c90f46f37db346df34644202f4d1c13fe69'), ('35796490e689b1f470767111fcfa55b7990279af', '550e532c608a97090444f0daf74e333a5f0d03680ebf220103a386f8a2251637'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '64d96f4f5461c84e4ead9510d079f8ea1c433d0b9ee56c914b923e8485f4b840'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '1960705941cee6e27e290b80848e087bd81b9003b3ab49694a2d62d84ca77864'), ('b3d15e69129b420db7612bce6b64e12c27b6f0bf', '98a5cf693344e4a79275306a2d34ac7dbc38dfc4d38e9a40f15c6904b659ec7c'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', 'b6ccaed364e802b60b51a9a9ec3c2b9c61afc8f2f9906ad550c8150991be68f5'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '07baaa724417a71318d8fa2a73e7d9a157cd852960b1fe3bc2ccbc4f50a7c256'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', 'b6751ef08bd62026cd7a545d79483791eb7a0af156203d563f5d1a40336344ff'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', 'b5b22d18c614e671fa6ba5f68dbb2532e3ad1046d4fb9d9cda7778e8d6385117'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '4295bf4fc29f6aecdeb80516dfabdc2d22ec0c80dac4c520723d8dc43fc55756'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '71466968569995b78e407a35999107093518e8d35645edf27c53a733ff5531b5'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', 'ba51230facdde78a1b36963e319aab4229ac1a8100b41897da04448f6bda67e6'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', 'f2ba9d2d3d9e9a5ad770c3d64255c49a352e548bf0c1590bfeb37badeb320e0f'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', 'f06bf1e6616e95f8c5185a35767069fc0c68303d70132407e64b390a2a7a127a'), ('7909d478aad02b15f79b18e3882adbdd68020ffc', '878d1e3db897f0e23ef9b0d970235597eee14ff8e1b6d2f3b7778f33ccc25217')],
             "Every independently reviewed frozen batch source must remain unchanged")
     require(set(spec["dependencies"]) == {FOUNDATION}, "Exactly the original Foundation provenance module required")
     require(spec["dependency_compilations"] == spec["dependency_replays"] == 0, "No old import execution")
@@ -5914,6 +6161,7 @@ def prepare(args):
         ("nine_tail_acceptances", restore_nine_tail_acceptance),
         ("four_tail_acceptances", restore_four_tail_acceptance),
         ("mirrored_acceptances", restore_mirrored_acceptance),
+        ("incoming_eleventh_acceptances", restore_incoming_eleventh_batch_acceptance),
     ]:
         require(len(spec[acceptance_key]) == 1, "Exactly one genuine parent receipt per restoration required")
         parent = spec[acceptance_key][0]
@@ -5926,10 +6174,10 @@ def prepare(args):
         require(set(restored) == {parent["module"]}, "The copy-only parent restoration changed target scope")
         dependencies.update(restored)
     expected_union = json.loads(file_bytes(directory / "dependency_union.json"))["expected_prepared_dependencies"]
-    require(dependencies == expected_union and len(dependencies) == 35
+    require(dependencies == expected_union and len(dependencies) == 36
             and set(dependencies) == {FOUNDATION, PREFIX, GROWTH, EARLIER_FIVE, RANK, THIRD_GROWTH}
                 | set(GENERIC + SUPPORT + SELECTED + RECENT + ADDED_NATIVE + ADDED_BATCH),
-            "Exact thirty-five copied original identities differ")
+            "Exact thirty-six copied original identities differ")
     control = {"schema": "p196-r91-q16-reviewed-closure-control-v1", "modules": modules,
                "dependencies": dependencies, "toolchain": spec["toolchain"],
                "checker_commit": spec["checker_commit"], "runtime": spec["runtime"],
