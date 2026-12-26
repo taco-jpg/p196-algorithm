@@ -1,0 +1,163 @@
+import P196.W20ScalarT240.Terminal53TenEighteenCut
+import P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport
+
+namespace W20ScalarT240.Terminal53TenFourthPorts
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport ActualPrefixForward
+open Terminal20ThreeFiveFourteenLowCoreSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- Necessary actual inward-port correlations after the established X != 18 cut. -/
+def FourthPorts (X A H : Nat) : Prop :=
+  ((X=4 ∨ X=9 ∨ X=14) → A=1) ∧
+  ((X=8 ∨ X=13) → A=0 ∧ H=0) ∧
+  ((X=3 ∨ X=17) → A=1 → H=0)
+
+/-- The two prefix carries and the final inward carry remain independent
+bounded variables here. The actual theorem supplies all three from their
+original rows. Fin18 reuses the existing corner exclusion. -/
+private theorem checked_fourth_ports :
+    ∀ (k : Fin 3) (X : Fin 18) (A C H : Fin 2),
+      (((partialRaw (54+80*k.val)
+        ((partialRaw (53+80*k.val) [12,14,10,X.val] A.val).drop
+          (advance (53+80*k.val))) C.val).drop
+            (advance (54+80*k.val))).getD 3 0+H.val)/10=0 →
+      FourthPorts X.val A.val H.val := by
+  unfold FourthPorts
+  decide +kernel
+
+private theorem caps_ten_four_prefix
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hthird : (rows.getD (b+53) []).getD 2 0=10) :
+    (rows.getD (b+53) []).take 4=
+      [12,14,10,(rows.getD (b+53) []).getD 3 0] := by
+  let q := rows.getD (b+53) []
+  have hw4 := caps_width_four width rows hc
+  have hlen : q.length=width :=
+    (caps_head_data width rows hc (b+53)
+      (by rcases hb with rfl | rfl | rfl <;> omega)).source_length
+  have pair := Terminal53CarryDomain.caps_phase53_pair_domain width rows hc b hb
+  rw [hthird] at pair
+  have second : q.getD 1 0=14 := by
+    simpa [Terminal53CarryDomain.pairDomain] using pair
+  have third : q.getD 2 0=10 := hthird
+  have profile := Terminal53Caps.caps_offset_terminal_profile width rows hc b hb
+  have member := profile 53 (by decide) (by decide)
+  change q.take 2∈[[12,10],[12,14]] at member
+  have alternatives : q.take 2=[12,10] ∨ q.take 2=[12,14] := by
+    simpa only [List.mem_cons,List.not_mem_nil,or_false] using member
+  have prefix2 : q.take 2=[12,14] := by
+    rcases alternatives with low | high
+    · have h := congrArg (fun r : List Nat => r.getD 1 0) low
+      have ten : q.getD 1 0=10 := by
+        simpa only [List.getD_eq_getElem?_getD,
+          List.getElem?_take_of_lt (by decide : 1<2)] using h
+      omega
+    · exact high
+  have prefix3 := take_succ_getD q 2 (by omega)
+  rw [prefix2,third] at prefix3
+  have prefix4 := take_succ_getD q 3 (by omega)
+  rw [prefix3] at prefix4
+  simpa only [List.cons_append,List.nil_append] using prefix4
+
+/-- Original caps and third53=10 supply a necessary fourth53/high-port
+profile. A is the actual H53(4); H is the actual H55(4).
+The old X=18 exclusion is reused through its public endpoint. -/
+theorem caps_phase53_ten_fourth_ports
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hthird : (rows.getD (b+53) []).getD 2 0=10) :
+    let X := (rows.getD (b+53) []).getD 3 0
+    let A := highCarry (b+53) (rows.getD (b+53) []) 4
+    let H := highCarry (b+55) (rows.getD (b+55) []) 4
+    X≤17 ∧ FourthPorts X A H := by
+  obtain ⟨k,hk⟩ : ∃ k : Fin 3, b=80*k.val := by
+    rcases hb with rfl | rfl | rfl
+    · exact ⟨⟨0,by decide⟩,rfl⟩
+    · exact ⟨⟨1,by decide⟩,rfl⟩
+    · exact ⟨⟨2,by decide⟩,rfl⟩
+  have hklt := k.isLt
+  have hw4 := caps_width_four width rows hc
+  let Q (s : Nat) := rows.getD (s+80*k.val) []
+  let X := (Q 53).getD 3 0
+  let A := highCarry (53+80*k.val) (Q 53) 4
+  let C := highCarry (54+80*k.val) (Q 54) 4
+  let H := highCarry (55+80*k.val) (Q 55) 4
+  have prefix53 : (Q 53).take 4=[12,14,10,X] := by
+    simpa only [Q,X,hk,Nat.add_comm] using
+      caps_ten_four_prefix width rows hc b hb hthird
+  have next_time (s : Nat) : (s+80*k.val)+1=(s+1)+80*k.val := by omega
+  have next_edge (s : Nat) (hs : s+1<240) :
+      edgeB width s (rows.getD s []) (rows.getD (s+1) [])=true := by
+    simpa only [Nat.mod_eq_of_lt hs] using
+      caps_edge width rows hc s (by omega)
+  have prefix_edge (s : Nat) (hs : s+1<240) :
+      partialEdgeB s ((rows.getD s []).take 4)
+        ((rows.getD (s+1) []).take (4-advance s))
+        (highCarry s (rows.getD s []) 4)=true :=
+    edge_partial_prefix width s (rows.getD s []) (rows.getD (s+1) [])
+      4 (next_edge s hs) (by omega) (by decide) hw4
+  have a53 : advance (53+80*k.val)=0 := by
+    unfold advance
+    split <;> omega
+  have a54 : advance (54+80*k.val)=0 := by
+    unfold advance
+    split <;> omega
+  have e53 : partialEdgeB (53+80*k.val) [12,14,10,X]
+      ((Q 54).take 4) A=true := by
+    have h := prefix_edge (53+80*k.val) (by omega)
+    simp only [a53,Nat.sub_zero,next_time 53] at h
+    change partialEdgeB (53+80*k.val) ((Q 53).take 4)
+      ((Q 54).take 4) A=true at h
+    simpa only [prefix53] using h
+  have e54 : partialEdgeB (54+80*k.val) ((Q 54).take 4)
+      ((Q 55).take 4) C=true := by
+    have h := prefix_edge (54+80*k.val) (by omega)
+    simpa only [a54,Nat.sub_zero,next_time 54,Q,C] using h
+  have g53 := partial_bounds _ _ _ _ e53
+  have g54 := partial_bounds _ _ _ _ e54
+  have hX18 : X≤18 := g53.1 X (by simp)
+  have hXne : X≠18 := by
+    simpa only [X,Q,hk,Nat.add_comm] using
+      Terminal53TenEighteenCut.caps_phase53_ten_fourth_ne_eighteen
+        width rows hc b hb hthird
+  have hX : X<18 := by omega
+  have hA : A<2 := Nat.lt_succ_of_le g53.2
+  have hC : C<2 := Nat.lt_succ_of_le g54.2
+  have g55 := partial_bounds _ _ _ _
+    (prefix_edge (55+80*k.val) (by omega))
+  have hH : H<2 := Nat.lt_succ_of_le g55.2
+  have raw53 := partial_edge_forward _ _ _ _ e53
+  have raw54 := partial_edge_forward _ _ _ _ e54
+  have third : (Q 53).getD 2 0=10 := by
+    simpa only [Q,hk,Nat.add_comm] using hthird
+  have history := OuterThird53Ports.caps_high_port_history width rows (by omega) hc k
+  change OuterThird53Ports.CarryHistory ((Q 53).getD 2 0)
+    (highCarry (53+80*k.val) (Q 53) 3)
+    (highCarry (55+80*k.val) (Q 55) 3)
+    (highCarry (56+80*k.val) (Q 56) 3) at history
+  rw [third] at history
+  have zero : highCarry (55+80*k.val) (Q 55) 3=0 := by
+    simpa [OuterThird53Ports.CarryHistory] using history
+  have length55 : (Q 55).length=width :=
+    (caps_head_data width rows hc (55+80*k.val) (by omega)).source_length
+  have high_eq := high_carry_step (55+80*k.val) (Q 55) 3 (by omega)
+  have total_zero : ((Q 55).getD 3 0+H)/10=0 := by
+    change highCarry (55+80*k.val) (Q 55) 3=
+      ((Q 55).getD 3 0+H)/10 at high_eq
+    exact high_eq.symm.trans zero
+  have prefix_zero : (((Q 55).take 4).getD 3 0+H)/10=0 := by
+    simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_take_of_lt (by decide : 3<4)] using total_zero
+  rw [raw54.2,raw53.2] at prefix_zero
+  have ports := checked_fourth_ports k ⟨X,hX⟩ ⟨A,hA⟩ ⟨C,hC⟩ ⟨H,hH⟩ prefix_zero
+  have result : X≤17 ∧ FourthPorts X A H := ⟨Nat.le_of_lt_succ hX,ports⟩
+  simpa only [X,A,H,Q,hk,Nat.add_comm] using result
+
+#print axioms checked_fourth_ports
+#print axioms caps_ten_four_prefix
+#print axioms caps_phase53_ten_fourth_ports
+end W20ScalarT240.Terminal53TenFourthPorts
