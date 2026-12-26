@@ -399,7 +399,14 @@ def authenticate_result(manifest):
         "status": "AUTHENTICATED_ORIGINAL_RESULT_AND_RETAINED_BYTES",
         "original": CFG["original"], "result": pin(body(CFG["result_path"])),
         "original_result_status": result["status"], "subjects": authenticated,
-        "successful_subjects": sorted(successful), "original_native_invocations": invocation_count,
+        "successful_subjects": sorted(successful),
+        "original_native_invocations": result.get("native_invocations"),
+        "original_completed_execution_records": invocation_count,
+        "original_pending_invocation_starts": [row["module"] for row in result["subjects"]
+            if row["status"] == "OFFICIAL_INVOCATION_STARTED" and "execution" not in row],
+        "original_invocation_count_qualification": "FINAL_COUNT_FROM_ORIGINAL_RESULT"
+            if "native_invocations" in result else
+            "FINAL_COUNT_ABSENT_COMPLETED_RECORDS_ONLY_UNKNOWN_STARTS_PRESERVED",
         "original_local_or_interrupted_outcomes_preserved": True,
         "new_native_invocations": 0, "original_artifact_acquisitions": 1,
         "original_zip_opens": 1, "gzip_or_inner_decodes": 0, "object_installations": 0,
