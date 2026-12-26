@@ -1,0 +1,29 @@
+function extractFailure(I,H){
+ const checks=[];const check=(name,ok)=>{checks.push({name,passed:!!ok});if(!ok)throw Error(name);};
+ const log=I.log.body,lines=log.split("\n").map(s=>s.replace(/^\d{4}-\d{2}-\d{2}T[0-9:.]+Z /,""));
+ check("Saved log identity",["git_blob","sha256","bytes"].every(k=>H.hashes(log)[k]===I.log.pin[k]));
+ const begin=lines.flatMap((s,i)=>s==="D64B_SOURCE_BOUND_RECEIPT_BEGIN"?[i]:[]),end=lines.flatMap((s,i)=>s==="D64B_SOURCE_BOUND_RECEIPT_END"?[i]:[]);
+ check("One receipt marker pair",begin.length===1&&end.length===1&&end[0]>begin[0]);
+ const body=lines.slice(begin[0]+1,end[0]).join("\n")+"\n",pin=H.hashes(body),r=JSON.parse(body);
+ const footer=lines.filter(s=>s.startsWith("D64B_SOURCE_BOUND_RECEIPT_SHA256="));
+ check("Receipt footer hash",footer.length===1&&footer[0].split("=")[1]===pin.sha256);
+ check("No canonical report",!lines.some(s=>s==="D64B_CANONICAL_REPORT_BEGIN"));
+ check("Candidate",r.source_commit===I.candidate);check("Base",r.base_commit===I.parent);check("Branch",r.branch===I.branch);
+ check("Run attempt",String(r.run_id)==="51952284121"&&String(r.run_attempt)==="1");
+ check("Incomplete receipt",r.status==="INCOMPLETE_OR_FAILED"&&r.errors.includes("Canonical receipt or process exit record is absent; no completed verification claim."));
+ check("Preflight passed",r.preflight_outcome==="success");check("Catalog failed",r.catalog_outcome==="failure");check("Verification skipped",r.verification_outcome==="skipped");
+ for(const [module,row] of Object.entries(I.sources)){
+  const f=r.files.find(x=>x.path==="source/"+row.path);
+  check("Source "+module,!!f&&f.sha256===row.pin.sha256&&f.bytes===row.pin.bytes);
+  check("No collected object "+module,!!r.module_objects[module]&&Object.keys(r.module_objects[module]).length===0);
+ }
+ for(const [path,row] of Object.entries(I.registries)){const f=r.files.find(x=>x.path==="source/"+path);check("Registry "+path,!!f&&f.sha256===row.pin.sha256&&f.bytes===row.pin.bytes);}
+ const mf=r.files.find(x=>x.path==="control/manifest.json");check("Manifest",mf?.sha256===I.manifest.sha256&&mf.bytes===I.manifest.bytes);
+ check("Unique receipt paths",new Set(r.files.map(x=>x.path)).size===r.files.length);
+ const diagnostic=lines.find(s=>s.startsWith("ValueError: ")&&s.includes("fragment must contain its own project"));
+ check("Catalog error",!!diagnostic&&diagnostic.includes("N228ClosingPrefix85Phase46FifteenThirteenSources.json"));
+ const job=I.jobs[0];check("Terminal job",I.jobs.length===1&&job.id===160626646504&&job.status==="completed"&&job.conclusion==="failure");
+ check("No canonical execution",job.steps.find(x=>x.name==="Canonical changed-source compilation, official replay, and endpoint audit")?.conclusion==="skipped");
+ check("One artifact metadata",I.artifacts.length===1&&I.artifacts[0].id===17913991626&&I.artifacts[0].workflow_run.head_sha===I.candidate);
+ return {receipt_body:body,receipt_pin:pin,receipt:r,diagnostic,checks,passed:checks.length,failed:0,archive_body_reads:0,canonical_report_present:false};
+}
