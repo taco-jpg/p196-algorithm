@@ -1,0 +1,67 @@
+function reviewNative218Structural(x,H){
+ const checks=[];const canon=v=>Array.isArray(v)?"["+v.map(canon).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}":JSON.stringify(v);const eq=(a,b)=>canon(a)===canon(b);
+ const ck=(label,ok,detail)=>checks.push({label,passed:!!ok,...(detail===undefined?{}:{detail})});
+ const pin=t=>H.pin(t),clone=v=>JSON.parse(JSON.stringify(v));
+ function blocks(s){const xs=[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)].map(m=>({name:m[1],start:m.index}));const z=s.indexOf('\nif __name__ == "__main__":',xs.at(-1).start);return {prefix:s.slice(0,xs[0].start),functions:xs.map((m,i)=>({name:m.name,text:s.slice(m.start,i+1<xs.length?xs[i+1].start:z+1)})),suffix:s.slice(z+1)};}
+ function literal(s,n){const st=s.indexOf(n+" = ")+n.length+3;let q=false,escape=false,depth=0;for(let i=st;i<s.length;i++){const c=s[i];if(q){if(escape)escape=false;else if(c==="\\")escape=true;else if(c==='"')q=false;continue;}if(c==='"'){q=true;continue;}if(c==="{")depth++;if(c==="}"&&--depth===0){const text=s.slice(st,i+1);return{text,value:JSON.parse(text)};}}throw Error(n);}
+ const a=blocks(x.baseline),b=blocks(x.current),records=b.functions.map(f=>{const old=a.functions.find(z=>z.name===f.name);return{name:f.name,signature:f.text.split("\n")[0],baseline:old?pin(old.text):null,current:pin(f.text),exact:old?.text===f.text,is_new:!old,...(old?.text===f.text?{}:{complete_source:f.text})}});
+ ck("32current/31prior functions",b.functions.length===32&&a.functions.length===31);
+ ck("one new complete function",eq(records.filter(r=>r.is_new).map(r=>r.name),["authenticate_completed_official"]));
+ ck("five changed complete functions",eq(records.filter(r=>!r.is_new&&!r.exact).map(r=>r.name).sort(),["validate_scope","select_official_originals","restore_foundation","emit_retained_text","main"].sort()));
+ ck("26 old complete functions exact",records.filter(r=>r.exact).length===26);
+ ck("all31 old signatures exact",records.every(r=>r.is_new||r.signature===a.functions.find(z=>z.name===r.name).text.split("\n")[0]));
+ ck("entrypoint exact",a.suffix===b.suffix);
+ let s=x.baseline;
+ for(const[i,o]of x.delta.operations.entries()){ck("whole source step input"+i,eq(pin(s),o.before_pin));ck("source replacement cardinality"+i,s.split(o.before).length-1===(o.all?o.count:1));s=o.all?s.split(o.before).join(o.after):s.replace(o.before,o.after);ck("whole source step output"+i,eq(pin(s),o.after_pin));}
+ ck("whole744b forward",s===x.initial);
+ for(const[i,o]of [...x.delta.operations].reverse().entries()){ck("reverse source step input"+i,eq(pin(s),o.after_pin));if(o.all){for(let j=o.offsets.length-1;j>=0;j--){const at=o.offsets[j]+j*(o.after.length-o.before.length);ck("reverse source anchored occurrence"+i+"."+j,s.slice(at,at+o.after.length)===o.after);s=s.slice(0,at)+o.before+s.slice(at+o.after.length);}}else{s=s.replace(o.after,o.before);}ck("reverse source step output"+i,eq(pin(s),o.before_pin));}
+ ck("whole baseline inverse",s===x.baseline);s=x.initial;
+ for(const[i,o]of x.correction.operations.entries()){ck("count correction unique"+i,s.split(o.before).length-1===1);s=s.replace(o.before,o.after);}
+ ck("three-region current forward",s===x.current);
+ for(const[i,o]of [...x.correction.operations].reverse().entries()){ck("count inverse unique"+i,s.split(o.after).length-1===1);s=s.replace(o.after,o.before);}
+ ck("three-region current inverse",s===x.initial);
+ const constants={};const oldNames=["OFFICIAL_AUTHENTICATION_BASIS","REUSED_OFFICIAL_OBJECTS","REUSED_OFFICIAL_TRANSPORTS","CURRENT_REUSED_OFFICIAL_OBJECTS","CURRENT_REUSED_OFFICIAL_TRANSPORTS","CURRENT_OFFICIAL_RESULT","CURRENT_OFFICIAL_AUTHENTICATION"];
+ for(const n of [...oldNames,"COMPLETED_OFFICIAL_FIELD","COMPLETED_OFFICIAL_RESULT","COMPLETED_OFFICIAL_AUTHENTICATION","COMPLETED_OFFICIAL_CUSTODY","COMPLETED_OFFICIAL_OBJECTS","COMPLETED_OFFICIAL_TRANSPORTS","INLINE_COPY_LIMITS","INLINE_COPY_BYTES"]){constants[n]=literal(x.current,n).value;if(oldNames.includes(n))ck("old complete constant "+n,literal(x.current,n).text===literal(x.baseline,n).text);}
+ const tuple=(name,regex)=>{const i=x.current.indexOf(name+" = (");return[...x.current.slice(i,x.current.indexOf("\n)\n",i)+3).matchAll(regex)]};
+ const subjects=tuple("SUBJECTS",/^\s+\("([^"]+)", "([a-f0-9]{40})"\),$/gm).map(m=>[m[1],m[2]]),selected=tuple("SELECTED_OFFICIAL_MODULES",/^\s+"([^"]+)",$/gm).map(m=>m[1]),m=x.manifest;
+ ck("218 exact source constants",subjects.length===218&&eq(subjects,m.subjects.map(r=>[r.module,r.source.git_blob])));
+ ck("218 unique subject modules",new Set(subjects.map(r=>r[0])).size===218);
+ ck("h27 last subject",subjects.at(-1)[0]==="P196.W20ScalarT240.Terminal20TwelvePhase27Guard"&&subjects.at(-1)[1]==="6b820e49b378aaea76f013011d10198297a0c4ce");
+ ck("thin wrapper not selected",!subjects.some(r=>r[0].endsWith(".Terminal20TwelveN12FifteenCut")));
+ ck("424 exact print commands",m.subjects.reduce((n,r)=>n+r.axiom_commands.length,0)===424);
+ for(const r of m.subjects){ck("subject status "+r.module,r.prior_status==="NOT_INVOKED");ck("stored source path "+r.module,r.stored_source==="source/"+r.module.replaceAll(".","/")+".lean.txt");ck("direct imports "+r.module,eq(r.imports,m.imports[r.module]));}
+ const restored=[...m.original_objects,...m.foundation_bundle.selected].map(r=>r.module),positions=Object.fromEntries(subjects.map(([n],i)=>[n,i])),visiting=new Set(),seen=new Set(),missing=[],cycles=[],late=[];
+ function visit(n){if(/^(Std|Lean|Init)(\.|$)/.test(n))return;if(visiting.has(n)){cycles.push(n);return;}if(seen.has(n))return;if(!m.imports[n]){missing.push(n);return;}visiting.add(n);for(const d of m.imports[n])visit(d);visiting.delete(n);seen.add(n);}
+ for(const[n]of subjects){visit(n);for(const d of m.imports[n])if(Object.hasOwn(positions,d)&&positions[d]>=positions[n])late.push([n,d]);}
+ ck("120plus112 unique232 originals",m.original_objects.length===120&&m.foundation_bundle.selected.length===112&&new Set(restored).size===232);
+ ck("originals disjoint from subjects",restored.every(n=>!Object.hasOwn(positions,n)));
+ ck("450 exact reachable import nodes",seen.size===450&&eq([...seen].sort(),[...restored,...Object.keys(positions)].sort()));
+ ck("acyclic complete import graph",!missing.length&&!cycles.length,{missing,cycles});ck("exact source dependency order",!late.length,late);
+ ck("manifest scope",eq(m.scope,{subjects:218,original_dependencies:232,accepted191_dependencies:112,other_original_dependencies:120,total_modules:450,new_source_axiom_commands:424,old_source_compiles:0,old_proof_replays:0,old_object_keys_recomputed:0,diagnostic_object_adoption:0,ledger_adoption:false,canonical_acceptance:false}));
+ ck("six sorted selected modules",selected.length===6&&eq(selected,[...selected].sort())&&eq(selected,m.selected_official_modules));
+ const restore=b.functions.find(r=>r.name==="restore_foundation").text,main=b.functions.find(r=>r.name==="main").text,emit=b.functions.find(r=>r.name==="emit_retained_text").text;
+ ck("foundation112 guard",restore.includes('inventory["selected_object_files"] == 112'));ck("foundation112 status",restore.includes('status="EXACT_112_ORIGINALS_RESTORED", selected_objects=112'));ck("no old58 foundation literals",!restore.includes("58"));
+ ck("one native invocation site",main.split('process = run_process([str(lean), "-j1", "-o", str(object_path), relative.as_posix()]').length-1===1);
+ ck("single shared import tree",main.includes('env["LEAN_PATH"] = str(import_library)')&&!main.includes('env["LEAN_PATH"] = str(new_library)'));
+ ck("same native limits",main.includes("1200, 6442450944, 67108864, 33554432)"));
+ ck("official authentication before restoration",main.indexOf("authenticate_completed_official(")<main.indexOf("restore_foundation("));
+ ck("rc0 original preserved before audit",main.indexOf("shutil.copyfile(object_path, retained_object)")<main.indexOf("audit = audit_axioms("));
+ ck("native source before/after byte checks",main.includes('verify_bytes(source.read_bytes(), subject["source"], "pre-invocation source")')&&main.includes('verify_bytes(source.read_bytes(), subject["source"], "post-invocation source")'));
+ ck("blocked dependencies and failed partial retention",main.includes('status="BLOCKED_BY_FAILED_SUBJECT"')&&main.includes('"PARTIAL_UNACCEPTED.olean.bin"')&&main.includes('"OFFICIAL_COMPILE_FAILED"')&&main.includes('"OFFICIAL_AXIOM_OUTPUT_REJECTED"'));
+ ck("exact total inline limits",eq(constants.INLINE_COPY_LIMITS,{stdio:4194304,original_object_envelope:2097152})&&eq(constants.INLINE_COPY_BYTES,{stdio:0,original_object_envelope:0}));
+ ck("inline limit before read and increment",emit.indexOf('if size > INLINE_COPY_LIMITS[bucket] - INLINE_COPY_BYTES[bucket]:')<emit.indexOf("data = path.read_bytes()")&&emit.indexOf("INLINE_COPY_BYTES[bucket] += len(data)")<emit.indexOf('emit("P196_Z4579_PHASE27_RETAINED_BEGIN_BASE64="'));
+ ck("oversize remains complete artifact",emit.includes('"COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY"')&&emit.includes('"AGGREGATE_INLINE_COPY_LIMIT"'));
+ let cfg=clone(x.baseline_config);
+ for(const[i,o]of x.template.configuration.operations.entries()){let obj=cfg;for(const k of o.path.slice(0,-1))obj=obj[k];const k=o.path.at(-1);ck("config step input "+i,o.op==="add"?!Object.hasOwn(obj,k):eq(obj[k],o.before));obj[k]=clone(o.after);}
+ ck("complete initial template forward",eq(cfg,x.initial_config)&&eq(pin(JSON.stringify(cfg,null,2)+"\n"),x.template.configuration.current));
+ for(const[i,o]of [...x.template.configuration.operations].reverse().entries()){let obj=cfg;for(const k of o.path.slice(0,-1))obj=obj[k];const k=o.path.at(-1);ck("config reverse input "+i,eq(obj[k],o.after));if(o.op==="add")delete obj[k];else obj[k]=clone(o.before);}
+ ck("complete baseline template inverse",eq(cfg,x.baseline_config)&&eq(pin(JSON.stringify(cfg,null,2)+"\n"),x.template.configuration.baseline));
+ let w=x.baseline_workflow;for(const[i,o]of x.template.workflow.operations.entries()){ck("workflow full input "+i,w===o.before&&eq(pin(w),o.before_pin));w=o.after;ck("workflow full output "+i,eq(pin(w),o.after_pin));}ck("workflow whole forward",w===x.workflow);for(const o of [...x.template.workflow.operations].reverse())w=o.before;ck("workflow whole inverse",w===x.baseline_workflow);
+ ck("workflow four steps",x.workflow.split("      - name:").length-1===4);ck("workflow read-only permission",x.workflow.includes("permissions:\n  contents: read\n")&&!/contents:\s*write/.test(x.workflow));ck("workflow dedicated branch and no rerun",x.workflow.includes("      - ci/494839-z4579-phase27-source-verification")&&x.workflow.includes('os.environ["GITHUB_RUN_ATTEMPT"] != "1"'));
+ ck("workflow37 mandatory",x.workflow.includes('cfg["required_synthetic_tests"] != 37')&&x.workflow.includes("run 37 synthetic controller cases"));
+ ck("fixture120sec2GiB",x.workflow.includes("120s python3")&&x.workflow.includes("2147483648, 2147483648"));
+ ck("controller185min/job200min",x.workflow.includes("timeout-minutes: 200")&&x.workflow.includes("185m python3"));
+ ck("always complete artifact plus new library",x.workflow.includes("if: always()")&&x.workflow.includes("/p196-z4579-phase27-source-work/new-lib/")&&x.workflow.includes("overwrite: false")&&x.workflow.includes("retention-days: 90"));
+ ck("inert invalid final binding",x.initial_config.ready===false&&x.workflow.includes("INVALID_FINAL_INPUTS_SHA256_PENDING"));
+ return{schema:"p196-native218-independent-structural-comparison-v1",checks,check_count:checks.length,failures:checks.filter(r=>!r.passed),function_records:records,constants,subjects,selected_modules:selected,current_source:pin(x.current),metadata_only:true,subject_execution:0,fixture_execution:0,original_payload_reads:0};
+}

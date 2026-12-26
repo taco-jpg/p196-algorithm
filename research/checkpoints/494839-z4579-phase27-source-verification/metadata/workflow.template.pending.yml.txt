@@ -1,0 +1,125 @@
+name: Z4, Z5, Z7, Z9 and Phase27 source verification
+"on":
+  push:
+    branches:
+      - ci/494839-z4579-phase27-source-verification
+permissions:
+  contents: read
+concurrency:
+  group: p196-z4579-phase27-source-verification
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 200
+    env:
+      P196_INPUTS_SHA256: INVALID_FINAL_INPUTS_SHA256_PENDING
+      GIT_CONFIG_COUNT: "3"
+      GIT_CONFIG_KEY_0: core.packedGitWindowSize
+      GIT_CONFIG_VALUE_0: 1m
+      GIT_CONFIG_KEY_1: core.packedGitLimit
+      GIT_CONFIG_VALUE_1: 32m
+      GIT_CONFIG_KEY_2: pack.deltaCacheSize
+      GIT_CONFIG_VALUE_2: 8m
+    steps:
+      - name: Check out the exact activation and its two ancestors
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/checkpoints/494839-z4579-phase27-source-verification/
+            /.github/workflows/p196_z4579_phase27_source_verification.yml
+      - name: Verify frozen files and run 37 synthetic controller cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-z4579-phase27-source-fixtures" "$RUNNER_TEMP/p196-z4579-phase27-source-control"
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          gate = Path("research/checkpoints/494839-z4579-phase27-source-verification/gate")
+          raw = (gate / "INPUTS.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest() != os.environ["P196_INPUTS_SHA256"]:
+              raise RuntimeError("workflow INPUTS digest")
+          cfg = json.loads(raw)
+          if cfg["ready"] is not True or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
+              raise RuntimeError("inert or repeated invocation refused")
+          def verify(data, pin):
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+                        "git_blob": hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()}
+              if any(actual[k] != pin[k] for k in ("bytes", "sha256", "git_blob")):
+                  raise RuntimeError("frozen file pin")
+          for filename, field in (("controller.py", "controller"), ("tests.py", "tests"), ("RESTORATION.json", "restoration"), ("OFFICIAL_AUTHENTICATION_BASIS.json", "official_success_authentication_basis"), ("COMPLETED_OFFICIAL_ORIGINALS.json", "completed_official_originals"), ("COMPLETED_OFFICIAL_RESULT.json", "completed_official_result"), ("COMPLETED_OFFICIAL_AUTHENTICATION.json", "completed_official_authentication"), ("COMPLETED_OFFICIAL_CUSTODY.json", "completed_official_custody"), ("COMPLETED_OFFICIAL_PUBLICATION.json", "completed_official_publication")):
+              verify((gate / filename).read_bytes(), cfg[field])
+          manifest = json.loads((gate / "RESTORATION.json").read_bytes())
+          root = gate.parent
+          for subject in manifest["subjects"]:
+              verify((root / subject["stored_source"]).read_bytes(), subject["source"])
+          if cfg["required_synthetic_tests"] != 37:
+              raise RuntimeError("synthetic case count")
+          print("Exact controller, fixture, restoration and 218 frozen z4, z5, z7, z9 and Phase27 source bytes verified.")
+          PY
+          set +e
+          timeout --signal=TERM --kill-after=5s 120s python3 - \
+            research/checkpoints/494839-z4579-phase27-source-verification/gate/tests.py \
+            --report "$RUNNER_TEMP/p196-z4579-phase27-source-fixtures/RESULT.json" \
+            >"$RUNNER_TEMP/p196-z4579-phase27-source-fixtures/STDOUT.txt" \
+            2>"$RUNNER_TEMP/p196-z4579-phase27-source-fixtures/STDERR.txt" <<'PY'
+          import os, resource, sys
+          resource.setrlimit(resource.RLIMIT_AS, (2147483648, 2147483648))
+          resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+          os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
+          PY
+          fixture_rc=$?
+          set -e
+          cat "$RUNNER_TEMP/p196-z4579-phase27-source-fixtures/STDOUT.txt"
+          cat "$RUNNER_TEMP/p196-z4579-phase27-source-fixtures/STDERR.txt" >&2
+          exit "$fixture_rc"
+      - name: Restore exact original imports and verify only the 218 frozen z4, z5, z7, z9 and Phase27 subjects
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          controller_started=$(date +%s)
+          set +e
+          timeout --signal=TERM --kill-after=15s 185m python3 \
+            research/checkpoints/494839-z4579-phase27-source-verification/gate/controller.py \
+            >"$RUNNER_TEMP/p196-z4579-phase27-source-control/STDOUT.txt" \
+            2>"$RUNNER_TEMP/p196-z4579-phase27-source-control/STDERR.txt"
+          controller_rc=$?
+          set -e
+          python3 - "$controller_rc" "$controller_started" <<'PY'
+          import hashlib, json, os, sys, time
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "p196-z4579-phase27-source-control"
+          def pin(path):
+              data = path.read_bytes()
+              return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          record = {"schema": "p196-cp114-outer-controller-process-v1",
+                    "returncode": int(sys.argv[1]), "elapsed_seconds": time.time()-int(sys.argv[2]),
+                    "wall_limit_minutes": 185, "kill_grace_seconds": 15,
+                    "stdout": pin(root/"STDOUT.txt"), "stderr": pin(root/"STDERR.txt"),
+                    "run_id": os.environ["GITHUB_RUN_ID"], "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
+          (root/"PROCESS.json").write_text(json.dumps(record, indent=2)+"\n")
+          PY
+          cat "$RUNNER_TEMP/p196-z4579-phase27-source-control/STDOUT.txt"
+          cat "$RUNNER_TEMP/p196-z4579-phase27-source-control/STDERR.txt" >&2
+          exit "$controller_rc"
+      - name: Preserve all receipts, complete logs and original new outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: p196-z4579-phase27-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-z4579-phase27-source-fixtures/
+            ${{ runner.temp }}/p196-z4579-phase27-source-control/
+            ${{ runner.temp }}/p196-z4579-phase27-source-evidence/
+            ${{ runner.temp }}/p196-z4579-phase27-source-work/new-lib/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+          overwrite: false
