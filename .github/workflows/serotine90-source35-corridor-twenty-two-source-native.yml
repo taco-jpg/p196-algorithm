@@ -1,0 +1,180 @@
+name: Recover Serotine90 fixed22 corridor from original285 compiled caches
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+    paths:
+      - .github/workflows/serotine90-source35-corridor-twenty-two-source-native.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-corridor22-original285
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /AGENTS.md
+            **/AGENTS.md
+            /lean/
+            /tools/
+            /.github/workflows/verify.yml
+            /.github/workflows/serotine90-source35-corridor-twenty-two-source-native.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/
+            /research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-scope/
+            /research/checkpoints/serotine90-zero-gap-predecessor/source35-next-growing-output/native285-helper-repair/
+      - name: Check the exact current source contract before any parent intake
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os, re
+          from pathlib import Path
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          root = Path.cwd().resolve(strict=True)
+          packet = root / "research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native"
+          pins = {
+              "Registry.json": "70794ade0c79891d5177c8f703eba0b1626d659f",
+              "check.py": "db86496fe6c1f85fa3b86189eec91c53f645b4ee",
+              "collect_evidence.py": "a2461b23bab748f519ef371411895c2c96e3a1fa",
+              "corridor_inputs.py": "46312771e7f279337d39cb422c712fb9e6918bb4",
+              "fetch_original285.py": "d9d737f17653bd6cefb94f52ae09dc3fb31969bc",
+              "original279-spec.json": "b4f0f47b992e18c52b7aa78f2aad3fee95bdafe8",
+              "original279_authority.py": "4cda97337d38213786ef5ecea50df937a8d02644",
+              "original285-provider.json": "1d1641c9cb59fa906e9e9c22e1374397e38908df",
+              "original285-spec.json": "fab7616b8d010504afbe8e67e44915d95465dc6e",
+              "original285_authority.py": "a2af43a8b2a9ab49d2fd90ece2de0a97fad2d4c6",
+              "preflight.py": "30b6d09726e9c6d86fa7545ebd17b496b1fe8c61",
+              "run_imported_audits.py": "f4da2bbd97a7d288ef63b0b68faaebc88fc1d96e",
+              "target_constants.py": "c870d40938435d18cebd60da59de5ccb1a3f77a4",
+              "restore_inputs.py": "13c72a90d46f987b8653aa9e043eca76b231b31b"
+          }
+          for name, expected in pins.items():
+              path = packet / name
+              assert path.is_file() and not path.is_symlink()
+              assert path.resolve(strict=True).relative_to(packet).as_posix() == name
+              raw = path.read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              assert actual == expected, name
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          manifest = json.loads((packet / "candidate-inputs.json").read_text(encoding="utf-8"))
+          assert isinstance(manifest["base_commit"], str) and re.fullmatch("[0-9a-f]{40}", manifest["base_commit"])
+          assert manifest["restorer_source_git_blob"] == pins["restore_inputs.py"]
+          assert manifest["helper_blobs"] == {name: pin for name, pin in pins.items()
+                                              if name != "restore_inputs.py"}
+          loader = importlib.util.spec_from_file_location("corridor22_workflow_source_gate", packet / "restore_inputs.py")
+          assert loader is not None and loader.loader is not None
+          t = importlib.util.module_from_spec(loader)
+          loader.loader.exec_module(t)
+          assert manifest == t.expected_manifest(pins["restore_inputs.py"], manifest["base_commit"])
+          t.require_application_target_pins()
+          t.require_bound_parent_spec()
+          assert manifest["expected_new_builds"] == 1 and manifest["expected_first_replays"] == 22
+          assert manifest["expected_full_endpoints"] == 24 and manifest["expected_explicit_arguments"] == 382
+          assert manifest["expected_retained_products"] == 105 and manifest["expected_final_products"] == 259
+          assert manifest["expected_compiled_cache_modules"] == 21 and manifest["expected_compiled_cache_products"] == 147
+          assert manifest["expected_protected_products"] == 252 and manifest["expected_new_build_products"] == 7
+          parent = manifest["current_acquisition_carrier"]
+          assert manifest["compiler_observation_contract"]["timeout_seconds"] == 30
+          assert parent["artifact"]["id"] == 17930293016
+          assert parent["artifact"]["bytes"] == 2432071468
+          assert parent["artifact"]["sha256"] == "d3e8b62cb02ce8c6cecf1626da5f1c1b2dedef1a9aada7427dfe825f2bd3e352"
+          assert parent["source_commit"] == "b36eb89c0e307a72a113fda418a4e5722a0d23ed"
+          assert parent["run_id"] == 51995312297 and parent["job_id"] == 160762692899
+          assert parent["payload_files"] == 401 and parent["zip_files"] == 402
+          assert len(parent["missing"]) == 12 and parent["custody_errors"] == []
+          assert parent["terminal_conclusion"] == "failure"
+          assert manifest["genuine_current279_baseline_ledger"]["bytes"] == 11937
+          assert manifest["expected_installed_files_including_genuine_ledger"] == 253
+          assert manifest["retained_modules"] == t.APPLICATION_ACCEPTED_MODULES
+          assert manifest["expected_retained_modules"] == 15 and manifest["expected_imported_modules"] == 13
+          assert manifest["expected_mathematical_source_closure"] == 35
+          assert manifest["expected_custody_source_graph"] == 37
+          assert manifest["original279_root_acceptance"] == "302d142cf6259a15500b69c0519dc42356ad54c5"
+          assert manifest["original279_independent_acceptance"] == "1c35282286feac1da1c7ea3cbdfc0f50e5e6c32c"
+          assert manifest["old_original_provider_acquisitions"] == manifest["separate_capsule_acquisitions"] == 0
+          assert manifest["current_parent_acquisitions"] == manifest["original285_acquisitions"] == 1
+          assert manifest["original279_acquisitions"] == 0
+          assert manifest["historical_semantic_controller_calls"] == 0
+          assert manifest["resource_limits"] == {
+              "restore_wall_seconds": 300, "native_wall_seconds": 1800,
+              "native_cpu_seconds": 1800, "virtual_memory_kib": 8388608,
+              "imported_audit_wall_seconds": 900, "audit_file_wall_seconds": 60,
+              "lean_num_threads": 1}
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+              stream.write("BASE_COMMIT=" + manifest["base_commit"] + "\n")
+          PY
+      - name: Require the exact25-path activation and24 full public statements
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/preflight.py
+      - name: Install the pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/serotine90-corridor22-elan-init.sh"
+          curl --fail --show-error --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 90 --connect-timeout 15 --max-time 45 --output "$installer" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+          sh "$installer" -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          test -x "$HOME/.elan/bin/lean"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Record the exact compiler version and both raw streams before any parent intake
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/restore_inputs.py check_compiler
+      - name: Acquire original285 once and authenticate every member and complete inner279 bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/fetch_original285.py
+      - name: Authenticate accepted279 and21 compiled-only sets before restoring252 products with the genuine ledger
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/restore_inputs.py prepare_restore_admit
+      - name: Run unchanged canonical verification for one repaired build and22 FIRST replays
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1800
+          timeout 1800 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-source35-corridor-twenty-two-source-native-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-source35-corridor-twenty-two-source-native-verification.log"
+      - name: Check24 full imported statements across22 files without writing product objects
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 900
+          timeout 900 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/run_imported_audits.py
+      - name: Freshly reauthenticate original285 and retained279 inputs and preserve252 installed and259 final products
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/check.py
+      - name: Retain complete original285 and its inner279 bytes with all raw current evidence
+        if: always()
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/collect_evidence.py
+      - name: Upload complete original custody and fixed22 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-source35-corridor-twenty-two-source-native-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-source35-corridor-twenty-two-source-native-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
