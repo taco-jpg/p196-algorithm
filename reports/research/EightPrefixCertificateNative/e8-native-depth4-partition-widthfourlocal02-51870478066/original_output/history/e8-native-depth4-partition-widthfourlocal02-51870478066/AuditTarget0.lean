@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkWidthFourLocalCountercontrol
+#print axioms NeutralNineCap.EightBulkWidthFourLocalCountercontrol.family_local_countercontrol
+#print axioms NeutralNineCap.EightBulkWidthFourLocalCountercontrol.every_residue_has_local_countercontrol
