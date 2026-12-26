@@ -1,0 +1,239 @@
+"""Prepare a distinct five-module canonical candidate; metadata only."""
+from pathlib import Path
+import ast,copy,hashlib,json,os,re,traceback
+D=Path('/workspace/library-files/.scratch-d64b-general85-five-followons')
+I=Path('/workspace/library-files/.scratch-d64b-general85-seven-followons/completed_canonical')
+S=I.parent
+OLD='research/checkpoints/d64b-general85-seven-followons'
+C='research/checkpoints/d64b-general85-five-followons'
+WF='.github/workflows/research-d64b-general85-phase53-head-lower.yml'
+PROJECT='N228ClosingPrefix85FiveFollowons'
+checks=[];reads={};files={};baseline={};baseline_origins={}
+def pin(b):
+ if isinstance(b,str):b=b.encode()
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def same(a,b):return all(a[k]==b[k] for k in ('bytes','sha256','git_blob'))
+def ck(ok,label,detail=None):
+ checks.append({'check':label,'passed':bool(ok),'detail':detail})
+ if not ok:raise AssertionError(label)
+def raw(path,expected=None):
+ b=Path(path).read_bytes();p=pin(b)
+ if expected:ck(same(p,expected),'exact physical input '+str(path))
+ reads[str(path)]=p
+ return b
+def js(path,expected=None):
+ b=raw(path,expected)
+ return json.loads(b),b
+def enc(x):return (json.dumps(x,indent=2,ensure_ascii=True)+'\n').encode()
+def put(path,b):
+ if isinstance(b,str):b=b.encode()
+ ck(path not in files,'unique candidate path '+path);files[path]=b
+ return pin(b)
+def ev(name,path,expected=None):return put(C+'/'+name,raw(path,expected))
+def imports(t):return [n for line in t.splitlines() if line.startswith('import ') for n in line[7:].split()]
+def public_names(t):return set(re.findall(r'^(?:theorem|def|abbrev|structure|inductive)\s+([A-Za-z0-9_]+)\b',t,re.M))
+def edit(text,edits,kind):
+ original=text;groups=[]
+ for label,a,b,n in edits:
+  ck(text.count(a)==n,kind+' occurrence '+label,{'expected':n,'actual':text.count(a)})
+  inp=pin(text);text=text.replace(a,b);groups.append({'label':label,'before':a,'after':b,'count':n,'input':inp,'output':pin(text)})
+ inv=text
+ for row in reversed(groups):
+  ck(inv.count(row['after'])==row['count'],kind+' inverse occurrence '+row['label'])
+  inv=inv.replace(row['after'],row['before'])
+ ck(inv==original,kind+' full inverse')
+ return text,groups
+def main():
+ ck(not (D/'payload').exists() and not (D/'preparation_manifest.json').exists(),'new preparation output absent')
+ cfg,cb=js(D/'preparation_inputs.json',{'git_blob':'f18200958dffbebaaa377b7310f3f3db975f7f46','sha256':'4fc634419db10c038b7b71e58e73c250bc09a7f3de9d22b1d4efec8dc201f4e4','bytes':16159})
+ PARENT=cfg['parent_commit'];TREE=cfg['parent_tree'];BRANCH=cfg['branch']
+ h,hb=js(I/'publication/accepted_handoff.json',cfg['accepted_handoff'])
+ p,pb=js(I/'publication/publication_receipt.json',cfg['publication'])
+ m,mb=js(I/'payload'/OLD/'manifest.json',h['manifest'])
+ prior_cl,prior_clb=js(I/'payload'/OLD/'source_closure.json',h['source_closure'])
+ cp,cpb=js(S/'repair03/final_controls_packet.json',cfg['parent_canonical_packet'])
+ isolation,israw=js(S/'repair03/independent_controls_review.json',cfg['parent_canonical_peer'])
+ ck(h['status']=='ACCEPTED_EXACT_CANONICAL_LEAN_AND_LOCAL_ARTIFACT_WITH_INDEPENDENT_ACTUAL_REVIEW','accepted exact handoff status')
+ ck((h['source_commit'],h['source_tree'],h['branch'])==(PARENT,TREE,BRANCH),'accepted tuple')
+ ck(p['status']=='PUBLISHED_EXACT_READBACK' and p['exact_body_readback'] is True and p['comments_created']==1,'actual exact additive publication')
+ ck(same(p['accepted_handoff'],cfg['accepted_handoff']) and p['canonical_commit']==PARENT,'publication active accepted handoff')
+ ck(h['publication_status']=='PREPARED_NOT_YET_POSTED','immutable earlier publication field preserved')
+ g,gb=js(I/'validated_gate.json',h['evidence']['validated_gate'])
+ e,eb=js(I/'validation_execution.json',h['evidence']['execution'])
+ q,qb=js(I/'reviews/independent_actual_artifact_review.json',h['evidence']['independent_actual_peer'])
+ ck(g['status']=='PASS_EXACT_REMOTE_CANONICAL_BUILD_REPLAY_AND_AXIOMS','active gate status')
+ ck(e['status']=='PASS' and e['validator_runs']==1 and e['validator_returncode']==0 and e['failure'] is None,'one actual owner validation')
+ ck(q['status']=='PASS' and q['acceptance']['owner_freeze_and_publication_unblocked'] is True,'active independent actual PASS')
+ for label,row,keys in [('gate',g,('run_id','job_id','artifact_id')),('execution',e,('canonical_run_id','canonical_job_id','canonical_artifact_id')),('peer',q,('run_id','job_id','artifact_id'))]:
+  ck(row['source_commit']==PARENT,'active accepted source commit '+label)
+  ck([row[k] for k in keys]==[51882033604,160403395907,17885858055],'active actual IDs '+label)
+ ck(e['gate']['sha256']==pin(gb)['sha256'],'execution active gate hash')
+ ck(q['validated_gate_sha256']==pin(gb)['sha256'] and q['validation_execution_sha256']==pin(eb)['sha256'],'peer active gate and execution hashes')
+ ck(same(q['gate'],pin(gb)) and same(q['execution'],pin(eb)),'peer exact active role identities')
+ ck(same(p['gate'],pin(gb)) and same(p['execution'],pin(eb)) and same(p['independent_actual_artifact_review'],pin(qb)),'publication active actual roles')
+ ck(g['source_closure_manifest']['sha256']==pin(mb)['sha256'],'gate active canonical manifest')
+ ck(sorted(g['allowed_axioms'])==sorted(m['allowed_axioms'])==['Classical.choice','Quot.sound','propext'],'exact axiom policy without duplicates')
+ ck(g['closure_source_byte_bindings_checked']==111 and g['fresh_official_replays']==7 and g['endpoints_audited']==25,'complete accepted111 actual evidence')
+ ck(cp['candidate_commit']==isolation['candidate_commit']==PARENT and cp['candidate_tree']==isolation['candidate_tree']==TREE,'reviewed accepted parent tree')
+ ck(isolation['status']=='PASS' and same(isolation['reviewed_packet'],pin(cpb)),'exact parent canonical peer role')
+ roles={}
+ for name,b in [('canonical_manifest',mb),('source_closure_manifest',prior_clb),('accepted_handoff',hb),('publication',pb),('gate',gb),('execution',eb),('peer',qb),('canonical_controls_peer',israw)]:
+  roles[name]=put(C+'/accepted_seven/'+name+'.json',b)
+ roles['publication_body']=ev('accepted_seven/publication_body.md',I/'publication/result_comment.md',p['body'])
+ trees={}
+ for cache in cfg['tree_caches']:
+  x,xb=js(cache['path'],cache)
+  for sha,t in x[cache['field']].items():
+   ck(t['sha']==sha and not t.get('truncated',False),'untruncated cached tree '+sha)
+   rows=t['tree'];ck(len({r['path'] for r in rows})==len(rows),'unique tree entries '+sha)
+   ck(all('/' not in r['path'] for r in rows),'nonrecursive raw tree '+sha)
+   data=b''
+   for r in sorted(rows,key=lambda z:(z['path']+('/' if z['type']=='tree' else '')).encode()):
+    data+=r['mode'].lstrip('0').encode()+b' '+r['path'].encode()+b'\0'+bytes.fromhex(r['sha'])
+   ck(hashlib.sha1(b'tree '+str(len(data)).encode()+b'\0'+data).hexdigest()==sha,'raw Git tree recomputes '+sha)
+   if sha in trees:
+    ck([(r['path'],r['mode'],r['type'],r['sha']) for r in trees[sha]['tree']]==[(r['path'],r['mode'],r['type'],r['sha']) for r in rows],'duplicate cache same tree entries '+sha)
+   trees[sha]=t
+ used=set();bindings={}
+ def lookup(path,tree=TREE):
+  cur=tree;parts=path.split('/')
+  for i,part in enumerate(parts):
+   ck(cur in trees,'cached tree available '+path+' @ '+cur);used.add(cur)
+   row=next((r for r in trees[cur]['tree'] if r['path']==part),None)
+   if row is None:return None
+   if i<len(parts)-1:ck(row['type']=='tree','path intermediate tree '+path);cur=row['sha']
+  return row
+ ck(len(m['modules'])==111 and set(prior_cl['modules'])==set(m['modules']),'all111 accepted baseline names')
+ modules={}
+ for name,row in m['modules'].items():
+  origin=I/'payload'/row['path'];b=raw(origin,row)
+  ck(imports(b.decode())==row['imports'],'baseline exact imports '+name)
+  actual=lookup(row['path']);ck(actual is not None and actual['sha']==row['git_blob'],'actual accepted source leaf '+name)
+  bindings[row['path']]=actual;baseline[row['path']]=b;baseline_origins[row['path']]=origin
+  modules[name]={k:copy.deepcopy(row[k]) for k in ['module','path','bytes','sha256','git_blob','imports']}
+  modules[name].update(present_in_pinned_base=True,origin={'kind':'exact_accepted_seven_parent','source_commit':PARENT,'source_tree':TREE,'canonical_manifest':pin(mb),'gate':roles['gate'],'peer':roles['peer']})
+ new=[];peers={};source_packets={};peer_schemas={}
+ for row in cfg['sources']:
+  name=row['module'];short=name.rsplit('.',1)[1];path='lean/'+name.replace('.','/')+'.lean'
+  ck(name not in modules,'new module not in accepted baseline '+name)
+  b=raw(row['source']['path'],row['source']);pr,prb=js(row['peer']['path'],row['peer'])
+  packet,packetb=js(row['packet']['path'],row['packet'])
+  ck(pr['status']==row['peer_status'],'exact supported source peer status '+name)
+  ck(same(pr['source'],pin(b)),'active source peer identity '+name)
+  if name!='P196.N228ClosingPrefix85.Phase40RemainingSources':
+   ck(pr['source_module']==name and same(pr['source_packet'],pin(packetb)),'explicit source peer module and packet '+name)
+  else:
+   ck(pr['status']=='PASS_SOURCE_API_ONLY_NOT_COMPILER_ACCEPTANCE' and same(pr['packet'],pin(packetb)),'Phase40 supported root peer packet schema')
+  ck(imports(b.decode())==row['imports'],'new exact source imports '+name)
+  ck(lookup(path) is None,'new source absent from accepted parent '+name);bindings[path]=None
+  peers[name]=put(C+'/source_reviews/'+short+'.json',prb)
+  source_packets[name]=put(C+'/source_packets/'+short+'.json',packetb)
+  peer_schemas[name]={'status':pr['status'],'source_role':'source','packet_role':'packet' if name.endswith('.Phase40RemainingSources') else 'source_packet','canonical_acceptance_claimed':False}
+  put(path,b);new.append(name)
+  modules[name]={'module':name,'path':path,**pin(b),'imports':imports(b.decode()),'present_in_pinned_base':False,'origin':{'kind':'source_API_reviewed_canonical_required','peer':peers[name],'source_packet':source_packets[name]}}
+ ck(len(modules)==116 and len(new)==5,'116 closure and five new sources')
+ ck(all(not n.endswith('.Phase41FourSources') for n in modules),'post116 Phase41 excluded')
+ order=[];active=set();done=set();ext=set()
+ def visit(name):
+  ck(name not in active,'acyclic import walk '+name)
+  if name in done:return
+  active.add(name)
+  for dep in modules[name]['imports']:
+   if dep.startswith('P196.'):ck(dep in modules,'complete local import '+name+' -> '+dep);visit(dep)
+   else:ext.add(dep)
+  active.remove(name);done.add(name);order.append(name)
+ for name in new:visit(name)
+ ck(done==set(modules),'all116 sources reachable from exact five roots')
+ ck(ext==set(m['external_imports']),'external imports unchanged')
+ endpoints=[];emap={}
+ for row in cfg['sources']:
+  name=row['module'];txt=files[modules[name]['path']].decode();audits=re.findall(r'^#print axioms ([A-Za-z0-9_.]+)\s*$',txt,re.M)
+  ck(audits==row['audits'],'source audit list unchanged '+name)
+  for ep in audits:
+   if '.' not in ep:ep='N228ClosingPrefix85.'+ep
+   ck(ep not in emap and ep.rsplit('.',1)[1] in public_names(txt),'unique actual audit declaration '+ep)
+   endpoints.append(ep);emap[ep]=name
+ finals=[ep for ep in endpoints if ep.startswith('N228ClosingPrefix85.first228_')]
+ ck(len(endpoints)==16 and len(finals)==10,'16 audits and10 original finals')
+ scope='Five necessary original phase40-47 predecessor-source and local-exclusion continuations retain all actual same-word edges, full borders, bounded arbitrary finite tails, carry correlations and three independent laps. No whole85 exclusion, global First228 decision, cycle existence, original196 entry or runtime-model equivalence is claimed.'
+ entry={'id':PROJECT,'title':'Five exact earlier-source restrictions for the original phase50 prefix6,9 route','scope':scope,'roots':new,'modules':order,'endpoints':endpoints,'endpoint_modules':emap}
+ regpath='lean/registry.d/'+PROJECT+'.json';regraw=enc({PROJECT:entry});regpin=put(regpath,regraw)
+ ck(lookup(regpath) is None,'new registry absent');bindings[regpath]=None
+ registry={regpath:{**regpin,'project':PROJECT,'entry':entry}}
+ curwf=lookup('.github/workflows');ck(curwf is not None,'accepted workflow directory exists')
+ workflow_rows={r['path']:r for r in trees[curwf['sha']]['tree']};owned=WF.rsplit('/',1)[1]
+ ck(len(workflow_rows)==35 and owned in workflow_rows,'35 inherited workflows and one owned replacement')
+ ck(workflow_rows[owned]['sha']==h['canonical_controls']['workflow']['git_blob'],'accepted owned workflow identity')
+ for role in ['manifest','source_closure','collector','preflight','workflow']:
+  ck(same(cp['controls'][role],h['canonical_controls'][role]) and same(isolation['controls'][role],h['canonical_controls'][role]),'accepted controls complete identity '+role)
+ tools={}
+ for path,gsha in {**{'tools/'+k:v for k,v in m['unchanged_tools_git_blobs'].items()},**{'lean/'+k:v for k,v in m['unchanged_lean_inputs_git_blobs'].items()}}.items():
+  origin=I/'payload'/path;b=raw(origin);ck(pin(b)['git_blob']==gsha,'unchanged tool/input '+path)
+  actual=lookup(path);ck(actual is not None and actual['sha']==gsha,'actual accepted tool/input '+path)
+  tools[path]=pin(b);baseline[path]=b;baseline_origins[path]=origin;bindings[path]=actual
+ ck(pin(baseline['tools/verify.py'])['sha256']==m['canonical_verifier_sha256'],'canonical verifier unchanged')
+ bindings[WF]=lookup(WF);templates={}
+ for name,path,role in [('collect.py',I/'payload'/OLD/'collect.py','collector'),('preflight.py',I/'payload'/OLD/'preflight.py','preflight'),('workflow.yml',I/'payload'/WF,'workflow')]:
+  b=raw(path,h['canonical_controls'][role]);templates[name]=b.decode();put(C+'/templates/'+name+'.txt',b)
+ collector,ce=edit(templates['collect.py'],[
+  ('receipt scope','d64b-general85-seven-followons','d64b-general85-five-followons',1),
+  ('selected replay count',"assert replay['module_count']==7","assert replay['module_count']==5",1),
+  ('complete replay partition',"assert replay['requested_replay_count']+replay['accepted_unchanged_count']==7","assert replay['requested_replay_count']+replay['accepted_unchanged_count']==5",1),
+  ('five required fresh',"assert replay['requested_replay_count']>=7","assert replay['requested_replay_count']>=5",1),
+  ('selected build count',"assert r['phases']['build']['selected_module_count']==7","assert r['phases']['build']['selected_module_count']==5",1),
+  ('audit count',"assert r['phases']['axioms']['endpoint_entries_checked']==25","assert r['phases']['axioms']['endpoint_entries_checked']==16",1)],'collector')
+ workflow,we=edit(templates['workflow.yml'],[
+  ('receipt control artifact scope','d64b-general85-seven-followons','d64b-general85-five-followons',templates['workflow.yml'].count('d64b-general85-seven-followons')),
+  ('isolated concurrency suffix','-da5538d1','-44c6160b',1),
+  ('accepted comparison base','4f42a0cec6a5b3a9cf5f5905b1a0d5d283656584',PARENT,2)],'workflow')
+ preflight,pe=edit(templates['preflight.py'],[
+  ('receipt scope','d64b-general85-seven-followons','d64b-general85-five-followons',1),
+  ('accepted prerequisite role','Exact accepted late-ten prerequisite acceptance remains pending','Exact accepted SEVEN prerequisite acceptance remains pending',1)],'preflight scope')
+ ck('branches: ['+BRANCH+']' in workflow,'same exact owned branch trigger')
+ ck(workflow.split('          restore-keys: |')[1].split('      - name:')[0]==templates['workflow.yml'].split('          restore-keys: |')[1].split('      - name:')[0],'nine restore keys unchanged')
+ ck('fetch-depth: 5' in workflow and 'ulimit -v 8388608' in workflow and 'ulimit -t 1200' in workflow and 'timeout-minutes: 180' in workflow and 'KERNEL_REPLAY_BUDGET_MIN: "90"' in workflow,'checkout and resource limits unchanged')
+ ck("assert replay['accepted_unchanged_count']<=0" in collector,'selected reuse remains zero')
+ ast.parse(collector);ast.parse(preflight);put(C+'/collect.py',collector);put(WF,workflow)
+ adaptation={'schema':'p196-general85-five-control-specialization-v1','status':'EXACT_LITERAL_INVERSES_CANONICAL_REQUIRED','accepted_template_commit':PARENT,'accepted_template_manifest':pin(mb),'templates':{k:pin(v) for k,v in templates.items()},'edits':{'collector':ce,'workflow':we,'preflight_scope':pe},'exact_groups':{'collector':len(ce),'workflow':len(we),'preflight_scope':len(pe),'final_manifest_identity':1},'unchanged_verifier_and_resources':True,'fetch_depth':5,'same_owned_branch':BRANCH,'all_five_modules_each_required_fresh':True}
+ put(C+'/control_specialization.json',enc(adaptation))
+ rebind={'schema':'p196-general85-five-accepted-baseline-rebind-v1','status':'EXACT_ACCEPTED111_NEW_CANONICAL_GATE_REQUIRED','accepted_parent':PARENT,'accepted_parent_tree':TREE,'accepted_manifest':pin(mb),'accepted_roles':roles,'all111_source_identities_unchanged':True,'all_three_compiled_seven_repairs_retained':h['consumed_history']['current_compiled_repairs'],'new_modules':new,'new_source_peer_schemas':peer_schemas,'parent_acceptance_hold':False,'canonical_acceptance_pending':True,'compiler_or_native_queries':0}
+ put(C+'/accepted_parent_rebind.json',enc(rebind))
+ binding={'schema':'p196-general85-five-parent-path-binding-v1','source_commit':PARENT,'source_tree':TREE,'retained_cache_inputs':cfg['tree_caches'],'recomputed_raw_tree_count':len(trees),'used_tree_count':len(used),'paths':bindings,'all_five_new_source_paths_absent':True,'new_registry_absent':True,'workflow_inventory':{'count':35,'owned':WF,'unchanged_excluded':34,'current':workflow_rows,'prior_exact_raw_body_review':pin(israw),'prior_reviewed_source_tree':TREE,'fresh_raw_body_reads_of_unchanged_workflows':0},'unchanged_tools_and_Lean_inputs':tools}
+ put(C+'/accepted_parent_binding.json',enc(binding))
+ counts=cfg['scope'];ck(counts=={'closure':116,'baseline':111,'selected':5,'new_math':5,'required_fresh':5,'reuse_max':0,'audits':16,'finals':10},'exact frozen five-source counts')
+ closure={'schema':'p196-general85-five-source-closure-v1','status':'EXACT_ACCEPTED_PARENT_NEW_CANONICAL_GATE_REQUIRED','owner':'/root/dedup_and_closure','repository':m['repository'],'branch':BRANCH,'canonical_parent':PARENT,'canonical_parent_tree':TREE,'canonical_base':PARENT,'canonical_base_tree':TREE,'modules':modules,'topological_order':order,'baseline_modules':[n for n in order if n not in new],'selected_modules':new,'mathematically_new_modules':new,'required_fresh_modules':new,'already_checked_selected_modules':[],'roots':new,'external_imports':sorted(ext),'source_peers':peers,'source_packets':source_packets,'registry_fragments':registry,'required_final_endpoints':finals,'scope':scope,'accepted_components':{'seven':roles},'accepted_components_bound':True,'counts':counts,'parent_acceptance_hold':False,'new_canonical_acceptance_hold':True,'superseded_unprepared_plans':[114,115],'post116_Phase41FourSources_excluded':True,'compiler_invocations':0,'predicate_evaluations':0,'native_queries':0,'P196_status':'UNRESOLVED'}
+ closure_raw=enc(closure);put(C+'/source_closure.json',closure_raw)
+ put(C+'/README.md','# General85 five-source canonical scope\n\nThis isolated child preserves the accepted111-source SEVEN parent and adds exactly five source/API-reviewed modules. Every new module requires fresh official replay;16 endpoint audits include10 original First228 finals.\n\nAll original same-word edges, arbitrary finite tails, full borders, carry correlations and independent laps remain in scope. P196 remains unresolved. Earlier114/115 plans were superseded before any candidate or activation. Phase41FourSources is excluded. No new native query or finite predicate is introduced.\n')
+ put(C+'/preparation/prepare_five.py.txt',raw(__file__))
+ put(C+'/preparation/inputs.json',cb)
+ retained={n:{**pin(b),'mode':'100644'} for n,b in files.items() if n.startswith(C+'/') or n==WF}
+ out={k:copy.deepcopy(m[k]) for k in ['repository','toolchain','allowed_axioms','unchanged_tools_git_blobs','unchanged_lean_inputs_git_blobs','canonical_verifier_sha256']}
+ out.update(schema='p196-general85-five-canonical-manifest-v1',status='EXACT_PARENT_ACCEPTED_NEW_CANONICAL_GATE_REQUIRED',base_commit=PARENT,base_tree_sha=TREE,expected_branch_parent=PARENT,branch=BRANCH,control_path=C,requested_lane_roots=new,modules=modules,topological_order=order,new_modules=new,baseline_modules=closure['baseline_modules'],mathematically_new_modules=new,already_checked_selected_modules=[],external_imports=sorted(ext),registry_fragments=registry,required_final_endpoints=finals,scope=scope,selected_modules=5,minimum_fresh_replays=5,required_fresh_modules=new,accepted_unchanged_replays_maximum=0,endpoint_audits=16,source_closure_bundle_sha256=pin(closure_raw)['sha256'],collector_sha256=pin(collector)['sha256'],workflow_sha256=pin(workflow)['sha256'],cache_key_count_including_primary=10,existing_parent_workflow_count=35,unmodified_parent_workflow_count=34,unmodified_parent_workflows_trigger_owned_branch=0,owned_existing_workflow_replaced=WF,new_canonical_workflow=WF,accepted_components_bound=True,accepted_components={'seven':roles},retained_evidence=retained,controls_templates={'accepted_seven':h['canonical_controls'],'exact_specialization':pin(enc(adaptation))},freshness_evidence={'pre_verifier_ledger_required':True,'required_new_modules_each_prior_key_must_differ':True,'selected_total':5,'minimum_fresh':5,'maximum_exact_accepted_port_reuse':0,'partition_must_be_recorded_from_actual_output':True},dependency_rebind=pin(enc(rebind)),superseded_unprepared_plans=[114,115],post116_Phase41FourSources_excluded=True,new_finite_predicates=0,new_scalar_assignments_planned=0,completed_new_probe_evaluations=0,old_finite_probe_reruns=0,original_queries=0,local_Lean_launches=0,main_branch_mutations=0,P196_status='UNRESOLVED')
+ manifest_raw=enc(out);manifest_pin=put(C+'/manifest.json',manifest_raw)
+ preflight,pfinal=edit(preflight,[('final exact manifest identity',pin(mb)['sha256'],manifest_pin['sha256'],1)],'preflight final')
+ ast.parse(preflight);put(C+'/preflight.py',preflight)
+ for path in files:
+  ck(path==WF or path.startswith(C+'/') or path in {modules[n]['path'] for n in new}|{regpath},'permitted candidate path '+path)
+  present=lookup(path)
+  ck((path==WF and present is not None) or (path!=WF and present is None),'one replacement and all other paths absent '+path)
+ full={**baseline,**files}
+ ck(len([p for p in full if p.startswith('lean/P196/') and p.endswith('.lean')])==116,'complete116 physical source set')
+ for path,b in full.items():
+  dest=D/'payload'/path;dest.parent.mkdir(parents=True,exist_ok=True)
+  if path in baseline_origins:os.link(baseline_origins[path],dest)
+  else:
+   with dest.open('xb') as f:f.write(b)
+  ck(same(pin(dest.read_bytes()),pin(b)),'written exact physical file '+path)
+ comparison={'schema':'p196-general85-five-preparation-comparison-v1','status':'PASS','checks_passed':len(checks),'checks':checks,'input_files':reads,'compiler_invocations':0,'native_queries':0,'candidate_ref_actions':0}
+ (D/'preparation_comparison.json').write_bytes(enc(comparison))
+ cache_out={'schema':'p196-general85-five-retained-parent-tree-cache-v1','trees':trees}
+ (D/'parent_tree_cache.json').write_bytes(enc(cache_out))
+ prepared={'schema':'p196-general85-five-preparation-v1','status':'PREPARED_EXACT_INERT_METADATA_CANDIDATE_REQUIRED','repository':m['repository'],'owner':'/root/dedup_and_closure','parent':PARENT,'parent_tree':TREE,'branch':BRANCH,'accepted_parent_handoff':cfg['accepted_handoff'],'accepted_parent_publication':cfg['publication'],'counts':counts,'expected_additions':len(files)-1,'expected_modifications':1,'expected_deletions':0,'candidate_files':{p:pin(b) for p,b in files.items()},'physical_files':{p:pin(b) for p,b in full.items()},'controls':{'manifest':manifest_pin,'source_closure':pin(closure_raw),'collector':pin(collector),'workflow':pin(workflow),'preflight':pin(preflight)},'registry':{regpath:regpin},'source_peers':peers,'required_fresh_modules':new,'required_final_endpoints':finals,'literal_edits':{'collector':ce,'workflow':we,'preflight_scope':pe,'final_manifest_identity':pfinal},'parent_path_binding':pin(enc(binding)),'retained_tree_cache':pin(enc(cache_out)),'comparison':pin(enc(comparison)),'producer':pin(Path(__file__).read_bytes()),'inputs':pin(cb),'physical_root':str(D),'payload_root':str(D/'payload'),'scope':scope,'qualifications':['Canonical compilation, official fresh replay, endpoint audits, artifact intake and independent final review remain pending.','The immutable accepted handoff retains its earlier publication status; its separate exact-readback receipt records actual completion.','All34 unchanged inherited workflow bodies reuse the exact accepted SEVEN isolation review and are bound to the same accepted parent tree.','No old canonical run, native cursor, solver query, original archive or owner validator was repeated.','Historical114/115 plans had no candidate or activation. Phase41FourSources stays outside the fixed116 scope.'],'activation_contract':{'expected_head':PARENT,'branch':BRANCH,'nonforce_update_only':True,'branch_recreation':False,'independent_final_controls_required':True,'fresh_exact_ref_and_branch_required':True,'zero_candidate_push_runs_required':True,'immutable_owner_intent_exact_readback_required':True,'one_activation_maximum':1,'uncertain_result_forbids_retry':True},'compiler_invocations':0,'predicate_evaluations':0,'native_queries':0,'candidate_trees':0,'candidate_commits':0,'ref_actions':0,'P196_status':'UNRESOLVED'}
+ (D/'preparation_manifest.json').write_bytes(enc(prepared))
+ print(json.dumps({'status':'PASS','checks':len(checks),'counts':counts,'candidate_files':len(files),'physical_files':len(full),'manifest':manifest_pin,'prepared':pin(enc(prepared)),'producer':pin(Path(__file__).read_bytes()),'cache':pin(enc(cache_out))}),flush=True)
+if __name__=='__main__':
+ D.mkdir(parents=True,exist_ok=True)
+ try:main()
+ except BaseException:
+  (D/'preparation_failure.json').write_bytes(enc({'status':'FAILED_METADATA_PREPARATION','error':traceback.format_exc(),'checks':checks,'input_files':reads,'compiler_invocations':0,'native_queries':0,'candidate_ref_actions':0}))
+  raise
