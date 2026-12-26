@@ -1,0 +1,366 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyNineFiveSixSources
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFortySevenFollowingPorts
+
+/-! The actual phase43 second6 row retains its same phase40/42 predecessors
+and complete phase44/46 words. No free suffix carry is selected. -/
+namespace UniformCapLeftTailDynamics
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapAccounting
+open PhaseFortyHeadExclusion PhaseFortyOneFortyFiveComplete
+open PhaseThirtyThreeTwelveFortyFiveHeads PhaseThirtyThreeTwelveCoupledTrace
+open PhaseFortyThreeSixSources PhaseThirtyNineSecondSources
+open PhaseThirtyNineFiveSixSources PhaseFortySevenFollowingPorts
+open PhaseFiftyHeadExclusion PhaseFortySixFiftyComplete
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+namespace PhaseFortyThreeSixFollowingSources
+
+def phase40AfterThirteen (B : List Nat) : List Nat :=
+  List.zipWith (·+·) (digits B 1++[4+exitCarry B 1])
+    ((3+exitCarry B.reverse 1)::(digits B.reverse 1).reverse)
+
+def phase42AfterFourteen (N : List Nat) : List Nat :=
+  List.zipWith (·+·) (digits N 1++[2+exitCarry N 1])
+    ((4+exitCarry N.reverse 0)::(digits N.reverse 0).reverse)
+
+def sixFollowingResidual (M : List Nat) (c : Nat) : List Nat :=
+  List.zipWith (·+·) (digits M 1++[8+exitCarry M 1])
+    ((2+c+exitCarry M.reverse 0)::(digits M.reverse 0).reverse)
+
+private theorem phase40_two_thirteen_factor
+    (B : List Nat) (hBr : exitCarry B.reverse 1≤1) :
+    phase40Prefix (2::13::B)=10::6::phase40AfterThirteen B := by
+  have hc : exitCarry B.reverse 1=0 ∨ exitCarry B.reverse 1=1 := by omega
+  rcases hc with hc | hc
+  all_goals
+    have htwo := ffba_twelve_nine_nine_reverse_digits_cons 2 (13::B) 1
+    have hthirteen := ffba_twelve_nine_nine_reverse_digits_cons 13 B 1
+    unfold phase40Prefix phase40AfterThirteen
+    rw [htwo,hthirteen]
+    simp only [digits,List.reverse_cons,exit_append,exitCarry,hc,
+      List.cons_append,List.zipWith_cons_cons,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+
+private theorem phase42_one_fourteen_factor
+    (N : List Nat) (hNr : exitCarry N.reverse 0≤1) :
+    phase42Prefix (1::14::N)=6::6::phase42AfterFourteen N := by
+  have hc : exitCarry N.reverse 0=0 ∨ exitCarry N.reverse 0=1 := by omega
+  rcases hc with hc | hc
+  all_goals
+    have hone := ffba_twelve_nine_nine_reverse_digits_cons 1 (14::N) 0
+    have hfourteen := ffba_twelve_nine_nine_reverse_digits_cons 14 N 0
+    unfold phase42Prefix phase42AfterFourteen
+    rw [hone,hfourteen]
+    simp only [digits,List.reverse_cons,exit_append,exitCarry,hc,
+      List.cons_append,List.zipWith_cons_cons,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+
+private theorem phase40_thirteen_complete
+    (B C : List Nat) (hB : bounded B)
+    (hmap : phase40Prefix (2::13::B)=(10::6::C)++[10]) :
+    phase40AfterThirteen B=C++[10] ∧
+      B≠[] ∧ C≠[] ∧ B.length=C.length ∧ C.headD 0≤13 := by
+  have hBr : exitCarry B.reverse 1≤1 := exit_bound B.reverse 1 (by decide)
+    (fun a ha => hB a (List.mem_reverse.mp ha))
+  have hfactor := phase40_two_thirteen_factor B hBr
+  have hres := congrArg (fun A : List Nat => A.tail.tail) (hfactor.symm.trans hmap)
+  change phase40AfterThirteen B=C++[10] at hres
+  have hlen : B.length=C.length := by
+    have hh := congrArg List.length hres
+    simp [phase40AfterThirteen,digits_length] at hh
+    omega
+  have hBne : B≠[] := by
+    intro hb
+    have hc0 : C.length=0 := by
+      simpa only [hb,List.length_nil] using hlen.symm
+    have hc : C=[] := List.length_eq_zero.mp hc0
+    have hh := congrArg (fun A : List Nat => A.headD 0) hres
+    have hbad : (9:Nat)=10 := by
+      simpa [hb,hc,phase40AfterThirteen,digits,exitCarry] using hh
+    omega
+  have hCne : C≠[] := by
+    intro hc
+    apply hBne
+    apply List.length_eq_zero.mp
+    simpa only [hc,List.length_nil] using hlen
+  have hupper : C.headD 0≤13 := by
+    cases C with
+    | nil => decide
+    | cons c R =>
+      have hh := congrArg (fun A : List Nat => A.headD 0) hres
+      cases B with
+      | nil => exact False.elim (hBne rfl)
+      | cons b T =>
+        have he : (b+1)%10+3+exitCarry (b::T).reverse 1=c := by
+          simpa only [phase40AfterThirteen,digits,List.cons_append,
+            List.zipWith_cons_cons,List.headD_cons,Nat.add_assoc] using hh
+        have hm : (b+1)%10≤9 := Nat.le_of_lt_succ (Nat.mod_lt _ (by decide))
+        change c≤13
+        omega
+  exact ⟨hres,hBne,hCne,hlen,hupper⟩
+
+abbrev EarlySixRows (a d n r l : Nat) : Prop :=
+  (a=9 ∧ d=1 ∧ n=9 ∧ l=4+r) ∨
+  (10≤a ∧ a≤13 ∧ n+20=2*a+d ∧ r=0 ∧ l+15=2*a+d)
+
+private theorem early_six_scalar
+    (a d n q r l : Nat)
+    (ha : a≤13) (hd : d≤1) (hout : (a+d)/10=1)
+    (hn : n=a%10+(a+d)%10) (hq : q≤1)
+    (hr : r=(n+q)/10) (hl : l=(n+1)%10+4+r) :
+    9≤a ∧ 4≤l ∧ l≤12 ∧ EarlySixRows a d n r l := by
+  have ha9 : 9≤a := by omega
+  by_cases haeq : a=9
+  · have hd1 : d=1 := by omega
+    have hn9 : n=9 := by
+      simpa only [haeq,hd1,Nat.reduceAdd,Nat.reduceMod] using hn
+    have hr1 : r≤1 := by omega
+    have hlr : l=4+r := by
+      simpa only [hn9,Nat.reduceAdd,Nat.reduceMod,Nat.zero_add] using hl
+    exact ⟨ha9,by omega,by omega,Or.inl ⟨haeq,hd1,hn9,hlr⟩⟩
+  · have ha10 : 10≤a := by omega
+    have ham : a%10=a-10 := by omega
+    have hadm : (a+d)%10=a+d-10 := by omega
+    have hn20 : n+20=2*a+d := by omega
+    have hn7 : n≤7 := by omega
+    have hr0 : r=0 := hr.trans (Nat.div_eq_of_lt (by omega))
+    have hnmod : (n+1)%10=n+1 := Nat.mod_eq_of_lt (by omega)
+    have hl15 : l+15=2*a+d := by omega
+    exact ⟨ha9,by omega,by omega,Or.inr ⟨ha10,ha,hn20,hr0,hl15⟩⟩
+
+abbrev EarlySixSources (B C N L : List Nat) : Prop :=
+  phase40AfterThirteen B=C++[10] ∧
+    phase42AfterFourteen N=L++[4] ∧
+    B≠[] ∧ C≠[] ∧ N≠[] ∧ L≠[] ∧
+    B.length=C.length ∧ N.length=L.length ∧
+    9≤C.headD 0 ∧ C.headD 0≤13 ∧ 4≤L.headD 0 ∧ L.headD 0≤12 ∧
+    ∃ a P n D,
+      C=a::P ∧ N=n::D ∧ bounded P ∧ bounded D ∧
+      (a+exitCarry P.reverse 1)/10=1 ∧
+      n=a%10+(a+exitCarry P.reverse 1)%10 ∧
+      D=N152CarrySeparation.NeutralRunInverse.aligned P (a/10) 1 ∧
+      exitCarry N.reverse 0=(n+exitCarry D.reverse 0)/10 ∧
+      EarlySixRows a (exitCarry P.reverse 1) n (exitCarry N.reverse 0)
+        (L.headD 0) ∧
+      (exitCarry L.reverse 0=1 → 12≤a) ∧
+      (exitCarry L.reverse 0=0 → a≤12)
+
+/-- Both complete terminal equations refer to the SAME B/C/N/L.
+The neutral source9 is retained with its true remaining low inlet0. -/
+theorem phase40_phase42_six_tail_complete
+    (B C N L : List Nat) (hB : bounded B) (hC : bounded C)
+    (hN : bounded N) (hL : bounded L)
+    (hCr : exitCarry C.reverse 1=1)
+    (hNword : N=N152CarrySeparation.NeutralRunInverse.aligned C 0 1)
+    (hmap40 : phase40Prefix (2::13::B)=(10::6::C)++[10])
+    (hmap42 : phase42Prefix (1::14::N)=(6::6::L)++[4]) :
+    EarlySixSources B C N L := by
+  obtain ⟨hres40,hBne,hCne,hlenBC,hC13⟩ :=
+    phase40_thirteen_complete B C hB hmap40
+  have hNr : exitCarry N.reverse 0≤1 := exit_bound N.reverse 0 (by decide)
+    (fun a ha => hN a (List.mem_reverse.mp ha))
+  have hfactor := phase42_one_fourteen_factor N hNr
+  have hres42 := congrArg (fun A : List Nat => A.tail.tail) (hfactor.symm.trans hmap42)
+  change phase42AfterFourteen N=L++[4] at hres42
+  have hlenNL : N.length=L.length := by
+    have hh := congrArg List.length hres42
+    simp [phase42AfterFourteen,digits_length] at hh
+    omega
+  cases C with
+  | nil => exact False.elim (hCne rfl)
+  | cons a P =>
+    have hP : bounded P := by
+      intro x hx
+      exact hC x (List.mem_cons_of_mem a hx)
+    let d := exitCarry P.reverse 1
+    have hd : d≤1 := exit_bound P.reverse 1 (by decide)
+      (fun x hx => hP x (List.mem_reverse.mp hx))
+    have hout : (a+d)/10=1 := by
+      simpa only [d,List.reverse_cons,exit_append,exitCarry] using hCr
+    let n := a%10+(a+d)%10
+    let D := N152CarrySeparation.NeutralRunInverse.aligned P (a/10) 1
+    have hNshape : N=n::D := hNword.trans (by
+      simpa only [n,D,d,Nat.add_zero] using aligned_cons a P 0 1)
+    have hD : bounded D := by
+      intro x hx
+      apply hN x
+      rw [hNshape]
+      exact List.mem_cons_of_mem n hx
+    have hNne : N≠[] := by
+      rw [hNshape]
+      exact List.cons_ne_nil _ _
+    have hLne : L≠[] := by
+      intro hl
+      have hh := hlenNL
+      rw [hNshape,hl] at hh
+      simp only [List.length_cons,List.length_nil] at hh
+      omega
+    let q := exitCarry D.reverse 0
+    let r := exitCarry N.reverse 0
+    have hq : q≤1 := exit_bound D.reverse 0 (by decide)
+      (fun x hx => hD x (List.mem_reverse.mp hx))
+    have hr : r=(n+q)/10 := by
+      simp only [r,q,hNshape,List.reverse_cons,exit_append,exitCarry]
+    have hhead : (L++[4]).headD 0=L.headD 0 := by
+      cases L with
+      | nil => exact False.elim (hLne rfl)
+      | cons l T => rfl
+    have hl : L.headD 0=(n+1)%10+4+r := by
+      have hh := congrArg (fun A : List Nat => A.headD 0) hres42
+      simpa only [phase42AfterFourteen,hNshape,digits,List.cons_append,
+        List.zipWith_cons_cons,List.headD_cons,hhead,r,Nat.add_assoc] using hh.symm
+    have hs := early_six_scalar a d n q r (L.headD 0)
+      hC13 hd hout rfl hq hr hl
+    have hport : (exitCarry L.reverse 0=1 → 12≤a) ∧
+        (exitCarry L.reverse 0=0 → a≤12) := by
+      cases L with
+      | nil => exact False.elim (hLne rfl)
+      | cons l T =>
+        have hT : bounded T := by
+          intro x hx
+          exact hL x (List.mem_cons_of_mem l hx)
+        have ht : exitCarry T.reverse 0≤1 := exit_bound T.reverse 0 (by decide)
+          (fun x hx => hT x (List.mem_reverse.mp hx))
+        have hrL : exitCarry (l::T).reverse 0=(l+exitCarry T.reverse 0)/10 := by
+          simp only [List.reverse_cons,exit_append,exitCarry]
+        have hrows : EarlySixRows a d n r l := hs.2.2.2
+        constructor
+        · intro hone
+          rw [hrL] at hone
+          rcases hrows with ⟨ha9,hd1,hn9,hlr⟩|⟨ha10,ha13,hn20,hr0,hl15⟩
+          · have hr1 : r≤1 := hNr
+            omega
+          · omega
+        · intro hzero
+          rw [hrL] at hzero
+          rcases hrows with ⟨ha9,hd1,hn9,hlr⟩|⟨ha10,ha13,hn20,hr0,hl15⟩
+          · omega
+          · omega
+    exact ⟨hres40,hres42,hBne,hCne,hNne,hLne,hlenBC,hlenNL,
+      hs.1,hC13,hs.2.1,hs.2.2.1,a,P,n,D,rfl,hNshape,hP,hD,
+      hout,rfl,rfl,hr,hs.2.2.2,hport.1,hport.2⟩
+
+private theorem phase44_six_factor
+    (M : List Nat) (c : Nat) (hc : c≤1)
+    (hMr : exitCarry M.reverse 0≤1) :
+    phase44AfterTwelve ((12+c)::M)=(6+c)::sixFollowingResidual M c := by
+  have hcbit : c=0 ∨ c=1 := by omega
+  have hrbit : exitCarry M.reverse 0=0 ∨ exitCarry M.reverse 0=1 := by omega
+  rcases hcbit with rfl | rfl <;> rcases hrbit with hr | hr
+  all_goals
+    have hhi := ffba_twelve_nine_nine_reverse_digits_cons (12+_) M 0
+    unfold phase44AfterTwelve sixFollowingResidual
+    rw [hhi]
+    simp only [digits,List.reverse_cons,exit_append,exitCarry,hr,
+      List.cons_append,List.zipWith_cons_cons,
+      Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+
+abbrev SixFollowingSources (K U : List Nat) : Prop :=
+  ∃ L M c W,
+    K=6::L ∧ bounded L ∧ L≠[] ∧
+    exitCarry L 0=0 ∧ exitCarry L.reverse 0=c ∧ c≤1 ∧
+    M=N152CarrySeparation.NeutralRunInverse.aligned L 0 0 ∧ bounded M ∧ M≠[] ∧
+    N152CarrySeparation.NeutralRunInverse.aligned K 0 0=(12+c)::M ∧
+    U=(6+c)::W ∧ bounded W ∧ W≠[] ∧
+    exitCarry W 0=1 ∧ exitCarry W.reverse 1≤1 ∧
+    (c=1 → exitCarry W.reverse 1=0) ∧
+    sixFollowingResidual M c=W++[16] ∧ M.length=W.length ∧ L.length=W.length
+
+/-- The phase44 residual keeps its actual following reverse bit c.
+The U7 following port is supplied by the established phase46/48 trace. -/
+theorem phase44_six_tail_complete
+    (K U : List Nat) (hk : K.headD 0=6)
+    (hKf : exitCarry K 0=0) (hU : bounded U) (hUne : U≠[])
+    (hUf : exitCarry U 0=1)
+    (hU7 : U.headD 0=7 → exitCarry U.tail.reverse 1=0)
+    (hAligned : bounded (N152CarrySeparation.NeutralRunInverse.aligned K 0 0))
+    (hsource : SixTailSources K U) :
+    SixTailSources K U ∧ SixFollowingSources K U := by
+  have hkeep := hsource
+  obtain ⟨k,L,hKword,hL,hk7,hc,hc3,hc4,halign,hfirst,hmap⟩ := hsource
+  have hk6 : k=6 := by
+    simpa only [hKword,List.headD_cons] using hk
+  let c := exitCarry L.reverse 0
+  let M := N152CarrySeparation.NeutralRunInverse.aligned L 0 0
+  have hK6 : K=6::L := by simpa only [hk6] using hKword
+  have hLf : exitCarry L 0=0 := by
+    simpa only [hK6,exitCarry,Nat.reduceAdd,Nat.reduceDiv] using hKf
+  have hMword : N152CarrySeparation.NeutralRunInverse.aligned K 0 0=
+      (12+c)::M := by
+    simpa only [hk6,Nat.reduceMul,c,M] using halign
+  have hM : bounded M := by
+    intro x hx
+    apply hAligned x
+    rw [hMword]
+    exact List.mem_cons_of_mem (12+c) hx
+  have hMr : exitCarry M.reverse 0≤1 := exit_bound M.reverse 0 (by decide)
+    (fun x hx => hM x (List.mem_reverse.mp hx))
+  have hfull : phase44AfterTwelve ((12+c)::M)=U++[16] := by
+    simpa only [hMword] using hmap
+  have hfactor := phase44_six_factor M c hc hMr
+  have hcons := hfactor.symm.trans hfull
+  cases U with
+  | nil => exact False.elim (hUne rfl)
+  | cons u W =>
+    change (6+c)::sixFollowingResidual M c=u::(W++[16]) at hcons
+    have hu : u=6+c := (List.cons.inj hcons).1.symm
+    have hres : sixFollowingResidual M c=W++[16] := (List.cons.inj hcons).2
+    have hW : bounded W := by
+      intro x hx
+      exact hU x (List.mem_cons_of_mem u hx)
+    have hud : u/10=0 := Nat.div_eq_of_lt (by omega)
+    have hWf : exitCarry W 0=1 := by
+      simpa only [exitCarry,Nat.add_zero,hud] using hUf
+    have hWne : W≠[] := by
+      intro hw
+      have hz : (0:Nat)=1 := by simpa only [hw,exitCarry] using hWf
+      omega
+    have hWr : exitCarry W.reverse 1≤1 := exit_bound W.reverse 1 (by decide)
+      (fun x hx => hW x (List.mem_reverse.mp hx))
+    have hW7 : c=1 → exitCarry W.reverse 1=0 := by
+      intro hc1
+      have hu7 : (u::W).headD 0=7 := by
+        change u=7
+        omega
+      simpa only [List.tail_cons] using hU7 hu7
+    have hlenMW : M.length=W.length := by
+      have hh := congrArg List.length hres
+      simp [sixFollowingResidual,digits_length] at hh
+      omega
+    have hMne : M≠[] := by
+      intro hm
+      apply hWne
+      apply List.length_eq_zero.mp
+      simpa only [hm,List.length_nil] using hlenMW.symm
+    have hlenLM : L.length=M.length := by
+      simp [M,N152CarrySeparation.NeutralRunInverse.aligned,digits_length]
+    have hLne : L≠[] := by
+      intro hl
+      apply hMne
+      apply List.length_eq_zero.mp
+      simpa only [hl,List.length_nil] using hlenLM.symm
+    have hUshape : u::W=(6+c)::W := by rw [hu]
+    exact ⟨hkeep,L,M,c,W,hK6,hL,hLne,hLf,rfl,hc,rfl,hM,hMne,
+      hMword,hUshape,hW,hWne,hWf,hWr,hW7,hres,hlenMW,hlenLM.trans hlenMW⟩
+
+abbrev SixActualTrace (Q : Nat → List Nat) : Prop :=
+  ∃ A B C N L U,
+    Q 39=11::6::A ∧ Q 40=2::13::B ∧
+    Q 41=10::6::C ∧ Q 42=1::14::N ∧ Q 43=6::6::L ∧
+    bounded A ∧ bounded B ∧ bounded C ∧ bounded N ∧ bounded L ∧
+    exitCarry A.reverse 1=0 ∧ exitCarry C.reverse 1=1 ∧
+    B=N152CarrySeparation.NeutralRunInverse.aligned A 0 1 ∧
+    N=N152CarrySeparation.NeutralRunInverse.aligned C 0 1 ∧
+    phase40Prefix (2::13::B)=(10::6::C)++[10] ∧
+    phase42Prefix (1::14::N)=(6::6::L)++[4] ∧
+    EarlySixSources B C N L ∧
+    Q 44=12::N152CarrySeparation.NeutralRunInverse.aligned (6::L) 0 0 ∧
+    Q 45=8::U ∧
+    Q 46=N152CarrySeparation.NeutralRunInverse.aligned U 0 1++[14] ∧
+    Q 47=phase46Prefix (N152CarrySeparation.NeutralRunInverse.aligned U 0 1) ∧
+    SixFollowingSources (6::L) U
+
