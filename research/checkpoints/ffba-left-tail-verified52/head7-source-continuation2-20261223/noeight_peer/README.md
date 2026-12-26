@@ -1,0 +1,3 @@
+# Independent NoEight review
+
+All nine new Root-authored bodies, exact consumed project contracts, same-word residuals, six-to-five row deletion and both complete parent interfaces are reviewed. The result is static PASS without correction. Native verification remains Root-owned and pending. Full prior666 and86d peers are retained. Remaining standard interfaces are adopted exactly as qualified in review.json; no missing or generated declaration is reconstructed. Root authorized fresh-disk persistence and one immutable peer-map transfer. No original log, archive, object, proof engine, workflow or ref action is part of this review.
