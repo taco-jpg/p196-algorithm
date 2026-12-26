@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const U=new Function(read("evidence_utilities.js")+"\nreturn makeEvidenceUtilities;")()();
+const G=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const verify=new Function(read("verify_source_review.js")+"\nreturn verifyOneNineSevenSource;")();
+const contract=new Function(read("verify_report_contract.js")+"\nreturn verifyOneNineSevenReport;")();
+const inputs=JSON.parse(read("REVIEW_INPUTS.json")),report=JSON.parse(read("COMBINED_REVIEW.json"));
+const result=verify(inputs,U,G),checked=contract(report,result);
+if(JSON.stringify(checked)!==JSON.stringify(report.report_contract_checks))throw Error("report contract result differs");
+if(JSON.stringify(inputs.review_findings)!==JSON.stringify(report.findings))throw Error("manual findings binding differs");
+console.log(JSON.stringify({schema:report.schema,status:report.status,source_checks:result.checks.length,report_checks:checked.length,failed:0,native:false,original_endpoint_requests:0,scalar_census_executions:0},null,2));
