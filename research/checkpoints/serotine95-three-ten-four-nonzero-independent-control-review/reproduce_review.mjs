@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=name=>fs.readFileSync(path.join(root,name),"utf8");
+const D=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const rawHash=new Function("D",read("hash_text.js")+"\nreturn hashText;")(D),memo=new Map();
+const H=text=>{if(!memo.has(text))memo.set(text,rawHash(text));return memo.get(text);};
+const parse=new Function(read("declarations.js")+"\nreturn declarations;")();
+const regions=new Function(read("python_regions.js")+"\nreturn pythonRegions;")();
+const input=new Function(read("load_complete_inputs.js")+"\nreturn loadCompleteReviewInputs;")()(read,H);
+const review=new Function(read("review_current_control.js")+"\nreturn verifyCurrentControl;")()(input,H,parse,regions);
+if(JSON.stringify(review,null,2)+"\n"!==read("CHECK_RESULTS.json"))throw Error("Review reproduction differs");
+const report=JSON.parse(read("COMBINED_REVIEW.json"));
+const contract=new Function(read("verify_report_contract.js")+"\nreturn verifyReportContract;")()(report,input,H);
+if(JSON.stringify(contract,null,2)+"\n"!==read("REPORT_CONTRACT_CHECKS.json"))throw Error("Report contract reproduction differs");
+if(review.checks_failed||contract.checks_failed)throw Error("Review blocker");
+process.stdout.write(JSON.stringify({checks_passed:review.checks_passed,checks_failed:review.checks_failed,contract_checks_passed:contract.checks_passed,contract_checks_failed:contract.checks_failed,production_invocations:0})+"\n");
