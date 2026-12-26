@@ -1,0 +1,7 @@
+# Generic paired/terminal controller
+
+This payload contains three new modules and four complete imported-type audits. Exactly five accepted imports are copied. QNine, MirroredNext and EightOne remain validation-only context. The 333-file installed suffix-three baseline is retained verbatim under `history/suffix3-controller/`.
+
+`construction/CONTROLLER_DELTA.json` records forward and inverse edits. Whole native stage code, runtime hydrator, source policy, accepted base-context validator and resource gates remain unchanged. `construction/model_check.py` validates current Python syntax, data adapters, source authority, literal import closure, exact recipes and Python Path ordering. Its input is the separately pinned bounded reproduction packet; no binary material was read or fabricated in that test. Descriptor-only fixtures model the expected copy-receipt serialization; unchanged hosted `pin()` guards must check actual .olean/trace bytes.
+
+The hosted preparer verifies exact payload membership before copying eleven old material files. It validates all original contexts before Git material reads, then checks every actual copied byte. Preflight runs before runtime hydration and the nine new stages. No accepted supplier is recompiled or replayed. Only Root creates a candidate, activates its dedicated branch and collects original evidence. Independent review and later Root publication metadata must stay outside this strict payload.
