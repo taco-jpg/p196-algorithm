@@ -55,7 +55,7 @@ def sha(raw):
 
 def main():
     need(os.environ["GITHUB_REPOSITORY"] == REPO
-         and os.environ["GITHUB_REF_NAME"] == "research/direct196-a-suffix-outputs5-5c8c105226cc"
+         and os.environ["GITHUB_REF_NAME"] == "ci/direct196-gate10-51a974-5c8c105226cc"
          and os.environ["GITHUB_RUN_ATTEMPT"] == "1", "exact diagnostics workflow")
     path = Path(READER)
     need(path.is_file() and not path.is_symlink() and sha(path.read_bytes()) == READER_SHA,
