@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkWidthTwoScalarObstruction
+#print axioms NeutralNineCap.EightBulkWidthTwoScalarObstruction.terminal_fiber
+#print axioms NeutralNineCap.EightBulkWidthTwoScalarObstruction.two_edge_mass_codes
+#print axioms NeutralNineCap.EightBulkWidthTwoScalarObstruction.nine_residue_family_impossible

@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkCanonicalMovingStencil
+#print axioms NeutralNineCap.EightBulkCanonicalMovingStencil.returning_canonical_stencil
