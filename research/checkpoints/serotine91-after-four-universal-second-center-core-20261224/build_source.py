@@ -120,9 +120,18 @@ check('audit lexical guard', not list(guard.banned_matches(guard.strip(audit))) 
 ast.parse(Path(__file__).read_text())
 check('text-only source generator parses', True)
 assert all(x['passed'] for x in checks), [x for x in checks if not x['passed']]
-activity = {'canonical_native_executions': 0, 'diagnostic_compiler_processes': 0,
+diagnostic_results = []
+for result_path in sorted((ROOT / 'diagnostics').glob('helpers_*/RESULT.json')):
+    result = json.loads(result_path.read_text())
+    diagnostic_results.append({'directory': str(result_path.parent.relative_to(ROOT)),
+                               'result': result,
+                               'source': json.loads((result_path.parent / 'PLAN.json').read_text())['source']})
+activity = {'canonical_native_executions': 0,
+            'diagnostic_compiler_processes': sum(x['result']['compiler_processes'] for x in diagnostic_results),
             'old_native_executions': 0, 'checker_executions': 0, 'ref_mutations': 0,
-            'global_realization_claim': False}
+            'global_realization_claim': False,
+            'full_core_native_execution': False,
+            'diagnostics': diagnostic_results}
 dump('AUTHOR_CHECKS.json', {'status': 'PASS_STATIC_ONLY', 'checks': checks, 'count': len(checks),
                            'source': pin(source), 'audit': pin(audit), **activity})
 dump('CONSTRUCTION.json', {'sections': sections, 'source': pin(source), 'audit': pin(audit),
@@ -147,6 +156,15 @@ names = [SOURCE_NAME, 'ImportedAudit.lean.txt', 'ENDPOINTS.json', 'PROFILES.lean
          'MATHEMATICAL_ASSESSMENT.md', 'PER_ROW_TABLE.md', 'SUPPLIED_CENTER_SUBSTITUTIONS.json',
          'ORIGINAL_SUPPLIED_TABLES.json', 'check_supplied_centers.py', 'OVERLAP_CHECK.json',
          'root_symbolic_review.json', 'ACCEPTED_ORDINARY_EXIT_CENTER.lean.txt']
+names += ['DIAGNOSTIC_LAYOUT_REPAIR.json']
+for history_path in sorted((ROOT / 'history/source_v0').glob('*')):
+    if history_path.is_file():
+        names.append(str(history_path.relative_to(ROOT)))
+for result in diagnostic_results:
+    diagnostic_dir = ROOT / result['directory']
+    for name in ['PLAN.json', 'RESULT.json', 'run_diagnostic.py',
+                 'UniversalSecondCenterHelpersDiagnostic.lean', 'compile.log']:
+        names.append(str((diagnostic_dir / name).relative_to(ROOT)))
 files = {n: (ROOT / n).read_text() for n in names}
 dump('SOURCE_PACKET.json', {'schema': 'p196-universal-second-center-source-packet-v1',
                           'status': 'SOURCE_ONLY_REVIEW_PENDING', 'module': MOD, 'files': files,

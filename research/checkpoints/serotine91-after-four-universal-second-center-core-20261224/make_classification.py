@@ -53,13 +53,14 @@ for kind, n in counts.items():
     else:
         text += '''  rcases hE with ⟨_hev,_he,_hEB,_hEl⟩ | ⟨_hev,_he,_hEB,_hEBn,_hEl⟩ |
     ⟨_hev,_he,_hEB,_hEBn,_hEl⟩
-  all_goals change e w=6 ∧ carry e (w+1)=0 ∧ carry e (E-w)=0 ∧
-    u w=9 ∧ nextColumns u L w=9 ∧ nextColumns (nextColumns u L) L w=9 ∧
-    nextColumns (nextColumns (nextColumns u L) L) L w=0 ∧
-    carry u (w+1)=0 ∧ carry u (L-(w+1))=1 ∧
-    carry (nextColumns u L) (w+1)=1 ∧ carry (nextColumns u L) (L-(w+1))=0 ∧
-    carry (nextColumns (nextColumns u L) L) (w+1)=1 ∧
-    carry (nextColumns (nextColumns u L) L) (L-(w+1))=1
+  all_goals
+    change e w=6 ∧ carry e (w+1)=0 ∧ carry e (E-w)=0 ∧
+      u w=9 ∧ nextColumns u L w=9 ∧ nextColumns (nextColumns u L) L w=9 ∧
+      nextColumns (nextColumns (nextColumns u L) L) L w=0 ∧
+      carry u (w+1)=0 ∧ carry u (L-(w+1))=1 ∧
+      carry (nextColumns u L) (w+1)=1 ∧ carry (nextColumns u L) (L-(w+1))=0 ∧
+      carry (nextColumns (nextColumns u L) L) (w+1)=1 ∧
+      carry (nextColumns (nextColumns u L) L) (L-(w+1))=1
 '''
     text += '  all_goals rcases hRows.2 with ' + ' | '.join(['h'] * n) + '''
   all_goals
