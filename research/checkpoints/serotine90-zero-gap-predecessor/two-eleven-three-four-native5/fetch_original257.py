@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One actual257 acquisition, complete raw custody and local retained255/251/239 views.
+"""One actual263 acquisition, complete raw custody and local retained257/255/251/239 views.
 This DATA stage never installs products, invokes a historical main, or runs Lean.
 """
 import hashlib
@@ -15,7 +15,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
-AUTHORITY_BLOB = "a319f805baa45694e76dbca7377aa03122dcf609"
+AUTHORITY_BLOB = "388f4fc17b15e0dd8d6a5cbf604e4f13a386039d"
 _path = _PACKET / "original257_authority.py"
 assert _path.is_file() and not _path.is_symlink()
 _raw = _path.read_bytes()
@@ -25,6 +25,7 @@ assert _loader is not None and _loader.loader is not None
 a = importlib.util.module_from_spec(_loader)
 _loader.loader.exec_module(a)
 c, t, SPEC, require = a.c, a.t, a.SPEC, a.require
+CARRIER = a.CARRIER263
 write_receipt = a.old_f.write_receipt
 CHUNK = 1024 * 1024
 
@@ -58,18 +59,18 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def _archive_response(token):
-    """Only the257 endpoint is contacted; no credential follows its object-store redirect."""
+    """Only the263 endpoint is contacted; no credential follows its object-store redirect."""
     request = urllib.request.Request(
-        SPEC["parent"]["artifact"]["archive_download_url"],
+        CARRIER["parent"]["artifact"]["archive_download_url"],
         headers={"Authorization": "Bearer " + token,
                  "Accept": "application/vnd.github+json",
                  "X-GitHub-Api-Version": "2022-11-28",
-                 "User-Agent": "p196-native5-original257-data-intake"})
+                 "User-Agent": "p196-native5-original263-data-intake"})
     try:
         response = urllib.request.build_opener(_NoRedirect()).open(request, timeout=60)
     except urllib.error.HTTPError as error:
         if error.code != 302:
-            raise RuntimeError("The single original257 archive request failed") from None
+            raise RuntimeError("The single original263 archive request failed") from None
         location = error.headers.get("Location")
         error.close()
     except BaseException as error:
@@ -118,29 +119,75 @@ def saved_provider_records():
     return {"provider": c.record(provider_raw), "collector": c.record(summary_raw)}
 
 
+
+def saved_current_provider_records():
+    parent = a.require_current_carrier()
+    provider_raw = c.regular_bytes(_PACKET, "original263-provider.json")
+    require(c.git_blob(provider_raw) == parent["provider_metadata_git_blob"],
+            "Saved actual263 provider metadata changed")
+    observation = c.parse_json(provider_raw, "Saved exact actual263 provider metadata")
+    run, job = observation["run"], observation["job"]
+    artifacts = observation["artifacts"]
+    require(observation["schema"] == "p196-native5-original263-provider-v1"
+            and run["id"] == parent["run_id"] and run["head_sha"] == parent["source_commit"]
+            and run["run_attempt"] == 1 and run["status"] == "completed"
+            and run["conclusion"] == "failure" and job["id"] == parent["job_id"]
+            and job["run_id"] == parent["run_id"] and job["head_sha"] == parent["source_commit"]
+            and job["conclusion"] == "failure"
+            and artifacts["total_count"] == len(artifacts["artifacts"]) == 1
+            and observation["original_log"]["requests"] == 1
+            and observation["original_log"]["git_blob"] == parent["original_log_git_blob"]
+            and observation["artifact_requests"] == 0,
+            "Saved actual263 failure/source identity differs")
+    item = artifacts["artifacts"][0]
+    require(item["id"] == parent["artifact"]["id"] and item["name"] == parent["artifact"]["name"]
+            and item["size_in_bytes"] == parent["artifact"]["bytes"]
+            and item["digest"] == "sha256:" + parent["artifact"]["sha256"]
+            and item["url"] == parent["artifact"]["api_url"]
+            and item["archive_download_url"] == parent["artifact"]["archive_download_url"]
+            and item["workflow_run"]["id"] == parent["run_id"]
+            and item["workflow_run"]["head_sha"] == parent["source_commit"],
+            "Saved actual263 archive identity differs")
+    summary_raw = c.regular_bytes(_PACKET, "original263-collector-summary.json")
+    require(c.git_blob(summary_raw) == parent["collector_summary_git_blob"],
+            "Saved263 collector summary changed")
+    summary = c.parse_json(summary_raw, "Saved actual263 failure custody")
+    require(summary["binding"] == parent["binding"] and summary["copied_files"] == 239
+            and summary["missing"] == parent["expected_missing"] and summary["custody_errors"] == []
+            and summary["unverified_diagnostic_files"] == {}
+            and summary["original257_complete_zip_retained"] is True
+            and summary["current_parent_acquisition_count_known"] is True
+            and summary["current_parent_acquisitions"] == 1 and summary["acceptance_claimed"] is False,
+            "Saved263 complete custody/failure partition differs")
+    return {"current263": {"provider": c.record(provider_raw), "collector": c.record(summary_raw)},
+            "retained257": saved_provider_records()}
+
+
 def main():
     require(len(sys.argv) == 1, "This fixed intake accepts no alternate provider")
-    parent = a.require_spec()
+    parent = a.require_current_carrier()
     root = Path.cwd().resolve(strict=True)
     tmp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     compiler = require_preacquisition_compiler(root, tmp)
-    metadata = saved_provider_records()
-    paths = a.runtime_paths()
+    metadata = saved_current_provider_records()
+    paths = a.current_carrier_paths()
+    old_paths = a.runtime_paths()
     archive = paths["zip_name"]
     partial = archive.with_name(archive.name + ".partial")
-    receipt_path, selection_path = paths["download_receipt"], paths["selection_receipt"]
-    protected_paths = [*paths.values(), partial,
-        paths["retained255_zip_name"].with_name(paths["retained255_zip_name"].name + ".partial"),
-        paths["retained251_zip_name"].with_name(paths["retained251_zip_name"].name + ".partial"),
+    receipt_path, selection_path = paths["download_receipt"], old_paths["selection_receipt"]
+    protected_paths = [*paths.values(), *old_paths.values(), partial,
+        old_paths["zip_name"].with_name(old_paths["zip_name"].name + ".partial"),
+        old_paths["retained255_zip_name"].with_name(old_paths["retained255_zip_name"].name + ".partial"),
+        old_paths["retained251_zip_name"].with_name(old_paths["retained251_zip_name"].name + ".partial"),
         tmp / a.legacy.CARRIER["runtime"]["binding_name"]]
     require(len(set(protected_paths)) == len(protected_paths), "Owned intake paths collide")
     for path in protected_paths:
-        require(not path.exists() and not path.is_symlink(), "Owned original257 selection path already exists")
+        require(not path.exists() and not path.is_symlink(), "Owned original263 or retained selection path already exists")
     started = time.monotonic()
     def remaining():
-        require(time.monotonic() - started <= 300, "Original257 intake300-second limit exceeded")
+        require(time.monotonic() - started <= 300, "Original263 intake300-second limit exceeded")
     receipt = {
-        "schema": "p196-native5-original257-download-v1", "status": "STARTED",
+        "schema": "p196-native5-original263-download-v1", "status": "STARTED",
         "source_commit": os.environ["GITHUB_SHA"], "parent": parent,
         "saved_provider_records": metadata, "compiler_before_acquisition": compiler,
         "fresh_provider_metadata_request_count": 0, "archive_endpoint_request_count": 0,
@@ -169,7 +216,7 @@ def main():
                     if not block:
                         break
                     total += len(block)
-                    require(total <= parent["artifact"]["bytes"], "257 exceeds its exact pinned size")
+                    require(total <= parent["artifact"]["bytes"], "263 exceeds its exact pinned size")
                     target.write(block)
                     sha.update(block)
                     git.update(block)
@@ -178,17 +225,18 @@ def main():
         finally:
             os.close(fd)
         require(total == parent["artifact"]["bytes"] and sha.hexdigest() == parent["artifact"]["sha256"],
-                "Complete original257 size/SHA differs")
+                "Complete original263 size/SHA differs")
         partial.replace(archive)
-        receipt.update({"status": "COMPLETE_ORIGINAL257_ZIP_AUTHENTICATED",
+        receipt.update({"status": "COMPLETE_ORIGINAL263_ZIP_AUTHENTICATED",
                         "archive": {"bytes": total, "sha256": sha.hexdigest(),
                                     "computed_git_blob": git.hexdigest()}})
         write_receipt(receipt_path, receipt)
-        selection = a.prepare_raw_views(root, archive, remaining)
+        selection = a.prepare_current_raw_views(root, archive, remaining)
         receipt["selection"] = write_receipt(selection_path, selection)
+        receipt["outer263"] = selection["outer263"]
         receipt["outer257"] = selection["outer257"]
         receipt["retained255"] = selection["retained255"]
-        receipt["status"] = "COMPLETE257_AND_LOCAL255_251_239_RAW_VIEWS_AUTHENTICATED"
+        receipt["status"] = "COMPLETE263_AND_RETAINED257_255_251_239_RAW_VIEWS_AUTHENTICATED"
         receipt["elapsed_seconds"] = time.monotonic() - started
         remaining()
         write_receipt(receipt_path, receipt)

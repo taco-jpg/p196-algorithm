@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require exact native5 activation before the sole original257 intake."""
+"""Require exact native5 activation before the sole original263 intake."""
 import ast
 import hashlib
 import importlib.util
@@ -39,7 +39,7 @@ assert len(t.APPLICATION_AUDITS) == len(set(t.APPLICATION_AUDITS)) == 5
 arguments = [13, 9, 10, 17, 10]
 assert [t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[e] for e in t.APPLICATION_AUDITS] == arguments
 assert sum(arguments) == 59
-assert t.git_blob(t.regular_bytes(packet, "target_constants.py")) == "1ebf209fd8bd53ce74dd4396bab22bcec4c865ac"
+assert t.git_blob(t.regular_bytes(packet, "target_constants.py")) == "ad24237a232410fb930bd6ab94f0c413e9032e15"
 assert manifest["targets"] == t.APPLICATION_SOURCE_INPUTS
 assert manifest["imported_audit_inputs"] == t.APPLICATION_IMPORTED_AUDIT_INPUTS
 assert [r["module"] for r in manifest["targets"]] == t.APPLICATION_MODULES
@@ -140,4 +140,4 @@ entry = registry[t.APPLICATION_PROJECT]
 assert entry["roots"] == entry["modules"] == t.APPLICATION_MODULES
 assert entry["endpoints"] == t.APPLICATION_AUDITS
 assert entry["endpoint_modules"] == {e: m for m in t.APPLICATION_MODULES for e in t.APPLICATION_ENDPOINTS[m]}
-print("Exact native5 activation:8 paths;5 new roots/FIRSTs;5 full statements/59 arguments;4 retained modules/28 products;final63. Whole original257 and local historical input authentication remain required.")
+print("Exact native5 activation:8 paths;5 new roots/FIRSTs;5 full statements/59 arguments;4 retained modules/28 products;final63. Whole original263, exact retained257 and local historical input authentication remain required.")

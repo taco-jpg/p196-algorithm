@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve the sole complete original257 ZIP, selected raw authorities and current evidence."""
+"""Preserve the sole complete original263 ZIP, exact retained257 views and current evidence."""
 import hashlib
 import importlib.util
 import json
@@ -14,8 +14,8 @@ PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/two-eleven-three-
 ROOT = Path.cwd().resolve(strict=True)
 TMP = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
 HERE = ROOT / PACKET
-INPUTS_BLOB = "a08ddfcafcadee06e8a3a253b6586a4b5c55c124"
-AUTHORITY_BLOB = "a319f805baa45694e76dbca7377aa03122dcf609"
+INPUTS_BLOB = "a65e9a450287491aec36f49ed0a95618532d4011"
+AUTHORITY_BLOB = "388f4fc17b15e0dd8d6a5cbf604e4f13a386039d"
 
 def load_pinned(name, pin, namespace):
     path = HERE / name
@@ -32,7 +32,7 @@ def load_pinned(name, pin, namespace):
 c = load_pinned("native5_inputs.py", INPUTS_BLOB, "native5_collection_primitives")
 a = load_pinned("original257_authority.py", AUTHORITY_BLOB, "native5_collection_original257")
 t, SPEC, require = c.t, a.SPEC, c.require
-CARRIER = SPEC
+CARRIER = a.CARRIER263
 RUNTIME = t.APPLICATION_RUNTIME
 OUTPUT = TMP / (RUNTIME + "-evidence")
 require(not OUTPUT.exists() and not OUTPUT.is_symlink(), "Evidence directory already exists")
@@ -92,7 +92,7 @@ def preserve_acquisition_accounting():
     require(c.regular_bytes(OUTPUT, name, len(raw)) == raw, "Download receipt copy differs")
     FILES[name] = c.record(raw)
     receipt = c.parse_json(raw, "Current download accounting")
-    require(receipt["schema"] == "p196-native5-original257-download-v1"
+    require(receipt["schema"] == "p196-native5-original263-download-v1"
             and receipt["source_commit"] == os.environ["GITHUB_SHA"]
             and receipt["parent"] == CARRIER["parent"]
             and receipt["separate_capsule_acquisitions"] == 0,
@@ -140,25 +140,25 @@ def preserve_archive():
         return target
     def promote(target, diagnostic_name, identity, complete):
         if complete:
-            destination = output_path("original/original257.zip")
+            destination = output_path("original/original263.zip")
             prior = target.stat()
             target.rename(destination)
             require((destination.stat().st_dev, destination.stat().st_ino) ==
                     (prior.st_dev, prior.st_ino), "Promoted original changed inode")
-            FILES["original/original257.zip"] = identity
+            FILES["original/original263.zip"] = identity
         else:
             FILES[diagnostic_name] = identity
         UNVERIFIED.pop(diagnostic_name)
     if archive.exists():
-        name = "diagnostics/original257-retained-unverified.zip"
+        name = "diagnostics/original263-retained-unverified.zip"
         target = link_before_hash(archive, name)
-        identity = a.archive_identity(target, remaining)
+        identity = a.current_archive_identity(target, remaining)
         promote(target, name, identity, True)
         ARCHIVE_COMPLETE = True
     elif archive.is_symlink():
         raise RuntimeError("Original ZIP path is redirected")
     elif partial.exists():
-        name = "diagnostics/original257-incomplete.zip.partial"
+        name = "diagnostics/original263-incomplete.zip.partial"
         target = link_before_hash(partial, name)
         before = target.stat()
         sha = hashlib.sha256()
@@ -186,9 +186,9 @@ def preserve_archive():
         promote(target, name, identity, complete)
         ARCHIVE_COMPLETE = complete
         if not complete:
-            MISSING.append("original/original257.zip")
+            MISSING.append("original/original263.zip")
     else:
-        MISSING.append("original/original257.zip")
+        MISSING.append("original/original263.zip")
 
 
 def preserve_view(view, wanted, prefix, cap):
@@ -237,6 +237,23 @@ def preserve_selected():
     require(len(binding["files"]) == 97 and len(wanted) == 97,
             "Original257 raw view scope differs")
     preserve_view(raw_view, wanted, "original257-raw/",
+                  SPEC["limits"]["outer_small_members_total_bytes"])
+
+
+
+def preserve_current_carrier_view():
+    paths = a.current_carrier_paths()
+    view = paths["view_name"]
+    name = "artifact-bindings.json"
+    if not (view / name).exists():
+        require(not (view / name).is_symlink(), "Missing263 raw binding is redirected")
+        MISSING.append("original263-raw/" + name)
+        return
+    raw = c.regular_bytes(view, name)
+    binding = a.validate_current_binding(raw)
+    wanted = (set(binding["files"]) - {"original/original257.zip"}) | {name}
+    require(len(wanted) == 239, "Original263 raw diagnostic view scope differs")
+    preserve_view(view, wanted, "original263-raw/",
                   SPEC["limits"]["outer_small_members_total_bytes"])
 
 
@@ -298,25 +315,28 @@ def main():
                           ("raw_compiler_observations", preserve_compiler_observations),
                           ("whole_original_archive", preserve_archive),
                           ("selected_raw_authorities", preserve_selected),
+                          ("failed263_raw_diagnostics", preserve_current_carrier_view),
                           ("current_source_and_receipts", preserve_current)):
         try:
             action()
         except BaseException as error:
             ERRORS.append({"stage": label, "type": type(error).__name__, "message": str(error)})
     binding = {
-        "schema": "p196-native5-complete-original257-and-current-evidence-v1",
+        "schema": "p196-native5-complete-original263-retained257-and-current-evidence-v1",
         "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
         "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
         "files": dict(sorted(FILES.items())), "copied_files": len(FILES),
         "unverified_diagnostic_files": dict(sorted(UNVERIFIED.items())),
         "unverified_diagnostic_count": len(UNVERIFIED),
         "missing": sorted(set(MISSING)), "custody_errors": ERRORS,
-        "original257_complete_zip_retained": ARCHIVE_COMPLETE,
+        "original263_complete_zip_retained": ARCHIVE_COMPLETE,
         "all_nested_originals_retained_inside_unchanged_zip": ARCHIVE_COMPLETE,
-        "original257_artifact": SPEC["parent"]["artifact"],
+        "original263_artifact": CARRIER["parent"]["artifact"],
+        "retained_original257_artifact": SPEC["parent"]["artifact"],
+        "retained_original257_member_in_outer": "original/original257.zip",
         "retained_original_archive_chain": SPEC["archive_chain"],
-        "preserved_original_zip": "original/original257.zip" if ARCHIVE_COMPLETE else None,
-        "selected_raw_views": ["original257-raw/", "selected-foundation/", "selected-clock/"],
+        "preserved_original_zip": "original/original263.zip" if ARCHIVE_COMPLETE else None,
+        "selected_raw_views": ["original263-raw/", "original257-raw/", "selected-foundation/", "selected-clock/"],
         "selected_original239_prefix_in_251": SPEC["original239_prefix"],
         "old_original_provider_acquisitions": 0,
         "current_parent_acquisitions": CURRENT_ACQUISITIONS,
@@ -324,6 +344,8 @@ def main():
         "current_parent_acquisition_upper_bound": 1, "separate_capsule_acquisitions": 0,
         "retained_products": 28, "fresh_products": 35, "final_products_if_native_succeeds": 63,
         "genuine_baseline_ledger": t.ORIGINAL257_LEDGER,
+        "failed263_complete_fresh_sets_reused": 0,
+        "failed263_partial_products_admitted": 0,
         "native_acceptance_claimed_by_collector": False, "raw_json_reserialized": False,
     }
     raw = (json.dumps(binding, indent=2, sort_keys=True) + "\n").encode("utf-8")
@@ -335,7 +357,7 @@ def main():
             and actual == set(FILES) | set(UNVERIFIED) | {"artifact-bindings.json"},
             "Evidence output contains an unbound or missing file")
     print(json.dumps({"copied_files": len(FILES), "missing": binding["missing"],
-                      "custody_errors": ERRORS, "original257_complete_zip_retained": ARCHIVE_COMPLETE,
+                      "custody_errors": ERRORS, "original263_complete_zip_retained": ARCHIVE_COMPLETE,
                       "unverified_diagnostic_files": UNVERIFIED,
                       "current_parent_acquisitions": CURRENT_ACQUISITIONS,
                       "current_parent_acquisition_count_known": CURRENT_ACQUISITIONS is not None,

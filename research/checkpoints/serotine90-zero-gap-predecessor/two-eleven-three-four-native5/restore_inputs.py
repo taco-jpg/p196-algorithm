@@ -19,13 +19,14 @@ import time
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
 HELPER_BLOBS = {
+    "Registry.json": "97d054a02faf542981006c0c73fc2328d3ffbca0",
     "check.py": "e93fb89ea0ff962af39e5d1b9fb6884877a1cd4f",
-    "collect_evidence.py": "48c0250af4c91e03fbf7dedf22b75c830f6a05aa",
-    "fetch_original257.py": "fa9397944bb150197136edaae89feb9aae9f0144",
+    "collect_evidence.py": "16754538e3374dc6e9a1ff8dbb622de755efd36e",
+    "fetch_original257.py": "cfd291ffe18bf841912041c5714997b431c3efe2",
     "legacy_native2/fetch_foundation_parent.py": "a8cf1efee2fabad79dce4d0be3c103df2d1b275d",
     "legacy_native2/fetch_original255.py": "a06a853c0efc08b9a97f3786cac9adcb4314afe6",
-    "legacy_native2/foundation_authority.py": "488fbe8c5ed4a1831020ec8e09a28f41da65ce63",
     "legacy_native2/foundation-parent-spec.json": "ea398f4d04597ef5f7d9abfe214d4170cb9e4bfb",
+    "legacy_native2/foundation_authority.py": "488fbe8c5ed4a1831020ec8e09a28f41da65ce63",
     "legacy_native2/native2_inputs.py": "c0f5a9d2da44edd9870ff7ff6f27856c2d38fc46",
     "legacy_native2/original251-collector-summary.json": "dc7dba80ff745d5ea710f0aa0dd678c0dc1c67ea",
     "legacy_native2/original251-provider.json": "0e4b02b83c47f7a3149b4d3634b195345bfcf21b",
@@ -33,17 +34,19 @@ HELPER_BLOBS = {
     "legacy_native2/original255-collector-summary.json": "9d4d782afbea8c7c150a6bce153e4d6cee877135",
     "legacy_native2/original255-provider.json": "b7ca59334081aeaf8755d366d08cf0d2c826c971",
     "legacy_native2/target_constants.py": "90fd0f14d9ba3c33e09a72c09bbee967da7e2620",
-    "native5_inputs.py": "a08ddfcafcadee06e8a3a253b6586a4b5c55c124",
-    "original257_authority.py": "a319f805baa45694e76dbca7377aa03122dcf609",
+    "native5_inputs.py": "a65e9a450287491aec36f49ed0a95618532d4011",
     "original257-collector-summary.json": "37aef5ace4bfd575082d7eeccd8cb79c6bb8bc20",
     "original257-provider.json": "d024d3891722a96755b94f4df3eb2d05841a350d",
     "original257-spec.json": "7d6ef9aeac1ce61e18869c9aaa4cb8f732f416bc",
-    "preflight.py": "0ac70cf6787e9f7334f64ebb4aae2bb496bef88b",
-    "Registry.json": "97d054a02faf542981006c0c73fc2328d3ffbca0",
+    "original257_authority.py": "388f4fc17b15e0dd8d6a5cbf604e4f13a386039d",
+    "original263-carrier-spec.json": "3db1b55d168cccda8af2e490fa0eec60d6a7efa3",
+    "original263-collector-summary.json": "5ef6c26ebeb6cd3662e5f319dbd26289465e537f",
+    "original263-provider.json": "29bbbd749130c233caa19047936641d812fc650b",
+    "preflight.py": "90a8bad01dacb68f4684150c3fb226765ac7adfe",
     "run_imported_audits.py": "2673fce41b573185b6a8334c31e09674d9161991",
-    "target_constants.py": "1ebf209fd8bd53ce74dd4396bab22bcec4c865ac"
+    "target_constants.py": "ad24237a232410fb930bd6ab94f0c413e9032e15"
 }
-INPUTS_BLOB = "a08ddfcafcadee06e8a3a253b6586a4b5c55c124"
+INPUTS_BLOB = "a65e9a450287491aec36f49ed0a95618532d4011"
 _bootstrap = _PACKET / "native5_inputs.py"
 assert _bootstrap.is_file() and not _bootstrap.is_symlink()
 _bootstrap_raw = _bootstrap.read_bytes()
@@ -77,9 +80,11 @@ def _load_local(filename, module_name):
 
 a = _load_local("original257_authority.py", "native5_current_original257_authority")
 g = _load_local("fetch_original257.py", "native5_current_original257_fetch")
-require(a.SPEC_RAW == g.a.SPEC_RAW, "Current helpers disagree on exact original257 authority")
+require(a.SPEC_RAW == g.a.SPEC_RAW and a.CARRIER263_RAW == g.a.CARRIER263_RAW,
+        "Current helpers disagree on exact original263 transport or retained257 authority")
 f = a.old_f
 SPEC = a.SPEC
+CARRIER = a.CARRIER263
 AXIOMS = set(t.AXIOMS)
 
 
@@ -88,8 +93,8 @@ def regular_bytes(root, name, max_bytes=32 * 1024 * 1024):
 
 
 def require_bound_parent_spec():
-    parent = a.require_spec()
-    g.saved_provider_records()
+    parent = a.require_current_carrier()
+    g.saved_current_provider_records()
     return parent
 
 
@@ -142,7 +147,7 @@ def expected_manifest(restorer_blob, base_commit):
         "required_clock_products": copy.deepcopy(CLOCK_PRODUCTS),
         "genuine_original239_historical_ledger": copy.deepcopy(ORIGINAL239_LEDGER),
         "genuine_current257_baseline_ledger": copy.deepcopy(ORIGINAL257_LEDGER),
-        "current_acquisition_carrier": copy.deepcopy(SPEC),
+        "current_acquisition_carrier": copy.deepcopy(CARRIER),
         "compiler_observation_contract": copy.deepcopy(SPEC["compiler_observation"]),
         "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
         "separate_capsule_acquisitions": 0, "complete_parent_archive_retention_required": True,
@@ -415,15 +420,17 @@ def validate_acquisition(root, tmp, authority):
     """Check downstream accounting only after complete live input authentication."""
     a.require_live_authority(authority)
     compiler = g.require_preacquisition_compiler(root, tmp)
-    paths = a.runtime_paths()
+    paths = a.current_carrier_paths()
+    old_paths = a.runtime_paths()
     download_raw = regular_bytes(tmp, paths["download_receipt"].name)
-    selection_raw = regular_bytes(tmp, paths["selection_receipt"].name)
-    download = parse_json(download_raw, "Actual single original257 download")
-    selection = parse_json(selection_raw, "Actual257 selected raw views")
+    selection_raw = regular_bytes(tmp, old_paths["selection_receipt"].name)
+    download = parse_json(download_raw, "Actual single original263 download")
+    selection = parse_json(selection_raw, "Actual263 and retained257 selected raw views")
     expected_selection = {
-        "schema": "p196-native5-original257-raw-selection-v1",
-        "status": "COMPLETE257_AND_LOCAL255_251_239_RAW_VIEWS_AUTHENTICATED",
+        "schema": "p196-native5-original263-retained257-raw-selection-v1",
+        "status": "COMPLETE263_AND_RETAINED257_255_251_239_RAW_VIEWS_AUTHENTICATED",
         "source_commit": os.environ["GITHUB_SHA"], "parent": SPEC["parent"],
+        "physical_parent": CARRIER["parent"], "outer263": authority["outer263"],
         "outer257": authority["outer257"], "retained255": authority["retained255"],
         "foundation_raw_records": authority["foundation_records"],
         "foundation_binding_derived_records": authority["foundation_resolved_records"],
@@ -435,12 +442,13 @@ def validate_acquisition(root, tmp, authority):
         "acceptance_claimed": False,
     }
     require(selection == expected_selection, "Selected raw view accounting differs from live bytes")
-    require(download["schema"] == "p196-native5-original257-download-v1"
-            and download["status"] == "COMPLETE257_AND_LOCAL255_251_239_RAW_VIEWS_AUTHENTICATED"
+    require(download["schema"] == "p196-native5-original263-download-v1"
+            and download["status"] == "COMPLETE263_AND_RETAINED257_255_251_239_RAW_VIEWS_AUTHENTICATED"
             and download["source_commit"] == os.environ["GITHUB_SHA"]
-            and download["parent"] == SPEC["parent"]
-            and download["saved_provider_records"] == g.saved_provider_records()
-            and download["archive"] == authority["outer257"]["archive"]
+            and download["parent"] == CARRIER["parent"]
+            and download["saved_provider_records"] == g.saved_current_provider_records()
+            and download["archive"] == authority["outer263"]["archive"]
+            and download["outer263"] == authority["outer263"]
             and download["outer257"] == authority["outer257"]
             and download["retained255"] == authority["retained255"]
             and download["compiler_before_acquisition"] == compiler
@@ -451,8 +459,9 @@ def validate_acquisition(root, tmp, authority):
                 == download["accepted_input_replays"] == download["ledger_entries_synthesized"] == 0
             and download["selection"] == record(selection_raw)
             and download["acceptance_claimed"] is False and 0 <= download["elapsed_seconds"] <= 300,
-            "Actual single257 intake or zero-reexecution accounting differs")
-    return {"archive": authority["outer257"]["archive"], "outer257": authority["outer257"],
+            "Actual single263 intake or zero-reexecution accounting differs")
+    return {"archive": authority["outer263"]["archive"], "outer263": authority["outer263"],
+            "outer257": authority["outer257"],
             "retained255": authority["retained255"],
             "download_receipt": record(download_raw), "selection_receipt": record(selection_raw),
             "compiler_before_acquisition": compiler,
@@ -480,7 +489,7 @@ def prepare_restore_admit():
         protected = protect_sources(root)
         c.require_fresh_products_absent(root)
         # Only this complete live invocation establishes installation authority.
-        authority = a.authenticate_inputs(root, remaining)
+        authority = a.authenticate_current_inputs(root, remaining)
         acquisition = validate_acquisition(root, tmp, authority)
         compiler = measured_compiler(root, "before-installation")
         compiler_capture = compiler_observation_record(root, tmp, "before-installation")
@@ -764,7 +773,7 @@ def finish_after_and_check():
             "Current final receipts already exist")
     try:
         # Reauthenticate all raw parents; no serialized intake grants authority.
-        authority = a.authenticate_inputs(root, remaining)
+        authority = a.authenticate_current_inputs(root, remaining)
         measured_compiler(root, "after-native")
         compiler_captures = {phase: compiler_observation_record(root, tmp, phase)
                              for phase in ("before-acquisition", "before-installation", "after-native")}
@@ -841,8 +850,8 @@ def finish_after_and_check():
             "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
             "separate_capsule_acquisitions": 0,
             "evidence_scope": (
-                "One complete original257 archive retains its accepted native2 pair, Foundation, "
-                "and all historical originals. Every original257 raw receipt is authenticated "
+                "One complete original263 archive retains exact inner257 and all historical originals. "
+                "No failed263 product is admitted. Every original257 raw receipt is authenticated "
                 "and its full acceptance/after constructors are reproduced. Seven additional Clock "
                 "products are admitted from the exact nested239 raw member, key, source and "
                 "full-imported authorities. Historical statistics remain historical; the current "

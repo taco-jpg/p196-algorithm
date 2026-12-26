@@ -1,16 +1,11 @@
-function verifyNative5Source(I) {
-  const U = Function(I.utility.source + "\nreturn P196RawDataBytes;")();
-  const checks = [];
-  function check(name, condition, detail) {
-    if (!condition) throw Error("FAILED: " + name + (detail === undefined ? "" : " " + JSON.stringify(detail)));
-    checks.push({name, status:"PASS", ...(detail===undefined?{}:{detail})});
-  }
-  const eq = (a,b) => JSON.stringify(a) === JSON.stringify(b);
-  const stable = x => x===null || typeof x!=="object" ? JSON.stringify(x) : Array.isArray(x) ? "["+x.map(stable).join(",")+"]" : "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+stable(x[k])).join(",")+"}";
-  const same = (a,b) => stable(a)===stable(b);
-  const ident = s => U.rawIdentity(U.utf8Encode(s));
-  const count = (s,x) => s.split(x).length-1;
-  const getFns = s => {const found=[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)];return Object.fromEntries(found.map((m,i)=>[m[1],s.slice(m.index,found[i+1]?.index??s.length)]));};
+function verifyNative5Original263Successor(I) {
+ const U=Function(I.utility.source+"\nreturn P196RawDataBytes;")(),checks=[];
+ function check(name,ok,detail){if(!ok)throw Error("FAILED: "+name+(detail===undefined?"":" "+JSON.stringify(detail)));checks.push({name,status:"PASS",...(detail===undefined?{}:{detail})});}
+ const canon=x=>x===null||typeof x!=="object"?JSON.stringify(x):Array.isArray(x)?"["+x.map(canon).join(",")+"]":"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canon(x[k])).join(",")+"}";
+ const same=(a,b)=>canon(a)===canon(b),ident=s=>U.rawIdentity(U.utf8Encode(s)),count=(s,x)=>s.split(x).length-1;
+ const data=s=>JSON.parse(s.match(/_DATA = json\.loads\(r'''([\s\S]*?)'''\)/)[1]);
+ const names=s=>[...s.matchAll(/^def ([A-Za-z_]\w*)\(/gm)].map(m=>m[1]);
+ function fn(s,name){const start=s.indexOf("def "+name+"(");if(start<0)throw Error("Missing "+name);const lines=s.slice(start).split("\n");let n=1;while(n<lines.length&&(!lines[n].trim()||/^\s/.test(lines[n])||lines[n].startsWith("#")))n++;return lines.slice(0,n).join("\n").trimEnd();}
   function lexical(s) {
     const stack=[]; let i=0; const pairs={")":"(","]":"[","}":"{"};
     while(i<s.length) {
@@ -62,236 +57,156 @@ function verifyNative5Source(I) {
     if(end<0)throw Error("No Lean result delimiter");
     return [...header.slice(0,end).matchAll(/\(([A-Za-z0-9_ \t\n]+)\s*:/g)].flatMap(m=>m[1].trim().split(/\s+/));
   }
-  check("byte utility immutable",ident(I.utility.source).computed_git_blob===I.utility.pin&&I.utility.pin==="61094a018a439ca09337395e61977ffd1612c009");
-  check("source-only operation boundary",Object.values(I.operations).every(v=>v===0)&&I.original257.full_raw_receipts_are_locally_materialized===false);
-  const inv=I.inverse,F={},identities={};
-  check("complete36-file journal",inv.files.length===36&&new Set(inv.files.map(x=>x.name)).size===36);
-  let stageCount=0;
-  for(const pair of inv.files){
-    check("before identity "+pair.name,same(ident(pair.before),pair.before_identity));
-    let s=pair.before;
-    for(const stage of pair.stages){
-      if(!same(ident(s),stage.before_file)||s.slice(stage.offset,stage.offset+stage.before.length)!==stage.before)throw Error("Forward journal "+pair.name);
-      s=s.slice(0,stage.offset)+stage.after+s.slice(stage.offset+stage.before.length);
-      if(!same(ident(s),stage.after_file))throw Error("Forward identity "+pair.name);
-      stageCount++;
-    }
-    check("complete forward "+pair.name,s===pair.after&&same(ident(s),pair.after_identity),{stages:pair.stages.length});
-    for(const stage of [...pair.stages].reverse()){if(s.slice(stage.offset,stage.offset+stage.after.length)!==stage.after)throw Error("Inverse journal "+pair.name);s=s.slice(0,stage.offset)+stage.before+s.slice(stage.offset+stage.after.length);}
-    check("complete inverse "+pair.name,s===pair.before);
-    F[pair.name]=pair.after;identities[pair.name]=pair.after_identity;
-    const row=I.inventory.files[pair.name];check("publication identity "+pair.name,row.git_blob===pair.after_identity.computed_git_blob&&row.bytes===pair.after_identity.bytes&&row.sha256===pair.after_identity.sha256);
-    if(pair.name.endsWith(".py"))check("balanced source lexical delimiters "+pair.name,lexical(pair.after));
-  }
-  check("full130 stages",stageCount===130&&inv.stage_count===130&&inv.position_count===130);
-  check("all publication files represented",same(Object.keys(F).sort(),Object.keys(I.inventory.files).sort())&&I.inventory.file_count===36);
-  const C=JSON.parse(F["target_constants.py"].match(/_DATA = json\.loads\(r'''([\s\S]*?)'''\)/)[1]);
-  const SPEC=JSON.parse(F["original257-spec.json"]),M=JSON.parse(F["candidate-inputs.json"]);
-  const core=F["restore_inputs.py"],CF=getFns(core),A=F["original257_authority.py"],AF=getFns(A),fetch=F["fetch_original257.py"],FF=getFns(fetch),collector=F["collect_evidence.py"],CO=getFns(collector);
-  const helpers=JSON.parse(core.match(/HELPER_BLOBS = (\{[\s\S]*?\n\})\nINPUTS_BLOB/)[1]);
-  const expectedSource=CF.expected_manifest.slice(CF.expected_manifest.indexOf("    return ")+11).trim();
-  const derived=pyData(expectedSource,{...C,SPEC,HELPER_BLOBS:helpers,restorer_blob:identities["restore_inputs.py"].computed_git_blob,base_commit:null});
-  check("all59 actual expected_manifest fields",Object.keys(M).length===59&&same(derived,M),{fields:Object.keys(M)});
-  check("manifest exact helper closure",Object.keys(helpers).length===23&&same(helpers,M.helper_blobs));
-  for(const [file,pin] of Object.entries(helpers))check("CORE helper pin "+file,F[file]!==undefined&&identities[file].computed_git_blob===pin);
-  check("current execution unbound",M.base_commit===null&&Object.values(M.current_runtime_authority).every(x=>x===null||x===false)&&SPEC.current_native5.ready===false);
-  check("complete current schemas",M.schema==="p196-two-eleven-three-four-native5-application-v1"&&C.APPLICATION_RUNTIME==="serotine90-two-eleven-three-four-native5");
-  check("scope5/5/59 and28/63",same([M.expected_new_modules,M.expected_new_builds,M.expected_first_replays,M.expected_full_endpoints,M.expected_explicit_arguments,M.expected_retained_modules,M.expected_retained_products,M.expected_installed_files_including_genuine_ledger,M.expected_fresh_products,M.expected_final_products,M.expected_imported_modules],[5,5,5,5,59,4,28,29,35,63,2]));
-  const endpoints=C.APPLICATION_AUDITS,mods=C.APPLICATION_MODULES;
-  function targetValid(c){
-    const e=c.APPLICATION_AUDITS,m=c.APPLICATION_MODULES;
-    return m.length===5&&new Set(m).size===5&&e.length===5&&new Set(e).size===5
-      &&same(Object.keys(c.APPLICATION_PUBLIC_TYPES).sort(),e.slice().sort())
-      &&same(Object.keys(c.APPLICATION_RESULT_TYPES).sort(),e.slice().sort())
-      &&same(Object.keys(c.APPLICATION_EXPLICIT_ARGUMENT_COUNTS).sort(),e.slice().sort())
-      &&e.every(x=>typeof c.APPLICATION_RESULT_TYPES[x]==="string"&&c.APPLICATION_RESULT_TYPES[x].length>0&&c.APPLICATION_PUBLIC_TYPES[x]===c.APPLICATION_PUBLIC_TYPES[x].trimEnd())
-      &&same(e.map(x=>c.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[x]),[13,9,10,17,10])
-      &&same(c.APPLICATION_IMPORTED_AUDIT_INPUTS.flatMap(x=>x.endpoints),e)
-      &&same(c.APPLICATION_IMPORTED_AUDIT_INPUTS.flatMap(x=>x.explicit_arguments),[13,9,10,17,10])
-      &&same(c.APPLICATION_IMPORTED_AUDIT_INPUTS.map(x=>x.module),m)
-      &&same(c.APPLICATION_SOURCE_INPUTS.map(x=>x.module),m);
-  }
-  check("complete target data predicates",targetValid(C));
-  const mutations=[
-    c=>{delete c.APPLICATION_RESULT_TYPES[endpoints[2]];},
-    c=>{c.APPLICATION_RESULT_TYPES[endpoints[0]]="";},
-    c=>{c.APPLICATION_PUBLIC_TYPES[endpoints[2]]+=" ";},
-    c=>{c.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[endpoints[3]]=16;},
-    c=>{c.APPLICATION_IMPORTED_AUDIT_INPUTS[4].explicit_arguments=[9];},
-    c=>{c.APPLICATION_MODULES[4]=c.APPLICATION_MODULES[0];},
-    c=>{c.APPLICATION_SOURCE_INPUTS.reverse();},
-    c=>{c.APPLICATION_IMPORTED_AUDIT_INPUTS[0].endpoints=[];}
-  ];
-  for(let i=0;i<mutations.length;i++){const c=JSON.parse(JSON.stringify(C));mutations[i](c);check("negative complete target data "+i,!targetValid(c));}
-  check("exact59 arguments",endpoints.reduce((n,e)=>n+C.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[e],0)===59);
-  const graph=Object.fromEntries(C.APPLICATION_SOURCE_GRAPH.map(r=>[r.module,r]));
-  check("nine-source custody versus seven-node compilation",Object.keys(graph).length===9&&same(C.APPLICATION_COMPILE_CLOSURE,[C.FOUNDATION,C.CLOCK,...mods])&&same(C.APPLICATION_IMPORTED_MODULES,[C.FOUNDATION,C.CLOCK]));
-  for(let n=0;n<5;n++){
-    const row=C.APPLICATION_SOURCE_INPUTS[n],audit=C.APPLICATION_IMPORTED_AUDIT_INPUTS[n],r=I.mathematics[n],source=F[row.path.slice(C.APPLICATION_PACKET.length+1)],body=F[audit.path.slice(C.APPLICATION_PACKET.length+1)],ep=endpoints[n];
-    check("fresh source identity "+n,ident(source).computed_git_blob===row.git_blob&&ident(source).bytes===row.bytes&&row.git_blob===r.source_identity.computed_git_blob);
-    check("fresh audit identity "+n,ident(body).computed_git_blob===audit.git_blob&&ident(body).bytes===audit.bytes&&audit.git_blob===r.audit_identity.computed_git_blob);
-    check("full literal public and imported boundary "+n,count(source,C.APPLICATION_PUBLIC_TYPES[ep]+" := by")===1&&count(body,audit.full_example_headers[0]+" := by")===1&&[...body.matchAll(/^example\b/gm)].length===1);
-    check("header trimming preserves source bytes "+n,C.APPLICATION_PUBLIC_TYPES[ep]===r.header_raw.trimEnd()&&C.APPLICATION_PUBLIC_TYPES[ep]===r.header);
-    check("exact binder and result meaning "+n,same(leanBinders(C.APPLICATION_PUBLIC_TYPES[ep]),r.args)&&r.args.length===C.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[ep]&&C.APPLICATION_PUBLIC_TYPES[ep].endsWith(C.APPLICATION_RESULT_TYPES[ep])&&C.APPLICATION_RESULT_TYPES[ep]===r.result);
-    check("full imported example substitution "+n,audit.full_example_headers[0]===C.APPLICATION_PUBLIC_TYPES[ep].replace(/^theorem\s+[A-Za-z0-9_]+/,"example")&&audit.endpoints[0]===ep);
-    const imports=[...source.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
-    check("exact imports and topology "+n,same(imports,C.APPLICATION_IMPORTS[row.module])&&same(imports,r.imports)&&imports.every(m=>C.APPLICATION_COMPILE_CLOSURE.includes(m)&&(!mods.includes(m)||mods.indexOf(m)<n)));
-    const printed=[...source.matchAll(/^#print axioms\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1].startsWith("P196.")?x[1]:row.module+"."+x[1]);
-    check("one complete source axiom endpoint "+n,same(printed,C.APPLICATION_SOURCE_AUDITS[row.module])&&same(printed,[ep]));
-  }
-  const registry=JSON.parse(F["Registry.json"]),entry=registry[C.APPLICATION_PROJECT];
-  check("exact five-source registry",same(Object.keys(registry),[C.APPLICATION_PROJECT])&&same(entry.roots,mods)&&same(entry.modules,mods)&&same(entry.endpoints,endpoints)&&same(entry.endpoint_modules,Object.fromEntries(mods.flatMap(m=>C.APPLICATION_ENDPOINTS[m].map(e=>[e,m])))));
-  check("registry pin is consumed",identities["Registry.json"].computed_git_blob===C.REGISTRY_BLOB&&F["native5_inputs.py"].includes(C.REGISTRY_BLOB)&&F["preflight.py"].includes(C.REGISTRY_BLOB));
 
-  const builds = module => {
-    const stem=module.replace(/\./g,"/");
-    return ["lean/.lake/build/lib/lean/"+stem+".olean","lean/.lake/build/lib/lean/"+stem+".olean.hash","lean/.lake/build/lib/lean/"+stem+".ilean","lean/.lake/build/lib/lean/"+stem+".ilean.hash","lean/.lake/build/lib/lean/"+stem+".trace","lean/.lake/build/ir/"+stem+".c","lean/.lake/build/ir/"+stem+".c.hash"];
-  };
-  check("four exact retained modules",same(C.APPLICATION_ACCEPTED_MODULES,[C.FOUNDATION,...C.NATIVE2_RETAINED_MODULES,C.CLOCK])&&C.APPLICATION_ACCEPTED_MODULES.length===4);
-  check("28/35 complete product paths",same(C.APPLICATION_RETAINED_PRODUCT_PATHS,C.APPLICATION_ACCEPTED_MODULES.flatMap(builds))&&same(C.APPLICATION_FRESH_PRODUCT_PATHS,mods.flatMap(builds))&&new Set([...C.APPLICATION_RETAINED_PRODUCT_PATHS,...C.APPLICATION_FRESH_PRODUCT_PATHS]).size===63);
-  for(const module of C.APPLICATION_ACCEPTED_MODULES){
-    const source=I.accepted_source_bodies[module],pin=C.APPLICATION_ACCEPTED_SOURCES[module],raw=ident(source);
-    check("retained complete source "+module,raw.computed_git_blob===pin.git_blob&&raw.bytes===pin.bytes&&raw.sha256===pin.sha256);
-    check("retained exact imports "+module,same([...source.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),graph[module].imports));
+ check("byte utility immutable",ident(I.utility.source).computed_git_blob===I.utility.pin&&I.utility.pin==="61094a018a439ca09337395e61977ffd1612c009");
+ check("source-only boundary",Object.values(I.operations).every(x=>x===0)&&!I.original263.raw_archive_acquired&&!I.original263.raw_binding_locally_materialized);
+ const J=I.inverse,F={},B={},pins={};let stages=0,positions=0;
+ check("39 unique complete file pairs",J.files.length===39&&new Set(J.files.map(f=>f.name)).size===39);
+ for(const f of J.files){
+  check("before identity "+f.name,same(ident(f.before_source),f.before_identity));
+  let raw=f.before_source;
+  for(const s of f.stages){
+   if(!same(ident(raw),s.before_identity))throw Error("Stage before "+f.name);
+   for(const p of [...s.positions].reverse()){if(raw.slice(p,p+s.before.length)!==s.before)throw Error("Forward "+f.name);raw=raw.slice(0,p)+s.after+raw.slice(p+s.before.length);}
+   if(!same(ident(raw),s.after_identity)||!same(s.reverse_positions,s.positions.map((p,i)=>p+i*(s.after.length-s.before.length))))throw Error("Stage after "+f.name);
+   stages++;positions+=s.positions.length;
   }
-  check("two retained native2 modules not imported",C.NATIVE2_RETAINED_MODULES.every(m=>!C.APPLICATION_COMPILE_CLOSURE.includes(m))&&C.NATIVE2_RETAINED_MODULES.length===2);
-  for(const row of C.APPLICATION_SUPPORT_LITERALS)check("nonempty exact support "+row.name,row.full_literal.length>0&&row.matching_source_modules.some(m=>I.accepted_source_bodies[m]?.includes(row.full_literal)));
-  check("exact five source peer bindings",same(C.SOURCE_PEER_INDEXES,I.mathematics.map(r=>r.peer))&&C.SOURCE_PEER_INDEXES.length===5);
-  const legacy=Object.entries(F).filter(([n])=>n.startsWith("legacy_native2/"));
-  check("eleven literal historical inputs",legacy.length===11);
-  for(const [name,s] of legacy)check("historical body unchanged "+name,s===I.baselines.native2_files[name.slice("legacy_native2/".length)]&&same(ident(s),SPEC.legacy_sources[name]));
-  check("historical helper parent paths unchanged",SPEC.runtime.retained255_zip_name===JSON.parse(F["legacy_native2/original255-carrier-spec.json"]).runtime.zip_name&&SPEC.runtime.retained251_zip_name===JSON.parse(F["legacy_native2/foundation-parent-spec.json"]).runtime.zip_name);
-  const oldConsts=JSON.parse(F["legacy_native2/target_constants.py"].match(/_DATA = json\.loads\(r'''([\s\S]*?)'''\)/)[1]);
-  const historicalManifest=JSON.parse(I.baselines.native2_files["candidate-inputs.json"]);historicalManifest.base_commit=SPEC.parent.base_commit;
-  check("full original257 bound manifest reconstructed",same(SPEC.original257.expected_manifest,historicalManifest));
-  const oldFiles={};
-  for(const [name,body] of Object.entries(I.baselines.native2_files))oldFiles[oldConsts.APPLICATION_PACKET+"/"+name]=body;
-  oldFiles[oldConsts.APPLICATION_WORKFLOW]=I.baselines.native2_files["workflow.yml"];
-  oldFiles["lean/registry.d/"+oldConsts.APPLICATION_PROJECT+".json"]=I.baselines.native2_files["Registry.json"];
-  for(const module of [C.FOUNDATION,...C.NATIVE2_RETAINED_MODULES])oldFiles[C.APPLICATION_ACCEPTED_SOURCES[module].path]=I.accepted_source_bodies[module];
-  check("original257 exact27 fixed paths",Object.keys(SPEC.original257.fixed_source_files).length===27);
-  for(const [name,pin] of Object.entries(SPEC.original257.fixed_source_files))check("original257 fixed body "+name,oldFiles[name]!==undefined&&ident(oldFiles[name]).computed_git_blob===(pin.git_blob||pin.computed_git_blob||pin));
-  const constructor=inv.historical_constructor_correspondence;
-  check("original constructors literal donor",constructor.original_core==="c15cbae3b1dbc95309466fcd696602a4510fb7ef"&&["after","result"].map(name=>I.baselines.native2_files["restore_inputs.py"].match(new RegExp("        "+name+" = \\{\\n[\\s\\S]*?\\n        \\}"))[0].split("\n").map(line=>line.slice(8)).join("\n")).join("\n")===constructor.before);
-  check("original constructors only exact source substitution",count(constructor.before,constructor.exact_replacement.before)===2&&constructor.before.split(constructor.exact_replacement.before).join(constructor.exact_replacement.after)===constructor.after&&A.includes(constructor.function));
-  check("both complete original constructors compared",AF.authenticate_original257.includes('== expected_after')&&AF.authenticate_original257.includes('== expected_acceptance')&&AF.authenticate_original257.includes("reconstruct_original_receipts("));
-  const obs=[];
-  for(const line of I.original257.log.body.split("\n")){const start=line.indexOf("{");if(start<0)continue;try{const x=JSON.parse(line.slice(start));if(x&&typeof x==="object")obs.push(x);}catch{}}
-  check("saved original257 console raw identity",same(ident(I.original257.log.body),{bytes:I.original257.log.bytes,computed_git_blob:I.original257.log.git_blob,sha256:I.original257.log.sha256}));
-  check("eight original257 raw JSON observations",obs.length===8&&same(obs,I.original257.observations));
-  const compact=obs.find(x=>x.schema==="COMPACT_NATIVE2_ACCEPTANCE_V1"),compiler=obs.find(x=>x.schema==="COMPACT_NATIVE2_COMPILER_OBSERVATION_V1"),download=obs.find(x=>x.status==="COMPLETE255_RETAINED251_AND_FIFTEEN_RAW_MEMBERS_AUTHENTICATED"),summary=obs.find(x=>x.copied_files===97);
-  check("original257 acceptance source and keys",compact.status==="TWO_FIRST_AND_SIX_FULL_STATEMENTS_ACCEPTED"&&compact.source_commit===SPEC.parent.source_commit&&compact.base_commit===SPEC.parent.base_commit&&same(compact.accepted_module_keys,C.NATIVE2_RETAINED_KEYS));
-  const runtime=oldConsts.APPLICATION_RUNTIME;
-  const rawPins={
-    [runtime+"-acceptance.json"]:compact.acceptance,[runtime+"-after.json"]:compact.after,
-    [runtime+"-intake.json"]:compact.intake,[runtime+"-verification.json"]:compact.canonical_report,
-    [runtime+"-full-imported-audits.json"]:compact.full_imported_audits,[C.LEDGER]:compact.current_ledger,
-    [runtime+"-compiler-before-acquisition.json"]:compiler.observation,
-    [runtime+"-original255-download.json"]:download.receipt,[runtime+"-selected-inputs.json"]:download.selection
-  };
-  check("all nine artifact-only original257 raw identities",same(rawPins,SPEC.original257.known_raw_receipts)&&Object.keys(rawPins).length===9);
-  check("current257 complete summary",summary.missing.length===0&&summary.custody_errors.length===0&&summary.original255_complete_zip_retained===true&&summary.current_parent_acquisitions===1&&summary.current_parent_acquisition_count_known===true&&same(summary.binding,SPEC.parent.binding));
-  check("current257 original object custody",same(SPEC.archive_chain[0].exact_record,compact.archive)&&same(SPEC.archive_chain[0].exact_record,download.archive));
-  check("genuine10474 ledger and two actual keys",C.ORIGINAL257_LEDGER.bytes===10474&&same(C.ORIGINAL257_LEDGER,compact.current_ledger)&&compact.foundation_key_present===false&&compact.genuine_original239_ledger_plus_two_actual_first_keys===true);
-  check("no invented historical raw ledger",I.historical239.raw_ledger===null&&I.original257.full_raw_receipts_are_locally_materialized===false);
-  const provider=JSON.parse(F["original257-provider.json"]),sum=JSON.parse(F["original257-collector-summary.json"]);
-  check("saved direct provider shape",provider.id===SPEC.parent.artifact.id&&provider.workflow_run.head_sha===SPEC.parent.source_commit&&provider.workflow_run.id===SPEC.parent.run_id&&provider.size_in_bytes===1910172905&&provider.digest==="sha256:"+SPEC.parent.artifact.sha256);
-  check("saved collector raw summary",same(sum,summary)&&identities["original257-provider.json"].computed_git_blob===SPEC.parent.provider_metadata_git_blob&&identities["original257-collector-summary.json"].computed_git_blob===SPEC.parent.collector_summary_git_blob);
-  const oldCanonical=JSON.parse(I.historical239.canonical_raw),oldImported=JSON.parse(I.historical239.full_imported_raw),clockAuth=SPEC.clock.acceptance_authority;
-  check("held239 canonical raw tuple",same(ident(I.historical239.canonical_raw),clockAuth.canonical_identity));
-  check("held239 imported raw tuple",same(ident(I.historical239.full_imported_raw),clockAuth.full_imported_identity));
-  check("accepted Clock source and key",oldCanonical.source_modules_sha256[C.CLOCK]===C.CLOCK_SOURCE.sha256&&oldCanonical.phases.kernel_replay.accepted_module_keys[C.CLOCK]===C.CLOCK_KEY&&oldCanonical.phases.kernel_replay.status==="passed"&&oldCanonical.phases.kernel_replay.requested_replay_count===18);
-  check("historical Clock exact imported input",same(oldImported.inputs.filter(r=>r.module===C.CLOCK),[clockAuth.full_imported_input]));
-  check("historical Clock exact imported result",same(oldImported.results.filter(r=>r.module===C.CLOCK),[clockAuth.full_imported_result])&&same(Object.keys(clockAuth.full_imported_result.source).sort(),["bytes","sha256"])&&same(Object.keys(clockAuth.full_imported_result.log).sort(),["bytes","sha256"])&&!Object.prototype.hasOwnProperty.call(clockAuth.full_imported_result,"timeout"));
-  const losslessImported=U.parseLosslessJSON(I.historical239.full_imported_raw).value;
-  check("seven selected Clock products total",C.CLOCK_PRODUCTS.length===7&&C.CLOCK_PRODUCTS.reduce((n,p)=>n+p.bytes,0)===994860);
-  for(const p of C.CLOCK_PRODUCTS){
-    const b=losslessImported.all441_product_fingerprints_before[p.path],a=losslessImported.all441_product_fingerprints_after[p.path];
-    check("exact historical Clock stat epoch "+p.path,U.equalLosslessValues(b,a)&&b.bytes===p.bytes&&b.size===p.bytes&&b.sha256===p.sha256);
-  }
-  check("no historical statistics installed",AF.authenticate_inputs.includes('"historical_stats_are_not_current_installation_stats"')===false&&CF.prepare_restore_admit.includes("before = fingerprint_modules(root, APPLICATION_ACCEPTED_MODULES)")&&!CF.prepare_restore_admit.includes("historical_seven_fingerprints"));
-  check("seven Foundation products total",C.FOUNDATION_PRODUCTS.length===7&&C.FOUNDATION_PRODUCTS.reduce((n,p)=>n+p.bytes,0)===14676363&&C.FOUNDATION_KEY==="24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7");
-  check("three owner identities",C.APPLICATION_OWNER_PINS.length===3&&C.APPLICATION_OWNER_PINS[0].git_blob===ident(I.historical239.central_owner.source).computed_git_blob&&C.APPLICATION_OWNER_PINS[1].git_blob===ident(I.baselines.native2_files["Registry.json"]).computed_git_blob&&C.APPLICATION_OWNER_PINS[2].git_blob===ident(I.historical239.clock_owner.source).computed_git_blob);
-  const presence=JSON.parse(I.clock_owner_presence.body),clockOwner=JSON.parse(I.historical239.clock_owner.source)[C.APPLICATION_OWNER_PINS[2].project];
-  check("full18 Clock owner source presence",ident(I.clock_owner_presence.body).computed_git_blob===I.clock_owner_presence.git_blob&&presence.rows.length===18&&same(presence.rows.map(x=>x.module),clockOwner.modules)&&presence.rows.every(x=>x.path==="lean/"+x.module.replace(/\./g,"/")+".lean"));
+  check("full forward "+f.name,raw===f.after_source&&same(ident(raw),f.after_identity),{stages:f.stages.length});
+  for(const s of [...f.stages].reverse())for(const p of [...s.reverse_positions].reverse()){if(raw.slice(p,p+s.after.length)!==s.after)throw Error("Inverse "+f.name);raw=raw.slice(0,p)+s.before+raw.slice(p+s.after.length);}
+  check("full inverse "+f.name,raw===f.before_source);
+  F[f.name]=f.after_source;B[f.name]=f.before_source;pins[f.name]=f.after_identity;
+  const r=I.inventory.files[f.name];check("publication "+f.name,r.git_blob===f.after_identity.computed_git_blob&&r.bytes===f.after_identity.bytes&&r.sha256===f.after_identity.sha256);
+  if(f.name.endsWith(".py"))check("Python lexical balance "+f.name,lexical(f.after_source));
+ }
+ check("74 stages79 positions",stages===74&&positions===79&&J.stage_count===74&&J.position_count===79);
+ check("13 changed26 literal",J.files.filter(f=>f.changed).length===13&&J.files.filter(f=>!f.changed).length===26&&J.changed_files===13);
+ check("39 publication routes",same(Object.keys(F).sort(),Object.keys(I.inventory.files).sort())&&I.inventory.file_count===39);
+ const C=data(F["target_constants.py"]),oldC=data(B["target_constants.py"]),M=JSON.parse(F["candidate-inputs.json"]),oldM=JSON.parse(B["candidate-inputs.json"]),S=JSON.parse(F["original257-spec.json"]),P=JSON.parse(F["original263-carrier-spec.json"]);
+ const core=F["restore_inputs.py"],a=F["original257_authority.py"],fetch=F["fetch_original257.py"],col=F["collect_evidence.py"],wf=F["workflow.yml"],pre=F["preflight.py"],imp=F["run_imported_audits.py"];
+ const H=JSON.parse(core.match(/HELPER_BLOBS = (\{[\s\S]*?\})\nINPUTS_BLOB/)[1]);
+ check("26 exact helper pins",Object.keys(H).length===26&&same(H,M.helper_blobs));
+ for(const[n,p]of Object.entries(H))check("helper closure "+n,pins[n].computed_git_blob===p);
+ check("primitive bootstrap closure",[core,a,col].every(s=>s.includes('INPUTS_BLOB = "'+pins["native5_inputs.py"].computed_git_blob+'"')));
+ check("constants bootstrap closure",F["native5_inputs.py"].includes('CONSTANTS_BLOB = "'+pins["target_constants.py"].computed_git_blob+'"')&&pre.includes(pins["target_constants.py"].computed_git_blob));
+ check("reader bootstrap closure",[fetch,col].every(s=>s.includes('AUTHORITY_BLOB = "'+pins["original257_authority.py"].computed_git_blob+'"')));
+ check("old257 and physical263 specs independently pinned",a.includes('SPEC_BLOB = "'+pins["original257-spec.json"].computed_git_blob+'"')&&a.includes('CARRIER263_BLOB = "'+pins["original263-carrier-spec.json"].computed_git_blob+'"')&&F["original257-spec.json"]===B["original257-spec.json"]);
+ check("only five constant maps change",same(Object.keys(C).filter(k=>!same(C[k],oldC[k])).sort(),["APPLICATION_BLOBS","APPLICATION_SOURCE_GRAPH","APPLICATION_SOURCE_INPUTS","SOURCE_ASSEMBLY_INDEXES","SOURCE_PEER_INDEXES"].sort()));
+ const reduced=JSON.parse(JSON.stringify(C));reduced.APPLICATION_BLOBS[C.APPLICATION_MODULES[0]]=oldC.APPLICATION_BLOBS[C.APPLICATION_MODULES[0]];reduced.APPLICATION_SOURCE_INPUTS[0]=oldC.APPLICATION_SOURCE_INPUTS[0];reduced.APPLICATION_SOURCE_GRAPH=reduced.APPLICATION_SOURCE_GRAPH.map(r=>r.module===C.APPLICATION_MODULES[0]?oldC.APPLICATION_SOURCE_GRAPH.find(x=>x.module===r.module):r);reduced.SOURCE_ASSEMBLY_INDEXES.pop();reduced.SOURCE_PEER_INDEXES.pop();
+ check("complete constants inverse",same(reduced,oldC));
+ check("exact observed repair provenance appended",C.SOURCE_ASSEMBLY_INDEXES.at(-1)==="2676a68b7612f2d809663696c537ec0948c56238"&&C.SOURCE_PEER_INDEXES.at(-1)==="274a68bedcd2f6105b0ab9d0f149552bda55cd3b"&&C.SOURCE_PEER_INDEXES.length===6&&F["native5_inputs.py"].includes("len(t.SOURCE_PEER_INDEXES) == 6"));
+ const first=C.APPLICATION_SOURCE_INPUTS[0],firstName=first.path.slice(C.APPLICATION_PACKET.length+1);
+ check("exact selected679 source",first.git_blob==="679145c7099c9b240474804fc64104377522ada9"&&first.bytes===7186&&F[firstName]===I.repair.source.raw&&ident(F[firstName]).computed_git_blob===first.git_blob);
+ const lines=F[firstName].split("\n").filter((s,i)=>s!==B[firstName].split("\n")[i]);
+ check("one local-alias simplification line",lines.length===1&&lines[0].includes(", a]"));
+ for(const k of ["APPLICATION_PUBLIC_TYPES","APPLICATION_RESULT_TYPES","APPLICATION_EXPLICIT_ARGUMENT_COUNTS","APPLICATION_IMPORTED_AUDIT_INPUTS","APPLICATION_IMPORTS","APPLICATION_SOURCE_AUDITS","APPLICATION_SUPPORT_LITERALS"])check("unchanged mathematical contract "+k,same(C[k],oldC[k]));
+ const arities=[];
+ for(let i=0;i<5;i++){
+  const r=C.APPLICATION_SOURCE_INPUTS[i],ar=C.APPLICATION_IMPORTED_AUDIT_INPUTS[i],m=r.module,n=r.path.slice(C.APPLICATION_PACKET.length+1),an=ar.path.slice(C.APPLICATION_PACKET.length+1),src=F[n],audit=F[an],e=ar.endpoints[0],h=C.APPLICATION_PUBLIC_TYPES[e],eh=h.replace(/^theorem\s+[A-Za-z0-9_]+/,"example");
+  check("complete source "+m,ident(src).computed_git_blob===r.git_blob&&ident(src).bytes===r.bytes&&r.git_blob===C.APPLICATION_BLOBS[m]);
+  check("literal audit "+m,audit===B[an]&&ident(audit).computed_git_blob===ar.git_blob&&ident(audit).bytes===ar.bytes);
+  if(i>0)check("other mathematical body unchanged "+m,src===B[n]);
+  check("exact imports "+m,same([...src.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]),C.APPLICATION_IMPORTS[m]));
+  check("full header and example delimiter "+e,h===h.trimEnd()&&count(src,h+" := by")===1&&ar.full_example_headers[0]===eh&&count(audit,eh+" := by")===1);
+  check("literal result "+e,h.endsWith(C.APPLICATION_RESULT_TYPES[e]));
+  const nargs=leanBinders(h).length;arities.push(nargs);check("explicit arguments "+e,nargs===C.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[e]&&nargs===ar.explicit_arguments[0]);
+  check("one full example "+m,ar.endpoints.length===1&&[...audit.matchAll(/^example\b/gm)].length===1);
+  const prints=[...src.matchAll(/^#print axioms\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1].startsWith("P196.")?x[1]:m+"."+x[1]);check("source audit order "+m,same(prints,C.APPLICATION_SOURCE_AUDITS[m]));
+ }
+ check("same5 full59",same(arities,[13,9,10,17,10])&&arities.reduce((a,b)=>a+b,0)===59);
+ check("retained4 imported2",C.APPLICATION_ACCEPTED_MODULES.length===4&&C.APPLICATION_IMPORTED_MODULES.length===2&&same(C.APPLICATION_COMPILE_CLOSURE,[C.FOUNDATION,C.CLOCK,...C.APPLICATION_MODULES]));
+ check("28 retained35 fresh63 final",C.APPLICATION_RETAINED_PRODUCT_PATHS.length===28&&C.APPLICATION_FRESH_PRODUCT_PATHS.length===35&&new Set([...C.APPLICATION_RETAINED_PRODUCT_PATHS,...C.APPLICATION_FRESH_PRODUCT_PATHS]).size===63);
+ for(const k of ["APPLICATION_ACCEPTED_KEYS","APPLICATION_ACCEPTED_SOURCES","APPLICATION_OWNER_PINS","FOUNDATION_PRODUCTS","CLOCK_PRODUCTS","ORIGINAL257_LEDGER","ORIGINAL239_LEDGER","NATIVE2_RETAINED_KEYS"])check("unchanged retained authority "+k,same(C[k],oldC[k]));
+ check("genuine257 ledger preserved without old239 replacement",C.ORIGINAL257_LEDGER.bytes===10474&&C.ORIGINAL257_LEDGER.computed_git_blob==="cc449b5bd54d248bc7df4c6f8381be1e27768321"&&C.ORIGINAL239_LEDGER.bytes===10148&&C.FOUNDATION_KNOWN_ABSENT_FROM_PARENT_LEDGER===true);
+ for(const[m,s]of Object.entries(I.accepted_source_bodies))check("accepted source "+m,ident(s).computed_git_blob===C.APPLICATION_ACCEPTED_SOURCES[m].git_blob);
+ check("literal registry",F["Registry.json"]===B["Registry.json"]&&pins["Registry.json"].computed_git_blob===C.REGISTRY_BLOB);
 
-  const oldCore=getFns(I.baselines.native2_files["restore_inputs.py"]);
-  check("exact25 CORE and20 authority functions",Object.keys(CF).length===25&&Object.keys(AF).length===20);
-  for(const name of ["regular_bytes","validate_packet_sources","write_receipt","protect_sources","compare_protected","installed_file_fingerprint","module_key","fingerprint_modules"])check("literal inherited CORE "+name,CF[name]===oldCore[name]);
-  for(const name of ["measured_compiler","compiler_observation_record"])check("literal compiler capture apart from schema "+name,CF[name]===oldCore[name].split("p196-native2-compiler-observation-v1").join("p196-native5-compiler-observation-v1"));
-  const prim=getFns(F["native5_inputs.py"]),oldPrim=getFns(F["legacy_native2/native2_inputs.py"]),oldFoundation=getFns(F["legacy_native2/foundation_authority.py"]),oldSelect=getFns(F["legacy_native2/fetch_foundation_parent.py"]),oldOuter=getFns(F["legacy_native2/fetch_original255.py"]);
-  const aliases={c:new Set(Object.keys(prim)),a:new Set(Object.keys(AF)),g:new Set(Object.keys(FF)),f:new Set(Object.keys(oldSelect)),old_a:new Set(Object.keys(oldFoundation)),old_f:new Set(Object.keys(oldSelect)),old_c:new Set(Object.keys(oldPrim)),legacy:new Set(Object.keys(oldOuter))};
-  function requireAPIs(label,source,map){const calls=[...source.matchAll(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)\(/g)].filter(x=>map[x[1]]);const wanted=[...new Set(calls.map(x=>x[1]+"."+x[2]))].sort();for(const call of wanted){const [a,b]=call.split(".");check(label+" concrete API "+call,map[a].has(b));}return wanted;}
-  const authorityAPIs=requireAPIs("authority",A,{c:aliases.c,old_a:aliases.old_a,old_f:aliases.old_f,old_c:aliases.old_c,legacy:aliases.legacy});
-  const coreAPIs=requireAPIs("CORE",core,{a:aliases.a,g:aliases.g,c:aliases.c,f:aliases.f});
-  const coreExports=new Set([...Object.keys(CF),"git_blob","record","parse_json","source_path","build_paths"]);
-  const frontendAPIs=requireAPIs("frontends",F["preflight.py"]+"\n"+F["run_imported_audits.py"]+"\n"+F["workflow.yml"],{t:coreExports});
-  const collectorAPIs=requireAPIs("collector",collector,{c:aliases.c,a:aliases.a});
-  const fetchAPIs=requireAPIs("fetch",fetch,{c:aliases.c,a:aliases.a});
-  check("legacy current-root selector stays original",F["legacy_native2/foundation_authority.py"]===I.baselines.native2_files["foundation_authority.py"]&&F["legacy_native2/fetch_original255.py"]===I.baselines.native2_files["fetch_original255.py"]);
-  const checksSource=[
-    ["all98 outer file names and sizes",AF.inspect_original257,['zip_members(z, 98, remaining)','set(members) == set(binding["files"]) | {"artifact-bindings.json"}','len(small) == 96','read_small_member(z, members, name, binding["files"][name], remaining)']],
-    ["whole257 hash before selection",AF.inspect_original257,['identity = archive_identity(archive, remaining)','before = archive.lstat()']],
-    ["bounded owned ZIP paths",AF.zip_members,['info.orig_filename == info.filename','not info.flag_bits & 1','name not in seen','ZIP file/ancestor collision']],
-    ["all historical source/control identities",AF.original257_intake,['old["fixed_source_files"]','protected["files"]','before7','compiler["before-installation"]']],
-    ["historical complete canonical and imports",AF.original257_canonical,['old_a._complete_report','replay["accepted_module_keys"] == keys','before21 == final21','full["results"] == old["imported_results"]','ledger == {**foundation["ledger"], **keys}']],
-    ["genuine25710474 ledger boundary",AF.authenticate_inputs,['len(parent["ledger_raw"]) == 10474','t.FOUNDATION not in parent["ledger"]','t.NATIVE2_RETAINED_KEYS.items()','parent["ledger"].get(t.CLOCK) == t.CLOCK_KEY']],
-    ["live authority minted only at complete return",AF.authenticate_inputs,['parent = authenticate_original257','"products": products','"_live_authority": _LIVE_AUTHORITY']],
-    ["live token identity guard",AF.require_live_authority,['authority.get("_live_authority") is _LIVE_AUTHORITY','authority["keys"] == t.APPLICATION_ACCEPTED_KEYS']],
-    ["installation tied to same raw live input",CF.install_exact,['a.require_live_authority(authority)','authority["ledger_raw"] if name == LEDGER else authority["products"].get(name)','raw == expected']],
-    ["source protections include all owner modules",CF.validate_checkout_sources,['for owner_pin in APPLICATION_OWNER_PINS:','for module in entry["modules"]:','pins[source] = record(regular_bytes(root, source))']],
-    ["whole current preparation reconstructed",CF.validate_intake,['expected_preparation = {','== expected_preparation','fingerprint_modules(root, APPLICATION_ACCEPTED_MODULES)']],
-    ["exact five actual FIRSTs",CF.validate_current_canonical,['replay["module_count"] == replay["requested_replay_count"] == 5','replay["accepted_unchanged_count"] == replay["incomplete_count"] == 0','replay["accepted_module_keys"] == keys']],
-    ["phase-correct ledger preserves native2 and Clock",CF.validate_current_canonical,['ledger == {**parent["ledger"], **keys}','NATIVE2_RETAINED_KEYS.items()','ledger.get(CLOCK) == CLOCK_KEY','FOUNDATION not in ledger']],
-    ["old source rebuild detection",CF.validate_current_canonical,['APPLICATION_ACCEPTED_MODULES','require(unexpected == []','[kernel replay] 5 module(s); 0 unchanged since lean4checker last accepted them; 5 to re-check']],
-    ["fresh28 and final63 snapshots",CF.finish_after_and_check,['old_after == intake["installed_dependency_fingerprints"]','len(old_after) == 28','"all63_product_fingerprints_after": canonical["final_fingerprints"]']],
-    ["complete5 imported result guards",CF.validate_full_imported,['"ALL_FIVE_FULL_IMPORTED_EXAMPLES_PASSED"','len(rows) == 5','"all63_product_fingerprints_before"','before == after == canonical["final_fingerprints"]','receipt["ledger_before"] == receipt["ledger_after"]']],
-    ["full imported cleanup and raw source",CF.validate_full_imported,['row["source_git_blob"] == expected["git_blob"]','row["timeout"] is False','cleanup["group_absent"] is True','cleanup["pgid"] == cleanup["pid"]']],
-    ["receipt cannot restore products",CF.validate_acquisition,['a.require_live_authority(authority)','selection == expected_selection','download["archive"] == authority["outer257"]["archive"]']],
-    ["precompiler before intake",CF.check_compiler_before_acquisition,['c.require_fresh_products_absent(root)','for path in a.runtime_paths().values():','measured_compiler(root, "before-acquisition")']],
-    ["strict version stdout only",CF.measured_compiler,['stdout=subprocess.PIPE, stderr=subprocess.PIPE','timeout=30, check=False','stdout_raw.decode("utf-8", errors="strict").strip()','text == COMPILER_VERSION']],
-    ["raw streams saved before version decision",CF.measured_compiler,['f._owned_file_write(tmp, stdout_name, stdout_raw)','f._owned_file_write(tmp, stderr_name, stderr_raw)','"status": "RAW_STREAMS_RETAINED"']],
-    ["single exact provider and no accepted operations",FF.main,['parent = a.require_spec()','archive_endpoint_request_count','current_parent_acquisitions','"accepted_input_compilations": 0','"accepted_input_replays": 0','"ledger_entries_synthesized": 0']],
-    ["partial archive custody on failure",FF.main,['partial.replace(archive)','"complete_outer_archive_present"','"partial_outer_archive_present"','write_receipt(receipt_path, receipt)']],
-    ["collector counter first and unknown unread",CO.main,['("acquisition_accounting", preserve_acquisition_accounting)','"current_parent_acquisition_count_known": CURRENT_ACQUISITIONS is not None']],
-    ["collector early diagnostic link",CO.preserve_archive,['os.link(source, target, follow_symlinks=False)','UNVERIFIED[diagnostic_name]','identity = a.archive_identity(target, remaining)','"original/original257.zip"']],
-    ["collector all protected owner source bytes",CO.preserve_current,['for pin in t.APPLICATION_OWNER_PINS:','c.git_blob(raw) == pin["git_blob"]','names.update(c.source_path(module) for module in entry["modules"])']],
-    ["collector three exact raw views",CO.preserve_selected,['"selected-foundation/"','"selected-clock/"','"original257-raw/"','len(binding["files"]) == 97 and len(wanted) == 97']],
-    ["full receipt preserved and bounded stdout",CF.finish_after_and_check,['acceptance_pin = write_receipt(acceptance_path, result)','"schema": "COMPACT_NATIVE5_ACCEPTANCE_V1"','len(text.encode("utf-8")) < 200000','"complete_source_public_types"']],
-    ["no pretend acceptance from collection",CO.main,['"native_acceptance_claimed_by_collector": False','"raw_json_reserialized": False','"final_products_if_native_succeeds": 63']]
-  ];
-  for(const [name,source,parts] of checksSource)check(name,parts.every(p=>source.includes(p)),{required_fragments:parts.length});
-  check("live authentication precedes each installation",CF.prepare_restore_admit.indexOf("authority = a.authenticate_inputs(root, remaining)")<CF.prepare_restore_admit.indexOf("install_exact(root, name, raw, authority)")&&CF.prepare_restore_admit.indexOf("validate_acquisition")<CF.prepare_restore_admit.indexOf("install_exact"));
-  check("after freshly authenticates before receipt use",CF.finish_after_and_check.indexOf("authority = a.authenticate_inputs(root, remaining)")<CF.finish_after_and_check.indexOf("validate_intake(")&&CF.finish_after_and_check.indexOf("validate_current_canonical(")<CF.finish_after_and_check.indexOf("write_receipt(after_path, after)"));
-  check("after does not require baseline ledger bytes",!CF.validate_intake.includes('regular_bytes(root, LEDGER) == authority["ledger_raw"]')&&CF.validate_current_canonical.includes('ledger == {**parent["ledger"], **keys}'));
-  check("compiler raw streams precede strict result",CF.measured_compiler.indexOf('f._owned_file_write(tmp, stderr_name')<CF.measured_compiler.indexOf('observation["returncode"] == 0'));
-  check("counter captured before archive hashing",CO.main.indexOf('"acquisition_accounting"')<CO.main.indexOf('"whole_original_archive"')&&collector.includes("CURRENT_ACQUISITIONS = None")&&CO.preserve_acquisition_accounting.includes("CURRENT_ACQUISITIONS = count"));
-  check("hardlink precedes bounded archive hash",CO.preserve_archive.indexOf("target = link_before_hash(archive, name)")<CO.preserve_archive.indexOf("identity = a.archive_identity(target, remaining)"));
-  check("no nested ZIP duplicate collection",count(CO.preserve_archive,'"original/original257.zip"')>=2&&!CO.preserve_archive.includes('"original/original255.zip"')&&!CO.preserve_archive.includes('"original/original251.zip"'));
-  check("original reader does not invoke historical main",!/\b(?:legacy|old_f|old_a)\.main\s*\(/.test(A)&&!/\b(?:legacy|old_f)\._archive_response\s*\(/.test(A)&&!/\bsubprocess\./.test(A));
-  check("two extra actual keys retained in copied baseline",CF.prepare_restore_admit.includes('"retained_native2_keys": copy.deepcopy(NATIVE2_RETAINED_KEYS)')&&CF.prepare_restore_admit.includes("regular_bytes(root, LEDGER) == authority[\"ledger_raw\"]")&&CF.finish_after_and_check.includes('"genuine_original257_ledger": record(authority["ledger_raw"])'));
-  const W=F["workflow.yml"],pre=F["preflight.py"],run=F["run_imported_audits.py"];
-  const workflowPins=JSON.parse(W.match(/          pins = (\{\n[\s\S]*?\n          \})/)[1]);
-  check("all24 literal workflow pins",Object.keys(workflowPins).length===24&&same(workflowPins,{"restore_inputs.py":identities["restore_inputs.py"].computed_git_blob,...helpers}));
-  check("eight exact activation paths",I.inventory.activation.length===8&&new Set(I.inventory.activation.map(x=>x.path)).size===8&&I.inventory.activation.filter(x=>x.path.endsWith(".lean")).length===5&&pre.includes("len(exact_paths) == 8")&&pre.includes("changed == exact_paths"));
-  check("fresh canonical absence and owner base equality",pre.includes('base + ":" + path')&&pre.includes('for module in entry["modules"]:')&&pre.includes('git("rev-parse", base + ":" + path) == t.git_blob(current)')&&pre.includes('old_manifest["base_commit"] is None'));
-  check("workflow exact full lean/tools visibility",W.includes("            /lean/\n")&&W.includes("            /tools/\n")&&W.includes("            /"+C.APPLICATION_PACKET+"/\n")&&W.includes("            /"+C.APPLICATION_WORKFLOW+"\n"));
-  check("distinct noncancelling concurrency",W.includes("group: p196-serotine90-native5-retained-original257-exact")&&W.includes("cancel-in-progress: false"));
-  check("strict source and compiler precede sole intake",W.indexOf("Check every pinned native5")<W.indexOf("Record the exact compiler version")&&W.indexOf("Record the exact compiler version")<W.indexOf("Acquire original257 once")&&W.indexOf("Acquire original257 once")<W.indexOf("prepare_restore_admit"));
-  check("one257 workflow acquisition entry",count(W,"/fetch_original257.py\n")===1&&!W.includes("/fetch_original255.py\n")&&!W.includes("/fetch_foundation_parent.py\n"));
-  check("unchanged canonical invocation",count(W,'python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json')===1&&W.includes("ulimit -t 1800")&&W.includes("timeout 1800 python3"));
-  check("unchanged native and audit resource bounds",same(M.resource_limits,I.baselines.native2_files["target_constants.py"]?oldConsts.RESOURCE_LIMITS:null)&&W.includes("ulimit -v 8388608")&&W.includes('LEAN_NUM_THREADS: "1"')&&W.includes('KERNEL_REPLAY_JOBS: "1"')&&W.includes('KERNEL_REPLAY_BATCH_SIZE: "1"')&&W.includes("timeout 900 python3")&&W.includes("timeout 300 python3"));
-  check("allfive full audit source boundaries",run.includes("arguments = [13, 9, 10, 17, 10]")&&run.includes('source.count(header + " := by") == 1')&&run.includes('"full_example_count"] == 5')&&run.includes("range(5)")&&run.includes("all63_product_fingerprints"));
-  check("imported runner remains read-only to objects",run.includes('command = ["lake", "env", "lean", str(local)]')&&!run.includes('"--run"')&&!run.includes('"--o"')&&run.includes('"kernel_replay_invocations": 0')&&run.includes('"accepted_input_compilations": 0'));
-  check("owned audit cleanup and snapshot failures retained",run.includes("start_new_session=True")&&run.includes("except BaseException:")&&run.includes("output, cleanup = stop_group(process)")&&run.includes('"failure_snapshot_error"')&&run.includes('"ledger_after"'));
-  check("always collect and upload complete parent",count(W,"if: always()")===2&&W.includes("compression-level: 0")&&W.includes("include-hidden-files: true")&&W.includes("/collect_evidence.py"));
-  check("no active native authority claimed",Object.values(I.operations).every(x=>x===0)&&M.current_runtime_authority.ready===false&&SPEC.current_native5.ready===false);
-  return {
-    schema:"p196-native5-complete-author-source-verification-v1",status:"PASS_SOURCE_ONLY",
-    checks,summary:{passed:checks.length,failed:0,files:36,stages:130,targets:5,first_replays_pending:5,full_endpoints:5,explicit_arguments:59,retained_modules:4,retained_products:28,final_products:63,activation_paths:8,
-    original257_whole_receipts_locally_read:false,python_executions:0,lean_executions:0,provider_acquisitions:0,archive_acquisitions:0,ref_changes:0},
-    concrete_interfaces:{authority:authorityAPIs,core:coreAPIs,frontends:frontendAPIs,collector:collectorAPIs,fetch:fetchAPIs},
-    selected_files:Object.fromEntries(Object.entries(identities).map(([name,pin])=>[name,pin.computed_git_blob])),
-    qualification:"Pure saved-source, literal-interface, raw historical239-data and exact inverse verification. No Python/controller/Lean execution or new artifact intake. Original257 receipt semantics are source-validated and must be checked against its complete actual raw members during the single future authenticated intake."
-  };
+ for(const n of Object.keys(F).filter(n=>n.startsWith("legacy_native2/")))check("literal historical helper "+n,F[n]===B[n]);
+ check("literal old257 metadata",F["original257-provider.json"]===B["original257-provider.json"]&&F["original257-collector-summary.json"]===B["original257-collector-summary.json"]);
+ const oldFns=names(B["original257_authority.py"]);
+ check("twenty old plus seven appended reader functions",oldFns.length===20&&names(a).length===27&&same(oldFns,I.exact_authority_function_names));
+ for(const n of oldFns)check("unchanged old reader body "+n,fn(a,n)===fn(B["original257_authority.py"],n));
+ for(const n of ["require_preacquisition_compiler","saved_provider_records"])check("unchanged old fetch body "+n,fn(fetch,n)===fn(B["fetch_original257.py"],n));
+ const changedCore=["require_bound_parent_spec","expected_manifest","validate_acquisition","prepare_restore_admit","finish_after_and_check"];
+ for(const n of names(B["restore_inputs.py"]).filter(n=>!changedCore.includes(n)))check("unchanged CORE function "+n,fn(core,n)===fn(B["restore_inputs.py"],n));
+ check("all25 CORE functions retained",names(core).length===25&&same(names(core),names(B["restore_inputs.py"])));
+ for(const k of ["RESOURCE_LIMITS","CANONICAL_VERIFIER","SOURCE_VALIDATOR"])check("unchanged resource or engine "+k,same(C[k],oldC[k]));
+ check("literal final checker and imported runner",F["check.py"]===B["check.py"]&&imp===B["run_imported_audits.py"]);
+ for(const n of ["provider","collector","intake","restore","compiler"])check("saved actual263 raw observation "+n,ident(I.original263[n].raw).computed_git_blob===I.original263[n].pin);
+ const provider=JSON.parse(I.original263.provider.raw),summary=JSON.parse(I.original263.collector.raw),intake=JSON.parse(I.original263.intake.raw),item=provider.artifacts.artifacts[0];
+ check("current provider and collector copied verbatim",F["original263-provider.json"]===I.original263.provider.raw&&F["original263-collector-summary.json"]===I.original263.collector.raw);
+ check("actual263 source/run/job/failure",P.parent.source_commit===provider.run.head_sha&&P.parent.source_commit==="8dfdeaf96b54bbb6af66b111e756378774b11cba"&&P.parent.run_id===51968590676&&P.parent.job_id===160678017165&&P.parent.run_attempt===1&&P.parent.terminal_conclusion==="failure"&&provider.job.id===P.parent.job_id&&provider.job.run_id===P.parent.run_id&&provider.artifacts.total_count===1);
+ check("exact sole263 artifact",P.parent.artifact.id===17920396111&&P.parent.artifact.bytes===2044551331&&P.parent.artifact.sha256==="49a6371fe4b864dcec8b6e6526792b93f234397464492d63a940f7f971d9007d"&&item.id===P.parent.artifact.id&&item.size_in_bytes===P.parent.artifact.bytes&&item.digest==="sha256:"+P.parent.artifact.sha256);
+ check("binding artifact identity remains qualified",same(P.parent.binding,summary.binding)&&P.parent.binding.computed_git_blob==="b182af84ef0b458f5cf9ff86a652de08e42f0e79"&&P.parent.binding.bytes===76583&&!I.original263.raw_binding_locally_materialized);
+ check("exact239 payloads240 files40 missing",summary.copied_files===239&&P.parent.expected_payloads===239&&P.parent.expected_total_files===240&&same(P.parent.expected_missing,summary.missing)&&summary.missing.length===40&&new Set(summary.missing).size===40&&summary.custody_errors.length===0);
+ const failed=P.historical_failed_fresh_scope;
+ check("zero reusable263 fresh sets",failed.complete_fresh_sets===0&&failed.reusable_fresh_products.length===0&&failed.rejected_partial_products.length===1&&failed.rejected_partial_products[0].endsWith("ZeroGapTwoElevenThreeFourIncomingProfile.ilean"));
+ check("34 failed products plus six later receipts absent",failed.missing_fresh_products.length===34&&failed.missing_later_receipts.length===6&&same([...failed.missing_fresh_products,...failed.missing_later_receipts].sort(),summary.missing)&&same([...failed.missing_fresh_products,...failed.rejected_partial_products].sort(),C.APPLICATION_FRESH_PRODUCT_PATHS.slice().sort()));
+ check("exact retained whole257 identity",same(P.retained257.parent,S.parent)&&same(P.retained257.exact_record,intake.archive)&&P.retained257.member==="original/original257.zip"&&P.retained257.exact_record.bytes===1910172905&&P.retained257.historical_authority_spec_git_blob===pins["original257-spec.json"].computed_git_blob);
+ check("old263 manifest preserves original source",same(P.historical_null_manifest,oldM)&&P.historical_null_manifest.targets[0].git_blob==="15e214da28e9a557f919cde2f104b6cb99f9d033");
+ for(const[path,pin]of Object.entries(P.historical_fixed_file_records)){
+  const local=path.startsWith(C.APPLICATION_PACKET+"/")?path.slice(C.APPLICATION_PACKET.length+1):null;
+  if(local&&B[local])check("historical263 checkpoint "+local,same(pin,ident(B[local])));
+  else if(path===C.APPLICATION_WORKFLOW)check("historical263 active workflow",same(pin,ident(B["workflow.yml"])));
+  else if(path==="lean/registry.d/"+C.APPLICATION_PROJECT+".json")check("historical263 canonical registry",same(pin,ident(B["Registry.json"])));
+  else if(oldC.APPLICATION_SOURCE_INPUTS.some(r=>r.canonical_path===path)){const r=oldC.APPLICATION_SOURCE_INPUTS.find(r=>r.canonical_path===path);check("historical263 canonical "+r.module,same(pin,ident(B[r.path.slice(C.APPLICATION_PACKET.length+1)])));}
+ }
+ check("current carrier scope and caps unchanged",same(P.scope,S.scope)&&same(P.limits,S.limits)&&P.current_native5.ready===false&&Object.entries(P.current_native5).filter(([k])=>k!=="ready").every(([,v])=>v===null));
+ check("retained ledger and five-key rule unchanged",same(P.custody.current_baseline_ledger,C.ORIGINAL257_LEDGER)&&P.custody.only_new_five_actual_first_keys_allowed&&P.custody.failed263_products_never_admitted);
+ const rpaths=[...Object.values(P.runtime),...Object.values(S.runtime)];
+ check("thirteen distinct current and retained owned paths",rpaths.length===13&&new Set(rpaths).size===13&&Object.values(P.runtime).every(p=>p.startsWith(C.APPLICATION_RUNTIME+"-original263")));
+ const boundaries=[
+ ["full263 hash before ZIP read",fn(a,"inspect_current_carrier").indexOf("current_archive_identity(archive, remaining)")<fn(a,"inspect_current_carrier").indexOf("zipfile.ZipFile")],
+ ["all240 strict members",a.includes("members = zip_members(z, 240, remaining)")&&a.includes('set(members) == set(binding["files"]) | {"artifact-bindings.json"}')],
+ ["all238 small members read",a.includes("len(small) == 238")&&a.includes('data[name] = read_small_member(z, members, name, binding["files"][name], remaining)')],
+ ["failed fresh intersection explicit",a.includes('set(t.APPLICATION_FRESH_PRODUCT_PATHS) & set(files) ==')&&a.includes('set(CARRIER263["historical_failed_fresh_scope"]["rejected_partial_products"])')],
+ ["only exact257 enters old authority",fn(a,"inspect_current_carrier").includes('old_paths["zip_name"], nested_pin, remaining)')&&fn(a,"inspect_current_carrier").includes('nested = archive_identity(old_paths["zip_name"], remaining)')],
+ ["old manifest and source controls checked",a.includes('manifest == CARRIER263["historical_null_manifest"]')&&a.includes('CARRIER263["historical_control_sha256"].items()')],
+ ["failed products never selected",!fn(a,"authenticate_current_inputs").includes('["products"] =')&&fn(a,"authenticate_current_inputs").includes("authority = authenticate_inputs(root, remaining)")],
+ ["outer authentication precedes old live authority",fn(a,"authenticate_current_inputs").indexOf("inspect_current_carrier(")<fn(a,"authenticate_current_inputs").indexOf("authenticate_inputs(root, remaining)")],
+ ["old live token required",fn(a,"authenticate_current_inputs").includes("require_live_authority(authority)")&&fn(core,"validate_acquisition").includes("a.require_live_authority(authority)")],
+ ["prepare and after each authenticate263",count(core,"authority = a.authenticate_current_inputs(root, remaining)")===2&&count(core,"authority = a.authenticate_inputs(root, remaining)")===0],
+ ["receipt is downstream of live authority",fn(core,"prepare_restore_admit").indexOf("a.authenticate_current_inputs")<fn(core,"prepare_restore_admit").indexOf("validate_acquisition")&&fn(core,"prepare_restore_admit").indexOf("validate_acquisition")<fn(core,"prepare_restore_admit").indexOf("install_exact")],
+ ["physical263 and logical257 receipt coupling",fn(core,"validate_acquisition").includes('"physical_parent": CARRIER["parent"], "outer263": authority["outer263"]')&&fn(core,"validate_acquisition").includes('download["archive"] == authority["outer263"]["archive"]')],
+ ["sole263 URL selected",fn(fetch,"_archive_response").includes('CARRIER["parent"]["artifact"]["archive_download_url"]')&&!fn(fetch,"_archive_response").includes('SPEC["parent"]')],
+ ["one endpoint call",count(fn(fetch,"main"),"_archive_response(token)")===1],
+ ["strict compiler precedes sole intake",fn(fetch,"main").indexOf("require_preacquisition_compiler(root, tmp)")<fn(fetch,"main").indexOf("_archive_response(token)")],
+ ["acquisition count persisted before endpoint",fn(fetch,"main").indexOf('receipt["archive_endpoint_request_count"] = receipt["current_parent_acquisitions"] = 1')<fn(fetch,"main").indexOf("_archive_response(token)")],
+ ["collector reads counter first",fn(col,"main").indexOf('("acquisition_accounting", preserve_acquisition_accounting)')<fn(col,"main").indexOf('("whole_original_archive", preserve_archive)')],
+ ["unread counter stays unknown",col.includes("CURRENT_ACQUISITIONS = None")&&!col.includes("CURRENT_ACQUISITIONS = 0")],
+ ["collector links before expensive hash",fn(col,"preserve_archive").indexOf("os.link(source, target, follow_symlinks=False)")<fn(col,"preserve_archive").indexOf("a.current_archive_identity(target, remaining)")],
+ ["no duplicated whole257 archive in new output",fn(col,"preserve_archive").includes('"original/original263.zip"')&&!fn(col,"preserve_archive").includes('"original/original257.zip"')],
+ ["old failure-safe archive body exact under four substitutions",fn(col,"preserve_archive")===fn(B["collect_evidence.py"],"preserve_archive").replaceAll('"original/original257.zip"','"original/original263.zip"').replaceAll('"diagnostics/original257-retained-unverified.zip"','"diagnostics/original263-retained-unverified.zip"').replaceAll('"diagnostics/original257-incomplete.zip.partial"','"diagnostics/original263-incomplete.zip.partial"').replaceAll("a.archive_identity(target, remaining)","a.current_archive_identity(target, remaining)")],
+ ["all239 failed-parent raw diagnostics preserved",fn(col,"preserve_current_carrier_view").includes("len(wanted) == 239")&&fn(col,"preserve_current_carrier_view").includes('"original263-raw/"')],
+ ["all protected owner source files still copied",fn(col,"preserve_current")===fn(B["collect_evidence.py"],"preserve_current")&&col.includes('names.update(c.source_path(module) for module in entry["modules"])')],
+ ["full28 and63 product guards literal",fn(core,"validate_full_imported")===fn(B["restore_inputs.py"],"validate_full_imported")&&fn(core,"validate_current_canonical")===fn(B["restore_inputs.py"],"validate_current_canonical")],
+ ["strict three compiler observations literal",fn(core,"measured_compiler")===fn(B["restore_inputs.py"],"measured_compiler")&&fn(core,"compiler_observation_record")===fn(B["restore_inputs.py"],"compiler_observation_record")],
+ ["resource and wall limits unchanged",same(C.RESOURCE_LIMITS,oldC.RESOURCE_LIMITS)&&wf.includes("ulimit -v 8388608")&&wf.includes("timeout 1800 python3 -B tools/verify.py")&&wf.includes("timeout 900 python3 -B")&&wf.includes("timeout 300 python3 -B")],
+ ["exact eight-path activation",pre.includes("assert len(exact_paths) == 8")&&pre.includes("assert changed == exact_paths")&&pre.includes('git("rev-list", "--parents", "-n", "1", "HEAD").split() == [head, base]')],
+ ["all owner source visibility kept",pre.includes('for module in entry["modules"]:')&&pre.includes('git("rev-parse", base + ":" + path) == t.git_blob(current)')],
+ ["distinct noncancelling concurrency",wf.includes("group: p196-serotine90-native5-current263-retained257-exact")&&wf.includes("cancel-in-progress: false")],
+ ["one observed proof correction only",P.selected_repair.observed_correction_count===1&&P.selected_repair.public_types_unchanged&&P.selected_repair.full_audits_unchanged]
+ ];
+ for(const[n,ok]of boundaries)check(n,ok);
+
+ const mf=fn(core,"expected_manifest"),expr=mf.slice(mf.indexOf("    return {")+11).trim();
+ const expected=pyData(expr,{...C,SPEC:S,CARRIER:P,HELPER_BLOBS:H,restorer_blob:pins["restore_inputs.py"].computed_git_blob,base_commit:null});
+ check("all59 manifest fields derived from source",Object.keys(M).length===59&&same(M,expected));
+ for(const k of Object.keys(M))check("manifest source field "+k,same(M[k],expected[k]));
+ check("only seven manifest fields changed",same(Object.keys(M).filter(k=>!same(M[k],oldM[k])).sort(),["restorer_source_git_blob","targets","source_graph","current_acquisition_carrier","helper_blobs","source_assembly_indexes","source_peer_indexes"].sort()));
+ const wp=JSON.parse(wf.match(/pins = (\{[\s\S]*?\n          \})/)[1]);
+ check("27 workflow pins close",same(wp,{"restore_inputs.py":pins["restore_inputs.py"].computed_git_blob,...H}));
+ for(const[n,p]of Object.entries(wp))check("workflow source "+n,pins[n].computed_git_blob===p);
+ check("workflow exact actual263 identity",wf.includes('assert parent["artifact"]["id"] == 17920396111')&&wf.includes('assert parent["artifact"]["bytes"] == 2044551331')&&wf.includes(P.parent.artifact.sha256)&&wf.includes(P.parent.source_commit)&&wf.includes("51968590676")&&wf.includes("160678017165"));
+ check("strict compiler before carrier before native",wf.indexOf("restore_inputs.py check_compiler")<wf.indexOf("fetch_original257.py\n")&&wf.indexOf("fetch_original257.py\n")<wf.indexOf("prepare_restore_admit\n")&&wf.indexOf("prepare_restore_admit\n")<wf.indexOf("timeout 1800 python3 -B tools/verify.py"));
+ check("full imported audits precede final checks",wf.indexOf("timeout 1800 python3 -B tools/verify.py")<wf.indexOf("timeout 900 python3 -B")&&wf.indexOf("timeout 900 python3 -B")<wf.indexOf("/check.py\n"));
+ check("full sparse owner/control visibility",wf.includes("            /lean/\n            /tools/\n")&&wf.includes("            **/AGENTS.md\n"));
+ check("exact eight activation rows",I.inventory.activation_count===8&&I.inventory.activation.length===8&&new Set(I.inventory.activation.map(r=>r.path)).size===8&&I.inventory.activation.slice(0,5).every((r,i)=>r.path===C.APPLICATION_SOURCE_INPUTS[i].canonical_path&&r.git_blob===C.APPLICATION_SOURCE_INPUTS[i].git_blob));
+ check("base and current authority stay NULL",M.base_commit===null&&M.current_runtime_authority.ready===false&&Object.entries(M.current_runtime_authority).filter(([k])=>k!=="ready").every(([,v])=>v===null)&&I.inventory.clean_base_requirements.base_commit===null);
+ check("publication final manifest and workflow",I.inventory.activation[6].template_git_blob===pins["candidate-inputs.json"].computed_git_blob&&I.inventory.activation[6].git_blob===null&&I.inventory.activation[7].git_blob===pins["workflow.yml"].computed_git_blob);
+ check("source-only quote correction exact",I.source_only_quote_correction.superseded_core==="eb40075e2e86cc7bccf5f7f7b893c9066380d807"&&I.source_only_quote_correction.selected_core===pins["restore_inputs.py"].computed_git_blob&&core.includes('"No failed263 product is admitted. Every original257 raw receipt is authenticated "\n'));
+ check("no original/native action",I.operations.archive_acquisitions===0&&I.operations.provider_acquisitions===0&&I.operations.lean===0);
+ return {schema:"p196-native5-original263-successor-author-result-v1",status:"PASS_SOURCE_ONLY",passed:checks.length,failed:0,
+ scope:{files:39,changed_files:13,stages:74,positions:79,targets:5,full_endpoints:5,explicit_arguments:59,retained_modules:4,retained_products:28,final_products:63,manifest_fields:59,helper_pins:26,workflow_pins:27,activation_paths:8},
+ selected:{core:pins["restore_inputs.py"].computed_git_blob,authority:pins["original257_authority.py"].computed_git_blob,collector:pins["collect_evidence.py"].computed_git_blob,manifest:pins["candidate-inputs.json"].computed_git_blob,workflow:pins["workflow.yml"].computed_git_blob},
+ operations:I.operations,checks,qualification:I.qualification};
 }

@@ -15,7 +15,7 @@ import sys
 
 sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/two-eleven-three-four-native5"
-CONSTANTS_BLOB = "1ebf209fd8bd53ce74dd4396bab22bcec4c865ac"
+CONSTANTS_BLOB = "ad24237a232410fb930bd6ab94f0c413e9032e15"
 REGISTRY_BLOB = "97d054a02faf542981006c0c73fc2328d3ffbca0"
 MAX_TEXT_BYTES = 4 * 1024 * 1024
 _PACKET = Path(__file__).resolve(strict=True).parent
@@ -209,7 +209,7 @@ def require_target_contract():
             and set(t.NATIVE2_RETAINED_MODULES) == set(t.NATIVE2_RETAINED_KEYS),
             "Current257 ledger and two retained actual keys changed")
     require(len(t.APPLICATION_OWNER_PINS) == 3
-            and len(t.SOURCE_PEER_INDEXES) == 5
+            and len(t.SOURCE_PEER_INDEXES) == 6
             and all(re.fullmatch(r"[0-9a-f]{40}", p) for p in t.SOURCE_PEER_INDEXES),
             "Exact owner/source-peer scope changed")
     return {"targets": 5, "full_endpoints": 5, "explicit_arguments": 59,

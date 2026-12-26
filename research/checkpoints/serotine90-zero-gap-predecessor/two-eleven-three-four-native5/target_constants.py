@@ -14,7 +14,7 @@ _DATA = json.loads(r'''{
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenThreeFourHighCutFifthProfile"
   ],
   "APPLICATION_BLOBS": {
-    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenThreeFourIncomingProfile": "15e214da28e9a557f919cde2f104b6cb99f9d033",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenThreeFourIncomingProfile": "679145c7099c9b240474804fc64104377522ada9",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenThreeFourIncomingProfile": "44dd4841e51b088711318cb973336a81a4c92500",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenThreeFourHighCut": "91c21b6357253517894d4d87632ff4f4421277b5",
     "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenThreeFourHighCutFifthProfile": "87c5369a17899b931720095896f35c74d5315b80",
@@ -32,8 +32,8 @@ _DATA = json.loads(r'''{
       "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenThreeFourIncomingProfile",
       "path": "research/checkpoints/serotine90-zero-gap-predecessor/two-eleven-three-four-native5/sources/ZeroGapTwoElevenThreeFourIncomingProfile.lean.txt",
       "canonical_path": "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenThreeFourIncomingProfile.lean",
-      "git_blob": "15e214da28e9a557f919cde2f104b6cb99f9d033",
-      "bytes": 7184
+      "git_blob": "679145c7099c9b240474804fc64104377522ada9",
+      "bytes": 7186
     },
     {
       "module": "P196.Actual196NongrowthAdjacency.ZeroGapActualTwoElevenThreeFourIncomingProfile",
@@ -275,8 +275,8 @@ _DATA = json.loads(r'''{
     {
       "module": "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenThreeFourIncomingProfile",
       "path": "lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenThreeFourIncomingProfile.lean",
-      "git_blob": "15e214da28e9a557f919cde2f104b6cb99f9d033",
-      "bytes": 7184,
+      "git_blob": "679145c7099c9b240474804fc64104377522ada9",
+      "bytes": 7186,
       "imports": [
         "P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock"
       ]
@@ -554,14 +554,16 @@ _DATA = json.loads(r'''{
   "SOURCE_ASSEMBLY_INDEXES": [
     "b1d3281b5b0d0b1d671ebfbb06ac4f2e3e107846",
     "9d7a640ac6474cabe2b674da016f7715f05e4a16",
-    "0dbd55492679fc3548d546a3f0b5096afb7a6876"
+    "0dbd55492679fc3548d546a3f0b5096afb7a6876",
+    "2676a68b7612f2d809663696c537ec0948c56238"
   ],
   "SOURCE_PEER_INDEXES": [
     "214f7ebe92c18d58377a693188b68efc07dd539a",
     "970706039473d67026b905c6d5c31e30d6711a98",
     "0cb92fe9b76a6e26e831895f8bd0261a4cf62f62",
     "a35ef9e7b3fd7fe7e2c055c3f76718296ae33a54",
-    "2dbfeb83fef09fb3b2646acd387c867a9c892311"
+    "2dbfeb83fef09fb3b2646acd387c867a9c892311",
+    "274a68bedcd2f6105b0ab9d0f149552bda55cd3b"
   ],
   "APPLICATION_FRESH_PRODUCT_PATHS": [
     "lean/.lake/build/lib/lean/P196/Actual196NongrowthAdjacency/ZeroGapTwoElevenThreeFourIncomingProfile.olean",

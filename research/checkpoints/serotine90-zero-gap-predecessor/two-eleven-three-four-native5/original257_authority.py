@@ -16,7 +16,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
-INPUTS_BLOB = "a08ddfcafcadee06e8a3a253b6586a4b5c55c124"
+INPUTS_BLOB = "a65e9a450287491aec36f49ed0a95618532d4011"
 SPEC_BLOB = "7d6ef9aeac1ce61e18869c9aaa4cb8f732f416bc"
 LEGACY_READER_BLOB = "a06a853c0efc08b9a97f3786cac9adcb4314afe6"
 _bootstrap = _PACKET / "native5_inputs.py"
@@ -44,6 +44,11 @@ old_a, old_c, old_t, old_f = legacy.a, legacy.c, legacy.t, legacy.original251
 CHUNK = 1024 * 1024
 MAX_RAW = 32 * 1024 * 1024
 _LIVE_AUTHORITY = object()
+
+CARRIER263_BLOB = "3db1b55d168cccda8af2e490fa0eec60d6a7efa3"
+CARRIER263_RAW = c.regular_bytes(_PACKET, "original263-carrier-spec.json")
+require(c.git_blob(CARRIER263_RAW) == CARRIER263_BLOB, "Exact original263 carrier specification changed")
+CARRIER263 = c.parse_json(CARRIER263_RAW, "Original263 transport and unchanged257 authority")
 
 def require_spec():
     c.require_target_contract()
@@ -941,6 +946,256 @@ def require_live_authority(authority):
             and authority["keys"] == t.APPLICATION_ACCEPTED_KEYS,
             "Only a complete in-process live authority can authorize installation")
     return authority
+
+
+def require_current_carrier():
+    retained = require_spec()
+    p = CARRIER263["parent"]
+    require(CARRIER263["schema"] == "p196-native5-original263-retained257-carrier-v1"
+            and CARRIER263["repository"] == SPEC["repository"]
+            and p["source_commit"] == "8dfdeaf96b54bbb6af66b111e756378774b11cba"
+            and p["run_id"] == 51968590676 and p["job_id"] == 160678017165
+            and p["run_attempt"] == 1 and p["terminal_conclusion"] == "failure",
+            "Exact failed263 physical-carrier identity differs")
+    art = p["artifact"]
+    require(art["id"] == 17920396111 and art["bytes"] == 2044551331
+            and art["sha256"] == "49a6371fe4b864dcec8b6e6526792b93f234397464492d63a940f7f971d9007d"
+            and art["api_url"] == "https://api.github.com/repos/" + SPEC["repository"]
+                + "/actions/artifacts/" + str(art["id"])
+            and art["archive_download_url"] == art["api_url"] + "/zip",
+            "Sole new263 endpoint or complete archive identity differs")
+    old_a._identity_pin(p["binding"], "Original263 exact raw binding", full=True)
+    require(p["expected_payloads"] == 239 and p["expected_total_files"] == 240
+            and len(p["expected_missing"]) == len(set(p["expected_missing"])) == 40
+            and p["custody_errors"] == [], "Original263 exact inventory differs")
+    donor = CARRIER263["retained257"]
+    require(donor["member"] == "original/original257.zip" and donor["parent"] == retained
+            and donor["historical_authority_spec_git_blob"] == SPEC_BLOB
+            and donor["exact_record"] == {
+                "bytes": 1910172905,
+                "sha256": "380dc451901e27ad1f1e08780624bf78a848c10734a3913d97a658467fe32f21",
+                "computed_git_blob": "53864ac71dba9cba4a3c2ee6ce50a71583f76b23"},
+            "Unchanged inner257 authority chain differs")
+    failed = CARRIER263["historical_failed_fresh_scope"]
+    require(failed["source_commit"] == p["source_commit"]
+            and failed["complete_fresh_sets"] == 0 and failed["reusable_fresh_products"] == []
+            and failed["fresh_product_paths"] == t.APPLICATION_FRESH_PRODUCT_PATHS
+            and failed["rejected_partial_products"] == [
+                c.build_paths(t.APPLICATION_MODULES[0])[2]]
+            and set(failed["missing_fresh_products"]) ==
+                set(t.APPLICATION_FRESH_PRODUCT_PATHS) - set(failed["rejected_partial_products"])
+            and len(failed["missing_fresh_products"]) == 34
+            and len(failed["missing_later_receipts"]) == 6
+            and p["expected_missing"] == sorted(
+                failed["missing_fresh_products"] + failed["missing_later_receipts"]),
+            "Failed263 fresh partial/absence partition changed")
+    require(CARRIER263["scope"] == SPEC["scope"] and CARRIER263["limits"] == SPEC["limits"]
+            and CARRIER263["custody"]["current_baseline_ledger"] == t.ORIGINAL257_LEDGER
+            and CARRIER263["current_native5"]["ready"] is False
+            and CARRIER263["selected_repair"]["current_source"] ==
+                t.APPLICATION_BLOBS[t.APPLICATION_MODULES[0]]
+            and CARRIER263["selected_repair"]["current_source"] ==
+                "679145c7099c9b240474804fc64104377522ada9",
+            "Carrier-only continuation changed mathematical or retained scope")
+    return p
+
+
+def current_carrier_paths():
+    tmp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    paths = {key: tmp / value for key, value in CARRIER263["runtime"].items()}
+    require(set(paths) == {"zip_name", "view_name", "binding_name", "download_receipt"}
+            and all(path.parent == tmp for path in paths.values())
+            and len(set(paths.values())) == 4
+            and not set(paths.values()) & set(runtime_paths().values()),
+            "Current263 and retained257 owned paths collide")
+    return paths
+
+
+def current_archive_identity(path, remaining=None):
+    """Hash the complete owned current263 archive; no failed product becomes an input."""
+    path = Path(path)
+    pin = require_current_carrier()["artifact"]
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and not stat.S_ISLNK(before.st_mode)
+            and before.st_size == pin["bytes"], "Complete original263 ZIP is absent")
+    sha = hashlib.sha256()
+    git = hashlib.sha1(b"blob " + str(before.st_size).encode("ascii") + b"\0")
+    count = 0
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        require(c._stable(os.fstat(fd)) == c._stable(before), "263 changed before hashing")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            while True:
+                if remaining is not None:
+                    remaining()
+                block = stream.read(CHUNK)
+                if not block:
+                    break
+                count += len(block)
+                require(count <= pin["bytes"], "263 exceeds its exact size")
+                sha.update(block)
+                git.update(block)
+        require(count == pin["bytes"] and c._stable(os.fstat(fd)) == c._stable(before)
+                and c._stable(path.lstat()) == c._stable(before), "263 changed while hashing")
+    finally:
+        os.close(fd)
+    require(sha.hexdigest() == pin["sha256"], "Complete original263 SHA256 differs")
+    return {"bytes": count, "sha256": sha.hexdigest(), "computed_git_blob": git.hexdigest()}
+
+
+def validate_current_binding(raw):
+    p = require_current_carrier()
+    c.check_record(raw, p["binding"], "Exact original263 raw binding")
+    b = c.parse_json(raw, "Complete failed263 binding")
+    files = old_a._binding_file_records(b, "Original263", 239)
+    require(b["schema"] == p["binding_schema"] and b["source_commit"] == p["source_commit"]
+            and str(b["run_id"]) == str(p["run_id"])
+            and str(b["run_attempt"]) == str(p["run_attempt"])
+            and b["copied_files"] == len(files) == 239
+            and b["missing"] == p["expected_missing"] and b["custody_errors"] == []
+            and b["unverified_diagnostic_files"] == {} and b["unverified_diagnostic_count"] == 0
+            and b["original257_complete_zip_retained"] is True
+            and b["all_nested_originals_retained_inside_unchanged_zip"] is True
+            and b["original257_artifact"] == SPEC["parent"]["artifact"]
+            and b["retained_original_archive_chain"] == SPEC["archive_chain"]
+            and b["preserved_original_zip"] == "original/original257.zip"
+            and b["selected_raw_views"] ==
+                ["original257-raw/", "selected-foundation/", "selected-clock/"]
+            and b["selected_original239_prefix_in_251"] == SPEC["original239_prefix"]
+            and b["old_original_provider_acquisitions"] == b["separate_capsule_acquisitions"] == 0
+            and b["current_parent_acquisitions"] == 1
+            and b["current_parent_acquisition_count_known"] is True
+            and b["current_parent_acquisition_upper_bound"] == 1
+            and b["retained_products"] == 28 and b["fresh_products"] == 35
+            and b["final_products_if_native_succeeds"] == 63
+            and b["genuine_baseline_ledger"] == t.ORIGINAL257_LEDGER
+            and b["native_acceptance_claimed_by_collector"] is False
+            and b["raw_json_reserialized"] is False,
+            "Original263 complete custody/accounting changed")
+    require(not set(p["expected_missing"]) & set(files)
+            and set(t.APPLICATION_FRESH_PRODUCT_PATHS) & set(files) ==
+                set(CARRIER263["historical_failed_fresh_scope"]["rejected_partial_products"]),
+            "Original263 failed partial must remain the only fresh diagnostic")
+    require(old_a._identity_pin(files["original/original257.zip"], "Bound nested257") ==
+            old_a._identity_pin(CARRIER263["retained257"]["exact_record"], "Pinned inner257"),
+            "Complete retained257 ZIP identity differs")
+    return b
+
+
+def inspect_current_carrier(archive, remaining, materialize=False):
+    """Authenticate all240 files; only the exact inner257 enters old input authentication."""
+    paths, old_paths = current_carrier_paths(), runtime_paths()
+    archive = Path(archive)
+    require(archive.absolute() == paths["zip_name"], "Original263 archive escaped its owned path")
+    identity = current_archive_identity(archive, remaining)
+    before = archive.lstat()
+    fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW)
+    data = {}
+    try:
+        require(c._stable(os.fstat(fd)) == c._stable(before), "263 changed before ZIP read")
+        with os.fdopen(fd, "rb", closefd=False) as stream, zipfile.ZipFile(stream, "r") as z:
+            members = zip_members(z, 240, remaining)
+            data["artifact-bindings.json"] = read_small_member(
+                z, members, "artifact-bindings.json", CARRIER263["parent"]["binding"], remaining)
+            binding = validate_current_binding(data["artifact-bindings.json"])
+            require(set(members) == set(binding["files"]) | {"artifact-bindings.json"},
+                    "Complete263 binding/member set differs")
+            for name, pin in binding["files"].items():
+                require(members[name].file_size == pin["bytes"], "263 member size differs: " + name)
+            small = set(binding["files"]) - {"original/original257.zip"}
+            require(len(small) == 238
+                    and sum(binding["files"][name]["bytes"] for name in small) <=
+                        SPEC["limits"]["outer_small_members_total_bytes"],
+                    "Complete263 small-member scope exceeds unchanged cap")
+            for name in sorted(small):
+                data[name] = read_small_member(z, members, name, binding["files"][name], remaining)
+            for name, pin in CARRIER263["historical_fixed_file_records"].items():
+                c.check_record(data[name], pin, "Historical263 fixed source: " + name)
+            for name, digest in CARRIER263["historical_control_sha256"].items():
+                require(c.record(data[name])["sha256"] == digest,
+                        "Historical263 protected control changed: " + name)
+            manifest_name = t.APPLICATION_PACKET + "/candidate-inputs.json"
+            manifest = c.parse_json(data[manifest_name], "Original263 bound manifest")
+            require(isinstance(manifest["base_commit"], str)
+                    and re.fullmatch(r"[0-9a-f]{40}", manifest["base_commit"]),
+                    "Original263 immediate base is not bound")
+            manifest["base_commit"] = None
+            require(manifest == CARRIER263["historical_null_manifest"],
+                    "Original263 source contract differs from its exact frozen template")
+            for name, pin in CARRIER263["historical_known_raw_records"].items():
+                c.check_record(data[name], pin, "Historical263 raw receipt: " + name)
+            nested_pin = binding["files"]["original/original257.zip"]
+            if materialize:
+                nested = extract_nested(z, members["original/original257.zip"],
+                                        old_paths["zip_name"], nested_pin, remaining)
+            else:
+                nested = archive_identity(old_paths["zip_name"], remaining)
+                require(old_a._identity_pin(nested, "Live257") ==
+                        old_a._identity_pin(nested_pin, "Bound257"), "Live retained257 differs")
+        require(c._stable(os.fstat(fd)) == c._stable(before)
+                and c._stable(archive.lstat()) == c._stable(before), "263 changed during inspection")
+    finally:
+        os.close(fd)
+    view = paths["view_name"]
+    if materialize:
+        require(not view.exists() and not view.is_symlink(), "Original263 raw view already exists")
+        view.mkdir()
+        for name, raw in data.items():
+            remaining()
+            old_f._owned_file_write(view, name, raw)
+        old_f._owned_file_write(archive.parent, paths["binding_name"].name, data["artifact-bindings.json"])
+    else:
+        require(view.is_dir() and not view.is_symlink(), "Original263 raw view is absent")
+        for name, raw in data.items():
+            remaining()
+            require(c.regular_bytes(view, name, len(raw)) == raw,
+                    "Preserved original263 raw member differs: " + name)
+        require(c.regular_bytes(archive.parent, paths["binding_name"].name) ==
+                data["artifact-bindings.json"], "Saved original263 binding differs")
+    actual = set()
+    for path in view.rglob("*"):
+        require(not path.is_symlink(), "Redirected original263 raw view")
+        if path.is_file():
+            actual.add(path.relative_to(view).as_posix())
+        else:
+            require(path.is_dir(), "Special original263 raw view member")
+    require(actual == set(data) and len(data) == 239,
+            "Original263 diagnostic view has extras or omissions")
+    return {"data": data, "binding": binding, "transport": {
+        "archive": identity, "binding": c.record(data["artifact-bindings.json"]),
+        "archive_payload_files": 239, "archive_total_files": 240, "raw_view_files": 239,
+        "retained_original257_archive": nested, "retained_original257_member": "original/original257.zip",
+        "all240_file_names_sizes_and_raw_identities_authenticated": True,
+        "complete_outer_archive_retained": True,
+        "historical_failed_fresh_complete_sets": 0, "historical_failed_fresh_products_admitted": 0,
+        "historical_missing": list(CARRIER263["parent"]["expected_missing"]),
+        "historical_rejected_partial_products":
+            list(CARRIER263["historical_failed_fresh_scope"]["rejected_partial_products"]),
+        "old_provider_acquisitions": 0}}
+
+
+def prepare_current_raw_views(root, archive, remaining):
+    """DATA-only outer263 custody followed by the unchanged local257/255/251/239 view."""
+    outer = inspect_current_carrier(archive, remaining, materialize=True)
+    selection = prepare_raw_views(root, runtime_paths()["zip_name"], remaining)
+    selection["schema"] = "p196-native5-original263-retained257-raw-selection-v1"
+    selection["status"] = "COMPLETE263_AND_RETAINED257_255_251_239_RAW_VIEWS_AUTHENTICATED"
+    selection["physical_parent"] = CARRIER263["parent"]
+    selection["outer263"] = outer["transport"]
+    return selection
+
+
+def authenticate_current_inputs(root, remaining):
+    """Fresh complete263 validation precedes every old live input-authority construction."""
+    outer = inspect_current_carrier(current_carrier_paths()["zip_name"], remaining, materialize=False)
+    authority = authenticate_inputs(root, remaining)
+    require_live_authority(authority)
+    require(authority["outer257"]["archive"] == outer["transport"]["retained_original257_archive"],
+            "Fresh old authority is not attached to the actual outer263 retained257")
+    authority["outer263"] = outer["transport"]
+    authority["summary"]["physical_carrier263"] = outer["transport"]
+    return authority
+
 
 
 if __name__ == "__main__":
