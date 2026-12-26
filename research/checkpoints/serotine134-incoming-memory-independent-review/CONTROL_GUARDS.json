@@ -1,0 +1,261 @@
+[
+  {
+    "id": "actual_push_run_guards",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "config[\"status\"]==\"FROZEN\"",
+      "os.environ.get(\"GITHUB_ACTIONS\")==\"true\"",
+      "os.environ.get(\"GITHUB_REPOSITORY\")==\"taco-jpg/p196-algorithm\"",
+      "os.environ.get(\"GITHUB_RUN_ATTEMPT\")==\"1\""
+    ]
+  },
+  {
+    "id": "actual_branch_and_sha",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "os.environ.get(\"GITHUB_REF\")==\"refs/heads/\"+DIAG_BRANCH",
+      "os.environ.get(\"GITHUB_SHA\")==git(\"rev-parse\",\"HEAD\").decode().strip()"
+    ]
+  },
+  {
+    "id": "both_ancestry_guards",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "git(\"merge-base\",\"--is-ancestor\",base,\"HEAD\")==b\"\"",
+      "git(\"merge-base\",\"--is-ancestor\",RESTORATION_SNAPSHOT,\"HEAD\")==b\"\""
+    ]
+  },
+  {
+    "id": "depth1_immutable_fetch",
+    "function": "ensure_commit",
+    "fragments": [
+      "\"fetch\",\"--no-tags\",\"--depth=1\",\"origin\",commit"
+    ]
+  },
+  {
+    "id": "exact_activation_paths",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "=={DIAG_PREFIX+\"/DIAGNOSTIC_SCOPE.json\",DIAG_WORKFLOW}",
+      "all(p.startswith(DIAG_PREFIX+\"/\") or p==DIAG_WORKFLOW for p in changed)"
+    ]
+  },
+  {
+    "id": "nonfreeze_scope_preserved",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "freeze={\"status\",\"source_commit\",\"activation_base\",\"root_review\",\"independent_review\"}",
+      "=={k:v for k,v in original_config.items() if k not in freeze}"
+    ]
+  },
+  {
+    "id": "four_actual_inputs_bound",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "len(raw)==pin[\"bytes\"] and sha(raw)==pin[\"sha256\"]",
+      "git(\"rev-parse\",\"HEAD:\"+DIAG_PREFIX+\"/\"+name).decode().strip()==pin[\"git_blob\"]",
+      "git(\"show\",source+\":\"+DIAG_PREFIX+\"/\"+name)==raw"
+    ]
+  },
+  {
+    "id": "original_executable_inputs_fixed",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "for name in _gate.EXECUTABLE_INPUT_FILES:",
+      "git(\"show\",RESTORATION_SNAPSHOT+\":\"+_gate.SOURCE_PACKET+\"/\"+name)==(HERE/name).read_bytes()",
+      "for name,pin in _gate.INPUT_PINS.items():check(HERE/name,pin[\"sha256\"],pin[\"bytes\"])"
+    ]
+  },
+  {
+    "id": "review_schema_bytes_exact",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "reviews=[config[\"root_review\"],config[\"independent_review\"]]",
+      "reviewed[\"schema\"]==\"p196-incoming20-memory-diagnostic-control-review-v1\"",
+      "reviewed[\"status\"]==\"DIAGNOSTIC_CONTROL_PASS\" and reviewed[\"reviewed_commit\"]==source and reviewed[\"blockers\"]==[]",
+      "reviewed[\"inputs\"]==config[\"inputs\"]"
+    ]
+  },
+  {
+    "id": "marker_inverse_runtime",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "for patch in reversed(manifest[\"insertions\"]):",
+      "inverse[offset:offset+len(value)]==value",
+      "inverse==original and sha(original)==manifest[\"source_origin\"][\"sha256\"]"
+    ]
+  },
+  {
+    "id": "original_provider_runtime_restored",
+    "function": "diagnostic_restore",
+    "fragments": [
+      "len(dependencies)==15 and set(dependencies)==set(EXPECTED_OLD_MODULES)",
+      "provider.restore_runtime(inputs,WORK)",
+      "\"old_module_count\":15,\"old_builds\":0,\"old_replays\":0,\"new_tool_builds\":0",
+      "\"source_object_files\":30"
+    ]
+  },
+  {
+    "id": "old_files_checked_before",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "for role in (\"source\",\"object\"):check(CONTEXT/relative(entry[role+\"_relative_path\"]),entry[role][\"sha256\"],entry[role][\"bytes\"])",
+      "for item in bound[\"toolchain\"].values():check(item[\"path\"],item[\"sha256\"])"
+    ]
+  },
+  {
+    "id": "unique_diagnostic_only",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "source=CONTEXT/\"Incoming20MemoryDiagnostic.lean\";output=CONTEXT/\"Incoming20MemoryDiagnostic.olean\"",
+      "assert not output.exists()",
+      "assert not MARKER.exists()",
+      "command=[lean,*FLAGS,\"-o\",output.name,source.name]"
+    ]
+  },
+  {
+    "id": "original_strict_resource_controls",
+    "file": "original_controller",
+    "fragments": [
+      "FLAGS=[\"-j1\",\"-DautoImplicit=false\",\"-DElab.async=false\",\"-DwarningAsError=true\"]",
+      "CAP=8*1024**3",
+      "BUDGET=1200",
+      "assert len(os.sched_getaffinity(0))==1",
+      "resource.setrlimit(resource.RLIMIT_AS,(CAP,CAP))",
+      "resource.setrlimit(resource.RLIMIT_CPU,(BUDGET,BUDGET))"
+    ]
+  },
+  {
+    "id": "one_thread_child_limits",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "_gate.native_limits()",
+      "\"LEAN_NUM_THREADS\":\"1\"",
+      "start_new_session=True,preexec_fn=_gate.child_limits"
+    ]
+  },
+  {
+    "id": "watchdog_and_process_group",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "elapsed=time.monotonic()-started",
+      "if elapsed>=BUDGET:",
+      "timed=True;kill_group();break",
+      "os.killpg(process.pid,signal.SIGKILL)",
+      "except ProcessLookupError:pass"
+    ]
+  },
+  {
+    "id": "signal_handlers_and_failure",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "for sig in (signal.SIGTERM,signal.SIGINT)",
+      "for sig in previous:signal.signal(sig,interrupt)",
+      "interrupted=True;kill_group()",
+      "raise RuntimeError(\"diagnostic interrupted by signal \"+str(signum))",
+      "failure=type(error).__name__+\": \"+str(error)"
+    ]
+  },
+  {
+    "id": "finally_cleanup_and_wait",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "finally:\n        kill_group()\n        if process is not None:process.wait()\n        for sig,handler in previous.items():signal.signal(sig,handler)"
+    ]
+  },
+  {
+    "id": "actual_memory_progress_and_failure",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "\"memory\":process_status(process.pid)",
+      "time.sleep(1)",
+      "\"timed_out\":timed,\"interrupted\":interrupted,\"failure\":failure",
+      "record(\"diagnostic/RESULT.json\",receipt)"
+    ]
+  },
+  {
+    "id": "post_integrity_and_zero_acceptance",
+    "function": "diagnostic_execute",
+    "fragments": [
+      "assert source_unchanged and old_unchanged and target_objects_absent",
+      "\"official_replay_count\":0,\"imported_audit_count\":0",
+      "\"accepted_module_count\":0,\"accepted_endpoint_count\":0,\"theorem_acceptance\":False,\"accepted_proof_reexecutions\":0"
+    ]
+  },
+  {
+    "id": "workflow_isolated_readonly",
+    "file": "workflow",
+    "fragments": [
+      "contents: read",
+      "actions: read",
+      "group: p196-serotine95-incoming-memory-diagnostic",
+      "cancel-in-progress: false",
+      "fetch-depth: 8"
+    ]
+  },
+  {
+    "id": "workflow_bounded_process",
+    "file": "workflow",
+    "fragments": [
+      "ulimit -v 8388608",
+      "ulimit -s 65536",
+      "ulimit -t 1200",
+      "taskset -c \"$R95_DIAG_CPU\" timeout --signal=TERM --kill-after=10s 1200"
+    ]
+  },
+  {
+    "id": "workflow_four_phases",
+    "file": "workflow",
+    "fragments": [
+      "diagnose_memory.py preflight",
+      "diagnose_memory.py prepare",
+      "diagnose_memory.py execute",
+      "diagnose_memory.py collect",
+      "if: always()",
+      "actions/upload-artifact@v4"
+    ]
+  },
+  {
+    "id": "actual_template_and_other_activators",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "(ROOT/DIAG_WORKFLOW).read_bytes()==(DIAG_HERE/\"workflow.yml.txt\").read_bytes()",
+      "allowed={Path(DIAG_WORKFLOW).name,\"research-serotine95-metadata.yml\"}",
+      "all(p.name in allowed"
+    ]
+  },
+  {
+    "id": "original_source_audit_and_reader",
+    "function": "diagnostic_preflight",
+    "fragments": [
+      "git(\"show\",target[role+\"_origin_commit\"]+\":\"+target[role+\"_origin_path\"])==raw",
+      "width21_adapter().validated_specs(scope)"
+    ]
+  },
+  {
+    "id": "trace_and_ledger_unchanged",
+    "function": "diagnostic_restore",
+    "fragments": [
+      "assert not list(CONTEXT.rglob(\"*.trace\"))",
+      "assert not list(CONTEXT.rglob(\"kernel-replay-ok.json\"))",
+      "\"lake_trace_synthesized\":False,\"ledger_written\":False"
+    ]
+  },
+  {
+    "id": "failure_is_preserved_and_raised",
+    "function": "diagnostic_main",
+    "fragments": [
+      "record(\"diagnostic/phase-\"+sys.argv[1]+\"-failure.json\"",
+      "\"theorem_acceptance\":False,\"accepted_module_count\":0,\"accepted_endpoint_count\":0",
+      "raise"
+    ]
+  },
+  {
+    "id": "always_collects_original_runtime_metadata",
+    "function": "diagnostic_collect",
+    "fragments": [
+      "_gate.collect()",
+      "put(EVIDENCE/\"diagnostic/last-declaration.txt\",MARKER.read_bytes())"
+    ]
+  }
+]

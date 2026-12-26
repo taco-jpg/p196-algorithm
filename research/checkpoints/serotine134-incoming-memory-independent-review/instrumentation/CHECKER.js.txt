@@ -1,0 +1,129 @@
+
+const checks = [];
+function record(id, pass, detail) { checks.push({id,pass:Boolean(pass),detail}); }
+function utf8Length(s) {
+  let n=0;
+  for(let i=0;i<s.length;i++){
+    const c=s.charCodeAt(i);
+    if(c<0x80)n++;
+    else if(c<0x800)n+=2;
+    else if(c>=0xD800&&c<=0xDBFF){
+      const d=s.charCodeAt(i+1);
+      if(!(d>=0xDC00&&d<=0xDFFF))throw new Error("Unpaired high surrogate");
+      n+=4;i++;
+    } else if(c>=0xDC00&&c<=0xDFFF)throw new Error("Unpaired low surrogate");
+    else n+=3;
+  }
+  return n;
+}
+function lexicalMask(s) {
+  const out=s.split(""), comments=[]; let i=0;
+  function blank(a,b){for(let k=a;k<b;k++)if(out[k]!=="\n"&&out[k]!=="\r")out[k]=" ";}
+  while(i<s.length){
+    if(s.startsWith("--",i)){
+      const a=i; while(i<s.length&&s[i]!=="\n")i++; blank(a,i);
+    } else if(s.startsWith("/-",i)){
+      const a=i,kind=s.startsWith("/--",i)?"doc":s.startsWith("/-!",i)?"module_doc":"block";
+      let depth=1;i+=2;
+      while(i<s.length&&depth){
+        if(s.startsWith("/-",i)){depth++;i+=2;}
+        else if(s.startsWith("-/",i)){depth--;i+=2;}
+        else i++;
+      }
+      if(depth)throw new Error("Unterminated block comment");
+      comments.push({start:a,end:i,kind});blank(a,i);
+    } else if(s[i]==='"'){
+      const a=i++;let closed=false;
+      while(i<s.length){
+        if(s[i]==="\\"){i+=2;continue;}
+        if(s[i]==='"'){i++;closed=true;break;}i++;
+      }
+      if(!closed)throw new Error("Unterminated string literal");
+      blank(a,i);
+    } else i++;
+  }
+  return {masked:out.join(""),comments};
+}
+function declarations(masked) {
+  const re=/^(?:(?:private|protected|noncomputable|unsafe|partial)\s+)*(theorem|def|lemma|abbrev|axiom|constant|opaque|instance|structure|inductive|class)\s+([^\s:([{]+)/gm;
+  return [...masked.matchAll(re)].map(m=>({start:m.index,kind:m[1],name:m[2],line:masked.slice(0,m.index).split("\n").length}));
+}
+const om=lexicalMask(original), im=lexicalMask(instrumented);
+const od=declarations(om.masked), id=declarations(im.masked);
+const ins=manifest.insertions;
+record("schema",manifest.schema==="p196-incoming20-constant-declaration-marker-v1");
+record("original_git_blob",identities.original===manifest.source_origin.git_blob,identities.original);
+record("instrumented_git_blob",identities.instrumented===manifest.instrumented.git_blob&&identities.instrumented==="66b412556c0cbe8356e9bc4f557663ef941023eb",identities.instrumented);
+record("original_utf8_bytes",utf8Length(original)===163904&&utf8Length(original)===manifest.source_origin.bytes,utf8Length(original));
+record("instrumented_utf8_bytes",utf8Length(instrumented)===178411&&utf8Length(instrumented)===manifest.instrumented.bytes,utf8Length(instrumented));
+record("manifest_marker_count",ins.length===115&&manifest.marker_count===115,ins.length);
+record("manifest_declaration_count",manifest.declaration_count===114);
+record("independent_original_declaration_count",od.length===114,od.length);
+record("independent_instrumented_declaration_count",id.length===114,id.length);
+record("declaration_names_and_kinds_unchanged",JSON.stringify(od.map(x=>[x.kind,x.name]))===JSON.stringify(id.map(x=>[x.kind,x.name])));
+record("marker_path",manifest.marker_path==="/tmp/p196-r95-incoming-memory-last-declaration.txt");
+let cumulative=0, forward="",cursor=0,attachedCount=0,bareCount=0;
+const placement=[];
+for(let j=0;j<ins.length;j++){
+  const x=ins[j], terminal=j===114;
+  const expectedText=terminal
+    ? '#eval IO.FS.writeFile "/tmp/p196-r95-incoming-memory-last-declaration.txt" "DONE|114\\n"\n\n'
+    : '#eval IO.FS.writeFile "/tmp/p196-r95-incoming-memory-last-declaration.txt" "'+String(j+1).padStart(3,"0")+'|'+od[j]?.name+'|line'+od[j]?.line+'\\n"\n\n';
+  record("insertion_"+(j+1)+"_ordinal",x.ordinal===j+1);
+  record("insertion_"+(j+1)+"_literal",x.text===expectedText);
+  record("insertion_"+(j+1)+"_ascii",/^[\x00-\x7f]*$/.test(x.text));
+  record("insertion_"+(j+1)+"_utf16_location",Number.isInteger(x.original_offset_utf16)&&x.original_offset_utf16>=cursor&&x.offset_utf16===x.original_offset_utf16+cumulative);
+  record("insertion_"+(j+1)+"_utf8_origin",utf8Length(original.slice(0,x.original_offset_utf16))===x.original_offset_utf8);
+  record("insertion_"+(j+1)+"_utf8_instrumented",utf8Length(instrumented.slice(0,x.offset_utf16))===x.offset_utf8);
+  record("insertion_"+(j+1)+"_source_slice",instrumented.slice(x.offset_utf16,x.offset_utf16+x.text.length)===x.text);
+  record("insertion_"+(j+1)+"_line_boundary",x.original_offset_utf16===0||original[x.original_offset_utf16-1]==="\n");
+  if(!terminal){
+    const d=od[j];
+    record("insertion_"+(j+1)+"_declaration_binding",x.declaration===d?.name&&x.original_line===d?.line);
+    const attached=om.comments.filter(c=>c.kind==="doc"&&c.end<=d.start&&original.slice(c.end,d.start).trim()==="").at(-1);
+    if(attached)attachedCount++;else bareCount++;
+    const expectedStart=attached?attached.start:d.start;
+    record("insertion_"+(j+1)+"_before_attached_comment_or_declaration",x.original_offset_utf16===expectedStart);
+    placement.push({ordinal:j+1,name:d.name,declaration_line:d.line,declaration_offset_utf16:d.start,attached_doc_comment:attached??null,insertion_offset_utf16:x.original_offset_utf16});
+  } else {
+    record("completion_label",x.declaration==="ALL_DECLARATIONS_FINISHED");
+    record("completion_original_line",x.original_line===original.slice(0,x.original_offset_utf16).split("\n").length);
+  }
+  forward+=original.slice(cursor,x.original_offset_utf16)+x.text;
+  cursor=x.original_offset_utf16;cumulative+=x.text.length;
+}
+forward+=original.slice(cursor);
+record("forward_exact",forward===instrumented);
+let restored=instrumented;
+for(let j=ins.length-1;j>=0;j--){
+  const x=ins[j];
+  restored=restored.slice(0,x.offset_utf16)+restored.slice(x.offset_utf16+x.text.length);
+}
+record("inverse_exact_all_original_code_units",restored===original);
+record("inverse_exact_utf8_bytes",restored===original&&utf8Length(restored)===utf8Length(original));
+record("addition_size",cumulative===14507&&utf8Length(instrumented)-utf8Length(original)===cumulative,cumulative);
+const markerRegex=/^#eval IO\.FS\.writeFile "\/tmp\/p196-r95-incoming-memory-last-declaration\.txt" "(?:[0-9]{3}\|[A-Za-z0-9_]+\|line[0-9]+|DONE\|114)\\n"\n\n/gm;
+const rawMarkers=[...instrumented.matchAll(markerRegex)];
+record("independent_marker_regex_count",rawMarkers.length===115,rawMarkers.length);
+record("independent_marker_removal_inverse",instrumented.replace(markerRegex,"")===original);
+record("original_marker_absent",!original.includes(manifest.marker_path));
+record("all_eval_commands_accounted",([...im.masked.matchAll(/^#eval\b/gm)].length===115)&&([...om.masked.matchAll(/^#eval\b/gm)].length===0));
+const commandLines = (s,re) => s.split("\n").filter(line=>re.test(line));
+const scopeRE=/^(?:import\b|set_option\b|axiom\b|constant\b|namespace\b|section\b|end\b)/;
+record("imports_options_axiom_and_scope_commands_unchanged",JSON.stringify(commandLines(om.masked,scopeRE))===JSON.stringify(commandLines(im.masked,scopeRE)));
+record("comments_exact_sequence",JSON.stringify(om.comments.map(c=>original.slice(c.start,c.end)))===JSON.stringify(im.comments.map(c=>instrumented.slice(c.start,c.end))));
+const last=ins.at(-1);
+return {
+  checks,
+  totals:{pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass).length},
+  original_declarations:od.map(({kind,name,line})=>({kind,name,line})),
+  declaration_kind_counts:od.reduce((a,d)=>(a[d.kind]=(a[d.kind]??0)+1,a),{}),
+  placement,
+  doc_comments:{attached:attachedCount,bare:bareCount,total_original_doc_comments:om.comments.filter(x=>x.kind==="doc").length},
+  completion:{original_line:last.original_line,instrumented_line:instrumented.slice(0,last.offset_utf16).split("\n").length,original_offset_utf16:last.original_offset_utf16,original_offset_utf8:last.original_offset_utf8,instrumented_offset_utf16:last.offset_utf16,instrumented_offset_utf8:last.offset_utf8,remaining_original_suffix:original.slice(last.original_offset_utf16),last_declaration:od.at(-1),suffix_bytes:utf8Length(original.slice(last.original_offset_utf16)),text:last.text},
+  original_scope_commands:commandLines(om.masked,scopeRE).map(s=>s.trimEnd()),
+  added_bytes:cumulative,
+  original_bytes:utf8Length(original),
+  instrumented_bytes:utf8Length(instrumented),
+  sha256_recomputed:false
+};
