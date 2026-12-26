@@ -81,7 +81,10 @@ function verifyMemoryRetryPreparation(input) {
   ck("current repair checked before chain consumers",code.indexOf("    validate_current_memory_repair(packet, pins, files, targets, endpoints)\n")<code.indexOf('    chain_bindings = read_json(packet / "CHAIN_SOURCE_BINDINGS.json")'));
   const wf=read("WORKFLOW.yml");
   ck("exact seven route replacements",workflowDelta.occurrences===7&&baseline["WORKFLOW.yml"].split(workflowDelta.from).length-1===7);
-  ck("workflow complete forward/inverse",baseline["WORKFLOW.yml"].replaceAll(workflowDelta.from,workflowDelta.to)===wf&&wf.replaceAll(workflowDelta.to,workflowDelta.from)===baseline["WORKFLOW.yml"]);
+  const projection=workflowDelta.projection_change;
+  const routeOnly=baseline["WORKFLOW.yml"].replaceAll(workflowDelta.from,workflowDelta.to);
+  ck("unique exact current projection identity change",routeOnly.split(projection.before).length===2&&wf.split(projection.after).length===2&&projection.occurrences===1);
+  ck("workflow complete route/projection forward and inverse",routeOnly.replace(projection.before,projection.after)===wf&&wf.replace(projection.after,projection.before).replaceAll(workflowDelta.to,workflowDelta.from)===baseline["WORKFLOW.yml"]);
   ck("same source and audit consumer bytes",pins.targets.slice(1).every((t,i)=>eq(t,work.baseline_pins.targets[i+1])));
   const currentSource=read(pins.targets[0].source_file),original=read("repair_source/prior/OriginalFailedSource.lean.txt");
   ck("current41909 source",fingerprint(currentSource).bytes===41909&&fingerprint(currentSource).sha256==="32988c637715427f4678246664e9926d2f79e071182f40d17c7a0486efe6316c");
