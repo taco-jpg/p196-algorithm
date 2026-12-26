@@ -1,0 +1,269 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4P1CrossedNineFit
+import P196.Direct196Overflow.AZeroJ4ZeroFLowerTransport
+import P196.Direct196Overflow.AZeroJ4P1CrossedNineContinuation
+import P196.Direct196Overflow.AZeroLowPositiveTailHighTrap
+import P196.Direct196Overflow.AZeroJ4P1ReflectedEntry
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The first reflected entry contains actual F.high0 and current fits.
+F.high0 excludes the Sixteen lower branch. The Eleven branch has
+F.high0 too; its mixed upper equations force successor L.high1,
+which supplies next P fit through the existing nongrowing margin.
+The existing lower-tail trap then excludes Eleven using explicit
+global binary D and W8≤W9. The complete parent reflected-entry
+return is preserved. No new reflected tracked witness is assumed.
+-/
+namespace Direct196Overflow.AZeroJ4P1FirstReflectedContinuation
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4FirstSixteenUpper
+open Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+open Direct196Overflow.AZeroJ4P1ReflectedEntry
+open Direct196Overflow.AZeroJ4P1CrossedNine
+open Direct196Overflow.AZeroJ4P1CrossedNineFit
+open Direct196Overflow.AZeroJ4P1CrossedNineContinuation
+open Direct196Overflow.AZeroNongrowingHighMargin
+open Direct196Overflow.AZeroLowPositiveTailHighTrap
+set_option autoImplicit false
+set_option Elab.async false
+
+def P1FirstReflectedContinuation
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat) : Prop :=
+  let i := W 1-j+1
+  (ZeroFLowerProfile (fun r => actualState (W r) (q r) i) ∧
+    ((q 10 i=0 ∨ q 10 i=11) →
+      PNineLowerRows (fun r => actualState (W r) (q r) i)
+        (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))) ∧
+  PNineLowerZero (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧
+  (∀ r, 1≤r → r<11 → i+1<W r) ∧
+  ((P1CrossedUpper (fun r => actualState (W r) (q r) i) ∧
+    CrossedNineSuccessors (fun r => actualState (W r) (q r) (i+1))
+      (fun r => q r i) ∧
+    (actualState (W 1) (q 1) (i+1)).low=
+      (actualState (W 1) (q 1) i).high ∧
+    q 1 i+1=q 2 i+9*(actualState (W 1) (q 1) i).high) ∧
+    CrossedNineContinuingSuccessors
+      (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))
+
+private theorem inherited_nongrowing_equations
+    (s t : State) (x y lo hi : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hc : ZNG s lo hi) :
+    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧
+      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4P1CrossedNine
+        `Direct196Overflow.AZeroJ4P1CrossedNine.nongrowing_equations
+      let args ← #[`s, `t, `x, `y, `lo, `hi, `ht, `he, `hc].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem eleven_next_l_high
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hcross : P1CrossedUpper s) (h11 : a 6=11) :
+    (t 2).overflow=0 ∧ (t 2).high=1 := by
+  have lCut : ZNG (s 2) 1 0 :=
+    ⟨congrArg State.overflow hcross.2.1,
+      congrArg State.low hcross.2.1,congrArg State.high hcross.2.1⟩
+  have kCut : ZNG (s 3) 0 1 :=
+    ⟨congrArg State.overflow hcross.2.2.1,
+      congrArg State.low hcross.2.2.1,congrArg State.high hcross.2.2.1⟩
+  have jCut : ZNG (s 4) 0 1 :=
+    ⟨congrArg State.overflow hcross.2.2.2.1,
+      congrArg State.low hcross.2.2.2.1,congrArg State.high hcross.2.2.2.1⟩
+  have iCut : ZNG (s 5) 1 0 :=
+    ⟨congrArg State.overflow hcross.2.2.2.2.1,
+      congrArg State.low hcross.2.2.2.2.1,
+      congrArg State.high hcross.2.2.2.2.1⟩
+  have iLaw := inherited_nongrowing_equations
+    (s 5) (t 5) (a 5) (a 6) 1 0
+    (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) iCut
+  have iValues : a 5=5 ∧ (t 5).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ := iLaw
+    omega
+  have jLaw := inherited_nongrowing_equations
+    (s 4) (t 4) (a 4) (a 5) 0 1
+    (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jCut
+  have jValues : a 4=12 ∧ (t 4).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ := jLaw
+    omega
+  have kLaw := inherited_nongrowing_equations
+    (s 3) (t 3) (a 3) (a 4) 0 1
+    (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut
+  have kValues : a 3=16 ∧ (t 3).high=0 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ := kLaw
+    omega
+  have lLaw := inherited_nongrowing_equations
+    (s 2) (t 2) (a 2) (a 3) 1 0
+    (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut
+  have lValues : a 2=7 ∧ (t 2).high=1 := by
+    obtain ⟨_inputBound,_highBound,_carry,_low,_law⟩ := lLaw
+    omega
+  exact ⟨(congrArg State.overflow
+    (ht 2 (by decide) (by decide)).2.2.2.2).trans lCut.1,lValues.2⟩
+
+theorem physical_p_one_first_reflected_continuation
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ i, i<W (r+1) →
+      q (r+1) i=nextColumns (q r) (W r) i)
+    (hgap : W 2=W 1+1)
+    (hsame : ∀ r, 2≤r → r<5 → W r=W 2)
+    (hmin : ∀ r, 1≤r → r<11 → W 1≤W r)
+    (hFE : W 8≤W 9)
+    (hbinary : ∀ v, v<W 10 → q 10 v=0 ∨ q 10 v=11)
+    (hentry : P1ReflectedEntry W q j) :
+    P1ReflectedEntry W q j ∧ P1FirstReflectedContinuation W q j := by
+  let i := W 1-j+1
+  have fit : ∀ r, 1≤r → r<11 → i<W r := hentry.1
+  have cross : P1CrossedUpper (fun r => actualState (W r) (q r) i) :=
+    hentry.2.1
+  have profile : ZeroFLowerProfile (fun r => actualState (W r) (q r) i) :=
+    hentry.2.2.1
+  have fZero : (actualState (W 8) (q 8) i).high=0 :=
+    congrArg State.high hentry.2.2.2.2.2.1
+  have ht : ∀ r, 1≤r → r<10 →
+      Transition (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)) := by
+    intro r hr h10
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      i (fit r hr (by omega))
+  have he : ∀ r, 1≤r → r<10 →
+      emit (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)).high=q (r+1) i := by
+    intro r hr h10
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      i (fit r hr (by omega))).trans
+        (hcols r (by omega) i (fit (r+1) (by omega) (by omega))).symm
+  have lower := zero_f_lower_next_rows
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) profile
+    (by intro r hr h10; exact ht r (by omega) h10)
+    (by intro r hr h10; exact he r (by omega) h10)
+  have lowerRows := lower.2 (hbinary i (fit 10 (by decide) (by decide)))
+  have zero : PNineLowerZero
+      (fun r => actualState (W r) (q r) i)
+      (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) := by
+    rcases lowerRows with h0 | h11 | h16
+    · exact h0
+    · have nextL := eleven_next_l_high
+        (fun r => actualState (W r) (q r) i)
+        (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)
+        (by intro r hr h6; exact ht r hr (by omega))
+        (by intro r hr h6; exact he r hr (by omega)) cross h11.2.1
+      have margin := nongrowing_high_margin (q 2) (W 2) (i+1)
+        (ha 2 (by decide)) nextL.1 nextL.2
+      have nextP : i+1<W 1 := by omega
+      have fitNext : ∀ r, 1≤r → r<11 → i+1<W r := by
+        intro r hr h11'
+        exact Nat.lt_of_lt_of_le nextP (hmin r hr h11')
+      have tail : LowPositiveTail
+          (fun r => actualState (W r) (q r) (i+1)) := by
+        obtain ⟨_fHigh,_hInput,_gInput,_fInput,_eInput,_dInput,hc,gc,fc,ec⟩ :=
+          h11
+        exact ⟨hc,gc,fc,ec⟩
+      exact False.elim (physical_low_positive_tail_not_binary
+        W q (i+1) ha hcols
+        (by intro r hr h11'; exact fitNext r (by omega) h11') hFE tail
+        (hbinary (i+1) (fitNext 10 (by decide) (by decide))))
+    · have fOne : (actualState (W 8) (q 8) i).high=1 := h16.1
+      omega
+  have h9 : q 6 i=9 := zero.2.1
+  have prior := crossed_nine_upper_successors
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)
+    (by intro r hr h6; exact ht r hr (by omega))
+    (by intro r hr h6; exact he r hr (by omega)) cross h9
+  have nextP := (physical_crossed_nine_successor_next_p_fit
+    W q i ha hgap hsame prior.2.1).2
+  have nextFit : ∀ r, 1≤r → r<11 → i+1<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le nextP (hmin r hr h11)
+  have htnext : ∀ r, 1≤r → r<5 →
+      Transition (actualState (W r) (q r) (i+1)) (q r (i+1))
+        (actualState (W r) (q r) (i+2)) := by
+    intro r hr h5
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      (i+1) (nextFit r hr (by omega))
+  have henext : ∀ r, 1≤r → r<4 →
+      emit (actualState (W r) (q r) (i+1)) (q r (i+1))
+        (actualState (W r) (q r) (i+2)).high=q (r+1) (i+1) := by
+    intro r hr h4
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      (i+1) (nextFit r hr (by omega))).trans
+        (hcols r (by omega) (i+1)
+          (nextFit (r+1) (by omega) (by omega))).symm
+  have continued := crossed_nine_upper_following_restriction
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1))
+    (fun r => actualState (W r) (q r) (i+2))
+    (fun r => q r i) (fun r => q r (i+1))
+    (by intro r hr h6; exact ht r hr (by omega))
+    (by intro r hr h6; exact he r hr (by omega))
+    cross h9 htnext henext
+  exact ⟨hentry,lower,zero,nextFit,continued⟩
+
+theorem physical_p_one_reflected_entry_with_continuation
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)
+    (ha : ∀ a, a<11 → Admissible (W a) (q a))
+    (hcols : ∀ a, a<10 → ∀ v, v<W (a+1) →
+      q (a+1) v=nextColumns (q a) (W a) v)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ a, 2≤a → a≤6 → W a=W 6)
+    (hG : W 7=W 6+1) (hF : W 8=W 7) (hE : W 9=W 7+1)
+    (hmin : ∀ a, 1≤a → a<11 → W 1≤W a)
+    (hprofile : POneNineHProfile
+      (fun a => actualState (W a) (q a) j))
+    (hnext : POneNextNine
+        (fun a => actualState (W a) (q a) j)
+        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨
+      POneNextTen
+        (fun a => actualState (W a) (q a) j)
+        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨
+      POneNextElevenZeroF
+        (fun a => actualState (W a) (q a) j)
+        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j))
+    (htracked : UpperTrackedFirstSixteen W q (j+1)) :
+    (POneNineHProfile (fun a => actualState (W a) (q a) j) ∧
+    (POneNextNine
+        (fun a => actualState (W a) (q a) j)
+        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨
+      POneNextTen
+        (fun a => actualState (W a) (q a) j)
+        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨
+      POneNextElevenZeroF
+        (fun a => actualState (W a) (q a) j)
+        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j)) ∧
+    UpperTrackedFirstSixteen W q (j+1) ∧
+    P1ReflectedEntryFacts W q j) ∧
+    (q 6 (j+1)=16 ∨
+      (q 6 (j+1)=9 ∧ P1ReflectedEntry W q j ∧
+        ((∀ v, v<W 10 → q 10 v=0 ∨ q 10 v=11) →
+          P1FirstReflectedContinuation W q j))) := by
+  have retained := physical_p_one_reflected_entry
+    W q j ha hcols hgap hsame hG hF hE hmin hprofile hnext htracked
+  refine ⟨retained,?_⟩
+  rcases retained.2.2.2.1 with immediate | continued
+  · exact Or.inl immediate
+  · refine Or.inr ⟨continued.1,continued.2,?_⟩
+    intro hbinary
+    have lGap : W 2=W 1+1 :=
+      (hsame 2 (by decide) (by decide)).trans hgap
+    have upperSame : ∀ r, 2≤r → r<5 → W r=W 2 := by
+      intro r hr h5
+      exact (hsame r hr (by omega)).trans
+        (hsame 2 (by decide) (by decide)).symm
+    have lowerOrder : W 8≤W 9 := by omega
+    exact (physical_p_one_first_reflected_continuation
+      W q j ha hcols lGap upperSame hmin lowerOrder hbinary continued.2).2
+
+end Direct196Overflow.AZeroJ4P1FirstReflectedContinuation
