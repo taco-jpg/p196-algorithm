@@ -1,0 +1,161 @@
+{
+  "schema": "e8-root-d4-retained-collector-receipt-recovery-source-review-v1",
+  "status": "REVIEWED_EXACT_RECEIPT_RECOVERY_NO_PROOF",
+  "p196_status": "UNDECIDED",
+  "candidate": "f585e86025065309dbdcec7a84866cd84cf7926b",
+  "candidate_tree": "ed54e9fff2cc65bdc4d68867bab01bded240725e",
+  "parent": "9c224e4dc24607c6dc2f8c42b46d75e5dd7dae18",
+  "parent_tree": "d2b5351f6bbf4f1d93e0e3de3a1b5fafb36e8491",
+  "source": {
+    "git_blob": "f39abb77280fb3748ab4a8d742a51118b862a01e",
+    "sha256": "42f525901b8de6e559c9b55a87649391d123e1d48340dc5401ef1e04412353d2",
+    "bytes": 12180
+  },
+  "workflow": {
+    "git_blob": "c14c591881295125ece6b6b56bc0dbd060500d58",
+    "sha256": "c64dad1b8f6792dfa11826b6a50cecb2789368d50e6b26aa81c63b0b89ab9e76",
+    "bytes": 3453
+  },
+  "complete_source": "#!/usr/bin/env python3\n\"\"\"Recover a separately retained collector receipt after an exec reset.\nNo original native archive, job log, object body, proof or intake is acquired.\n\"\"\"\nfrom pathlib import PurePosixPath, Path\nimport base64, hashlib, io, json, os, resource, signal, stat, time\nimport urllib.request, urllib.error, urllib.parse, zipfile\n\nREPO = \"taco-jpg/p196-algorithm\"\nBRANCH = \"research/e8-d4-cohort01-collector-receipt-recovery01\"\nWORKFLOW = \".github/workflows/research-e8-d4-cohort01-collector-receipt-recovery01.yml\"\nORIGINAL_RUN = 51871979812\nORIGINAL_JOB = 160371106742\nORIGINAL_HEAD = \"9c224e4dc24607c6dc2f8c42b46d75e5dd7dae18\"\nORIGINAL_BRANCH = \"research/e8-d4-remaining189-cohort01-result-artifact-publish\"\nORIGINAL_WORKFLOW = \".github/workflows/research-e8-d4-remaining189-cohort01-result-artifact-publish.yml\"\nARTIFACT_ID = 17882761460\nEXPECTED = {17882761460: (627150, \"3749408accd4a46d7de5aa463e6f4bd78c7ec0c8b208c039053a8fa29664a7e8\", \"original_collector_receipt\")}\nOUTPUT_SLUG = \"e8-d4-cohort01-collector-receipt-recovery01\"\nPREFIX = \"reports/research/EightD4CollectorReceiptRecovery01/51871979812\"\nNATIVE_PREFIX = \"reports/research/EightPrefixCertificateNative/e8-native-depth4-partition-d4remaining189split128_01-51869226367\"\nTOKEN = None\nRECEIPT = None\nSTATE = {\"schema\": \"e8-original-publication-receipt-recovery-v1\", \"status\": \"STARTED\",\n    \"original_collector_run\": ORIGINAL_RUN, \"original_collector_job\": ORIGINAL_JOB,\n    \"original_collector_head\": ORIGINAL_HEAD, \"original_attempt\": 1,\n    \"proof_calls\": 0, \"intake_calls\": 0, \"source_helper_calls\": 0,\n    \"commit_writes\": 0, \"ref_writes\": 0, \"uploads\": [], \"trees\": [], \"files\": [],\n    \"artifacts\": [], \"metadata_only\": True, \"original_log_reacquired\": False,\n    \"native_artifacts_reacquired\": False}\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, hdrs, newurl):\n        return None\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef git_blob(data):\n    return hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()\n\ndef save():\n    if RECEIPT is not None:\n        temp = RECEIPT.with_suffix(\".tmp\")\n        temp.write_text(json.dumps(STATE, indent=2, sort_keys=True) + \"\\n\")\n        temp.replace(RECEIPT)\n\ndef stop(signum, frame):\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    raise TimeoutError(\"bounded immutable artifact publication\")\n\ndef request(path, method=\"GET\", body=None, redirect=False):\n    assert path.startswith(\"/\") and not path.startswith(\"//\")\n    if method == \"POST\":\n        assert path in (\"/git/blobs\", \"/git/trees\")\n    else:\n        assert method == \"GET\" and body is None\n        assert path.startswith((\"/actions/\", \"/git/commits/\"))\n    raw = None if body is None else json.dumps(body, separators=(\",\", \":\")).encode()\n    req = urllib.request.Request(\"https://api.github.com/repos/\" + REPO + path,\n        data=raw, method=method, headers={\"Authorization\": \"Bearer \" + TOKEN,\n        \"Accept\": \"application/vnd.github+json\", \"Content-Type\": \"application/json\",\n        \"User-Agent\": \"e8-exact-foundation-artifact-publication\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    opener = urllib.request.build_opener(NoRedirect())\n    try:\n        with opener.open(req, timeout=45) as r:\n            assert r.status in (200, 201)\n            data = r.read(8 * 1024**2 + 1)\n            assert len(data) <= 8 * 1024**2\n            return json.loads(data)\n    except urllib.error.HTTPError as err:\n        if redirect and err.code == 302:\n            url = err.headers[\"Location\"]\n            p = urllib.parse.urlsplit(url)\n            assert p.scheme == \"https\" and p.hostname and not p.username and not p.password\n            return url\n        raise RuntimeError(\"GitHub API returned status \" + str(err.code)) from None\n\ndef upload_blob(data, label):\n    expected = git_blob(data)\n    record = {\"label\": label, \"bytes\": len(data), \"sha256\": sha(data),\n              \"expected_git_blob\": expected, \"status\": \"STARTED\"}\n    STATE[\"uploads\"].append(record); save()\n    response = request(\"/git/blobs\", \"POST\",\n        {\"encoding\": \"base64\", \"content\": base64.b64encode(data).decode(\"ascii\")})\n    assert response[\"sha\"] == expected\n    record.update(status=\"UPLOADED_EXACT\", git_blob_sha=response[\"sha\"]); save()\n    return expected\n\ndef download(aid):\n    size, digest, label = EXPECTED[aid]\n    a = request(\"/actions/artifacts/\" + str(aid))\n    assert a[\"id\"] == aid and a[\"size_in_bytes\"] == size and not a[\"expired\"]\n    assert a[\"digest\"] == \"sha256:\" + digest\n    assert a[\"workflow_run\"][\"id\"] == ORIGINAL_RUN\n    assert a[\"workflow_run\"][\"head_sha\"] == ORIGINAL_HEAD\n    record = {\"artifact_id\": aid, \"bytes\": size, \"sha256\": digest,\n              \"label\": label, \"status\": \"DOWNLOAD_STARTED\"}\n    STATE[\"artifacts\"].append(record); save()\n    url = request(\"/actions/artifacts/\" + str(aid) + \"/zip\", redirect=True)\n    data = bytearray()\n    with urllib.request.build_opener(NoRedirect()).open(\n            urllib.request.Request(url, headers={\"User-Agent\": \"e8-exact-artifact-reader\"}), timeout=45) as r:\n        assert r.status == 200\n        while True:\n            b = r.read(1024**2)\n            if not b: break\n            data.extend(b)\n            assert len(data) <= size\n    assert len(data) == size and sha(data) == digest\n    record[\"status\"] = \"DOWNLOADED_ORIGINAL_BYTES\"; save()\n    return bytes(data)\n\ndef main():\n    global TOKEN, RECEIPT\n    started = time.monotonic()\n    assert __debug__\n    assert os.environ.get(\"GITHUB_REPOSITORY\") == REPO\n    assert os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + BRANCH\n    assert os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\"\n    TOKEN = os.environ[\"GH_TOKEN\"]\n    assert TOKEN\n    cpus = sorted(os.sched_getaffinity(0))\n    assert cpus\n    os.sched_setaffinity(0, {cpus[0]})\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))\n    resource.setrlimit(resource.RLIMIT_CPU, (600, 600))\n    signal.signal(signal.SIGALRM, stop)\n    signal.setitimer(signal.ITIMER_REAL, 1200)\n    out = Path(os.environ[\"RUNNER_TEMP\"]) / OUTPUT_SLUG\n    assert not out.exists()\n    out.mkdir(mode=0o700)\n    RECEIPT = out / \"RECOVERY_RECEIPT.json\"\n    STATE.update(publisher_run=int(os.environ[\"GITHUB_RUN_ID\"]),\n        publisher_commit=os.environ[\"GITHUB_SHA\"],\n        publisher_source_sha256=sha(Path(__file__).read_bytes()))\n    save()\n    try:\n        STATE[\"stage\"] = \"verify_original_collector_metadata\"; save()\n        run = request(\"/actions/runs/\" + str(ORIGINAL_RUN))\n        assert run[\"id\"] == ORIGINAL_RUN and run[\"head_sha\"] == ORIGINAL_HEAD\n        assert run[\"run_attempt\"] == 1 and run[\"status\"] == \"completed\"\n        assert run[\"conclusion\"] == \"success\" and run[\"head_branch\"] == ORIGINAL_BRANCH\n        assert run[\"path\"] == ORIGINAL_WORKFLOW\n        jobs = request(\"/actions/runs/\" + str(ORIGINAL_RUN) + \"/jobs\")\n        assert len(jobs[\"jobs\"]) == 1\n        assert jobs[\"jobs\"][0][\"id\"] == ORIGINAL_JOB\n        assert jobs[\"jobs\"][0][\"status\"] == \"completed\"\n        assert jobs[\"jobs\"][0][\"conclusion\"] == \"success\"\n        STATE[\"stage\"] = \"download_retained_receipt_archive_once\"; save()\n        data = download(ARTIFACT_ID)\n        oid = upload_blob(data, \"original_publication_receipt.zip\")\n        STATE[\"files\"].append({\"path\": PREFIX + \"/original_publication_receipt.zip\",\n            \"bytes\": len(data), \"sha256\": sha(data), \"git_blob_sha\": oid})\n        save()\n        with zipfile.ZipFile(io.BytesIO(data)) as z:\n            infos = z.infolist()\n            assert len(infos) == 1\n            info = infos[0]\n            assert info.filename == \"PUBLICATION_RECEIPT.json\"\n            assert not info.is_dir() and not info.flag_bits & 1\n            assert stat.S_IFMT(info.external_attr >> 16) in (0, stat.S_IFREG)\n            assert 0 < info.file_size <= 16 * 1024**2\n            raw = z.read(info)\n            assert len(raw) == info.file_size\n            decoded = raw.decode(\"utf-8\")\n        original = json.loads(decoded)\n        STATE[\"stage\"] = \"validate_original_publication_identity\"; save()\n        assert original[\"status\"] == \"IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF\"\n        assert original[\"publisher_run\"] == ORIGINAL_RUN\n        assert original[\"publisher_commit\"] == ORIGINAL_HEAD\n        assert original[\"original_run\"] == 51869226367\n        assert original[\"original_job\"] == 160362119458\n        assert original[\"original_head\"] == \"77f799de75f9a3f128d98baf11a5fd66b4c8af94\"\n        assert original[\"original_attempt\"] == 1 and original[\"metadata_only\"] is True\n        assert all(original[k] == 0 for k in (\n            \"proof_calls\", \"intake_calls\", \"source_helper_calls\", \"commit_writes\", \"ref_writes\"))\n        assert original[\"output_tree\"] == original[\"current_tree\"]\n        assert original[\"base_tree\"] == \"d2b5351f6bbf4f1d93e0e3de3a1b5fafb36e8491\"\n        tree = original[\"output_tree\"]\n        assert len(tree) == 40 and all(c in \"0123456789abcdef\" for c in tree)\n        files = original[\"files\"]\n        assert len(files) == original[\"complete_member_count\"] and 1900 < len(files) < 10000\n        assert len({f[\"path\"] for f in files}) == len(files)\n        assert all(f[\"path\"].startswith(NATIVE_PREFIX + \"/\") for f in files)\n        STATE[\"original_publication\"] = {\n            \"original_member_bytes\": len(raw), \"original_member_sha256\": sha(raw),\n            \"original_member_git_blob_sha\": git_blob(raw), \"original_zip_crc32\": info.CRC,\n            \"original_zip_mode\": oct(info.external_attr >> 16),\n            \"original_output_tree\": tree, \"original_file_count\": len(files),\n            \"original_large_member_count\": len(original.get(\"large_original_members\", [])),\n            \"parsed_only_for_identity\": True, \"no_native_member_body_acquisition\": True}\n        STATE[\"stage\"] = \"preserve_exact_original_utf8_segments\"; save()\n        segments, offset, chars = [], 0, 0\n        for index in range(0, len(decoded), 524288):\n            chunk = decoded[index:index + 524288]\n            piece = chunk.encode(\"utf-8\")\n            path = PREFIX + \"/original_receipt_text/part-\" + str(len(segments)).zfill(3) + \".txt\"\n            oid = upload_blob(piece, path)\n            row = {\"path\": path, \"bytes\": len(piece), \"sha256\": sha(piece),\n                \"git_blob_sha\": oid, \"byte_offset\": offset, \"char_offset\": chars,\n                \"chars\": len(chunk)}\n            segments.append(row); STATE[\"files\"].append(dict(row))\n            offset += len(piece); chars += len(chunk); save()\n        assert offset == len(raw) and chars == len(decoded)\n        STATE[\"original_receipt_segments\"] = segments\n        STATE[\"stage\"] = \"retain_original_output_tree\"; save()\n        elements = [{\"path\": f[\"path\"], \"mode\": \"100644\", \"type\": \"blob\",\n            \"sha\": f[\"git_blob_sha\"]} for f in STATE[\"files\"]]\n        result = request(\"/git/trees\", \"POST\", {\"base_tree\": tree, \"tree\": elements})\n        assert len(result[\"sha\"]) == 40\n        STATE[\"trees\"].append({\"base_tree\": tree, \"tree\": result[\"sha\"],\n            \"entries\": len(elements), \"status\": \"CREATED\"})\n        STATE.update(status=\"RECOVERED_EXACT_ORIGINAL_PUBLICATION_RECEIPT_NO_PROOF\",\n            output_tree=result[\"sha\"], current_tree=result[\"sha\"],\n            seconds=time.monotonic() - started, stage=\"complete\")\n        signal.setitimer(signal.ITIMER_REAL, 0); save()\n        print(\"BEGIN_E8_PUBLICATION_RECEIPT_RECOVERY\")\n        print(json.dumps(STATE, sort_keys=True))\n        print(\"END_E8_PUBLICATION_RECEIPT_RECOVERY\")\n    except BaseException as error:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        STATE.update(status=\"FAILED_RECOVERY_ORIGINAL_RECEIPT_PRESERVED_NO_RETRY\",\n            error_type=type(error).__name__, seconds=time.monotonic() - started)\n        save()\n        print(\"BEGIN_E8_PUBLICATION_RECEIPT_RECOVERY\")\n        print(json.dumps(STATE, sort_keys=True))\n        print(\"END_E8_PUBLICATION_RECEIPT_RECOVERY\")\n        raise RuntimeError(\"Bounded receipt recovery failed; saved state is authoritative\") from None\n    finally:\n        TOKEN = None\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_workflow": "name: E8 recover exact D4 collector receipt after exec reset\non:\n  push:\n    branches: [research/e8-d4-cohort01-collector-receipt-recovery01]\n    paths:\n      - .github/workflows/research-e8-d4-cohort01-collector-receipt-recovery01.yml\n      - research/ci/e8_d4_cohort01_collector_receipt_recovery01/**\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: e8-d4-cohort01-collector-receipt-recovery01-exclusive\n  cancel-in-progress: false\njobs:\n  preserve:\n    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-d4-cohort01-collector-receipt-recovery01'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n      PYTHONHASHSEED: '0'\n      PYTHONOPTIMIZE: '0'\n      LEAN_NUM_THREADS: '1'\n    steps:\n      - name: Check out the fixed artifact publisher\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 3\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout: |\n            /research/ci/e8_d4_cohort01_collector_receipt_recovery01/recover_original_receipt.py\n          sparse-checkout-cone-mode: false\n      - name: Validate and preserve original artifacts as immutable Git objects\n        id: publish\n        timeout-minutes: 22\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 - <<'PY'\n          import ast,hashlib,pathlib\n          p=pathlib.Path('research/ci/e8_d4_cohort01_collector_receipt_recovery01/recover_original_receipt.py')\n          assert p.is_file() and not p.is_symlink()\n          ast.parse(p.read_text(encoding='utf-8'))\n          assert p.stat().st_size == 12180\n          assert hashlib.sha256(p.read_bytes()).hexdigest() == '42f525901b8de6e559c9b55a87649391d123e1d48340dc5401ef1e04412353d2'\n          PY\n          timeout --signal=TERM --kill-after=30s 1260s python3 research/ci/e8_d4_cohort01_collector_receipt_recovery01/recover_original_receipt.py\n      - name: Preserve the actual immutable-object publication receipt\n        id: receipt\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 3\n        with:\n          name: e8-d4-cohort01-collector-receipt-recovery01-receipt-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: error\n          retention-days: 90\n          path: ${{ runner.temp }}/e8-d4-cohort01-collector-receipt-recovery01/RECOVERY_RECEIPT.json\n      - name: Require successful immutable publication and receipt preservation\n        if: always()\n        timeout-minutes: 1\n        env:\n          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}\n          RECEIPT_OUTCOME: ${{ steps.receipt.outcome }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$PUBLISH_OUTCOME\" = success\n          test \"$RECEIPT_OUTCOME\" = success\n          python3 - <<'PY'\n          import json,os,pathlib\n          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-d4-cohort01-collector-receipt-recovery01/RECOVERY_RECEIPT.json'\n          r=json.loads(p.read_text())\n          assert r['status']=='RECOVERED_EXACT_ORIGINAL_PUBLICATION_RECEIPT_NO_PROOF'\n          assert r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0\n          assert r['output_tree']==r['current_tree']\n          PY\n",
+  "workflow_exact_positioned_inverse": [
+    {
+      "before": "E8 immutable original physical-width compatible620 intake publication",
+      "after": "E8 recover exact D4 collector receipt after exec reset",
+      "count": 1,
+      "positions": [
+        6
+      ]
+    },
+    {
+      "before": "e8-physical-width-compatible620-intake01-artifact-publish",
+      "after": "e8-d4-cohort01-collector-receipt-recovery01",
+      "count": 4,
+      "positions": [
+        97,
+        188,
+        389,
+        582
+      ]
+    },
+    {
+      "before": "e8-physical-width-compatible620-intake01-artifact-publication",
+      "after": "e8-d4-cohort01-collector-receipt-recovery01",
+      "count": 3,
+      "positions": [
+        2370,
+        2568,
+        3154
+      ]
+    },
+    {
+      "before": "e8_physical_width_compatible620_intake01_artifact_publish_v1",
+      "after": "e8_d4_cohort01_collector_receipt_recovery01",
+      "count": 4,
+      "positions": [
+        256,
+        1077,
+        1540,
+        1980
+      ]
+    },
+    {
+      "before": "publish_original_artifacts.py",
+      "after": "recover_original_receipt.py",
+      "count": 3,
+      "positions": [
+        1121,
+        1582,
+        2020
+      ]
+    },
+    {
+      "before": "19857",
+      "after": "12180",
+      "count": 1,
+      "positions": [
+        1752
+      ]
+    },
+    {
+      "before": "62a3f0ce430944fef72afb48b030d1be655f731847d5ef74b3ad267debdb84cf",
+      "after": "42f525901b8de6e559c9b55a87649391d123e1d48340dc5401ef1e04412353d2",
+      "count": 1,
+      "positions": [
+        1822
+      ]
+    },
+    {
+      "before": "PUBLICATION_RECEIPT.json",
+      "after": "RECOVERY_RECEIPT.json",
+      "count": 2,
+      "positions": [
+        2538,
+        3121
+      ]
+    },
+    {
+      "before": "IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF",
+      "after": "RECOVERED_EXACT_ORIGINAL_PUBLICATION_RECEIPT_NO_PROOF",
+      "count": 1,
+      "positions": [
+        3213
+      ]
+    }
+  ],
+  "generic_declarations_unchanged": 8,
+  "immutable_source_readbacks_exact": true,
+  "retained_artifact": {
+    "id": 17882761460,
+    "bytes": 627150,
+    "sha256": "3749408accd4a46d7de5aa463e6f4bd78c7ec0c8b208c039053a8fa29664a7e8",
+    "run": 51871979812,
+    "job": 160371106742,
+    "head": "9c224e4dc24607c6dc2f8c42b46d75e5dd7dae18",
+    "kind": "COLLECTOR_PUBLICATION_RECEIPT_ONLY"
+  },
+  "original_log_status": "UNKNOWN_AFTER_RUNTIME_RESET_DO_NOT_REACQUIRE",
+  "original_log_reset_guard": {
+    "git_blob": "200c5fcee99362e4110843f2aff4539f9a014435",
+    "sha256": "541806cc1e8122a8a3a166b3ce486ec774680ca8933e10e039936544ce926248",
+    "bytes": 523
+  },
+  "verification": {
+    "fixed_original_run_job_head_and_success": true,
+    "archive_identity_size_digest_and_crc": true,
+    "sole_regular_utf8_receipt_member": true,
+    "original_receipt_identity_and_tree_bound": true,
+    "complete_receipt_utf8_segments_bound": true,
+    "small_log_receipt_only": true,
+    "original_output_tree_preserved": true,
+    "original_native_archives_not_acquired": true,
+    "original_logs_not_acquired": true,
+    "resource_limits": {
+      "cpus": 1,
+      "address_space_bytes": 1073741824,
+      "cpu_seconds": 600,
+      "wall_seconds": 1200
+    },
+    "proof_credit": 0,
+    "intake_credit": 0
+  },
+  "additive_paths": [
+    {
+      "path": "research/checkpoints/e8-d4-cohort01-collector-receipt-recovery01/source/recover_original_receipt.py",
+      "git_blob": "f39abb77280fb3748ab4a8d742a51118b862a01e"
+    },
+    {
+      "path": "research/checkpoints/e8-d4-cohort01-collector-receipt-recovery01/controls/workflow.yml",
+      "git_blob": "c14c591881295125ece6b6b56bc0dbd060500d58"
+    },
+    {
+      "path": "research/ci/e8_d4_cohort01_collector_receipt_recovery01/recover_original_receipt.py",
+      "git_blob": "f39abb77280fb3748ab4a8d742a51118b862a01e"
+    },
+    {
+      "path": ".github/workflows/research-e8-d4-cohort01-collector-receipt-recovery01.yml",
+      "git_blob": "c14c591881295125ece6b6b56bc0dbd060500d58"
+    }
+  ],
+  "authority": "Existing research authorization; exact custody recovery only."
+}
