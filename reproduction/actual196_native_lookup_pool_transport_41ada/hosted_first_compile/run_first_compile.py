@@ -140,8 +140,7 @@ def installed_closure(inventory, source, old):
          'Actual 32-pair inventory with genuine Lookup FULL gate')
     direct = imported(source.read_text())
     need(direct == inventory['direct_p196_imports'] ==
-         ['P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeLookupClauseCapture',
-          'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactNumericClause'], 'Exact new direct imports')
+         ['P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeLookupClauseCapture'], 'Exact new direct imports')
     observed = {}
     for name, row in by_name.items():
         sp = ROOT / safe_relative(row['source'])
