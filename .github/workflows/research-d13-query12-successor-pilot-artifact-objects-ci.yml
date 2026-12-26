@@ -1,0 +1,71 @@
+name: research-d13-query12-successor-pilot-artifact-objects-ci
+on:
+  push:
+    branches: [research/d13-query12-successor-pilot-artifact-objects-ci]
+    paths:
+      - 'research/recovery/d13_query12_successor_pilot_artifact_objects/**'
+      - '.github/workflows/research-d13-query12-successor-pilot-artifact-objects-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research/d13-query12-successor-pilot-artifact-objects-ci
+  cancel-in-progress: false
+jobs:
+  objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query12-successor-pilot-artifact-objects-ci
+      P196_LANE: objects
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/recovery/d13_query12_successor_pilot_artifact_objects/
+            /.github/workflows/research-d13-query12-successor-pilot-artifact-objects-ci.yml
+      - name: Verify frozen original nine-object transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('research/recovery/d13_query12_successor_pilot_artifact_objects')
+          pins={"driver.py":{"blob":"dfd0de9a9ffbc4969d33bbcc87d3b2436f1551bb","sha256":"e2188e0f4ed1961468cb9f7f1c243b45530a3dadcf2eb97db410a531316f02ea","bytes":6959},"selective_reader.py":{"blob":"d7dff62b95926db105e1610b34671dd5b629fcc9","sha256":"a95265d99dd5f96ad558332480930e8571e0b860133cc5768de1b3a1ad6bbe25","bytes":23660},"PLAN.json":{"blob":"715766d8bba18d14a10fb7dad86009bc96f654b6","sha256":"87d8ec032e8b1d929cbec51b696e7fb6849547826e3e779cd28164207d706f74","bytes":21912},"publish_lane.py":{"blob":"368673d82310b7a857ade18121b18483e20625e8","sha256":"ff0b1595450cc5d5b1ab21686ee36fc4d94d4f22e8f70189a9849d30cf6c6955","bytes":3523}}
+          for name,pin in pins.items():
+              path=root/name
+              assert path.is_file() and not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']
+          PY
+      - name: Acquire only nine fixed original object streams
+        timeout-minutes: 21
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/recovery/d13_query12_successor_pilot_artifact_objects/driver.py
+      - name: Publish original object custody and any failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/recovery/d13_query12_successor_pilot_artifact_objects/publish_lane.py
+      - name: Preserve first selected responses and verified original carriers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query12-pilot-original-objects-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/Query12SuccessorPilotArtifactObjects/${{ github.run_id }}_${{ github.run_attempt }}_objects/
+            ${{ runner.temp }}/d13-query12-successor-pilot-artifact-objects-objects/
+          if-no-files-found: warn
+          retention-days: 30

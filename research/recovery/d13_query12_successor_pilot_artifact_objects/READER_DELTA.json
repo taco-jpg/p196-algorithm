@@ -1,0 +1,82 @@
+{
+  "schema": "p196-exact-selective-object-transport-source-delta-v1",
+  "scope": "reader",
+  "baseline": {
+    "blob": "52523531eb2aac971d5a69e915e419f23dd2ba9c",
+    "sha256": "ef51233aa72f4649cb9cbbeb2e511c79e274b4a33662f41537aa10710ebe3f3c",
+    "bytes": 21189
+  },
+  "current": {
+    "blob": "d7dff62b95926db105e1610b34671dd5b629fcc9",
+    "sha256": "a95265d99dd5f96ad558332480930e8571e0b860133cc5768de1b3a1ad6bbe25",
+    "bytes": 23660
+  },
+  "edits": [
+    {
+      "name": "fixed object-phase description",
+      "before": "\"\"\"Fixed original-artifact range reader. No proof, compiler, replay, or whole-ZIP download.\"\"\"",
+      "after": "\"\"\"Fixed nine-original-object phase. Saved directory only; no proof or whole-ZIP download.\"\"\"",
+      "count": 1,
+      "start": 23
+    },
+    {
+      "name": "partial-response preservation import",
+      "before": "import argparse, base64, gzip, hashlib, io, json, os, resource, struct, time",
+      "after": "import argparse, base64, gzip, hashlib, http.client, io, json, os, resource, struct, time",
+      "count": 1,
+      "start": 117
+    },
+    {
+      "name": "exact selected-range and 27-request budget",
+      "before": "        need(len(self.requests) < 40 and time.monotonic() - self.started < 1200, \"One-acquisition transport budget exhausted\")",
+      "after": "        need(self.plan[\"phase\"] == \"objects\" and self.plan[\"object_acquisition_budget\"] == 9,\n             \"Only separately bound object phase is permitted\")\n        allowed_kinds = {\"SELECTED_NEW_LOCAL_HEADER\", \"SELECTED_NEW_NAME_AND_EXTRA\"} | {\n            \"SELECTED_NEW_OBJECT_\" + str(i) for i in range(9)}\n        need(kind in allowed_kinds, \"Directory or unrelated range is forbidden\")\n        entries = [x[\"directory_entry\"] for x in self.plan[\"objects\"]]\n        need(any(e[\"local_offset\"] <= start and start + length <= e[\"next_local_or_directory\"]\n                 for e in entries), \"Range escapes the exact nine selected members\")\n        need(len(self.requests) < 27 and time.monotonic() - self.started < 1200,\n             \"One-acquisition transport budget exhausted\")",
+      "count": 1,
+      "start": 4382
+    },
+    {
+      "name": "preserve first selected bytes before validation or decode",
+      "before": "            raw = response.read(length + 1)\n            if kind in (\"EOCD_METADATA\", \"ZIP64_LOCATOR_METADATA\", \"ZIP64_EOCD_METADATA\", \"CENTRAL_DIRECTORY_METADATA_ONLY\"):\n                # Preserve the first metadata response before length checks or directory parsing.\n                need(len(raw) <= TEXT_LIMIT + 1, \"Returned metadata exceeds bounded first-response storage\")\n                chunks = []\n                for part, offset in enumerate(range(0, len(raw), 4 * 1024 * 1024)):\n                    chunk = raw[offset:offset + 4 * 1024 * 1024]\n                    name = \"RANGE_\" + str(row[\"ordinal\"]).zfill(2) + \"_PART_\" + str(part).zfill(2) + \".json\"\n                    identity = write_json(self.output / name, {\n                        \"schema\": \"p196-original-directory-first-range-chunk-v1\",\n                        \"range_ordinal\": row[\"ordinal\"], \"kind\": kind, \"archive_start\": start + offset,\n                        \"part\": part, \"raw_sha256\": sha(chunk), \"raw_bytes\": len(chunk),\n                        \"encoding\": \"base64\", \"data\": base64.b64encode(chunk).decode(\"ascii\")})\n                    chunks.append({\"path\": name, **identity, \"raw_sha256\": sha(chunk), \"raw_bytes\": len(chunk)})\n                row.update(status=\"BODY_RETURNED_PRESERVED_BEFORE_DIRECTORY_VALIDATION\",\n                           returned_sha256=sha(raw), returned_bytes=len(raw), metadata_chunks=chunks)\n                write_json(self.output / \"RANGE_LEDGER.json\", self.requests)\n",
+      "after": "            row[\"response_headers\"] = {\"status\": response.status,\n                \"content_range\": response.headers.get(\"Content-Range\"),\n                \"content_length\": response.headers.get(\"Content-Length\"),\n                \"content_encoding\": response.headers.get(\"Content-Encoding\", \"identity\"),\n                \"etag\": etag}\n            row[\"response_chunks\"] = []\n            row[\"returned_bytes\"] = 0\n            write_json(self.output / \"RANGE_LEDGER.json\", self.requests)\n            pieces, returned = [], 0\n            while returned <= length:\n                partial_failure = False\n                try:\n                    chunk = response.read(min(1024 * 1024, length + 1 - returned))\n                except http.client.IncompleteRead as exc:\n                    chunk, partial_failure = exc.partial, True\n                if chunk:\n                    need(len(chunk) <= 1024 * 1024, \"Unexpected oversized response chunk\")\n                    part = len(pieces)\n                    name = \"RANGE_\" + str(row[\"ordinal\"]).zfill(2) + \"_PART_\" + str(part).zfill(2) + \".json\"\n                    identity = write_json(self.output / name, {\n                        \"schema\": \"p196-original-selected-object-first-range-chunk-v1\",\n                        \"range_ordinal\": row[\"ordinal\"], \"kind\": kind, \"archive_start\": start + returned,\n                        \"part\": part, \"raw_sha256\": sha(chunk), \"raw_bytes\": len(chunk),\n                        \"encoding\": \"base64\", \"data\": base64.b64encode(chunk).decode(\"ascii\")})\n                    pieces.append(chunk)\n                    returned += len(chunk)\n                    row[\"response_chunks\"].append({\"path\": name, **identity,\n                        \"raw_sha256\": sha(chunk), \"raw_bytes\": len(chunk)})\n                    row.update(status=\"FIRST_BYTES_PRESERVED_BEFORE_NEXT_READ_OR_DECODE\",\n                               returned_bytes=returned)\n                    write_json(self.output / \"RANGE_LEDGER.json\", self.requests)\n                need(not partial_failure, \"Incomplete response preserved; no automatic retry\")\n                if not chunk:\n                    break\n            raw = b\"\".join(pieces)\n            row.update(status=\"BODY_RETURNED_PRESERVED_BEFORE_LENGTH_OR_DECODE\",\n                       returned_sha256=sha(raw), returned_bytes=len(raw))\n            write_json(self.output / \"RANGE_LEDGER.json\", self.requests)\n",
+      "count": 1,
+      "start": 6697
+    },
+    {
+      "name": "consume each object acquisition before its first payload request",
+      "before": "            self.object_acquisitions += 1\n            need(self.object_acquisitions <= 9, \"New-object acquisition budget exceeded\")\n            payload = self.read_range(start, entry[\"compressed_bytes\"], \"SELECTED_NEW_OBJECT_\" + str(ordinal))",
+      "after": "            self.object_acquisitions += 1\n            need(self.object_acquisitions <= 9, \"New-object acquisition budget exceeded\")\n            write_json(self.output / (\"OBJECT_\" + str(ordinal).zfill(2) + \"_ACQUISITION_ENTERED.json\"), {\n                \"module\": expected[\"module\"], \"member\": expected[\"member\"], \"ordinal\": ordinal,\n                \"artifact_id\": ARTIFACT_ID, \"original_run\": ORIGINAL_RUN, \"original_head\": ORIGINAL_HEAD,\n                \"original_target\": expected[\"original_target\"], \"object_sha256\": expected[\"object_sha256\"],\n                \"object_bytes\": entry[\"object_bytes\"], \"crc32\": entry[\"crc32\"],\n                \"range_start\": start, \"compressed_bytes\": entry[\"compressed_bytes\"],\n                \"acquisition_ordinal\": 1, \"automatic_retry\": False, \"proof_execution\": False})\n            payload = self.read_range(start, entry[\"compressed_bytes\"], \"SELECTED_NEW_OBJECT_\" + str(ordinal))",
+      "count": 1,
+      "start": 17092
+    },
+    {
+      "name": "record decode entry before decompression",
+      "before": "                data = decoder.decompress(payload, entry[\"object_bytes\"] + 1)\n                self.object_decodes += 1",
+      "after": "                self.object_decodes += 1\n                data = decoder.decompress(payload, entry[\"object_bytes\"] + 1)",
+      "count": 1,
+      "start": 18098
+    },
+    {
+      "name": "durable bounded original carrier",
+      "before": "            (self.output / name).write_bytes(carrier)",
+      "after": "            need(len(carrier) <= TEXT_LIMIT, \"Original carrier exceeds unchanged text bound\")\n            with (self.output / name).open(\"xb\") as stream:\n                stream.write(carrier)\n                stream.flush()\n                os.fsync(stream.fileno())",
+      "count": 1,
+      "start": 19106
+    },
+    {
+      "name": "object-only CLI",
+      "before": "    parser.add_argument(\"--phase\", choices=[\"directory\", \"objects\"], required=True)",
+      "after": "    parser.add_argument(\"--phase\", choices=[\"objects\"], required=True)",
+      "count": 1,
+      "start": 20608
+    },
+    {
+      "name": "fixed object-phase dispatch without directory parser",
+      "before": "        if args.phase == \"directory\":\n            need(plan[\"object_acquisition_budget\"] == 0, \"Directory phase cannot acquire objects\")\n            reader.directory()\n        else:\n            need(plan[\"object_acquisition_budget\"] == 9 and args.directory and plan[\"directory_receipt\"], \"Object phase not bound\")\n            directory = checked_json(Path(args.directory), plan[\"directory_receipt\"])\n            reader.objects(directory)",
+      "after": "        need(args.phase == \"objects\" and plan[\"object_acquisition_budget\"] == 9 and\n             args.directory and plan[\"directory_receipt\"], \"Object phase not bound\")\n        directory = checked_json(Path(args.directory), plan[\"directory_receipt\"])\n        need(directory[\"selected\"] == [x[\"directory_entry\"] for x in plan[\"objects\"]],\n             \"Exact saved nine-entry directory binding mismatch\")\n        reader.objects(directory)",
+      "count": 1,
+      "start": 22139
+    }
+  ],
+  "forward_exact": true,
+  "inverse_exact": true,
+  "invocations": 0
+}
