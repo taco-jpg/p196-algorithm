@@ -1,0 +1,6 @@
+import P196.UniformSixRelaxationProbe.Query21W12ObservedInlets
+#print axioms UniformSixRelaxationProbe.Query21W12ObservedInlets.stencil_excluded
+#print axioms UniformSixRelaxationProbe.Query21W12ObservedInlets.fields_excluded
+#print axioms UniformSixRelaxationProbe.Query21W12ObservedInlets.first228_excluded
+#print axioms UniformSixRelaxationProbe.Query21W12ObservedInlets.fields_normalized_excluded
+#print axioms UniformSixRelaxationProbe.Query21W12ObservedInlets.first228_normalized_excluded
