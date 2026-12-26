@@ -1,0 +1,84 @@
+{
+  "schema": "p196-source35-final-frontier-time-boundary-v1",
+  "status": "SOURCE_ONLY_INTERFACE_COMPARISON",
+  "foundation": {
+    "pin": "8a865176625283648a8a20dd2411ed77670eb0a2",
+    "exact_suppliers": {
+      "canonical_admissible": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega",
+      "outer_small_no_overflow": "theorem outer_small_no_overflow (q : Nat → Nat) (L : Nat)\n    (ha : Admissible L q) (hsmall : q 0 ≤ 8) : carry q L=0 := by\n  have hp := carry_bounded q L ha.2.2.1 (L-1) (by omega)\n  have he : L=L-1+1 := by have := ha.1; omega\n  have hs := ha.2.2.2.1 0 ha.1\n  simp only [Nat.sub_zero] at hs\n  have hf : carry q L = (q (L-1) + carry q (L-1))/10 := by\n    exact (congrArg (carry q) he).trans (by rfl)\n  rw [hf, ←hs]\n  omega",
+      "step_palindrome_iff_no_overflow": "theorem step_palindrome_iff_no_overflow (d : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : 0 < d (L - 1))\n    (hc : carry (columnSum d L) L = 0) :\n    Lychrel196.Palindrome (Lychrel196.step (value d L)) ↔\n      ∀ i, i < L → columnSum d L i ≤ 9 := by\n  rw [step_value d L hd (Or.inr hlead), hc]\n  simp only [Nat.zero_mul, Nat.add_zero]\n  rw [palindrome_value_iff (output (columnSum d L)) L\n    (fun i _ => output_bounded _ i)\n    (Or.inr (output_leading_positive d L hL hlead hc))]\n  exact (and_iff_right hc).symm.trans (no_overflow_palindrome_iff d L hL hd)"
+    }
+  },
+  "entry_frontier": {
+    "pin": "35f686d0156459841848923eb42bfa4a7aa21273",
+    "bytes": 9473,
+    "sha256": "694f6f5b290ecf8ce69bc2e14895f0ee09c52c6e857306e667258732e40f75b2",
+    "full_selected_definitions_and_endpoints": "def EntryNongrowthBranch (t L : Nat) (d : Nat → Nat) : Prop :=\n  carry (columnSum d L) L = 0 ∧\n  (∀ i, i < L → columnSum d L i ≤ 9) ∧\n  ∃ (k : Nat) (g : Nat → Nat) (W : Nat) (e : Nat → Nat),\n    1 ≤ k ∧ k ≤ 4 ∧ Canonical (orbit 196 (t - k)) g W ∧\n    carry (columnSum g W) W = 1 ∧\n    (∀ s, t - k < s → s ≤ t → ∀ (f : Nat → Nat) (K : Nat),\n      Canonical (orbit 196 s) f K → carry (columnSum f K) K = 0) ∧\n    EntryProfiledRun t L k W d e g\n\n/-- The accepted strict nonfull B alternative, retaining its same actual\npredecessor. The minimum-width exclusion is consumed from the accepted\noriginal-clock theorem of researcher13. -/\ndef NonfullB (t L : Nat) (d : Nat → Nat) : Prop :=\n  ∃ m, 4 ≤ m ∧ m + 4 ≤ L ∧\n    wordPrefix (columnSum d L) (m + 4) = ZeroGapB.target m 11 ∧\n    ∃ e : Nat → Nat,\n      Canonical (orbit 196 (t - 1)) e L ∧\n      carry (columnSum e L) L = 0 ∧\n      wordPrefix (columnSum e L) (m + 4) = ZeroGapB.source m ∧\n      2 * m + 9 ≤ L\n\ndef EntryCases (t L : Nat) (d : Nat → Nat) : Prop :=\n  (carry (columnSum d L) L = 1 ∧ (NonfullA t L d ∨ NonfullB t L d)) ∨\n  EntryNongrowthBranch t L d\n\ntheorem first_hit_entry_cases (t L : Nat) (d : Nat → Nat)\n    (ht : 110 ≤ t) (hcan : Canonical (orbit 196 t) d L)\n    (hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s))\n    (hpal : Palindrome (orbit 196 (t + 1))) : EntryCases t L d := by\n  obtain hover | hnongrowth := first_hit_full_cases t L d ht hcan hfirst hpal\n  · exact Or.inl ⟨hover.1,\n      P196Research13.BNonfullMinimumWidth.actual_first_hit_overflow_stricter_coverage\n        t L d (by omega) hcan hover.1 hfirst hpal⟩\n  · obtain ⟨hz, hlow, k, g, W, e, hk, hk4, hg, hgrow, hlater, hfull⟩ := hnongrowth\n    exact Or.inr ⟨hz, hlow, k, g, W, e, hk, hk4, hg, hgrow, hlater,\n      complete_entry_profiled_run t L k W d e g ht hfull hg hgrow hlater hpal⟩\n\n/-- The original conjecture fails exactly when an actual first hit meets\nthis complete frontier, including the incoming-source constraints. -/\ntheorem not_conjecture_iff_entry_frontier :\n    (¬ Decimal196Conjecture) ↔\n      ∃ (t L : Nat) (d : Nat → Nat),\n        110 ≤ t ∧ Canonical (orbit 196 t) d L ∧\n        (∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) ∧\n        Palindrome (orbit 196 (t + 1)) ∧ EntryCases t L d := by\n  constructor\n  · intro hnot\n    obtain ⟨t, L, d, ht, hcan, hfirst, hpal⟩ :=\n      exists_first_hit_canonical_of_not_conjecture hnot\n    exact ⟨t, L, d, ht, hcan, hfirst, hpal,\n      first_hit_entry_cases t L d ht hcan hfirst hpal⟩\n  · rintro ⟨t, L, d, ht, hcan, hfirst, hpal, hcases⟩ hconjecture\n    exact hconjecture (t + 1) hpal\n",
+    "final_time": "t",
+    "first_palindrome": "t+1",
+    "cases": [
+      "Final overflow with NonfullA or strict NonfullB",
+      "Final nongrowth with SAME final all-low row and latest growth depth1..4"
+    ],
+    "selects_final_5279": false
+  },
+  "full_frontier": {
+    "pin": "3a2a6b8b7cb60ae8e0d67324c0642404c1b7a595",
+    "bytes": 6410,
+    "sha256": "4cd48def7a9bfd0729280b83f943d33dddbfe75f5c15e7d626efe8d69f1747d0"
+  },
+  "source35": {
+    "pin": "b2801ba4938a44483750f231ac789c2c7dad72a7",
+    "bytes": 55571,
+    "sha256": "b5d9b5c3e36ae5c326724631e11cc50a0a9887310b45d07fb1e5c008ec868059",
+    "full_public_header": "theorem late_supplied_ten_four_four_twelve_ancestry\n    (t W : Nat) (q : Nat → Nat) (ht : 110≤t)\n    (hq : Canonical (orbit 196 (t-13)) q W)\n    (hp : wordPrefix (columnSum q W) 4=[10,4,4,12]) :\n    (∃ z y x a : Nat → Nat, ∃ u v w H : Nat,\n      Canonical (orbit 196 (t-14)) z W ∧\n      carry (columnSum z W) W=0 ∧\n      nextWidth (columnSum z W) W=W ∧\n      wordPrefix (columnSum z W) 4=[5,2,2,6] ∧\n      wordPrefix (carry (columnSum z W)) 5=[0,0,0,0,0] ∧\n      wordPrefix (fun i => carry (columnSum z W) (W-i)) 5=[0,0,0,0,0] ∧\n      (∀ i, i<W → output (columnSum z W) i=q i) ∧\n      (∀ i, i<W → nextColumns (columnSum z W) W i=columnSum q W i) ∧\n      Canonical (orbit 196 (t-15)) y W ∧\n      carry (columnSum y W) W=0 ∧\n      nextWidth (columnSum y W) W=W ∧\n      wordPrefix (columnSum y W) 4=[2,11,0,13] ∧\n      wordPrefix (carry (columnSum y W)) 5=[0,0,1,0,1] ∧\n      wordPrefix (fun i => carry (columnSum y W) (W-i)) 5=[0,1,0,1,0] ∧\n      (∀ i, i<W → output (columnSum y W) i=z i) ∧\n      (∀ i, i<W → nextColumns (columnSum y W) W i=columnSum z W i) ∧\n      Canonical (orbit 196 (t-16)) x W ∧\n      carry (columnSum x W) W=0 ∧\n      nextWidth (columnSum x W) W=W ∧\n      wordPrefix (columnSum x W) 4=[1,5,10,6] ∧\n      wordPrefix (carry (columnSum x W)) 5=[0,0,0,1,0] ∧\n      wordPrefix (fun i => carry (columnSum x W) (W-i)) 5=[0,0,1,0,0] ∧\n      (∀ i, i<W → output (columnSum x W) i=y i) ∧\n      (∀ i, i<W → nextColumns (columnSum x W) W i=columnSum y W i) ∧\n      Canonical (orbit 196 (t-17)) a (W-1) ∧\n      carry (columnSum a (W-1)) (W-1)=1 ∧\n      nextWidth (columnSum a (W-1)) (W-1)=W ∧\n      wordPrefix (columnSum a (W-1)) 4=[10,4+9*u,6+9*v,9*w] ∧\n      wordPrefix (carry (columnSum a (W-1))) 5=[0,1,u,v,w] ∧\n      wordPrefix (fun i => carry (columnSum a (W-1)) ((W-1)-i)) 5=[1,u,v,w,H] ∧\n      (∀ i, i<W → extended (columnSum a (W-1)) (W-1) i=x i) ∧\n      (∀ i, i<W → nextColumns (columnSum a (W-1)) (W-1) i=columnSum x W i) ∧\n      u≤1 ∧\n      v≤1 ∧\n      w≤1 ∧\n      H≤1 ∧\n      w≤v ∧\n      (w=1 → H=1)) ∨\n    (∃ z y : Nat → Nat, ∃ H : Nat,\n      Canonical (orbit 196 (t-14)) z (W-1) ∧\n      carry (columnSum z (W-1)) (W-1)=1 ∧\n      nextWidth (columnSum z (W-1)) (W-1)=W ∧\n      wordPrefix (columnSum z (W-1)) 4=[9,14,9,2] ∧\n      wordPrefix (carry (columnSum z (W-1))) 5=[0,0,1,1,0] ∧\n      wordPrefix (fun i => carry (columnSum z (W-1)) ((W-1)-i)) 5=[1,1,0,0,H] ∧\n      (∀ i, i<W → extended (columnSum z (W-1)) (W-1) i=q i) ∧\n      (∀ i, i<W → nextColumns (columnSum z (W-1)) (W-1) i=columnSum q W i) ∧\n      H≤1 ∧\n      Canonical (orbit 196 (t-15)) y (W-1) ∧\n      carry (columnSum y (W-1)) (W-1)=0 ∧\n      nextWidth (columnSum y (W-1)) (W-1)=(W-1) ∧\n      wordPrefix (columnSum y (W-1)) 4=[4,17,9,0] ∧\n      wordPrefix (carry (columnSum y (W-1))) 5=[0,0,1,1,0] ∧\n      wordPrefix (fun i => carry (columnSum y (W-1)) ((W-1)-i)) 5=[0,1,0,0,1] ∧\n      (∀ i, i<(W-1) → output (columnSum y (W-1)) i=z i) ∧\n      (∀ i, i<(W-1) → nextColumns (columnSum y (W-1)) (W-1) i=columnSum z (W-1) i)) ",
+    "canonical_input_time": "t-13",
+    "selected_growing_row_time": "t-17",
+    "caller_firstness_from_global_frontier": true,
+    "source35_itself_assumes_firstness": false
+  },
+  "selected_R134_cover": {
+    "comment_id": 8086959716,
+    "source35_row_time": "t-18",
+    "width_relative_to_source35": "W_source35-1",
+    "selected_prefix": [
+      5,
+      2,
+      7,
+      9
+    ],
+    "scope": "The theorem takes this selected actual row explicitly; it does not derive a global selector or remove sibling branches."
+  },
+  "R134_incoming": {
+    "source": "3f2d1a5bcb983d41515878edcabbe8a6255d7e7d",
+    "comment_id": 8087978499,
+    "predecessor_time": "t-19"
+  },
+  "time_obligation": {
+    "input_row": "orbit 196 (t-18)",
+    "next_row": "orbit 196 (t-17)",
+    "firstness": "forall s <= t, not Palindrome (orbit 196 s)",
+    "derived_age": "36 <= t",
+    "same_next_identity": "(t-18)+1 = t-17",
+    "consequence": "The SAME earlier target has a physical paired column >=10, because its next iterate is nonpalindromic.",
+    "not_inferred": "No palindrome at t-17 and no all-low condition for the earlier5279 row."
+  },
+  "scope": {
+    "new_final_first_hit_selector": false,
+    "new_arbitrary_low_output_premise": false,
+    "new_later_palindrome_premise": false,
+    "upstream_future_history_reselected": false,
+    "source35_sources_modified": false,
+    "accepted_proofs_reexecuted": 0,
+    "scalar_census": 0
+  },
+  "novelty": {
+    "held_comment_count": 137,
+    "checked_comment_ids": [
+      8074867784,
+      8086959716,
+      8087978499
+    ],
+    "qualification": "Bounded current issue/source-interface comparison; no repository-wide absence claim."
+  }
+}

@@ -13,7 +13,7 @@ function verifyFirstPhysicalDeparture(input) {
   check("no forbidden execution or search",same(input.operations,{native:0,scalar_searches:0,provider_acquisitions:0,ref_writes:0}));
   const inv=input.inverse;
   check("eight complete creation pairs",inv.files.length===8);
-  check("eleven whole-file stages",inv.files.reduce((a,x)=>a+x.stages.length,0)===11);
+  check("fourteen whole-file stages",inv.files.reduce((a,x)=>a+x.stages.length,0)===14);
   for(const f of inv.files){
     check("complete frozen body "+f.path,input.files[f.path]===f.after&&f.before==="");
     check("raw source identity "+f.path,same(identity(f.after),f.after_identity));
@@ -104,6 +104,12 @@ function verifyFirstPhysicalDeparture(input) {
   check("source bounds remain finite",generic.full_header.includes("(hV : 5 ≤ V)")&&generic.full_header.includes("i < V")&&!generic.full_header.includes("∀ i, v i = 9"));
   check("scope excludes unsupported occurrence claim",api.scope.global_exclusion===false&&api.scope.independent_realizability_claim===false&&api.scope.first_target_departure===false);
   check("frozen mathematical operation boundary",api.caller_premises_added===0&&api.native_executions===0&&api.scalar_searches===0&&api.provider_acquisitions===0);
+
+  check("generic support namespace is open in imported audit",input.files["ImportedGenericAudit.lean.txt"].includes("open P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineCorridorFirstDeparture\n"));
+  check("generic support names have no fabricated aliases",["NineCorridorState","NineCorridorColumn","FirstDepartureProfile"].every(n=>api.full_support_definitions[n].startsWith("def "+n+" ")));
+  check("all source peer locators are exact Git identities",Object.values(api.source_peers).every(x=>/^[0-9a-f]{40}$/.test(x)));
+  check("generic exact-nine independent peer authenticated",identity(input.confirmed_generic_peer).computed_git_blob===api.source_peers.nine_cut_generic&&JSON.parse(input.confirmed_generic_peer).independent_checks===67&&JSON.parse(input.confirmed_generic_peer).source==="6f88809f4c761d124fe950c89da05fae7a67d188");
+  check("audit and metadata correction preserves both proof sources",identity(g).computed_git_blob==="0fe57aee29e7423938d8b60a2af8adb9fea6de10"&&identity(a).computed_git_blob==="643057d6a4f06490c09a3438864e093ece3d9320");
   const fixed=[
     {v:15,q:5,p:[11,1,0],d:[2,2,1]},
     {v:16,q:6,p:[13,1,0],d:[6,2,1]},
@@ -120,5 +126,5 @@ function verifyFirstPhysicalDeparture(input) {
   check("exact nonempty nine cut transition",Math.floor((9+0)/10)===0&&Math.floor((9+1)/10)===1&&(9+1)%10===0);
   check("bounded novelty scope held",input.novelty.comment_count===135&&input.novelty.selected_scope.least_departure==="least physical i with 5 ≤ i < V and v i ≠ 9");
   check("specialized R129 scope distinguished",input.novelty.bounded_sources.some(x=>x.kind==="R129 specialized public source packet"&&x.nonapplicability.includes("MirroredSelectedExit")));
-  return {schema:"p196-actual5279-first-physical-departure-author-result-v1",status:"PASS_SOURCE_ONLY_NATIVE_PENDING",checks_passed:checks.length,checks,summary:{fresh_modules:2,full_endpoints:2,explicit_arguments:[24,9],total_arguments:33,complete_files:8,whole_file_stages:11,header_stages:5,closure_modules:15,retained_actual_facts:57,appended_actual_facts:8,actual_return_components:76,fixed_symbolic_identity_cases:6,new_scalar_searches:0,native_executions:0,provider_acquisitions:0}};
+  return {schema:"p196-actual5279-first-physical-departure-author-result-v1",status:"PASS_SOURCE_ONLY_NATIVE_PENDING",checks_passed:checks.length,checks,summary:{fresh_modules:2,full_endpoints:2,explicit_arguments:[24,9],total_arguments:33,complete_files:8,whole_file_stages:14,header_stages:5,closure_modules:15,retained_actual_facts:57,appended_actual_facts:8,actual_return_components:76,fixed_symbolic_identity_cases:6,new_scalar_searches:0,native_executions:0,provider_acquisitions:0}};
 }

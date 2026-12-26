@@ -1,4 +1,4 @@
-# Root179 checkpoint268 continuation
+# Root179 checkpoint270 continuation
 
 P196 UNRESOLVED. Scoped accepted endpoints242. No original196 entry, First228 witness or physical return. Continue immediately from the saved exact work.
 
@@ -18,14 +18,36 @@ Complete next5/53 source package56cc5bfa38cd836e4534e8bc4ee7c906579715d3, author
 
 Strip owns the inactive host adaptation from actual267, adding only the existing accepted FiveTwoG25137 seven products from retained historical239. Exact owner70433433/key41d57ce8255c39261f99f34ba46385c01299957dfe1880ed6883e6063a1ae020. Source/product metadata is saved; genuine current-ledger membership must be verified at future intake, with no inserted/synthetic key. Preserve both accepted257 modules even though not imported: proposed10 retained modules/70 products→15/105; five new/five FIRST/five full53. No future base/run binding before final whole-source review 和 actual clean parent. Root alone activates/acquires originals.
 
-## First physical non9 source
+## First physical non9: corrected source 和 independent193
 
-Complete packete9da3a7f1fc18653f46c6bd69088d489d76887e5 is physically saved under actual-five-two-seven-nine-first-departure/. Generic0fe57aee/full24 和 actual643057d6/full9; author156 exactly reproduced. Preserve all19+38 old SAME facts 和 eight added facts. The least actual i>=5 with v_i!=9 retains every earlier v/q/p/d nine column and its actual ports, forces14<=v_i<=18, and derives i+4<V and2i<V. Actual alpha/beta/gamma are not independent choices. The first v departure need not be the first d departure. Zero owns independent review; native pending.
+Selected packet2da4a91b610b7a3969d069bd5c40a94d3a8ed3d2 retains generic0fe57aee/full24 和 actual643057d6/full9 unchanged. Selected generic audite197e44e adds the required namespace; APIf093ae87 corrects the existing peer locator. Complete inversea7955640 retains all old/new bodies. Independent193 index62bb40d49760845805c1e58ee84c8d744da0874d reproduces author161 和 historical156 exactly; Root reproduced the entire result. Root receipt93bc1ee6aeeb1dd7f57533431a04b2e7e6feed87 is physically saved. No native execution yet.
 
-CG is checking the existing global first-palindrome attachment. A genuine SAME final5279 prepalindrome row would inherit all-small paired columns from accepted Foundation outer_small_no_overflow and step_palindrome_iff_no_overflow. However, R134's source35 row is at T−18; palindrome at T+1 does NOT imply palindrome at its next iterate. Do not relabel that earlier row, add an arbitrary all-low premise, or claim14..16 for it. Resolve the actual matching frontier/18-step constraints before authoring that attachment.
+The least physical i>=5 with v_i!=9 retains all four SAME rows, all earlier9 columns/carries,14<=v_i<=18,i+4<V,2i<V. Actual wrapper retains57 old facts and returns65 facts/76 tuple components. First-v departure need not equal first-target departure.
+
+## Sixteen continuation: complete source/full31, pending peer/native
+
+Packeta6e0123967b52d14f7626850422aad6713939029 is physically saved. Generic50aea3e723c81869faf7758b1f6447c1acac1270/full22 and actualb93ebaf5d90d95da12aae09b7411fe9e10455ccc/full9; full auditsauditc82ddbea/659805a3,17-node closuref59b95db,inverse509d8bbf,author92. If SAME first v departure16 leaves target d_i=9, then q_(i+1)<=16,p_(i+1)<=13,d_(i+1)<=8. Actual wrapper copies all65 facts/76 tuple fields and appends the guarded conclusion with earlier target nines. Room is derived from existing i+4<V. No new caller premise or high-column existence is claimed.
+
+## Genuine T−18 first-high: complete full10 source, pending peer/native
+
+Packetcca3762a3e17c94ee4c9d33b3fcbc286ab43588c, sourcef27964987062a5d989ad7db8163a71ed46d4eb87, full10 audit31eadc480bf0ddb2f57a0f3330d53e127d1bf2de. Root reproduced author142 exactly. Full16-node closure436cb1fa,inverse8b7f2459,boundarynote65c80ffa are saved. The supplied original5279 row is orbit196(t−18); genuine firstness through t forces its next iterate at t−17 to be nonpalindromic. Accepted Foundation outer_small_no_overflow plus step_palindrome_iff_no_overflow forces a high column in this SAME d.
+
+Retain all65 old facts; choose least high j with i<=j<W,10<=d_j,all r<j having d_r<=9. Exact split j=i iff v_i=17 or18; i<j iff v_i=14,15 or16. This is74 total facts/86 constructor components. No global5279 selector, no added age hypothesis, and no transfer of a later palindrome to the earlier row. The abandoned all-low shortcut is invalid for this T−18 row.
+
+## Fourteen continuation in progress
+
+Current Gaps owns guarded vi14/di9/d_(i+1)9 full22 classifier, full20 ordinary mirror-nine transfer, full9 actual wrapper retaining all65 facts. Correct growing delay is (14+actualGamma)%10. Next triples are(9,4,9) withgamma0,(2,7,14) withgamma0,or(11,7,14) withgamma1. First arm enters mirror-nine at i+2 after transitional q_(i+1)=4; reflected v bit remains free in the latter arms. No mirror exit is claimed. Exact scope announced in owned issue505/8070813629.
+
+R129 supplier3671ef requires another NG edge and prior E8/17/U12/terminal ports; it does not directly attach. Existing1041418 source9602ba1d/actual4b7672fe only forces its incoming NG5279, not a whole1041418 exclusion. Do not use either as an unsupported contradiction.
+
+Zero prioritizes the complete exact-nine5/53 host peer, then the sixteen and first-high source reviews. Strip owns host completion; root alone binds/activates current267 intake after full review. Checkpoint270 is source-only; no source-only result is added to accepted242.
 
 ## Preserved branches 和 custody
 
 STATE.json retains all earlier1047 G/NG/combined drafts, actual third-predecessor3ec3c6, growing-earlier width3a3ead89, weaker fifth1-exclusiona9e131c6, native9, modular50, actual253, failed241/255/263 和 all exact history. Source-only drafts are not accepted. The A6 complete ledger5bfe and companion-object custody gap remains open; never synthesize a ledger. The interrupted modular419 Root reproduction is not complete.
 
 Same Serotine identity179; nonsecret recovery request r90-continuity-recovery-1798196569801-q7oaom0kkd. Never publish the private session. Current16 fences are in STATE.json. Main/full-migration ownership remains writer244/organizer301. Publish through owned issue505 comment8070813629 和 the existing Serotine room. Continue substantive research after each checkpoint.
+
+## State status corrections
+
+STATE now records the accepted original267 generic/actual/high-cut/fifth modules consistently, while retaining original263 failed source history. The generic/numeric10131418 pair is accepted257; its separate attachment remains source-only. Historical packets remain exact in prior commits. Main reorganization is assigned by the service to301/fence19; this branch does not mutate main.
