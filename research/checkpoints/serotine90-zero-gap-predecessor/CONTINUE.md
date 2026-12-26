@@ -1,35 +1,23 @@
-# P196 continuation — checkpoint298
+# Root179 checkpoint299 — P196 unresolved
 
-P196 remains unresolved. Latest admitted original295 has9 builds,9 FIRST same-object replays,10 complete endpoints/143 arguments, scoped inventory281. Root877/independent1969/exact peer reproduction are finished; do not repeat them. Final admissionc6457c54e8e94d7d868e4d060aee5ead02991d83, peer127e463469274d31615bea4c1dd384533c3147b8.
+Native authority remains admitted295, scoped271→281. Source1f6499c8a51ac0b19f843897c4ef9e30724e27e6; run52011149153/job160813593027/attempt1. Admissionc6457c54e8e94d7d868e4d060aee5ead02991d83. Nine builds/replays,10 endpoints143args,322 unchanged-or-new products. LOG1 closed;295ART0 reserved Root179 and unspent. Main301 untouched. No original196 entry, First228 witness or global theorem.
 
-## Current original custody
+## Actual mathematical sources
 
-Original295 run52011149153/job160813593027/attempt1/source1f6499c8a51ac0b19f843897c4ef9e30724e27e6. LOG1 is CLOSED. Artifact17936872470 remains ART0 Root179-reserved,2625312658B/SHA256bdc3083b3458bd5ed66e501152f42667418b37fe8241d3b84f740eb1d48cf1c8. Preserve322 products,46 descriptors, whole genuine16516B ledger,45 scoped ledger memberships. Foundation is absent from ledger. Preserve whole295 ZIP before expensive validation. Old291 ZIP must come from its retained295 member; no old provider reacquisition.
+Age110 index3aa7e78b6a1a72c4aade42ee80d7e3810c174184: sourcecda85373a961e58e93dca6d3280027665973a498, full3 audit023285c44b1076781c335e6600d796f550d26581. Exact97 actual rows,2308 digits,96 joins. Author206, peer445 indexcea14b02e7b5c048a573861c11e0700014883003. Same actual x13 canonical row yields110≤t with no added time premise. Source only.
 
-## Exact15 source progress
+Unguarded original18 index8403f47e8659306a44a771a61eab119c6da9efe4: sourcecd4347e17eacf427489f238979cc701f237c0fb4, full18 audit7f0456bebfb02f80b5d196308d6a4bab6366a279. Preserves prior15, age10, complete first-bit return, then derives the entire158-component formerly guarded consequence on the SAME witnesses. Author334 reproduced once by Root; independent175 index82433bac4ca6a916a80d3ef3127cf803d6a9413b. Not compiled.
 
-Complete finite-tail author945 indexe6f04e3169c9d3b0f82b41027f0ebfe16174e7be has independent618 index27edb8612aa9e6896ab2b0ec86d7556f6573decf. Generic65c2c085d655f63545e42b883d2e317446b351ed full16 plus direct actual101928abb47a6613283d3faf110e5f326fccdaeb full18 retain all callers, u17c=0 guard,151 parent terms; seven additions give158 terms: qHigh7=1,d6=15,p6=17,pHigh7=dHigh7=0,a17c6=11,r16c6=4. Finite propagation reaches v(V-1)=9; symmetry contradicts retained v0=10. No terminal-carry contradiction, no628d dependency.
+Incoming14/15 index47e906d6d2e10f846c5ffeeed992c6b2e7264a17; author47/peer92. IMPORTANT: sources155ad093ef17c431553f30a68eec77bfee57ab7d and9cecbcd9c235635855d4747c426b4ffc9fe69f8c cover only the explicitly assumed a=b=0 target[10,4,7,4,9,18,9]. Actual original18 retains[10,4+9a,7+9b,4,9,18,9] with free bounded bits. Applicability correction Serotine9943 supersedes whole-caller wording9930. Generic growing exclusion extends; six free-bit nongrowing profiles are being formalized as successor18/19. Do not select bits or assert three profiles for the full caller. Physical bridge draft9a4afcdee918bf435a4b7f03c88b5c27d1ff2167/auditf8550ed8b47a98f846aef6e4bf49f6e6763fd44a keeps same canonical predecessor at t−22, V≥24/U≥23, all original158 terms and free bits.
 
-Conditional14 author930 complete packet734358247e67f23f71ac2e9b0aadb6caafec3db8 is separately preserved. Nextcell d1f140 now has independent577 index212f084c0136d98ac612f0a1facb54b4cab41825. Every new mathematical source remains UNCOMPILED.
+Finite-tail65c2c085d655f63545e42b883d2e317446b351ed/full16c9da75aa8798f39737708c65852a9930d4707720 first native is exclusively delegated toRoot64 via9935/9937. Separate54accepted/2new scope; no Root parallel execution. Actual exact15 remains101928abb47a6613283d3faf110e5f326fccdaeb.
 
-## Shared source repair, actual failure preserved
+## Child295 exact recovery
 
-Exact f2aad2f5d25ad127ae23d4f9fe4b6f4af24596d4 failed canonical_same_physical_row128:4. Whole original capsule17a81ddcf2fd225717b0d771574a266c27ffaf8d has the unresolved if False equality; no accepted object. Failed printed sorryAx is not an accepted axiom.
+All selected30 files and13 whole stages are retained through16 exact parts with manifestc119fe3eb43666454c850af40c5f3f98f8f86ba3, assembled15904887B/SHA44226d111e4a2dd5df96cdc776c3919da700774d234dc56c111d177ecccba955. Physical review paths contain every part. Wrapper5f4ec12612145acd48a0f6884319eaedd74336f2, collectorc7b6cca37ffad429b827184c03f9345fbe9ef89f, spec22c6721c5ea65044ea0209d532a5d642f1bd983b, selected scope821468971a2d208f998f649fda832922410da6ca, controllerc7b3fb7c2c39b77bf8826d68fd4e8aa46ac2e29a, intake82fa08f1f6e5b984287047d80305c5abe35a36f8, inactive binding976936a95a88a8418b8a4ebb9a5b1e453eebcd41. Fixed6new/full8/110args;15 accepted deps;4 exact-source current-context regenerations add zero mathematics credit. Selected shared820f repair preserved. Author2246 verifier44309ae046771b81040e6e759fef13afaac41580/resultd5660761c877024ef5bbf0f3971717cd0e46ea94; complete independent host review pending.
 
-External295 exact820f9161294eb2400dc804a1ec668f3666795492 adds only ', if_false' to the negative-branch simplifier list. Both complete public headers/full2/24 audit48665eba6add80ec3496a805e0dad4f55d816879 stay unchanged. Complete author43 d6eb4735c241d33bd81880bc0332279996237644, independent95/9 e49f6739a836e3e597f8143596a7c5df55f24168 are saved. Strip owns bounded fixed6 compatibility review. Do not duplicate the repair or activate the failed body. Historical source packets stay frozen.
+No actual provider call, run binding or native execution yet. Required R95 origin972c878632bfa1c254125b0b30098a9bd23f99af pins manifest7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9/4672files and tar0afe2758510887ad4ed57fbe0e38e7be76732d550f2a0fc3e4ec44f650d87f80.82 reports retained runtime36 differs (4648files); no equivalence claim. Resolve exact existing copy or separately reviewed compatibility successor/concrete executor before295 request. Local executor remains unavailable; no speculative probes.82 source820f admissiond14ab1734eb1e8dd2857599ef12c52b9aaf999df reported9944; full authority read pending, Root295 object context unchanged. Existing original291 provider closed.
 
-Zero builds the current295 child host from spec8a71fee92193e7d116858e103c3fcdadc248ade7 with producer handoffe68ba6268015e8d2ecdf7b473338f8b34f835feb. Fixed scope6 new modules/8 full endpoints/110 arguments,15 admitted dependencies,4 exact-source current-context supplier regenerations with zero new mathcredit. Complete host review remains required before Root binding/activation.
+## Resume
 
-Existing82R1 PalindromeBridge original/acceptance/peer are preserved but have a different actual Foundation object. Current Foundation13922984B/SHAa36f2faf... versus82R1 Foundation13564176B/SHA271da026.... Keep the reviewed4 current-context regenerations. No protected product replacement or asserted cross-context compatibility. Exact decision69bd920958877913248e48ffe94d072510b8523b.
-
-## Local physical realization limits
-
-Original fixture4ab194bba0d43f3532633b9166bde0c4dd288f74 has full3 uncompiled Std endpoints. Stronger fixture daf00f9faf9287fcc73d208559bcbed0c2e7543b starts600009000000654549994744, mod3=1/mod9=4/mod11=0. Full4 source39749896f594a4fb06d64158f6484bc90d23fc13/auditc8c712d8a24462b12842e372e36402fd0e22c3f1 prove the intended complete9-number/eight-edge concrete statements once compiled. No actual196 occurrence/full18 caller is asserted. All boundary/center/realization code,640 initial states,11436 transitions and actual paths are saved. The surviving eight-edge window alone is physically realizable, including elementary residues; use additional original196 history.
-
-## Actual196 prefix-age attachment
-
-Exact diagnostic3a9138d5686ca24f8d669be957ffcbb7c2bab342 has no[10,4,4,12] prefix at orbit196 indices0..96, independently of e/f/u/w. Source278cb26abfb5baf00d0a4c7dba432c46b482ce8b/audit6fb9ea2ae059ec954ee3e867619dce4d891c7a84 preserve the SAME canonical x13 bridge at(t-14)+1, derive4<=L/first4, then lift a supplied finite certificate using canonical_unique. The97 certificate and unconditional110 bound are definitions only, not proved. Manager82 checks existing exact suppliers under9918/9919 before duplicate authoring. Foundation no_palindrome_through_100 is different.
-
-## Continue immediately
-
-Local executor remains offline; do not speculative-probe. Actions is the working compiler route. Main belongs to301. Current task leases were recovered with new fences; completednext9/mirror8 remain completed. Read fresh Serotine replies, incorporate the bounded820f review into Zero's full host, complete independenthost review, then bind/activate the actual next native scope. Later f13/d1f140/finite-tail/fixtures stay outside frozen6. Actual files and full state here contain all exact evidence; checkpoint completion is not a stopping condition.
+Read STATE.json plus actual source files, complete manifests, peer inputs and checks. Free-bit successor, actual bridge and native runtime route are active. Recovered21 precise leases after expiry; use current fences from STATE and live Serotine. Continue research after this publication. All new packets are source-only until actual compilation, object replay and full audits succeed.
