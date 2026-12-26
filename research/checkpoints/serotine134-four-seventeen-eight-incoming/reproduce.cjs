@@ -1,0 +1,13 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const read = f => fs.readFileSync(path.join(__dirname,f),'utf8');
+const D = Function(read('utilities/DIGESTS.js')+';return makeStreamingDigests();')();
+const H = Function('D',read('utilities/HASH_TEXT.js')+';return hashText;')(D);
+const P = Function(read('utilities/LEAN_TEXT.js')+';return {declarations,explicitArguments,auditExamples};')();
+const check = Function(read('check_source.js')+';return checkFourSeventeenEightPacket;')();
+const actual = check(JSON.parse(read('AUTHOR_INPUTS.json')),H,P);
+const expected = JSON.parse(read('AUTHOR_CHECKS.json'));
+if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('Static result differs from the published result');
+if (actual.checks_failed !== 0) throw Error('Static checks failed');
+process.stdout.write(JSON.stringify({status:actual.status,checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native_execution:false,scalar_diagnostic_executions:0})+'\n');
