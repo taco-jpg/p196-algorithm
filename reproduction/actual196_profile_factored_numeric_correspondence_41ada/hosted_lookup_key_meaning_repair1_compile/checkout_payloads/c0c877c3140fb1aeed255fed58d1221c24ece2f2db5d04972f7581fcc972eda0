@@ -1,0 +1,63 @@
+name: P196 Compact first same-object official recovery
+on:
+  push:
+    branches: [research/41ada-compact-same-object-official-recovery1]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: research-41ada-compact-same-object-official-recovery1
+  cancel-in-progress: false
+jobs:
+  fixed-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      PACKAGE: reproduction/actual196_profile_compact_transition_separator_41ada/hosted_official_recovery1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout: |
+            reproduction/actual196_profile_compact_transition_separator_41ada
+            .github/workflows
+      - name: Restore original compiled bytes and run only the pending official replay
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /workspace/scratch
+          python3 -B -E "$PACKAGE/run_official_recovery.py" --package "$PACKAGE"
+      - name: Print bounded new official receipts and original audit source
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B -E "$PACKAGE/print_retained_diagnostics.py" --package "$PACKAGE"
+      - name: Preserve original failure and new same-object official evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-compact-same-object-official-recovery1-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 30
+          include-hidden-files: true
+          path: |
+            reproduction/actual196_profile_compact_transition_separator_41ada/hosted_official_recovery1
+            .github/workflows/research-41ada-compact-same-object-official-recovery1.yml
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/repair1_verification/stages
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/repair1_verification/prepared_source
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/repair1_verification/execution_context.json
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/repair1_verification/hosted_runtime/NATIVE_RUNTIME_READY.json
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/prepared_source
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/original_evidence
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/*.json
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/*.log
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/hosted_official_recovery/*.json
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/hosted_official_recovery/*.log
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/hosted_runtime/NATIVE_RUNTIME_READY.json
+            /workspace/scratch/41adaf5a294f/profile_compact_transition_separator/official_recovery1/hosted_runtime/NATIVE_RUNTIME_FAILED.json
