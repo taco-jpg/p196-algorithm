@@ -157,7 +157,7 @@ def main():
     run_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
     receipt = {
         "schema": "p196.pr502-pr503.publication-repair.v1",
-        "status": "INITIAL_GATES_PASSED_FINAL_TREE_RECHECK_REQUIRED",
+        "status": "PUBLICATION_INPUT_GATES_PASSED",
         "P196_decided": False, "base_commit": BASE, "input_commit": start,
         "preserved_pr_heads": ["dac0e5ab525ef5fb6c6c280dc3bf216b74f1768a",
                                "b15a0f71aaad702cd07087cd86f7db06f558e496"],
@@ -176,8 +176,36 @@ def main():
         "final_gate_evidence": "The workflow artifact final_validation.json binds the final checked tree. The CI branch advances only after every final metadata gate succeeds; main is never updated by this driver.",
     }
     write_json(HERE / "receipt.json", receipt)
+    historical_tail = (
+        "This publication preserves the exact accepted source and registry bytes.\n"
+        "The native environment subsequently went offline. Repository catalog,\n"
+        "reference, checkpoint and preservation gates for this publication have\n"
+        "not yet completed, so this change remains a draft pending those gates.\n"
+        "No new proof invocation or additional mathematical result is attributed\n"
+        "to creating this publication.\n")
+    note_text = Path(NOTE).read_text(encoding="utf-8")
+    if note_text.count(historical_tail) != 1:
+        raise SystemExit("Historical note tail changed; review before finalizing")
+    current["publication_repair"]["historical_english_note"] = dict(current["note"])
+    note_text = note_text.replace(historical_tail, (
+        "This publication preserves the exact accepted source and registry bytes.\n"
+        "The original draft's offline metadata gate is retained in Git history.\n"
+        f"Fresh publication gates ran in [GitHub Actions]({run_url}).\n"
+        "The [publication receipt](../reports/research/PR502503PublicationRepair20261225/receipt.json)\n"
+        "and [canonical verification report](../reports/research/PR502503PublicationRepair20261225/verification.json)\n"
+        "record the current checks. The final candidate is committed only after\n"
+        "catalog, reference, checkpoint, preservation and language checks pass\n"
+        "again on the final generated tree; its exact tree is bound in the run artifact.\n"
+        "The fresh publication gate adds no mathematical credit to the accepted proof.\n"))
+    Path(NOTE).write_text(note_text, encoding="utf-8")
+    current["note"].update(identity(NOTE))
+    current["note"]["git_blob"] = git("hash-object", NOTE)
+    current["files"][NOTE] = identity(NOTE)
+    PINS[NOTE] = identity(NOTE)["sha256"]
+    current["publication_repair"]["historical_status"] = current["status"]
+    current["status"] = "ACCEPTED_PROOF_WITH_CURRENT_PUBLICATION_GATES"
     current["publication_repair"].update({
-        "publication_gate_status": "INITIAL_GATES_PASSED_FINAL_TREE_RECHECK_REQUIRED",
+        "publication_gate_status": "PUBLICATION_INPUT_GATES_PASSED",
         "canonical_report": str(HERE / "verification.json"),
         "publication_receipt": str(HERE / "receipt.json"),
         "workflow_run": run_url,
@@ -213,6 +241,8 @@ def main():
     check_protected()
     if not git("status", "--porcelain", "--untracked-files=all"):
         raise SystemExit("Expected publication repairs are missing")
+    if git("diff", "--name-only") or git("ls-files", "--others", "--exclude-standard"):
+        raise SystemExit("Final checked worktree has unstaged or untracked files")
     tree = git("write-tree")
     write_json(OUT / "final_validation.json", {
         "status": "PASSED", "base_commit": BASE, "input_commit": start, "validated_tree": tree,
