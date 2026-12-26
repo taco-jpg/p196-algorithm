@@ -1,0 +1,11 @@
+# Incoming20 private row-abstraction candidate
+
+The original first strict compilation failed with an out-of-memory panic and no object. That failure does not identify a declaration. Root owns the original evidence and the separate declaration-marker diagnostic. This candidate has not been compiled and is not a demonstrated repair of that failure.
+
+The original private four-step theorem is the largest source declaration. Its long mathematical body reasons about four local rows defined as reducible nested iterPairs values. The candidate extracts that same body into a private theorem over opaque pair-valued rows S, V, R and Q. Six explicit equalities link the actual successor columns and required widths. The original private theorem retains its full type and becomes a short wrapper supplying the same accepted head/clock/third-profile interfaces and reflexive successor equalities.
+
+The extracted proof retains the correlated rows, carry cuts, case alternatives, width derivations and final conjunction. Twenty-six freshly obtained folded-emission equations now receive an explicit successor-row rewrite before the original arithmetic normalization. Two predecessor calls explicitly transport their premises along the P-to-S row/width equalities. The Q admissibility fact is supplied by the wrapper, and two width calculations plus the final row-link block use explicit equations. These changes remove every iterPairs occurrence from the large abstract proof.
+
+There is one whole private-region replacement, with a complete forward/inverse record. The twenty public declarations are byte-identical, including their bodies. The other113 original declarations are byte-identical. The complete imported audit, imports, namespace, options, heartbeat cap and recursion cap are unchanged.234 author text checks passed. An initial verifier call rejected the scanner's inability to extract private theorem types; its private-prefix normalization was corrected before the successful checks. No Lean failure is inferred from that scanner issue.
+
+The preserved exact pumping checkpoint is separate. No accepted proof, original payload, original job log, intake validator or native command was invoked here. Selection for a retry requires the genuine diagnostic result and independent source review.
