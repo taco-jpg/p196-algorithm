@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+const read=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const parts=JSON.parse(read("INPUT_CHUNKS.json"));
+const text=parts.parts.map(x=>read(x.path)).join("");
+const H=new Function(read("hash_and_utf8.js"))();
+if(H.pin(text).sha256!==parts.whole.sha256)throw Error("input hash");
+const check=new Function("return ("+read("verify_controls.js")+")")();
+const parse=new Function("return ("+read("python_region_parser.js")+")")();
+const result=check(JSON.parse(text),H,parse);
+console.log(JSON.stringify(result,null,2));
+if(result.checks_failed!==0)process.exitCode=1;
