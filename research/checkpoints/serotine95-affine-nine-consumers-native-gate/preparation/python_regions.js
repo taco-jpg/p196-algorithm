@@ -1,12 +1,20 @@
-function pythonRegions(text){
- const lines=text.match(/[^\n]*\n|[^\n]+$/g)||[],starts=[];let p=0;
- for(let i=0;i<lines.length;i++){const line=lines[i],m=/^( *)(def|class) ([A-Za-z_]\w*)\b/.exec(line);if(m)starts.push({line:i,offset:p,indent:m[1].length,kind:m[2],short:m[3]});p+=line.length;}
- const offsets=[];p=0;for(const line of lines){offsets.push(p);p+=line.length;}offsets.push(p);
- return starts.map(x=>{
- let end=x.line+1;
- while(end<lines.length){const line=lines[end];if(line.trim()!==""&&!/^\s*#/.test(line)){const ind=/^ */.exec(line)[0].length;if(ind<=x.indent)break;}end++;}
- const parents=starts.filter(y=>y.line<x.line&&y.indent<x.indent).filter(y=>{for(let i=y.line+1;i<x.line;i++){if(lines[i].trim()&&!/^\s*#/.test(lines[i])&&/^ */.exec(lines[i])[0].length<=y.indent)return false;}return true;});
- return {name:[...parents.map(y=>y.short),x.short].join("."),kind:x.kind,body:text.slice(x.offset,offsets[end]),line:x.line+1};
+function pythonRegions(body){
+ const lines=body.match(/[^\n]*\n|[^\n]+$/g)||[],offsets=[];let n=0;for(const line of lines){offsets.push(n);n+=line.length;}
+ const declarations=[];
+ for(let i=0;i<lines.length;i++){
+  const m=/^(\s*)(def|class) ([A-Za-z_]\w*)\b/.exec(lines[i]);if(!m)continue;
+  declarations.push({line:i,indent:m[1].length,kind:m[2],short:m[3]});
+ }
+ return declarations.map((d,idx)=>{
+  let endLine=lines.length;
+  for(let i=d.line+1;i<lines.length;i++){
+   if(!lines[i].trim())continue;
+   const indent=/^ */.exec(lines[i])[0].length;
+   if(indent<=d.indent){endLine=i;break;}
+  }
+  let raw=body.slice(offsets[d.line],endLine<lines.length?offsets[endLine]:body.length);
+  const parents=declarations.slice(0,idx).filter(p=>p.indent<d.indent&&p.line<d.line).filter((p,j,a)=>!a.slice(j+1).some(q=>q.indent<=p.indent));
+  return{name:parents.map(x=>x.short).concat(d.short).join("."),kind:d.kind,body:raw,start:offsets[d.line]};
  });
 }
 

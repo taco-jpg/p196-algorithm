@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore four already-intaken original modules from immutable Git members; no proof commands."""
+"""Restore five already-intaken original modules from immutable Git members; no proof commands."""
 from pathlib import Path, PurePosixPath
 import hashlib, json, re, subprocess
 
@@ -7,7 +7,8 @@ ADDITIONAL_MODULES=[
  "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary",
  "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage",
  "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal",
- "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile"
+ "P196.Actual196NongrowthAdjacency.ReturnedNineFourteenIncomingProfile",
+ "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoIncomingProfile"
 ]
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 
@@ -289,8 +290,8 @@ def restore(here,context,evidence,closure,old,helpers):
         assert module not in old and item["module"]==module
         old[module]=item;restored[module]=item
     assert set(old)=={FOUNDATION,*ADDITIONAL_MODULES}
-    record("original-four-additional-dependencies.json",{
-        "status":"REUSED_FOUR_PREVIOUSLY_INTAKEN_ORIGINAL_OBJECTS",
+    record("original-five-additional-dependencies.json",{
+        "status":"REUSED_FIVE_PREVIOUSLY_INTAKEN_ORIGINAL_OBJECTS",
         "modules":ADDITIONAL_MODULES,
         "descriptor_sha256":digest(HERE/"ADDITIONAL_ORIGINAL_IMPORTS.json"),
         "restorer_sha256":digest(Path(__file__)),
