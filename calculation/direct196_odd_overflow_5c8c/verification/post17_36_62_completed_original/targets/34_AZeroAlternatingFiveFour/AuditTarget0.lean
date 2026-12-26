@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroAlternatingFiveFour
+#print axioms Direct196Overflow.AZeroAlternatingFiveFour.growing_row_cannot_emit_thirteen_alternating_five_four
+#print axioms Direct196Overflow.AZeroAlternatingFiveFour.physical_growing_successor_cannot_alternate_five_four
