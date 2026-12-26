@@ -1,40 +1,31 @@
-# 494839 / W20 — checkpoint114
+# CP115 — exact guarded N12 continuation
 
-P196 和 original decimal196 remain UNRESOLVED. Snapshot: 2026-12-26 03:21:49 UTC. Parent: c3c25314280e73adff1d22154b4cf52a8d5c5ebf.
+P196 和 ordinary decimal196 remain unresolved. Snapshot: 2026-12-26 03:42:18 UTC.
 
-## New actual compiled mathematics
+Parent: [CP114](https://github.com/taco-jpg/p196-algorithm/commit/dde267f30aa981e671261002f92882740f608d78). All original proof objects, failed attempts 和 prior research remain preserved there. CP115 adds no completed Lean invocation 和 changes no accepted ledger.
 
-The original guarded LOW/N12 contract remains capsB=true, b∈{0,80,160}, width≥11, Q20.take4=[12,15,9,3], Q20[4]=3, Q20[5]∈{5,14}, Q20[6]∈{2,11}, Q20[7]∈{7,16}, Q18.take4=[1,15,12,8], Q20[8]=15, Q21[8]=12, Q27[6]≠10, Q36[4]=15. Indices are zero based; Q(s)=rows.getD(b+s)[].
+## Mathematical progress
 
-Terminal20TwelvePhase36FifteenForced.caps_phase20_low_twelve_phase36_fifteen_forced proves Q36[5]=15, Q31[6]=9, H31(7)=0, H33(6)=1, H35(6)=1, H36(6)=0, T=Q36[6]∈{0,1,2,3,5}, 和 Q37.take6=[12,11,4,7,12,T+6]. First compile139.807361135s, including approximately137s importing exact dependencies. Source f71fbf07, original object87e0cd50. Actual endpoints use only the standard three axioms.
+The source-only Survivor composition consumes the unchanged original N12 hypotheses. It forces T=Q36[6]=0, Q45.take4=[4,5,12,14], Q49.take3 in {[10,8,8],[10,8,9]} 和 Q53[2]!=6. Its full independent source/API review passed. Exact source: 34180b8aa783fff2fb5da28904b0f15c3354c04c.
 
-This composes the new Terminal36N12Forward actual transition with Terminal37EightFifthCut. The latter excludes Q37.take5=[12,11,4,7,8] through eight actual transitions, which force forbidden Q45 head3. Its full source/API peer passed.
+A distinct width8 labeled computation starts from the six already saved S15/T0 phase36 rows. Keeping U=Q36[7] labels separate, U9/10/18 disappear at phase45. The retained labels are 7/8/17. Intersecting the final necessary projection with the accepted phase53 pair domain leaves (10,2),(10,4),(10,5),(10,7),(14,10),(14,11),(14,12). U7 implies Q53[1]=10. These are candidate restrictions; no existence or whole-cap exclusion is asserted.
 
-The 12-module original-label packet proves Terminal20TwelveNinthOrigin.caps_phase20_low_twelve_phase36_fifteen_origin: the SAME original guarded N12 contract plus Q36[5]=15 forces (Q21[9],H21(10))=(5,1). The extra premise is supplied by the preceding compiled theorem. A separate convenience composition wrapper is preserved source-only. The 12 originals, all attempts 和 exact object envelopes are retained.
+All 108 records 和 1104 labeled edges, the exact single-run computation, both complete source generators 和 original hypothesis text are saved under computation/ 和 generators/. The full 20-certificate finite source fc313f8b0b460094a1ad9c5cd2eea5db0c1c1ece 和 17-step actual-row consumer 57c1857bd5d957904c57c257c7571c67414607bf are under source-only/. Both remain uncompiled; independent peer is active.
 
-Terminal15TwelveFiveCorrelatedWitnesses also compiled. It strengthens the earlier genuine V5 source correlations while retaining U15=9. It does not exclude the entire V5 branch.
+## Verification boundary
 
-## New computation 和 interrupted proof
+The previous checkpoint contains16 newly locally compiled modules. Their distribution qualification is unchanged: Lean reports4.19, but the compiler distribution is unauthenticated. CP115 does not reclassify those results as official-native acceptance.
 
-The distinct labeled37→45 computation retains D=Q37[5]∈{6,7,8,9,11}. Its terminal intersections are D6→{[4,5,10,9],[4,5,12,14]}, D7/D8/D9→empty, D11→{[4,5,10,9]}. Old B retained an unlabeled union; no old census was repeated. The successful original computation took0.735163228s.
+The original labeled-profile source27e82c1c3ff95b973de6139cdcf4bda9cccb0440 now has a complete independent peer:32 declarations,45 trees/364 saved states,8 same-row transitions 和154 comparisons. Its interrupted original session41105 remains UNKNOWN. No original object or successful exit is invented. A separately scoped first official-native verification is released only through a new exact binding.
 
-Terminal37N12FifteenTerminalProfile contains the complete actual same-row proof construction. Its first compilation was interrupted by the offline workspace; outcome UNKNOWN, session41105. The exact18789-byte source 和35072-byte original JSON were recovered from retained content 和 match their pre-offline hashes. No successful object is claimed. No second invocation occurred.
+The original twelve-module NinthOrigin packet has its complete source/API peer, with all76 original siblings unchanged. Its final80-file packet, manifest 和 metadata inverse are preserved under agents/ninth-origin/. The V5/width12 wrappers 和 both phase45 cuts also have completed source peers. They remain source-only pending compilation.
 
-## Source-only work
+## Runtime recovery
 
-Four modules have zero invocations:
+The workspace is offline. GitHub cloud tools 和 V8 remain available. A new six-source native cohort is in preparation for FiveOneForced, WidthTwelve, TenNineCut, TwelveFourteenCut, LabeledProfile 和 Survivor. The two new U36 modules are outside that frozen cohort. No old controller is repurposed.
 
-- Terminal20TwelveFiveOneForced: compose the compiled S15 和 original-label suppliers.
-- Terminal20TwelveWidthTwelve: use the genuine V5 prefix Q20.take11 ending9 to contradict the scalar tail14/2/8 at width11; retain the original width≥11 premise.
-- Terminal45TenNineCut: Q45.take4=[4,5,10,9] implies the accepted forbidden Q48=[7,3,5,1].
-- Terminal45TwelveFourteenCut: Q45=[4,5,12,14] forces Q49.take3=[10,8,8] or[10,8,9], hence Q53[2]≠6. This is not a full exclusion of that Q45 row.
+The three missing original import objects match the full saved cache inventory exactly. The permanent167-part closure ZIP at commit74d225b624bc08115ddcbea12b0feed0575d0d3b contains their exact object pins. recovery/ORIGINAL_OBJECT_LOCATOR.json records full archive/object hashes. This is a locator, not a claim that the payload was newly decoded or accepted.
 
-All incomplete sources are isolated from the verified build. MATH_RESULTS.json contains exact source, object, run, failure 和 remaining-obligation records. RUNTIME.json records the offline boundary. The prior current issue comments are preserved verbatim.
+## Active obligations
 
-## Recovery 和 nonduplication
-
-Recover the original session41105 outcome when the workspace returns. An alternative verification requires a new exact binding for the unverified subjects 和 restored original dependency objects; previous differently scoped controllers are not reusable permission. Successful dependencies 和 saved A/B/C probes must not be reexecuted.
-
-The original C-data raw Git identity b3d79027 is not a standalone uploaded blob. Its exact retained gzip is in CP110 commit3635e48d at research/checkpoints/494839-predecessor110/exploration/NEW_N12_PHASE22_DEPTH11_TO36_DATA.json.gz, blob7aeb460b. Full original locator 和 both hashes are in provenance/ORIGINAL_C_DATA_LOCATOR.json.
-
-16 new proof modules compiled in the qualified local runtime. Its Lean4.19 distribution remains unauthenticated; official/native acceptance remains separate 和 unchanged. Canonical source/accepted ledger changes:0. No ordinary196 entry bridge, whole N12 exclusion, whole V5 exclusion, or P196 decision is asserted.
+Runtime owns the frozen controller/restoration manifest; semantic review owns its independent peer. Frontier owns the complete new U36 source peer 和 the actual Q53 third10/fourth18 obstruction. Root owns checkpoint publication, exact new native activation after review 和 further correlation of the seven terminal pairs with original earlier guards. MATH_RESULTS.json, RUNTIME.json 和 CURRENT_STATE.json retain exact status boundaries. No branch is closed, no global claim is made, 和 no prior successful census or proof is repeated.
