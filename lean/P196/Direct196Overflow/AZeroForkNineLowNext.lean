@@ -77,7 +77,7 @@ private theorem small_upper_ports_impossible
 
 private theorem low_nine_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (ak : k ≤ 18) (_aj : j ≤ 18) (_ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 0) (qk : (k+bk)/10 = 1)
@@ -164,6 +164,9 @@ theorem fork_nine_low_two_columns :
     (s 6).high = 0 ∧ ForkNineLowColumn s a ∧ ForkNineOneFollower t := by
   intro s t u a b ht0 he0 ht1 he1 hs hb0 hb1
   rcases hs with ⟨p,l,k,j,i,h,g,f,e⟩
+  have hLow : (s 6).low ≤ 1 := by
+    rw [h.2.1]
+    decide
   have forced := balance_five_two_columns_trap_or_nine
     (fun r => s (r+6)) (fun r => t (r+6)) (fun r => u (r+6))
     (fun r => a (r+6)) (fun r => b (r+6))
@@ -177,7 +180,7 @@ theorem fork_nine_low_two_columns :
       intro r hr
       simpa only [Nat.add_assoc,Nat.reduceAdd]
         using he1 (r+6) (by omega) (by omega))
-    h.1 (by have hl := h.2.1; omega) h.2.2.2 g f e hb0 hb1
+    h.1 hLow h.2.2.2 g f e hb0 hb1
   have hg9 : a 7 = 9 := by
     rcases forced with trapped | nine
     · have oldlow := h.2.1
