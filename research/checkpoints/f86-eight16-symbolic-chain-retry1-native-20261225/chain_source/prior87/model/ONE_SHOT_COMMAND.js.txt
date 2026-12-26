@@ -1,0 +1,19 @@
+// Frozen Cloud execution command; execute at most once, only after scope publication/readback.
+// Required source body: MODEL_RUNNER.js.txt, SHA2567f05198b76efb6cdbd0bd1ae357588ad06b1b5dcfe92877ab8a59d0d8012b16f.
+const key = "eight16eleventh:model_execution_started";
+if (load(key) !== undefined) throw new Error("one-shot execution already started");
+const runner = load("eight16eleventh:model_runner");
+const H = new Function("s",load("eight16rb:hash_js")+"return pins(s);");
+if (H(runner).sha256 !== "7f05198b76efb6cdbd0bd1ae357588ad06b1b5dcfe92877ab8a59d0d8012b16f") throw new Error("runner mismatch");
+store(key,{status:"STARTED",executions:1,scope_commit:load("eight16eleventh:model_scope_commit")});
+const record = {};
+try {
+  const result = new Function(runner+"\nreturn runEight16EleventhModel;")()(record);
+  store("eight16eleventh:model_result",result);
+  store("eight16eleventh:model_execution_receipt",{status:"COMPLETED",executions:1,assignments:result.assignments,elapsed_ms:result.elapsed_ms});
+} catch(e) {
+  record.status="FAILED"; record.error=String(e);
+  store("eight16eleventh:model_result",record);
+  store("eight16eleventh:model_execution_receipt",{status:"FAILED",executions:1,assignments:record.assignments,error:String(e)});
+}
+text(load("eight16eleventh:model_execution_receipt"));

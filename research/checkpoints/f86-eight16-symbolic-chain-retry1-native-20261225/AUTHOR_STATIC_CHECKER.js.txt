@@ -1,0 +1,209 @@
+
+function utf8(s) {
+ const out=[];
+ for (const ch of s) {
+  const c=ch.codePointAt(0);
+  if(c<128)out.push(c);
+  else if(c<2048)out.push(192|(c>>6),128|(c&63));
+  else if(c<65536)out.push(224|(c>>12),128|((c>>6)&63),128|(c&63));
+  else out.push(240|(c>>18),128|((c>>12)&63),128|((c>>6)&63),128|(c&63));
+ }
+ return out;
+}
+function padded(bytes) {
+ const a=bytes.slice(),bits=bytes.length*8;
+ a.push(128);while(a.length%64!==56)a.push(0);
+ const hi=Math.floor(bits/4294967296),lo=bits>>>0;
+ for(const x of [hi,lo])for(let sh=24;sh>=0;sh-=8)a.push((x>>>sh)&255);
+ return a;
+}
+function sha256bytes(bytes) {
+ const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ const h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],a=padded(bytes),w=new Int32Array(64);
+ const rr=(v,n)=>(v>>>n)|(v<<(32-n));
+ for(let o=0;o<a.length;o+=64){
+  for(let i=0;i<16;i++)w[i]=(a[o+i*4]<<24)|(a[o+i*4+1]<<16)|(a[o+i*4+2]<<8)|a[o+i*4+3];
+  for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0;}
+  let [A,B,C,D,E,F,G,H]=h;
+  for(let i=0;i<64;i++){const t1=(H+(rr(E,6)^rr(E,11)^rr(E,25))+((E&F)^(~E&G))+K[i]+w[i])|0,t2=((rr(A,2)^rr(A,13)^rr(A,22))+((A&B)^(A&C)^(B&C)))|0;H=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}
+  [A,B,C,D,E,F,G,H].forEach((v,i)=>h[i]=(h[i]+v)|0);
+ }
+ return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+function sha1bytes(bytes){
+ const a=padded(bytes),h=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0],w=new Int32Array(80);
+ const rl=(v,n)=>(v<<n)|(v>>>(32-n));
+ for(let o=0;o<a.length;o+=64){
+  for(let i=0;i<16;i++)w[i]=(a[o+i*4]<<24)|(a[o+i*4+1]<<16)|(a[o+i*4+2]<<8)|a[o+i*4+3];
+  for(let i=16;i<80;i++)w[i]=rl(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+  let[A,B,C,D,E]=h;
+  for(let i=0;i<80;i++){let f,k;if(i<20){f=(B&C)|(~B&D);k=0x5a827999;}else if(i<40){f=B^C^D;k=0x6ed9eba1;}else if(i<60){f=(B&C)|(B&D)|(C&D);k=0x8f1bbcdc;}else{f=B^C^D;k=0xca62c1d6;}const t=(rl(A,5)+f+E+k+w[i])|0;E=D;D=C;C=rl(B,30);B=A;A=t;}
+  [A,B,C,D,E].forEach((v,i)=>h[i]=(h[i]+v)|0);
+ }
+ return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");
+}
+function fingerprint(s){const b=utf8(s);return{bytes:b.length,sha256:sha256bytes(b),git_blob_sha1:sha1bytes(utf8("blob "+b.length+"\0").concat(b)),mode:"100644"};}
+
+
+
+
+function verifyEight16ChainDATA(input) {
+  const checks = [];
+  function check(name, ok, detail) { checks.push({name, passed: !!ok, ...(ok ? {} : {detail})}); }
+  function canonical(v) { return v === null || typeof v !== "object" ? JSON.stringify(v) : Array.isArray(v) ? "[" + v.map(canonical).join(",") + "]" : "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + canonical(v[k])).join(",") + "}"; }
+  const same = (a,b) => canonical(a) === canonical(b);
+  const body = input.bodies;
+  const current = Object.fromEntries(input.current_rows.map(r => [r.path,r]));
+  const old = Object.fromEntries(input.baseline_rows.map(r => [r.path,r]));
+  const pins = input.pin_config;
+  const parse = p => JSON.parse(body[p]);
+  const c = body["run_gate.py"], w = body["WORKFLOW.yml"];
+  check("exact scope43/3/3/9", same(pins.new_scope,{accepted_inputs:43,new_modules:3,new_endpoints:3,native_stages:9}));
+  check("disabled current candidate",pins.enabled === false && pins.activation_blockers.length === 2);
+  check("current paths exactly1464",input.current_rows.length === 1464 && Object.keys(current).length === 1464);
+  check("baseline exact1288",input.baseline_rows.length === 1288 && Object.keys(old).length === 1288);
+  for (const r of input.current_rows) {
+    check("current mode "+r.path,r.mode === "100644");
+    check("current immutable identity form "+r.path,/^[0-9a-f]{64}$/.test(r.sha256) && /^[0-9a-f]{40}$/.test(r.git_blob_sha1) && Number.isSafeInteger(r.bytes) && r.bytes >= 0);
+  }
+  const preserve=parse("BASELINE_PRESERVATION.json");
+  check("all1288 preservation entries",preserve.rows.length === 1288 && new Set(preserve.rows.map(r=>r.path)).size===1288);
+  let copies=0;
+  for (const r of preserve.rows) {
+    const v=current[r.current_preservation_path],o=old[r.path];
+    check("original immutable body retained "+r.path,!!v && ["bytes","sha256","git_blob_sha1","mode"].every(k=>v[k]===o[k]));
+    check("original full mapping exact "+r.path,["bytes","sha256","git_blob_sha1","mode"].every(k=>r[k]===o[k]));
+    if(r.current_preservation_path!==r.path)copies++;
+  }
+  check("33 exact overwritten copies",copies===33 && preserve.current_unchanged_paths===1255);
+  for (const [p,t] of Object.entries(body)) {
+    if(input.generated_identity_exclusions.includes(p) || !(p in current)) continue;
+    const f=fingerprint(t),r=current[p];
+    check("complete current DATA body "+p,["bytes","sha256","git_blob_sha1","mode"].every(k=>f[k]===r[k]));
+  }
+  const oldReview=JSON.parse(body["prior/eight16_publication_carrier/ROOT_AUTHORITY_REVIEW.json"]);
+  const oldPins=JSON.parse(input.baseline_pins_text);
+  check("genuine old root approval status",oldReview.status==="PASS_EIGHT16_43_SOURCE_CONTROL_REVIEW_INACTIVE");
+  check("genuine old root complete immutable map",same(oldReview.approved_immutable_input_sha256,Object.fromEntries(Object.entries(oldPins.files).filter(([p])=>p!=="INDEPENDENT_CONTROL_REVIEW.json"))));
+  check("current exact accepted43 manifest retained",current["accepted_imports.json"].git_blob_sha1===old["accepted_imports.json"].git_blob_sha1);
+  check("current handoff retained",current["ACCEPTED43_HANDOFF.json"].git_blob_sha1===old["ACCEPTED43_HANDOFF.json"].git_blob_sha1);
+  const manifest=JSON.parse(input.accepted_manifest_text),sourceManifest=parse("chain_source/authority/ACCEPTED_INPUTS43.json");
+  check("43 original rows and source projection",manifest.imports.length===43 && same(manifest.imports,sourceManifest.imports));
+  for(const k of Object.keys(manifest).filter(k=>!["enabled","purpose"].includes(k)))check("original43 authority field "+k,same(manifest[k],sourceManifest[k]));
+  check("original43 resolver enabled only",manifest.enabled===true && sourceManifest.enabled===false);
+  const accepted49=manifest.imports[42];
+  check("exact final accepted49 module",accepted49.module==="P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext");
+  check("source original mode remains null",accepted49.source.original_mode===null);
+  check("object original mode remains420",accepted49.object.original_mode===420);
+  const targets=pins.targets,ordered=targets.map(t=>t.module);
+  check("exact three distinct ordered targets",targets.length===3 && new Set(ordered).size===3 && ordered[0].endsWith(".OuterElevenTenEightFourNineSixteen") && ordered[1].endsWith(".OuterElevenTenEightFourNineSixteenEleventh") && ordered[2].endsWith(".OuterElevenTenEightSixteenEightyFiveSupport"));
+  check("84 absent from scope",!ordered.some(n=>/EightyFour/.test(n)));
+  const endpoints=parse("ENDPOINTS.json").endpoints,authorities=pins.source_authorities;
+  const imports=t=>[...t.matchAll(/^import ([A-Za-z0-9_.]+)\s*$/gm)].map(m=>m[1]);
+  const expectedReviewSHAs=["3494ec4d4a3b0508527cb21973c21f131ce7283f6ef20d9c27824589dcb81e45","4d45592c8d148239a28b83576a9d0638f8854714819cc1424204a755cef9b261","4d67022103bb3411deca6ea6fb0c5ce2d88ba49739b299d4066e59f880ef24a4"];
+  const sourceFiles=["chain_source/prior87/reference/pending54a/OuterElevenTenEightFourNineSixteen.lean.txt","chain_source/prior87/draft/OuterElevenTenEightFourNineSixteenEleventh.lean.txt","chain_source/draft/OuterElevenTenEightSixteenEightyFiveSupport.lean.txt"];
+  const auditFiles=["chain_source/prior87/reference/pending54a/FullTypeAudit.lean.txt","chain_source/prior87/draft/FullTypeAudit.lean.txt","chain_source/draft/FullTypeAudit.lean.txt"];
+  const reviewCopies=["chain_source/prior87/reference/pending54a/INDEPENDENT_SOURCE_REVIEW.json","chain_source/prior87_review/INDEPENDENT_SOURCE_REVIEW.json","chain_review85/INDEPENDENT_SOURCE_REVIEW.json"];
+  for(let i=0;i<3;i++){
+    const t=targets[i],a=authorities[t.module],r=parse(a.file),e=endpoints[i],s=body[t.source_file],at=body[t.audit_file];
+    const f=fingerprint(s),af=fingerprint(at),rf=fingerprint(body[a.file]);
+    check("source exact "+i,f.sha256===t.source_sha256 && f.bytes===t.source_bytes && f.sha256===r.source.sha256 && f.bytes===r.source.bytes);
+    check("audit exact "+i,af.sha256===t.audit_sha256 && af.bytes===t.audit_bytes && af.sha256===r.audit.sha256 && af.bytes===r.audit.bytes);
+    check("genuine review exact "+i,rf.sha256===a.sha256 && rf.sha256===expectedReviewSHAs[i] && rf.bytes===a.bytes && r.schema===1 && r.status==="PASS_UNCOMPILED" && r.candidate.commit===a.candidate_commit);
+    check("genuine independent receipt copy "+i,body[a.file]===body[reviewCopies[i]]);
+    check("exact whole source copy "+i,s===body[sourceFiles[i]]);
+    check("exact whole audit copy "+i,at===body[auditFiles[i]]);
+    check("source imports exact "+i,same(imports(s),t.source_imports) && same(t.source_imports,[i===0?accepted49.module:ordered[i-1]]));
+    check("audit imports exact "+i,same(imports(at),[t.module]) && same(t.audit_imports,[t.module]));
+    check("single endpoint mapping "+i,t.endpoints.length===1 && t.endpoints[0]===r.endpoint && r.endpoint===e.endpoint && r.module===t.module && e.module===t.module);
+    check("same original17/14 "+i,r.original_binders===17 && r.original_premises===14 && e.original_binders===17 && e.original_premises===14);
+    const marker="theorem "+r.endpoint.split(".").at(-1),lit=s.split(marker)[1].split(" := by")[0],alit=at.split("\nexample")[1].split(" :=")[0],prefix=i===1?"\n":"";
+    check("unambiguous theorem and audit "+i,s.split(marker).length===2 && at.split("\nexample\n").length===2);
+    check("full source type including exact LF "+i,lit===e.literal_type && lit===prefix+r.complete_source_type && fingerprint(lit).sha256===e.literal_type_sha256);
+    check("full expanded audit including exact LF "+i,alit===e.audit_literal_type && alit===prefix+r.complete_literal_audit_type && fingerprint(alit).sha256===e.audit_literal_type_sha256);
+    check("byte-identical original telescope "+i,lit.split(" :\n")[0]===endpoints[0].literal_type.split(" :\n")[0] && alit.split(" :\n")[0]===lit.split(" :\n")[0]);
+    check("exact one axiom print "+i,same([...at.matchAll(/^#print axioms\s+(\S+)\s*$/gm)].map(m=>m[1]),[r.endpoint]));
+    check("source review one module/endpoint "+i,same(r.exact_source_scope,{new_modules:1,endpoints:1}));
+    check("genuine no-execution source receipt "+i,Object.values(r.execution).every(v=>v===0));
+  }
+  const r87=parse(authorities[ordered[1]].file),r85=parse(authorities[ordered[2]].file);
+  check("actual87 schema and pending54a",r87.dependency_scope.pending.module===ordered[0] && r87.dependency_scope.pending.object===null && r87.independent_static_verification.check_count===1685 && r87.independent_static_verification.all_pass===true);
+  check("actual85 schema and two pending modules",same(r85.dependency_scope.pending_modules,ordered.slice(0,2)) && r85.independent_static_verification.checks===671 && r85.independent_static_verification.passed===671 && r85.body_coverage.current_files===69 && r85.body_coverage.complete_bytes===3156529);
+  check("actual85 carrier exact",r85.candidate.exact_identity_carrier==="0f8b4280d4272a4eb48eb3917ed9883f24f0de3a");
+  const closure=parse("EXACT_SOURCE_CLOSURE.json"),cg=closure.graph,ag=Object.fromEntries(manifest.imports.map(r=>[r.module,r.imports]));
+  check("accepted graph exact",same(closure.accepted_graph,ag));
+  check("complete graph exact",same(cg,{...ag,...Object.fromEntries(targets.map(t=>[t.module,t.source_imports]))}));
+  check("46 nodes and82+5 edges",Object.keys(cg).length===46 && Object.values(cg).flat().filter(x=>x.startsWith("P196.")).length===82 && Object.values(cg).flat().filter(x=>x==="Std").length===5);
+  const reached=new Set(),active=new Set();let acyclic=true;
+  function visit(n){if(n==="Std")return;if(!(n in cg)||active.has(n)){acyclic=false;return;}if(reached.has(n))return;active.add(n);for(const d of cg[n])visit(d);active.delete(n);reached.add(n);}
+  ordered.forEach(visit);check("whole graph closed acyclic reachable",acyclic && reached.size===46);
+  const available=new Set([...Object.keys(ag),"Std"]);for(const t of targets){check("ordered same-run dependency "+t.module,!available.has(t.module)&&t.source_imports.every(d=>available.has(d)));available.add(t.module);}
+  check("pending inputs are not promoted",same(closure.pending_dependency_modules,ordered.slice(0,2)) && closure.accepted_input_promotions.length===0 && manifest.imports.every(r=>!ordered.includes(r.module)));
+  const savedGraph=parse("chain_source/EXACT_SOURCE_CLOSURE.json");
+  check("actual saved pending graph matches current full graph",same(Object.fromEntries(savedGraph.nodes.map(r=>[r.module,r.imports])),cg));
+  const sb=parse("CHAIN_SOURCE_BINDINGS.json");
+  check("complete69 original source carrier",sb.files.length===69 && sb.total_bytes===3156529 && sb.packet_tree==="4a1ad6de37787c5de46db24bd0c39dec544e9392");
+  for(const r of sb.files){const f=fingerprint(body["chain_source/"+r.path]);check("whole original source-carrier body "+r.path,["bytes","sha256","git_blob_sha1","mode"].every(k=>r[k]===f[k]));}
+  for(const p of ["runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py","runtime_manifest.json","accepted_imports.json","ACCEPTED43_HANDOFF.json","SOURCE_ADMISSION_RESOLUTION.json"])check("unchanged operative original "+p,["bytes","sha256","git_blob_sha1","mode"].every(k=>current[p][k]===old[p][k]));
+  check("unchanged runtime and per-process limits",same(pins.runtime,oldPins.runtime)&&same(pins.limits,oldPins.limits)&&same(pins.closure,oldPins.closure));
+  const native=c.slice(c.indexOf("        def stage("),c.indexOf('        need(len(record["targets"])',c.indexOf("        def stage(")));
+  check("exact3921 native stage implementation",fingerprint(native).bytes===3921 && fingerprint(native).sha256==="cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4");
+  const oldc=input.baseline_controller_text,segment=s=>s.slice(s.indexOf("def bind_restored("),s.indexOf('        need(len(record["targets"])',s.indexOf("def bind_restored(")));
+  check("exact restoration-through-native span",segment(c)===segment(oldc) && fingerprint(segment(c)).bytes===15099);
+  check("one launch site only",(c.match(/subprocess\.Popen\(/g)||[]).length===1);
+  check("native first failure raises",c.includes('raise RuntimeError("Actual stage failure: " + label)'));
+  check("all earlier new objects preserved",c.includes('objects[new_object] = digest(path)') && c.includes('helper.check_state(object_root, plan, objects, frozen, partial)'));
+  check("accepted restoration failure propagates",c.includes('if result["restored_objects"]["status"] != "passed":\n            result["status"] = "failed"'));
+  check("runtime failure propagates",c.includes('if result["runtime"]["status"] != "passed":\n                result["status"] = "failed"'));
+  check("three completed and exactlynine native census",c.includes('len(record["targets"]) == 3 and len(record["stages"]) == 9') && c.includes('record["native_processes_started"] == 9 and record["native_launch_attempts"] == 9'));
+  check("old proof counters remain zero",c.includes('"old_source_compilations": 0, "old_replays": 0, "canonical_key_updates": 0'));
+  check("disabled guard still before preflight",c.indexOf('if pins.get("enabled") is not True:')<c.indexOf('helper, restore, targets, handoff, manifest, modules, graph, frozen = preflight'));
+  check("current schema/task/branch exact",c.includes('SCHEMA = "p196-r64-eight16-symbolic-chain-native-v1"')&&c.includes('TASK = "p196-r64-eight16-symbolic-chain-native-43-3-3"')&&c.includes('BRANCH = "research/f86-eight16-symbolic-chain-native-20261225"'));
+  check("strict positive fence equality unchanged",c.includes('claim["fence"] == pins.get("native_task_fence")')&&c.includes('type(pins.get("native_task_fence")) is int and pins["native_task_fence"] > 0'));
+  check("exact first attempt and owner guards",c.includes('claim.get("owner") == "bowen"') && c.includes('claim.get("agentNumber") == 64') && c.includes('os.environ.get("GITHUB_RUN_ATTEMPT") == "1"'));
+  for(const[p,oldText,newText,count]of [["CONTROLLER_DELTA.json",oldc,c,22],["WORKFLOW_DELTA.json",input.baseline_workflow_text,w,12]]){
+    const d=parse(p);let forward=oldText,reverse=newText;
+    check("exact delta groups "+p,d.groups.length===count);
+    for(const g of d.groups){check("forward span count "+p+":"+g.group,forward.split(g.before).length-1===g.occurrences);forward=forward.split(g.before).join(g.after);}
+    for(const g of [...d.groups].reverse()){check("inverse span count "+p+":"+g.group,reverse.split(g.after).length-1===g.occurrences);reverse=reverse.split(g.after).join(g.before);}
+    check("whole exact forward "+p,forward===newText);check("whole exact inverse "+p,reverse===oldText);
+  }
+  const cd=parse("CONFIG_DELTA.json"),oldConfig=JSON.parse(input.baseline_pins_text),newConfig=JSON.parse(JSON.stringify(pins));delete oldConfig.files;delete newConfig.files;let reconstructed=JSON.parse(JSON.stringify(newConfig));
+  for(const g of [...cd.groups].reverse()){if(g.before_exists)reconstructed[g.field]=g.before;else delete reconstructed[g.field];}
+  check("14 config groups and whole inverse",cd.groups.length===14 && same(reconstructed,oldConfig));
+  const claim=parse("ACTUAL_NATIVE_CLAIM.json").task;
+  check("genuine newf1 issuance exact",same(claim,input.claim) && claim.fence===1 && pins.native_task_fence===1 && claim.taskId==="p196-r64-eight16-symbolic-chain-native-43-3-3" && claim.expiresAt-claim.updatedAt===900000);
+  const cacheReview=parse("object_cache_transport_review/INDEPENDENT_OBJECT_CACHE_REVIEW.json"),contract=parse("object_cache_transport/CACHE_OBJECT_TRANSPORT_CONTRACT.json"),preseed=body["transport/CACHE_PRESEED.py.txt"],composed=body["object_cache_transport/PROPOSED_SOURCE_THEN_OBJECT.py.txt"],sourcePreseed=body["object_cache_transport/reference/PROPOSED_SOURCE_PRESEED.py.txt"],objectPreseed=body["object_cache_transport/PROPOSED_OBJECT_PRESEED.py.txt"];
+  check("genuine cache unit review exact",fingerprint(body["object_cache_transport_review/INDEPENDENT_OBJECT_CACHE_REVIEW.json"]).sha256==="44d319631bed520b33dff7d8387d5b980921a03e01c521d687122ca0c5905b33" && cacheReview.status==="PASS_AUTHENTICATED_OBJECT_CACHE_TRANSPORT_UNIT_REVIEW_UNEXECUTED" && cacheReview.independent_data_checks.count===434 && cacheReview.whole_native_gate_approval===false);
+  check("exact composed unit original bytes",composed===sourcePreseed+"\n"+objectPreseed && fingerprint(composed).sha256==="0753ead8077214b6bfae2ae11897b7820e4f31966a9ca83f917a0aa929ae767b");
+  check("only two permitted cache substitutions",composed.split("r64-eight18-tenth-native-cache").length-1===2 && preseed===composed.split("r64-eight18-tenth-native-cache").join("r64-eight16-symbolic-chain-native-cache"));
+  check("original source/object descriptors exact",same(accepted49.source,contract.unchanged_source_provider)&&same(accepted49.object,contract.original_object_provider));
+  check("complete carrier manifest exact",fingerprint(body["object_cache_carrier/MANIFEST.json"]).sha256==="42cd817b060698bdeacd9f384a5e6a22082bd8c77ae9c91ee95d2a5463a6a4e1");
+  const parts=Object.keys(current).filter(p=>/^object_cache_carrier\/parts\/object\.part\d{3}\.base64$/.test(p)).sort();
+  check("exact22 carrier parts",parts.length===22 && parts.every((p,i)=>p==="object_cache_carrier/parts/object.part"+String(i).padStart(3,"0")+".base64"));
+  for(const r of input.cache_original_rows)check("exact full reviewed unit body "+r.path,current[r.path] && ["bytes","sha256","git_blob_sha1","mode"].every(k=>current[r.path][k]===r[k]));
+  const framed="          python3 - <<'P196_EIGHT49_CACHE_PRESEED'\n"+preseed.split("\n").slice(0,-1).map(l=>"          "+l+"\n").join("")+"          P196_EIGHT49_CACHE_PRESEED\n";
+  check("one exact reviewed preseed frame",w.split(framed).length===2);
+  check("metadata check before cache before runtime",w.indexOf(" --check\n")<w.indexOf(framed)&&w.indexOf(framed)<w.indexOf("      - name: Restore the exact previously exported runtime"));
+  check("mandatory four-file AST bootstrap",w.includes("ast.parse((packet/name).read_text(),filename=str(packet/name))"));
+  check("exact new outer time bound",w.includes("    timeout-minutes: 240\n"));
+  check("same native per-file resource constants",same(pins.limits,{memory_bytes:8589934592,cpu_seconds:1200,wall_seconds:1200,cpus:1,stack_bytes:67108864}));
+  check("sealed ZIP before projection",w.indexOf("with zipfile.ZipFile(out,'w'")<w.indexOf("          text_targets={"));
+  check("DATA projection bound for three targets",w.includes("if total>64*1024*1024:") && w.includes("0<=meta['bytes']<=16*1024*1024"));
+  const projected=parse("ORIGINAL_BYTE_PROJECTION.json");
+  check("21 exact original paths and3 objects",Object.keys(projected.exact_paths).length===21 && projected.new_object_allowlist.length===3);
+  for(const t of targets){
+    const p=t.module.replaceAll(".","/"),n=t.module.split(".").at(-1),prefix="r64-eight16-symbolic-chain-native";
+    check("exact source projection "+n,same(projected.exact_paths[prefix+"/lean/"+p+".lean"],{bytes:t.source_bytes,sha256:t.source_sha256}));
+    check("exact audit projection "+n,same(projected.exact_paths[prefix+"/lean/Audits/"+n+".lean"],{bytes:t.audit_bytes,sha256:t.audit_sha256}));
+    check("new object preserved "+n,projected.new_object_allowlist.includes(prefix+"/objects/"+p+".olean"));
+  }
+  const required=parse("CONTROL_REVIEW_REQUIREMENTS.json");
+  check("current review requiredstatus/counts",required.status_required==="PASS_EIGHT16_SYMBOLIC_CHAIN43_SOURCE_CONTROL_REVIEW_INACTIVE"&&required.current_packet_files===1464&&required.required_immutable_approvals===1462&&required.required_pin_count===1463&&required.required_code_hash_count===4);
+  check("exact two-field review descriptor",same(Object.keys(pins.control_review).sort(),["file","sha256"])&&pins.control_review.file==="INDEPENDENT_CONTROL_REVIEW.json"&&pins.control_review.sha256===fingerprint(body["INDEPENDENT_CONTROL_REVIEW.json"]).sha256);
+  check("honest pending current review",parse("INDEPENDENT_CONTROL_REVIEW.json").status==="PENDING_INDEPENDENT_EIGHT16_SYMBOLIC_CHAIN43_CONTROL_REVIEW");
+  check("fresh proposed route exact",pins.proposed_branch==="research/f86-eight16-symbolic-chain-native-20261225"&&w.includes("branches: [research/f86-eight16-symbolic-chain-native-20261225]")&&pins.proposed_workflow===".github/workflows/research-f86-eight16-symbolic-chain-native-20261225.yml");
+  check("root sole activation and no author execution",parse("FINALIZATION_CONTRACT.json").author_activation===false && Object.values(parse("PROVENANCE.json").original_actions).every(v=>v===0));
+  return {schema:1,status:checks.every(r=>r.passed)?"PASS_AUTHOR_DATA_ONLY_PENDING_GENUINE_INDEPENDENT_CONTROLS":"FAIL_AUTHOR_DATA_ONLY",check_count:checks.length,passed:checks.filter(r=>r.passed).length,failed:checks.filter(r=>!r.passed).length,checks,coverage:{current_identity_rows:input.current_rows.length,baseline_exact_preserved_rows:input.baseline_rows.length,current_complete_texts_hashed:Object.keys(body).filter(p=>p in current&&!input.generated_identity_exclusions.includes(p)).length,source_carrier_whole_bodies:69,reviewed_cache_unit_rows:input.cache_original_rows.length,generated_identity_exclusions:input.generated_identity_exclusions,qualifications:"Inherited baseline bodies are authenticated by their exact rawGit mode/size/blob records and prior genuine review, not falsely described as freshly reread. Generated self-referential maps/report/pins receive final Git tree/readback checks after serialization. No Python parser or model/native code was run."},execution:{Python_AST:0,controller:0,helper:0,Lean:0,checker_native:0,model:0,provider_or_original_acquisition:0,ref:0}};
+}
+
