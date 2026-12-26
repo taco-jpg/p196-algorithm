@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroForkNineLowNext
+#print axioms Direct196Overflow.AZeroForkNineLowNext.fork_nine_low_two_columns
+#print axioms Direct196Overflow.AZeroForkNineLowNext.physical_fork_nine_low_two_columns
+#print axioms Direct196Overflow.AZeroForkNineLowNext.small_upper_ports_impossible_public
