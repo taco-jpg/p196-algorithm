@@ -229,7 +229,7 @@ theorem right228_phase23_small_phase30_six_fourth_bound
   have a25 : coeff (R 25) 0=4 := by omega
   have ret := returning_right R h
   have b25bound : coeff (R 25) 1≤18 := by
-    change (R 25).tail.headD 0≤18
+    rw [coeff_one]
     exact Nat.le_of_lt_succ (capB 0 R ret (25 : Fin 228)).isLt
   have local25 := actual_local_edge R h hw3 (25 : Fin 228)
   change LocalEdge false false 4 (coeff (R 25) 0) (coeff (R 25) 1)
@@ -374,7 +374,8 @@ theorem right228_phase23_small_phase30_six_fourth_bound
   have quotient30 : (D 30+E 30)/10=0 := by omega
   have zero30 : K 30=0 := by omega
   have smallvalue : C 31=D 30+6 := by omega
-  exact ⟨small30,zero30,smallvalue,by omega,by omega⟩
+  exact ⟨small30,zero30,smallvalue,by change 6≤C 31; omega,
+    by change C 31≤14; omega⟩
 
 end N76RightPhaseThirtyThirdSix
 #print axioms N76RightPhaseThirtyThirdSix.right228_phase23_small_phase30_six_fourth_bound

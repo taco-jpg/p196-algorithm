@@ -45,7 +45,7 @@ theorem aligned_shifted_zero_head_rigidity
       simpa [aligned,window,digits] using window32
     have lengths := congrArg List.length border
     simp only [List.length_cons,List.length_nil,List.length_append] at lengths
-    have emptyC : C=[] := List.length_eq_zero.mp (by omega)
+    have emptyC : C=[] := List.length_eq_zero_iff.mp (by omega)
     rw [emptyC] at border
     have impossible : L32+9=5 := (List.cons.inj border).1
     omega

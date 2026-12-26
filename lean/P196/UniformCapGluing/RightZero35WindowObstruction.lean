@@ -80,7 +80,6 @@ theorem shifted_prefix920_impossible
   | nil =>
     have hn := congrArg List.length whole
     simp [window,digits] at hn
-    omega
   | cons a T =>
     have abound : a≤18 := bound a (by simp)
     have tbound : ∀ x ∈ T,x≤18 :=
@@ -92,7 +91,6 @@ theorem shifted_prefix920_impossible
     | nil =>
       have hn := congrArg List.length tail
       simp [window,digits] at hn
-      omega
     | cons b B =>
       have bbound : b≤18 := tbound b (by simp)
       have btail : ∀ x ∈ B,x≤18 :=
@@ -113,7 +111,15 @@ theorem shifted_prefix920_impossible
       have qcases : (b+r)/10=0 ∨ (b+r)/10=1 := by omega
       rcases qcases with zero|one
       · rw [zero] at first second
-        have azero : a=0 := by omega
+        have azero : a=0 := by
+          simp only [Nat.add_zero] at first
+          have quotient_bound : a/10≤1 := by omega
+          have quotient_cases : a/10=0 ∨ a/10=1 := by omega
+          rcases quotient_cases with hq | hq
+          · rw [hq] at first
+            omega
+          · rw [hq] at first
+            omega
         rw [azero] at second
         simp only [Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero]
           at second
