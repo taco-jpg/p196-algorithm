@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.Block000
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.Block000.certified

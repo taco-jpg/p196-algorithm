@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.Data
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.data_shape

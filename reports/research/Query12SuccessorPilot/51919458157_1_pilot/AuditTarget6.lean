@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query12ParentSuccessor.Recorded
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Recorded.data

@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.Definitions
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.seed_state
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.encoded_seed
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.original_observation
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.original_encoded_seed

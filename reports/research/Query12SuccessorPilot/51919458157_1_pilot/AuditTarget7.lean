@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.Query12ParentSuccessor.Pilot
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Pilot.first_rows
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Pilot.short_filter_rows
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Pilot.transient_tail_rows
