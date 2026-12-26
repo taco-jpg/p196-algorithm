@@ -1,6 +1,7 @@
-name: Direct196 post36 stage1 resume eight original contracts
+name: Direct196 post36 stage1 resume nine original contracts
 on:
-  workflow_dispatch:
+  push:
+    branches: [ci/direct196-resume9-f93be386-5c8c105226cc]
 permissions:
   contents: read
   actions: read
@@ -13,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: 4cc447e327be1f2b2ab8c01f4ba916f82e9a3e052fe2222896e5c391e73ef2d0
+      PINS_SHA256: b9bbd65d759af1253c62402613b85e23ae77453589aa150194d5fb8ba1e72a7b
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1
       OLD_CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post17
     steps:
@@ -39,7 +40,7 @@ jobs:
           assert p["repository"]==os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
           for name,wanted in dict(p["protected_sha256"],**p["program_sha256"]).items():
               assert digest(root/name)==wanted,name
-          spec=importlib.util.spec_from_file_location("reviewed_post36_common",root/os.environ["CONTROL"]/"common.py")
+          spec=importlib.util.spec_from_file_location("reviewed_post36_common",root/os.environ["CONTROL"]/"common_temporary.py")
           common=importlib.util.module_from_spec(spec);spec.loader.exec_module(common)
           common.scope(p)
           old=common.old_policy(root)
@@ -64,6 +65,8 @@ jobs:
           python3 -B "$CONTROL/test_resume_six.py"
           python3 -B "$CONTROL/test_resume_seven.py"
           python3 -B "$CONTROL/test_resume_eight.py"
+          python3 -B "$CONTROL/test_resume_nine.py"
+          python3 -B "$CONTROL/test_temporary_ci.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -73,11 +76,12 @@ jobs:
           ulimit -t 1200
           ulimit -c 0
           python3 -B tools/verify.py --rules-only --report-json "$RUNNER_TEMP/post36-stage1-rules.json" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-rules.log"
-      - name: Authenticate the unchanged original 314-input preparation without Lean
+      - name: Authenticate the unchanged original 314-input contract through the exact temporary entry
         timeout-minutes: 5
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PINS_SHA256: 9bf38d3cc4716f396a186012be8bc1677309253b4d067b983ed3fdcfa19a7f6c
+          CURRENT_PINS_SHA256: b9bbd65d759af1253c62402613b85e23ae77453589aa150194d5fb8ba1e72a7b
         shell: bash
         run: |
           set -euo pipefail
@@ -85,7 +89,7 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           mkdir "$RUNNER_TEMP/post36-stage1-isolated"
-          python3 -B "$OLD_CONTROL/prepare.py" --policy "$OLD_CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated/original_post17" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-inputs.log"
+          python3 -B "$CONTROL/prepare_original314_temporary.py" --policy "$OLD_CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated/original_post17" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-inputs.log"
       - name: Authenticate original36 and original FullHigh and stage exact 323 selected inputs without Lean
         timeout-minutes: 5
         env:
@@ -96,8 +100,8 @@ jobs:
           ulimit -v 2097152
           ulimit -t 300
           ulimit -c 0
-          python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-intake.log"
-      - name: Authenticate eight complete original contracts and their mixed execution origins
+          python3 -B "$CONTROL/prepare_temporary.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-intake.log"
+      - name: Authenticate nine complete original contracts and their mixed execution origins
         timeout-minutes: 5
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -107,7 +111,7 @@ jobs:
           ulimit -v 2097152
           ulimit -t 300
           ulimit -c 0
-          python3 -B "$CONTROL/resume_eight.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-eight.log"
+          python3 -B "$CONTROL/resume_nine.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-nine.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -178,7 +182,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Run only the 30 remaining native targets
+      - name: Run only the 29 remaining native targets
         timeout-minutes: 25
         shell: bash
         run: |
@@ -202,9 +206,9 @@ jobs:
           assert r["schema"]=="p196.post36.stage1-isolated-execution.v1"
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==38
-          assert r["fresh_native_targets"]==30 and r["reused_native_targets"]==8
-          assert r["fresh_native_modules"]==p["target_order"][8:] and r["reused_native_modules"]==p["target_order"][:8]
-          assert r["fresh_full_type_audit_count"]==30 and r["reused_full_type_audit_count"]==8
+          assert r["fresh_native_targets"]==29 and r["reused_native_targets"]==9
+          assert r["fresh_native_modules"]==p["target_order"][9:] and r["reused_native_modules"]==p["target_order"][:9]
+          assert r["fresh_full_type_audit_count"]==29 and r["reused_full_type_audit_count"]==9
           assert r["new_mathematical_module_count"]==38 and r["new_mathematical_endpoint_count"]==92
           assert r["cumulative_source_successor_count"]==0 and r["retained_previous_endpoint_count"]==0
           assert r["context_revalidation_module_count"]==0 and r["context_revalidation_endpoint_count"]==0
@@ -231,13 +235,13 @@ jobs:
           assert not r["canonical_full_gate_pass"] and r["p196_status"]=="UNDECIDED"
           assert not r["accepted_dependency_compilation"] and not r["accepted_dependency_replay"]
           assert not r["native_ledger_entries_created"]
-          assert r["original_completed_actions_reused"]==32 and r["original_actions_repeated"]==0
-          assert r["fresh_action_count"]==120
-          staged=json.loads((out/"eight_resume/receipt.json").read_bytes())
-          assert staged["status"]=="ORIGINAL_EIGHT_COMPLETE_CONTRACTS_STAGED_NO_LEAN"
-          assert staged["modules"]==p["target_order"][:8]
-          assert staged["original_completed_actions"]==32 and staged["current_accepted_dependency_count"]==323
-          assert staged["original_full_assertions"]==21 and staged["original_complete_contracts"]==8
+          assert r["original_completed_actions_reused"]==36 and r["original_actions_repeated"]==0
+          assert r["fresh_action_count"]==116
+          staged=json.loads((out/"nine_resume/receipt.json").read_bytes())
+          assert staged["status"]=="ORIGINAL_NINE_COMPLETE_CONTRACTS_STAGED_NO_LEAN"
+          assert staged["modules"]==p["target_order"][:9]
+          assert staged["original_completed_actions"]==36 and staged["current_accepted_dependency_count"]==323
+          assert staged["original_full_assertions"]==24 and staged["original_complete_contracts"]==9
           assert staged["mixed_phase_origin"]==r["targets"][p["target_order"][4]]["reused_partial_phase_origin"]
           assert staged["mixed_phase_origin"]["successful_original_actions_reused"]==3
           assert staged["mixed_full_audit_origin"]["run_id"]==p["resume_five"]["original"]["run_id"]
@@ -253,9 +257,9 @@ jobs:
              "new_mathematical_endpoints":92,"cumulative_source_successors":0,"retained_assertions":0,
              "context_revalidation_modules":0,"context_revalidation_endpoints":0,
              "native_targets":38,"full_type_audits":38,"support_import_audits":0,
-             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":30,
-             "reused_native_targets":8,"original_completed_actions_reused":32,
-             "fresh_action_count":120,"original_input_actions_repeated":0,
+             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":29,
+             "reused_native_targets":9,"original_completed_actions_reused":36,
+             "fresh_action_count":116,"original_input_actions_repeated":0,
              "canonical_full_gate_pass":False,"p196_status":"UNDECIDED"},sort_keys=True))
           PY
       - name: Preserve all original contracts new objects logs and mixed-origin receipts
@@ -270,7 +274,7 @@ jobs:
             ${{ runner.temp }}/post36-stage1-rules.log
             ${{ runner.temp }}/post36-stage1-intake.log
             ${{ runner.temp }}/post36-stage1-original-inputs.log
-            ${{ runner.temp }}/post36-stage1-original-eight.log
+            ${{ runner.temp }}/post36-stage1-original-nine.log
             ${{ runner.temp }}/post36-stage1-proof.log
           include-hidden-files: true
           if-no-files-found: error

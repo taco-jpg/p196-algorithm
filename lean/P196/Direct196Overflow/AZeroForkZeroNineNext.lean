@@ -57,7 +57,7 @@ private theorem low_middle_delay_upper
 
 private theorem next_nine_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (ak : k ≤ 18) (_aj : j ≤ 18) (ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 0) (qk : (k+bk)/10 = 1)
@@ -129,6 +129,39 @@ private theorem next_delay (s t : State) (q : Nat)
   change t.delay.toNat = (q+t.high)%10 at hx
   exact hx
 
+private theorem next_nine_bit_cases
+    (eta : Nat) (_heta : eta ≤ 1) : eta = 0 ∨ eta = 1 := by
+  omega
+
+private theorem next_nine_quotient_values
+    (eta : Nat) (heta : eta ≤ 1) :
+    (8+eta)/10 = 0 ∧ (17+eta+1)/10 = 1 ∧
+    (15+2*eta+1)/10 = 1 ∧ (12+4*eta)/10 = 1 ∧
+    (4+9*eta)/10 = eta := by
+  rcases next_nine_bit_cases eta heta with rfl | rfl <;> decide
+
+private theorem next_nine_p_recombine
+    (x lo hi d b eta : Nat)
+    (_hbalance : d+lo = 2+hi)
+    (_hem : (x+lo)%10+d = 8+eta)
+    (hquot : (x+lo)/10 = hi)
+    (_hout : (x+b)%10+(x+lo)/10+2 = 8+eta+b) :
+    x = 6+eta+9*hi ∧
+      (x+b)%10+(x+lo)/10 = 6+eta+b := by
+  have hm := Nat.mod_add_div (x+lo) 10
+  rw [hquot] at hm
+  exact ⟨by omega,by omega⟩
+
+private theorem next_nine_h_recombine
+    (eta b : Nat) (heta : eta ≤ 1) (_hb : b ≤ 1) :
+    (4+9*eta+b)%10+eta = 4+b := by
+  rcases next_nine_bit_cases eta heta with rfl | rfl <;> omega
+
+private theorem next_nine_seven_delay_contradiction
+    (d lo hi : Nat) (_hl : lo ≤ 1)
+    (_hbalance : d+lo = 7+hi) (_hd : d ≤ 4) : False := by
+  omega
+
 theorem fork_nine_zero_two_columns :
     ∀ (s t u : Nat → State) (a b : Nat → Nat)
     (_ht0 : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -140,6 +173,8 @@ theorem fork_nine_zero_two_columns :
     (s 6).high = 0 ∧ ForkNineForcedColumn s a ∧ ForkNineHighFollower t := by
   intro s t u a b ht0 he0 ht1 he1 hs hb0 hb1
   rcases hs with ⟨_eta,p,l,k,j,i,h,g,f,e⟩
+  have hLow : (s 6).low = 0 := h.2.1
+  have etaBound : (s 6).high ≤ 1 := h.2.2.1
   have forced := balance_five_two_columns_trap_or_nine
     (fun r => s (r+6)) (fun r => t (r+6)) (fun r => u (r+6))
     (fun r => a (r+6)) (fun r => b (r+6))
@@ -153,11 +188,11 @@ theorem fork_nine_zero_two_columns :
       intro r hr
       simpa only [Nat.add_assoc,Nat.reduceAdd]
         using he1 (r+6) (by omega) (by omega))
-    h.1 (by have hl := h.2.1; omega) h.2.2.2 g f e hb0 hb1
+    h.1 (by change (s 6).low ≤ 1; rw [hLow]; decide) h.2.2.2 g f e hb0 hb1
   have hg9 : a 7 = 9 := by
     rcases forced with trapped | nine
-    · have oldlow := h.2.1
-      have lowone := trapped.1
+    · have oldlow : (s 6).low = 0 := hLow
+      have lowone : (s 6).low = 1 := trapped.1
       omega
     · exact nine
   have tail := tail_cases (fun r => s (r+7)) (fun r => t (r+7))
@@ -171,8 +206,10 @@ theorem fork_nine_zero_two_columns :
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have inputFour : a 7 = 4 := four.1
+      omega
+    · have inputSix : a 7 = 6 := six.1
+      omega
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
@@ -213,65 +250,63 @@ theorem fork_nine_zero_two_columns :
   have balance := bounded_output_balance (a 1) (t 1).high (s 1).low
     (s 1).high (s 1).delay.toNat 2 (a 2)
     (ht0 1 (by decide) (by decide)).1 bp p.2.1 qp p.2.2.2 ep
-    (by omega) (by omega)
+    (by rw [al]; omega) (by rw [al]; omega)
   have pl := next_low (s 1) (t 1) (a 1) (ht0 1 (by decide) (by decide))
   have pd := next_delay (s 1) (t 1) (a 1) (ht0 1 (by decide) (by decide)) p.1
   have pg := (next_growth (s 1) (t 1) (a 1)
     (ht0 1 (by decide) (by decide))).trans p.1
+  have pcalc := next_nine_p_recombine
+    (a 1) (s 1).low (s 1).high (s 1).delay.toNat (t 1).high (s 6).high
+    p.2.2.2 (by simpa only [al] using ep) balance.1
+    (by simpa only [al] using balance.2)
   have pnext : (t 1).delay.toNat+(t 1).low = 6+(s 6).high+(t 1).high := by
-    have hh := balance.2
-    omega
+    rw [pd,pl]
+    exact pcalc.2
   have pp : (t 1).low ≤ 1 := by
-    have hi := p.2.2.1
-    have hl := balance.1
-    omega
-  have ap : a 1 = 6+(s 6).high+9*(s 1).high := by
-    have hm := Nat.mod_add_div (a 1+(s 1).low) 10
-    rw [balance.1] at hm
-    have hpB := p.2.2.2
-    omega
+    rw [pl,balance.1]
+    exact p.2.2.1
+  have ap : a 1 = 6+(s 6).high+9*(s 1).high := pcalc.1
+  have lowValues := next_nine_quotient_values (s 6).high etaBound
   have lg := (next_growth (s 2) (t 2) (a 2)
     (ht0 2 (by decide) (by decide))).trans l.1
   have ll : (t 2).low = 0 := by
-    have hn := next_low (s 2) (t 2) (a 2) (ht0 2 (by decide) (by decide))
-    rw [l.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    have hn : (t 2).low = (8+(s 6).high)/10 := by
+      simpa only [l.2.1,al,Nat.add_zero] using
+        next_low (s 2) (t 2) (a 2) (ht0 2 (by decide) (by decide))
+    exact hn.trans lowValues.1
   have kg := (next_growth (s 3) (t 3) (a 3)
     (ht0 3 (by decide) (by decide))).trans k.1
   have kl : (t 3).low = 1 := by
-    have hn := next_low (s 3) (t 3) (a 3) (ht0 3 (by decide) (by decide))
-    rw [k.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    have hn : (t 3).low = (17+(s 6).high+1)/10 := by
+      simpa only [k.2.1,ak] using
+        next_low (s 3) (t 3) (a 3) (ht0 3 (by decide) (by decide))
+    exact hn.trans lowValues.2.1
   have jg := (next_growth (s 4) (t 4) (a 4)
     (ht0 4 (by decide) (by decide))).trans j.1
   have jl : (t 4).low = 1 := by
-    have hn := next_low (s 4) (t 4) (a 4) (ht0 4 (by decide) (by decide))
-    rw [j.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    have hn : (t 4).low = (15+2*(s 6).high+1)/10 := by
+      simpa only [j.2.1,aj] using
+        next_low (s 4) (t 4) (a 4) (ht0 4 (by decide) (by decide))
+    exact hn.trans lowValues.2.2.1
   have ig := (next_growth (s 5) (t 5) (a 5)
     (ht0 5 (by decide) (by decide))).trans i.1
   have il : (t 5).low = 1 := by
-    have hn := next_low (s 5) (t 5) (a 5) (ht0 5 (by decide) (by decide))
-    rw [i.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    have hn : (t 5).low = (12+4*(s 6).high)/10 := by
+      simpa only [i.2.1,ai,Nat.add_zero] using
+        next_low (s 5) (t 5) (a 5) (ht0 5 (by decide) (by decide))
+    exact hn.trans lowValues.2.2.2.1
   have hg := (next_growth (s 6) (t 6) (a 6)
     (ht0 6 (by decide) (by decide))).trans h.1
   have hl : (t 6).low = (s 6).high := by
-    have hn := next_low (s 6) (t 6) (a 6) (ht0 6 (by decide) (by decide))
-    rw [h.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    have hn : (t 6).low = (4+9*(s 6).high)/10 := by
+      simpa only [h.2.1,ah,Nat.add_zero] using
+        next_low (s 6) (t 6) (a 6) (ht0 6 (by decide) (by decide))
+    exact hn.trans lowValues.2.2.2.2
   have hd := next_delay (s 6) (t 6) (a 6) (ht0 6 (by decide) (by decide)) h.1
   have bhi := (ht0 6 (by decide) (by decide)).2.2.1
   have hnext : (t 6).delay.toNat+(t 6).low = 4+(t 6).high := by
-    have ec : (s 6).high = 0 ∨ (s 6).high = 1 := by
-      have etaBound := h.2.2.1
-      omega
-    rcases ec with etaZero | etaOne <;> omega
+    rw [hd,hl,ah]
+    exact next_nine_h_recombine (s 6).high (t 6).high etaBound bhi
   have gg := (next_growth (s 7) (t 7) (a 7)
     (ht0 7 (by decide) (by decide))).trans g.1
   have gl : (t 7).low = 1 := by
@@ -292,22 +327,30 @@ theorem fork_nine_zero_two_columns :
   have d0 : a 10 = 0 := by
     simpa [emit,e.1,e.2.1,e0,be0] using (he0 9 (by decide) (by decide)).symm
   have etaZero : (s 6).high = 0 := by
-    have eb := h.2.2.1
-    by_cases hz : (s 6).high = 0
+    rcases next_nine_bit_cases (s 6).high etaBound with hz | hone
     · exact hz
-    · have hone : (s 6).high = 1 := by omega
-      have lzero : (t 2).high = 0 := by omega
+    · have lzero : (t 2).high = 0 := by
+        simpa only [hone,Nat.sub_self] using bl
       have bound := low_middle_delay_upper
         (t 1) (t 2) (t 3) (u 1) (u 2) (u 3) (b 1) (b 2) (b 3)
         (ht1 2 (by decide) (by decide)) (ht1 3 (by decide) (by decide))
         (he1 1 (by decide) (by decide)) (he1 2 (by decide) (by decide))
         pg lg ll lzero bk
-      omega
+      have sevenBalance : (t 1).delay.toNat+(t 1).low = 7+(t 1).high := by
+        simpa only [hone,show (6 : Nat)+1=7 by decide] using pnext
+      exact False.elim (next_nine_seven_delay_contradiction
+        (t 1).delay.toNat (t 1).low (t 1).high pp sevenBalance bound)
   refine ⟨etaZero,?_,?_⟩
-  · exact ⟨by omega,by omega,by omega,by omega,by omega,by omega,
+  · exact ⟨by simpa only [etaZero,Nat.add_zero] using ap,
+      by simpa only [etaZero,Nat.add_zero] using al,
+      by simpa only [etaZero,Nat.add_zero] using ak,
+      by simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using aj,
+      by simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using ai,
+      by simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using ah,
       hg9,f9,e0,d0⟩
-  · exact ⟨⟨pg,pp,bp,by omega⟩,⟨lg,ll,by omega⟩,⟨kg,kl,bk⟩,
-      ⟨jg,jl,bj⟩,⟨ig,il,by omega⟩,⟨hg,by omega,bhi,hnext⟩,
+  · exact ⟨⟨pg,pp,bp,by simpa only [etaZero,Nat.add_zero] using pnext⟩,
+      ⟨lg,ll,by simpa only [etaZero,Nat.sub_zero] using bl⟩,⟨kg,kl,bk⟩,
+      ⟨jg,jl,bj⟩,⟨ig,il,bi.trans etaZero⟩,⟨hg,hl.trans etaZero,bhi,hnext⟩,
       ⟨gg,gl,bg0⟩,⟨fg,fl,bf1,fzero⟩,⟨eg,elow,be0⟩⟩
 
 theorem physical_fork_nine_zero_two_columns :
