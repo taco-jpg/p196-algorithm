@@ -35,7 +35,7 @@ private theorem bounds3 (a b c : Int) :
     lower3 a b c≤a ∧ lower3 a b c≤b ∧ lower3 a b c≤c ∧
       a≤upper3 a b c ∧ b≤upper3 a b c ∧ c≤upper3 a b c := by
   by_cases hab : a≤b <;> by_cases hac : a≤c <;> by_cases hbc : b≤c
-  all_goals simp only [lower3,upper3,hab,hac,hbc]
+  all_goals simp only [lower3,upper3,hab,hac,hbc,ite_true,ite_false]
   all_goals omega
 
 private theorem differences_le_span (a b c : Int) :
@@ -77,12 +77,68 @@ private theorem span_residue (a b c : Int)
     (hcb : (c-b)%9=3 ∨ (c-b)%9=6)
     (hac : (a-c)%9=3 ∨ (a-c)%9=6) :
     6≤span3 a b c ∧ (span3 a b c%9=3 ∨ span3 a b c%9=6) := by
-  rcases hba with hba|hba <;> rcases hcb with hcb|hcb <;>
-    rcases hac with hac|hac
-  all_goals
-    by_cases h1 : a≤b <;> by_cases h2 : a≤c <;> by_cases h3 : b≤c
-  all_goals simp only [span3,lower3,upper3,h1,h2,h3]
-  all_goals omega
+  have reverse_residue (d : Int) (hd : d%9=3 ∨ d%9=6) :
+      (-d)%9=3 ∨ (-d)%9=6 := by
+    rcases hd with hd|hd
+    · right
+      omega
+    · left
+      omega
+  have positive_gap (d : Int) (hd : d%9=3 ∨ d%9=6)
+      (hn : 0≤d) : 3≤d := by
+    rcases hd with hd|hd <;> omega
+  have hab := reverse_residue (b-a) hba
+  have hbc := reverse_residue (c-b) hcb
+  have hca := reverse_residue (a-c) hac
+  have hneg_ab : -(b-a)=a-b := by omega
+  have hneg_bc : -(c-b)=b-c := by omega
+  have hneg_ca : -(a-c)=c-a := by omega
+  rw [hneg_ab] at hab
+  rw [hneg_bc] at hbc
+  rw [hneg_ca] at hca
+  by_cases h1 : a≤b
+  · by_cases h3 : b≤c
+    · have h2 : a≤c := by omega
+      have hab3 := positive_gap (b-a) hba (by omega)
+      have hbc3 := positive_gap (c-b) hcb (by omega)
+      have hs : span3 a b c=c-a := by
+        simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]
+      rw [hs]
+      exact ⟨by omega,hca⟩
+    · by_cases h2 : a≤c
+      · have hac3 := positive_gap (c-a) hca (by omega)
+        have hcb3 := positive_gap (b-c) hbc (by omega)
+        have hs : span3 a b c=b-a := by
+          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]
+        rw [hs]
+        exact ⟨by omega,hba⟩
+      · have hca3 := positive_gap (a-c) hac (by omega)
+        have hab3 := positive_gap (b-a) hba (by omega)
+        have hs : span3 a b c=b-c := by
+          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]
+        rw [hs]
+        exact ⟨by omega,hbc⟩
+  · by_cases h2 : a≤c
+    · have h3 : b≤c := by omega
+      have hba3 := positive_gap (a-b) hab (by omega)
+      have hac3 := positive_gap (c-a) hca (by omega)
+      have hs : span3 a b c=c-b := by
+        simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]
+      rw [hs]
+      exact ⟨by omega,hcb⟩
+    · by_cases h3 : b≤c
+      · have hbc3 := positive_gap (c-b) hcb (by omega)
+        have hca3 := positive_gap (a-c) hac (by omega)
+        have hs : span3 a b c=a-b := by
+          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]
+        rw [hs]
+        exact ⟨by omega,hab⟩
+      · have hcb3 := positive_gap (b-c) hbc (by omega)
+        have hba3 := positive_gap (a-b) hab (by omega)
+        have hs : span3 a b c=a-c := by
+          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]
+        rw [hs]
+        exact ⟨by omega,hac⟩
 
 private theorem mass_span_step
     (a b c x y z u v w k : Int)
