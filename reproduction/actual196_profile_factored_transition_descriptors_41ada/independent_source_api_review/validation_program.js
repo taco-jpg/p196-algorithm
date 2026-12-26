@@ -1,0 +1,53 @@
+function validateDescriptorSource(x,H) {
+ const checks=[],ok=(name,v)=>{if(!v)throw Error(name);checks.push({name,pass:true});};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const bytes=t=>unescape(encodeURIComponent(t)).length;
+ const asJSON=s=>JSON.parse(s.replace(/\(/g,"[").replace(/\)/g,"]"));
+ const literal=(text,name)=>text.match(new RegExp("(?:private )?def "+name+"[^\\n]*:=\\s*\\n\\s*(\\[[^\\n]+\\])"))?.[1];
+ const cmp=(a,b)=>{if(!Array.isArray(a))return a-b;for(let i=0;i<Math.min(a.length,b.length);i++){const c=cmp(a[i],b[i]);if(c)return c;}return a.length-b.length;};
+ ok("Exact target source identity",H(x.source)===x.record.sha256&&bytes(x.source)===14702);
+ ok("24 manifest rows plus manifest",x.manifest.files.length===24&&x.commit.files.length===25);
+ for(const f of x.manifest.files)ok("Commit blob "+f.path,x.commit.files.some(r=>r.filename===x.prefix+"/"+f.path&&r.sha===f.git_blob));
+ for(const [path,raw] of Object.entries(x.raws)){const f=x.manifest.files.find(r=>r.path===path);ok("Exact retained raw "+path,!!f&&H(raw)===f.sha256&&bytes(raw)===f.bytes);}
+ const apps=asJSON(literal(x.source,"outputApplications")),inputs=asJSON(literal(x.source,"inputPairs"));
+ const routes=asJSON(literal(x.tableSource,"routeRowsCached")),triples=asJSON(literal(x.tableSource,"triplesCached"));
+ ok("314 exact accepted route literals",routes.length===314&&eq(routes,x.table.routes));
+ ok("314 exact accepted triple literals",triples.length===314&&eq(triples,x.table.triples));
+ ok("248 ordered output applications",apps.length===248&&eq(apps,x.table.applications.slice().sort(cmp))&&eq(apps,x.domains.applications));
+ ok("62 ordered input pairs",inputs.length===62&&eq(inputs,x.table.target_inputs.slice().sort(cmp))&&eq(inputs,x.domains.input_pairs));
+ ok("Finite literals unchanged",literal(x.source,"outputApplications")===x.domains.application_literal&&literal(x.source,"inputPairs")===x.domains.input_pair_literal);
+ const appSet=new Set(routes.map(r=>JSON.stringify(r[1]))),inputSet=new Set(triples.map(r=>JSON.stringify(r[0])));
+ ok("Original multiplicity retained",appSet.size===248&&inputSet.size===62);
+ for(const a of apps)ok("Existing output application "+JSON.stringify(a),appSet.has(JSON.stringify(a)));
+ for(const a of inputs)ok("Existing input pair "+JSON.stringify(a),inputSet.has(JSON.stringify(a)));
+ const inv=x.inventory,by=Object.fromEntries(inv.modules.map(r=>[r.module,r]));
+ ok("87 distinct accepted modules",inv.modules.length===87&&Object.keys(by).length===87);
+ for(const [name,pins] of Object.entries(x.numeric.accepted_module_pins))ok("Original Numeric imported pair "+name,by[name]?.source_sha256===pins.source&&by[name]?.object_sha256===pins.object);
+ const numeric=x.numeric.modules[0];ok("Numeric FULL target retained",by[numeric.module]?.source_sha256===numeric.source_sha256&&by[numeric.module]?.object_sha256===numeric.object_sha256);
+ const cm=x.custody.matching_record.modules.find(r=>r.module===x.custody.accepted_module);
+ ok("ClauseSemantics recovered original pair",by[cm.module]?.source_sha256===cm.files["source.lean"].sha256&&by[cm.module]?.object_sha256===cm.files["module.olean"].sha256&&by[cm.module]?.accepted_module_key===cm.accepted_key&&x.carrierCheck.accepted_key===cm.accepted_key);
+ ok("Pending parent explicit",inv.pending_modules.length===1&&inv.pending_modules[0].source_sha256===H(x.parent)&&inv.pending_modules[0].actual_object===null);
+ const graph={...by,...Object.fromEntries(inv.pending_modules.map(r=>[r.module,r]))},seen=new Set();
+ function visit(n){if(seen.has(n))return;ok("Known import "+n,!!graph[n]);seen.add(n);for(const d of graph[n].direct_p196_imports||[])visit(d);}
+ for(const n of inv.direct_p196_imports)visit(n);
+ ok("Exact88 import closure",seen.size===88&&Object.keys(graph).every(n=>seen.has(n))&&inv.prospective_total_module_closure===89);
+ ok("Only accepted core and pending parent imported",eq(x.source.split("\n").filter(s=>s.startsWith("import ")),["import Init.Data.List.Perm","import "+inv.pending_modules[0].module]));
+ const eps=Array.from(x.source.matchAll(/^theorem (\w+)/gm),m=>m[1]);
+ ok("Exact four public endpoints",eq(eps,["output_rows_exact","input_rows_exact","live_transition_counts","same_witness_live_transition_numeric"]));
+ ok("Exact four audits",eq(Array.from(x.source.matchAll(/^#print axioms (\w+)/gm),m=>m[1]),eps));
+ const code=x.source.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ ok("No unproved escapes",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(code));
+ ok("Exactly two existing private equality references",(code.match(/Lean\.mkPrivateNameCore/g)||[]).length===2&&code.includes("Table.routeRows_eq_cached")&&code.includes("Table.triples_eq_cached")&&!/addDecl|setEnv|modifyEnv/.test(code));
+ ok("Perm API membership direction",x.perm.includes("theorem Perm.mem_iff")&&x.perm.includes("a ∈ l₁ ↔ a ∈ l₂")&&x.perm.includes("instance decidablePerm"));
+ ok("Fin enumeration API",x.ofFn.includes("theorem mem_ofFn")&&x.ofFn.includes("∃ i, f i = a")&&x.ofFn.includes("theorem length_ofFn"));
+ ok("Output successor coordinates",code.includes("Row.output application.1 application.2 c.1 c.2.1 c.2.2"));
+ ok("Input successor coordinates",code.includes("Row.input target.1 target.2 c.1 c.2.2 c.2.1"));
+ ok("Python output loop order",x.adapter.includes("for sources, out in applications:\n        for a in range(n):\n            for b in range(n):\n                for p2 in range(n):"));
+ ok("Python input literal coordinates",x.adapter.includes('emit("input", [-routed, -d(a, letter, p), rc(p, p2, indices[target])])'));
+ ok("One unchanged same witness parent call",(code.match(/exact same_witness_factored_numeric_rows/g)||[]).length===1);
+ const endpoint=code.slice(code.indexOf("theorem same_witness_live_transition_numeric"));
+ ok("Same interpretation explicit",endpoint.includes("(hinterpretation : ∀ row ∈ transitionRows N,")&&endpoint.includes("InterpretsClause ids assignment M rc z last (row.clause M)"));
+ ok("Arbitrary validity premise discharged",!endpoint.includes("(hvalid")&&endpoint.includes("transition_row_valid selected hselected"));
+ ok("Count formulas source only",code.includes("248 * N ^ 3")&&code.includes("62 * N ^ 3")&&code.includes("310 * N ^ 3")&&code.includes("930 * N ^ 3")&&x.record.actual_object===null);
+ return {status:"PASS_SOURCE_LITERAL_API_AND_DEPENDENCY_METADATA_ONLY",checks,check_count:checks.length,compiler_calls:0,kernel_calls:0,subject_source_evaluations:0,Lean_AST_calls:0,emitter_calls:0,solver_calls:0,original_intakes:0};
+}
