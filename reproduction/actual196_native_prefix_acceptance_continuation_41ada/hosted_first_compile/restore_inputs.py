@@ -420,7 +420,7 @@ def main():
     need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('71') and
          requirements['accepted_dependencies'] == 30 and requirements['target_closure'] == 31,
          'Exact prepared scope')
-    need(requirements['status'] == 'BOUND_EXACT_ACCEPTED_CONSTRUCTOR_INPUTS' and
+    need(requirements['status'] == 'BOUND_EXACT_ACCEPTED_IMPORTS_AND_ORIGINAL_FAILURE' and
          requirements['source_api_review_pending'] is False,
          'Genuine source/API-bound restoration inputs required')
     token = os.environ.get('GH_TOKEN', '')
