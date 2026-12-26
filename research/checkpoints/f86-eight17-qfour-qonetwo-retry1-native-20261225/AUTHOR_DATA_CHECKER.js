@@ -192,3 +192,90 @@ function verifyQFourQOneTwoRetry1Gate(d) {
  const failed=checks.filter(x=>!x.passed);
  return {schema:1,status:failed.length?"FAIL_AUTHOR_DATA_CHECKS":"PASS_AUTHOR_DATA_CHECKS_INACTIVE",check_count:checks.length,passed:checks.length-failed.length,failed,current_body_count:allRows.length,complete_utf8_bodies:Object.keys(f).length,unchanged_authenticated_body_reuses:reuse.length,scope,limits,controller_delta_groups:13,workflow_delta_groups:8,configuration_non_file_groups:9,original1644_preserved:true,source_native_status:"BOTH_REPAIRED_SOURCES_UNCOMPILED",observed_QOneTwo_native_stages:0,independent_control_approval:false,actions:{Python_AST:0,controller:0,helpers:0,Lean:0,checker:0,model:0,original_provider:0,refs:0},checks};
 }
+
+
+// The preceding function is retained verbatim as the historical9665927/fence2 DATA checker.
+// Current authority-only reproduction uses the deterministic entrypoint below.
+function verifyQFourQOneTwoFence3Gate(d) {
+ const f=d.files,reuse=d.reused_rows,checks=[],eq=(a,b)=>canon(a)===canon(b),J=x=>JSON.stringify(x,null,2)+"\n";
+ const check=(name,value)=>checks.push({check:name,passed:!!value});
+ const read=n=>{if(typeof f[n]!=="string")throw Error("Missing complete f3 input "+n);return JSON.parse(f[n]);};
+ const p=read("gate_pins.json"),old=read("prior/unactivated_f2/gate_pins.json"),delta=read("FENCE3_AUTHORITY_DELTA.json");
+ const mods=delta.modified_files,modNames=mods.map(x=>x.path);
+ const before=n=>f[modNames.includes(n)?"prior/unactivated_f2/"+n:n];
+ const claim={taskId:"p196-r64-eight17-qfour-qonetwo-native-46-2-2",agentNumber:64,owner:"bowen",fence:3,expiresAt:1798294464344,status:"active",resultEventId:null,updatedAt:1798293564344};
+ const allRows=Object.entries(f).map(([path,body])=>({path,mode:"100644",...pins(body)})).concat(reuse).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ const by=Object.fromEntries(allRows.map(r=>[r.path,r]));
+ const excluded=["gate_pins.json","INDEPENDENT_CONTROL_REVIEW.json","SOURCE_MANIFEST.json","BODY_BINDINGS.json"];
+ const oldMan=read("prior/unactivated_f2/SOURCE_MANIFEST.json");
+ const oldRows=oldMan.files.concat(excluded.map(path=>({path,mode:"100644",...pins(before(path))})));
+ const oldBy=Object.fromEntries(oldRows.map(r=>[r.path,r]));
+ check("exact current f3 claim",eq(read("ACTUAL_NATIVE_CLAIM.json").task,claim)&&p.native_task_fence===3);
+ check("exact root-reported900000ms issuance",claim.expiresAt-claim.updatedAt===900000&&claim.updatedAt>read("prior/unactivated_f2/ACTUAL_NATIVE_CLAIM.json").task.expiresAt);
+ check("all current gates disabled",p.enabled===false&&old.enabled===false&&read("INDEPENDENT_CONTROL_REVIEW.json").candidate_approval===null);
+ check("same scope and limits",eq(p.new_scope,old.new_scope)&&eq(p.limits,old.limits)&&eq(delta.scope,p.new_scope)&&eq(delta.limits,p.limits));
+ check("scope remains46/2/2/6",eq(p.new_scope,{accepted_inputs:46,new_modules:2,new_endpoints:2,native_stages:6}));
+ check("same route and workflow",p.proposed_branch===old.proposed_branch&&p.proposed_workflow===old.proposed_workflow);
+ check("only one non-file pin field changes",eq(delta.pins_nonfile_delta,[{path:["native_task_fence"],before:2,after:3}]));
+ const curProj={...p},oldProj={...old};delete curProj.files;delete oldProj.files;curProj.native_task_fence=2;
+ check("whole non-file pin inverse",eq(curProj,oldProj));
+ check("baseline1757 exact source map",oldRows.length===1757&&Object.keys(oldBy).length===1757&&oldMan.file_count===1757);
+ check("actual baseline packet tree reconstructs",treeFromFiles(oldRows).sha==="078612a0b2c66c6b513d4c0d449bd179ee81ebc4");
+ check("exact original f2 pins whole binding",pins(before("gate_pins.json")).sha256==="29477c5730cdffb6055a789daf82d62d454ef7ecfe8bd809b43d37df24b806fc");
+ check("same genuine source and accepted authorities",eq(p.targets,old.targets)&&eq(p.source_authorities,old.source_authorities)&&eq(p.current_source_commits,old.current_source_commits)&&eq(p.runtime,old.runtime)&&eq(p.closure,old.closure));
+ check("exact16 modified originals retained",mods.length===16&&new Set(modNames).size===16);
+ for(const x of mods){
+   const q=pins(f[x.preserved_path]),r=oldBy[x.path];
+   check("complete f2 preserved original "+x.path,eq(q,x.before)&&r&&q.sha256===r.sha256&&q.git_blob_sha1===r.git_blob_sha1&&q.bytes===r.bytes&&r.mode===x.mode);
+ }
+ for(const r of oldRows){
+   const target=modNames.includes(r.path)?"prior/unactivated_f2/"+r.path:r.path,b=by[target];
+   check("all1757 baseline bodies preserved "+r.path,!!b&&b.mode===r.mode&&b.bytes===r.bytes&&b.sha256===r.sha256&&b.git_blob_sha1===r.git_blob_sha1);
+ }
+ check("whole current1774 rows unique",allRows.length===1774&&Object.keys(by).length===1774);
+ const adds=allRows.filter(r=>!oldBy[r.path]).map(r=>r.path).sort();
+ check("exact17 additive paths",eq(adds,delta.new_files.slice().sort())&&adds.length===17);
+ const actualMods=allRows.filter(r=>oldBy[r.path]&&r.git_blob_sha1!==oldBy[r.path].git_blob_sha1).map(r=>r.path).sort();
+ check("exact16 modified paths",eq(actualMods,modNames.slice().sort()));
+ check("unchanged workflow body",pins(f["WORKFLOW.yml"]).sha256==="db9543902a7e5590c9ba92d67b497e2f904302db5e04bdb5d949447d64576e54"&&pins(f["WORKFLOW.yml"]).sha256===old.files["WORKFLOW.yml"]);
+ const ctl=f["run_gate.py"],priorCtl=f["prior/unactivated_f2/run_gate.py"],groups=delta.controller.groups;
+ check("one exact controller span contains two strict literals",groups.length===1&&groups[0].before.split(" == 2").length===3&&groups[0].after.split(" == 3").length===3);
+ let forward=priorCtl,inverse=ctl;
+ for(const g of groups){check("new controller span identity",pins(g.before).sha256===g.before_sha256&&pins(g.after).sha256===g.after_sha256&&forward.split(g.before).length-1===1&&inverse.split(g.after).length-1===1);forward=forward.replace(g.before,g.after);inverse=inverse.replace(g.after,g.before);}
+ check("complete authority-only controller inverse",forward===ctl&&inverse===priorCtl);
+ check("strict current fence3 guards",ctl.includes('claim["fence"] == 3')&&ctl.includes('pins["native_task_fence"] == 3')&&ctl.includes('claim["fence"] == pins["native_task_fence"]')&&!ctl.includes('claim["fence"] == 2')&&!ctl.includes('pins["native_task_fence"] == 2'));
+ const suffix=x=>x.slice(x.indexOf("\ndef bind_restored(")),stage=x=>x.slice(x.indexOf("        def stage(target, stage_name, command, new_object=None):"),x.indexOf('        need(len(record["targets"])'));
+ check("full restoration/main16133 unchanged",suffix(ctl)===suffix(priorCtl)&&pins(suffix(ctl)).bytes===16133&&pins(suffix(ctl)).sha256==="2cc435c49796bc1495c47f42ad30e4f457c713c2925ef876e30aac4c6e504bd3");
+ check("native3921 unchanged",stage(ctl)===stage(priorCtl)&&pins(stage(ctl)).bytes===3921&&pins(stage(ctl)).sha256==="cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4");
+ const cd=read("CONTROLLER_DELTA.json"),oldCd=read("prior/unactivated_f2/CONTROLLER_DELTA.json");
+ check("cumulative14 controller groups are prior13 plus exact amendment",cd.groups.length===14&&eq(cd.groups.slice(0,-1),oldCd.groups)&&eq(cd.groups.at(-1),groups[0])&&cd.current.sha256===pins(ctl).sha256&&eq(cd.baseline,oldCd.baseline));
+ let fullInverse=ctl;for(const g of [...cd.groups].reverse()){check("cumulative controller inverse span "+g.label,fullInverse.split(g.after).length-1===(g.occurrences??1));fullInverse=fullInverse.split(g.after).join(g.before);}
+ check("complete cumulative original controller identity",pins(fullInverse).sha256===cd.baseline.sha256&&pins(fullInverse).bytes===cd.baseline.bytes&&pins(fullInverse).git_blob_sha1===cd.baseline.git_blob_sha1);
+ const cfg=read("CONFIG_DELTA.json"),oldCfg=read("prior/unactivated_f2/CONFIG_DELTA.json");
+ check("cumulative10 configuration groups are prior9 plus fence",cfg.groups.length===10&&cfg.non_file_groups===10&&eq(cfg.groups.slice(0,-1),oldCfg.groups)&&eq(cfg.groups.at(-1),{path:["native_task_fence"],before:2,after:3})&&eq(cfg.baseline,oldCfg.baseline));
+ check("all old engine/source/helper/runtime identities unchanged",["WORKFLOW.yml","WORKFLOW_DELTA.json","NATIVE_BOUNDARY.json","accepted_imports.json","runtime_manifest.json","runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py","ENDPOINTS.json","CURRENT_REPAIR_RESOLUTION.json","EXACT_SOURCE_CLOSURE.json"].every(n=>by[n].git_blob_sha1===oldBy[n].git_blob_sha1));
+ check("accepted46 exact manifest retained",p.files["accepted_imports.json"]==="c036da0df64ae5d30d9863e6a1ae40cd6686b3b712ddda87b8045de2ad219c29");
+ check("all5151 runtime authority retained",eq(p.runtime,old.runtime)&&p.runtime.actual_runtime_entry_count===5151);
+ for(const target of p.targets)for(const role of ["source","audit"]){const n=target[role+"_file"];check("unchanged selected "+role+" "+target.label,p.files[n]===old.files[n]&&p.files[n]===target[role+"_sha256"]);}
+ const req=read("CONTROL_REVIEW_REQUIREMENTS.json");
+ check("current actual fence3 review requirement",req.actual_fence===3&&req.current_review_pending===true&&req.required_status==="PASS_EIGHT17_QFOUR_QONETWO_RETRY1_46_SOURCE_CONTROL_REVIEW_INACTIVE");
+ check("current review counts1774/1773/1772",req.expected_current_files===1774&&req.expected_gate_pins_rows===1773&&req.expected_immutable_approval_rows===1772);
+ check("current review exact four code hashes",eq(req.required_review_fields.approved_code_sha256,Object.fromEntries(["run_gate.py","runtime_helpers.py","restore_imports.py","consumer_runtime_hydrate.py"].map(n=>[n,by[n].sha256]))));
+ check("current review same scope limits and workflow",eq(req.required_review_fields.approved_scope,p.new_scope)&&eq(req.required_review_fields.approved_limits,p.limits)&&req.required_review_fields.approved_workflow_sha256===old.files["WORKFLOW.yml"]);
+ check("descriptor exactly file and sha256",eq(Object.keys(p.control_review).sort(),["file","sha256"])&&p.control_review.sha256===p.files["INDEPENDENT_CONTROL_REVIEW.json"]&&eq(req.control_review_descriptor_exact_fields,["file","sha256"]));
+ check("pins bind complete domain except self",eq(Object.keys(p.files).sort(),Object.keys(by).filter(n=>n!=="gate_pins.json").sort()));
+ for(const r of allRows)if(r.path!=="gate_pins.json")check("current pin "+r.path,p.files[r.path]===r.sha256&&r.mode==="100644");
+ const mapRows=allRows.filter(r=>!excluded.includes(r.path)).sort((a,b)=>a.path.localeCompare(b.path));
+ for(const name of ["SOURCE_MANIFEST.json","BODY_BINDINGS.json"]){const m=read(name);check("exact whole current map "+name,m.file_count===1774&&m.bound_row_count===1770&&eq(m.files,mapRows)&&eq(m.exclusions,excluded)&&m.files.every(r=>eq(Object.keys(r).sort(),["bytes","git_blob_sha1","mode","path","sha256"])));}
+ check("unchanged body reuse is explicit",eq(reuse,read("REUSED_BODY_BINDINGS.json").rows)&&reuse.every(r=>f[r.path]===undefined&&oldBy[r.path]&&eq(r,oldBy[r.path])));
+ const recipe=read("AUTHOR_DATA_BODY_INPUTS.json"),wanted=["gate_pins.json",...Object.keys(f).filter(n=>n!=="gate_pins.json").sort()];
+ check("deterministic current insertion-order contract",eq(recipe.paths,wanted)&&eq(Object.keys(f),wanted)&&recipe.insertion_order_required===true);
+ check("current DATA entrypoint is distinct from historical f2",read("AUTHOR_CHECK_INPUTS.json").entrypoint==="verifyQFourQOneTwoFence3Gate({files, reused_rows})");
+ check("historical f2 checker prefix retained verbatim",f["AUTHOR_DATA_CHECKER.js"].startsWith(f["prior/unactivated_f2/AUTHOR_DATA_CHECKER.js"])&&read("AUTHOR_CHECK_INPUTS.json").historical_f2_function_is_not_current_entrypoint===true);
+ const ready=read("CURRENT_NATIVE_READINESS.json"),oldReady=read("prior/unactivated_f2/CURRENT_NATIVE_READINESS.json"),readyInv={...ready,current_native_task:oldReady.current_native_task};
+ check("readiness changes only exact current task",eq(ready.current_native_task,claim)&&eq(readyInv,oldReady)&&ready.enabled===false&&ready.independent_current_control_review===null&&ready.live_claim_check===null);
+ check("historical f2 claim remains exact",read("NATIVE_CLAIM_HISTORY.json").prior.file==="prior/unactivated_f2/ACTUAL_NATIVE_CLAIM.json"&&read("NATIVE_CLAIM_HISTORY.json").current.task.fence===3);
+ check("old failed original never relabeled",read("AUTHORING_HISTORY.json").original_failure.run===51949006588&&read("AUTHORING_HISTORY.json").original_failure.QOneTwo_stages===0&&delta.native_proof_execution===0&&delta.original_provider_calls===0&&delta.ref_mutations===0);
+ const failed=checks.filter(x=>!x.passed);
+ return {schema:1,status:failed.length?"FAIL_AUTHOR_FENCE3_DATA_CHECKS":"PASS_AUTHOR_FENCE3_DATA_CHECKS_INACTIVE",check_count:checks.length,passed:checks.length-failed.length,failed,checks,baseline_commit:delta.baseline.commit,current_fence:3,scope:p.new_scope,limits:p.limits,current_files:1774,immutable_approval_rows:1772,changed_files:16,added_files:17,operative_controller_literal_changes:2,workflow_changes:0,source_changes:0,native_stage_changes:0,baseline_f2_author_report:"Preserved whole prior/unactivated_f2/AUTHOR_DATA_CHECKS.json; root independently reproduced all3640 predicates. Current report is a bounded authority-only verification, not a new independent full controls review.",actions:{Python_AST:0,controller:0,helpers:0,Lean:0,official_checker:0,model:0,original_provider:0,refs:0},independent_current_approval:false};
+}
