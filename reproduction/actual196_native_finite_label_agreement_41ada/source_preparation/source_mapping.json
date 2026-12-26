@@ -1,0 +1,84 @@
+{
+  "schema": "p196-native-finite-label-agreement-source-mapping-v1",
+  "source": {
+    "path": "NativeFiniteLabelAgreement.lean.txt",
+    "bytes": 9623,
+    "sha256": "d4fc9273b4193451e5aa65655e07a505766e4288cfc525ad03a8689fcb548832",
+    "git_blob": "032ddde338027fcf11298b26cd98f67d0b8621d0"
+  },
+  "existing_interfaces": [
+    {
+      "source": {
+        "path": "reference/PrefixAcceptanceContinuation.lean.txt",
+        "bytes": 17533,
+        "sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+        "git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd"
+      },
+      "symbol": "PrefixAgreement",
+      "excerpt": "def PrefixAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) : List (Fin 19) → Prop\n  | [] => ∀ a : Fin N, label (pool (.s [] a.val)) = Atom.s [] a\n  | q :: parent =>\n      PrefixAgreement pool label parent ∧\n      (∀ a : Fin N,\n        label (pool (.s (letters (q :: parent)) a.val)) =\n          Atom.s (letters (q :: parent)) a) ∧\n      (∀ a b : Fin N,\n        label (pool (.d a.val q.val b.val)) = Atom.d a q b)\n"
+    },
+    {
+      "source": {
+        "path": "reference/PrefixAcceptanceContinuation.lean.txt",
+        "bytes": 17533,
+        "sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+        "git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd"
+      },
+      "symbol": "AcceptanceAgreement",
+      "excerpt": "structure AcceptanceAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (rev : List (Fin 19)) (slot : Fin 11) : Prop where\n  prefix_keys : PrefixAgreement pool label rev\n  terminal : ∀ a : Fin N,\n    label (pool (.e a.val slot.val)) = Atom.e a slot\n  acceptance :\n    label (pool (.accept (letters rev) (nativeCenter slot))) =\n      Atom.accept (requestedSample rev slot)"
+    },
+    {
+      "source": {
+        "path": "reference/NativeLookupPoolTransport.lean.txt",
+        "bytes": 6763,
+        "sha256": "bbc2646384a63fa6433809b657691551a3b56ae4129c95e294178b0d5dc59959",
+        "git_blob": "32884fc9115771c4785d0ca0ecc64678369396e0"
+      },
+      "symbol": "checked_acceptance_same_assignment_transport",
+      "excerpt": "theorem checked_acceptance_same_assignment_transport {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop) (x : Nat → Nat → Fin N → Fin N → Prop)\n    (p q : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture p\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true)\n    (hpool : ObservedPoolAgreement p q observed)\n    (hkeys : AcceptanceAgreement q label rev slot)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N q cachedPrefixes cachedWords rev slot) ∧\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N q cachedPrefixes cachedWords rev slot) := by\n  exact checked_acceptance_same_assignment M rc x q label\n    cachedPrefixes cachedWords rev slot observed\n    ((checkCapture_pool_congr p q\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed hpool).symm.trans\n      hcheck)\n    hkeys old hold\n\n#print axioms checkCapture_pool_congr\n#print axioms checked_prefix_capture_transport\n#print axioms checked_acceptance_capture_transport\n#print axioms checked_acceptance_same_assignment_transport\n"
+    },
+    {
+      "source": {
+        "path": "reference/Init_Data_List_OfFn.lean.txt",
+        "bytes": 2942,
+        "sha256": "c5c7eb913e9c9c5a5b6cee73d3f73b8a887bf0260e9d48fb4c11dfb0cc093c0e",
+        "git_blob": "580fb21c667f5a92f92054bde746d9e4f5b9af6d"
+      },
+      "symbol": "List.mem_ofFn",
+      "excerpt": "theorem mem_ofFn {n} {f : Fin n → α} {a : α} : a ∈ ofFn f ↔ ∃ i, f i = a := by\n  constructor\n  · intro w\n    obtain ⟨i, h, rfl⟩ := getElem_of_mem w\n    exact ⟨⟨i, by simpa using h⟩, by simp⟩\n  · rintro ⟨i, rfl⟩\n    apply mem_of_getElem (i := i) <;> simp\n"
+    }
+  ],
+  "new_proof_steps": [
+    {
+      "helper": "checkBindings_sound",
+      "effect": "Unpack the exact Bool checks and carry each required row's supplied-label equality through list induction."
+    },
+    {
+      "helpers": [
+        "mem_states",
+        "mem_stateBindings",
+        "mem_transitionBindings",
+        "mem_terminalBindings"
+      ],
+      "effect": "Give explicit membership witnesses for every typed state/transition/terminal obligation."
+    },
+    {
+      "helper": "prefixAgreement_of_bindings",
+      "effect": "Induct on the same reversed request, retaining every parent and current-prefix key."
+    },
+    {
+      "endpoint": "checked_acceptance_label_agreement",
+      "effect": "Construct the existing AcceptanceAgreement fields from the complete expected list."
+    },
+    {
+      "endpoint": "checked_capture_preserves_same_assignment",
+      "effect": "Invoke the accepted transport endpoint with that derived agreement and all other original arguments unchanged."
+    }
+  ],
+  "no_new_semantics_definition": true,
+  "no_assumed_acceptance_agreement": true,
+  "no_new_label": true,
+  "cache_complete_scope": "All requested chain keys are checked even when cached; unrelated old cache keys remain governed by the old-CNF premise and external authenticity.",
+  "factored_scope": "No Factored import or InterpretsClause conclusion; future collector binding is separate.",
+  "formal_status": "UNCOMPILED_SOURCE_ONLY"
+}
