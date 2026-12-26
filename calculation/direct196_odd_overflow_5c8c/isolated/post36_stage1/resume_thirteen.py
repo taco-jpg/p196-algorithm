@@ -16,7 +16,7 @@ FAILED_MODULE = "P196.Direct196Overflow.AZeroForkOneNineNext"
 MODULES = tuple(json.loads("[\"P196.Direct196Overflow.AZeroZeroOneNineExit\",\"P196.Direct196Overflow.AZeroZeroOneNineBalance\",\"P196.Direct196Overflow.AZeroZeroOneNineTail\",\"P196.Direct196Overflow.AZeroZeroOneFullExit\",\"P196.Direct196Overflow.AZeroZeroOneNineRun\",\"P196.Direct196Overflow.AZeroFourteenNineForced\",\"P196.Direct196Overflow.AZeroFourteenNineForkFour\",\"P196.Direct196Overflow.AZeroFourteenNineForkNext\",\"P196.Direct196Overflow.AZeroFourteenNineForkZero\",\"P196.Direct196Overflow.AZeroForkZeroNineNext\",\"P196.Direct196Overflow.AZeroHighZeroUpperChain\",\"P196.Direct196Overflow.AZeroForkNineHighNext\",\"P196.Direct196Overflow.AZeroForkNineLowNext\"]"))
 NODE = "targets/12_AZeroForkNineLowNext/"
 META = ("artifact.original.json", "run.original.json", "job.original.json", "receipt.json")
-SOURCE_REPAIRS = tuple(json.loads("[[\"P196.Direct196Overflow.AZeroForkOneNineNext\",\"a50d5adf83a5cd9d8e22c63834a72e0ae0bba6346bb10f7a707fb09cd9ae51f0\",\"9a5faa3b445df128c1f4fd81fffdfd7c5638ce08282d8c06f130a03980f25c8f\"]]"))
+SOURCE_REPAIRS = tuple(json.loads("[[\"P196.Direct196Overflow.AZeroForkOneNineNext\",\"a50d5adf83a5cd9d8e22c63834a72e0ae0bba6346bb10f7a707fb09cd9ae51f0\",\"b8e4f5eca44f5d4ea52f8cf9ceef32739565dd6ee5d94817687f879ea1e2e663\"]]"))
 PROGRAM_INVERSE = {
     CONTROL + "/run.py": "7b94a2af9e5dfff19472d7b137cce7b496f95f9f1221aecca7a5d78ae69a472b",
     CONTROL + "/test_resume_twelve.py": "8f28c9fd478917ec7950adc159eb19bf31f69803fe0b450c1f8bb9601610758b",
@@ -150,7 +150,7 @@ def predecessor_policy(root, policy):
     original = read_json(path)
     current = copy.deepcopy(policy)
     descriptor = current.pop("resume_thirteen")
-    need(current["branch"] == "ci/direct196-resume13-bab28016-5c8c105226cc" and
+    need(current["branch"] == "ci/direct196-forkone-private-5288d7-5c8c105226cc" and
          original["branch"] == "ci/direct196-resume12-404c1512-5c8c105226cc",
          "exact reserved temporary ref and unchanged predecessor branch")
     current["branch"] = original["branch"]

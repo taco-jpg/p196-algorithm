@@ -100,6 +100,14 @@ private theorem next_delay (s t : State) (q : Nat)
   exact hx
 
 
+private theorem h_next_balance
+    (eta b d l : Nat)
+    (he : eta=0 ∨ eta=1) (hb : b≤1)
+    (hd : d=(5+9*eta+b)%10) (hl : l=eta) :
+    d+l=5+b := by
+  rcases he with rfl | rfl <;> omega
+
+
 theorem fork_one_first_nine :
     ∀ (s t : Nat → State) (a : Nat → Nat)
     (_ht : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -219,11 +227,9 @@ theorem fork_one_first_nine :
     · simpa [h.2.1,ah,etaOne] using hn
   have hd := next_delay (s 6) (t 6) (a 6) (ht 6 (by decide) (by decide)) h.1
   have bhi := (ht 6 (by decide) (by decide)).2.2.1
-  have hnext : (t 6).delay.toNat+(t 6).low = 5+(t 6).high := by
-    have ec : (s 6).high = 0 ∨ (s 6).high = 1 := by
-      have etaBound := h.2.2.1
-      omega
-    rcases ec with etaZero | etaOne <;> omega
+  have hnext : (t 6).delay.toNat+(t 6).low = 5+(t 6).high :=
+    h_next_balance (s 6).high (t 6).high (t 6).delay.toNat (t 6).low
+      etaCases bhi (by simpa only [ah] using hd) hl
   have gg := (next_growth (s 7) (t 7) (a 7)
     (ht 7 (by decide) (by decide))).trans g.1
   have gl : (t 7).low = 1 := by

@@ -6,7 +6,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[4]
 B = "calculation/direct196_odd_overflow_5c8c"
 CONTROL = ROOT / B / "isolated/post36_stage1"
-BRANCH = "ci/direct196-resume13-bab28016-5c8c105226cc"
+BRANCH = "ci/direct196-forkone-private-5288d7-5c8c105226cc"
 PRIOR_BRANCH = "ci/direct196-resume12-404c1512-5c8c105226cc"
 RETIRED = "research/direct196-a-suffix-outputs5-5c8c105226cc"
 ORIGINAL_POLICY = ROOT / B / "isolated/post17/policy.json"

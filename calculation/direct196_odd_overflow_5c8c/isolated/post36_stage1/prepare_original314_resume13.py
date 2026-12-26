@@ -432,7 +432,7 @@ def prepare(root, out, policy, policy_raw):
             current["repository"] == os.environ["GITHUB_REPOSITORY"] ==
                 policy["repository"] == "taco-jpg/p196-algorithm" and
             current["branch"] == os.environ["GITHUB_REF_NAME"] ==
-                "ci/direct196-resume13-bab28016-5c8c105226cc" and
+                "ci/direct196-forkone-private-5288d7-5c8c105226cc" and
             policy["branch"] == "research/direct196-a-suffix-outputs5-5c8c105226cc" and
             os.environ["GITHUB_RUN_ATTEMPT"] == "1" and
             sha(policy_raw) == os.environ["PINS_SHA256"] ==
