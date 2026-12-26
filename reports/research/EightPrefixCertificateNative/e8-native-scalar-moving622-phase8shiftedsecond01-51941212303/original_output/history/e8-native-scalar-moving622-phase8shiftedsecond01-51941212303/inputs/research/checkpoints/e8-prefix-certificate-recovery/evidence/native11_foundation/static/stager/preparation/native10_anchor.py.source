@@ -1,0 +1,104 @@
+def native10_anchor(spec, listed, base, bindings, intake):
+    """Bind the actual failed native10 master and its complete99 accepted prefix."""
+    a = spec["native10_anchor"]
+    ip, rp, mp, xp = (listed[a[k]] for k in ("input_plan","receipt","modules","execution"))
+    checked_file(ip,INPUT_PLAN_SHA,47666)
+    checked_file(rp,INPUT_RECEIPT_SHA,488785)
+    checked_file(mp,INPUT_MODULES_SHA,1788830)
+    checked_file(xp,NATIVE10_MASTER_SHA,3854002)
+    manifest_path = checked_file(listed[a["gate_manifest"]],NATIVE10_MANIFEST_SHA,345767)
+    failed_receipt_path = checked_file(listed[a["failed_target_receipt"]],NATIVE10_FAILED_RECEIPT_SHA,24373)
+    plan, receipt, modules, master = (read_json(x) for x in (ip,rp,mp,xp))
+    artifact = plan["transport_artifact"]
+    assert plan["intake_sha256"] == B00_SHA and plan["utility_sha256"] == UTILITY_SHA
+    assert receipt["status"] == INTAKE_STATUS and receipt["artifact"] == artifact
+    assert receipt["source_plan_sha256"] == digest(ip) and receipt["modules_sha256"] == digest(mp)
+    assert all(receipt[k] == 0 for k in ("compilers_invoked","checkers_invoked","graph_queries_invoked"))
+    assert artifact["source_commit"] == BASE_HEAD and artifact["source_tree"] == BASE_TREE
+    assert artifact["source_plan_sha256"] == BASE_PLAN_SHA
+    assert artifact["native_source_packet"]["bundle_sha256"] == BASE_BUNDLE_SHA
+    assert artifact["execution_sha256"] == digest(xp)
+    assert artifact["gate_manifest_sha256"] == digest(manifest_path)
+    assert master["schema"] == "e8-native-prefix-certificate-gate-v1"
+    assert master["source_commit"] == BASE_HEAD and master["source_tree"] == BASE_TREE
+    assert master["source_plan_sha256"] == BASE_PLAN_SHA
+    assert master["status"] == master["proof_gate_status"] == artifact["master_status"] == "failed"
+    full_order = base["target_order"]
+    assert len(full_order) == len(set(full_order)) == len(base["modules"]) == 102
+    assert sum(len(x["endpoints"]) for x in base["modules"].values()) == 107
+    order = full_order[:99]
+    assert full_order[99:] == [DATA4,TREE4,D4]
+    assert master["completed_targets"] == artifact["accepted_target_order"] == order
+    assert list(master["targets"]) == full_order[:100]
+    assert master["blocked_targets"] == full_order[100:] == [TREE4,D4]
+    assert set(artifact["accepted_targets"]) == set(order)
+    failed = read_json(failed_receipt_path)
+    assert failed == master["targets"][DATA4]
+    assert failed["module"] == DATA4 and failed["source_sha256"] == ORIGINAL_DATA4_SHA
+    assert failed["status"] == "failed" and failed["stage"] == "strict_compile"
+    assert failed["endpoints"] == [] and failed["completed_predecessors"] == order
+    assert failed["build"]["status"] == "failed" and failed["build"]["exit_code"] == -9
+    assert failed["build"]["wall_timeout"] is False and failed["build"]["cpu_limit_seconds"] == 1200
+    assert failed["build"]["log_sha256"] == hashlib.sha256(b"").hexdigest()
+    assert all(k not in failed for k in ("object_sha256","replay","audit","axiom_audit"))
+    assert master["new_source_bindings"] == base["modules"]
+    assert master["native_input_contract"] == base["native_input"]
+    for ak,pk in (("baseline_source_plan_sha256","source_plan_sha256"),
+                  ("baseline_intake_receipt_sha256","intake_receipt_sha256"),
+                  ("baseline_modules_sha256","modules_sha256"),
+                  ("baseline_pair_count","pairs")):
+        assert artifact[ak] == base["native_input"][pk]
+    previous = master["verified_import_bindings"]
+    assert len(previous) == base["native_input"]["pairs"] == 516
+    assert set(modules) == set(previous) | set(order) and not set(previous).intersection(order)
+    assert all(modules[k] == v for k,v in previous.items())
+    assert receipt["pairs"] == len(modules) == artifact["accepted_pair_count"] == 615
+    assert receipt["accepted_target_count"] == len(order) == 99
+    assert receipt["reused_existing_pair_count"] == len(previous) == 516
+    assert receipt["parent_master_status"] == master["status"] == "failed"
+    assert all(name not in modules for name in (DATA4,TREE4,D4))
+    for name in order:
+        item, got, target, wanted = base["modules"][name],modules[name],master["targets"][name],artifact["accepted_targets"][name]
+        assert got["source_sha256"] == item["sha256"] == target["source_sha256"] == wanted["source_sha256"]
+        assert got["object_sha256"] == target["object_sha256"] == wanted["object_sha256"]
+        assert got["imports"] == item["imports"] and got["endpoints"] == item["endpoints"]
+        assert target["status"] == "passed" and target["stage"] == "complete"
+        pv = got["provenance"]
+        assert pv["source_commit"] == BASE_HEAD and pv["source_tree"] == BASE_TREE
+        assert pv["master_sha256"] == digest(xp) and pv["target_receipt_sha256"] == wanted["receipt_sha256"]
+        assert pv["original_source_binding"] == item
+    assert all(bindings.get(name) == value for name,value in modules.items())
+    # Retain the original serial ancestry check. The fixed actual615 receipt is
+    # the required root; no fabricated all102 result or future parent is admitted.
+    root, seen, trail = intake, set(), []
+    for _ in range(64):
+        pp = at(root,"source_pins.json")
+        rr = at(root,"intake_receipt.json")
+        mm = at(root,"modules.json")
+        plan_here, receipt_here = read_json(pp),read_json(rr)
+        hs = (digest(pp),digest(rr),digest(mm))
+        assert hs[1] not in seen
+        seen.add(hs[1])
+        assert plan_here["intake_sha256"] == B00_SHA and plan_here["utility_sha256"] == UTILITY_SHA
+        assert receipt_here["status"] == INTAKE_STATUS and receipt_here["artifact"] == plan_here["transport_artifact"]
+        assert receipt_here["source_plan_sha256"] == hs[0] and receipt_here["modules_sha256"] == hs[2]
+        trail.append({"source_plan_sha256":hs[0],"receipt_sha256":hs[1],"modules_sha256":hs[2],"pairs":receipt_here["pairs"]})
+        if hs[1] == digest(rp):
+            assert hs == (digest(ip),digest(rp),digest(mp))
+            assert plan_here == plan and receipt_here == receipt
+            return {"anchor":trail[-1],"original_target_order":order,"ancestry":trail,
+                "original_planned_target_order":full_order,"original_failed_target":DATA4,
+                "original_blocked_targets":[TREE4,D4],"original_master_sha256":digest(xp),
+                "original_gate_manifest_sha256":digest(manifest_path),
+                "original_failed_target_receipt_sha256":digest(failed_receipt_path)}
+        art = plan_here["transport_artifact"]
+        parent = at(root,"parent_intake")
+        assert parent.is_dir() and not parent.is_symlink()
+        checked_file(at(parent,"source_pins.json"),art["baseline_source_plan_sha256"])
+        checked_file(at(parent,"intake_receipt.json"),art["baseline_intake_receipt_sha256"])
+        checked_file(at(parent,"modules.json"),art["baseline_modules_sha256"])
+        assert receipt_here["parent_intake_receipt_sha256"] == art["baseline_intake_receipt_sha256"]
+        parent_receipt = read_json(at(parent,"intake_receipt.json"))
+        assert receipt_here["chain_length"] == parent_receipt.get("chain_length",0)+1
+        root = parent
+    raise ValueError("Actual native10 ancestor not reached within original64 bound")
