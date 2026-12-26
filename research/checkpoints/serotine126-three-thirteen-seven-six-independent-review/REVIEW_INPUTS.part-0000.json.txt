@@ -1,0 +1,1901 @@
+{
+  "pair": "3f115a5e5785c1ecdc698727286893b4916f549a",
+  "source": {
+    "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+    "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+    "content": "import P196.Foundations.LychrelDigitSums\nimport P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal\n\nnamespace P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Standalone exclusion of an actual [3,13,*] row, then the SAME growing\npredecessor of an actual [7,6,11+5*b] row. The terminal bit b is bounded but\nnot selected. Width-five and width-six predecessor carry collisions remain\nexplicit. No earlier source-only chain or occurrence is assumed.\nSource construction only: independent review and native verification pending. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem growing_small_second_bound\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p) (hL : 2 ≤ L)\n    (hy0 : 1 ≤ y) (hy9 : y ≤ 9) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = y) :\n    nextColumns p L 1 ≤ y+9 := by\n  obtain ⟨hp0,_hl1⟩ := growing_head_small _ _ _ _ hy0 hy9\n    (growing_head p L y ha hg h0)\n  have hh := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he := growing_emission p L 1 ha (by omega) (by omega) hg\n  simp only [Nat.sub_self,hp0] at he\n  have hm := Nat.mod_lt (p 1 + carry p 1) (by decide : 0 < 10)\n  omega\n\nprivate theorem ng_0_0_three (x a h : Nat)\n    (hc : NgCell x 0 0 3 a h) : x = 1 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega\n\nprivate theorem ng_three_eleven_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (11+2*a) l h) :\n    x = 15+a ∧ l = 1 ∧ h = 1 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem ng_0_0_seven (x a h : Nat)\n    (hc : NgCell x 0 0 7 a h) : x = 3 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega\n\nprivate theorem ng_seven_two_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (2+4*a) l h) :\n    x = 11+2*a ∧ l = 1 ∧ h = 0 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_seven_two_second\n    (x l h j a : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (hh : h ≤ 1) (_hj : j ≤ 1) (ha : a ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : h = (x+j)/10)\n    (_hout : (x+1)%10 + (16+h)%10 = 2+4*a) :\n    a = 1 ∧ x = 9 ∧ l = 1 ∧ h = 0 ∧ j = 0 := by\n  have hacase : a = 0 ∨ a = 1 := by omega\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hacase with rfl | rfl <;> rcases hhcase with rfl | rfl\n  all_goals\n    simp only [Nat.mul_zero,Nat.mul_one,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at _hout\n    refine ⟨?_,?_,?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_seven_six_eleven_third\n    (x l h b : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (_hh : h ≤ 1) (hb : b ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11+5*b) :\n    x = 1+5*b ∧ l = 0 := by\n  have hbcase : b = 0 ∨ b = 1 := by omega\n  rcases hbcase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_⟩ <;> omega\n\ntheorem actual196_three_thirteen_impossible\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False := by\n  obtain ⟨a,L,hprev,ha,hL,_hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  by_cases hng : carry (columnSum a L) L = 0\n  · have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_three _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 3 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_three_eleven_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 13 ha (by omega) hng hl1 hh1 hout1)\n    have hglobal :=\n      P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail\n        (k-1) a L hprev hp0\n    have hcap := hglobal.1\n    rw [hp1] at hcap\n    omega\n  · have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry (columnSum a L) L = 1 := by omega\n    have hcap := growing_small_second_bound (columnSum a L) L 3 ha\n      (by omega) (by decide) (by decide) hg hout0\n    rw [hout1] at hcap\n    omega\n\nprivate theorem growing_seven_six_eleven_profile\n    (p : Nat → Nat) (L b : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (hb : b ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 7)\n    (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 11+5*b) :\n    p 0 = 16 ∧ p 1 = 9 ∧ p 2 = 1+5*b ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 7 (by decide) (by decide)\n    (growing_head p L 7 ha hg h0)\n  change p 0 = 16 at hp0\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have ht1 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using\n      (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have hb1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨_ha1,hp1,hl2,hh1,hh2⟩ := growing_seven_two_second\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 1\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (by decide) ht1 hb1 he1.symm\n  have ht2 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2] using\n      (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have hb2 := high_transition p L 2 ha (by omega)\n  rw [hh2] at hb2\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2,hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3⟩ := growing_seven_six_eleven_third\n    (p 2) (carry p 3) (carry p (L-3)) b\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hb ht2 hb2 he2.symm\n  exact ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩\n\ntheorem actual196_seven_six_eleven_affine_incoming_profile\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) := by\n  obtain ⟨a,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d (by omega) hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  have hout2 := (hcols 2 (by omega)).trans h2\n  have hnotng : carry (columnSum a L) L ≠ 0 := by\n    intro hng\n    have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_seven _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 7 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_seven_two_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 6 ha (by omega) hng hl1 hh1 hout1)\n    have hLW : L = W := by\n      simpa only [nextWidth,if_pos hng] using hwidth\n    exact actual196_three_thirteen_impossible (k-1) L a (by omega)\n      hprev (by omega) hp0 hp1\n  have hg : carry (columnSum a L) L = 1 := by\n    have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    omega\n  obtain ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩ :=\n    growing_seven_six_eleven_profile (columnSum a L) L b ha hL hb hg hout0 hout1 hout2\n  have hLW : L+1 = W := by\n    simpa only [nextWidth,if_neg hnotng] using hwidth\n  have hL5 : 5 ≤ L := by\n    by_cases hfour : L = 4\n    · have hs := columnSum_symmetric a L 1 (by omega)\n      have hi : L-1-1 = 2 := by omega\n      rw [hi,hp1,hp2] at hs\n      omega\n    · omega\n  have hW6 : 6 ≤ W := by omega\n  have hl0 : carry (columnSum a L) 0 = 0 := rfl\n  have hh3 := carry_bounded (columnSum a L) L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hfive : L = 5 → b = 1 ∧ carry (columnSum a L) (L-3) = 1 := by\n    intro hLfive\n    have heven := ha.2.2.2.2 2 (by omega) (by omega)\n    rw [hp2] at heven\n    have hb1 : b = 1 := by omega\n    have hi : L-3 = 2 := by omega\n    refine ⟨hb1,?_⟩\n    rw [hi]\n    exact hl2\n  have hsix : L = 6 → carry (columnSum a L) (L-3) = 0 := by\n    intro hLsix\n    have hi : L-3 = 3 := by omega\n    rw [hi]\n    exact hl3\n  have hbzero : b = 0 → 7 ≤ W := by\n    intro hb0\n    have hL6 : 6 ≤ L := by\n      by_cases hLfive : L = 5\n      · have hb1 := (hfive hLfive).1\n        omega\n      · omega\n    omega\n  refine ⟨hW6,hbzero,a,L,hprev,ha,hL5,hwidth,hcols,hg,hLW,\n    carry (columnSum a L) (L-3),hh3,?_,?_,?_,hfive,hsix⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2,hl3]\n  · simp only [hg,hh1,hh2]\n\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\n",
+    "api_git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0",
+    "bytes": 14929,
+    "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+    "git_blob_sha1": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+  },
+  "audit": {
+    "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+    "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+    "content": "import P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\n\nnamespace P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingAudit\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\nexample\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False := by\n  exact P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible k W d hk hcanon hW h0 h1\n\nexample\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) := by\n  exact P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile k W b d hk hcanon hW hb h0 h1 h2\n\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingAudit\n",
+    "api_git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb",
+    "bytes": 2180,
+    "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+    "git_blob_sha1": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb"
+  },
+  "api": {
+    "schema": "p196-source-api-bindings-v1",
+    "status": "SOURCE_ONLY_REVIEW_AND_NATIVE_PENDING",
+    "module": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile",
+    "source": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+    },
+    "audit": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+      "bytes": 2180,
+      "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+      "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb"
+    },
+    "ordered_public_endpoints": [
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile"
+    ],
+    "bindings": [
+      {
+        "fqn": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible",
+        "source_type_raw": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False ",
+        "audit_type_raw": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False ",
+        "type_trimmed": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False",
+        "type_raw_bytes": 177,
+        "type_trimmed_bytes": 171,
+        "arguments": [
+          "k",
+          "W",
+          "d",
+          "hk",
+          "hcanon",
+          "hW",
+          "h0",
+          "h1"
+        ],
+        "argument_count": 8,
+        "application": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible k W d hk hcanon hW h0 h1",
+        "source_origin": {
+          "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+          "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+          "bytes": 14929,
+          "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+          "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+        },
+        "audit_origin": {
+          "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+          "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+          "bytes": 2180,
+          "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+          "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb"
+        },
+        "raw_source_audit_equal": true
+      },
+      {
+        "fqn": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile",
+        "source_type_raw": "\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) ",
+        "audit_type_raw": "\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) ",
+        "type_trimmed": "(k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0)",
+        "type_raw_bytes": 1031,
+        "type_trimmed_bytes": 1025,
+        "arguments": [
+          "k",
+          "W",
+          "b",
+          "d",
+          "hk",
+          "hcanon",
+          "hW",
+          "hb",
+          "h0",
+          "h1",
+          "h2"
+        ],
+        "argument_count": 11,
+        "application": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile k W b d hk hcanon hW hb h0 h1 h2",
+        "source_origin": {
+          "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+          "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+          "bytes": 14929,
+          "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+          "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+        },
+        "audit_origin": {
+          "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+          "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+          "bytes": 2180,
+          "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+          "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb"
+        },
+        "raw_source_audit_equal": true
+      }
+    ],
+    "full_public_types": {
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile": "(k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0)"
+    },
+    "full_expanded_types": {
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible": "(k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile": "(k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0)"
+    },
+    "raw_public_types": {
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False ",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile": "\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) "
+    },
+    "raw_expanded_types": {
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False ",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile": "\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) "
+    },
+    "public_argument_counts": {
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible": 8,
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile": 11
+    },
+    "expanded_types_equal_public_declarations": true,
+    "native_acceptance": false
+  },
+  "reuse": {
+    "schema": "p196-three-thirteen-seven-six-reuse-dependencies-v1",
+    "source_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+    },
+    "audit_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+      "bytes": 2180,
+      "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+      "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb"
+    },
+    "direct_imports": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"
+    ],
+    "proof_author": "Incoming / incoming_repair_gate",
+    "initial_mathematical_suggestion": "Root95 supplied the [3,13] exclusion and selected [7,6,11+5*b] direction; Incoming checked and formalized the exact width/carry boundaries.",
+    "private_literal_reuse": {
+      "count": 15,
+      "donors": [
+        {
+          "name": "NgCell",
+          "text": "private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 172,
+          "sha256": "da3b0658f3e77e3ddbf168c8d3de8ea470c9f003fd6c02616827b2fc3fb4b1d3",
+          "git_blob": "911e12ff6f806ee4882355e2787e5def0d41addf"
+        },
+        {
+          "name": "ng_cell",
+          "text": "private theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 715,
+          "sha256": "5ef42228628a56d889054fbdfb42b760207e8a29b5b110564d99309c60379a77",
+          "git_blob": "d6a89ecadccb45a15781ca883f8c369a55fd1683"
+        },
+        {
+          "name": "GrowingHead",
+          "text": "private def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 122,
+          "sha256": "ab9d078bdd3a9a8f37a2239bc632c43a16345bf0f20122cab972dde3d29ae443",
+          "git_blob": "f62173b9584342001e1e7fff2eb5bcc3d433c43c"
+        },
+        {
+          "name": "growing_head",
+          "text": "private theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 520,
+          "sha256": "6aa89a88834f65a937e6e8248b0525164e33e41117f811c2c2b8be53a3b0c2bb",
+          "git_blob": "ea63e9f71876b42e8426306889448f16df307c84"
+        },
+        {
+          "name": "growing_emission",
+          "text": "private theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 515,
+          "sha256": "0c1f52f605b8783e51c54a34ca1bbb164c8fce9c11524b2a193eec31f0d7bb82",
+          "git_blob": "187a99c2a3fadfbf6450597705b2b8f655b4525e"
+        },
+        {
+          "name": "high_transition",
+          "text": "private theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 277,
+          "sha256": "94bb3f3ea737f7c0cbcbadb1e235e06577d50bbe45bbf9d29a1dae3ff98a49d9",
+          "git_blob": "beca80b0fc46eaedcf48e190e9542bacec66fb57"
+        },
+        {
+          "name": "same_canonical_columns",
+          "text": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 402,
+          "sha256": "59276b6d4b35b98c516cde0d3d5074c473c4a941e28fa66945eb59b4406bec95",
+          "git_blob": "5b4fdc627b0d10bf3eb164dc01956e277becf68f"
+        },
+        {
+          "name": "actual_predecessor",
+          "text": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm",
+          "origin": {
+            "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+            "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "nine_nine",
+          "bytes": 1508,
+          "sha256": "2d2a170d5a34ec6e7efea41cf22ef890ae74aced697fbe217e446a86da757ba5",
+          "git_blob": "94079b194bfea5404b193ca4c9599d7abefd2a5d"
+        },
+        {
+          "name": "growing_head_small",
+          "text": "private theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega",
+          "origin": {
+            "commit": "abc384d5dc7a2051b1069f44ef29a090791cc343",
+            "path": "research/checkpoints/serotine95-eleven-fourteen-one-incoming-obstruction/sources/ElevenFourteenOneIncomingObstruction.lean.txt",
+            "git_blob": "b990a4e82ac0b2c5c80307dcd2121191e98a10a0"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "eleven_one",
+          "bytes": 200,
+          "sha256": "2d44360d32a225823511e010c1e33440e6ed922ad0b49613ca166cf209a720be",
+          "git_blob": "5ffb740274bc0c143974b99837f9b724607430b8"
+        },
+        {
+          "name": "growing_small_second_bound",
+          "text": "private theorem growing_small_second_bound\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p) (hL : 2 ≤ L)\n    (hy0 : 1 ≤ y) (hy9 : y ≤ 9) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = y) :\n    nextColumns p L 1 ≤ y+9 := by\n  obtain ⟨hp0,_hl1⟩ := growing_head_small _ _ _ _ hy0 hy9\n    (growing_head p L y ha hg h0)\n  have hh := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he := growing_emission p L 1 ha (by omega) (by omega) hg\n  simp only [Nat.sub_self,hp0] at he\n  have hm := Nat.mod_lt (p 1 + carry p 1) (by decide : 0 < 10)\n  omega",
+          "origin": {
+            "commit": "abc384d5dc7a2051b1069f44ef29a090791cc343",
+            "path": "research/checkpoints/serotine95-eleven-fourteen-one-incoming-obstruction/sources/ElevenFourteenOneIncomingObstruction.lean.txt",
+            "git_blob": "b990a4e82ac0b2c5c80307dcd2121191e98a10a0"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "eleven_one",
+          "bytes": 572,
+          "sha256": "589af51d900ca8556441fed7da00c924d7dbf131942a602c6747f76ea01e4705",
+          "git_blob": "b8c43ae77da2fe7369acf977dc693d26237aac83"
+        },
+        {
+          "name": "ng_0_0_three",
+          "text": "private theorem ng_0_0_three (x a h : Nat)\n    (hc : NgCell x 0 0 3 a h) : x = 1 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega",
+          "origin": {
+            "commit": "48bdf86b186e0bd1fe66c1de04732a24f4b76ac4",
+            "path": "research/checkpoints/serotine126-three-four-four-incoming-obstruction/sources/ThreeFourFourIncomingObstruction.lean.txt",
+            "git_blob": "c82271a256fca3a429b18c7c68e1310f10b81eb0"
+          },
+          "status": "ACCEPTED_SOURCE_LITERAL_REUSE",
+          "source_key": "three_four",
+          "bytes": 160,
+          "sha256": "3726b87c493efec249870a2acf0bf0a2edc3caa14af4030a706e395fb1eafcc2",
+          "git_blob": "a3adbf3049173bb60ec0786c33a63ae088ba815f"
+        },
+        {
+          "name": "ng_three_eleven_second",
+          "text": "private theorem ng_three_eleven_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (11+2*a) l h) :\n    x = 15+a ∧ l = 1 ∧ h = 1 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega",
+          "origin": {
+            "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+            "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+            "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+          },
+          "status": "GENUINE_SOURCE_REVIEW_NATIVE_PENDING",
+          "source_key": "five",
+          "bytes": 323,
+          "sha256": "c97586b391c11ac9fe8ac957593d59fbb95181dc14bb8e959def24a2ff5287c6",
+          "git_blob": "f2d5d682c37c38152e887cb0a74e301481cf5f5e"
+        },
+        {
+          "name": "ng_0_0_seven",
+          "text": "private theorem ng_0_0_seven (x a h : Nat)\n    (hc : NgCell x 0 0 7 a h) : x = 3 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega",
+          "origin": {
+            "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+            "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+            "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+          },
+          "status": "GENUINE_SOURCE_REVIEW_NATIVE_PENDING",
+          "source_key": "five",
+          "bytes": 160,
+          "sha256": "cc78dffe5797ef57fbc794c5f2dffa495a8b7037d0cb61a54c4a261fc2c2e9b9",
+          "git_blob": "6cf4d141bf9ec7e714a5d5f3094a98970644d149"
+        },
+        {
+          "name": "ng_seven_two_second",
+          "text": "private theorem ng_seven_two_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (2+4*a) l h) :\n    x = 11+2*a ∧ l = 1 ∧ h = 0 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega",
+          "origin": {
+            "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+            "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+            "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+          },
+          "status": "GENUINE_SOURCE_REVIEW_NATIVE_PENDING",
+          "source_key": "five",
+          "bytes": 321,
+          "sha256": "3791b80cdee92ab4be4af272c8519be5a3eaf24a3a906231b405ce0f8654ad96",
+          "git_blob": "d5d1628788ed14d8457c8e731bb76f31e9fffd69"
+        },
+        {
+          "name": "growing_seven_two_second",
+          "text": "private theorem growing_seven_two_second\n    (x l h j a : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (hh : h ≤ 1) (_hj : j ≤ 1) (ha : a ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : h = (x+j)/10)\n    (_hout : (x+1)%10 + (16+h)%10 = 2+4*a) :\n    a = 1 ∧ x = 9 ∧ l = 1 ∧ h = 0 ∧ j = 0 := by\n  have hacase : a = 0 ∨ a = 1 := by omega\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hacase with rfl | rfl <;> rcases hhcase with rfl | rfl\n  all_goals\n    simp only [Nat.mul_zero,Nat.mul_one,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at _hout\n    refine ⟨?_,?_,?_,?_,?_⟩ <;> omega",
+          "origin": {
+            "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+            "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+            "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+          },
+          "status": "GENUINE_SOURCE_REVIEW_NATIVE_PENDING",
+          "source_key": "five",
+          "bytes": 593,
+          "sha256": "624b39e33a6e054ad6fd55dccc08f27e481c340350aa966bb187409004121683",
+          "git_blob": "24b4fbd1f88d80efa1387ee62f1ec301c818d9a1"
+        }
+      ],
+      "source_bodies": {
+        "nine_nine": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "bytes": 13193,
+          "sha256": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        },
+        "eleven_one": {
+          "commit": "abc384d5dc7a2051b1069f44ef29a090791cc343",
+          "path": "research/checkpoints/serotine95-eleven-fourteen-one-incoming-obstruction/sources/ElevenFourteenOneIncomingObstruction.lean.txt",
+          "bytes": 11987,
+          "sha256": "0007df3099c81e8f437e4f73493b5791e362b8b35c4b8cb9750baf9b3654e3f3",
+          "git_blob": "b990a4e82ac0b2c5c80307dcd2121191e98a10a0"
+        },
+        "three_four": {
+          "commit": "48bdf86b186e0bd1fe66c1de04732a24f4b76ac4",
+          "path": "research/checkpoints/serotine126-three-four-four-incoming-obstruction/sources/ThreeFourFourIncomingObstruction.lean.txt",
+          "bytes": 50198,
+          "sha256": "1ef40143e5aff08b76ef360d7b4392457e0669d0f7a31f552f8c9c0485fdd21e",
+          "git_blob": "c82271a256fca3a429b18c7c68e1310f10b81eb0"
+        },
+        "five": {
+          "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+          "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+          "bytes": 30981,
+          "sha256": "602325c98f9fc6759f41b2be52ec3b808529d7d56ffd762c2f7da4f0b0e5677f",
+          "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+        }
+      },
+      "accepted_original_sources": {
+        "nine_nine": {
+          "commit": "65e0f95568d814941f675dc5176766898e3a316a",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51951601528-1/ORIGINAL_ACCEPTANCE.json",
+          "bytes": 178500,
+          "sha256": "9bca6b05db8aef16e8f971c9bc2646b4e820ee390b22c81bc4efa1f2437c7af4",
+          "git_blob": "8b1fcc6d80ef3e4a37c50da718d3a44d951b11b8",
+          "original_identity": {
+            "head": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "run_id": 51951601528,
+            "job_id": 160624519643,
+            "run_attempt": 1
+          },
+          "original_cohort_status": "TRANSCRIPT_VALID_FULL_NATIVE_RESULT",
+          "original_partition": {
+            "accepted": [
+              "P196.Actual196NongrowthAdjacency.NineEighteenAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.EighteenEighteenAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.FourNineFourteenAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.FourteenThreeEightAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.TwelveSevenNineAffineIncomingProfile"
+            ],
+            "failed": [],
+            "incomplete_unaccepted": [],
+            "unattempted": []
+          },
+          "selected_module": "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile",
+          "accepted_record": {
+            "status": "STANDALONE_ACCEPTED_MODULE",
+            "module": "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile",
+            "source_commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+            "original_source_packet_commit": "1c7647c22f9f618f7bff205d45795ae978081083",
+            "source_sha256": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+            "source_bytes": 13193,
+            "object": {
+              "bytes": 1394328,
+              "sha256": "d826fa0414d0edfc27dcc1a3ca870fb4e037ff0ed3c6fb8590939366a8544aff"
+            },
+            "trace": null,
+            "canonical_replay_key": null,
+            "endpoints": [
+              "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile.actual196_nine_nine_affine_incoming_profile"
+            ],
+            "explicit_imported_types": 1,
+            "observed_axioms": {
+              "P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile.actual196_nine_nine_affine_incoming_profile": [
+                "Classical.choice",
+                "Quot.sound",
+                "propext"
+              ]
+            },
+            "stage_receipts": [
+              {
+                "name": "03-compile",
+                "sha256": "6af33b9d3a21d1408e1071d384ea3a62ad50f28a155e9b8a469ba46fc5ed8db6",
+                "status": "PASS"
+              },
+              {
+                "name": "03-replay",
+                "sha256": "23d751085d25856fcb29eaf7aa2ec6860642cd062ab710c06bd39f15e26ad596",
+                "status": "PASS"
+              },
+              {
+                "name": "03-audit",
+                "sha256": "5c63aa3c3cc9b57a65b96b0b48018cb26f554144fa67b05779625ff4ac697623",
+                "status": "PASS"
+              }
+            ],
+            "dependency_context_sha256": "07fdd5b420c3a800cf9e6d3cc7493e381fd036869bc6e2b1f28678482e0410c5",
+            "checker": {
+              "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+              "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+            },
+            "old_module_builds": 0,
+            "old_module_replays": 0,
+            "old_mathematical_credit": 0,
+            "canonical_verifier_invoked": false,
+            "ledger_written": false
+          },
+          "current_original_endpoint_requests": 0,
+          "current_native_replays": 0
+        },
+        "eleven_one": {
+          "commit": "eea1a0467886834dac78506cb7c320afca3bbe0f",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51961438920-1/ORIGINAL_ACCEPTANCE.json",
+          "bytes": 64399,
+          "sha256": "dc04d8b3361b6031a389a6547f49b02189083a33ca959d30542409b23029df52",
+          "git_blob": "99568a76a08f39584638b840d559b16cfc657421",
+          "original_identity": {
+            "head": "4df62814ad327a5ac9cbd5839b0b340d4d49ed96",
+            "run_id": 51961438920,
+            "job_id": 160655405263,
+            "run_attempt": 1
+          },
+          "original_cohort_status": "TRANSCRIPT_VALID_PARTIAL_NATIVE_RESULT",
+          "original_partition": {
+            "accepted": [
+              "P196.Actual196NongrowthAdjacency.ElevenFourteenZeroIncomingObstruction",
+              "P196.Actual196NongrowthAdjacency.ElevenFourteenOneIncomingObstruction"
+            ],
+            "failed": [
+              "P196.Actual196NongrowthAdjacency.FifteenTwoSevenAffineIncomingProfile"
+            ],
+            "incomplete_unaccepted": [],
+            "unattempted": [
+              "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction"
+            ]
+          },
+          "selected_module": "P196.Actual196NongrowthAdjacency.ElevenFourteenOneIncomingObstruction",
+          "accepted_record": {
+            "status": "STANDALONE_ACCEPTED_MODULE",
+            "module": "P196.Actual196NongrowthAdjacency.ElevenFourteenOneIncomingObstruction",
+            "source_commit": "4df62814ad327a5ac9cbd5839b0b340d4d49ed96",
+            "original_source_packet_commit": "9f7d06d29321a8d6d97cf64378a559310d64bb6a",
+            "source_sha256": "0007df3099c81e8f437e4f73493b5791e362b8b35c4b8cb9750baf9b3654e3f3",
+            "source_bytes": 11987,
+            "object": {
+              "bytes": 1077400,
+              "sha256": "c4c6e7074f8a0e584b1cc08075e8a67be46c0783a5277d81a0ce99739691f6ab"
+            },
+            "trace": null,
+            "canonical_replay_key": null,
+            "endpoints": [
+              "P196.Actual196NongrowthAdjacency.ElevenFourteenOneIncomingObstruction.actual196_eleven_fourteen_one_impossible"
+            ],
+            "explicit_imported_types": 1,
+            "observed_axioms": {
+              "P196.Actual196NongrowthAdjacency.ElevenFourteenOneIncomingObstruction.actual196_eleven_fourteen_one_impossible": [
+                "Classical.choice",
+                "Quot.sound",
+                "propext"
+              ]
+            },
+            "stage_receipts": [
+              {
+                "name": "02-compile",
+                "sha256": "195922f2824743c0ac2e123f3f64b53cc3a4039458520088e55622843847e060",
+                "status": "PASS"
+              },
+              {
+                "name": "02-replay",
+                "sha256": "18b123a52b47df2a4d9ae021a785c09356e69bcc2fc8917afb4c8682aafc8636",
+                "status": "PASS"
+              },
+              {
+                "name": "02-audit",
+                "sha256": "0c63412903b8a503b39d46369029f4f121094ccf2f2a416df00c34b6d84ef69a",
+                "status": "PASS"
+              }
+            ],
+            "dependency_context_sha256": "962093e40a1641944fe3f93405ad08c0479bd7b0755f8bb29036e3df741256f4",
+            "checker": {
+              "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+              "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+            },
+            "old_module_builds": 0,
+            "old_module_replays": 0,
+            "old_mathematical_credit": 0,
+            "canonical_verifier_invoked": false,
+            "ledger_written": false
+          },
+          "current_original_endpoint_requests": 0,
+          "current_native_replays": 0
+        },
+        "three_four": {
+          "commit": "81b04b6177610ace5174097e2e370919d8f29111",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51965385590-1/ORIGINAL_ACCEPTANCE.json",
+          "bytes": 183042,
+          "sha256": "5933fb147ca7339e9eb5a37a6ae959901d3361d637a3655b2452873655821896",
+          "git_blob": "cb6c3c3622705cf0cd7211f09121367814fbee16",
+          "original_identity": {
+            "head": "bda6834349bca46fe73503262309820cd64a463d",
+            "run_id": 51965385590,
+            "job_id": 160667835078,
+            "run_attempt": 1
+          },
+          "original_cohort_status": "TRANSCRIPT_VALID_FULL_NATIVE_RESULT",
+          "original_partition": {
+            "accepted": [
+              "P196.Actual196NongrowthAdjacency.ElevenFourteenTenIncomingObstruction",
+              "P196.Actual196NongrowthAdjacency.FifteenTwoSevenAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.TwoFourSevenAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction",
+              "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile"
+            ],
+            "failed": [],
+            "incomplete_unaccepted": [],
+            "unattempted": []
+          },
+          "selected_module": "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction",
+          "accepted_record": {
+            "status": "STANDALONE_ACCEPTED_MODULE",
+            "module": "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction",
+            "source_commit": "bda6834349bca46fe73503262309820cd64a463d",
+            "original_source_packet_commit": "6268906b87101f310c42e3c0a05b3d94b17aea33",
+            "source_sha256": "1ef40143e5aff08b76ef360d7b4392457e0669d0f7a31f552f8c9c0485fdd21e",
+            "source_bytes": 50198,
+            "object": {
+              "bytes": 4061184,
+              "sha256": "3e9d2b8fda9f7c182aaf56a9bb347b7763cda0efcd31e0fd8d5a571e3c564b0a"
+            },
+            "trace": null,
+            "canonical_replay_key": null,
+            "endpoints": [
+              "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction.actual196_three_four_four_impossible",
+              "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction.actual196_six_eight_nine_growing_incoming_profile"
+            ],
+            "explicit_imported_types": 2,
+            "observed_axioms": {
+              "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction.actual196_three_four_four_impossible": [
+                "Classical.choice",
+                "Quot.sound",
+                "propext"
+              ],
+              "P196.Actual196NongrowthAdjacency.ThreeFourFourIncomingObstruction.actual196_six_eight_nine_growing_incoming_profile": [
+                "Classical.choice",
+                "Quot.sound",
+                "propext"
+              ]
+            },
+            "stage_receipts": [
+              {
+                "name": "04-compile",
+                "sha256": "e430b819ff856d2e88897a2feb766e325aa0c107d842b5c582f46a355207d885",
+                "status": "PASS"
+              },
+              {
+                "name": "04-replay",
+                "sha256": "3875a656ba0fd7c02595ff0f5502f1dbe2eb6787e39f6e853e9acad1ee7bf5cb",
+                "status": "PASS"
+              },
+              {
+                "name": "04-audit",
+                "sha256": "a31aee146ae4a01546c343d31dd4bf05553a238e3abb6129a596eec0e5ed498d",
+                "status": "PASS"
+              }
+            ],
+            "dependency_context_sha256": "7be03a04f11029029e2e983249351e4ed2836eae15e833cbda8002689497d8d4",
+            "checker": {
+              "path": "/home/runner/work/_temp/r95-affine-nine-consumers-work/runtime-extraction/runtime/checker/.lake/build/bin/lean4checker",
+              "sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+            },
+            "old_module_builds": 0,
+            "old_module_replays": 0,
+            "old_mathematical_credit": 0,
+            "canonical_verifier_invoked": false,
+            "ledger_written": false
+          },
+          "current_original_endpoint_requests": 0,
+          "current_native_replays": 0
+        }
+      },
+      "source_reviewed_pending_donor": {
+        "source_key": "five",
+        "source_origin": {
+          "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+          "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+          "bytes": 30981,
+          "sha256": "602325c98f9fc6759f41b2be52ec3b808529d7d56ffd762c2f7da4f0b0e5677f",
+          "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+        },
+        "genuine_source_review": {
+          "commit": "2d7fe76047af394e2286841cad9dfe350f43d996",
+          "path": "research/checkpoints/serotine134-five-nine-nine-independent-review/COMBINED_REVIEW.json",
+          "bytes": 56386,
+          "sha256": "ae14a131348550026eeb4cbc6566918fb2a0bd19365e26eb0800b99d9536988a",
+          "git_blob": "2c665c5e7e9ea04218feb5519052602148eaa868"
+        },
+        "native_acceptance": false,
+        "imported": false,
+        "scope": "Only four exact private declarations are credited as literal source reuse. The public 12/17 endpoint and its downstream chain are not assumed or repeated."
+      }
+    },
+    "public_supplier": {
+      "fqn": "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail",
+      "source": {
+        "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+        "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+        "bytes": 3700,
+        "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+        "git_blob": "6fa560c3a352be635de2120f401c02814e53c0a3"
+      },
+      "used_projection": "columnSum a L 1 <= 10 on the exact same canonical predecessor with outer coefficient 1",
+      "original_binding": {
+        "expected": {
+          "module": "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal",
+          "run_id": 51904099539,
+          "run_attempt": 1,
+          "source_commit": "ad3b0a82e235f3117feb6e15bc2cee07360b8d79",
+          "original_source_packet_commit": "71cf94835520e1db66763f5e38db114c89311331",
+          "target_index": 2,
+          "source": {
+            "bytes": 3700,
+            "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+            "git_blob": "6fa560c3a352be635de2120f401c02814e53c0a3"
+          },
+          "audit": {
+            "bytes": 1156,
+            "sha256": "77da3022d2075d2ff2a9d86b3f7aae4ce5a7a3c7c84026a83e8172f5183418c7",
+            "git_blob": "ce794c7218c811e0f0eb13142023f903d6bc86db"
+          },
+          "imports": [
+            "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage"
+          ],
+          "source_imports": [
+            "P196.Actual196NongrowthAdjacency.OuterOneThreeColumnImage"
+          ],
+          "endpoints": [
+            "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_width",
+            "P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail"
+          ]
+        },
+        "original": {
+          "artifact_bytes": 6785198,
+          "artifact_id": 17895121699,
+          "artifact_sha256": "0a659abd54663805520237a4ee64fa5a9dae6f5f4b6f59429512474fa5dde77e",
+          "conclusion": "success",
+          "head_sha": "ad3b0a82e235f3117feb6e15bc2cee07360b8d79",
+          "job_id": 160474104469,
+          "metadata_checkpoint": "be54ebeb75896a471c15be32ca3b03a851d9c3ad",
+          "run_attempt": 1,
+          "run_id": 51904099539
+        },
+        "original_cohort_status": "STANDALONE_ACCEPTED_ALL_TARGETS",
+        "carrier": {
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "prefix": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier"
+        },
+        "archive": {
+          "bytes": 6785198,
+          "sha256": "0a659abd54663805520237a4ee64fa5a9dae6f5f4b6f59429512474fa5dde77e",
+          "computed_git_blob": "9852a964bfaf40d0867e5f7c42b4ef1badcee0ea",
+          "whole_blob_stored": false,
+          "original_artifact_acquisitions": {
+            "current": 1,
+            "prior": 0,
+            "total": 1
+          }
+        },
+        "intake_review": {
+          "commit": "8c471c131e596787ab9340c0d8e310776455409e",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/transport-outer-one-original/intake_result/INTAKE_REVIEW.json",
+          "bytes": 81486,
+          "sha256": "01bef9a6a7d4e222549f84fda1df929af0fecb8a39a7042b38eabbb4d3b25e84",
+          "git_blob": "ef32dc2122b422a77f559be0138a68bac221b350",
+          "local_file": "original-members/outer/INTAKE_REVIEW.json"
+        },
+        "intake_assertions": [
+          {
+            "path": [
+              "schema"
+            ],
+            "value": "p196-outer-one-original-byte-intake-review-v1"
+          },
+          {
+            "path": [
+              "status"
+            ],
+            "value": "ORIGINAL_BYTES_AND_SIX_NATIVE_RECEIPTS_VERIFIED"
+          },
+          {
+            "path": [
+              "checks_failed"
+            ],
+            "value": 0
+          },
+          {
+            "path": [
+              "blockers"
+            ],
+            "value": []
+          },
+          {
+            "path": [
+              "modules",
+              1,
+              "source"
+            ],
+            "value": {
+              "member": "actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+              "carrier_commit": "41cec6b853101d066174d6f075309020d51ec64a",
+              "carrier_path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+              "bytes": 3700,
+              "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+              "git_blob": "6fa560c3a352be635de2120f401c02814e53c0a3",
+              "crc32": "7705846b"
+            }
+          },
+          {
+            "path": [
+              "modules",
+              1,
+              "audit"
+            ],
+            "value": {
+              "member": "actual-imported-audits/ImportedAudit2.lean.txt",
+              "carrier_commit": "41cec6b853101d066174d6f075309020d51ec64a",
+              "carrier_path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-imported-audits/ImportedAudit2.lean.txt",
+              "bytes": 1156,
+              "sha256": "77da3022d2075d2ff2a9d86b3f7aae4ce5a7a3c7c84026a83e8172f5183418c7",
+              "git_blob": "ce794c7218c811e0f0eb13142023f903d6bc86db",
+              "crc32": "9c1d1edf"
+            }
+          },
+          {
+            "path": [
+              "modules",
+              1,
+              "object"
+            ],
+            "value": {
+              "member": "actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+              "carrier_commit": "41cec6b853101d066174d6f075309020d51ec64a",
+              "carrier_path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+              "bytes": 133256,
+              "sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13",
+              "git_blob": "a5781ded3a32013db58aa886fc6900e03aec0d59",
+              "crc32": "792da238"
+            }
+          },
+          {
+            "path": [
+              "original"
+            ],
+            "value": {
+              "artifact_bytes": 6785198,
+              "artifact_id": 17895121699,
+              "artifact_sha256": "0a659abd54663805520237a4ee64fa5a9dae6f5f4b6f59429512474fa5dde77e",
+              "conclusion": "success",
+              "head_sha": "ad3b0a82e235f3117feb6e15bc2cee07360b8d79",
+              "job_id": 160474104469,
+              "metadata_checkpoint": "be54ebeb75896a471c15be32ca3b03a851d9c3ad",
+              "run_attempt": 1,
+              "run_id": 51904099539
+            }
+          },
+          {
+            "path": [
+              "core_invocation",
+              "core_invocation"
+            ],
+            "value": 1
+          }
+        ],
+        "file_manifest": {
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/FILE_MANIFEST.json",
+          "bytes": 28104,
+          "sha256": "fbfee3259e3e09d2b5a3e1af215b0ceb10888e5e9abb5bee331b85476e2ee983",
+          "git_blob": "24b782a30bf3af81fbbc984468f25e2cc07bd774",
+          "local_file": "original-members/outer/FILE_MANIFEST.json"
+        },
+        "transport_receipt": {
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/TRANSPORT_RECEIPT.json",
+          "bytes": 3918,
+          "sha256": "b436c8377636ffbce1e84ad5a1fe26984b39e8345348947014302a529c8537d0",
+          "git_blob": "5edfc9b92ddee305bd9d92391a5632e19be55851",
+          "local_file": "original-members/outer/TRANSPORT_RECEIPT.json"
+        },
+        "members": [
+          {
+            "member": "artifact-bindings.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/artifact-bindings.json",
+            "bytes": 12870,
+            "sha256": "99dfab8ba86d35cc91661f3f1cdaab463db481381c187991959c35d14702a12e",
+            "git_blob": "4b7a0483a7c2f635048c8d1be435cf871fb27e35",
+            "local_file": "original-members/outer/artifact-bindings.json"
+          },
+          {
+            "member": "dependency-context.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/dependency-context.json",
+            "bytes": 3013,
+            "sha256": "42cd4a0890fe44709ffc1529407a8b6f413617609c6beb8fd7cf407040cb6be1",
+            "git_blob": "b73521609a65c152e0bec0675802efbdf3ef9881",
+            "local_file": "original-members/outer/dependency-context.json"
+          },
+          {
+            "member": "actual-run-identity.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-run-identity.json",
+            "bytes": 301,
+            "sha256": "837bfc8c01a24d680680cab9b29fa52e813d7872d2bcbe00ab2421a8ac8ef13a",
+            "git_blob": "427a698a19a688de2a228070f240e02f3821b64d",
+            "local_file": "original-members/outer/actual-run-identity.json"
+          },
+          {
+            "member": "native-attempt-result.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/native-attempt-result.json",
+            "bytes": 1596,
+            "sha256": "ac86ee614140a90a7535850d4d233ffb9f4d95c99f52a5520066271439cd64a8",
+            "git_blob": "b6eac31281fdf8883b3bb85de75be08c34ae7ae1",
+            "local_file": "original-members/outer/native-attempt-result.json"
+          },
+          {
+            "member": "accepted-targets.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/accepted-targets.json",
+            "bytes": 6241,
+            "sha256": "9e1e3dd483e81a8241a265fab0233a7568a63ced0933e66d78396ac9f20e920a",
+            "git_blob": "9535ffb5337fbae98f45250d9a4e4cb7b0cf704f",
+            "local_file": "original-members/outer/accepted-targets.json"
+          },
+          {
+            "member": "actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+            "bytes": 3700,
+            "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+            "git_blob": "6fa560c3a352be635de2120f401c02814e53c0a3",
+            "local_file": "original-members/outer/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean"
+          },
+          {
+            "member": "actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+            "bytes": 133256,
+            "sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13",
+            "git_blob": "a5781ded3a32013db58aa886fc6900e03aec0d59",
+            "local_file": "original-members/outer/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean"
+          },
+          {
+            "member": "actual-imported-audits/ImportedAudit2.lean.txt",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-imported-audits/ImportedAudit2.lean.txt",
+            "bytes": 1156,
+            "sha256": "77da3022d2075d2ff2a9d86b3f7aae4ce5a7a3c7c84026a83e8172f5183418c7",
+            "git_blob": "ce794c7218c811e0f0eb13142023f903d6bc86db",
+            "local_file": "original-members/outer/actual-imported-audits/ImportedAudit2.lean.txt"
+          },
+          {
+            "member": "accepted-modules/P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/accepted-modules/P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.json",
+            "bytes": 2034,
+            "sha256": "5f09f3eeccf79308ab6b28a88507bc0f618a5c2c5b7907d5fae58eddaa525c89",
+            "git_blob": "6a1387b7a1d8ea197137852c012cb815a30ee83a",
+            "local_file": "original-members/outer/accepted-modules/P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.json"
+          },
+          {
+            "member": "stages/02-compile.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-compile.json",
+            "bytes": 3015,
+            "sha256": "b5f2d0cf2e45106396a8b3b81e120e6858737b8ae4e645b5d48140bd9eb26765",
+            "git_blob": "8de7713c6c7f511172d19b9a1fa70fab9a830c90",
+            "local_file": "original-members/outer/stages/02-compile.json"
+          },
+          {
+            "member": "stages/02-compile.started.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-compile.started.json",
+            "bytes": 2020,
+            "sha256": "1a7f8a2fd5639e83582d19e4deefa116bdca253d8989c72b0eb5b25010572b16",
+            "git_blob": "6cfc8e98ad68a2f2f7ae26e0d97150e62af12df4",
+            "local_file": "original-members/outer/stages/02-compile.started.json"
+          },
+          {
+            "member": "logs/02-compile.log",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/logs/02-compile.log",
+            "bytes": 272,
+            "sha256": "cb64f25e57322bb4bf5966326d8e7689753899fb991f6e1f40a6f79109f14f52",
+            "git_blob": "2588852c8114f708dbfeebdad1f81bc2ecb2419d",
+            "local_file": "original-members/outer/logs/02-compile.log"
+          },
+          {
+            "member": "stages/02-replay.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-replay.json",
+            "bytes": 2973,
+            "sha256": "305eba56de62ddb2adbfbc16d7562246ec171d81e99abdc386bb820aeef6da8b",
+            "git_blob": "803e4f878d97160d0bb0ff25bbca942962ca7a33",
+            "local_file": "original-members/outer/stages/02-replay.json"
+          },
+          {
+            "member": "stages/02-replay.started.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-replay.started.json",
+            "bytes": 1976,
+            "sha256": "22639e596bae001ead65b0f1e8b96c1072b1436d6fe9c6cb803cb70984155568",
+            "git_blob": "f0c6514654a5dabdbb4311dfab9d23ab25f77b20",
+            "local_file": "original-members/outer/stages/02-replay.started.json"
+          },
+          {
+            "member": "logs/02-replay.log",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/logs/02-replay.log",
+            "bytes": 67,
+            "sha256": "116b778ae3f4205418be7cadd8c3a8f1f44161840bb26cc011caf537a8d1b0b7",
+            "git_blob": "f90f1331ee63debcc03cff80e71ff751dfd483be",
+            "local_file": "original-members/outer/logs/02-replay.log"
+          },
+          {
+            "member": "stages/02-audit.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-audit.json",
+            "bytes": 3001,
+            "sha256": "4b7f347d2238b9f591b72a53c080e2bc67973c17b3910d89fa768bd401154103",
+            "git_blob": "52e62319cb8daa2df4c670ca4125df7f90a3e8f0",
+            "local_file": "original-members/outer/stages/02-audit.json"
+          },
+          {
+            "member": "stages/02-audit.started.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-audit.started.json",
+            "bytes": 2004,
+            "sha256": "4a5f415062846a878c64bab0d49bcf965ecc12f3e0bb5b0b3aa436f2b61cf423",
+            "git_blob": "1de0850eda2e7e6bbb3a362032d4fbd2ae5475f2",
+            "local_file": "original-members/outer/stages/02-audit.started.json"
+          },
+          {
+            "member": "logs/02-audit.log",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/logs/02-audit.log",
+            "bytes": 272,
+            "sha256": "cb64f25e57322bb4bf5966326d8e7689753899fb991f6e1f40a6f79109f14f52",
+            "git_blob": "2588852c8114f708dbfeebdad1f81bc2ecb2419d",
+            "local_file": "original-members/outer/logs/02-audit.log"
+          }
+        ],
+        "source_member": {
+          "member": "actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean",
+          "bytes": 3700,
+          "sha256": "e66e4e7a630bc1c04b75a97d46e5d2015cda7763109ef114f685743d0bd9a699",
+          "git_blob": "6fa560c3a352be635de2120f401c02814e53c0a3",
+          "local_file": "original-members/outer/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.lean"
+        },
+        "object": {
+          "member": "actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean",
+          "bytes": 133256,
+          "sha256": "aa92855fcc6c9edbcefa2694396ba6b89add412703854735ba6e8d44a744fe13",
+          "git_blob": "a5781ded3a32013db58aa886fc6900e03aec0d59",
+          "local_file": "original-members/outer/actual-target-files/P196/Actual196NongrowthAdjacency/Actual196OuterOneGlobal.olean"
+        },
+        "audit_member": {
+          "member": "actual-imported-audits/ImportedAudit2.lean.txt",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-imported-audits/ImportedAudit2.lean.txt",
+          "bytes": 1156,
+          "sha256": "77da3022d2075d2ff2a9d86b3f7aae4ce5a7a3c7c84026a83e8172f5183418c7",
+          "git_blob": "ce794c7218c811e0f0eb13142023f903d6bc86db",
+          "local_file": "original-members/outer/actual-imported-audits/ImportedAudit2.lean.txt"
+        },
+        "accepted_module": {
+          "member": "accepted-modules/P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.json",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/accepted-modules/P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.json",
+          "bytes": 2034,
+          "sha256": "5f09f3eeccf79308ab6b28a88507bc0f618a5c2c5b7907d5fae58eddaa525c89",
+          "git_blob": "6a1387b7a1d8ea197137852c012cb815a30ee83a",
+          "local_file": "original-members/outer/accepted-modules/P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.json"
+        },
+        "manifest": {
+          "member": "artifact-bindings.json",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/artifact-bindings.json",
+          "bytes": 12870,
+          "sha256": "99dfab8ba86d35cc91661f3f1cdaab463db481381c187991959c35d14702a12e",
+          "git_blob": "4b7a0483a7c2f635048c8d1be435cf871fb27e35",
+          "local_file": "original-members/outer/artifact-bindings.json"
+        },
+        "dependency_context": {
+          "member": "dependency-context.json",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/dependency-context.json",
+          "bytes": 3013,
+          "sha256": "42cd4a0890fe44709ffc1529407a8b6f413617609c6beb8fd7cf407040cb6be1",
+          "git_blob": "b73521609a65c152e0bec0675802efbdf3ef9881",
+          "local_file": "original-members/outer/dependency-context.json"
+        },
+        "run_identity": {
+          "member": "actual-run-identity.json",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/actual-run-identity.json",
+          "bytes": 301,
+          "sha256": "837bfc8c01a24d680680cab9b29fa52e813d7872d2bcbe00ab2421a8ac8ef13a",
+          "git_blob": "427a698a19a688de2a228070f240e02f3821b64d",
+          "local_file": "original-members/outer/actual-run-identity.json"
+        },
+        "native_result": {
+          "member": "native-attempt-result.json",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/native-attempt-result.json",
+          "bytes": 1596,
+          "sha256": "ac86ee614140a90a7535850d4d233ffb9f4d95c99f52a5520066271439cd64a8",
+          "git_blob": "b6eac31281fdf8883b3bb85de75be08c34ae7ae1",
+          "local_file": "original-members/outer/native-attempt-result.json"
+        },
+        "cohort_receipt": {
+          "member": "accepted-targets.json",
+          "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+          "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/accepted-targets.json",
+          "bytes": 6241,
+          "sha256": "9e1e3dd483e81a8241a265fab0233a7568a63ced0933e66d78396ac9f20e920a",
+          "git_blob": "9535ffb5337fbae98f45250d9a4e4cb7b0cf704f",
+          "local_file": "original-members/outer/accepted-targets.json"
+        },
+        "stage_receipts": [
+          {
+            "member": "stages/02-compile.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-compile.json",
+            "bytes": 3015,
+            "sha256": "b5f2d0cf2e45106396a8b3b81e120e6858737b8ae4e645b5d48140bd9eb26765",
+            "git_blob": "8de7713c6c7f511172d19b9a1fa70fab9a830c90",
+            "local_file": "original-members/outer/stages/02-compile.json"
+          },
+          {
+            "member": "stages/02-replay.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-replay.json",
+            "bytes": 2973,
+            "sha256": "305eba56de62ddb2adbfbc16d7562246ec171d81e99abdc386bb820aeef6da8b",
+            "git_blob": "803e4f878d97160d0bb0ff25bbca942962ca7a33",
+            "local_file": "original-members/outer/stages/02-replay.json"
+          },
+          {
+            "member": "stages/02-audit.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-audit.json",
+            "bytes": 3001,
+            "sha256": "4b7f347d2238b9f591b72a53c080e2bc67973c17b3910d89fa768bd401154103",
+            "git_blob": "52e62319cb8daa2df4c670ca4125df7f90a3e8f0",
+            "local_file": "original-members/outer/stages/02-audit.json"
+          }
+        ],
+        "stage_started": [
+          {
+            "member": "stages/02-compile.started.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-compile.started.json",
+            "bytes": 2020,
+            "sha256": "1a7f8a2fd5639e83582d19e4deefa116bdca253d8989c72b0eb5b25010572b16",
+            "git_blob": "6cfc8e98ad68a2f2f7ae26e0d97150e62af12df4",
+            "local_file": "original-members/outer/stages/02-compile.started.json"
+          },
+          {
+            "member": "stages/02-replay.started.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-replay.started.json",
+            "bytes": 1976,
+            "sha256": "22639e596bae001ead65b0f1e8b96c1072b1436d6fe9c6cb803cb70984155568",
+            "git_blob": "f0c6514654a5dabdbb4311dfab9d23ab25f77b20",
+            "local_file": "original-members/outer/stages/02-replay.started.json"
+          },
+          {
+            "member": "stages/02-audit.started.json",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/stages/02-audit.started.json",
+            "bytes": 2004,
+            "sha256": "4a5f415062846a878c64bab0d49bcf965ecc12f3e0bb5b0b3aa436f2b61cf423",
+            "git_blob": "1de0850eda2e7e6bbb3a362032d4fbd2ae5475f2",
+            "local_file": "original-members/outer/stages/02-audit.started.json"
+          }
+        ],
+        "stage_logs": [
+          {
+            "member": "logs/02-compile.log",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/logs/02-compile.log",
+            "bytes": 272,
+            "sha256": "cb64f25e57322bb4bf5966326d8e7689753899fb991f6e1f40a6f79109f14f52",
+            "git_blob": "2588852c8114f708dbfeebdad1f81bc2ecb2419d",
+            "local_file": "original-members/outer/logs/02-compile.log"
+          },
+          {
+            "member": "logs/02-replay.log",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/logs/02-replay.log",
+            "bytes": 67,
+            "sha256": "116b778ae3f4205418be7cadd8c3a8f1f44161840bb26cc011caf537a8d1b0b7",
+            "git_blob": "f90f1331ee63debcc03cff80e71ff751dfd483be",
+            "local_file": "original-members/outer/logs/02-replay.log"
+          },
+          {
+            "member": "logs/02-audit.log",
+            "commit": "41cec6b853101d066174d6f075309020d51ec64a",
+            "path": "research/checkpoints/serotine95-outer-one-native-gate/evidence/run-51904099539-1/original-byte-carrier/members/logs/02-audit.log",
+            "bytes": 272,
+            "sha256": "cb64f25e57322bb4bf5966326d8e7689753899fb991f6e1f40a6f79109f14f52",
+            "git_blob": "2588852c8114f708dbfeebdad1f81bc2ecb2419d",
+            "local_file": "original-members/outer/logs/02-audit.log"
+          }
+        ],
+        "trace": null,
+        "canonical_replay_key": null
+      }
+    },
+    "foundation_original_bindings": {
+      "commit": "2da493a19ff5a40ebb941d0f03260ba879bf63c1",
+      "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/INTAKE.json",
+      "bytes": 3362,
+      "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924",
+      "git_blob": "31d652a462b43c22acae14f94651c06764c2b41b",
+      "binding": {
+        "schema": "p196-r134-foundation-selected-original-intake-v1",
+        "archive": {
+          "file": "original92-actual-evidence.tar.gz",
+          "git_blob": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+          "bytes": 5577941,
+          "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8",
+          "source_commit": "a082a2560803c28970e9e931f28af6fbc3590ba7",
+          "evidence_commit": "37e939127d4b814595dfe62a9826050ade0133ec",
+          "manifest_file": "original92_SHA256SUMS.json",
+          "manifest_git_blob": "9774d37c27055bf6448d8563eaf72d4535e70341",
+          "manifest_bytes": 11100,
+          "manifest_sha256": "83709947acb7a730df7d421f6b8e70a81fd6fb62df5d7c5fa7275ec37c429dba",
+          "original_pinned_members": 66
+        },
+        "foundation_acceptance": {
+          "file": "original-foundation-acceptance.json",
+          "git_blob": "3f9e0ac8e7b560815d66ffa1e8ae2dcbe2ae016e",
+          "bytes": 226922,
+          "sha256": "ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd",
+          "carrier_commit": "dd7e4c724003270a568657e489eaad1923d8496b",
+          "original_path": "research/checkpoints/serotine11-entry-refinements-20261224/verification/hosted_gate_003_lean_environment/accepted-records/ec4449b761cf8185e8218460f5f99657c95d47f28fab7ebf5fa791b387bd69cd.json.txt",
+          "expected_entry": {
+            "module": "P196.Foundations.LychrelDigitSums",
+            "accepted_kernel_key": "24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7",
+            "evidence": "A6 original ledger",
+            "files": [
+              {
+                "bytes": 218799,
+                "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+                "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+                "local_path": "/workspace/scratch/4b38b451f007/p196_nonfull_b/dependency_recovery/gate5_verified/lean/P196/Foundations/LychrelDigitSums.lean",
+                "storage": "identical durable cache file"
+              },
+              {
+                "bytes": 13922984,
+                "path": "lean/P196/Foundations/LychrelDigitSums.olean",
+                "sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+                "local_path": "/workspace/scratch/4b38b451f007/p196_nonfull_b/dependency_recovery/gate5_verified/lean/P196/Foundations/LychrelDigitSums.olean",
+                "storage": "identical durable cache file"
+              },
+              {
+                "bytes": 24198,
+                "path": "lean/P196/Foundations/LychrelDigitSums.trace",
+                "sha256": "9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea",
+                "local_path": "/workspace/scratch/4b38b451f007/p196_nonfull_b/dependency_recovery/gate5_verified/lean/P196/Foundations/LychrelDigitSums.trace",
+                "storage": "identical durable cache file"
+              }
+            ]
+          }
+        },
+        "original_provider": {
+          "git_blob": "e969a2dce43251a5076fdee82d5aaaca212e3c95",
+          "bytes": 21943,
+          "sha256": "ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
+        },
+        "selected_old_modules": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "unused_original_f9_not_restored": true,
+        "old_module_builds": 0,
+        "old_module_replays": 0,
+        "old_mathematical_credit": 0,
+        "synthetic_trace_files": 0,
+        "synthetic_ledger_entries": 0,
+        "historical_archive_project_modules": [
+          "P196.Foundations.LychrelDigitSums",
+          "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+        ],
+        "unused_original_prefix_not_restored": true
+      }
+    },
+    "source_review_pending": true,
+    "native_acceptance": false,
+    "original_acquisition_or_replay_actions": 0
+  },
+  "assembly": {
+    "schema": "p196-literal-source-assembly-v1",
+    "source_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+    },
+    "header": "import P196.Foundations.LychrelDigitSums\nimport P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal\n\nnamespace P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Standalone exclusion of an actual [3,13,*] row, then the SAME growing\npredecessor of an actual [7,6,11+5*b] row. The terminal bit b is bounded but\nnot selected. Width-five and width-six predecessor carry collisions remain\nexplicit. No earlier source-only chain or occurrence is assumed.\nSource construction only: independent review and native verification pending. -/\n\n",
+    "ordered_donors": [
+      {
+        "name": "NgCell",
+        "text": "private def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "ng_cell",
+        "text": "private theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "GrowingHead",
+        "text": "private def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "growing_head",
+        "text": "private theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "growing_emission",
+        "text": "private theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "high_transition",
+        "text": "private theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "same_canonical_columns",
+        "text": "private theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "actual_predecessor",
+        "text": "private theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm",
+        "origin": {
+          "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+          "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+          "git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332"
+        }
+      },
+      {
+        "name": "growing_head_small",
+        "text": "private theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega",
+        "origin": {
+          "commit": "abc384d5dc7a2051b1069f44ef29a090791cc343",
+          "path": "research/checkpoints/serotine95-eleven-fourteen-one-incoming-obstruction/sources/ElevenFourteenOneIncomingObstruction.lean.txt",
+          "git_blob": "b990a4e82ac0b2c5c80307dcd2121191e98a10a0"
+        }
+      },
+      {
+        "name": "growing_small_second_bound",
+        "text": "private theorem growing_small_second_bound\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p) (hL : 2 ≤ L)\n    (hy0 : 1 ≤ y) (hy9 : y ≤ 9) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = y) :\n    nextColumns p L 1 ≤ y+9 := by\n  obtain ⟨hp0,_hl1⟩ := growing_head_small _ _ _ _ hy0 hy9\n    (growing_head p L y ha hg h0)\n  have hh := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have he := growing_emission p L 1 ha (by omega) (by omega) hg\n  simp only [Nat.sub_self,hp0] at he\n  have hm := Nat.mod_lt (p 1 + carry p 1) (by decide : 0 < 10)\n  omega",
+        "origin": {
+          "commit": "abc384d5dc7a2051b1069f44ef29a090791cc343",
+          "path": "research/checkpoints/serotine95-eleven-fourteen-one-incoming-obstruction/sources/ElevenFourteenOneIncomingObstruction.lean.txt",
+          "git_blob": "b990a4e82ac0b2c5c80307dcd2121191e98a10a0"
+        }
+      },
+      {
+        "name": "ng_0_0_three",
+        "text": "private theorem ng_0_0_three (x a h : Nat)\n    (hc : NgCell x 0 0 3 a h) : x = 1 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega",
+        "origin": {
+          "commit": "48bdf86b186e0bd1fe66c1de04732a24f4b76ac4",
+          "path": "research/checkpoints/serotine126-three-four-four-incoming-obstruction/sources/ThreeFourFourIncomingObstruction.lean.txt",
+          "git_blob": "c82271a256fca3a429b18c7c68e1310f10b81eb0"
+        }
+      },
+      {
+        "name": "ng_three_eleven_second",
+        "text": "private theorem ng_three_eleven_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (11+2*a) l h) :\n    x = 15+a ∧ l = 1 ∧ h = 1 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega",
+        "origin": {
+          "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+          "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+          "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+        }
+      },
+      {
+        "name": "ng_0_0_seven",
+        "text": "private theorem ng_0_0_seven (x a h : Nat)\n    (hc : NgCell x 0 0 7 a h) : x = 3 ∧ a = 0 ∧ h = 1 := by\n  rcases hc with ⟨hx, ha, hh, hl, hu, he⟩\n  omega",
+        "origin": {
+          "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+          "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+          "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+        }
+      },
+      {
+        "name": "ng_seven_two_second",
+        "text": "private theorem ng_seven_two_second\n    (x l h a : Nat) (ha : a ≤ 1)\n    (hn : NgCell x 0 1 (2+4*a) l h) :\n    x = 11+2*a ∧ l = 1 ∧ h = 0 := by\n  rcases hn with ⟨_hx,_hl,_hh,_hlo,_hhi,_he⟩\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_,?_⟩ <;> omega",
+        "origin": {
+          "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+          "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+          "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+        }
+      },
+      {
+        "name": "growing_seven_two_second",
+        "text": "private theorem growing_seven_two_second\n    (x l h j a : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (hh : h ≤ 1) (_hj : j ≤ 1) (ha : a ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : h = (x+j)/10)\n    (_hout : (x+1)%10 + (16+h)%10 = 2+4*a) :\n    a = 1 ∧ x = 9 ∧ l = 1 ∧ h = 0 ∧ j = 0 := by\n  have hacase : a = 0 ∨ a = 1 := by omega\n  have hhcase : h = 0 ∨ h = 1 := by omega\n  rcases hacase with rfl | rfl <;> rcases hhcase with rfl | rfl\n  all_goals\n    simp only [Nat.mul_zero,Nat.mul_one,Nat.add_zero,Nat.reduceAdd,Nat.reduceMod] at _hout\n    refine ⟨?_,?_,?_,?_,?_⟩ <;> omega",
+        "origin": {
+          "commit": "e4f23b3ad00514e61411bec5047c9d4090eaa231",
+          "path": "research/checkpoints/serotine126-five-nine-nine-incoming-profile/sources/FiveNineNineIncomingProfile.lean.txt",
+          "git_blob": "2c68bc0c1a7656bd0484370132637975fbef40cf"
+        }
+      }
+    ],
+    "donor_separator": "\n\n",
+    "suffix": "\n\nprivate theorem growing_seven_six_eleven_third\n    (x l h b : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (_hh : h ≤ 1) (hb : b ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11+5*b) :\n    x = 1+5*b ∧ l = 0 := by\n  have hbcase : b = 0 ∨ b = 1 := by omega\n  rcases hbcase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_⟩ <;> omega\n\ntheorem actual196_three_thirteen_impossible\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False := by\n  obtain ⟨a,L,hprev,ha,hL,_hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  by_cases hng : carry (columnSum a L) L = 0\n  · have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_three _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 3 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_three_eleven_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 13 ha (by omega) hng hl1 hh1 hout1)\n    have hglobal :=\n      P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail\n        (k-1) a L hprev hp0\n    have hcap := hglobal.1\n    rw [hp1] at hcap\n    omega\n  · have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry (columnSum a L) L = 1 := by omega\n    have hcap := growing_small_second_bound (columnSum a L) L 3 ha\n      (by omega) (by decide) (by decide) hg hout0\n    rw [hout1] at hcap\n    omega\n\nprivate theorem growing_seven_six_eleven_profile\n    (p : Nat → Nat) (L b : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (hb : b ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 7)\n    (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 11+5*b) :\n    p 0 = 16 ∧ p 1 = 9 ∧ p 2 = 1+5*b ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 7 (by decide) (by decide)\n    (growing_head p L 7 ha hg h0)\n  change p 0 = 16 at hp0\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have ht1 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using\n      (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have hb1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨_ha1,hp1,hl2,hh1,hh2⟩ := growing_seven_two_second\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 1\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (by decide) ht1 hb1 he1.symm\n  have ht2 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2] using\n      (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have hb2 := high_transition p L 2 ha (by omega)\n  rw [hh2] at hb2\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2,hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3⟩ := growing_seven_six_eleven_third\n    (p 2) (carry p 3) (carry p (L-3)) b\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hb ht2 hb2 he2.symm\n  exact ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩\n\ntheorem actual196_seven_six_eleven_affine_incoming_profile\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) := by\n  obtain ⟨a,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d (by omega) hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  have hout2 := (hcols 2 (by omega)).trans h2\n  have hnotng : carry (columnSum a L) L ≠ 0 := by\n    intro hng\n    have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_seven _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 7 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_seven_two_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 6 ha (by omega) hng hl1 hh1 hout1)\n    have hLW : L = W := by\n      simpa only [nextWidth,if_pos hng] using hwidth\n    exact actual196_three_thirteen_impossible (k-1) L a (by omega)\n      hprev (by omega) hp0 hp1\n  have hg : carry (columnSum a L) L = 1 := by\n    have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    omega\n  obtain ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩ :=\n    growing_seven_six_eleven_profile (columnSum a L) L b ha hL hb hg hout0 hout1 hout2\n  have hLW : L+1 = W := by\n    simpa only [nextWidth,if_neg hnotng] using hwidth\n  have hL5 : 5 ≤ L := by\n    by_cases hfour : L = 4\n    · have hs := columnSum_symmetric a L 1 (by omega)\n      have hi : L-1-1 = 2 := by omega\n      rw [hi,hp1,hp2] at hs\n      omega\n    · omega\n  have hW6 : 6 ≤ W := by omega\n  have hl0 : carry (columnSum a L) 0 = 0 := rfl\n  have hh3 := carry_bounded (columnSum a L) L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hfive : L = 5 → b = 1 ∧ carry (columnSum a L) (L-3) = 1 := by\n    intro hLfive\n    have heven := ha.2.2.2.2 2 (by omega) (by omega)\n    rw [hp2] at heven\n    have hb1 : b = 1 := by omega\n    have hi : L-3 = 2 := by omega\n    refine ⟨hb1,?_⟩\n    rw [hi]\n    exact hl2\n  have hsix : L = 6 → carry (columnSum a L) (L-3) = 0 := by\n    intro hLsix\n    have hi : L-3 = 3 := by omega\n    rw [hi]\n    exact hl3\n  have hbzero : b = 0 → 7 ≤ W := by\n    intro hb0\n    have hL6 : 6 ≤ L := by\n      by_cases hLfive : L = 5\n      · have hb1 := (hfive hLfive).1\n        omega\n      · omega\n    omega\n  refine ⟨hW6,hbzero,a,L,hprev,ha,hL5,hwidth,hcols,hg,hLW,\n    carry (columnSum a L) (L-3),hh3,?_,?_,?_,hfive,hsix⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2,hl3]\n  · simp only [hg,hh1,hh2]\n\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible\n#print axioms P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile\n",
+    "complete_reconstruction_exact": true,
+    "source_pin": {
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+    },
+    "new_declarations": [
+      {
+        "name": "growing_seven_six_eleven_third",
+        "private": true,
+        "full_declaration": "private theorem growing_seven_six_eleven_third\n    (x l h b : Nat)\n    (_hx : x ≤ 18) (_hl : l ≤ 1) (_hh : h ≤ 1) (hb : b ≤ 1)\n    (_hlo : l = (x+1)/10) (_hback : 0 = (x+h)/10)\n    (_hout : (x+1)%10 + 9 = 11+5*b) :\n    x = 1+5*b ∧ l = 0 := by\n  have hbcase : b = 0 ∨ b = 1 := by omega\n  rcases hbcase with rfl | rfl\n  all_goals\n    refine ⟨?_,?_⟩ <;> omega",
+        "bytes": 372,
+        "sha256": "02fd2fe0c11156f03ceab24097eae02dfc326a391f3f277f8aec8fd6d267c040",
+        "git_blob": "4197020194e06b89a05ededcb38d4efa4785d79c"
+      },
+      {
+        "name": "actual196_three_thirteen_impossible",
+        "private": false,
+        "full_declaration": "theorem actual196_three_thirteen_impossible\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)\n    (h0 : columnSum d W 0 = 3)\n    (h1 : columnSum d W 1 = 13) : False := by\n  obtain ⟨a,L,hprev,ha,hL,_hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  by_cases hng : carry (columnSum a L) L = 0\n  · have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_three _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 3 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_three_eleven_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 13 ha (by omega) hng hl1 hh1 hout1)\n    have hglobal :=\n      P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal.actual196_outer_one_tail\n        (k-1) a L hprev hp0\n    have hcap := hglobal.1\n    rw [hp1] at hcap\n    omega\n  · have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry (columnSum a L) L = 1 := by omega\n    have hcap := growing_small_second_bound (columnSum a L) L 3 ha\n      (by omega) (by decide) (by decide) hg hout0\n    rw [hout1] at hcap\n    omega",
+        "bytes": 1350,
+        "sha256": "a6c67f6370f5fad94e78fc4869b053fc39c294a6f16f8032788ded19696c2e45",
+        "git_blob": "44dbd560d7a5e81f37528d2d98536777af1c90d5"
+      },
+      {
+        "name": "growing_seven_six_eleven_profile",
+        "private": true,
+        "full_declaration": "private theorem growing_seven_six_eleven_profile\n    (p : Nat → Nat) (L b : Nat) (ha : Admissible L p) (hL : 4 ≤ L)\n    (hb : b ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 7)\n    (h1 : nextColumns p L 1 = 6)\n    (h2 : nextColumns p L 2 = 11+5*b) :\n    p 0 = 16 ∧ p 1 = 9 ∧ p 2 = 1+5*b ∧\n      carry p 1 = 1 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧\n      carry p (L-1) = 0 ∧ carry p (L-2) = 0 := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small _ _ _ 7 (by decide) (by decide)\n    (growing_head p L 7 ha hg h0)\n  change p 0 = 16 at hp0\n  have hh1b := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2b := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hh3b := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hl2b := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hl3b := carry_bounded p L ha.2.2.1 3 (by omega)\n  have ht1 : carry p 2 = (p 1+1)/10 := by\n    simpa only [hl1] using\n      (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n  have hb1 := high_transition p L 1 ha (by omega)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨_ha1,hp1,hl2,hh1,hh2⟩ := growing_seven_two_second\n    (p 1) (carry p 2) (carry p (L-1)) (carry p (L-2)) 1\n    (ha.2.2.1 1 (by omega)) hl2b hh1b hh2b (by decide) ht1 hb1 he1.symm\n  have ht2 : carry p 3 = (p 2+1)/10 := by\n    simpa only [hl2] using\n      (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n  have hb2 := high_transition p L 2 ha (by omega)\n  rw [hh2] at hb2\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2,hh2] at he2\n  simp only [Nat.add_zero,Nat.reduceMod] at he2\n  obtain ⟨hp2,hl3⟩ := growing_seven_six_eleven_third\n    (p 2) (carry p 3) (carry p (L-3)) b\n    (ha.2.2.1 2 (by omega)) hl3b hh3b hb ht2 hb2 he2.symm\n  exact ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩",
+        "bytes": 2038,
+        "sha256": "6e2a84e10130dead57e2622d75e04da099965bc5de718ab1115611b3ed09d0bd",
+        "git_blob": "989be16922baa7064d20df8c55e5924f24afaaa0"
+      },
+      {
+        "name": "actual196_seven_six_eleven_affine_incoming_profile",
+        "private": false,
+        "full_declaration": "theorem actual196_seven_six_eleven_affine_incoming_profile\n    (k W b : Nat) (d : Nat → Nat)\n    (hk : 2 ≤ k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 5 ≤ W) (hb : b ≤ 1)\n    (h0 : columnSum d W 0 = 7)\n    (h1 : columnSum d W 1 = 6)\n    (h2 : columnSum d W 2 = 11+5*b) :\n    6 ≤ W ∧ (b = 0 → 7 ≤ W) ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 5 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n      ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [16,9,1+5*b] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,1,0] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,0,0,h] ∧\n        (L = 5 → b = 1 ∧ h = 1) ∧\n        (L = 6 → h = 0) := by\n  obtain ⟨a,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d (by omega) hcanon hW\n  have hout0 := (hcols 0 (by omega)).trans h0\n  have hout1 := (hcols 1 (by omega)).trans h1\n  have hout2 := (hcols 2 (by omega)).trans h2\n  have hnotng : carry (columnSum a L) L ≠ 0 := by\n    intro hng\n    have hl0 : carry (columnSum a L) 0 = 0 := rfl\n    have hh0 : carry (columnSum a L) (L-0) = 0 := by\n      simpa only [Nat.sub_zero] using hng\n    obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_seven _ _ _\n      (ng_cell (columnSum a L) L 0 0 0 7 ha (by omega) hng hl0 hh0 hout0)\n    obtain ⟨hp1,_hl2,_hh2⟩ := ng_seven_two_second _ _ _ 1 (by decide)\n      (ng_cell (columnSum a L) L 1 0 1 6 ha (by omega) hng hl1 hh1 hout1)\n    have hLW : L = W := by\n      simpa only [nextWidth,if_pos hng] using hwidth\n    exact actual196_three_thirteen_impossible (k-1) L a (by omega)\n      hprev (by omega) hp0 hp1\n  have hg : carry (columnSum a L) L = 1 := by\n    have hbit := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    omega\n  obtain ⟨hp0,hp1,hp2,hl1,hl2,hl3,hh1,hh2⟩ :=\n    growing_seven_six_eleven_profile (columnSum a L) L b ha hL hb hg hout0 hout1 hout2\n  have hLW : L+1 = W := by\n    simpa only [nextWidth,if_neg hnotng] using hwidth\n  have hL5 : 5 ≤ L := by\n    by_cases hfour : L = 4\n    · have hs := columnSum_symmetric a L 1 (by omega)\n      have hi : L-1-1 = 2 := by omega\n      rw [hi,hp1,hp2] at hs\n      omega\n    · omega\n  have hW6 : 6 ≤ W := by omega\n  have hl0 : carry (columnSum a L) 0 = 0 := rfl\n  have hh3 := carry_bounded (columnSum a L) L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hfive : L = 5 → b = 1 ∧ carry (columnSum a L) (L-3) = 1 := by\n    intro hLfive\n    have heven := ha.2.2.2.2 2 (by omega) (by omega)\n    rw [hp2] at heven\n    have hb1 : b = 1 := by omega\n    have hi : L-3 = 2 := by omega\n    refine ⟨hb1,?_⟩\n    rw [hi]\n    exact hl2\n  have hsix : L = 6 → carry (columnSum a L) (L-3) = 0 := by\n    intro hLsix\n    have hi : L-3 = 3 := by omega\n    rw [hi]\n    exact hl3\n  have hbzero : b = 0 → 7 ≤ W := by\n    intro hb0\n    have hL6 : 6 ≤ L := by\n      by_cases hLfive : L = 5\n      · have hb1 := (hfive hLfive).1\n        omega\n      · omega\n    omega\n  refine ⟨hW6,hbzero,a,L,hprev,ha,hL5,hwidth,hcols,hg,hLW,\n    carry (columnSum a L) (L-3),hh3,?_,?_,?_,hfive,hsix⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2,hl3]\n  · simp only [hg,hh1,hh2]",
+        "bytes": 3520,
+        "sha256": "536225af878aa2ea7e7232d64e611f095487201b9fedf33f5d6450dca83d4cae",
+        "git_blob": "18d2f528d51ce64654541f5d0a783bfcab782c9d"
+      }
+    ],
+    "source_only": true
+  },
+  "history": {
+    "schema": "p196-seven-six-eleven-same-history-v1",
+    "source_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+    },
+    "exclusion": {
+      "time": "k > 0",
+      "width": "W >= 5",
+      "current": "Canonical (orbit 196 k) d W",
+      "prefix": [
+        3,
+        13
+      ],
+      "third_column_premise": null,
+      "nongrowing_predecessor": "Same a@(k-1), L=W, prefix[1,16]; Global on that SAME a gives second<=10.",
+      "growing_predecessor": "Same a@(k-1), outer12; the actual next second is<=12, contradicting13."
+    },
+    "selected_incoming": {
+      "time": "k >= 2",
+      "width": "W >= 5",
+      "bit": "b <= 1",
+      "current_prefix": "[7,6,11+5*b]",
+      "same_predecessor": {
+        "time": "k-1",
+        "canonical": "Canonical (orbit 196 (k-1)) a L",
+        "admissible": "Admissible L (columnSum a L)",
+        "minimum_width": 5,
+        "width_join": "L+1=W",
+        "full_width_join": "nextWidth (columnSum a L) L=W",
+        "full_column_join": "forall i<W, nextColumns (columnSum a L) L i=columnSum d W i",
+        "growing": "carry (columnSum a L) L=1",
+        "prefix": "[16,9,1+5*b]",
+        "low_cuts": "[0,1,1,0]",
+        "reflected_cuts": "[1,0,0,h]",
+        "actual_h": "carry (columnSum a L) (L-3)",
+        "h_bound": "h<=1"
+      },
+      "width_boundaries": {
+        "current": "W>=6",
+        "b_zero": "b=0 -> W>=7",
+        "predecessor_width4": "reflection would identify 9 with1+5*b<=6",
+        "predecessor_width5": "b=1 and h=1; central parity and actual cut(L-3)=cut2",
+        "predecessor_width6": "h=0; actual cut(L-3)=cut3"
+      },
+      "both_b_values_retained": true
+    },
+    "future_composition": {
+      "provider": "R126 SixteenNineSmallFivePredecessorProfile",
+      "source_pair": "cc1e9b267fa4e0973108ddc0dd680830ce1bf8d9",
+      "imported_or_assumed": false,
+      "scope": "This source stops at the SAME [16,9,1+5*b] row. Any later composition needs its own original-time guards and actual verified provider."
+    },
+    "original196_global_decision": false,
+    "native_acceptance": false
+  },
+  "checkpoint": {
+    "schema": "p196-three-thirteen-seven-six-source-checkpoint-v1",
+    "status": "SOURCE_ONLY_REVIEW_AND_NATIVE_PENDING",
+    "source_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0"
+    },
+    "audit_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+      "bytes": 2180,
+      "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+      "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb"
+    },
+    "module": "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile",
+    "ordered_endpoints": [
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_three_thirteen_impossible",
+      "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile.actual196_seven_six_eleven_affine_incoming_profile"
+    ],
+    "argument_counts": [
+      8,
+      11
+    ],
+    "private_literal_donors": 15,
+    "new_scalar_facts": 1,
+    "new_local_profiles": 1,
+    "author_checks": {
+      "passed": 59,
+      "failed": 0
+    },
+    "new_scalar_diagnostic": {
+      "assignments": 152,
+      "antecedents": 4,
+      "failures": 0
+    },
+    "genuine_source_review": null,
+    "native_acceptance": false,
+    "original_global_verdict": "UNDECIDED",
+    "native_or_original_actions": 0,
+    "ref_actions": 0,
+    "active_cohort_edits": 0,
+    "maintenance": "Immutable source/documentary checkpoint only under Root's explicit source-only workflow. No Python/catalog/Lean/checker command or active canonical installation is claimed."
+  },
+  "publication": {
+    "schema": "p196-paired-source-publication-readback-v1",
+    "status": "COMPLETE_SOURCE_AND_DOCUMENT_READBACKS",
+    "paired_source_audit_commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+    "source_tree": "78bcbc0ff5b7ad7ddcd225f85e6d05dbf11b01ed",
+    "documentary_commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+    "documentary_tree": "011139308308ae7e3f768f6596e9aa0668591b67",
+    "source_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+      "bytes": 14929,
+      "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+      "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0",
+      "complete_text_exact": true,
+      "github_blob_exact": true
+    },
+    "audit_origin": {
+      "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+      "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+      "bytes": 2180,
+      "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+      "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb",
+      "complete_text_exact": true,
+      "github_blob_exact": true
+    },
+    "completed_full_readbacks": [
+      {
+        "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+        "bytes": 14929,
+        "sha256": "2fbc655804c5ca577c74c2578ea88e2f4079dcb26d2aa22f0ad227f89e39f504",
+        "git_blob": "a89d6eef405acfa7dd6f422e324b579de84911b0",
+        "complete_text_exact": true,
+        "github_blob_exact": true
+      },
+      {
+        "commit": "3f115a5e5785c1ecdc698727286893b4916f549a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+        "bytes": 2180,
+        "sha256": "5b4cdefa2318899b54e954504a4e79505c03f664226a2dd3d6fad97b9b9920ad",
+        "git_blob": "a6f424e52fd75c0ce0f615e3b3e00334f9c6e3cb",
+        "complete_text_exact": true,
+        "github_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/API_BINDINGS.json",
+        "bytes": 14195,
+        "sha256": "f711377340d7049bda7fc67297f65153eb434c612d18d60927824ed692c2a9e5",
+        "git_blob": "ff94deaf39c8d1b4e7c9b8ea20bb8db587f3569f",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/REUSE_AND_DEPENDENCY_BINDINGS.json",
+        "bytes": 64673,
+        "sha256": "1ce651f2715017a3b38b2abcf5dd810b00633eba9e902b01a25d88ca86d942ca",
+        "git_blob": "002f80f9415135bfd2873e9eb3c1de3ba89e9db2",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/SOURCE_ASSEMBLY.json",
+        "bytes": 29851,
+        "sha256": "c261c2bcb7d473189a81e0daac5169cc7e5d43da15c70424379779a7bd5c8f6c",
+        "git_blob": "e36a0758088434f073a11dcfa099e67e82d1d890",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/SAME_HISTORY_CHAIN.json",
+        "bytes": 2290,
+        "sha256": "337e8c7bf571bb8d6dc53a251643ecdab4315a9547723b90ac30ff48b51884ce",
+        "git_blob": "a9ba9601c7fdfc6ad230bb823f09828280269f78",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/ARGUMENT.md",
+        "bytes": 4433,
+        "sha256": "b32e22096281eac550d6509cc65fe986a9cabf747424255baca5816c221a1355",
+        "git_blob": "ee1824fbb2893546d7a98fc0202983b11c2676d3",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/COORDINATION.json",
+        "bytes": 1198,
+        "sha256": "e8c060e285daba17fd34ba844a6398ff6b334eeb99caaf01b7bfd0716bb61cd8",
+        "git_blob": "d2ec720d529b9dc68eaa5e06a81b3e5d745d6e82",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/AUTHOR_INPUTS.json",
+        "bytes": 634909,
+        "sha256": "71e1ef0afdfbc8dc0aecfb7b856c3716ccf5faba51c602a1ca3e7e3254a95fa5",
+        "git_blob": "a33f1ebc22b3771ede7af8a1777103c1a3271daa",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/AUTHOR_CHECKS.json",
+        "bytes": 12445,
+        "sha256": "77cfcb87d627a52c7a7aaf5b3a78133c4f4b1ac86e2c3bb2661d8c41009975bc",
+        "git_blob": "13c0fdf980371026ea756c62b990c56fb0be46e1",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/verify_source.js",
+        "bytes": 6707,
+        "sha256": "4e9c231e49c7e92b2e012cc8b1da21eec62ce688a9f5c1cdc11feb64f991998b",
+        "git_blob": "c28687a4335635abee2553e076c88ea72ba409f8",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/evidence_utilities.js",
+        "bytes": 6215,
+        "sha256": "3f912ad125884fe2466fe0c60af1c92ee50ad04951fe18b7b6d79f22f8735157",
+        "git_blob": "fb80edaead9cea7cff371536cb92a3496dd10db5",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/streaming_digests.js",
+        "bytes": 4105,
+        "sha256": "0e4a6cdd47038c83ab2dd7fb5ad6e007e4d9619c19d840258f0eaea1615ae45f",
+        "git_blob": "61673f54bd6d6a12c1f616daebf82f2fbe972f58",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/lean_declarations.js",
+        "bytes": 916,
+        "sha256": "f995366a8cb860e569d144050112a302338b7df62937cd7fed0686da74534a76",
+        "git_blob": "deefe513c46efcbf071052c77b4a1daf3debe240",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/NEW_SCALAR_DIAGNOSTIC.js",
+        "bytes": 885,
+        "sha256": "9c7f1e128ebf72b7b358da6b571e941abe7a5e41e51b194f23b9a64185f2ea02",
+        "git_blob": "06265dbf615759d151879f90b7b71178b3b24c58",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/NEW_SCALAR_RESULT.json",
+        "bytes": 739,
+        "sha256": "f0dd9f37230dd0b691af5b624851a1b9aa900ef66860cf16f54ccafd0ae8225e",
+        "git_blob": "cc5d1bf6f9b5898ee04755b2768d2d88a1a486df",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/SOURCE_READBACK.json",
+        "bytes": 1419,
+        "sha256": "ea29735ad944c5199236e2515c9014828cfa8d8bff5b197f53097d9878e66a68",
+        "git_blob": "f3a0c9ed01a5259c1f4cd01aa23d87a2a36af481",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/reproduce_author_checks.js",
+        "bytes": 962,
+        "sha256": "4199911b4a404bde659edde91c7078234f60b80025cee28d070f2f707b3bc3ab",
+        "git_blob": "4c598e18ad5b5f4553cd5e6d26dd305af89ae30b",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      },
+      {
+        "commit": "65d11fef8aeffb70ec6a99c4f64a6c413a7d188a",
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/CHECKPOINT.json",
+        "bytes": 1873,
+        "sha256": "198a5c501978ef086ce2d5a2382ad1059b1500509551ab27be231524db25223f",
+        "git_blob": "a8f97d2aec17318cf3149590aa4d9d35ae9b4428",
+        "complete_text_exact": true,
+        "github_git_blob_exact": true
+      }
+    ],
+    "completed_full_readback_count": 19,
+    "actual_source_delta": [
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/ImportedAudit.lean.txt",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/sources/SevenSixElevenAffineIncomingProfile.lean.txt",
+        "status": "added"
+      }
+    ],
+    "actual_documentary_delta": [
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/API_BINDINGS.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/ARGUMENT.md",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/AUTHOR_CHECKS.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/AUTHOR_INPUTS.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/CHECKPOINT.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/COORDINATION.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/NEW_SCALAR_DIAGNOSTIC.js",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/NEW_SCALAR_RESULT.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/REUSE_AND_DEPENDENCY_BINDINGS.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/SAME_HISTORY_CHAIN.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/SOURCE_ASSEMBLY.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/SOURCE_READBACK.json",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/evidence_utilities.js",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/lean_declarations.js",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/reproduce_author_checks.js",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/streaming_digests.js",
+        "status": "added"
+      },
+      {
+        "path": "research/checkpoints/serotine95-three-thirteen-seven-six-incoming/verify_source.js",
+        "status": "added"
+      }
+    ],
+    "author_checks": {
+      "passed": 59,
+      "failed": 0
+    },
+    "serialized_author_reproduction": {
+      "serialized_inputs_reproduced": true,
+      "exact_checks": true,
+      "logs": [
+        "{\"checks_passed\":59,\"checks_failed\":0,\"native_invocations\":0,\"old_scalar_invocations\":0}"
+      ],
+      "native_invocations": 0,
+      "new_scalar_invocations": 0
+    },
+    "new_scalar_diagnostic": {
+      "assignments": 152,
+      "antecedents": 4,
+      "failures": 0,
+      "old_census_invocations": 0
+    },
+    "private_literal_donors": 15,
+    "paired_source_unchanged": true,
+    "genuine_review": null,
+    "native_acceptance": false,
+    "original_endpoint_requests": 0,
+    "binary_reads": 0,
+    "native_invocations": 0,
+    "production_validator_invocations": 0,
+    "ref_changes": 0,
+    "active_cohort_changes": 0,
+    "final_child_intent": "Only this receipt is added; its complete readback and exact sole-path child are checked before sealed handoff."
+  },
+  "donor_sources": {
+    "nine_nine": {
+      "commit": "55cbc049f22b30ff17e05409929050b1ca1ec502",
+      "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/NineNineAffineIncomingProfile.lean.txt",
+      "content": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Full SAME-canonical incoming split for [9,9,1+4v+fv].\nThe nongrowing and growing alternatives retain all actual width, column,\nand carry correlations. Native verification is pending. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem ng_0_0_9\n    (x a b : Nat) (h : NgCell x 0 0 9 a b) :\n    x = 4 ∧ a = 0 ∧ b = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _hl, _hh, _he⟩\n  omega\n\nprivate theorem growing_head_nine\n    (x a b : Nat) (h : GrowingHead x a b 9) :\n    x = 18 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem ng_nine_second\n    (x a b : Nat) (h : NgCell x 0 1 9 a b) :\n    x = 9+5*a ∧ b = 1 := by\n  rcases h with ⟨_hx,_ha,_hb,_hl,_hh,_he⟩\n  omega\n\nprivate theorem ng_nine_affine_third\n    (x a z b f v : Nat) (hb : b ≤ 1) (hf : f ≤ 1) (hv : v ≤ 1)\n    (h : NgCell x b 1 (1+4*v+f*v) a z) :\n    x = 10+2*v+(1-b)*f*v ∧ a = 1 ∧ z+b+f*v = 1+2*b*f*v := by\n  rcases h with ⟨_hx,_ha,_hz,_hl,_hh,_he⟩\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  have hfCases : f = 0 ∨ f = 1 := by omega\n  have hvCases : v = 0 ∨ v = 1 := by omega\n  rcases hbCases with rfl | rfl <;> rcases hfCases with rfl | rfl <;>\n    rcases hvCases with rfl | rfl <;>\n    simp only [Nat.zero_add,Nat.add_zero,Nat.reduceMul,\n      Nat.reduceAdd,Nat.reduceSub] at * <;> omega\n\nprivate theorem growing_nine_second\n    (x b c : Nat) (hx : x ≤ 18) (hb : b ≤ 1) (hc : c ≤ 1)\n    (hback : b = (x+c)/10)\n    (hout : (x+1)%10 + (18+b)%10 = 9) :\n    x = 9*b ∧ (x+1)/10 = b ∧ b ≤ c := by\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  rcases hbCases with rfl | rfl <;> omega\n\nprivate theorem growing_nine_affine_third\n    (x b c d f v : Nat) (hx : x ≤ 18) (hb : b ≤ 1)\n    (hc : c ≤ 1) (hd : d ≤ 1) (hf : f ≤ 1) (hv : v ≤ 1)\n    (hbc : b ≤ c) (hback : c = (x+d)/10)\n    (hout : (x+b)%10 + (9*b+c)%10 = 1+4*v+f*v) :\n    x = 1+4*v+f*v+9*c ∧ (x+b)/10 = c := by\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  have hcCases : c = 0 ∨ c = 1 := by omega\n  have hfCases : f = 0 ∨ f = 1 := by omega\n  have hvCases : v = 0 ∨ v = 1 := by omega\n  rcases hbCases with rfl | rfl <;> rcases hcCases with rfl | rfl <;>\n    rcases hfCases with rfl | rfl <;> rcases hvCases with rfl | rfl <;>\n    simp only [Nat.zero_add,Nat.add_zero,Nat.reduceMul,\n      Nat.reduceAdd,Nat.reduceSub] at * <;> omega\n\nprivate theorem nongrowing_profile\n    (p : Nat → Nat) (L f v : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L) (hf : f ≤ 1) (hv : v ≤ 1)\n    (hng : carry p L = 0)\n    (h0 : nextColumns p L 0 = 9) (h1 : nextColumns p L 1 = 9)\n    (h2 : nextColumns p L 2 = 1+4*v+f*v) :\n    ∃ b z : Nat, b ≤ 1 ∧ z ≤ 1 ∧ z+b+f*v = 1+2*b*f*v ∧\n      [p 0,p 1,p 2] = [4,9+5*b,10+2*v+(1-b)*f*v] ∧\n      [carry p 0,carry p 1,carry p 2,carry p 3] = [0,0,b,1] ∧\n      [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [0,1,1,z] := by\n  have hl0 : carry p 0 = 0 := rfl\n  have hh0 : carry p (L-0) = 0 := by simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_0_0_9 _ _ _\n    (ng_cell p L 0 0 0 9 ha (by omega) hng hl0 hh0 h0)\n  obtain ⟨hp1,hh2⟩ := ng_nine_second _ _ _\n    (ng_cell p L 1 0 1 9 ha (by omega) hng hl1 hh1 h1)\n  have hb := carry_bounded p L ha.2.2.1 2 (by omega)\n  have hz := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  obtain ⟨hp2,hl3,hrelation⟩ := ng_nine_affine_third _ _ _\n    (carry p 2) f v hb hf hv\n    (ng_cell p L 2 (carry p 2) 1 (1+4*v+f*v) ha (by omega) hng rfl hh2 h2)\n  exact ⟨carry p 2,carry p (L-3),hb,hz,hrelation,\n    by simp only [hp0,hp1,hp2],\n    by simp only [hl0,hl1,hl3],\n    by simp only [hng,hh1,hh2]⟩\n\nprivate theorem growing_profile\n    (p : Nat → Nat) (L f v : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L) (hf : f ≤ 1) (hv : v ≤ 1)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 9) (h1 : nextColumns p L 1 = 9)\n    (h2 : nextColumns p L 2 = 1+4*v+f*v) :\n    ∃ b c d : Nat, b ≤ 1 ∧ c ≤ 1 ∧ d ≤ 1 ∧ b ≤ c ∧\n      [p 0,p 1,p 2] = [18,9*b,1+4*v+f*v+9*c] ∧\n      [carry p 0,carry p 1,carry p 2,carry p 3] = [0,1,b,c] ∧\n      [carry p L,carry p (L-1),carry p (L-2),carry p (L-3)] = [1,b,c,d] := by\n  have hl0 : carry p 0 = 0 := rfl\n  obtain ⟨hp0,hl1⟩ := growing_head_nine _ _ _ (growing_head p L 9 ha hg h0)\n  have hb := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hc := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have hd := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  obtain ⟨hp1,hdiv1,hbc⟩ := growing_nine_second\n    (p 1) (carry p (L-1)) (carry p (L-2))\n    (ha.2.2.1 1 (by omega)) hb hc\n    (high_transition p L 1 ha (by omega)) he1.symm\n  have hl2 : carry p 2 = carry p (L-1) := by\n    have ht := (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n    rw [hl1] at ht\n    exact ht.trans hdiv1\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,hl2] at he2\n  obtain ⟨hp2,hdiv2⟩ := growing_nine_affine_third\n    (p 2) (carry p (L-1)) (carry p (L-2)) (carry p (L-3)) f v\n    (ha.2.2.1 2 (by omega)) hb hc hd hf hv hbc\n    (high_transition p L 2 ha (by omega)) he2.symm\n  have hl3 : carry p 3 = carry p (L-2) := by\n    have ht := (folded_carry_transition p L 2 (by omega) ha.2.2.2.1).1\n    rw [hl2] at ht\n    exact ht.trans hdiv2\n  exact ⟨carry p (L-1),carry p (L-2),carry p (L-3),hb,hc,hd,hbc,\n    by simp only [hp0,hp1,hp2],\n    by simp only [hl0,hl1,hl2,hl3],\n    by simp only [hg]⟩\n\ntheorem actual196_nine_nine_affine_incoming_profile\n    (k W f v : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (hf : f ≤ 1) (hv : v ≤ 1)\n    (h0 : columnSum d W 0 = 9) (h1 : columnSum d W 1 = 9)\n    (h2 : columnSum d W 2 = 1+4*v+f*v) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      ((carry (columnSum a L) L = 0 ∧ L = W ∧\n        ∃ b z : Nat, b ≤ 1 ∧ z ≤ 1 ∧ z+b+f*v = 1+2*b*f*v ∧\n          [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n            [4,9+5*b,10+2*v+(1-b)*f*v] ∧\n          [carry (columnSum a L) 0,carry (columnSum a L) 1,\n           carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,b,1] ∧\n          [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n           carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [0,1,1,z]) ∨\n       (carry (columnSum a L) L = 1 ∧ L+1 = W ∧\n        ∃ b c r : Nat, b ≤ 1 ∧ c ≤ 1 ∧ r ≤ 1 ∧ b ≤ c ∧\n          [(columnSum a L) 0,(columnSum a L) 1,(columnSum a L) 2] =\n            [18,9*b,1+4*v+f*v+9*c] ∧\n          [carry (columnSum a L) 0,carry (columnSum a L) 1,\n           carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,1,b,c] ∧\n          [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n           carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,b,c,r])) := by\n  have hfv : f*v ≤ 1 := Nat.mul_le_mul hf hv\n  have hW5 : 5 ≤ W := by\n    by_cases hfour : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hi : W-1-1 = 2 := by omega\n      rw [hi,h1,h2] at hs\n      omega\n    · omega\n  obtain ⟨a,L,hprev,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW5\n  have ht0 : nextColumns (columnSum a L) L 0 = 9 :=\n    (hcols 0 (by omega)).trans h0\n  have ht1 : nextColumns (columnSum a L) L 1 = 9 :=\n    (hcols 1 (by omega)).trans h1\n  have ht2 : nextColumns (columnSum a L) L 2 = 1+4*v+f*v :=\n    (hcols 2 (by omega)).trans h2\n  refine ⟨a,L,hprev,ha,hL,hwidth,hcols,?_⟩\n  by_cases hng : carry (columnSum a L) L = 0\n  · have hLN : L = W := by\n      simpa only [nextWidth,if_pos hng] using hwidth\n    exact Or.inl ⟨hng,hLN,\n      nongrowing_profile (columnSum a L) L f v ha (by omega) hf hv hng ht0 ht1 ht2⟩\n  · have hb := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)\n    have hg : carry (columnSum a L) L = 1 := by omega\n    have hLG : L+1 = W := by\n      simpa only [nextWidth,hg,Nat.one_ne_zero,if_false] using hwidth\n    exact Or.inr ⟨hg,hLG,\n      growing_profile (columnSum a L) L f v ha (by omega) hf hv hg ht0 ht1 ht2⟩\n\n#print axioms P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile.actual196_nine_nine_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.NineNineAffineIncomingProfile\n",
+      "api_git_blob": "470a31c2a5ba305adc3578b0f860a3b2f4c2e332",
+      "bytes": 13193,
+      "sha256": "5ae9544408a985b3296e9a1f03d926b52fa868deee0d84a847071c3062e4247d",
+      
