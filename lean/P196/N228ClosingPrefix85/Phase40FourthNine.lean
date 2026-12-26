@@ -12,7 +12,7 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
-private theorem fourth_prefix (f : Frame)
+private theorem fourth_prefix (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c d x y z w : Nat) (A B : List Nat)
     (hf : f.targetLeft=[])
     (h : Accept f (a::b::c::d::A) (x::y::z::w::B)) :

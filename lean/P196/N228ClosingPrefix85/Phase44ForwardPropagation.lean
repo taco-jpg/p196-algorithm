@@ -12,7 +12,7 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
-private theorem later_prefix4 (f : Frame)
+private theorem later_prefix4 (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c d x y z w : Nat) (A B : List Nat)
     (hf : f.targetLeft=[])
     (h : Accept f (a::b::c::d::A) (x::y::z::w::B)) :
@@ -33,7 +33,7 @@ private theorem later_shift_prefix4
   rw [hw] at hp
   simpa [closing45] using hp.symm
 
-private theorem later_prefix3 (f : Frame)
+private theorem later_prefix3 (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c x y z : Nat) (A B : List Nat)
     (hf : f.targetLeft=[])
     (h : Accept f (a::b::c::A) (x::y::z::B)) :
@@ -168,7 +168,7 @@ theorem first228_phase50_prefix69_phase44_to47
   · simpa only [hFL,hUR] using e45
   · simpa only [hUR,hJS] using e46
 
-private theorem later_prefix5 (f : Frame)
+private theorem later_prefix5 (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c d e x y z w v : Nat) (A B : List Nat)
     (hf : f.targetLeft=[])
     (h : Accept f (a::b::c::d::e::A) (x::y::z::w::v::B)) :

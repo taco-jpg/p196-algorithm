@@ -1,6 +1,6 @@
 # Combined forward119 canonical gate
 
-This isolated package selects two new modules on the exact accepted Phase41-117 parent. The required result is two fresh official replays, zero reuse, six endpoint audits and three original First228 final endpoints. Both independent source/API peers are retained; canonical and artifact acceptance remain pending.
+This isolated package selects two new modules against the exact accepted Phase41-117 base. The required result is two fresh official replays, zero reuse, six endpoint audits and three original First228 final endpoints. Both independent source/API peers are retained; canonical and artifact acceptance remain pending.
 
 Phase40FourthNine retains the actual fourth-column propagation. Phase44ForwardPropagation uses the same original phase50 prefix6,9 and same-lap phase40 prefix15,13,9 to derive a fifth-column contradiction. The full words, finite tails, borders, carries and each independent Fin3 lap remain correlated. No original First228 existence or complete P196 decision is asserted.
 
@@ -12,3 +12,10 @@ Phase40FourthNine retains the actual fourth-column propagation. Phase44ForwardPr
 - [Preserved unexecuted118 preparation](history/unexecuted118_preparation.json)
 
 The unchanged verifier, toolchain, limits, prior replay ledger and all inherited workflows remain bound. Only the new isolated workflow triggers on its literal branch. P196 remains unresolved.
+
+## Repair01
+
+The sole parent is the retained failed original119 commit. Four private Frame type annotations are fully qualified; every theorem proof body and public type is unchanged. The original failed log is retained as a machine `.log` file. The accepted verification base stays fixed, and checkout depth is three. Repaired source and artifact acceptance remain pending.
+
+- [Repair source review](repair01/independent_source_review.json)
+- [Original failed outcome](history/failed_original119/outcome.json)
