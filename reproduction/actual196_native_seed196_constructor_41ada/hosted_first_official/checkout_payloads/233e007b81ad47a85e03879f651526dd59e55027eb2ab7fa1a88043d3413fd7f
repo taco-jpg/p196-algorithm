@@ -1,0 +1,69 @@
+
+function auditSource(S,O,R,H,requirePeer){
+const checks=[];const check=(name,ok,detail)=>{checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});if(!ok)throw Error("metadata check failed: "+name);};
+const pin=p=>H.describe(S.raw[p]),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),j=p=>JSON.parse(S.raw[p]);
+check("new_source_exact",equal(pin("compile_source/Seed196Constructor.lean.txt"),S.sourceDescriptor));
+check("all_four_endpoint_statements_unchanged",equal(S.plan.endpoints,O.plan.endpoints)&&equal(S.endpointPlan.endpoints,O.endpointPlan.endpoints));
+check("current_source_bytes_14445",S.plan.source_bytes===14445&&S.inventory.source_bytes===14445&&S.endpointPlan.source_bytes===14445&&S.contract.source_bytes===14445);
+check("exact_original_30_normalized_pairs",equal(S.inventory.modules,O.inventory.modules));
+for(let i=0;i<30;i++)check("accepted_pair_"+i,equal(S.inventory.modules[i],O.inventory.modules[i]));
+check("source_mathematical_inventory_rows",equal(j("reference/accepted_source_inventory.json").modules,R.inventory.modules));
+check("exact_repair_source_inventory",pin("reference/accepted_source_inventory.json").sha256===R.request.required_review_fields.import_inventory_sha256);
+check("current_inventory_header",S.inventory.source_sha256===S.sourceDescriptor.sha256&&S.inventory.source_inventory_sha256===pin("reference/accepted_source_inventory.json").sha256);
+check("minimal_original_artifacts_unchanged",equal(S.requirements.artifacts,O.requirements.artifacts));
+check("runtime_identity_unchanged",equal(S.requirements.runtime,O.requirements.runtime)&&equal(S.plan.runtime,O.plan.runtime));
+check("same_branch_workflow_and_protocol",S.plan.branch===O.plan.branch&&S.plan.workflow_path===O.plan.workflow_path&&S.raw["workflow.yml.draft"]===O.raw["workflow.yml.draft"]&&S.raw["print_retained_diagnostics.py"]===O.raw["print_retained_diagnostics.py"]);
+check("no_new_target_object_in_requirements",S.requirements.new_target_object_in_inputs===false&&S.requirements.destinations.every(x=>!x.path.endsWith("Seed196Constructor.olean")&&!x.path.endsWith("/Seed196Constructor.lean")));
+check("counts_71_71_72_41",S.requirements.required_paths===71&&S.requirements.distinct_payloads===71&&S.plan.prospective_compile_protection_entries===72&&S.checkoutEntries.length===41);
+check("exact_input_and_restoration_rows",equal(S.inputs.protected_files,S.requirements.destinations.map(({path,sha256,bytes})=>({path,sha256,bytes}))));
+check("unique_protected_paths",new Set(S.inputs.protected_files.map(x=>x.path)).size===71);
+check("all60acceptedpairprotections",O.importReceipt.protected_files.every(row=>S.inputs.protected_files.some(x=>equal(x,row))));
+check("only3current_owned_metadata_rows_changed",S.changedRequirementRows.length===3&&S.changedRequirementRows.every(x=>["accepted_imports.json","accepted_dependencies/accepted_source_inventory.json","source_api_review.json"].some(s=>x.path==="/workspace/scratch/41adaf5a294f/"+S.runtime+"/"+s)));
+check("four_original_failure_files_added",S.addedRequirementRows.length===4&&S.addedRequirementRows.every(x=>x.path.includes("/original_failure/")));
+for(const row of S.requirements.destinations){const c=S.requirements.contents[row.content_key];check("payload_"+row.path,!!c&&c.sha256===row.sha256&&c.bytes===row.bytes&&row.content_key===row.sha256);}
+for(const row of S.checkoutEntries){const c=S.requirements.contents[row.sha256];check("checkout_"+row.sha256,c?.kind==="git_blob"&&c.blob===row.git_blob&&c.bytes===row.bytes);}
+check("checkout_count_sum_max",S.checkoutIndex.entry_count===41&&S.checkoutIndex.total_payload_bytes===S.checkoutEntries.reduce((a,x)=>a+x.bytes,0)&&S.checkoutIndex.maximum_payload_bytes===3154488);
+check("checkout_origin_exact",S.checkoutIndex.origin_requirements.sha256===pin("requirements.json").sha256&&S.checkoutIndex.origin_requirements.bytes===pin("requirements.json").bytes);
+check("restorer_index_bytes_exact",S.raw["restore_inputs.py"].includes("CHECKOUT_INDEX_BYTES = "+pin("checkout_payload_index.json").bytes));
+check("restorer_total_bytes_exact",S.raw["restore_inputs.py"].includes("index['total_payload_bytes'] == "+S.checkoutIndex.total_payload_bytes+" and"));
+for(const [name,p]of [["REQUIREMENTS_SHA","requirements.json"],["ORIGINAL_REQUIREMENTS_SHA","requirements.json"],["CHECKOUT_INDEX_SHA","checkout_payload_index.json"]])check("restorer_"+name,S.raw["restore_inputs.py"].includes(name+" = '"+pin(p).sha256+"'"));
+check("restorer_tree_exact",S.raw["restore_inputs.py"].includes("CHECKOUT_TREE = '"+S.checkoutTree+"'"));
+check("restorer_and_index_tree_exact",S.plan.checkout_payload_tree===S.checkoutIndex.git_tree&&S.checkoutContract.checkout.git_tree===S.checkoutTree);
+check("strict_resource_caps",S.plan.first_timeout_seconds===60&&S.plan.address_space_limit_bytes===8589934592&&S.plan.lean_threads===1&&S.plan.stack_kib===262144&&equal(S.plan.compiler_command,O.plan.compiler_command));
+check("repair_specific_api_status",S.acceptanceContracts.source_api.required_status===R.request.required_review_fields.status&&S.raw["install_new_source.py"].includes(R.request.required_review_fields.status)&&S.raw["require_actual_dependencies.py"].includes(R.request.required_review_fields.status));
+for(const p of ["install_new_source.py","require_actual_dependencies.py"])check("old_api_status_absent_"+p,!S.raw[p].includes("'PASS_NATIVE_SEED196_CONSTRUCTOR_SOURCE_API'"));
+check("both_postcompile_source_size_sites",S.raw["run_first_compile.py"].split("plan['source_sha256'], 14445").length-1===2);
+check("both_dependency_source_size_sites",S.raw["require_actual_dependencies.py"].split("14359").length===1&&S.raw["require_actual_dependencies.py"].split("14445").length-1===2);
+check("new_source_digest_installer",S.raw["install_new_source.py"].includes(S.sourceDescriptor.sha256)&&!S.raw["install_new_source.py"].includes(O.plan.source_sha256));
+check("harness_import_receipt_digest",S.raw["compile_source/harness/compile_new_module.py"].includes(pin("accepted_imports.json").sha256));
+check("harness_input_digest",S.raw["compile_source/harness/compile_new_module.py"].includes(pin("compile_source/harness/execution_inputs.json").sha256));
+check("harness_protected_count_both_sites",S.raw["compile_source/harness/compile_new_module.py"].split("!=71").length-1===2);
+for(const row of S.plan.compile_source_files){const actual=pin("compile_source/"+row.path);check("compile_copy_"+row.path,row.sha256===actual.sha256&&row.bytes===actual.bytes);}
+check("exact_7_compile_copy_roles",S.plan.compile_source_files.length===7&&equal(S.plan.compile_source_files.map(x=>x.path),O.plan.compile_source_files.map(x=>x.path)));
+check("parent_source_count_and_commit",S.parentInventory.files.length===24&&S.parentInventory.commit===S.sourceCommit&&S.plan.parent_source_files===24&&S.plan.parent_source_prefix===R.prefix);
+for(const row of S.parentInventory.files){const original=R.publication.readback.files.find(x=>x.path===row.path);check("mathematical_source_file_"+row.path,!!original&&row.git_blob===original.git_blob&&row.sha256===original.sha256&&row.bytes===original.bytes);}
+const named=[["restorer_sha256","restore_inputs.py"],["installer_sha256","install_new_source.py"],["requirements_sha256","requirements.json"],["harness_sha256","compile_source/harness/compile_new_module.py"],["execution_inputs_sha256","compile_source/harness/execution_inputs.json"],["inventory_sha256","compile_source/harness/import_inventory.json"],["endpoint_plan_sha256","compile_source/harness/endpoint_plan.json"],["compile_contract_sha256","compile_source/first_compile_contract.json"],["dependency_guard_sha256","require_actual_dependencies.py"],["dependency_binding_sha256","dependency_binding.json"],["acceptance_contracts_sha256","acceptance_contracts.json"],["accepted_import_receipt_sha256","accepted_imports.json"],["checkout_payload_index_sha256","checkout_payload_index.json"],["checkout_transport_contract_sha256","checkout_transport_contract.json"],["original_failure_contract_sha256","original_failure_contract.json"],["parent_source_inventory_sha256","history/parent_source_inventory.json"],["workflow_sha256","workflow.yml.draft"]];
+for(const [key,p]of named)check("plan_named_digest_"+key,S.plan[key]===pin(p).sha256);
+check("coordinator_PLAN_SHA",S.raw["run_first_compile.py"].includes("PLAN_SHA = '"+pin("plan.json").sha256+"'"));
+check("installer_contract_digest",S.raw["install_new_source.py"].includes(pin("compile_source/first_compile_contract.json").sha256));
+const failure=S.originalFailureContract,cr=j(failure.files.receipt.path),f=j(failure.files.failure.path),oldInputs=j(failure.files.execution_inputs.path);const expected=Object.fromEntries(oldInputs.protected_files.map(x=>[x.path,x.sha256]));expected["/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/"+S.module.replaceAll(".","/")+".lean"]=O.plan.source_sha256;
+check("original_failure_context",f.source_commit===S.parent&&f.run===51898448789&&f.job===160456022199&&f.attempt===1&&f.accepted_endpoints===0&&f.official_replays===0);
+check("original_intake_closed",equal(f.original_intake,{log_reads:1,decoder_calls:1,closed:true,artifact_reads:0}));
+check("original_failure_source_distinct",cr.source_sha256===O.plan.source_sha256&&cr.source_sha256!==S.plan.source_sha256&&cr.status==="COMPILER_ERROR"&&cr.returncode===1&&!Object.hasOwn(cr,"object_sha256"));
+check("original_68_maps_exact",Object.keys(expected).length===68&&equal(cr.protected_inputs_before,cr.protected_inputs_after)&&Object.entries(expected).every(([p,h])=>cr.protected_inputs_before[p]===h)&&Object.keys(cr.protected_inputs_before).length===68);
+for(const [role,row]of Object.entries(failure.files)){const actual=pin(row.path);check("original_failure_file_"+role,row.sha256===actual.sha256&&row.bytes===actual.bytes);}
+check("failure_guard_before_provider_context",S.raw["run_first_compile.py"].indexOf("prior_failure = require_original_failure(package, plan)")<S.raw["run_first_compile.py"].indexOf("workspace, parent_inventory, provenance = context(package, plan, evidence)"));
+check("actual_new_failure_contract_selector",S.raw["run_first_compile.py"].includes("'original_failure_contract_sha256': plan['original_failure_contract_sha256']"));
+check("old_run_not_replayed",S.originalFailureContract.same_source_retry_authorized===false&&S.plan.hosted_target_compile_limit===1&&S.plan.prior_target_compiler_calls===1);
+check("fresh_roots_and_target_object_absence_retained",S.raw["run_first_compile.py"].includes("not ROOT.exists() and not ROOT.is_symlink() and not STAGING.exists()")&&S.raw["install_new_source.py"].includes("not target.exists() and not target.with_suffix('.olean').exists()"));
+for(const [p,d]of Object.entries(S.derivations)){let forward=O.raw[p];for(const e of d.edits){check("derivation_count_"+p+"_"+checks.length,forward.split(e.before).length-1===e.count);forward=forward.split(e.before).join(e.after);}check("forward_exact_"+p,forward===S.raw[p]);let inverse=forward;for(const e of [...d.edits].reverse())inverse=inverse.split(e.after).join(e.before);check("inverse_exact_"+p,inverse===O.raw[p]);}
+const source=S.raw["run_first_compile.py"];const block=source.slice(source.indexOf("    bindings = {"),source.indexOf("    for key, value in bindings.items():"));const hashFields=[...block.matchAll(/'([a-z0-9_]+)'\s*:/g)].map(x=>x[1]);
+check("dispatch_hash_selectors_unique",hashFields.length===new Set(hashFields).size&&hashFields.includes("original_failure_contract_sha256"));
+const dispatchDirect=[...new Set([...source.matchAll(/dispatch\['([^']+)'\]/g)].map(x=>x[1]))];const reviewDirect=[...new Set([...source.matchAll(/review\['([^']+)'\]/g)].map(x=>x[1]))];const planKeys=[...new Set([...source.matchAll(/plan\['([^']+)'\]/g)].map(x=>x[1]))];
+for(const key of planKeys)check("actual_plan_selector_"+key,Object.hasOwn(S.plan,key));
+const audit={schema:"p196-constructor-repair1-source-derived-consumer-audit-v1",coordinator:pin("run_first_compile.py"),dispatch_hash_fields:hashFields,dispatch_direct_fields:dispatchDirect,review_direct_fields:reviewDirect,plan_fields:planKeys,counts_derived_from_source:true,dispatch_schema:S.dispatchSchema,dispatch_mode:S.dispatchMode,source_only:true,subject_calls:0};
+if(requirePeer){check("actual_peer_required",S.currentSourceApiPeer!==null&&S.plan.source_api_review_pending===false);const peer=j("compile_source/independent_source_API_review.json");for(const [k,v]of Object.entries(S.sourceApiRequired))check("actual_source_api_selector_"+k,Object.hasOwn(peer,k)&&equal(peer[k],v));check("peer_sha_every_current_consumer",S.plan.source_api_review_sha256===pin("compile_source/independent_source_API_review.json").sha256&&S.contract.source_review_sha256===S.plan.source_api_review_sha256&&S.acceptanceContracts.source_api.actual_review.sha256===S.plan.source_api_review_sha256);}
+else check("pending_peer_refuses_execution",S.currentSourceApiPeer===null&&S.plan.source_api_review_pending===true&&S.plan.source_api_review_sha256===null);
+for(const key of ["first_compile_run_id","first_compile_job_id","first_compile_source_commit","first_compile_artifact_id","actual_compile_receipt","actual_object","actual_compiled_only_report","independent_hosted_review_sha256"])check("future_actual_null_"+key,S.plan[key]===null);
+return {checks,audit,result:{schema:"p196-constructor-repair1-author-source-metadata-validation-v1",status:"PASS_SOURCE_METADATA_ONLY",checks:checks.length,failed:0,source_api_peer_bound:requirePeer,accepted_imports:30,target_closure:31,current_protected_paths:71,prospective_compile_protections:72,current_payloads:71,checkout_payloads:41,dispatch_hash_fields:hashFields.length,dispatch_direct_fields:dispatchDirect.length,source_only:true,subject_calls:0,python_import_calls:0,compiler_calls:0,decoder_calls:0,original_intake_calls:0,activation_calls:0}};
+}
