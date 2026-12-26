@@ -1,0 +1,1 @@
+function payload(x){for(let i=0;i<8;i++){if(x?.automations||x?.automation)return x;if(x?.structuredContent){x=x.structuredContent;continue;}const t=x?.content?.find(y=>y.type==="text")?.text;if(t){x=JSON.parse(t);continue;}break;}throw Error("automation payload unavailable");}
