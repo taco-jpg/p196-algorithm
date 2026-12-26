@@ -1,0 +1,111 @@
+--- original353692.lean
++++ RootEightThirteenTwelveLateHeadCorrelations.lean
+@@ -25,6 +25,21 @@
+   (d=15 ∧ c=1 ∧ a=12 ∧ t=11 ∧ n=0 ∧ w=3 ∧ q=7) ∨
+   (d=15 ∧ c=1 ∧ a=12 ∧ t=11 ∧ n=1 ∧ w=4 ∧ q=8)
+ 
++private theorem scalar_carry_cases (c : Nat) (hc : c≤1) : c=0 ∨ c=1 := by
++  omega
++
++private theorem scalar_mod_pair_le_eighteen (a b : Nat) :
++    a%10+b%10≤18 := by
++  have ha := Nat.mod_lt a (by decide : 0<10)
++  have hb := Nat.mod_lt b (by decide : 0<10)
++  omega
++
++private theorem scalar_four_pad (w k : Nat) (hw : w≤18) (hk : k≤1) :
++    (w+k)/10≤1 ∧ (4+(w+k)/10)%10=4+(w+k)/10 := by
++  have hq : (w+k)/10≤1 := by omega
++  have hp : 4+(w+k)/10<10 := by omega
++  exact ⟨hq,Nat.mod_eq_of_lt hp⟩
++
+ private theorem scalar_late_rows
+     (d c a e t n w k q : Nat)
+     (hset : PhaseTenTwelveOneThirteenTwelveHeads.NineHeadSet d)
+@@ -34,10 +49,10 @@
+     (hw : w=(t+1)%10+(t+n)%10)
+     (hq : q=w%10+4+(w+k)/10)
+     (hstate : q=5 ∨ q=7 ∨ q=8) : NineLateRows d c a t n w q := by
+-  have hc01 : c=0 ∨ c=1 := by omega
+-  have he01 : e=0 ∨ e=1 := by omega
+-  have hn01 : n=0 ∨ n=1 := by omega
+-  have hk01 : k=0 ∨ k=1 := by omega
++  have hc01 : c=0 ∨ c=1 := scalar_carry_cases c hc
++  have he01 : e=0 ∨ e=1 := scalar_carry_cases e he
++  have hn01 : n=0 ∨ n=1 := scalar_carry_cases n hn
++  have hk01 : k=0 ∨ k=1 := scalar_carry_cases k hk
+   simp only [PhaseTenTwelveOneThirteenTwelveHeads.NineHeadSet] at hset
+   rcases hset with rfl|rfl|rfl|rfl|rfl <;>
+     rcases hc01 with rfl|rfl <;>
+@@ -123,16 +138,10 @@
+         let k := exitCarry K.reverse 0
+         have hk : k≤1 := exit_bound K.reverse 0 (by decide)
+           (fun x hx => hK x (List.mem_reverse.mp hx))
+-        have hw : w≤18 := by
+-          have h1 := Nat.mod_lt (t+1) (by decide : 0<10)
+-          have h2 := Nat.mod_lt (t+n) (by decide : 0<10)
+-          dsimp only [w]
+-          omega
++        have hw : w≤18 := scalar_mod_pair_le_eighteen (t+1) (t+n)
+         have hWr : exitCarry (w::K).reverse 0=(w+k)/10 := by
+           simp only [List.reverse_cons,exit_append,exitCarry,k]
+-        have hwrbit : (w+k)/10≤1 := by omega
+-        have hpad : (4+(w+k)/10)%10=4+(w+k)/10 :=
+-          Nat.mod_eq_of_lt (by omega)
++        obtain ⟨hwrbit,hpad⟩ := scalar_four_pad w k hw hk
+         have hthird :
+             (phase12Prefix (0::4::w::K)).tail.tail.headD 0=
+               w%10+4+(w+k)/10 := by
+@@ -238,9 +247,19 @@
+   have hv12 : v=12 := by
+     simpa only [h7word,hUword,List.tail_cons,List.headD_cons] using hv
+   have hfixed : p=15 ∧ b=13 ∧ a=7 ∧ x=6 ∧ k=0 := by
+-    have hrows := hfour
+-    simp only [PhaseSevenNextFronts.FourB12Fronts] at hrows
+-    omega
++    rcases hfour with hfirst|hsecond|hthird
++    · rcases hfirst.2.2 with hleft|hright
++      · obtain ⟨ha,hx,hk,he,hu,hv,hc,hd,hl⟩ := hleft
++        have hbad : (9:Nat)=12 := hv.symm.trans hv12
++        exact False.elim ((by decide : (9:Nat)≠12) hbad)
++      · obtain ⟨ha,hx,hk,he,hu,hv,hc,hd,hl⟩ := hright
++        have hbad : (9:Nat)=12 := hv.symm.trans hv12
++        exact False.elim ((by decide : (9:Nat)≠12) hbad)
++    · obtain ⟨hp,hb,ha,hu,hc,hl,hx,hk,he,hv,hd⟩ := hsecond
++      have hbad : (11:Nat)=13 := hu.symm.trans hu13
++      exact False.elim ((by decide : (11:Nat)≠13) hbad)
++    · obtain ⟨hp,hb,ha,hu,hc,hl,hx,hk,he,hv,hd⟩ := hthird
++      exact ⟨hp,hb,ha,hx,hk⟩
+   obtain ⟨hp15,hb13,ha7,hx6,hk0⟩ := hfixed
+   have hports : r=12 ∧ s=8 ∧ exitCarry D 1=1 ∧
+       exitCarry D.reverse 1=1 ∧
+@@ -250,12 +269,14 @@
+         (h9word.symm.trans hh.2.2.1)
+       have hp11 : p=11 := by
+         simpa only [List.headD_cons] using he
+-      omega
++      have hbad : (15:Nat)=11 := hp15.symm.trans hp11
++      exact False.elim ((by decide : (15:Nat)≠11) hbad)
+     · have he := congrArg (fun W : List Nat => W.headD 0)
+         (h9word.symm.trans hh.2.2.1)
+       have hp11 : p=11 := by
+         simpa only [List.headD_cons] using he
+-      omega
++      have hbad : (15:Nat)=11 := hp15.symm.trans hp11
++      exact False.elim ((by decide : (15:Nat)≠11) hbad)
+     · exact ⟨hh.1,hh.2.1,hh.2.2.2.1,hh.2.2.2.2.1,hh.2.2.2.2.2⟩
+   obtain ⟨hr12,hs8,hDf,hDr,hDimage⟩ := hports
+   have hTi8 : T=residualImage A 8 z := by
+@@ -269,7 +290,11 @@
+     exact hU12 y (List.mem_cons_of_mem 0 (List.mem_cons_of_mem 4 hy))
+   have hthird : (Q 13).tail.tail.headD 0=5 ∨
+       (Q 13).tail.tail.headD 0=7 ∨ (Q 13).tail.tail.headD 0=8 := by
+-    rcases hstates with h0|h1|h2|h3 <;> omega
++    rcases hstates with h0|h1|h2|h3
++    · exact Or.inl h0.1
++    · exact Or.inl h1.1
++    · exact Or.inr (Or.inl h2.1)
++    · exact Or.inr (Or.inr h3.1)
+   have hstate :
+       (phase12Prefix (0::4::N152CarrySeparation.NeutralRunInverse.aligned T 1 1)).tail.tail.headD 0=5 ∨
+       (phase12Prefix (0::4::N152CarrySeparation.NeutralRunInverse.aligned T 1 1)).tail.tail.headD 0=7 ∨
