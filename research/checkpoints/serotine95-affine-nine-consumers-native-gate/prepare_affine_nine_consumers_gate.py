@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive three new modules/full-three successor with six original import-only modules."""
+"""Inactive three new modules/full-four successor with six original import-only modules."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -20,13 +20,14 @@ WORKFLOW=".github/workflows/research-serotine95-affine-nine-consumers.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.ElevenFourteenNineIncomingProfile",
  "P196.Actual196NongrowthAdjacency.OneNineSevenIncomingProfile",
+ "P196.Actual196NongrowthAdjacency.TenSeventeenNineIncomingProfile",
  "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.ElevenFourteenNineIncomingProfile.actual196_eleven_fourteen_nine_three_predecessor_profile",
  "P196.Actual196NongrowthAdjacency.OneNineSevenIncomingProfile.actual196_one_nine_seven_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.TenSeventeenNineIncomingProfile.actual196_ten_seventeen_nine_first_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.TenSeventeenNineIncomingProfile.actual196_ten_seventeen_nine_selected_growth",
  "P196.Actual196NongrowthAdjacency.NineFourteenTenTwoFourthPredecessorProfile.actual196_nine_fourteen_ten_two_fourth_predecessor_profile"
 ]
 EXPECTED_OLD_MODULES=[
@@ -44,15 +45,15 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="13e2db8d0ab0a723141f39b90d0f385392575f3a47bf540155c45e8da50971e6"
+TARGET_DESCRIPTOR_SHA="80f065532f1ff51ec5550fb9ad9cadc3d939df6c7d0560ac7ba906c53fc96a70"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 12322,
-  "sha256": "fdab037d9c345e7493e87c9b6c4d5e22bcc38088ade6c386c761310d3174fb7f"
+  "bytes": 12430,
+  "sha256": "7d56f579ec32f0d424466193a00a8f94a05eec73565160f91c049ee895973a8b"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 30445,
-  "sha256": "b898928a967cd9e9f59d52a797e7197ae3fb53fd512d4e695ccd2acd37a05e55"
+  "bytes": 32975,
+  "sha256": "ddf08f724b34b932841bf40754715bbc838ad24eb5fc1217346ef3014d67317a"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 62519,
@@ -87,8 +88,8 @@ CONTROL_FILES=[
  "original_provider.py",
  "prepare_affine_nine_consumers_gate.py",
  "research-serotine95-affine-nine-consumers.yml.txt",
- "reviews/ElevenFourteenNineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/OneNineSevenIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/TenSeventeenNineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/NineFourteenTenTwoFourthPredecessorProfile.COMBINED_REVIEW.json",
  "CONTROL_DELTA.json",
  "FUNCTION_BINDINGS.json",
@@ -112,8 +113,8 @@ EXECUTABLE_INPUT_FILES=[
  "original_provider.py",
  "prepare_affine_nine_consumers_gate.py",
  "research-serotine95-affine-nine-consumers.yml.txt",
- "reviews/ElevenFourteenNineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/OneNineSevenIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/TenSeventeenNineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/NineFourteenTenTwoFourthPredecessorProfile.COMBINED_REVIEW.json"
 ]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
@@ -179,7 +180,7 @@ def load_scope(armed=True):
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==3
+    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==4
     assert scope["old_module_count"]==6 and scope["new_native_stages"]==9
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
@@ -214,7 +215,7 @@ def bind_control_review(pin,scope,label):
     assert review["schema"]=="p196-r95-affine-nine-consumers-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==3 and review["new_endpoint_count"]==3
+    assert review["new_module_count"]==3 and review["new_endpoint_count"]==4
     assert review["old_module_count"]==6 and review["new_native_stages"]==9
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
@@ -290,7 +291,7 @@ def preflight():
     project=json.loads(PROJECT.read_text())
     assert project["schema"]=="p196-r95-affine-nine-consumers-project-closure-v1"
     assert project["old_module_count"]==6 and project["new_module_count"]==3
-    assert project["new_endpoint_count"]==3 and project["new_native_stages"]==9
+    assert project["new_endpoint_count"]==4 and project["new_native_stages"]==9
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -782,7 +783,7 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":3,"explicit_imported_types":3,
+            "modules":self.accepted,"endpoint_count":4,"explicit_imported_types":4,
             "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
             "old_source_object_files_unchanged":12,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
