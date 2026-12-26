@@ -1,0 +1,68 @@
+// Source-preparation metadata only: bind the three Root-identified historical executions.
+// No original job, archive, decoder, compiler, primary verifier, or old validator is invoked.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root='/workspace/scratch/41adaf5a294f';
+const base=path.join(root,'cache_checkout_total2_official_preparation');
+const packet=path.join(base,'packet');
+const dir=path.join(packet,'history/compiler_invocation_history_0001');
+const resultPath=path.join(dir,'new_history_binding_checks.json');
+if(fs.existsSync(resultPath))throw Error('Historical count binding already completed; do not replay');
+const read=p=>fs.readFileSync(p);
+const json=p=>JSON.parse(read(p));
+const pin=b=>({bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex')});
+const write=(p,v)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n',{flag:'wx'});};
+const checks=[];const eq=(name,a,b)=>{const pass=JSON.stringify(a)===JSON.stringify(b);checks.push({name,pass,actual:a,expected:b});if(!pass)throw Error(name);};
+function finish(status){write(resultPath,{schema:'p196-cache-checkout-total2-compiler-history-binding-comparisons-v1',status,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,subject_calls:0,original_calls:0,old_validator_calls:0,proof_calls:0,execution_authorized:false});}
+try{
+ const failurePath=path.join(packet,'original_hosted_compile_source/reference/repair1_source/original_failure_binding.json');
+ const first=json(failurePath),firstReceipt=json(path.join(dir,'initial_original_receipt.json'));
+ const firstReceiptPin=pin(read(path.join(dir,'initial_original_receipt.json')));
+ const priorPath=path.join(root,'cache_trace_checkout_total_repair2/evidence/closed_original_binding.json');
+ const precompile=json(priorPath);
+ const current=json(path.join(packet,'original_compile_evidence/compiled_only_report.json'));
+ const currentReceipt=json(path.join(packet,'original_compile_evidence/compiler_stage_receipt.json'));
+ const p=JSON.parse(read(path.join(packet,'metadata/prospective_configuration.json')));
+ for(const k of ['bytes','sha256','git_blob'])eq('exact initial published receipt '+k,firstReceiptPin[k],first.original_compile_receipt[k]);
+ eq('initial compiler module',firstReceipt.module,p.module);
+ eq('initial source hash differs only as preserved history',firstReceipt.source_sha256,first.original_source.sha256);
+ eq('initial receipt compiler outcome',firstReceipt.status,'COMPILER_ERROR');
+ eq('initial receipt nonzero return',firstReceipt.returncode,1);
+ eq('initial source binding compiler outcome',first.compiler_status,firstReceipt.status);
+ eq('initial source binding nonzero return',first.returncode,firstReceipt.returncode);
+ eq('initial exact execution tuple',[first.source_commit,first.run_id,first.job_id,first.attempt],['1bb6ea831ce05ef851d9ebc5e0ea54cb33118ece',51999622099,160776532621,1]);
+ eq('initial genuine helper invocation count',first.compiler_helper_invocations,1);
+ eq('initial original closed',first.original_intake_closed,true);
+ eq('initial original acquisition ledger',[first.original_log_requests,first.decoder_invocations,first.original_artifact_reads],[1,1,0]);
+ eq('initial absent target object',first.original_target_object_absent,true);
+ eq('initial absent compiled report',first.original_compiled_report_absent,true);
+ eq('initial no official replay',first.official_replays,0);
+ eq('initial no fresh imported audit',first.fresh_imported_axiom_audits,0);
+ eq('initial source diagnosis retained',first.source_errors,[145,310]);
+ eq('closed precompile exact tuple',[precompile.source_commit,precompile.run_id,precompile.job_id,precompile.attempt],['accfad6114d8be9a43625bec13a38f6fdfc7e993',52017423015,160833604167,1]);
+ eq('closed precompile genuine compiler count',precompile.actual_compile_helper_invocations,0);
+ eq('closed precompile did not start Lean',precompile.actual_lean_compilation,'NOT_STARTED');
+ eq('closed precompile original and decoder ledger',[precompile.original_requests,precompile.decoder_invocations,precompile.archive_reads],[1,1,0]);
+ eq('closed precompile no original reacquisition',precompile.reacquisition_permanently_closed,true);
+ eq('closed precompile no decoder reinvocation',precompile.decoder_reinvocation_permanently_closed,true);
+ eq('current exact source and run',[current.source_commit,current.run_id,current.run_attempt],[p.actual_compile.source_commit,p.actual_compile.run_id,p.actual_compile.attempt]);
+ eq('current source same repaired hash',current.source_sha256,p.source.sha256);
+ eq('current actual helper count',current.compile_helper_invocations,1);
+ eq('current actual target compile count',current.new_target_compilations,1);
+ eq('current observed compiler return',currentReceipt.returncode,0);
+ eq('current observed compiler status',currentReceipt.status,'COMPILER_SUCCESS');
+ eq('current no accepted dependency build',current.old_import_compiles,0);
+ eq('current no official replay',current.official_replays,0);
+ const prior=first.compiler_helper_invocations+precompile.actual_compile_helper_invocations;
+ const total=prior+current.new_target_compilations;
+ eq('prior target compiler total from exact receipts',prior,1);
+ eq('global target compiler total from exact receipts',total,2);
+ for(const [from,to]of [[failurePath,'initial_original_failure_binding.json'],[priorPath,'closed_precompile_failure_binding.json']])fs.writeFileSync(path.join(dir,to),read(from),{flag:'wx'});
+ const history={schema:'p196-cache-checkout-total2-exact-retained-compiler-history-v1',status:'BOUND_FROM_ROOT_IDENTIFIED_PUBLISHED_EXECUTIONS_NO_REPLAY',module:p.module,scope:'Exactly the three Root-identified CacheTrace executions. Counts come from retained original receipts/bindings, never names or inferred retries.',executions:[{source_commit:first.source_commit,run_id:first.run_id,job_id:first.job_id,attempt:1,source_sha256:first.original_source.sha256,compiler_helper_invocations:1,status:firstReceipt.status,returncode:firstReceipt.returncode,source_errors:first.source_errors,receipt:{packet_path:'history/compiler_invocation_history_0001/initial_original_receipt.json',...firstReceiptPin,commit:first.custody_commit,additional_published_review_commit:first.independent_failure_review.commit,additional_published_path:'reproduction/actual196_native_acceptance_cache_trace_41ada/reviews/independent_original_failure_51999622099/original/compiler_stage_receipt.json'},binding:{packet_path:'history/compiler_invocation_history_0001/initial_original_failure_binding.json',...pin(read(failurePath))},original_closed:true,original_requests:1,decoder_invocations:1,artifact_reads:0},{source_commit:precompile.source_commit,run_id:precompile.run_id,job_id:precompile.job_id,attempt:1,compiler_helper_invocations:0,status:'PRECOMPILE_RESTORATION_FAILED',actual_lean_compilation:'NOT_STARTED',custody_commit:precompile.custody,failure_verification_commit:precompile.failure_verification,binding:{packet_path:'history/compiler_invocation_history_0001/closed_precompile_failure_binding.json',...pin(read(priorPath))},original_closed:true,original_requests:1,decoder_invocations:1,artifact_reads:0},{source_commit:current.source_commit,run_id:current.run_id,job_id:p.actual_compile.job_id,attempt:1,source_sha256:current.source_sha256,compiler_helper_invocations:1,status:currentReceipt.status,returncode:currentReceipt.returncode,receipt:p.actual_compile.compile_receipt,report:p.actual_compile.compiled_only_report,original_closed:true,original_requests:1,decoder_invocations:1,artifact_reads:0}],prior_original_compiler_calls:prior,current_source_compiler_invocations:current.new_target_compilations,global_target_compiler_invocations:total,old_failed_source_recompiled:false,current_repaired_source_original_compilation_count:1,previous_official_replays:0,new_source_compiler_invocations_in_this_preparation:0,strict_acceptance_pending:true,source_only:true,execution_authorized:false,original_calls:0,decoder_calls:0,primary_calls:0,old_validator_calls:0,proof_calls:0};
+ write(path.join(dir,'compiler_history.json'),history);
+ const config={schema:'p196-cache-checkout-total2-observed-configuration-v1',status:'OBSERVED_DATA_READY_STRICT_ACCEPTANCE_STILL_REQUIRED',root,d:p.working_relative,module:p.module,group:p.group,source_bytes:p.source.bytes,source_sha256:p.source.sha256,source_commit:p.compile_operations_commit,dependencies:p.accepted_imports,closure:p.target_closure,original_inputs:p.original_input_paths,actual_compile_inputs:91,actual_strict_acceptance_bound:null,original_intake_closed:true,current_source_compiler_invocations:1,prior_original_compiler_calls:1,global_target_compiler_invocations:2,object_sha256:p.actual_compile.object.sha256,object_bytes:p.actual_compile.object.bytes,receipt_sha256:p.actual_compile.compile_receipt.sha256,ready_sha256:p.actual_compile.original_runtime_ready.sha256,ready_bytes:p.actual_compile.original_runtime_ready.bytes,original_source:p.actual_compile.source_commit,original_run:p.actual_compile.run_id,original_job:p.actual_compile.job_id,original_artifact:null,custody_commit:p.actual_compile.custody_commit,compiler_history:{packet_path:'history/compiler_invocation_history_0001/compiler_history.json',...pin(read(path.join(dir,'compiler_history.json')))},strict_peer:null,root_adoption:null,source_only:true,execution_authorized:false};
+ write(path.join(packet,'metadata/actual_configuration.observed.json'),config);
+ finish('PASS_NEW_SAVED_RECEIPT_HISTORY_BINDING_ONLY');
+ console.log(JSON.stringify({comparisons:checks.length,prior,current:1,total,history:pin(read(path.join(dir,'compiler_history.json'))),observed_configuration:pin(read(path.join(packet,'metadata/actual_configuration.observed.json'))),strict_acceptance:null},null,2));
+}catch(e){finish('BLOCKED_NEW_HISTORY_BINDING');throw e;}

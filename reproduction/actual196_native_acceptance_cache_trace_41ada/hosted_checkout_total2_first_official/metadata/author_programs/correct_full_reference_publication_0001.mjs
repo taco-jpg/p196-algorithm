@@ -1,0 +1,28 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const R='/workspace/scratch/41adaf5a294f/cache_checkout_total2_official_preparation',P=R+'/packet';
+const pin=b=>({bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex')});
+const read=p=>JSON.parse(fs.readFileSync(P+'/'+p,'utf8'));
+const write=(p,v)=>{const s=typeof v==='string'?v:JSON.stringify(v,null,2)+'\n';fs.mkdirSync(path.dirname(P+'/'+p),{recursive:true});fs.writeFileSync(P+'/'+p,s);return pin(Buffer.from(s))};
+const exact=pin(fs.readFileSync(P+'/reference/accepted_pool_sources/pool_full_acceptance.json'));
+if(exact.git_blob!=='aa600a09fb4c39827e1ce523958240b85d071262'||exact.bytes!==6697||exact.sha256!=='6ad93cc0fef5b3822ae3739b9140129dd70e8462a421d897dcd2a3052f856997')throw Error('Exact immutable Pool FULL source');
+write('metadata/author_programs/correct_full_reference_publication_0001.mjs',fs.readFileSync(R+'/metadata/correct_full_reference_publication_0001.mjs','utf8'));
+write('history/publication_full_reference_correction_0001/provider_envelope_correction.json',{schema:'p196-cache-publication-response-envelope-correction-v1',status:'READ_ONLY_RESPONSE_SELECTOR_CORRECTED',initial_selector:'structuredContent.structuredContent',correct_selector:'JSON.parse(structuredContent.content)',first_selector_returned:'Provider display wrapper, not a Git commit object',provider_requests_repeated:0,tree_request_dispatched_before_correction:false,actual_parent:'45b84cff4c752498be5677efd46b444a6ba7d15f',actual_parent_tree:'291831c29fb8adc7695ab7dba83c161c5b394ab9'});
+const before=JSON.parse(fs.readFileSync(R+'/frozen_source_paths.json','utf8'));
+fs.copyFileSync(R+'/frozen_source_paths.json',R+'/publication/frozen_source_paths.before_reference_correction.json');
+const rows=new Map(before.files.filter(x=>!['source_manifest.json','review_request.json'].includes(x.path)).map(x=>[x.path,x]));
+rows.set('reference/accepted_pool_sources/pool_full_acceptance.json',{path:'reference/accepted_pool_sources/pool_full_acceptance.json',...exact,mode:'100644'});
+for(const n of fs.readdirSync(P+'/history/publication_full_reference_correction_0001')){const p='history/publication_full_reference_correction_0001/'+n;rows.set(p,{path:p,...pin(fs.readFileSync(P+'/'+p)),mode:'100644'});}
+const program='metadata/author_programs/correct_full_reference_publication_0001.mjs';rows.set(program,{path:program,...pin(fs.readFileSync(P+'/'+program)),mode:'100644'});
+const manifest=read('source_manifest.json');manifest.files=[...rows.values()].sort((a,b)=>a.path<b.path?-1:1);manifest.files_count=manifest.files.length;
+manifest.publication_reference_correction={path:'history/publication_full_reference_correction_0001/correction.json',...pin(fs.readFileSync(P+'/history/publication_full_reference_correction_0001/correction.json'))};
+const mp=write('source_manifest.json',manifest),request=read('review_request.json');
+request.source_manifest=mp;request.required_review_fields.source_manifest_sha256=mp.sha256;
+request.publication_reference_correction=manifest.publication_reference_correction;
+request.current_executable_data_changes_from_prior_frozen_packet=0;
+const rp=write('review_request.json',request);
+const complete=[...manifest.files,{path:'source_manifest.json',...mp,mode:'100644'},{path:'review_request.json',...rp,mode:'100644'}].sort((a,b)=>a.path<b.path?-1:1);
+const next={...before,files:complete,path_count:complete.length,current_request:rp,manifest:mp,publication_status:'CORRECTED_IMMUTABLE_REFERENCE_PENDING_FIRST_SUCCESSFUL_TREE_AND_COMMIT',prior_rejected_tree_preserved:true};
+fs.writeFileSync(R+'/frozen_source_paths.json',JSON.stringify(next,null,2)+'\n');
+console.log(JSON.stringify({paths:complete.length,manifest:mp,request:rp,programs_and_execution_data_unchanged:true,old_successful_checks_replayed:0}));

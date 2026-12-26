@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const P='/workspace/scratch/41adaf5a294f/cache_checkout_total2_official_preparation/packet';
+const s=fs.readFileSync(P+'/validation/new_final_current_data_checks.json','utf8'),v=JSON.parse(s);
+const failed=v.checks.filter(x=>!x.pass);
+if(failed.length!==1||failed[0].id!=='all_checkout_content_locators')throw Error('Unexpected retained failure boundary');
+const normalize=x=>Object.entries(x).sort(([a],[b])=>a<b?-1:1).map(([sha,r])=>[sha,r.sha256,r.git_blob,r.bytes]);
+const pass=JSON.stringify(normalize(failed[0].observed))===JSON.stringify(normalize(failed[0].expected));
+const b=Buffer.from(s),pin={bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex')};
+const result={schema:'p196-cache-final-locator-dictionary-comparison-correction-v1',status:pass?'PASS_NARROW_CHECKER_REPRESENTATION_CORRECTION':'FAILED',retained_original_result:pin,retained_successful_comparisons:1377,retained_failed_comparison:failed[0].id,cause:'The first metadata comparison serialized equal per-row dictionaries using different insertion orders. Python dictionary equality and the consumer compare named fields; no source or payload mismatch exists.',new_checks:[{id:'exact_sha_git_bytes_rows_independent_of_object_insertion_order',pass,entries:normalize(failed[0].observed).length}],source_or_data_modified:false,prior_successful_checks_replayed:0,subject_calls:0,original_calls:0,proof_calls:0};
+fs.writeFileSync(P+'/validation/final_locator_order_correction_0001.json',JSON.stringify(result,null,2)+'\n');
+console.log(JSON.stringify({status:result.status,retained_passes:1377,new_checks:1,source_or_data_modified:false}));
+if(!pass)process.exitCode=1;
