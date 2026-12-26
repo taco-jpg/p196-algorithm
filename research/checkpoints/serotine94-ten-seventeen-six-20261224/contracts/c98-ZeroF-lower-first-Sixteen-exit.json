@@ -1,0 +1,250 @@
+{
+  "schema": "p196.r94.zero-f-lower-first-sixteen-exit.v1",
+  "status": "SOURCE_ONLY_UNCOMPILED_NATIVE_PENDING",
+  "p196": "UNDECIDED",
+  "repository": "taco-jpg/p196-algorithm",
+  "scope": {
+    "new_modules": 2,
+    "new_public_endpoints": 3,
+    "full_input_counts": [
+      5,
+      10,
+      9
+    ],
+    "total_full_inputs": 24,
+    "new_native_actions": 0,
+    "new_accepted_results": 0,
+    "current_remaining13_scope_changed": false
+  },
+  "coordination": {
+    "issue": 505,
+    "source_owner": "R94 boundary_physical lower-tail lane",
+    "native_ref_owner": "root",
+    "preserved_lanes": [
+      "Direct SAME R/P recurrence",
+      "VR existing Nine/H16 results"
+    ],
+    "parent_direction": "Continue lower-only profile return and bounded exit"
+  },
+  "run": {
+    "source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c98-AZeroJ4ZeroFLowerRun.lean.txt",
+      "blob": "61ec919d9a847c07b2fd88627921986c3ea614a7",
+      "bytes": 4953,
+      "sha256": "4527452234201a9e62daf1f5c6aae4f71f94c2bb8102b8d8a4fc56f2c5823f49"
+    },
+    "audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c98-AZeroJ4ZeroFLowerRun-full15.txt",
+      "blob": "ab6538bdebdaf2d8140bdd7f2e110f302357efa0",
+      "bytes": 2408,
+      "sha256": "35b0e09b1d1b49362e7aafd8ac1e653340a60b794ccbbe83364081e130133c71"
+    },
+    "complete_source": "import P196.Direct196Overflow.AZeroJ4ZeroFLowerPhysical\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe complete Zero lower continuation returns the same profile and\nadvances one physical column. A finite H width therefore forces a\nfirst complete Sixteen continuation. All preceding columns retain\ntheir full Zero profiles and predicates on the same rows.\nThe physical endpoint supplies the step condition from the lower-only\nrefinement and preserves that entire result literally.\n-/\nnamespace Direct196Overflow.AZeroJ4ZeroFLowerRun\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4ZeroFLowerPhysical\nset_option autoImplicit false\nset_option Elab.async false\n\ndef ZeroFLowerFirstSixteen (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=\n  ∃ k, i≤k ∧ k<W 6 ∧\n    (∀ j, i≤j → j<k →\n      ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) ∧\n      PNineLowerZero (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j))) ∧\n    ZeroFLowerProfile (fun r => actualState (W r) (q r) (k)) ∧\n    PNineLowerSixteen (fun r => actualState (W r) (q r) (k)) (fun r => actualState (W r) (q r) (k+1)) (fun r => q r (k))\n\ntheorem zero_f_lower_first_sixteen\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (hstep : ∀ j, ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) →\n      j<W 6 ∧\n      (PNineLowerZero (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j)) ∨\n        PNineLowerSixteen (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j))))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) (i))) :\n    ZeroFLowerFirstSixteen W q i := by\n  have bounded : ∀ n : Nat, ∀ j : Nat, W 6-j=n →\n      ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) → ZeroFLowerFirstSixteen W q j := by\n    intro n\n    induction n with\n    | zero =>\n      intro j hremaining hp\n      have hj := (hstep j hp).1\n      have bad : False := by omega\n      exact False.elim bad\n    | succ n ih =>\n      intro j hremaining hp\n      have classified := hstep j hp\n      rcases classified.2 with hz | hs\n      · have nextProfile : ZeroFLowerProfile (fun r => actualState (W r) (q r) (j+1)) :=\n          hz.2.2.2.2.2.2\n        have nextRemaining : W 6-(j+1)=n := by omega\n        obtain ⟨k,hjk,hk,hprefix,hpk,hsk⟩ := ih (j+1) nextRemaining nextProfile\n        refine ⟨k,by omega,hk,?_,hpk,hsk⟩\n        intro v hjv hvk\n        by_cases hvj : v=j\n        · subst v\n          exact ⟨hp,hz⟩\n        · exact hprefix v (by omega) hvk\n      · refine ⟨j,Nat.le_refl j,classified.1,?_,hp,hs⟩\n        intro v hjv hvj\n        have bad : False := by omega\n        exact False.elim bad\n  exact bounded (W 6-i) i rfl hprofile\n\ntheorem physical_zero_f_lower_first_sixteen\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 7=W 6+1)\n    (hmin : ∀ r, 6≤r → r<11 → W 6≤W r)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ j, j<W 10 → q 10 j=0 ∨ q 10 j=11)\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) i)) :\n    ((ZeroFLowerProfile (fun r => actualState (W r) (q r) i) ∧\n      ((q 10 i=0 ∨ q 10 i=11) → PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))) ∧\n    (∀ r, 6≤r → r<11 → i<W r) ∧\n    PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧\n    (PNineLowerZero (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∨\n      PNineLowerSixteen (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧ ZeroFLowerFirstSixteen W q i := by\n  have retained := physical_zero_f_lower_avoids_eleven\n    W q i ha hcols hgap hmin hFE hbinary hprofile\n  have hstep : ∀ j, ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) →\n      j<W 6 ∧\n      (PNineLowerZero (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j)) ∨\n        PNineLowerSixteen (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j))) := by\n    intro j hp\n    have step := physical_zero_f_lower_avoids_eleven\n      W q j ha hcols hgap hmin hFE hbinary hp\n    exact ⟨step.2.1 6 (by decide) (by decide),step.2.2.2.1⟩\n  exact ⟨retained,zero_f_lower_first_sixteen W q i hstep hprofile⟩\n\nend Direct196Overflow.AZeroJ4ZeroFLowerRun\n",
+    "complete_full15_audit": "import P196.Direct196Overflow.AZeroJ4ZeroFLowerRun\n\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4ZeroFLowerPhysical\nset_option autoImplicit false\nset_option Elab.async false\nopen Direct196Overflow.AZeroJ4ZeroFLowerRun\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (hstep : ∀ j, ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) →\n      j<W 6 ∧\n      (PNineLowerZero (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j)) ∨\n        PNineLowerSixteen (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j))))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) (i))) :\n    ZeroFLowerFirstSixteen W q i :=\n  zero_f_lower_first_sixteen W q i hstep hprofile\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 7=W 6+1)\n    (hmin : ∀ r, 6≤r → r<11 → W 6≤W r)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ j, j<W 10 → q 10 j=0 ∨ q 10 j=11)\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) i)) :\n    ((ZeroFLowerProfile (fun r => actualState (W r) (q r) i) ∧\n      ((q 10 i=0 ∨ q 10 i=11) → PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))) ∧\n    (∀ r, 6≤r → r<11 → i<W r) ∧\n    PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧\n    (PNineLowerZero (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∨\n      PNineLowerSixteen (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧ ZeroFLowerFirstSixteen W q i :=\n  physical_zero_f_lower_first_sixteen W q i ha hcols hgap hmin hFE hbinary hprofile\n\n#print axioms Direct196Overflow.AZeroJ4ZeroFLowerRun.zero_f_lower_first_sixteen\n#print axioms Direct196Overflow.AZeroJ4ZeroFLowerRun.physical_zero_f_lower_first_sixteen\n",
+    "raw_full_type": "theorem zero_f_lower_first_sixteen\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (hstep : ∀ j, ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) →\n      j<W 6 ∧\n      (PNineLowerZero (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j)) ∨\n        PNineLowerSixteen (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j))))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) (i))) :\n    ZeroFLowerFirstSixteen W q i",
+    "physical_full_type": "theorem physical_zero_f_lower_first_sixteen\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 7=W 6+1)\n    (hmin : ∀ r, 6≤r → r<11 → W 6≤W r)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ j, j<W 10 → q 10 j=0 ∨ q 10 j=11)\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) i)) :\n    ((ZeroFLowerProfile (fun r => actualState (W r) (q r) i) ∧\n      ((q 10 i=0 ∨ q 10 i=11) → PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))) ∧\n    (∀ r, 6≤r → r<11 → i<W r) ∧\n    PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧\n    (PNineLowerZero (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∨\n      PNineLowerSixteen (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧ ZeroFLowerFirstSixteen W q i"
+  },
+  "original": {
+    "source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c98-AZeroJ4ZeroFLowerOriginalRun.lean.txt",
+      "blob": "789c5a3865cfd69969213bf4d21b11d2164c3127",
+      "bytes": 3592,
+      "sha256": "63144e143e96ed15678fa19f2a369773d201679b1a9257d6607b1621b0b2ed20"
+    },
+    "audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c98-AZeroJ4ZeroFLowerOriginalRun-full9.txt",
+      "blob": "bffee4bac138fde8169b0986757559727c205956",
+      "bytes": 2342,
+      "sha256": "c34aa8748d38fe8f3848a51cf3986edf6a65620be19f9cd6f57e8b3fd50ccf89"
+    },
+    "complete_source": "import P196.Direct196Overflow.AZeroJ4ZeroFLowerRun\nimport P196.Direct196Overflow.AZeroJ4ZeroFLowerOriginal\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe same original history has a first complete Sixteen lower exit before\nthe H width. The intervening columns retain their full Zero predicates.\nThe existing original lower-only theorem supplies each induction step;\nits complete result is preserved literally, with the same nine inputs.\n-/\nnamespace Direct196Overflow.AZeroJ4ZeroFLowerOriginalRun\nopen Lychrel196 DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroNineBranchActualHistory\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4ZeroFLowerOriginal\nopen Direct196Overflow.AZeroJ4ZeroFLowerRun\nset_option autoImplicit false\nset_option Elab.async false\n\ntheorem selected_history_zero_f_lower_first_sixteen\n    (t L i : Nat) (rows : Nat → Nat → Nat)\n    (hcan : HistoryCanonical t L rows)\n    (hcols : HistoryMaps L rows)\n    (hc : carry (columnSum (rows 10) L) L=1)\n    (hpal : Palindrome (orbit 196 (t+1)))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i)) :\n    ((ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) ∧\n      ((historyColumns L rows 10 i=0 ∨ historyColumns L rows 10 i=11) →\n        PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i))) ∧\n    (∀ r, 6≤r → r<11 → i<historyWidth L r) ∧\n    PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∧\n    (PNineLowerZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∨\n      PNineLowerSixteen (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ZeroFLowerFirstSixteen (historyWidth L) (historyColumns L rows) i := by\n  have retained := selected_history_zero_f_lower_avoids_eleven\n    t L i rows hcan hcols hc hpal hprofile\n  have hstep : ∀ j, ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j)) →\n      j<historyWidth L 6 ∧\n      (PNineLowerZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => historyColumns L rows r (j)) ∨\n        PNineLowerSixteen (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => historyColumns L rows r (j))) := by\n    intro j hp\n    have step := selected_history_zero_f_lower_avoids_eleven\n      t L j rows hcan hcols hc hpal hp\n    exact ⟨step.2.1 6 (by decide) (by decide),step.2.2.2.1⟩\n  exact ⟨retained,zero_f_lower_first_sixteen\n    (historyWidth L) (historyColumns L rows) i hstep hprofile⟩\n\nend Direct196Overflow.AZeroJ4ZeroFLowerOriginalRun\n",
+    "complete_full9_audit": "import P196.Direct196Overflow.AZeroJ4ZeroFLowerOriginalRun\n\nopen Lychrel196 DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroNineBranchActualHistory\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4ZeroFLowerOriginal\nopen Direct196Overflow.AZeroJ4ZeroFLowerRun\nset_option autoImplicit false\nset_option Elab.async false\nopen Direct196Overflow.AZeroJ4ZeroFLowerOriginalRun\n\nexample\n    (t L i : Nat) (rows : Nat → Nat → Nat)\n    (hcan : HistoryCanonical t L rows)\n    (hcols : HistoryMaps L rows)\n    (hc : carry (columnSum (rows 10) L) L=1)\n    (hpal : Palindrome (orbit 196 (t+1)))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i)) :\n    ((ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) ∧\n      ((historyColumns L rows 10 i=0 ∨ historyColumns L rows 10 i=11) →\n        PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i))) ∧\n    (∀ r, 6≤r → r<11 → i<historyWidth L r) ∧\n    PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∧\n    (PNineLowerZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∨\n      PNineLowerSixteen (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ZeroFLowerFirstSixteen (historyWidth L) (historyColumns L rows) i :=\n  selected_history_zero_f_lower_first_sixteen t L i rows hcan hcols hc hpal hprofile\n\n#print axioms Direct196Overflow.AZeroJ4ZeroFLowerOriginalRun.selected_history_zero_f_lower_first_sixteen\n",
+    "full_type": "theorem selected_history_zero_f_lower_first_sixteen\n    (t L i : Nat) (rows : Nat → Nat → Nat)\n    (hcan : HistoryCanonical t L rows)\n    (hcols : HistoryMaps L rows)\n    (hc : carry (columnSum (rows 10) L) L=1)\n    (hpal : Palindrome (orbit 196 (t+1)))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i)) :\n    ((ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) ∧\n      ((historyColumns L rows 10 i=0 ∨ historyColumns L rows 10 i=11) →\n        PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i))) ∧\n    (∀ r, 6≤r → r<11 → i<historyWidth L r) ∧\n    PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∧\n    (PNineLowerZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∨\n      PNineLowerSixteen (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ZeroFLowerFirstSixteen (historyWidth L) (historyColumns L rows) i"
+  },
+  "complete_first_exit_definition": "def ZeroFLowerFirstSixteen (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=\n  ∃ k, i≤k ∧ k<W 6 ∧\n    (∀ j, i≤j → j<k →\n      ZeroFLowerProfile (fun r => actualState (W r) (q r) (j)) ∧\n      PNineLowerZero (fun r => actualState (W r) (q r) (j)) (fun r => actualState (W r) (q r) (j+1)) (fun r => q r (j))) ∧\n    ZeroFLowerProfile (fun r => actualState (W r) (q r) (k)) ∧\n    PNineLowerSixteen (fun r => actualState (W r) (q r) (k)) (fun r => actualState (W r) (q r) (k+1)) (fun r => q r (k))\n",
+  "complete_return_predicates": {
+    "ZeroFLowerProfile": "def ZeroFLowerProfile (s : Nat → State) : Prop :=\n  ZGC (s 6) 1 1 0 ∧ ZNG (s 7) 0 0 ∧\n  (ZBalance (s 8) 0 ∧ (s 8).low=0) ∧ ZNG (s 9) 0 0",
+    "PNineLowerZero": "def PNineLowerZero (s t : Nat → State) (a : Nat → Nat) : Prop :=\n  (s 8).high=0 ∧ a 6=9 ∧ a 7=0 ∧ a 8=0 ∧ a 9=0 ∧ a 10=0 ∧\n  ZGC (t 6) 1 1 0 ∧ ZNG (t 7) 0 0 ∧\n  (ZBalance (t 8) 0 ∧ (t 8).low=0) ∧ ZNG (t 9) 0 0",
+    "PNineLowerSixteen": "def PNineLowerSixteen (s t : Nat → State) (a : Nat → Nat) : Prop :=\n  (s 8).high=1 ∧ a 6=16 ∧ a 7=7 ∧ a 8=14 ∧ a 9=5 ∧ a 10=11 ∧\n  (ZBalance (t 6) 7 ∧ (t 6).low=1) ∧ ZNG (t 7) 0 0 ∧\n  (ZBalance (t 8) 5 ∧ (t 8).low=1) ∧ ZNG (t 9) 0 1"
+  },
+  "reused_refinement": {
+    "contract": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c98-ZeroF-lower-Zero-or-Sixteen.json",
+      "blob": "e53e2a2599ce3f534fd76f05cf9759b7b335919a",
+      "bytes": 37400,
+      "sha256": "ca6ec911ffa3525eaed087a0ea1b718fd61b14fa4a8ac95240737eecd6fc92d6"
+    },
+    "physical_source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c98-AZeroJ4ZeroFLowerPhysical.lean.txt",
+      "blob": "2127867cc731d40f02cb2b8d3ac71d3d91472489",
+      "bytes": 4967,
+      "sha256": "74e29624fb9b3395d834f7f33d92860a16c2f63fadb992f98f973f30a24cddc1"
+    },
+    "physical_audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c98-AZeroJ4ZeroFLowerPhysical-full10.txt",
+      "blob": "1cef88318edddee4d0738c92c9270b8e719ed7c7",
+      "bytes": 1822,
+      "sha256": "02a7c4ce727c5ef4b7ccc00eba6e4dda657855eff8fb6bdf9c3ed88e66dcaa6c"
+    },
+    "physical_full_type": "theorem physical_zero_f_lower_avoids_eleven\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 7=W 6+1)\n    (hmin : ∀ r, 6≤r → r<11 → W 6≤W r)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ j, j<W 10 → q 10 j=0 ∨ q 10 j=11)\n    (hprofile : ZeroFLowerProfile (fun r => actualState (W r) (q r) i)) :\n    (ZeroFLowerProfile (fun r => actualState (W r) (q r) i) ∧\n      ((q 10 i=0 ∨ q 10 i=11) → PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i))) ∧\n    (∀ r, 6≤r → r<11 → i<W r) ∧\n    PNineLowerRows (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧\n    (PNineLowerZero (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∨\n      PNineLowerSixteen (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (W r) (q r) i) (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)",
+    "original_source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c98-AZeroJ4ZeroFLowerOriginal.lean.txt",
+      "blob": "196286990adc4dd8894b18d59fec416f9eb0525e",
+      "bytes": 3787,
+      "sha256": "2bb6f3a48fa9d0bc8aebf179131d9b88408c1376911cfb9864c84c1428a9d931"
+    },
+    "original_audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c98-AZeroJ4ZeroFLowerOriginal-full9.txt",
+      "blob": "e63767bc3b44ecd42681e5412d8a23e14aef027d",
+      "bytes": 2213,
+      "sha256": "8791019b6e031adb2879526905c86c525ef72bc1cf167a5f8fe99fd319d45201"
+    },
+    "original_full_type": "theorem selected_history_zero_f_lower_avoids_eleven\n    (t L i : Nat) (rows : Nat → Nat → Nat)\n    (hcan : HistoryCanonical t L rows)\n    (hcols : HistoryMaps L rows)\n    (hc : carry (columnSum (rows 10) L) L=1)\n    (hpal : Palindrome (orbit 196 (t+1)))\n    (hprofile : ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i)) :\n    (ZeroFLowerProfile (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) ∧\n      ((historyColumns L rows 10 i=0 ∨ historyColumns L rows 10 i=11) →\n        PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i))) ∧\n    (∀ r, 6≤r → r<11 → i<historyWidth L r) ∧\n    PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∧\n    (PNineLowerZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i) ∨\n      PNineLowerSixteen (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)) ∧\n    ¬ PNineLowerEleven (fun r => actualState (historyWidth L r) (historyColumns L rows r) i) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (i+1)) (fun r => historyColumns L rows r i)",
+    "status": "Source-only; full existing results retained verbatim"
+  },
+  "exact_zero_return_projection": {
+    "source_predicate": "PNineLowerZero",
+    "first_six_conjuncts": [
+      "(s8).high=0",
+      "a6=9",
+      "a7=0",
+      "a8=0",
+      "a9=0",
+      "a10=0"
+    ],
+    "retained_tail": "ZGC(t6)1 1 0 ∧ ZNG(t7)0 0 ∧ (ZBalance(t8)0 ∧ (t8).low=0) ∧ ZNG(t9)0 0",
+    "target_predicate": "ZeroFLowerProfile t",
+    "Lean_projection": "hz.2.2.2.2.2.2",
+    "equality_kind": "Definitionally the exact same conjunction, no state or carry altered."
+  },
+  "mathematical_argument": [
+    "The step condition gives a current H-width bound and exactly the complete Zero or complete Sixteen predicate on the same actual column.",
+    "A complete Zero predicate returns the identical ZeroFLowerProfile at the next index, by its last four conjuncts after the six input/current-high facts. Its D input is0.",
+    "Induct on the natural distance W6−j. At distance0, the step condition's j<W6 is impossible.",
+    "At a positive distance, a Sixteen arm terminates at k=j. The intervening interval is empty, and the complete current/exit predicates are retained.",
+    "In a Zero arm, the next index has distance one less. Apply the induction hypothesis there; prepend the exact current Zero profile and predicate, preserve every later predicate and keep the identical exit witness k.",
+    "Thus some i≤k<W6 carries a complete Sixteen predicate, and every index i≤j<k carries the complete current ZeroFLowerProfile and PNineLowerZero predicate.",
+    "PNineLowerZero includes Hinput9 and D0; PNineLowerSixteen includes Hinput16 and D11. The retained predicates therefore identify a first D11/H16 exit in the displayed interval.",
+    "The physical endpoint supplies the step condition at every index from the same admissibility/maps/width/global-D assumptions of the previously saved lower-only refinement. No additional fit or sample is assumed.",
+    "The original endpoint obtains every step from the same original lower-only theorem at the same t,L,rows. It retains the unchanged nine hypotheses and does not rederive or replace the width/global-D witnesses.",
+    "Both concrete endpoints preserve the full initial refinement result literally, including its raw conditional classifier, current fits, complete PNineLowerRows, Zero-or-Sixteen disjunction and exclusion of Eleven."
+  ],
+  "semantic_limits": {
+    "index": "The induction advances the physical column index within a fixed original history; it does not assert an orbit-time recurrence.",
+    "first_exit": "Immediate k=i is allowed. All earlier displayed columns are Zero/D0; the terminal complete Sixteen/D11 arm remains a live obligation.",
+    "next_fit": "No claim is made that k+1 still lies inside H. Sixteen can reach a boundary profile and needs its own subsequent analysis.",
+    "scope": "This is a bounded lower-profile exit theorem. P196 and elimination of all exit upper configurations remain unresolved.",
+    "native": "The exact new sources and pending providers require native compilation/replay/full-type verification. No new accepted result is claimed."
+  },
+  "dependencies_preserved": {
+    "root_original_full_columns_reused": true,
+    "root_accepted_full_high_trap_reused_via_refinement": true,
+    "selected_margin": "d3e945a20e4633d6be2383b7e13cea06c12b647c",
+    "shared_classifier": "ccb2028d109b913f76340694bbf27f5821a6cc34",
+    "selected_low_positive_source": "17b612bab4e99c27985cd20498a96a56179d4be6",
+    "selected_low_positive_audit": "fb8945b2a319dd6f7ada35bc9fdd72761efb50ba",
+    "low_positive_audit_normalization": "7138d5959ba4800f9e2d0a09d621087c0af5c8f8",
+    "original_history_provider": "c95d3f2bed710848cdfe6aea8c034a894b9d01ae",
+    "original_history_native_owner": "Direct; pending donor gate is not bypassed"
+  },
+  "author_checks": [
+    {
+      "name": "run source forbids placeholders",
+      "pass": true
+    },
+    {
+      "name": "original run source forbids placeholders",
+      "pass": true
+    },
+    {
+      "name": "run exposes exact two public endpoints",
+      "pass": true
+    },
+    {
+      "name": "original run exposes one public endpoint",
+      "pass": true
+    },
+    {
+      "name": "one complete first-exit predicate definition",
+      "pass": true
+    },
+    {
+      "name": "raw full5 type literal in audit",
+      "pass": true
+    },
+    {
+      "name": "physical full10 type literal in audit",
+      "pass": true
+    },
+    {
+      "name": "original full9 type literal in audit",
+      "pass": true
+    },
+    {
+      "name": "three fully qualified audit queries",
+      "pass": true
+    },
+    {
+      "name": "raw applies all5 inputs",
+      "pass": true
+    },
+    {
+      "name": "physical applies all10 inputs",
+      "pass": true
+    },
+    {
+      "name": "original applies all9 inputs",
+      "pass": true
+    },
+    {
+      "name": "entire physical refinement result literally first",
+      "pass": true
+    },
+    {
+      "name": "entire original refinement result literally first",
+      "pass": true
+    },
+    {
+      "name": "Zero successor profile exact six-tail projection",
+      "pass": true
+    },
+    {
+      "name": "ordinary Nat induction on remaining H width",
+      "pass": true
+    },
+    {
+      "name": "base case uses same hstep fit",
+      "pass": true
+    },
+    {
+      "name": "prefix keeps current profile and complete Zero predicate",
+      "pass": true
+    },
+    {
+      "name": "exit preserves complete Sixteen predicate",
+      "pass": true
+    },
+    {
+      "name": "physical step supplied for every same actual column",
+      "pass": true
+    },
+    {
+      "name": "original step supplied for every same actual column",
+      "pass": true
+    },
+    {
+      "name": "all4 remote readbacks exact",
+      "pass": true
+    }
+  ],
+  "operations": {
+    "new_blobs_only": true,
+    "exact_remote_readbacks": true,
+    "no_ref_mutation": true,
+    "no_local_executor": true,
+    "no_native_launch": true,
+    "no_lower_arithmetic_reproof": true,
+    "no_accepted_reexecution": true,
+    "no_VR_endpoint_rewrite": true
+  }
+}
