@@ -1,0 +1,37 @@
+function repairNative218Remaining(oldText,kind){
+  if(kind==="Five"||kind==="Seven"){
+    const z=kind==="Five"?5:7;
+    const before=`  have prefix12 : (Q 20).take 12=[12,15,9,3,3,14,2,16,15,15,9,${z}] := by\n    simpa only [back.1,h${z}] using take_succ_getD (Q 20) 11\n      (by rw [hlen 20 (by decide)]; exact Nat.lt_of_lt_of_le (by decide : 11<12) hw12)\n`;
+    const after=`  have prefix12 : (Q 20).take 12=[12,15,9,3,3,14,2,16,15,15,9,${z}] := by\n    have prefix11 : (Q 20).take 11=[12,15,9,3,3,14,2,16,15,15,9] := back.1\n    have coefficient11 : (Q 20).getD 11 0=${z} := h${z}\n    have extended := take_succ_getD (Q 20) 11\n      (by rw [hlen 20 (by decide)]; exact Nat.lt_of_lt_of_le (by decide : 11<12) hw12)\n    change (Q 20).take 12=(Q 20).take 11 ++ [(Q 20).getD 11 0] at extended\n    rw [prefix11,coefficient11] at extended\n    exact extended\n`;
+    if(oldText.split(before).length!==2)throw Error("prefix block uniqueness");
+    const source=oldText.replace(before,after);
+    if(source.replace(after,before)!==oldText)throw Error("prefix inverse");
+    return {kind,source,operations:[{name:"prefix12",before,after}],newDeclarations:[],status:"NOT_INVOKED",whole_inverse:true,method:"EXPLICIT_SAME_ROW_PREFIX_AND_COEFFICIENT_NORMALIZATION"};
+  }
+  if(kind!=="NineLongStep52")throw Error("kind");
+  const matches=[...oldText.matchAll(/private def (part\d{3}) : List \(List Nat\) := (\[[^\n]+\])\nprivate theorem \1_step :\n    treeStepClaim 52 \1 lTree53 \(longGuard 53\) := by\n  unfold treeStepClaim\n  decide \+kernel\n/g)];
+  if(matches.length!==78)throw Error("expected 78 original groups");
+  const operations=[],newDeclarations=[],partitions=[];let source=oldText;
+  for(const m of matches){
+    const name=m[1],rows=JSON.parse(m[2]);if(rows.length<1||rows.length>8||rows.some(q=>q.length!==6))throw Error("row shape");
+    const listDeclaration=`private def ${name} : List (List Nat) := ${m[2]}\n`;
+    const leaves=[];
+    for(let i=0;i<rows.length;i++)for(const c of [0,1]){
+      const q=JSON.stringify(rows[i]),n=`${name}_row${String(i).padStart(3,"0")}_c${c}`;
+      const dst=`((partialRaw 52 ${q} ${c}).drop (advance 52))`;
+      const statement=`private theorem ${n} :\n    decide (partialEdgeB 52 ${q} ${dst} ${c} = true →\n      longGuard 53 ${dst} = true →\n      contains ${dst} lTree53 = true) = true := by\n  decide +kernel`;
+      leaves.push(statement);
+      newDeclarations.push({name:n,part:name,index:i,row:rows[i],carry:c,declaration:statement});
+    }
+    const grouped=`private theorem ${name}_step :\n    treeStepClaim 52 ${name} lTree53 (longGuard 53) := by\n  intro c\n  have hc : c.val=0 ∨ c.val=1 := by\n    have hlt := c.isLt\n    omega\n  apply List.all_eq_true.mpr\n  intro q hq\n  simp only [${name}, List.mem_cons, List.not_mem_nil, or_false] at hq\n  rcases hq with ${rows.map(()=>"rfl").join(" | ")}\n`+
+      rows.map((_,i)=>`  · rcases hc with hc | hc\n    · simpa only [hc] using ${name}_row${String(i).padStart(3,"0")}_c0\n    · simpa only [hc] using ${name}_row${String(i).padStart(3,"0")}_c1\n`).join("");
+    const after=listDeclaration+"\n"+leaves.join("\n\n")+"\n\n"+grouped;
+    if(source.split(m[0]).length!==2)throw Error("group uniqueness");
+    source=source.replace(m[0],after);
+    operations.push({name:name+"_step",before:m[0],after});
+    partitions.push({name,rows});
+  }
+  let reversed=source;for(const op of [...operations].reverse()){if(reversed.split(op.after).length!==2)throw Error("inverse uniqueness");reversed=reversed.replace(op.after,op.before);}
+  if(reversed!==oldText)throw Error("whole source inverse");
+  return {kind,source,operations,newDeclarations,original_partitions:partitions,status:"NOT_INVOKED",whole_inverse:true,method:"ONE_CLOSED_KERNEL_CERTIFICATE_PER_RETAINED_ROW_AND_ORIGINAL_FIN2_CARRY"};
+}

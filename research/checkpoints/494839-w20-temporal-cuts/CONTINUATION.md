@@ -1,23 +1,23 @@
-# P196 checkpoint 137
+# P196 checkpoint138
 
-P196 and ordinary196 remain unresolved. This checkpoint preserves the actual new mathematics, source drafts, saved witnesses, complete independent comparisons, and original native RESULT.
+P196, ordinary196, the whole W20 cap, and the original N12 case remain unresolved. All new Lean sources in this checkpoint are NOT_INVOKED; source review and computational evidence are distinguished from native proofs.
 
-## Mathematical continuation
+## Mathematical work
 
-The width13 same-row phase20→21→22 calculation reduces the saved576 compatible quadruples to163, covering31 triples and8 pairs. It used one fixed54,872-assignment loop and zero transition-model calls. The exact program, pre-execution boundary, complete data/witnesses, execution receipt, and Lean coordinate/formula draft are in `incoming20/`. Their source/formula/API peer passed1,292 checks without repeating that enumeration. This remains computational evidence; there is no cap-to163 or cap-to31 theorem.
+The actual width13 binding is now written at32a6b28b: caps_phase20_two_edge_history preserves the same phase20 coefficients, both actual inward carries, all three moving-nine exclusions, and actual phase21/22 coordinates. Its independent whole-source/API peer passed120 checks together with the actual32 composition8efd01bd. The latter retains the original15-binder interface with width13 and no extra phase27 assumption.
 
-The local two-edge image intersected with the existing61-label list has351 quads and32 triples. The single triple removed completely by later saved data is(10,0,12). Root owns actual width13 carry/row binding; Frontier owns the finite32 certificate. The incoming phase21 actual parity/endpoint bridge is source-peer-closed at0a3d2235, with its unchanged arithmetic sourcefc62; both remain NOT_INVOKED.
+The finite32 packet contains40 complete sources,722 closed partitions and38 row unions. It derives membership in the exact32 triples from the original61 list, bounded inputs, and the same three physical constraints. Semantic owns the independent source peer. The coordinate/formula source ddd82 also has its separate closed41-check peer.
 
-The ExtraTwelve finite47 peer is complete:12,433 checks,4,650 declarations,2,282 partitions, all75 files. Its final phase45→46 certificate reuses the existing V11 step. The actual533/61 peer is also complete. The exact remaining actual61 import cone contains132 new sources/85 prints,102 used fixed103 subjects, phase27, and139 retained originals. Its explicit h36=13 endpoint does not need the separate31-module A31 split.
+The single extra local triple(10,0,12) now has a symbolic Lean draft proving y in[0,1,2,9]. Frontier owns its independent review. A single saved-edge selection, with no transition-model call, shows all four roots empty at phase36:651 rows and1028 retained edges. The complete graph, selector, pre-selection boundary, and receipt are saved. Only actual head domains, the phase27 prefix, and the original phase36 fifth13 guard are required before the empty level. Semantic is authoring the finite22..36 certificate; root is composing the actual cut and31 theorem. Neither is yet a native theorem.
 
-## Original native evidence and active verification
+## Native work and recovery
 
-Original Native218 RESULT reports158 passes,5 compile failures,55 dependency blocks,163 invocations. The phase27 supplier6b820 compiled with returncode0 and four permitted-standard-axiom audits. Its object bytes remain in the original artifact pending bounded custody; the result and exact object pin are retained here. Runtime owns the sole original intake and parser correction. Semantic owns FourBoundary/SixBoundary repairs after exact diagnostics; successful originals must not be recompiled.
+Original Native218 remains158 passes,5 failures,55 dependency blocks. Its exact372-path inline custody is published at013ff580ee690bff84e5487c935193a054ea9f02 on research/494839-z4579-phase27-evidence-51930360004. Root independently checked all changed leaves and ancestry before the create-once reference publication. All326 stdio copies,273 successful audits and19 complete envelopes are durable. Raw decoding and139 artifact-only envelopes remain pending; Runtime owns the separate data-only reader and sole original artifact acquisition.
 
-Fixed103 was activated once atdfb0db48fb6cf08643e335c2aa34e15c8dbe06c9, run51946748830. The exact103/137/240/63/35 scope and streamed output were independently reviewed through the immutable candidate. Individual subject outcomes are unobserved at this snapshot.
+All five failed sources have complete statement-preserving repairs saved in the five_repairs packet. Two fix the observed prefix type mismatch; three split large closed certificates into smaller private certificates. Root is independently reviewing all original/current bodies. No successful original proof is being recompiled, and no memory improvement is claimed before a native observation.
 
-The cancelled Native21 reader does not establish original source failures. Its acquisition progress and21 subject outcomes remain unobserved; cancellation cause remains unestablished.
+Fixed103 remains the exact registered scope, with35 fixture passes and subject outcomes not yet observed. No new subject is added to that active run. The cancelled Native21 reader does not establish source failures or a completed artifact acquisition.
 
-## Recovery
+## Continuation
 
-Read `CURRENT_STATE.json`, `MATH_RESULTS.json`, `RUNTIME.json`, and `PACKET_ALIASES.json`. All earlier source/data references remain bound to their original retained paths. This snapshot was recovered from published CP136 and exact later blobs after a shared runtime reset; no mathematical enumeration or original acquisition was repeated. New drafts remain excluded from the verified source tree. No main or canonical-ledger adoption is claimed.
+Read CURRENT_STATE.json, MATH_RESULTS.json, RUNTIME.json and PACKET_ALIASES.json. The complete saved graphs, sources, comparisons and failed originals are retained by exact pins; do not repeat model enumerations or original acquisitions. The next work is the actual31 composition and native execution of the smallest closed dependency cone. Preserve existing accepted theorems. Main and the canonical ledger remain unchanged.

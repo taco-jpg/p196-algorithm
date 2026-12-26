@@ -1,0 +1,16 @@
+function reviewBoundaryFactoring(oldText,newText,repair,H){
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(name,pass,detail={})=>checks.push({name,pass:!!pass,...detail});
+ function declarations(text){const ms=[...text.matchAll(/^(private )?(def|theorem|abbrev) (\w+)\b/gm)];return ms.map((m,i)=>{const raw=text.slice(m.index,ms[i+1]?.index??text.length),cuts=[raw.indexOf("\n#print axioms"),raw.indexOf("\n/--"),raw.indexOf("\nend ")].filter(x=>x>=0),full=raw.slice(0,cuts.length?Math.min(...cuts):undefined).trim(),at=full.indexOf(":=");return{name:m[3],kind:m[2],private:!!m[1],full,type:full.slice(0,at).trimEnd(),body:full.slice(at+2).trimStart()};});}
+ const before=declarations(oldText),after=declarations(newText),am=new Map(after.map(x=>[x.name,x]));
+ const changed=new Set(repair.operations.map(x=>x.name)),newNames=new Set(repair.newDeclarations.map(x=>x.name));
+ for(const b of before){const a=am.get(b.name);check("original_type:"+b.name,!!a&&a.type===b.type);check("original_body:"+b.name,!!a&&(changed.has(b.name)||a.full===b.full));}
+ for(const n of repair.newDeclarations){const a=am.get(n.name);check("literal_certificate:"+n.name,!!a&&a.private&&a.full===n.declaration&&n.phase===53&&n.horizon===repair.horizon);}
+ check("exact_new_declarations",after.length===before.length+newNames.size&&after.every(x=>before.some(b=>b.name===x.name)||newNames.has(x.name)));
+ const flat=repair.original_partitions.flatMap(p=>p.rows);check("all_literal_rows_once",eq(flat,repair.newDeclarations.map(x=>x.row)));
+ check("public_print_inventory",eq([...oldText.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),[...newText.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1])));
+ check("imports_unchanged",eq([...oldText.matchAll(/^import (.+)$/gm)].map(x=>x[1]),[...newText.matchAll(/^import (.+)$/gm)].map(x=>x[1])));
+ let inverse=newText;for(const op of [...repair.operations].reverse()){check("inverse_unique:"+op.name,inverse.split(op.after).length===2);inverse=inverse.replace(op.after,op.before);}
+ check("complete_inverse",inverse===oldText);
+ check("no_new_execution_or_axiom",!/\b(sorry|admit|native_decide|unsafe)\b|#eval/.test(newText));
+ return{schema:"p196-native218-boundary-factoring-static-comparison-v1",module:repair.module,status:checks.every(x=>x.pass)?"PASS_SOURCE_ONLY":"FAIL",checks,failures:checks.filter(x=>!x.pass),original_pin:H.pin(oldText),current_pin:H.pin(newText),original_declarations:before,current_declarations:after,original_public_statements:before.filter(x=>!x.private&&x.kind==="theorem").map(x=>({name:x.name,type:x.type})),counts:{old_declarations:before.length,new_declarations:after.length,private_literal_certificates:newNames.size,changed_private_group_proofs:changed.size,public_theorems:before.filter(x=>!x.private&&x.kind==="theorem").length},subject_invocations:0,transition_evaluations:0};
+}
