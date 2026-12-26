@@ -124,8 +124,11 @@ theorem phases40_41_42_prefix15139_fourth_nine
   have p40 := fourth_prefix closing40 15 13 9 u 14 10 4 v A B rfl h40
   have p41 := fourth_prefix closing41 14 10 4 v 10 1 9 w B C rfl h41
   have p42 := fourth_prefix closing42 10 1 9 w 6 2 10 z C D rfl h42
+  change prefixFrame closing40 [15,13,9,u] (exitCarry A.reverse 1)=[14,10,4,v] at p40
   rw [fourth40_formula u (exitCarry A.reverse 1) hL] at p40
+  change prefixFrame closing41 [14,10,4,v] (exitCarry B.reverse 0)=[10,1,9,w] at p41
   rw [fourth41_formula v (exitCarry B.reverse 0) hK] at p41
+  change prefixFrame closing42 [10,1,9,w] (exitCarry C.reverse 0)=[6,2,10,z] at p42
   rw [fourth42_formula w (exitCarry C.reverse 0) hI] at p42
   simp only [List.cons.injEq] at p40 p41 p42
   have f40 : (u+1)%10=v := p40.2.2.2.1

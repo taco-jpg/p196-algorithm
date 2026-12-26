@@ -92,6 +92,7 @@ theorem phases43_to46_prefix62109_propagation
   have he : exitCarry E.reverse 1≤1 :=
     exit_bound _ 1 (by decide) (fun a ha => bE a (List.mem_reverse.mp ha))
   have p44 := later_prefix4 closing44 12 5 0 9 8 8 5 w E L rfl h44
+  change prefixFrame closing44 [12,5,0,9] (exitCarry E.reverse 1)=[8,8,5,w] at p44
   rw [later44_formula _ he] at p44
   have hw : 9+exitCarry E.reverse 1=w := by simpa using p44
   rw [high_cons] at hF
@@ -117,6 +118,7 @@ theorem phases43_to46_prefix62109_propagation
   have hr : exitCarry R.reverse 0≤1 :=
     exit_bound _ 0 (by decide) (fun a ha => bR a (List.mem_reverse.mp ha))
   have p46 := later_prefix3 closing46 16 10 18 14 8 j R S rfl h46
+  change prefixFrame closing46 [16,10,18] (exitCarry R.reverse 0)=[14,8,j] at p46
   rw [later46_formula _ hr] at p46
   have hj : 10=j := by simpa using p46
   subst j
@@ -224,9 +226,11 @@ theorem phases43_44_no_double_nine (D E L : List Nat)
       | cons l C => exact ⟨l,C,rfl⟩
     rw [high_cons] at hD hE hL
     have p43 := later_prefix5 closing43 6 2 10 9 d 12 5 0 9 e A B rfl h43
+    change prefixFrame closing43 [6,2,10,9,d] (exitCarry A.reverse 0)=[12,5,0,9,e] at p43
     rw [later43_fifth_formula d (exitCarry A.reverse 0) hD] at p43
     have heq : (d+1)%10+(d+exitCarry A.reverse 0)%10=e := by simpa using p43
     have p44 := later_prefix5 closing44 12 5 0 9 e 8 8 5 9 l B C rfl h44
+    change prefixFrame closing44 [12,5,0,9,e] (exitCarry B.reverse 1)=[8,8,5,9,l] at p44
     rw [later44_fifth_formula e (exitCarry B.reverse 1) hE] at p44
     have hlq : e%10+9=l := by simpa using p44
     have helt : e<10 := by omega

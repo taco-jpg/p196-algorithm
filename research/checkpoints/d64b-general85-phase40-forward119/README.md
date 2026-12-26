@@ -19,3 +19,10 @@ The sole parent is the retained failed original119 commit. Four private Frame ty
 
 - [Repair source review](repair01/independent_source_review.json)
 - [Original failed outcome](history/failed_original119/outcome.json)
+
+## Repair02
+
+The sole parent is the retained failed repair01 commit. Seven explicit change commands normalize the accepted frames' high carry inputs before the existing exact formula rewrites. All 19 theorem types,13 private proofs, six public statements and the full finite-tail scope remain unchanged. Three public proof bodies receive only those seven insertions. The original failed logs remain machine .log files. The accepted verification base stays fixed, and checkout depth is four. Canonical compilation and artifact acceptance remain pending.
+
+- [Repair02 source review](repair02/independent_source_review.json)
+- [Failed repair01 outcome](history/failed_repair01/outcome.json)
