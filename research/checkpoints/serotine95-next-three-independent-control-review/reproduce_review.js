@@ -1,0 +1,12 @@
+const fs=require("fs"),path=require("path");
+const root=__dirname,read=p=>fs.readFileSync(path.join(root,p),"utf8"),load=(p,n)=>new Function(read(p)+"\nreturn "+n+";")();
+const U=load("evidence_utilities.js","makeEvidenceUtilities")(),G=load("streaming_digests.js","makeStreamingDigests")();
+const pin=t=>{const b=U.utf8encode(t),h=G.gitCreate(b.length);G.update(h,b);return{bytes:b.length,sha256:U.sha256(b),git_blob:G.finish(h)};};
+const manifest=JSON.parse(read("INPUT_MANIFEST.json")),whole=manifest.parts.map(p=>{const s=read(p.path);if(JSON.stringify(pin(s))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("input part "+p.path);return s;}).join("");
+if(JSON.stringify(pin(whole))!==JSON.stringify(manifest.whole))throw Error("whole input");
+const result=load("verify_controls.js","verifyNextThreeControls")(JSON.parse(whole),U,G,load("python_regions.js","pythonRegions"),load("lean_declarations.js","declarations"));
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("STATIC_CHECKS.json"))))throw Error("static result differs");
+const report=JSON.parse(read("COMBINED_REVIEW.json")),contract=JSON.parse(JSON.parse(whole).files.final_contract.content);
+const c=load("verify_report_contract.js","verifyReviewContract")(report,contract,result);
+if(JSON.stringify(c)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("report contract differs");
+console.log(JSON.stringify({static:result.checks_passed,contract:c.checks_passed,failures:result.checks_failed+c.checks_failed,production_invocations:0}));
