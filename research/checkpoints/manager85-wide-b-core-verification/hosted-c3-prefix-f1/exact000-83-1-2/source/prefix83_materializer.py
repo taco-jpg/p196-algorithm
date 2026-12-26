@@ -35,7 +35,7 @@ def rows_to_bytes(rows,body_key):
         table[name]=body
     return table
 
-CORE_TUPLE_SCHEMA = "manager257-exact000-complete-native-entry-source-packet-v1"
+CORE_TUPLE_SCHEMA = "manager257-exact000-complete-source-allocated-packet-v1"
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

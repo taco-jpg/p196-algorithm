@@ -1,30 +1,30 @@
-async function runHostedExact000Attempt1(tools,load,store,notify) {
+async function runHostedExact000Attempt2(tools,load,store,notify) {
  const repo="taco-jpg/p196-algorithm",branch="research/manager85-isolated-data-recovery";
  const base="research/checkpoints/manager85-wide-b-core-verification/hosted-c3-prefix-f1/exact000-83-1-2/";
  let G1,R88,MG,NF,RF,MF;
  const session=load("manager_successor_join").session;
  const bootstrapIntegrity=Function(load("manager85_cloud_integrity_library_source")+";return hashLibrary();")();
- const integritySource=load("manager257_exact000_integrity_library_source");
+ const integritySource=load("manager257_exact000_attempt2_integrity_library_source");
  require(typeof integritySource==="string"&&bootstrapIntegrity.utf8(integritySource).length===4937
    &&bootstrapIntegrity.sha256(integritySource)==="0246524a0fc5de89bfe10ce5e8da2205b2f127d8d34869829a52a9324c37d6c5","Exact reviewed compact integrity helper source required");
  const integrityAPI=Function(integritySource+";return {hashLibrary,readinessStringIntegrityCache};")();
  const H=integrityAPI.hashLibrary();
  const canon=Function(load("manager85_canonical_json_source")+";return canonical;")();
- const {validatePrefix83HostedReadiness:validate,prefix83ReadinessConstants:constants,prefix83LiveScopeBinding:liveScopeBinding,prefix83ReadinessIdentity:readinessIdentity}=Function(load("manager257_exact000_readiness_validator_source")+";return {validatePrefix83HostedReadiness,prefix83ReadinessConstants,prefix83LiveScopeBinding,prefix83ReadinessIdentity};")();
+ const {validatePrefix83HostedReadiness:validate,prefix83ReadinessConstants:constants,prefix83LiveScopeBinding:liveScopeBinding,prefix83ReadinessIdentity:readinessIdentity}=Function(load("manager257_exact000_attempt2_readiness_validator_source")+";return {validatePrefix83HostedReadiness,prefix83ReadinessConstants,prefix83LiveScopeBinding,prefix83ReadinessIdentity};")();
  const hash=s=>H.sha256(H.utf8(s));
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  function require(ok,msg){if(!ok)throw Error(msg);}
  function sc(r){require(r&&!r.isError,"Tool reported an error");return r.structuredContent;}
  function doc(r){const s=sc(r);require(typeof s.content==="string","Missing complete fetched body");return JSON.parse(s.content);}
- function evidence(key,v){store("manager257_exact000_attempt1_"+key,v);return v;}
+ function evidence(key,v){store("manager257_exact000_attempt2_"+key,v);return v;}
  const traces=[];let lastNotice=0;
  function progress(stage,extra={}){const p={stage,observed_at:new Date().toISOString(),...extra};traces.push(p);evidence("progress",traces);if(Date.now()-lastNotice>20000||stage==="GRANT_DELIVERED"){notify(p);lastNotice=Date.now();}}
  let validationIntegrity=null;
  try {
 
 
- const candidate=load("manager257_exact000_candidate"),attempt=1,commit=candidate?.commit_sha;
- const manifest=load("manager257_exact000_manifest");
+ const candidate=load("manager257_exact000_attempt2_candidate"),attempt=1,commit=candidate?.commit_sha;
+ const manifest=load("manager257_exact000_attempt2_manifest");
  require(candidate?.transport_review_passed===true&&candidate.validator_independent_review_passed===true
    &&candidate.source_review_passed===true&&candidate.monitor_independent_review_passed===true,
    "Exact independently reviewed exact000 candidate remains unbound");
@@ -70,30 +70,30 @@ async function runHostedExact000Attempt1(tools,load,store,notify) {
    &&candidate.current_scope_event===null&&candidate.priority_order_event===null
    &&Number.isInteger(candidate.inspected_through_cursor)&&candidate.inspected_through_cursor>=K.NATIVE_ALLOCATION_EVENT,
    "Genuine completed current90, priority9333 and later source allocation remain distinct");
- const coreRaw=load("manager257_exact000_core_payload");
+ const coreRaw=load("manager257_exact000_attempt2_core_payload");
  require(typeof coreRaw==="string"&&hash(coreRaw)===K.CORE_PAYLOAD_SHA,"Complete exact current core payload required");
  const core=JSON.parse(coreRaw),sourceFiles=new Map(core.files.map(x=>[x.path,x.content]));
  require(core.native_calls===0&&core.files.length===K.PACKET_MEMBER_COUNT&&sourceFiles.size===core.files.length
    &&sourceFiles.get("input-manifest.json")===canon(manifest),"Exact closed current source packet required");
- const sourceCheck=new Function(load("manager257_exact000_readiness_validator_source")+
+ const sourceCheck=new Function(load("manager257_exact000_attempt2_readiness_validator_source")+
    ";return prefix83RemainingSourceRecords;")();
  const sourceChecks=[];
  sourceCheck(manifest,K,path=>{const s=sourceFiles.get(path);require(typeof s==="string","Missing complete source "+path);return s;},H,canon,
    (ok,name)=>{sourceChecks.push({name,pass:!!ok});require(ok,name);},true);
  evidence("actual_source_record_checks",sourceChecks);
- require(hash(load("manager257_exact000_readiness_validator_source"))===candidate.validator_sha256
-   &&hash(load("manager257_exact000_monitor_source"))===candidate.monitor_sha256
+ require(hash(load("manager257_exact000_attempt2_readiness_validator_source"))===candidate.validator_sha256
+   &&hash(load("manager257_exact000_attempt2_monitor_source"))===candidate.monitor_sha256
    &&/^[0-9a-f]{64}$/.test(candidate.control_independent_review_sha256)
    &&candidate.bridge_sha256===K.BRIDGE_SHA&&candidate.workflow_sha256===K.WORKFLOW_SHA,
    "Exact reviewed validator, monitor, workflow and bridge required");
- const activation=load("manager257_exact000_activation_actual");
+ const activation=load("manager257_exact000_attempt2_activation_actual");
  require(activation?.status==="ACTUAL_EXACT000_SOURCE_CAS_AND_REF_READBACK"
    &&activation.commit_sha===commit&&activation.parent_sha===candidate.parent_sha
    &&activation.force===false&&activation.full_tree_verified===true&&activation.actual_ref_readback===true,
    "Root's actual reviewed source activation receipt required; monitor cannot dispatch or retry");
- require(!load("manager257_exact000_attempt1_monitor_started"),"Exact000 monitor already started; inspect original state");
+ require(!load("manager257_exact000_attempt2_monitor_started"),"Exact000 monitor already started; inspect original state");
  require(commit!==prior.original_binding.source_commit&&commit!=="2e80bf2a4597b8dd656157c0f8449125726e4d5c"
-   &&commit!=="ba04b5f980747c9bdc84fccbd29c13b2da70926e",
+   &&commit!=="ba04b5f980747c9bdc84fccbd29c13b2da70926e"&&commit!=="a68a4749401e5847d40d4db9030fc242f5063afb",
    "A fresh reviewed source commit is required");
  evidence("monitor_started",true);
  let run,job,rid=null;
@@ -109,7 +109,7 @@ async function runHostedExact000Attempt1(tools,load,store,notify) {
   progress("WAITING_FRESH_NG9_PUSH_RUN",{commit});
   await sleep(2000);
  }
- require(Number.isSafeInteger(rid)&&rid!==51828435196&&rid!==51834006376&&rid!==51840935001&&rid!==51849948985&&rid!==51861381333&&rid!==51871606288&&rid!==51883759163&&rid!==51890305371&&rid!==51905004438&&rid!==51908732385&&rid!==51927606457&&rid!==51931096580&&rid!==51935842230,"A unique fresh exact000 source-push run is required; old native and DATA-reader runs are excluded");
+ require(Number.isSafeInteger(rid)&&rid!==51828435196&&rid!==51834006376&&rid!==51840935001&&rid!==51849948985&&rid!==51861381333&&rid!==51871606288&&rid!==51883759163&&rid!==51890305371&&rid!==51905004438&&rid!==51908732385&&rid!==51927606457&&rid!==51931096580&&rid!==51935842230&&rid!==51951488547,"A unique fresh exact000 source-push run is required; old native and DATA-reader runs are excluded");
  evidence("actual_run_id",rid);
  const expected={...candidate,run_id:rid,run_attempt:attempt,source_commit:commit};
  evidence("expected",expected);
@@ -123,7 +123,7 @@ async function runHostedExact000Attempt1(tools,load,store,notify) {
   require(jobs.total_count===jobs.jobs.length&&jobs.jobs.length<=1,"Unexpected prefix83 jobs");
   job=jobs.jobs.find(x=>x.name===candidate.job_name);
   if(job){
-   require(job.run_id===rid&&job.head_sha===commit&&job.id!==160169291561&&job.id!==160173890904&&job.id!==160231396302&&job.id!==160237892539&&job.id!==160249140367&&job.id!==160271286436&&job.id!==160300169734&&job.id!==160336934876&&job.id!==160369893993&&job.id!==160409019184&&job.id!==160429930096&&job.id!==160476969325&&job.id!==160488810628&&job.id!==160549095035&&job.id!==160560072775&&job.id!==160575060279,"Wrong fresh exact000 job identity");
+   require(job.run_id===rid&&job.head_sha===commit&&job.id!==160169291561&&job.id!==160173890904&&job.id!==160231396302&&job.id!==160237892539&&job.id!==160249140367&&job.id!==160271286436&&job.id!==160300169734&&job.id!==160336934876&&job.id!==160369893993&&job.id!==160409019184&&job.id!==160429930096&&job.id!==160476969325&&job.id!==160488810628&&job.id!==160549095035&&job.id!==160560072775&&job.id!==160575060279&&job.id!==160624163041,"Wrong fresh exact000 job identity");
    evidence("actual_job_id",job.id);
    const ps=job.steps?.find(x=>x.name===candidate.preflight_step_name);
    if(ps?.status==="completed"&&ps.conclusion==="success"){preflightPassed=true;break;}
@@ -139,7 +139,7 @@ async function runHostedExact000Attempt1(tools,load,store,notify) {
  require(sc(rr).task.taskId===R88&&sc(rr).task.agentNumber===257&&sc(rr).task.fence===RF&&sc(rr).task.status==="active","Parked R88 current claim mismatch");
  const mr=evidence("management_claim",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_renew({session,taskId:MG,fence:MF}));
  require(sc(mr).task.taskId===MG&&sc(mr).task.agentNumber===257&&sc(mr).task.fence===MF&&sc(mr).task.status==="active","Current management claim mismatch");
- store("manager257_exact000_native_claim_current",gr);store("manager257_exact000_parked_r88_claim_current",rr);store("manager257_exact000_management_claim_current",mr);
+ store("manager257_exact000_attempt2_native_claim_current",gr);store("manager257_exact000_attempt2_parked_r88_claim_current",rr);store("manager257_exact000_attempt2_management_claim_current",mr);
  const sync1=evidence("fresh_scope_sync",await tools.mcp__codex_apps__serotine___private_agent_workspace__serotine_private_agent_workspace_serotine_sync({session,after:candidate.inspected_through_cursor,limit:100}));
  require(!sc(sync1).hasMore,"Fresh scope sync was not completely read");
 

@@ -1675,7 +1675,7 @@ function prefix83FixedConstants(){return {
   "INACTIVE_MANIFEST_SHA": "862313fc1380e12a67a474d486d119bf5bfd10a50c2359e024921089b4c6e6d0",
   "INPUT_CONTRACT_SHA": "48e824abaf1da4ca8bd0afaa6a07b08108df4fb2a7105c7bc318d34cba4030fc",
   "INPUT_CONTRACT_VALUE_SHA": "6e081597498c49f535d18f0e826757505c0476591990648e2ae85f96fcf8240b",
-  "MATERIALIZER_SHA": "052d9ddd1a0722be9a2cda0be72b7352bcfde5b74edf1a7d8514e78ab5979959",
+  "MATERIALIZER_SHA": "fbffa42fac2c71fd0f15b25d33c19f0ec2db7acfe7f65d513f08828a1bf2e817",
   "NATIVE_ALLOCATION_EVENT": 9413,
   "NATIVE_SCOPE": {
     "accepted_first_selected_count": 0,
@@ -2107,10 +2107,10 @@ function prefix83FixedConstants(){return {
       "sha256": "47fcc0ffedb9cfdb8bc9dbd4e157bfb5fcf892cadfdd42871db98a13a84bc92a"
     },
     {
-      "bytes": 6416,
-      "git_blob": "e6bc20753430f563cd4b468eddd5f56ecfc2b0f8",
+      "bytes": 6413,
+      "git_blob": "ef3f06d76ccf122478ed4d5d0b8554a76ca6f0c1",
       "path": "prefix83_materializer.py",
-      "sha256": "052d9ddd1a0722be9a2cda0be72b7352bcfde5b74edf1a7d8514e78ab5979959"
+      "sha256": "fbffa42fac2c71fd0f15b25d33c19f0ec2db7acfe7f65d513f08828a1bf2e817"
     },
     {
       "bytes": 9597,
@@ -2217,8 +2217,8 @@ function prefix83FixedConstants(){return {
   ],
   "TARGETS_SHA": "94286c2958de108f00426f0b3b6110bd6743d7f8406451034d193d605fff427c",
   "TRANSPORT_CONFIG_SHA": null,
-  "WORKFLOW_SHA": "e8f7d9278a1e856884e188f2cf0a3150b4b262780d936862d704b3a913ff4ce5",
-  "WRITER_SHA": "b4c2359d5db3091eead33f9fcff83a2a4a57f29fcfb4a97e5c1e7f0c8d60dc69"
+  "WORKFLOW_SHA": "597adf8f0818d6460f519d0e2604428c4416513438b413ff9ca8cb929c6a957b",
+  "WRITER_SHA": "90836940dced53c22eabdc8296065f0341739a3cc48b8a7de7276b18598aa666"
 };}
 
 
