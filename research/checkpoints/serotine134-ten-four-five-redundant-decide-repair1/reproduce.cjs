@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const D=Function(read('utilities/DIGESTS.js')+';return makeStreamingDigests();')();
+const H=Function('D',read('utilities/HASH_TEXT.js')+';return hashText;')(D);
+const P=Function(read('utilities/LEAN_TEXT.js')+';return {declarations,explicitArguments,auditExamples};')();
+const check=Function(read('check_repair.js')+';return checkTenFourFiveRepair;')();
+const actual=check(JSON.parse(read('AUTHOR_INPUTS.json')),H,P);
+if(JSON.stringify(actual)!==JSON.stringify(JSON.parse(read('AUTHOR_CHECKS.json'))))throw Error('Static reproduction mismatch');
+if(actual.checks_failed)throw Error('Static checks failed');
+process.stdout.write(JSON.stringify({status:actual.status,checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native_execution:false})+'\n');
+const failureCheck=Function(read('check_saved_failure.js')+';return checkTenFourFiveFailure;')();
+const failure=failureCheck(JSON.parse(read('FAILURE_INPUTS.json')),H);
+if(JSON.stringify(failure)!==JSON.stringify(JSON.parse(read('FAILURE_BINDING_CHECKS.json'))))throw Error('Saved failure reproduction mismatch');
+if(failure.checks_failed)throw Error('Saved failure binding checks failed');
+process.stdout.write(JSON.stringify({failure_checks_passed:failure.checks_passed,failure_checks_failed:failure.checks_failed,original_parser_rerun:false})+'\n');
