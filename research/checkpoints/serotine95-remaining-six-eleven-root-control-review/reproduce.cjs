@@ -1,0 +1,3 @@
+const fs=require('fs');const path=require('path');const read=n=>fs.readFileSync(path.join(__dirname,n),'utf8');
+const U=new Function(read('evidence_utilities.js')+'\nreturn makeEvidenceUtilities;')()();const G=new Function(read('evidence_utilities.js')+'\nreturn defsGitBlob;')();const P=new Function(read('python_regions.js')+'\nreturn pythonRegions;')();
+const manifest=JSON.parse(read('INPUT_CHUNKS.json'));const I=JSON.parse(manifest.chunks.map(x=>read(x.name)).join(''));const fn=new Function(read('review_controls.js')+'\nreturn reviewPendingSix;')();const report=fn(I,U,G,P);console.log(JSON.stringify(report,null,2));if(report.checks_failed)process.exitCode=1;
