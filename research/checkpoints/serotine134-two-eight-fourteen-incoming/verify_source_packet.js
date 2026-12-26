@@ -1,0 +1,93 @@
+function checkSourcePacket(I,H,P){
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const add=(id,ok)=>checks.push({id,status:ok?"PASS":"FAIL"});
+ const pin=(t,p)=>{const q=H(t);return q.bytes===p.bytes&&q.sha256===p.sha256&&q.git_blob===p.git_blob;};
+ const balanced=t=>{const st=[],m={")":"(","]":"[","}":"{"};for(const c of t){if("([{".includes(c))st.push(c);else if(Object.hasOwn(m,c)&&st.pop()!==m[c])return false;}return st.length===0;};
+ const S=I.source.content,A=I.audit.content,ds=P.declarations(S),pub=ds.filter(x=>!x.private),ex=P.auditExamples(A);
+ add("source_full_pin",pin(S,I.source.pin));add("audit_full_pin",pin(A,I.audit.pin));
+ add("paired_source_audit_origins",I.source.commit===I.audit.commit);
+ add("foundation_only_import",eq([...S.matchAll(/^import (.*)$/gm)].map(x=>x[1]),["P196.Foundations.LychrelDigitSums"]));
+ add("audit_import_current_module",eq([...A.matchAll(/^import (.*)$/gm)].map(x=>x[1]),[I.module]));
+ add("fourteen_declarations",ds.length===14);add("twelve_literal_donors_plus_one_new_private",ds.filter(x=>x.private).length===13&&I.donors.length===12);
+ add("one_public_endpoint",pub.length===1&&pub[0].name===I.endpoint);add("one_literal_audit",ex.length===1);
+ for(const d of ds)add("balanced_header_"+d.name,balanced(d.raw_type));
+ add("balanced_literal_audit",balanced(ex[0].raw_type));
+ add("complete_raw_type_identity",pub[0].raw_type===I.public_type&&pub[0].raw_type===ex[0].raw_type);
+ add("complete_raw1409_trim1403",H(pub[0].raw_type).bytes===1409&&H(pub[0].raw_type.trim()).bytes===1403);
+ add("nine_exact_callers",eq(P.explicitArguments(pub[0].raw_type),["k","W","d","hk","hcanon","hW","h0","h1","h2"]));
+ add("caller_manifest_exact",eq(P.explicitArguments(pub[0].raw_type),I.expected_arguments));
+ add("complete_public_proof_body",pub[0].body===" by"+I.public_body);
+ add("audit_direct_application",ex[0].body.trim()==="by\n  exact "+I.module+"."+I.endpoint+" "+I.expected_arguments.join(" "));
+ add("source_axiom_print_inside_namespace",S.includes("#print axioms "+I.endpoint)&&S.indexOf("#print axioms "+I.endpoint)<S.lastIndexOf("end "+I.module));
+ add("audit_axiom_print",A.includes("#print axioms "+I.module+"."+I.endpoint));
+ add("strict_options",["autoImplicit false","Elab.async false","maxRecDepth 100000","maxHeartbeats 4000000"].every(x=>S.includes("set_option "+x)));
+ add("no_proof_placeholder",!/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(S+A));
+ add("complete_source_assembly",I.assembly.length===16&&I.assembly.map(x=>x.text).join("")===S);
+ for(const x of I.assembly)add("assembly_segment_"+x.index,pin(x.text,x.pin));
+ add("two_accepted_source_origins",I.donor_sources.length===2);
+ for(const src of I.donor_sources)add("donor_source_"+src.commit,pin(src.content,src.pin));
+ for(const d of I.donors){
+  const src=I.donor_sources.find(x=>x.commit===d.origin.commit&&x.path===d.origin.path);
+  const old=src&&P.declarations(src.content).find(x=>x.name===d.name),now=ds.find(x=>x.name===d.name);
+  add("literal_private_donor_"+d.name,!!old&&!!now&&old.private&&now.private&&old.whole===d.whole&&now.whole===d.whole&&pin(d.whole,d.pin)&&pin(src.content,d.origin));
+ }
+ const R=I.accepted_receipt,j=JSON.parse(R.content),rows=j[R.record_field];
+ add("full_saved_acceptance_pin",pin(R.content,R.pin));
+ add("actual_result_basename",R.path.endsWith("/run-52008764955-1/ORIGINAL_RESULT.json"));
+ add("two_accepted_records_bound",R.expected_records.length===2);
+ for(const expected of R.expected_records){
+  const r=rows.find(x=>x.module===expected.module),src=I.donor_sources.find(x=>x.pin.sha256===expected.source_sha256);
+  add("exact_saved_record_"+expected.module,eq(r,expected));
+  add("accepted_source_digest_"+expected.module,!!src&&r.source_bytes===src.pin.bytes&&r.source_sha256===src.pin.sha256);
+  add("accepted_status_"+expected.module,r.status==="STANDALONE_ACCEPTED_MODULE");
+  add("accepted_three_stages_"+expected.module,r.stage_receipts.length===3&&r.stage_receipts.every(x=>x.status==="PASS")&&["compile","replay","audit"].every(t=>r.stage_receipts.some(x=>x.name.endsWith("-"+t))));
+  add("accepted_object_metadata_"+expected.module,r.object.bytes>0&&/^[0-9a-f]{64}$/.test(r.object.sha256));
+ }
+ for(const it of I.inspected_public_interfaces){
+  const src=I.donor_sources.find(x=>x.commit===it.commit),ps=P.declarations(src.content).filter(x=>!x.private);
+  add("full_provider_API_"+it.module,it.declarations.length===ps.length&&it.declarations.every(x=>ps.some(y=>x.name===y.name&&x.raw_type===y.raw_type&&eq(x.arguments,P.explicitArguments(y.raw_type)))));
+  add("public_provider_proof_not_copied_"+it.module,ps.every(x=>!ds.some(y=>y.name===x.name)));
+ }
+ const T=pub[0].raw_type,B=pub[0].body;
+ for(const g of ["(hk : 0 < k)","(hcanon : Canonical (orbit 196 k) d W)","(hW : 4 ≤ W)","(h0 : columnSum d W 0 = 2)","(h1 : columnSum d W 1 = 8)","(h2 : columnSum d W 2 = 14)"])add("caller_"+g,T.includes(g));
+ add("no_fourth_column_caller",!T.includes("columnSum d W 3")&&!/\(h3 :/.test(T));
+ add("current_width4_reflection",B.includes("columnSum_symmetric d W 1")&&B.includes("have hi : W-1-1 = 2")&&B.includes("rw [hi,h1,h2] at hs"));
+ add("single_canonical_predecessor",B.split("actual_predecessor k W d hk hcanon hW5").length===2);
+ add("all_three_emitted_joins",["0","1","2"].every(i=>B.includes("(hcols "+i+" (by omega)).trans h"+i)));
+ add("both_carry_modes",B.includes("rcases hcases with hng | hg")&&B.includes("Or.inl")&&B.includes("Or.inr"));
+ add("NG_width_equation",B.includes("have hwidth : L = W")&&B.includes("simpa only [nextWidth,if_pos hng] using hstep"));
+ add("three_direct_generic_ng_zero_zero_applications",B.split("ng_zero_zero (columnSum r L ").length===4);
+ for(const i of [0,1,2])add("NG_actual_cell_"+i,B.includes("ng_cell (columnSum r L) L "+i+" 0 0 "+[2,8,14][i]));
+ add("NG_width5_odd_center",B.includes("have hodd : r 2+r 2 = 7")&&B.includes("have hL6 : 6 ≤ L"));
+ add("accepted_small_growing_head",B.includes("growing_head_small (columnSum r L 0)")&&B.includes("columnSum r L 0 = 11"));
+ for(const [name,index] of [["b",1],["c",2],["h",3]])add("SAME_reflected_bit_"+name,B.includes("let "+name+" : Nat := carry (columnSum r L) (L-"+index+")"));
+ add("two_reflected_transition_uses",B.includes("high_transition (columnSum r L) L 1 ha")&&B.includes("high_transition (columnSum r L) L 2 ha"));
+ add("exact_shifted_second_emission",B.includes("(columnSum r L 1+1)%10+(11+b)%10 = 8"));
+ add("accepted_second_premise_conversion",B.includes("(columnSum r L 1+1)%10+(10+b)%10 = 7")&&B.includes("rcases hbCases with hb0 | hb1"));
+ add("accepted_second_scalar_application",B.includes("one_seven_second_scalar (columnSum r L 1) b c"));
+ add("low2_direct_affine6",B.includes("ht.trans (affine_low_carry 6 b 1"));
+ add("only_new_third_scalar_application",B.includes("growing_two_eight_fourteen_third (columnSum r L 2) b c h"));
+ add("low3_direct_affine8",B.includes("ht.trans (affine_low_carry 8 c b"));
+ add("G_width4_reflection",B.includes("columnSum_symmetric r L 1")&&B.includes("rw [hi,hp1,hp2] at hs")&&B.includes("have hL5 : 5 ≤ L"));
+ add("G_width_equation",B.includes("have hwidth : L+1 = W")&&B.includes("simpa only [nextWidth,if_neg hn] using hstep"));
+ add("G_width5_center_and_overlap",B.includes("have hcenter : r 2+r 2 = 8+9*c")&&B.includes("have hfive : L = 5 → c = 0 ∧ h = b")&&B.includes("hsame.symm.trans hl2"));
+ add("G_width6_overlap",B.includes("have hsix : L = 6 → h = c")&&B.includes("hsame.symm.trans hl3"));
+ for(const x of ["Canonical (orbit 196 (k-1)) r L","Admissible L (columnSum r L)","nextWidth (columnSum r L) L = W","nextColumns (columnSum r L) L i = columnSum d W i"])add("common_SAME_field_"+x,T.includes(x));
+ add("common_width_lower_bounds",T.includes("6 ≤ W ∧")&&T.includes("∧ 5 ≤ L ∧"));
+ add("NG_profile_cuts",T.includes("= [1,4,7]")&&T.split("= [0,0,0,0]").length===3);
+ add("G_profile_cuts",T.includes("= [11,6+9*b,8+9*c]")&&T.includes("= [0,1,b,c]")&&T.includes("= [1,b,c,h]"));
+ add("G_bit_and_boundary_conditions",T.includes("b ≤ 1 ∧ c ≤ 1 ∧ h ≤ 1")&&T.includes("(L = 5 → c = 0 ∧ h = b) ∧ (L = 6 → h = c)"));
+ add("no_subst_in_new_public_proof",!/\bsubst\b/.test(B));
+ const n=ds.find(x=>x.name===I.new_scalar.name),N=I.new_scalar;
+ add("new_scalar_exact",!!n&&n.private&&n.whole===N.whole&&pin(n.whole,N.pin));
+ add("new_scalar_unused_bound_named",n.raw_type.includes("(_hx : x ≤ 18)"));
+ add("new_scalar_bounded_bit_cases",["hbCases","hcCases","hhCases"].every(x=>n.body.includes(x)));
+ add("new_diagnostic_code_bound",pin(N.diagnostic_code,N.diagnostic_code_pin));
+ add("only_one_new_scalar_diagnostic",N.diagnostic_runs===1&&N.old_scalar_reruns===0);
+ add("saved_new_scalar_result",N.diagnostic_result.assignments===152&&N.diagnostic_result.antecedents===8&&N.diagnostic_result.failures.length===0&&N.diagnostic_result.retained.length===8);
+ add("ownership_append_exact",I.ownership.comment_before+I.ownership.comment_append===I.ownership.comment_after&&I.ownership.exact===true);
+ add("delegated_mathematical_authorship_explicit",I.ownership.mathematical_contribution.includes("Root")&&I.ownership.prior_owner_handoff.includes("no Lean"));
+ add("no_native_or_original_operations",Object.values(I.operation_counts).every(x=>x===0)&&I.native_acceptance===false&&I.lean_parse_verified===false);
+ const failed=checks.filter(x=>x.status!=="PASS");
+ return{schema:"p196-author-static-source-checks-v1",author:"R134 / verification_access",module:I.module,status:failed.length?"FAIL_SOURCE_STATIC":"PASS_SOURCE_STATIC_NATIVE_PENDING",passed:checks.length-failed.length,failed:failed.length,checks,scope:"Pure UTF-8 hashes, exact accepted-donor/source/receipt bindings, source assembly, complete public and literal audit types, and explicit proof-structure checks. Does not execute Lean, accepted proofs, any scalar diagnostic, native replay or an imported native audit.",new_scalar_proofs:1,new_scalar_diagnostic_runs_recorded:1,old_scalar_or_proof_reruns:0,native_acceptance:false,lean_parse_verified:false,independent_source_review:null,operation_counts:I.operation_counts};
+}
