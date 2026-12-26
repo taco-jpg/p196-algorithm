@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkTwoNinesFirstCarry
+#print axioms NeutralNineCap.EightBulkTwoNinesFirstCarry.returning_full_zero_seven_first_carry
+#print axioms NeutralNineCap.EightBulkTwoNinesFirstCarry.returning_full_two_nines_first_carry
+#print axioms NeutralNineCap.EightBulkTwoNinesFirstCarry.returning_cap_two_nines_first_carry
