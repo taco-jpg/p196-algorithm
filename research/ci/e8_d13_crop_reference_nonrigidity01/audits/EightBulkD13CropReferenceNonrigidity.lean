@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkD13CropReferenceNonrigidity
+#print axioms NeutralNineCap.EightBulkD13CropReferenceNonrigidity.all_crop_reference_nonrigidity
