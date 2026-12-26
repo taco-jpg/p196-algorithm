@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("cp114_controller", HERE / "controller.py")
 C = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(C)
-EXPECTED_TESTS = 32
+EXPECTED_TESTS = 33
 
 class ControllerTests(unittest.TestCase):
     def setUp(self):
@@ -184,9 +184,9 @@ class ControllerTests(unittest.TestCase):
 
     def test_10_frozen_metadata_scope(self):
         manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
-        self.assertEqual(len(C.validate_scope(manifest)), 221)
-        self.assertEqual(len(manifest["subjects"]), 4)
-        self.assertEqual(sum(len(x["axiom_commands"]) for x in manifest["subjects"]), 24)
+        self.assertEqual(len(C.validate_scope(manifest)), 223)
+        self.assertEqual(len(manifest["subjects"]), 2)
+        self.assertEqual(sum(len(x["axiom_commands"]) for x in manifest["subjects"]), 15)
 
     def test_11_scope_changes_refused(self):
         original = C.strict_json((HERE / "RESTORATION.json").read_bytes())
@@ -448,6 +448,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_31_two_original_successes_authenticated_without_replay(self):
         manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        manifest["prior_official"] = manifest["prior_official"]["previous_prior_official"]
         original, auth = self.prior_official_metadata(manifest)
         receipt = C.authenticate_reused_official(manifest, original, auth)
         original_rows = {r["module"]: r for r in original["subjects"]}
@@ -500,13 +501,13 @@ class ControllerTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 C.authenticate_reused_official(manifest, original, auth)
 
-    def test_32_only_four_remaining_outputs_in_shared_225_module_root(self):
+    def test_32_only_two_remaining_outputs_in_shared_225_module_root(self):
         manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
         restored, selected = set(C.validate_scope(manifest)), set(dict(C.SUBJECTS))
-        self.assertEqual(len(restored), 221)
-        self.assertEqual(len(selected), 4)
-        self.assertTrue(set(C.REUSED_OFFICIAL_OBJECTS) <= restored)
-        self.assertFalse(set(C.REUSED_OFFICIAL_OBJECTS) & selected)
+        self.assertEqual(len(restored), 223)
+        self.assertEqual(len(selected), 2)
+        self.assertTrue(set(C.ALL_REUSED_OFFICIAL_OBJECTS) <= restored)
+        self.assertFalse(set(C.ALL_REUSED_OFFICIAL_OBJECTS) & selected)
         old, new, shared = self.root / "old", self.root / "new", self.root / "shared"
         old.mkdir()
         new.mkdir()
@@ -516,10 +517,10 @@ class ControllerTests(unittest.TestCase):
             path.write_bytes(self.data)
             path.chmod(0o444)
         receipt = C.prepare_shared_import_root(old, new, shared, restored, selected)
-        self.assertEqual(receipt["original_imports"], 221)
-        self.assertEqual(receipt["new_subject_destinations"], 4)
+        self.assertEqual(receipt["original_imports"], 223)
+        self.assertEqual(receipt["new_subject_destinations"], 2)
         self.assertEqual(len(receipt["links"]), 225)
-        for module in C.REUSED_OFFICIAL_OBJECTS:
+        for module in C.ALL_REUSED_OFFICIAL_OBJECTS:
             link = shared / C.module_file(module, ".olean")
             self.assertEqual(link.resolve(strict=True), (old / C.module_file(module, ".olean")).resolve())
             self.assertFalse((new / C.module_file(module, ".olean")).exists())
@@ -533,6 +534,131 @@ class ControllerTests(unittest.TestCase):
             self.assertEqual(link.resolve(strict=True), target.resolve())
         self.assertEqual({p.relative_to(new).as_posix() for p in new.rglob("*.olean")},
                          {C.module_file(m, ".olean").as_posix() for m in selected})
+
+    def current_official_metadata(self, manifest, earlier):
+        prior = manifest["prior_official"]["third_run"]
+        original = {"schema": "p196-cp114-remaining-four-verification-result-v1",
+                    "status": "SUBJECT_FAILURES_PRESERVED",
+                    "activation": {"commit": prior["source_commit"], "run_id": str(prior["run_id"]),
+                                   "run_attempt": 1},
+                    "official_subjects": 4, "native_invocations": 3, "restored_original_count": 221,
+                    "restored_prior_official_success_count": 2,
+                    "original_labeled_local_outcome": "UNKNOWN",
+                    "canonical_acceptance": False, "ledger_changed": False,
+                    "old_source_compiles": 0, "old_proof_replays": 0,
+                    "old_kernel_object_keys_recomputed": 0, "original_actions_artifact_downloads": 0,
+                    "successful_subjects": copy.deepcopy(prior["successful_subjects"]),
+                    "subjects": copy.deepcopy(prior["subject_rows"]),
+                    "reused_official_originals": copy.deepcopy(earlier)}
+        auth = {"schema": "p196-cp114-native4-single-reader-custody-authentication-v1",
+                "status": "PASS_EXACT_SELECTED_ORIGINAL_BYTES_AND_COMPLETE_OPAQUE_ARCHIVE",
+                "original": {"head": prior["source_commit"], "run_id": 51901969723,
+                             "run_attempt": 1, "job_id": 160467294160,
+                             "result": C.CURRENT_OFFICIAL_RESULT,
+                             "artifact": {"artifact_id": 17893832408}},
+                "reader": {"head": "2f528dcb8f06ef3f4bc2c70fa3d6f9a6a01e3128",
+                           "run_id": 51903910033, "job_id": 160473499966,
+                           "run_attempt": 1, "conclusion": "success"},
+                "original_four_subjects": copy.deepcopy(original["subjects"]),
+                "original_labeled_local_outcome": "UNKNOWN",
+                "original_artifact_acquisition_attempts": 1, "original_archive_passes": 1,
+                "full_original_archive_retained": True,
+                "all_original_members_stored_as_separate_git_blobs": False,
+                "selected_original_members_stored_as_separate_git_blobs": 3,
+                "selected_original_members": [],
+                "additional_archive_passes": 0, "inner_archive_opens": 0,
+                "source_compiles_during_custody": 0, "proof_replays_during_custody": 0,
+                "old_kernel_object_keys_recomputed": 0,
+                "canonical_acceptance": False, "ledger_changed": False}
+        for module, expected in C.CURRENT_REUSED_OFFICIAL_OBJECTS.items():
+            auth["selected_original_members"].append({
+                "path": "raw/p196-cp114-six-source-evidence/subjects/" + module + "/ORIGINAL.olean.bin",
+                **expected["object"]})
+        failed = next(r for r in original["subjects"] if r["status"] == "OFFICIAL_COMPILE_FAILED")
+        auth["selected_original_members"].append({
+            "path": "raw/p196-cp114-six-source-evidence/subjects/" + failed["module"] + "/STDOUT.txt",
+            **failed["execution"]["stdout"]})
+        return original, auth
+
+    def test_33_four_original_successes_preserve_both_batches_and_current_failures(self):
+        manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        legacy = copy.deepcopy(manifest)
+        legacy["prior_official"] = legacy["prior_official"]["previous_prior_official"]
+        old_result, old_auth = self.prior_official_metadata(legacy)
+        earlier = C.authenticate_reused_official(legacy, old_result, old_auth)
+        original, auth = self.current_official_metadata(manifest, earlier)
+        receipt = C.authenticate_current_official(manifest, original, auth, earlier)
+        self.assertEqual({r["module"] for r in receipt["objects"]}, set(C.ALL_REUSED_OFFICIAL_OBJECTS))
+        self.assertEqual(len(receipt["objects"]), 4)
+        self.assertEqual(receipt["earlier_reuse"], earlier)
+        self.assertEqual(receipt["new_compile_count"], 0)
+        self.assertEqual(receipt["proof_replay_count"], 0)
+        self.assertFalse(set(C.ALL_REUSED_OFFICIAL_OBJECTS) & set(dict(C.SUBJECTS)))
+        current = {r["module"]: r for r in original["subjects"]}
+        for row in receipt["objects"]:
+            expected = C.ALL_REUSED_OFFICIAL_OBJECTS[row["module"]]
+            self.assertEqual(row["object"], expected["object"])
+            self.assertEqual(row["original_execution"]["elapsed_seconds"], expected["elapsed_seconds"])
+            if row["module"] in current:
+                self.assertEqual(row["original_execution"], current[row["module"]]["execution"])
+        changes = ("commit", "run", "count", "success_set", "cost", "returncode", "object",
+                   "axiom", "replay", "source", "transport", "custody_result", "duplicate",
+                   "reader", "archive_repeat", "old_lineage", "failed_cost")
+        for change in changes:
+            bad_manifest, bad_original, bad_auth, bad_earlier = copy.deepcopy(
+                (manifest, original, auth, earlier))
+            module = next(iter(C.CURRENT_REUSED_OFFICIAL_OBJECTS))
+            row = next(r for r in bad_original["subjects"] if r["module"] == module)
+            bound = next(r for r in bad_auth["original_four_subjects"] if r["module"] == module)
+            retained = next(r for r in bad_manifest["original_objects"] if r["module"] == module)
+            history = next(r for r in bad_manifest["prior_official"]["third_run"]["subject_rows"]
+                           if r["module"] == module)
+            if change == "commit":
+                bad_original["activation"]["commit"] = "0"*40
+            elif change == "run":
+                bad_original["activation"]["run_id"] = "0"
+            elif change == "count":
+                bad_original["native_invocations"] = 4
+            elif change == "success_set":
+                bad_original["successful_subjects"].append(C.SUBJECTS[0][0])
+            elif change in ("cost", "returncode"):
+                key, value = ("elapsed_seconds", row["execution"]["elapsed_seconds"] + 1) if change == "cost" else ("returncode", 1)
+                for changed_row in (row, bound, history):
+                    changed_row["execution"][key] = value
+                retained["original_execution"][key] = value
+            elif change == "object":
+                for changed_row in (row, bound, history):
+                    changed_row["object"] = dict(self.object)
+            elif change == "axiom":
+                for changed_row in (row, bound, history):
+                    changed_row["axioms"][0]["axioms"].append("sorryAx")
+                retained["printed_axioms"][0]["axioms"].append("sorryAx")
+            elif change == "replay":
+                retained["proof_replay_requested"] = True
+            elif change == "source":
+                retained["source"] = dict(self.source)
+            elif change == "transport":
+                retained["transport"]["pin"] = dict(self.object)
+            elif change == "custody_result":
+                bad_auth["original"]["result"] = dict(self.source)
+            elif change == "duplicate":
+                bad_auth["selected_original_members"].append(
+                    copy.deepcopy(bad_auth["selected_original_members"][0]))
+            elif change == "reader":
+                bad_auth["reader"]["run_attempt"] = 2
+            elif change == "archive_repeat":
+                bad_auth["additional_archive_passes"] = 1
+            elif change == "old_lineage":
+                bad_original["reused_official_originals"]["new_compile_count"] = 1
+            else:
+                failed = next(r for r in bad_original["subjects"] if r["status"] == "OFFICIAL_COMPILE_FAILED")
+                failed["execution"]["elapsed_seconds"] += 1
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                C.authenticate_current_official(bad_manifest, bad_original, bad_auth, bad_earlier)
+        with mock.patch.object(C, "SUBJECTS",
+                               C.SUBJECTS + ((next(iter(C.CURRENT_REUSED_OFFICIAL_OBJECTS)), "0"*40),)):
+            with self.assertRaises(RuntimeError):
+                C.authenticate_current_official(manifest, original, auth, earlier)
 
 def main():
     parser = argparse.ArgumentParser()

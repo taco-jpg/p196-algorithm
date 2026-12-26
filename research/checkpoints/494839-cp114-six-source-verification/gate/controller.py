@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact CP114 remaining-four verification. Two official successes are immutable imports."""
+"""Exact CP114 remaining-two verification. Four official successes are immutable imports."""
 from __future__ import annotations
 import base64
 import gzip
@@ -28,15 +28,13 @@ BRANCH = "ci/494839-cp114-six-source-verification"
 WORKFLOW = ".github/workflows/p196_cp114_six_source_verification.yml"
 GATE = "research/checkpoints/494839-cp114-six-source-verification"
 SUBJECTS = (
-    ("P196.W20ScalarT240.Terminal20TwelveWidthTwelve", "cd119746b8cfe1443c6c44d95421bfbf181d6e03"),
-    ("P196.W20ScalarT240.Terminal45TwelveFourteenCut", "f9bcc1ebc3e3f8886c3ce4bf9790a95fdb972551"),
-    ("P196.W20ScalarT240.Terminal37N12FifteenTerminalProfile", "a05e8c6f81f27b0c2acbe18c35a1f1c9b10cf551"),
+    ("P196.W20ScalarT240.Terminal37N12FifteenTerminalProfile", "d4f11f35805f505eff29998dc6bd99bd647a1bff"),
     ("P196.W20ScalarT240.Terminal20TwelvePhase45Survivor", "34180b8aa783fff2fb5da28904b0f15c3354c04c"),
 )
 PREVIOUS_SOURCE_PINS = {
     "P196.W20ScalarT240.Terminal20TwelveWidthTwelve": "21ef6140c747193c53fa415401154a14a8e3df7f",
     "P196.W20ScalarT240.Terminal45TwelveFourteenCut": "9e926def8477827420c21356873a855f8b3a8e72",
-    "P196.W20ScalarT240.Terminal37N12FifteenTerminalProfile": "27e82c1c3ff95b973de6139cdcf4bda9cccb0440",
+    "P196.W20ScalarT240.Terminal37N12FifteenTerminalProfile": "a05e8c6f81f27b0c2acbe18c35a1f1c9b10cf551",
     "P196.W20ScalarT240.Terminal20TwelvePhase45Survivor": "34180b8aa783fff2fb5da28904b0f15c3354c04c"
 }
 REUSED_OFFICIAL_OBJECTS = {
@@ -128,6 +126,103 @@ REUSED_OFFICIAL_TRANSPORTS = {
         }
     }
 }
+
+CURRENT_REUSED_OFFICIAL_OBJECTS = {
+    "P196.W20ScalarT240.Terminal20TwelveWidthTwelve": {
+        "source": {
+            "bytes": 3657,
+            "git_blob": "cd119746b8cfe1443c6c44d95421bfbf181d6e03",
+            "sha256": "46d40a23f31893d9d0acc6d9322b83e0a502974b803e063837bf01d14bd9506d"
+        },
+        "object": {
+            "bytes": 103200,
+            "git_blob": "0b843abb0b1878f58752bac9f6c5f6402822a59a",
+            "sha256": "1b2e6623b567c57dc3c8b4e48c442a0abf400df5883d3d20badffd95ddc996d7"
+        },
+        "elapsed_seconds": 1.3082920350000222,
+        "axiom_commands": [
+            "caps_phase20_tail_nine_not_width_eleven",
+            "caps_phase20_low_twelve_five_width_twelve",
+            "caps_phase20_low_twelve_width_twelve"
+        ]
+    },
+    "P196.W20ScalarT240.Terminal45TwelveFourteenCut": {
+        "source": {
+            "bytes": 5241,
+            "git_blob": "f9bcc1ebc3e3f8886c3ce4bf9790a95fdb972551",
+            "sha256": "eec1159348aa37a6f4e6345d8d395237622e85dbd4009b298025c4b52c90bc04"
+        },
+        "object": {
+            "bytes": 131104,
+            "git_blob": "015cde5ec78165dbce78cf453793bc29daa3dd1c",
+            "sha256": "1b901c7218d33db70d7bd30dd265ba55318133f892b124c1162bbac485f0b904"
+        },
+        "elapsed_seconds": 1.2086735139999973,
+        "axiom_commands": [
+            "step45",
+            "step46",
+            "step47",
+            "step48",
+            "caps_phase45_twelve_fourteen_at49",
+            "caps_phase45_twelve_fourteen_third53_ne_six"
+        ]
+    }
+}
+CURRENT_REUSED_OFFICIAL_TRANSPORTS = {
+    "P196.W20ScalarT240.Terminal20TwelveWidthTwelve": {
+        "kind": "raw",
+        "pin": {
+            "bytes": 103200,
+            "git_blob": "0b843abb0b1878f58752bac9f6c5f6402822a59a",
+            "sha256": "1b2e6623b567c57dc3c8b4e48c442a0abf400df5883d3d20badffd95ddc996d7"
+        },
+        "retained_commit": "b3d327e42af68c6d64936a71d58790780e730047",
+        "retained_path": "research/checkpoints/494839-cp114-six-source-verification/failure/51901969723/raw/p196-cp114-six-source-evidence/subjects/P196.W20ScalarT240.Terminal20TwelveWidthTwelve/ORIGINAL.olean.bin",
+        "custody_manifest": {
+            "git_blob": "371f3af7a7a59b9b3d1cfe914a22ce603fa34746",
+            "bytes": 10703,
+            "sha256": "92a5371f114ccd56f1b04408bb7843f9f32547e23b5698b19d7d588ebb701c68"
+        },
+        "authentication": {
+            "git_blob": "0f931f3426614bd38fc8f25c932d0a7453b54dee",
+            "bytes": 16523,
+            "sha256": "13f389532af4bb6fd43159a3c8e6f7619b424b4e844c088791ce988c6e3d1be4"
+        }
+    },
+    "P196.W20ScalarT240.Terminal45TwelveFourteenCut": {
+        "kind": "raw",
+        "pin": {
+            "bytes": 131104,
+            "git_blob": "015cde5ec78165dbce78cf453793bc29daa3dd1c",
+            "sha256": "1b901c7218d33db70d7bd30dd265ba55318133f892b124c1162bbac485f0b904"
+        },
+        "retained_commit": "b3d327e42af68c6d64936a71d58790780e730047",
+        "retained_path": "research/checkpoints/494839-cp114-six-source-verification/failure/51901969723/raw/p196-cp114-six-source-evidence/subjects/P196.W20ScalarT240.Terminal45TwelveFourteenCut/ORIGINAL.olean.bin",
+        "custody_manifest": {
+            "git_blob": "371f3af7a7a59b9b3d1cfe914a22ce603fa34746",
+            "bytes": 10703,
+            "sha256": "92a5371f114ccd56f1b04408bb7843f9f32547e23b5698b19d7d588ebb701c68"
+        },
+        "authentication": {
+            "git_blob": "0f931f3426614bd38fc8f25c932d0a7453b54dee",
+            "bytes": 16523,
+            "sha256": "13f389532af4bb6fd43159a3c8e6f7619b424b4e844c088791ce988c6e3d1be4"
+        }
+    }
+}
+CURRENT_OFFICIAL_RESULT = {
+    "git_blob": "6a0164b36a723fb7d39dadbf9b9dafd07b4525ce",
+    "bytes": 160710,
+    "sha256": "098e12d6e270903bd896b84971b17dd5faacb5f34d8c9a1b9afc5fc17f252758"
+}
+CURRENT_OFFICIAL_AUTHENTICATION = {
+    "git_blob": "0f931f3426614bd38fc8f25c932d0a7453b54dee",
+    "bytes": 16523,
+    "sha256": "13f389532af4bb6fd43159a3c8e6f7619b424b4e844c088791ce988c6e3d1be4"
+}
+ALL_REUSED_OFFICIAL_OBJECTS = {**REUSED_OFFICIAL_OBJECTS, **CURRENT_REUSED_OFFICIAL_OBJECTS}
+ALL_REUSED_OFFICIAL_TRANSPORTS = {**REUSED_OFFICIAL_TRANSPORTS, **CURRENT_REUSED_OFFICIAL_TRANSPORTS}
+
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 MODULE_RE = re.compile(r"P196(?:\.[A-Za-z_][A-Za-z0-9_]*)+")
 ACTIVE = set()
@@ -468,31 +563,31 @@ def graph_order(graph, subjects):
     return visited
 
 def validate_scope(manifest):
-    require(manifest["schema"] == "p196-cp114-remaining-four-original-restoration-v1", "restoration schema")
-    require(manifest["status"] == "FROZEN_REMAINING_FOUR_RESTORATION_CONFIGURATION_PENDING",
+    require(manifest["schema"] == "p196-cp114-remaining-two-original-restoration-v1", "restoration schema")
+    require(manifest["status"] == "FROZEN_REMAINING_TWO_RESTORATION_CONFIGURATION_PENDING",
             "restoration status")
     subjects = manifest["subjects"]
     require([(x["module"], x["source"]["git_blob"]) for x in subjects] == list(SUBJECTS),
-            "exact four remaining source identities")
-    require(sum(len(x["axiom_commands"]) for x in subjects) == 24, "24 source axiom commands")
+            "exact two remaining source identities")
+    require(sum(len(x["axiom_commands"]) for x in subjects) == 15, "15 source axiom commands")
     originals = manifest["original_objects"]
     foundation = manifest["foundation_bundle"]["selected"]
-    require(len(originals) == 113 and len(foundation) == 108, "exact original-object partition")
-    reused = {r["module"]: r for r in originals if r["module"] in REUSED_OFFICIAL_OBJECTS}
-    require(set(reused) == set(REUSED_OFFICIAL_OBJECTS), "exact two official-original imports")
-    for module, expected in REUSED_OFFICIAL_OBJECTS.items():
+    require(len(originals) == 115 and len(foundation) == 108, "exact original-object partition")
+    reused = {r["module"]: r for r in originals if r["module"] in ALL_REUSED_OFFICIAL_OBJECTS}
+    require(set(reused) == set(ALL_REUSED_OFFICIAL_OBJECTS), "exact four official-original imports")
+    for module, expected in ALL_REUSED_OFFICIAL_OBJECTS.items():
         row = reused[module]
         require(row["source"] == expected["source"] and row["object"] == expected["object"] and
-                row["transport"] == REUSED_OFFICIAL_TRANSPORTS[module],
+                row["transport"] == ALL_REUSED_OFFICIAL_TRANSPORTS[module],
                 "immutable original-success import binding")
     restored = [x["module"] for x in originals + foundation]
-    require(len(set(restored)) == 221 and not set(restored).intersection(dict(SUBJECTS)),
+    require(len(set(restored)) == 223 and not set(restored).intersection(dict(SUBJECTS)),
             "no subject preexisting object")
     reached = graph_order(manifest["imports"], list(dict(SUBJECTS)))
     require(reached == set(restored) | set(dict(SUBJECTS)) and len(reached) == 225,
             "exact transitive import closure")
-    expected_scope = {"subjects": 4, "original_dependencies": 221, "accepted191_dependencies": 108,
-        "other_original_dependencies": 113, "total_modules": 225, "new_source_axiom_commands": 24,
+    expected_scope = {"subjects": 2, "original_dependencies": 223, "accepted191_dependencies": 108,
+        "other_original_dependencies": 115, "total_modules": 225, "new_source_axiom_commands": 15,
         "old_source_compiles": 0, "old_proof_replays": 0, "old_object_keys_recomputed": 0,
         "ledger_adoption": False, "canonical_acceptance": False}
     require(manifest["scope"] == expected_scope, "fixed verification scope")
@@ -589,6 +684,124 @@ def authenticate_reused_official(manifest, original, authentication):
             "original_run_id": 51898050315, "original_job_id": 160454741634,
             "result": PRIOR_OFFICIAL_RESULT, "authentication": PRIOR_OFFICIAL_AUTHENTICATION,
             "objects": records, "new_compile_count": 0, "proof_replay_count": 0,
+            "canonical_acceptance": False, "ledger_changed": False}
+
+def authenticate_current_official(manifest, original, authentication, earlier):
+    prior = manifest["prior_official"]
+    require(prior["result"] == CURRENT_OFFICIAL_RESULT and
+            prior["authentication"] == CURRENT_OFFICIAL_AUTHENTICATION and
+            prior["custody"]["retained_commit"] ==
+            "b3d327e42af68c6d64936a71d58790780e730047",
+            "current retained official metadata provenance")
+    require(prior["previous_prior_official"]["result"] == PRIOR_OFFICIAL_RESULT and
+            prior["previous_prior_official"]["authentication"] == PRIOR_OFFICIAL_AUTHENTICATION,
+            "earlier official provenance retained")
+    require(original["schema"] == "p196-cp114-remaining-four-verification-result-v1" and
+            original["status"] == "SUBJECT_FAILURES_PRESERVED", "current official result status")
+    require(original["activation"]["commit"] == "fd27ffcf4c567c74603a43d1b8cd121e6bfd7ed4" and
+            original["activation"]["run_id"] == "51901969723" and
+            original["activation"]["run_attempt"] == 1, "current official run identity")
+    require(original["official_subjects"] == 4 and original["native_invocations"] == 3 and
+            original["restored_original_count"] == 221 and
+            original["restored_prior_official_success_count"] == 2, "current original counts")
+    require(original["reused_official_originals"] == earlier, "complete earlier same-object lineage")
+    require(original["subjects"] == prior["third_run"]["subject_rows"],
+            "complete current failure and success costs")
+    require(original["original_labeled_local_outcome"] == "UNKNOWN" and
+            original["canonical_acceptance"] is False and original["ledger_changed"] is False,
+            "current official acceptance boundary")
+    require(all(type(original[k]) is int and original[k] == 0 for k in
+                ("old_source_compiles", "old_proof_replays", "old_kernel_object_keys_recomputed",
+                 "original_actions_artifact_downloads")), "current official no-repeat boundary")
+    require(authentication["schema"] == "p196-cp114-native4-single-reader-custody-authentication-v1" and
+            authentication["status"] == "PASS_EXACT_SELECTED_ORIGINAL_BYTES_AND_COMPLETE_OPAQUE_ARCHIVE",
+            "current single-reader authentication schema")
+    auth_original = authentication["original"]
+    require(auth_original["head"] == original["activation"]["commit"] and
+            auth_original["run_id"] == 51901969723 and auth_original["run_attempt"] == 1 and
+            auth_original["job_id"] == 160467294160 and
+            auth_original["result"] == CURRENT_OFFICIAL_RESULT and
+            auth_original["artifact"]["artifact_id"] == 17893832408,
+            "current authentication source binding")
+    require(authentication["reader"]["head"] == "2f528dcb8f06ef3f4bc2c70fa3d6f9a6a01e3128" and
+            authentication["reader"]["run_id"] == 51903910033 and
+            authentication["reader"]["job_id"] == 160473499966 and
+            authentication["reader"]["run_attempt"] == 1 and
+            authentication["reader"]["conclusion"] == "success", "sole successful reader")
+    require(authentication["original_four_subjects"] == original["subjects"] and
+            authentication["original_labeled_local_outcome"] == "UNKNOWN",
+            "current original rows preserved")
+    require(authentication["original_artifact_acquisition_attempts"] == 1 and
+            authentication["original_archive_passes"] == 1 and
+            authentication["full_original_archive_retained"] is True and
+            authentication["all_original_members_stored_as_separate_git_blobs"] is False and
+            authentication["selected_original_members_stored_as_separate_git_blobs"] == 3,
+            "single original acquisition and selected-copy boundary")
+    require(all(type(authentication[k]) is int and authentication[k] == 0 for k in
+                ("additional_archive_passes", "inner_archive_opens", "source_compiles_during_custody",
+                 "proof_replays_during_custody", "old_kernel_object_keys_recomputed")) and
+            authentication["canonical_acceptance"] is False and
+            authentication["ledger_changed"] is False, "current custody no-repeat boundary")
+    subjects = {r["module"]: r for r in original["subjects"]}
+    originals = {r["module"]: r for r in manifest["original_objects"]}
+    selected = {r["path"]: r for r in authentication["selected_original_members"]}
+    require(len(subjects) == len(original["subjects"]) == 4 and
+            len(selected) == len(authentication["selected_original_members"]) == 3,
+            "unique current original records")
+    require(original["successful_subjects"] == sorted(CURRENT_REUSED_OFFICIAL_OBJECTS) and
+            sum(r["status"] == "OFFICIAL_COMPILE_FAILED" for r in subjects.values()) == 1 and
+            sum(r["status"] == "BLOCKED_BY_FAILED_SUBJECT" for r in subjects.values()) == 1,
+            "two current successes, one failure and one uninvoked subject")
+    records = []
+    for module, expected in CURRENT_REUSED_OFFICIAL_OBJECTS.items():
+        row, restored = subjects[module], originals[module]
+        path = "raw/p196-cp114-six-source-evidence/subjects/" + module + "/ORIGINAL.olean.bin"
+        require(row["status"] == "OFFICIAL_COMPILE_AND_PRINTED_AXIOMS_PASS" and
+                row["source_git_blob"] == expected["source"]["git_blob"] and
+                row["source"] == restored["source"] == expected["source"],
+                "current successful source")
+        require(row["object"] == row["retained_original_object"] ==
+                restored["object"] == expected["object"] and
+                selected.get(path) == {"path": path, **expected["object"]},
+                "current successful original raw object")
+        require(restored["transport"] == CURRENT_REUSED_OFFICIAL_TRANSPORTS[module] and
+                restored["source_result"] == CURRENT_OFFICIAL_RESULT and
+                restored["original_run_id"] == 51901969723 and
+                restored["original_job_id"] == 160467294160 and
+                restored["new_compile_requested"] is False and
+                restored["proof_replay_requested"] is False, "current original-only import")
+        require(row["execution"] == restored["original_execution"] and
+                row["axioms"] == restored["printed_axioms"], "current original full cost and axiom rows")
+        process = row["execution"]
+        require(process["returncode"] == 0 and process["termination"] is None and
+                process["elapsed_seconds"] == expected["elapsed_seconds"] and
+                process["wall_limit_seconds"] == 1200 and
+                process["address_space_limit_bytes"] == 6442450944, "current successful execution")
+        require(len(row["axioms"]) == len(expected["axiom_commands"]), "current original axiom count")
+        for printed, command in zip(row["axioms"], expected["axiom_commands"]):
+            name = module.removeprefix("P196.") + "." + command
+            require(printed["declaration"] == name or printed["declaration"].endswith("." + name),
+                    "current original axiom declaration")
+            require(set(printed["axioms"]) <= ALLOWED_AXIOMS, "current retained permitted axioms")
+        records.append({"module": module, "source": expected["source"], "object": expected["object"],
+                        "original_execution": process, "printed_axioms": row["axioms"],
+                        "original_raw_member": selected[path], "recompiled": False,
+                        "proof_replayed": False})
+    failed = next(r for r in subjects.values() if r["status"] == "OFFICIAL_COMPILE_FAILED")
+    failed_path = "raw/p196-cp114-six-source-evidence/subjects/" + failed["module"] + "/STDOUT.txt"
+    require(selected.get(failed_path) == {"path": failed_path, **failed["execution"]["stdout"]},
+            "exact failed-source diagnostic retained")
+    combined = earlier["objects"] + records
+    require(len(combined) == 4 and {r["module"] for r in combined} == set(ALL_REUSED_OFFICIAL_OBJECTS) and
+            not set(ALL_REUSED_OFFICIAL_OBJECTS).intersection(dict(SUBJECTS)),
+            "all four successes excluded from invocation")
+    return {"schema": "p196-cp114-four-official-originals-reuse-v1",
+            "status": "EXACT_FOUR_OFFICIAL_ORIGINALS_AUTHENTICATED",
+            "earlier_reuse": earlier,
+            "current_original_run_id": 51901969723, "current_original_job_id": 160467294160,
+            "current_result": CURRENT_OFFICIAL_RESULT,
+            "current_authentication": CURRENT_OFFICIAL_AUTHENTICATION,
+            "objects": combined, "new_compile_count": 0, "proof_replay_count": 0,
             "canonical_acceptance": False, "ledger_changed": False}
 
 def download_toolchain(spec, work, output, token):
@@ -822,8 +1035,8 @@ def main():
     require(not output.exists(), "existing run output refused")
     output.mkdir(parents=True)
     work = Path(os.environ["RUNNER_TEMP"]) / "p196-cp114-six-source-work"
-    result = {"schema": "p196-cp114-remaining-four-verification-result-v1", "status": "SETUP_STARTED",
-        "original_labeled_local_outcome": "UNKNOWN", "official_subjects": 4,
+    result = {"schema": "p196-cp114-remaining-two-verification-result-v1", "status": "SETUP_STARTED",
+        "original_labeled_local_outcome": "UNKNOWN", "official_subjects": 2,
         "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
         "canonical_acceptance": False, "ledger_changed": False,
         "subjects": [{"module": m, "source_git_blob": s, "status": "NOT_INVOKED"} for m, s in SUBJECTS]}
@@ -838,7 +1051,7 @@ def main():
         config_raw = (gate / "INPUTS.json").read_bytes()
         cfg = strict_json(config_raw)
         result["activation"] = validate_activation(config_raw, cfg, root)
-        require(cfg["schema"] == "p196-cp114-remaining-four-verification-inputs-v1", "configuration schema")
+        require(cfg["schema"] == "p196-cp114-remaining-two-verification-inputs-v1", "configuration schema")
         require(cfg["source_checkpoint"] == "dde267f30aa981e671261002f92882740f608d78",
                 "source checkpoint")
         verify_bytes(Path(__file__).read_bytes(), cfg["controller"], "controller")
@@ -856,10 +1069,18 @@ def main():
         require(token, "read-only repository token missing")
         prior_result_raw = git_blob(PRIOR_OFFICIAL_RESULT, token)
         prior_auth_raw = git_blob(PRIOR_OFFICIAL_AUTHENTICATION, token)
-        result["reused_official_originals"] = authenticate_reused_official(
-            manifest, strict_json(prior_result_raw), strict_json(prior_auth_raw))
+        earlier_manifest = dict(manifest)
+        earlier_manifest["prior_official"] = manifest["prior_official"]["previous_prior_official"]
+        earlier_reuse = authenticate_reused_official(
+            earlier_manifest, strict_json(prior_result_raw), strict_json(prior_auth_raw))
+        current_result_raw = git_blob(CURRENT_OFFICIAL_RESULT, token)
+        current_auth_raw = git_blob(CURRENT_OFFICIAL_AUTHENTICATION, token)
+        result["reused_official_originals"] = authenticate_current_official(
+            manifest, strict_json(current_result_raw), strict_json(current_auth_raw), earlier_reuse)
         (output / "PRIOR_OFFICIAL_RESULT.json").write_bytes(prior_result_raw)
         (output / "PRIOR_OFFICIAL_AUTHENTICATION.json").write_bytes(prior_auth_raw)
+        (output / "CURRENT_OFFICIAL_RESULT.json").write_bytes(current_result_raw)
+        (output / "CURRENT_OFFICIAL_AUTHENTICATION.json").write_bytes(current_auth_raw)
         atomic_json(output / "OFFICIAL_ORIGINAL_REUSE.json", result["reused_official_originals"])
         source_root, old_library, new_library = work / "src", work / "original-lib", work / "new-lib"
         source_root.mkdir()
@@ -897,23 +1118,23 @@ def main():
                         {"status": "IN_PROGRESS", "restored": original_records})
         actual_files = {p.relative_to(old_library).as_posix() for p in old_library.rglob("*") if p.is_file()}
         require(actual_files == {module_file(m, ".olean").as_posix() for m in restored_modules},
-                "exact 221 restored import files")
+                "exact 223 restored import files")
         for path in old_library.rglob("*"):
             if path.is_dir():
                 path.chmod(0o555)
         old_library.chmod(0o555)
         atomic_json(output / "RESEARCH_RESTORATION.json",
-                    {"status": "EXACT_113_ORIGINALS_RESTORED", "restored": original_records,
+                    {"status": "EXACT_115_ORIGINALS_RESTORED", "restored": original_records,
                      "source_compiles": 0, "proof_replays": 0, "canonical_acceptance": False})
-        result["restored_original_count"] = 221
-        result["restored_prior_official_success_count"] = 2
+        result["restored_original_count"] = 223
+        result["restored_prior_official_success_count"] = 4
         import_library = work / "import-lib"
         result["shared_import_root"] = prepare_shared_import_root(
             old_library, new_library, import_library, restored_modules, set(dict(SUBJECTS)))
         atomic_json(output / "IMPORT_ROOT.json", result["shared_import_root"])
         lean, toolchain = download_toolchain(cfg["toolchain"], work, output, token)
         result["toolchain"] = toolchain
-        result["status"] = "VERIFYING_FOUR_REMAINING_SUBJECTS"
+        result["status"] = "VERIFYING_TWO_REMAINING_SUBJECTS"
         atomic_json(output / "RESULT.json", result)
         env = dict(os.environ)
         env.pop("GH_TOKEN", None)
@@ -978,11 +1199,11 @@ def main():
                             original_envelope(data, module, subject["source"], process))
             atomic_json(directory / "EXECUTION.json", row)
             atomic_json(output / "RESULT.json", result)
-        result["status"] = "FOUR_REMAINING_SOURCE_OFFICIAL_VERIFICATION_PASS" if len(passed) == 4 else "SUBJECT_FAILURES_PRESERVED"
+        result["status"] = "TWO_REMAINING_SOURCE_OFFICIAL_VERIFICATION_PASS" if len(passed) == 2 else "SUBJECT_FAILURES_PRESERVED"
         result["successful_subjects"] = sorted(passed)
-        result["verified_original_cohort"] = sorted(passed | set(REUSED_OFFICIAL_OBJECTS))
+        result["verified_original_cohort"] = sorted(passed | set(ALL_REUSED_OFFICIAL_OBJECTS))
         result["native_invocations"] = sum("execution" in row for row in result["subjects"])
-        exit_code = 0 if len(passed) == 4 else 1
+        exit_code = 0 if len(passed) == 2 else 1
     except BaseException as error:
         result["status"] = "STOPPED_WITH_PRESERVED_EVIDENCE"
         result["error"] = {"type": type(error).__name__, "message": str(error)}
