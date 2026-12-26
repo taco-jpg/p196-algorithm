@@ -1,0 +1,155 @@
+{
+  "schema": "p196-complete-source-declarations-v1",
+  "source": {
+    "git_blob": "c8f06712cbf73c40c4f9ec4cb2d3246f941d14ef",
+    "bytes": 11115,
+    "sha256": "0efffef10b42d4401af1a39e08d2ee6a0201b69550b14da17ba753d2752afc8a"
+  },
+  "declarations": [
+    {
+      "name": "edge_boundary_impossible",
+      "kind": "theorem",
+      "full": "theorem edge_boundary_impossible\n    (width t u v : Nat) (Q R S : List Nat) (k c : Nat)\n    (eQR : edgeB width t Q R=true)\n    (eRS : edgeB width u R S=true)\n    (hclockQ : clock t=0) (hclockR : clock u=1)\n    (hk0 : 0<k) (hkw : k≤width)\n    (hnine : R.getD (k-1) 0=9)\n    (hQL : lowCarry t Q k≠c)\n    (hQH : highCarry t Q k=c)\n    (hRL : lowCarry u R k=c)\n    (hRH : highCarry u R k=c)\n    (hSH : highCarry v S (k-advance u)=c) : False := by\n  by_cases hlast : k=width\n  · subst k\n    obtain ⟨_,_,_,_,lowEnd,highEnd⟩ := edge_physical_data width t Q R eQR\n    exact hQL (lowEnd.trans (highEnd.symm.trans hQH))\n  have hlt : k<width := by omega\n  have originalCell := edge_original_cell width t Q R eQR hclockQ k hlt\n  have lowData := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp originalCell.1\n  have highData := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp originalCell.2.1\n  have sumData := (N228OddCellJoin.sum_mem_iff _ _ _).mp originalCell.2.2\n  have qBound : Q.getD k 0<19 := lowData.1\n  have qLowBound : lowCarry t Q k<2 := lowData.2.1\n  have qNextBound : highCarry t Q (k+1)<2 := highData.2.1\n  have qStep : highCarry t Q k=\n      (Q.getD k 0+highCarry t Q (k+1))/10 := highData.2.2.2\n  have qRaw : R.getD k 0=\n      (Q.getD k 0+lowCarry t Q k)%10+\n      (Q.getD k 0+highCarry t Q (k+1))%10 := by\n    simpa only [lowDigit,highDigit] using sumData.2.2\n  have carryEquation : c=(Q.getD k 0+highCarry t Q (k+1))/10 :=\n    hQH.symm.trans qStep\n  have bitCases : c=0 ∨ c=1 := by omega\n  have payload := eRS\n  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,rLength⟩,sLength⟩,rAll⟩,sAll⟩,_⟩,_⟩,_⟩\n  have rBound : ∀ x∈R,x≤18 := by\n    simpa only [List.all_eq_true,decide_eq_true_eq] using rAll\n  have sBound : ∀ x∈S,x≤18 := by\n    simpa only [List.all_eq_true,decide_eq_true_eq] using sAll\n  have rNextBound : highCarry u R (k+1)<2 := by\n    exact Nat.lt_succ_of_le (norm_carry_le_one (R.drop (k+1)).reverse\n      (scalarCarry u)\n      (fun x hx => rBound x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n      (scalarCarry_le_one u))\n  have sNextBound : highCarry v S (k-advance u+1)<2 := by\n    exact Nat.lt_succ_of_le (norm_carry_le_one (S.drop (k-advance u+1)).reverse\n      (scalarCarry v)\n      (fun x hx => sBound x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n      (scalarCarry_le_one v))\n  have rStep := high_carry_step u R k (by omega)\n  have sStep := high_carry_step v S (k-advance u) (by omega)\n  have rRaw : S.getD (k-advance u) 0=\n      (R.getD k 0+lowCarry u R k)%10+\n      (R.getD (k-1) 0+highCarry u R k)%10 := by\n    by_cases hmove : advance u=1\n    · simpa only [hmove] using\n        (retainedThreeRowCell% moving) width u R S k eRS hclockR hmove hk0 hlt\n    · have hdiv : u%4≠0 := by\n        intro hz\n        apply hmove\n        simp only [advance,if_pos hz]\n      have hmove0 : advance u=0 := by\n        simp only [advance,if_neg hdiv]\n      simpa only [hmove0,Nat.sub_zero] using\n        (retainedThreeRowCell% stationary) width u R S k eRS hclockR hmove0 hk0 hlt\n  rcases bitCases with rfl | rfl\n  · have lowOne : lowCarry t Q k=1 := by omega\n    have coefficient : R.getD k 0=\n        targetCoefficient (Q.getD k 0) 1 (highCarry t Q (k+1)) := by\n      simpa only [targetCoefficient,lowOne] using qRaw\n    have qZero : (Q.getD k 0+highCarry t Q (k+1))/10=0 :=\n      qStep.symm.trans hQH\n    have rZero :\n        (targetCoefficient (Q.getD k 0) 1 (highCarry t Q (k+1))+\n          highCarry u R (k+1))/10=0 := by\n      rw [←coefficient]\n      exact rStep.symm.trans hRH\n    rw [hRL,hnine,hRH] at rRaw\n    change S.getD (k-advance u) 0=R.getD k 0%10+9 at rRaw\n    have sZero :\n        ((targetCoefficient (Q.getD k 0) 1 (highCarry t Q (k+1)))%10+\n          9+highCarry v S (k-advance u+1))/10=0 := by\n      rw [←coefficient,←rRaw]\n      exact sStep.symm.trans hSH\n    exact zero_boundary_impossible (Q.getD k 0) (highCarry t Q (k+1))\n      (highCarry u R (k+1)) (highCarry v S (k-advance u+1))\n      qBound qNextBound rNextBound sNextBound qZero rZero sZero\n  · have lowZero : lowCarry t Q k=0 := by omega\n    have coefficient : R.getD k 0=\n        targetCoefficient (Q.getD k 0) 0 (highCarry t Q (k+1)) := by\n      simpa only [targetCoefficient,lowZero] using qRaw\n    have qOne : (Q.getD k 0+highCarry t Q (k+1))/10=1 :=\n      qStep.symm.trans hQH\n    have rOne :\n        (targetCoefficient (Q.getD k 0) 0 (highCarry t Q (k+1))+\n          highCarry u R (k+1))/10=1 := by\n      rw [←coefficient]\n      exact rStep.symm.trans hRH\n    rw [hRL,hnine,hRH] at rRaw\n    change S.getD (k-advance u) 0=(R.getD k 0+1)%10 at rRaw\n    have sOne :\n        (((targetCoefficient (Q.getD k 0) 0 (highCarry t Q (k+1))+1)%10)+\n          highCarry v S (k-advance u+1))/10=1 := by\n      rw [←coefficient,←rRaw]\n      exact sStep.symm.trans hSH\n    exact one_boundary_impossible (Q.getD k 0) (highCarry t Q (k+1))\n      (highCarry u R (k+1)) (highCarry v S (k-advance u+1))\n      qBound qNextBound rNextBound sNextBound qOne rOne sOne",
+      "type": "theorem edge_boundary_impossible\n    (width t u v : Nat) (Q R S : List Nat) (k c : Nat)\n    (eQR : edgeB width t Q R=true)\n    (eRS : edgeB width u R S=true)\n    (hclockQ : clock t=0) (hclockR : clock u=1)\n    (hk0 : 0<k) (hkw : k≤width)\n    (hnine : R.getD (k-1) 0=9)\n    (hQL : lowCarry t Q k≠c)\n    (hQH : highCarry t Q k=c)\n    (hRL : lowCarry u R k=c)\n    (hRH : highCarry u R k=c)\n    (hSH : highCarry v S (k-advance u)=c) : False",
+      "body": "by\n  by_cases hlast : k=width\n  · subst k\n    obtain ⟨_,_,_,_,lowEnd,highEnd⟩ := edge_physical_data width t Q R eQR\n    exact hQL (lowEnd.trans (highEnd.symm.trans hQH))\n  have hlt : k<width := by omega\n  have originalCell := edge_original_cell width t Q R eQR hclockQ k hlt\n  have lowData := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp originalCell.1\n  have highData := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp originalCell.2.1\n  have sumData := (N228OddCellJoin.sum_mem_iff _ _ _).mp originalCell.2.2\n  have qBound : Q.getD k 0<19 := lowData.1\n  have qLowBound : lowCarry t Q k<2 := lowData.2.1\n  have qNextBound : highCarry t Q (k+1)<2 := highData.2.1\n  have qStep : highCarry t Q k=\n      (Q.getD k 0+highCarry t Q (k+1))/10 := highData.2.2.2\n  have qRaw : R.getD k 0=\n      (Q.getD k 0+lowCarry t Q k)%10+\n      (Q.getD k 0+highCarry t Q (k+1))%10 := by\n    simpa only [lowDigit,highDigit] using sumData.2.2\n  have carryEquation : c=(Q.getD k 0+highCarry t Q (k+1))/10 :=\n    hQH.symm.trans qStep\n  have bitCases : c=0 ∨ c=1 := by omega\n  have payload := eRS\n  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,rLength⟩,sLength⟩,rAll⟩,sAll⟩,_⟩,_⟩,_⟩\n  have rBound : ∀ x∈R,x≤18 := by\n    simpa only [List.all_eq_true,decide_eq_true_eq] using rAll\n  have sBound : ∀ x∈S,x≤18 := by\n    simpa only [List.all_eq_true,decide_eq_true_eq] using sAll\n  have rNextBound : highCarry u R (k+1)<2 := by\n    exact Nat.lt_succ_of_le (norm_carry_le_one (R.drop (k+1)).reverse\n      (scalarCarry u)\n      (fun x hx => rBound x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n      (scalarCarry_le_one u))\n  have sNextBound : highCarry v S (k-advance u+1)<2 := by\n    exact Nat.lt_succ_of_le (norm_carry_le_one (S.drop (k-advance u+1)).reverse\n      (scalarCarry v)\n      (fun x hx => sBound x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n      (scalarCarry_le_one v))\n  have rStep := high_carry_step u R k (by omega)\n  have sStep := high_carry_step v S (k-advance u) (by omega)\n  have rRaw : S.getD (k-advance u) 0=\n      (R.getD k 0+lowCarry u R k)%10+\n      (R.getD (k-1) 0+highCarry u R k)%10 := by\n    by_cases hmove : advance u=1\n    · simpa only [hmove] using\n        (retainedThreeRowCell% moving) width u R S k eRS hclockR hmove hk0 hlt\n    · have hdiv : u%4≠0 := by\n        intro hz\n        apply hmove\n        simp only [advance,if_pos hz]\n      have hmove0 : advance u=0 := by\n        simp only [advance,if_neg hdiv]\n      simpa only [hmove0,Nat.sub_zero] using\n        (retainedThreeRowCell% stationary) width u R S k eRS hclockR hmove0 hk0 hlt\n  rcases bitCases with rfl | rfl\n  · have lowOne : lowCarry t Q k=1 := by omega\n    have coefficient : R.getD k 0=\n        targetCoefficient (Q.getD k 0) 1 (highCarry t Q (k+1)) := by\n      simpa only [targetCoefficient,lowOne] using qRaw\n    have qZero : (Q.getD k 0+highCarry t Q (k+1))/10=0 :=\n      qStep.symm.trans hQH\n    have rZero :\n        (targetCoefficient (Q.getD k 0) 1 (highCarry t Q (k+1))+\n          highCarry u R (k+1))/10=0 := by\n      rw [←coefficient]\n      exact rStep.symm.trans hRH\n    rw [hRL,hnine,hRH] at rRaw\n    change S.getD (k-advance u) 0=R.getD k 0%10+9 at rRaw\n    have sZero :\n        ((targetCoefficient (Q.getD k 0) 1 (highCarry t Q (k+1)))%10+\n          9+highCarry v S (k-advance u+1))/10=0 := by\n      rw [←coefficient,←rRaw]\n      exact sStep.symm.trans hSH\n    exact zero_boundary_impossible (Q.getD k 0) (highCarry t Q (k+1))\n      (highCarry u R (k+1)) (highCarry v S (k-advance u+1))\n      qBound qNextBound rNextBound sNextBound qZero rZero sZero\n  · have lowZero : lowCarry t Q k=0 := by omega\n    have coefficient : R.getD k 0=\n        targetCoefficient (Q.getD k 0) 0 (highCarry t Q (k+1)) := by\n      simpa only [targetCoefficient,lowZero] using qRaw\n    have qOne : (Q.getD k 0+highCarry t Q (k+1))/10=1 :=\n      qStep.symm.trans hQH\n    have rOne :\n        (targetCoefficient (Q.getD k 0) 0 (highCarry t Q (k+1))+\n          highCarry u R (k+1))/10=1 := by\n      rw [←coefficient]\n      exact rStep.symm.trans hRH\n    rw [hRL,hnine,hRH] at rRaw\n    change S.getD (k-advance u) 0=(R.getD k 0+1)%10 at rRaw\n    have sOne :\n        (((targetCoefficient (Q.getD k 0) 0 (highCarry t Q (k+1))+1)%10)+\n          highCarry v S (k-advance u+1))/10=1 := by\n      rw [←coefficient,←rRaw]\n      exact sStep.symm.trans hSH\n    exact one_boundary_impossible (Q.getD k 0) (highCarry t Q (k+1))\n      (highCarry u R (k+1)) (highCarry v S (k-advance u+1))\n      qBound qNextBound rNextBound sNextBound qOne rOne sOne",
+      "full_pin": {
+        "git_blob": "0da903ed8f38d8976cfaa255dfed87f70f3b99ae",
+        "bytes": 5070,
+        "sha256": "3607a2681e9564f9da3d66d819ee7b63df8196df1d03cdb9da03bcb6ac9bc7ac"
+      },
+      "type_pin": {
+        "git_blob": "640acdddda69f432ec2ab14291eaec2da2e8c4a8",
+        "bytes": 440,
+        "sha256": "b981c484d94c5956d786d32df42fc442fcdc24e86d2e3e12fb4d0d31e55fb339"
+      },
+      "body_pin": {
+        "git_blob": "256a9606c0381e9e4f08f117b3e9e006a5e1c7a4",
+        "bytes": 4626,
+        "sha256": "ae9f8b4f79711686d8aa6c6619a98fa075b4c20619fba5256179b049384bdaa5"
+      }
+    },
+    {
+      "name": "caps_boundary_impossible",
+      "kind": "theorem",
+      "full": "theorem caps_boundary_impossible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+2<240) (k c : Nat)\n    (hk0 : 0<k) (hkw : k≤width) (hclock : clock t=0)\n    (hnine : (rows.getD (t+1) []).getD (k-1) 0=9)\n    (hQL : lowCarry t (rows.getD t []) k≠c)\n    (hQH : highCarry t (rows.getD t []) k=c)\n    (hRL : lowCarry (t+1) (rows.getD (t+1) []) k=c)\n    (hRH : highCarry (t+1) (rows.getD (t+1) []) k=c)\n    (hSH : highCarry (t+2) (rows.getD (t+2) []) (k-advance (t+1))=c) :\n    False := by\n  have eQR := caps_edge width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt (by omega : t+1<240)] at eQR\n  have eRS := caps_edge width rows hc (t+1) (by omega)\n  rw [Nat.mod_eq_of_lt (by omega : t+1+1<240)] at eRS\n  have hodd : t%2≠0 := by\n    intro heven\n    simp [clock,heven] at hclock\n  have heven : (t+1)%2=0 := by omega\n  have nextClock : clock (t+1)=1 := by\n    simp only [clock,if_pos heven]\n  exact edge_boundary_impossible width t (t+1) (t+2)\n    (rows.getD t []) (rows.getD (t+1) []) (rows.getD (t+2) []) k c\n    eQR eRS hclock nextClock hk0 hkw hnine hQL hQH hRL hRH hSH",
+      "type": "theorem caps_boundary_impossible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+2<240) (k c : Nat)\n    (hk0 : 0<k) (hkw : k≤width) (hclock : clock t=0)\n    (hnine : (rows.getD (t+1) []).getD (k-1) 0=9)\n    (hQL : lowCarry t (rows.getD t []) k≠c)\n    (hQH : highCarry t (rows.getD t []) k=c)\n    (hRL : lowCarry (t+1) (rows.getD (t+1) []) k=c)\n    (hRH : highCarry (t+1) (rows.getD (t+1) []) k=c)\n    (hSH : highCarry (t+2) (rows.getD (t+2) []) (k-advance (t+1))=c) :\n    False",
+      "body": "by\n  have eQR := caps_edge width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt (by omega : t+1<240)] at eQR\n  have eRS := caps_edge width rows hc (t+1) (by omega)\n  rw [Nat.mod_eq_of_lt (by omega : t+1+1<240)] at eRS\n  have hodd : t%2≠0 := by\n    intro heven\n    simp [clock,heven] at hclock\n  have heven : (t+1)%2=0 := by omega\n  have nextClock : clock (t+1)=1 := by\n    simp only [clock,if_pos heven]\n  exact edge_boundary_impossible width t (t+1) (t+2)\n    (rows.getD t []) (rows.getD (t+1) []) (rows.getD (t+2) []) k c\n    eQR eRS hclock nextClock hk0 hkw hnine hQL hQH hRL hRH hSH",
+      "full_pin": {
+        "git_blob": "7d0ee9c918897f2f7b7e7373885218e4b15c1a69",
+        "bytes": 1116,
+        "sha256": "985621c0d861885eb0dafedbb586ca3bcad9ebd3491516c445546a94e424b52d"
+      },
+      "type_pin": {
+        "git_blob": "e231baa82eb1afcc8140caeec4cb830f70754e97",
+        "bytes": 527,
+        "sha256": "cbf423865d9c7e7927e751c771913dba27d6e3f2bcfdf1a9e144459ceeaac808"
+      },
+      "body_pin": {
+        "git_blob": "6ce344038c89c0ed04f9a27c9e608f57c2e09332",
+        "bytes": 585,
+        "sha256": "905d21a654868cd2bcfaa3b8aa2b89b3e4b02ca6669afed6d017c23276b33d3a"
+      }
+    },
+    {
+      "name": "boundaryCompatible",
+      "kind": "def",
+      "full": "def boundaryCompatible (t : Nat) (Q R : List Nat)\n    (first middle following : Nat) : Bool :=\n  if clock t=0 then\n    decide (¬(R.getD (R.length-1) 0=9 ∧\n      (norm Q (leftLow t (cut t))).2≠first ∧\n      (norm R (leftLow (t+1) (cut (t+1)))).2=first ∧\n      middle=first ∧ following=first))\n  else true",
+      "type": "def boundaryCompatible (t : Nat) (Q R : List Nat)\n    (first middle following : Nat) : Bool",
+      "body": "if clock t=0 then\n    decide (¬(R.getD (R.length-1) 0=9 ∧\n      (norm Q (leftLow t (cut t))).2≠first ∧\n      (norm R (leftLow (t+1) (cut (t+1)))).2=first ∧\n      middle=first ∧ following=first))\n  else true",
+      "full_pin": {
+        "git_blob": "de9059e7058e65ff6b1263de50b281ce297bb9ee",
+        "bytes": 314,
+        "sha256": "f57a41977fb37605e4a6aae2a48432698ae9b33f5ecf6a5ac11a48158687b41d"
+      },
+      "type_pin": {
+        "git_blob": "4c7ee5ec34b665f06bf806dcb1d0eadcce22b853",
+        "bytes": 91,
+        "sha256": "8b26a3c9425d3e987a6996a0dbefe213e402a89a4cd14a20b6d9c153b4dfba00"
+      },
+      "body_pin": {
+        "git_blob": "818ca33ce61e730a0f9e5869ccd3c2676be712ee",
+        "bytes": 217,
+        "sha256": "8247a952e3b9a4ea7ecd24f1bee06bba57d83673084609a8b166ad433827b3cd"
+      }
+    },
+    {
+      "name": "caps_boundary_compatible",
+      "kind": "theorem",
+      "full": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+2<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      ((rows.getD (t+1) []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) k)\n      (highCarry (t+2) (rows.getD (t+2) []) (k-advance (t+1)))=true := by\n  by_cases hclock : clock t=0\n  · rw [boundaryCompatible,if_pos hclock]\n    apply decide_eq_true\n    rintro ⟨hnine,hQL,hRL,hRH,hSH⟩\n    have middleEdge := caps_edge width rows hc (t+1) (by omega)\n    have middleLength := (edge_physical_data width (t+1)\n      (rows.getD (t+1) []) (rows.getD ((t+1+1)%240) []) middleEdge).1\n    have hkR : k≤(rows.getD (t+1) []).length := by omega\n    have prefixLength : ((rows.getD (t+1) []).take k).length=k := by\n      rw [List.length_take,Nat.min_eq_left hkR]\n    rw [prefixLength] at hnine\n    have digit : ((rows.getD (t+1) []).take k).getD (k-1) 0=\n        (rows.getD (t+1) []).getD (k-1) 0 := by\n      simp only [List.getD_eq_getElem?_getD,\n        List.getElem?_take_of_lt (by omega : k-1<k)]\n    rw [digit] at hnine\n    change lowCarry t (rows.getD t []) k≠highCarry t (rows.getD t []) k at hQL\n    change lowCarry (t+1) (rows.getD (t+1) []) k=\n      highCarry t (rows.getD t []) k at hRL\n    exact caps_boundary_impossible width rows hc t ht k\n      (highCarry t (rows.getD t []) k) hk0 hkw hclock hnine hQL rfl hRL hRH hSH\n  · simp only [boundaryCompatible,if_neg hclock]",
+      "type": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+2<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      ((rows.getD (t+1) []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) k)\n      (highCarry (t+2) (rows.getD (t+2) []) (k-advance (t+1)))=true",
+      "body": "by\n  by_cases hclock : clock t=0\n  · rw [boundaryCompatible,if_pos hclock]\n    apply decide_eq_true\n    rintro ⟨hnine,hQL,hRL,hRH,hSH⟩\n    have middleEdge := caps_edge width rows hc (t+1) (by omega)\n    have middleLength := (edge_physical_data width (t+1)\n      (rows.getD (t+1) []) (rows.getD ((t+1+1)%240) []) middleEdge).1\n    have hkR : k≤(rows.getD (t+1) []).length := by omega\n    have prefixLength : ((rows.getD (t+1) []).take k).length=k := by\n      rw [List.length_take,Nat.min_eq_left hkR]\n    rw [prefixLength] at hnine\n    have digit : ((rows.getD (t+1) []).take k).getD (k-1) 0=\n        (rows.getD (t+1) []).getD (k-1) 0 := by\n      simp only [List.getD_eq_getElem?_getD,\n        List.getElem?_take_of_lt (by omega : k-1<k)]\n    rw [digit] at hnine\n    change lowCarry t (rows.getD t []) k≠highCarry t (rows.getD t []) k at hQL\n    change lowCarry (t+1) (rows.getD (t+1) []) k=\n      highCarry t (rows.getD t []) k at hRL\n    exact caps_boundary_impossible width rows hc t ht k\n      (highCarry t (rows.getD t []) k) hk0 hkw hclock hnine hQL rfl hRL hRH hSH\n  · simp only [boundaryCompatible,if_neg hclock]",
+      "full_pin": {
+        "git_blob": "9dd5bde610aaf9cad5aed2089e16b5e6c0008bf8",
+        "bytes": 1553,
+        "sha256": "0833d12e55947ae79aca9472ff1958df09922bde5a274e30f3cae8d2367452a7"
+      },
+      "type_pin": {
+        "git_blob": "16a522c43308ec45041176cb767c50a3a563a5fa",
+        "bytes": 420,
+        "sha256": "e5c21548931103fb64efdd9fcff2fddaa419024146f3b322e566e6840c261e53"
+      },
+      "body_pin": {
+        "git_blob": "8e807085d8b418b1d3fa83546d4756ff7a44517f",
+        "bytes": 1129,
+        "sha256": "9bb9cbe1c029c2bf3eb8ffb9c4f4a2635676122c29ea9834ce3240c04f496dde"
+      }
+    },
+    {
+      "name": "boundaryCompatible_offset",
+      "kind": "theorem",
+      "full": "theorem boundaryCompatible_offset\n    (b s : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (Q R : List Nat) (first middle following : Nat) :\n    boundaryCompatible (b+s) Q R first middle following=\n      boundaryCompatible s Q R first middle following := by\n  have h2 : (b+s)%2=s%2 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hclock : clock (b+s)=clock s := by\n    simp only [clock,h2]\n  have hlow (n : Nat) : leftLow (b+n) (cut (b+n))=leftLow n (cut n) := by\n    have h8 : (b+n)%8=n%8 := by\n      rcases hb with rfl | rfl | rfl <;> omega\n    have hcut : cut (b+n)%20=cut n%20 := by\n      unfold cut\n      rcases hb with rfl | rfl | rfl <;> omega\n    simp only [leftLow,leftRow,h8,hcut]\n  have hnext : b+s+1=b+(s+1) := by omega\n  simp only [boundaryCompatible,hclock,hlow s,hnext,hlow (s+1)]",
+      "type": "theorem boundaryCompatible_offset\n    (b s : Nat) (hb : b=0 ∨ b=80 ∨ b=160)\n    (Q R : List Nat) (first middle following : Nat) :\n    boundaryCompatible (b+s) Q R first middle following=\n      boundaryCompatible s Q R first middle following",
+      "body": "by\n  have h2 : (b+s)%2=s%2 := by\n    rcases hb with rfl | rfl | rfl <;> omega\n  have hclock : clock (b+s)=clock s := by\n    simp only [clock,h2]\n  have hlow (n : Nat) : leftLow (b+n) (cut (b+n))=leftLow n (cut n) := by\n    have h8 : (b+n)%8=n%8 := by\n      rcases hb with rfl | rfl | rfl <;> omega\n    have hcut : cut (b+n)%20=cut n%20 := by\n      unfold cut\n      rcases hb with rfl | rfl | rfl <;> omega\n    simp only [leftLow,leftRow,h8,hcut]\n  have hnext : b+s+1=b+(s+1) := by omega\n  simp only [boundaryCompatible,hclock,hlow s,hnext,hlow (s+1)]",
+      "full_pin": {
+        "git_blob": "6652ce79083ef653a46f51e016fe3d17503a264c",
+        "bytes": 798,
+        "sha256": "9e0f676b7c2e41a1094f19a3fea873a0208d6544add8464f4949d644de03d1e5"
+      },
+      "type_pin": {
+        "git_blob": "17ea01a3a0b95cec0ba6da04fc5d897a77ea9c5b",
+        "bytes": 244,
+        "sha256": "adc2a73a72ef3e4af34b7f86753976480416694aa704c74f6a5f0b23d6e50443"
+      },
+      "body_pin": {
+        "git_blob": "da832d43a43a7180b639a0953368d79cb4117910",
+        "bytes": 550,
+        "sha256": "cf05fabd8ccba1ed0f4effaa2420f7b0df2976722cf11a4a0b1bc56b279c5eb0"
+      }
+    }
+  ],
+  "accessor": {
+    "full": "elab \"retainedThreeRowCell% \" kind:ident : term => do\n  let (rootName, sourceNamespace, leafName) ←\n    if kind.getId == `moving then\n      pure (`_private.P196.W20ScalarT240.MovingNineTail,\n        \"MovingNineTail\", \"moving_cell\")\n    else if kind.getId == `stationary then\n      pure (`_private.P196.W20ScalarT240.StationaryNineTail,\n        \"StationaryNineTail\", \"stationary_cell\")\n    else\n      throwError \"Expected retained moving or stationary cell\"\n  let root := Lean.Name.num rootName 0\n  let name := Lean.Name.str\n    (Lean.Name.str (Lean.Name.str root \"W20ScalarT240\") sourceNamespace) leafName\n  unless (← Lean.getEnv).contains name do\n    throwError \"Missing retained original cell declaration: {name}\"\n  return Lean.mkConst name",
+    "pin": {
+      "git_blob": "2479fd3153cec692b7d9359b44f43858ebbc26b5",
+      "bytes": 746,
+      "sha256": "06040be5f4fdfab22a297096601f0ee042cc1a48bf061d27f113c201fcc03f80"
+    },
+    "mappings": [
+      {
+        "token": "moving",
+        "declaration": "_private.P196.W20ScalarT240.MovingNineTail.0.W20ScalarT240.MovingNineTail.moving_cell",
+        "source": {
+          "git_blob": "bb385ba8e2145f02857fc07674416d952f075e18",
+          "bytes": 9169,
+          "sha256": "798a760cbe3a2e5cd1620ad4ae597889c10d7ed63d11397bb75d110fb7c2d472"
+        }
+      },
+      {
+        "token": "stationary",
+        "declaration": "_private.P196.W20ScalarT240.StationaryNineTail.0.W20ScalarT240.StationaryNineTail.stationary_cell",
+        "source": {
+          "git_blob": "0364ed03dc367c9e412d96e45dea5b706295d650",
+          "bytes": 8883,
+          "sha256": "6435ddf1789342da61543c1c6c6e18630ee70f5ce62f90b4919402e9925c9298"
+        }
+      }
+    ],
+    "qualification": "SOURCE_LEVEL_PRIVATE_NAME_BINDING; NATIVE_ELABORATION_NOT_INVOKED"
+  },
+  "prints": [
+    "edge_boundary_impossible",
+    "caps_boundary_impossible",
+    "caps_boundary_compatible",
+    "boundaryCompatible_offset"
+  ]
+}

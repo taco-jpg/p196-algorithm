@@ -1,0 +1,16 @@
+function generateFourRowCellFinite(codes){
+ const ns="W20ScalarT240.ClockZeroFourRowCellFinite",base="P196.W20ScalarT240.ClockZeroFourRowCellFinite",files=[];
+ const sorted=[...codes].sort((a,b)=>a-b);if(sorted.length!==308||new Set(sorted).size!==308||sorted.some(n=>n<0||n>=2560))throw Error("codes");
+ function membership(xs){if(!xs.length)return"false";const k=Math.floor(xs.length/2),n=xs[k];return"(if code="+n+" then true else if code<"+n+" then "+membership(xs.slice(0,k))+" else "+membership(xs.slice(k+1))+")";}
+ function add(module,imports,body){files.push({module,path:"source/"+module.replaceAll(".","/")+".lean.txt",text:imports.map(m=>"import "+m).join("\n")+"\n\nnamespace "+ns+"\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n"+body+"\n\nend "+ns+"\n"});}
+ const names=["L","l","a","f","Hn","hn","bn","gn"],args=names.map(n=>n+".val").join(" ")+" d.val";
+ const defbody="def sourceCode (q L l a f Hn hn bn gn d : Nat) : Nat :=\n  let H := (q+Hn)/10\n  let R := (q+L)%10+(q+Hn)%10\n  let h := (R+hn)/10\n  let S := (R+l)%10+d\n  let b := (S+bn)/10\n  let T := (S+a)%10+(S+bn)%10\n  let g := (T+gn)/10\n  10*(128*L+64*H+32*l+16*h+8*a+4*b+2*f+g)+d\n\ndef badCodes : List Nat :=\n  ["+sorted.join(",")+"]\n\ndef badB (code : Nat) : Bool :=\n  "+membership(sorted)+"\n\ntheorem bad_code_count : badCodes.length=308 := by decide\n\ntheorem badB_codes : ∀ code : Fin 2560,\n    badB code.val=decide (code.val∈badCodes) := by\n  decide +kernel\n\n#print axioms bad_code_count\n#print axioms badB_codes";
+ add(base+"Defs",["Std"],defbody);
+ const modules=[];
+ for(let q=0;q<19;q++){const name="checkedQ"+String(q).padStart(2,"0"),module=base+"Q"+String(q).padStart(2,"0");modules.push(module);add(module,[base+"Defs"],"theorem "+name+" :\n    ∀ L l a f Hn hn bn gn : Fin 2, ∀ d : Fin 10,\n      badB (sourceCode "+q+" "+args+")=false := by\n  decide +kernel\n\n#print axioms "+name);}
+ let body="theorem checked_source\n    (q : Fin 19) (L l a f Hn hn bn gn : Fin 2) (d : Fin 10) :\n    badB (sourceCode q.val "+args+")=false := by\n  have hcases : "+Array.from({length:19},(_,i)=>"q.val="+i).join(" ∨ ")+" := by omega\n  rcases hcases with "+Array(19).fill("hq").join(" | ")+"\n";
+ for(let q=0;q<19;q++)body+="  · simpa only [hq] using (checkedQ"+String(q).padStart(2,"0")+" "+names.join(" ")+" d)\n";
+ body+="\ntheorem no_new_forbidden_cell\n    (q L l a f Hn hn bn gn d : Nat)\n    (hq : q<19) "+names.map(n=>"(h"+n+" : "+n+"<2)").join(" ")+" (hd : d<10) :\n    badB (sourceCode q "+names.join(" ")+" d)=false := by\n  exact checked_source ⟨q,hq⟩ "+names.map(n=>"⟨"+n+",h"+n+"⟩").join(" ")+" ⟨d,hd⟩\n\n#print axioms checked_source\n#print axioms no_new_forbidden_cell";
+ add(base,modules,body);
+ return{schema:"P196.four-row-cell-finite-source.v1",status:"GENERATED_NOT_INVOKED",codes:sorted,files,counts:{sources:21,closed_q_cases:19,assignments_per_q:2560,local_assignments:48640,excluded_codes:308,axiom_prints:23}};
+}

@@ -1,17 +1,18 @@
-# P196 checkpoint142
+# P196 checkpoint143
 
-Snapshot 2026-12-26 14:15:47 UTC; parent ed3889a5607034c13092b3bf1d0eafd0eb10d456. P196 and ordinary196 remain unresolved.
+Snapshot 2026-12-26 14:34:57 UTC. Parent f535429ab458e07b61c7dd80430feaf4e4a74fb3. P196/ordinary196/wholeW20/originalN12 remain unresolved.
 
-Read CURRENT_STATE.json and its MATH_RESULTS/RUNTIME records. PACKET_ALIASES binds 2775 exact records. 95 work records include five unchanged prior-checkpoint documents.
+Read CURRENT_STATE, MATH_RESULTS, RUNTIME and PACKET_ALIASES. 2961 exact aliases, 132 work records, five unchanged parent-document references.
 
-Five-cut finite48/generic/actual source peers closed; native proofs uninvoked. The width12/original15/derived phase27/explicit phase36 fifth13 interface is preserved. Actual31 inventory remains210 sources/155 prints/452 modules.
+## New mathematics
+Three-row source peers closed: two-row d021 peerf210, cellaf730 peer7935, actualc8f peerda7b. All NOT_INVOKED. The actual source retains SAME Q/R/S, actual carries and k-advance depth.
 
-Two-row suffix relation is saturated for every length>=2. Current d021 source fixes both Boolean parentheses; complete64 witness table retained. This is a relation-only failed necessary condition, not cap existence. Peer pending at snapshot.
+Three-row saved-DAG filter executed once:595→579 future and158→157incoming;31triples unchanged. Sole incoming exclusion(10,1,2,7). One-root selector4987420b has2343 stage/carry nodes,5604 edges; branchA empty45, branchB45/47/49/51/53 nodes166/184/221/165/0. Finite34 indexf998ecba,166closedparts18prints saved. Generic two-step773aaaef is complete source/peer pending. Frontier composes actual original15 wrapper. Only unconditional terminalProfile45..53 andpairDomain53 are added to prior restrictionGuard; no A-only guard. Accepted original Terminal53 custody eed600 is reused.
 
-New three-row product640states/12160cells has four additional zero-outdegree states. ClockZeroThreeRowCellFinite af730 has two152-case certificates and natural wrappers,4 prints pending. Frontier binds actual SAME Q,R,S; root applies to savedDAG, NOT_EXECUTED at snapshot. Full graph/program/correction/receipt retained; never rerun prior models.
+New four-row clock0/clock1/clock0 product has2560states/48640cells. It adds308 forbidden states to80 inherited; ALL308 have zero outgoing cells. Each six scalar contexts has2172 reachable states and same388 rejected states. Full graphcb48e28c,receipt36551fb9 saved. Finite21 source index659a4d3c has19 fixed-q certificates,23prints,32910bytes. No actual binding or saved-DAG filter yet. Source k=width requires explicit physical boundary treatment; do not silently add a width premise. All new source NOT_INVOKED.
 
-Native103 run51946748830/job160609338954 in progress at14:07,35fixtures passed; no subject outcomes observed. Runtime is sole owner. Reader139 and Phase27 raw custody closed, commit3fb25d2bca4dee0f74c32cf961834f419f4bff77. Prior19 raw decode remains required. Remaining60 metadata UNFROZEN,449graph/151prints; no activation. Std2 route pending source peers.
+## Native
+Native103 run51946748830/job160609338954 remainsin_progress at14:30 with35fixturesPASS; subject outcomes unobserved, original endpoints0. Runtime sole owner. Std2 controllerf9f5/20fileindex2817 isfrozen,20fixturesplanned,scope2/0originals/2nodes/7prints, independent executable peer pending. Source2 peers closed; no activation at snapshot. Original139 andPhase27 custody closed; prior19 raw decode still mandatory. Remaining60 metadataunfrozen. Host probe unchanged/failed before processcreation.
 
-Functions runtime reset around13:56; exact CP141 recovered. Single later host probe failed before process creation. First three-row JS parse failed before execution, corrected version ran once32ms. No Lean invocation or original reacquisition.
-
-Root owns Issue505 comment8075880930 and this ref. Source-only .lean.txt files remain excluded from verified build. Continue research immediately after publication.
+## Continue
+Root owns four-row finite/application work andcomment8075880930. Frontier actualone-root composition; Semantic Std2 thenfinite34/two-step peers; Runtime native. Preserve failedparse/wrapperhistory and exact programs. No repeated models, original acquisitions or accepted proofs. Source-only .lean.txt stays outside verified build. Checkpoint is not an endpoint.
