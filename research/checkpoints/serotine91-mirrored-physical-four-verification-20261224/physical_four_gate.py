@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify four new physical modules with eight full endpoints and three exact accepted imports."""
+"""Verify only the three physical suffix modules after copying original old3 and Root-admitted MirroredNext prefix1."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -10,17 +10,19 @@ from pathlib import Path
 import shutil
 import sys
 sys.dont_write_bytecode = True
-MODULES = ["P196.Direct196Nongrowth.ElevenFiveFourMirroredNext","P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming","P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet","P196.Direct196Nongrowth.ElevenFiveFourMirroredSevenFiveReturn"]
-COUNTS = [2,2,2,2]
-AUDIT_QUERY_ORDERS = ["examples_then_queries","examples_then_queries","examples_then_queries","examples_then_queries"]
+MODULES = ["P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming","P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet","P196.Direct196Nongrowth.ElevenFiveFourMirroredSevenFiveReturn"]
+COUNTS = [2,2,2]
+AUDIT_QUERY_ORDERS = ["examples_then_queries","examples_then_queries","examples_then_queries"]
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 FOUNDATION_IDENTITY = {"source_sha256":"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57","object_sha256":"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4","trace_sha256":"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea","accepted_key":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"}
 BRANCH = "research/serotine91-mirrored-physical-four-verify-20261224"
-OLD_MODULES = ["P196.Foundations.LychrelDigitSums","P196.Direct196Nongrowth.QNineCarryLocalControl","P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore"]
-SOURCE_AUTHORITIES = {"P196.Direct196Nongrowth.ElevenFiveFourMirroredNext":{"packet_blob":"7e19c232bcd654510a53d775c5b2132718a62596","review_blob":"c758d24409fbeaa2e6afbc26b502077d4d712782","review_blobs":["c758d24409fbeaa2e6afbc26b502077d4d712782"]},"P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming":{"packet_blob":"87482f3f01bcc9e56ad23920962212cdd3a3ac9b","review_blob":"42d2dab1ef2fe2aee806be277840cd3c8e25c431","review_blobs":["42d2dab1ef2fe2aee806be277840cd3c8e25c431"]},"P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet":{"packet_blob":"e0f77eca73c5d33cfdebcc4681ab9ff5239d1314","review_blob":"d647ac5b03394484c174264a42c3f1b4a7bec45d","review_blobs":["d647ac5b03394484c174264a42c3f1b4a7bec45d"]},"P196.Direct196Nongrowth.ElevenFiveFourMirroredSevenFiveReturn":{"packet_blob":"81c78fae3855c40cbd141819b39a0d65237beb1e","review_blob":"74d982f73aff915fd981cc79da0a6f58edbc9f98","review_blobs":["74d982f73aff915fd981cc79da0a6f58edbc9f98"]}}
-BINDING_PINS = {"accepted_imports":{"bytes":28875,"sha256":"b65b3902e9b5ee9ddd28b92b3f85f736a3a14c9c74d365eea2bd945df90d1a56","git_blob":"324b3a9a44c03bcc365059f62968da7895bf4289"},"source_authorities":{"bytes":36399,"sha256":"391823a73537944a09a2f0284fbf603d2c7e83a041c491ed37349182c9a29c95","git_blob":"f41fb4d95127edaa1cd4f1534916954e45809599"}}
-GROUPS = ["physical_four_ElevenFiveFourMirroredNext_full2","physical_four_ElevenFiveFourMirroredEightOneIncoming_full2","physical_four_ElevenFiveFourMirroredFourNineInlet_full2","physical_four_ElevenFiveFourMirroredSevenFiveReturn_full2"]
-SCOPES = ["One new independently reviewed ElevenFiveFourMirroredNext full2 target; accepted imports are copied and earlier new targets are reused only after their own three stages.","One new independently reviewed ElevenFiveFourMirroredEightOneIncoming full2 target; accepted imports are copied and earlier new targets are reused only after their own three stages.","One new independently reviewed ElevenFiveFourMirroredFourNineInlet full2 target; accepted imports are copied and earlier new targets are reused only after their own three stages.","One new independently reviewed ElevenFiveFourMirroredSevenFiveReturn full2 target; accepted imports are copied and earlier new targets are reused only after their own three stages."]
+BASE_OLD_MODULES = ["P196.Foundations.LychrelDigitSums","P196.Direct196Nongrowth.QNineCarryLocalControl","P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore"]
+PREFIX_MODULES = ["P196.Direct196Nongrowth.ElevenFiveFourMirroredNext"]
+OLD_MODULES = ["P196.Foundations.LychrelDigitSums","P196.Direct196Nongrowth.QNineCarryLocalControl","P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore","P196.Direct196Nongrowth.ElevenFiveFourMirroredNext"]
+SOURCE_AUTHORITIES = {"P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming":{"packet_blob":"be7d2de2a4ed8c33d4511e2273b7550f898d45b0","review_blob":"15092d3341700291511f573dd15b752d8b04bade","review_blobs":["15092d3341700291511f573dd15b752d8b04bade"]},"P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet":{"packet_blob":"e0f77eca73c5d33cfdebcc4681ab9ff5239d1314","review_blob":"d647ac5b03394484c174264a42c3f1b4a7bec45d","review_blobs":["d647ac5b03394484c174264a42c3f1b4a7bec45d"]},"P196.Direct196Nongrowth.ElevenFiveFourMirroredSevenFiveReturn":{"packet_blob":"81c78fae3855c40cbd141819b39a0d65237beb1e","review_blob":"74d982f73aff915fd981cc79da0a6f58edbc9f98","review_blobs":["74d982f73aff915fd981cc79da0a6f58edbc9f98"]}}
+BINDING_PINS = {"accepted_imports":{"bytes":28875,"sha256":"b65b3902e9b5ee9ddd28b92b3f85f736a3a14c9c74d365eea2bd945df90d1a56","git_blob":"324b3a9a44c03bcc365059f62968da7895bf4289"},"source_authorities":{"bytes":27322,"sha256":"6fa96e510d73af7f5ae499b3b4d54dc3170594dbbb94e5d5990822777a8c3fba","git_blob":"672c7b373b6a320a995febb5a24e46299fd1b1a8"},"accepted_prefix":{"bytes":22442,"sha256":"54904f512717839c128b7cdc7ed4023265c8421d2b901fdc120742860c4cf9b8","git_blob":"8a53f3d747a754997b796ded6740c27b34209c27"}}
+GROUPS = ["physical_four_suffix3_ElevenFiveFourMirroredEightOneIncoming_full2","physical_four_suffix3_ElevenFiveFourMirroredFourNineInlet_full2","physical_four_suffix3_ElevenFiveFourMirroredSevenFiveReturn_full2"]
+SCOPES = ["One new independently reviewed ElevenFiveFourMirroredEightOneIncoming full2 target; exact original old3 and Root-admitted MirroredNext are copied with zero old native. Earlier current targets are reused only after their own three stages.","One new independently reviewed ElevenFiveFourMirroredFourNineInlet full2 target; exact original old3 and Root-admitted MirroredNext are copied with zero old native. Earlier current targets are reused only after their own three stages.","One new independently reviewed ElevenFiveFourMirroredSevenFiveReturn full2 target; exact original old3 and Root-admitted MirroredNext are copied with zero old native. Earlier current targets are reused only after their own three stages."]
 
 def digest(path):
     with Path(path).open("rb") as stream:
@@ -67,34 +69,41 @@ def main():
     h = load("r91_ancestry_existing_stage_helper", packet / "successor_gate.py")
     policy = load("r91_ancestry_canonical_policy", packet / "lean_source.py")
     rows = control["modules"]
-    h.require([r["module"] for r in rows] == MODULES, "Exactly the four frozen physical modules required")
+    h.require([r["module"] for r in rows] == MODULES, "Exactly the three frozen physical suffix modules required")
     h.require([row.get("audit_layout", "batched") for row in rows] ==
-              ["batched"] * 4, "Exact frozen audit layouts required")
+              ["batched"] * 3, "Exact frozen audit layouts required")
     h.require([row["audit_query_order"] for row in rows] == AUDIT_QUERY_ORDERS, "Exact audit query orders required")
     h.require("PENDING" not in repr(control), "All frozen sources and imports are required")
-    h.require(control["schema"] == "p196-r91-physical-four-control-v1",
+    h.require(control["schema"] == "p196-r91-physical-four-suffix-three-control-v1",
               "Exact new control schema required")
     h.require(set(control["dependencies"]) == set(OLD_MODULES)
-              and len(control["dependencies"]) == 3,
-              "Exactly three accepted imports may be copied")
+              and len(control["dependencies"]) == 4,
+              "Exactly original old3 plus admitted MirroredNext may be copied")
     h.require(control["dependencies"][FOUNDATION] == FOUNDATION_IDENTITY,
               "Accepted Foundation source/object/trace/key differs")
-    h.require(set(control["source_origins"]) == set(MODULES), "The exact four source authorities are required")
+    h.require(set(control["source_origins"]) == set(MODULES), "The exact three source authorities are required")
     for name in MODULES:
         h.require(all(control["source_origins"][name][key] == value
                       for key, value in SOURCE_AUTHORITIES[name].items()), "Exact source/review authority differs")
     old_raw = (packet / "provenance/ACCEPTED_CONTEXTS.json").read_bytes()
     source_raw = (packet / "provenance/SOURCE_AUTHORITIES.json").read_bytes()
+    prefix_raw = (packet / "provenance/ACCEPTED_PREFIX.json").read_bytes()
     old_adapter = load("r91_physical_four_copy_only_contexts", packet / "accepted_context_binding.py")
     source_adapter = load("r91_physical_four_source_review_binding", packet / "source_authority_binding.py")
+    prefix_adapter = load("r91_physical_four_original_prefix", packet / "physical4_prefix_binding.py")
     h.require(old_adapter.pin(old_raw) == BINDING_PINS["accepted_imports"]
-              and source_adapter.pin(source_raw) == BINDING_PINS["source_authorities"],
+              and source_adapter.pin(source_raw) == BINDING_PINS["source_authorities"]
+              and prefix_adapter.pin(prefix_raw) == BINDING_PINS["accepted_prefix"],
               "Exact original-context and source-review bindings differ")
     old_spec, source_spec = json.loads(old_raw), json.loads(source_raw)
+    prefix_spec = json.loads(prefix_raw)
     h.require(control["accepted_imports"] == {"spec_file": "ACCEPTED_CONTEXTS.json", "spec": BINDING_PINS["accepted_imports"]}
-              and control["source_authorities"] == {"spec_file": "SOURCE_AUTHORITIES.json", "spec": BINDING_PINS["source_authorities"]},
+              and control["source_authorities"] == {"spec_file": "SOURCE_AUTHORITIES.json", "spec": BINDING_PINS["source_authorities"]}
+              and control["accepted_prefix"] == {"spec_file": "ACCEPTED_PREFIX.json", "spec": BINDING_PINS["accepted_prefix"]},
               "Current control authority projection differs")
-    h.require(old_spec["semantic_order"] == OLD_MODULES and old_spec["dependencies"] == control["dependencies"],
+    h.require(old_spec["semantic_order"] == BASE_OLD_MODULES
+              and prefix_spec["prefix_order"] == PREFIX_MODULES
+              and control["dependencies"] == {**old_spec["dependencies"], **prefix_spec["dependencies"]},
               "Exact original accepted dependency identities differ")
     h.require(control["runtime"] == old_spec["runtime"] and control["toolchain"] == old_spec["toolchain"]
               and control["checker_commit"] == old_spec["checker_commit"],
@@ -103,14 +112,27 @@ def main():
     old_materials = {
         name: {suffix: (packet / "work" / (name.replace(".", "/") + suffix)).read_bytes()
                for suffix in old_spec["materials"][name]["material"]}
-        for name in OLD_MODULES
+        for name in BASE_OLD_MODULES
     }
     original_context = old_adapter.validate_contexts(
-        old_spec, old_evidence, {name: old_materials[name][".lean"] for name in OLD_MODULES}, h.parse_axioms)
+        old_spec, old_evidence, {name: old_materials[name][".lean"] for name in BASE_OLD_MODULES}, h.parse_axioms)
     copied = old_adapter.make_copy_receipt(old_spec, original_context, old_materials)
     h.require(json.loads((packet / "provenance/ACCEPTED_CONTEXT_VALIDATION.json").read_bytes()) == original_context
               and json.loads((packet / "provenance/ACCEPTED_IMPORT_COPY_RECEIPT.json").read_bytes()) == copied,
               "Actual copy-only context and byte receipts differ")
+    prefix_evidence = {name: (packet / "provenance" / name).read_bytes()
+                       for name in prefix_adapter.required_files(prefix_spec)}
+    prefix_materials = {
+        item["module"]: {suffix: (packet / "work" / (item["module"].replace(".", "/") + suffix)).read_bytes()
+                         for suffix in (".lean", ".olean")}
+        for item in prefix_spec["modules"]
+    }
+    prefix_validation = prefix_adapter.validate_prefix(
+        prefix_spec, prefix_evidence, prefix_materials, old_spec, original_context, h.parse_axioms)
+    prefix_copied = prefix_adapter.make_copy_receipt(prefix_spec, prefix_validation, prefix_materials)
+    h.require(json.loads((packet / "provenance/PHYSICAL4_PREFIX_VALIDATION.json").read_bytes()) == prefix_validation
+              and json.loads((packet / "provenance/PHYSICAL4_PREFIX_COPY_RECEIPT.json").read_bytes()) == prefix_copied,
+              "Actual admitted original-prefix validation/copy receipts differ")
     source_material = {}
     for name in source_adapter.required_files(source_spec):
         if name.startswith("sources/"):
@@ -127,7 +149,7 @@ def main():
               "Current source review receipt differs")
     h.require(h.NATIVE_PROCESSES == 0, "Data validation cannot execute native proofs")
     endpoints = [name for row in rows for name in row["endpoints"]]
-    h.require(len(endpoints) == len(set(endpoints)) == 8, "Exactly eight distinct full endpoints required")
+    h.require(len(endpoints) == len(set(endpoints)) == 6, "Exactly six distinct full endpoints required")
     h.require(control["dependency_compilations"] == control["dependency_replays"] == 0,
               "Old dependencies must not execute")
     sources, audits = {}, {}
@@ -176,7 +198,7 @@ def main():
         closure.add(name)
         todo.extend(m for m in policy.imports(sources[name].decode()) if m.startswith("P196."))
     h.require(closure == set(sources) == set(MODULES) | set(OLD_MODULES)
-              and len(closure) == 7, "Exact four-new/three-old reachable closure differs")
+              and len(closure) == 7, "Exact three-new/four-old reachable closure differs")
     output = args.output.absolute()
     h.require(not output.exists(), "Each attempt needs a fresh output directory")
     output.mkdir(parents=True, mode=0o700)
@@ -294,17 +316,17 @@ def main():
             })
             current = None
             module_output = None
-        h.require(h.NATIVE_PROCESSES == 12, "Exactly twelve new native proof stages required")
+        h.require(h.NATIVE_PROCESSES == 9, "Exactly nine new native proof stages required")
         h.save(output / "result.json", {
-            "status": "FOUR_MODULES_EIGHT_ENDPOINTS_PASS",
+            "status": "THREE_MODULES_SIX_ENDPOINTS_PASS",
             "source_commit": os.environ.get("GITHUB_SHA"),
             "workflow_run": os.environ.get("GITHUB_RUN_ID"),
             "accepted_modules": accepted, "endpoints": endpoints,
             "native_processes": h.NATIVE_PROCESSES, "dependency_compilations": 0, "dependency_replays": 0,
             "endpoint_groups": {group: row["endpoints"] for group, row in zip(GROUPS, rows)},
-            "scope": "Four new reviewed physical modules, eight complete endpoint audits and twelve new stages. Exact accepted Foundation, QNine and Inlet imports are copied with zero old native. Both original one-module contexts and full audits remain explicit.",
+            "scope": "Three new reviewed suffix modules, six complete endpoint audits and nine new stages. Exact original Foundation, QNine, Inlet and Root-admitted MirroredNext are copied with zero old native. The original Physical4 four-module/full8 mixed outcome and exact prefix context remain explicit.",
         })
-        print(json.dumps({"status": "FOUR_MODULES_EIGHT_ENDPOINTS_PASS", "native_processes": 12}))
+        print(json.dumps({"status": "THREE_MODULES_SIX_ENDPOINTS_PASS", "native_processes": 9}))
         return 0
     except Exception as error:
         if module_output is not None:

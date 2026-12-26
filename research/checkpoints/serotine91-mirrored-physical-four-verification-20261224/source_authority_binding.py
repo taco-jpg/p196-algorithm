@@ -1,4 +1,4 @@
-"""Validate four frozen source packets and their complete independent review chains.
+"""Validate three frozen suffix source packets and their complete independent review chains.
 
 This module performs data checks only. The caller supplies exact bytes and the
 unchanged source-policy and audit helpers; no process, network, or ref is touched.
@@ -28,7 +28,7 @@ def at(value, pointer):
 
 def expected_audit(row):
     require(row["audit_layout"] == "batched" and row["audit_query_order"] == "examples_then_queries",
-            "The four current expanded audit layouts are fixed")
+            "The three current expanded audit layouts are fixed")
     return row["audit_header"] + "\n".join(row["type_examples"]) + "\n" + "".join(
         "#print axioms " + name + "\n" for name in row["endpoints"])
 
@@ -42,14 +42,14 @@ def required_files(spec):
 
 
 def validate_sources(spec, payload, rows, source_origins, engine, policy):
-    require(spec["schema"] == "p196-r91-physical-four-source-authorities-v1",
+    require(spec["schema"] == "p196-r91-physical-four-suffix-three-source-authorities-v1",
             "Exact source-authority schema required")
     require(spec["status"] == "EXACT_CURRENT_SOURCES_AND_FULL_AUDITS_WITH_INDEPENDENT_REVIEWS",
             "All current source authorities must be resolved")
-    require(len(rows) == len(spec["modules"]) == 4
+    require(len(rows) == len(spec["modules"]) == 3
             and [row["module"] for row in rows] == spec["module_order"]
-            and spec["endpoint_counts"] == [2, 2, 2, 2],
-            "Exact four/full8 source inventory required")
+            and spec["endpoint_counts"] == [2, 2, 2],
+            "Exact three/full6 source inventory required")
     require(set(source_origins) == set(spec["module_order"]), "Source-origin membership differs")
     require(required_files(spec) <= set(payload), "A full source authority body is absent")
     require(json.loads(payload["SOURCE_AUTHORITIES.json"]) == spec,
@@ -151,14 +151,14 @@ def validate_sources(spec, payload, rows, source_origins, engine, policy):
             "full_endpoint_count": spec["endpoint_counts"][index],
         })
         endpoints.extend(row["endpoints"])
-    require(len(endpoints) == len(set(endpoints)) == 8 and len(distinct_reviews) == 4,
-            "Exact eight distinct full endpoints and four review records required")
+    require(len(endpoints) == len(set(endpoints)) == 6 and len(distinct_reviews) == 3,
+            "Exact six distinct full endpoints and three review records required")
     require(engine.NATIVE_PROCESSES == 0, "Source validation executed native")
     return {
-        "schema": "p196-r91-four-current-source-review-bindings-v1",
-        "status": "ALL_4_CURRENT_SOURCES_8_FULL_AUDITS_AND_4_REVIEW_RECORDS_VALIDATED_NO_NATIVE",
-        "module_count": 4, "full_endpoint_count": 8,
-        "independent_review_record_count": 4, "modules": bindings,
+        "schema": "p196-r91-physical-four-suffix-three-source-review-bindings-v1",
+        "status": "ALL_3_CURRENT_SOURCES_6_FULL_AUDITS_AND_3_REVIEW_RECORDS_VALIDATED_NO_NATIVE",
+        "module_count": 3, "full_endpoint_count": 6,
+        "independent_review_record_count": 3, "modules": bindings,
         "native_processes": 0, "dependency_compilations": 0, "dependency_replays": 0,
         "provider_proof_archives_downloaded": 0,
     }

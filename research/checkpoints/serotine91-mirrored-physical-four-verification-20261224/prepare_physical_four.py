@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate original accepted contexts and prepare four reviewed modules without old proof execution."""
+"""Prepare three reviewed suffix modules after copying original old3 and Root-admitted MirroredNext prefix1."""
 import argparse, base64, hashlib, importlib.util, json, os, sys, urllib.request
 from pathlib import Path, PurePosixPath
 sys.dont_write_bytecode=True
@@ -7,9 +7,11 @@ REPOSITORY='taco-jpg/p196-algorithm'
 DIRECTORY = "research/checkpoints/serotine91-mirrored-physical-four-verification-20261224"
 BRANCH = "research/serotine91-mirrored-physical-four-verify-20261224"
 FOUNDATION='P196.Foundations.LychrelDigitSums'
-MODULES = ["P196.Direct196Nongrowth.ElevenFiveFourMirroredNext","P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming","P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet","P196.Direct196Nongrowth.ElevenFiveFourMirroredSevenFiveReturn"]
-COUNTS = [2,2,2,2]
-OLD_MODULES = ["P196.Foundations.LychrelDigitSums","P196.Direct196Nongrowth.QNineCarryLocalControl","P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore"]
+MODULES = ["P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming","P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInlet","P196.Direct196Nongrowth.ElevenFiveFourMirroredSevenFiveReturn"]
+COUNTS = [2,2,2]
+BASE_OLD_MODULES = ["P196.Foundations.LychrelDigitSums","P196.Direct196Nongrowth.QNineCarryLocalControl","P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore"]
+PREFIX_MODULES = ["P196.Direct196Nongrowth.ElevenFiveFourMirroredNext"]
+OLD_MODULES = ["P196.Foundations.LychrelDigitSums","P196.Direct196Nongrowth.QNineCarryLocalControl","P196.Direct196Nongrowth.ElevenFiveFourMirroredInletCore","P196.Direct196Nongrowth.ElevenFiveFourMirroredNext"]
 def require(ok,message):
     if not ok: raise ValueError(message)
 def pin(raw):
@@ -53,7 +55,7 @@ def main():
         require(os.environ.get('GITHUB_ACTIONS')=='true' and os.environ.get('GITHUB_REF_NAME')==BRANCH and os.environ.get('GITHUB_REPOSITORY')==REPOSITORY,'Only assigned hosted cohort branch may prepare')
         directory=ordinary(args.repo/DIRECTORY); manifest_raw=ordinary(directory/'payload_manifest.json').read_bytes()
         require(pin(manifest_raw)['sha256']==args.expected_manifest,'Exact manifest differs'); manifest=json.loads(manifest_raw)
-        require(manifest['schema']=='p196-physical-four-payload-v1','Manifest schema differs')
+        require(manifest['schema']=='p196-physical-four-suffix-three-payload-v1','Manifest schema differs')
         require({p.relative_to(directory).as_posix() for p in directory.rglob('*') if p.is_file()}==set(manifest['files'])|{'payload_manifest.json'},'Payload membership differs')
         payload={}
         for name,expected in manifest['files'].items():
@@ -62,14 +64,15 @@ def main():
             payload[name]=raw; install(output/'frozen-payload'/name,raw)
         install(output/'frozen-payload/payload_manifest.json',manifest_raw)
         spec=json.loads(payload['input.json'])
-        require(spec['schema']=='p196-r91-physical-four-input-v1'
-                and spec['status']=='READY_WITH_4_REVIEWED_SOURCES_AND_3_EXACT_ACCEPTED_IMPORTS'
+        require(spec['schema']=='p196-r91-physical-four-suffix-three-input-v1'
+                and spec['status']=='READY_WITH_3_REVIEWED_SOURCES_AND_4_EXACT_ACCEPTED_IMPORTS'
                 and spec['expected_branch']==BRANCH and [r['module'] for r in spec['modules']]==MODULES,
-                'Exact four-source scope differs')
-        require(spec['scope']=={'new_module_count':4,'new_endpoint_count':8,'new_native_processes':12,
-                'old_module_count':3,'old_native_processes':0,'project_import_closure_count':7},
-                'Exact four/full8/12/old3/closure7 scope required')
+                'Exact three-source suffix scope differs')
+        require(spec['scope']=={'new_module_count':3,'new_endpoint_count':6,'new_native_processes':9,
+                'old_module_count':4,'old_native_processes':0,'project_import_closure_count':7},
+                'Exact three/full6/9/old4/closure7 scope required')
         old_spec=json.loads(payload['ACCEPTED_CONTEXTS.json'])
+        prefix_spec=json.loads(payload['ACCEPTED_PREFIX.json'])
         source_spec=json.loads(payload['SOURCE_AUTHORITIES.json'])
         require(pin(payload['ACCEPTED_CONTEXTS.json'])==spec['accepted_imports']['spec']
                 and spec['accepted_imports']['spec_file']=='ACCEPTED_CONTEXTS.json',
@@ -77,9 +80,13 @@ def main():
         require(pin(payload['SOURCE_AUTHORITIES.json'])==spec['source_authorities']['spec']
                 and spec['source_authorities']['spec_file']=='SOURCE_AUTHORITIES.json',
                 'Exact source-review authority differs')
-        require(spec['dependencies']==old_spec['dependencies']
-                and list(old_spec['semantic_order'])==OLD_MODULES
-                and len(spec['dependencies'])==3 and not set(MODULES)&set(OLD_MODULES),
+        require(pin(payload['ACCEPTED_PREFIX.json'])==spec['accepted_prefix']['spec']
+                and spec['accepted_prefix']['spec_file']=='ACCEPTED_PREFIX.json',
+                'Exact Root-admitted MirroredNext prefix authority differs')
+        require(spec['dependencies']=={**old_spec['dependencies'],**prefix_spec['dependencies']}
+                and list(old_spec['semantic_order'])==BASE_OLD_MODULES
+                and prefix_spec['prefix_order']==PREFIX_MODULES
+                and len(spec['dependencies'])==4 and not set(MODULES)&set(OLD_MODULES),
                 'Exact accepted import membership differs')
         require(spec['runtime']==old_spec['runtime'] and spec['toolchain']==old_spec['toolchain']
                 and spec['checker_commit']==old_spec['checker_commit'],
@@ -88,12 +95,13 @@ def main():
         policy=load('r91_physical_four_source_policy',directory/'lean_source.py')
         source_adapter=load('r91_physical_four_source_binding',directory/'source_authority_binding.py')
         old_adapter=load('r91_physical_four_original_contexts',directory/'accepted_context_binding.py')
+        prefix_adapter=load('r91_physical_four_original_prefix',directory/'physical4_prefix_binding.py')
         require(engine.NATIVE_PROCESSES==0,'Data validation cannot execute native')
         source_receipt=source_adapter.validate_sources(
             source_spec,payload,spec['modules'],spec['source_origins'],engine,policy)
         evidence={path:payload[path] for path in old_spec['evidence']}
         materials={}
-        for name in OLD_MODULES:
+        for name in BASE_OLD_MODULES:
             materials[name]={}
             for suffix in ('.lean','.olean','.trace'):
                 descriptor=old_spec['materials'][name]['material'].get(suffix)
@@ -102,9 +110,23 @@ def main():
                 raw=fetch(descriptor)
                 materials[name][suffix]=raw
                 copied.append(dict(module=name,suffix=suffix,**pin(raw)))
+        base_materials=dict(materials)
+        base_sources={name:materials[name]['.lean'] for name in BASE_OLD_MODULES}
+        context_receipt=old_adapter.validate_contexts(old_spec,evidence,base_sources,engine.parse_axioms)
+        copy_receipt=old_adapter.make_copy_receipt(old_spec,context_receipt,base_materials)
+        prefix_evidence={path:payload[path] for path in prefix_adapter.required_files(prefix_spec)}
+        prefix_materials={}
+        for item in prefix_spec['modules']:
+            name=item['module']; prefix_materials[name]={}
+            for suffix in ('.lean','.olean'):
+                descriptor=item['material'][suffix]; raw=fetch(descriptor)
+                prefix_materials[name][suffix]=raw
+                copied.append(dict(module=name,suffix=suffix,**pin(raw)))
+        prefix_validation=prefix_adapter.validate_prefix(
+            prefix_spec,prefix_evidence,prefix_materials,old_spec,context_receipt,engine.parse_axioms)
+        prefix_copy=prefix_adapter.make_copy_receipt(prefix_spec,prefix_validation,prefix_materials)
+        materials.update(prefix_materials)
         old_sources={name:materials[name]['.lean'] for name in OLD_MODULES}
-        context_receipt=old_adapter.validate_contexts(old_spec,evidence,old_sources,engine.parse_axioms)
-        copy_receipt=old_adapter.make_copy_receipt(old_spec,context_receipt,materials)
         available=set(OLD_MODULES)
         all_sources=dict(old_sources)
         for row in spec['modules']:
@@ -121,10 +143,11 @@ def main():
             closure.add(name)
             todo.extend(module for module in policy.imports(all_sources[name].decode()) if module.startswith('P196.'))
         require(closure==set(MODULES)|set(OLD_MODULES) and len(closure)==7,
-                'Exact reachable four-new/three-old closure differs')
+                'Exact reachable three-new/four-old closure differs')
         packet=output/'packet'
         for name in ('physical_four_gate.py','successor_gate.py','consumer_runtime_hydrate.py',
-                     'lean_source.py','accepted_context_binding.py','source_authority_binding.py'):
+                     'lean_source.py','accepted_context_binding.py','source_authority_binding.py',
+                     'physical4_prefix_binding.py'):
             install(packet/name,payload[name])
         for name in OLD_MODULES:
             for suffix,raw in materials[name].items():
@@ -138,26 +161,31 @@ def main():
                 install(packet/'provenance'/name,payload[name])
         for name in sorted(old_spec['evidence']):
             install(packet/'provenance'/name,payload[name])
-        for name in ('input.json','ACCEPTED_CONTEXTS.json'):
+        for name in sorted(prefix_adapter.required_files(prefix_spec)):
+            install(packet/'provenance'/name,payload[name])
+        for name in ('input.json','ACCEPTED_CONTEXTS.json','ACCEPTED_PREFIX.json'):
             install(packet/'provenance'/name,payload[name])
         save(packet/'provenance/ACCEPTED_CONTEXT_VALIDATION.json',context_receipt)
         save(packet/'provenance/ACCEPTED_IMPORT_COPY_RECEIPT.json',copy_receipt)
+        save(packet/'provenance/PHYSICAL4_PREFIX_VALIDATION.json',prefix_validation)
+        save(packet/'provenance/PHYSICAL4_PREFIX_COPY_RECEIPT.json',prefix_copy)
         save(packet/'provenance/SOURCE_VALIDATION.json',source_receipt)
         require(engine.NATIVE_PROCESSES==0,'Preparation executed native')
         files={p.relative_to(packet).as_posix():{'bytes':p.stat().st_size,'sha256':pin(ordinary(p).read_bytes())['sha256']}
                for p in sorted(packet.rglob('*')) if p.is_file()}
-        control=dict(schema='p196-r91-physical-four-control-v1',status=spec['status'],
+        control=dict(schema='p196-r91-physical-four-suffix-three-control-v1',status=spec['status'],
                      modules=spec['modules'],dependencies=spec['dependencies'],
                      accepted_imports=spec['accepted_imports'],source_authorities=spec['source_authorities'],
+                     accepted_prefix=spec['accepted_prefix'],
                      toolchain=spec['toolchain'],checker_commit=spec['checker_commit'],runtime=spec['runtime'],
                      source_origins=spec['source_origins'],dependency_compilations=0,dependency_replays=0,files=files)
         raw=(json.dumps(control,ensure_ascii=False,indent=2)+'\n').encode()
         require(pin(raw)['sha256']==args.expected_control,'Exact prepared control differs')
         install(packet/'control.json',raw)
-        result=dict(status='EXACT_FOUR_TARGETS_EIGHT_ENDPOINTS_PREPARED_NO_NATIVE',
+        result=dict(status='EXACT_THREE_TARGETS_SIX_ENDPOINTS_PREPARED_NO_NATIVE',
                     source_commit=os.environ.get('GITHUB_SHA'),workflow_run=os.environ.get('GITHUB_RUN_ID'),
                     modules=MODULES,control_sha256=pin(raw)['sha256'],payload_manifest_sha256=args.expected_manifest,
-                    copied_old_module_count=3,copied_old_file_count=7,
+                    copied_old_module_count=4,copied_old_file_count=9,
                     native_processes=0,dependency_compilations=0,dependency_replays=0,
                     provider_proof_archives_downloaded=0)
         save(output/'preparation.json',result); print(json.dumps(result,sort_keys=True)); return 0
