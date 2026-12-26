@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,7 @@ BRANCH = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*\Z")
 WORKFLOW_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml\Z")
 ACTIVE_STATUSES = ("queued", "in_progress", "waiting", "pending", "requested")
 BATCH_SIZE = 50
+MAX_REPAIR_LEASE_SECONDS = 2 * 60 * 60
 
 
 class Refusal(RuntimeError):
@@ -205,6 +207,55 @@ def merged_pr_branch(number):
     return {"name": CONSOLIDATION_BRANCH, "head": head["sha"], "merged_pr": number}
 
 
+def repair_lease_state(row, *, now=None):
+    """Read a bounded owner repair lease from this existing receipt row.
+
+    Invalid data protects only this row's branch. A reviewed owner event is
+    required; terminal workflow status never creates or releases a lease.
+    """
+    if "active_repair_lease" not in row:
+        return "absent", None
+    lease = row["active_repair_lease"]
+    if not isinstance(lease, dict):
+        return "invalid", "Repair lease must be an object"
+    head, owner, event = lease.get("head"), lease.get("owner"), lease.get("event")
+    state = lease.get("state")
+    if (not isinstance(head, str) or not SHA.fullmatch(head)
+            or not isinstance(owner, int) or isinstance(owner, bool) or owner <= 0
+            or not isinstance(event, int) or isinstance(event, bool) or event <= 0
+            or not isinstance(state, str) or state not in {"active", "released"}):
+        return "invalid", "Repair lease needs an exact head, owner, event and state"
+    times = []
+    for field in ("issued_at", "expires_at"):
+        value = lease.get(field)
+        if not isinstance(value, str) or not value.endswith("Z"):
+            return "invalid", "Repair lease times must use explicit UTC"
+        try:
+            parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+        except ValueError:
+            return "invalid", "Invalid repair lease time"
+        if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(None):
+            return "invalid", "Repair lease times must use explicit UTC"
+        times.append(parsed)
+    issued, expires = times
+    if not 0 < (expires - issued).total_seconds() <= MAX_REPAIR_LEASE_SECONDS:
+        return "invalid", "Repair lease must be positive and at most two hours"
+    if state == "released":
+        release = lease.get("release_event")
+        if not isinstance(release, int) or isinstance(release, bool) or release <= 0:
+            return "invalid", "Released repair lease lacks an explicit owner event"
+    if head != row["head"]:
+        return "mismatched_head", "A moved head requires a newly reviewed matching lease"
+    if state == "released":
+        return "released", None
+    now = datetime.now(timezone.utc) if now is None else now
+    if issued > now:
+        return "invalid", "Repair lease issuance is in the future"
+    if now >= expires:
+        return "expired", None
+    return "active", None
+
+
 def disposition(row, heads, busy, main_head, ancestry=None):
     name, expected = row["name"], row["head"]
     if name == MAIN:
@@ -213,6 +264,11 @@ def disposition(row, heads, busy, main_head, ancestry=None):
         return "already_absent"
     if heads[name] != expected:
         return "skipped_changed_head"
+    lease_state, _ = repair_lease_state(row)
+    if lease_state == "active":
+        return "retained_active_repair"
+    if lease_state == "invalid":
+        return "retained_invalid_repair_lease"
     if name in busy:
         return "skipped_active_workflow"
     if not (ancestry or ancestor)(expected, main_head):
@@ -259,6 +315,13 @@ def execute(data, *, apply=False, merged_pr=None):
         "branches": [{"name": row["name"], "head": row["head"],
                       "status": disposition(row, heads, busy, main_head)} for row in rows],
     }
+    for source, recorded in zip(rows, result["branches"]):
+        if "active_repair_lease" in source:
+            recorded["active_repair_lease"] = source["active_repair_lease"]
+            state, diagnostic = repair_lease_state(source)
+            recorded["repair_lease_state"] = state
+            if diagnostic is not None:
+                recorded["repair_lease_diagnostic"] = diagnostic
     candidates = [row for row in result["branches"] if row["status"] == "eligible"]
     if not apply:
         for row in candidates:
@@ -316,12 +379,22 @@ def execute(data, *, apply=False, merged_pr=None):
     if apply:
         done = done and final_heads == {MAIN: main_head}
     result["status"] = "complete" if done else "partial"
+    # A valid short repair lease ends this cleanup pass successfully without
+    # claiming the main-only policy is complete or spinning the retry loop.
+    held = {row["name"] for row in result["branches"]
+            if row["status"] == "retained_active_repair"}
+    if (not done and held and all(row["status"] in complete | {"retained_active_repair"}
+                                 for row in result["branches"])):
+        expected = {MAIN: main_head, **{row["name"]: row["head"]
+                                     for row in result["branches"] if row["name"] in held}}
+        if not apply or final_heads == expected:
+            result["status"] = "deferred_active_repairs"
     return result
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--receipt", default="docs/history/branch-consolidation-2026-12-24.json")
+    parser.add_argument("--receipt", default="docs/history/repository/branch-consolidation-2026-12-24.json")
     parser.add_argument("--output", type=Path, required=True, help="JSON receipt outside the Git checkout")
     parser.add_argument("--apply", action="store_true", help="Perform exact leased deletions")
     parser.add_argument("--merged-pr", type=int, help="Merged consolidation PR whose temporary branch may also be retired")
@@ -347,7 +420,7 @@ def main(argv=None):
     temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(temporary, output)
     print(json.dumps({key: result[key] for key in ("status", "mode", "counts", "error") if key in result}, sort_keys=True))
-    return 0 if result["status"] == "complete" else 2
+    return 0 if result["status"] in {"complete", "deferred_active_repairs"} else 2
 
 
 if __name__ == "__main__":

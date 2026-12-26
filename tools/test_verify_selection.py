@@ -28,6 +28,7 @@ class VerificationSelectionTests(unittest.TestCase):
         (self.root / "bin").mkdir()
         shutil.copyfile(VERIFY, self.root / "tools/verify.py")
         shutil.copyfile(VERIFY.with_name("lean_source.py"), self.root / "tools/lean_source.py")
+        shutil.copyfile(VERIFY.with_name("registry_fragments.py"), self.root / "tools/registry_fragments.py")
         self.write("lean/P196/A.lean", "def fixtureA : Nat := 1\n")
         self.write("lean/P196/B.lean", "import P196.A\ndef fixtureB := fixtureA + 1\n")
         self.write("lean/P196/C.lean", "import P196.B\ndef fixtureC := fixtureB + 1\n")
@@ -154,6 +155,56 @@ class VerificationSelectionTests(unittest.TestCase):
         target = self.root / "tools/lean_source.py"
         target.write_text(target.read_text() + "\n# source checker changed\n")
         self.assert_build(["build"])
+
+    def test_registry_helper_change_requires_full_verification(self):
+        target = self.root / "tools/registry_fragments.py"
+        target.write_text(target.read_text() + "\n# registry helper changed\n")
+        self.assert_build(["build"])
+
+    def test_nested_fragment_has_complete_registration_and_audit_selection(self):
+        source = self.root / "lean/registry.d/C.json"
+        target = self.root / "lean/registry.d/dynamics/C.json"
+        target.parent.mkdir()
+        source.rename(target)
+        self.fragment["C"]["endpoints"] = ["fixtureC"]
+        target.write_text(json.dumps(self.fragment))
+        self.assert_build(["build", "P196.C"])
+
+    def test_descriptive_fragment_filename_preserves_project_audit_identity(self):
+        source = self.root / "lean/registry.d/C.json"
+        target = self.root / "lean/registry.d/dynamics/carry-transition.json"
+        target.parent.mkdir()
+        source.rename(target)
+        self.fragment["C"]["endpoints"] = ["fixtureC"]
+        target.write_text(json.dumps(self.fragment))
+        self.assert_build(["build", "P196.C"])
+
+    def test_unchanged_nested_fragment_baseline_is_read_recursively(self):
+        source = self.root / "lean/registry.d/C.json"
+        target = self.root / "lean/registry.d/dynamics/C.json"
+        target.parent.mkdir()
+        source.rename(target)
+        self.git("add", ".")
+        self.git("commit", "-qm", "subject registry")
+        self.base = self.git("rev-parse", "HEAD").strip()
+        self.write("README.md", "Documentation-only update.\n")
+        result, calls = self.run_verifier()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(calls, [])
+
+    def test_duplicate_nested_fragment_stops_before_build(self):
+        self.write("lean/registry.d/dynamics/C.json", json.dumps(self.fragment))
+        result, calls = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Duplicate registry fragment basename", result.stdout)
+        self.assertEqual(calls, [])
+
+    def test_duplicate_project_in_different_named_fragments_stops_before_build(self):
+        self.write("lean/registry.d/dynamics/other-name.json", json.dumps(self.fragment))
+        result, calls = self.run_verifier()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Duplicate registered project: C", result.stdout)
+        self.assertEqual(calls, [])
 
     def test_full_fallback_is_labeled_full_in_the_json_report(self):
         self.write("lean/lean-toolchain", "leanprover/lean4:v4.20.0\n")

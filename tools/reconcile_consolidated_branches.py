@@ -20,8 +20,8 @@ import research_catalog
 import retire_consolidated_branches as retirement
 
 ROOT = Path(__file__).resolve().parents[1]
-RECEIPT = "docs/history/branch-consolidation-2026-12-24.json"
-HISTORY = "docs/history/BRANCH_CONSOLIDATION_2026-12-24.md"
+RECEIPT = "docs/history/repository/branch-consolidation-2026-12-24.json"
+HISTORY = "docs/history/repository/branch-consolidation-2026-12-24.md"
 ALLOWED_PATHS = frozenset((RECEIPT, HISTORY, *research_catalog.OUTPUTS))
 Refusal = retirement.Refusal
 

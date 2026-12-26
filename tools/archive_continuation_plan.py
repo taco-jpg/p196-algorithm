@@ -27,6 +27,9 @@ READ_ONLY = frozenset({
     "organization-archive-queue-reconcile.yml", "organization-collect-archive-queue.yml",
     "organization-bind-retained-scope-evidence.yml"})
 RETRY_WORKFLOW = "organization-archive-serial-continuation.yml"
+# GitHub returns the actual run's filename. Original branch runs retain their
+# original identity; migrated main uses the descriptive filename below.
+RETRY_WORKFLOWS = frozenset({RETRY_WORKFLOW, "continue-uncovered-archive-verification.yml"})
 PACKAGE_JOB = re.compile(r"(?:Verify|Retry original) (K[78]C[0-9]{3})\Z")
 
 
@@ -85,7 +88,7 @@ def occupied_packages(run, jobs):
         planned = set(PACKAGES)
         if run.get("id") == FAILURE_RUN and run.get("head_sha") == FAILURE_HEAD:
             planned.remove(EXCLUDED_PILOT)
-    elif workflow == RETRY_WORKFLOW:
+    elif workflow in RETRY_WORKFLOWS:
         # A second pending controller may not yet expose its selected matrix.
         # Reserve its entire future universe until a bound scope is available.
         planned = set(PACKAGES)

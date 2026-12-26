@@ -14,7 +14,7 @@ class ReplayBatchOptionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'tools').mkdir(); (root / 'lean').mkdir()
-            for name in ('verify.py', 'lean_source.py'):
+            for name in ('verify.py', 'lean_source.py', 'registry_fragments.py'):
                 shutil.copyfile(Path(__file__).parent / name, root / 'tools' / name)
             (root / 'lean/registry.json').write_text(json.dumps({
                 'allowed_axioms': ['propext', 'Classical.choice', 'Quot.sound'], 'projects': {}}))
@@ -39,7 +39,7 @@ class ReplayBatchOptionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'tools').mkdir(); (root / 'lean').mkdir()
-            for name in ('verify.py', 'lean_source.py'):
+            for name in ('verify.py', 'lean_source.py', 'registry_fragments.py'):
                 shutil.copyfile(Path(__file__).parent / name, root / 'tools' / name)
             (root / 'lean/registry.json').write_text(json.dumps({
                 'allowed_axioms': ['propext', 'Classical.choice', 'Quot.sound'], 'projects': {}}))

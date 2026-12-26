@@ -1,0 +1,7 @@
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks0
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks1
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks2
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks3
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks4
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks5
+import P196.Obstructions.PeriodicGuards.SevenStepNoFourReturns.RankChecks6

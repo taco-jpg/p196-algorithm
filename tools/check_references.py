@@ -223,7 +223,7 @@ def literal_paths(text):
     for number, line in enumerate(text.splitlines(), 1):
         for match in re.finditer(r'`([^`\n]+)`', line):
             path = match.group(1).strip()
-            if re.match(r'^(?:\./)?(?:lean|reports|results|calculation|sprint|research|tools|docs|chain_hunt_[^/ ]+)/', path):
+            if re.match(r'^(?:\./)?(?:lean|reports|results|calculation|sprint|research|reproduction|archive|archives|tools|docs|chain_hunt_[^/ ]+)/', path):
                 if not any(char in path for char in (' ', '<', '>', '*', '{', '}', '|', ';', '=', '$')):
                     yield number, path
 
@@ -254,7 +254,7 @@ def check(root: Path, progress: bool = False) -> dict:
     report["external_links_not_network_checked"] = sum(row["status"].startswith("external-")
                                                        for row in report["references"])
     report["resolved_literal_paths"] = sum(row["kind"] == "source-path"
-                                           and row["status"] in {"resolved", "archive-member", "historical-path-mapped"}
+                                           and row["status"] in {"resolved", "archive-member", "historical-path-mapped", "historical-migration-reference"}
                                            for row in report["references"])
     report["unresolved_literal_paths"] = [dict(row, path=row["target"],
         classification="unresolved literal provenance; an explicit disposition is required before the CLI passes")

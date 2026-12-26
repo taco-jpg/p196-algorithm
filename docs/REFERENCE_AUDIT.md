@@ -55,11 +55,11 @@ The checker joins the existing GitHub and dated non-GitHub citation receipts. La
   nonexistent nested source directories under `reports/`.
 - Escaped Markdown delimiters in twelve reports and result notes were repaired,
   restoring readable source paths and executable reproduction-code blocks.
-- The ProofWiki citation in the [AA51 report](../calculation/new_structures/AA51/REPORT.md)
+- The ProofWiki citation in the [AA51 report](../calculation/nondecimal/base-transfer/powers-of-two-to-decimal/REPORT.md)
   now uses the verified article path ending in `Reverse-and-Add_Process`.
 - The duplicate round-11 proof now points to the
-  [canonical exterior-census proof](../calculation/decimal_frontier/exterior_census/three_divides_r/PROOF.md).
-  Its [historical location](../calculation/decimal_frontier/round11/periods33to48/three_divides_r/PROOF.md)
+  [canonical exterior-census proof](../calculation/periodic/decimal-exteriors/clock0001-divisibility/PROOF.md).
+  Its [historical location](../calculation/periodic/decimal-exteriors/periods33-48/three_divides_r/PROOF.md)
   records the original content hash and immutable Git version. The mathematical
   content remains available exactly once as the maintained proof.
 - Archived computation snapshots and identical independent outputs retain their
@@ -74,16 +74,16 @@ No missing experiment output was reconstructed or substituted with different dat
 
 | Source | Historical path | Current interpretation |
 | --- | --- | --- |
-| [GPU computation draft](../calculation/paper/p196_computation_draft.md) | `tools/ref.c`, `tools/mod9.c`, `tools/isf.c`, `tools/crosscheck.sh` | These are inside [the v10 source archive](../calculation/lychrel196_v10.zip), under its `lychrel196_v10/` root. They are not the repository's root `tools/` directory. |
-| [Round-9 chain report](../calculation/decimal_frontier/uniform_bands/round9/chain1/FINAL_R9.md) | `results/r9/` | Historical run-output directory, not included as a standalone directory in this checkout. The programs and control scripts remain beside the report. |
-| [Round-8 equivalence note](../calculation/decimal_frontier/uniform_bands/rounds6to8/design/EQUIV_R8.md) | `results/exterior_vs_reach.json` | Not included as a standalone file in this checkout. The [equivalence program](../calculation/decimal_frontier/uniform_bands/rounds6to8/r8/equiv.py) is retained. |
-| [Sprint agent 01 report](../sprint/agent-01/REPORT.md) | `results/L8scc.log` | [The original 363-byte log](../sprint/agent-01/results/L8scc.log) was recovered from Git history and restored exactly. Git blob: `84961c1bfb8d03fc8cff0708b96905b42ee5205e`. This is historical evidence, not a rerun. |
-| [Historical F audit](../reports/audit_2026-10-28/AUDIT_F.md) | Scratch `lean/F1Data.lean` and `F1MinData.lean` | Current registered counterparts are linked under `lean/P196/F1Semigroup/`; the historical audit and its measurements are preserved. |
+| [GPU computation draft](../calculation/orbit196/engine-computation/p196_computation_draft.md) | `tools/ref.c`, `tools/mod9.c`, `tools/isf.c`, `tools/crosscheck.sh` | These are inside [the v10 source archive](../calculation/orbit196/engine/releases/lychrel196_v10.zip), under its `lychrel196_v10/` root. They are not the repository's root `tools/` directory. |
+| [Round-9 chain report](../calculation/periodic/decimal-exteriors/clock0001-backward-cones/FINAL.md) | `results/r9/` | Historical run-output directory, not included as a standalone directory in this checkout. The programs and control scripts remain beside the report. |
+| [Round-8 equivalence note](../calculation/bands/uniform-reachability/external-memory/design/EXTERIOR_CORRESPONDENCE.md) | `results/exterior_vs_reach.json` | Not included as a standalone file in this checkout. The [equivalence program](../calculation/bands/uniform-reachability/external-memory/window-filtered/equiv.py) is retained. |
+| [Sprint agent 01 report](../research/prefixes/forward-core/REPORT.md) | `results/L8scc.log` | [The original 363-byte log](../research/prefixes/forward-core/results/L8scc.log) was recovered from Git history and restored exactly. Git blob: `84961c1bfb8d03fc8cff0708b96905b42ee5205e`. This is historical evidence, not a rerun. |
+| [Historical F audit](../reports/verification/historical-audits/2026-10-28/first-column-and-transducer-results.md) | Scratch `lean/F1Data.lean` and `F1MinData.lean` | Current registered counterparts are linked under `lean/P196/Automata/OverflowWords/FirstCoordinate/`; the historical audit and its measurements are preserved. |
 
 References explicitly labelled as old branch names, template placeholders such as
 `agent-NN`, or paths from the pre-consolidation `proofs/` tree remain historical
-identifiers. [ARCHIVE.md](../ARCHIVE.md) explains how to retrieve that history.
-The initial audit confirmed all sixty concrete `archive/2026-10-17/` tags listed there. The subsequent [dated Git-ref snapshot](history/git_refs_2026-12-23.json) records the broader set of 188 archive tags and its branch heads. These are historical ref observations, not new compilation receipts. No archive tag or unique research file was removed.
+identifiers. [ARCHIVE.md](archive/README.md) explains how to retrieve that history.
+The initial audit confirmed all sixty concrete [archive/2026-10-17/](archive/README.md) tags listed there. The subsequent [dated Git-ref snapshot](history/repository/git-refs-2026-12-23.json) records the broader set of 188 archive tags and its branch heads. These are historical ref observations, not new compilation receipts. No archive tag or unique research file was removed.
 
 ## Every flagged code-formatted reference
 
@@ -158,7 +158,7 @@ in [frozen_source_map.tsv](audit/frozen_source_map.tsv).
 
 Named source manifests with a pinned `verified_source_commit` retain that historical identity when current source bytes change. The checker reads the exact Git object, requires the original byte count and SHA-256, and labels it `verified-historical-git` while recording the different current digest. The [W20 snapshot example and shallow-checkout requirement](CHECKPOINTS.md#source-bound-w20-manifests) identify the preserved old Tail and the later alias migration. Historical verification is not substituted for the current source's build gate.
 
-The later [Actual196 intake manifest](../reports/research/Actual196ObservationObstructions/source_manifest.json) records original Git blob identities instead of per-file SHA-256 fields. The same checkpoint CLI checks those identities against its named canonical receipt's source hashes, endpoint names, and declared module/group totals. Its historical fallback uses that report's exact source revision. The [later intake reconciliation](CHECKPOINTS.md#later-cap-and-observation-intake) separates canonical verification, maintenance-only receipts, unrecovered external checkpoints, and the fourth-column consumer draft.
+The later [Actual196 intake manifest](../reports/orbit196/observation-obstructions/evidence/source_manifest.json) records original Git blob identities instead of per-file SHA-256 fields. The same checkpoint CLI checks those identities against its named canonical receipt's source hashes, endpoint names, and declared module/group totals. Its historical fallback uses that report's exact source revision. The [later intake reconciliation](CHECKPOINTS.md#later-cap-and-observation-intake) separates canonical verification, maintenance-only receipts, unrecovered external checkpoints, and the fourth-column consumer draft.
 
 ```bash
 python3 tools/audit_checkpoints.py --write --check

@@ -1,7 +1,10 @@
 """Safety checks for the authorized, lease-protected branch retirement."""
 import copy
+from datetime import datetime, timezone
 import json
+from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest import mock
 
@@ -90,7 +93,7 @@ class ReceiptSafetyTests(unittest.TestCase):
 
 
 class RuntimeSafetyTests(unittest.TestCase):
-    def run_cleanup(self, *, apply, head_views, busy_views=None, push_rc=0):
+    def run_cleanup(self, *, apply, head_views, busy_views=None, push_rc=0, receipt=None):
         commands = []
         def command(args, *, check=True):
             commands.append(args)
@@ -104,7 +107,7 @@ class RuntimeSafetyTests(unittest.TestCase):
                 mock.patch.object(retire, "ancestor", return_value=True), \
                 mock.patch.object(retire, "remote_heads", side_effect=head_views), \
                 mock.patch.object(retire, "active_branches", side_effect=busy_views or [set(), set()]):
-            result = retire.execute(copy.deepcopy(RECEIPT), apply=apply)
+            result = retire.execute(copy.deepcopy(RECEIPT if receipt is None else receipt), apply=apply)
         return result, commands
 
     def test_dry_run_never_pushes(self):
@@ -200,6 +203,102 @@ class RuntimeSafetyTests(unittest.TestCase):
         result, _ = self.run_cleanup(apply=True, head_views=[refs, refs, {"main": MAIN_SHA}, refs])
         self.assertEqual(result["status"], "partial")
         self.assertEqual(result["branches"][0]["status"], "skipped_reappeared_branch")
+
+
+class RepairLeaseTests(unittest.TestCase):
+    NOW = datetime(2026, 12, 24, 20, 30, tzinfo=timezone.utc)
+
+    def lease(self, **changes):
+        return {"head": OLD_SHA, "owner": 76, "event": 2424, "state": "active",
+                "issued_at": "2026-12-24T20:00:00Z",
+                "expires_at": "2026-12-24T21:00:00Z", **changes}
+
+    def classify(self, lease):
+        row = {**ROW, "active_repair_lease": lease}
+        with mock.patch.object(retire, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = self.NOW
+            return retire.disposition(row, {ROW["name"]: OLD_SHA}, set(), MAIN_SHA,
+                                      lambda *_: True)
+
+    def test_active_repair_survives_terminal_workflow_gap(self):
+        self.assertEqual(self.classify(self.lease()), "retained_active_repair")
+
+    def test_expired_released_and_mismatched_leases_restore_existing_policy(self):
+        for lease in (self.lease(expires_at="2026-12-24T20:30:00Z"),
+                      self.lease(state="released", release_event=2500),
+                      self.lease(head=NEW_SHA)):
+            with self.subTest(lease=lease):
+                self.assertEqual(self.classify(lease), "eligible")
+
+    def test_malformed_leases_fail_closed_for_their_branch(self):
+        cases = [None, [], self.lease(owner=True), self.lease(event=0),
+                 self.lease(state=[]), self.lease(head="main"),
+                 self.lease(issued_at="2026-12-24Z"),
+                 self.lease(expires_at="2026-12-24T23:00:00Z"),
+                 self.lease(expires_at="2026-12-24T19:00:00Z"),
+                 self.lease(state="released")]
+        for lease in cases:
+            with self.subTest(lease=lease):
+                self.assertEqual(self.classify(lease), "retained_invalid_repair_lease")
+                state, diagnostic = retire.repair_lease_state(
+                    {**ROW, "active_repair_lease": lease}, now=self.NOW)
+                self.assertEqual(state, "invalid")
+                self.assertTrue(diagnostic)
+        self.assertEqual(retire.disposition(ROW, {ROW["name"]: OLD_SHA}, set(),
+                                           MAIN_SHA, lambda *_: True), "eligible")
+
+    def run_mixed(self, lease):
+        held = {**ROW, "active_repair_lease": lease}
+        other = {"name": "research/unrelated-finished", "head": NEW_SHA}
+        receipt = {**RECEIPT, "branches": [held, other]}
+        before = {"main": MAIN_SHA, ROW["name"]: OLD_SHA, other["name"]: NEW_SHA}
+        after = {"main": MAIN_SHA, ROW["name"]: OLD_SHA}
+        with mock.patch.object(retire, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = self.NOW
+            return RuntimeSafetyTests().run_cleanup(apply=True,
+                head_views=[before, before, after, after], receipt=receipt)
+
+    def test_valid_hold_does_not_block_unrelated_retirement_or_retry(self):
+        result, calls = self.run_mixed(self.lease())
+        self.assertEqual(result["status"], "deferred_active_repairs")
+        self.assertEqual(result["branches"][0]["status"], "retained_active_repair")
+        self.assertEqual(result["branches"][1]["status"], "deleted")
+        pushes = [args for args in calls if args[:2] == ["git", "push"]]
+        self.assertEqual(len(pushes), 1)
+        self.assertNotIn(":refs/heads/" + ROW["name"], pushes[0])
+        self.assertIn("--force-with-lease=refs/heads/research/unrelated-finished:" + NEW_SHA,
+                      pushes[0])
+
+    def test_invalid_hold_has_visible_branch_diagnostic_without_blocking_others(self):
+        result, _ = self.run_mixed(self.lease(event=0))
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual(result["branches"][0]["status"], "retained_invalid_repair_lease")
+        self.assertTrue(result["branches"][0]["repair_lease_diagnostic"])
+        self.assertEqual(result["branches"][1]["status"], "deleted")
+
+    def test_expiry_does_not_bypass_ancestry_or_workflow_protection(self):
+        row = {**ROW, "active_repair_lease": self.lease(expires_at="2026-12-24T20:30:00Z")}
+        with mock.patch.object(retire, "datetime", wraps=datetime) as clock:
+            clock.now.return_value = self.NOW
+            self.assertEqual(retire.disposition(row, {ROW["name"]: OLD_SHA}, set(),
+                MAIN_SHA, lambda *_: False), "skipped_not_preserved")
+            self.assertEqual(retire.disposition(row, {ROW["name"]: OLD_SHA}, {ROW["name"]},
+                MAIN_SHA, lambda *_: True), "skipped_active_workflow")
+
+    def test_deferred_repair_cli_exits_successfully_without_retry_signal(self):
+        with tempfile.TemporaryDirectory(prefix="p196-lease-cli-", dir="/tmp") as temporary:
+            root = Path(temporary) / "checkout"
+            root.mkdir()
+            raw = json.dumps(RECEIPT) + "\n"
+            (root / "receipt.json").write_text(raw)
+            output = Path(temporary) / "result.json"
+            result = {"status": "deferred_active_repairs"}
+            with mock.patch.object(retire, "ROOT", root), \
+                    mock.patch.object(retire, "command",
+                        return_value=subprocess.CompletedProcess([], 0, raw, "")), \
+                    mock.patch.object(retire, "execute", return_value=result):
+                self.assertEqual(retire.main(["--receipt", "receipt.json", "--output", str(output)]), 0)
+            self.assertEqual(json.loads(output.read_text()), result)
 
 
 class RefIndependentRunTests(unittest.TestCase):

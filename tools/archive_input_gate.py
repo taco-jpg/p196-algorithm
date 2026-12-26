@@ -12,6 +12,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXED = ("calculation/math_v7.zip", "tools/verify_archive.py", "tools/verify.py", "tools/lean_source.py",
+         "tools/registry_fragments.py",
          "lean/lakefile.toml", "lean/lake-manifest.json", "lean/lean-toolchain")
 POLICY_KEYS = ("schema", "toolchain", "allowed_axioms")
 

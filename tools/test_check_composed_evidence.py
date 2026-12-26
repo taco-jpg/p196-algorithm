@@ -197,8 +197,26 @@ class ComposedEvidenceTests(unittest.TestCase):
 
     def test_added_nested_registry_json_rejected(self):
         self.write_json("lean/registry.d/auxiliary/extra.json", {"unexpected": "global input"})
+        with self.assertRaisesRegex(checker.EvidenceError, "Invalid registry fragment"):
+            checker.snapshot(self.root)
+
+    def test_new_nested_registry_contract_is_checked_in_its_declared_project_scope(self):
+        source = self.root / "lean/registry.d/Added.json"
+        target = self.root / "lean/registry.d/dynamics/addition.json"
+        target.parent.mkdir()
+        source.rename(target)
         self.refresh_extension_snapshot()
-        self.reject("global/Lake/toolchain/legacy-registry input changed")
+        snapshot = checker.snapshot(self.root)
+        self.assertEqual(snapshot["origins"]["Added"], "lean/registry.d/dynamics/addition.json")
+        self.assertTrue(checker.is_registry_fragment("lean/registry.d/dynamics/addition.json"))
+        result = checker.validate_composition(self.root)
+        self.assertEqual(result["status"], "passed")
+        self.assertIn("Added", result["coverage"]["changed_registry_projects"])
+
+    def test_duplicate_project_in_nested_fragment_cannot_hide_old_contract(self):
+        self.write_json("lean/registry.d/dynamics/alternate.json", {"Bridge": self.old_bridge})
+        with self.assertRaisesRegex(checker.EvidenceError, "Duplicate project: Bridge"):
+            checker.snapshot(self.root)
 
     def test_lake_cache_subtrees_are_outside_input_universe(self):
         before = checker.snapshot(self.root)

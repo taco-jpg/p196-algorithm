@@ -23,43 +23,34 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch pinned checkpoint source snapshots
         run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          import re
-          import subprocess
-          # Preserve the PhaseMass archive and pre-repair compact21 source identities.
-          commits = {'4d4dd7f7a6b7310187c28fd19a79ecd81b584b27', 'ac6c154bdc8d5c9a4dafc08ffba9e34579f28476'}
-          # Exact historical snapshots required by the retained checkpoint manifests.
-          commits.update({
-              '39e7ef50f24e0034472ea72c41fae81991c9eba7',
-              '3f9c7b11fd03445bef34094afc33fdd6512778e1',
-              '8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7',
-              '9ff57c54751da220f1d2b1bac9e7774ccca7d0e6',
-              'c479ac69d22ef7313c70b64769ce94ab1021c59f',
-              'e879d8e8ca113534f8f0ad56649d1719d42c3b74',
-              'ea713112f7766907e748751b1c599da42edd0c15',
-              'f53d96cfc8711d27bf2c3088667bcd0af26a66ed',
-          })
-          for path in Path('.').rglob('source_manifest.json'):
-              manifest = json.loads(path.read_text())
-              source = manifest.get('verified_source_commit') or manifest.get('source_commit')
-              if source is None:
-                  continue
-              if not isinstance(source, str) or not re.fullmatch(r'[0-9a-f]{40}', source):
-                  raise SystemExit(f'Invalid pinned source commit in {path}')
-              commits.add(source)
-          for source in sorted(commits):
-              subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin', source], check=True)
-          PY
+          # Retain the eight exact historical inputs published after the migration baseline.
+          git fetch --no-tags --depth=1 origin 39e7ef50f24e0034472ea72c41fae81991c9eba7
+          git fetch --no-tags --depth=1 origin 3f9c7b11fd03445bef34094afc33fdd6512778e1
+          git fetch --no-tags --depth=1 origin 8f7276c5772cedfd5fdc7e7c0b9b9198bd08eaa7
+          git fetch --no-tags --depth=1 origin 9ff57c54751da220f1d2b1bac9e7774ccca7d0e6
+          git fetch --no-tags --depth=1 origin c479ac69d22ef7313c70b64769ce94ab1021c59f
+          git fetch --no-tags --depth=1 origin e879d8e8ca113534f8f0ad56649d1719d42c3b74
+          git fetch --no-tags --depth=1 origin ea713112f7766907e748751b1c599da42edd0c15
+          git fetch --no-tags --depth=1 origin f53d96cfc8711d27bf2c3088667bcd0af26a66ed
+          python3 tools/checkpoint_history.py --receipt "$RUNNER_TEMP/checkpoint-history-inputs.json"
       - name: Run repository tooling regression tests
         run: python3 -B -m unittest discover -s tools -p 'test_*.py'
       - name: Check catalog, references, checkpoints and preservation
         run: |
+          python3 tools/check_repository_layout.py --check
+          python3 tools/physical_migration.py --check
           python3 tools/research_catalog.py --check
           python3 tools/check_references.py --check
           python3 tools/audit_checkpoints.py --check
           python3 tools/audit_preservation.py --check
+      - name: Preserve exact checkpoint history input evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-history-inputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/checkpoint-history-inputs.json
+          if-no-files-found: warn
+          retention-days: 30
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -78,7 +69,7 @@ jobs:
           key: lake-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: lake-${{ hashFiles('lean/lean-toolchain') }}-
       - name: Run U44 alert-checker regression tests
-        run: python3 calculation/new_structures/U44/test_alert_check.py
+        run: python3 calculation/certificates/trace-checking/two-epoch-alert-regressions/test_alert_check.py
       - name: Verify
         timeout-minutes: 330
         env:

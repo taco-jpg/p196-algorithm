@@ -1,0 +1,304 @@
+diff --git a/tools/retire_consolidated_branches.py b/tools/retire_consolidated_branches.py
+index 5a877c560ad17e7f7e1353e5a02244506148505b..d848e263073885313ebc3cc270c9fdf6062920f8 100644
+--- a/tools/retire_consolidated_branches.py
++++ b/tools/retire_consolidated_branches.py
+@@ -9,6 +9,7 @@
+ 
+ import argparse
+ from collections import Counter
++from datetime import datetime, timezone
+ import json
+ import os
+ from pathlib import Path
+@@ -25,6 +26,7 @@
+ WORKFLOW_PATH = re.compile(r"\.github/workflows/[A-Za-z0-9][A-Za-z0-9._-]*\.ya?ml\Z")
+ ACTIVE_STATUSES = ("queued", "in_progress", "waiting", "pending", "requested")
+ BATCH_SIZE = 50
++MAX_REPAIR_LEASE_SECONDS = 2 * 60 * 60
+ 
+ 
+ class Refusal(RuntimeError):
+@@ -205,6 +207,55 @@
+     return {"name": CONSOLIDATION_BRANCH, "head": head["sha"], "merged_pr": number}
+ 
+ 
++def repair_lease_state(row, *, now=None):
++    """Read a bounded owner repair lease from this existing receipt row.
++
++    Invalid data protects only this row's branch. A reviewed owner event is
++    required; terminal workflow status never creates or releases a lease.
++    """
++    if "active_repair_lease" not in row:
++        return "absent", None
++    lease = row["active_repair_lease"]
++    if not isinstance(lease, dict):
++        return "invalid", "Repair lease must be an object"
++    head, owner, event = lease.get("head"), lease.get("owner"), lease.get("event")
++    state = lease.get("state")
++    if (not isinstance(head, str) or not SHA.fullmatch(head)
++            or not isinstance(owner, int) or isinstance(owner, bool) or owner <= 0
++            or not isinstance(event, int) or isinstance(event, bool) or event <= 0
++            or not isinstance(state, str) or state not in {"active", "released"}):
++        return "invalid", "Repair lease needs an exact head, owner, event and state"
++    times = []
++    for field in ("issued_at", "expires_at"):
++        value = lease.get(field)
++        if not isinstance(value, str) or not value.endswith("Z"):
++            return "invalid", "Repair lease times must use explicit UTC"
++        try:
++            parsed = datetime.fromisoformat(value[:-1] + "+00:00")
++        except ValueError:
++            return "invalid", "Invalid repair lease time"
++        if parsed.tzinfo is None or parsed.utcoffset() != timezone.utc.utcoffset(None):
++            return "invalid", "Repair lease times must use explicit UTC"
++        times.append(parsed)
++    issued, expires = times
++    if not 0 < (expires - issued).total_seconds() <= MAX_REPAIR_LEASE_SECONDS:
++        return "invalid", "Repair lease must be positive and at most two hours"
++    if state == "released":
++        release = lease.get("release_event")
++        if not isinstance(release, int) or isinstance(release, bool) or release <= 0:
++            return "invalid", "Released repair lease lacks an explicit owner event"
++    if head != row["head"]:
++        return "mismatched_head", "A moved head requires a newly reviewed matching lease"
++    if state == "released":
++        return "released", None
++    now = datetime.now(timezone.utc) if now is None else now
++    if issued > now:
++        return "invalid", "Repair lease issuance is in the future"
++    if now >= expires:
++        return "expired", None
++    return "active", None
++
++
+ def disposition(row, heads, busy, main_head, ancestry=None):
+     name, expected = row["name"], row["head"]
+     if name == MAIN:
+@@ -213,6 +264,11 @@
+         return "already_absent"
+     if heads[name] != expected:
+         return "skipped_changed_head"
++    lease_state, _ = repair_lease_state(row)
++    if lease_state == "active":
++        return "retained_active_repair"
++    if lease_state == "invalid":
++        return "retained_invalid_repair_lease"
+     if name in busy:
+         return "skipped_active_workflow"
+     if not (ancestry or ancestor)(expected, main_head):
+@@ -259,6 +315,13 @@
+         "branches": [{"name": row["name"], "head": row["head"],
+                       "status": disposition(row, heads, busy, main_head)} for row in rows],
+     }
++    for source, recorded in zip(rows, result["branches"]):
++        if "active_repair_lease" in source:
++            recorded["active_repair_lease"] = source["active_repair_lease"]
++            state, diagnostic = repair_lease_state(source)
++            recorded["repair_lease_state"] = state
++            if diagnostic is not None:
++                recorded["repair_lease_diagnostic"] = diagnostic
+     candidates = [row for row in result["branches"] if row["status"] == "eligible"]
+     if not apply:
+         for row in candidates:
+@@ -316,6 +379,16 @@
+     if apply:
+         done = done and final_heads == {MAIN: main_head}
+     result["status"] = "complete" if done else "partial"
++    # A valid short repair lease ends this cleanup pass successfully without
++    # claiming the main-only policy is complete or spinning the retry loop.
++    held = {row["name"] for row in result["branches"]
++            if row["status"] == "retained_active_repair"}
++    if (not done and held and all(row["status"] in complete | {"retained_active_repair"}
++                                 for row in result["branches"])):
++        expected = {MAIN: main_head, **{row["name"]: row["head"]
++                                     for row in result["branches"] if row["name"] in held}}
++        if not apply or final_heads == expected:
++            result["status"] = "deferred_active_repairs"
+     return result
+ 
+ 
+@@ -347,7 +420,7 @@
+     temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+     os.replace(temporary, output)
+     print(json.dumps({key: result[key] for key in ("status", "mode", "counts", "error") if key in result}, sort_keys=True))
+-    return 0 if result["status"] == "complete" else 2
++    return 0 if result["status"] in {"complete", "deferred_active_repairs"} else 2
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/tools/test_retire_consolidated_branches.py b/tools/test_retire_consolidated_branches.py
+index 162fbb9fe3d1cd998c94411c032d9f09d8ba46ee..df4095f75cc71de1831c4feaf58761311e10f180 100644
+--- a/tools/test_retire_consolidated_branches.py
++++ b/tools/test_retire_consolidated_branches.py
+@@ -1,7 +1,10 @@
+ """Safety checks for the authorized, lease-protected branch retirement."""
+ import copy
++from datetime import datetime, timezone
+ import json
++from pathlib import Path
+ import subprocess
++import tempfile
+ import unittest
+ from unittest import mock
+ 
+@@ -90,7 +93,7 @@
+ 
+ 
+ class RuntimeSafetyTests(unittest.TestCase):
+-    def run_cleanup(self, *, apply, head_views, busy_views=None, push_rc=0):
++    def run_cleanup(self, *, apply, head_views, busy_views=None, push_rc=0, receipt=None):
+         commands = []
+         def command(args, *, check=True):
+             commands.append(args)
+@@ -104,7 +107,7 @@
+                 mock.patch.object(retire, "ancestor", return_value=True), \
+                 mock.patch.object(retire, "remote_heads", side_effect=head_views), \
+                 mock.patch.object(retire, "active_branches", side_effect=busy_views or [set(), set()]):
+-            result = retire.execute(copy.deepcopy(RECEIPT), apply=apply)
++            result = retire.execute(copy.deepcopy(RECEIPT if receipt is None else receipt), apply=apply)
+         return result, commands
+ 
+     def test_dry_run_never_pushes(self):
+@@ -200,6 +203,102 @@
+         result, _ = self.run_cleanup(apply=True, head_views=[refs, refs, {"main": MAIN_SHA}, refs])
+         self.assertEqual(result["status"], "partial")
+         self.assertEqual(result["branches"][0]["status"], "skipped_reappeared_branch")
++
++
++class RepairLeaseTests(unittest.TestCase):
++    NOW = datetime(2026, 12, 24, 20, 30, tzinfo=timezone.utc)
++
++    def lease(self, **changes):
++        return {"head": OLD_SHA, "owner": 76, "event": 2424, "state": "active",
++                "issued_at": "2026-12-24T20:00:00Z",
++                "expires_at": "2026-12-24T21:00:00Z", **changes}
++
++    def classify(self, lease):
++        row = {**ROW, "active_repair_lease": lease}
++        with mock.patch.object(retire, "datetime", wraps=datetime) as clock:
++            clock.now.return_value = self.NOW
++            return retire.disposition(row, {ROW["name"]: OLD_SHA}, set(), MAIN_SHA,
++                                      lambda *_: True)
++
++    def test_active_repair_survives_terminal_workflow_gap(self):
++        self.assertEqual(self.classify(self.lease()), "retained_active_repair")
++
++    def test_expired_released_and_mismatched_leases_restore_existing_policy(self):
++        for lease in (self.lease(expires_at="2026-12-24T20:30:00Z"),
++                      self.lease(state="released", release_event=2500),
++                      self.lease(head=NEW_SHA)):
++            with self.subTest(lease=lease):
++                self.assertEqual(self.classify(lease), "eligible")
++
++    def test_malformed_leases_fail_closed_for_their_branch(self):
++        cases = [None, [], self.lease(owner=True), self.lease(event=0),
++                 self.lease(state=[]), self.lease(head="main"),
++                 self.lease(issued_at="2026-12-24Z"),
++                 self.lease(expires_at="2026-12-24T23:00:00Z"),
++                 self.lease(expires_at="2026-12-24T19:00:00Z"),
++                 self.lease(state="released")]
++        for lease in cases:
++            with self.subTest(lease=lease):
++                self.assertEqual(self.classify(lease), "retained_invalid_repair_lease")
++                state, diagnostic = retire.repair_lease_state(
++                    {**ROW, "active_repair_lease": lease}, now=self.NOW)
++                self.assertEqual(state, "invalid")
++                self.assertTrue(diagnostic)
++        self.assertEqual(retire.disposition(ROW, {ROW["name"]: OLD_SHA}, set(),
++                                           MAIN_SHA, lambda *_: True), "eligible")
++
++    def run_mixed(self, lease):
++        held = {**ROW, "active_repair_lease": lease}
++        other = {"name": "research/unrelated-finished", "head": NEW_SHA}
++        receipt = {**RECEIPT, "branches": [held, other]}
++        before = {"main": MAIN_SHA, ROW["name"]: OLD_SHA, other["name"]: NEW_SHA}
++        after = {"main": MAIN_SHA, ROW["name"]: OLD_SHA}
++        with mock.patch.object(retire, "datetime", wraps=datetime) as clock:
++            clock.now.return_value = self.NOW
++            return RuntimeSafetyTests().run_cleanup(apply=True,
++                head_views=[before, before, after, after], receipt=receipt)
++
++    def test_valid_hold_does_not_block_unrelated_retirement_or_retry(self):
++        result, calls = self.run_mixed(self.lease())
++        self.assertEqual(result["status"], "deferred_active_repairs")
++        self.assertEqual(result["branches"][0]["status"], "retained_active_repair")
++        self.assertEqual(result["branches"][1]["status"], "deleted")
++        pushes = [args for args in calls if args[:2] == ["git", "push"]]
++        self.assertEqual(len(pushes), 1)
++        self.assertNotIn(":refs/heads/" + ROW["name"], pushes[0])
++        self.assertIn("--force-with-lease=refs/heads/research/unrelated-finished:" + NEW_SHA,
++                      pushes[0])
++
++    def test_invalid_hold_has_visible_branch_diagnostic_without_blocking_others(self):
++        result, _ = self.run_mixed(self.lease(event=0))
++        self.assertEqual(result["status"], "partial")
++        self.assertEqual(result["branches"][0]["status"], "retained_invalid_repair_lease")
++        self.assertTrue(result["branches"][0]["repair_lease_diagnostic"])
++        self.assertEqual(result["branches"][1]["status"], "deleted")
++
++    def test_expiry_does_not_bypass_ancestry_or_workflow_protection(self):
++        row = {**ROW, "active_repair_lease": self.lease(expires_at="2026-12-24T20:30:00Z")}
++        with mock.patch.object(retire, "datetime", wraps=datetime) as clock:
++            clock.now.return_value = self.NOW
++            self.assertEqual(retire.disposition(row, {ROW["name"]: OLD_SHA}, set(),
++                MAIN_SHA, lambda *_: False), "skipped_not_preserved")
++            self.assertEqual(retire.disposition(row, {ROW["name"]: OLD_SHA}, {ROW["name"]},
++                MAIN_SHA, lambda *_: True), "skipped_active_workflow")
++
++    def test_deferred_repair_cli_exits_successfully_without_retry_signal(self):
++        with tempfile.TemporaryDirectory(prefix="p196-lease-cli-", dir="/tmp") as temporary:
++            root = Path(temporary) / "checkout"
++            root.mkdir()
++            raw = json.dumps(RECEIPT) + "\n"
++            (root / "receipt.json").write_text(raw)
++            output = Path(temporary) / "result.json"
++            result = {"status": "deferred_active_repairs"}
++            with mock.patch.object(retire, "ROOT", root), \
++                    mock.patch.object(retire, "command",
++                        return_value=subprocess.CompletedProcess([], 0, raw, "")), \
++                    mock.patch.object(retire, "execute", return_value=result):
++                self.assertEqual(retire.main(["--receipt", "receipt.json", "--output", str(output)]), 0)
++            self.assertEqual(json.loads(output.read_text()), result)
+ 
+ 
+ class RefIndependentRunTests(unittest.TestCase):
+diff --git a/tools/test_reconcile_consolidated_branches.py b/tools/test_reconcile_consolidated_branches.py
+index c20666d4c4aa471eb51a4fb0f3a149d05995e59a..05a962496532736e1d650aa330d894ba0f5e00ee 100644
+--- a/tools/test_reconcile_consolidated_branches.py
++++ b/tools/test_reconcile_consolidated_branches.py
+@@ -152,6 +152,35 @@
+         self.assertEqual(self.git("ls-remote", "--heads", "origin", "main").stdout.split()[0], candidate)
+ 
+ 
++class RepairLeasePreservationTests(unittest.TestCase):
++    def test_refresh_preserves_lease_without_rebinding_it_to_another_head(self):
++        main, old_head, new_head = "1" * 40, "2" * 40, "3" * 40
++        name = "research/owned-repair"
++        lease = {"head": old_head, "owner": 76, "event": 2424, "state": "active",
++                 "issued_at": "2026-12-24T20:00:00Z", "expires_at": "2026-12-24T21:00:00Z"}
++        original = {"schema_version": 1, "repository": reconcile.retirement.REPOSITORY,
++                    "snapshot_main": main,
++                    "branches": [{"name": name, "head": old_head, "active_repair_lease": lease}]}
++        def git(*args, **kwargs):
++            if args[0] == "rev-parse":
++                return subprocess.CompletedProcess(args, 0, "4" * 40 + "\n", "")
++            if args[0] == "rev-list":
++                return subprocess.CompletedProcess(args, 0, "0\n", "")
++            raise AssertionError(args)
++        now = reconcile.retirement.datetime(2026, 12, 24, 20, 30,
++                                             tzinfo=reconcile.retirement.timezone.utc)
++        for current, expected_state in ((old_head, "active"), (new_head, "mismatched_head")):
++            with self.subTest(current=current), \
++                    mock.patch.object(reconcile, "reachable", return_value={main, old_head, new_head}), \
++                    mock.patch.object(reconcile, "git", side_effect=git):
++                revised = reconcile.updated_receipt(original, {"main": main, name: current},
++                    main, [main, current], {main, old_head, new_head})
++            row = revised["branches"][0]
++            self.assertEqual(row["active_repair_lease"], lease)
++            self.assertIsNot(row["active_repair_lease"], lease)
++            self.assertEqual(reconcile.retirement.repair_lease_state(row, now=now)[0], expected_state)
++
++
+ class PublicationRaceTests(unittest.TestCase):
+     def setUp(self):
+         self.temporary = tempfile.TemporaryDirectory(prefix="p196-publish-test-", dir="/tmp")

@@ -10,9 +10,9 @@ Start with the [research guide](RESEARCH_GUIDE.md) and [current state](CURRENT_S
 | Which reports explain a reproduction folder? | [Computation and sprint index](COMPUTATION_INDEX.md) |
 | What was actually verified? | [Verification evidence](VERIFICATION.md) |
 | What is inside a frozen release? | [Archive contents](ARCHIVE_CONTENTS.md) |
-| Where is older research preserved? | [Archive history](../ARCHIVE.md) |
+| Where is older research preserved? | [Archive history](archive/README.md) |
 | How is the catalog maintained? | [Maintenance guide](MAINTENANCE.md) |
-| What did the organizational audit actually change and check? | [Integration and audit record](audit/ORGANIZATION_2026-12-23.md) |
+| What did the organizational audit actually change and check? | [Integration and audit record](audit/history/organization/organization-2026-12-23.md) |
 | Are all original files and edits accounted for? | [Preservation record](PRESERVATION.md) |
 | Do the checkpoint data and reproduction manifests agree? | [Checkpoint audit](CHECKPOINTS.md) |
 
@@ -20,6 +20,13 @@ Generated catalogs use the actual repository and existing registries. Update the
 
 ## Historical coordination records
 
-`FOCUS_SWARM.md`, `MORNING_REPORT_T.md`, `GAP_MAP.md`, `LEMMA_GRAPH.md`, `EPOCH_INVARIANTS.md`, `CERT_SPEC_Q01.md` and `CELL_LEDGER.md` preserve earlier models, task ownership and search predicates. Their dates and assumptions help avoid repeated work. They do not override the current checkpoint. A completed ledger cell remains meaningful only for its exact recorded predicate.
+Earlier research records are grouped by mathematical subject. Their dates, assumptions, evidence labels and correction history remain intact. They do not override the current checkpoint. A completed ledger cell remains meaningful only for its exact recorded predicate.
 
-Former issue-room and contributor rules are preserved in the [historical instruction archive](history/AGENTS_2026-10-29.md); current maintenance rules are in [AGENTS.md](../AGENTS.md).
+| Subject | Historical documents |
+| --- | --- |
+| Rooted W9/U3 boundary searches | [Search ledger](history/boundaries/rooted-w9-u3/search-ledger-2026-10-29.md), [carry and mass constraints](history/boundaries/rooted-w9-u3/carry-mass-constraints.md), [regeneration checkpoint](history/boundaries/rooted-w9-u3/regeneration-checkpoint-2026-10-29.md), [06:59 UTC checkpoint](history/boundaries/rooted-w9-u3/checkpoint-2026-10-29-0659.md) |
+| Conditional certificate specifications | [Literal return, clock and growth](history/certificates/literal-return-clock-and-growth.md), [construction dependencies](history/certificates/decimal-construction-dependencies.md) |
+| Decimal research overview | [Historical gap map](history/research/decimal-lychrel-gap-map-2026-10-29.md) |
+| Automata and full-band ports | [Literature and tools](history/automata/decimal-full-band-port-tools-2026-10-28.md) |
+
+Former issue-room and contributor rules are preserved in the [historical instruction archive](history/coordination/AGENTS_2026-10-29.md); current maintenance rules are in [AGENTS.md](../AGENTS.md).

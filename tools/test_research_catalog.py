@@ -1,5 +1,6 @@
 """Regression tests for complete, non-destructive catalog generation."""
 import copy
+import csv
 import gzip
 import hashlib
 import io
@@ -18,6 +19,31 @@ import check_references
 
 
 class CatalogBoundaryTests(unittest.TestCase):
+    def test_subject_registry_uses_explicit_project_and_actual_origin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fragment = root / 'lean/registry.d/carry/transition.json'
+            fragment.parent.mkdir(parents=True)
+            (root / 'lean/registry.json').write_text('{"projects": {}}')
+            entry = {'modules': ['P196.Dynamics.Carry.Transition'], 'roots': [], 'endpoints': []}
+            fragment.write_text(json.dumps({'HistoricalProject': entry}))
+            with patch.object(catalog, 'ROOT', root):
+                self.assertEqual(catalog.load_registry(), (
+                    {'HistoricalProject': entry},
+                    {'HistoricalProject': 'lean/registry.d/carry/transition.json'}))
+
+    def test_duplicate_project_across_subjects_cannot_shadow_a_contract(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'lean').mkdir()
+            (root / 'lean/registry.json').write_text('{"projects": {}}')
+            for name in ('carry/transition', 'automata/invariant'):
+                fragment = root / f'lean/registry.d/{name}.json'
+                fragment.parent.mkdir(parents=True, exist_ok=True)
+                fragment.write_text('{"SharedIdentity": {}}')
+            with patch.object(catalog, 'ROOT', root), self.assertRaisesRegex(ValueError, 'Duplicate registered project'):
+                catalog.load_registry()
+
     def test_status_groups_preserve_every_source_assessment_and_link(self):
         sources = [
             {'path': 'reports/Second.md', 'status': 'paper-without-lean-mapping',
@@ -180,6 +206,7 @@ class CatalogBoundaryTests(unittest.TestCase):
             row = next(r for r in files if r['path'] == 'docs/catalog/extra.json')
             self.assertEqual(row['sha256'], hashlib.sha256(source.read_bytes()).hexdigest())
             self.assertEqual(len([r for r in files if not r['sha256']]), len(catalog.GENERATED))
+            self.assertNotIn(catalog.DEFAULT_MANIFEST, {r['path'] for r in files})
 
 
 class CoverageLabels(unittest.TestCase):
@@ -371,6 +398,101 @@ class InventoryCoverage(unittest.TestCase):
         self.assertEqual(catalog.computation_bundle("calculation/new_structures/U44", directory=True),
                          "calculation/new_structures/U44")
         self.assertIsNone(catalog.computation_bundle("reports/Case.md"))
+
+
+    def test_migrated_sprint_packages_group_files_and_directory_citations(self):
+        packages = (
+            "research/prefixes/forward-core",
+            "research/prefixes/forward-invariant-census",
+            "research/prefixes/enriched-state-limits",
+            "research/prefixes/cycle-anatomy",
+            "research/prefixes/delay-witnesses",
+            "research/prefixes/statement-fidelity",
+            "research/certificates/prefix-chain-audit",
+        )
+        for migration in (None, mock.Mock(present=True)):
+            for package in packages:
+                for suffix, directory in (("/run.py", False), ("/data/rows.txt", False),
+                                          ("", True), ("/src/", True)):
+                    with self.subTest(package=package, suffix=suffix, migrated=migration is not None):
+                        self.assertEqual(catalog.computation_bundle(
+                            package + suffix, directory=directory, migration=migration), package)
+        self.assertEqual(catalog.computation_bundle("sprint/agent-04/results/a.txt"),
+                         "sprint/agent-04")
+        self.assertEqual(catalog.computation_bundle("sprint/agent-04", directory=True),
+                         "sprint/agent-04")
+
+    def test_broad_research_paths_do_not_become_computation_bundles(self):
+        for migration in (None, mock.Mock(present=True)):
+            for path, directory in (
+                ("research", True), ("research/prefixes", True),
+                ("research/certificates", True), ("research/checkpoints", True),
+                ("research/prefixes/sprint-overview.md", False),
+                ("research/prefixes/README.md", False),
+                ("research/certificates/README.md", False),
+                ("research/prefixes/unrelated/run.py", False),
+                ("research/prefixes/forward-core-extra/run.py", False),
+                ("research/certificates/prefix-chain-audit-extra/run.py", False),
+                ("research/checkpoints/Case/run.py", False),
+                ("research/orbit196/Case/run.py", False),
+                ("research/prefixes/forward-core", False),
+            ):
+                with self.subTest(path=path, migrated=migration is not None):
+                    self.assertIsNone(catalog.computation_bundle(
+                        path, directory=directory, migration=migration))
+
+    def test_migrated_package_inventory_references_and_rendered_navigation(self):
+        packages = (
+            "research/prefixes/forward-core",
+            "research/prefixes/forward-invariant-census",
+            "research/prefixes/enriched-state-limits",
+            "research/prefixes/cycle-anatomy",
+            "research/prefixes/delay-witnesses",
+            "research/prefixes/statement-fidelity",
+            "research/certificates/prefix-chain-audit",
+        )
+        for index, package in enumerate(packages):
+            self.write(package + "/REPORT.md", "# Preserved computation\nCOMPUTED. Finite controls only.\n")
+            self.write(package + "/src/run.py", "print('fixture')\n")
+            self.write(package + "/data/rows.txt", "1 2 3\n")
+            self.write(f"reports/DirectoryCitation{index}.md",
+                       f"# Directory citation\n[Package](../{package}/).\n")
+            self.write(f"reports/FileCitation{index}.md",
+                       f"# File citation\n[Program](../{package}/src/run.py).\n")
+        self.write("research/prefixes/sprint-overview.md", "# Historical overview\n")
+        self.write("research/checkpoints/unrelated/run.py", "print('historical')\n")
+        self.write("research/prefixes/unrelated/run.py", "print('unrelated')\n")
+        self.write("research/certificates/README.md", "# Certificate navigation\n")
+        self.write("reports/BroadResearchCitation.md",
+                   "# Broad citations\nresearch/ research/prefixes/ research/certificates/ "
+                   "research/prefixes/sprint-overview.md research/checkpoints/unrelated/run.py "
+                   "research/prefixes/unrelated/run.py.\n")
+        outputs, _ = catalog.render()
+        files = {row['path']: row for row in csv.DictReader(io.StringIO(outputs['docs/catalog/files.csv']))}
+        sources = {row['path']: row for row in json.loads(outputs['docs/catalog/sources.json'])}
+        index = outputs['docs/COMPUTATION_INDEX.md']
+        self.assertIn("**8 reproduction folders, 24 files.**", index)
+        for number, package in enumerate(packages):
+            with self.subTest(package=package):
+                self.assertEqual(files[package + '/src/run.py']['kind'], 'computation-source')
+                report = sources[package + '/REPORT.md']
+                self.assertEqual(report['status'], 'computation-without-lean-mapping')
+                self.assertFalse(report['complete_document_formalization_asserted'])
+                directory_citation = f'reports/DirectoryCitation{number}.md'
+                file_citation = f'reports/FileCitation{number}.md'
+                for path in (directory_citation, file_citation):
+                    self.assertEqual(sources[path]['computation_bundles'], [package])
+                row = next(line for line in index.splitlines() if line.startswith('| ' + catalog.link(package) + ' |'))
+                self.assertIn(' | 3 | 1 | 2 | ', row)
+                for path in (package + '/REPORT.md', directory_citation, file_citation):
+                    self.assertIn(catalog.link(path), row)
+        self.assertEqual(sources['reports/BroadResearchCitation.md']['computation_bundles'], [])
+        self.assertNotIn('| ' + catalog.link('research/prefixes') + ' |', index)
+        self.assertNotIn('| ' + catalog.link('research/checkpoints/unrelated') + ' |', index)
+        directory_index = outputs['docs/FILE_INDEX.md']
+        self.assertIn('| `research/` |', directory_index)
+        self.assertIn('| `reproduction/` |', directory_index)
+        self.assertNotIn('| `sprint/` |', directory_index)
 
 
     def test_every_source_hash_uses_original_bytes_including_unextracted_pdf(self):

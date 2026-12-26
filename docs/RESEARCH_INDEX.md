@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-647 registered groups; 7,202 distinct active Lean modules; 13,105 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+595 registered groups; 7,000 distinct active Lean modules; 12,569 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -348,7 +348,7 @@ Actual Agent8 list dynamics: eventual positive safe-return existence on a fixed 
 
 **registered-result** — Agent107FoldedTransducer
 
-Exact 872 edges and 251 terminal rows of the original 46-state folded transducer, complete finite paths, four-branch output, and one-step realization for ordinary positive integers; does not provide a safe, closed language or an infinite nonpalindromic conclusion.
+原 46 状态 folded transducer 的精确 872 边/251 终止行、完整有限路径、四分支输出 and 普通正整数一步实现；不提供安全闭合语言或无限不回文结论。
 
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 12. **Endpoint registrations:** 49.
 
@@ -1180,16 +1180,6 @@ At every natural width, symmetric coefficient words bounded by eighteen agree at
 
 **Root modules:** [P196.CommonOverflowRigidity.Main](<../lean/P196/CommonOverflowRigidity/Main.lean>).
 
-## CompatibleRightFourDefects
-
-**registered-result** — Compatible returning RIGHT four non-nine coefficients
-
-LeftCaps228 P with ReturningNeutralRightCap for the SAME actual leftCarry(P t,t), all original 228 rows including 227->0. Each independent root 0/76/152 has at least four non-nine coefficients; every RIGHT row t<228 has free width at least four. No separately assumed width, nonemptiness or fixed carry; no isolated cap exclusion, witness or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/CompatibleRightFourDefects.json](<../lean/registry.d/CompatibleRightFourDefects.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleRightFourDefects](<../lean/P196/NeutralNineCap/CompatibleRightFourDefects.lean>).
-
 ## CompleteExteriorFibers
 
 **registered-result** — Complete exterior stream fibers have at most two valid states
@@ -1269,16 +1259,6 @@ Let C_L be the length of the unchanged CrossWidthTargetCensus.targets L list, wh
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 29. **Endpoint registrations:** 15.
 
 **Root modules:** [P196.CrossWidthTargetRecurrence.Evaluator](<../lean/P196/CrossWidthTargetRecurrence/Evaluator.lean>).
-
-## D64CarryPrefixGateDependencies
-
-**registered-result** — Isolated verification of D64CarryPrefixGateDependencies
-
-Previously published dependencies restored at their original module paths for this isolated gate; no new mathematical result claimed.
-
-**Endpoint registry:** [lean/registry.d/D64CarryPrefixGateDependencies.json](<../lean/registry.d/D64CarryPrefixGateDependencies.json>). **Modules:** 3. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.N228IndexedPrefixCertificate.Basic](<../lean/P196/N228IndexedPrefixCertificate/Basic.lean>), [P196.N228ClosingPrefix.Core](<../lean/P196/N228ClosingPrefix/Core.lean>), [P196.N228ClosingPrefix844.Scalars](<../lean/P196/N228ClosingPrefix844/Scalars.lean>).
 
 ## DecimalColumnEncoding
 
@@ -1574,9 +1554,9 @@ For 0 < j and 2*j <= L in the unchanged Agent124.PrefixK.symWords enumeration, c
 
 ## MovingCorridorFlux
 
-**registered-result** — Physical carry conservation with both moving cuts and arbitrary-period translated returns
+**registered-result** — Physical carry conservation with both moving cuts 和 arbitrary-period translated returns
 
-For every base b>=2 and positive ordinary reverse-add seed, proves exact integer carry accounting on arbitrary finite moving intervals, including entering/leaving masses at both cuts. The final ordinary_orbit_translated_flux_dvd theorem derives all coefficient/carry fields from canonical ordinary-orbit digits, requires only valid intervals and a literal shifted return, and proves the weighted boundary flux divisible by every common divisor of b-1 and 2^period-1. Includes the decimal period76 divisor3 specialization and a kernel-checked 19->110 boundary-omission counterexample. Formalizes/extends existing interval-flux papers; does not construct a returned corridor, exclude all corridors, establish nonpalindromicity, or prove a decimal Lychrel witness.
+For every base b>=2 和 positive ordinary reverse-add seed, proves exact integer carry accounting on arbitrary finite moving intervals, including entering/leaving masses at both cuts. The final ordinary_orbit_translated_flux_dvd theorem derives all coefficient/carry fields from canonical ordinary-orbit digits, requires only valid intervals 和 a literal shifted return, 和 proves the weighted boundary flux divisible by every common divisor of b-1 和 2^period-1. Includes the decimal period76 divisor3 specialization 和 a kernel-checked 19->110 boundary-omission counterexample. Formalizes/extends existing interval-flux papers; does not construct a returned corridor, exclude all corridors, establish nonpalindromicity, or prove a decimal Lychrel witness.
 
 **Endpoint registry:** [lean/registry.d/MovingCorridorFlux.json](<../lean/registry.d/MovingCorridorFlux.json>). **Modules:** 5. **Endpoint registrations:** 13.
 
@@ -1600,7 +1580,7 @@ Defines a unified two-band moving-wall template mwtm B U J V C a k (outer exteri
 
 **registered-result** — Correct source-side high-carry range at a moving wall
 
-Proves that a shared nonneutral source coefficient at index k forces agreement of actual mirrored normalization carries at all c<=k, using the existing absorbing-column theorem. For a last preceding non9 at L-sg-1, derives the safe strict mask c<L-sg. An ordinary positive-number control proves equal source and next four-pair prefixes with different high carries at cut4. Supports the one-index mw_sat5 correction; does not establish full C++ encoder equivalence, a new seam existence/exclusion, or a decimal Lychrel certificate.
+Proves that a shared nonneutral source coefficient at index k forces agreement of actual mirrored normalization carries at all c<=k, using the existing absorbing-column theorem. For a last preceding non9 at L-sg-1, derives the safe strict mask c<L-sg. An ordinary positive-number control proves equal source 和 next four-pair prefixes with different high carries at cut4. Supports the one-index mw_sat5 correction; does not establish full C++ encoder equivalence, a new seam existence/exclusion, or a decimal Lychrel certificate.
 
 **Endpoint registry:** [lean/registry.d/MovingWallLeftPort.json](<../lean/registry.d/MovingWallLeftPort.json>). **Modules:** 2. **Endpoint registrations:** 4.
 
@@ -1644,13 +1624,11 @@ Source-preserved publication of previously private literal carry calculus and sy
 
 **Result documentation:** [results/N152CarrySeparation.md](<../results/N152CarrySeparation.md>).
 
-**Sources named by the registry scope:** [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md>). The scope still determines the covered subset.
-
 ## N152CycleLift
 
 **registered-result** — Exact two-lap N76 seam cycle lift
 
-For the original rec0/U20/V3 N76 moving-cut fixture, acceptance of all152 original edge152 checks with seam indices modulo152 implies all456 original absolute-phase checks. Q76=Q0 is never assumed. The original MovingWall cycle then gives an ordinary456-step return with outer/inner repeat gains3/18 and a positive all-time decimal Lychrel seed for a,k>=2. Acceptance and all-time endpoints have no width premise; the width18 predicate equivalence is separately recorded. Actual bounds come from acceptance; there is no model-row, residue, independent-carry, saved-domain, or solver premise. The public N76 raw-list phase transport, numeric ledger, seed, and seed positivity are reused. No accepted seam table, decimal Lychrel witness, unrestricted N76 exclusion, or verdict on196 is supplied. For explicit Width18 Q, actual acceptance additionally implies both-lap charge residues and all76 exported bounded affine gates. The literal export is kernel-tied to the imported table; the canonical quotient bounds are proved, with safe original[-16,16] gate bounds. No residue or independent quotient premise is added.
+For the original rec0/U20/V3 N76 moving-cut fixture, acceptance of all152 original edge152 checks with seam indices modulo152 implies all456 original absolute-phase checks. Q76=Q0 is never assumed. The original MovingWall cycle then gives an ordinary456-step return with outer/inner repeat gains3/18 和 a positive all-time decimal Lychrel seed for a,k>=2. Acceptance 和 all-time endpoints have no width premise; the width18 predicate equivalence is separately recorded. Actual bounds come from acceptance; there is no model-row, residue, independent-carry, saved-domain, or solver premise. The public N76 raw-list phase transport, numeric ledger, seed, 和 seed positivity are reused. No accepted seam table, decimal Lychrel witness, unrestricted N76 exclusion, or verdict on196 is supplied. For explicit Width18 Q, actual acceptance additionally implies both-lap charge residues and all76 exported bounded affine gates. The literal export is kernel-tied to the imported table; the canonical quotient bounds are proved, with safe original[-16,16] gate bounds. No residue or independent quotient premise is added.
 
 **Endpoint registry:** [lean/registry.d/N152CycleLift.json](<../lean/registry.d/N152CycleLift.json>). **Modules:** 6. **Endpoint registrations:** 32.
 
@@ -1738,156 +1716,6 @@ For the exact rec0/U20/V3 seed family, actual acceptance of every original N152A
 
 **Result documentation:** [reports/N152SeedReachability.md](<../reports/N152SeedReachability.md>), [results/N152SeedReachability.md](<../results/N152SeedReachability.md>).
 
-## N228ClosingPrefix844
-
-**registered-result** — Original closing prefix84 forces third coefficient18
-
-Necessary consequence of the two actual original closing edges; P196 remains unresolved.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix844.json](<../lean/registry.d/N228ClosingPrefix844.json>). **Modules:** 2. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.N228ClosingPrefix844.Core](<../lean/P196/N228ClosingPrefix844/Core.lean>).
-
-## N228ClosingPrefix856
-
-**registered-result** — Original closing856 conditional fifth bounds
-
-Conditional fifth-coefficient bounds for six explicit actual root cells [8,5,6,w,x,u]++T, at independent roots0,76,152: w8 implies x0/1/9, w16 implies x<=9, w17 implies x>=8. No width-five assertion and no exclusion of the currently retained w7 branch.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856.json](<../lean/registry.d/N228ClosingPrefix856.json>). **Modules:** 2. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.N228ClosingPrefix856.Core](<../lean/P196/N228ClosingPrefix856/Core.lean>).
-
-## N228ClosingPrefix856EightEdges
-
-**registered-result** — Actual eight-edge closing856 predecessor constraint
-
-For each actual First228 Q, independently indexed k:Fin3 and arbitrary finite T, Q(76*k)=8::5::6::T implies Q((76*k+222)%228)=4::7::A for some finite A. Eight actual incoming edges68..75 share every intermediate word. No width, mass or equal-root premise is added. Necessary predecessor condition only.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856EightEdges.json](<../lean/registry.d/N228ClosingPrefix856EightEdges.json>). **Modules:** 3. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.N228ClosingPrefix856EightEdges.Scalars](<../lean/P196/N228ClosingPrefix856EightEdges/Scalars.lean>), [P196.N228ClosingPrefix856EightEdges.Core](<../lean/P196/N228ClosingPrefix856EightEdges/Core.lean>), [P196.N228ClosingPrefix856EightEdges.First228](<../lean/P196/N228ClosingPrefix856EightEdges/First228.lean>).
-
-## N228ClosingPrefix856FourEdges
-
-**registered-result** — Actual four-edge closing856 predecessor constraint
-
-For every original First228 Q and independently indexed k:Fin3, Q(76*k)=8::5::6::T implies Q((76*k+226)%228)=1::12::9::3::A for some finite A. No width, mass or equal-root premise. Necessary predecessor condition only; no root856 exclusion or P196 resolution.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856FourEdges.json](<../lean/registry.d/N228ClosingPrefix856FourEdges.json>). **Modules:** 3. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.N228ClosingPrefix856FourEdges.Scalars](<../lean/P196/N228ClosingPrefix856FourEdges/Scalars.lean>), [P196.N228ClosingPrefix856FourEdges.Core](<../lean/P196/N228ClosingPrefix856FourEdges/Core.lean>), [P196.N228ClosingPrefix856FourEdges.First228](<../lean/P196/N228ClosingPrefix856FourEdges/First228.lean>).
-
-## N228ClosingPrefix856SixEdges
-
-**registered-result** — Actual six-edge closing856 predecessor constraint
-
-For every actual First228 Q, independently indexed k:Fin3, and arbitrary finite T, Q(76*k)=8::5::6::T implies Q((76*k+224)%228)=1::4::A for some finite A. Six actual incoming edges70..75 share all intermediate words. No width, mass or equal-root premise. Necessary predecessor condition only.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856SixEdges.json](<../lean/registry.d/N228ClosingPrefix856SixEdges.json>). **Modules:** 3. **Endpoint registrations:** 10.
-
-**Root modules:** [P196.N228ClosingPrefix856SixEdges.Scalars](<../lean/P196/N228ClosingPrefix856SixEdges/Scalars.lean>), [P196.N228ClosingPrefix856SixEdges.Core](<../lean/P196/N228ClosingPrefix856SixEdges/Core.lean>), [P196.N228ClosingPrefix856SixEdges.First228](<../lean/P196/N228ClosingPrefix856SixEdges/First228.lean>).
-
-## N228ClosingPrefix856TenEdges
-
-**registered-result** — Actual ten-edge closing856 predecessor constraint
-
-For each independently indexed original First228 root Q(76*k)=8::5::6::T, the actual phase68 source Q((76*k+220)%228) begins7,13,18. Ten original incoming phases66..75 share every intermediate word. Arbitrary finite tail, with physical length derived in the same chain. Necessary predecessor condition only; no root856 exclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TenEdges.json](<../lean/registry.d/N228ClosingPrefix856TenEdges.json>). **Modules:** 3. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.N228ClosingPrefix856TenEdges.Scalars](<../lean/P196/N228ClosingPrefix856TenEdges/Scalars.lean>), [P196.N228ClosingPrefix856TenEdges.Core](<../lean/P196/N228ClosingPrefix856TenEdges/Core.lean>), [P196.N228ClosingPrefix856TenEdges.First228](<../lean/P196/N228ClosingPrefix856TenEdges/First228.lean>).
-
-## N228ClosingPrefix856TwelveEdges
-
-**registered-result** — Actual twelve-edge closing856 predecessor constraints
-
-For each actual First228 root856, the same twelve incoming edges64..75 force phase66 head5, phase65 head12 with its actual tail reverse carry0=1, and phase64 head9 with actual tail reverse carry1=0 or head18. Original roots independently0/76/152. Necessary predecessor condition only.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix856TwelveEdges.json](<../lean/registry.d/N228ClosingPrefix856TwelveEdges.json>). **Modules:** 3. **Endpoint registrations:** 13.
-
-**Root modules:** [P196.N228ClosingPrefix856TwelveEdges.Scalars](<../lean/P196/N228ClosingPrefix856TwelveEdges/Scalars.lean>), [P196.N228ClosingPrefix856TwelveEdges.Core](<../lean/P196/N228ClosingPrefix856TwelveEdges/Core.lean>), [P196.N228ClosingPrefix856TwelveEdges.First228](<../lean/P196/N228ClosingPrefix856TwelveEdges/First228.lean>).
-
-## N228ClosingPrefix85And86Post107
-
-**registered-result** — Correlated phase60 through phase74 necessary constraints for leading85 and86
-
-Necessary same-Q actual-lap constraints and local exclusions for leading85/86, retaining complete finite tails, actual shared words and correlated carries. Twenty-five source-reviewed new symbolic modules; no whole85/86 exclusion, global First228 nonexistence, original196 entry, Python-language semantics, candidate existence or solver result is claimed.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix85And86Post107.json](<../lean/registry.d/N228ClosingPrefix85And86Post107.json>). **Modules:** 25. **Endpoint registrations:** 68.
-
-**Root modules:** [P196.N228ClosingPrefix85.Phase60Bounds](<../lean/P196/N228ClosingPrefix85/Phase60Bounds.lean>), [P196.N228ClosingPrefix85.Phase60SeventeenBounds](<../lean/P196/N228ClosingPrefix85/Phase60SeventeenBounds.lean>), [P196.N228ClosingPrefix85.Phase61Sources](<../lean/P196/N228ClosingPrefix85/Phase61Sources.lean>), [P196.N228ClosingPrefix85.Phase61Exclusions](<../lean/P196/N228ClosingPrefix85/Phase61Exclusions.lean>), [P196.N228ClosingPrefix85.Phase61Triples](<../lean/P196/N228ClosingPrefix85/Phase61Triples.lean>), [P196.N228ClosingPrefix85.Phase61FiveExclusions](<../lean/P196/N228ClosingPrefix85/Phase61FiveExclusions.lean>), [P196.N228ClosingPrefix85.Phase63Source](<../lean/P196/N228ClosingPrefix85/Phase63Source.lean>), [P196.N228ClosingPrefix85.Phase62Exclusions](<../lean/P196/N228ClosingPrefix85/Phase62Exclusions.lean>), [P196.N228ClosingPrefix85.Phase62Preimages](<../lean/P196/N228ClosingPrefix85/Phase62Preimages.lean>), [P196.N228ClosingPrefix85.Phase67Source](<../lean/P196/N228ClosingPrefix85/Phase67Source.lean>), [P196.N228ClosingPrefix85.Phase65Sources](<../lean/P196/N228ClosingPrefix85/Phase65Sources.lean>), [P196.N228ClosingPrefix85.Phase64Exclusion](<../lean/P196/N228ClosingPrefix85/Phase64Exclusion.lean>), [P196.N228ClosingPrefix85.Phase65ThreeCases](<../lean/P196/N228ClosingPrefix85/Phase65ThreeCases.lean>), [P196.N228ClosingPrefix85.Phase64Preimages](<../lean/P196/N228ClosingPrefix85/Phase64Preimages.lean>), [P196.N228ClosingPrefix85.Phase62ThirdBounds](<../lean/P196/N228ClosingPrefix85/Phase62ThirdBounds.lean>), [P196.N228ClosingPrefix85.Phase64EighteenBounds](<../lean/P196/N228ClosingPrefix85/Phase64EighteenBounds.lean>), [P196.N228ClosingPrefix85.Phase64TenSources](<../lean/P196/N228ClosingPrefix85/Phase64TenSources.lean>), [P196.N228ClosingPrefix85.Phase64MiddleRefinement](<../lean/P196/N228ClosingPrefix85/Phase64MiddleRefinement.lean>), [P196.N228ClosingPrefix85.Phase63Triples](<../lean/P196/N228ClosingPrefix85/Phase63Triples.lean>), [P196.N228ClosingPrefix85.Phase64Survivors](<../lean/P196/N228ClosingPrefix85/Phase64Survivors.lean>), [P196.N228ClosingPrefix85.Phase62Survivors](<../lean/P196/N228ClosingPrefix85/Phase62Survivors.lean>), [P196.N228ClosingPrefix85.Phase62SharpSurvivors](<../lean/P196/N228ClosingPrefix85/Phase62SharpSurvivors.lean>), [P196.N228ClosingPrefix86.LowBranchPhase71](<../lean/P196/N228ClosingPrefix86/LowBranchPhase71.lean>), [P196.N228ClosingPrefix86.MiddleBranchPhase71](<../lean/P196/N228ClosingPrefix86/MiddleBranchPhase71.lean>), [P196.N228ClosingPrefix86.Phase72SixCases](<../lean/P196/N228ClosingPrefix86/Phase72SixCases.lean>).
-
-## N228ClosingPrefix85Phase55HighBranch
-
-**registered-result** — Complete phase54/55 exclusions for the general85 high-branch predecessors
-
-Complete phase54/55 arithmetic bounds and actual-source preimages exclude phase56 prefixes12,18 and3,18,16 at every independent original lap. Arbitrary finite tails and full borders2/4 are retained. No whole85 or whole-high-branch exclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix85Phase55HighBranch.json](<../lean/registry.d/N228ClosingPrefix85Phase55HighBranch.json>). **Modules:** 1. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.N228ClosingPrefix85.Phase55HighBranchExclusions](<../lean/P196/N228ClosingPrefix85/Phase55HighBranchExclusions.lean>).
-
-## N228ClosingPrefix86
-
-**registered-result** — Actual incoming words and carries for the leading86 family
-
-Necessary actual incoming-word and carry constraints for Q(76*k.val)=[8,6]++T, for the same Q and arbitrary finite T at each k:Fin 3. No whole-prefix exclusion or existence result. The phase75 remainder may be empty; this gate claims only the three reviewed necessary endpoints, including a physical third coefficient.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86.json](<../lean/registry.d/N228ClosingPrefix86.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.N228ClosingPrefix86.Core](<../lean/P196/N228ClosingPrefix86/Core.lean>).
-
-## N228ClosingPrefix86EarlierStructure
-
-**registered-result** — Four necessary earlier prefixes for each actual leading86 root
-
-For the same actual First228 Q and each independent k:Fin 3, Q(76*k.val)=8::6::T implies that Q((76*k.val+226)%228) has one of the four necessary prefixes [1,3,0], [1,12,0], [10,12,0], [1,12,9]. In the last case the same physical suffix A satisfies exitCarry A.reverse 1=1. The complete phase73 edge cannot produce prefix [10,3,0]. All four actual incoming words and arbitrary finite tails are retained; no width, mass or equality-between-roots premise. Necessary structure only; no whole Prefix86 exclusion or global First228 existence/nonexistence claim.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86EarlierStructure.json](<../lean/registry.d/N228ClosingPrefix86EarlierStructure.json>). **Modules:** 6. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.N228ClosingPrefix86.EarlierStructure](<../lean/P196/N228ClosingPrefix86/EarlierStructure.lean>).
-
-## N228ClosingPrefix86General85Extended
-
-**registered-result** — Actual Prefix86 low-third structure and extended Prefix85 closing chain
-
-Necessary same-Q actual-lap closing constraints for leading86 and general85, with complete finite tails, actual suffix carries and original boundary words retained. Five new symbolic sources, seven byte-identical previously checked dependencies. No whole85/86 exclusion or global First228 conclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86General85Extended.json](<../lean/registry.d/N228ClosingPrefix86General85Extended.json>). **Modules:** 12. **Endpoint registrations:** 16.
-
-**Root modules:** [P196.N228ClosingPrefix86.Phase72LowThird](<../lean/P196/N228ClosingPrefix86/Phase72LowThird.lean>), [P196.N228ClosingPrefix85.Phase73Tail](<../lean/P196/N228ClosingPrefix85/Phase73Tail.lean>), [P196.N228ClosingPrefix85.SixEdges](<../lean/P196/N228ClosingPrefix85/SixEdges.lean>), [P196.N228ClosingPrefix85.Phase71Source](<../lean/P196/N228ClosingPrefix85/Phase71Source.lean>), [P196.N228ClosingPrefix85.ExtendedChain](<../lean/P196/N228ClosingPrefix85/ExtendedChain.lean>), [P196.N228ClosingPrefix856SixEdges.Core](<../lean/P196/N228ClosingPrefix856SixEdges/Core.lean>), [P196.N228ClosingPrefix856EightEdges.Core](<../lean/P196/N228ClosingPrefix856EightEdges/Core.lean>), [P196.N228ClosingPrefix856EightEdges.Scalars](<../lean/P196/N228ClosingPrefix856EightEdges/Scalars.lean>), [P196.N228ClosingPrefix856TenEdges.Core](<../lean/P196/N228ClosingPrefix856TenEdges/Core.lean>), [P196.N228ClosingPrefix856TenEdges.Scalars](<../lean/P196/N228ClosingPrefix856TenEdges/Scalars.lean>), [P196.N228ClosingPrefix856TwelveEdges.Core](<../lean/P196/N228ClosingPrefix856TwelveEdges/Core.lean>), [P196.N228ClosingPrefix856TwelveEdges.Scalars](<../lean/P196/N228ClosingPrefix856TwelveEdges/Scalars.lean>).
-
-## N228ClosingPrefix86Phases7273
-
-**registered-result** — Three necessary phase74 prefixes for each actual leading86 root
-
-For the same actual First228 Q and each independent k:Fin 3, Q(76*k.val)=8::6::T forces Q((76*k.val+226)%228) to begin [1,3,0], [1,12,0], or [1,12,9]. The last case retains exitCarry A.reverse 1=1 for its same physical suffix A. Exact phase73 predecessor APIs retain the actual source words and suffix carries. The phase72 high-tail exclusion applies only to target [14,15,9] with its actual suffix reverse-input0 carry equal to1, removing the former phase74 [10,12,0] case. All four incoming words and arbitrary finite tails are shared across the proof. No width, mass, equal-root, existence, whole Prefix86 exclusion or global First228 conclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86Phases7273.json](<../lean/registry.d/N228ClosingPrefix86Phases7273.json>). **Modules:** 9. **Endpoint registrations:** 11.
-
-**Root modules:** [P196.N228ClosingPrefix86.Phase74HeadOne](<../lean/P196/N228ClosingPrefix86/Phase74HeadOne.lean>).
-
-## N228ClosingPrefix86Sharp85
-
-**registered-result** — Actual Prefix86 phase73 refinement and general Prefix85 closing structure
-
-Two necessary constraints for original First228 on the same actual Q and each independent k:Fin 3. A leading86 lap root forces its phase73 word to begin [10,1,0] or [10,5,10] with actual reverse-input0 suffix carry0, or [10,5,9] with actual suffix carry1. The new phase72 high-tail lemma removes the prior [10,5,14] alternative. Separately, a leading85 lap root has phase74 source [1,12,9] with actual reverse-input1 suffix carry0 and phase75 source [6,4,2] with actual reverse-input0 suffix carry1, retaining the exact physical root-tail expression. All middle words, terminal borders and arbitrary finite tails remain shared; no width, mass or equal-root premise and no whole85/86 exclusion, existence, global First228 or original196 conclusion.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix86Sharp85.json](<../lean/registry.d/N228ClosingPrefix86Sharp85.json>). **Modules:** 2. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.N228ClosingPrefix86.Phase73Sharp](<../lean/P196/N228ClosingPrefix86/Phase73Sharp.lean>), [P196.N228ClosingPrefix85.Core](<../lean/P196/N228ClosingPrefix85/Core.lean>).
-
-## N228ClosingPrefix87
-
-**registered-result** — Isolated verification of N228ClosingPrefix87
-
-Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
-
-**Endpoint registry:** [lean/registry.d/N228ClosingPrefix87.json](<../lean/registry.d/N228ClosingPrefix87.json>). **Modules:** 2. **Endpoint registrations:** 5.
-
-**Root modules:** [P196.N228ClosingPrefix87.Scalars](<../lean/P196/N228ClosingPrefix87/Scalars.lean>), [P196.N228ClosingPrefix87.Core](<../lean/P196/N228ClosingPrefix87/Core.lean>).
-
 ## N228CycleLift
 
 **registered-result** — N228 original seam target with scalar compatibility
@@ -1974,96 +1802,6 @@ Unchanged established generic path module by d64b, issue481/8022504958. Complete
 
 **Result documentation:** [reports/N228OddRowSupportPaths.md](<../reports/N228OddRowSupportPaths.md>).
 
-## N228OpeningHeads
-
-**registered-result** — Actual root-head domain from four original opening edges
-
-For arbitrary nonempty root a::T, four actual original opening edges force a in{8,17,18}. The First228 endpoint holds at all3 independently indexed lap roots with arbitrary tail and width. Necessary condition only; no P196 resolution.
-
-**Endpoint registry:** [lean/registry.d/N228OpeningHeads.json](<../lean/registry.d/N228OpeningHeads.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.N228ReturningRootPairs.OpeningHeads](<../lean/P196/N228ReturningRootPairs/OpeningHeads.lean>).
-
-## N228RootPrefix17413
-
-**registered-result** — Original arbitrary-tail root prefix17413 is impossible
-
-At each independent original First228 root0,76,152, [17,4,13] is impossible with any finite tail. All nineteen fourth coefficients use exact predecessor theorems; the exact three-cell case is excluded directly by original frame windows. No width, equal-root, or mass premise is added.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix17413.json](<../lean/registry.d/N228RootPrefix17413.json>). **Modules:** 37. **Endpoint registrations:** 116.
-
-**Root modules:** [P196.N228RootPrefix17413.Basic](<../lean/P196/N228RootPrefix17413/Basic.lean>).
-
-## N228RootPrefix1741314
-
-**registered-result** — Original whole fourth14 root prefix exclusion
-
-Every independently indexed original First228 root0,76,152 forbids [17,4,13,14] with arbitrary remaining suffix and no width premise. Seven new modules bind 535 saved paired indices to three existing suffix chains. Four unchanged checked closing dependencies are reintroduced. Four/five-cell words use actual closing borders; six-or-more uses checked StrictEven and checked1418.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix1741314.json](<../lean/registry.d/N228RootPrefix1741314.json>). **Modules:** 11. **Endpoint registrations:** 26.
-
-**Root modules:** [P196.N228RootPrefix1741314.Basic](<../lean/P196/N228RootPrefix1741314/Basic.lean>).
-
-## N228RootPrefix174131418
-
-**registered-result** — Original arbitrary-tail root prefix174131418 is impossible
-
-Each independently indexed original First228 root0,76,152 cannot begin [17,4,13,14,18], with arbitrary remaining physical tail. One new first-edge certificate joins the already checked1741359.phase1 family; all remaining22 actual transfers are reused. No width, mass, equal-root premise or whole fourth14 exclusion.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174131418.json](<../lean/registry.d/N228RootPrefix174131418.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.N228RootPrefix174131418.Basic](<../lean/P196/N228RootPrefix174131418/Basic.lean>).
-
-## N228RootPrefix174132
-
-**registered-result** — Isolated verification of N228RootPrefix174132
-
-Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174132.json](<../lean/registry.d/N228RootPrefix174132.json>). **Modules:** 2. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.N228RootPrefix174132.Data](<../lean/P196/N228RootPrefix174132/Data.lean>), [P196.N228RootPrefix174132.Basic](<../lean/P196/N228RootPrefix174132/Basic.lean>).
-
-## N228RootPrefix174133
-
-**registered-result** — Isolated verification of N228RootPrefix174133
-
-Exact original First228 necessary conditions; P196 unresolved. CI outcome pending.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174133.json](<../lean/registry.d/N228RootPrefix174133.json>). **Modules:** 2. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.N228RootPrefix174133.Data](<../lean/P196/N228RootPrefix174133/Data.lean>), [P196.N228RootPrefix174133.Basic](<../lean/P196/N228RootPrefix174133/Basic.lean>).
-
-## N228RootPrefix174134
-
-**registered-result** — Original First228 prefix174134 exclusion
-
-Prepared actual arbitrary-tail four-cell exclusion. Compilation and official replay pending; no17413 triple claim. P196 unresolved.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174134.json](<../lean/registry.d/N228RootPrefix174134.json>). **Modules:** 2. **Endpoint registrations:** 5.
-
-**Root modules:** [P196.N228RootPrefix174134.Data](<../lean/P196/N228RootPrefix174134/Data.lean>), [P196.N228RootPrefix174134.Basic](<../lean/P196/N228RootPrefix174134/Basic.lean>).
-
-## N228RootPrefix174135
-
-**registered-result** — Whole fourth5 exclusion from the closing residual and saved opening joins
-
-Every independently indexed original First228 root0,76,152 forbids [17,4,13,5] with arbitrary finite suffix. The previously checked closing restriction leaves fifth coefficients0,1,2. Six new opening transfer checks reach already checked same-phase families on the same actual intermediate words and tails. No fixed-width or equal-root hypothesis is used.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix174135.json](<../lean/registry.d/N228RootPrefix174135.json>). **Modules:** 4. **Endpoint registrations:** 23.
-
-**Root modules:** [P196.N228RootPrefix174135.Basic](<../lean/P196/N228RootPrefix174135/Basic.lean>).
-
-## N228RootPrefix1741359
-
-**registered-result** — Original First228 prefix1741359 exclusion
-
-Prepared actual arbitrary-tail five-cell exclusion; compilation and official replay pending. The four-cell parent174135 is not excluded. P196 unresolved.
-
-**Endpoint registry:** [lean/registry.d/N228RootPrefix1741359.json](<../lean/registry.d/N228RootPrefix1741359.json>). **Modules:** 7. **Endpoint registrations:** 8.
-
-**Root modules:** [P196.N228RootPrefix1741359.Data](<../lean/P196/N228RootPrefix1741359/Data.lean>), [P196.N228RootPrefix1741359.Phase00](<../lean/P196/N228RootPrefix1741359/Phase00.lean>), [P196.N228RootPrefix1741359.Phase04](<../lean/P196/N228RootPrefix1741359/Phase04.lean>), [P196.N228RootPrefix1741359.Phase08](<../lean/P196/N228RootPrefix1741359/Phase08.lean>), [P196.N228RootPrefix1741359.Phase12](<../lean/P196/N228RootPrefix1741359/Phase12.lean>), [P196.N228RootPrefix1741359.Phase16](<../lean/P196/N228RootPrefix1741359/Phase16.lean>), [P196.N228RootPrefix1741359.Basic](<../lean/P196/N228RootPrefix1741359/Basic.lean>).
-
 ## N228SpatialEightB
 
 **registered-result** — Historical spatial-eight B original-clock collars and physical cap-root charges
@@ -2126,7 +1864,7 @@ For every original First228 accepted stream Q, every seam has the same arbitrary
 
 **registered-result** — Exact modulo-11 seam filters for the rec0/N76/V3 moving-wall assembly
 
-For the literal rec0 root/U20 outer-band/V3 center assembly with displacement floor(10*t/76), unknown length-18 seam words Q(t mod 76), and the exact adapter trim counts, full decimal MovingWall.mwedgeOK acceptance at every phase t<76 implies the listed 38 local alternating-sum residues modulo11. Coverage is exactly t mod 4 in {1,2}. Finite kernel checks validate predecessor geometry, stocks, and residue extraction in all six copies through the 456-phase assembly, and verify that all 228 odd-center entries agree modulo76. The full root contribution is retained; source-even folded-word symmetry and one or two actual checked transitions supply each condition. Existing modular laws and checker semantics are reused. No SAT-to-checker equivalence, accepted edge or cycle existence, infinite orbit, or decimal Lychrel witness is asserted.
+For the literal rec0 root/U20 outer-band/V3 center assembly with displacement floor(10*t/76), unknown length-18 seam words Q(t mod 76), 和 the exact adapter trim counts, full decimal MovingWall.mwedgeOK acceptance at every phase t<76 implies the listed 38 local alternating-sum residues modulo11. Coverage is exactly t mod 4 in {1,2}. Finite kernel checks validate predecessor geometry, stocks, 和 residue extraction in all six copies through the 456-phase assembly, 和 verify that all 228 odd-center entries agree modulo76. The full root contribution is retained; source-even folded-word symmetry 和 one or two actual checked transitions supply each condition. Existing modular laws 和 checker semantics are reused. No SAT-to-checker equivalence, accepted edge or cycle existence, infinite orbit, or decimal Lychrel witness is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76AssemblyMod11.json](<../lean/registry.d/N76AssemblyMod11.json>). **Modules:** 3. **Endpoint registrations:** 6.
 
@@ -2138,7 +1876,7 @@ For the literal rec0 root/U20 outer-band/V3 center assembly with displacement fl
 
 **registered-result** — Actual N76 homogeneous LEFT6 carry coverage
 
-For the fixed original N76AssemblyMod11 fixture and each t<76, an actual mwedgeOK 10 accepted edge whose source Q t has its first six coefficients equal to the homogeneous public U continuation forces the actual high carry at junction cut s=floor(10*t/76) and at s-neutralRun(t) to equal the periodic U high carry. No local seam-width, right-control, independent carry, model-row, narrowed-domain or solver-outcome premise is assumed. The preceding neutral run has length one only at t=19,26,68; the cut is in range. A width 18 LEFT6/RIGHT5 Shape corollary supplies this implication at all 76 phases. This resolves the extra-port coverage question for that discarded boundary choice, not a physical exclusion or a verified interpretation/UNSAT proof of the historical CNF. Unrestricted N76 and the ordinary-decimal existence conjecture remain unresolved.
+For the fixed original N76AssemblyMod11 fixture and each t<76, an actual mwedgeOK 10 accepted edge whose source Q t has its first six coefficients equal to the homogeneous public U continuation forces the actual high carry at junction cut s=floor(10*t/76) 和 at s-neutralRun(t) to equal the periodic U high carry. No local seam-width, right-control, independent carry, model-row, narrowed-domain or solver-outcome premise is assumed. The preceding neutral run has length one only at t=19,26,68; the cut is in range. A width 18 LEFT6/RIGHT5 Shape corollary supplies this implication at all 76 phases. This resolves the extra-port coverage question for that discarded boundary choice, not a physical exclusion or a verified interpretation/UNSAT proof of the historical CNF. Unrestricted N76 和 the ordinary-decimal existence conjecture remain unresolved.
 
 **Endpoint registry:** [lean/registry.d/N76BoundaryControlCoverage.json](<../lean/registry.d/N76BoundaryControlCoverage.json>). **Modules:** 1. **Endpoint registrations:** 5.
 
@@ -2164,7 +1902,7 @@ Width64 original First228 charge rows admit an unsigned8-bit quotient after addi
 
 **registered-result** — Original N76 acceptance lifts from 76 to 456 without a seam-width premise
 
-For any family Q : Nat -> List Nat in the fixed original N76AssemblyMod11 construction, acceptance by mwedgeOK 10 of all first 76 original edges is equivalent to acceptance of all 456 original edges. No seam-width premise is required. Every seam coefficient bound and every actual normalization carry bound is derived from those first 76 acceptances. Exact raw-list border identities handle absolute phase rotations, actual carry ports, overflow alignment, and moving pJL/pJR trims. The original cycle has sumA=915, sumK=930, minA=minK=2, and gains (3,18). For every a,k>=2, its ordinary decimal iterate after 456 steps is seed Q (a+3) (k+18), and seed Q a k is positive and Lychrel in base 10. The theorem supplies no accepted Q, concrete decimal Lychrel witness, N76 existence decision, or decision of the orbit of 196. The checked width-18 specialization remains in the import closure but is not a premise of the strongest endpoints.
+For any family Q : Nat -> List Nat in the fixed original N76AssemblyMod11 construction, acceptance by mwedgeOK 10 of all first 76 original edges is equivalent to acceptance of all 456 original edges. No seam-width premise is required. Every seam coefficient bound 和 every actual normalization carry bound is derived from those first 76 acceptances. Exact raw-list border identities handle absolute phase rotations, actual carry ports, overflow alignment, 和 moving pJL/pJR trims. The original cycle has sumA=915, sumK=930, minA=minK=2, 和 gains (3,18). For every a,k>=2, its ordinary decimal iterate after 456 steps is seed Q (a+3) (k+18), 和 seed Q a k is positive 和 Lychrel in base 10. The theorem supplies no accepted Q, concrete decimal Lychrel witness, N76 existence decision, or decision of the orbit of 196. The checked width-18 specialization remains in the import closure but is not a premise of the strongest endpoints.
 
 **Endpoint registry:** [lean/registry.d/N76CycleLift.json](<../lean/registry.d/N76CycleLift.json>). **Modules:** 32. **Endpoint registrations:** 49.
 
@@ -2178,7 +1916,7 @@ For any family Q : Nat -> List Nat in the fixed original N76AssemblyMod11 constr
 
 **registered-result** — Exact guarded successor for the original N76 moving seam
 
-For every original N76 phase t<456, an accepted local edge Q→Z is equivalent to all actual source/border/window guards and Z equal to the unique deterministic crop of the normalized middle window. Accepted edges preserve width. No fixed width, nonempty seam, independently selected carry or modular filter is assumed. This is a constructive validation interface, not an accepted path, width exclusion, cycle, decimal Lychrel witness or196 decision.
+For every original N76 phase t<456, an accepted local edge Q→Z is equivalent to all actual source/border/window guards 和 Z equal to the unique deterministic crop of the normalized middle window. Accepted edges preserve width. No fixed width, nonempty seam, independently selected carry or modular filter is assumed. This is a constructive validation interface, not an accepted path, width exclusion, cycle, decimal Lychrel witness or196 decision.
 
 **Endpoint registry:** [lean/registry.d/N76DeterministicSuccessor.json](<../lean/registry.d/N76DeterministicSuccessor.json>). **Modules:** 2. **Endpoint registrations:** 9.
 
@@ -2250,7 +1988,7 @@ Three bounded full-word original-checker families: inner[11,10,12,10]++B++[3,9,1
 
 **registered-result** — Actual N76 internal6/12 separator exclusion
 
-For the fixed original N76AssemblyMod11 construction, all76 original mwedgeOK10 edge acceptances exclude the simultaneous width18 separator condition Q_t[8]=Q_t[9]=6 at every even t and 12 at every odd t,0<=t<76. Indices are zero-based raw pair-coefficient indices. The proof extracts actual normalization carries and the original moving-trim equations, propagates a finite scalar clock through the true displacement, and contradicts the fixed outer coefficient at phase24/historical column24. No integer-model row, modulo11 condition, independent carry, saved domain, solver outcome, or preselected boundary path is a premise. The result excludes this152-pin subset only; unrestricted N76 acceptance, a decimal Lychrel witness, and the orbit of196 remain unresolved.
+For the fixed original N76AssemblyMod11 construction, all76 original mwedgeOK10 edge acceptances exclude the simultaneous width18 separator condition Q_t[8]=Q_t[9]=6 at every even t 和12 at every odd t,0<=t<76. Indices are zero-based raw pair-coefficient indices. The proof extracts actual normalization carries 和 the original moving-trim equations, propagates a finite scalar clock through the true displacement, 和 contradicts the fixed outer coefficient at phase24/historical column24. No integer-model row, modulo11 condition, independent carry, saved domain, solver outcome, or preselected boundary path is a premise. The result excludes this152-pin subset only; unrestricted N76 acceptance, a decimal Lychrel witness, 和 the orbit of196 remain unresolved.
 
 **Endpoint registry:** [lean/registry.d/N76InternalR6Separator.json](<../lean/registry.d/N76InternalR6Separator.json>). **Modules:** 4. **Endpoint registrations:** 11.
 
@@ -2264,7 +2002,7 @@ For the fixed original N76AssemblyMod11 construction, all76 original mwedgeOK10 
 
 **registered-result** — Nine original edges7 through15 from the repaired leading11 family
 
-For every bounded finite B, let K=[11,10,12,10]++B++[3,9,10,4]. The exact complete source incomingTail16,5(K) supplies nine consecutive original localEdge acceptances7..15, with literally shared complete successor words. B.length7 gives all ten complete word widths18, including the target after phase15. New actual prefix transport gives the phase15 source [11,9,10]++A with bounded A. Actual normalization forces inward high carry1 and whole high exit1; the full original window retains discarded left coefficient3. Earlier right-suffix39104 arithmetic is reused. No predecessor before7, original16 acceptance, return, closed76/228 seam, arbitrary N228 solution, ordinary196 entry or P196 decision is asserted.
+For every bounded finite B, let K=[11,10,12,10]++B++[3,9,10,4]. The exact complete source incomingTail16,5(K) supplies nine consecutive original localEdge acceptances7..15, with literally shared complete successor words. B.length7 gives all ten complete word widths18, including the target after phase15. New actual prefix transport gives the phase15 source [11,9,10]++A with bounded A. Actual normalization forces inward high carry1 和 whole high exit1; the full original window retains discarded left coefficient3. Earlier right-suffix39104 arithmetic is reused. No predecessor before7, original16 acceptance, return, closed76/228 seam, arbitrary N228 solution, ordinary196 entry or P196 decision is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76Leading11Chain.json](<../lean/registry.d/N76Leading11Chain.json>). **Modules:** 5. **Endpoint registrations:** 11.
 
@@ -2276,7 +2014,7 @@ For every bounded finite B, let K=[11,10,12,10]++B++[3,9,10,4]. The exact comple
 
 **registered-result** — Leading12 obstruction for six original checker edges10 through15
 
-For every bounded finite Z and arbitrary target Y, define Q10=oddNineOut(tailTenOut(tailOutCore16,5(12::Z))), Q11=nextSeam10 Q10, Q12=oddNineOut Q11, Q13=nextSeam12 Q12, Q14=oddThirteenOut Q13, Q15=nextSeam14 Q14. The conjunction of the six complete original localEdge checkers10..15 on these shared words and final target Y is false. The first five acceptance premises supply the intermediate source bounds inside the contradiction proof. Actual coupled normalization forces Q15 head10,12,or13, while the existing phase15 physical table requires11. No width or right-tail premise is imposed on Z. No particular earlier edge is claimed to fail unconditionally; no first-five acceptance, predecessor, closed cycle, ordinary196 entry or P196 decision is asserted.
+For every bounded finite Z 和 arbitrary target Y, define Q10=oddNineOut(tailTenOut(tailOutCore16,5(12::Z))), Q11=nextSeam10 Q10, Q12=oddNineOut Q11, Q13=nextSeam12 Q12, Q14=oddThirteenOut Q13, Q15=nextSeam14 Q14. The conjunction of the six complete original localEdge checkers10..15 on these shared words 和 final target Y is false. The first five acceptance premises supply the intermediate source bounds inside the contradiction proof. Actual coupled normalization forces Q15 head10,12,or13, while the existing phase15 physical table requires11. No width or right-tail premise is imposed on Z. No particular earlier edge is claimed to fail unconditionally; no first-five acceptance, predecessor, closed cycle, ordinary196 entry or P196 decision is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76Leading12Limit.json](<../lean/registry.d/N76Leading12Limit.json>). **Modules:** 4. **Endpoint registrations:** 8.
 
@@ -2290,7 +2028,7 @@ For every bounded finite Z and arbitrary target Y, define Q10=oddNineOut(tailTen
 
 **registered-result** — Checked conditional incompatibility of the N76 Leaf162 premises
 
-Publication of the existing fixed, kernel-checked conditional Leaf162 certificate: for x : Nat → Int, the 79 listed finite-domain premises, 38 listed signed-integer Covered row premises, and branch equalities x 503 = 5, x 4768 = 1, x 4769 = 1 imply False. Eight existing subleaf proofs exhaust the further case splits in the wrapper. All 13 original theorem signatures are retained. The sole proof repair replaces an unavailable Std-only by_contra tactic with Classical.byContradiction and intro; public packaging changes import paths and a source-provenance comment only. This package supplies no physical-model projection, parent partition covering other root branches, global N76 exclusion, accepted moving-wall edge or cycle, decimal witness, all-time finding, or new solver algorithm.
+Publication of the existing fixed, kernel-checked conditional Leaf162 certificate: for x : Nat → Int, the 79 listed finite-domain premises, 38 listed signed-integer Covered row premises, 和 branch equalities x 503 = 5, x 4768 = 1, x 4769 = 1 imply False. Eight existing subleaf proofs exhaust the further case splits in the wrapper. All 13 original theorem signatures are retained. The sole proof repair replaces an unavailable Std-only by_contra tactic with Classical.byContradiction 和 intro; public packaging changes import paths 和 a source-provenance comment only. This package supplies no physical-model projection, parent partition covering other root branches, global N76 exclusion, accepted moving-wall edge or cycle, decimal witness, all-time finding, or new solver algorithm.
 
 **Endpoint registry:** [lean/registry.d/N76Leaf162Checked.json](<../lean/registry.d/N76Leaf162Checked.json>). **Modules:** 10. **Endpoint registrations:** 13.
 
@@ -2312,9 +2050,9 @@ Identifies the literal frame normalizer and both actual carry exits with the ori
 
 ## N76LocalRestrictions
 
-**registered-result** — Actual N76 Leaf84 and Leaf88 coefficient restrictions
+**registered-result** — Actual N76 Leaf84 和 Leaf88 coefficient restrictions
 
-For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 has length 18 and every original edge is accepted by mwedgeOK 10. Then Q28[16] = 11 implies Q28[15] >= 9, and Q30[16] = 5 implies Q30[17] >= 9, using zero-based raw pair-coefficient indices. The saved Leaf84 and Leaf88 integer certificates are instantiated with actual normalization carries and raw list transitions; both additional projected rows, every narrowed domain, and every fixed carry are derived. No separate integer-model row, narrowed-domain, fixed-carry, or projected-row premise remains in the final physical conclusions. These are local necessary restrictions for this fixed fixture; they prove no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The recovered historical leaves are not an exhaustive N76 partition.
+For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 has length 18 和 every original edge is accepted by mwedgeOK 10. Then Q28[16] = 11 implies Q28[15] >= 9, 和 Q30[16] = 5 implies Q30[17] >= 9, using zero-based raw pair-coefficient indices. The saved Leaf84 和 Leaf88 integer certificates are instantiated with actual normalization carries 和 raw list transitions; both additional projected rows, every narrowed domain, 和 every fixed carry are derived. No separate integer-model row, narrowed-domain, fixed-carry, or projected-row premise remains in the final physical conclusions. These are local necessary restrictions for this fixed fixture; they prove no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The recovered historical leaves are not an exhaustive N76 partition.
 
 **Endpoint registry:** [lean/registry.d/N76LocalRestrictions.json](<../lean/registry.d/N76LocalRestrictions.json>). **Modules:** 6. **Endpoint registrations:** 13.
 
@@ -2366,7 +2104,7 @@ For any prefix P and actual shared intermediate words accepted by full original 
 
 **registered-result** — Actual normalization implies the N76 Leaf162 suffix restriction
 
-For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 is of length 18 and every original edge is accepted by mwedgeOK 10. Then Q27[17] = 5 implies Q30[16] <= 8 or Q30[17] <= 8, using zero-based raw pair-coefficient indices. All 79 finite domains and 38 Covered rows of the imported Leaf162 certificate are derived from actual normalization carries and raw list transitions. No separate model-row, narrowed-domain, or projected-row hypothesis remains. This supplies a local necessary restriction; it proves no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The 44 recovered historical leaves are not an exhaustive N76 partition.
+For the fixed N76AssemblyMod11 construction, assume every seam Q t for t < 76 is of length 18 和 every original edge is accepted by mwedgeOK 10. Then Q27[17] = 5 implies Q30[16] <= 8 or Q30[17] <= 8, using zero-based raw pair-coefficient indices. All 79 finite domains 和 38 Covered rows of the imported Leaf162 certificate are derived from actual normalization carries 和 raw list transitions. No separate model-row, narrowed-domain, or projected-row hypothesis remains. This supplies a local necessary restriction; it proves no global N76 exclusion, accepted assembly, returning junction, decimal Lychrel witness, or decision of the orbit of 196. The 44 recovered historical leaves are not an exhaustive N76 partition.
 
 **Endpoint registry:** [lean/registry.d/N76PhysicalBridge.json](<../lean/registry.d/N76PhysicalBridge.json>). **Modules:** 21. **Endpoint registrations:** 13.
 
@@ -2390,9 +2128,9 @@ For every canonical phase t:Fin76 and every finite middle word M bounded by18, e
 
 ## N76ResetEntryLimits
 
-**registered-result** — Six original reset edges and exact phase6 entry limits
+**registered-result** — Six original reset edges 和 exact phase6 entry limits
 
-For bounded U the literal reset037 phase7 source [8,16]++((10::U)++[0,3,7])++[7] has six connected original checker edges7..12; U.length11 gives seven widths18. The parameterized source has the same edges for s<=9 under the actual condition s+norm10(10::U,1).exit<=9; the named s9 specialization uses that actual exit0. For every original phase6 target A++[s,3,7,7], the complete-window projection derives all source bounds and forces s>=9, excluding every s<=8 and literal reset037. For s9 the actual target-prefix exit norm10(A,0) is nonzero. Thus the exact conditional9 zero-prefix-exit source has no original phase6 predecessor, at any width. Exit1 suffix9 targets, other reset families, arbitrary seams and ordinary196 entry remain outside these exclusions. No phase13 acceptance, closed cycle, all-time decimal family, numerical verdict or196 conjecture decision is asserted.
+For bounded U the literal reset037 phase7 source [8,16]++((10::U)++[0,3,7])++[7] has six connected original checker edges7..12; U.length11 gives seven widths18. The parameterized source has the same edges for s<=9 under the actual condition s+norm10(10::U,1).exit<=9; the named s9 specialization uses that actual exit0. For every original phase6 target A++[s,3,7,7], the complete-window projection derives all source bounds 和 forces s>=9, excluding every s<=8 和 literal reset037. For s9 the actual target-prefix exit norm10(A,0) is nonzero. Thus the exact conditional9 zero-prefix-exit source has no original phase6 predecessor, at any width. Exit1 suffix9 targets, other reset families, arbitrary seams 和 ordinary196 entry remain outside these exclusions. No phase13 acceptance, closed cycle, all-time decimal family, numerical verdict or196 conjecture decision is asserted.
 
 **Endpoint registry:** [lean/registry.d/N76ResetEntryLimits.json](<../lean/registry.d/N76ResetEntryLimits.json>). **Modules:** 11. **Endpoint registrations:** 26.
 
@@ -2478,7 +2216,7 @@ For every bounded W, the explicit reset[9,3,10]++W++[0,0,11] gives original5/6 e
 
 **registered-result** — Original N76 width-four seam exclusion in seven edges
 
-For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of natural-coefficient seams with (Q 0).length=4 can satisfy the seven original mwedgeOK 10 localEdge acceptances at phases0..6. Only initial width4 and those actual acceptances are assumed: coefficient bounds and later widths are derived. Consequently no width4 family satisfies the first76 original cyclic edge acceptances. The checked execution is equivalent to the original guarded successor; all 19^4=130321 ordered initial seams are covered, using the existing V3JunctionTail terminal classification at the exactly matched phase0 boundary. This excludes only that fixed initial alignment and width. It does not exclude other widths, construct a returning family, prove decimal Lychrel existence, or decide the orbit of196.
+For the fixed decimal rec0/U20/V3 N76 displacement10 fixture, no family Q of natural-coefficient seams with (Q 0).length=4 can satisfy the seven original mwedgeOK 10 localEdge acceptances at phases0..6. Only initial width4 和 those actual acceptances are assumed: coefficient bounds 和 later widths are derived. Consequently no width4 family satisfies the first76 original cyclic edge acceptances. The checked execution is equivalent to the original guarded successor; all 19^4=130321 ordered initial seams are covered, using the existing V3JunctionTail terminal classification at the exactly matched phase0 boundary. This excludes only that fixed initial alignment 和 width. It does not exclude other widths, construct a returning family, prove decimal Lychrel existence, or decide the orbit of196.
 
 **Endpoint registry:** [lean/registry.d/N76WidthFourExclusion.json](<../lean/registry.d/N76WidthFourExclusion.json>). **Modules:** 23. **Endpoint registrations:** 30.
 
@@ -2541,188 +2279,6 @@ Proves general soundness (any base b >= 2) of the two-level absorbing-band forma
 **Root modules:** [P196.NestedBand.Base9Control](<../lean/P196/NestedBand/Base9Control.lean>), [P196.NestedBand.WireNoGo](<../lean/P196/NestedBand/WireNoGo.lean>).
 
 **Result documentation:** [reports/NestedBand.md](<../reports/NestedBand.md>), [results/NestedBand.md](<../results/NestedBand.md>).
-
-## NeutralNineCompatibleFourSpacer
-
-**registered-result** — Actual compatible LEFT/RIGHT exclusion of all head-four spacer lengths
-
-One endpoint derives the required suffix alternatives from the original LEFT caps and actual compatible RIGHT return, then excludes every root 4 :: replicate m 9 ++ [d,u,4]. The exact actual LEFT carry must equal fixedCarry 0 at all 228 edges. No independent RIGHT carry, 76-row identification, arbitrary-carry exclusion, positive witness, seed196 entry or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleFourSpacer.json](<../lean/registry.d/NeutralNineCompatibleFourSpacer.json>). **Modules:** 1. **Endpoint registrations:** 1.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleFourSpacerObstruction](<../lean/P196/NeutralNineCap/CompatibleFourSpacerObstruction.lean>).
-
-## NeutralNineCompatibleHead18Pairs
-
-**registered-result** — Compatible neutral caps inherit original head18 second16 or18
-
-At each independent root0,76,152, LeftCaps228 P with a nonempty ReturningNeutralRightCap under the SAME actual leftCarry implies that a LEFT prefix[18,b] has b=16 or18. Exact archived First228 restrictions are restored as dependencies; only these two typed compatibility endpoints are new.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleHead18Pairs.json](<../lean/registry.d/NeutralNineCompatibleHead18Pairs.json>). **Modules:** 31. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleHead18Pairs](<../lean/P196/NeutralNineCap/CompatibleHead18Pairs.lean>).
-
-## NeutralNineCompatiblePair17413
-
-**registered-result** — Compatible neutral pair and original whole17413 exclusion
-
-One new thin consumer of accepted same-carry neutral gluing and original First228 exclusion. Nine exact accepted prerequisite modules are recovered without source changes. RIGHT rows are explicitly nonempty. No isolated LEFT-cap or global head17 exclusion, no cap construction, no new finite enumeration.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatiblePair17413.json](<../lean/registry.d/NeutralNineCompatiblePair17413.json>). **Modules:** 10. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.NeutralNineCap.CompatiblePair17413](<../lean/P196/NeutralNineCap/CompatiblePair17413.lean>).
-
-## NeutralNineCompatibleRightRootThird
-
-**registered-result** — Compatible returning RIGHT three-cell root suffix
-
-LeftCaps228 P and ReturningNeutralRightCap for the same actual leftCarry(P t,t), with all original228 rows and227->0. At each independent0/76/152 root, RIGHT=A++[d,u,4], u1/10 and d1/3/5/10/12/14; arbitrary preceding RIGHT cells. Constant width gives free RIGHT width>=3 at every t<228. No explicit width/nonempty/fixed-carry premise, isolated RIGHT claim, converse or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineCompatibleRightRootThird.json](<../lean/registry.d/NeutralNineCompatibleRightRootThird.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.CompatibleRightRootThird](<../lean/P196/NeutralNineCap/CompatibleRightRootThird.lean>).
-
-## NeutralNineFixedCarryFiveSevenOptions
-
-**registered-result** — Necessary actual second-cell choices for fixed-carry heads five and seven
-
-One new module and two endpoints. Under exact fixedCarry 0 full ReturningNeutralRightCap, root 5 :: u :: T forces u in [8,17], and root 7 :: u :: T forces u in [2,11]. Every quotient uses the same actual reverse-rest carry, and the remaining tail is arbitrary. These are necessary choices only; no existence of any choice, root enumeration, offset-two counterpart, returned tail, compatible-LEFT consumer, lap rotation or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFiveSevenOptions.json](<../lean/registry.d/NeutralNineFixedCarryFiveSevenOptions.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFiveSevenOptions](<../lean/P196/NeutralNineCap/FixedCarryFiveSevenOptions.lean>).
-
-## NeutralNineFixedCarryFiveSevenPairs
-
-**registered-result** — Actual second-cell exclusions for fixed-carry heads five and seven
-
-One new module and two endpoints. Exact fixedCarry 0 full ReturningNeutralRightCap is retained. Roots 5 :: 9 :: T and 7 :: 9 :: T are excluded for arbitrary finite T by the accepted head trajectory and same-row second-cell equations. No root evaluation, returned tail, arbitrary-carry claim, compatible-LEFT consumer, lap rotation or seed196 entry is included.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFiveSevenPairs.json](<../lean/registry.d/NeutralNineFixedCarryFiveSevenPairs.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFiveSevenPairs](<../lean/P196/NeutralNineCap/FixedCarryFiveSevenPairs.lean>).
-
-## NeutralNineFixedCarryFourSecond
-
-**registered-result** — Head-four actual second-cell and reverse-exit constraints
-
-Full original fixedCarry0 return; arbitrary tail; head4 forces second9 and original reverse-rest exit1. No returned peeled tail, arbitrary-carry claim, or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFixedCarryFourSecond.json](<../lean/registry.d/NeutralNineFixedCarryFourSecond.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSecond](<../lean/P196/NeutralNineCap/FixedCarryFourSecond.lean>).
-
-## NeutralNineFourSpacerLap
-
-**registered-result** — All three original compatible lap roots exclude the head-four spacer family
-
-Rotate every one of the original228 edges together with the actual carry stream, then use fixedCarry0 invariance to apply the accepted all-length spacer obstruction at each independent root0/76/152. The LEFTcaps supply the suffix restrictions at the same indexed root. No lap-row equality, shortened cycle, arbitrary-carry family exclusion, positive return witness or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerLap.json](<../lean/registry.d/NeutralNineFourSpacerLap.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.NeutralNineCap.FourSpacerLapObstruction](<../lean/P196/NeutralNineCap/FourSpacerLapObstruction.lean>).
-
-## NeutralNineFourSpacerOpening
-
-**registered-result** — Same-row opening obstruction for the head-four spacer family
-
-One new module with two endpoints. Under the exact original ReturningNeutralRightCap with fixedCarry 0, a root 4 :: 9 :: T forces the actual reverse-rest exit to equal one. For every positive spacer length, the four-spacer charge alternatives then reduce to (d,u)=(12,10) or (14,1). All actual rows, the same reverse-rest carry, all 228 edges and genuine closure remain premises. No return witness, root enumeration, width bound, exact196 entry or P196 verdict is asserted. The module and its new FourSpacerReturn dependency require successful compilation and fresh replay before acceptance.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerOpening.json](<../lean/registry.d/NeutralNineFourSpacerOpening.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerOpening](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerOpening.lean>).
-
-## NeutralNineFourSpacerReturn
-
-**registered-result** — Necessary charge and suffix choices for a four-spacer returning RIGHT root
-
-One new module at arbitrary spacer length. The exact alternating charge of 4 :: replicate m 9 ++ [d,u,4], the existing modulo-eleven charge table and explicit suffix alternatives force odd m and four necessary (d,u) pairs. The returning endpoint applies independently at roots 0, 76 and 152. The compatible endpoint retains all actual LEFT rows and their same transmitted carry, the complete 228 RIGHT edges and genuine 227-to-0 closure. No return witness, finite root census, exact196 entry or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerReturn.json](<../lean/registry.d/NeutralNineFourSpacerReturn.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.NeutralNineCap.FourSpacerReturn](<../lean/P196/NeutralNineCap/FourSpacerReturn.lean>).
-
-**Sources named by the registry scope:** [calculation/decimal_frontier/round14/r14a_lattices/class/table.md](<../calculation/decimal_frontier/round14/r14a_lattices/class/table.md>). The scope still determines the covered subset.
-
-## NeutralNineFourSpacerStepTwo
-
-**registered-result** — Exact symbolic first-two-edge reduction of the four-spacer suffix family
-
-One new module with two endpoints. The unchanged original fixedCarry 0 return forces d=14,u=1 for every positive spacer length in the explicit six-d/two-u family, and forces actual row two to be replicate (m+2) 9 ++ [12,10]. Complete phase-zero/one windows retain their original target borders and phase-two opposition; no finite root set is evaluated and no returned peeled tail is assumed. All actual 228 edges and closure remain in the return premise.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerStepTwo.json](<../lean/registry.d/NeutralNineFourSpacerStepTwo.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerStepTwo](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerStepTwo.lean>).
-
-## NeutralNineFourSpacerTerminal
-
-**registered-result** — Original phase-four exterior exclusion of the complete four-spacer family
-
-One new module with two endpoints. Under the exact fixedCarry 0 stream, no root 4 :: replicate m 9 ++ [d,u,4] returns, for arbitrary m and the explicit six d/two u alternatives. Existing charge handles zero/even lengths. Symbolic full phase-two/three windows propagate the surviving suffix, and the exact original phase-four exterior emits12 against required5. Both collars and both normalization carries are retained; no finite root census, complement symmetry, returned peeled tail, arbitrary-carry exclusion, seed196 entry or P196 verdict is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineFourSpacerTerminal.json](<../lean/registry.d/NeutralNineFourSpacerTerminal.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryFourSpacerTerminal](<../lean/P196/NeutralNineCap/FixedCarryFourSpacerTerminal.lean>).
-
-## NeutralNineRightAutomaticWidth
-
-**registered-result** — Actual neutral RIGHT automatic width and nonemptiness
-
-ReturningNeutralRightCap with arbitrary actual C forces constant positive free width, all nonempty rows, actual reverse-carry opposition and the existing charge law. No cap existence or width-six exclusion.
-
-**Endpoint registry:** [lean/registry.d/NeutralNineRightAutomaticWidth.json](<../lean/registry.d/NeutralNineRightAutomaticWidth.json>). **Modules:** 1. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.NeutralNineCap.AutomaticWidth](<../lean/P196/NeutralNineCap/AutomaticWidth.lean>).
-
-## NeutralRightConstructiveConverse
-
-**registered-result** — Exact prescribed neutral RIGHT converse and positive seven-cell certificate interface
-
-Two new modules: the exact constructive converse and its positive seven-cell checkRoot interface; five exact archived structural dependency restorations. All 228 physical edges, endpoint closure and each actual prescribed inlet remain required. The finite physical query is not invoked by this gate; no positive root or First228 witness is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightConstructiveConverse.json](<../lean/registry.d/NeutralRightConstructiveConverse.json>). **Modules:** 7. **Endpoint registrations:** 28.
-
-**Root modules:** [P196.NeutralNineCap.RootTenGate](<../lean/P196/NeutralNineCap/RootTenGate.lean>), [P196.NeutralNineCap.SparseCharge](<../lean/P196/NeutralNineCap/SparseCharge.lean>), [P196.NeutralNineCap.SparseFour](<../lean/P196/NeutralNineCap/SparseFour.lean>), [P196.NeutralNineRightFiniteSearch.Core](<../lean/P196/NeutralNineRightFiniteSearch/Core.lean>), [P196.NeutralNineRightWidthFour.Core](<../lean/P196/NeutralNineRightWidthFour/Core.lean>), [P196.NeutralNineRightFiniteSearch.Converse](<../lean/P196/NeutralNineRightFiniteSearch/Converse.lean>), [P196.NeutralNineRightWidthSevenConstruction.RootCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/RootCheck.lean>).
-
-## NeutralRightFixedCarryHead
-
-**registered-result** — Necessary free RIGHT root heads for the two prescribed returning carry streams
-
-One new arbitrary-width module. A returning neutral RIGHT cap for fixedCarry 0 or fixedCarry 2 has the stated necessary first-cell alternatives. Every actual row and carry is retained, with all 228 edges and genuine 227-to-0 closure inherited from ReturningNeutralRightCap. No root census, excluded finite block, cap witness or exact196 entry is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryHead.json](<../lean/registry.d/NeutralRightFixedCarryHead.json>). **Modules:** 1. **Endpoint registrations:** 5.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarryHead](<../lean/P196/NeutralNineCap/FixedCarryHead.lean>).
-
-## NeutralRightFixedCarryOpening
-
-**registered-result** — Necessary second cells and first eight actual RIGHT heads for two prescribed carry streams
-
-The second-cell theorem uses actual rows0 through4 under Q0=9::x::T. The opening trace retains heads0 through7 and the full moving phase7. Both retain ReturningNeutralRightCap, all228 independent rows, SAME prescribed carry and227-to0 closure. No peeled full return, persistent first-defect position, root census, compatible witness or exact196 entry is claimed.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightFixedCarryOpening.json](<../lean/registry.d/NeutralRightFixedCarryOpening.json>). **Modules:** 2. **Endpoint registrations:** 10.
-
-**Root modules:** [P196.NeutralNineCap.FixedCarrySecond](<../lean/P196/NeutralNineCap/FixedCarrySecond.lean>), [P196.NeutralNineCap.FixedCarryOpeningTrace](<../lean/P196/NeutralNineCap/FixedCarryOpeningTrace.lean>).
-
-## NeutralRightWidthSevenBlocks01
-
-**registered-result** — Exact RIGHT7 blocks 9,9 and 9,8 with shared certificate and prefix interfaces
-
-Four new modules only. Two exact completed leading-pair blocks receive separate literal kernel obligations; the same full 228-edge check, signed alternating charge and prescribed offsets 0/2 are retained. Generic BlockCheck and symbolic PrefixScope are compiled once. No other leading pair, arbitrary carry function, positive cap or First228 witness is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenBlocks01.json](<../lean/registry.d/NeutralRightWidthSevenBlocks01.json>). **Modules:** 4. **Endpoint registrations:** 16.
-
-**Root modules:** [P196.NeutralNineRightWidthSevenConstruction.BlockCheck](<../lean/P196/NeutralNineRightWidthSevenConstruction/BlockCheck.lean>), [P196.NeutralNineRightWidthSevenConstruction.PrefixScope](<../lean/P196/NeutralNineRightWidthSevenConstruction/PrefixScope.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block99](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block99.lean>), [P196.NeutralNineRightWidthSevenConstruction.Block98](<../lean/P196/NeutralNineRightWidthSevenConstruction/Block98.lean>).
-
-## NeutralRightWidthSevenHeadFour
-
-**registered-result** — Four exact width-seven head-four construction checks
-
-Only the four literal roots [4,9,9,9,1,10,4], [4,9,9,9,3,1,4], [4,9,9,9,12,10,4], and [4,9,9,9,14,1,4], under fixedCarry 0, are queried. Each original RootCertificate includes all 228 physical edges, exact final root equality, and every prescribed inlet. No other width or carry stream, and no First228 witness or resolution of P196, is asserted.
-
-**Endpoint registry:** [lean/registry.d/NeutralRightWidthSevenHeadFour.json](<../lean/registry.d/NeutralRightWidthSevenHeadFour.json>). **Modules:** 1. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.NeutralNineRightWidthSevenConstruction.HeadFour](<../lean/P196/NeutralNineRightWidthSevenConstruction/HeadFour.lean>).
 
 ## OddPredecessorTargetCensus
 
@@ -2816,66 +2372,6 @@ The executable list allBelow N contains exactly once every target Y below the ex
 
 **Root modules:** [P196.OrdinaryImageSparsity.Integration](<../lean/P196/OrdinaryImageSparsity/Integration.lean>).
 
-## OriginalCompatibleCountFlux
-
-**registered-result** — Quantitative aggregate carry-count constraints for actual First228 and compatible caps
-
-Conditional exact adjacent-lap flux and width bounds, including explicit seed196-entry consequences. Both actual normalization totals and the same transmitted carry are retained. No terminal-carry-to-count-equality implication or First228 existence claim.
-
-**Endpoint registry:** [lean/registry.d/OriginalCompatibleCountFlux.json](<../lean/registry.d/OriginalCompatibleCountFlux.json>). **Modules:** 2. **Endpoint registrations:** 13.
-
-**Root modules:** [P196.N228CarryHistory.CountFlux](<../lean/P196/N228CarryHistory/CountFlux.lean>), [P196.NeutralNineCap.CompatibleCountFlux](<../lean/P196/NeutralNineCap/CompatibleCountFlux.lean>).
-
-## OriginalHead17Complementary
-
-**registered-result** — Original no-prefix1715 and even-second third-cell necessities
-
-Original First228 only: exclude [17,15] and derive w=9 or2*v+5<=w for root[17,2*v,w],3<=v<=6. Arbitrary finite tails, original closing pair and independent roots retained.
-
-**Endpoint registry:** [lean/registry.d/OriginalHead17Complementary.json](<../lean/registry.d/OriginalHead17Complementary.json>). **Modules:** 2. **Endpoint registrations:** 6.
-
-**Root modules:** [P196.N228ClosingHead17.NoPrefix1715](<../lean/P196/N228ClosingHead17/NoPrefix1715.lean>), [P196.N228ClosingHead17.EvenSecondThird](<../lean/P196/N228ClosingHead17/EvenSecondThird.lean>).
-
-## OriginalHead17Necessities
-
-**registered-result** — Original First228 head17 second and third coefficient necessities
-
-Same original incoming74/75 pair at independent roots0/76/152; root17 has second<=15; second3/5/7 has third<=10/12/14. Arbitrary finite tails/width and actual carries; no isolated LEFT-cap exclusion.
-
-**Endpoint registry:** [lean/registry.d/OriginalHead17Necessities.json](<../lean/registry.d/OriginalHead17Necessities.json>). **Modules:** 2. **Endpoint registrations:** 7.
-
-**Root modules:** [P196.N228ClosingHead17.Second](<../lean/P196/N228ClosingHead17/Second.lean>), [P196.N228ClosingHead17.OddSecondThird](<../lean/P196/N228ClosingHead17/OddSecondThird.lean>).
-
-## OriginalRootFourthLast
-
-**registered-result** — Original First228 coupled fourth-last root necessity
-
-Original First228 at each independent k:Fin3, with explicit root length at least four and arbitrary finite earlier A. Root=A++[e,d,u,4], u in {1,10}, FourthLastAllowed e d. SAME closing75 and outgoing0..4, actual coupled carries. Fourth-last9 permits only third-last3/5/10. No existence, converse, isolated LEFT or arbitrary-width collar exclusion is claimed.
-
-**Endpoint registry:** [lean/registry.d/OriginalRootFourthLast.json](<../lean/registry.d/OriginalRootFourthLast.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.N228ClosingTail.RootSuffixFourth](<../lean/P196/N228ClosingTail/RootSuffixFourth.lean>).
-
-## OriginalRootSuffix
-
-**registered-result** — Original First228 root suffix necessity
-
-Original First228: each independent root of length at least two ends in [1,4] or [10,4]. SAME original closing phase75 and outgoing phases0,1,2; arbitrary remaining coefficients and actual carries. Prefix[17,14] supplies the length premise. No isolated LEFT converse or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalRootSuffix.json](<../lean/registry.d/OriginalRootSuffix.json>). **Modules:** 1. **Endpoint registrations:** 3.
-
-**Root modules:** [P196.N228ClosingTail.RootSuffix](<../lean/P196/N228ClosingTail/RootSuffix.lean>).
-
-## OriginalRootThirdLast
-
-**registered-result** — Original First228 third-last root coefficient necessity
-
-Original First228, arbitrary independent k : Fin 3 and explicit root length at least three: root = A ++ [d,u,4], u in {1,10}, d in {1,3,5,10,12,14}. SAME closing phase75 and outgoing phases0..4, actual correlated carries and arbitrary finite earlier A. No cap sufficiency, isolated LEFT claim, width census or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalRootThirdLast.json](<../lean/registry.d/OriginalRootThirdLast.json>). **Modules:** 1. **Endpoint registrations:** 2.
-
-**Root modules:** [P196.N228ClosingTail.RootSuffixThird](<../lean/P196/N228ClosingTail/RootSuffixThird.lean>).
-
 ## OriginalStreamSuccessor
 
 **registered-result** — Exact exterior successor decoding and future coalescence from original streams
@@ -2885,26 +2381,6 @@ An explicit total executable function of a cutoff and two finite lists reconstru
 **Endpoint registry:** [lean/registry.json](<../lean/registry.json>). **Modules:** 54. **Endpoint registrations:** 8.
 
 **Root modules:** [P196.OriginalStreamSuccessor.Controls](<../lean/P196/OriginalStreamSuccessor/Controls.lean>).
-
-## OriginalThreeLapCarryHistory
-
-**registered-result** — Original First228 full-history window coalescence and three-lap separation
-
-Actual arbitrary-width First228; SAME two full carry histories, arbitrary10-edge windows and true228return. Conditional whole-lap collapse or every-window separation; no terminal-carry periodicity substitution, construction, impossibility or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalThreeLapCarryHistory.json](<../lean/registry.d/OriginalThreeLapCarryHistory.json>). **Modules:** 1. **Endpoint registrations:** 9.
-
-**Root modules:** [P196.N228CarryHistory.ThreeLap](<../lean/P196/N228CarryHistory/ThreeLap.lean>).
-
-## OriginalWidthFiveSuffix
-
-**registered-result** — Original First228 width-five root exclusion by complete literal steps
-
-Original First228 at all three independent roots. Accepted head and suffix necessities cover all684 five-cell words; the new finite certificate checks complete original literal Accept with both borders. No isolated cap exclusion, witness or P196 verdict.
-
-**Endpoint registry:** [lean/registry.d/OriginalWidthFiveSuffix.json](<../lean/registry.d/OriginalWidthFiveSuffix.json>). **Modules:** 1. **Endpoint registrations:** 4.
-
-**Root modules:** [P196.N228WidthFiveSuffix.WidthFive](<../lean/P196/N228WidthFiveSuffix/WidthFive.lean>).
 
 ## P8ReturnReachability
 
@@ -4282,7 +3758,7 @@ Candidate original-predicate width-five exclusion awaiting the complete canonica
 
 **registered-result** — Finite reset-tile cap assembly
 
-LEAN-VERIFIED collar interface reusing periodic gluing and original decimal assembly. Positive sufficiency only; no cap pair or actual Lychrel instance supplied.
+LEAN-VERIFIED collar interface reusing periodic gluing 和 original decimal assembly. Positive sufficiency only; no cap pair or actual Lychrel instance supplied.
 
 **Endpoint registry:** [lean/registry.d/PeriodicResetTiles.json](<../lean/registry.d/PeriodicResetTiles.json>). **Modules:** 1. **Endpoint registrations:** 6.
 
@@ -4416,7 +3892,7 @@ For the literal R6 period96 and V3 period144 band/reflection tables, if every co
 
 **registered-result** — Exact modulo-11 output filters for two checked rooted lattice edges
 
-For arbitrary input/output prefixes B0 and B1 of length 64, acceptance by LatticeBand.ledgeOK in base 10 implies alternatingSum B1 modulo 11 equals 2 for [18,12,6,6,12,18] at rho 0 mapping to [18,12,9,12,9,12], and equals 7 for [10,10,4] at rho 2 mapping to [5,2,5]. These are applications of the existing normalization congruence and lattice pair-word theorem, supplying exact checker-level necessary filters for constructive certificate search. The endpoints assume the complete existing ledgeOK predicate; they do not prove SAT-encoding soundness, acceptance of any edge, closure of any cycle, nonpalindromicity of an unspecified orbit, or a decimal Lychrel witness.
+For arbitrary input/output prefixes B0 和 B1 of length 64, acceptance by LatticeBand.ledgeOK in base 10 implies alternatingSum B1 modulo 11 equals 2 for [18,12,6,6,12,18] at rho 0 mapping to [18,12,9,12,9,12], 和 equals 7 for [10,10,4] at rho 2 mapping to [5,2,5]. These are applications of the existing normalization congruence 和 lattice pair-word theorem, supplying exact checker-level necessary filters for constructive certificate search. The endpoints assume the complete existing ledgeOK predicate; they do not prove SAT-encoding soundness, acceptance of any edge, closure of any cycle, nonpalindromicity of an unspecified orbit, or a decimal Lychrel witness.
 
 **Endpoint registry:** [lean/registry.d/RootedPhaseOneMod11.json](<../lean/registry.d/RootedPhaseOneMod11.json>). **Modules:** 1. **Endpoint registrations:** 2.
 
@@ -4714,9 +4190,9 @@ Physical moving and stationary tail identities with retained inward carries. Nec
 
 ## UniformCapPairConstraints
 
-**registered-result** — Actual right-cap pair supports, joint low-frame projection and Boolean consequences
+**registered-result** — Actual right-cap pair supports, joint low-frame projection 和 Boolean consequences
 
-Necessary local pair relations and Boolean consequences for the original Right228 predicate with all actual physical edges and its genuine closing edge. The low-frame projection contains exactly741 bounded triples and includes source coefficients equal to nine. The high and low Boolean modules reuse the previously accepted399-entry high relation and the741-entry low relation, proving147 and110 selected short clauses respectively; they claim necessity, not completeness of the selected CNF. The joint low-frame relation shares the same two actual exterior carry witnesses between adjacent outputs. Its padded consumer includes the moving boundary collar, and its interior specialization retains adjacent free-column indexing. Every endpoint preserves its displayed binary-carry, boundedness, low/high-frame, width, spatial-position and arbitrary-rotation hypotheses. Existing aligned/shifted physical extraction and carry lemmas are reused. No cap witness, compatible left/right pair, finite-domain UNSAT, decimal Lychrel witness, or P196 resolution is asserted.
+Necessary local pair relations 和 Boolean consequences for the original Right228 predicate with all actual physical edges 和 its genuine closing edge. The low-frame projection contains exactly741 bounded triples 和 includes source coefficients equal to nine. The high 和 low Boolean modules reuse the previously accepted399-entry high relation 和 the741-entry low relation, proving147 and110 selected short clauses respectively; they claim necessity, not completeness of the selected CNF. The joint low-frame relation shares the same two actual exterior carry witnesses between adjacent outputs. Its padded consumer includes the moving boundary collar, 和 its interior specialization retains adjacent free-column indexing. Every endpoint preserves its displayed binary-carry, boundedness, low/high-frame, width, spatial-position 和 arbitrary-rotation hypotheses. Existing aligned/shifted physical extraction 和 carry lemmas are reused. No cap witness, compatible left/right pair, finite-domain UNSAT, decimal Lychrel witness, or P196 resolution is asserted.
 
 **Endpoint registry:** [lean/registry.d/UniformCapPairConstraints.json](<../lean/registry.d/UniformCapPairConstraints.json>). **Modules:** 4. **Endpoint registrations:** 15.
 
@@ -4936,9 +4412,9 @@ For the fixed original one-V-tile W20/V3 junction, proves that target suffix[4,1
 
 ## V3ComplementBuffer
 
-**registered-result** — Actual complementary V3 buffer transport and exact closure conditions
+**registered-result** — Actual complementary V3 buffer transport 和 exact closure conditions
 
-Complete original odd/even correlated-cap raw outputs using actual carries; a refill-derived LEFT family; a complementary V3 buffer that forces the required prefix exit; exact even buffer preservation; odd buffer preservation iff the actual preceding low carry is1, with the explicit one-coefficient defect otherwise. The paired whole-buffer condition is equivalent to the actual computed middle-prefix carry being1, and its upstream advance increases prefix length by1. Physical outer ports and future source-return obligations remain explicit. The coefficient-complement symmetry is imported. No closed invariant, returning source, decimal Lychrel witness, or196 decision is supplied.
+Complete original odd/even correlated-cap raw outputs using actual carries; a refill-derived LEFT family; a complementary V3 buffer that forces the required prefix exit; exact even buffer preservation; odd buffer preservation iff the actual preceding low carry is1, with the explicit one-coefficient defect otherwise. The paired whole-buffer condition is equivalent to the actual computed middle-prefix carry being1, 和 its upstream advance increases prefix length by1. Physical outer ports 和 future source-return obligations remain explicit. The coefficient-complement symmetry is imported. No closed invariant, returning source, decimal Lychrel witness, or196 decision is supplied.
 
 **Endpoint registry:** [lean/registry.d/V3ComplementBuffer.json](<../lean/registry.d/V3ComplementBuffer.json>). **Modules:** 5. **Endpoint registrations:** 22.
 
@@ -4950,7 +4426,7 @@ Complete original odd/even correlated-cap raw outputs using actual carries; a re
 
 **registered-result** — Exact T72/J24 finite raw return supplies an original all-time decimal cycle
 
-For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], and every junction J of length24 with coefficients at most18, proves that the literal complete raw72-step return from outer count8/inner count32 to the same J with outer count8/inner count38 implies an original MovingWall accepted72-edge cycle. Every intermediate raw row factors through the fixed234-coefficient extracted junction; its exact length clock and all original local splices are derived, not assumed. The cycle has stationary outer count and inner gain6, with original minimum counters2. The imported all-time soundness proves positive ordinary decimal Lychrel seeds for every original gauge counter pair a,k>=2, including the exact reference source. No returning junction, SAT model, formal solver equivalence, concrete decimal witness, or conclusion about196 is supplied. These original endpoints take a literal raw return. The separately registered V3NumericalReturn package proves its exact ordinary numerical equivalence for this same protected J24 family.
+For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], 和 every junction J of length24 with coefficients at most18, proves that the literal complete raw72-step return from outer count8/inner count32 to the same J with outer count8/inner count38 implies an original MovingWall accepted72-edge cycle. Every intermediate raw row factors through the fixed234-coefficient extracted junction; its exact length clock 和 all original local splices are derived, not assumed. The cycle has stationary outer count 和 inner gain6, with original minimum counters2. The imported all-time soundness proves positive ordinary decimal Lychrel seeds for every original gauge counter pair a,k>=2, including the exact reference source. No returning junction, SAT model, formal solver equivalence, concrete decimal witness, or conclusion about196 is supplied. These original endpoints take a literal raw return. The separately registered V3NumericalReturn package proves its exact ordinary numerical equivalence for this same protected J24 family.
 
 **Endpoint registry:** [lean/registry.d/V3FiniteReturnBridge.json](<../lean/registry.d/V3FiniteReturnBridge.json>). **Modules:** 8. **Endpoint registrations:** 32.
 
@@ -4964,7 +4440,7 @@ For the fixed rec0/W20 exterior, V=[10,10,4], C=[10,10], and every junction J of
 
 **registered-result** — Exact W20/V3 junction splice obligations and 72-edge all-time closure
 
-For the fixed imported rec0/W20 exterior, six-phase V3 inner band, centre C(t), and trims (1,1,1,pC(t)), proves exact natural-phase reuse modulo24 and every non-junction original MovingWall check for every finite source junction with coefficients at most18. Original mwedgeOK acceptance is equivalent to the complete junction splice equation. Any72-phase junction sequence satisfying the72 splices, source bounds, and literal J72=J0 closure passes original mwcycleOK with length72, sumA144, sumK150, minA=minK2, outer gain0 and inner gain6. Original all-time soundness then proves positive ordinary base10 Lychrel seeds for all counters a,k>=2, including(2,2). No returning junction sequence, concrete decimal witness, finite-return-to-cycle implication, formal solver equivalence, N76 exclusion, or conclusion about196 is supplied.
+For the fixed imported rec0/W20 exterior, six-phase V3 inner band, centre C(t), 和 trims (1,1,1,pC(t)), proves exact natural-phase reuse modulo24 和 every non-junction original MovingWall check for every finite source junction with coefficients at most18. Original mwedgeOK acceptance is equivalent to the complete junction splice equation. Any72-phase junction sequence satisfying the72 splices, source bounds, 和 literal J72=J0 closure passes original mwcycleOK with length72, sumA144, sumK150, minA=minK2, outer gain0 和 inner gain6. Original all-time soundness then proves positive ordinary base10 Lychrel seeds for all counters a,k>=2, including(2,2). No returning junction sequence, concrete decimal witness, finite-return-to-cycle implication, formal solver equivalence, N76 exclusion, or conclusion about196 is supplied.
 
 **Endpoint registry:** [lean/registry.d/V3JunctionClosure.json](<../lean/registry.d/V3JunctionClosure.json>). **Modules:** 3. **Endpoint registrations:** 18.
 
@@ -5072,7 +4548,7 @@ Lean-compiled and officially kernel-replayed specialization. For every junction 
 
 ## V3PostRefillContinuation
 
-**registered-result** — Source-compatible five-edge continuation and complete two-cut core obstruction
+**registered-result** — Source-compatible five-edge continuation 和 complete two-cut core obstruction
 
 The actual canonical phase0 core and linked LEFT packet are derived from the prior reached source. Five complete original edges at s+4 through s+8 share identical whole junctions, for all a<=7, bounded P with U(s).IsPrefix P and s mod6=0. Both physical odd LEFT ports follow from that same finite source reserve. The exact absorbed cap has nine coefficients; the following even edge retains the actual packet and terminal10 source. Ordinary step-by-step identities and nonpalindromic sources retain all actual counter equations and guards. Separately the actual phase1 core cannot end9,10; every complete opposed phase0/1 recut from nextCore(a) to any G(b) is impossible, for arbitrary natural neutral/tile cuts. No replenished source reserve, longer-return exclusion, infinite decimal orbit, or196 verdict.
 
@@ -5084,9 +4560,9 @@ The actual canonical phase0 core and linked LEFT packet are derived from the pri
 
 ## V3RefillCompatibility
 
-**registered-result** — General refund cuts, direct-return exclusion and actual prefix ports
+**registered-result** — General refund cuts, direct-return exclusion 和 actual prefix ports
 
-Classify the next two actual cap cuts for every refund parameter, retaining arbitrary natural tile/neutral cut counts. Width9 forces a unique cap shape and exact original-word ledgers. Two direct producer transitions into the full gauge fibre require target parameter0/1/4/5, but the forced forward source matches none: a tail/head contradiction excludes all incoming parameters. The four-original-splice consequence allows arbitrary first2 cuts but direct final2 cuts, with all actual prefix carries and ledgers explicit. Source-derived head17 ancestry and head17/head18 producer LEFT high carry are proved. Reached full/weak refill output expressions force the next actual middle carry1. No arbitrary final2 recut exclusion, closed source-return relation, all-time witness, or196 verdict.
+Classify the next two actual cap cuts for every refund parameter, retaining arbitrary natural tile/neutral cut counts. Width9 forces a unique cap shape 和 exact original-word ledgers. Two direct producer transitions into the full gauge fibre require target parameter0/1/4/5, but the forced forward source matches none: a tail/head contradiction excludes all incoming parameters. The four-original-splice consequence allows arbitrary first2 cuts but direct final2 cuts, with all actual prefix carries 和 ledgers explicit. Source-derived head17 ancestry 和 head17/head18 producer LEFT high carry are proved. Reached full/weak refill output expressions force the next actual middle carry1. No arbitrary final2 recut exclusion, closed source-return relation, all-time witness, or196 verdict.
 
 **Endpoint registry:** [lean/registry.d/V3RefillCompatibility.json](<../lean/registry.d/V3RefillCompatibility.json>). **Modules:** 11. **Endpoint registrations:** 21.
 
@@ -5096,9 +4572,9 @@ Classify the next two actual cap cuts for every refund parameter, retaining arbi
 
 ## V3RefillDomain
 
-**registered-result** — Full-fibre original inverse and actual prefix-domain ports
+**registered-result** — Full-fibre original inverse 和 actual prefix-domain ports
 
-The entire bounded gauge refund fibre has a complete symbolic phase5 precursor classification with recursively forced carries and actual RIGHT port. A complete original correlated odd splice with actual prefix opposition and explicit equal-neutral/equal-prefix-length ledger forces that width9 classification and its actual LEFT port. The accepted four-splice remainder domain is equivalent to the original Boolean edge checks for every bounded prefix A, with an ordinary decimal interpretation. The actual head18 branch forces source ancestry and correlated neighbor16..18; this derived class supplies the next physical odd LEFT port, leaving the actual RIGHT low exit zero as an exact condition. No phase4 producer classification, returned source domain, persistent invariant, sustainable counter cycle, all-time decimal witness, or196 verdict is supplied.
+The entire bounded gauge refund fibre has a complete symbolic phase5 precursor classification with recursively forced carries 和 actual RIGHT port. A complete original correlated odd splice with actual prefix opposition 和 explicit equal-neutral/equal-prefix-length ledger forces that width9 classification 和 its actual LEFT port. The accepted four-splice remainder domain is equivalent to the original Boolean edge checks for every bounded prefix A, with an ordinary decimal interpretation. The actual head18 branch forces source ancestry 和 correlated neighbor16..18; this derived class supplies the next physical odd LEFT port, leaving the actual RIGHT low exit zero as an exact condition. No phase4 producer classification, returned source domain, persistent invariant, sustainable counter cycle, all-time decimal witness, or196 verdict is supplied.
 
 **Endpoint registry:** [lean/registry.d/V3RefillDomain.json](<../lean/registry.d/V3RefillDomain.json>). **Modules:** 6. **Endpoint registrations:** 11.
 
@@ -5156,9 +4632,9 @@ Exact phase5 source production for two specified representatives of the coeffici
 
 ## V3RefillSupply
 
-**registered-result** — Exact original buffer supply, complete-word reframing and four-cut return obstruction
+**registered-result** — Exact original buffer supply, complete-word reframing 和 four-cut return obstruction
 
-Both original post-refill splices imply an exact complementary-buffer supply equation for every permitted moving cut, deriving intermediate bounds/opposition. A source suffix14,14 supplies the required buffer through actual complete normalization exits. The zero-trim two-edge construction gives original checker acceptance and ordinary steps under actual LEFT conditions; complete-word reframing shows every permitted first-pair outcome has the same canonical six-coefficient cap at the restored inner count. All subsequent two opposed moving cuts are incompatible with the full gauge source, for independent parameters<=7 and arbitrary natural cut counts. A four-original-splice adapter derives every cap cut from whole words with actual later opposition, source bounds, even reserves and neutral/prefix ledgers. No persistent suffix, longer-return exclusion, accepted cycle, all-time decimal witness, or196 verdict.
+Both original post-refill splices imply an exact complementary-buffer supply equation for every permitted moving cut, deriving intermediate bounds/opposition. A source suffix14,14 supplies the required buffer through actual complete normalization exits. The zero-trim two-edge construction gives original checker acceptance 和 ordinary steps under actual LEFT conditions; complete-word reframing shows every permitted first-pair outcome has the same canonical six-coefficient cap at the restored inner count. All subsequent two opposed moving cuts are incompatible with the full gauge source, for independent parameters<=7 和 arbitrary natural cut counts. A four-original-splice adapter derives every cap cut from whole words with actual later opposition, source bounds, even reserves 和 neutral/prefix ledgers. No persistent suffix, longer-return exclusion, accepted cycle, all-time decimal witness, or196 verdict.
 
 **Endpoint registry:** [lean/registry.d/V3RefillSupply.json](<../lean/registry.d/V3RefillSupply.json>). **Modules:** 11. **Endpoint registrations:** 20.
 
@@ -5168,9 +4644,9 @@ Both original post-refill splices imply an exact complementary-buffer supply equ
 
 ## V3ReturnContract
 
-**registered-result** — Actual remainder acceptance and original-word return obstructions
+**registered-result** — Actual remainder acceptance 和 original-word return obstructions
 
-The four original producer/refill splices from a bounded prefix 2::A hold exactly when two carries computed from the complete successor remainders sum to at most1. Four further original splices with bounded source junctions and minimum length2 force that sum to equal1. An immediate two-cut return from the actual a=5 output G5 to the displayed producer is impossible; four opposed cuts cannot return G5 to any gauge refill source. The original-word adapters retain actual outside-prefix carry conditions, neutral reserves, and prefix-size ledgers. The generic prefix projection is extracted from earlier private proofs. These are necessary conditions and scoped return obstructions, not a preserved source domain, an accepted cycle, an all-time decimal witness, or a decision about196.
+The four original producer/refill splices from a bounded prefix 2::A hold exactly when two carries computed from the complete successor remainders sum to at most1. Four further original splices with bounded source junctions 和 minimum length2 force that sum to equal1. An immediate two-cut return from the actual a=5 output G5 to the displayed producer is impossible; four opposed cuts cannot return G5 to any gauge refill source. The original-word adapters retain actual outside-prefix carry conditions, neutral reserves, 和 prefix-size ledgers. The generic prefix projection is extracted from earlier private proofs. These are necessary conditions 和 scoped return obstructions, not a preserved source domain, an accepted cycle, an all-time decimal witness, or a decision about196.
 
 **Endpoint registry:** [lean/registry.d/V3ReturnContract.json](<../lean/registry.d/V3ReturnContract.json>). **Modules:** 9. **Endpoint registrations:** 19.
 
@@ -5180,9 +4656,9 @@ The four original producer/refill splices from a bounded prefix 2::A hold exactl
 
 ## V3SourceConnection
 
-**registered-result** — Full-fibre source attainment, exact cuts, and physical LEFT-buffer repair
+**registered-result** — Full-fibre source attainment, exact cuts, 和 physical LEFT-buffer repair
 
-A symbolic phase4 producer reaches an a=5 full-fibre refund source through actual cap transforms and genuine RIGHT ports. Complete original-splice interfaces retain the actual odd LEFT port. Literal regrouping charges both neutral copies and every complementary tile; an odd zero trim consumes its matching buffer. A single final guard supports exact weak-buffer transport and refill repair. An existing rec0 source-band head discharges the actual odd LEFT port for one published buffered gauge pair. No returning RIGHT class, persistent outer-head domain, nondepleting stock cycle, all-time decimal witness, or196 decision is supplied. A stock bookkeeping identity follows from literal cap lengths, both guarded counter equations, and the centre clock; it assumes no accepted edge. The joined producer/refill block states four complete raw splices with trims2,0,2,1 and neutral counts q+2,q+1,q+1,q,q; both actual odd LEFT ports remain explicit. The concrete P=[2],t4 family satisfies the two actual odd ports, while its returned head18 differs from U8 head17. Broader correlated classes remain open. The concrete family gives four original MovingWall edges, four nonpalindromic ordinary decimal sources, and the exact fourth ordinary iterate, with a,k>=2, fixed outer count a, and inner counts k,k+1,k,k+2,k+2. No all-time return is asserted.
+A symbolic phase4 producer reaches an a=5 full-fibre refund source through actual cap transforms 和 genuine RIGHT ports. Complete original-splice interfaces retain the actual odd LEFT port. Literal regrouping charges both neutral copies 和 every complementary tile; an odd zero trim consumes its matching buffer. A single final guard supports exact weak-buffer transport 和 refill repair. An existing rec0 source-band head discharges the actual odd LEFT port for one published buffered gauge pair. No returning RIGHT class, persistent outer-head domain, nondepleting stock cycle, all-time decimal witness, or196 decision is supplied. A stock bookkeeping identity follows from literal cap lengths, both guarded counter equations, 和 the centre clock; it assumes no accepted edge. The joined producer/refill block states four complete raw splices with trims2,0,2,1 and neutral counts q+2,q+1,q+1,q,q; both actual odd LEFT ports remain explicit. The concrete P=[2],t4 family satisfies the two actual odd ports, while its returned head18 differs from U8 head17. Broader correlated classes remain open. The concrete family gives four original MovingWall edges, four nonpalindromic ordinary decimal sources, and the exact fourth ordinary iterate, with a,k>=2, fixed outer count a, and inner counts k,k+1,k,k+2,k+2. No all-time return is asserted.
 
 **Endpoint registry:** [lean/registry.d/V3SourceConnection.json](<../lean/registry.d/V3SourceConnection.json>). **Modules:** 9. **Endpoint registrations:** 34.
 
@@ -5276,7 +4752,7 @@ The original capsB predicate implies that the actual outer coefficient at index2
 
 ## W20Outer51Downstream
 
-**registered-result** — Actual phase50 prefix exclusions, conditional phase49 high carry, and limited-relation witnesses
+**registered-result** — Actual phase50 prefix exclusions, conditional phase49 high carry, 和 limited-relation witnesses
 
 Original accepted caps exclude phase50 prefixes [0,13,5], [0,13,14], [0,17,10] and outer third coefficient5 at independent offsets0/80/160, using the accepted actual OuterThird51 theorem. Phase49 third2 conditionally forces the same actual highCarry after three coefficients to zero. A closed retained-edge witness shows why the weaker relation does not exclude third2. No frozen-mask premise, global third10/14 exclusion, cap witness, or P196 decision. A separate original partial-edge witness shows that the explicit proposed head/second-coordinate domains plus successor third not9 do not alone exclude source third5.
 
@@ -5314,7 +4790,7 @@ Eight explicit 240-edge traces satisfy only the coherent three-column projection
 
 **registered-result** — Complete paired end blocks in W20 joint physical-charge support
 
-Accepted clock-zero edge, actual source charge, fitting eight-field masks and actual prefix/suffix membership select ONE complete block pair whose44-state supports preserve every actual field. Specific outer/inner table certificates and SAT serialization are separate.
+Accepted clock-zero edge, actual source charge, fitting eight-field masks 和 actual prefix/suffix membership select ONE complete block pair whose44-state supports preserve every actual field. Specific outer/inner table certificates 和 SAT serialization are separate.
 
 **Endpoint registry:** [lean/registry.d/W20PairedEndSupport.json](<../lean/registry.d/W20PairedEndSupport.json>). **Modules:** 1. **Endpoint registrations:** 4.
 
@@ -5388,7 +4864,7 @@ Reuses saved4/3/2-cell forward domains at27 independently indexed actual rows. E
 
 **registered-result** — Actual temporal tuples after seven proven prefix exclusions
 
-Necessary source/carry/target relations filtered at both actual endpoints by the seven prefix exclusions. All24 original edges, correct moving crop, actual high carry and both X/H assignment premises remain. No new census, serialized encoder theorem, cap witness or P196 decision.
+Necessary source/carry/target relations filtered at both actual endpoints by the seven prefix exclusions. All24 original edges, correct moving crop, actual high carry 和 both X/H assignment premises remain. No new census, serialized encoder theorem, cap witness or P196 decision.
 
 **Endpoint registry:** [lean/registry.d/W20PrefixWindowRefined.json](<../lean/registry.d/W20PrefixWindowRefined.json>). **Modules:** 2. **Endpoint registrations:** 6.
 
@@ -5422,7 +4898,7 @@ For an actual capsB23 collection satisfying the exact frozen row239 DomainsFit p
 
 ## W20SavedFiveCuts
 
-**registered-result** — Seven actual prefix exclusions, coefficient cuts and low carries
+**registered-result** — Seven actual prefix exclusions, coefficient cuts 和 low carries
 
 Seven retained projected tuples at49,50,52,53 are impossible for original capsB at all three independent offsets. Actual fourth/fifth coefficients, shared intermediate rows and actual suffix carries are retained. Fifteen value exclusions on twelve actual coefficient IDs follow from existing Forward domains. The width23 Boolean consumer retains AssignmentAgrees. No full saved5 graph certificate, serializer proof, head9 exclusion, cap witness or P196 decision. The actual low carry after the third phase49 coefficient is zero at all three offsets, independently of snapshot masks; its Boolean wrapper retains LowAssignmentAgrees.
 
