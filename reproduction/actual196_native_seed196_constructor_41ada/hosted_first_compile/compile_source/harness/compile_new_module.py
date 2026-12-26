@@ -22,7 +22,7 @@ def mirror_file(source,target):
         return {"status":"PENDING","path":str(target),"errno":e.errno,"message":str(e)}
 def protected_snapshot(target):
     rp=ROOT/"native_seed196_constructor/first_compile/accepted_imports.json"
-    if sha(rp)!="619c4a81afbc6cb644b68a8b255b7fb2e6e43e5c65eaf05e3f597d5d0a9e2782":raise RuntimeError("accepted import receipt pin")
+    if sha(rp)!="8a43b46b5eebc0568206d94ca30bb253f1c0068c00159c1ee499062a1d54b0f0":raise RuntimeError("accepted import receipt pin")
     data=json.loads(rp.read_bytes())
     if data["schema"]!="p196-native-seed196-constructor-accepted-imports-v1" or data["status"]!="FROZEN_EXACT_ACCEPTED_SOURCE_OBJECT_IMPORTS" or data["accepted_dependency_modules"]!=30 or data["target_closure_modules"]!=31:raise RuntimeError("accepted import receipt scope")
     if sha(LEAN)!="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023":raise RuntimeError("compiler pin")
@@ -34,12 +34,12 @@ def protected_snapshot(target):
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("changed import: "+str(p))
         checked[str(p)]=row["sha256"]
     extra_path=ROOT/"native_seed196_constructor/first_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="7e7cd2819564afa6cbcbe463dfbca3f4681bdd5f3fb864d8ce51169ae6e681fc":raise RuntimeError("constructor execution input pin")
+    if sha(extra_path)!="fce75d1d1cf2f938dcdbdd0382c29315b7b0dc18698e38e2012b78c3b92e4804":raise RuntimeError("constructor execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_ACCEPTED_IMPORTS_ONLY" or extra["dependency_count"]!=30 or extra["complete_closure_count"]!=31:raise RuntimeError("constructor import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed constructor source changed")
     rows=extra["protected_files"]
-    if len(rows)!=67 or len({row["path"] for row in rows})!=67:raise RuntimeError("constructor protection count")
+    if len(rows)!=71 or len({row["path"] for row in rows})!=71:raise RuntimeError("constructor protection count")
     for row in rows:
         p=pathlib.Path(row["path"])
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("constructor accepted input changed: "+str(p))

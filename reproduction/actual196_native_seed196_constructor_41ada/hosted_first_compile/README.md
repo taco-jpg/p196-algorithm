@@ -1,0 +1,9 @@
+# Seed196Constructor elaboration repair 1: source-only compile preparation
+
+This packet is a changed-source child of the original activated head `25ec4e016a203ad96254b12afb32f836992ee3a5`. It binds repaired Lean source `557f1c62e12dbb2dc7413dd61cdc141b9b6fcc34d63812436bb2447731b1a2e2` and the genuine repair-specific source/API review. The original failed source, input declarations, receipt, compiler log and closed intake remain separate immutable history. No successful original object or endpoint acceptance is claimed.
+
+The 30 accepted source/object pairs and 31-module target closure are unchanged. The 71 precompile protected paths contain the 60 pair files, two tool files, five current evidence files and four preserved original-failure files; compilation adds only the changed target source for 72 protections. Three current owned metadata paths now describe the repaired source and peer. Their prior payloads remain in the complete original operations history.
+
+The same 60-second, 8-GiB, one-thread, 262144-KiB stack boundary remains. The immutable checkout has exactly 41 Git payloads. Existing provider identity gates, read-only permissions, HTTP stop behavior, restoration mechanics, compiler isolation and original diagnostics remain. All 20 actual dispatch hash selectors, including `original_failure_contract_sha256`, are derived from the coordinator and enumerated in the review request.
+
+The diagnostic producer, workflow and 23-role decoder bytes are unchanged. A future use must bind the decoder to the new exact source/run/job. The coordinator requires fresh runtime and staging roots, so no old stage or source is replayed. Root owns final operations acceptance, activation and original intake. This preparation invoked no target, restorer, compiler, checker, decoder, proof, original log, archive or workflow.
