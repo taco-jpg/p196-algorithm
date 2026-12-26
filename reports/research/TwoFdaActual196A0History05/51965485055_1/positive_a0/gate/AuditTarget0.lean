@@ -1,0 +1,3 @@
+import P196.Actual196AZeroTagTwoFourteenInterface
+#print axioms Actual196AZeroTagTwoFourteenClock.follow_cons
+#print axioms Actual196AZeroTagTwoFourteenClock.certificate_mem

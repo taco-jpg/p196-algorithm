@@ -1,0 +1,4 @@
+import P196.Actual196SmallPairPredecessors
+#print axioms Actual196SmallPairPredecessors.source_pair_mem
+#print axioms Actual196SmallPairPredecessors.canonical_late_width
+#print axioms Actual196SmallPairPredecessors.actual_pair_before

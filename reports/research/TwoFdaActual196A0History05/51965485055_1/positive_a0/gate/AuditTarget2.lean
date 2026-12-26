@@ -1,0 +1,3 @@
+import P196.Actual196TagTwoLastPairPredecessors
+#print axioms Actual196TagTwoLastPairPredecessors.source_pair_mem
+#print axioms Actual196TagTwoLastPairPredecessors.actual_pair_before
