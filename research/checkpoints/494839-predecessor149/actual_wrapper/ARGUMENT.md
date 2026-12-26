@@ -1,0 +1,13 @@
+# Actual five-root cut: source-only argument
+
+The module Terminal22FiveRowJointCut retains the five exact phase22 prefixes in root's frozen finite index 346e288c8e35fae5f02c794536214395473642b8. Its public direct consumer requires actual phase22 prefix membership, the conditional fifth-seed carry disjunction, the exact phase27 seven-prefix, and phase36 fifth13, all from the same caps, rows and base.
+
+The actual phase22 tail excludes width12 for every seed. The five last coefficients are 10, 1, 10, 3 and 15, whereas the allowed base offsets give scalar phase22 values 2, 8 and 14. Thus the width12 lower bound strengthens to width13 before any strict interior five-row call.
+
+The initial actual 22→23 edge instantiates root's five seed certificates with the actual inward carries at phases22,23,24,25. Seed4 additionally consumes H23(12)=1 or H24(12)=1. Fourteen generic five-row calls then advance phases23,25,...,49 to51, preserving all three actual carried bits. Each call uses extendedCellB with extended_cell_closed and all four actual target guards. The exact old guard blocks24..53 are reused from source66900, including global phase45 restrictions, all established terminal profiles45..53, and the phase53 pair domain. Empty51 closes the contradiction.
+
+The original LOW/N12 public theorem preserves all fifteen original binders, including width>=12 and phase36 fifth13. It derives phase27 internally from the original Phase27Guard theorem. Scaffold supplies the actual phase22 prefix. Only the fifth parameter case uses the existing incoming (10,1,3,15) supplier, with its actual Q21 prefix and actual K/x/y values, to derive the required H23-or-H24 disjunction. No public h27 or new carry premise is introduced.
+
+This packet contains source text, all ten declaration/type/body records, eighty complete called APIs, exact section assembly and a metadata-only 303-node import closure. The closure distinguishes 144 inherited original-record entries from 159 other source-record entries; it is not a proposed native invocation cohort. Those source records retain their own precise pending or original-PASS qualifications. No original object was read, installed or rebuilt.
+
+Author static checks are separate from independent review. Root's independent peers of authored46e and generic e20e are retained as dependency evidence. Root owns the independent review of this new source. The source, its new finite dependencies and any pending suppliers remain NOT_INVOKED unless a separate original native receipt establishes otherwise. No model, selector, transition, finite predicate or Lean execution occurred during this assembly.
