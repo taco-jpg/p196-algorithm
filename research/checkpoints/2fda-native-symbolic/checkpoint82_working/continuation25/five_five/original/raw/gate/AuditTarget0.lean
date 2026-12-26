@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkFiveFiveTwoCrop
+#print axioms NeutralNineCap.EightBulkFiveFiveTwoCrop.returning_five_five_two_crop
+#print axioms NeutralNineCap.EightBulkFiveFiveTwoCrop.returning_three_fives_crop_routes
