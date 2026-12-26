@@ -1,0 +1,371 @@
+name: Scoped retirement preflight maintenance verification
+
+on:
+  push:
+    branches:
+      - maintenance/aaec-retirement-reconciliation-preflight-tests-01
+
+permissions:
+  contents: read
+
+concurrency:
+  group: focused-retirement-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  focused-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONOPTIMIZE: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Create private evidence directory
+        id: initialize
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, stat
+          from pathlib import Path
+          if os.environ.get("GITHUB_ACTIONS") != "true":
+              raise RuntimeError("Actual GitHub Actions is required")
+          if os.environ.get("GITHUB_REPOSITORY") != "taco-jpg/p196-algorithm":
+              raise RuntimeError("Repository differs")
+          if os.environ.get("GITHUB_REF") != "refs/heads/maintenance/aaec-retirement-reconciliation-preflight-tests-01":
+              raise RuntimeError("Only the explicit isolated test branch is admitted")
+          run_id, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+          if not run_id.isdigit() or not attempt.isdigit():
+              raise RuntimeError("Invalid provider run identity")
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          if not temporary.is_absolute() or temporary != temporary.resolve():
+              raise RuntimeError("Runner temporary directory must be real and absolute")
+          if not stat.S_ISDIR(temporary.lstat().st_mode):
+              raise RuntimeError("Runner temporary directory is not a directory")
+          evidence = temporary / ("p196-retirement-pause-tests-" + run_id + "-" + attempt)
+          evidence.mkdir(mode=0o700)
+          observed = evidence.lstat()
+          if observed.st_uid != os.getuid() or stat.S_IMODE(observed.st_mode) != 0o700:
+              raise RuntimeError("Evidence ownership or mode differs")
+          value = {"schema": "p196.retirement-pause.focused-tests.v1.initialization",
+                   "status": "EVIDENCE_DIRECTORY_CREATED_TESTS_NOT_YET_RUN",
+                   "provider": {key: os.environ[key] for key in
+                       ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_REF")}}
+          raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+          fd = os.open(evidence / "initialization.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+          with os.fdopen(fd, "wb") as stream:
+              stream.write(raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+
+      - name: Check out the exact test controller
+        id: checkout
+        timeout-minutes: 2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: isolated-control
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      - name: Check out the exact full maintenance source
+        id: source_checkout
+        timeout-minutes: 10
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 6905077940dae2856d2348ea9e6a82b620b6eac4
+          path: maintenance-source
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      - name: Authenticate sources and run exactly 31 plus 21 focused tests
+        id: focused
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, hashlib, os, stat, sys
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "isolated-control"
+          if root != root.resolve():
+              raise RuntimeError("Checkout path must be real")
+          expected = {
+              "controls/retirement-pause-tests/run_tests.py": (22323, "8b5e0d79db1ae0823ceca09f411950fb8b7e589188e1d74bf1cb2c0e6130be83", "ff25cf800b533cd881acf9c8329f9259e212ac43"),
+              "controls/retirement-pause-tests/source-manifest.json": (10175, "a063a08307ea29e0add45dc497a5200d0e3215182335c3f6c657b1163630c70b", "cd6e83e6057414ee1eeee6142cbb01bbae38cd28"),
+          }
+          for name, identity in expected.items():
+              path = root / name
+              prior = path.lstat()
+              if not stat.S_ISREG(prior.st_mode) or stat.S_IMODE(prior.st_mode) != 0o644:
+                  raise RuntimeError("Unexpected bootstrap source type or mode")
+              fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+              with os.fdopen(fd, "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  raw = stream.read(identity[0] + 1)
+                  final = os.fstat(stream.fileno())
+              stable = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mode, value.st_mtime_ns, value.st_ctime_ns)
+              if not stable(prior) == stable(opened) == stable(final) == stable(path.lstat()):
+                  raise RuntimeError("Bootstrap source changed during read")
+              actual = (len(raw), hashlib.sha256(raw).hexdigest(),
+                        hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+              if actual != identity:
+                  raise RuntimeError("Bootstrap source identity differs")
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          evidence = Path(os.environ["RUNNER_TEMP"]) / ("p196-retirement-pause-tests-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
+          runner = root / "controls/retirement-pause-tests/run_tests.py"
+          os.execv(sys.executable, [sys.executable, "-I", "-B", str(runner),
+                                   "--root", str(root), "--evidence", str(evidence)])
+          PY
+
+      - name: Run every maintenance test and unchanged canonical metadata gate
+        id: maintenance
+        timeout-minutes: 42
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, hashlib, os, stat, sys
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "isolated-control"
+          if root != root.resolve():
+              raise RuntimeError("Checkout path must be real")
+          expected = {
+              "controls/retirement-pause-tests/run_maintenance.py": (27702, "36d7e21f4f2a71b1812df1db5d5a99e8df299d9348b2231d14051230b4f29d04", "2a5297a2fb619663c0de5e0e3d4e81645cdbe31b"),
+              "controls/retirement-pause-tests/maintenance-manifest.json": (96203, "ec11f2ee940274c68c313e6769487b2cb5dea912ad2c2a57ab2d22844ae8878d", "a3275d704a3cdc6bf1fc09018d4044b11b6bacf4"),
+          }
+          for name, identity in expected.items():
+              path = root / name
+              prior = path.lstat()
+              if not stat.S_ISREG(prior.st_mode) or stat.S_IMODE(prior.st_mode) != 0o644:
+                  raise RuntimeError("Unexpected bootstrap source type or mode")
+              fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+              with os.fdopen(fd, "rb") as stream:
+                  opened = os.fstat(stream.fileno())
+                  raw = stream.read(identity[0] + 1)
+                  final = os.fstat(stream.fileno())
+              stable = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mode, value.st_mtime_ns, value.st_ctime_ns)
+              if not stable(prior) == stable(opened) == stable(final) == stable(path.lstat()):
+                  raise RuntimeError("Bootstrap source changed during read")
+              actual = (len(raw), hashlib.sha256(raw).hexdigest(),
+                        hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
+              if actual != identity:
+                  raise RuntimeError("Bootstrap source identity differs")
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          evidence = Path(os.environ["RUNNER_TEMP"]) / ("p196-retirement-pause-tests-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
+          runner = root / "controls/retirement-pause-tests/run_maintenance.py"
+          source = Path(os.environ["GITHUB_WORKSPACE"]) / "maintenance-source"
+          os.execv(sys.executable, [sys.executable, "-I", "-B", str(runner),
+                                   "--root", str(source), "--evidence", str(evidence)])
+          PY
+
+      - name: Retain actual GitHub step outcomes
+        id: outcomes
+        if: ${{ always() }}
+        timeout-minutes: 1
+        shell: bash
+        env:
+          INITIALIZE_OUTCOME: ${{ steps.initialize.outcome }}
+          CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
+          FOCUSED_OUTCOME: ${{ steps.focused.outcome }}
+          SOURCE_CHECKOUT_OUTCOME: ${{ steps.source_checkout.outcome }}
+          MAINTENANCE_OUTCOME: ${{ steps.maintenance.outcome }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, stat
+          from pathlib import Path
+          evidence = Path(os.environ["RUNNER_TEMP"]) / ("p196-retirement-pause-tests-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
+          observed = evidence.lstat()
+          if evidence != evidence.resolve() or not stat.S_ISDIR(observed.st_mode) or observed.st_uid != os.getuid() or stat.S_IMODE(observed.st_mode) != 0o700:
+              raise RuntimeError("Evidence directory identity is unsafe")
+          value = {"schema": "p196.retirement-pause.focused-tests.v1.provider-step-outcomes",
+                   "initialize": os.environ["INITIALIZE_OUTCOME"],
+                   "checkout": os.environ["CHECKOUT_OUTCOME"],
+                   "focused": os.environ["FOCUSED_OUTCOME"],
+                   "source_checkout": os.environ["SOURCE_CHECKOUT_OUTCOME"],
+                   "maintenance": os.environ["MAINTENANCE_OUTCOME"],
+                   "this_step_later_os_exit": None,
+                   "upload_outcome": None,
+                   "qualification": "These are provider step outcomes; actual child return codes are retained separately."}
+          raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+          fd = os.open(evidence / "provider-step-outcomes.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+          with os.fdopen(fd, "wb") as stream:
+              stream.write(raw)
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+
+      - name: Export fixed original evidence to the terminal log
+        id: terminal_evidence
+        if: ${{ always() }}
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import base64, hashlib, json, os, stat
+          from pathlib import Path
+          MEMBERS = (
+              "initialization.json", "provider-step-outcomes.json", "run/preflight.json",
+              "run/retirement/command.json", "run/retirement/discovery.json",
+              "run/retirement/stdout.raw", "run/retirement/stderr.raw",
+              "run/retirement/test-result.json", "run/retirement/outcome.json",
+              "run/reconciliation/command.json", "run/reconciliation/discovery.json",
+              "run/reconciliation/stdout.raw", "run/reconciliation/stderr.raw",
+              "run/reconciliation/test-result.json", "run/reconciliation/outcome.json",
+              "run/result.json",
+              "maintenance/preflight.json",
+              "maintenance/catalog_write/command.json",
+              "maintenance/catalog_write/stdout.raw",
+              "maintenance/catalog_write/stderr.raw",
+              "maintenance/catalog_write/stage-result.json",
+              "maintenance/catalog_write/outcome.json",
+              "maintenance/full_suite/command.json",
+              "maintenance/full_suite/stdout.raw",
+              "maintenance/full_suite/stderr.raw",
+              "maintenance/full_suite/stage-result.json",
+              "maintenance/full_suite/outcome.json",
+              "maintenance/catalog_check/command.json",
+              "maintenance/catalog_check/stdout.raw",
+              "maintenance/catalog_check/stderr.raw",
+              "maintenance/catalog_check/stage-result.json",
+              "maintenance/catalog_check/outcome.json",
+              "maintenance/references/command.json",
+              "maintenance/references/stdout.raw",
+              "maintenance/references/stderr.raw",
+              "maintenance/references/stage-result.json",
+              "maintenance/references/outcome.json",
+              "maintenance/checkpoints/command.json",
+              "maintenance/checkpoints/stdout.raw",
+              "maintenance/checkpoints/stderr.raw",
+              "maintenance/checkpoints/stage-result.json",
+              "maintenance/checkpoints/outcome.json",
+              "maintenance/preservation/command.json",
+              "maintenance/preservation/stdout.raw",
+              "maintenance/preservation/stderr.raw",
+              "maintenance/preservation/stage-result.json",
+              "maintenance/preservation/outcome.json",
+              "maintenance/language/command.json",
+              "maintenance/language/stdout.raw",
+              "maintenance/language/stderr.raw",
+              "maintenance/language/stage-result.json",
+              "maintenance/language/outcome.json",
+              "maintenance/changed_verifier/command.json",
+              "maintenance/changed_verifier/stdout.raw",
+              "maintenance/changed_verifier/stderr.raw",
+              "maintenance/changed_verifier/stage-result.json",
+              "maintenance/changed_verifier/outcome.json",
+              "maintenance/full_suite/discovery.json",
+              "maintenance/full_suite/full-suite-result.json",
+              "maintenance/changed_verifier/observed-verifier-state.json",
+              "maintenance/generated-index.json",
+              "maintenance/result.json",
+          )
+          FILE_LIMIT, TOTAL_LIMIT, CHUNK_BYTES = 1024 * 1024, 4 * 1024 * 1024, 3072
+          PREFIX = "P196_MAINTENANCE_TEST_EVIDENCE_V1 "
+          def emit(value):
+              print(PREFIX + json.dumps(value, sort_keys=True, separators=(",", ":")), flush=True)
+          def stable(value):
+              return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                      value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          def require(value):
+              if not value:
+                  raise RuntimeError("Unsafe or unstable fixed evidence input")
+          def read_member(temporary, evidence_name, member, used):
+              descriptors = []
+              try:
+                  directory = os.open(temporary, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                  descriptors.append(directory)
+                  for part in (evidence_name, *member.split("/")[:-1]):
+                      observed = os.fstat(directory)
+                      require(stat.S_ISDIR(observed.st_mode) and observed.st_uid == os.getuid())
+                      directory = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                          dir_fd=directory)
+                      descriptors.append(directory)
+                  observed = os.fstat(directory)
+                  require(stat.S_ISDIR(observed.st_mode) and observed.st_uid == os.getuid())
+                  leaf = member.split("/")[-1]
+                  prior = os.stat(leaf, dir_fd=directory, follow_symlinks=False)
+                  require(stat.S_ISREG(prior.st_mode) and prior.st_uid == os.getuid())
+                  if prior.st_size > FILE_LIMIT or used + prior.st_size > TOTAL_LIMIT:
+                      return {"status": "REJECTED", "reason": "FILE_OR_TOTAL_BYTE_LIMIT",
+                              "observed_bytes": prior.st_size}, None
+                  descriptor = os.open(leaf, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                                       dir_fd=directory)
+                  descriptors.append(descriptor)
+                  require(stable(os.fstat(descriptor)) == stable(prior))
+                  chunks, received = [], 0
+                  while received <= prior.st_size:
+                      block = os.read(descriptor, min(65536, prior.st_size + 1 - received))
+                      if not block:
+                          break
+                      chunks.append(block)
+                      received += len(block)
+                  raw = b"".join(chunks)
+                  require(len(raw) == prior.st_size)
+                  require(stable(prior) == stable(os.fstat(descriptor))
+                          == stable(os.stat(leaf, dir_fd=directory, follow_symlinks=False))
+                          == stable((temporary / evidence_name / member).lstat()))
+                  pin = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                         "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                         "mode": format(stat.S_IMODE(prior.st_mode), "04o")}
+                  return {"status": "PRESENT", "identity": pin}, raw
+              except FileNotFoundError:
+                  return {"status": "ABSENT"}, None
+              except Exception as exc:
+                  return {"status": "REJECTED", "reason": "UNSAFE_OR_UNSTABLE_READ",
+                          "error_type": type(exc).__name__, "errno": getattr(exc, "errno", None)}, None
+              finally:
+                  for descriptor in reversed(descriptors):
+                      os.close(descriptor)
+          emit({"kind": "BEGIN", "members": list(MEMBERS), "file_limit": FILE_LIMIT,
+                "total_limit": TOTAL_LIMIT, "chunk_bytes": CHUNK_BYTES,
+                "qualification": "Original bytes only; absent files are not reconstructed."})
+          try:
+              temporary = Path(os.environ["RUNNER_TEMP"])
+              run_id, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+              require(temporary.is_absolute() and temporary == temporary.resolve())
+              require(run_id.isdigit() and attempt.isdigit())
+              evidence_name = "p196-retirement-pause-tests-" + run_id + "-" + attempt
+          except Exception as exc:
+              emit({"kind": "END", "status": "REJECTED_INVALID_EVIDENCE_ROOT",
+                    "error_type": type(exc).__name__, "actual_exported_bytes": 0})
+              raise SystemExit(1)
+          used, present, absent, rejected = 0, 0, 0, 0
+          for index, member in enumerate(MEMBERS):
+              record, raw = read_member(temporary, evidence_name, member, used)
+              if raw is None:
+                  absent += record["status"] == "ABSENT"
+                  rejected += record["status"] == "REJECTED"
+                  emit({"kind": "MEMBER", "index": index, "path": member, **record})
+                  continue
+              used += len(raw)
+              present += 1
+              count = (len(raw) + CHUNK_BYTES - 1) // CHUNK_BYTES
+              emit({"kind": "FILE_BEGIN", "index": index, "path": member,
+                    "encoding": "base64", "chunk_count": count, **record})
+              for chunk, offset in enumerate(range(0, len(raw), CHUNK_BYTES)):
+                  emit({"kind": "FILE_CHUNK", "index": index, "chunk": chunk, "offset": offset,
+                        "base64": base64.b64encode(raw[offset:offset + CHUNK_BYTES]).decode("ascii")})
+              emit({"kind": "FILE_END", "index": index, "path": member,
+                    "identity": record["identity"], "chunk_count": count})
+          emit({"kind": "END", "status": "COMPLETE_FIXED_MEMBER_OBSERVATION" if not rejected else "PARTIAL_REJECTED",
+                "present": present, "absent": absent, "rejected": rejected,
+                "actual_exported_bytes": used, "test_acceptance_claimed": False})
+          raise SystemExit(1 if rejected else 0)
+          PY
+
+      - name: Preserve complete maintenance evidence and generated catalog bytes
+        if: ${{ always() }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: retirement-preflight-focused52-full642-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-retirement-pause-tests-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
