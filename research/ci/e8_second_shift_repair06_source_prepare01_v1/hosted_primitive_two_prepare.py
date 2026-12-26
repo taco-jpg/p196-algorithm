@@ -1956,7 +1956,8 @@ def validate_primitive_plan(c, bundle, new):
          all(type(value) is int and value == 0 for value in second_packet["actions"].values()),
          "Second06 exact core correction, original102 or source-only boundary differs")
     need(second_history["schema"] == "e8-second-shift-memory-repair05-source-packet-v1" and
-         second_history["source"] == second_packet["baseline_source"] and
+         {key: second_history["source"][key] for key in ("git_blob", "sha256", "bytes")} == second_packet["baseline_source"] and
+         second_history["source"]["path"] == "source/" + second["module"].replace(".", "/") + ".lean" and
          second_packet["baseline_source_packet"] == specification["source_history"]["blocked_source05"]["packet"] and
          second_blocked["schema"] == "e8-second-shift-source05-independent-source-review-v1" and
          second_blocked["status"] == "BLOCKED_SOURCE_ONLY_UNCOMPILED_DO_NOT_ACTIVATE" and
