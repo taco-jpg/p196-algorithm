@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""Bindings for the fixed CertificateCompleteness / CheckedNumericCharacterization proof chain."""
+import hashlib
+import json
+import pathlib
+import re
+
+ROOT = pathlib.Path('/workspace/scratch/41adaf5a294f')
+D = ROOT / 'profile_numeric_certificate_chain/fixed_batch'
+B = ROOT / 'anchored_successor_normalization/native/lean'
+NAMES = ('ProfileCompactCertificateCompleteness', 'ProfileCheckedNumericCharacterization')
+COUNTS = (3, 1)
+COMPILER_SHA = '92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'
+CHECKER_SHA = '4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'
+HELPER_SHA = '6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+NUMERIC = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactNumericClause'
+NUMERIC_SOURCE_SHA = '396c21e61a45a61dd83653d2dac86168980e19267f67b09e250a467e86b42848'
+NUMERIC_OBJECT_SHA = 'bd8bd67c01460d02da556ec74a62217d0aa3c2eb12c2f52b75d347c13bd3ed77'
+NUMERIC_COMPILE_SHA = 'ddd04bc65345db60bb2411666c61ca28d6cf597fbfe78695d8dcd27b7f7c10d3'
+NUMERIC_STRICT_ACCEPTANCE_SHA = '95b82b2dacd6123ffc77dd24f7bc4a154f7dc5936cfa39132065140390a14b93'
+NUMERIC_ENDPOINTS = ['Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.negative_id_is_signed_negation', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_length', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_iff', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.checked_certificate_unreachable', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.checked_numeric_clause_valid', 'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.numeric_clause_rejects_reference']
+ALLOWED_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+
+def exact(left, right, message):
+    need(canonical(left) == canonical(right), message)
+
+def checked(path, pin, size=None):
+    need(path.is_file() and not path.is_symlink(), 'Regular pinned evidence required')
+    need(re.fullmatch('[0-9a-f]{64}', pin or '') is not None, 'Actual digest required')
+    need(size is None or (type(size) is int and path.stat().st_size == size), 'Exact evidence byte count')
+    need(sha(path) == pin, 'Original evidence digest')
+    return path
+
+def read(path, pin=None, size=None):
+    if pin is not None:
+        checked(path, pin, size)
+    def unique_pairs(pairs):
+        out = {}
+        for key, value in pairs:
+            need(key not in out, 'Duplicate JSON key')
+            out[key] = value
+        return out
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_pairs)
+
+def absolute(path):
+    p = pathlib.Path(path)
+    need(p.is_absolute() and p.is_relative_to(ROOT) and '..' not in p.parts, 'Owned absolute input path')
+    return p
+
+def relative(path):
+    p = pathlib.Path(path)
+    need(not p.is_absolute() and p.parts and '..' not in p.parts and '\\' not in path and p.as_posix() == path,
+         'Canonical relative evidence path')
+    return p
+
+def stage_dir(index):
+    need(type(index) is int and 0 <= index < 2, 'Only the two fixed stages')
+    return D / 'stages' / (str(index).zfill(2) + '_' + NAMES[index])
+
+def module_path(module, suffix):
+    need(module.startswith('P196.') and all(re.fullmatch('[A-Za-z0-9_]+', x) for x in module.split('.')),
+         'Pinned P196 module name')
+    return B.joinpath(*module.split('.')).with_suffix(suffix)
+
+def original_map(value):
+    out = {}
+    for name, pin in value.items():
+        p = pathlib.Path(name)
+        if not p.is_absolute():
+            p = ROOT / relative(name)
+        p = absolute(str(p))
+        need(str(p) not in out or out[str(p)] == pin, 'No conflicting protected aliases')
+        out[str(p)] = pin
+    return out
+
+def frozen_snapshot(rows):
+    out = {}
+    for row in rows:
+        p = absolute(row['path'])
+        checked(p, row['sha256'], row['bytes'])
+        need(str(p) not in out, 'Unique protected destinations')
+        out[str(p)] = row['sha256']
+    return out
+
+def authority():
+    package = D / 'prepared_source'
+    context = read(D / 'execution_context.json')
+    plan = read(package / 'plan.json', context['plan_sha256'])
+    manifest = read(package / 'source_manifest.json', context['source_manifest_sha256'])
+    review = read(package / 'execution_review.json', context['execution_review_sha256'])
+    need(plan['schema'] == 'p196-fixed-numeric-certificate-chain-first-batch-plan-v1' and
+         plan['status'] == 'BOUND_NUMERIC_CLAUSE_ACCEPTANCE_PENDING_ROOT_ACTIVATION', 'Actual base acceptance, never an inert plan')
+    need(review['status'] == 'PASS_FIXED_NUMERIC_CERTIFICATE_CHAIN_SOURCE_AND_EXECUTION_BOUNDARY' and
+         review['plan_sha256'] == context['plan_sha256'] and
+         review['source_manifest_sha256'] == context['source_manifest_sha256'] and
+         review['coordinator_sha256'] == sha(package / 'run_fixed_batch.py') and
+         review['runtime_actual_binding_authorized'] is True and
+         review['old_import_compiles'] == review['old_proof_replays'] == 0,
+         'Original independent fixed-batch execution authorization')
+    exact(review['fixed_modules'], list(NAMES), 'Only the two independently authorized new modules')
+    exact(review['endpoint_counts'], list(COUNTS), 'Exactly four fresh endpoint audits')
+    need(len(plan['stages']) == 2 and len(manifest['files']) == len({r['path'] for r in manifest['files']}),
+         'Fixed source manifest and stage count')
+    for row in manifest['files']:
+        checked(package / relative(row['path']), row['sha256'], row['bytes'])
+    for i, stage in enumerate(plan['stages']):
+        need(stage['index'] == i and stage['name'] == NAMES[i] and
+             stage['module'] == 'P196.FoldedDFAMonitor.AnchoredReachableOrder.' + NAMES[i] and
+             stage['endpoint_count'] == len(stage['endpoints']) == COUNTS[i] and
+             stage['accepted_dependency_count'] == 86 + i and stage['closure_count'] == 87 + i,
+             'Exact fixed stage identity and dependency count')
+        source = checked(package / 'sources' / (NAMES[i] + '.lean.txt'), stage['source_sha256'], stage['source_bytes'])
+        review_row = stage['source_review']
+        need(review_row is not None, 'Actual existing source/API review')
+        source_review = read(package / relative(review_row['path']), review_row['sha256'], review_row['bytes'])
+        need(source_review['status'] == review_row['status'], 'Exact independently reviewed source status')
+        direct = []
+        for line in source.read_text().splitlines():
+            if line.startswith('import '):
+                direct.extend(x for x in line.split('--', 1)[0].split()[1:] if x.startswith('P196.'))
+        expected = NUMERIC if i == 0 else plan['stages'][i - 1]['module']
+        exact(direct, [expected], 'Only the immediately preceding verified import')
+        checked(package / 'templates' / NAMES[i] / 'compile_new_module.py.template', stage['compile_template_sha256'])
+        checked(package / 'templates' / NAMES[i] / 'run_first_replay.py.template', stage['official_template_sha256'])
+    checked(package / 'batch_binding.py', plan['binding_guard_sha256'])
+    checked(package / 'replay_owned_module.py', HELPER_SHA)
+    return package, plan, context
+
+def _audit(raw, endpoints):
+    observed = {}
+    order = []
+    text = raw.decode("utf-8")
+    position = 0
+    pattern = re.compile(
+        r"\s*'([^'\r\n]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*")
+    while position < len(text):
+        match = pattern.match(text, position)
+        need(match is not None, "Unexpected fresh axiom-audit output")
+        name, values = match.groups()
+        need(name not in observed, "Duplicate axiom-audit endpoint")
+        axioms = [] if values is None else [v.strip() for v in values.split(",") if v.strip()]
+        need(len(axioms) == len(set(axioms)) and set(axioms) <= ALLOWED_AXIOMS,
+             "Unapproved or duplicate axiom")
+        observed[name] = axioms
+        order.append(name)
+        position = match.end()
+    need(order == endpoints, "Fresh axiom audit does not cover the exact ordered endpoints")
+    return observed
+
+
+def role_bytes(binding, role):
+    row = binding['roles'][role]
+    path = absolute(row['path'])
+    checked(path, row['sha256'], row['bytes'])
+    return path
+
+def check_official(module, closure, endpoints, receipt, invocation, kernel, audit, query):
+    need(receipt['status'] == invocation['status'] == 'PASS' and receipt['module'] == invocation['module'] == module,
+         'Genuine completed official receipt and wrapper invocation')
+    exact(receipt['before'], closure, 'Exact original same-object closure before')
+    exact(receipt['after'], closure, 'Exact original same-object closure after')
+    exact(invocation['expected_closure'], closure, 'Original invocation closure')
+    exact(receipt['endpoints'], endpoints, 'Exact ordered endpoint audit scope')
+    need(receipt['source_recompile'] is False and invocation['source_recompile'] is False and
+         invocation['accepted_import_replays'] == 0 and invocation['official_replays'] == 1 and
+         invocation['fresh_endpoint_audits'] == len(endpoints) and
+         receipt['address_space_limit_bytes'] == 8 * 1024**3 and receipt['timeout_per_step'] == 1200 and
+         receipt['compiler_sha256'] == COMPILER_SHA and receipt['checker_sha256'] == CHECKER_SHA,
+         'Unchanged same-object scope, tools, and limits')
+    exact(invocation['protected_before'], invocation['protected_after'], 'Original official protection equality')
+    steps = receipt['steps']
+    exact([s['stage'] for s in steps], ['official_kernel_replay', 'imported_axiom_audit'], 'Both official stages in order')
+    need(len(steps) == 2 and all(type(s['returncode']) is int and s['returncode'] == 0 for s in steps),
+         'Two actual successful processes')
+    need(sha(kernel) == steps[0]['log_sha256'] and sha(audit) == steps[1]['log_sha256'],
+         'Original replay and audit log digests')
+    need(kernel.read_text().strip() == 'replaying ' + module, 'Only the declared original module replayed')
+    expected_query = 'import ' + module + '\n' + '\n'.join('#print axioms ' + x for x in endpoints) + '\n'
+    need(query.read_text() == expected_query, 'Exact fresh imported audit query')
+    observed = _audit(audit.read_bytes(), endpoints)
+    exact(invocation['ordered_axiom_audit'], observed, 'Original ordered axiom result')
+    return observed
+
+def base_dependencies():
+    package, plan, context = authority()
+    row = plan['actual_numeric_acceptance']
+    need(row is not None, 'Actual independently accepted NumericClause is required')
+    binding = read(package / 'base_binding.json', row['binding_sha256'])
+    need(binding['status'] == 'BOUND_ACTUAL_ORIGINAL_NUMERIC_CLAUSE_FULL_ACCEPTANCE' and
+         binding['accepted_dependency_count'] == 86, 'No compiled-only or prospective dependency acceptance')
+    known = read(package / 'reference/known_85_import_inventory.json', plan['known_85_inventory_sha256'])
+    old = {r['module']: {'source': r['source_sha256'], 'object': r['object_sha256']} for r in known['modules']}
+    need(len(known['modules']) == len(old) == 85 and NUMERIC not in old, 'Exact retained accepted eighty-five')
+    primary_path = role_bytes(binding, 'primary')
+    primary = read(primary_path)
+    need(primary['status'] == 'PASS' and primary['module_count'] == primary['fresh_kernel_replays'] == 1 and
+         primary['fresh_endpoint_audits'] == 6 and ((type(primary['incomplete_modules']) is int and primary['incomplete_modules'] == 0) or (type(primary['incomplete_modules']) is list and primary['incomplete_modules'] == [])) and
+         primary['compiler_sha256'] == COMPILER_SHA and primary['checker_sha256'] == CHECKER_SHA,
+         'Actual NumericClause one-module six-endpoint acceptance')
+    exact(primary['accepted_module_pins'], old, 'NumericClause retains the exact accepted eighty-five')
+    need(len(primary['modules']) == 1, 'Only one original NumericClause target')
+    target = primary['modules'][0]
+    need(target['module'] == NUMERIC and target['source_sha256'] == NUMERIC_SOURCE_SHA and
+         target['object_sha256'] == NUMERIC_OBJECT_SHA and target['object_bytes'] == 391976 and
+         target['compile_receipt_sha256'] == NUMERIC_COMPILE_SHA,
+         'Unchanged original NumericClause source')
+    checked(module_path(NUMERIC, '.lean'), NUMERIC_SOURCE_SHA, 12883)
+    obj = checked(module_path(NUMERIC, '.olean'), target['object_sha256'], target['object_bytes'])
+    with obj.open('rb') as stream:
+        need(stream.read(5) == b'olean' and target['object_bytes'] >= 64, 'Actual accepted NumericClause object')
+    need(role_bytes(binding, 'source').read_bytes() == module_path(NUMERIC, '.lean').read_bytes() and
+         sha(role_bytes(binding, 'object')) == target['object_sha256'], 'Exact original source/object carriers')
+    old[NUMERIC] = {'source': NUMERIC_SOURCE_SHA, 'object': target['object_sha256']}
+    official_path = role_bytes(binding, 'official')
+    invocation_path = role_bytes(binding, 'invocation')
+    official, invocation = read(official_path), read(invocation_path)
+    need(invocation['official_receipt_sha256'] == sha(official_path), 'Original NumericClause wrapper-to-receipt binding')
+    check_official(NUMERIC, old, NUMERIC_ENDPOINTS, official, invocation,
+                   role_bytes(binding, 'kernel_log'), role_bytes(binding, 'audit_log'), role_bytes(binding, 'audit_query'))
+    need(target['compile_receipt_sha256'] == sha(role_bytes(binding, 'compile')) and
+         target['official_receipt_sha256'] == sha(official_path) and
+         target['invocation_receipt_sha256'] == sha(invocation_path),
+         'Primary points to the same original three receipts')
+    compile_record = read(role_bytes(binding, 'compile'))
+    need(compile_record['status'] == 'COMPILER_SUCCESS' and type(compile_record['returncode']) is int and
+         compile_record['returncode'] == 0 and compile_record['module'] == NUMERIC and
+         compile_record['source_sha256'] == NUMERIC_SOURCE_SHA and
+         compile_record['object_sha256'] == target['object_sha256'] and
+         compile_record['object_bytes'] == target['object_bytes'] and
+         compile_record['compiler_sha256'] == COMPILER_SHA and
+         compile_record['compiler_log_sha256'] == sha(role_bytes(binding, 'compiler_log')) and
+         compile_record['protected_inputs_unchanged'] is True and
+         compile_record['official_replay'] is False and compile_record['old_import_build'] is False,
+         'The genuine original strict compile, without a repeated build')
+    exact(compile_record['protected_inputs_before'], compile_record['protected_inputs_after'], 'Original compile protections')
+    strict_path = role_bytes(binding, 'strict_acceptance')
+    need(sha(strict_path) == NUMERIC_STRICT_ACCEPTANCE_SHA, 'Exact prior original strict acceptance')
+    strict = read(strict_path)
+    need(strict['status'] == 'ROOT_ACCEPTED_ORIGINAL_STRICT_COMPILATION_OFFICIAL_PENDING' and
+         strict['source']['sha256'] == NUMERIC_SOURCE_SHA and strict['source']['bytes'] == 12883 and
+         strict['object']['sha256'] == NUMERIC_OBJECT_SHA and strict['object']['bytes'] == 391976 and
+         strict['compile_receipt']['sha256'] == NUMERIC_COMPILE_SHA,
+         'Full acceptance must retain the genuine originally compiled Numeric source and object')
+    root_review_path = role_bytes(binding, 'independent_review')
+    root_review = read(root_review_path)
+    need(type(root_review['status']) is str and root_review['status'].startswith('PASS_'),
+         'Actual original independent acceptance receipt')
+    exact({key: binding['roles'][key]['sha256'] for key in ('primary', 'official', 'invocation', 'independent_review')},
+          row['accepted_role_sha256'], 'Root-authorized original NumericClause role identities')
+    inputs = read(package / 'base_execution_inputs.json', plan['base_execution_inputs_sha256'])
+    inventory = read(package / 'base_import_inventory.json', plan['base_inventory_sha256'])
+    need(inputs['status'] == 'FROZEN_ACCEPTED_IMPORTS_ONLY' and inputs['dependency_count'] == 86 and
+         inventory['accepted_dependency_modules'] == len(inventory['modules']) == 86,
+         'Actual accepted base inventory')
+    inventory_pins = {r['module']: {'source': r['source_sha256'], 'object': r['object_sha256']} for r in inventory['modules']}
+    exact(inventory_pins, old, 'Exactly eighty-five accepted dependencies plus NumericClause')
+    protected = frozen_snapshot(inputs['protected_files'])
+    inherited = read(package / 'reference/known_2340_official_execution_inputs.json', plan['known_2340_inputs_sha256'])
+    need(len(inherited['protected_files']) == 2340, 'Retained original input count')
+    required_maps = [
+        {r['path']: r['sha256'] for r in inherited['protected_files']},
+        compile_record['protected_inputs_before'], invocation['protected_before']]
+    for required in required_maps:
+        for path, pin in original_map(required).items():
+            need(protected.get(path) == pin, 'No original protection omitted or reassigned')
+    for r in inventory['modules']:
+        for kind, suffix in (('source', '.lean'), ('object', '.olean')):
+            p = module_path(r['module'], suffix)
+            need(str(p) == str(ROOT / relative(r[kind])) and protected.get(str(p)) == r[kind + '_sha256'],
+                 'Actual accepted pair belongs to full protected input map')
+            checked(p, r[kind + '_sha256'], r[kind + '_bytes'])
+    return old, inventory, inputs, binding
+
+def check_compile(index, receipt_path, harness_sha, expected_before):
+    package, plan, context = authority()
+    stage = plan['stages'][index]
+    target = module_path(stage['module'], '.lean')
+    obj = target.with_suffix('.olean')
+    cr = read(receipt_path)
+    need(cr['status'] == 'COMPILER_SUCCESS' and type(cr['returncode']) is int and cr['returncode'] == 0,
+         'Current new strict compilation actually succeeded')
+    need(cr['module'] == stage['module'] and cr['source_sha256'] == stage['source_sha256'] and
+         cr['harness_sha256'] == harness_sha and cr['compiler_sha256'] == COMPILER_SHA and
+         cr['official_replay'] is False and cr['old_import_build'] is False and
+         cr['virtual_memory_limit_bytes'] == 8 * 1024**3 and cr['timeout_seconds'] == 60,
+         'Exact reviewed source, single-target helper, strict tools and limits')
+    expected_stage = pathlib.Path(stage['staging_directory']) / stage['name'] / 'attempt_0001'
+    need(pathlib.Path(cr['stage_path']) == expected_stage and receipt_path == expected_stage / 'receipt.json',
+         'Only the first original current-stage receipt')
+    exact(cr['command'], [str(ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'),
+          '-j1', '-s262144', '-DwarningAsError=true', '-o', str(expected_stage / 'module.olean'), str(target)],
+          'Exact strict compiler command')
+    need(cr['protected_inputs_unchanged'] is True, 'Current compile protection verdict')
+    exact(cr['protected_inputs_before'], cr['protected_inputs_after'], 'Current compile protected map unchanged')
+    exact(cr['protected_inputs_before'], expected_before, 'Every prepared input plus original guard rows protected')
+    checked(target, stage['source_sha256'], stage['source_bytes'])
+    checked(expected_stage / 'source.lean.snapshot', stage['source_sha256'], stage['source_bytes'])
+    checked(expected_stage / 'compiler.log', cr['compiler_log_sha256'])
+    need(type(cr['object_bytes']) is int and cr['object_bytes'] >= 64, 'Genuine new object size')
+    checked(expected_stage / 'module.olean', cr['object_sha256'], cr['object_bytes'])
+    checked(obj, cr['object_sha256'], cr['object_bytes'])
+    with obj.open('rb') as stream:
+        need(stream.read(5) == b'olean', 'Genuine new Lean object header')
+    mirrors = read(expected_stage / 'mirrors.json')
+    need(mirrors['receipt_sha256'] == sha(receipt_path) and
+         all(v['status'] == 'MATCH' for v in mirrors['mirrors'].values()),
+         'Original durable stage and workspace mirrors all complete')
+    history = stage_dir(index) / 'compile_history' / stage['name']
+    exact([p.name for p in sorted(history.glob('attempt_*'))], ['attempt_0001'], 'No hidden compile retry')
+    checked(history / 'attempt_0001/receipt.json', sha(receipt_path))
+    checked(history / 'attempt_0001/module.olean', cr['object_sha256'], cr['object_bytes'])
+    return cr
+
+def verified_predecessors(index, inherited):
+    package, plan, context = authority()
+    known = dict(inherited)
+    need(len(known) == 86 and NUMERIC in known, 'Original accepted NumericClause closure is the chain base')
+    for i in range(index):
+        stage = plan['stages'][i]
+        sd = stage_dir(i)
+        certificate = read(sd / 'stage_verified.json')
+        need(certificate['status'] == 'PASS_CURRENT_STAGE_COMPILE_REPLAY_AND_AUDITS' and
+             certificate['index'] == i and certificate['module'] == stage['module'] and
+             certificate['independent_acceptance'] == 'PENDING_EXTERNAL_ORIGINAL_EVIDENCE_REVIEW' and
+             certificate['batch_plan_sha256'] == context['plan_sha256'] and
+             certificate['batch_review_sha256'] == context['execution_review_sha256'],
+             'Only a completed original earlier stage may become an import')
+        need(certificate['compile_helper_invocations'] == certificate['official_helper_invocations'] == 1 and
+             certificate['fresh_endpoint_audits'] == COUNTS[i] and certificate['old_import_compiles'] ==
+             certificate['old_import_replays'] == 0, 'Single original earlier-stage execution')
+        for row in certificate['original_files']:
+            checked(absolute(row['path']), row['sha256'], row['bytes'])
+        inputs = read(sd / 'harness/execution_inputs.json', certificate['execution_inputs_sha256'])
+        harness = checked(sd / 'harness/compile_new_module.py', certificate['compile_harness_sha256'])
+        template = (package / 'templates' / stage['name'] / 'compile_new_module.py.template').read_text()
+        need(template.count('__STAGE_INPUTS_SHA256__') == 1 and
+             harness.read_text() == template.replace('__STAGE_INPUTS_SHA256__', sha(sd / 'harness/execution_inputs.json')),
+             'Earlier strict helper is the exact reviewed template binding')
+        compile_path = pathlib.Path(stage['staging_directory']) / stage['name'] / 'attempt_0001/receipt.json'
+        cr = check_compile(i, compile_path, sha(harness), certificate['compile_protected_inputs'])
+        closure = dict(known)
+        need(stage['module'] not in closure, 'No duplicate stage import')
+        closure[stage['module']] = {'source': stage['source_sha256'], 'object': cr['object_sha256']}
+        official_root = sd / 'official_gate/transport_kernel_verification' / stage['name'] / 'attempt_0001'
+        rp = official_root / 'receipt.json'
+        ip = sd / 'official_gate/invocations' / (stage['name'] + '.json')
+        official, invocation = read(rp), read(ip)
+        need(sha(rp) == certificate['official_receipt_sha256'] == invocation['official_receipt_sha256'] and
+             sha(ip) == certificate['invocation_sha256'] and sha(compile_path) == certificate['compile_receipt_sha256'],
+             'Earlier certificate points to the actual original three receipts')
+        endpoints = [stage['namespace'] + '.' + e for e in stage['endpoints']]
+        check_official(stage['module'], closure, endpoints, official, invocation,
+                       official_root / 'official_kernel_replay.log',
+                       official_root / 'imported_axiom_audit.log', official_root / 'AxiomAudit.lean')
+        exact(certificate['closure'], closure, 'Earlier complete same-object closure')
+        need(len(closure) == 87 + i, 'Sequential closure size')
+        for path, pin in original_map(invocation['protected_before']).items():
+            checked(pathlib.Path(path), pin)
+        known = closure
+    return known
+
+def extend_original_scope(inherited_eighty, index):
+    accepted, inventory, inputs, binding = base_dependencies()
+    need(len(inherited_eighty) == 80 and set(inherited_eighty) <= set(accepted),
+         'Unchanged original eighty-module source-scope derivation')
+    for module, pins in inherited_eighty.items():
+        exact(accepted[module], pins, 'Every ancestral source/object identity remains exact')
+    expected_additions = {'P196.FoldedDFAMonitor.AnchoredReachableOrder.' + name for name in
+        ('ProfileReachLoopCut', 'ProfileCutExactness', 'ProfileFiniteCutClause',
+         'ProfileCutSeparator', 'ProfileCompactTransitionSeparator', 'ProfileCompactNumericClause')}
+    exact(sorted(set(accepted) - set(inherited_eighty)), sorted(expected_additions),
+          'Exactly the six original accepted extensions beyond the ancestral eighty')
+    return verified_predecessors(index, accepted)
+
+def require_official_authorization(index, stage_plan, wrapper):
+    package, batch, context = authority()
+    stage = batch['stages'][index]
+    sd = stage_dir(index)
+    plan_path = sd / 'official_gate/plan.json'
+    need(stage_plan['batch_plan_sha256'] == context['plan_sha256'] and
+         stage_plan['batch_review_sha256'] == context['execution_review_sha256'] and
+         stage_plan['binding_guard_sha256'] == batch['binding_guard_sha256'] and
+         stage_plan['stage_index'] == index,
+         'The original independent batch authorization governs this deterministic binding')
+    raw = (package / 'templates' / stage['name'] / 'run_first_replay.py.template').read_text()
+    values = {
+        '__ACTUAL_PLAN_SHA__': sha(plan_path),
+        '__STAGE_SOURCE_PLAN_SHA256__': sha(sd / 'harness/endpoint_plan.json'),
+        '__STAGE_INVENTORY_SHA256__': sha(sd / 'harness/import_inventory.json'),
+        '__STAGE_COMPILE_HARNESS_SHA256__': sha(sd / 'harness/compile_new_module.py'),
+        '__BATCH_BINDING_GUARD_SHA256__': batch['binding_guard_sha256']}
+    for token, value in values.items():
+        need(raw.count(token) >= 1, 'Every reviewed official template binding has an exact role')
+        raw = raw.replace(token, value)
+    need(wrapper.read_text() == raw, 'Exact reviewed wrapper, no runtime-authored proof logic')
+    authorization = read(sd / 'official_gate/batch_stage_authorization.json')
+    exact(authorization, {
+        'schema': 'p196-fixed-numeric-certificate-chain-actual-stage-authorization-v1',
+        'status': 'BOUND_TO_ORIGINAL_ROOT_REVIEWED_FIXED_BATCH',
+        'not_an_independent_review': True,
+        'stage_index': index,
+        'batch_plan_sha256': context['plan_sha256'],
+        'batch_review_sha256': context['execution_review_sha256'],
+        'stage_plan_sha256': sha(plan_path),
+        'wrapper_sha256': sha(wrapper),
+        'compile_receipt_sha256': stage_plan['modules'][0]['compile_receipt_sha256'],
+        'helper_sha256': HELPER_SHA}, 'Truthful exact binding receipt; no fabricated reviewer verdict')
+    inherited, inventory, inputs, binding = base_dependencies()
+    verified = verified_predecessors(index, inherited)
+    exact(stage_plan['accepted_module_pins'], verified, 'All previous stages fully verified before use')
+    row = stage_plan['modules'][0]
+    compile_path = ROOT / relative(row['compile_receipt'])
+    need(compile_path == stage_dir(index) / 'compile_history' / stage['name'] / 'attempt_0001/receipt.json',
+         'Current first compile receipt path')
+    cr = read(compile_path)
+    need(cr['status'] == 'COMPILER_SUCCESS' and cr['returncode'] == 0 and
+         cr['object_sha256'] == row['object_sha256'] and cr['source_sha256'] == stage['source_sha256'],
+         'No official gate before genuine current-stage compilation')
+    for path, pin in original_map(cr['protected_inputs_before']).items():
+        rel = str(pathlib.Path(path).relative_to(ROOT))
+        need(stage_plan['files'].get(rel, {}).get('sha256') == pin, 'No compile protection omitted from official scope')
+    return True
+
