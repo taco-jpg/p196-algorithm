@@ -1,0 +1,87 @@
+import P196.W20ScalarT240.Terminal20TwelveForwardPrefix
+import P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport
+
+namespace W20ScalarT240.Terminal21IncomingEleventh
+open ExceptionalPrefix PrefixWindow45 JointChargeSupport
+open Terminal20ThreeFiveFourteenLowCoreSupport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+/-- A bounded incoming-column calculation, retaining the SAME inward carry
+in the actual quotient and the next coefficient. -/
+theorem incoming_eleven_fin :
+    ∀ V : Fin 19, ∀ a : Fin 19, ∀ c : Fin 2,
+      (9 ≤ V.val → V.val ≤ 16 → (a.val+c.val)/10=0 →
+        (partialRaw 21 [9,5,13,6,8,7,9,13,12,V.val,a.val] c.val).getD 10 0 ≠ 0) ∧
+      (V.val=5 → (a.val+c.val)/10=1 →
+        (partialRaw 21 [9,5,13,6,8,7,9,13,12,V.val,a.val] c.val).getD 10 0 ≤ 17) := by
+  decide +kernel
+
+/-- These restrictions use the actual phase21 source, actual omitted carry
+and actual phase22 coefficient. No phase27 or phase36 premise is required. -/
+theorem caps_phase21_incoming_eleventh
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw11 : 11≤width)
+    (V : Nat)
+    (h21 : (rows.getD (b+21) []).take 10=[9,5,13,6,8,7,9,13,12,V]) :
+    (9≤V → V≤16 →
+      highCarry (b+21) (rows.getD (b+21) []) 10=0 →
+      (rows.getD (b+22) []).getD 10 0≠0) ∧
+    (V=5 → highCarry (b+21) (rows.getD (b+21) []) 10=1 →
+      (rows.getD (b+22) []).getD 10 0≤17) := by
+  let Q (s : Nat) := rows.getD (b+s) []
+  let a := (Q 21).getD 10 0
+  let c := highCarry (b+21) (Q 21) 11
+  have ht : b+21<240 := by rcases hb with rfl | rfl | rfl <;> omega
+  have hlen : (Q 21).length=width :=
+    (caps_head_data width rows hc (b+21) ht).source_length
+  have hp : (Q 21).take 11=[9,5,13,6,8,7,9,13,12,V,a] := by
+    have h := take_succ_getD (Q 21) 10 (by omega)
+    simpa only [h21,a,List.cons_append,List.nil_append] using h
+  have edge := caps_window_partial_edge width rows hc b hb 21 (by decide)
+    11 (by decide) hw11
+  change partialEdgeB 21 ((Q 21).take 11) ((Q 22).take 11) c=true at edge
+  rw [hp] at edge
+  have bounds := partial_bounds 21 _ _ _ edge
+  have hv : V≤18 := bounds.1 V (by simp)
+  have ha : a≤18 := bounds.1 a (by simp)
+  have hc1 : c≤1 := bounds.2
+  have step := high_carry_step (b+21) (Q 21) 10 (by omega)
+  change highCarry (b+21) (Q 21) 10=(a+c)/10 at step
+  have out := congrArg (fun q : List Nat => q.getD 10 0)
+    (stationary_output 21 _ _ _ (by decide) edge)
+  have output :
+      (partialRaw 21 [9,5,13,6,8,7,9,13,12,V,a] c).getD 10 0 =
+        (Q 22).getD 10 0 := by
+    simpa only [List.getD_eq_getElem?_getD,
+      List.getElem?_take_of_lt (by decide : 10<11)] using out
+  have checked := incoming_eleven_fin
+    ⟨V,Nat.lt_succ_of_le hv⟩ ⟨a,Nat.lt_succ_of_le ha⟩ ⟨c,Nat.lt_succ_of_le hc1⟩
+  constructor
+  · intro hlo hhi hk hz
+    have hquot : (a+c)/10=0 := step.symm.trans hk
+    exact checked.1 hlo hhi hquot (output.trans hz)
+  · intro hV hk
+    have hquot : (a+c)/10=1 := step.symm.trans hk
+    have h := checked.2 hV hquot
+    rw [output] at h
+    exact h
+
+/-- In particular the V11/K0 case has a nonzero next eleventh coefficient.
+The later width12 saved-data computation must be formalized separately
+before its conflicting zero conclusion may be composed with this theorem. -/
+theorem caps_phase21_eleven_zero_next_nonzero
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw11 : 11≤width)
+    (h21 : (rows.getD (b+21) []).take 10=[9,5,13,6,8,7,9,13,12,11])
+    (hK : highCarry (b+21) (rows.getD (b+21) []) 10=0) :
+    (rows.getD (b+22) []).getD 10 0≠0 := by
+  exact (caps_phase21_incoming_eleventh width rows hc b hb hw11 11 h21).1
+    (by decide) (by decide) hK
+
+#print axioms incoming_eleven_fin
+#print axioms caps_phase21_incoming_eleventh
+#print axioms caps_phase21_eleven_zero_next_nonzero
+end W20ScalarT240.Terminal21IncomingEleventh
