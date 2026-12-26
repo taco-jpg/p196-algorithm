@@ -1,0 +1,23 @@
+function reviewFreeBitOriginal18(I){
+ const U=Function(I.utility_factory)(),P=Function(I.helper_factory)(),checks=[];
+ const ck=(name,ok)=>checks.push({name,passed:!!ok}),files=Object.fromEntries(I.files.map(f=>[f.role,f]));
+ const api=JSON.parse(files.api.body),cl=JSON.parse(files.closure.body),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const f of I.files){const id=U.rawIdentity(U.utf8Encode(f.body));ck("file identity "+f.role,id.computed_git_blob===f.git_blob&&id.bytes===f.bytes&&id.sha256===f.sha256);}
+ for(const r of cl.rows){const s=I.sources[r.module],id=U.rawIdentity(U.utf8Encode(s));ck("source identity "+r.module,id.computed_git_blob===r.computed_git_blob&&id.bytes===r.bytes&&id.sha256===r.sha256);}
+ const roles=[["root_source","root_audit"],["generic_source","generic_audit"],["actual_source","actual_audit"]];
+ for(let n=0;n<3;n++){const e=api.endpoints[n],s=files[roles[n][0]].body,a=files[roles[n][1]].body,d=P.decl(s,e.name),ad=P.decl(a,"",true);ck("full source/audit arity "+n,d.args.length===[18,19,18][n]&&same(d.args,ad.args));ck("all binder groups literal "+n,P.norm(d.groups.join(""))===P.norm(ad.groups.join("")));ck("whole result literal "+n,P.eq(d.result,ad.result));ck("no forbidden proof placeholder "+n,!/(^|\s)(sorry|admit|axiom|native_decide|unsafe)(\s|$)/m.test(P.strip(s)));ck("audit safe type annotation "+n,!a.includes("/--"));ck("source full axiom command "+n,s.includes("#print axioms "+e.name));}
+ const g=files.generic_source.body,gs=g.slice(g.indexOf("def FreeBitEarlierSevenCellProfile"),g.indexOf("private theorem"));
+ ck("all six independently enumerated arrays and bit pairs",P.norm(gs)===P.norm(I.expected_profile_definition));
+ ck("native was not run",api.status==="SOURCE_ONLY_NATIVE_PENDING"&&I.native_executed===false);
+ const a=P.decl(files.actual_source.body,"original88_retained_oldest_six_predecessor_profiles"),parent=P.decl(I.sources["P196.Actual196NongrowthAdjacency.ZeroGapOriginal88OldestIncomingProfile"],"original88_retained_oldest_actual_predecessor"),ab=P.parts(a.result),pb=P.parts(parent.result);
+ ck("original18 caller literal",P.norm(a.groups.join(""))===P.norm(parent.groups.join("")));
+ ck("four whole outer blocks",ab.length===4&&pb.length===4);for(let n=0;n<3;n++)ck("old outer block preserved "+n,P.eq(ab[n],pb[n]));
+ const x=P.terms(ab[3]),y=P.terms(pb[3]);ck("168 original terms survive verbatim",y.length===168&&x.length===173&&same(x.slice(0,168),y));ck("same14 witnesses",x.filter(t=>t.kind==="exists").length===14&&same(x.filter(t=>t.kind==="exists"),y.filter(t=>t.kind==="exists")));
+ const tail=["7≤U","U=V","carry(columnSumuU)U=0","NongrowingTenFourSevenProfile(columnSumuU)Uab","FreeBitEarlierSevenCellProfile(columnSumuU)Uab"];ck("exact five appended generic conclusions",same(x.slice(-5).map(t=>t.text),tail));
+ const proof=P.norm(a.proof);ck("same actual parent invocation",proof.includes(P.norm("ZeroGapOriginal88OldestIncomingProfile.original88_retained_oldest_actual_predecessor "+a.args.join(" "))));
+ ck("same actual source target widths and free bits",proof.includes(P.norm("free_bit_seventh_nine_six_predecessor_profiles (columnSum u U) (columnSum v V) U V a b hRetained164 hRetained165 hRetained166 hRetained073 hRetained074 hV7 hv0 hv1 hv2 hRetained083 hRetained084 hRetained106 hRetained146")));
+ const symbols=y.map((t,i)=>t.kind==="exists"?t.name:"hRetained"+String(i).padStart(3,"0"));ck("all old witnesses and proof objects reconstructed unchanged",proof.endsWith(P.norm("exact ⟨hPrior, hAge, hFirst, "+symbols.concat(["hU7","hUV","hNG","hFive","hSeven"]).join(", ")+"⟩")));
+ ck("free bits not selected",!a.args.includes("ha0")&&!a.args.includes("hb0")&&x.some(t=>t.kind==="exists"&&t.name==="a")&&x.some(t=>t.kind==="exists"&&t.name==="b"));
+ ck("author643 reproduced exactly once",I.author_reproduction.status==="EXACT_AUTHOR_RESULT_REPRODUCED_ONCE"&&I.author_reproduction.passed===643);
+ return{schema:"p196-free-bit-original18-root-composition-review-v1",status:checks.every(c=>c.passed)?"PASS_SOURCE_ONLY":"FAIL",passed:checks.filter(c=>c.passed).length,total:checks.length,failed:checks.filter(c=>!c.passed),checks,native_executed:false,scope:{generic_peer_arities:[19],actual_peer_arities:[18],root_authored_arity:18,retained_terms:168,new_terms:173,same_witnesses:14},independence:"Root authored the no-growth18 source and the earlier enumeration; independent composition review covers Current_gaps generic19 and actual18, with a separate parser and literal physical witness comparison."};
+}

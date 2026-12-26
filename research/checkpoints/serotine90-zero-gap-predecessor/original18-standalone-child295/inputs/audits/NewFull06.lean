@@ -1,0 +1,145 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedSixthDeparture
+
+open DecimalDigits FoldedDecimal Lychrel196 SevenColumnProjection
+open P196Research82.Source35OriginalRowIdentification
+open P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock
+open P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineCorridorFirstDeparture
+open P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedSixthDeparture
+
+example
+    (t K e13 f13 u17c v17c w17c H17c : Nat)
+    (x13 p14c q15c r16c a17c : Nat → Nat)
+    (hK : 28 ≤ K)
+    (hRows : DonorNongrowingRows t ((K-1)-1) x13 p14c q15c r16c a17c
+      u17c v17c w17c H17c)
+    (he : e13 ≤ 1)
+    (hPrefix : wordPrefix (columnSum x13 ((K-1)-1)) 6 =
+      [10,4,4,12,2+9*e13,8+9*f13])
+    (hwOne : w17c = 1) :
+    DonorNongrowingRows t ((K-1)-1) x13 p14c q15c r16c a17c u17c v17c w17c H17c ∧ columnSum p14c ((K-1)-1) 4 = 1 + 4 * e13 ∧ carry ( columnSum p14c ((K-1)-1) ) 5 = 0 ∧ carry ( columnSum p14c ((K-1)-1) ) ( ((K-1)-1) - 5 ) = e13 ∧ columnSum q15c ((K-1)-1) 4 = 2 * e13 ∧ carry ( columnSum q15c ((K-1)-1) ) 5 = 0 ∧ carry ( columnSum q15c ((K-1)-1) ) ( ((K-1)-1) - 5 ) = 0 ∧ columnSum r16c ((K-1)-1) 4 = e13 ∧ carry ( columnSum r16c ((K-1)-1) ) 5 = 0 ∧ carry ( columnSum r16c ((K-1)-1) ) ( ((K-1)-1) - 5 ) = 0 ∧ columnSum a17c ( ((K-1)-1) - 1 ) 4 = 9 + e13 ∧ carry ( columnSum a17c ( ((K-1)-1) - 1 ) ) 5 = 1 ∧ ( e13 = 0 → carry ( columnSum a17c ( ((K-1)-1) - 1 ) ) ( ( ((K-1)-1) - 1 ) - 5 ) = 1 ) ∧
+    (u17c = 0 →
+      ∃ d : Nat → Nat,
+        Canonical (orbit 196 (t-18)) d (((K-1)-1)-1) ∧
+        Admissible (((K-1)-1)-1) (columnSum d (((K-1)-1)-1)) ∧
+        carry (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1) = 0 ∧
+        nextWidth (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1) = (((K-1)-1)-1) ∧
+        (∀ i, i < (((K-1)-1)-1) → nextColumns (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1) i =
+          columnSum a17c (((K-1)-1)-1) i) ∧
+        [columnSum d (((K-1)-1)-1) 0, columnSum d (((K-1)-1)-1) 1,
+          columnSum d (((K-1)-1)-1) 2, columnSum d (((K-1)-1)-1) 3] = [5,2,7,9] ∧
+        [carry (columnSum d (((K-1)-1)-1)) 0, carry (columnSum d (((K-1)-1)-1)) 1,
+          carry (columnSum d (((K-1)-1)-1)) 2, carry (columnSum d (((K-1)-1)-1)) 3,
+          carry (columnSum d (((K-1)-1)-1)) 4] = [0,0,0,0,0] ∧
+        [carry (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1), carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-1),
+          carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-2), carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-3),
+          carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-4)] = [0,0,0,1,1] ∧
+        e13 = 0 ∧
+        columnSum a17c (((K-1)-1)-1) 4 = 9 ∧
+        columnSum x13 ((K-1)-1) 4 = 2 ∧
+        columnSum d (((K-1)-1)-1) 4 = 9 ∧
+        carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-5) = 1) ∧
+    (u17c = 0 →
+      ∃ d : Nat → Nat,
+        Canonical (orbit 196 (t-18)) d (((K-1)-1)-1) ∧
+        Admissible (((K-1)-1)-1) (columnSum d (((K-1)-1)-1)) ∧
+        carry (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1) = 0 ∧
+        nextWidth (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1) = (((K-1)-1)-1) ∧
+        (∀ i, i < (((K-1)-1)-1) → nextColumns (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1) i =
+          columnSum a17c (((K-1)-1)-1) i) ∧
+        [columnSum d (((K-1)-1)-1) 0, columnSum d (((K-1)-1)-1) 1,
+          columnSum d (((K-1)-1)-1) 2, columnSum d (((K-1)-1)-1) 3] = [5,2,7,9] ∧
+        [carry (columnSum d (((K-1)-1)-1)) 0, carry (columnSum d (((K-1)-1)-1)) 1,
+          carry (columnSum d (((K-1)-1)-1)) 2, carry (columnSum d (((K-1)-1)-1)) 3,
+          carry (columnSum d (((K-1)-1)-1)) 4] = [0,0,0,0,0] ∧
+        [carry (columnSum d (((K-1)-1)-1)) (((K-1)-1)-1), carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-1),
+          carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-2), carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-3),
+          carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-4)] = [0,0,0,1,1] ∧
+        e13 = 0 ∧
+        columnSum a17c (((K-1)-1)-1) 4 = 9 ∧
+        columnSum x13 ((K-1)-1) 4 = 2 ∧
+        columnSum d (((K-1)-1)-1) 4 = 9 ∧
+        carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-5) = 1 ∧
+        (f13 ≤ 1 ∧
+         columnSum r16c ((K-1)-1) 5 = 1 + f13 ∧
+         carry (columnSum r16c ((K-1)-1)) (((K-1)-1)-6) = 0 ∧
+         carry (columnSum q15c ((K-1)-1)) (((K-1)-1)-6) = 0 ∧
+         carry (columnSum p14c ((K-1)-1)) (((K-1)-1)-6) = f13 ∧
+         columnSum q15c ((K-1)-1) 5 = 2 + 2*f13 ∧
+         columnSum p14c ((K-1)-1) 5 = 4 + 4*f13 ∧
+         columnSum a17c (((K-1)-1)-1) 5 = 10 + f13 ∧
+         carry (columnSum r16c ((K-1)-1)) 6 = 0 ∧
+         carry (columnSum q15c ((K-1)-1)) 6 = 0 ∧
+         carry (columnSum p14c ((K-1)-1)) 6 = 0 ∧
+         carry (columnSum a17c (((K-1)-1)-1)) 6 = 1 ∧
+         columnSum d (((K-1)-1)-1) 5 = 15 ∧
+         carry (columnSum d (((K-1)-1)-1)) 6 = 1 ∧
+         carry (columnSum d (((K-1)-1)-1)) ((((K-1)-1)-1)-6) = f13 ∧
+         (∃ (p : Nat → Nat) (e f : Nat),
+      Canonical (orbit 196 ((t-18)-1)) p (((K-1)-1)-1) ∧
+      Admissible (((K-1)-1)-1) (columnSum p (((K-1)-1)-1)) ∧
+      12 ≤ (((K-1)-1)-1) ∧ 18 ≤ (t-18) ∧
+      carry (columnSum p (((K-1)-1)-1)) (((K-1)-1)-1) = 0 ∧
+      nextWidth (columnSum p (((K-1)-1)-1)) (((K-1)-1)-1) = (((K-1)-1)-1) ∧
+      (∀ i, i < (((K-1)-1)-1) → nextColumns (columnSum p (((K-1)-1)-1)) (((K-1)-1)-1) i = columnSum d (((K-1)-1)-1) i) ∧
+      [columnSum p (((K-1)-1)-1) 0, columnSum p (((K-1)-1)-1) 1, columnSum p (((K-1)-1)-1) 2, columnSum p (((K-1)-1)-1) 3] =
+        [2, 11, 3, 4] ∧
+      [carry (columnSum p (((K-1)-1)-1)) 0, carry (columnSum p (((K-1)-1)-1)) 1,
+        carry (columnSum p (((K-1)-1)-1)) 2, carry (columnSum p (((K-1)-1)-1)) 3, carry (columnSum p (((K-1)-1)-1)) 4] =
+        [0, 0, 1, 0, 0] ∧
+      [carry (columnSum p (((K-1)-1)-1)) (((K-1)-1)-1), carry (columnSum p (((K-1)-1)-1)) ((((K-1)-1)-1)-1),
+        carry (columnSum p (((K-1)-1)-1)) ((((K-1)-1)-1)-2), carry (columnSum p (((K-1)-1)-1)) ((((K-1)-1)-1)-3),
+        carry (columnSum p (((K-1)-1)-1)) ((((K-1)-1)-1)-4)] = [0, 1, 0, 0, 1] ∧
+      e ≤ 1 ∧ f ≤ 1 ∧
+      columnSum p (((K-1)-1)-1) 4 = 9+e ∧
+      carry (columnSum p (((K-1)-1)-1)) 5 = e ∧
+      carry (columnSum p (((K-1)-1)-1)) ((((K-1)-1)-1)-5) = f ∧
+      ((e = 0 ∧ f = 1 ∧ columnSum d (((K-1)-1)-1) 4 = 9) ∨
+       (e = 1 ∧ columnSum d (((K-1)-1)-1) 4 = f)) ∧
+      e = 0 ∧ f = 1 ∧ columnSum d (((K-1)-1)-1) 4 = 9 ∧
+    ∃ (q v : Nat → Nat) (V a b c h : Nat),
+      8 ≤ (((K-1)-1)-1) ∧ 9 ≤ ((t-18)-1) ∧
+      Canonical (orbit 196 ((t-18)-2)) q (((K-1)-1)-1) ∧
+      Canonical (orbit 196 ((t-18)-3)) v V ∧
+      Admissible (((K-1)-1)-1) (columnSum q (((K-1)-1)-1)) ∧ Admissible V (columnSum v V) ∧
+      V+1 = (((K-1)-1)-1) ∧
+      nextWidth (columnSum q (((K-1)-1)-1)) (((K-1)-1)-1) = (((K-1)-1)-1) ∧
+      nextWidth (columnSum v V) V = (((K-1)-1)-1) ∧
+      (∀ i, i < (((K-1)-1)-1) → nextColumns (columnSum q (((K-1)-1)-1)) (((K-1)-1)-1) i = columnSum p (((K-1)-1)-1) i) ∧
+      (∀ i, i < (((K-1)-1)-1) → nextColumns (columnSum v V) V i = columnSum q (((K-1)-1)-1) i) ∧
+      TwoElevenIncomingClockProfile (columnSum v V) (columnSum q (((K-1)-1)-1)) V (((K-1)-1)-1) ∧
+      [columnSum q (((K-1)-1)-1) 0, columnSum q (((K-1)-1)-1) 1, columnSum q (((K-1)-1)-1) 2, columnSum q (((K-1)-1)-1) 3] = [1, 5, 11, 11] ∧
+      [carry (columnSum q (((K-1)-1)-1)) 0, carry (columnSum q (((K-1)-1)-1)) 1, carry (columnSum q (((K-1)-1)-1)) 2,
+        carry (columnSum q (((K-1)-1)-1)) 3, carry (columnSum q (((K-1)-1)-1)) 4] = [0, 0, 0, 1, 1] ∧
+      [carry (columnSum q (((K-1)-1)-1)) (((K-1)-1)-1), carry (columnSum q (((K-1)-1)-1)) ((((K-1)-1)-1)-1), carry (columnSum q (((K-1)-1)-1)) ((((K-1)-1)-1)-2),
+        carry (columnSum q (((K-1)-1)-1)) ((((K-1)-1)-1)-3), carry (columnSum q (((K-1)-1)-1)) ((((K-1)-1)-1)-4)] = [0, 0, 1, 1, 1] ∧
+      a ≤ 1 ∧ b ≤ 1 ∧ c ≤ 1 ∧ h ≤ 1 ∧
+      [columnSum v V 0, columnSum v V 1, columnSum v V 2, columnSum v V 3] =
+        [10, 4+9*a, 7+9*b, 4+9*c] ∧
+      [carry (columnSum v V) 0, carry (columnSum v V) 1, carry (columnSum v V) 2,
+        carry (columnSum v V) 3, carry (columnSum v V) 4] = [0, 1, a, b, c] ∧
+      [carry (columnSum v V) V, carry (columnSum v V) (V-1), carry (columnSum v V) (V-2),
+        carry (columnSum v V) (V-3), carry (columnSum v V) (V-4)] = [1, a, b, c, h] ∧
+      9 ≤ (((K-1)-1)-1) ∧ 11 ≤ ((t-18)-1) ∧
+      columnSum q (((K-1)-1)-1) 4 = 14 ∧
+      columnSum v V 3 = 4 ∧ columnSum v V 4 = 9 ∧
+      carry (columnSum v V) 4 = 0 ∧ carry (columnSum v V) 5 = 0 ∧
+      carry (columnSum v V) (V-4) = 1 ∧
+      carry (columnSum v V) (V-5) = 1 ∧
+      carry (columnSum q (((K-1)-1)-1)) 5 = 1 ∧
+      (∃ e : Nat, e ≤ 1 ∧ carry (columnSum q (((K-1)-1)-1)) ((((K-1)-1)-1)-5) = e ∧
+        columnSum p (((K-1)-1)-1) 4 = 9+e ∧ carry (columnSum p (((K-1)-1)-1)) 5 = e) ∧
+      12 ≤ (((K-1)-1)-1) ∧ 17 ≤ ((t-18)-1) ∧
+      carry (columnSum q (((K-1)-1)-1)) ((((K-1)-1)-1)-5) = 0 ∧
+      columnSum p (((K-1)-1)-1) 4 = 9 ∧ carry (columnSum p (((K-1)-1)-1)) 5 = 0 ∧
+      ∃ i : Nat, 5 ≤ i ∧ i < V ∧ columnSum v V i ≠ 9 ∧
+        NineCorridorState (columnSum v V) (columnSum q (((K-1)-1)-1)) (columnSum p (((K-1)-1)-1)) V (((K-1)-1)-1) i ∧
+        (∀ j, 5 ≤ j → j < i →
+          NineCorridorColumn (columnSum v V) (columnSum q (((K-1)-1)-1))
+            (columnSum p (((K-1)-1)-1)) (columnSum d (((K-1)-1)-1)) V (((K-1)-1)-1) j) ∧
+        FirstDepartureProfile (columnSum v V) (columnSum q (((K-1)-1)-1))
+          (columnSum p (((K-1)-1)-1)) (columnSum d (((K-1)-1)-1)) V (((K-1)-1)-1) i ∧
+        i+4 < V ∧ 2*i < V ∧
+        i = 5 ∧ columnSum v V 5 = 18))) := by
+  exact original88_retained_donor_sixth_departure_of_first_bit_zero
+    t K e13 f13 u17c v17c w17c H17c x13 p14c q15c r16c a17c
+    hK hRows he hPrefix hwOne
