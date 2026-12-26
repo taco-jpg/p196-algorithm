@@ -1,0 +1,72 @@
+private theorem back_equation (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hi : i < N) :
+    carry q (N-i) = (q i + carry q (N-(i+1))) / 10 := by
+  have h := (folded_carry_transition q N i hi hq.2.2.2.1).2
+  have he : N-1-i = N-(i+1) := by omega
+  simpa only [he] using h
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem nongrowth_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) (hg : carry q L = 0) :
+    nextColumns q L i + 10*(carry q (i+1)+carry q (L-i)) =
+      2*q i+carry q i+carry q (L-(i+1)) := by
+  have he := next_column_no_overflow q L i hi hq.2.2.2.1 hg
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using he
+
+private structure GrowthFacts (a e : Nat → Nat) (A z : Nat) : Prop where
+  value_bound : a (z+1)≤18
+  low_bound : carry a ((z+1)+1)≤1
+  back_bound : carry a (A-(z+1))≤1
+  next_back_bound : carry a (A-((z+1)+1))≤1
+  previous_back : carry a (A-z)=(a z+carry a (A-(z+1)))/10
+  current_back : carry a (A-(z+1))=(a (z+1)+carry a (A-((z+1)+1)))/10
+  low_equation : carry a ((z+1)+1)=(a (z+1)+carry a (z+1))/10
+  growth : e (z+1)+10*carry a (A-z)=output a (z+1)+a z+carry a (A-(z+1))
+  balance : e (z+1)+10*carry a (A-z)+10*carry a ((z+1)+1)=
+    a (z+1)+carry a (z+1)+a z+carry a (A-(z+1))
+  output_bound : output a (z+1)≤9
+
+private theorem growth_facts
+    (a e : Nat → Nat) (A E z : Nat)
+    (ha : Admissible A a) (hAE : E=A+1) (hag : carry a A=1)
+    (hae : ∀ p, p<E → nextColumns a A p=e p) (hroom : z+1<A) :
+    GrowthFacts a e A z := by
+  have hz : z<A := by omega
+  have hwE : z+1<E := by omega
+  have hprev : (z+1)-1=z := by omega
+  have hg := growth_identity a A (z+1) ha hag (by omega) hroom
+  rw [hprev,hae (z+1) hwE] at hg
+  have hc := column_equation a (z+1)
+  refine ⟨ha.2.2.1 (z+1) hroom,
+    carry_bounded a A ha.2.2.1 ((z+1)+1) (by omega),
+    carry_bounded a A ha.2.2.1 (A-(z+1)) (Nat.sub_le A (z+1)),
+    carry_bounded a A ha.2.2.1 (A-((z+1)+1)) (Nat.sub_le A ((z+1)+1)),
+    back_equation a A z ha hz,back_equation a A (z+1) ha hroom,rfl,hg,?_,
+    output_bounded a (z+1)⟩
+  omega
+
+private theorem selected_next_room
+    (x A E L : Nat) (_hL30 : 30≤L) (_hEA : E=A+1) (_hLE : L=E+1)
+    (_hcenter : x<(E-1)/2) : x+2<A ∧ x+2<E ∧ x+2<L := by
+  omega
+
+private theorem selected_original_index (x r : Nat) (_hxr : x=13+r) :
+    (12+r)+1=x := by omega
+
+private theorem singleton_nine_interval
+    (q : Nat → Nat) (z : Nat) (hz9 : q z=9) :
+    ∀ j, z≤j → j<z+1 → q j=9 := by
+  intro j hj hj'
+  have he : j=z := by omega
+  simpa only [he] using hz9
