@@ -299,11 +299,10 @@ theorem right228_phase49_prefix8149_actual_carry_strip
       9≤(window (S 50) 0 1 [L50] [9] []).headD 0 := by
     cases row : S 50 with
     | nil =>
-      rw [row]
       change 9≤L50+9
       omega
     | cons d U =>
-      rw [row,shifted_window_cons]
+      rw [shifted_window_cons]
       change 9≤(d+0)%10+9
       omega
   rw [suffix50] at head50
@@ -458,7 +457,7 @@ theorem right228_phase49_prefix8149_actual_carry_strip
   have b54 : coeff (R 54) 1=6 := (congrArg Prod.snd fixed54).symm
   exact ⟨⟨zero49,zero50,one51,one53⟩,⟨a50,b50,c50⟩,
     ⟨a51,b51,c51⟩,⟨a52,b52,c52⟩,⟨a53,b53,c53⟩,⟨a54,b54⟩,
-    ⟨d50positive,by omega,d51eq⟩,⟨long49,long50,long51⟩⟩
+    ⟨d50positive,by change D 50≤9; omega,d51eq⟩,⟨long49,long50,long51⟩⟩
 
 end N76RightPhaseFortyNinePrefix8149One51One53
 
