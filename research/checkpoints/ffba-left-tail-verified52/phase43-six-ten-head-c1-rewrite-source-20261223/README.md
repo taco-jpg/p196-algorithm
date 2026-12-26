@@ -1,0 +1,3 @@
+# Preventive explicit c1 rewrite
+
+Current source532a changes only the proof-local c1 substitution into explicit rewriting at hUinner 和 hres44. The complete18ca source 和 original45-file author packet remain immutable history. All six headers,three audits,imports 和 options are unchanged. Cap reported this before any native attempt; no compiler failure is claimed. Full21-source/46-contract provenance 和 genuine parent604 evidence remain in the sole-parent ac51 packet. The original324 author checks remain labelled for18ca; the current narrow delta has20 text/hash checks. Root owns any native execution.
