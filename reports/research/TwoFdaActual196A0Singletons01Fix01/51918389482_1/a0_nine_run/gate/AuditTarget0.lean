@@ -1,0 +1,5 @@
+import P196.Actual196AZeroNineRun
+#print axioms Actual196AZeroNineRun.actual_return_fourteens
+#print axioms Actual196AZeroNineRun.actual_A0_fourteen_return
+#print axioms Actual196AZeroNineRun.actual_A0_small_interior_predecessor_palindrome
+#print axioms Actual196AZeroNineRun.first_hit_A0_width
