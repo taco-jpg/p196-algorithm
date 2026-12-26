@@ -1,23 +1,13 @@
-# CP109 — guarded N14 excluded
+# CP110 — N12 actual interface; exclusion in progress
 
-P196/original196 remain UNRESOLVED. Previous publication: f369e67572daf8b973932444b6f7e4d58e01682c.
+P196/original196 remain UNRESOLVED. Prior checkpoint 0526469d9da6e332ae08e31e2414582899cac374. Snapshot 2026-12-26 01:37:17 UTC.
 
-## Established result
+CP109's guarded original N14 exclusion remains established in the qualified local build. New N12 source656f16c9 has two compiled actual-row endpoints 和 five axiom-free finite lemmas. It retains the SAME E/V/K values, including V16=>K0 和 V5=>K1.
 
-`Terminal20FourteenGuardedCut.caps_phase20_low_fourteen_guarded_impossible` compiles under the SAME original R5/LOW/N14 cap rows, width>=12, Q27[6]!=10, Q36[4]=15. No E6/E15Z9/Z14 selector is required. Original source6c0a1e6e22cce0b22ee8ae18fa5ba6a6684930dd/object55f2444d5259fc0df53b1c644f2d8a7679c2ba82; first successful compilation2.101564125s; standard3 axioms.
+The source20 depth11 computation has16 empty source cases, equivalently V in{7,8,12,13}. Eight phase21..28 certificates 和 isolated phases29..31 passed. Original combined29..35 和 isolated32 attempts ended with signal9. Exact finite-list partitioning repaired phase32; phase33 partitioning is still being repaired. The two actual wrappers in working/ remain SOURCE_ONLY. Do not replay completed objects. No failure cause is inferred from signal9.
 
-The actual phase22→36 obstruction uses14 kernel-checked transition certificates over full retained prefixes. Source1470b92e3715163a009f4c508f43ffed098879fb/object0687ea4d5c41b0e6038771885655f38eca4a2c38; successful1.871086381s. Candidate sets are necessary overapproximations; membership at phase36 contradicts its empty list.
+A distinct phase22 depth11 computation leaves seven(V,K) labels: (5,1),(6,0),(9,1),(10,0),(10,1),(14,1),(15,0). All154 phase36 candidates have first six coefficients [13,17,3,1,15,S], S in{2,15}. This remains computational evidence. All three original probe logs, objects 和 full gzip-compressed data are saved. Do not rerun these computations.
 
-Eight new theorem modules/22 public theorems:1 axiom-free,15 propext+Quot.sound,6 standard3. One distinct depth11 probe is retained as computational evidence. No old5344/9012 or640-path census was repeated. Successful prerequisite objects were reused.
+The accepted phase36 supplier stops at its first5 coefficients; it does not close S2/S15. Semantic owns that supplier/parent audit. Frontier owns the final finite certificates. Root continues the prepared actual-row proofs 和 remaining N12 cases. Runtime owns metadata-only Fresh4 reference repair.
 
-## Continuation ownership
-
-Root: continue original LOW/N12 or an exact existing guard-composition route. Frontier: inspect existing original R5/phase27/phase36 suppliers. Semantic: complete source/API receipts, then actual remaining interfaces. Runtime: sole corrected Fresh4 catalog intake 和 Next8 original-object retention.
-
-Keep the stated width 和 guards. Other R5 arms, full cap construction, 和 the ordinary196 bridge remain open. The narrower earlier E6/Z14 source packets remain valid historical results; do not repeat their proofs.
-
-## Recovery
-
-Read MATH_RESULTS.json for complete public statements, original execution records 和 source/object identities. Read RUNTIME.json for sole-invocation ownership. Working .lean.txt files, original .olean bytes, failed source versions, all logs 和 frozen harnesses are retained. The reported Lean4.19 distribution remains unauthenticated; official native adoption is pending. Do not relabel diagnostic passes as canonical ledger entries.
-
-Next8's clean-checkout Git capture succeeded with519 changed paths, zero untracked paths. The original failure cause remains UNESTABLISHED. Fresh4 catalog correction was activated once atc6ef21b0f45b86ef11062be260dd6510e4e82ea1; native compiles/replays0. No duplicate dispatch or original artifact intake.
+The exact reviewed Next8 custody subtree is retained in separate immutable staging candidate36edd1c0ffb9ea7d2560bb83a316340e956b1a00. Its ref update failed. CP110 now isolates the mathematical checkpoint; native-custody ref transport remains unresolved. No compilation, replay or acceptance was added. All failed ref operations remain preserved. All new local results remain QUALIFIED_LOCAL_PASS from an unauthenticated reportedLean4.19 distribution. Original196 entry, unrestricted LOW 和 original width/guard obligations remain open.
