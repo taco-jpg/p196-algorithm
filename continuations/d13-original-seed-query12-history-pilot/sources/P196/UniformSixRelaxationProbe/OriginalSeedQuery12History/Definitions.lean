@@ -47,13 +47,12 @@ instance (b : Nat) : Decidable (Block b) := by
 theorem parentFive_at (p : SavedQuery13ProductCoverage.ParentId) :
     (parentFive p).at = SavedQuery13ProductCoverage.parentHistory p := by
   funext j
-  fin_cases j <;> rfl
+  rfl
 
 theorem history_binding_of_row (u : OriginalId) (h : HistoryRow u) :
     SavedQuery13ProductCoverage.parentHistory (parent u) =
       (SavedFourHistoryTables.D.seed u).word.at := by
-  have hf := congrArg Five.at h
-  simpa only [parentFive_at] using hf
+  exact (parentFive_at (parent u)).symm.trans (congrArg Five.at h)
 
 #print axioms parentFive_at
 #print axioms history_binding_of_row
