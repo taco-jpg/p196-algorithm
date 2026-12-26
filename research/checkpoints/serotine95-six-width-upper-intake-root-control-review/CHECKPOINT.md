@@ -1,0 +1,7 @@
+# Independent Root review of fixed saved-six intake controls
+
+Current source/control preparation c5998a15189539be5a3015d48cf515edc15a9108, bindingaed8e645c856aefe4500cedaeb1af309b058764c and finalbfc6ffbd1833b2435df0f6d3ffd886ae1f8d4c7e passed454 Root checks and10 recorded findings, with no blockers. R126 authored the controls; R134's distinct genuine review is76e39fbc11c3d3b906236c3a11064268109ef27b/final0f6dbb6df6255b201c3aaa8e5d5b52863b8f36c6. Root authored several original accepted mathematical files, explicitly disclosed; that does not supply source-author independence for those original proofs.
+
+The complete checker sources and independent actual Git tree/commit observations are here. Exact full review inputs are reused by immutable path and byte/hash/Git pin, avoiding another copy of the3,340,964-byte source bundle. Root separately obtained and authenticated every current production role and verified all8 role paths against the actual core tree. Five complete inverses/68 frames, the exact selected-object exception, six/full10/18 scope, and documentary3frames/13leaves were checked. No original request, chunk-body read, binary decode, inflater, storage validator, production verifier or native command was run. Restoration remains false until a separate once-only production outcome exists.
+
+Older UNKNOWN/no-retry state is unchanged. This is a prepared intake review, not mathematical credit or new Lean acceptance. P196 remains UNDECIDED. Root continues the separate fixed THREE native preparation.
