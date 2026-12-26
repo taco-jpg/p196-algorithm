@@ -1,0 +1,71 @@
+import P196.W20ScalarT240.PrefixTreeMembership
+import P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport
+
+/-!
+Late actual-prefix transport using the retained physical edge and port-shift
+primitives. The source row, omitted suffix and scalar inlet remain at b+s.
+The bound s <= 78 keeps the successor b+(s+1) strictly below 240 at every base.
+-/
+namespace W20ScalarT240.ActualPrefixLateForward
+open ExceptionalPrefix PrefixWindow45 ActualPrefixForward PrefixTreeMembership
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- The normalized partial checker through phase 78, with the original row's
+actual omitted-suffix carry and its unwrapped actual successor. -/
+theorem caps_window_partial_edge78
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (s : Nat) (hs : s ≤ 78) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :
+    partialEdgeB s ((rows.getD (b+s) []).take k)
+      ((rows.getD (b+(s+1)) []).take (k - advance s))
+      (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2 = true := by
+  have ht : b+s < 240 := by omega
+  have he := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge width rows hc (b+s) ht
+  have hp := edge_partial_prefix width (b+s) (rows.getD (b+s) [])
+    (rows.getD ((b+s+1)%240) []) k he ht hk0 hkw
+  have hn : (b+s+1)%240 = b+(s+1) := by omega
+  have hmod : (b+s)%4 = s%4 := by omega
+  have ha : advance (b+s) = advance s := by simp only [advance, hmod]
+  rw [hn, ha] at hp
+  have shifted (Q Z : List Nat) (c : Nat) :
+      partialEdgeB (b+s) Q Z c = partialEdgeB s Q Z c := by
+    rcases hb with rfl | rfl | rfl
+    · simp only [Nat.zero_add]
+    · simpa only [Nat.add_comm] using partialEdgeB_add80 s Q Z c (by omega)
+    · simpa only [Nat.add_comm] using partialEdgeB_add160 s Q Z c (by omega)
+  rw [shifted] at hp
+  exact hp
+
+/-- A retained tree certificate is applied to the SAME actual late edge.
+The finite bit is constructed from the actual omitted suffix, and the guard
+is proved for the actual target prefix; no independent carry is substituted. -/
+theorem caps_tree_forward_mem78
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (s : Nat) (hs0 : 53 ≤ s) (hs : s ≤ 78)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)
+    (srcs : List (List Nat)) (dst : PrefixTree) (guard : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)
+    (hguard : guard ((rows.getD (b+(s+1)) []).take (k-advance s)) = true)
+    (hstep : treeStepClaim s srcs dst guard) :
+    (rows.getD (b+(s+1)) []).take (k-advance s) ∈ members dst := by
+  let src := (rows.getD (b+s) []).take k
+  let target := (rows.getD (b+(s+1)) []).take (k-advance s)
+  let inward := (norm ((rows.getD (b+s) []).drop k).reverse (scalarCarry (b+s))).2
+  have he : partialEdgeB s src target inward = true :=
+    caps_window_partial_edge78 width rows hc b hb s hs k hk0 hkw
+  have hf := partial_edge_forward s src target inward he
+  let c : Fin 2 := ⟨inward, Nat.lt_succ_of_le hf.1⟩
+  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) src hsrc)
+  change partialEdgeB s src ((partialRaw s src inward).drop (advance s)) inward = true →
+    guard ((partialRaw s src inward).drop (advance s)) = true →
+    contains ((partialRaw s src inward).drop (advance s)) dst = true at certificate
+  rw [← hf.2] at certificate
+  exact contains_mem target dst (certificate he hguard)
+
+#print axioms caps_window_partial_edge78
+#print axioms caps_tree_forward_mem78
+end W20ScalarT240.ActualPrefixLateForward
