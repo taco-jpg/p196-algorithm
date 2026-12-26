@@ -1,0 +1,19 @@
+{
+  "command": "node --input-type=module --check <<'MANAGER257_NODE_SOURCE'\nimport fs from \"node:fs\";\nimport path from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nimport crypto from \"node:crypto\";\nconst root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),\"..\");\nconst read=p=>fs.readFileSync(path.join(root,p),\"utf8\");\nconst H={utf8:s=>Buffer.from(s,\"utf8\"),sha256:b=>crypto.createHash(\"sha256\").update(b).digest(\"hex\"),gitBlob:s=>{const b=Buffer.from(s,\"utf8\");return crypto.createHash(\"sha1\").update(Buffer.from(\"blob \"+b.length+\"\\0\")).update(b).digest(\"hex\");}};\nconst d=JSON.parse(read(\"TERMINAL_INPUT_DESCRIPTOR.json\"));\nconst pieces=d.preparation.parts.map((p,i)=>{const b=read(p.path);if(p.index!==i||H.utf8(b).length!==p.bytes||H.sha256(b)!==p.sha256||H.gitBlob(b)!==p.git_blob)throw Error(\"Preparation part mismatch\");return b;});\nconst preparationBody=pieces.join(\"\");\nif(H.utf8(preparationBody).length!==d.preparation.bytes||H.sha256(preparationBody)!==d.preparation.sha256||H.gitBlob(preparationBody)!==d.preparation.git_blob)throw Error(\"Whole preparation mismatch\");\nconst preparation=JSON.parse(preparationBody);\nconst builderBody=read(\"terminal/build_actual_inputs.js\");\nif(H.sha256(builderBody)!==d.builder_sha256)throw Error(\"Actual input builder changed\");\nconst build=Function(builderBody+\";return buildActualTerminalInputs;\")();\nconst actual=build(d,read,H);\nconst source=preparation.files.find(f=>f.path===\"audit/reproduce.js\");\nif(H.sha256(source.body)!==source.sha256)throw Error(\"Original terminal consumer changed\");\nconst reproduce=Function(source.body+\";return reproducePrefix83TerminalIntake;\")();\nconst result=reproduce(preparation,actual);\nconst canonical=Function(\"return (\"+preparation.files.find(f=>f.path===\"audit/canonical_json.js\").body+\");\")();\nconst resultBody=canonical(result);\nif(H.sha256(resultBody)!==d.expected_result.sha256)throw Error(\"Reproduced terminal result differs\");\nprocess.stdout.write(resultBody);\n\nMANAGER257_NODE_SOURCE",
+  "executed_program": false,
+  "native_calls": 0,
+  "result": {
+    "chunk_id": "c56d4b",
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": "",
+    "wall_time_seconds": 0.03459053
+  },
+  "source": {
+    "bytes": 1901,
+    "full_literal_readback": true,
+    "git_blob": "8f0e8645709689735288b41cf6672152a9f43c03",
+    "path": "terminal/reproduce_actual.mjs",
+    "sha256": "7b8a14f4339d34e7013a25b9c048f5ffc0b871a3cf435c506c984b0a479879f3"
+  }
+}
