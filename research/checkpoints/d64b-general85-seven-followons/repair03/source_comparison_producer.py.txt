@@ -1,0 +1,67 @@
+import hashlib,json,re,sys
+from pathlib import Path
+D=Path("/workspace/library-files/.scratch-d64b-root-phase50-repair01-review")
+D.mkdir(parents=True,exist_ok=True)
+P=Path("/workspace/library-files/.scratch-d64b-entry-phase50-three-pair-repair01/source_review_packet.json")
+checks=[]; files=[]
+def ident(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def ck(name,ok):
+ checks.append({"check":name,"pass":bool(ok)})
+ if not ok: raise AssertionError(name)
+def read(path,pin):
+ b=Path(path).read_bytes();h=ident(b)
+ ck(str(path)+" bytes",h["bytes"]==pin["bytes"])
+ ck(str(path)+" sha256",h["sha256"]==pin["sha256"])
+ ck(str(path)+" git_blob",h["git_blob"]==pin.get("git_blob",pin.get("git_blob_sha")))
+ files.append({"path":str(path),**h})
+ return b.decode()
+pt=read(P,{"bytes":4727,"sha256":"e013ddad37475ea294e50b51f888ea3faa69003613b003ca1c7de2db431d8784","git_blob":"3ca0817c109c7ee335bcf9d37c33e069916c53b7"})
+p=json.loads(pt)
+old=read(p["original_source"]["path"],p["original_source"])
+new=read(p["source"]["path"],p["source"])
+construction=read(p["exact_delta"]["path"],p["exact_delta"]["construction"])
+c=json.loads(construction)
+diagnostic=read(p["actual_failure"]["diagnostic_path"],p["actual_failure"]["diagnostic"])
+pattern=read(p["reused_compiled_pattern"]["path"],p["reused_compiled_pattern"])
+ck("six and only six replacement groups",len(c["edits"])==6)
+ck("exact diagnostic error-line set",p["actual_failure"]["error_lines"]==[78,82,88,92,98,104])
+restored=new; built=old
+for i,e in enumerate(c["edits"]):
+ before,after=e["before"],e["after"]
+ ck(f"replacement {i} original occurrence",built.count(before)==1)
+ ck(f"replacement {i} repaired occurrence",restored.count(after)==1)
+ built=built.replace(before,after,1);restored=restored.replace(after,before,1)
+ ck(f"replacement {i} only hbc proof",before.split(" := by omega\n")[-1]=="" and "have hbc :" in before)
+ ck(f"replacement {i} closed quotient",f'have hlow : {e["head"]}/10={e["low_carry"]} := by decide' in after)
+ ck(f"replacement {i} exact mod identity for b",f'Nat.mod_add_div ({"b" if e["low_carry"]==0 else "b+1"}) 10' in after)
+ for s in ["Nat.mod_add_div (b+k) 10","Nat.mod_lt _ (by decide)","rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq","rw [hbq] at hbd","rw [hkq] at hkd h1"]:
+  ck(f"replacement {i} retains {s}",s in after)
+ ck(f"replacement {i} existing bound",f"Phase50ThreePairSources.lean:{e['old_error_line']}:" in diagnostic)
+ck("six inverse replacements recover entire original source",restored==old)
+ck("six forward replacements recover entire repaired source",built==new)
+marker="/-- Exact phase50 predecessor families"
+oldpub=old[old.index(marker):];newpub=new[new.index(marker):]
+ck("entire public suffix unchanged",oldpub==newpub)
+ck("public suffix bytes",len(newpub.encode())==4848)
+ck("public suffix identity",hashlib.sha256(newpub.encode()).hexdigest()=="e8ddde5482a6dd4b17d80fff864e0265675961e63ce91a28b04f29a6537e6786")
+def declarations(t):
+ return re.findall(r"(?ms)^(?:private )?theorem\s+.*?(?= := by)",t)
+types_old,types_new=declarations(old),declarations(new)
+ck("all six declaration signatures exact",len(types_old)==6 and types_old==types_new)
+imports=lambda t:re.findall(r"(?m)^import .*$",t)
+audits=lambda t:re.findall(r"(?m)^#print axioms .*$",t)
+options=lambda t:re.findall(r"(?m)^set_option .*$",t)
+ck("imports unchanged",imports(old)==imports(new))
+ck("resource and async options unchanged",options(old)==options(new))
+ck("three exact audit declarations",len(audits(new))==3 and audits(old)==audits(new))
+for token in [r"\bsorry\b",r"\badmit\b",r"\baxiom\b",r"\bnative_decide\b",r"\bunsafe\b",r"\bimplemented_by\b",r"\bextern\b"]:
+ ck("no forbidden declaration/token "+token,re.search(token,new) is None)
+for s in ["Nat.mod_add_div","have hbq","have hkq","rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq","rw [hkq] at hkd h1"]:
+ ck("corresponding compiled Phase52 proof pattern "+s,s in pattern)
+ck("same independent laps", "(k : Fin 3)" in newpub)
+ck("actual suffix carry preserved","exitCarry H.reverse 1=0" in newpub)
+ck("full original First228 hypothesis preserved","N228Construction.First228 Q" in newpub)
+result={"schema":"root-phase50-repair01-independent-source-comparison-v1","status":"PASS_SOURCE_ONLY_CANONICAL_REQUIRED","files":files,"checks":checks,"check_count":len(checks),"declaration_signatures":types_new,"audit_declarations":audits(new),"exact_inverse_count":6,"public_suffix":{"bytes":4848,"sha256":hashlib.sha256(newpub.encode()).hexdigest()},"execution_scope":{"compiler":0,"query":0,"finite_predicate":0,"model_import":0,"original_log_fetch":0,"archive_operation":0,"ref_update":0}}
+(D/"comparison.json").write_text(json.dumps(result,indent=2)+"\n")
+print(json.dumps({"status":result["status"],"checks":len(checks),"files":len(files),"comparison":ident((D/"comparison.json").read_bytes())}))

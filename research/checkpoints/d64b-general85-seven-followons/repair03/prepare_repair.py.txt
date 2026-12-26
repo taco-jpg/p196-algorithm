@@ -1,0 +1,107 @@
+from pathlib import Path
+import json,hashlib,copy,os,ast
+S=Path("/workspace/library-files/.scratch-d64b-general85-seven-followons");R=S/"repair03";P=R/"payload";IP=R/"preparation_inputs.json"
+checks=[]
+def ck(v,label):
+ assert v,label;checks.append(label)
+def ident(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def raw(path,pin=None):
+ p=Path(path);ck(p.is_file() and not p.is_symlink(),"literal input "+str(p));b=p.read_bytes();v=ident(b)
+ if pin:
+  for k in v:ck(v[k]==pin[k],k+" "+str(p))
+ return b
+def role(row):return raw(row["path"],row)
+def jb(v):return (json.dumps(v,indent=2)+"\n").encode()
+i=json.loads(raw(IP));C=i["control_path"];oldprep=json.loads(role(i["old_preparation"]));a=json.loads(role(i["old_actual_git_evidence"]))
+ck(a["candidate"]["sha"]==i["failed_parent"] and a["candidate"]["tree"]["sha"]==i["failed_parent_tree"],"actual failed parent commit/tree")
+ck(a["candidate"]["parents"][0]["sha"]==i["failed_parent_predecessor"] and len(a["candidate"]["parents"])==1,"failed parent sole previous failed candidate")
+oldpayload=Path(oldprep["payload_root"]);oldphysical=oldprep["physical_files"]
+def oldloc(path):return Path(oldprep["source_locations"].get(path,str(oldpayload/path)))
+for path,pin in oldphysical.items():
+ raw(oldloc(path),pin);ck(a["actual_candidate_path_bindings"][path]["sha"]==pin["git_blob"],"actual failed parent path "+path)
+mo=json.loads(raw(oldloc(C+"/manifest.json"),oldprep["controls"]["manifest"]));co=json.loads(raw(oldloc(C+"/source_closure.json"),oldprep["controls"]["source_closure"]));po=raw(oldloc(C+"/preflight.py"),oldprep["controls"]["preflight"]).decode()
+pkt=json.loads(role(i["repair_packet"]));peer=json.loads(role(i["source_peer"]));role(i["source_comparison"]);role(i["source_comparison_producer"]);newsource=role(i["new_source"]);module=pkt["module"];sourcepath=i["source_path"]
+construction=json.loads(role(i["source_construction"]))
+ck(all(i["source_construction"][k]==pkt["exact_delta"]["construction"][k] for k in ["bytes","sha256","git_blob"]),"exact raw construction binding")
+ck(pkt["module"]=="P196.N228ClosingPrefix85.Phase50ThreePairSources" and pkt["exact_delta"]["replacement_group_count"]==6,"only six reviewed Phase50 proof edits")
+ck(peer["packet"]=={k:i["repair_packet"][k] for k in ["bytes","sha256","git_blob"]} and peer["exact_delta"]["construction"]==pkt["exact_delta"]["construction"],"active peer raw packet and construction")
+pkt["new_source"]=pkt["source"]
+ck("git_blob" not in pkt["original_source"] and len(pkt["original_source"]["git_blob_sha"])==40,"explicit original Git identity alias")
+pkt["original_source"]={**pkt["original_source"],"git_blob":pkt["original_source"]["git_blob_sha"]}
+pkt["exact_edits"]=[{"old":e["before"],"new":e["after"],"count":1} for e in construction["edits"]]
+ck(len(pkt["exact_edits"])==6 and construction["replacement"]["git_blob_sha"]==ident(newsource)["git_blob"],"six exact source construction groups")
+ck(peer["status"]=="PASS_SOURCE_ONLY_CANONICAL_REQUIRED" and peer["authorization"]["source_accepted"] is False and peer["authorization"]["canonical_compilation_required"] is True and all(peer["source"][k]==ident(newsource)[k] for k in ["bytes","sha256","git_blob"]),"active exact independent source peer")
+oldsource=raw(oldloc(sourcepath),pkt["original_source"]).decode();forward=oldsource
+for e in pkt["exact_edits"]:
+ ck(forward.count(e["old"])==e["count"]==1,"exact unique source forward edit");forward=forward.replace(e["old"],e["new"])
+ck(forward.encode()==newsource,"full source forward equality");back=newsource.decode()
+for e in reversed(pkt["exact_edits"]):
+ ck(back.count(e["new"])==1,"exact unique source inverse edit");back=back.replace(e["new"],e["old"])
+ck(back==oldsource,"full source inverse equality")
+ck(len(mo["modules"])==len(co["modules"])==111 and len(mo["baseline_modules"])==104,"unchanged111/104 scope")
+ck(mo["selected_modules"]==mo["minimum_fresh_replays"]==7 and mo["accepted_unchanged_replays_maximum"]==0,"seven required fresh zero reuse")
+ck(mo["endpoint_audits"]==25 and len(mo["required_final_endpoints"])==16,"25 audits16 finals")
+ck(mo["base_commit"]==i["accepted_base"] and mo["base_tree_sha"]==i["accepted_base_tree"],"accepted base unchanged")
+ck(mo["expected_branch_parent"]==i["failed_parent_predecessor"],"old immediate parent retained")
+ck(mo["modules"]==co["modules"],"old manifest/closure sources agree")
+report=json.loads(role(i["history"]["canonical_report.json"]));receipt=json.loads(role(i["history"]["source_bound_receipt.json"]))
+ck(report["status"]=="failed" and report["source_commit"]==i["failed_parent"],"actual failed compiler report")
+ck(receipt["status"]=="INCOMPLETE_OR_FAILED" and receipt["source_commit"]==i["failed_parent"],"actual failed collector receipt")
+for mod,row in mo["modules"].items():ck(report["source_modules_sha256"][mod]==row["sha256"],"failed report source "+mod)
+workflow=".github/workflows/research-d64b-general85-phase53-head-lower.yml"
+oldworkflow=raw(oldloc(workflow),oldprep["controls"]["workflow"]).decode();newworkflow=role(i["new_workflow"]).decode()
+depth=json.loads(role(i["workflow_ancestry_proposal"]))
+depth_old="          fetch-depth: 4\n";depth_new="          fetch-depth: 5\n"
+ck(oldworkflow.count(depth_old)==newworkflow.count(depth_new)==1,"one exact workflow depth occurrence")
+ck(oldworkflow.replace(depth_old,depth_new)==newworkflow and newworkflow.replace(depth_new,depth_old)==oldworkflow,"full workflow depth-only forward/inverse")
+ck(all(depth["old_workflow"][k]==ident(oldworkflow.encode())[k] and depth["new_workflow"][k]==ident(newworkflow.encode())[k] for k in ["bytes","sha256","git_blob"]),"exact depth proposal workflow identities")
+ck(depth["immediate_failed_parent"]==i["failed_parent"] and depth["accepted_base"]==i["accepted_base"] and len(depth["prospective_commit_chain"])==5,"five-commit ancestry proposal")
+ck(not P.exists(),"new repair payload absent")
+files={};locations={};history={}
+def retain(path,src,pin=None):
+ b=raw(src,pin);dest=P/path;dest.parent.mkdir(parents=True,exist_ok=True)
+ ck(not dest.exists(),"new file absent "+path);os.link(src,dest);ck(dest.read_bytes()==b,"hardlink exact "+path)
+ files[path]={**ident(b),"mode":"100644"};locations[path]=str(dest);return files[path]
+def create(path,b):
+ dest=P/path;dest.parent.mkdir(parents=True,exist_ok=True)
+ with dest.open("xb") as f:f.write(b)
+ ck(dest.read_bytes()==b,"new bytes exact "+path);files[path]={**ident(b),"mode":"100644"};locations[path]=str(dest);return files[path]
+P.mkdir(parents=True)
+for name,row in i["history"].items():
+ path=C+"/history/attempt03/"+name;history[path]=retain(path,row["path"],row)
+repair_evidence={}
+for name,key in [("source_packet.json","repair_packet"),("independent_source_review.json","source_peer"),("source_comparison.json","source_comparison"),("source_comparison_producer.py.txt","source_comparison_producer"),("source_construction.json","source_construction"),("workflow_ancestry_proposal.json","workflow_ancestry_proposal")]:
+ path=C+"/repair03/"+name;repair_evidence[path]=retain(path,i[key]["path"],i[key])
+repair_evidence[C+"/repair03/preparation_inputs.json"]=retain(C+"/repair03/preparation_inputs.json",IP)
+repair_evidence[C+"/repair03/prepare_repair.py.txt"]=retain(C+"/repair03/prepare_repair.py.txt",Path(__file__))
+retain(sourcepath,i["new_source"]["path"],i["new_source"])
+workflow_pin=retain(workflow,i["new_workflow"]["path"],i["new_workflow"])
+plan={"schema":"p196-seven-repair03-source-and-failure-rebind-v1","status":"SOURCE_REPAIR_REVIEWED_CANONICAL_PENDING","failed_parent":i["failed_parent"],"failed_parent_tree":i["failed_parent_tree"],"accepted_base":i["accepted_base"],"source":pkt["new_source"],"prior_source":pkt["original_source"],"module":module,"source_peer":{k:i["source_peer"][k] for k in ["bytes","sha256","git_blob"]},"source_packet":{k:i["repair_packet"][k] for k in ["bytes","sha256","git_blob"]},"exact_source_edits":pkt["exact_edits"],"history_files":history,"expected_modified_paths":[sourcepath,C+"/source_closure.json",C+"/manifest.json",C+"/preflight.py",workflow],"preflight_change":"Only EXPECTED_MANIFEST digest; all executable preflight logic is unchanged.","workflow_depth_change":{"old":4,"new":5,"exact_inverse":[{"old":depth_old,"new":depth_new,"count":1}],"proposal":{k:i["workflow_ancestry_proposal"][k] for k in ["bytes","sha256","git_blob"]}},"collector_registry_tools_limits_and_cache_unchanged":True,"historical_lean_evidence_uses_inert_txt_suffix":True,"counts":co["counts"],"compiler_invocations":0,"native_queries":0,"ref_actions":0}
+planpath=C+"/repair03/source_repair_plan.json";repair_evidence[planpath]=create(planpath,jb(plan))
+row=copy.deepcopy(mo["modules"][module]);row.update(ident(newsource));row["origin"]["prior_source_peer"]=copy.deepcopy(row["origin"]["peer"]);row["origin"]["peer"]={k:i["source_peer"][k] for k in ["bytes","sha256","git_blob"]};row["origin"]["proof_only_repair"]={k:i["repair_packet"][k] for k in ["bytes","sha256","git_blob"]}
+cl=copy.deepcopy(co);cl["status"]="EXACT_ACCEPTED_BASE_SOURCE_REPAIR_NEW_CANONICAL_GATE_REQUIRED";cl["canonical_parent"]=i["failed_parent"];cl["canonical_parent_tree"]=i["failed_parent_tree"];cl["canonical_parent_status"]="FAILED_PRESERVED";cl["modules"][module]=row;cl["source_peers"][module]=row["origin"]["peer"];cl["source_repair"]={"plan":repair_evidence[planpath],"source_peer":row["origin"]["peer"],"old_source_identity":pkt["original_source"],"failed_parent_status":"FAILED_PRESERVED","new_canonical_required":True}
+clpin=create(C+"/source_closure.json",jb(cl))
+m=copy.deepcopy(mo);m["status"]="EXACT_BASE_ACCEPTED_PROOF_REPAIR_NEW_CANONICAL_GATE_REQUIRED";m["expected_branch_parent"]=i["failed_parent"];m["immediate_parent_status"]="FAILED_PRESERVED";m["modules"][module]=row;m["source_closure_bundle_sha256"]=clpin["sha256"];m["retained_evidence"][C+"/source_closure.json"]=clpin;m["retained_evidence"].update(history);m["retained_evidence"].update(repair_evidence);m["proof_only_source_repair"]=cl["source_repair"];m["workflow_sha256"]=workflow_pin["sha256"];m["retained_evidence"][workflow]=workflow_pin
+mpin=create(C+"/manifest.json",jb(m));oldsha=oldprep["controls"]["manifest"]["sha256"];ck(po.count(oldsha)==1,"one preflight manifest pin");pn=po.replace(oldsha,mpin["sha256"]);ck(pn.replace(mpin["sha256"],oldsha)==po,"exact preflight inverse");ast.parse(pn);ppin=create(C+"/preflight.py",pn.encode())
+for mod,old in mo["modules"].items():
+ if mod!=module:ck(m["modules"][mod]==old and cl["modules"][mod]==co["modules"][mod],"all110 other source records unchanged "+mod)
+for key in ["topological_order","new_modules","baseline_modules","mathematically_new_modules","already_checked_selected_modules","external_imports","registry_fragments","required_final_endpoints","scope","selected_modules","minimum_fresh_replays","required_fresh_modules","accepted_unchanged_replays_maximum","endpoint_audits","collector_sha256","unchanged_tools_git_blobs","unchanged_lean_inputs_git_blobs","canonical_verifier_sha256","accepted_components","accepted_components_bound","freshness_evidence","dependency_rebind","controls_templates"]:
+ ck(m[key]==mo[key],"unchanged manifest scope/control "+key)
+ck(m["modules"]==cl["modules"],"new manifest/closure source equality")
+for path,pin in m["retained_evidence"].items():
+ actual=P/path if path in files else oldloc(path);raw(actual,pin)
+physical=copy.deepcopy(oldphysical);physical.update(files);source_locations={path:locations.get(path,str(oldloc(path))) for path in physical}
+oldbindings=a["actual_candidate_path_bindings"]
+adds=sorted(path for path in files if path not in oldbindings);mods=sorted(path for path in files if path in oldbindings)
+ck(len(adds)==26 and len(mods)==5 and set(mods)==set(plan["expected_modified_paths"]),"exact26 additions5 modifications")
+ck(len(files)==31 and len(physical)==228,"31 delta228 physical scope")
+ck(all(not p.endswith(".lean") for p in adds),"no active historical Lean files")
+ck("fetch-depth: 5" in newworkflow and depth["prospective_commit_chain"]==["NEW_SUCCESSOR",i["failed_parent"],i["failed_parent_predecessor"],"2ffefdc5d3f57f9820a8edfacf889d2dc3213bd1",i["accepted_base"]],"explicit checkout depth5 covers successor and four ancestors")
+comparison={"schema":"p196-seven-repair03-author-metadata-comparison-v1","status":"PASS_METADATA_ONLY","checks_passed":len(checks),"checks":checks,"counts":{"delta_files":31,"additions":26,"modifications":5,"deletions":0,"physical_files":228,"closure":111,"accepted_baseline":104,"selected":7,"required_fresh":7,"audits":25,"finals":16,"retained_evidence":len(m["retained_evidence"])},"exact_source_edit_groups":6,"exact_preflight_edit_groups":1,"exact_workflow_edit_groups":1,"expected_modifications":mods,"expected_additions":adds,"old_104_baseline_unchanged":True,"other6_selected_unchanged":True,"no_owner_Lean_or_native_evaluation":True,"canonical_acceptance":False}
+cb=jb(comparison)
+with (R/"preparation_comparison.json").open("xb") as f:f.write(cb)
+preparation={"schema":"p196-seven-repair03-canonical-preparation-v1","status":"INERT_AWAITING_ACTUAL_GIT_TREE_AND_INDEPENDENT_CONTROLS","repository":mo["repository"],"owner":"/root/dedup_and_closure","parent":i["failed_parent"],"parent_tree":i["failed_parent_tree"],"accepted_base":i["accepted_base"],"accepted_base_tree":i["accepted_base_tree"],"branch":mo["branch"],"control_path":C,"physical_root":str(R),"payload_root":str(P),"candidate_files":files,"physical_files":physical,"source_locations":source_locations,"expected_additions":adds,"expected_modifications":mods,"expected_deletions":[],"controls":{"manifest":mpin,"source_closure":clpin,"preflight":ppin,"collector":oldprep["controls"]["collector"],"workflow":workflow_pin},"source_peer":{k:i["source_peer"][k] for k in ["bytes","sha256","git_blob"]},"source_packet":{k:i["repair_packet"][k] for k in ["bytes","sha256","git_blob"]},"original_controls_peer":{k:i["history"]["independent_controls_review.json"][k] for k in ["bytes","sha256","git_blob"]},"failed_actual_evidence":{k:i["history"]["failure_record.json"][k] for k in ["bytes","sha256","git_blob"]},"parent_path_binding":{k:i["old_actual_git_evidence"][k] for k in ["bytes","sha256","git_blob"]},"comparison":ident(cb),"producer":ident(Path(__file__).read_bytes()),"preparation_inputs":ident(IP.read_bytes()),"literal_edits":{"source":pkt["exact_edits"],"preflight":[{"old":oldsha,"new":mpin["sha256"],"count":1}],"workflow":[{"old":depth_old,"new":depth_new,"count":1}]},"counts":comparison["counts"],"activation_contract":{"expected_head":i["failed_parent"],"branch":mo["branch"],"nonforce_update_only":True,"branch_recreation":False,"independent_final_controls_required":True,"fresh_exact_ref_and_branch_required":True,"zero_candidate_push_runs_required":True,"immutable_owner_intent_exact_readback_required":True,"one_activation_maximum":1,"uncertain_result_forbids_retry":True},"scope":mo["scope"],"qualifications":["The failed immediate parent is preserved; the separately accepted4f42 source closure remains the 104-source baseline.","All copied evidence uses immutable hard links to preserve disk space; every file was independently rehashed.","No original log, artifact, compiler, native query or owner validator was rerun during preparation."],"compiler_invocations":0,"native_queries":0,"ref_actions":0,"P196_status":"UNRESOLVED"}
+b=jb(preparation)
+with (R/"preparation_manifest.json").open("xb") as f:f.write(b)
+ck((R/"preparation_manifest.json").read_bytes()==b,"preparation manifest readback")
+print(json.dumps({"status":preparation["status"],"manifest":ident(b),"comparison":ident(cb),"counts":comparison["counts"],"checks_passed":comparison["checks_passed"],"source":ident(newsource),"preflight":ppin}))

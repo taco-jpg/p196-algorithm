@@ -75,33 +75,111 @@ private theorem phase50_three_pairs_scalar (a b k x y : Nat)
     rcases hac with rfl|rfl
     · have hm : (2+(b+k)/10)%10=2+(b+k)/10 := by omega
       rw [hm] at h1
-      have hbc : b=3 ∨ b=12 := by omega
+      have hbc : b=3 ∨ b=12 := by
+        have hlow : 2/10=0 := by decide
+        rw [hlow, Nat.add_zero] at h1
+        have hbd := Nat.mod_add_div (b) 10
+        have hkd := Nat.mod_add_div (b+k) 10
+        have hbm : (b)%10<10 := Nat.mod_lt _ (by decide)
+        have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+        have hbq : (b)/10=0 ∨ (b)/10=1 := by omega
+        have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+        rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+        all_goals
+          rw [hbq] at hbd
+          rw [hkq] at hkd h1
+          omega
       exact Or.inl ⟨rfl,rfl,Or.inl rfl,hbc⟩
     · have hm : (11+(b+k)/10)%10=1+(b+k)/10 := by omega
       rw [hm] at h1
-      have hbc : b=3 ∨ b=12 := by omega
+      have hbc : b=3 ∨ b=12 := by
+        have hlow : 11/10=1 := by decide
+        rw [hlow] at h1
+        have hbd := Nat.mod_add_div (b+1) 10
+        have hkd := Nat.mod_add_div (b+k) 10
+        have hbm : (b+1)%10<10 := Nat.mod_lt _ (by decide)
+        have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+        have hbq : (b+1)/10=0 ∨ (b+1)/10=1 := by omega
+        have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+        rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+        all_goals
+          rw [hbq] at hbd
+          rw [hkq] at hkd h1
+          omega
       exact Or.inl ⟨rfl,rfl,Or.inr rfl,hbc⟩
   · have hac : a=6 ∨ a=15 := hc.2 rfl
     rcases hac with rfl|rfl
     · have hm : (6+(b+k)/10)%10=6+(b+k)/10 := by omega
       rw [hm] at h1
-      have hbc : b=4 ∨ b=13 := by omega
+      have hbc : b=4 ∨ b=13 := by
+        have hlow : 6/10=0 := by decide
+        rw [hlow, Nat.add_zero] at h1
+        have hbd := Nat.mod_add_div (b) 10
+        have hkd := Nat.mod_add_div (b+k) 10
+        have hbm : (b)%10<10 := Nat.mod_lt _ (by decide)
+        have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+        have hbq : (b)/10=0 ∨ (b)/10=1 := by omega
+        have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+        rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+        all_goals
+          rw [hbq] at hbd
+          rw [hkq] at hkd h1
+          omega
       exact Or.inr (Or.inl ⟨rfl,rfl,Or.inl rfl,hbc⟩)
     · have hm : (15+(b+k)/10)%10=5+(b+k)/10 := by omega
       rw [hm] at h1
-      have hbc : b=4 ∨ b=13 := by omega
+      have hbc : b=4 ∨ b=13 := by
+        have hlow : 15/10=1 := by decide
+        rw [hlow] at h1
+        have hbd := Nat.mod_add_div (b+1) 10
+        have hkd := Nat.mod_add_div (b+k) 10
+        have hbm : (b+1)%10<10 := Nat.mod_lt _ (by decide)
+        have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+        have hbq : (b+1)/10=0 ∨ (b+1)/10=1 := by omega
+        have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+        rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+        all_goals
+          rw [hbq] at hbd
+          rw [hkq] at hkd h1
+          omega
       exact Or.inr (Or.inl ⟨rfl,rfl,Or.inr rfl,hbc⟩)
   · have hac : a=6 ∨ a=15 := hc.2 rfl
     rcases hac with rfl|rfl
     · have hm : (6+(b+k)/10)%10=6+(b+k)/10 := by omega
       rw [hm] at h1
-      have hbc : (b=9 ∧ k=0) ∨ b=18 := by omega
+      have hbc : (b=9 ∧ k=0) ∨ b=18 := by
+        have hlow : 6/10=0 := by decide
+        rw [hlow, Nat.add_zero] at h1
+        have hbd := Nat.mod_add_div (b) 10
+        have hkd := Nat.mod_add_div (b+k) 10
+        have hbm : (b)%10<10 := Nat.mod_lt _ (by decide)
+        have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+        have hbq : (b)/10=0 ∨ (b)/10=1 := by omega
+        have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+        rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+        all_goals
+          rw [hbq] at hbd
+          rw [hkq] at hkd h1
+          omega
       rcases hbc with ⟨rfl,hk0⟩|rfl
       · exact Or.inr (Or.inr ⟨rfl,rfl,Or.inl ⟨rfl,rfl,hk0⟩⟩)
       · exact Or.inr (Or.inr ⟨rfl,rfl,Or.inr (Or.inl ⟨rfl,rfl⟩)⟩)
     · have hm : (15+(b+k)/10)%10=5+(b+k)/10 := by omega
       rw [hm] at h1
-      have hbc : b=18 := by omega
+      have hbc : b=18 := by
+        have hlow : 15/10=1 := by decide
+        rw [hlow] at h1
+        have hbd := Nat.mod_add_div (b+1) 10
+        have hkd := Nat.mod_add_div (b+k) 10
+        have hbm : (b+1)%10<10 := Nat.mod_lt _ (by decide)
+        have hkm : (b+k)%10<10 := Nat.mod_lt _ (by decide)
+        have hbq : (b+1)/10=0 ∨ (b+1)/10=1 := by omega
+        have hkq : (b+k)/10=0 ∨ (b+k)/10=1 := by omega
+        rcases hbq with hbq|hbq <;> rcases hkq with hkq|hkq
+        all_goals
+          rw [hbq] at hbd
+          rw [hkq] at hkd h1
+          omega
       exact Or.inr (Or.inr ⟨rfl,rfl,Or.inr (Or.inr ⟨rfl,hbc⟩)⟩)
 
 /-- Exact phase50 predecessor families of the three surviving phase51
