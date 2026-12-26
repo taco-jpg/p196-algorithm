@@ -1,0 +1,17 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const D=new Function("return "+read("package_digests.js"))();
+const H=s=>{const p=D.pin(s);return{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob_sha1};};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const manifest=JSON.parse(read("PACKAGE_INPUTS_MANIFEST.json"));
+const parts=manifest.parts.map(p=>{const s=read(p.file);if(!eq(H(s),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Input part mismatch "+p.file);return s;});
+const whole=parts.join("");if(!eq(H(whole),manifest.whole))throw Error("Whole input mismatch");
+const build=new Function("return "+read("../build_preparation.js"))();
+const actual=build(JSON.parse(whole),H);
+const expected=JSON.parse(read("GENERATED_PACKAGE_FILE_PINS.json"));
+const pins=Object.entries(actual.files).map(([path,s])=>({path,...H(s)}));
+if(!eq(pins,expected.files)||!eq(actual.checks,expected.checks)||!eq(actual.scope,expected.counts)||actual.checks_failed!==0)throw Error("Pure package reconstruction mismatch");
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,generated_files:pins.length,production_reader_invoked:false,production_verifier_invoked:false,decompressor_invoked:false}));
