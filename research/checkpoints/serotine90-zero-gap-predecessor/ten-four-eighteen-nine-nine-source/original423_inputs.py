@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Read-only original423 inputs for inactive native9. No installation or ledger writes.
+"""Read-only original423 checks for the native9 host.
 
-The exact original239 authentication adapter is not present in this checkpoint.
-The future live caller must measure the compiler version and authenticate its
-parent context separately; saved receipts cannot authorize restoration.
+The separate original239 authenticator and live restoration caller establish
+current authority. This library never installs products or changes the ledger.
 """
 import hashlib
 import importlib.util
@@ -14,7 +13,7 @@ import sys
 import zipfile
 
 sys.dont_write_bytecode = True
-CURRENT_INPUTS_BLOB = "150dbba686eeae1b66c3a72bb6a13bf9b17240f7"
+CURRENT_INPUTS_BLOB = "746a0a04aaee6ee7ddec21a6afc050475a28d734"
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
 _PACKET = Path(__file__).resolve(strict=True).parent
 AUTHORITY_FILES = {
@@ -236,4 +235,4 @@ def validate_original423_inputs(root, bundle_root, relative_zip, compiler_versio
 
 
 if __name__ == "__main__":
-    raise RuntimeError("Read-only library only; original239 runtime admission is unbound")
+    raise RuntimeError("Read-only supplier library; use the pinned native9 host entry point")

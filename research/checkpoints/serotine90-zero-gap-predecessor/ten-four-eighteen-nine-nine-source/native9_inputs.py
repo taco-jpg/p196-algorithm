@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Inactive native9 input checks. No restoration, build, replay or admission entry point.
+"""Exact native9 source-contract and guarded read primitives.
 
-This checkpoint supplies the exact target contract and safe read-only primitives.
-A future, separately reviewed original239 authentication adapter is still required.
-The pending parent file is deliberately NULL-bound; receipts cannot authorize
-restoration. Historical readers are reference authorities, never copied or run here.
+This module performs no installation, compilation, replay or network acquisition.
+The separate original239 authority and restoration modules own runtime admission.
 """
 import hashlib
 import importlib.util
@@ -19,7 +17,6 @@ sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
 CONSTANTS_BLOB = "4cf5a16158f20ed030caee01a5e9440144c8706b"
 REGISTRY_BLOB = "d50adf71c456631fdd17ad57ab93c56072a39f2a"
-PENDING_PARENT_BLOB = "f1c6a1bc81dd954cb64cec5296c5a52702c29729"
 MAX_TEXT_BYTES = 4 * 1024 * 1024
 _PACKET = Path(__file__).resolve(strict=True).parent
 
@@ -227,13 +224,6 @@ def validate_packet_sources(root):
                               t.APPLICATION_PUBLIC_TYPES[endpoint], count=1)
             require(header == expected and source.count(header + " := by") == 1,
                     "Full imported example collision or omission: " + endpoint)
-    candidate_path = PACKET + "/candidate-inputs.json"
-    candidate_raw = regular_bytes(root, candidate_path)
-    candidate = parse_json(candidate_raw, "Inactive native9 manifest")
-    current_reader = regular_bytes(_PACKET, "native9_inputs.py")
-    require(candidate == expected_manifest(git_blob(current_reader), None),
-            "Complete inactive manifest differs from exact controller contract")
-    observed[candidate_path] = record(candidate_raw)
     return observed
 
 
@@ -277,65 +267,6 @@ def require_fresh_products_absent(root):
     return list(t.APPLICATION_FRESH_PRODUCT_PATHS)
 
 
-def read_pending_parent():
-    raw = regular_bytes(_PACKET, "parent239-bindings.json")
-    require(git_blob(raw) == PENDING_PARENT_BLOB, "Pending authority file changed without source rebinding")
-    return parse_json(raw, "pending original239")
-
-
-def require_bound_original239(parent):
-    required = ("source_commit", "base_commit", "run_id", "job_id", "attempt", "carrier",
-                "complete_member_binding", "raw_receipts", "raw_ledger", "accepted_module_keys",
-                "compiled_products", "ownership_files", "current_parent_reader_path",
-                "current_parent_reader_git_blob", "completed_parent_independent_review",
-                "current423_ledger_membership", "current423_key_admission_policy")
-    missing = [key for key in required if parent.get(key) is None]
-    require(not missing, "Original239 authority is unbound: " + ", ".join(missing))
-    require(parent["status"] == "BOUND_ACTUAL_ORIGINAL239_SUCCESS",
-            "Actual successful parent authority is required")
-    raise RuntimeError("The current checkpoint contains no reviewed original239 authentication adapter; runtime remains disabled")
-
-
-def expected_manifest(controller_blob, base_commit=None):
-    require(base_commit is None, "This source-only checkpoint cannot bind an active base")
-    return {
-        "schema": "p196-ten-four-eighteen-nine-native9-inactive-v1",
-        "status": "INCOMPLETE_ORIGINAL239_AUTHENTICATION_PENDING",
-        "base_commit": None, "source_commit": None, "run_id": None, "job_id": None,
-        "attempt": None, "carrier": None, "acceptance": None,
-        "ledger": None, "same_object_keys": None, "owners": None,
-        "controller_source_git_blob": controller_blob,
-        "target_constants_git_blob": CONSTANTS_BLOB, "registry_git_blob": REGISTRY_BLOB,
-        "parent_binding_git_blob": PENDING_PARENT_BLOB,
-        "source_annex": t.SOURCE_ANNEX_INDEX, "source_annex_peer": t.SOURCE_ANNEX_PEER,
-        "targets": list(t.APPLICATION_SOURCE_INPUTS),
-        "registry_path": "lean/registry.d/" + t.APPLICATION_PROJECT + ".json",
-        "registry_key": t.APPLICATION_PROJECT,
-        "workflow_path": t.APPLICATION_WORKFLOW, "workflow_source_git_blob": None,
-        "endpoints": list(t.APPLICATION_AUDITS),
-        "full_public_types": dict(t.APPLICATION_PUBLIC_TYPES),
-        "full_result_types": dict(t.APPLICATION_RESULT_TYPES),
-        "explicit_argument_counts": dict(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS),
-        "imported_audit_inputs": list(t.APPLICATION_IMPORTED_AUDIT_INPUTS),
-        "source_axiom_endpoints": dict(t.APPLICATION_SOURCE_AUDITS),
-        "source_graph": list(t.APPLICATION_SOURCE_GRAPH),
-        "fresh_dependencies": dict(t.APPLICATION_FRESH_DEPENDENCIES),
-        "resource_limits": dict(t.RESOURCE_LIMITS),
-        "planned_fresh_builds": 9, "planned_first_replays": 9,
-        "planned_full_endpoints": 11, "planned_full_arguments": 120,
-        "conditional_preserved_products": 448, "conditional_final_products": 511,
-        "conditional_count_premise": "COMPLETED_ORIGINAL239_441_PLUS_AUTHENTICATED_ORIGINAL423_7",
-        "observed_preserved_products": None, "observed_final_products": None,
-        "supplier_rebuild_allowed": False, "supplier_new_replay_allowed": False,
-        "current_supplier_admission": None, "historical_readers_reauthored": False,
-        "runtime_ready": False
-    }
-
-
-def main():
-    require_target_contract()
-    require_bound_original239(read_pending_parent())
-
 
 if __name__ == "__main__":
-    main()
+    raise RuntimeError("Read-only contract library; use the pinned native9 host entry point")
