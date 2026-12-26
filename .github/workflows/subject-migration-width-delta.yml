@@ -1,0 +1,183 @@
+name: Verify migrated right-cap width exclusion
+on:
+  push:
+    branches: [maintenance/subject-migration-width-delta275]
+    paths:
+      - .github/workflows/subject-migration-width-delta.yml
+      - docs/audit/migrations/native-width-delta/**
+permissions:
+  contents: read
+concurrency:
+  group: p196-migrated-right-width-three-delta
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash --noprofile --norc -e -o pipefail {0}
+env:
+  P196_CANDIDATE_COMMIT: 1008964c6e29da23072429ff23b61a15c5dabeba
+  P196_CANDIDATE_TREE: 54452feee4fa6fb25aaa94d833c6bd83c5d5982a
+  P196_BASE: 0103aef8bfa7f5d153a4650076caad8e4dd0421c
+  P196_CONTROL: ${{ github.workspace }}/.migration-delta-control/docs/audit/migrations/native-width-delta
+  P196_BINDING_SHA256: a1f1467d60b7af615af00c5a27455020f225a43b8d89efce8c1918ecb639c9b5
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONOPTIMIZE: "0"
+  GIT_OPTIONAL_LOCKS: "0"
+jobs:
+  native_delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      KERNEL_REPLAY_CHUNK_SIZE: "1"
+    steps:
+      - name: Initialize isolated evidence
+        id: initialize
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/migrated-width-delta
+          ELAN_HOME: ${{ runner.temp }}/p196-width-delta-elan
+        run: |
+          mkdir -p "$P196_EVIDENCE"
+          python3 -I -B - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          evidence = Path(os.environ["P196_EVIDENCE"])
+          start = {key:os.environ[key] for key in ("GITHUB_REPOSITORY","GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","GITHUB_JOB","P196_CANDIDATE_COMMIT","P196_CANDIDATE_TREE")}
+          start.update(native_acceptance="not-run",main_updated=False,owner_agent=275,launch_fence=14)
+          with (evidence/"job-started.json").open("x") as stream:
+              json.dump(start,stream,sort_keys=True,indent=2)
+              stream.write("\n")
+          with Path(os.environ["GITHUB_ENV"]).open("a") as stream:
+              for key in ("P196_EVIDENCE","ELAN_HOME"):
+                  stream.write(key+"="+os.environ[key]+"\n")
+              stream.write("P196_PYTHON="+str(Path(sys.executable).resolve())+"\n")
+          PY
+      - name: Check out reviewed controller
+        id: control_checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          path: .migration-delta-control
+          sparse-checkout: docs/audit/migrations/native-width-delta
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate control source
+        id: control_integrity
+        timeout-minutes: 1
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path(os.environ["P196_CONTROL"])
+          raw=(root/"binding.json").read_bytes()
+          if hashlib.sha256(raw).hexdigest()!=os.environ["P196_BINDING_SHA256"]:
+              raise SystemExit("Binding differs")
+          binding=json.loads(raw)
+          pins=dict(binding["control_files"])
+          pins["native_delta_gate.py"]=binding["guard"]
+          for name,pin in pins.items():
+              path=root/name
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit("Unsafe control source")
+              body=path.read_bytes()
+              got={"bytes":len(body),"sha256":hashlib.sha256(body).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest()}
+              if got!=pin:
+                  raise SystemExit("Control body differs: "+name)
+              compile(body,str(path),"exec")
+          PY
+      - name: Check out the exact migrated candidate
+        id: candidate_checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          ref: ${{ env.P196_CANDIDATE_COMMIT }}
+          path: repository
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Obtain the exact immutable comparison base
+        id: comparison_base
+        working-directory: repository
+        timeout-minutes: 5
+        run: |
+          git fetch --no-tags --depth=1 origin "$P196_BASE"
+          test "$(git rev-parse HEAD)" = "$P196_CANDIDATE_COMMIT"
+      - name: Install job-local elan
+        id: elan_install
+        working-directory: repository
+        timeout-minutes: 2
+        run: |
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 90 elan-install -- \
+            bash --noprofile --norc -e -o pipefail -c '
+              curl --fail --silent --show-error --location --connect-timeout 30 --max-time 60 \
+                https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | bash -s -- -y --default-toolchain none
+              printf "%s\n" "$ELAN_HOME/bin" >> "$GITHUB_PATH"
+            '
+      - name: Prepare exact official Lean and checker
+        id: runtime_prepare
+        working-directory: repository
+        timeout-minutes: 20
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH LEAN4CHECKER
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 1140 runtime-setup -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/prepare_runtime.py" \
+              --repo "$GITHUB_WORKSPACE/repository" --evidence-dir "$P196_EVIDENCE/runtime" --github-env "$GITHUB_ENV"
+      - name: Check unchanged base and exact two new native inputs
+        id: source_before
+        working-directory: repository
+        timeout-minutes: 5
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 source-before -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/native_delta_gate.py" before \
+              --binding "$P196_CONTROL/binding.json" --binding-sha256 "$P196_BINDING_SHA256" \
+              --repo "$GITHUB_WORKSPACE/repository" --evidence "$P196_EVIDENCE"
+      - name: Compile replay and audit the migrated delta
+        id: canonical_verification
+        working-directory: repository
+        timeout-minutes: 145
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 8400 canonical-verification -- \
+            "$P196_PYTHON" -B tools/verify.py --changed "$P196_BASE" --report-json "$P196_EVIDENCE/delta-verification.json"
+      - name: Bind the original report to exact source and official tools
+        id: source_after
+        working-directory: repository
+        timeout-minutes: 5
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 source-after -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/native_delta_gate.py" after \
+              --binding "$P196_CONTROL/binding.json" --binding-sha256 "$P196_BINDING_SHA256" \
+              --repo "$GITHUB_WORKSPACE/repository" --evidence "$P196_EVIDENCE"
+      - name: Preserve original step outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          value={"steps":json.loads(os.environ["P196_STEP_RESULTS"]),"main_updated":False,"scope":"one migrated native delta; full-base evidence separately required"}
+          with (Path(os.environ["P196_EVIDENCE"])/"step-outcomes.json").open("x") as stream:
+              json.dump(value,stream,sort_keys=True,indent=2)
+              stream.write("\n")
+          PY
+      - name: Retain complete original evidence
+        id: evidence_upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 5
+        with:
+          name: migrated-width-delta-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/migrated-width-delta/
+          if-no-files-found: error
+          retention-days: 30
