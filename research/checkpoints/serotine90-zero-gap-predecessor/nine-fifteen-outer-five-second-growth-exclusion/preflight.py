@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin thirteen full targets plus exact original194 four-compile continuation custody."""
+"""Pin thirteen full targets plus one exact213 carrier retaining original194 compiles."""
 import ast
 import hashlib
 import importlib.util
@@ -37,10 +37,11 @@ assert manifest["audit_explicit_argument_counts"] == t.APPLICATION_EXPLICIT_ARGU
 assert list(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == [12, 23, 22, 26, 0, 30, 12, 21, 23, 26, 0, 28, 12, 19, 12, 27, 28, 28, 12, 12]
 assert sum(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 373
 continuation_pins = {
-    "restore_inputs.py": "d205dc2b5b4c2f6053058eb80d54cab53aca2bee",
-    "admit_compiled194.py": "49bc3e0a661b02106d354c7b48c9edc600862a1e",
-    "resume_compiled194.py": "4cd0957d0d5e00f1f30f5f3df1baafd24975a8f3",
-    "fetch_original194.py": "c59d4d272f4bf2956b86c7bb71cd3c601e97fb1f",
+    "restore_inputs.py": "f18dcb2edadc2cf77ada05a39c506521bb8a01d4",
+    "admit_compiled194.py": "6a3b686e780f419f8fa6d07aa9472987b4a598ac",
+    "fetch_original213.py": "3e6cf870a911c86303f2e4651053e6f44426ca63",
+    "validate_carrier213.py": "39f0ce33ee1e24ed800135a4e300e473a1598965",
+    "resume_compiled213.py": "f3a2be535642f4f56c49150db682c1e19332f39f"
 }
 for name, pin in continuation_pins.items():
     assert git("hash-object", str(packet / name)) == pin, name
@@ -52,8 +53,27 @@ assert admission.SPEC["source_commit"] == "0a6e30063abfc331bfc95bf48b8fde196e8e4
 assert admission.SPEC["run_id"] == 51881813141 and admission.SPEC["run_attempt"] == 1
 assert admission.SPEC["artifact"]["id"] == 17887531874
 assert admission.SPEC["current_core_git_blob"] == continuation_pins["restore_inputs.py"]
-assert admission.SPEC["current_targets_git_blob"] == "dd97a3e2570e854a2e892e12d65f627add0c5e68"
+assert admission.SPEC["current_targets_git_blob"] == "1e851b0cfbacb8cc3a2301cdc843719eb13851b6"
 assert admission.SPEC["current_source_blobs"] == t.APPLICATION_BLOBS
+carrier_spec = importlib.util.spec_from_file_location("original213_carrier_source_scope", packet / "validate_carrier213.py")
+assert carrier_spec is not None and carrier_spec.loader is not None
+carrier = importlib.util.module_from_spec(carrier_spec)
+carrier_spec.loader.exec_module(carrier)
+assert carrier.SPEC213["source_commit"] == "c2d5f8ca8374eb025298a518dc49a11cbd6a3384"
+assert carrier.SPEC213["run_id"] == 51904249085 and carrier.SPEC213["run_attempt"] == 1
+assert carrier.SPEC213["artifact"]["id"] == 17895183389
+assert carrier.SPEC213["expected_bound_payloads"] == 18887
+assert carrier.SPEC213["nested194_prefix"] == "original/compiled194/"
+assert carrier.SPEC213["current_core_git_blob"] == continuation_pins["restore_inputs.py"]
+assert carrier.SPEC213["current_admission_git_blob"] == continuation_pins["admit_compiled194.py"]
+assert carrier.SPEC213["current_targets_git_blob"] == admission.SPEC["current_targets_git_blob"]
+assert carrier.SPEC213["selected_current_source_blobs"] == t.APPLICATION_BLOBS
+assert carrier.SPEC213["scope"]["before_products"] == 294
+assert carrier.SPEC213["scope"]["final_products"] == 357
+assert carrier.SPEC213["scope"]["first_replays"] == 13
+assert carrier.SPEC213["scope"]["full_source_endpoints"] == 20
+assert carrier.SPEC213["scope"]["explicit_arguments"] == 373
+assert carrier.SPEC213["original_after294_claimed"] is False
 assert admission.SPEC["modules"] == t.APPLICATION_MODULES
 assert len(admission.SPEC["selected_modules"]) == 4
 assert len(admission.SPEC["selected_product_paths"]) == 28
@@ -107,7 +127,8 @@ for row in t.APPLICATION_AUTHORITY_HELPERS.values():
     assert git("hash-object", row["path"]) == row["git_blob"], row["path"]
 python_paths = [packet / name for name in
                 ("restore_inputs.py", "preflight.py", "check.py", "collect_evidence.py", "run_imported_audits.py",
-                 "admit_compiled194.py", "resume_compiled194.py", "fetch_original194.py")]
+                 "admit_compiled194.py", "resume_compiled213.py", "fetch_original213.py",
+                 "validate_carrier213.py")]
 python_paths += [root / row["path"] for row in t.APPLICATION_AUTHORITY_HELPERS.values()]
 python_paths += [root / name for name in t.APPLICATION_SUPPORT_FILES]
 for path in python_paths:
@@ -151,4 +172,4 @@ assert entry["endpoint_modules"] == {name: module for module in t.APPLICATION_MO
 for name, digest in t.CONTROL_PINS.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 assert (root / "lean/lean-toolchain").read_text().strip() == t.TOOLCHAIN
-print("Exact outer-five13/13/20 gate;373 arguments;29 imports/38 accepted/266 products/267 files/23 owners. One original194 archive supplies28 reusable compiled products; only9 builds remain. All13 FIRSTs/20 full audits remain required, with294 real pre-native fingerprints and357 final imported-audit fingerprints. Genuine6535 ledger; no failed partial product admission.")
+print("Exact outer-five13/13/20 gate;373 arguments;29 imports/38 accepted/266 products/267 files/23 owners. One original213 archive retains the complete original194 and supplies28 unchanged compiled products; only9 builds remain. All13 FIRSTs/20 full audits remain required, with294 real pre-native fingerprints and357 final imported-audit fingerprints. Genuine6535 ledger; no failed partial product admission.")

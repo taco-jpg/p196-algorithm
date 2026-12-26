@@ -7,7 +7,7 @@ This module performs no installation, compilation, replay, ledger mutation,
 provider request, workflow activation or ref operation.
 
 Original abd7/bcf5 authority is loaded from a separately authenticated historical
-directory. The current d205 wrapper selects only the reviewed dd97 source pins.
+directory. The current wrapper selects only the separately pinned source repair overlay.
 Unknown original product records/keys are derived from authenticated raw bytes
 at runtime; their null metadata is never an acceptance or a synthetic identity.
 """
@@ -21,10 +21,10 @@ import re
 SPEC = json.loads(r'''{
   "schema": "p196-original194-compiled-four-authority-v1",
   "original_core_git_blob": "abd7dce82b600aa6356788c468af240f616b0060",
-  "current_core_git_blob": "d205dc2b5b4c2f6053058eb80d54cab53aca2bee",
+  "current_core_git_blob": "f18dcb2edadc2cf77ada05a39c506521bb8a01d4",
   "original_core_path": "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-outer-five-second-growth-exclusion/restore_inputs.py",
   "original_targets_git_blob": "bcf5a160a70fb00386b12ee91273a24274956710",
-  "current_targets_git_blob": "dd97a3e2570e854a2e892e12d65f627add0c5e68",
+  "current_targets_git_blob": "1e851b0cfbacb8cc3a2301cdc843719eb13851b6",
   "source_commit": "0a6e30063abfc331bfc95bf48b8fde196e8e4e3e",
   "tree": null,
   "base_commit": "0eedd6fe98e8bd13d1cf82836ef49da244efc323",
@@ -294,16 +294,16 @@ SPEC = json.loads(r'''{
   "current_source_blobs": {
     "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenGrowingFiveRowSupport": "cdc48d052b4be0e6fb5536ba6f4be95ac78b4889",
     "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowGeometry": "ea4012b96675e27403b6cdb61553cc9f2f7bcc42",
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowCertificates": "ae81e8518039254d34bc42ca0143619cb79798d7",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowCertificates": "a1e3f417cfde612cce04f7634c3698af9a5e6f7c",
     "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowResidualExclusion": "5fc6a8e23113124a1c72613eb2de425809ddd84a",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenResidualFiveRowClock": "521cec310521fd25951414e4ad04fcdb59e76d53",
     "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthGeometry": "feb16ddf6b8e450faddb664f55e033895ee58117",
-    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthCertificates": "bdc16e6865fd9f93fe87a2355ce33d42411353db",
+    "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthCertificates": "dec2fcc3358dbc7ca0fbaa8f3e4d8043d9ca4338",
     "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenDoubleGrowthResidualExclusion": "91af757d7d369c413fa7dfe091aca3320a09ce5d",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenNongrowingBClock": "bd8fe8c47f24180fa35939d34ef4817cd6d92c7a",
     "P196.Actual196NongrowthAdjacency.ZeroGapOuterFiveTwoOneIncoming": "76ef6652cc6f6a71e9bd8000e73cde0c3d58c9a0",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenOuterFiveIncomingSupport": "cb8d823a65bccd3d6668d604b71ee0d2e8c24780",
-    "P196.Actual196NongrowthAdjacency.ZeroGapOuterFiveSecondGrowth": "e1b6189e7b58051c7d0973feab09d472106ffebf",
+    "P196.Actual196NongrowthAdjacency.ZeroGapOuterFiveSecondGrowth": "248339fbb01ee28788556f5d7aef1d7b2644f3a1",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenSecondGrowthFourthFour": "a9c0408dc9dc4928558a988eae2da317598cec3e"
   },
   "source_repairs": [
