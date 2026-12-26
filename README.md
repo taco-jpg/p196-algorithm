@@ -1,33 +1,21 @@
-# P196 physical reorganization: recoverable checkpoint
+# P196 physical repository reorganization — recoverable checkpoint
 
-**Incomplete. Main has not received the completed reorganization. P196 remains unresolved.**
+P196 remains unresolved. The physical subject assembly is independently reviewed; full-current verification and publication to main remain pending.
 
-## Completed physical and verification work
+## Actual subject assembly
 
-The assembly is badc7a32f1e20860b3ca2c35be668d8f91749ce8, tree351689419f45d064a5f1949cdfd8d71e0a2d10e4:21,403 files,7,249 active Lean modules,652 projects,13,252 endpoints and7,905 mathematical inputs. Its actual subject layout, component30 preservation and independent structural reviews are retained. The R30 reproduction wrapper was physically corrected.
+`maintenance/subject-layout-assembly275` is at `b1e3256cd05f573762fefa5334cecea0c20a0251`, tree `b1699d43d2900b2fa13f8a2cc5aea71da4fae7a6`, with 21,477 files. The latest physical intake adds all 59 archival files from main7d6 and all 15 files for the accepted one-low two-back carry-profile result. All 44 actual immediate trees, 74 exact new leaves, three ordered parents and unchanged remainder were independently reviewed. The prior assembly and all original source histories remain in ancestry.
 
-Fresh46 run52004372980 passed. Independent2ff70e2 and Root35e24bf accept exactly46 fresh official kernel replays,143 endpoint audits and three literal full-type audits. All39 complete original members were checked. Its original producer LOG1, ZIP1 and collector LOG1 are closed. This does not accept the old full baseline or prove P196.
+The current mathematical inputs comprise 7,250 Lean modules, 653 registered projects, 13,258 endpoints and 7,907 input files. Fresh46 retains only its genuine accepted 46-module scope. Old0103 failures and old module identities do not certify this current full tree.
 
-## Current verification route
+## Original evidence and verification
 
-Both retained progress caches are unavailable. Probe52006838593 failed exact519888 restoration before any compiler. Its complete three-member failure archive is retained in DATA2b98fcb0; all original endpoints are closed.
+Both cache attempts failed before any compiler probe. Their original producer logs, ZIPs and collector logs are CLOSED at the recorded one-acquisition limits. The latest archive has six fully retained extracted members with independently checked hashes and CRCs, plus authenticated actual collector DATA history.
 
-The reviewed successorf3ae ran52009950597/job160809736682. One metadata GET returnedHTTP200, complete response and EXACT_KEY_REF_CACHE_NOT_PRESENT for519971. Restoration and both compiler arms were skipped. Original producer LOG1 is closed atce1114ee. Original artifact17935797961 remains ZIP0, reserved to Root301; the finite5f8b7c collector source is ready for Root binding.
+The new full-current job must compile and freshly replay all modules, audit every endpoint and run the OneLow literal full-type audit. Prior three literal audits may be reused only against exact original source and dependency identities. Compiler/checker versions and per-process limits remain intact. The 17-output worker's atime-sensitive control-file check is corrected and independently reviewed; its actual final INPUT and execution remain pending.
 
-The next native run will build and officially replay the COMPLETE CURRENT mathematical assembly from fresh pinned source after pending intake. It will use an explicitly bound compiler-only single-worker policy, unchanged official checker and unchanged8GiB/64MiB/1200-second wrapper limits. All bound current modules and registry endpoints must be checked; no old ledger acceptance is transferred. Final source/counts/fingerprint, authority and run remain unbound. Historical0103 and delta records keep their original scope.
+## Ownership and recovery
 
-## Incremental source intake and accounting
+Root301 owns physical assembly, original evidence custody and final publication. Prior owns the complete current inventory and fresh native controls. Union owns cumulative accounting and its 17-output worker. Portable reviews those controls and adapts native packaging, documentation and final11 consumers. The conditional K7 routing handoff remains with its existing owner.
 
-Main7d6c4993 adds59 archival files and six generated catalog changes, without changing active Lean. The complete49ae6a26 carrier and7c3bb884 normalized mapping preserve every byte and all three relative package manifests, routed by scalar diagnostics, closing-prefix coordination and full-chain intake. Root review and physical adoption are pending.
-
-OneLowTwoBack at89380800 has a separate exact route/status note0e2506b1. Its original module is unchanged, but the canonical path and the foundation dependency identity differ. Its canonical fragment is being prepared for fresh whole-current verification; original acceptance is not transferred.
-
-Plan29 is sealed:29 parts,30 components,110 aliases,2,845 records over2,828 paths. No final accounting worker has run and none of the17 final outputs has been adopted. Extend the cumulative component30 with59 archive rows and the forthcoming OneLow fragment, preserving the existing55 rows. Native31 and truthful-document32 remain reserved. The hosted17 worker SOURCE53c5ff is ready for independent Root review and final actual DATA binding.
-
-## Ownership and completion
-
-Root301 owns assembly15, transport17 and canonical reorganization21; actual renewals are recorded. Private Serotine session data is excluded. Prior prepares fresh whole-current native SOURCE; Portable prepares OneLow; Union prepares cumulative accounting and reviews native SOURCE. Root owns original intake, physical adoption and publication. Existing organization automation remains unchanged.
-
-Complete the incoming physical moves, exact whole-current native verification, truthful documents and all17 preservation/catalog outputs. Run all11 final gates,968 maintenance tests and92 tooling tests on the exact final merge, including registry/import/reference/reproduction checks. Obtain independent actual-tree review, reconcile fresh main, perform the authorized nonforce main update and inspect the published tree.
-
-All276 prior artifacts remain exact; this checkpoint contains345 artifacts plus its two metadata files. Original fresh46 DATA, first failed-probe DATA and the corrected probe controller are retained in the verified ancestry. Repository transport failures and actual alternatives are preserved. Do not reacquire closed original endpoints. CHECKPOINT.json is authoritative for complete identities and remaining obligations.
+Read CHECKPOINT.json for exact identities, completed work, open obligations and ownership. Every previous artifact path is preserved. This checkpoint retains the current subject assembly and latest collector DATA ancestry. Continue from these exact objects; do not restart migrations or reacquire closed originals. Full verification, accounting/document regeneration, final gates, independent final-tree review, main publication and inspection of published main remain necessary.
