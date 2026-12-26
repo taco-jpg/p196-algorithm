@@ -1,0 +1,326 @@
+{
+  "schema": "p196-history07-root-selection-review-reproduction-v1",
+  "checker": "function(W,C,D,I,metadata,raws,pin,workingPin,currentPin,normalizationReview){\n const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),samepin=(a,b)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>a?.[k]===b?.[k]);\n const ck=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});\n const clone=x=>JSON.parse(JSON.stringify(x)),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);\n function overlay(obj,reverse){\n  const out=clone(obj);\n  for(const r of (reverse?D.changes.slice().reverse():D.changes)){\n   let p=out;for(const k of r.path.slice(0,-1))p=p[k];\n   const key=r.path[r.path.length-1],from=reverse?\"after\":\"before\",to=reverse?\"before\":\"after\";\n   ck((reverse?\"reverse:\":\"forward:\")+JSON.stringify(r.path),own(p,key)===r[from+\"_exists\"]&&(!r[from+\"_exists\"]||eq(p[key],r[from])));\n   if(r[to+\"_exists\"])p[key]=clone(r[to]);else delete p[key];\n  }return out;\n }\n ck(\"75_unique_delta_paths\",D.changes.length===75&&new Set(D.changes.map(x=>JSON.stringify(x.path))).size===75);\n const forward=overlay(W,false),back=overlay(C,true);\n ck(\"entire_forward_exact\",JSON.stringify(forward)===JSON.stringify(C)&&samepin(pin(JSON.stringify(forward)+\"\\n\"),currentPin));\n ck(\"entire_reverse_exact\",JSON.stringify(back)===JSON.stringify(W)&&samepin(pin(JSON.stringify(back)+\"\\n\"),workingPin));\n ck(\"unchanged_accepted145_authority\",eq(C.base145,W.base145)&&Object.keys(metadata.modules).length===145);\n ck(\"unchanged_parent\",eq(C.parent,W.parent)&&C.parent.commit===\"13c4e0c5c002c715bf1ac72f71f4e0c2cf0e6dc6\"&&C.parent.tree===\"989e3d4d4ce666e9e5ed73334166b5a4b7c21712\");\n ck(\"all36_target_names_unchanged\",eq(Object.keys(C.targets),Object.keys(W.targets))&&Object.keys(C.targets).length===36);\n const changed=new Set(I.source_overlays.map(x=>x.module));\n let sourceBytes=0,prints=0,changedN=0;\n for(const [m,t]of Object.entries(C.targets)){\n  const old=W.targets[m],body=raws[m];\n  ck(\"exact_raw_source:\"+m,typeof body===\"string\"&&samepin(pin(body),t.source),t.source);\n  const imports=[...body.matchAll(/^import\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  const ns=[...body.matchAll(/^namespace\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  const rawPrints=[...body.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  const endpoints=rawPrints.map(x=>x.startsWith(t.namespace+\".\")?x:t.namespace+\".\"+x);\n  ck(\"exact_raw_imports:\"+m,eq(imports,t.imports));\n  ck(\"exact_raw_namespaces:\"+m,eq(ns,t.namespace_declarations)&&ns[0]===t.namespace);\n  ck(\"exact_raw_prints:\"+m,eq(endpoints,t.endpoints),endpoints);\n  ck(\"exact_raw_resource_options:\"+m,eq(body.split(\"\\n\").filter(x=>/^set_option /.test(x)),t.resource_options));\n  ck(\"target_pending_only:\"+m,t.accepted===false&&t.new_compilation===true&&!metadata.modules[m]);\n  sourceBytes+=t.source.bytes;prints+=t.endpoints.length;\n  if(changed.has(m)){\n   changedN++;\n   const d=I.source_overlays.find(x=>x.module===m);\n   ck(\"exact_reviewed_overlay:\"+m,samepin(old.source,d.old_source)&&samepin(t.source,d.current_source)&&samepin(t.review,I.source_review3262));\n   for(const f of [\"module\",\"namespace\",\"namespace_declarations\",\"imports\",\"endpoints\",\"resource_options\",\"accepted\",\"new_compilation\"])ck(\"preserved_target_field:\"+m+\":\"+f,eq(t[f],old[f]));\n  }else ck(\"whole_unchanged_record:\"+m,eq(t,old));\n }\n ck(\"four_overlays_32_unchanged\",changedN===4&&Object.keys(C.targets).length-changedN===32);\n ck(\"total_source_prints\",sourceBytes===1149227&&prints===80&&C.counts.source_bytes===sourceBytes&&C.counts.printed_endpoints===prints,{sourceBytes,prints});\n ck(\"same67_direct_edges\",eq(C.target_project_edges,W.target_project_edges)&&C.target_project_edges.length===67);\n const allSources=m=>C.targets[m]?.imports??metadata.modules[m]?.imports;\n const expectedEdges=[],globalOrder=[];\n const expectedGroups={a0_and_b:[31,69,1069868],history:[4,9,72008],nongrowth:[1,2,7351]};\n for(const [group,g]of Object.entries(C.groups)){\n  const order=g.target_order,index=new Map(order.map((m,i)=>[m,i]));globalOrder.push(...order);\n  ck(\"fixed_group_order:\"+group,eq(order,W.groups[group].target_order)&&eq(order,I.group_order[group]));\n  ck(\"group_counts:\"+group,eq([g.target_count,g.endpoint_symbols,g.source_bytes],expectedGroups[group])&&g.target_count===order.length&&g.endpoint_symbols===order.reduce((n,m)=>n+C.targets[m].endpoints.length,0));\n  for(const m of order)for(const dep of C.targets[m].imports){\n   if(dep===\"Std\"||dep.startsWith(\"Std.\"))continue;\n   const accepted=!!metadata.modules[dep];\n   ck(\"target_edge_topological:\"+m+\"->\"+dep,accepted||(index.has(dep)&&index.get(dep)<index.get(m)));\n   expectedEdges.push({from:m,to:dep,group,owner:accepted?\"CURRENT145_ACCEPTED_INPUT\":\"EARLIER_SAME_GROUP_TARGET\"});\n  }\n }\n const canon=x=>x.map(JSON.stringify).sort();\n ck(\"exact67_reconstructed_direct_edges\",eq(canon(expectedEdges),canon(C.target_project_edges)));\n ck(\"all36_groups_disjoint_complete\",globalOrder.length===36&&new Set(globalOrder).size===36&&Object.keys(C.targets).every(x=>globalOrder.includes(x)));\n function checkGraph(label,g,roots){\n  const nodes=new Map(g.nodes.map(n=>[n.module,n])),reachable=new Set(),active=new Set(),edgeRows=[],external=[];let cyclic=false;\n  function walk(m){if(active.has(m)){cyclic=true;return;}if(reachable.has(m))return;reachable.add(m);active.add(m);\n   for(const d of allSources(m)||[]){if(d===\"Std\"||d.startsWith(\"Std.\"))external.push({from:m,to:d});else{edgeRows.push({from:m,to:d});walk(d);}}active.delete(m);}\n  roots.forEach(walk);\n  ck(label+\":exact_reachable_nodes\",nodes.size===g.nodes.length&&nodes.size===reachable.size&&[...reachable].every(x=>nodes.has(x)));\n  ck(label+\":no_cycles_or_unknown\",!cyclic&&g.cycles.length===0&&g.unknown_modules.length===0&&g.strictly_closed_over_current145===true);\n  ck(label+\":all_project_edges\",eq(canon(edgeRows),canon(g.project_edges)));\n  ck(label+\":all_standard_edges\",eq(canon(external),canon(g.external_edges)));\n  for(const n of g.nodes){\n   if(C.targets[n.module])ck(label+\":target_node:\"+n.module,n.kind===\"PROPOSED_TARGET\"&&samepin(n.source,C.targets[n.module].source)&&eq(n.imports,C.targets[n.module].imports));\n   else{const m=metadata.modules[n.module];ck(label+\":accepted_node:\"+n.module,n.kind===\"CURRENT145_ACCEPTED_INPUT\"&&!!m&&n.source_sha256===m.source_sha256&&n.source_bytes===m.source_bytes&&eq(n.imports,m.imports)&&samepin(pin(JSON.stringify(m)),n.metadata_record_pin));}\n  }\n }\n for(const [k,g]of Object.entries(C.groups))checkGraph(k,g.closure,g.target_order);\n checkGraph(\"whole\",C.complete_source_graph,globalOrder);\n ck(\"whole_counts181_304\",eq(C.complete_source_graph.counts,{nodes:181,current145_accepted:145,targets:36,project_edges:304,standard_edges:6}));\n ck(\"no_unadmitted_external_prerequisite\",Object.keys(C.required_unadmitted_dependencies).length===0);\n ck(\"out_of_scope_A11_and_later_sources\",!C.targets[\"P196.Actual196A11SixNinesFinite\"]&&!C.targets[\"P196.Actual196NongrowthFiveTwelveHistory\"]&&!C.targets[\"P196.Actual196BSeventeenEleven\"]);\n ck(\"normalization_independent_pass\",normalizationReview.status===\"PASS_3262_NARROW_SOURCE_API_REVIEW_STRICT_PENDING\"&&normalizationReview.findings.length===0);\n return {schema:\"p196-history07-root-final-selection-audit-v1\",check_count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),checks,counts:{targets:36,prints,source_bytes:sourceBytes,accepted_inputs:145,direct_edges:67,changed:4,unchanged:32,delta_fields:75},scope:\"Complete current raw target/source and graph binding; unchanged accepted data and prior independent mathematics reused. No Python, Lean or accepted object decoding.\"};\n}",
+  "initial_checker": "function(W,C,D,I,metadata,raws,pin,workingPin,currentPin,normalizationReview){\n const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),samepin=(a,b)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>a?.[k]===b?.[k]);\n const ck=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});\n const clone=x=>JSON.parse(JSON.stringify(x)),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);\n function overlay(obj,reverse){\n  const out=clone(obj);\n  for(const r of (reverse?D.changes.slice().reverse():D.changes)){\n   let p=out;for(const k of r.path.slice(0,-1))p=p[k];\n   const key=r.path[r.path.length-1],from=reverse?\"after\":\"before\",to=reverse?\"before\":\"after\";\n   ck((reverse?\"reverse:\":\"forward:\")+JSON.stringify(r.path),own(p,key)===r[from+\"_exists\"]&&(!r[from+\"_exists\"]||eq(p[key],r[from])));\n   if(r[to+\"_exists\"])p[key]=clone(r[to]);else delete p[key];\n  }return out;\n }\n ck(\"75_unique_delta_paths\",D.changes.length===75&&new Set(D.changes.map(x=>JSON.stringify(x.path))).size===75);\n const forward=overlay(W,false),back=overlay(C,true);\n ck(\"entire_forward_exact\",JSON.stringify(forward)===JSON.stringify(C)&&samepin(pin(JSON.stringify(forward)+\"\\n\"),currentPin));\n ck(\"entire_reverse_exact\",JSON.stringify(back)===JSON.stringify(W)&&samepin(pin(JSON.stringify(back)+\"\\n\"),workingPin));\n ck(\"unchanged_accepted145_authority\",eq(C.base145,W.base145)&&Object.keys(metadata.modules).length===145);\n ck(\"unchanged_parent\",eq(C.parent,W.parent)&&C.parent.commit===\"13c4e0c5c002c715bf1ac72f71f4e0c2cf0e6dc6\"&&C.parent.tree===\"989e3d4d4ce666e9e5ed73334166b5a4b7c21712\");\n ck(\"all36_target_names_unchanged\",eq(Object.keys(C.targets),Object.keys(W.targets))&&Object.keys(C.targets).length===36);\n const changed=new Set(I.source_overlays.map(x=>x.module));\n let sourceBytes=0,prints=0,changedN=0;\n for(const [m,t]of Object.entries(C.targets)){\n  const old=W.targets[m],body=raws[m];\n  ck(\"exact_raw_source:\"+m,typeof body===\"string\"&&samepin(pin(body),t.source),t.source);\n  const imports=[...body.matchAll(/^import\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  const ns=[...body.matchAll(/^namespace\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  const rawPrints=[...body.matchAll(/^#print axioms\\s+(\\S+)\\s*$/gm)].map(x=>x[1]);\n  const endpoints=rawPrints.map(x=>x.startsWith(t.namespace+\".\")?x:t.namespace+\".\"+x);\n  ck(\"exact_raw_imports:\"+m,eq(imports,t.imports));\n  ck(\"exact_raw_namespaces:\"+m,eq(ns,t.namespace_declarations)&&ns[0]===t.namespace);\n  ck(\"exact_raw_prints:\"+m,eq(endpoints,t.endpoints),endpoints);\n  ck(\"exact_raw_resource_options:\"+m,eq(body.split(\"\\n\").filter(x=>/^set_option /.test(x)),t.resource_options));\n  ck(\"target_pending_only:\"+m,t.accepted===false&&t.new_compilation===true&&!metadata.modules[m]);\n  sourceBytes+=t.source.bytes;prints+=t.endpoints.length;\n  if(changed.has(m)){\n   changedN++;\n   const d=I.source_overlays.find(x=>x.module===m);\n   ck(\"exact_reviewed_overlay:\"+m,samepin(old.source,d.old_source)&&samepin(t.source,d.current_source)&&samepin(t.review,I.source_review3262));\n   for(const f of [\"module\",\"namespace\",\"namespace_declarations\",\"imports\",\"endpoints\",\"resource_options\",\"accepted\",\"new_compilation\"])ck(\"preserved_target_field:\"+m+\":\"+f,eq(t[f],old[f]));\n  }else ck(\"whole_unchanged_record:\"+m,eq(t,old));\n }\n ck(\"four_overlays_32_unchanged\",changedN===4&&Object.keys(C.targets).length-changedN===32);\n ck(\"total_source_prints\",sourceBytes===1149227&&prints===80&&C.counts.source_bytes===sourceBytes&&C.counts.printed_endpoints===prints,{sourceBytes,prints});\n ck(\"same67_direct_edges\",eq(C.target_project_edges,W.target_project_edges)&&C.target_project_edges.length===67);\n const allSources=m=>C.targets[m]?.imports??metadata.modules[m]?.imports;\n const expectedEdges=[],globalOrder=[];\n const expectedGroups={a0_and_b:[31,69,1069868],history:[4,9,72008],nongrowth:[1,2,7351]};\n for(const [group,g]of Object.entries(C.groups)){\n  const order=g.target_order,index=new Map(order.map((m,i)=>[m,i]));globalOrder.push(...order);\n  ck(\"fixed_group_order:\"+group,eq(order,W.groups[group].target_order)&&eq(order,I.group_order[group]));\n  ck(\"group_counts:\"+group,eq([g.target_count,g.endpoint_symbols,g.source_bytes],expectedGroups[group])&&g.target_count===order.length&&g.endpoint_symbols===order.reduce((n,m)=>n+C.targets[m].endpoints.length,0));\n  for(const m of order)for(const dep of C.targets[m].imports){\n   if(dep===\"Std\"||dep.startsWith(\"Std.\"))continue;\n   const accepted=!!metadata.modules[dep];\n   ck(\"target_edge_topological:\"+m+\"->\"+dep,accepted||(index.has(dep)&&index.get(dep)<index.get(m)));\n   expectedEdges.push({from:m,to:dep,group,owner:accepted?\"CURRENT145_ACCEPTED_INPUT\":\"EARLIER_SAME_GROUP_TARGET\"});\n  }\n }\n const canon=x=>x.map(JSON.stringify).sort();\n ck(\"exact67_reconstructed_direct_edges\",eq(canon(expectedEdges),canon(C.target_project_edges)));\n ck(\"all36_groups_disjoint_complete\",globalOrder.length===36&&new Set(globalOrder).size===36&&Object.keys(C.targets).every(x=>globalOrder.includes(x)));\n function checkGraph(label,g,roots){\n  const nodes=new Map(g.nodes.map(n=>[n.module,n])),reachable=new Set(),active=new Set(),edgeRows=[],external=[];let cyclic=false;\n  function walk(m){if(active.has(m)){cyclic=true;return;}if(reachable.has(m))return;reachable.add(m);active.add(m);\n   for(const d of allSources(m)||[]){if(d===\"Std\"||d.startsWith(\"Std.\"))external.push({from:m,to:d});else{edgeRows.push({from:m,to:d});walk(d);}}active.delete(m);}\n  roots.forEach(walk);\n  ck(label+\":exact_reachable_nodes\",nodes.size===g.nodes.length&&nodes.size===reachable.size&&[...reachable].every(x=>nodes.has(x)));\n  ck(label+\":no_cycles_or_unknown\",!cyclic&&g.cycles.length===0&&g.unknown_modules.length===0&&g.strictly_closed_over_current145===true);\n  ck(label+\":all_project_edges\",eq(canon(edgeRows),canon(g.project_edges)));\n  ck(label+\":all_standard_edges\",eq(canon(external),canon(g.external_edges)));\n  for(const n of g.nodes){\n   if(C.targets[n.module])ck(label+\":target_node:\"+n.module,n.kind===\"PROPOSED_TARGET\"&&samepin(n.source,C.targets[n.module].source)&&eq(n.imports,C.targets[n.module].imports));\n   else{const m=metadata.modules[n.module];ck(label+\":accepted_node:\"+n.module,n.kind===\"CURRENT145_ACCEPTED_INPUT\"&&!!m&&n.source_sha256===m.source_sha256&&n.source_bytes===m.source_bytes&&eq(n.imports,m.imports)&&samepin(pin(JSON.stringify(m)+\"\\n\"),n.metadata_record_pin));}\n  }\n }\n for(const [k,g]of Object.entries(C.groups))checkGraph(k,g.closure,g.target_order);\n checkGraph(\"whole\",C.complete_source_graph,globalOrder);\n ck(\"whole_counts181_304\",eq(C.complete_source_graph.counts,{nodes:181,current145_accepted:145,targets:36,project_edges:304,standard_edges:6}));\n ck(\"no_unadmitted_external_prerequisite\",Object.keys(C.required_unadmitted_dependencies).length===0);\n ck(\"out_of_scope_A11_and_later_sources\",!C.targets[\"P196.Actual196A11SixNinesFinite\"]&&!C.targets[\"P196.Actual196NongrowthFiveTwelveHistory\"]&&!C.targets[\"P196.Actual196BSeventeenEleven\"]);\n ck(\"normalization_independent_pass\",normalizationReview.status===\"PASS_3262_NARROW_SOURCE_API_REVIEW_STRICT_PENDING\"&&normalizationReview.findings.length===0);\n return {schema:\"p196-history07-root-final-selection-audit-v1\",check_count:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),checks,counts:{targets:36,prints,source_bytes:sourceBytes,accepted_inputs:145,direct_edges:67,changed:4,unchanged:32,delta_fields:75},scope:\"Complete current raw target/source and graph binding; unchanged accepted data and prior independent mathematics reused. No Python, Lean or accepted object decoding.\"};\n}",
+  "pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "current_cut": {
+    "blob": "4221ce0b87539c482a71ab472bda0594a29a78cc",
+    "sha256": "a3235da0c67135f572df86861b9a1ca38d8b76ba96384a5995fd443242585fbd",
+    "bytes": 582563
+  },
+  "baseline": {
+    "blob": "ccaadaa0fcf2358105c9f6862dba2aa09f2b6f4f",
+    "sha256": "952a165cfecf9cb6b18ae7b7b93c7b85effe3f7c2b2a61035c0456d71766057d",
+    "bytes": 562577
+  },
+  "delta": {
+    "blob": "500e9cd6bd20236e25c3e2ac91de3192dc5afab5",
+    "sha256": "d570191a498ae3808b7a84964c1ea899f52a0ff0b42af8c7c9aa6d12ae9e6e91",
+    "bytes": 102695
+  },
+  "intake": {
+    "blob": "92a3116dd8167996e2c17a77834c2a6d2d5c7358",
+    "sha256": "92d0822fab399e1ed5b983950afcbe12983a0c632a627211dbf4e8fcbdc67e9a",
+    "bytes": 9016
+  },
+  "metadata": {
+    "blob": "c93a47cfe567a676187157cc88e290e5921a4545",
+    "sha256": "fe2b848e1a340886537ab0a081246498cd846a963fdfd9aeb4b59ad115994e71",
+    "bytes": 332350
+  },
+  "raw_source_bindings": [
+    {
+      "module": "P196.Actual196AZeroTagTwoSmallReturnFinite",
+      "pin": {
+        "blob": "53e1af45f6b3bc0e7dfbf426bcdc6059eed4eac4",
+        "sha256": "03a476c5f76cdee2fa339b7a14d5ea047402c61e9dbe4ce75cbce24a11ec9d86",
+        "bytes": 188900
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoFirstReturnFinite",
+      "pin": {
+        "blob": "322f7abf9e54442b6def25918abec39c4ac6e471",
+        "sha256": "56636d9f290cccb03588d254d30345340a9eced394b08414e888e1072324269e",
+        "bytes": 180194
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoFourteenPhysical",
+      "pin": {
+        "blob": "80b9b97ad6e4765f86c5d5605f2adf9e52fcf658",
+        "sha256": "c33b447963864ff95b13bdf42e2812eb9f5f19c975781b3b04b3a89718a9e965",
+        "bytes": 11887
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroEarlierClock",
+      "pin": {
+        "blob": "bd85a9cf68a1d2a609931d60cc4b6b4701291bf9",
+        "sha256": "ddb5bfb5e652f4f8173e38a0146cb9a48422562c33512b73b97d297a401a7647",
+        "bytes": 21227
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroSixClockGapBound",
+      "pin": {
+        "blob": "2093b96fc26ba810e76c0045a6cc5a44eaa9cd2a",
+        "sha256": "462b2834f8815fb54fe57919c5efebe0afaa271d6f70addc9b5c12473c1e4ed6",
+        "bytes": 27071
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroEarlierInverse",
+      "pin": {
+        "blob": "0e6940925d04ed18948f7160d24cac93754ea4ca",
+        "sha256": "f60800f98e4a61bcae518796be93d9b3c0ddd39626f1bd9d1d9acd751efdd352",
+        "bytes": 25357
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTaggedClock",
+      "pin": {
+        "blob": "e11a0d2d7b033d6fcbab6c7c6926378809ad8332",
+        "sha256": "762a16741199fa7af1027aa5a12ee14239d30ba88f91871401468f4a01231988",
+        "bytes": 77258
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoPredecessor",
+      "pin": {
+        "blob": "6be19c3b3a51486ec261df70861b2d44c02fb98b",
+        "sha256": "c414485968092d05559f6ffd8496c1045a4dbabbac4d0f568a09bd840444b755",
+        "bytes": 8182
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoEarlierGrowth",
+      "pin": {
+        "blob": "cf70665f767df1773d8a44469924d3dfe3f4e2c8",
+        "sha256": "5126bcbd26c44bf3849f487fe31df8469b6d34de939740313377fb87fc94b527",
+        "bytes": 16559
+      }
+    },
+    {
+      "module": "P196.Actual196FourteenBackwardSelector",
+      "pin": {
+        "blob": "e5a082680ecdbe473d8836f165b96391c1b8d72d",
+        "sha256": "68d17f504d7f04761b39d033cd6cfd47e2e996b084f08f0cda02708a28727658",
+        "bytes": 17182
+      }
+    },
+    {
+      "module": "P196.Actual196ThreeElevenPredecessor",
+      "pin": {
+        "blob": "c0b5043a1d1a264b0a295c36546b3297b1d5503f",
+        "sha256": "e37b2800f02a16076ef14ac8ee13cfec6b21133246808bf21bb6ae3925990a9c",
+        "bytes": 12610
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoFourteenActual",
+      "pin": {
+        "blob": "89b7a058fe37ead5a25ef9b955d0065a8392ba04",
+        "sha256": "cde85acca064b5caa4df853fb24d4ddc1eb949402135fbf2e6ae4abac36ca28b",
+        "bytes": 37361
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoSmallReturnCatalogue",
+      "pin": {
+        "blob": "d4d532009f9ccfc6a48dc00c82c849af3c785738",
+        "sha256": "6b89da1b1249f3d2badb1dbdcba58205742d31960e997aeff43d736958f3fe7d",
+        "bytes": 51728
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoFirstReturnCatalogue",
+      "pin": {
+        "blob": "24f86e7cccbe0dfa6aae55514456ae1977ec7afe",
+        "sha256": "a3c5d2457966003c3122f8b946fb73dd185824dee34f5b90f3906589e390c105",
+        "bytes": 10522
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoOtherSmallReturnFinite",
+      "pin": {
+        "blob": "7d892fcb9952dec9662463c71d0772916051c757",
+        "sha256": "0374487fc5d80e2f6c80b932179909dc0e2bad03cfe1cc1fda7bbfd68ecaa9a8",
+        "bytes": 24930
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTenClockGapBound",
+      "pin": {
+        "blob": "3a8934000d49023357c9365451338915ae271033",
+        "sha256": "b24d45b1180941d0cc935482a2affb5fc7ec8a6d0f80df4e35cbad20d741b8c5",
+        "bytes": 29614
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoSmallReturnActual",
+      "pin": {
+        "blob": "f3003463f6f1cea60df0c438329863ed4b27c051",
+        "sha256": "a2505370fa6f3c3de995f649b5b21163127f12efcddc2bdecd67186bf45dcfc8",
+        "bytes": 41391
+      }
+    },
+    {
+      "module": "P196.Actual196TwelveSixThreeBackward",
+      "pin": {
+        "blob": "1c64584375664f4e71a712521c0a3a875d93feb0",
+        "sha256": "8b6ce880206499266a0738ebf6eaa1370d1b822ed84f9b05ba23bae2c882cc78",
+        "bytes": 15480
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroSixHeadClock",
+      "pin": {
+        "blob": "718183d8b6053e95b5bc5e5c9f0c592f6cbc566d",
+        "sha256": "cbec1757926448f789615d04f253b705da989fa2243326b080092671c5f34275",
+        "bytes": 11830
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroSixHeadActual",
+      "pin": {
+        "blob": "c071cc078e51681b6acb0570912591eabf139469",
+        "sha256": "d7efe43f97395a366c0607c665dd2274ec9af0dd29ac020b21b4e1e826a2cf97",
+        "bytes": 16120
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoFirstReturnActual",
+      "pin": {
+        "blob": "3d760f033cb37ba40e2e3b51c4d2b32b3de20824",
+        "sha256": "a20b4f61050a1e8f92f650c8469873dc0fcde6b07687fdf4fe55c4c0fba9bb81",
+        "bytes": 39794
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagZeroFirstReturn",
+      "pin": {
+        "blob": "c9e72d440118aac45b15eb7c2a77cfc4870b2bf6",
+        "sha256": "90080101a4f72914a182651d73263526b041604db50edc224ff7e41613c90c32",
+        "bytes": 5390
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagZeroSecondReturnFinite",
+      "pin": {
+        "blob": "38292dfbce23673099f8d82cf9549611939b1a37",
+        "sha256": "3f0b992ceecaedc3d4491deb6999e913bb3de76822d66cf136358b5205e95fda",
+        "bytes": 3794
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagZeroSecondReturnActual",
+      "pin": {
+        "blob": "ddf13a4f42a4fbe269638055952ec0677ca5b395",
+        "sha256": "2807ccba222bf28375aa6cc2f757bf7ffaaf88f91536310a36425c6652892f45",
+        "bytes": 6126
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagZeroGapThreeExclusion",
+      "pin": {
+        "blob": "26db0e6d546474452b0c4a32b4ef9d706e90568c",
+        "sha256": "5f3de142068c6673692e790e265282013044350ee9f0034c99caf2096b03fce7",
+        "bytes": 14499
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroPositiveGapExclusion",
+      "pin": {
+        "blob": "2f56bea3563641c6916bcfe1b1ab52aa85c2a98e",
+        "sha256": "b3100d8cea65e9e9ef674837921d3ca099e18cce1b200b1728d5746319283ffb",
+        "bytes": 3064
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroAlternatingRise",
+      "pin": {
+        "blob": "e55682f488ca26e64419f274c351f108fa720807",
+        "sha256": "c9e942a8e462d5ec52aa7a210c00013f05f02311e1ccfe09186404133cff7d42",
+        "bytes": 17538
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroOnsetTenExclusion",
+      "pin": {
+        "blob": "a71549ad150ffd4f8399bacab02a7a1a0276c991",
+        "sha256": "fd831929606fd83ced04e1077b0aa5c1a6ea12e20541cec94b7e57a9421bb899",
+        "bytes": 20454
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroOnsetTwelveExclusion",
+      "pin": {
+        "blob": "5e76045101dedcab820d557a11b6da4e320ab95f",
+        "sha256": "e53555e0b0b73052f1b9230ee3e2e82f2a72a827067c19b50f6a65e0dcddfa35",
+        "bytes": 7962
+      }
+    },
+    {
+      "module": "P196.Actual196BSourceHistory",
+      "pin": {
+        "blob": "a8ae65c74eb62c5b4b6ba731d4de97f3ccbabe82",
+        "sha256": "82645122b4fe35f3bac3c1b45b2bdbb8d6ce55b50191f4f6de5ab42b31333bf0",
+        "bytes": 14130
+      }
+    },
+    {
+      "module": "P196.Actual196BEighteenTwoPredecessors",
+      "pin": {
+        "blob": "7f78a07456af24adf975141a2cd77cb6fa925784",
+        "sha256": "454e07f46f544ff87ecbd3b93eea11c19d0d02f0c669d0a6bf9aeb7ea877836e",
+        "bytes": 14120
+      }
+    },
+    {
+      "module": "P196.Actual196BEighteenTwoFinite",
+      "pin": {
+        "blob": "d1345b00c4ea57e054721a6db387e550684f4fff",
+        "sha256": "ccd2553d895ac0da5c3c44bf31bce5b9ebe7641592b69e33f30a5bff60405b86",
+        "bytes": 9188
+      }
+    },
+    {
+      "module": "P196.Actual196BEighteenTwo",
+      "pin": {
+        "blob": "f90f8fc3a2b1f64aae98288dd5ce834d7ecb34ab",
+        "sha256": "20144a368a5525e3cd54fe95763e0b2955fe5e14ff077b677e97dbb9a9ae5bb0",
+        "bytes": 22713
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroTagTwoFourteenClock",
+      "pin": {
+        "blob": "e181cb6cd76f6de20cd9f41e80f2a238203fe326",
+        "sha256": "d98f7e6a273a593dd29ced9a6d488acc035872480ffe2e0c7084a2ecc043cb98",
+        "bytes": 111647
+      }
+    },
+    {
+      "module": "P196.Actual196AZeroFirstOddNine",
+      "pin": {
+        "blob": "2adb18bf99096dc3794f08b97f959e3524027901",
+        "sha256": "004f7b7b4f783b25b5c33f977f96983f0d61e407f0e9fa497fd4f7db63bea994",
+        "bytes": 26054
+      }
+    },
+    {
+      "module": "P196.Actual196NongrowthTwoSevenRestriction",
+      "pin": {
+        "blob": "19ca1a3ccb3c7f6759b659ca418a4987d8a2e81d",
+        "sha256": "8591404509e569367fceb70d4a6b58bd311afc25105e07e8d1803b4c7db88e25",
+        "bytes": 7351
+      }
+    }
+  ],
+  "correction": {
+    "blob": "5ddbb998c344159cc02c25162b53ee85c005aa43",
+    "sha256": "7fbefa270dfa6e5e919f396433238d38134c953dd9febb05a74d25e046ff87d0",
+    "bytes": 592
+  }
+}

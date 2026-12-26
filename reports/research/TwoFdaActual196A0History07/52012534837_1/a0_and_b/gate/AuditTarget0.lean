@@ -1,0 +1,2 @@
+import P196.Actual196BEighteenTwoFinite
+#print axioms Actual196BEighteenTwoFinite.three_columns_impossible
