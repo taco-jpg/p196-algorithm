@@ -1,0 +1,10 @@
+import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
+const c=JSON.parse(readFileSync(process.argv[2],"utf8"));
+const m=JSON.parse(readFileSync(process.argv[3],"utf8"));
+const out=process.argv[4];
+const declarations=c.names.map((n,i)=>"theorem "+n+"\n"+c.argument_blocks[i]+" :\n"+c.goals[i]+" := by\n"+c.proofs[i]);
+const source=c.header+c.private_parts.join("\n")+"\n"+declarations.join("\n")+"\n"+c.prints+"\nend "+c.module+"\n";
+const audit=m.audit_header+m.type_examples.join("\n")+"\n"+c.prints;
+if(source!==c.source||audit!==c.audit)throw new Error("construction mismatch");
+mkdirSync(out,{recursive:true});
+writeFileSync(out+"/"+m.source.path,source);writeFileSync(out+"/"+m.audit.path,audit);
