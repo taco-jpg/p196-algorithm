@@ -1,0 +1,91 @@
+{
+  "schema": "p196-raw192-logical-record-exact-extension-v1",
+  "baseline": {
+    "git_blob": "3542ac34f635104b68a6ae06f9a027660c878d2b",
+    "bytes": 17623
+  },
+  "target": {
+    "git_blob": "1d78ea55b85fed2cc301e3a398b0a5569ad07dfa",
+    "bytes": 20373
+  },
+  "stages": [
+    {
+      "name": "explicit_logical_record_and_JSON_bounds",
+      "position": 336,
+      "occurrences": 1,
+      "before": "  const LIMITS = Object.freeze({raw_bytes:8388608, ascii_code_units:16777216,\n    json_code_units:16777216, json_depth:128, json_nodes:250000,",
+      "after": "  const LIMITS = Object.freeze({raw_bytes:8388608, ascii_code_units:16777216,\n    logical_record_bytes:33554432, logical_parts:4096,\n    json_code_units:33554432, json_depth:128, json_nodes:250000,",
+      "before_git_blob": "3542ac34f635104b68a6ae06f9a027660c878d2b",
+      "after_git_blob": "3db991366cdc45c04f4f7825eb8d1a51ff2679e5"
+    },
+    {
+      "name": "bounded_whole_record_byte_helpers",
+      "position": 824,
+      "occurrences": 1,
+      "before": "  function byteInput(a,max=LIMITS.ascii_code_units) {",
+      "after": "  function byteInput(a,max=LIMITS.logical_record_bytes) {",
+      "before_git_blob": "3db991366cdc45c04f4f7825eb8d1a51ff2679e5",
+      "after_git_blob": "4afadaf772cf170c16665f9a1f28549580f37cbc"
+    },
+    {
+      "name": "UTF8_encode_explicit_bound",
+      "position": 1644,
+      "occurrences": 1,
+      "before": "maxBytes<=LIMITS.ascii_code_units,\"UTF-8 bound\"",
+      "after": "maxBytes<=LIMITS.logical_record_bytes,\"UTF-8 bound\"",
+      "before_git_blob": "4afadaf772cf170c16665f9a1f28549580f37cbc",
+      "after_git_blob": "f5d1a64b369f1d980396a2bc34f3e39b7cb7a1ee"
+    },
+    {
+      "name": "UTF8_decode_whole_record_roundtrip",
+      "position": 2287,
+      "occurrences": 1,
+      "before": "utf8Encode(s,LIMITS.ascii_code_units),a",
+      "after": "utf8Encode(s,LIMITS.logical_record_bytes),a",
+      "before_git_blob": "f5d1a64b369f1d980396a2bc34f3e39b7cb7a1ee",
+      "after_git_blob": "cd274f974ebeff18272068222eb7adc45533a135"
+    },
+    {
+      "name": "ordinary_hash_complete_record_bound",
+      "position": 4048,
+      "occurrences": 1,
+      "before": "n<=LIMITS.ascii_code_units+64,\"internal hash length bound\"",
+      "after": "n<=LIMITS.logical_record_bytes+64,\"internal hash length bound\"",
+      "before_git_blob": "cd274f974ebeff18272068222eb7adc45533a135",
+      "after_git_blob": "8abc35568cadfd9e8f4861016065c1e769ab89d8"
+    },
+    {
+      "name": "lossless_JSON_complete_record_UTF8_bound",
+      "position": 10950,
+      "occurrences": 1,
+      "before": "    utf8Encode(text,LIMITS.ascii_code_units);",
+      "after": "    utf8Encode(text,LIMITS.logical_record_bytes);",
+      "before_git_blob": "8abc35568cadfd9e8f4861016065c1e769ab89d8",
+      "after_git_blob": "ed8dfbb6f8fcb4d9ba3443e60cbd4cbe4301e255"
+    },
+    {
+      "name": "separate_original_record_assembly_and_analysis",
+      "position": 16827,
+      "occurrences": 1,
+      "before": "  function analyzeVerifiedJSONFile(file,transports) {",
+      "after": "  function assembleVerifiedRecord(member,physicalFiles) {\n    need(member&&typeof member===\"object\"&&!Array.isArray(member),\"logical member record required\");\n    need(typeof member.original_member===\"string\"&&member.original_member.length>0,\"original member label required\");\n    need(Number.isSafeInteger(member.bytes)&&member.bytes>=0&&member.bytes<=LIMITS.logical_record_bytes,\"logical record byte bound\");\n    need(Array.isArray(member.parts)&&Array.isArray(physicalFiles)&&member.parts.length===physicalFiles.length&&member.parts.length<=LIMITS.logical_parts,\"logical part list/count/bound\");\n    need(member.bytes>0?member.parts.length>0:member.parts.length===0,\"canonical empty logical record\");\n    const raw=new Uint8Array(member.bytes),checked=[],seen=new Set();let offset=0;\n    for(let i=0;i<member.parts.length;i++){\n      const part=member.parts[i],physical=physicalFiles[i];\n      need(part&&typeof part===\"object\"&&!Array.isArray(part),\"logical part metadata\");\n      need(typeof part.path===\"string\"&&part.path.length>0&&!seen.has(part.path),\"logical part path/uniqueness\");\n      seen.add(part.path);\n      need(Number.isSafeInteger(part.offset)&&part.offset===offset,\"logical part gap/overlap/order\");\n      need(Number.isSafeInteger(part.bytes)&&part.bytes>0&&part.bytes<=LIMITS.raw_bytes&&offset+part.bytes<=member.bytes,\"logical part byte bound\");\n      need(physical&&typeof physical===\"object\"&&!Array.isArray(physical)&&physical.path===part.path,\"physical part path/order\");\n      const bytes=byteInput(physical.raw_bytes,LIMITS.raw_bytes),identity=rawIdentity(bytes);\n      assertIdentity(identity,part,\"physical part of original record\");\n      raw.set(bytes,offset);checked.push({path:part.path,offset,raw_identity:identity});\n      offset+=bytes.length;\n    }\n    need(offset===raw.length,\"incomplete original logical record\");\n    const identity=rawIdentity(raw);assertIdentity(identity,member,\"complete original logical record\");\n    return {original_member:member.original_member,raw_bytes:raw,raw_identity:identity,physical_parts:checked};\n  }\n  function analyzeVerifiedJSONRecord(member,physicalFiles) {\n    const assembled=assembleVerifiedRecord(member,physicalFiles),text=utf8Decode(assembled.raw_bytes);\n    return {schema:\"p196-verified-lossless-json-record-v1\",original_member:assembled.original_member,\n      raw_identity:assembled.raw_identity,physical_part_identities:assembled.physical_parts,\n      utf8_roundtrip:true,json:parseLosslessJSON(text),\n      scope:\"Externally pinned complete-record identity and lossless JSON only; no original proof or mathematical acceptance.\"};\n  }\n  function analyzeVerifiedJSONFile(file,transports) {",
+      "before_git_blob": "ed8dfbb6f8fcb4d9ba3443e60cbd4cbe4301e255",
+      "after_git_blob": "18c0d27069d388ac69eaea07cbc6aa82c60a9fe5"
+    },
+    {
+      "name": "export_explicit_original_record_APIs",
+      "position": 20267,
+      "occurrences": 1,
+      "before": "    verifyUtf8RoundTrip,analyzeVerifiedJSONFile});",
+      "after": "    verifyUtf8RoundTrip,analyzeVerifiedJSONFile,assembleVerifiedRecord,analyzeVerifiedJSONRecord});",
+      "before_git_blob": "18c0d27069d388ac69eaea07cbc6aa82c60a9fe5",
+      "after_git_blob": "1d78ea55b85fed2cc301e3a398b0a5569ad07dfa"
+    }
+  ],
+  "full_forward_equals_target": true,
+  "full_inverse_equals_baseline": true,
+  "raw_hash_algorithms_unchanged": true,
+  "physical_base64_and_assembly_bodies_unchanged": true,
+  "physical_cap_bytes": 8388608,
+  "logical_cap_bytes": 33554432
+}
