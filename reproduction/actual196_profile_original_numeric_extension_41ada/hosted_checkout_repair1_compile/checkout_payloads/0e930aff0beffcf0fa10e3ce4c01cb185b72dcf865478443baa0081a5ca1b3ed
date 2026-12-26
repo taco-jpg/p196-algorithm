@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Prepare an exact same-object first-replay boundary; never invoke proof tools."""
+from pathlib import Path
+import ast, copy, hashlib, json, re
+
+W = Path('/workspace/scratch/41adaf5a294f')
+D = W/'reachable_cutoff_lower_bound'
+G = D/'official_gate'
+OLD = W/'collector_reverse_correspondence'
+B = W/'anchored_successor_normalization/native/lean'
+MODULE = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ReachableCutoffLowerBound'
+NS = 'Agent104.DFASafety.AnchoredReachableOrder.ReachableCutoffLowerBound'
+SOURCE = 'b8d088a4432b2a9546e399faad7b4dd3e0fbd21c68ed6f2989ca0f9c2ba5be54'
+OBJECT = '128c0f02bc9e0874234a42ed7bd76306c76d1a5d0a5245d9b6014ed7d6ef03e8'
+COMP = '0e90538ccde95903dfad2e253d737e34d01617e267039becee007d53c17b0d1a'
+HARNESS = 'a7cf91d15da8977954a51d1a479099e95bdf5dfe0bccc69c4f205e15c940a057'
+INV = 'ddcd1ddc62a6a5839556a87159686a47aa5ec5f71e26f1b8d6bc029c60724c37'
+SPEC = 'b65c2d3b3309a0a890d3f4e121f8ce543a06aabb9ea4c76709d7b67b6b4292b5'
+PARENT_WRAPPER = '07517a53fae8e8e8cc2d69b5c9d7c74f5290d558fac68364d836db30dc0a2807'
+PARENT_PLAN = '874131bb1c7a5c714cbd9810fb96f32afa987630a94cc46ae01a2289eab6939d'
+PARENT_REVIEW = '79fa3bb21e4fc4e554b96bb7211235b2fdd8e582b93eb4f5570280f57b5d5e9f'
+PRIMARY = '7a3e06edd01f9f77114beb782e1e7776dacd6e0eb22d37903cd90a6eac968e8b'
+HELPER = '6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c'
+COMMIT = 'ec4bbf51faf452d89b280764c157d4365ad87ee7'
+PREFIX = 'reproduction/actual196_reachable_cutoff_lower_bound_41ada/source_packet'
+
+def sha(b): return hashlib.sha256(b).hexdigest()
+def raw(p, expected=None):
+    b=p.read_bytes()
+    if expected is not None: assert sha(b)==expected,str(p)
+    return b
+def load(p, expected=None): return json.loads(raw(p,expected))
+def dumped(v): return (json.dumps(v,indent=2)+'\n').encode()
+def write(p,b):
+    p.parent.mkdir(parents=True,exist_ok=True)
+    with p.open('xb') as f:f.write(b)
+def identity(b): return {'bytes':len(b),'sha256':sha(b)}
+def funcs(b):
+    lines=b.decode().splitlines(True)
+    return {n.name:''.join(lines[n.lineno-1:n.end_lineno]) for n in ast.parse(b).body if isinstance(n,ast.FunctionDef)}
+
+def main():
+    assert not G.exists(),'First-replay preparation already exists'
+    parent_wrapper=raw(OLD/'official_gate/run_first_replay.py',PARENT_WRAPPER)
+    parent_plan=load(OLD/'official_gate/plan.json',PARENT_PLAN)
+    parent_review=raw(OLD/'official_gate/independent_replay_review.json',PARENT_REVIEW)
+    helper=raw(OLD/'official_gate/replay_owned_module.py',HELPER)
+    prior=load(OLD/'verification.json',PRIMARY)
+    assert prior['status']=='PASS' and prior['module_count']==prior['fresh_kernel_replays']==1
+    assert prior['fresh_endpoint_audits']==4 and prior['incomplete_modules']==0
+    assert prior['plan_sha256']==PARENT_PLAN and prior['wrapper_sha256']==PARENT_WRAPPER
+    assert prior['helper_sha256']==HELPER and prior['independent_execution_review_sha256']==PARENT_REVIEW
+    spec=load(D/'harness/endpoint_plan.json',SPEC)
+    assert raw(D/'source_packet/endpoint_plan.json',SPEC)==raw(D/'harness/endpoint_plan.json')
+    inv=load(D/'harness/import_inventory.json',INV)
+    sp=B.joinpath(*MODULE.split('.')).with_suffix('.lean');op=sp.with_suffix('.olean')
+    assert len(raw(sp,SOURCE))==7211
+    obj=raw(op,OBJECT);assert len(obj)==143904 and obj[:5]==b'olean' and not op.is_symlink()
+    cp=D/'compile_history/ReachableCutoffLowerBound/attempt_0001/receipt.json'
+    cr=load(cp,COMP)
+    assert cr['status']=='COMPILER_SUCCESS' and cr['returncode']==0
+    assert cr['module']==MODULE and cr['source_sha256']==SOURCE
+    assert cr['object_sha256']==OBJECT and cr['object_bytes']==len(obj) and cr['harness_sha256']==HARNESS
+    assert cr['protected_inputs_unchanged'] is True and cr['protected_inputs_before']==cr['protected_inputs_after']
+    assert cr['official_replay'] is False and cr['old_import_build'] is False
+    assert cr['virtual_memory_limit_bytes']==8*1024**3 and cr['timeout_seconds']<=1200
+    log=cp.parent/'compiler.log';snapshot=cp.parent/'source.lean.snapshot'
+    raw(log,cr['compiler_log_sha256']);raw(snapshot,SOURCE);raw(cp.parent/'module.olean',OBJECT)
+    assert spec['module']==MODULE and spec['namespace']==NS and spec['endpoint_count']==8
+    endpoints=[e.removeprefix(NS+'.') for e in spec['endpoints']]
+    assert len(endpoints)==len(set(endpoints))==8
+    assert spec['endpoints']==[NS+'.'+e for e in endpoints]
+    assert re.findall(r'^#print axioms (\w+)',sp.read_text(),re.M)==endpoints
+    allowed=copy.deepcopy(prior['accepted_module_pins'])
+    assert len(allowed)==77 and allowed==parent_plan['accepted_module_pins']
+    for row in prior['modules']:
+        assert row['module'] not in allowed
+        allowed[row['module']]={'source':row['source_sha256'],'object':row['object_sha256']}
+    assert len(allowed)==78 and MODULE not in allowed
+    rows={r['module']:r for r in inv['modules']}
+    assert set(rows)==set(allowed)
+    for m,r in rows.items():
+        assert allowed[m]=={'source':r['source_sha256'],'object':r['object_sha256']}
+        sb=raw(W/r['source'],r['source_sha256']);ob=raw(W/r['object'],r['object_sha256'])
+        assert len(sb)==r['source_bytes'] and len(ob)==r['object_bytes'] and ob[:5]==b'olean'
+    graph={m:re.findall(r'^import (P196\.\S+)',(W/r['source']).read_text(),re.M) for m,r in rows.items()}
+    for m,r in rows.items():assert graph[m]==r['direct_p196_imports']
+    graph[MODULE]=re.findall(r'^import (P196\.\S+)',sp.read_text(),re.M)
+    seen=set()
+    def visit(m):
+        if m in seen:return
+        assert m in graph;seen.add(m)
+        for c in graph[m]:visit(c)
+    visit(MODULE);assert seen==set(allowed)|{MODULE} and len(seen)==79
+    closure={**allowed,MODULE:{'source':SOURCE,'object':OBJECT}}
+    history={'accepted_reverse_wrapper.py.txt':parent_wrapper,
+      'accepted_reverse_plan.json':raw(OLD/'official_gate/plan.json'),
+      'accepted_reverse_execution_review.json':parent_review,
+      'accepted_reverse_verification.json':raw(OLD/'verification.json')}
+    for name,b in history.items():write(G/'history'/name,b)
+    write(G/'replay_owned_module.py',helper)
+    files={}
+    def bind(p,expected=None):
+        p=p if p.is_absolute() else W/p
+        rel=p.relative_to(W).as_posix();b=raw(p,expected);row=identity(b)
+        assert rel not in files or files[rel]==row
+        files[rel]=row
+    for p,pin in parent_plan['files'].items():
+        bind(Path(p),pin['sha256']);assert files[Path(p).relative_to(W).as_posix() if Path(p).is_absolute() else p]['bytes']==pin['bytes']
+    for p,pin in prior['protected_inputs'].items():bind(Path(p),pin)
+    for p,pin in cr['protected_inputs_before'].items():bind(Path(p),pin)
+    for folder in ['source_packet','harness','compile_history','compile_execution','review',
+                   'official_preparation_history']:
+        for f in sorted((D/folder).rglob('*')):
+            if f.is_file():bind(f)
+    for f in sorted((OLD/'accepted_result').rglob('*')):
+        if f.is_file():bind(f)
+    for f in [OLD/'verification.json',OLD/'official_gate/run_first_replay.py',
+       OLD/'official_gate/plan.json',OLD/'official_gate/independent_replay_review.json',
+       OLD/'official_gate/invocations/ProfileCollectorReverse.json',
+       D/'compiled_publication_readback.json',D/'compiled_packet_readback.json',
+       D/'prepare_compiled_packet.py',Path(__file__),G/'replay_owned_module.py']:
+        bind(f)
+    for f in (G/'history').iterdir():bind(f)
+    row={'name':'ReachableCutoffLowerBound','module':MODULE,'namespace':NS,'endpoints':endpoints,
+      'source':sp.relative_to(W).as_posix(),'source_sha256':SOURCE,
+      'object':op.relative_to(W).as_posix(),'object_sha256':OBJECT,'object_bytes':len(obj),
+      'compile_receipt':cp.relative_to(W).as_posix(),'compile_receipt_sha256':COMP,
+      'compile_log':log.relative_to(W).as_posix(),'compile_log_sha256':sha(raw(log)),
+      'source_snapshot':snapshot.relative_to(W).as_posix(),'compile_harness_sha256':HARNESS}
+    plan=copy.deepcopy(parent_plan)
+    plan.update(schema='p196-reachable-cutoff-lower-bound-first-official-plan-v1',
+      source_packet_commit=COMMIT,source_packet_subdirectory=PREFIX,
+      compiled_only_result_commit=COMMIT,source_endpoint_plan_sha256=SPEC,
+      published_endpoint_plan_sha256=SPEC,import_inventory_sha256=INV,
+      module_count=1,endpoint_count=8,modules=[row],files=dict(sorted(files.items())),
+      accepted_module_pins=allowed,closures={'ReachableCutoffLowerBound':closure},
+      accepted_import_module_count=78,prior_reverse_verification_sha256=PRIMARY,
+      new_reachable_cutoff_lower_bound=True,new_reverse_collector_clause_correspondence=False,
+      uses_accepted_reverse_collector_correspondence=True,all_raw_words_equivalence_claimed=False)
+    plan_bytes=dumped(plan);plan_sha=sha(plan_bytes)
+    body=parent_wrapper.decode();edits=[]
+    def replace(before,after,count=1):
+        nonlocal body
+        assert before!=after and body.count(before)==count,(before,body.count(before),count)
+        edits.append({'before':before,'after':after,'occurrences':count})
+        body=body.replace(before,after)
+    replace("D = ROOT / 'collector_reverse_correspondence'","D = ROOT / 'reachable_cutoff_lower_bound'")
+    replace(PARENT_PLAN,plan_sha)
+    replace("SOURCE_PLAN_SHA = '81c1de40925e174bec453734931a29e799929ce6bc37236291a31d41ce28a91b'",
+            "SOURCE_PLAN_SHA = '"+SPEC+"'")
+    replace('57853e8a89fc4650dcb98aa0964d8f894b9002a0a3f035b3279521e4afdf7ddc',INV)
+    replace('40c3ce886873e6c8f20cc7c209d7a1a6becd2e1c4bcb30a5887ebf66e1ab7cb5',HARNESS)
+    replace('ProfileCollectorReverse','ReachableCutoffLowerBound',body.count('ProfileCollectorReverse'))
+    replace("'Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.CollectorReverse'",
+            "'Agent104.DFASafety.AnchoredReachableOrder.ReachableCutoffLowerBound'")
+    replace("'AnchoredReachableOrder.InactiveTail.ProfileWitness.CollectorReverse'",
+            "'AnchoredReachableOrder.ReachableCutoffLowerBound'")
+    replace('c14a9bd56cf644725d5e1111128a1954805b9fd9',COMMIT)
+    replace('reproduction/actual196_reverse_collector_correspondence_41ada/source_packet',PREFIX)
+    replace("plan['published_endpoint_plan_sha256'] == 'eb22d8ea03ec80f6da54084b1770aba20a03451a33735d5ec18f3861d375b053'",
+            "plan['published_endpoint_plan_sha256'] == '"+SPEC+"'")
+    replace('1b820d4a810bfbe939b41f72a18b2f6efc5713ce88b243731efc14070a0fd06c',SOURCE)
+    replace("plan['endpoint_count'] == 4","plan['endpoint_count'] == 8",2)
+    replace("source['endpoint_count'] == 4","source['endpoint_count'] == 8")
+    replace("inventory['prospective_total_module_closure'] == 78 and inventory['accepted_dependency_modules'] == 77 and\n         inventory['accepted_dependency_compiles'] == inventory['accepted_dependency_replays'] == 0",
+      "inventory['prospective_total_module_closure'] == 79 and inventory['accepted_dependency_modules'] == 78 and\n         inventory['old_import_compiles'] == inventory['old_import_replays'] == 0")
+    replace("need(len(protected_files) == 154, 'Complete accepted input files')", "need(len(protected_files) == 156, 'Complete accepted input files')")
+    replace('PASS_PROFILE_COLLECTOR_REVERSE_FIRST_REPLAY_SOURCE_REVIEW',
+            'PASS_REACHABLE_CUTOFF_LOWER_BOUND_FIRST_REPLAY_SOURCE_REVIEW')
+    replace('p196-profile-collector-reverse-first-replay-invocation-v1',
+            'p196-reachable-cutoff-lower-bound-first-replay-invocation-v1')
+    old_block="""    need(len(inherited) == 77 and inherited == plan['accepted_module_pins'],
+         'Exact accepted77 source/object identities')
+"""
+    new_block="""    reverse_report = ROOT / 'collector_reverse_correspondence/verification.json'
+    need(sha(reverse_report) == '7a3e06edd01f9f77114beb782e1e7776dacd6e0eb22d37903cd90a6eac968e8b',
+         'Exact accepted Reverse1/4 primary report')
+    reverse = json.loads(reverse_report.read_bytes())
+    need(reverse['status'] == 'PASS' and reverse['module_count'] == reverse['fresh_kernel_replays'] == 1
+         and reverse['fresh_endpoint_audits'] == 4 and reverse['incomplete_modules'] == 0
+         and reverse['compiler_sha256'] == plan['compiler_sha256']
+         and reverse['checker_sha256'] == plan['checker_sha256'], 'Actual separate Reverse1/4 acceptance')
+    need(len(inherited) == 77 and inherited == reverse['accepted_module_pins'],
+         'Exact accepted77 preserved by Reverse1/4')
+    for record in reverse['modules']:
+        need(record['module'] not in inherited, 'Reverse target is a separate accepted dependency')
+        inherited[record['module']] = {'source':record['source_sha256'],'object':record['object_sha256']}
+    need(len(inherited) == 78 and inherited == plan['accepted_module_pins'],
+         'Exact accepted78 source/object identities')
+"""
+    replace(old_block,new_block)
+    wrapper=body.encode();ast.parse(wrapper);ast.parse(helper)
+    inverse=body
+    for e in reversed(edits):
+        assert inverse.count(e['after'])==e['occurrences']
+        inverse=inverse.replace(e['after'],e['before'])
+    assert inverse.encode()==parent_wrapper
+    oldfunc,newfunc=funcs(parent_wrapper),funcs(wrapper)
+    preserved=['need','sha','write','_audit','protected']
+    for n in preserved:assert oldfunc[n]==newfunc[n]
+    derivation={'schema':'p196-reachable-cutoff-first-replay-wrapper-derivation-v1',
+      'parent_wrapper_sha256':PARENT_WRAPPER,'wrapper_sha256':sha(wrapper),
+      'plan_sha256':plan_sha,'helper_sha256':HELPER,'exact_edits':edits,
+      'forward_and_inverse':'EXACT','unchanged_functions':preserved,
+      'prior_protected_input_entries':len(prior['protected_inputs']),
+      'plan_file_count':len(files),'accepted_import_count':78,'complete_closure_count':79,
+      'module_count':1,'endpoint_count':8,'compiler_calls':0,'checker_calls':0,
+      'proof_replays':0,'controls':0,'native_queries':0}
+    write(G/'plan.json',plan_bytes);write(G/'run_first_replay.py',wrapper)
+    write(G/'wrapper_derivation.json',dumped(derivation))
+    manifest={'status':'PREPARED_PENDING_INDEPENDENT_EXECUTION_REVIEW',
+      'schema':'p196-reachable-cutoff-first-official-preparation-v1',
+      'module':MODULE,'module_count':1,'endpoint_count':8,
+      'plan_sha256':plan_sha,'wrapper_sha256':sha(wrapper),'helper_sha256':HELPER,
+      'source_sha256':SOURCE,'object_sha256':OBJECT,'object_bytes':len(obj),
+      'compile_receipt_sha256':COMP,'compiled_only_result_commit':COMMIT,
+      'accepted_import_count':78,'complete_closure_count':79,
+      'protected_plan_files':len(files),'required_review_status':
+      'PASS_REACHABLE_CUTOFF_LOWER_BOUND_FIRST_REPLAY_SOURCE_REVIEW',
+      'required_review_fields':['status','plan_sha256','wrapper_sha256','helper_sha256'],
+      'wrapper_invocations':0,'source_compilations':0,'official_replays':0,
+      'old_proof_replays':0,'controls':0,'native_queries':0,
+      'files':{f.relative_to(G).as_posix():identity(raw(f)) for f in sorted(G.rglob('*')) if f.is_file()}}
+    write(G/'preparation_manifest.json',dumped(manifest))
+    result={k:v for k,v in manifest.items() if k!='files'}
+    result['wrapper_inverse_edits']=len(edits)
+    write(G/'preparation_readback.json',dumped(result))
+    print(json.dumps(result))
+
+if __name__=='__main__':main()

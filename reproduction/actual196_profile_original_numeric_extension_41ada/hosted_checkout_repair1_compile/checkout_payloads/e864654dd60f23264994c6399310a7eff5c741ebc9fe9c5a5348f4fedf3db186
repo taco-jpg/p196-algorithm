@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Independent source/API and compile-boundary readback; no Lean execution."""
+from pathlib import Path
+import ast,hashlib,json,re
+W=Path('/workspace/scratch/41adaf5a294f')
+H=W/'reachable_cutoff_lower_bound/harness'
+OUT=W/'reachable_cutoff_lower_bound/review'
+BASE=W/'anchored_successor_normalization/native/lean'
+MODULE='P196.FoldedDFAMonitor.AnchoredReachableOrder.ReachableCutoffLowerBound'
+NAMESPACE='Agent104.DFASafety.AnchoredReachableOrder.ReachableCutoffLowerBound'
+SOURCE='b8d088a4432b2a9546e399faad7b4dd3e0fbd21c68ed6f2989ca0f9c2ba5be54'
+HARNESS='a7cf91d15da8977954a51d1a479099e95bdf5dfe0bccc69c4f205e15c940a057'
+PARENT='40c3ce886873e6c8f20cc7c209d7a1a6becd2e1c4bcb30a5887ebf66e1ab7cb5'
+ENDPOINTS=['run_restrict_prefix_valid','accepts_restrict_prefix_valid','accepts_restrict_prefix_foldPrefix',
+ 'closed_restrict_prefix_iff','safe_restrict_prefix_iff','twenty_one_reachable_states','state20_active',
+ 'concrete_reverse_witness_above_twenty']
+def sha(b):return hashlib.sha256(b).hexdigest()
+def check(p,h=None):
+ b=p.read_bytes()
+ if h is not None:assert sha(b)==h,str(p)
+ return b
+def record(p):
+ b=check(p);return {'path':str(p.relative_to(W)),'bytes':len(b),'sha256':sha(b),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def put(n,x):
+ p=OUT/n;assert not p.exists();p.write_text(json.dumps(x,indent=2)+'\n');return record(p)
+def main():
+ source_path=BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
+ raw=check(source_path,SOURCE);assert raw==check(W/'reachable_cutoff_lower_bound/source/ReachableCutoffLowerBound.lean')
+ text=raw.decode();assert len(raw)==7211
+ assert re.findall(r'^theorem (\w+)',text,re.M)==ENDPOINTS
+ assert re.findall(r'^#print axioms (\w+)',text,re.M)==ENDPOINTS
+ assert not re.search(r'\b(sorry|admit|native_decide)\b|^axiom\s',text,re.M)
+ api_names=[
+  'P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean',
+  'P196/FoldedDFAMonitor/AnchoredReachableOrder/Construction.lean',
+  'P196/FoldedDFAMonitor/AnchoredReachableOrder/InactiveTail.lean',
+  'P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean',
+  'P196/Foundations/LychrelDigitSums.lean',
+  'P196/FoldedDFAMonitor/TwentyOneStateLowerBound/MinimumStates.lean',
+  'P196/FoldedDFAMonitor/AnchoredReachableOrder/ProfileCollectorReverse.lean']
+ apis=[record(BASE/n) for n in api_names]
+ harness=check(H/'compile_new_module.py',HARNESS);original=check(H/'history/parent_compile_new_module.py.txt',PARENT)
+ ast.parse(harness);ast.parse(original)
+ deriv=json.loads(check(H/'derivation.json'));edits=deriv['exact_edits'];assert len(edits)==6
+ forward=original.decode()
+ for e in edits:assert forward.count(e['before'])==e['occurrences']==1;forward=forward.replace(e['before'],e['after'])
+ assert forward.encode()==harness
+ inverse=harness.decode()
+ for e in reversed(edits):assert inverse.count(e['after'])==e['occurrences'];inverse=inverse.replace(e['after'],e['before'])
+ assert inverse.encode()==original
+ def funcs(b):
+  lines=b.decode().splitlines(True)
+  return {n.name:''.join(lines[n.lineno-1:n.end_lineno]) for n in ast.parse(b).body if isinstance(n,ast.FunctionDef)}
+ old_f,new_f=funcs(original),funcs(harness)
+ for n in ['sha','atomic_bytes','mirror_file']:assert old_f[n]==new_f[n]
+ inputs_raw=check(H/'execution_inputs.json','2db6f46a964d94ce0899949bc5b9fb78ff2e31ee674c29d04c3a638c8f39594a')
+ inventory_raw=check(H/'import_inventory.json','ddcd1ddc62a6a5839556a87159686a47aa5ec5f71e26f1b8d6bc029c60724c37')
+ inputs=json.loads(inputs_raw);inventory=json.loads(inventory_raw)
+ assert inputs['source_sha256']==SOURCE and inputs['module']==MODULE and inputs['dependency_count']==78 and inputs['complete_closure_count']==79
+ assert inputs['import_inventory_sha256']==sha(inventory_raw) and inputs['new_target_compile_executed'] is False
+ old_inputs=json.loads(check(H/'history/parent_execution_inputs.json','8690c5cdfff960866ac5575926dea51994fc82ee12ba08b6678389cf4f4d55da'))
+ old_inv_raw=check(H/'history/parent_import_inventory.json',inventory['parent_inventory_sha256'])
+ old_rows={x['module']:x for x in json.loads(old_inv_raw)['modules']}
+ rows={x['module']:x for x in inventory['modules']};assert len(old_rows)==77 and len(rows)==78
+ for m,r in old_rows.items():assert rows[m]==r
+ direct=re.findall(r'^import (P196\.\S+)',text,re.M);assert direct==inventory['direct_imports']
+ reached=set()
+ def visit(m):
+  if m in reached:return
+  assert m in rows;mrow=rows[m];reached.add(m)
+  actual=check(W/mrow['source'],mrow['source_sha256'])
+  assert len(actual)==mrow['source_bytes']
+  imports=re.findall(r'^import (P196\.\S+)',actual.decode(),re.M)
+  assert imports==mrow['direct_p196_imports']
+  obj=check(W/mrow['object'],mrow['object_sha256']);assert len(obj)==mrow['object_bytes'] and len(obj)>=64 and obj[:5]==b'olean'
+  for child in imports:visit(child)
+ for m in direct:visit(m)
+ assert reached==set(rows) and MODULE not in rows
+ protected={x['path']:x['sha256'] for x in inputs['protected_files']};assert len(protected)==len(inputs['protected_files'])==234
+ for p,h in protected.items():check(Path(p),h)
+ for r in old_inputs['protected_files']:assert protected[r['path']]==r['sha256']
+ for r in rows.values():
+  for kind in ['source','object']:assert protected[str(W/r[kind])]==r[kind+'_sha256']
+ primary=W/'collector_reverse_correspondence/verification.json'
+ check(primary,'7a3e06edd01f9f77114beb782e1e7776dacd6e0eb22d37903cd90a6eac968e8b')
+ assert protected[str(primary)]==sha(primary.read_bytes())
+ lean=W/'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
+ check(lean,'92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023')
+ check(W/'anchored_successor_normalization/recovery/accepted_imports_restoration.json','7cc231ad930dc1c05d5894d1b68b442938e42f770282bbf374b3fa68a161686d')
+ assert not source_path.with_suffix('.olean').exists()
+ assert not list((W/'reachable_cutoff_lower_bound/compile_history').glob('**/receipt.json'))
+ assert not list(Path('/tmp/p196_reachable_cutoff_lower_bound_compile_staging').glob('**/receipt.json'))
+ zero={'compiler_calls':0,'checker_calls':0,'proof_replays':0,'guard_calls':0,'controls':0,'native_queries':0,'solver_calls':0}
+ semantic={'schema':'p196-reachable-cutoff-lower-bound-source-review-v1','status':'PASS_SOURCE_API_PENDING_LEAN',
+  'reviewer':'frontier_audit','module':MODULE,'source':record(source_path),'endpoints':[NAMESPACE+'.'+n for n in ENDPOINTS],
+  'module_count':1,'endpoint_count':8,'accepted_api_sources':apis,'findings':[
+   'restrictPrefix is a total DFA K: K>=20 supplies positivity; each valid-letter destination is bounded by ReachableNormal.step_closed; invalid Nat letters go to state0.',
+   'The embedding preserves state values and the fixed start0. Induction transports runs from every prefix state only when every pair letter is below19.',
+   'Acceptance preserves the original optional center exactly; no center restriction or all-raw-Word equivalence is assumed.',
+   'The accepted admissible_foldPrefix_letters and NormalizationBridge.admissible_next give exactly the input and successor alphabet premises needed for both directions of original Closed.',
+   'Safe is transferred over the same Admissible words and original BadWord predicate. The actual196 seed [7]/some18 satisfies the stated valid-pair premise.',
+   'The accepted twenty_one_states_for_actual196_folded_invariant is applied to restrictPrefix M hn, whose state type is Fin K, so its conclusion is21<=K, not merely21<=N.',
+   'state20_active uses this cutoff bound for any existing q:Fin N with value20 and adds no all-states-reachable premise.',
+   'The final conjunction pairs that bound with the unchanged accepted concrete_profile_reverse_witness for the same M,N,K; Rc,Z,last,raw,canonical collectors, all45 finishes and existing support predicates are retained.'
+  ],'limits':['Source review is not mathematical acceptance; strict compilation and first official replay/fresh eight audits remain pending.',
+   'No all-raw-Word equivalence, new invariant, generic solver algorithm, or full numeric-CNF equivalence is claimed.'],
+  'execution':zero,'P196':'UNRESOLVED'}
+ sr=put('independent_source_review.json',semantic)
+ boundary={'schema':'p196-reachable-cutoff-lower-bound-first-compile-review-v1','status':'PASS_FIRST_NEW_MODULE_COMPILE_BOUNDARY',
+  'reviewer':'frontier_audit','module':MODULE,'module_count':1,'endpoint_count':8,'source_sha256':SOURCE,
+  'harness':record(H/'compile_new_module.py'),'parent_harness_sha256':PARENT,'exact_reversible_edits':6,
+  'execution_inputs':record(H/'execution_inputs.json'),'import_inventory':record(H/'import_inventory.json'),
+  'accepted_import_count':78,'complete_closure_count':79,'protected_file_count':234,
+  'all77_prior_inventory_rows_unchanged':True,'all_prior_protected_entries_retained':True,
+  'target_object_absent':True,'no_prior_target_compile_receipt':True,
+  'compiler_sha256':sha(lean.read_bytes()),'semantic_source_review_sha256':sr['sha256'],
+  'findings':['Only six exact target/path/input/count substitutions occur; replacing them backwards recovers the accepted40c3 harness byte-for-byte.',
+   'The allowlist contains exactly ReachableCutoffLowerBound; the existing imported source/object graph is complete and all78 pairs match their saved identities.',
+   'The unchanged direct compiler command sets -j1, warningAsError, explicit LEAN_PATH and LEAN_SYSROOT; no Lake build or accepted module replay is invoked.',
+   'Existing1..1200s timeout,8GiB address-space cap and bounded stack remain; source snapshots, process results, before/after protection, nonempty olean magic and hash checks remain unchanged.',
+   'Successful same-source recompilation is refused. This permits only the first new-target compilation; mathematical acceptance still needs the genuine object and separately reviewed first official verification.'],
+  'execution':zero,'P196':'UNRESOLVED'}
+ br=put('independent_compile_boundary_review.json',boundary)
+ result={'status':'PASS_SOURCE_AND_COMPILE_BOUNDARY_PENDING_LEAN','source_review':sr,'compile_boundary_review':br,'execution':zero}
+ put('review_readback.json',result);print(json.dumps(result))
+if __name__=='__main__':main()
