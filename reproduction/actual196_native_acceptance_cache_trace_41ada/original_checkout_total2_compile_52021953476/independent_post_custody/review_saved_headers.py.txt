@@ -1,0 +1,251 @@
+#!/usr/bin/env python3
+"""New saved-header and custody metadata review; never reopens the raw log.
+
+Existing 173 pre-intake comparisons are adopted by exact receipt, not replayed.
+All file identities in the terminal inventory remain unverified declarations.
+"""
+from pathlib import Path
+import hashlib
+import json
+import re
+import shutil
+
+BASE=Path(__file__).resolve().parent
+OUT=BASE/'packet'
+OUT.mkdir(exist_ok=False)
+PREFIX='reproduction/actual196_native_acceptance_cache_trace_41ada/original_checkout_total2_compile_52021953476'
+CUSTODY='ad38e2189f47abb62ad9d010c1d94d9a1296a2a8'
+CUSTODY_TREE='e1d0968e6d363a30b60d50f5a63aa9ed4fffb86d'
+CUSTODY_PARENT='766705c80b870535411c90f4277063e65b53ef4b'
+PREINTAKE='732cd2fbd91327a22ab317212aedebd910c16323'
+EXPECTED_RAW={'bytes':1257389,'sha256':'a6272589d6472ed2ae5c6656da272d8bf3ab79859c0cb1174f225a45414f9dd0','git_blob':'3ac89e486652d96d0c2a9723ea024f9ee7c2477b'}
+EXPECTED_BOUNDARY={'bytes':7991,'sha256':'c58c152cf3ed0f34be3ac5d3027a337588daa9340435ea90037829bde18500a4','git_blob':'3af571a73e418d2fd55242dc5bb1f9d71859330d'}
+EXPECTED_BINDING={'bytes':9539,'sha256':'90e83c23d7ab8c138a4912308cb9ec0d5d47e9828201e915f1fd35812392f4ca','git_blob':'b30fa3b82df299070192dfe14770bfeb254a1e09'}
+checks=[]
+
+def pin(x):
+    return {'bytes':len(x),'sha256':hashlib.sha256(x).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(x)).encode()+b'\0'+x).hexdigest()}
+
+def raw(path): return (BASE/path).read_bytes()
+def load(path): return json.loads(raw(path))
+def write(path,value):
+    p=OUT/path;p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(json.dumps(value,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+def check(name,actual,expected=True):
+    passed=json.dumps(actual,sort_keys=True)==json.dumps(expected,sort_keys=True)
+    checks.append({'id':len(checks)+1,'name':name,'passed':passed,'actual':actual,'expected':expected})
+
+boundary=load('reference/post_custody_boundary.json')
+prior=load('reference/current_original_binding.json')
+pre_review=load('reference/independent_preintake_review.json')
+decoder=load('reference/input/current_decoder_peer.json')
+custody=load('input/raw_custody.json')
+whole=load('extracted/whole_raw_identity.json')
+extraction=load('extracted/extraction_receipt.json')
+headers=load('extracted/parsed_headers.json')
+begin=headers['OWNED_DIAGNOSTIC_BEGIN'];end=headers['OWNED_DIAGNOSTIC_END']
+check('exact frozen 7991-byte boundary',pin(raw('reference/post_custody_boundary.json')),EXPECTED_BOUNDARY)
+check('exact prior accepted actual binding',pin(raw('reference/current_original_binding.json')),EXPECTED_BINDING)
+check('adopt prior pre-intake receipt without replay',
+      [pin(raw('reference/independent_preintake_review.json'))['git_blob'],pre_review['new_comparisons_passed'],pre_review['new_comparisons_failed']],
+      ['785839ba376c54c105be5e3d5ab8374680bbe06a',173,0])
+
+commit=load('input/raw_custody_commit.json')
+check('new immutable raw custody commit/tree/soleparent',
+      [commit['sha'],commit['tree']['sha'],[p['sha'] for p in commit['parents']]],[CUSTODY,CUSTODY_TREE,[CUSTODY_PARENT]])
+names=['raw_custody_root_tree','raw_custody_reproduction_tree','raw_custody_lane_tree','raw_custody_original_tree','raw_custody_tree']
+trees={n:load('input/'+n+'.json') for n in names}
+check('new complete raw custody tree responses',[t['truncated'] for t in trees.values()],[False]*5)
+check('new raw custody root tree',trees['raw_custody_root_tree']['sha'],CUSTODY_TREE)
+for p,child,n in [
+ ('raw_custody_root_tree','reproduction','raw_custody_reproduction_tree'),
+ ('raw_custody_reproduction_tree','actual196_native_acceptance_cache_trace_41ada','raw_custody_lane_tree'),
+ ('raw_custody_lane_tree','original_checkout_total2_compile_52021953476','raw_custody_original_tree'),
+ ('raw_custody_original_tree','raw_custody','raw_custody_tree')]:
+    check('exact new raw custody ownership: '+child,
+          [[r['type'],r['sha']] for r in trees[p]['tree'] if r['path']==child],[['tree',trees[n]['sha']]])
+leaves={r['path']:r for r in trees['raw_custody_tree']['tree'] if r['type']=='blob'}
+check('raw custody exact five paths',sorted(leaves),['actual_provider_metadata.json','current_original_binding.json','original_job.log','post_custody_boundary.json','raw_custody.json'])
+expected_aliases={
+ 'actual_provider_metadata.json':'reference/input/actual_provider_metadata.json',
+ 'current_original_binding.json':'reference/current_original_binding.json',
+ 'post_custody_boundary.json':'reference/post_custody_boundary.json',
+ 'raw_custody.json':'input/raw_custody.json'}
+for name,local in expected_aliases.items():
+    p=pin(raw(local));v=leaves[name]
+    check('new custody tree exact metadata alias: '+name,[v['mode'],v['size'],v['sha']],['100644',p['bytes'],p['git_blob']])
+check('published saved raw Git identity',[leaves['original_job.log']['mode'],leaves['original_job.log']['size'],leaves['original_job.log']['sha']],['100644',EXPECTED_RAW['bytes'],EXPECTED_RAW['git_blob']])
+
+tuple_fields=['source_commit','operations_parent','run_id','job_id','attempt','event','branch','workflow_path']
+check('Root saved raw custody binds exact accepted actual tuple',
+      [custody[k] for k in tuple_fields]+[custody['tree']], [prior[k] for k in tuple_fields]+[prior['source_tree']])
+check('Root current one-original closure and zero decoder/archive',
+      [custody['original_log_requests'],custody['maximum_log_requests'],custody['decoder_invocations'],custody['maximum_decoder_invocations'],custody['original_artifact_reads'],custody['archive_fallback_authorized'],custody['close_original_on_request'],custody['no_retry_after_dispatch']],
+      [1,1,0,1,0,False,True,True])
+check('Root raw acquired after exact pre-intake adoption',
+      [custody['preintake_peer'],custody['request_adoption_commit'],custody['raw_received'],custody['whole_raw_hash_before_protocol_parse']],
+      [PREINTAKE,CUSTODY_PARENT,True,True])
+check('Root saved raw identity equals independent whole-input identity',
+      [custody['raw_pin'],whole['actual'],whole['expected'],extraction['whole_raw_pin']], [EXPECTED_RAW]*4)
+check('independent whole-input pin saved before any protocol scan or JSON',
+      [whole['status'],whole['protocol_json_parses_at_this_receipt'],whole['protocol_scans_at_this_receipt'],whole['input_read_count']],
+      ['PASS_EXACT_WHOLE_SAVED_RAW_BEFORE_PROTOCOL_PARSE',0,0,1])
+check('saved local copy exactly equals published immutable raw Git blob',
+      [whole['local_copy_identity_equals_published_Git_blob'],whole['Git_blob_fetches'],whole['provider_original_requests'],extraction['saved_copy_is_byte_identical_to_published_Git_blob']], [True,0,0,True])
+check('new extraction records exact whole-hash receipt',extraction['whole_raw_identity_receipt'],pin(raw('extracted/whole_raw_identity.json')))
+check('whole input remains inside unchanged 64MiB cap',[EXPECTED_RAW['bytes']<=boundary['maximum_original_log_utf8_bytes'],whole['bound']],[True,67108864])
+check('only two original protocol headers parsed; no file chunks',
+      [extraction['raw_read_count'],extraction['header_protocol_JSON_parses'],extraction['nonheader_protocol_JSON_parses'],extraction['payload_decodes'],extraction['file_contents_decoded'],extraction['whole_raw_hash_receipt_saved_before_protocol_scan_or_parse']], [1,2,0,0,0,True])
+check('exact two unique extracted header kinds',sorted(headers),['OWNED_DIAGNOSTIC_BEGIN','OWNED_DIAGNOSTIC_END'])
+check('exact two source header records',[r['kind'] for r in extraction['headers']],boundary['header_kinds'])
+for r in extraction['headers']:
+    line=raw('extracted/'+r['path'])
+    check('exact bounded saved header source identity: '+r['kind'],pin(line),r['line_pin'])
+    check('frozen header length bound: '+r['kind'],[len(line)<=boundary['maximum_header_utf8_bytes'],r['byte_length']==len(line)],[True,True])
+    check('retained timestamp prefix location: '+r['kind'],line[:r['json_offset_in_line']].decode(),r['prefix'])
+    check('header prefix conforms to frozen decoder prefix: '+r['kind'],bool(re.fullmatch(r'(?:\ufeff)?\d{4}-\d\d-\d\dT[^\s]+\s+',r['prefix'])) or r['prefix']=='')
+check('begin precedes end in saved raw',[extraction['headers'][0]['line_number']<extraction['headers'][1]['line_number'],extraction['headers'][0]['byte_offset']<extraction['headers'][1]['byte_offset']],[True,True])
+check('each extracted header stays within exact whole raw byte range',all(0<=r['byte_offset'] and r['byte_offset']+r['byte_length']<=EXPECTED_RAW['bytes'] for r in extraction['headers']))
+
+expected_begin={'kind':'OWNED_DIAGNOSTIC_BEGIN','schema':boundary['protocol'],
+ 'mode':'READ_ONLY_ORIGINAL_EXISTING_FILES','files_planned':23,'maximum_file_bytes':2097152,
+ 'maximum_total_bytes':8388608,'chunk_bytes':3072,'no_stage_success_inferred_from_presence_or_absence':True,
+ **{k:0 for k in ['proof_calls','restoration_calls','compiler_calls','checker_calls','controls','queries','network_calls','git_writes']}}
+check('complete exact beginning header fields and zero diagnostic counters',begin,expected_begin)
+end_keys=['authoritative_full_bytes_remain_in_the_always_retained_original_artifact','checker_calls','compiler_calls','controls','file_records','files_exported','git_writes','kind','proof_status_not_inferred','queries','raw_bytes_exported','restoration_calls']
+check('complete exact terminal header field set',sorted(end),sorted(end_keys))
+check('terminal no proof inference and retained-original semantics',
+      [end['kind'],end['authoritative_full_bytes_remain_in_the_always_retained_original_artifact'],end['proof_status_not_inferred']], ['OWNED_DIAGNOSTIC_END',True,True])
+check('terminal six diagnostic counters zero',[end[k] for k in ['compiler_calls','checker_calls','restoration_calls','controls','queries','git_writes']],[0]*6)
+records=end['file_records']
+check('complete ordered 23 role/path declarations',
+      [{'role':r['role'],'path':r['path']} for r in records],boundary['expected_fixed_roles'])
+check('23 unique roles and 23 unique paths',[len(records),len({r['role'] for r in records}),len({r['path'] for r in records})],[23,23,23])
+exported=[r for r in records if r['status']=='EXACT_RAW_BYTES']
+absent=[r for r in records if r['status']=='ABSENT_FROM_THIS_EXECUTION']
+check('only reviewed exact-byte or absent declaration statuses',len(exported)+len(absent),23)
+check('all exact-byte declarations have exact allowed header fields',
+      [r['role'] for r in exported if set(r)!={'role','path','status','bytes','sha256'}],[])
+check('all absent declarations have exact allowed header fields',
+      [r['role'] for r in absent if set(r)!={'role','path','status'}],[])
+check('declared file sizes remain safe integers within 2MiB',
+      [r['role'] for r in exported if type(r['bytes']) is not int or not 0<=r['bytes']<=boundary['maximum_file_bytes']],[])
+check('declared file SHA256 strings are bounded exact syntax only',
+      [r['role'] for r in exported if not isinstance(r['sha256'],str) or re.fullmatch('[0-9a-f]{64}',r['sha256']) is None],[])
+total=sum(r['bytes'] for r in exported)
+check('terminal exported count matches its declared inventory',end['files_exported'],len(exported))
+check('terminal exported byte count matches declarations',end['raw_bytes_exported'],total)
+check('declared exported total stays inside frozen 8MiB',total<=boundary['maximum_total_bytes'])
+workspace_record=records[0]
+observed_workspace=workspace_record['path'].removesuffix('/reproduction/actual196_native_acceptance_cache_trace_41ada/elaboration_repair1_compile/execution_evidence/failure.json')
+check('workspace actually appears in terminal header owned path',observed_workspace,boundary['expected_workspace'])
+source_declaration=next(r for r in records if r['role']=='compiler_stage_source_snapshot')
+check('header source declaration corresponds to retained source; payload still unverified',
+      [source_declaration.get('bytes'),source_declaration.get('sha256')],[prior['retained_Lean_source']['bytes'],prior['retained_Lean_source']['sha256']])
+check('current decoder function and exact source remain bound through new custody',
+      [custody['decoder_function'],custody['decoder_source'],boundary['decoder'],decoder['decoder']],
+      [prior['decoder_function'],prior['decoder_source'],prior['decoder_source'],prior['decoder_source']])
+check('Root custody still makes no object, compile, or proof acceptance claim',
+      [custody['actual_compile_receipt'],custody['actual_object'],custody['proof_acceptance'],custody['old_originals_remain_closed']],[None,None,False,True])
+
+report={'schema':'p196-cache-checkout-total2-independent-post-custody-comparisons-v1',
+ 'scope':'New saved-raw identity, exact two bounded headers, actual tuple and current decoder custody only; no file payload verification',
+ 'checks':checks,'passed':sum(c['passed'] for c in checks),'failed':sum(not c['passed'] for c in checks),
+ 'prior_173_checks_replayed':0,'original_calls':0,'archive_calls':0,'decoder_calls':0,'primary_calls':0,'compiler_calls':0}
+write('new_post_custody_comparisons.json',report)
+if not all(c['passed'] for c in checks):
+    print(json.dumps({'status':'NEW_POST_CUSTODY_REVIEW_FAILED','failed':[c['name'] for c in checks if not c['passed']]}))
+    raise SystemExit(2)
+
+# Only two bounded header lines are copied. The 1.25MB raw remains one immutable
+# existing object under raw_custody; this packet carries its exact locator.
+for folder in ['input','reference','extracted']:
+    for p in sorted((BASE/folder).rglob('*')):
+        if not p.is_file() or p.name.endswith('.tool.json'): continue
+        rel=p.relative_to(BASE);dst=OUT/rel;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(p.read_bytes())
+for name in ['extract_frozen_headers.py.txt','review_saved_headers.py.txt']:
+    shutil.copyfile(BASE/name,OUT/name)
+write('raw_original_locator.json',{'schema':'p196-cache-checkout-total2-existing-raw-object-locator-v1',
+ 'commit':CUSTODY,'root_tree':CUSTODY_TREE,'path':PREFIX+'/raw_custody/original_job.log',**EXPECTED_RAW,
+ 'actual_immutable_publication_verified_by_tree':True,'new_original_fetches':0,'raw_saved_copy_reads':1,
+ 'Git_blob_fetches':0,'new_raw_uploads':0,'duplicate_raw_bundle_created':False,
+ 'input_method':'Root saved local copy, byte-for-byte identical to the already published immutable Git blob',
+ 'independent_whole_identity':pin(raw('extracted/whole_raw_identity.json'))})
+tuple_binding={k:prior[k] for k in ['source_commit','source_tree','operations_parent','run_id','job_id','attempt','event','branch','workflow_path']}
+header_receipt={'schema':'p196-cache-checkout-total2-bounded-header-custody-receipt-v1',
+ 'status':'PASS_EXACT_TWO_BOUNDED_HEADER_BINDING_ONLY',**tuple_binding,
+ 'raw_custody_commit':CUSTODY,'raw_custody_tree':CUSTODY_TREE,'raw_original':EXPECTED_RAW,
+ 'whole_raw_identity':pin(raw('extracted/whole_raw_identity.json')),'raw_saved_copy_reads':1,
+ 'whole_raw_hash_completed_before_protocol_scan_or_parse':True,
+ 'headers':extraction['headers'],'ordered_roles':23,'header_declared_files_exported':len(exported),
+ 'header_declared_absent_files':len(absent),'header_declared_raw_bytes_exported':total,
+ 'actual_workspace_observation':observed_workspace,
+ 'workspace_observation_basis':{'kind':'OWNED_DIAGNOSTIC_END','record_index':0,'role':workspace_record['role'],'path':workspace_record['path'],'observation_scope':'literal terminal-header path, not OS/runtime verification'},
+ 'file_inventory_declarations':records,'file_inventory_declarations_verified_against_payload':False,
+ 'actual_compile_receipt':None,'actual_object':None,'compiler_status_accepted':False,'proof_acceptance':False,
+ 'original_protocol_header_parses':2,'nonheader_protocol_parses':0,'payload_decodes':0,
+ 'P196':'UNRESOLVED'}
+write('bounded_header_custody_receipt.json',header_receipt)
+binding={'schema':'p196-cache-checkout-total2-current-decoder-post-custody-binding-v1',
+ 'status':'PASS_EXACT_SAVED_RAW_AND_TWO_HEADER_BINDING_ROOT_DECODER_PENDING',**tuple_binding,
+ 'preintake_peer_commit':PREINTAKE,'Root_preintake_adoption':CUSTODY_PARENT,
+ 'raw_custody_commit':CUSTODY,'raw_custody_tree':CUSTODY_TREE,'raw_original':EXPECTED_RAW,
+ 'actual_log_bytes':EXPECTED_RAW['bytes'],'actual_log_sha256':EXPECTED_RAW['sha256'],'actual_log_git_blob':EXPECTED_RAW['git_blob'],
+ 'actual_workspace_observation':observed_workspace,'workspace_observation_scope':'literal terminal header owned path only',
+ 'current_plan':prior['current_plan'],'current_source_manifest':prior['current_source_manifest'],
+ 'source_peer_publication':prior['source_peer_publication'],'root_source_adoption':prior['root_source_adoption'],
+ 'decoder_source':prior['decoder_source'],'decoder_function':prior['decoder_function'],
+ 'decoder_contract':prior['decoder_contract'],'decoder_peer':prior['decoder_peer'],
+ 'historical_contract_plan_is_not_current_selector':True,
+ 'Root_original_log_requests':1,'original_reacquisition_permanently_closed':True,
+ 'Root_decoder_invocations_at_custody':0,'maximum_Root_decoder_invocations':1,
+ 'Root_original_artifact_reads':0,'archive_fallback_authorized':False,
+ 'independent_saved_raw_reads':1,'independent_provider_original_requests':0,'independent_Git_raw_fetches':0,
+ 'header_custody_receipt':pin((OUT/'bounded_header_custody_receipt.json').read_bytes()),
+ 'frozen_boundary':EXPECTED_BOUNDARY,
+ 'Root_post_custody_adoption_required_before_decoder':True,'decoder_owner':'Root',
+ 'Root_primary_source_adoption_reference':CUSTODY_PARENT,
+ 'Root_primary_source_adoption_status_in_custody':custody['primary_source_adoption_status'],
+ 'primary_source_independently_rereviewed_here':False,'primary_invocations':0,
+ 'header_declared_file_objects_are_not_accepted_actual_objects':True,
+ 'actual_compile_receipt':None,'actual_object':None,'actual_artifact_id':None,
+ 'full_kernel_acceptance':False,'proof_acceptance':False,'activation_granted':False,'execution_authorized':False,
+ 'old_originals_and_decoders_remain_closed':True,'P196':'UNRESOLVED'}
+write('current_decoder_binding.json',binding)
+review={'schema':'p196-cache-checkout-total2-independent-post-custody-review-v1',
+ 'status':'PASS_EXACT_SAVED_RAW_AND_TWO_HEADER_BINDING_ONLY','reviewer':'cache_publication_preparation',
+ **tuple_binding,'raw_custody_commit':CUSTODY,'raw_custody_tree':CUSTODY_TREE,
+ 'raw_original':EXPECTED_RAW,'Root_preintake_adoption':CUSTODY_PARENT,'preintake_peer':PREINTAKE,
+ 'new_comparisons_passed':len(checks),'new_comparisons_failed':0,
+ 'new_comparisons':pin((OUT/'new_post_custody_comparisons.json').read_bytes()),
+ 'accepted_prior_173_comparisons_retained_without_replay':True,
+ 'independent_whole_raw_saved_copy_reads':1,'protocol_header_parses':2,'nonheader_protocol_parses':0,
+ 'header_line_numbers':[r['line_number'] for r in extraction['headers']],
+ 'header_line_bytes':[r['byte_length'] for r in extraction['headers']],
+ 'header_declared_roles':23,'header_declared_exports':len(exported),'header_declared_absent':len(absent),
+ 'header_declared_bytes':total,'actual_workspace_observation':observed_workspace,
+ 'observation_scope':'whole raw identity plus two bounded header declarations only',
+ 'current_decoder_binding':pin((OUT/'current_decoder_binding.json').read_bytes()),
+ 'header_custody_receipt':pin((OUT/'bounded_header_custody_receipt.json').read_bytes()),
+ 'Root_original_acquisition_count':1,'Root_original_closed':True,'Root_decoder_invocations_at_custody':0,
+ 'invocation_counts':{'provider_original':0,'Git_raw_fetch':0,'archive':0,'decoder':0,'primary':0,'compiler':0,'Lean':0,'runtime':0,'fixture':0,'old_validator':0,'prior_comparison_replay':0,'ref_mutation':0,'activation':0},
+ 'actual_compile_receipt':None,'actual_object':None,'proof_acceptance':False,'full_kernel_acceptance':False,
+ 'Root_post_custody_adoption_required':True,'primary_source_adoption_separate':True,
+ 'execution_authorized':False,'activation_granted':False,'findings':[],'P196':'UNRESOLVED'}
+write('independent_post_custody_review.json',review)
+aliases={'input/raw_custody.json',*['reference/'+x for x in ['post_custody_boundary.json','current_original_binding.json','independent_preintake_review.json','input/actual_provider_metadata.json','input/current_decoder_peer.json']]}
+rows=[]
+for path in sorted(p for p in OUT.rglob('*') if p.is_file()):
+    rel=path.relative_to(OUT).as_posix()
+    rows.append({'path':rel,**pin(path.read_bytes()),'publication':'existing_exact_git_blob_alias' if rel in aliases else 'new_raw_requires_blob_creation'})
+write('packet_manifest.json',{'schema':'p196-cache-checkout-total2-independent-post-custody-packet-manifest-v1',
+ 'status':'PREPARED_LOCAL_IMMUTABLE_PUBLICATION_PENDING','intended_parent':CUSTODY,'intended_base_tree':CUSTODY_TREE,
+ 'intended_prefix':PREFIX+'/independent_post_custody','publication_commit':None,
+ 'files':rows,'manifest_self_excluded':True,'declared_paths_excluding_manifest':len(rows),
+ 'existing_alias_paths':len(aliases),'new_raw_paths_excluding_manifest':len(rows)-len(aliases),
+ 'whole_raw_existing_object_referenced_without_duplicate_upload':EXPECTED_RAW,
+ 'computed_identities_are_not_publication_receipts':True,'proof_acceptance':False,'activation_granted':False,'P196':'UNRESOLVED'})
+print(json.dumps({'status':review['status'],'new_passes':len(checks),'path_count':len(rows)+1,'existing_alias_paths':len(aliases),
+ 'review':pin((OUT/'independent_post_custody_review.json').read_bytes()),
+ 'binding':pin((OUT/'current_decoder_binding.json').read_bytes()),
+ 'header_receipt':pin((OUT/'bounded_header_custody_receipt.json').read_bytes())}))
