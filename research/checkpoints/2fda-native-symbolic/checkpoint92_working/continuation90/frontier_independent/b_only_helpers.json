@@ -1,0 +1,83 @@
+{
+  "schema": "p196-late-overflow-B-only-independent-review-helpers-v1",
+  "source_checker": "function sourceReview(source,pkg,dependencies,residualReview,a11Review,pin){\n const checks=[],ck=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pick=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes});\n ck(\"source.exact_pin\",eq(pick(pin(source.raw)),pick(source.pin)));\n ck(\"package.source_pin\",eq(pick(pkg.source),pick(source.pin)));\n ck(\"package.full_body\",pkg.source_body===source.raw);\n ck(\"package.module\",pkg.module===\"P196.Actual196LateOverflowBFrontier\");\n const imports=[...source.raw.matchAll(/^import (\\S+)$/gm)].map(x=>x[1]);\n ck(\"source.imports\",eq(imports,dependencies.map(x=>x.module)));\n ck(\"source.namespace\",/^namespace Actual196LateOverflowBFrontier$/m.test(source.raw)&&/^end Actual196LateOverflowBFrontier$/m.test(source.raw));\n ck(\"source.options\",eq([...source.raw.matchAll(/^set_option (.+)$/gm)].map(x=>x[1]),[\"autoImplicit false\",\"Elab.async false\"]));\n ck(\"source.one_declaration\",eq([...source.raw.matchAll(/^(?:private |protected )?(?:theorem|def|abbrev|lemma|structure|inductive|axiom|opaque) ([^\\s(]+)/gm)].map(x=>x[1]),[\"late_overflow_first_hit_has_B11\"]));\n ck(\"source.one_print\",eq([...source.raw.matchAll(/^#print axioms (.+)$/gm)].map(x=>x[1]),[\"late_overflow_first_hit_has_B11\"]));\n ck(\"source.forbidden_regex_absent\",!/\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(source.raw));\n ck(\"source.no_ellipsis_or_placeholder\",!source.raw.includes(\"...\")&&!source.raw.includes(\"?_\"));\n ck(\"source.import_count\",imports.length===2);\n ck(\"package.two_complete_dependency_APIs\",pkg.complete_dependency_APIs.length===2);\n const spans=[];\n for(let i=0;i<dependencies.length;i++){\n  const d=dependencies[i],a=pkg.complete_dependency_APIs[i],b=a.complete_declaration;\n  ck(`api.${i}.module`,a.module===d.module);\n  ck(`api.${i}.pin`,eq(pick(a.source),pick(d.pin)));\n  ck(`api.${i}.body`,a.full_source_body===d.raw);\n  ck(`api.${i}.body_hash`,eq(pick(pin(a.full_source_body)),pick(a.source)));\n  ck(`api.${i}.span`,a.full_source_body.slice(b.start_character,b.end_character)===b.text);\n  ck(`api.${i}.span_hash`,eq(pick(pin(b.text)),pick(b.excerpt_pin)));\n  ck(`api.${i}.name`,b.text.startsWith(\"theorem \"+d.endpoint+\" \"));\n  ck(`api.${i}.complete_statement_and_body`,b.text.includes(\" := by\\n\")&&b.text.endsWith(\"\\n\\n\"));\n  spans.push(b.text);\n }\n const head=s=>s.slice(s.indexOf(\"theorem \"),s.indexOf(\" := by\\n\")),bhead=head(source.raw),rhead=head(spans[0]),ahead=head(spans[1]);\n const rstart=rhead.indexOf(\"    (ht :\"),bstart=bhead.indexOf(\"    (ht :\"),bsep=bhead.indexOf(\" :\\n\",bhead.indexOf(\"(hfirst\")),rsep=rhead.indexOf(\" :\\n\",rhead.indexOf(\"(hfirst\"));\n ck(\"statement.shared_hypotheses_exact\",bhead.slice(bstart,bsep)===rhead.slice(rstart,rsep));\n const marker=\"    (∃ m, 4 ≤ m ∧ m+4 ≤ L ∧\\n\";\n const rbranch=rhead.slice(rhead.indexOf(marker)+5).trim();\n const bconclusion=bhead.slice(bsep+3).trim();\n ck(\"statement.B_conclusion_exact\",rbranch.endsWith(\")\")&&rbranch.slice(0,-1)===bconclusion);\n ck(\"proof.residual_exact_arguments\",source.raw.includes(\"late_overflow_first_hit_residual\\n    t L d ht hcan hc hpal hfirst with hA | hB\"));\n ck(\"proof.A_exact_destruct\",source.raw.includes(\"obtain ⟨m,hm,hwide,hprefix,_⟩ := hA\"));\n ck(\"proof.A11_exact_call\",source.raw.includes(\"actual_A11_long_gap_impossible t L m d\\n        (by omega) hm hwide hcan hprefix\"));\n ck(\"proof.B_unchanged\",source.raw.includes(\"  · exact hB\\n\"));\n ck(\"api.A11_age117\",ahead.includes(\"(ht : 117 ≤ t)\"));\n ck(\"api.A11_m4\",ahead.includes(\"(hm : 4 ≤ m)\"));\n ck(\"api.A11_width\",ahead.includes(\"(hwide : 2*m+10 ≤ L)\"));\n ck(\"api.A11_same_canonical\",ahead.includes(\"(hcan : Canonical (orbit 196 t) d L)\"));\n ck(\"api.A11_exact_A_prefix\",ahead.includes(\"(hp : wordPrefix (columnSum d L) (m+5) = ZeroGapA.target m 11) : False\"));\n ck(\"api.residual_A_four_fields\",rhead.includes(\"(∃ m, 4 ≤ m ∧ 2*m+10 ≤ L ∧\\n      wordPrefix (columnSum d L) (m+5) = ZeroGapA.target m 11 ∧\"));\n ck(\"age.monotone_guard\",129>=117);\n ck(\"residual.review_source\",eq(pick(residualReview.source),pick(dependencies[0].pin)));\n ck(\"residual.review_completed\",residualReview.status===\"PASS1275_COMPLETE_NARROW_SOURCE_API_CLOSURE_REVIEW_STRICT_PENDING\"&&residualReview.counts.findings===0);\n const arow=a11Review.source_rows.find(x=>x.module===dependencies[1].module);\n ck(\"A11.review_source\",!!arow&&eq(pick(arow.source),pick(dependencies[1].pin)));\n ck(\"A11.review_completed\",a11Review.status===\"PASS_SOURCE_API_MATHEMATICS_STRICT_PENDING\"&&a11Review.counts.total===1435&&a11Review.findings.length===0);\n ck(\"package.no_execution\",pkg.execution.proof_invocations===0&&pkg.execution.accepted_binary_decodes===0&&pkg.execution.activation===false);\n ck(\"package.not_resolved\",pkg.decimal196_resolved===false);\n return{checks,count:checks.length,all_pass:checks.every(x=>x.pass),full_dependency_spans:pkg.complete_dependency_APIs.map(x=>({module:x.module,source:x.source,span:x.complete_declaration}))};\n}",
+  "union_checker": "function unionReview(r,a,ar,arPin,source,pkg,c){\n const checks=[],ck=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),pick=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),clone=x=>JSON.parse(JSON.stringify(x));\n const rows=new Map(r.records.map(x=>[x.module,clone(x)])),added=[],changes=[],alias=ar.alias_only_reuse;\n for(const q of a.records){const old=rows.get(q.module);if(old){ck(\"common.imports.\"+q.module,eq(old.imports,q.imports));if(!eq(pick(old.source),pick(q.source))){ck(\"only_alias_source_difference.\"+q.module,q.module===alias.module&&eq(pick(old.source),pick(alias.old))&&eq(pick(q.source),pick(alias.current)));changes.push({module:q.module,old:old.source,current:q.source,authority:arPin});rows.set(q.module,{...old,source:clone(q.source),alias_reuse_authority:arPin});}else ck(\"common.source.\"+q.module,true);}else{added.push(q.module);rows.set(q.module,clone(q));}}\n ck(\"union.four_new_a11_modules\",eq(added,[\"P196.Actual196A11ReturnEleven\",\"P196.Actual196A11SixNinesFinite\",\"P196.Actual196A11SixNines\",\"P196.Actual196A11Exclusion\"]));\n ck(\"union.one_additive_alias_overlay\",changes.length===1);\n const direct=[...source.raw.matchAll(/^import ([^\\s]+)$/gm)].map(x=>x[1]);ck(\"candidate.direct_imports\",eq(direct,[\"P196.Actual196LateOverflowFirstHitFrontier\",\"P196.Actual196A11Exclusion\"]));\n const name=pkg.module;ck(\"candidate.unique_module\",!rows.has(name));rows.set(name,{module:name,status:\"SOURCE_ONLY_STRICT_PENDING\",source:source.pin,imports:direct});\n const order=[],active=new Set(),done=new Set();let bad=false;function visit(n){if(done.has(n))return;if(active.has(n)||!rows.has(n)){bad=true;return;}active.add(n);for(const d of rows.get(n).imports)if(d!==\"Std\")visit(d);active.delete(n);done.add(n);order.push(n);}visit(name);\n ck(\"union.all_records_reachable\",!bad&&done.size===rows.size);\n const records=order.map(n=>rows.get(n)),edges=[],std=[];for(const q of records)for(const d of q.imports)(d===\"Std\"?std:edges).push({from:q.module,to:d});\n const accepted=records.filter(q=>q.status.startsWith(\"ACCEPTED\")).length,counts={modules:records.length,accepted,pending:records.length-accepted,project_edges:edges.length,std_edges:std.length};\n ck(\"union.exact_computed_counts\",eq(counts,{modules:173,accepted:137,pending:36,project_edges:294,std_edges:6}));\n ck(\"union.current_records_exact\",eq(records,c.records));ck(\"union.current_order_exact\",eq(order,c.topological_order));ck(\"union.current_edges_exact\",eq(edges,c.project_edges)&&eq(std,c.std_edges));ck(\"union.current_roots_exact\",eq(c.roots,[name]));ck(\"union.current_counts_exact\",eq(c.counts,counts));\n return{checks,count:checks.length,all_pass:checks.every(x=>x.pass),changes,added,computed:counts};\n}",
+  "closure_checker": "function closureReview(c,metadata,targets,roots){\n const checks=[],ck=(id,pass)=>checks.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const pick=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),map=new Map(c.records.map(r=>[r.module,r])),pos=new Map(c.topological_order.map((n,i)=>[n,i]));\n ck(\"closure.unique_records\",map.size===c.records.length);ck(\"closure.unique_order\",pos.size===map.size);\n ck(\"closure.all_ordered\",c.records.every(r=>pos.has(r.module)));ck(\"closure.roots\",eq(c.roots,roots));\n const edges=[],std=[];let ac=0,pe=0;\n for(const [i,r]of c.records.entries()){\n  ck(`records.${i}.source_pin`,/^[0-9a-f]{40}$/.test(r.source.blob)&&/^[0-9a-f]{64}$/.test(r.source.sha256)&&Number.isInteger(r.source.bytes)&&r.source.bytes>0);\n  for(const dep of r.imports){ck(`records.${i}.import.${dep}`,dep===\"Std\"||(map.has(dep)&&pos.get(dep)<pos.get(r.module)));(dep===\"Std\"?std:edges).push({from:r.module,to:dep});}\n  if(r.status.startsWith(\"ACCEPTED\")){ac++;const m=metadata.modules[r.module];\n   ck(`records.${i}.accepted_exists`,!!m);\n   ck(`records.${i}.accepted_source`,!!m&&r.source.sha256===m.source_sha256&&r.source.bytes===m.source_bytes);\n   ck(`records.${i}.accepted_imports`,!!m&&eq(r.imports,m.imports));\n   ck(`records.${i}.accepted_object`,!!m&&(!r.object_sha256||r.object_sha256===m.object_sha256));\n   ck(`records.${i}.not_rebuilt`,!!m&&m.new_compilation===false);\n  }else{pe++;const t=targets[r.module];if(t){ck(`records.${i}.target_source`,eq(pick(r.source),pick(t.source)));ck(`records.${i}.target_imports`,eq(r.imports,t.imports));}}\n }\n const sorted=a=>a.map(z=>z.from+\" -> \"+z.to).sort();\n ck(\"closure.project_edges\",eq(sorted(edges),sorted(c.project_edges)));\n ck(\"closure.std_edges\",eq(sorted(std),sorted(c.std_edges)));\n const seen=new Set(),active=new Set();let cycles=false,missing=false;const visit=n=>{if(active.has(n)){cycles=true;return;}if(seen.has(n))return;const r=map.get(n);if(!r){missing=true;return;}active.add(n);for(const d of r.imports)if(d!==\"Std\")visit(d);active.delete(n);seen.add(n);};roots.forEach(visit);\n ck(\"closure.reachable\",seen.size===map.size);ck(\"closure.no_cycle_or_missing\",!cycles&&!missing);\n ck(\"closure.counts\",eq(c.counts,{modules:map.size,accepted:ac,pending:pe,project_edges:edges.length,std_edges:std.length}));\n return{checks,count:checks.length,all_pass:checks.every(z=>z.pass),computed:{modules:map.size,accepted:ac,pending:pe,project_edges:edges.length,std_edges:std.length}};\n}",
+  "inputs": {
+    "source": {
+      "blob": "f35eefabbda11c01ce33442d32c7afaa61026a65",
+      "sha256": "91c3d31080845e9f4aa9361653716cc03192503f5d9511a615e660c4f43a0c14",
+      "bytes": 1746,
+      "mode": 292
+    },
+    "package": {
+      "blob": "f4faaf5c5e1f9c545109c6928ccd8ac9454d1ec2",
+      "sha256": "670bb8a7aa4362b1317dcbc6f3c77cd00029597fef71b4a52ea9431d9732af22",
+      "bytes": 12537,
+      "mode": 292
+    },
+    "residual_source": {
+      "blob": "6e284e7b258ba8ee4eea56ab22d6b6153793f704",
+      "sha256": "b3d028845480a52f2286dbb147a9e736cb5b44b022c018e25fae423a0f2dcd29",
+      "bytes": 3317,
+      "mode": 292
+    },
+    "residual_review": {
+      "blob": "33ef5b6fe9721f6a7f4786b4573ec9ff9096edf0",
+      "sha256": "de0e7cb03b4a2a5768fb227013f6801a6734997406e2d836d62df53b7431a877",
+      "bytes": 7357,
+      "mode": 292
+    },
+    "residual_closure": {
+      "blob": "2d9064f221ea4e2b1777338142eb9d1e47ecf641",
+      "sha256": "810e43bcc94ed037159a3ec595f153285e2e8d88bf8042b27cab49f2bdd364f4",
+      "bytes": 131410,
+      "mode": 292
+    },
+    "a11_source": {
+      "blob": "05b286be4e9a2df5eb796c7a0328112cfdb37011",
+      "sha256": "3ecbda98943efa12bd5848fbc8542b69cfc1479edb1d4de6a14948f97433b9c8",
+      "bytes": 1311,
+      "mode": 292
+    },
+    "a11_review": {
+      "blob": "dfb99a8432801bc8e7705c7c74f08297fe630c1d",
+      "sha256": "eeda29e67daa4333a54fc3fb2ade0a744015b08db12039685461bc673a3e381e",
+      "bytes": 17715,
+      "mode": 292
+    },
+    "a11_closure": {
+      "blob": "3c27737394770ac01a45910e32928f756630f4e0",
+      "sha256": "cd18c5812702e1ea818e8de050486938f8ef0555477bf1f6a4988132e8f4ec25",
+      "bytes": 106071,
+      "mode": 292
+    },
+    "current_closure": {
+      "blob": "027c61ed38fd694fbdc3f5b284dd216b9e7292c0",
+      "sha256": "edb211eacb89b784196a58d8fb90c26860612c801795267b323285fcad937e7c",
+      "bytes": 138189,
+      "mode": 292
+    },
+    "accepted_metadata": {
+      "blob": "89150035873cdac5b198581c4fcdcfd472044438",
+      "sha256": "4a00da756580bf72dabfc87c01a7c664c1ceb696dd91d85e2b5a2b16e5cc60ca",
+      "bytes": 307113,
+      "mode": 292
+    },
+    "creation_target_map": {
+      "blob": "19b46d0ef99bf94f8bbcb61190e8ccd2c7d32152",
+      "sha256": "e62da3a620ac171f9ee630821e2d85557d524fc7d7a56a29beccbddb60478566",
+      "bytes": 244534,
+      "mode": 292
+    }
+  },
+  "input_assembly": "Targets are the reviewed creation map, overlaid with the five exact source_rows from Cap1435, plus the exact current residual and B-only source/import records. The root is only P196.Actual196LateOverflowBFrontier. All137 accepted dependencies remain metadata-only reuse.",
+  "pin_function": "Gate10GitTextPinFunction from exact encoder bundle",
+  "encoder": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407,
+    "mode": 292
+  },
+  "execution": "Pure text/JSON/hash checks only; never invoke Lean, candidate helper or decode accepted binary records."
+}

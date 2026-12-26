@@ -1,0 +1,112 @@
+{
+  "schema": "p196.c27.accepted299-transport-source-delta.v1",
+  "status": "EXACT_REVERSIBLE_SOURCE_SUCCESSOR_REVIEW_PENDING",
+  "baseline": {
+    "blob": "33a9a609e0a707d7508f2505ffc7d74285e14ed3",
+    "sha256": "35d4686ac52983eee24115533f23ce8018ca31bd969fb51ae509003f7ab931cb",
+    "bytes": 6611,
+    "mode": 292
+  },
+  "current": {
+    "blob": "e76b9a751db9e03c9b3827826b6d12f2fe62c556",
+    "sha256": "5e1fc6960d5813914fc7dab029eb752b75a07a6aab4effddd3d6ece2722ba37b",
+    "bytes": 14389,
+    "mode": 292
+  },
+  "changes": [
+    {
+      "label": "explicit transport-revision description",
+      "before": "\"\"\"Data-only restoration of the exact root-accepted 299 source/object pairs.\"\"\"",
+      "after": "\"\"\"Exact accepted299 restoration with bounded, classified HTTP rate-limit retries.\"\"\"",
+      "count": 1,
+      "before_positions": [
+        23
+      ],
+      "after_positions": [
+        23
+      ]
+    },
+    {
+      "label": "standard-library transport diagnostics and timing imports",
+      "before": "import base64, hashlib, json, os, re, stat, urllib.request, zlib",
+      "after": "import base64, email.utils, hashlib, json, os, re, stat, sys, time, urllib.error, urllib.request, zlib",
+      "count": 1,
+      "before_positions": [
+        149
+      ],
+      "after_positions": [
+        149
+      ]
+    },
+    {
+      "label": "same-endpoint classified retry and bounded diagnostic transport",
+      "before": "def fetch_blob(pin):\n    assert re.fullmatch(r\"[0-9a-f]{40}\",pin[\"blob\"])\n    assert 0<pin[\"bytes\"]<=2*1024**2\n    url=\"https://api.github.com/repos/\"+REPOSITORY+\"/git/blobs/\"+pin[\"blob\"]\n    headers={\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\n             \"User-Agent\":\"p196-exact-accepted299-data-hydration\"}\n    token=os.environ.get(\"GH_TOKEN\")\n    if token:\n        headers[\"Authorization\"]=\"Bearer \"+token\n    request=urllib.request.Request(url,headers=headers)\n    with urllib.request.urlopen(request,timeout=60) as response:\n        assert response.status==200\n        wire=response.read(2*pin[\"bytes\"]+65536)\n    value=json.loads(wire)\n    assert value[\"sha\"]==pin[\"blob\"] and value[\"size\"]==pin[\"bytes\"]\n    assert value[\"encoding\"]==\"base64\"\n    body=base64.b64decode(\"\".join(value[\"content\"].split()),validate=True)\n    assert len(body)==pin[\"bytes\"] and digest(body)==pin[\"sha256\"]\n    assert hashlib.sha1(b\"blob \"+str(len(body)).encode()+b\"\\0\"+body).hexdigest()==pin[\"blob\"]\n    return body\n\n",
+      "after": "class SameEndpointOnly(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\ndef diagnostic_text(value, token, limit):\n    text=str(value)\n    if token:\n        text=text.replace(token,\"[redacted]\")\n    text=re.sub(r\"(?i)\\bauthorization\\b[^\\r\\n]*\",\"[redacted]\",text)\n    text=re.sub(r\"(?i)\\bbearer\\s+\\S+\",\"[redacted]\",text)\n    text=re.sub(r\"\\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\\b\",\"[redacted]\",text)\n    text=\"\".join(c if c.isprintable() else \" \" for c in text)\n    return text[:limit]\n\ndef retry_after_seconds(value, wall_now):\n    if value is None:\n        return None\n    value=value.strip()\n    if not value or len(value)>128:\n        raise ValueError(\"invalid Retry-After\")\n    if re.fullmatch(r\"[0-9]{1,12}\",value):\n        return float(value)\n    parsed=email.utils.parsedate_to_datetime(value)\n    if parsed is None or parsed.tzinfo is None:\n        raise ValueError(\"invalid Retry-After date\")\n    return max(0.0,parsed.timestamp()-wall_now)\n\ndef rate_limit_policy(status, headers, message, retries, wall_now):\n    lower=message.lower()\n    denial=(\"resource not accessible\",\"bad credentials\",\"requires authentication\",\n            \"must authenticate\",\"not authorized\",\"not permitted\",\"permission\",\n            \"access denied\",\"access blocked\",\"forbidden\",\"saml\",\"ip allow list\")\n    if any(marker in lower for marker in denial):\n        return {\"retry\":False,\"classification\":\"authorization_or_permission_denial\"}\n    if status not in (403,429):\n        return {\"retry\":False,\"classification\":\"non_rate_limit_http_status\"}\n    primary=(headers.get(\"X-RateLimit-Remaining\",\"\").strip()==\"0\")\n    secondary=(\"secondary rate limit\" in lower)\n    if not (primary or secondary or status==429):\n        return {\"retry\":False,\"classification\":\"unidentified_403_no_retry\"}\n    try:\n        after=retry_after_seconds(headers.get(\"Retry-After\"),wall_now)\n        reset=None\n        if primary:\n            raw_reset=headers.get(\"X-RateLimit-Reset\",\"\").strip()\n            if not re.fullmatch(r\"[0-9]{1,15}\",raw_reset):\n                raise ValueError(\"missing or invalid reset\")\n            reset=max(0.0,float(raw_reset)-wall_now)+1.0\n    except (ValueError,TypeError,OverflowError):\n        return {\"retry\":False,\"classification\":\"identified_rate_limit_invalid_server_delay\"}\n    kind=\"primary_rate_limit\" if primary else \"secondary_rate_limit\" if secondary else \"http429_rate_limit\"\n    delay=max(1.0,after if after is not None else 0.0,reset if reset is not None else 0.0)\n    if not primary:\n        delay=max(delay,60.0*(2**retries))\n    return {\"retry\":True,\"classification\":kind,\"delay_seconds\":delay}\n\ndef transport_failure(transport, reason):\n    data={\"reason\":reason,\"retry_count\":transport[\"retry_count\"],\n          \"diagnostics\":transport[\"diagnostics\"]}\n    raise RuntimeError(\"accepted299 transport stopped: \"+json.dumps(data,sort_keys=True)) from None\n\ndef fetch_blob(pin, transport):\n    assert re.fullmatch(r\"[0-9a-f]{40}\",pin[\"blob\"])\n    assert 0<pin[\"bytes\"]<=2*1024**2\n    url=\"https://api.github.com/repos/\"+REPOSITORY+\"/git/blobs/\"+pin[\"blob\"]\n    headers={\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\n             \"User-Agent\":\"p196-exact-accepted299-data-hydration\"}\n    token=os.environ.get(\"GH_TOKEN\")\n    if token:\n        headers[\"Authorization\"]=\"Bearer \"+token\n    request=urllib.request.Request(url,headers=headers)\n    opener=urllib.request.build_opener(SameEndpointOnly())\n    retrying=False\n    while True:\n        timeout=60.0\n        if retrying:\n            remaining=transport[\"retry_deadline\"]-time.monotonic()\n            if remaining<=0:\n                transport_failure(transport,\"rate_limit_elapsed_budget_exhausted\")\n            timeout=min(timeout,remaining)\n        if (request.full_url!=url or request.get_method()!=\"GET\" or\n                request.get_header(\"Authorization\")!=(\"Bearer \"+token if token else None)):\n            transport_failure(transport,\"request_identity_changed\")\n        try:\n            with opener.open(request,timeout=timeout) as response:\n                if response.geturl()!=url:\n                    transport_failure(transport,\"endpoint_identity_changed\")\n                assert response.status==200\n                wire=response.read(2*pin[\"bytes\"]+65536)\n            if retrying and time.monotonic()>transport[\"retry_deadline\"]:\n                transport_failure(transport,\"rate_limit_elapsed_budget_exhausted_after_response\")\n            break\n        except urllib.error.HTTPError as error:\n            observed=time.monotonic()\n            raw_headers=error.headers\n            message=\"\"\n            body_read_failed=False\n            try:\n                error_body=error.read(4096)\n                parsed=json.loads(error_body)\n                if isinstance(parsed,dict) and isinstance(parsed.get(\"message\"),str):\n                    message=parsed[\"message\"]\n            except Exception:\n                body_read_failed=True\n            finally:\n                error.close()\n            selected={name:raw_headers.get(name) for name in (\n                \"Retry-After\",\"X-RateLimit-Remaining\",\"X-RateLimit-Reset\",\n                \"X-RateLimit-Resource\",\"X-GitHub-Request-Id\",\"X-Request-Id\")\n                if raw_headers is not None and raw_headers.get(name) is not None}\n            ambiguous=any(len(raw_headers.get_all(name,[]))>1 for name in (\n                \"Retry-After\",\"X-RateLimit-Remaining\",\"X-RateLimit-Reset\")) if raw_headers is not None else False\n            policy=({\"retry\":False,\"classification\":\"ambiguous_rate_limit_headers\"} if ambiguous else\n                    rate_limit_policy(error.code,selected,message,transport[\"retry_count\"],time.time()))\n            diagnostic={\"blob\":pin[\"blob\"],\"part_index\":pin[\"index\"],\"http_status\":error.code,\n                \"ambiguous_rate_limit_headers\":ambiguous,\n                \"headers\":{k:diagnostic_text(v,token,160) for k,v in selected.items()},\n                \"message\":diagnostic_text(message,token,384) if message else \"[message unavailable]\",\n                \"error_body_read_or_parse_failed\":body_read_failed,\n                \"classification\":policy[\"classification\"],\"retry_eligible\":policy[\"retry\"],\n                \"retries_already_started\":transport[\"retry_count\"]}\n            transport[\"diagnostics\"].append(diagnostic)\n            if not policy[\"retry\"]:\n                diagnostic[\"decision\"]=\"stop_nonretryable\"\n                transport_failure(transport,\"response_not_an_identified_retryable_rate_limit\")\n            if transport[\"retry_deadline\"] is None:\n                transport[\"retry_deadline\"]=observed+300.0\n            delay=policy[\"delay_seconds\"]\n            diagnostic[\"required_delay_seconds\"]=delay\n            if transport[\"retry_count\"]>=3:\n                diagnostic[\"decision\"]=\"stop_retry_count_budget\"\n                transport_failure(transport,\"rate_limit_retry_count_exhausted\")\n            remaining=transport[\"retry_deadline\"]-time.monotonic()\n            if delay>=remaining:\n                diagnostic[\"decision\"]=\"stop_server_delay_exceeds_elapsed_budget\"\n                transport_failure(transport,\"server_delay_exceeds_rate_limit_elapsed_budget\")\n            diagnostic[\"decision\"]=\"wait_then_same_request\"\n            print(\"ACCEPTED299_HTTP_DIAGNOSTIC \"+json.dumps(diagnostic,sort_keys=True),\n                  file=sys.stderr,flush=True)\n            wake=time.monotonic()+delay\n            while True:\n                remaining_delay=wake-time.monotonic()\n                if remaining_delay<=0:\n                    break\n                time.sleep(min(remaining_delay,1.0))\n            if time.monotonic()>=transport[\"retry_deadline\"]:\n                transport_failure(transport,\"rate_limit_elapsed_budget_exhausted_before_retry\")\n            transport[\"retry_count\"]+=1\n            retrying=True\n    value=json.loads(wire)\n    assert value[\"sha\"]==pin[\"blob\"] and value[\"size\"]==pin[\"bytes\"]\n    assert value[\"encoding\"]==\"base64\"\n    body=base64.b64decode(\"\".join(value[\"content\"].split()),validate=True)\n    assert len(body)==pin[\"bytes\"] and digest(body)==pin[\"sha256\"]\n    assert hashlib.sha1(b\"blob \"+str(len(body)).encode()+b\"\\0\"+body).hexdigest()==pin[\"blob\"]\n    return body\n\n",
+      "count": 1,
+      "before_positions": [
+        812
+      ],
+      "after_positions": [
+        812
+      ]
+    },
+    {
+      "label": "explicit optimized-mode rejection before operational entry statements",
+      "before": "    \"\"\"Fetch immutable data, validate all 598 members, and write fresh readonly files.\"\"\"\n    manifest_path=Path(manifest_path);registry_path=Path(registry_path)\n    destination=Path(destination);receipt_path=Path(receipt_path)\n    assert __debug__",
+      "after": "    \"\"\"Fetch immutable data, validate all 598 members, and write fresh readonly files.\"\"\"\n    if not __debug__:\n        raise RuntimeError(\"Assertions must remain enabled\")\n    manifest_path=Path(manifest_path);registry_path=Path(registry_path)\n    destination=Path(destination);receipt_path=Path(receipt_path)",
+      "count": 1,
+      "before_positions": [
+        9195
+      ],
+      "after_positions": [
+        9195
+      ]
+    },
+    {
+      "label": "one bounded retry state for the complete36-part hydration",
+      "before": "    raw=bytearray()\n    fetched=[]\n    for pin in parts:\n        body=fetch_blob(pin)",
+      "after": "    raw=bytearray()\n    fetched=[]\n    transport={\"retry_deadline\":None,\"retry_count\":0,\"diagnostics\":[]}\n    for pin in parts:\n        body=fetch_blob(pin,transport)",
+      "count": 1,
+      "before_positions": [
+        10405
+      ],
+      "after_positions": [
+        10405
+      ]
+    },
+    {
+      "label": "append safe transport diagnostics to successful original-format receipt",
+      "before": "            \"original_acceptance_and_interruption_statuses_changed\":False}",
+      "after": "            \"original_acceptance_and_interruption_statuses_changed\":False,\n            \"transport_policy\":\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\",\n            \"transport_retry_elapsed_budget_seconds\":300,\n            \"transport_maximum_retries\":3,\n            \"transport_retries_started\":transport[\"retry_count\"],\n            \"transport_diagnostics\":transport[\"diagnostics\"]}",
+      "count": 1,
+      "before_positions": [
+        13894
+      ],
+      "after_positions": [
+        13894
+      ]
+    }
+  ],
+  "groups": 6,
+  "occurrences": 6,
+  "forward_exact": true,
+  "positional_reverse_exact": true,
+  "original_failure_reviews": [
+    {
+      "blob": "60f27bf8fb985dd7f700d202a4a06b0e41886d2e",
+      "sha256": "180a5fdbb5413df04374338427e064cc6e65489bb1b20ad56baeee0739df63cf",
+      "bytes": 39415,
+      "mode": 292
+    },
+    {
+      "blob": "df525dbaa0ac176bd31f2304c01bb3382250df94",
+      "sha256": "2835ef49d54bce0ecc30d9c6741203618e4c1fe405fa644f7065ffdabc7d469c",
+      "bytes": 39508,
+      "mode": 292
+    }
+  ],
+  "original_cause": "HTTP403; headers/body absent; rate-limit versus permission UNKNOWN",
+  "accepted_manifest_registry_bundle_and_all_member_checks_unchanged": true,
+  "proof_invocations": 0,
+  "helper_invocations": 0
+}

@@ -1,0 +1,161 @@
+{
+  "schema": "history02-independent-runtime-review-helpers-v1",
+  "helpers_factory": "function History01InnerHelpers(F) {\n  const utf8 = eval(\"(\"+F.DataUtf8Function+\")\");\n  const utf8decode = eval(\"(\"+F.DataUtf8DecodeFunction+\")\");\n  const base64decode = eval(\"(\"+F.DataBase64DecodeFunction+\")\");\n  const inflate = eval(\"(\"+F.DataInflateZlibFunction+\")\");\n  const sha256 = eval(\"(\"+F.DataSha256BytesFastFunction+\")\");\n  function sha1(a) {\n    const n=a.length, size=Math.ceil((n+9)/64)*64, b=new Uint8Array(size);b.set(a);b[n]=128;\n    const bit=n*8;for(let i=0;i<8;i++)b[size-1-i]=Math.floor(bit/2**(i*8))&255;\n    let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;\n    const w=new Int32Array(80),rol=(x,k)=>(x<<k)|(x>>>(32-k));\n    for(let p=0;p<size;p+=64){for(let j=0;j<16;j++)w[j]=(b[p+4*j]<<24)|(b[p+4*j+1]<<16)|(b[p+4*j+2]<<8)|b[p+4*j+3];for(let j=16;j<80;j++)w[j]=rol(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);\n      let a0=h0,b0=h1,c0=h2,d0=h3,e0=h4;\n      for(let j=0;j<80;j++){const f=j<20?((b0&c0)|(~b0&d0)):j<40?(b0^c0^d0):j<60?((b0&c0)|(b0&d0)|(c0&d0)):(b0^c0^d0);const k=j<20?0x5a827999:j<40?0x6ed9eba1:j<60?0x8f1bbcdc:0xca62c1d6;const t=(rol(a0,5)+f+e0+k+w[j])|0;e0=d0;d0=c0;c0=rol(b0,30);b0=a0;a0=t;}\n      h0=(h0+a0)|0;h1=(h1+b0)|0;h2=(h2+c0)|0;h3=(h3+d0)|0;h4=(h4+e0)|0;\n    }return [h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  }\n  function git(a){const hdr=utf8(\"blob \"+a.length+\"\\0\"),b=new Uint8Array(hdr.length+a.length);b.set(hdr);b.set(a,hdr.length);return sha1(b);}\n  function pin(body){const a=typeof body===\"string\"?utf8(body):body;return {blob:git(a),sha256:sha256(a),bytes:a.length};}\n  function stable(x){if(Array.isArray(x))return \"[\"+x.map(stable).join(\",\")+\"]\";if(x&&typeof x===\"object\")return \"{\"+Object.keys(x).sort().map(k=>JSON.stringify(k)+\":\"+stable(x[k])).join(\",\")+\"}\";return JSON.stringify(x);}\n  function equal(a,b){return stable(a)===stable(b);}\n  function assert(checks,id,passed,detail={}){checks.push({id,passed:!!passed,...detail});if(!passed)throw Error(\"A0 review failed: \"+id+\" \"+JSON.stringify(detail));}\n  function matchPin(checks,id,body,p){const got=pin(body);for(const k of [\"blob\",\"sha256\",\"bytes\"])assert(checks,id+\".\"+k,got[k]===p[k],{expected:p[k],actual:got[k]});return got;}\n  function decode(rec){if(rec.encoding!==\"zlib+base64\")throw Error(\"encoding\");const a=inflate(base64decode(rec.data),rec.bytes);const body=utf8decode(a);if(utf8(body).length!==a.length||sha256(utf8(body))!==sha256(a))throw Error(\"UTF-8 roundtrip\");return {body,pin:pin(a)};}\n  return {utf8,utf8decode,base64decode,inflate,sha256,sha1,git,pin,stable,equal,assert,matchPin,decode};\n}",
+  "codec_functions": {
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataUtf8DecodeFunction": "function(a){let s=\"\";for(let i=0;i<a.length;){let b=a[i++],cp;if(b<128)cp=b;else if(b<224){cp=((b&31)<<6)|(a[i++]&63);}else if(b<240){cp=((b&15)<<12)|((a[i++]&63)<<6)|(a[i++]&63);}else{cp=((b&7)<<18)|((a[i++]&63)<<12)|((a[i++]&63)<<6)|(a[i++]&63);}s+=String.fromCodePoint(cp);}return s;}",
+    "DataBase64DecodeFunction": "function(s){const tab=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";s=s.replace(/\\s/g,\"\");if(!/^[A-Za-z0-9+/]*={0,2}$/.test(s)||s.length%4)throw Error(\"base64\");const a=[];let acc=0,n=0;for(const c of s){if(c===\"=\")break;acc=(acc<<6)|tab.indexOf(c);n+=6;if(n>=8){n-=8;a.push((acc>>>n)&255);}}return Uint8Array.from(a);}",
+    "DataInflateZlibFunction": "function(a,expected){if(a.length<6||(a[0]&15)!==8||((a[0]*256+a[1])%31)||a[1]&32)throw Error(\"zlib header\");let bp=16,op=0;const out=new Uint8Array(expected);function bits(n){let v=0;for(let i=0;i<n;i++){if(bp>=8*(a.length-4))throw Error(\"read overflow\");v|=((a[bp>>3]>>(bp&7))&1)<<i;bp++;}return v;}function ht(lengths){const counts=new Array(16).fill(0),next=new Array(16).fill(0),maps=Array.from({length:16},()=>new Map());for(const l of lengths){if(l<0||l>15)throw Error(\"length\");counts[l]++;}let c=0;counts[0]=0;for(let l=1;l<=15;l++){c=(c+counts[l-1])<<1;next[l]=c;}for(let sym=0;sym<lengths.length;sym++){const l=lengths[sym];if(!l)continue;let x=next[l]++,rev=0;for(let j=0;j<l;j++)rev=(rev<<1)|((x>>j)&1);maps[l].set(rev,sym);}return maps;}function sym(h){let v=0;for(let l=1;l<=15;l++){v|=bits(1)<<(l-1);if(h[l].has(v))return h[l].get(v);}throw Error(\"huffman\");}function put(b){if(op>=expected)throw Error(\"output overflow\");out[op++]=b;}const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];let final=0;while(!final){final=bits(1);const typ=bits(2);if(typ===0){bp=(bp+7)&~7;const n=bits(16),nn=bits(16);if((n^nn)!==65535)throw Error(\"stored size\");for(let i=0;i<n;i++)put(bits(8));continue;}let h,d;if(typ===1){h=ht(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));d=ht(new Array(32).fill(5));}else if(typ===2){const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],cl=new Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=bits(3);const ch=ht(cl),ls=[];while(ls.length<nl+nd){const v=sym(ch);if(v<16)ls.push(v);else{let count,val=0;if(v===16){if(!ls.length)throw Error(\"repeat\");count=bits(2)+3;val=ls[ls.length-1];}else if(v===17)count=bits(3)+3;else if(v===18)count=bits(7)+11;else throw Error(\"repeat symbol\");while(count--)ls.push(val);if(ls.length>nl+nd)throw Error(\"repeat overflow\");}}h=ht(ls.slice(0,nl));d=ht(ls.slice(nl));}else throw Error(\"reserved\");while(true){const v=sym(h);if(v<256)put(v);else if(v===256)break;else{const j=v-257;if(j<0||j>=lb.length)throw Error(\"length symbol\");const n=lb[j]+bits(le[j]),di=sym(d);if(di>=db.length)throw Error(\"distance symbol\");const dist=db[di]+bits(de[di]);if(dist>op)throw Error(\"distance\");for(let i=0;i<n;i++)put(out[op-dist]);}}}if(op!==expected||Math.ceil(bp/8)!==a.length-4)throw Error(\"size/trailing\");let s1=1,s2=0;for(let i=0;i<out.length;i++){s1=(s1+out[i])%65521;s2=(s2+s1)%65521;}const ad=((a[a.length-4]<<24)|(a[a.length-3]<<16)|(a[a.length-2]<<8)|a[a.length-1])>>>0;if((((s2<<16)|s1)>>>0)!==ad)throw Error(\"adler\");return out;}",
+    "DataSha256BytesFunction": "function sha256(s){const a=Array.from(s),n=a.length;const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a.push(128);while(a.length%64!==56)a.push(0);const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a.push((hi>>>(8*i))&255);for(let i=3;i>=0;i--)a.push((lo>>>(8*i))&255);const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "Gate10GitTextPinFunction": "function(raw){const F=k=>Function(\"return (\"+load(k)+\")\")(),utf8=F(\"DataUtf8Function\"),b=utf8(raw),h=utf8(\"blob \"+b.length+\"\\0\"),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(all),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length,mode:292};}",
+    "DataBase64EncodeFunction": "function(a){const tab=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",parts=[];let s=\"\";for(let i=0;i<a.length;i+=3){const x=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);s+=tab[(x>>>18)&63]+tab[(x>>>12)&63]+(i+1<a.length?tab[(x>>>6)&63]:\"=\")+(i+2<a.length?tab[x&63]:\"=\");if(s.length>=8192){parts.push(s);s=\"\";}}parts.push(s);return parts.join(\"\");}",
+    "DataZlibStoredEncodeFunction": "function(a){const n=a.length,k=Math.max(1,Math.ceil(n/65535)),out=new Uint8Array(2+n+5*k+4);out[0]=120;out[1]=1;let p=2,s1=1,s2=0;for(let j=0;j<k;j++){const start=j*65535,len=Math.min(65535,n-start);out[p++]=j===k-1?1:0;out[p++]=len&255;out[p++]=len>>>8;out[p++]=(~len)&255;out[p++]=((~len)>>>8)&255;out.set(a.slice(start,start+len),p);p+=len;}for(const b of a){s1=(s1+b)%65521;s2=(s2+s1)%65521;}const sum=((s2<<16)|s1)>>>0;out[p++]=sum>>>24;out[p++]=(sum>>>16)&255;out[p++]=(sum>>>8)&255;out[p++]=sum&255;if(p!==out.length)throw Error(\"length\");return out;}"
+  },
+  "independent_verify": "function(H,B,I,D,R,Cut,A,Scope,Rest){\n const checks=[],spans=[],numeric=[],changes=[];const ck=(id,v,detail={})=>{checks.push({id,passed:!!v,...detail});if(!v)throw Error(id);};\n const pinEq=(a,b)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>a[k]===b[k]);\n const count=(s,x)=>s.split(x).length-1;\n const indexAll=(s,x)=>{const a=[];for(let p=0;(p=s.indexOf(x,p))>=0;p+=x.length)a.push(p);return a;};\n const expected={\n controller:[[\"gate-name\",\"actual196-a0-history01\",\"actual196-a0-history02\",1],[\"path-name\",\"actual196_a0_history01\",\"actual196_a0_history02\",1],[\"group-count-map\",\"GROUPS={'history':(6,13),'onset12':(1,2)}\",\"GROUPS={'history':(7,15),'earlier_clock':(2,4)}\",1]],\n collector:[[\"gate-name\",\"actual196-a0-history01\",\"actual196-a0-history02\",1],[\"path-name\",\"actual196_a0_history01\",\"actual196_a0_history02\",2],[\"group-count-map\",'GROUPS = {\"history\": (6, 13), \"onset12\": (1, 2)}','GROUPS = {\"history\": (7, 15), \"earlier_clock\": (2, 4)}',1]],\n bootstrap:[[\"gate-name\",\"actual196-a0-history01\",\"actual196-a0-history02\",5],[\"path-name\",\"actual196_a0_history01\",\"actual196_a0_history02\",2],[\"group-count-map\",'GROUPS={\"history\":(6,13),\"onset12\":(1,2)}','GROUPS={\"history\":(7,15),\"earlier_clock\":(2,4)}',1],[\"target-total\",'assert pins[\"new_targets\"]==7 and pins[\"endpoint_symbols\"]==15','assert pins[\"new_targets\"]==9 and pins[\"endpoint_symbols\"]==19',1],[\"unique-targets\",\"assert len(names)==7\",\"assert len(names)==9\",1],[\"current-controller-sha\",I.baseline.runtime.controller.sha256,I.current.controller.sha256,1]]\n };\n let ng=0,no=0,unchanged=0;\n for(const file of [\"controller\",\"collector\",\"bootstrap\"]){\n  const before=B[\"baseline_\"+file],after=B[\"current_\"+file],d=D.files[file],sp=expected[file];ng+=sp.length;\n  for(const [which,raw,p]of[[\"baseline\",before,I.baseline.runtime[file]],[\"current\",after,I.current[file]]])for(const k of[\"blob\",\"sha256\",\"bytes\"])ck(file+\" \"+which+\" \"+k,H.pin(raw)[k]===p[k]);\n  ck(file+\" baseline Root188 exact\",pinEq(I.baseline.runtime[file],R.current[file]));\n  ck(file+\" delta baseline\",pinEq(d.baseline,I.baseline.runtime[file]));\n  ck(file+\" delta current\",pinEq(d.current,I.current[file]));\n  ck(file+\" allowed groups\",H.equal(d.groups.map(g=>[g.label,g.before,g.after,g.count]),sp));\n  let forward=before;const generated=[];\n  for(const[label,a,b,n]of sp){\n   const ps=indexAll(forward,a);ck(file+\" \"+label+\" occurrence count\",ps.length===n);no+=n;\n   const aps=ps.map((p,i)=>p+i*(b.length-a.length));const g={label,before:a,after:b,count:n,before_positions:ps,after_positions:aps};generated.push(g);\n   for(let i=ps.length-1;i>=0;i--)forward=forward.slice(0,ps[i])+b+forward.slice(ps[i]+a.length);\n  }\n  ck(file+\" full forward bytes\",forward===after);\n  ck(file+\" all stated positions\",H.equal(generated,d.groups));\n  let reverse=after;for(const g of generated.slice().reverse())for(const p of g.after_positions.slice().reverse()){\n   ck(file+\" reverse literal \"+g.label+\"@\"+p,reverse.slice(p,p+g.after.length)===g.after);\n   reverse=reverse.slice(0,p)+g.before+reverse.slice(p+g.after.length);\n  }\n  ck(file+\" full reverse bytes\",reverse===before);\n  const scan=s=>{const m=[...s.matchAll(/^def (\\w+)\\(/gm)];return m.map((x,i)=>{let end=m[i+1]?.index??s.length;const stop=s.indexOf(\"\\nif __name__\",x.index);if(stop>=0&&stop<end)end=stop;return {name:x[1],body:s.slice(x.index,end)};});};\n  const f0=scan(before),f1=scan(after);ck(file+\" lexical helper inventory\",H.equal(f0.map(x=>x.name),f1.map(x=>x.name)));\n  f0.forEach((x,i)=>{const same=x.body===f1[i].body;ck(file+\" span \"+x.name,same===(x.name!==\"main\"));spans.push({file,name:x.name,unchanged:same,before:H.pin(x.body),after:H.pin(f1[i].body)});if(same)unchanged++;});\n  const l0=before.split(\"\\n\"),l1=after.split(\"\\n\");ck(file+\" exact line count\",l0.length===l1.length);\n  l1.forEach((line,i)=>{if(/\\bassert\\b/.test(line)&&/\\d/.test(line)){const row={file,line:i+1,before:l0[i],after:line,changed:l0[i]!==line};numeric.push(row);if(row.changed)changes.push(row);}});\n  ck(file+\" utility identity\",after.includes(I.utility.sha256));\n  ck(file+\" assertions active\",after.includes(\"if not __debug__:\")&&after.includes(\"Assertions must remain enabled\"));\n  ck(file+\" old gate literals absent\",!after.includes(\"actual196-a0-history01\")&&!after.includes(\"actual196_a0_history01\")&&!after.includes(\"onset12\"));\n }\n ck(\"12 groups\",ng===12&&D.total_groups===12);\n ck(\"18 replacements\",no===18&&D.total_occurrences===18);\n ck(\"25 unchanged lexical spans\",unchanged===25);\n ck(\"114 complete numeric assertion lines\",numeric.length===114);\n ck(\"two count changes and four path-schema changes\",changes.length===6&&changes.filter(x=>x.before.replaceAll(\"history01\",\"history02\")===x.after).length===4&&changes.some(x=>x.file===\"bootstrap\"&&x.after.includes('new_targets\"]==9'))&&changes.some(x=>x.file===\"bootstrap\"&&x.after.includes(\"len(names)==9\")));\n ck(\"numeric inventory matches author\",H.equal(numeric,A.numeric_assertion_inventory));\n ck(\"all accepted scope numbers unchanged\",numeric.filter(x=>/\\b139\\b|\\b278\\b|72297887/.test(x.after)).every(x=>!x.changed));\n const co=B.current_controller,bc=B.current_bootstrap,ct=B.current_collector;\n const block=s=>{const a=s.indexOf('        hydrator=import_pinned('),b=s.indexOf('        utility=import_pinned(');if(!(a>=0&&b>a))throw Error(\"restore slice\");return s.slice(a,b);};\n ck(\"full 2040-byte restoration unchanged\",block(bc)===block(B.baseline_bootstrap)&&H.pin(block(bc)).bytes===2040);\n ck(\"restoration block author identity\",pinEq(H.pin(block(bc)),A.restoration_block));\n const marks=[\n [\"restore four-argument API\",bc,'result=hydrator.hydrate(controls/\"actual196_a0_history139_manifest.json\",\\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")'],\n [\"restore pairs139\",bc,'assert result[\"dependency_pairs\"]==139'],\n [\"restore list278\",bc,'assert len(result[\"members\"])==result[\"member_count\"]==278'],\n [\"restore bytes\",bc,'assert result[\"raw_member_bytes\"]==72297887'],\n [\"restore zero proof work\",bc,'assert result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0'],\n [\"restore aggregate policy\",bc,'assert result[\"transport_policy\"]==\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\"'],\n [\"restore retry budget\",bc,'assert result[\"transport_retry_elapsed_budget_seconds\"]==300 and result[\"transport_maximum_retries\"]==3'],\n [\"restore bounded diagnostics\",bc,'len(result[\"transport_diagnostics\"])<=4'],\n [\"bootstrap actual source branch\",bc,'BRANCH=\"'+I.branch+'\"'],\n [\"bootstrap attempt one\",bc,'os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"'],\n [\"bootstrap source placement\",bc,'assert ROOT==repo/\"'+I.application_path+'\"'],\n [\"bootstrap target total9/19\",bc,'assert pins[\"new_targets\"]==9 and pins[\"endpoint_symbols\"]==19'],\n [\"bootstrap nine distinct targets\",bc,'assert len(names)==9'],\n [\"bootstrap report contract\",bc,'assert os.environ[\"REPORT_RELATIVE_PATH\"]==report_relative'],\n [\"collector report contract\",ct,'assert os.environ[\"REPORT_RELATIVE_PATH\"] == report_relative'],\n [\"collector root placement\",ct,'assert ROOT == repo / \"'+I.application_path+'\"'],\n [\"collector exact pair classifier\",ct,'assert len(plan[\"modules\"]) == 139'],\n [\"collector exact member classifier\",ct,'assert len(accepted_payload_paths) == 278'],\n [\"collector pairs receipt\",ct,'assert master[\"all139_inputs_bound_to_root_registry\"] is True'],\n [\"collector members receipt\",ct,'assert master[\"all278_readonly_inputs_verified\"] is True'],\n [\"collector no acceptance\",ct,'\"acceptance_claimed\": False'],\n [\"controller accepted modules\",co,\"assert len(plan['modules'])==139\"],\n [\"controller disjoint targets\",co,\"assert not set(plan['targets'])&set(plan['modules'])\"],\n [\"controller exact ready imports\",co,\"assert all(i in ready for i in binding['imports'] if i.startswith('P196.'))\"],\n [\"controller strict source review\",co,\"assert review['status']=='SOURCE_REVIEWED_STRICT_PENDING'\"],\n [\"controller source before object\",co,\"assert not target.exists() and not (payload/binding['object']).exists()\"],\n [\"controller final unchanged inputs\",co,\"strict_objects_and_replayed_objects_identical=True\"],\n [\"collector strict limits\",ct,'\"cpu_seconds\": 1200, \"wall_seconds\": 1210'],\n [\"collector one thread/address limit\",ct,'\"address_space_bytes\": 8589934592, \"threads\": 1'],\n [\"fresh invocation intent\",bc,'with intent.open(\"x\") as f:'],\n [\"fresh output absent\",bc,'assert gate_output.parent==host/\"outputs\" and not gate_output.exists()'],\n [\"fail original retained\",bc,'The fresh group did not pass; preserve its original evidence.']\n ];\n for(const[id,raw,mark]of marks)ck(id,raw.includes(mark));\n ck(\"restore before runtime\",bc.indexOf(\"result=hydrator.hydrate(\")<bc.indexOf('utility=import_pinned(')&&bc.indexOf('utility=import_pinned(')<bc.indexOf('process=subprocess.run(command,'));\n ck(\"one group invocation\",count(bc,\"process=subprocess.run(command,\")===1&&count(co,\"util.run_targets(\")===1);\n ck(\"current controller wired\",bc.includes(I.current.controller.sha256)&&!bc.includes(I.baseline.runtime.controller.sha256));\n ck(\"registry exact\",bc.includes(Cut.input_registry.sha256));\n ck(\"utility authority exact\",pinEq(I.utility,R.utility)&&pinEq(H.pin(B.utility),I.utility));\n ck(\"source cut Root128 binding\",pinEq(H.pin(B.sourceCut),I.source_cut)&&pinEq(I.source_cut,B.rootSource128Object.source_cut));\n ck(\"Root128 full counts\",H.equal(I.counts,B.rootSource128Object.counts)&&H.equal(I.counts,Cut.counts));\n ck(\"Root128 source selection completed\",B.rootSource128Object.status===\"COMPLETE_ROOT_SOURCE_INPUT_SELECTION_PASS_RUNTIME_AND_OUTER_REVIEW_PENDING\"&&B.rootSource128Object.checks.all_pass===true);\n const all=[];let eps=0,bytes=0;\n for(const[g,expectedGroup]of Object.entries(I.groups)){\n  const c=Cut.groups[g],r=B.rootSource128Object.groups[g];\n  ck(g+\" exact current group\",c.target_count===expectedGroup.targets&&c.endpoint_symbols===expectedGroup.prints&&H.equal(c.target_order,expectedGroup.target_order));\n  ck(g+\" Root128 count\",r.target_count===expectedGroup.targets&&r.prints===expectedGroup.prints);\n  ck(g+\" target list count\",c.target_order.length===c.target_count);\n  for(const n of c.target_order){ck(\"pending target \"+n,Cut.targets[n].accepted===false);all.push(n);eps+=Cut.targets[n].endpoints.length;bytes+=Cut.targets[n].source.bytes;}\n }\n ck(\"nine source cut targets\",all.length===9&&new Set(all).size===9&&H.equal(all,Object.keys(Cut.targets)));\n ck(\"19 exact print bindings\",eps===19);\n ck(\"155784 source bytes\",bytes===155784);\n ck(\"root names\",[\"gate\",\"branch\",\"application_path\",\"workflow_path\",\"report_prefix\"].every(k=>B.rootSource128Object.assigned[k]===I[k]&&Scope.current_names[k]===I[k]));\n ck(\"root terminal parent\",H.equal(I.parent,B.rootSource128Object.assigned.parent)&&H.equal(I.parent,Scope.parent));\n ck(\"exact unchanged helper\",pinEq(I.restoration.helper,Rest.candidate.helper)&&pinEq(I.restoration.helper,R.restoration.helper));\n ck(\"exact unchanged manifest\",pinEq(I.restoration.manifest,Rest.candidate.manifest)&&pinEq(I.restoration.manifest,R.restoration.manifest));\n ck(\"complete independent restoration review\",Rest.status===\"PASS_COMPLETE_SOURCE_DATA_API_REVIEW_RUNTIME_NOT_INVOKED\"&&Rest.all_checks_pass===true&&Rest.counts.pairs===139&&Rest.counts.members===278&&Rest.counts.rawBytes===72297887);\n ck(\"restoration API four args\",H.equal(Rest.hydration_api.arguments,[\"manifest_path\",\"registry_path\",\"destination\",\"receipt_path\"]));\n ck(\"preserved current helper qualification\",Rest.qualifications.some(x=>x.includes(\"ten exporter-locator\")));\n ck(\"deferred local TwelveOnset\",!all.includes(\"P196.Actual196AZeroTwelveOnset\"));\n ck(\"deferred EarlierInverse and tag2\",!all.includes(\"P196.Actual196AZeroEarlierInverse\")&&!all.includes(\"P196.Actual196AZeroTagTwoPredecessor\"));\n return {checks,summary:{data_checks:checks.length,failed:checks.filter(x=>!x.passed).length,delta_groups:ng,delta_occurrences:no,unchanged_spans:unchanged,numeric_assertion_lines:numeric.length},spans,numeric_assertion_inventory:numeric,changed_numeric_assertions:changes,restoration_block:H.pin(block(bc))};\n}",
+  "fresh_support_expected": [
+    [
+      "intake",
+      {
+        "blob": "200f9c6f9cb228598e985db114b55b923b793692",
+        "sha256": "47c3113a8dca64552dcd64c44e3ec88b988d34a02aee77da8988f797a6268d19",
+        "bytes": 7757
+      }
+    ],
+    [
+      "current_controller",
+      {
+        "blob": "c29318e6f97875b90ae8a91fd5e91771b3c721f0",
+        "sha256": "ca18f5dcd2fad06d7ff6efeea2949642181eb03f4268b34673a20a3c51faf503",
+        "bytes": 11695,
+        "mode": 292
+      }
+    ],
+    [
+      "current_collector",
+      {
+        "blob": "d972f8f5ec2a637c94e08bcb11b31f76b8c01ba2",
+        "sha256": "339070e3d543563bd0db951549114c949ab96dc3d09f4f0f3fa13d6475c95b55",
+        "bytes": 33028,
+        "mode": 292
+      }
+    ],
+    [
+      "current_bootstrap",
+      {
+        "blob": "a32b9f2dffc3f44e5bf0941bd38eb30bd4b45165",
+        "sha256": "306ea1e69b43d4202faec5447936b2f23f3e49ae4b15010dd92f2c2082bf2803",
+        "bytes": 12994,
+        "mode": 292
+      }
+    ],
+    [
+      "baseline_controller",
+      {
+        "blob": "d0260b423e4ec45dc4fafbd3f0eb4a98e8c750fc",
+        "sha256": "9d9a3b82708e152f12798b38e4d5cb8aa9e78ec1bcdd24195e400e94715e6610",
+        "bytes": 11689,
+        "mode": 292
+      }
+    ],
+    [
+      "baseline_collector",
+      {
+        "blob": "06fa7325d48eb71a2a445c267492be1af1c2c85c",
+        "sha256": "0e9a91ae33d9cec103c2ec4b71ac0dcaefc1923b7f26adc71776a7a19e3a0fda",
+        "bytes": 33022,
+        "mode": 292
+      }
+    ],
+    [
+      "baseline_bootstrap",
+      {
+        "blob": "016f21bb71354d95ceb380a2fa2e3fe81aeb6410",
+        "sha256": "fd3498959d8649c0b7d69a5f22bdeb44059d765a840876ee65430b5f468f86b4",
+        "bytes": 12988,
+        "mode": 292
+      }
+    ],
+    [
+      "delta",
+      {
+        "blob": "177c3afdcd5c50c3f33a1a04684887671f86c68c",
+        "sha256": "f5dca9fa446cfcec9e9dbcb5fdea66c52df95151925c9dcac8b94d6a149ecca0",
+        "bytes": 8064,
+        "mode": 292
+      }
+    ],
+    [
+      "authorHelpers",
+      {
+        "blob": "4ec1d2db7702f28e87d331d0f5f69bcb2e515480",
+        "sha256": "9969f7d1dbb3499945b8b6e8dd19fce0fd8b761cc7ce63167bb438be76ebe350",
+        "bytes": 7973,
+        "mode": 292
+      }
+    ],
+    [
+      "baselineReview188",
+      {
+        "blob": "fbce6e22345ac559c1248f8aa0723b50f2c1f8af",
+        "sha256": "08aa83e928d6abcb28fb922b6b9c0087203544a1afe19da1b4ba50890a896971",
+        "bytes": 9423
+      }
+    ],
+    [
+      "rootSource128",
+      {
+        "blob": "6cc6b5ac7632a2d155df21ff16925b03c26c9a00",
+        "sha256": "26994aaa5e07d9b0479e9b63090552cca5a40c8484d00ce388a57fc638fb8c4b",
+        "bytes": 4920,
+        "mode": 292
+      }
+    ],
+    [
+      "scopeBinding",
+      {
+        "blob": "536a58ba6deb442183323b554b8cb5d7fe9b4618",
+        "sha256": "5411968cbe9f8fb5aeb62855278e8f96955ca8403010e9077150cf30c1e9a55c",
+        "bytes": 2595,
+        "mode": 292
+      }
+    ],
+    [
+      "authorAudit",
+      {
+        "blob": "e043f23516a1fb78519776603d02019ccf9eda06",
+        "sha256": "5408a463117e33b2738fdc8ebf77577d2558b38b7495657ee6244d7223b06f92",
+        "bytes": 56029,
+        "mode": 292
+      }
+    ],
+    [
+      "sourceCut",
+      {
+        "blob": "50f2a8c8cced8a26b1f7234e89faeb250e22019c",
+        "sha256": "284124c599c546132462cea15dbb8952a9248ccdf0f10c6bc8df88e28561e7d6",
+        "bytes": 118759,
+        "mode": 292
+      }
+    ],
+    [
+      "restorationReview1870",
+      {
+        "blob": "332ec0df62f14ba2125f334876745c307e6eb7d8",
+        "sha256": "f703fdef6001b8fffa18242d106e1e45ffded443889769de4beade3b6f6f30f3",
+        "bytes": 14632
+      }
+    ],
+    [
+      "utility",
+      {
+        "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+        "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+        "bytes": 20996,
+        "mode": 292
+      }
+    ]
+  ],
+  "scope": "Pure V8 text/JSON identities, complete reversible replacements, lexical helper spans and exact API/count/path checks. No Python parser/AST/project helper/native/Lean execution."
+}
