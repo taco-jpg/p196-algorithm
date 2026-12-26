@@ -29,3 +29,13 @@ Original failed inputs, compiler diagnostics, inactive candidates, and metadata 
 - [Source and control handoff](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/SOURCE_CONTROLS_HANDOFF.json)
 - [Original acceptance rebind](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/SOURCE_CONTEXT_REBIND_HANDOFF.json)
 - [Accepted-source carrier](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/ACCEPTED_CARRIER_HANDOFF.json)
+
+## Retry02: reviewed D14 source correction
+
+The original input 95a51a706ee1ad9815bcd396ac7eb49da33aea64 failed its canonical build. Its metadata gates passed; native return code was 1 after 84.29615142700001 seconds, with no watchdog. All twelve targets remain unaccepted. Original terminal responses, job log, exact retained stdout/stderr, report tail and independent raw failure review are retained below the package original01 directory.
+
+This distinct child changes only RightPhaseFortyNineFourthFourteenFifth. It adds the existing binary carry bound E54 <= 1 at the observed arithmetic error and explicitly types the D53 equality at the observed split-four rewrite. The same split-five normalization is a separately labelled downstream source compatibility repair. Every public statement and the other eleven selected source identities remain exact.
+
+ThirdSevenCarry and FourthEightFifthTwo remain known failed with missing original source-error headers. Static inspection has not justified a further repair. This is not a claim that all twelve modules are fixed. The canonical verifier, checker, hosted helper, selection, replay contract and resource limits remain unchanged. The current producer-limited log path is preserved; the unvalidated passive-observer idea is excluded from this input.
+
+The sole parent is the failed95a51 input. The comparison baseline remains the reviewed accepted-source carrier fba04dec424a9507a0f937fa94e4da8811973275; checkout depth3 retains that ancestor. Root alone may activate this changed input after exact concrete review and fresh guards. No unchanged failed-input rerun is authorized.

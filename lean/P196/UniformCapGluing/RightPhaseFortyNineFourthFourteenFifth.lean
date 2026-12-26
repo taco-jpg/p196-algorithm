@@ -748,11 +748,13 @@ theorem right228_phase49_fourth53_fourteen_fifth_options
   have fourthCases := actual55_prefix4816_small_fourth R h hw a55 b55 c55 small55
   change (D 55=8 ∧ E 55=1 ∧ K 55=0) ∨
     (D 55=9 ∧ E 55=1 ∧ K 55=1) at fourthCases
-  have d54cases : D 54=9 ∨ D 54=18 := by omega
+  have d54cases : D 54=9 ∨ D 54=18 := by
+    have e54bound : E 54≤1 := actual_suffix_bound R h (54 : Fin 228) 4
+    omega
   clear edge54 row54
 
   have row53 := split_four (R 53) (hw4 (53 : Fin 228))
-  rw [a53,b53,c53,d53] at row53
+  rw [a53,b53,c53,show coeff (R 53) 3=14 from d53] at row53
   change R 53=10::10::12::14::T 53 at row53
   have width53 : 5≤(R (53 : Nat)).length := by
     cases tail : T 53 with
@@ -778,7 +780,7 @@ theorem right228_phase49_fourth53_fourteen_fifth_options
     have lenp := actual_row_length R h p p.isLt
     omega
   have five53 := split_five (R 53) width53
-  rw [a53,b53,c53,d53] at five53
+  rw [a53,b53,c53,show coeff (R 53) 3=14 from d53] at five53
   change R 53=10::10::12::14::F 53::U 53 at five53
   have drop53 : T 53=F 53::U 53 := by
     change (R 53).drop 4=coeff (R 53) 4::(R 53).drop 5
