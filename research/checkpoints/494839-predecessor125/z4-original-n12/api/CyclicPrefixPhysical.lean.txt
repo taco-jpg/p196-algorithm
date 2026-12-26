@@ -1,0 +1,102 @@
+import P196.W20ScalarT240.PrefixPhysical
+import P196.W20ScalarT240.OuterThird49Finite
+import P196.W20ScalarT240.HeadDomains
+
+namespace W20ScalarT240.CyclicPrefixPhysical
+open ExceptionalPrefix
+open OuterThird51 (prefixNext)
+set_option autoImplicit false
+set_option Elab.async false
+
+/-- Count actual moving edges, including the 239-to-0 seam. -/
+def movingCount : Nat → Nat → Nat
+  | 0, _ => 0
+  | n+1, t => advance t + movingCount n ((t+1)%240)
+
+/-- Same partial edge and head guards, with the original cyclic phase. -/
+def cyclicPrefixChainB : Nat → Nat → List Nat → Bool
+  | 0, _, _ => true
+  | n+1, t, src =>
+    ([0,1] : List Nat).any fun c =>
+      let dst := prefixNext t src c
+      (partialEdgeB t src dst c &&
+        decide (dst.getD 0 0 ∈ headDomain ((t+1)%240))) &&
+      cyclicPrefixChainB n ((t+1)%240) dst
+
+private theorem chain_step (n t c : Nat) (src dst : List Nat)
+    (h : partialEdgeB t src dst c=true)
+    (g : dst.getD 0 0 ∈ headDomain ((t+1)%240))
+    (hn : cyclicPrefixChainB n ((t+1)%240) dst=true) :
+    cyclicPrefixChainB (n+1) t src=true := by
+  have hc : c≤1 := by
+    simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at h
+    exact h.1.1.2
+  have heq : prefixNext t src c=dst := by
+    by_cases hm : advance t=1
+    · have hh := h
+      simp only [partialEdgeB,hm,↓reduceIte,Bool.and_eq_true,
+        decide_eq_true_eq] at hh
+      simpa only [prefixNext,hm,↓reduceIte] using hh.2.2
+    · have hh := h
+      simp only [partialEdgeB,hm,↓reduceIte,Bool.and_eq_true,
+        decide_eq_true_eq] at hh
+      simpa only [prefixNext,hm,↓reduceIte] using hh.2
+  simp only [cyclicPrefixChainB]
+  apply List.any_eq_true.mpr
+  refine ⟨c,?_,?_⟩
+  · have hb : c=0 ∨ c=1 := by omega
+    rcases hb with rfl | rfl <;> simp
+  · rw [heq]
+    simp only [Bool.and_eq_true,decide_eq_true_eq]
+    exact ⟨⟨h,g⟩,hn⟩
+
+/-- Arbitrarily many original cyclic edges, as long as the observed prefix
+retains at least one cell after every moving edge. No phase identification. -/
+theorem caps_cyclic_prefix_chain (width : Nat) (rows : List (List Nat))
+    (h : capsB width rows=true) (n t d : Nat)
+    (ht : t<240) (hd : d≤width) (hr : movingCount n t<d) :
+    cyclicPrefixChainB n t ((rows.getD t []).take d)=true := by
+  induction n generalizing t d with
+  | zero => rfl
+  | succ n ih =>
+    let nt := (t+1)%240
+    have hnt : nt<240 := Nat.mod_lt _ (by decide)
+    change advance t + movingCount n nt<d at hr
+    have hp : 0<d := by omega
+    have hdp : d-advance t≤width := by omega
+    have hroom : movingCount n nt<d-advance t := by omega
+    have he : edgeB width t (rows.getD t []) (rows.getD nt [])=true := by
+      have hh := h
+      simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at hh
+      exact (List.all_eq_true.mp hh.2) t (List.mem_range.mpr ht)
+    have he' := edge_partial_prefix width t (rows.getD t [])
+      (rows.getD nt []) d he ht hp hd
+    have hg : ((rows.getD nt []).take (d-advance t)).getD 0 0 ∈
+        headDomain nt := by
+      have hpos : 0<d-advance t := by omega
+      simpa only [headDigit,List.getD_eq_getElem?_getD,
+        List.getElem?_take_of_lt hpos] using caps_head_domain width rows h nt hnt
+    exact chain_step n t _ _ _ he' hg (ih nt (d-advance t) hnt hdp hroom)
+
+/-- A 28-edge depth-nine window is valid for all three actual starts,
+including the third window crossing the physical 239-to-0 seam. -/
+theorem caps_phase53_depth9_horizon28 (width : Nat) (rows : List (List Nat))
+    (h : capsB width rows=true) (hw : 9≤width) (k : Fin 3) :
+    cyclicPrefixChainB 28 (53+80*k.val)
+      ((rows.getD (53+80*k.val) []).take 9)=true := by
+  have hk := k.isLt
+  apply caps_cyclic_prefix_chain width rows h 28 (53+80*k.val) 9
+    (by omega) hw
+  rcases k with ⟨k,hk⟩
+  have hc : k=0 ∨ k=1 ∨ k=2 := by omega
+  rcases hc with rfl | rfl | rfl
+  · change movingCount 28 53<9
+    decide +kernel
+  · change movingCount 28 133<9
+    decide +kernel
+  · change movingCount 28 213<9
+    decide +kernel
+
+#print axioms caps_cyclic_prefix_chain
+#print axioms caps_phase53_depth9_horizon28
+end W20ScalarT240.CyclicPrefixPhysical

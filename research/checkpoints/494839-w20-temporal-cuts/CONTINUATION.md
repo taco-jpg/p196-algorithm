@@ -1,19 +1,21 @@
-# P196 continuation checkpoint124
+# P196 continuation checkpoint125
 
-Snapshot: 2026-12-26 07:18:27 UTC. P196, ordinary decimal196, the whole W20 cap and original guarded N12 remain unresolved.
+Snapshot: 2026-12-26 07:40:44 UTC. P196, ordinary196, whole W20 cap and original guarded N12 remain unresolved.
 
-## New mathematical work
+## New saved mathematical work
 
-The twelfth-five branch has a complete computational obstruction, with full saved source/destination tables and both omitted-carry alternatives. Original N12 plus Q20[11]=5 yields width13 from the verified width12 result and scalar tail. The short scalar image restricts the next phase21 coordinate to5..15; ten bad seeds are eliminated by phase36, forcing9. The scalar inverse forces Q20[12] to4 or13, so scalar tail gives width14. The longer image restricts the following coordinate to3..14; ten bad seeds are eliminated by phase36, forcing4 or9. Extending the same actual phase21 row to14 entries leaves38 seeds, all eliminated by phase45. The three covers contain2045/2557/5516 rows and3356/4222/8784 edges. Three Lean scalar lemmas and all exact data/generator are saved; full finite/actual formalization is assigned to semantic_review and remains uninvoked.
+Complete computational obstructions now exist for original twelfth6 and, conditional on the pending original-N12 WidthFourteen result, twelfth1 and2. Root support sources and every necessary finite row/edge list are saved. These are not Lean-verified exclusions.
 
-## Exact Lean status
+The6 proof first narrows the phase21 twelfth coordinate, derives width14 internally through scalar tail, eliminates61 thirteen-prefixes through53 under the necessary cyclic12 condition, then extends the same phase21 row. The reduced final set has15 six-prefixes, all failing cyclic20. The earlier1525-prefix/horizon23 experiment is superseded.
 
-The finite z8 source90d4 passed its original official invocation and18 axiom audits. The original actual adapter bf0a failed15 guard elaborations. Its failure is preserved. Adding only outer parentheses around the entire Boolean conjunction corrects15 z8 and16 z3 targets; the corrected sources e821/a9f passed196 independent source checks and have not been invoked. Every public statement is unchanged. The45-source z7 packet passed its full independent source review with3884 checks; no native acceptance is asserted. z4 formalization continues from exact CP123 data. The21-subject z3/Width14 inventory now binds a9f and the actual CP123 provenance, preserving171 original imports and46 print commands.
+The1/2/6 late proofs share one structural phase36-to53 graph:1281 initial eleven-prefixes,51199 total rows,82705 saved edges,18 final six-prefixes. The boundary source imports the existing15-case SixBoundary and checks only3 extra cases. Per-branch ordered suffix state/edge indices preserve the complete original graphs without repeating their stored bodies. The physical bound is movingCount20=5<6, with53+20<80 for both bounded checker-port transports.
 
-## Original object custody
+## Source and native status
 
-Both official remaining2 objects are completely preserved at commit c84fb4adbdad8e7772b66508a801d61e91f1a489. The data-only reader was cancelled after successful selection; only6 of20 opaque ZIP chunks arrived. The cause is unknown. This does not change either original successful proof outcome, and no successful proof or original acquisition was repeated.
+The z4 full53-source packet and z5 full62-source packet are saved; all remain NOT_INVOKED. z4 independent peer and final z5 author metadata are pending. The corrected21 group is active at589019850d95170021fae53195799cfe8d34d0d9, run51916251716/job160512731688. Its35 synthetic cases passed; no original Lean result had arrived at snapshot. The original z8 finite source90d4 remains successful and reuse-only. Repaired z8 actuale821 is still uninvoked; its separate gate reuses the exact retained gzip after mandatory raw verification.
 
-## Resume from actual artifacts
+## Interruption recovery
 
-CURRENT_STATE.json records current statuses and assignments. PACKET_PATH_ALIASES.json resolves all96 current native21 logical files to exact retained paths. The complete older sources, definitions and dependencies remain reachable through parent checkpoint180fd06. New .lean.txt sources remain outside the verified build. Root continues low1/2/6 on the same earlier history; the broader phase53 census remains owned by the existing issue505 researcher.
+The shared functions runtime reset. CP124 remained published, and the complete new z6 data/generator/Lean sources were already remote. The unsaved1/2 continuation and common union were recovered from exact saved functions, matching prior counts and late-call totals. This was recovery, not a new mathematical discovery or accepted-proof rerun. The native21 activation had already succeeded; runtime verified the external state and did not repeat it. Its earlier receipt-write completion remains unknown; a new explicit recovery receipt is saved.
+
+CURRENT_STATE.json contains source pins, dependencies and assignments. PACKET_PATH_ALIASES.json resolves161 authored paths. New .lean.txt files remain outside the verified build. The next current research scope is the original twelfth9 branch, reusing the existing FiveTwelfthProfile/FiveNineForward sources rather than reproving their results.

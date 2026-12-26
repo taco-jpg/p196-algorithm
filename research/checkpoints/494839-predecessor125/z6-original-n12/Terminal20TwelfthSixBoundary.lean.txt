@@ -1,0 +1,71 @@
+import P196.W20ScalarT240.CyclicPrefixPortTransport
+
+namespace W20ScalarT240.Terminal20TwelfthSixBoundary
+open ExceptionalPrefix CyclicPrefixPhysical CyclicPrefixPortTransport
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 12000000
+set_option maxRecDepth 100000
+
+theorem caps_fifth_necessary (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hw5 : 5 ≤ width) :
+    cyclicPrefixChainB 12 53 ((rows.getD (b+53) []).take 5) = true := by
+  have ht : b+53 < 240 := by rcases hb with rfl | rfl | rfl <;> decide
+  have room : movingCount 12 (b+53) < 5 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have physical := caps_cyclic_prefix_chain width rows hc 12 (b+53) 5 ht hw5 room
+  have ports (q : List Nat) :
+      cyclicPrefixChainB 12 (b+53) q = cyclicPrefixChainB 12 53 q := by
+    rcases hb with rfl | rfl | rfl
+    · rfl
+    · exact cyclicPrefixChainB_add80 12 53 q (by decide)
+    · exact cyclicPrefixChainB_add160 12 53 q (by decide)
+  rw [ports] at physical
+  exact physical
+
+def latePart0 : List (List Nat) := [[12,10,5,6,2,9],[12,10,5,6,4,0],[12,10,5,6,4,1],[12,10,5,6,4,2],[12,10,5,6,4,3],[12,10,5,6,4,4],[12,10,5,6,4,5],[12,10,5,6,4,6]]
+
+private theorem checkedLatePart0 :
+    latePart0.all (fun q => decide (cyclicPrefixChainB 20 53 q = false)) = true := by
+  decide +kernel
+
+def latePart1 : List (List Nat) := [[12,10,5,6,4,7],[12,10,5,6,4,8],[12,10,5,6,4,9],[12,10,5,6,5,8],[12,10,5,6,5,9],[12,10,5,6,5,10],[12,10,5,6,5,11]]
+
+private theorem checkedLatePart1 :
+    latePart1.all (fun q => decide (cyclicPrefixChainB 20 53 q = false)) = true := by
+  decide +kernel
+
+def at53 : List (List Nat) := latePart0 ++ latePart1
+
+theorem allLate :
+    at53.all (fun q => decide (cyclicPrefixChainB 20 53 q = false)) = true := by
+  simp only [at53, List.all_append, checkedLatePart0, checkedLatePart1, Bool.and_true]
+
+theorem covered_chain_false (q : List Nat) (hq : q ∈ at53) :
+    cyclicPrefixChainB 20 53 q = false := by
+  exact of_decide_eq_true (List.all_eq_true.mp allLate q hq)
+
+theorem caps_late_impossible (width : Nat) (rows : List (List Nat))
+    (hc : capsB width rows = true) (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160)
+    (hw6 : 6 ≤ width) (hcover : (rows.getD (b+53) []).take 6 ∈ at53) : False := by
+  have ht : b+53 < 240 := by rcases hb with rfl | rfl | rfl <;> decide
+  have room : movingCount 20 (b+53) < 6 := by
+    rcases hb with rfl | rfl | rfl <;> decide
+  have physical := caps_cyclic_prefix_chain width rows hc 20 (b+53) 6 ht hw6 room
+  have ports (q : List Nat) :
+      cyclicPrefixChainB 20 (b+53) q = cyclicPrefixChainB 20 53 q := by
+    rcases hb with rfl | rfl | rfl
+    · rfl
+    · exact cyclicPrefixChainB_add80 20 53 q (by decide)
+    · exact cyclicPrefixChainB_add160 20 53 q (by decide)
+  rw [ports] at physical
+  have impossible := covered_chain_false _ hcover
+  rw [impossible] at physical
+  cases physical
+
+#print axioms caps_fifth_necessary
+#print axioms allLate
+#print axioms covered_chain_false
+#print axioms caps_late_impossible
+end W20ScalarT240.Terminal20TwelfthSixBoundary
