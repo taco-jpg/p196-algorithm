@@ -2,6 +2,7 @@ import P196.Direct196Overflow.AZeroFourteenPrefixRoom
 
 open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
 open Direct196Overflow.AZeroFourteenPrefixRoom
+open Direct196Overflow
 set_option autoImplicit false
 set_option Elab.async false
 

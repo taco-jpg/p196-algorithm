@@ -1,6 +1,7 @@
-name: Direct196 post36 stage1 reuse four original contracts
+name: Direct196 post36 stage1 resume NineRun final audit
 on:
-  workflow_dispatch:
+  push:
+    branches: [research/direct196-a-suffix-outputs5-5c8c105226cc]
 permissions:
   contents: read
   actions: read
@@ -13,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       LEAN_NUM_THREADS: "1"
-      PINS_SHA256: 135559b2e47ceb9b7158c69641afc94d108aba872f80c41d72aa1e446e6c56a2
+      PINS_SHA256: 6feb7361e6ee3e53ffea2508bf03cf55e66d85c9dbbfeb8b5ff246f46b30a870
       CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1
       OLD_CONTROL: calculation/direct196_odd_overflow_5c8c/isolated/post17
     steps:
@@ -59,6 +60,7 @@ jobs:
           python3 -B "$CONTROL/test_inputs.py"
           python3 -B "$CONTROL/test_full_high_original.py"
           python3 -B "$CONTROL/test_resume_four.py"
+          python3 -B "$CONTROL/test_resume_nine_run_partial.py"
       - name: Run unchanged protected source and registry rules only
         timeout-minutes: 3
         shell: bash
@@ -92,7 +94,7 @@ jobs:
           ulimit -t 300
           ulimit -c 0
           python3 -B "$CONTROL/prepare.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-intake.log"
-      - name: Authenticate four original contracts without repeating proof actions
+      - name: Authenticate four complete originals and three original NineRun phases
         timeout-minutes: 5
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -102,7 +104,7 @@ jobs:
           ulimit -v 2097152
           ulimit -t 300
           ulimit -c 0
-          python3 -B "$CONTROL/resume_four.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-four.log"
+          python3 -B "$CONTROL/resume_nine_run_partial.py" --policy "$CONTROL/policy.json" --out "$RUNNER_TEMP/post36-stage1-isolated" 2>&1 | tee "$RUNNER_TEMP/post36-stage1-original-four-and-partial.log"
       - name: Install the original pinned Lean release
         timeout-minutes: 8
         shell: bash
@@ -173,7 +175,7 @@ jobs:
           finally:
               (out/"runtime.json").write_text(json.dumps(record,indent=2)+"\n")
           PY
-      - name: Reuse four originals and verify only 34 remaining source modules
+      - name: Run only the pending NineRun full audit and 33 remaining native targets
         timeout-minutes: 25
         shell: bash
         run: |
@@ -197,8 +199,9 @@ jobs:
           assert r["schema"]=="p196.post36.stage1-isolated-execution.v1"
           assert r["status"]=="ISOLATED_ACCEPTANCE"
           assert r["completed_targets"]==p["target_order"] and len(r["targets"])==38
-          assert r["fresh_native_targets"]==34 and r["reused_native_targets"]==4
-          assert r["fresh_native_modules"]==p["target_order"][4:] and r["reused_native_modules"]==p["target_order"][:4]
+          assert r["fresh_native_targets"]==33 and r["reused_native_targets"]==4 and r["partial_native_targets"]==1
+          assert r["fresh_native_modules"]==p["target_order"][5:] and r["reused_native_modules"]==p["target_order"][:4]
+          assert r["reused_partial_native_modules"]==r["partial_full_audit_completed_modules"]==[p["target_order"][4]]
           assert r["fresh_full_type_audit_count"]==34 and r["reused_full_type_audit_count"]==4
           assert r["new_mathematical_module_count"]==38 and r["new_mathematical_endpoint_count"]==92
           assert r["cumulative_source_successor_count"]==0 and r["retained_previous_endpoint_count"]==0
@@ -227,6 +230,13 @@ jobs:
           assert not r["accepted_dependency_compilation"] and not r["accepted_dependency_replay"]
           assert not r["native_ledger_entries_created"]
           assert r["original_completed_actions_reused"]==16 and r["original_actions_repeated"]==0
+          assert r["original_partial_actions_reused"]==3 and r["fresh_action_count"]==133
+          partial=json.loads((out/"partial_resume/receipt.json").read_bytes())
+          assert partial["module"]==p["target_order"][4] and partial["original_successful_actions"]==3
+          assert not partial["full_type_contract_complete"] and not partial["new_mathematical_acceptance_claimed"]
+          assert partial["successful_actions_repeated"]==0 and partial["Lean_invocations"]==0
+          assert partial["object_sha256"]==r["targets"][p["target_order"][4]]["object_sha256"]
+          assert r["targets"][p["target_order"][4]]["reused_partial_phase_origin"]["successful_original_actions_reused"]==3
           staged=json.loads((out/"complete_resume/receipt.json").read_bytes())
           assert staged["modules"]==p["target_order"][:4]
           assert staged["original_completed_actions"]==16 and staged["current_accepted_dependency_count"]==323
@@ -241,8 +251,9 @@ jobs:
              "new_mathematical_endpoints":92,"cumulative_source_successors":0,"retained_assertions":0,
              "context_revalidation_modules":0,"context_revalidation_endpoints":0,
              "native_targets":38,"full_type_audits":38,"support_import_audits":0,
-             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":34,
-             "reused_native_targets":4,"original_completed_actions_reused":16,"original_input_actions_repeated":0,
+             "endpoint_count":92,"accepted_inputs":323,"fresh_native_targets":33,"partial_native_targets":1,
+             "reused_native_targets":4,"original_completed_actions_reused":16,"original_partial_actions_reused":3,
+             "fresh_action_count":133,"original_input_actions_repeated":0,
              "canonical_full_gate_pass":False,"p196_status":"UNDECIDED"},sort_keys=True))
           PY
       - name: Preserve all original inputs new objects logs and partial receipts
@@ -257,7 +268,7 @@ jobs:
             ${{ runner.temp }}/post36-stage1-rules.log
             ${{ runner.temp }}/post36-stage1-intake.log
             ${{ runner.temp }}/post36-stage1-original-inputs.log
-            ${{ runner.temp }}/post36-stage1-original-four.log
+            ${{ runner.temp }}/post36-stage1-original-four-and-partial.log
             ${{ runner.temp }}/post36-stage1-proof.log
           include-hidden-files: true
           if-no-files-found: error

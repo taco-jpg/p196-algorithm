@@ -2,6 +2,8 @@ import P196.Direct196Overflow.AZeroZeroOneNineRun
 
 open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
 open Direct196Overflow.AZeroZeroOneNineRun
+open Direct196Overflow.AZeroZeroOneNineTail (ZeroOneTail)
+open Direct196Overflow.AZeroAbsorbingHigh (HighTrapped)
 set_option autoImplicit false
 set_option Elab.async false
 

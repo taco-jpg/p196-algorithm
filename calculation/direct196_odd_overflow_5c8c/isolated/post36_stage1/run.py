@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reuse four original contracts and verify only 34 remaining source modules."""
+"""Reuse four contracts and three original NineRun phases; finish only pending actions."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -52,14 +52,15 @@ def main():
     provenance = importlib.util.module_from_spec(provenance_spec)
     provenance_spec.loader.exec_module(provenance)
     accepted, provenance_counts = provenance.validate_prepared_inputs(root, out, policy)
-    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_four.py"
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_nine_run_partial.py"
     require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
-            "pinned original-four contract validator")
-    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_four", resume_path)
+            "pinned original-four and partial-phase validator")
+    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_partial", resume_path)
     resume = importlib.util.module_from_spec(resume_spec)
     resume_spec.loader.exec_module(resume)
     reused = list(resume.MODULES)
     reused_leaves = resume.validate_staged(root, out, policy)
+    partial_native = resume.validate_partial_staged(root, out, policy, reused_leaves)
     require(reused == policy["target_order"][:4] and list(reused_leaves) == reused,
             "exact first four original contracts")
     compiler, checker = Path(args.compiler).resolve(), Path(args.checker).resolve()
@@ -88,7 +89,7 @@ def main():
         fixed_files[root / target["audit_file"]] = target["audit_sha256"]
     fixed_files.update({root / rel: wanted for rel,wanted in policy["protected_sha256"].items()})
     fixed_files.update(provenance.fixed_inputs(out))
-    fixed_files.update(resume.fixed_inputs(out))
+    fixed_files.update(resume.fixed_inputs(root, out))
     env = dict(os.environ)
     for key in list(env):
         if key.startswith(("GIT_","ACTIONS_")) or key in ("GITHUB_TOKEN","GH_TOKEN",
@@ -102,6 +103,7 @@ def main():
     ready = dict(accepted)
     for name in reused:
         ready[name] = dict(targets[name], object_sha256=completed[name])
+    completed[resume.PARTIAL_MODULE] = partial_native["object_sha256"]
     record = {"schema":"p196.post36.stage1-isolated-execution.v1","status":"running",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
@@ -115,6 +117,15 @@ def main():
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"]}
     record["original_completed_actions_reused"] = 16
+    record["original_partial_actions_reused"] = 3
+    record["reused_partial_native_modules"] = [resume.PARTIAL_MODULE]
+    record["partial_full_audit_completed_modules"] = []
+    record["reused_partial_phase_origin"] = {
+        "source_commit":policy["resume_nine_run_partial"]["original"]["source_commit"],
+        "run_id":policy["resume_nine_run_partial"]["original"]["run_id"],
+        "job_id":policy["resume_nine_run_partial"]["original"]["job_id"],
+        "target_receipt_sha256":policy["resume_nine_run_partial"]["files"][resume.NODE + "target-0.json"]["sha256"],
+        "original_successful_actions":3, "original_full_type_audit_passed":False}
     record["original_actions_repeated"] = 0
     record["reused_contract_origins"] = {}
     for name in reused:
@@ -177,8 +188,14 @@ def main():
             local_receipt = node / "execution.json"
             generated = {}
             config = {"modules":ready,"targets":{name:b},"target_order":[name]}
-            utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,
-                local,generated,lambda:check_inputs(generated),execute=execute)
+            if name == resume.PARTIAL_MODULE:
+                local = resume.reuse_partial_local(out, node, policy, partial_native)
+                generated[name] = partial_native["object_sha256"]
+                atomic(local_receipt, local)
+                check_inputs(generated)
+            else:
+                utility.run_targets(config,node,payload,compiler,checker,env,local_receipt,
+                    local,generated,lambda:check_inputs(generated),execute=execute)
             require(local["completed_targets"] == [name] and
                     local["targets"][name]["status"] == "passed", "existing three-action gate")
             audit = out / "audits" / (name.rsplit(".",1)[1] + ".lean")
@@ -198,7 +215,10 @@ def main():
             local["status"] = "ISOLATED_ACCEPTANCE"
             atomic(local_receipt,local)
             record["completed_targets"].append(name)
-            record["fresh_native_modules"].append(name)
+            if name == resume.PARTIAL_MODULE:
+                record["partial_full_audit_completed_modules"].append(name)
+            else:
+                record["fresh_native_modules"].append(name)
             record["completed_full_type_audits"].append(name)
             record["targets"][name] = {"status":"ISOLATED_ACCEPTANCE",
                 "verification_role":b["verification_role"],
@@ -210,6 +230,8 @@ def main():
                 "full_type_audit_sha256":b["audit_sha256"],
                 "receipt":local_receipt.relative_to(out).as_posix(),
                 "receipt_sha256":digest(local_receipt)}
+            if name == resume.PARTIAL_MODULE:
+                record["targets"][name]["reused_partial_phase_origin"] = local["partial_phase_origin"]
             atomic(receipt,record)
         check_inputs({})
         require(digest(out/"original_post17/original/dependencies.zip") ==
@@ -217,9 +239,13 @@ def main():
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
                 record["reused_native_modules"] == reused and
-                record["fresh_native_modules"] == order[4:], "all thirty-eight original or fresh complete source contracts")
+                record["reused_partial_native_modules"] == [order[4]] and
+                record["partial_full_audit_completed_modules"] == [order[4]] and
+                record["fresh_native_modules"] == order[5:], "all thirty-eight original, completed-partial or fresh contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 34
+        record["fresh_native_targets"] = 33
+        record["partial_native_targets"] = 1
+        record["fresh_action_count"] = 133
         record["reused_native_targets"] = 4
         record["fresh_full_type_audit_count"] = 34
         record["reused_full_type_audit_count"] = 4

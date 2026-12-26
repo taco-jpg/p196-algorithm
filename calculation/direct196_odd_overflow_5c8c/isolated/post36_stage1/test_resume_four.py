@@ -13,7 +13,7 @@ spec.loader.exec_module(resume)
 class CompleteContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        cls.policy = json.loads((ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post36_stage1_gate4/policy.original.json").read_bytes())
         cls.records = {}
         for name, pin in cls.policy["resume_four"]["files"].items():
             if name.endswith(".json"):
