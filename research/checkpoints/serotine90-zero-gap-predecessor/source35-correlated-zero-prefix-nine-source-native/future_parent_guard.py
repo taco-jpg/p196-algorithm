@@ -15,7 +15,7 @@ import sys
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
 INPUTS_BLOB = "8c6d600ce30f54608c1a2b3af48bc13d39bec432"
-SPEC_BLOB = "10464b7ab31c31e256188b1e6b043b4cbefb9d80"
+SPEC_BLOB = "fdaef52c8af271f0ea51bc875c224e7d86dfef47"
 _path = _PACKET / "input_primitives.py"
 assert _path.is_file() and not _path.is_symlink()
 _raw = _path.read_bytes()

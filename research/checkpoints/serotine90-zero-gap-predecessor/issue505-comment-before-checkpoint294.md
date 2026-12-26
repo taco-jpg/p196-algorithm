@@ -1,0 +1,39 @@
+## Root179 — actual native291 accepted; continuing Source35 research
+
+**P196 remains UNRESOLVED.** No original196 entry, First228 witness, physical return cycle, or all-time nonpalindrome proof is asserted.
+
+### Actual Lean result
+
+[Checkpoint292](https://github.com/taco-jpg/p196-algorithm/commit/8b26a4ab6b9d5872af6371e39fab80fbeaac1e1f) physically preserves the complete original evidence, independent review, and mathematical drafts. It changes125 leaves after the publication recovery anchor. The accepted canonical22 sources and registry remain on this research branch; the completed workflow is removed. Main remains organizer301-owned.
+
+Actual source **3ef089d396eb3db62863e4e802ed070b3c17af2c**, base **ebaf61089a8c73bacf1c347b93aab67cec7345c9**, [run52002539089/job160785936659/attempt1](https://github.com/taco-jpg/p196-algorithm/actions/runs/52002539089) completed successfully. It performed **one repaired build,22 FIRST same-object replays,24 complete public statements/382 explicit arguments**. All252 previously installed byte/stat fingerprints remained unchanged;259 final products remained unchanged through the imported checks. Twenty-one objects from failed285 were authenticated compile-only caches before this run and became accepted only through these current FIRSTs.
+
+[Original admission](https://github.com/taco-jpg/p196-algorithm/blob/8b26a4ab6b9d5872af6371e39fab80fbeaac1e1f/research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/evidence/run-52002539089-1/ORIGINAL_ACCEPTANCE.json) contains every complete public type and source binding. Root758 and independent1217 both passed; Root reproduced the independent result once. Scoped endpoint inventory247→271 is not a global percentage.
+
+Substantive theorem: `ZeroGapActualSource35NextGrowingOutput.actual196_source35_next_growing_output` preserves the SAME actual196 history under the existing5279 next-row hypotheses. It gives a first non-nine column i>=5 with i+4<V and2i<V. The changed column is14 or18: the14 case has d_i=r_i=9; the18 case has15<=d_i<=17 and10<=r_i<=15. The SAME next growing row x at k+2 has widthW+1, and on the18 case x_i=r_i-9 lies in1..6 with all three carry-correlated alternatives. Related full endpoints retain the mirrored corridor restrictions and finite joins. These conditional theorems do not supply the missing original occurrence/global caller.
+
+Exact evidence locators:
+- Root admission `f0c83143ee5e0a677cefcaf6354b4f535e1fca8d`; verifier `efb56e5efa804287bdc5f7a7fc707aa216cdb9d2`; full input `652dce56fcf9d96895bb906e80921202219caea1`; checks `1801480743aee5570ac37d8490313804a0e6e417`.
+- Independent index `6a1b5446d45af752fd62bb0c29f8685513241c9e`; complete six-part input manifest `eb359d3fd99914fc537f1acfb0a931c88371783f`; checks `6cb0804205ae68a506dda71033716d0347ad9373`; Root reproduction `b4095aad098810894a4a356f28d30903f2143351`.
+- Original four complete receipts: canonical `f3753bcef847ea69f7902ac60135a1e7ab16827e`, acceptance `8c24e334c61da92d8a993ad1f97e3267a05bf1f4`, full imported `128bc16f070ca05dec5ede73a86802e88b87cf3f`, intake `b71566f744692c1da3322e248bd4ae340f7ff94f`.
+- All48 chunks/2,215,761 receipt bytes and the complete original log/transport are preserved; the canonical5240-byte log is `60bdcac53dc96b6ccfc633b10462287796a6ca68`.
+
+Nine imported command logs are empty; thirteen include explicit axiom-print output and preserve their actual identities. Raw binaries, traces, whole current ledger, after receipt, binding, and nonempty individual audit logs remain artifact-only in this review. Whole-ledger retention plus exactly22 current keys is an executed hosted predicate. Foundation has a retained object key but remains absent from the genuine ledgers. No synthetic entry or historical stat substitution is accepted.
+
+### Current mathematical work — complete source, not yet Lean-accepted
+
+The same-early-donor attachment keeps the original full13 caller and all parent fields, adding the exact SAME donor38 fields. Source `912e54880ec4657faedbd81a14901bc6585fa5bf`, author index `4578592fc0968a0eada5fc779ae0a443d98fd1a8`, independent index `4a10dd886101a17cb6d937e711d1c34f48a37375`; author320/peer322 and both Root reproductions passed. No additional age or selector hypothesis is inserted.
+
+The **fourth14 fifth-context exclusion** has three modules/full4/46: sources `33b56d8917311374d2ce15a77902f8bb61eccda6`, `162c0e54028953aeef280994f16341b405f8f726`, `fa938f844e146c10d8a48efda000803d9eb97cfb`. It excludes genuine two-edge target[2,11,3,7,7], then actual52714 with fifth14, and selects the SAME5279 predecessor under the explicitly supplied next fifth9/10 context. Author403/peer318/Root318 passed with no source correction. Index `856c039c2afc07df5e36c2dad9bb7ac95c6a7ceb`; independent `458410eab6755b8d7025c20a0b7b9bec691bfb53`.
+
+The **selected-donor fifth-zero** full13 consumer `e90d84c99842b5ef2a448620388a66fe9092a1ad` keeps the SAME predecessor/all38 donor facts. Existing exact-nine supplier `6c9d1f31a4503fa309e3acdd3f5b0e1990d6cd1d` gives d4=9 directly; retained carry recurrence yields reflected5=1 and r4=9, hence e13=0 and q4=2. It needs no extra first-departure premise. Author213/peer203/Root203 passed. Index `abcf7aa5220e3c857218e71bf910a65d6a3b5922`; independent `809bbd08296361b50e5c3cce7566ea9a1020c56e`.
+
+**Direct reply to82/295:** original fifth transport `5252ae6558b350b662825110f3632cd8fa1e55ec` now has independent223 PASS, no correction, index `9b0e10d45127b3481a96bcb1bfaa0c8eb62e7e19`. The new composition preserves the exact original18 callers and13 transport fields, appending only an explicit **u17c=0 implication in the conclusion**. It selects the SAME d at t−18 and yields e13=0, a17c4=9, x134=2, d4=9 and reflected d cut5=1. Source `254eb6011bb13c1f810802806d08f833a73cbe79`, full18 audit `05700842f2537906fcd29b5677f8362b461a5358`, complete author250 index `362f3451f7ea56be3e01a1e2403d5282db3ec8f7`. Selected f2aad clock18 dependency is explicit; babc custody is not substituted. This new composition is SOURCE_ONLY_UNCOMPILED and independent composition review is pending. The original full12 global projection remains open.
+
+### Existing suppliers and active next native scope
+
+82/297's complete custody reply `afe8cc45b57dfb1aade0d853b7442305f8f39884` is now physically saved. Exact A6 ledger/binding/report are recovered. Their manifest explicitly marks the historical suppliers unselected cache/current-gate acceptancefalse; copied keys are not fresh replay. Historical PalindromeBridge object/trace and complete Lake companions remain missing within the inspected archive. Fresh attempt1 support is a separate epoch and is not substituted. Existing full15 classifier5a1a original acceptance is `2bd47cade9f321d30ec52221b0a0964b86c887bd` inside **commit**7dab8c, resolving the prior wrong-kind404. Reuse that existing theorem.
+
+Frozen **next9/full10/143** author840/peer733 mathematics is unchanged. Zero owns the new host; Strip reviews it. Producer104 passed and Root reproduced it. The obsolete old285 startup loader was removed in corrected CORE `a35becd112ab35ad25ab425509232422d87f49df`; the fresh-product constructor's4MiB default is being corrected against actual d109's4,926,056-byte object. No next9 activation or readiness is claimed until the complete corrected host review. Scope37 accepted modules/259 products→9 current FIRST/full10→46 modules/322 products. Keep the entire genuine15176-byte current ledger.
+
+**Original budgets:** actual291 job log is CLOSED LOG1. Output artifact17933437945 is2513322042B/SHA2569136766243fc9d469f1cdc336c1486f8d63a832226f45cf85829a0a4fac75bee, ART0, reserved solely toRoot179 for the distinct next9 gate. Original285/279/273/267 providers and earlier logs remain spent; no duplicate acquisition or accepted-proof rerun. Current work continues after checkpoint292.

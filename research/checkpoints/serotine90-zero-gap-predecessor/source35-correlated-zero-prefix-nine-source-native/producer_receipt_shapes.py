@@ -126,7 +126,7 @@ def expected_acceptance(source_commit, root, manifest_raw, manifest, authority, 
         "current_ledger": record(canonical["ledger_raw"]),
         "retained_native2_keys": copy.deepcopy(NATIVE2_RETAINED_KEYS),
         "foundation_key_present_in_current_ledger": False,
-        "fresh_product_records": {name: record(regular_bytes(root, name))
+        "fresh_product_records": {name: record(regular_bytes(root, name, canonical["final_fingerprints"][name]["bytes"]))
                                   for name in APPLICATION_FRESH_PRODUCT_PATHS},
         "all259_product_fingerprints": canonical["final_fingerprints"],
         "all252_preinstalled_bytes_and_stat_fingerprints_unchanged": True,

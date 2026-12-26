@@ -1,31 +1,27 @@
-# Checkpoint292 — actual native291 accepted; research continues
+# P196 checkpoint294: current continuation
 
-P196 is UNRESOLVED. The original196 entry, First228 witness, physical return cycle and all-time nonpalindrome statement are not proved.
+P196 remains unresolved. This checkpoint contains actual mathematical sources and complete source-review evidence. It does not claim acceptance for any uncompiled new module.
 
-## Established current result
+## Accepted basis
 
-Actual source3ef089d396eb3db62863e4e802ed070b3c17af2c, sole base clean290 ebaf61089a8c73bacf1c347b93aab67cec7345c9, run52002539089/job160785936659/attempt1 succeeded. One repaired build,22 FIRST same-object replays,24 full public statements and382 explicit arguments passed. Root758 and independent1217 were reproduced from saved complete original evidence. Scoped accepted endpoints247→271; this is a local inventory, not global progress percentage.
+Native291 at source commit3ef089d396eb3db62863e4e802ed070b3c17af2c passed22 builds/FIRST replays and24 full endpoints/382 arguments. Root758 and independent1217 accepted its original evidence. Admission f0c83143ee5e0a677cefcaf6354b4f535e1fca8d is physically saved in checkpoint2928b26a4ab6b9d5872af6371e39fab80fbeaac1e1f. The scoped accepted endpoint inventory is271. This is not a global proof of196.
 
-The actual Source35 row with column-sum prefix5279 and its retained next-row hypotheses has a finite first departure at i>=5 with i+4<V and2i<V. Its first changed column is14 or18, with the exact downstream bounds and next-growing output in the full literal statements. All SAME-history witnesses are retained.
+## Immediate native operation
 
-Root admission f0c83143ee5e0a677cefcaf6354b4f535e1fca8d and complete raw receipts are in research/checkpoints/serotine90-zero-gap-predecessor/source35-corridor-twenty-two-source-native/evidence/run-52002539089-1. Canonical22 sources and their registry remain on this research branch. The finished active workflow is removed to prevent repetition. No canonical mathematics or proof controller was changed during this checkpoint.
+The complete next9 host is frozen at author index80cbff81f50109fb9e671057135db5d141ce3ee7 and sole independent indexc380676bab6c6604bfdf52322c9156236ad4095e. Root reproduced author2783 and peer882 byte-exactly. Both genuine source defects were repaired: obsolete startup loader and the historical product constructor's text-size default. All20 runtime files, complete89-stage inverses,35 component pairs,123 required paths and15 optional ancestor instruction paths are preserved.
 
-## Original custody
+The manifest a9ad185326f2e6f2f5f96ca14134ed01e9e236b6 remains base_commit:null in this clean checkpoint. Bind only that field to the actual published clean checkpoint commit, preserve every other byte, then activate exactly12 listed paths:9 canonical sources,1 registry,1 bound manifest,1 workflow. No donor source is added to this gate. New scope9 modules,10 full endpoints,143 explicit arguments; retained37 modules/259 products, final46/322. Parent artifact17933437945 is still ART0 reserved solely toRoot179, unless a later activation/acquisition journal proves it spent. Original291 LOG1 is closed; all older original logs/artifacts remain closed. Never infer actual native success from these source reviews.
 
-Original291 log is CLOSED after one intake. Current output artifact17933437945 is2513322042 bytes, SHA2569136766243fc9d469f1cdc336c1486f8d63a832226f45cf85829a0a4fac75bee, still ART0 and Root179-owned for the separately reviewed next9. Original285 was acquired once at291 step7 and is spent; inner279 remains nested. Do not refetch any closed original. Four original raw receipts were recovered from48 chunks; complete original log/transport and parser are saved. Nine imported logs are empty; thirteen contain explicit axiom-print output and retain their original identities. Raw ledger/products/current binding/after/nonempty per-audit logs remain artifact-only; neither root nor peer claims an independent byte download of them.
+## Mathematical work continuing
 
-## Complete mathematical drafts, uncompiled
+The full18 guarded fifth-zero caller254eb has author250 and independentRoot164 with all38 old donor facts and all13 prior transport terms retained. The separate full13 selected sixth correlation bb048 has author264 and independentRoot181; it keeps the historical babc graph. The new original18 sixth/fixed-departure consumer e725e8 retains the f2aad graph, all14 parent terms and the same d. Under the existing u17c=0 implication it forces d5=15, low/high6=(1,f13), and accepted first departure i=5 with v5=18. Its earlier c356 comment typo is preserved only as history in the complete inverse; public type and proof bytes are unchanged by the repair. Its source/native status is explicit in STATE and the complete packet.
 
-The same-early-donor full13 packet320/322 is preserved in clean290; Root reproductions are now committed. Fourth14 fifth-context exclusion3/full4/46 has author403/peer318 and Root318, index856c039c2afc07df5e36c2dad9bb7ac95c6a7ceb. Selected-donor fifth-zero full13 has author213/peer203 and Root203, indexabcf7aa5220e3c857218e71bf910a65d6a3b5922. It reuses the existing exact-nine supplier directly; no extra first-departure premise is needed.
+The original18 compile union has25 modules/37 imports. Fifteen sources/products already match291. Six required modules remain source-only, giving8 full endpoints/110 arguments; four other required suppliers have historical mathematical acceptance. Exact PrefixInverse/ActualPrefix .olean and trace bytes are held; PalindromeBridge and TenFour .olean bytes are being located in existing custody. No historical A6/trace-null receipt is a current seven-product Lake admission. P196Research82 is absent from the existing Lake library globs, so zero_gap_review is preparing a separately reviewed standalone compile/import route with explicit custody, without altering lakefile or relabelling established proofs as new results.
 
-Manager82/295 original transport5252 is under independent source review. The exact original18 guarded consumer source254eb6011bb13c1f810802806d08f833a73cbe79/full18 audit05700842f2537906fcd29b5677f8362b461a5358 is saved here while its full packet seals. It preserves all original callers and appends u17c=0 implication; the original12 global projection remains open. Its selected f2aad dependency is explicitly different from babc's stronger age premise.
+Manager82/295 owns u0 and the w0/v1 corridor;296 owns the all-four-parent attachment. Their u<=v packet1367d has independentRoot134. Their new u0 source3469ce/completea73ba6 has author426; Root review is active. Its late110 premise remains explicit; optional application to the standalone18 caller has19 arguments. No w1 selection or original12 entry is established.
 
-## Active next9 construction
+## Ownership and recovery
 
-Frozen mathematical9/full10/143 packets840/733 remain unchanged. Zero owns the complete host; Strip independently reviews it. Template index0947b45843b63a4181c748cd00c72b309f9b58cf and producer104 are preserved. Draft CORE a71a615 still has an obsolete285 helper-loader block identified by Strip; Zero must delete it and propagate exact pins before complete review. Scope37 accepted modules/259 products→new9 FIRST/full10/143→46 modules/322 products. Entire genuine current15176-byte ledger must be retained; Foundation remains absent. Future base/source/run/job identities remain unset until actual creation. No draft readiness or native acceptance is inferred.
+Root179 owns this research branch and the next9 intake. Organizer301 owns main. Current_Gaps continues original18 physical correlations; Strip independently reviews the selected original18 source; Zero handles the precise standalone native dependency route. Keep active Serotine task fences current and read new messages from the saved cursor before changing assignments. A result is established only after actual Lean verification and accurate full statement audit. Source reviews, bounded cell checks and compilation plans are never native acceptance.
 
-## Supplier and coordination boundary
-
-Manager82's complete bounded custody reply afe8cc45b57dfb1aade0d853b7442305f8f39884 is saved. A6's historical suppliers are explicitly unselected caches, not fresh acceptance; missing companion sets are not invented. Existing classifier5a1a original acceptance is blob2bd47cade9f321d30ec52221b0a0964b86c887bd inside commit7dab8c. Reuse its full15 statement; no duplicate ancestry reconstruction.
-
-Issue505 comment8070813629 is the owned coordination thread. Main is organizer301-owned. All21 current leases are recorded in STATE.json with their actual fences. Continue substantive work after this checkpoint.
+The previous292 publication required a contents-API anchor after detached-object ref failures; no history was rewritten. For any unknown mutation result inspect the actual fresh ref before retrying. Preserve exact source/proof work in the repository at substantive checkpoints and continue research immediately.
