@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const root=process.argv[2],output=process.argv[3];
+if(!root||!output)throw new Error('Usage: node REPRODUCE_REVIEW.cjs PACKET OUTPUT');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const recipe=JSON.parse(read('INDEPENDENT_DATA_INPUTS.json'));
+const H=Function(read(recipe.hash_helper)+'\nreturn {utf8,fingerprint,canon};')();
+const verify=Function(read(recipe.checker)+'\nreturn verifyThirteenthReflexivitySource;')();
+const files={},prior={};
+for(const p of recipe.input.files.paths)files[p]=read(p);
+for(const p of recipe.input.prior.paths)prior[p]=read(path.posix.join(recipe.input.prior.base,p));
+const I={files,prior,admission_text:read(recipe.input.admission_text),git:JSON.parse(read(recipe.input.git))};
+const result=verify(I,H),text=JSON.stringify(result,null,2)+'\n';
+if(result.status!=='PASS'||result.check_count!==recipe.expected_check_count||result.failed.length)throw new Error('Independent DATA verification failed');
+if(text!==read(recipe.report))throw new Error('Whole saved report differs');
+if(fs.existsSync(output)&&fs.readFileSync(output,'utf8')!==text)throw new Error('Existing output differs; preserved');
+if(!fs.existsSync(output))fs.writeFileSync(output,text);
+process.stdout.write(JSON.stringify({status:result.status,check_count:result.check_count,failed:result.failed,whole_report_equal:true})+'\n');
