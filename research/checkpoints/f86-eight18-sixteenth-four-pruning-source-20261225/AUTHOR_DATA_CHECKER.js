@@ -26,6 +26,7 @@ function verifySixteenthFourPruning(F,reuse,H){
  ck("exact_three_adaptations",comp.adapted_proofs.length===3);
  for(const x of comp.adapted_proofs){ck("adapted_current:"+x.name,s.slice(x.current_offset,x.current_offset+x.current_body.length)===x.current_body&&id(x.current_body,x.current_identity));ck("adapted_origin:"+x.name,F[x.origin_file].slice(x.original_offset,x.original_offset+x.original_body.length)===x.original_body&&id(x.original_body,x.original_identity));}
  const I=J("INPUT_BINDINGS.json"),OI=J("reference/sixteenth_first_cases/INPUT_BINDINGS.json"),C=J("EXACT_SOURCE_CLOSURE.json");
+ ck("historical_fifteenth_review_path_present",typeof F[I.historical_fifteenth_source_review]==="string");
  for(const k of ["accepted_records","accepted_provider_maps","original45_spec"])ck("unchanged_accepted_authority:"+k,same(I[k],OI[k]));
  ck("scope_47_8_1",I.accepted_inputs===47&&I.pending_inputs===8&&I.new_modules===1&&I.endpoints===1&&I.accepted_records.length===47);
  ck("closure_56_92_5",Object.keys(C.graph).length===56&&C.edges.filter(e=>e.kind==="project").length===92&&C.edges.filter(e=>e.kind==="standard").length===5);
