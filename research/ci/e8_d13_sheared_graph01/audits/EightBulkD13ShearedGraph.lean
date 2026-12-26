@@ -1,0 +1,5 @@
+import P196.NeutralNineCap.EightBulkD13ShearedGraph
+
+#print axioms NeutralNineCap.EightBulkD13ShearedGraph.one_cell_shear_edge_iff
+#print axioms NeutralNineCap.EightBulkD13ShearedGraph.odd_actual_scan_obstruction
+#print axioms NeutralNineCap.EightBulkD13ShearedGraph.even_actual_scan_lift
