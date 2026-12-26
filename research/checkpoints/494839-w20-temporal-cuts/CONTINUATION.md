@@ -1,18 +1,19 @@
-# P196 checkpoint143
+# Checkpoint144: incoming21 coupling and exact finite45 continuation
 
-Snapshot 2026-12-26 14:34:57 UTC. Parent f535429ab458e07b61c7dd80430feaf4e4a74fb3. P196/ordinary196/wholeW20/originalN12 remain unresolved.
-
-Read CURRENT_STATE, MATH_RESULTS, RUNTIME and PACKET_ALIASES. 2961 exact aliases, 132 work records, five unchanged parent-document references.
+P196, ordinary196, whole W20 cap and originalN12 remain unresolved.
 
 ## New mathematics
-Three-row source peers closed: two-row d021 peerf210, cellaf730 peer7935, actualc8f peerda7b. All NOT_INVOKED. The actual source retains SAME Q/R/S, actual carries and k-advance depth.
 
-Three-row saved-DAG filter executed once:595→579 future and158→157incoming;31triples unchanged. Sole incoming exclusion(10,1,2,7). One-root selector4987420b has2343 stage/carry nodes,5604 edges; branchA empty45, branchB45/47/49/51/53 nodes166/184/221/165/0. Finite34 indexf998ecba,166closedparts18prints saved. Generic two-step773aaaef is complete source/peer pending. Frontier composes actual original15 wrapper. Only unconditional terminalProfile45..53 andpairDomain53 are added to prior restrictionGuard; no A-only guard. Accepted original Terminal53 custody eed600 is reused.
+The retained 579-root future graph has 157 incoming-compatible quads before retaining the actual phase21 carry. A new, disjoint 13,718-case preimage query (182 relevant exact partialRaw21 checks) reduces incoming quads to156, keeping31 triples. The only new exclusion is (10,1,6,9). Its unique phase21 preimage is [9,5,13,6,8,7,9,13,12,10,12,14], high carry0 and low carry1. The three-row boundary theorem removes its otherwise surviving future carry pattern. No old54,872-case incoming model was rerun.
 
-New four-row clock0/clock1/clock0 product has2560states/48640cells. It adds308 forbidden states to80 inherited; ALL308 have zero outgoing cells. Each six scalar contexts has2172 reachable states and same388 rejected states. Full graphcb48e28c,receipt36551fb9 saved. Finite21 source index659a4d3c has19 fixed-q certificates,23prints,32910bytes. No actual binding or saved-DAG filter yet. Source k=width requires explicit physical boundary treatment; do not silently add a width premise. All new source NOT_INVOKED.
+Preimage finite a446 and actual5424 are source-complete, NOT_INVOKED. The new finite26 certificate c225 contains485 carry nodes,45 closed partitions,12 two-step transports and13 axiom prints; it reaches empty45. Frontier is composing the original15 width12 wrapper. Phase27 is derived and phase36 fifth13 remains explicit. The finite statement uses the old restrictionGuard, not any A-only49/53 restriction.
 
-## Native
-Native103 run51946748830/job160609338954 remainsin_progress at14:30 with35fixturesPASS; subject outcomes unobserved, original endpoints0. Runtime sole owner. Std2 controllerf9f5/20fileindex2817 isfrozen,20fixturesplanned,scope2/0originals/2nodes/7prints, independent executable peer pending. Source2 peers closed; no activation at snapshot. Original139 andPhase27 custody closed; prior19 raw decode still mandatory. Remaining60 metadataunfrozen. Host probe unchanged/failed before processcreation.
+The four-row308 local obstruction removes1,188 saved local continuations but no root. Its stricter actual binding was not written; no whole-width12 four-row claim is made.
 
-## Continue
-Root owns four-row finite/application work andcomment8075880930. Frontier actualone-root composition; Semantic Std2 thenfinite34/two-step peers; Runtime native. Preserve failedparse/wrapperhistory and exact programs. No repeated models, original acquisitions or accepted proofs. Source-only .lean.txt stays outside verified build. Checkpoint is not an endpoint.
+## Formalization and native status
+
+Generic two-step773 has closed independent source/math/API review (373 checks). Finite34 and original15 one-root actual66900 remain NOT_INVOKED and are under independent review. Std2's original job51963935036 reports success in metadata; Runtime alone is retaining the exact original outputs before theorem acceptance. Native103 remains active. Do not append either scope or reacquire original endpoints. Phase27/139 original custody remains closed.
+
+## Exact recovery
+
+Read CURRENT_STATE.json and PACKET_ALIASES.json. Every newly named source, selector, mathematical data table and review is retained at its immutable byte pin. Incomplete source is in excluded checkpoint files. Do not rerun completed mathematical computations. Continue the actual finite26 wrapper and source reviews; use compiler findings to repair source. Checkpoint publication is not a stopping point.
