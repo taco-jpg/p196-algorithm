@@ -20,15 +20,15 @@ sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
 HELPER_BLOBS = {
     "check.py": "3666e09a18c3767836021d6e260d405121d98844",
-    "collect_evidence.py": "2e1fd257e0da6a51d5519657b34583d45ac217a3",
+    "collect_evidence.py": "5a3fe851b180f4d5cf19eb07fa151bc32839f350",
     "exact_nine_inputs.py": "d560bb52ebc6e6e7824bd1f8b976f836fa0b12c4",
-    "fetch_original273.py": "caf9b0fbc2126504cdffbcc1ffcb5a8272cf5670",
+    "fetch_original273.py": "246f9fad74a86638ac3fb328d6f414c670cbb4b0",
     "original267_authority.py": "8761b7459a2359a030798d0d3154e41edcfea74c",
     "original267-collector-summary.json": "c1e97da667fca909494c6b4f652b54e5f94575fd",
     "original267-compact-acceptance.json": "97c024fde8f4a02fcc0eb6d050aac80ceb124109",
     "original267-provider.json": "7615bdf66802721c9f40bcf59aa19048ef7bbafd",
     "original267-spec.json": "ce23dbc0a38552249fb150dc6846a45df19d118b",
-    "original273_authority.py": "e6022eba6608a6160f6a96870b4bc3bb216651b5",
+    "original273_authority.py": "4b4c33a7deb2124b0ad4c61a956aed417a025cfe",
     "original273-carrier-spec.json": "bfdf00ad6faa9e1b91588f997f631de448797e18",
     "original273-collector-summary.json": "c0ad38533bff2229753f58f75347fd7ddf0e9dae",
     "original273-failure.json": "bfde4824e4bb291c8447a7792fc52d5fdaa45ab3",

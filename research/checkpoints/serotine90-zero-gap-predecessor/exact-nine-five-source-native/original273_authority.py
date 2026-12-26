@@ -39,7 +39,7 @@ def require_current_carrier():
     retained = p267.require_spec()
     p = CARRIER273["parent"]
     require(CARRIER273["schema"] == "p196-exact-nine-original273-retained267-carrier-v1"
-            and CARRIER273["repository"] == SPEC["repository"]
+            and CARRIER273["repository"] == "taco-jpg/p196-algorithm"
             and p["source_commit"] == "ef611e2872c02e4f0a7676bc9c1a396a7e11adeb"
             and p["base_commit"] == "81e263b9eb97c6466420c17e96be8c9ab5c8a818"
             and p["run_id"] == 51982401479 and p["job_id"] == 160721664950
@@ -48,7 +48,7 @@ def require_current_carrier():
     art = p["artifact"]
     require(art["id"] == 17925770736 and art["bytes"] == 2323165684
             and art["sha256"] == "8fa4b40cdc67a7ce0e6151d492cab932233dc42728c1166e0584730be2c21a5d"
-            and art["api_url"] == "https://api.github.com/repos/" + SPEC["repository"]
+            and art["api_url"] == "https://api.github.com/repos/" + CARRIER273["repository"]
                 + "/actions/artifacts/" + str(art["id"])
             and art["archive_download_url"] == art["api_url"] + "/zip",
             "Sole current273 endpoint or complete archive identity differs")

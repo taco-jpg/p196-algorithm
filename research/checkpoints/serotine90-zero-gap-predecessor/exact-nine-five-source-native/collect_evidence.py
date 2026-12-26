@@ -16,7 +16,7 @@ ROOT = Path.cwd().resolve(strict=True)
 TMP = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
 HERE = ROOT / PACKET
 INPUTS_BLOB = "d560bb52ebc6e6e7824bd1f8b976f836fa0b12c4"
-AUTHORITY_BLOB = "e6022eba6608a6160f6a96870b4bc3bb216651b5"
+AUTHORITY_BLOB = "4b4c33a7deb2124b0ad4c61a956aed417a025cfe"
 
 def load_pinned(name, pin, namespace):
     path = HERE / name

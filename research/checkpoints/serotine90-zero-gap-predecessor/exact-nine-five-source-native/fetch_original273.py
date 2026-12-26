@@ -13,7 +13,7 @@ import urllib.request
 
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
-AUTHORITY_BLOB = "e6022eba6608a6160f6a96870b4bc3bb216651b5"
+AUTHORITY_BLOB = "4b4c33a7deb2124b0ad4c61a956aed417a025cfe"
 _path = _PACKET / "original273_authority.py"
 assert _path.is_file() and not _path.is_symlink()
 _raw = _path.read_bytes()

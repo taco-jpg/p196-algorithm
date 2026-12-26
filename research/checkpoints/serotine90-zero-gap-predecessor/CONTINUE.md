@@ -1,3 +1,17 @@
+# CURRENT — checkpoint278: exact repository-key repair ready
+
+P196 UNDECIDED; accepted242 unchanged. Original277/source71f3c3fa/run51986678829/job160735226641/a1 failed step3 with KeyError repository in original273_authority.py line42; a second invalid direct SPEC267 key occurs at51. Whole log0e09b093d5b3fa0eb9354a8f5f495d95a1931894 is CLOSED1. Original277 artifact17926239591 is unacquired and has no accepted product. Source/AST validation did not complete; compiler, acquisition and all Lean stages were skipped. Collector lacks a receipt and honestly records unknown counts; actual workflow evidence shows no fetcher call. Original273 artifact17925770736 remains the sole unacquired input carrier. No outer277 carrier or old provider reacquisition is needed.
+
+Current effective repair440448f6321fd20c7e96e93eeab4315109afcf45 / independent506f58aded08057f3f18d76229576b2e8694590d / Root exact02c2392c349a3088e821aeb0000bbc02eb8caa7e. Author43/peer97 source checks pass. The prior285 source review missed the concrete runtime field and remains historical, with readiness superseded. Complete six-file inversef4c97c177080a0309f32a359e2f0ca6c94f54050 changes only two repository expressions plus content pins. Selected bridge4b4c33a7deb2124b0ad4c61a956aed417a025cfe; fetch246f9fad74a86638ac3fb328d6f414c670cbb4b0; collector5a3fe851b180f4d5cf19eb07fa151bc32839f350; core379c64ee5537f83cc912d78bec9cf37ca290a6c7; NULL manifest728ba335d9a975e5e31c23b232c7348683927f62; inactive workflow107f3509d25cde34c3a7a5a0050162b837659cb3. All fixed5/full53 proof/audit bodies,70→105 products, genuine11217 ledger and resource limits remain unchanged.
+
+The clean checkpoint removes seven unaccepted activation files. Bind only its actual immediate commit as base_commit, then activate the same exact eight paths. Actual source/run/job/log reservations precede intake. All current source/AST/import, activation and compiler gates run before the one original273 endpoint. Never repeat spent277/273 logs or old267 endpoint.
+
+The complete mathematical sources and reviews are saved: next-growing18f692 author203/peer16818d65ab8/Root exact, full11+13/22closure, source8fa8/22264; mirror7 peer1b6a94/155/Root exact, full20+13/23closure, actual79→80; mirror-forward independent Root review12c6f0a9 plus authorship-disclosed completion92/12d723. All are native pending. CG prepares the fixed union, provisionally22 new modules, contingent on actual acceptance of the five current inputs. Strip's further correlated mirror7 successor is separately in progress and excluded. Global Source35 timing remains T-18→T-17→T-16 with final palindrome stillT+1. No occurrence, firstness or global exclusion is invented.
+
+This CURRENT section and STATE override earlier launch/readiness descriptions below. Check actual branch/run state before continuation; saving a checkpoint never ends the research.
+
+## Preserved checkpoint276 continuation
+
 # CURRENT — checkpoint276, exact repaired same-five host ready
 
 P196 UNDECIDED. Accepted endpoint count remains242. Original273 failed before Lean; no fresh object, FIRST, or full audit was admitted.
