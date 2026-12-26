@@ -1,0 +1,138 @@
+name: Verify original18 fixed six with exact R95 and child295
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+    paths:
+      - .github/workflows/serotine90-original18-r95-child295.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-original18-r95-child295
+  cancel-in-progress: false
+jobs:
+  verify_original18:
+    name: Original18 fixed six with exact R95 and child295
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      P196_HOST_PACKET: research/checkpoints/serotine90-zero-gap-predecessor/original18-r95-child295-actions-host
+      P196_CHILD_PACKET: research/checkpoints/serotine90-zero-gap-predecessor/original18-standalone-child295
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /AGENTS.md
+            **/AGENTS.md
+            /.github/workflows/serotine90-original18-r95-child295.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/original18-r95-child295-actions-host/
+            /research/checkpoints/serotine90-zero-gap-predecessor/original18-standalone-child295/
+      - name: Authenticate host bytes and the exact two-path activation before any request
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 -B - <<'PY'
+          import ast, hashlib, os, stat
+          from pathlib import Path
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+          packet = root / os.environ["P196_HOST_PACKET"]
+          pins = {
+              "bootstrap_host.py": "9508f5a49a780be7e3a6f3bc698c6cf46ebae62c",
+              "host-spec.json": "5179b66d9e2dfad3985a0d3f7a647df3168f9947",
+          }
+          for name, expected in pins.items():
+              path = packet / name
+              assert path.is_file() and not path.is_symlink()
+              cursor = root
+              for part in path.relative_to(root).parts[:-1]:
+                  cursor = cursor / part
+                  assert cursor.is_dir() and not cursor.is_symlink()
+              with path.open("rb") as source:
+                  raw = source.read(1024 * 1024 + 1)
+              assert len(raw) <= 1024 * 1024
+              actual = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+              assert actual == expected
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          PY
+          python3 -B "$P196_HOST_PACKET/bootstrap_host.py" preflight
+      - name: Bind the current numeric job and acquire the exact existing R95 runtime once
+        timeout-minutes: 11
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 600
+          timeout --signal=TERM --kill-after=5s 600s python3 -B "$P196_HOST_PACKET/bootstrap_host.py" prepare
+      - name: Run the unchanged fixed-six child with one295 intake and full8 statements
+        timeout-minutes: 31
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          set +e
+          set -C
+          ulimit -v 8388608
+          ulimit -t 1800
+          host_logs="$RUNNER_TEMP/p196-original18-r95-child295-host-evidence/logs"
+          timeout --signal=TERM --kill-after=5s 1800s python3 -B "$P196_CHILD_PACKET/run_child295.py" run-bound > "$host_logs/child.stdout.bin" 2> "$host_logs/child.stderr.bin"
+          child_status=$?
+          python3 -B "$P196_HOST_PACKET/bootstrap_host.py" record-child-exit "$child_status"
+          record_status=$?
+          if [ "$record_status" -ne 0 ]; then
+            exit "$record_status"
+          fi
+          exit "$child_status"
+      - name: Preserve unchanged child evidence and export its full raw receipts
+        if: always()
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout --signal=TERM --kill-after=5s 300s python3 -B "$P196_CHILD_PACKET/collect_child295.py" collect
+      - name: Retain complete R95 and295 custody in the single host artifact
+        id: host_collection
+        if: always()
+        timeout-minutes: 6
+        run: |
+          set -uo pipefail
+          set +e
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout --signal=TERM --kill-after=5s 300s python3 -B "$P196_HOST_PACKET/bootstrap_host.py" collect
+          collection_status=$?
+          if [ -d "$RUNNER_TEMP/p196-original18-standalone" ]; then
+            echo "child_fallback=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "child_fallback=false" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$collection_status"
+      - name: Upload full original runtime and child custody
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-original18-r95-child295-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original18-r95-child295-host-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - name: Upload explicit child diagnostic fallback if atomic relocation failed
+        if: ${{ always() && steps.host_collection.outputs.child_fallback == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-original18-child-fallback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original18-standalone
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
