@@ -1,0 +1,165 @@
+"""Compare exact SpanFlux source bindings and saved canonical records; never execute targets."""
+from pathlib import Path, PurePosixPath
+import ast, hashlib, json, re, sys, traceback
+ROOT=Path(__file__).resolve().parent
+INPUT=ROOT/'author_comparison_inputs.json'
+OUTPUT=ROOT/'author_source_binding_comparison.json'
+assert not OUTPUT.exists(), 'Preserve any previous comparison before a new run.'
+config=json.loads(INPUT.read_text())
+checks=[];bindings={};resolved={};failure=None
+def ck(name, condition, detail=None):
+    row={'name':name,'pass':bool(condition)}
+    if detail is not None:row['detail']=detail
+    checks.append(row)
+    if not condition:raise AssertionError(name)
+def ident(raw):
+    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def readpin(name,row):
+    raw=Path(row['path']).read_bytes();actual=ident(raw)
+    for key in ['bytes','sha256','git_blob']:ck(name+':'+key,actual[key]==row[key])
+    bindings[name]={'path':row['path'],**actual};return raw
+def constants(text):
+    tree=ast.parse(text);out={}
+    for node in tree.body:
+        if isinstance(node,(ast.Assign,ast.AnnAssign)):
+            targets=node.targets if isinstance(node,ast.Assign) else [node.target]
+            try:value=ast.literal_eval(node.value)
+            except (ValueError,TypeError):continue
+            for target in targets:
+                if isinstance(target,ast.Name):out[target.id]=value
+    return out,tree
+def transforms(label,original,current,groups):
+    forward=original
+    for n,g in enumerate(groups):
+        ck(label+':forward_count:'+str(n),forward.count(g['old'])==g['count'])
+        forward=forward.replace(g['old'],g['new'])
+    ck(label+':complete_forward',forward==current)
+    inverse=current
+    for n,g in reversed(list(enumerate(groups))):
+        ck(label+':inverse_count:'+str(n),inverse.count(g['new'])==g['count'])
+        inverse=inverse.replace(g['new'],g['old'])
+    ck(label+':complete_inverse',inverse==original)
+def locate(label,path,row):
+    found=[]
+    for root in config['source_roots']:
+        p=Path(root)/path
+        if p.is_file() and ident(p.read_bytes())=={k:row[k] for k in ['bytes','sha256','git_blob']}:found.append(p)
+    ck(label+':physical_exact_body',bool(found),path)
+    raw=readpin(label,{'path':str(found[0]),**{k:row[k] for k in ['bytes','sha256','git_blob']}})
+    resolved[label]={'path':path,'physical_path':str(found[0]),**ident(raw)}
+    return raw
+try:
+    raw={name:readpin(name,row) for name,row in config['files'].items()}
+    support={name:readpin('support:'+name,row) for name,row in config['support'].items()}
+    pins=json.loads(raw['actual_pins.json']);derivation=json.loads(raw['source_binding_derivation.json'])
+    manifest=json.loads(support['manifest']);receipt=json.loads(support['receipt']);report=json.loads(support['report'])
+    delivery=json.loads(support['delivery']);outcome=json.loads(support['outcome'])
+    run=json.loads(raw['actual_run.json']);job=json.loads(raw['actual_job.json'])
+    commit=json.loads(raw['actual_commit.json']);artifact=json.loads(raw['actual_artifact.json'])
+    old_peer=json.loads(support['prospective_peer']);old_packet=json.loads(support['prospective_packet'])
+    validator=raw['validate_artifact.py'].decode();launcher=raw['run_validator_once.py'].decode()
+    transforms('validator',support['prospective_validator'].decode(),validator,derivation['validator_edits'])
+    transforms('launcher',support['prospective_launcher'].decode(),launcher,derivation['launcher_edits'])
+    ck('edit_group_counts',(len(derivation['validator_edits']),len(derivation['launcher_edits']))==(7,12))
+    vc,vt=constants(validator);lc,lt=constants(launcher)
+    ck('both_target_scripts_ast_parse',isinstance(vt,ast.Module) and isinstance(lt,ast.Module))
+    expected={'COMMIT':pins['source_commit'],'TREE':pins['source_tree'],'BASE':pins['baseline_commit'],'PARENTS':pins['parents'],'INPUTS_SHA256':config['support']['manifest']['sha256'],'RUN':pins['run_id'],'JOB':pins['job_id'],'ACTUAL_INPUTS_BOUND':True}
+    for key,value in expected.items():ck('validator_constant:'+key,vc.get(key)==value)
+    ck('only_validator_64_digit_literal',set(re.findall(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])",validator))=={expected['INPUTS_SHA256']})
+    ck('launcher_input_keys',set(lc['INPUTS'])=={'validate_artifact.py','actual_pins.json','original_artifact.zip','actual_run.json','actual_job.json','actual_job.log'})
+    for name,digest in lc['INPUTS'].items():
+        row=config['files'].get(name,pins['files'].get(name))
+        ck('launcher_input:'+name,row is not None and row['sha256']==digest)
+    ck('launcher_archive_size',lc['ARCHIVE_SIZE']==artifact['size_in_bytes']==3394343)
+    ck('launcher_bound',lc['ACTUAL_INPUTS_BOUND'] is True)
+    ck('all_launcher_64_digit_literals',set(re.findall(r"(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])",launcher))==set(lc['INPUTS'].values()))
+    ck('no_remaining_UNBOUND_placeholders','UNBOUND_' not in validator+launcher)
+    ck('prospective_source_peer_pass',old_peer['status']=='PASS' and old_peer['final_remote_context_approved'] is False)
+    ck('prospective_peer_exact_validator',old_peer['validator_sha256']==config['support']['prospective_validator']['sha256'])
+    ck('prospective_peer_exact_launcher',old_peer['launcher_sha256']==config['support']['prospective_launcher']['sha256'])
+    for n in ['validator','launcher']:ck('prospective_packet:'+n,old_packet[n]['sha256']==config['support']['prospective_'+n]['sha256'])
+    ck('actual_run_from_sealed_delivery',run==delivery['run'])
+    ck('actual_job_from_sealed_delivery',job==next(x for x in delivery['jobs']['jobs'] if x['id']==pins['job_id']))
+    ck('actual_commit_from_sealed_delivery',commit==delivery['commit'])
+    ck('actual_artifact_from_sealed_delivery',artifact==next(x for x in delivery['artifacts']['artifacts'] if x['id']==pins['artifact_id']))
+    ck('run_success',run['status']=='completed' and run['conclusion']=='success' and run['event']=='push' and run['run_attempt']==1)
+    ck('run_identity',run['id']==pins['run_id'] and run['head_sha']==pins['source_commit'])
+    ck('branch_and_workflow',run['head_branch']=='research/d64b-carry-span-flux' and run['path']==manifest['workflow']['path'])
+    ck('job_success',job['status']=='completed' and job['conclusion']=='success' and job['run_id']==run['id'])
+    ck('job_id',job['id']==pins['job_id'])
+    ck('source_commit_tree',commit['sha']==pins['source_commit'] and commit['tree']['sha']==pins['source_tree'])
+    ck('source_parent', [x['sha'] for x in commit['parents']]==pins['parents']==manifest['expected_parents'])
+    ck('fixed_base_not_immediate_parent',manifest['baseline_commit']==pins['baseline_commit'] and pins['baseline_commit'] not in pins['parents'])
+    ck('artifact_identity',artifact['id']==pins['artifact_id'] and artifact['expired'] is False)
+    ck('artifact_run_binding',artifact['workflow_run']['id']==run['id'] and artifact['workflow_run']['head_sha']==pins['source_commit'])
+    ck('artifact_exact_digest',artifact['digest']=='sha256:'+pins['files']['original_artifact.zip']['sha256'])
+    ck('artifact_exact_size',artifact['size_in_bytes']==pins['files']['original_artifact.zip']['bytes'])
+    ck('owner_canonical_outcome',outcome['source_commit']==pins['source_commit'] and outcome['run_id']==run['id'] and outcome['job_id']==job['id'])
+    ck('archive_untransferred_and_validator_unexecuted',outcome['original_archive_requests']==outcome['validator_invocations']==0)
+    for name in ['local_validation_intent.json','validated_gate.json','local_validation.log','validation_execution.json','original_artifact.zip']:
+        ck('actual_target_absent:'+name,not (ROOT/name).exists())
+    ck('launcher_single_child',launcher.count('subprocess.run(')==1 and "sys.executable,'-I','-B'" in launcher)
+    ck('launcher_exact_resource_limits',"timeout=300" in launcher and 'RLIMIT_AS,(1073741824,1073741824)' in launcher and 'RLIMIT_CPU,(300,300)' in launcher)
+    ck('launcher_no_retry_guard',"'Inspect existing attempts; do not restart.'" in launcher and "with intent.open('x')" in launcher)
+    ck('launcher_independent_peer_guard',"review['status']=='PASS'" in launcher and "review['final_remote_context_approved'] is False" in launcher and "review['actual_pins_sha256']==INPUTS['actual_pins.json']" in launcher)
+    lines=[re.sub(r'^\d{4}-\d{2}-\d{2}T\S+\s','',s) for s in support['full_job_log'].decode('utf-8-sig').splitlines()]
+    for label,start,end,expected_raw in [('receipt','D64B_SPAN_FLUX_SOURCE_BOUND_RECEIPT_BEGIN','D64B_SPAN_FLUX_SOURCE_BOUND_RECEIPT_END',support['receipt']),('report','D64B_SPAN_FLUX_CANONICAL_REPORT_BEGIN','D64B_SPAN_FLUX_CANONICAL_REPORT_END',support['report'])]:
+        ck('saved_log_unique_'+label,lines.count(start)==lines.count(end)==1)
+        i=lines.index(start);j=lines.index(end,i+1)
+        ck('saved_log_exact_'+label,('\n'.join(lines[i+1:j])+'\n').encode()==expected_raw)
+        marker=start.removesuffix('_BEGIN')+'_SHA256='+hashlib.sha256(expected_raw).hexdigest()
+        ck('saved_log_digest_'+label,marker in lines)
+    ck('report_success',report['status']=='passed' and report['mode']=='changed' and report['errors']==[])
+    ck('report_commit_base',report['source_commit']==pins['source_commit'] and report['base']==pins['baseline_commit'])
+    ck('receipt_success',receipt['status']=='VERIFIED_CHANGED_ONLY' and receipt['errors']==[])
+    ck('receipt_ids',receipt['source_commit']==pins['source_commit'] and int(receipt['run_id'])==run['id'] and int(receipt['run_attempt'])==1)
+    ck('actual_phase_identity',receipt['phases']==report['phases'] and receipt['endpoint_audits']==report['endpoint_audits'])
+    for name in ['rules','build','kernel_replay','axioms']:ck('phase_pass:'+name,report['phases'][name]['status']=='passed')
+    replay=report['phases']['kernel_replay']
+    ck('actual_partition',replay['requested_replay_count']==1 and replay['accepted_unchanged_count']==0)
+    ck('selected_scope',report['requested_build_modules']==manifest['selected_modules']==['P196.N228CarryHistory.SpanFlux'])
+    ck('fresh_selected',receipt['actual_fresh_replay_modules']==manifest['selected_modules'] and receipt['actual_unchanged_replay_modules']==[])
+    ck('four_audits',report['phases']['axioms']['endpoint_entries_checked']==manifest['endpoint_count']==4)
+    ck('source_report_count',len(report['source_modules_sha256'])==pins['counts']['all_checkout_sources_in_report']==7203)
+    ck('closure_count',len(manifest['source_modules'])==len(receipt['source_modules'])==91)
+    declared={r['path']:r for r in receipt['files']}
+    ck('unique_receipt_members',len(declared)==len(receipt['files'])==230)
+    expected_members=sorted(list(declared)+['source_bound_receipt.json'])
+    ck('derived_archive_names',pins['expected_archive_members']==expected_members and pins['expected_archive_file_count']==231)
+    ck('derived_archive_size',pins['expected_uncompressed_bytes']==sum(x['bytes'] for x in declared.values())+len(support['receipt'])==12094326)
+    ck('inventory_explicitly_not_observed',pins['archive_inventory_observed'] is False)
+    for name,row in declared.items():
+        p=PurePosixPath(name)
+        ck('receipt_safe:'+name,not p.is_absolute() and '..' not in p.parts and '\\' not in name)
+        ck('receipt_digest:'+name,isinstance(row['bytes'],int) and row['bytes']>=0 and re.fullmatch('[0-9a-f]{64}',row['sha256']) is not None)
+    def receipted(label,artifact_path,row):
+        ck(label+':receipted',artifact_path in declared)
+        ck(label+':receipt_hash_size',all(declared[artifact_path][k]==row[k] for k in ['bytes','sha256']))
+    for module,row in manifest['source_modules'].items():
+        source=locate('source:'+module,row['path'],row)
+        ck('source_report:'+module,report['source_modules_sha256'][module]==receipt['source_modules'][module]==row['sha256'])
+        receipted('source:'+module,'source/'+row['path'],row)
+        imports=re.findall(r'^import\s+([\w.]+)',source.decode(),flags=re.M)
+        ck('source_imports:'+module,imports==row['imports'])
+    for path,row in manifest['tools'].items():
+        locate('tool:'+path,path,row);receipted('tool:'+path,'canonical_tools/'+path,row)
+    for path,row in manifest['dependency_files'].items():
+        locate('dependency:'+path,path,row);receipted('dependency:'+path,'accepted_dependencies/'+path,row)
+    for path,row in manifest['control_files'].items():
+        locate('control:'+path,'research/checkpoints/d64b-carry-span-flux/'+path,row);receipted('control:'+path,'integration/'+path,row)
+    for path,row in manifest['registries'].items():
+        locate('registry:'+path,path,row);receipted('registry:'+path,'source/'+path,row)
+        audit=report['endpoint_audits'][row['project']]
+        ck('registry_endpoints:'+path,set(audit['requested'])==set(audit['observed_axioms'])==set(row['endpoints']))
+        for endpoint,axioms in audit['observed_axioms'].items():ck('allowed_axioms:'+endpoint,set(axioms)<=set(manifest['allowed_axioms']) and 'sorryAx' not in axioms)
+    locate('workflow',manifest['workflow']['path'],manifest['workflow'])
+    receipted('workflow','workflow/'+Path(manifest['workflow']['path']).name,manifest['workflow'])
+    receipted('manifest','integration/ci/verification_inputs.json',config['support']['manifest'])
+    for name in ['kernel-replay-before.json','kernel-replay-ok.json','canonical_intent.json','canonical_execution.json','catalog.patch','generated_catalog_outputs.json','organization_execution.json','preflight.json','lake_traces/P196.N228CarryHistory.SpanFlux.trace']:
+        ck('required_receipted_evidence:'+name,name in declared)
+except BaseException as e:
+    failure={'type':type(e).__name__,'message':str(e),'traceback':traceback.format_exc()}
+result={'schema':'p196-span-repair03-source-input-comparison-v1','status':'PASS' if failure is None else 'FAIL','source_commit':'68c3a2816cd1e2efb88a5c8d21e6bc46a705bc4f','checks':checks,'checks_passed':sum(x['pass'] for x in checks),'checks_total':len(checks),'bindings':bindings,'resolved_actual_source_control_paths':resolved,'failure':failure,'review_scope':'SOURCE_AND_SAVED_RECORD_COMPARISON_ONLY','validator_invocations':0,'original_archive_transfers':0,'original_archive_reads':0,'original_log_api_requests':0,'compiler_invocations':0,'queries':0,'final_remote_context_approved':False}
+OUTPUT.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+print(json.dumps({'status':result['status'],'checks_passed':result['checks_passed'],'checks_total':len(checks),'output':str(OUTPUT),'output_pin':ident(OUTPUT.read_bytes()),'failure':failure},sort_keys=True))
+sys.exit(0 if failure is None else 1)
