@@ -1,0 +1,14 @@
+function executeQuery20W12StencilOnce(){
+const key="query20_w12_observed_inlets_stencil01",g=load(key),checkpoint=load("p196_query20_w12_stencil_consumed_checkpoint");
+if(!g||g.status!=="CONSUMED_BEFORE_BODY"||g.consumed!==true||g.attempts!==1||g.invocations!==0||g.body_started||!checkpoint?.exact)throw Error("Original consumed intent required");
+const H=eval("("+load("p196_hash_utf8_function")+")"),program=load("p196_query20_w12_stencil_program_source01_text"),pin={"blob":"78c14aebfb7b0a24941fa7158372f2f7063bad5c","sha256":"ca7dd5b57caf9995f4d14656379961b8c59ca6d4e04f237047e5890baec7cd11","bytes":5630};
+const got=H(program);if(got.sha256!==pin.sha256||got.bytes!==pin.bytes||g.program.sha256!==pin.sha256)throw Error("Exact reviewed source required");
+g.status="BODY_ENTERED";g.body_started=true;g.invocations=1;g.started_at=new Date().toISOString();store(key,g);
+let result;
+try{result=eval("("+program+")")();}catch(e){const exception={name:String(e?.name||"Error"),message:String(e?.message||e),stack:String(e?.stack||"")};store("p196_query20_w12_stencil_first_exception",exception);result={schema:"p196-query20-w12-stencil-interruption.v1",status:"UNKNOWN",reason:exception.message,invocations:1,automatic_retry_permitted:false};}
+store("p196_query20_w12_stencil_result",result);
+const raw=JSON.stringify(result);store("p196_query20_w12_stencil_result_text",raw);
+const identity=H(raw);store("p196_query20_w12_stencil_result_identity",identity);
+g.status="RETURNED";g.finished_at=new Date().toISOString();g.result_identity=identity;g.result_status=result.status;store(key,g);
+return{status:result.status,identity,counts:result.counts,cutoff:result.cutoff,resources:result.resources};
+}
