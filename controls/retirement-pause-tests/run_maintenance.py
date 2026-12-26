@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run every maintenance test and unchanged metadata gate on one pinned tree."""
+"""Run unchanged canonical metadata gates and bind exact prior test evidence."""
 from __future__ import annotations
 
 import argparse
@@ -22,12 +22,11 @@ CONTROL_DIRECTORY = Path(__file__).resolve().parent
 sys.path.insert(0, str(CONTROL_DIRECTORY))
 import run_tests as common
 
-SCHEMA = "p196.retirement-reconciliation.maintenance-tests.v1"
+SCHEMA = "p196.retirement-reconciliation.canonical-metadata.v1"
 MANIFEST_NAME = "maintenance-manifest.json"
 BRANCH = "refs/heads/maintenance/aaec-retirement-reconciliation-preflight-tests-01"
 STAGES = (
     ("catalog_write", "tools/research_catalog.py", ("--write",)),
-    ("full_suite", None, ()),
     ("catalog_check", "tools/research_catalog.py", ("--check",)),
     ("references", "tools/check_references.py", ("--check",)),
     ("checkpoints", "tools/audit_checkpoints.py", ("--check",)),
@@ -145,6 +144,113 @@ def preflight(root, manifest, environment):
             "preservation_baseline": baseline_pin, "changed_sources_in_original_baseline": [],
             "full_test_files": files, "static_test_count": len(ids),
             "protected_sources": protected_snapshot(root, manifest)}
+
+
+def bind_prior_test_evidence(root, manifest, binding, environment):
+    """Authenticate historical test results without importing or running tests."""
+    selected = manifest["reused_tests"]
+    records, pins = {}, {}
+    require(len(selected["records"]) == 4, "Exactly four historical test records are required")
+    for row in selected["records"]:
+        require(row["key"] not in records, "Duplicate historical test record")
+        raw, pin = common.read_regular(common.safe_member(CONTROL_DIRECTORY, row["path"]))
+        require(pin == {key: row[key] for key in ("bytes", "sha256", "git_blob", "mode")},
+                "Historical test record bytes differ: " + row["key"])
+        records[row["key"]] = common.decode(raw)
+        pins[row["key"]] = pin
+    require(set(records) == {"focused", "full_suite", "preflight", "overall"},
+            "Historical test record set differs")
+    focused, full = records["focused"], records["full_suite"]
+    prior, overall = records["preflight"], records["overall"]
+    provider = prior["provider"]
+    require(provider["GITHUB_REPOSITORY"] == "taco-jpg/p196-algorithm"
+            and provider["GITHUB_RUN_ID"] == str(selected["original_run"])
+            and provider["GITHUB_RUN_ATTEMPT"] == str(selected["original_attempt"])
+            and provider["GITHUB_SHA"] == selected["original_ci_head"],
+            "Historical provider binding differs")
+    prior_binding = prior["binding"]
+    old_source = selected["original_source"]
+    require(prior_binding["head"] == old_source["commit"]
+            and prior_binding["tree"] == old_source["tree"]
+            and prior_binding["parents"] == [old_source["parent"]]
+            and prior_binding["parent_tree"] == old_source["parent_tree"],
+            "Historical source binding differs")
+    for key in ("protected_sources", "unchanged_lean_tree", "full_test_files", "static_test_count"):
+        require(prior_binding[key] == binding[key], "Test-relevant input changed: " + key)
+    for revision in (old_source["commit"], manifest["candidate"]["commit"]):
+        tools_tree = git_read(root, ["rev-parse", revision + ":tools"], environment).decode().strip()
+        require(tools_tree == selected["unchanged_tools_tree"], "Complete tested tools tree differs")
+    delta = [item for item in git_read(root, ["diff", "--name-status", "--no-renames", "-z",
+             old_source["commit"], manifest["candidate"]["commit"], "--"], environment).decode().split("\0") if item]
+    expected = []
+    for row in sorted(selected["historical_context_delta"], key=lambda item: item["path"]):
+        require(row["path"].startswith("docs/"), "Historical context delta escaped documentation")
+        expected.extend(["M", row["path"]])
+        require(identity(common.safe_member(root, row["path"]))["git_blob"] == row["after_git_blob"],
+                "Current documentation identity differs: " + row["path"])
+    require(delta == expected, "Historical test context changed outside the reviewed seven files")
+    expected_ids = manifest["full_suite"]["expected_test_ids"]
+    require(full["status"] == "PASSED_FULL_MAINTENANCE_SUITE"
+            and full["tests_run"] == len(expected_ids) == 642
+            and sorted(full["discovered_ids"]) == expected_ids
+            and sorted(full["started_ids"]) == expected_ids
+            and len(set(full["discovered_ids"])) == len(full["discovered_ids"])
+            and len(set(full["started_ids"])) == len(full["started_ids"]),
+            "Historical full-suite execution differs")
+    for key in ("failures", "errors", "skipped", "expected_failures", "unexpected_successes"):
+        require(full[key] == [], "Historical full suite did not pass every test: " + key)
+    require(full["native_mathematical_acceptance"] is False, "Historical tests grant no native acceptance")
+    guard = full["guard"]
+    require(guard["status"] == "allowed-fixture-boundary-complete"
+            and guard["test_file_count"] == 33
+            and guard["blocked_operations"] == []
+            and guard["network_operations"] == []
+            and guard["changed_bound_sources"] == [], "Historical fixture guard did not complete")
+    for name, pin in guard["bound_files"].items():
+        current = binding["protected_sources"][name]
+        require(all(pin[key] == current[key] for key in ("bytes", "sha256")),
+                "Historically guarded source changed: " + name)
+    require(focused["status"] == "PASSED_EXACT_31_AND21_FOCUSED_TESTS"
+            and focused["requested_runner_exit_code"] == 0
+            and focused["native_acceptance"] is False
+            and focused["source_before"] == focused["source_after"],
+            "Historical focused tests did not complete unchanged")
+    require([row["suite"] for row in focused["suite_outcomes"]] == ["retirement", "reconciliation"],
+            "Historical focused suite ordering differs")
+    for row in focused["suite_outcomes"]:
+        require(row["status"] == "PASSED" and row["actual_child_returncode"] == 0
+                and row["error"] is None and row["timed_out"] is False
+                and row["source_after"] == focused["source_after"],
+                "Historical focused suite failed or changed its source")
+    for name, pin in focused["source_after"].items():
+        if name.startswith("fixture/"):
+            require(binding["protected_sources"][name[len("fixture/"):]] == pin,
+                    "Historical focused fixture differs from current source: " + name)
+        else:
+            require(name == "controls/retirement-pause-tests/run_tests.py"
+                    and identity(CONTROL_DIRECTORY / "run_tests.py") == pin,
+                    "Historical focused controller differs")
+    require(overall["status"] == "PASSED_FULL_SUITE_AND_CANONICAL_MAINTENANCE_GATES"
+            and overall["candidate"] == old_source
+            and overall["native_mathematical_acceptance"] is False
+            and overall["automatic_publication"] is False,
+            "Historical maintenance result differs")
+    old_full = [row for row in overall["stage_outcomes"] if row["stage"] == "full_suite"]
+    require(len(old_full) == 1 and old_full[0]["status"] == "PASSED"
+            and old_full[0]["actual_child_returncode"] == 0
+            and old_full[0]["timed_out"] is False and old_full[0]["error"] is None
+            and old_full[0]["protected_source_after"] == binding["protected_sources"],
+            "Historical full-suite child outcome differs")
+    return {"schema": SCHEMA + ".test-reuse-binding",
+            "status": "EXACT_PRIOR_TEST_RESULTS_BOUND_NO_TESTS_INVOKED",
+            "original_run": selected["original_run"], "original_attempt": selected["original_attempt"],
+            "original_ci_head": selected["original_ci_head"], "original_source": old_source,
+            "current_source": manifest["candidate"], "record_identities": pins,
+            "unchanged_tools_tree": selected["unchanged_tools_tree"],
+            "historical_context_delta": selected["historical_context_delta"],
+            "historical_focused_tests_passed": 52, "historical_full_suite_tests_passed": 642,
+            "tests_invoked_by_this_run": 0, "native_mathematical_acceptance": False,
+            "qualification": "These are exact prior test results on the recorded old source. Only the seven canonical metadata stages run on the current source; current generated bytes are never taken from the old run."}
 
 
 def metadata_guard(root):
@@ -344,6 +450,9 @@ def parent(root, evidence):
     temporary.mkdir(mode=0o700)
     environment = clean_environment(home, temporary)
     binding = preflight(root, manifest, environment)
+    reused_tests = bind_prior_test_evidence(root, manifest, binding, environment)
+    write_json(run / "test-reuse-binding.json", reused_tests)
+    reused_tests_pin = identity(run / "test-reuse-binding.json")
     executable_pins = {}
     for name in ("git", "jq", "cc", "bash"):
         located = shutil.which(name, path=environment["PATH"])
@@ -358,7 +467,8 @@ def parent(root, evidence):
             "Real Lean tools must be absent from the isolated base PATH")
     write_json(run / "preflight.json", {"schema": SCHEMA + ".preflight", "binding": binding,
                "manifest": manifest_pin, "executables": executable_pins, "stages": [row[0] for row in STAGES],
-               "full_test_count": len(manifest["full_suite"]["expected_test_ids"]),
+               "previously_passed_full_test_count": len(manifest["full_suite"]["expected_test_ids"]),
+               "tests_invoked_by_this_run": 0, "test_reuse_binding": reused_tests_pin,
                "whole_seconds": WHOLE_SECONDS, "stage_seconds": STAGE_SECONDS,
                "provider": {key: os.environ[key] for key in common.PROVIDER_KEYS},
                "native_mathematical_acceptance": False})
@@ -460,15 +570,16 @@ def parent(root, evidence):
         and allowed_output_change
     write_json(run / "result.json", {
         "schema": SCHEMA + ".overall-result",
-        "status": "PASSED_FULL_SUITE_AND_CANONICAL_MAINTENANCE_GATES" if accepted else "FAILED_OR_INCOMPLETE_MAINTENANCE",
+        "status": "PASSED_CANONICAL_METADATA_WITH_BOUND_PRIOR_TESTS" if accepted else "FAILED_OR_INCOMPLETE_METADATA",
         "candidate": manifest["candidate"], "stage_outcomes": outcomes,
+        "tests_invoked_by_this_run": 0, "test_reuse_binding": reused_tests_pin,
         "catalog_output_paths_from_live_generator": outputs, "generated_files": generated,
         "working_tree_changed_paths": changed, "untracked_paths": untracked,
         "allowed_output_change": allowed_output_change,
         "preservation_baseline_accounting_modified": False,
         "proof_inputs_or_controls_unchanged": allowed_output_change,
         "native_mathematical_acceptance": False, "automatic_publication": False,
-        "qualification": "Actual test and metadata outcomes on this exact working tree. Generated bytes require retention and a root-owned fresh-parent publication review."})
+        "qualification": "Actual canonical metadata outcomes on this exact working tree, with separately authenticated historical tests and zero test invocations here. Generated bytes require retention and a root-owned publication review."})
     return 0 if accepted else 1
 
 

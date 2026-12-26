@@ -1,4 +1,4 @@
-name: Scoped retirement preflight maintenance verification
+name: Current PR507 canonical metadata with bound prior tests
 
 on:
   push:
@@ -47,8 +47,8 @@ jobs:
           observed = evidence.lstat()
           if observed.st_uid != os.getuid() or stat.S_IMODE(observed.st_mode) != 0o700:
               raise RuntimeError("Evidence ownership or mode differs")
-          value = {"schema": "p196.retirement-pause.focused-tests.v1.initialization",
-                   "status": "EVIDENCE_DIRECTORY_CREATED_TESTS_NOT_YET_RUN",
+          value = {"schema": "p196.retirement-reconciliation.canonical-metadata.v1.initialization",
+                   "status": "EVIDENCE_DIRECTORY_CREATED_METADATA_NOT_YET_RUN",
                    "provider": {key: os.environ[key] for key in
                        ("GITHUB_REPOSITORY", "GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB", "GITHUB_REF")}}
           raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
@@ -59,7 +59,7 @@ jobs:
               os.fsync(stream.fileno())
           PY
 
-      - name: Check out the exact test controller
+      - name: Check out the exact metadata controller
         id: checkout
         timeout-minutes: 2
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -76,54 +76,14 @@ jobs:
         timeout-minutes: 10
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 27a8ddbb971c0023ae51ab0b9854eed1c6a41754
+          ref: 4eb325e630f0318719ac5e9e0acf19a56947422e
           path: maintenance-source
           fetch-depth: 0
           persist-credentials: false
           submodules: false
           lfs: false
 
-      - name: Authenticate sources and run exactly 31 plus 21 focused tests
-        id: focused
-        timeout-minutes: 5
-        shell: bash
-        run: |
-          python3 -I -B - <<'PY'
-          import ast, hashlib, os, stat, sys
-          from pathlib import Path
-          root = Path(os.environ["GITHUB_WORKSPACE"]) / "isolated-control"
-          if root != root.resolve():
-              raise RuntimeError("Checkout path must be real")
-          expected = {
-              "controls/retirement-pause-tests/run_tests.py": (22323, "8b5e0d79db1ae0823ceca09f411950fb8b7e589188e1d74bf1cb2c0e6130be83", "ff25cf800b533cd881acf9c8329f9259e212ac43"),
-              "controls/retirement-pause-tests/source-manifest.json": (10175, "a063a08307ea29e0add45dc497a5200d0e3215182335c3f6c657b1163630c70b", "cd6e83e6057414ee1eeee6142cbb01bbae38cd28"),
-          }
-          for name, identity in expected.items():
-              path = root / name
-              prior = path.lstat()
-              if not stat.S_ISREG(prior.st_mode) or stat.S_IMODE(prior.st_mode) != 0o644:
-                  raise RuntimeError("Unexpected bootstrap source type or mode")
-              fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
-              with os.fdopen(fd, "rb") as stream:
-                  opened = os.fstat(stream.fileno())
-                  raw = stream.read(identity[0] + 1)
-                  final = os.fstat(stream.fileno())
-              stable = lambda value: (value.st_dev, value.st_ino, value.st_size, value.st_mode, value.st_mtime_ns, value.st_ctime_ns)
-              if not stable(prior) == stable(opened) == stable(final) == stable(path.lstat()):
-                  raise RuntimeError("Bootstrap source changed during read")
-              actual = (len(raw), hashlib.sha256(raw).hexdigest(),
-                        hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest())
-              if actual != identity:
-                  raise RuntimeError("Bootstrap source identity differs")
-              if name.endswith(".py"):
-                  ast.parse(raw.decode("utf-8"), filename=name)
-          evidence = Path(os.environ["RUNNER_TEMP"]) / ("p196-retirement-pause-tests-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"])
-          runner = root / "controls/retirement-pause-tests/run_tests.py"
-          os.execv(sys.executable, [sys.executable, "-I", "-B", str(runner),
-                                   "--root", str(root), "--evidence", str(evidence)])
-          PY
-
-      - name: Run every maintenance test and unchanged canonical metadata gate
+      - name: Run unchanged canonical metadata gates with authenticated prior test results
         id: maintenance
         timeout-minutes: 42
         shell: bash
@@ -135,8 +95,8 @@ jobs:
           if root != root.resolve():
               raise RuntimeError("Checkout path must be real")
           expected = {
-              "controls/retirement-pause-tests/run_maintenance.py": (27702, "36d7e21f4f2a71b1812df1db5d5a99e8df299d9348b2231d14051230b4f29d04", "2a5297a2fb619663c0de5e0e3d4e81645cdbe31b"),
-              "controls/retirement-pause-tests/maintenance-manifest.json": (96203, "91d733669cebbf2cdabd94ad0dfccdc9e5d8d87c80c6907f7614c9ff455da358", "c18c8ed2fff641ff448264c58d7b5ffb0329bc3b"),
+              "controls/retirement-pause-tests/run_maintenance.py": (35551, "aee7863381e4a763f17ae7888dee69920b6b020262133042858666264550ecb3", "e66023ddf325220afd582763aae5a76a71ab22f3"),
+              "controls/retirement-pause-tests/maintenance-manifest.json": (103031, "ce05a23cd0ada955edba0b9d8a92dda0405c5b42801374448432cbcce6007f45", "59fdb0e9c4cccb0a923983c4d38040757229f58d"),
           }
           for name, identity in expected.items():
               path = root / name
@@ -172,7 +132,6 @@ jobs:
         env:
           INITIALIZE_OUTCOME: ${{ steps.initialize.outcome }}
           CHECKOUT_OUTCOME: ${{ steps.checkout.outcome }}
-          FOCUSED_OUTCOME: ${{ steps.focused.outcome }}
           SOURCE_CHECKOUT_OUTCOME: ${{ steps.source_checkout.outcome }}
           MAINTENANCE_OUTCOME: ${{ steps.maintenance.outcome }}
         run: |
@@ -183,10 +142,11 @@ jobs:
           observed = evidence.lstat()
           if evidence != evidence.resolve() or not stat.S_ISDIR(observed.st_mode) or observed.st_uid != os.getuid() or stat.S_IMODE(observed.st_mode) != 0o700:
               raise RuntimeError("Evidence directory identity is unsafe")
-          value = {"schema": "p196.retirement-pause.focused-tests.v1.provider-step-outcomes",
+          value = {"schema": "p196.retirement-reconciliation.canonical-metadata.v1.provider-step-outcomes",
                    "initialize": os.environ["INITIALIZE_OUTCOME"],
                    "checkout": os.environ["CHECKOUT_OUTCOME"],
-                   "focused": os.environ["FOCUSED_OUTCOME"],
+                   "historical_test_evidence_reused": True,
+                   "tests_invoked_by_this_run": 0,
                    "source_checkout": os.environ["SOURCE_CHECKOUT_OUTCOME"],
                    "maintenance": os.environ["MAINTENANCE_OUTCOME"],
                    "this_step_later_os_exit": None,
@@ -210,25 +170,15 @@ jobs:
           import base64, hashlib, json, os, stat
           from pathlib import Path
           MEMBERS = (
-              "initialization.json", "provider-step-outcomes.json", "run/preflight.json",
-              "run/retirement/command.json", "run/retirement/discovery.json",
-              "run/retirement/stdout.raw", "run/retirement/stderr.raw",
-              "run/retirement/test-result.json", "run/retirement/outcome.json",
-              "run/reconciliation/command.json", "run/reconciliation/discovery.json",
-              "run/reconciliation/stdout.raw", "run/reconciliation/stderr.raw",
-              "run/reconciliation/test-result.json", "run/reconciliation/outcome.json",
-              "run/result.json",
+              "initialization.json",
+              "provider-step-outcomes.json",
               "maintenance/preflight.json",
+              "maintenance/test-reuse-binding.json",
               "maintenance/catalog_write/command.json",
               "maintenance/catalog_write/stdout.raw",
               "maintenance/catalog_write/stderr.raw",
               "maintenance/catalog_write/stage-result.json",
               "maintenance/catalog_write/outcome.json",
-              "maintenance/full_suite/command.json",
-              "maintenance/full_suite/stdout.raw",
-              "maintenance/full_suite/stderr.raw",
-              "maintenance/full_suite/stage-result.json",
-              "maintenance/full_suite/outcome.json",
               "maintenance/catalog_check/command.json",
               "maintenance/catalog_check/stdout.raw",
               "maintenance/catalog_check/stderr.raw",
@@ -259,14 +209,12 @@ jobs:
               "maintenance/changed_verifier/stderr.raw",
               "maintenance/changed_verifier/stage-result.json",
               "maintenance/changed_verifier/outcome.json",
-              "maintenance/full_suite/discovery.json",
-              "maintenance/full_suite/full-suite-result.json",
               "maintenance/changed_verifier/observed-verifier-state.json",
               "maintenance/generated-index.json",
               "maintenance/result.json",
           )
           FILE_LIMIT, TOTAL_LIMIT, CHUNK_BYTES = 1024 * 1024, 4 * 1024 * 1024, 3072
-          PREFIX = "P196_MAINTENANCE_TEST_EVIDENCE_V1 "
+          PREFIX = "P196_CANONICAL_METADATA_EVIDENCE_V1 "
           def emit(value):
               print(PREFIX + json.dumps(value, sort_keys=True, separators=(",", ":")), flush=True)
           def stable(value):
@@ -372,8 +320,8 @@ jobs:
           FILE_LIMIT, TOTAL_LIMIT, CHUNK_BYTES = 8 * 1024 * 1024, 8 * 1024 * 1024, 3072
           PREFIX = "P196_GENERATED_OUTPUT_EVIDENCE_V1 "
           EXPECTED_OUTPUT_COUNT = 14
-          EXPECTED_CANDIDATE = {"commit":"27a8ddbb971c0023ae51ab0b9854eed1c6a41754","tree":"6b9b48459ba30005707742eb5cb98338cf35e3d5","parent":"e1144887c0537f8b63d405722a9679f512e7d024","parent_tree":"18d0f7d8204a8e9697ff1e8950005b3b6ce822bb"}
-          STAGES = ("catalog_write", "full_suite", "catalog_check", "references",
+          EXPECTED_CANDIDATE = {"commit":"4eb325e630f0318719ac5e9e0acf19a56947422e","tree":"9593a33332cd5ac871c80e31d98b9d80fc347ae8","parent":"60f4369e52919f52c5eaef95ff0f445cc0924417","parent_tree":"a5eebe593867957e24f1b573419ea75e4ff59237"}
+          STAGES = ("catalog_write", "catalog_check", "references",
                     "checkpoints", "preservation", "language", "changed_verifier")
           def emit(value):
               print(PREFIX + json.dumps(value, sort_keys=True, separators=(",", ":")), flush=True)
@@ -483,7 +431,14 @@ jobs:
               index, index_pin = read_json_member(temporary, evidence_name, "maintenance/generated-index.json")
               result, result_pin = read_json_member(temporary, evidence_name, "maintenance/result.json")
               outcomes, outcomes_pin = read_json_member(temporary, evidence_name, "provider-step-outcomes.json")
-              require(index.get("schema") == "p196.retirement-reconciliation.maintenance-tests.v1.generated-index")
+              reused, reused_pin = read_json_member(temporary, evidence_name, "maintenance/test-reuse-binding.json")
+              require(reused.get("schema") == "p196.retirement-reconciliation.canonical-metadata.v1.test-reuse-binding")
+              require(reused.get("status") == "EXACT_PRIOR_TEST_RESULTS_BOUND_NO_TESTS_INVOKED")
+              require(reused.get("original_run") == 51930660384 and reused.get("original_attempt") == 1)
+              require(reused.get("current_source") == EXPECTED_CANDIDATE)
+              require(reused.get("tests_invoked_by_this_run") == 0)
+              require(result.get("test_reuse_binding") == reused_pin)
+              require(index.get("schema") == "p196.retirement-reconciliation.canonical-metadata.v1.generated-index")
               require(index.get("source_of_path_list") == "research_catalog.OUTPUTS")
               require(index.get("allowed_output_change") is True and index.get("untracked_paths") == [])
               rows = index.get("files")
@@ -503,8 +458,9 @@ jobs:
               require(type(changed) is list and all(type(name) is str for name in changed))
               require(len(changed) == len(set(changed)))
               require(set(changed) == {row["repository_path"] for row in selected})
-              require(result.get("schema") == "p196.retirement-reconciliation.maintenance-tests.v1.overall-result")
-              require(result.get("status") == "PASSED_FULL_SUITE_AND_CANONICAL_MAINTENANCE_GATES")
+              require(result.get("schema") == "p196.retirement-reconciliation.canonical-metadata.v1.overall-result")
+              require(result.get("status") == "PASSED_CANONICAL_METADATA_WITH_BOUND_PRIOR_TESTS")
+              require(result.get("tests_invoked_by_this_run") == 0)
               require(result.get("candidate") == EXPECTED_CANDIDATE)
               require(result.get("generated_files") == rows)
               require(result.get("catalog_output_paths_from_live_generator") == names)
@@ -521,15 +477,18 @@ jobs:
                   require(stage.get("status") == "PASSED" and type(stage.get("actual_child_returncode")) is int)
                   require(stage["actual_child_returncode"] == 0 and stage.get("timed_out") is False)
                   require(stage.get("error") is None)
-              require(outcomes.get("schema") == "p196.retirement-pause.focused-tests.v1.provider-step-outcomes")
+              require(outcomes.get("schema") == "p196.retirement-reconciliation.canonical-metadata.v1.provider-step-outcomes")
               require(all(outcomes.get(key) == "success" for key in
-                          ("initialize", "checkout", "focused", "source_checkout", "maintenance")))
+                          ("initialize", "checkout", "source_checkout", "maintenance")))
+              require(outcomes.get("historical_test_evidence_reused") is True
+                      and outcomes.get("tests_invoked_by_this_run") == 0)
               require(all(row["working_tree_identity"]["bytes"] <= FILE_LIMIT for row in selected))
               require(sum(row["working_tree_identity"]["bytes"] for row in selected) <= TOTAL_LIMIT)
               emit({"kind": "SELECTION", "run_id": run_id, "attempt": attempt,
                     "ci_head": os.environ["GITHUB_SHA"], "candidate": EXPECTED_CANDIDATE,
                     "index_identity": index_pin, "result_identity": result_pin,
-                    "provider_outcomes_identity": outcomes_pin, "generator_output_count": len(rows),
+                    "provider_outcomes_identity": outcomes_pin, "test_reuse_binding_identity": reused_pin,
+                    "generator_output_count": len(rows),
                     "selected_count": len(selected), "selected": selected,
                     "source_mode": "0644", "evidence_copy_mode": "0600"})
               for number, row in enumerate(selected):
@@ -574,7 +533,7 @@ jobs:
         timeout-minutes: 2
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: retirement-preflight-focused52-full642-${{ github.run_id }}-${{ github.run_attempt }}
+          name: retirement-preflight-canonical-metadata-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/p196-retirement-pause-tests-${{ github.run_id }}-${{ github.run_attempt }}/
           if-no-files-found: error
           include-hidden-files: true
