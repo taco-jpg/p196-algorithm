@@ -1,0 +1,92 @@
+name: Original192 selected raw DATA export
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: p196-original192-data-export
+  cancel-in-progress: false
+
+jobs:
+  export_original192:
+    if: ${{ github.repository == 'taco-jpg/p196-algorithm' && github.run_attempt == '1' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      GIT_TERMINAL_PROMPT: "0"
+    steps:
+      - name: Checkout only the reviewed DATA exporter
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine90-zero-gap-predecessor/original192-data-export
+      - name: Pin exporter source and isolated hosted storage
+        id: preflight
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import ast, hashlib, os, shutil
+          from pathlib import Path
+          assert os.environ['GITHUB_REPOSITORY']=='taco-jpg/p196-algorithm'
+          assert os.environ['GITHUB_RUN_ATTEMPT']=='1'
+          assert os.environ.get('RUNNER_ENVIRONMENT')=='github-hosted'
+          assert os.environ.get('RUNNER_OS')=='Linux'
+          tmp=Path(os.environ['RUNNER_TEMP']).resolve(strict=True)
+          workspace=Path(os.environ['GITHUB_WORKSPACE']).resolve(strict=True)
+          assert str(tmp).startswith('/home/runner/work/') and str(workspace).startswith('/home/runner/work/')
+          assert not any(str(p).startswith(prefix) for p in (tmp,workspace) for prefix in ('/workspace/','/tmp/','/dev/shm/'))
+          assert shutil.disk_usage(tmp).free>=8*1024**3, 'Insufficient isolated runner storage'
+          source=workspace/'research/checkpoints/serotine90-zero-gap-predecessor/original192-data-export/export_original192.py'
+          assert source.is_file() and not source.is_symlink()
+          raw=source.read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='9748fce8b11b019eef3ec0f19d292a63d02ea0e3'
+          ast.parse(raw.decode('utf-8'),filename=str(source))
+          work=tmp/'p196-original192-data-export'
+          assert not work.exists() and not work.is_symlink()
+          work.mkdir()
+          print('Pinned DATA-only exporter; original192 ZIP will be downloaded once with no automatic retry.')
+          PY
+      - name: Download the exact original192 raw ZIP once
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          timeout 900 curl --fail --silent --show-error --location \
+            --proto '=https' --proto-redir '=https' --max-redirs 3 \
+            --connect-timeout 30 --max-time 900 --retry 0 \
+            --max-filesize 1397815498 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --output "$RUNNER_TEMP/p196-original192-data-export/original.zip" \
+            "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17885261653/zip"
+      - name: Authenticate original ZIP and export only selected raw DATA
+        if: ${{ always() && steps.preflight.outcome == 'success' }}
+        env:
+          ORIGINAL192_DOWNLOAD_OUTCOME: ${{ steps.download.outcome }}
+        run: |
+          set -euo pipefail
+          ulimit -v 2097152
+          ulimit -t 600
+          timeout 600 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/original192-data-export/export_original192.py \
+            "$RUNNER_TEMP/p196-original192-data-export/original.zip" \
+            "$RUNNER_TEMP/p196-original192-data-export/selected-data"
+      - name: Preserve bounded raw DATA and exact reconstruction provenance
+        if: ${{ always() && steps.preflight.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p196-original192-selected-data-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/p196-original192-data-export/selected-data
+          include-hidden-files: true
+          compression-level: 6
+          if-no-files-found: error
+          retention-days: 30
