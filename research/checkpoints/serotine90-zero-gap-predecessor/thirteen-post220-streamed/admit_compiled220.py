@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authenticate DATA226 and its exact220/213/194 lineage once before restoration.
+"""Authenticate DATA237 and its exact233/226/220/213/194 lineage once before restoration.
 
 This module installs nothing, runs no compiler, and creates no ledger key.
 A live validated context supplies the current restorer. Later receipt checks
@@ -13,18 +13,18 @@ import os
 from pathlib import Path
 import re
 
-SPEC_PIN = "a6db82ad66c418d3b6fb3e939420161c1c5c8329"
+SPEC_PIN = "49d3fab4d1ba05585001ff1406880c9d733d6cfc"
 _PACKET = Path(__file__).resolve(strict=True).parent
-_spec_raw = (_PACKET / "original226-carrier-spec.json").read_bytes()
+_spec_raw = (_PACKET / "original237-carrier-spec.json").read_bytes()
 if hashlib.sha1(b"blob " + str(len(_spec_raw)).encode() + b"\0" + _spec_raw).hexdigest() != SPEC_PIN:
-    raise RuntimeError("Original226/220 authority specification changed")
+    raise RuntimeError("Original237/233 historical authority specification changed")
 SPEC = json.loads(_spec_raw)
 SPEC220 = {
     "packet": SPEC["historical_packet"], "runtime": SPEC["historical_runtime"],
     "source_commit": SPEC["original220"]["source_commit"],
     "base_commit": SPEC["original220"]["base_commit"],
     "fixed_files": SPEC["fixed220"],
-    "source_blobs": {row["module"]: row["git_blob"] for row in SPEC["sources"]},
+    "source_blobs": {row["module"]: row["git_blob"] for row in SPEC["historical_sources"]},
 }
 SELECTED = [row["module"] for row in SPEC["retained_product_sets"]]
 PRODUCT_PINS = {name: pin for row in SPEC["retained_product_sets"]
@@ -42,7 +42,7 @@ def require_current(c):
               "Current post220 wrapper identity or route differs")
     c._checked_local_helpers()
     c.require(c._LOCAL_HELPERS["targets"] == ("target_constants.py", SPEC["current_targets_git_blob"])
-              and c.APPLICATION_BLOBS == SPEC220["source_blobs"]
+              and c.APPLICATION_BLOBS == {row["module"]:row["git_blob"] for row in SPEC["sources"]}
               and len(c.APPLICATION_MODULES) == 13 and len(c.APPLICATION_AUDITS) == 20
               and sum(c.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 373
               and len(c.APPLICATION_ACCEPTED_MODULES) == 38
@@ -141,31 +141,31 @@ def require_nested(parent_files, prefix, child_files, child_binding_raw, c):
               "A complete nested original archive was changed, omitted or duplicated")
 
 def validate_download(root, temporary, c):
-    raw = c.regular_bytes(temporary, SPEC["runtime"] + "-original226-download.json")
-    meta_raw = c.regular_bytes(temporary, SPEC["runtime"] + "-original226-artifact-metadata.json")
-    download, meta = c.parse_json(raw, "Current original226 extraction"), c.parse_json(meta_raw, "Current original226 provider metadata")
-    p = SPEC["original226"]
+    raw = c.regular_bytes(temporary, SPEC["runtime"] + "-original237-download.json")
+    meta_raw = c.regular_bytes(temporary, SPEC["runtime"] + "-original237-artifact-metadata.json")
+    download, meta = c.parse_json(raw, "Current original237 extraction"), c.parse_json(meta_raw, "Current original237 provider metadata")
+    p = SPEC["original237"]
     original = {k: p[k] for k in ("source_commit", "run_id", "job_id", "run_attempt", "artifact")}
     a = p["artifact"]
-    c.require(download["schema"] == "p196-original226-authenticated-download-v1"
-              and download["status"] == "EXACT_ORIGINAL226_ZIP_AND_COMPLETE_MEMBERS_VERIFIED"
+    c.require(download["schema"] == "p196-original237-authenticated-download-v1"
+              and download["status"] == "EXACT_ORIGINAL237_ZIP_AND_COMPLETE_MEMBERS_VERIFIED"
               and download["source_commit"] == os.environ["GITHUB_SHA"]
               and download["original"] == original and download["archive_acquisitions"] == 1
               and download["member_bytes_rewritten"] == download["case_aliases_synthesized"] == 0
               and download["ledger_entries_synthesized"] == download["instruction_files_synthesized"] == 0
               and download["exact_case_sensitive_inventory"] is True
-              and download["bound_payloads"] == 19527 and download["total_files"] == 19528
-              and download["original_binding"] == SPEC["binding226"]
-              and download["directory"] == SPEC["runtime"] + "-compiled226-donor"
-              and download["archive"] == {"path": SPEC["runtime"] + "-original226.zip",
+              and download["bound_payloads"] == 20810 and download["total_files"] == 20811
+              and download["original_binding"] == SPEC["binding237"]
+              and download["directory"] == SPEC["runtime"] + "-compiled237-donor"
+              and download["archive"] == {"path": SPEC["runtime"] + "-original237.zip",
                                          "bytes": a["bytes"], "sha256": a["sha256"]}
               and download["artifact_metadata"] == full_record(meta_raw, c),
-              "Single original226 ZIP acquisition/extraction differs")
+              "Single original237 ZIP acquisition/extraction differs")
     c.require(meta["id"] == a["id"] and meta["name"] == a["name"]
               and meta["size_in_bytes"] == a["bytes"] and meta["digest"] == "sha256:" + a["sha256"]
               and meta["expired"] is False and meta["workflow_run"]["id"] == p["run_id"]
               and meta["workflow_run"]["head_sha"] == p["source_commit"],
-              "Actual original226 provider identity differs")
+              "Actual original237 provider identity differs")
     return raw, meta_raw
 
 def require_route_overlay(current, historical):
@@ -173,7 +173,7 @@ def require_route_overlay(current, historical):
     c, old = current, historical
     c.require(c._legacy.__file__ != old._legacy.__file__, "Current and archived helpers must remain distinct")
     for name in (
-        "APPLICATION_PROJECT", "APPLICATION_SUCCESS", "APPLICATION_MODULES", "APPLICATION_BLOBS",
+        "APPLICATION_PROJECT", "APPLICATION_SUCCESS", "APPLICATION_MODULES",
         "APPLICATION_IMPORTS", "APPLICATION_ENDPOINTS", "APPLICATION_AUDITS", "APPLICATION_SOURCE_AUDITS",
         "APPLICATION_EXPLICIT_ARGUMENT_COUNTS", "APPLICATION_PUBLIC_TYPES", "APPLICATION_RESULT_TYPES",
         "APPLICATION_STANDARD_IMPORTS", "APPLICATION_FRESH_DEPENDENCIES",
@@ -186,6 +186,15 @@ def require_route_overlay(current, historical):
         "PRODUCER_TAGS", "PRODUCERS", "CONTROLS", "CONTROL_PINS", "TOOLCHAIN", "LEDGER", "FOUNDATION", "AXIOMS",
     ):
         c.require(getattr(c, name) == getattr(old, name), "Preserved authority/source field changed: " + name)
+    expected = dict(old.APPLICATION_BLOBS)
+    delta = SPEC["current_source_delta"]
+    c.require(expected == SPEC220["source_blobs"]
+              and expected[delta["module"]] == delta["historical_git_blob"]
+              and delta["module"] not in SELECTED,
+              "Historical source map or reused module selection changed")
+    expected[delta["module"]] = delta["current_git_blob"]
+    c.require(c.APPLICATION_BLOBS == expected,
+              "Current source overlay differs from the single reviewed FiveRow change")
     mapped = copy.deepcopy(old.APPLICATION_IMPORTED_AUDIT_INPUTS)
     for row in mapped:
         row["path"] = row["path"].replace(SPEC["historical_packet"], SPEC["packet"])
@@ -287,14 +296,15 @@ def validate_original220_before(directory, files, root, carrier, admission, v, c
         "source_overwrites": 0, "ledger_entries_synthesized": 0}, "Historical220 before result differs")
     return before, raw
 
-def authenticate_original226(root, temporary, current):
-    """The only entry that may supply a live restoration authority."""
+def authenticate_nested_original226(root, temporary, current, d233, files233):
+    """Validate the historical226/220 chain already authenticated inside original233."""
     c = current
     require_current(c)
     root, temporary = Path(root).resolve(strict=True), Path(temporary).resolve(strict=True)
-    download_raw, metadata_raw = validate_download(root, temporary, c)
-    directory = temporary / (SPEC["runtime"] + "-compiled226-donor")
-    outer, outer_raw = read_binding(directory, SPEC["binding226"], SPEC["original226"], 19527, c, True)
+    download_raw, metadata_raw = validate_original233_download(d233, files233, c)
+    directory = d233 / SPEC["nested226_prefix"]
+    outer, outer_raw = read_binding(directory, SPEC["binding226"], SPEC["original226"], 19527, c)
+    require_nested(files233, SPEC["nested226_prefix"], outer["files"], outer_raw, c)
     c.require(outer["missing"] == [] and outer["original220"] == SPEC["original220"]
               and outer["original_view"] == SPEC["nested220_prefix"]
               and outer["mathematical_acceptance_claim"] is False, "DATA226 scope changed")
@@ -410,7 +420,7 @@ def authenticate_original226(root, temporary, current):
     d194 = d213 / SPEC["nested194_prefix"]
     directories = {tag: d194 / admission.SPEC["view_prefixes"][tag] for tag in c.PRODUCER_TAGS}
     return {
-        "live_context_token": c._LIVE_CONTEXT_TOKEN, "root": root, "temporary": temporary,
+        "root": root, "temporary": temporary,
         "directories": directories, "receipt_path": temporary / (SPEC["runtime"] + "-intake.json"),
         "authorities": v["authorities"], "parser": v["parser"], "bundles": v["bundles"],
         "results": v["results"], "selected_old": v["selected_old"],
@@ -419,6 +429,8 @@ def authenticate_original226(root, temporary, current):
         "receipt": prior, "download_raw": download_raw, "metadata_raw": metadata_raw,
         "historical220_intake": intake, "historical220_intake_raw": intake_raw,
         "historical220_before": before, "historical220_before_raw": before_raw,
+        "historical194_admission": admission, "historical213_carrier": carrier,
+        "historical_tools": t,
     }
 
 def validate_original220_intake(directory, files, root, original, admission, validated, manifest, t, carrier):
@@ -592,9 +604,15 @@ def read_completed_intake(root, temporary, current):
     intake_raw = c.regular_bytes(temporary, SPEC["runtime"] + "-intake.json")
     intake = c.parse_json(intake_raw, "Current266 restoration")
     download_raw, metadata_raw = validate_download(root, temporary, c)
-    directory = temporary / (SPEC["runtime"] + "-compiled226-donor")
-    outer, outer_raw = read_binding(directory, SPEC["binding226"], SPEC["original226"], 19527, c)
-    d220 = directory / SPEC["nested220_prefix"]
+    directory = temporary / (SPEC["runtime"] + "-compiled237-donor")
+    carrier237, carrier237_raw = read_binding(directory, SPEC["binding237"], SPEC["original237"], 20810, c)
+    d233 = directory / SPEC["nested233_prefix"]
+    carrier233, carrier233_raw = read_binding(d233, SPEC["binding233"], SPEC["original233"], 19995, c)
+    require_nested(carrier237["files"], SPEC["nested233_prefix"], carrier233["files"], carrier233_raw, c)
+    d226 = d233 / SPEC["nested226_prefix"]
+    outer, outer_raw = read_binding(d226, SPEC["binding226"], SPEC["original226"], 19527, c)
+    require_nested(carrier233["files"], SPEC["nested226_prefix"], outer["files"], outer_raw, c)
+    d220 = d226 / SPEC["nested220_prefix"]
     original, original_raw = read_binding(d220, SPEC["binding220"], SPEC["original220"], 19494, c)
     require_nested(outer["files"], SPEC["nested220_prefix"], original["files"], original_raw, c)
     read = lambda name: read_bound(d220, original["files"], name, c)
@@ -634,6 +652,36 @@ def read_completed_intake(root, temporary, current):
               and prior["accepted_module_keys_added"] == {}
               and prior["historical_original220_after294_claimed"] is False,
               "Saved original authority projection differs from its pinned raw receipts")
+    c.require(prior["schema"] == "p196-original237-carried233-five-compiled-validation-v1"
+              and prior["status"] == "EXACT237_233_226_220_213_194_INPUTS_AUTHENTICATED_NO_ACCEPTANCE"
+              and prior["original237"] == SPEC["original237"]
+              and prior["original237_binding"] == SPEC["binding237"]
+              and prior["original237_bound_payloads"] == 20810
+              and prior["original233"] == SPEC["original233"]
+              and prior["original233_binding"] == SPEC["binding233"]
+              and prior["original233_bound_payloads"] == 19995
+              and prior["original233_missing"] == SPEC["exact233_missing"]
+              and prior["current_source_delta"] == SPEC["current_source_delta"]
+              and prior["original233_failed_stage"] == SPEC["original233_native_outcome"]
+              and prior["historical_original233_after301_claimed"] is False,
+              "Current saved237/233 authority or source separation changed")
+    for label, receipt_name in (("data237_receipt", "original237_data_receipt"),
+                                ("data237_product_metadata", "original237_product_metadata"),
+                                ("data237_export_index", "original237_raw_export_index")):
+        pin = SPEC[label]
+        data = read_bound(directory, carrier237["files"], pin["path"], c)
+        c.require(full_record(data, c) == {k:v for k,v in pin.items() if k != "path"}
+                  and prior[receipt_name] == full_record(data, c), "Pinned DATA237 authority changed")
+    for name, receipt_name in ((SPEC["runtime"] + "-intake.json", "original233_intake"),
+                               (SPEC["runtime"] + "-compiled-prefix-intake.json", "original233_before301")):
+        data = read_bound(d233, carrier233["files"], name, c)
+        c.require(full_record(data, c) == SPEC["raw233"][name]
+                  and prior[receipt_name] == c.record(data), "Pinned original233 before receipt changed")
+    progress_name = "streamed-build/streamed-build-progress.json"
+    data = read_bound(d233, carrier233["files"], progress_name, c)
+    c.require(full_record(data, c) == SPEC["raw233"][progress_name]
+              and prior["original233_stream_progress"] == full_record(data, c),
+              "Pinned original233 failed-stage record changed")
     original_ledger_raw = read(c.LEDGER)
     c.require(full_record(original_ledger_raw, c) == SPEC["original_ledger"], "Pinned genuine baseline changed")
     baseline = c.parse_json(original_ledger_raw, "Original genuine6535 baseline")
@@ -665,7 +713,8 @@ def read_completed_intake(root, temporary, current):
             "ledger": baseline, "ledger_raw": original_ledger_raw, "prior": prior,
             "historical_intake": historical_intake, "historical_before": historical_before,
             "download_raw": download_raw, "metadata_raw": metadata_raw,
-            "original226_directory": directory, "original220_directory": d220}
+            "original237_directory": directory, "original233_directory": d233,
+            "original226_directory": d226, "original220_directory": d220}
 
 def validate_current_preservation(context, after=False):
     """Independently remeasure current301/357 bytes, stats, controls and ledger phase."""
@@ -730,6 +779,354 @@ def validate_current_preservation(context, after=False):
             "genuine_baseline_ledger": SPEC["original_ledger"], "current_ledger": full_record(ledger_raw, c),
             "first_replay_and_full_audit_acceptance": "CANONICAL_REPORT_AND_FULL_IMPORTED_AUDITS_REQUIRED",
             "source_overwrites": 0, "ledger_entries_synthesized": 0}
+
+def validate_original233_download(directory, files, c):
+    """Read the spent226 acquisition only from authenticated original233 bytes."""
+    runtime = SPEC["runtime"]
+    raw = read_bound(directory, files, runtime + "-original226-download.json", c)
+    meta_raw = read_bound(directory, files, runtime + "-original226-artifact-metadata.json", c)
+    c.require(full_record(raw, c) == SPEC["raw233"][runtime + "-original226-download.json"]
+              and full_record(meta_raw, c) == SPEC["raw233"][runtime + "-original226-artifact-metadata.json"],
+              "Original233's spent226 raw download identities differ")
+    download = c.parse_json(raw, "Original233 spent226 extraction")
+    meta = c.parse_json(meta_raw, "Original233 spent226 provider metadata")
+    p = SPEC["original226"]
+    a = p["artifact"]
+    c.require(download["schema"] == "p196-original226-authenticated-download-v1"
+              and download["status"] == "EXACT_ORIGINAL226_ZIP_AND_COMPLETE_MEMBERS_VERIFIED"
+              and download["source_commit"] == SPEC["original233"]["source_commit"]
+              and download["original"] == {k:p[k] for k in ("source_commit", "run_id", "job_id", "run_attempt", "artifact")}
+              and download["archive_acquisitions"] == 1
+              and download["member_bytes_rewritten"] == download["case_aliases_synthesized"] == 0
+              and download["ledger_entries_synthesized"] == download["instruction_files_synthesized"] == 0
+              and download["exact_case_sensitive_inventory"] is True
+              and download["bound_payloads"] == 19527 and download["total_files"] == 19528
+              and download["original_binding"] == SPEC["binding226"]
+              and download["directory"] == runtime + "-compiled226-donor"
+              and download["archive"] == {"path": runtime + "-original226.zip", "bytes": a["bytes"], "sha256": a["sha256"]}
+              and download["artifact_metadata"] == full_record(meta_raw, c),
+              "Original233 spent226 acquisition scope changed")
+    c.require(meta["id"] == a["id"] and meta["name"] == a["name"]
+              and meta["size_in_bytes"] == a["bytes"] and meta["digest"] == "sha256:" + a["sha256"]
+              and meta["expired"] is False and meta["workflow_run"]["id"] == p["run_id"]
+              and meta["workflow_run"]["head_sha"] == p["source_commit"],
+              "Original233 spent226 provider identity changed")
+    return raw, meta_raw
+
+def load_original233_core(directory, files, c):
+    """Load original233's immutable definitions without running its main."""
+    for name, pin in SPEC["fixed233"].items():
+        c.require(c.git_blob(read_bound(directory, files, name, c)) == pin,
+                  "Original233 fixed source changed: " + name)
+    for filename, pin in {
+        "authority_centralone_restore.py": "a4ba5e14a2b01ba2912f7850bd3df2de289f53a1",
+        "authority_actual1359_restore.py": "d42e22c4810cc75ebe89d204e182019a331dafa9",
+        "admit_actual1359.py": "41abf702088991b589464ce82e07d11343171f6d",
+        "target_constants.py": SPEC["original233_helpers"]["target_constants.py"],
+    }.items():
+        c.require(c.git_blob(read_bound(directory, files, SPEC["packet"] + "/" + filename, c)) == pin,
+                  "Original233 local immutable helper differs")
+    path = c.safe_path(directory, SPEC["packet"] + "/restore_inputs.py")
+    loader = importlib.util.spec_from_file_location("post237_archived233_restore", path)
+    c.require(loader is not None and loader.loader is not None, "Original233 loader unavailable")
+    h = importlib.util.module_from_spec(loader)
+    loader.loader.exec_module(h)
+    c.require(h.__name__ != "__main__" and h.APPLICATION_PACKET == SPEC["packet"]
+              and h.APPLICATION_RUNTIME == SPEC["runtime"]
+              and h.APPLICATION_BLOBS == SPEC220["source_blobs"],
+              "Original233 source namespace differs")
+    h.require_application_target_pins()
+    for name in ("APPLICATION_MODULES", "APPLICATION_IMPORTS", "APPLICATION_ENDPOINTS",
+                 "APPLICATION_AUDITS", "APPLICATION_SOURCE_AUDITS", "APPLICATION_PUBLIC_TYPES",
+                 "APPLICATION_RESULT_TYPES", "APPLICATION_EXPLICIT_ARGUMENT_COUNTS",
+                 "APPLICATION_IMPORTED_AUDIT_INPUTS", "APPLICATION_ACCEPTED_MODULES",
+                 "APPLICATION_ACCEPTED_KEYS", "APPLICATION_ACCEPTED_SOURCE_BLOBS",
+                 "APPLICATION_ACCEPTED_IMPORTS", "APPLICATION_IMPORTED_MODULES",
+                 "APPLICATION_IMPORTED_KEYS", "APPLICATION_OWNER_PINS", "APPLICATION_OWNER_DONORS",
+                 "APPLICATION_SUPPORT_FILES", "APPLICATION_KNOWN_ABSENT_KEYS",
+                 "APPLICATION_MODULE_DONORS", "APPLICATION_ACCEPTANCE_AUTHORITIES",
+                 "APPLICATION_SHARED_MODULES", "APPLICATION_SHARED_DONOR_TAGS",
+                 "APPLICATION_RETAINED_NOT_IMPORTED_MODULES", "APPLICATION_PROVENANCE_ONLY_MODULES",
+                 "PRODUCER_TAGS", "PRODUCERS", "CONTROLS", "CONTROL_PINS", "TOOLCHAIN", "LEDGER", "AXIOMS"):
+        c.require(getattr(c, name) == getattr(h, name), "Current/original233 unchanged field differs: " + name)
+    selected = dict(h.APPLICATION_BLOBS)
+    delta = SPEC["current_source_delta"]
+    c.require(selected[delta["module"]] == delta["historical_git_blob"],
+              "Historical FiveRow source differs")
+    selected[delta["module"]] = delta["current_git_blob"]
+    c.require(c.APPLICATION_BLOBS == selected and delta["module"] not in SELECTED,
+              "Current source change is not the one reviewed, uncompiled FiveRow replacement")
+    helpers = copy.deepcopy(h.APPLICATION_AUTHORITY_HELPERS)
+    for row in helpers.values():
+        if row["path"] == SPEC["packet"] + "/target_constants.py":
+            c.require(row["git_blob"] == SPEC["original233_helpers"]["target_constants.py"],
+                      "Original233 target helper differs")
+            row["git_blob"] = SPEC["current_targets_git_blob"]
+    c.require(c.APPLICATION_AUTHORITY_HELPERS == helpers, "Current authority overlay changed")
+    return h
+
+def validate_original233_before(directory, files, root, c, h, live):
+    """Check complete archived233 source and before301 receipts without reusing its stat epoch."""
+    read = lambda name: read_bound(directory, files, name, c)
+    for name, identity in SPEC["raw233"].items():
+        raw = c.regular_bytes(directory, name) if name == "artifact-bindings.json" else read(name)
+        c.require(full_record(raw, c) == identity, "Pinned original233 raw record differs: " + name)
+    manifest_raw = read(SPEC["packet"] + "/candidate-inputs.json")
+    manifest = c.parse_json(manifest_raw, "Original233 complete bound manifest")
+    c.require(c.git_blob(manifest_raw) == SPEC["original233_manifest_git_blob"]
+              and manifest == h.expected_manifest(
+                  SPEC["original233_helpers"]["restore_inputs.py"], SPEC["original233"]["base_commit"]),
+              "Original233 full manifest differs")
+    stream_raw = read(SPEC["packet"] + "/streamed-build-spec.json")
+    stream = c.parse_json(stream_raw, "Original233 bound stream specification")
+    c.require(c.git_blob(stream_raw) == SPEC["original233_stream_spec_git_blob"]
+              and stream["base_commit"] == SPEC["original233"]["base_commit"]
+              and stream["sources"] == SPEC["historical_sources"]
+              and stream["retained_product_sets"] == SPEC["retained_product_sets"]
+              and stream["pending_modules"] == SPEC["pending_modules"]
+              and stream["resources"] == SPEC["resources"]
+              and stream["original_ledger"] == SPEC["original_ledger"],
+              "Original233 streamed source/resource selection changed")
+    intake_raw = read(SPEC["runtime"] + "-intake.json")
+    intake = c.parse_json(intake_raw, "Original233 full accepted-input restoration")
+    old = live["historical220_intake"]
+    variable = {"schema", "carrier_commit", "candidate_base_commit", "candidate_manifest",
+                "authority_helpers", "protected_checkout_files", "protected_absent_agents_files",
+                "installed_dependency_fingerprints"}
+    c.require(set(intake) == set(old)
+              and all(intake[k] == old[k] for k in set(old) - variable)
+              and intake["schema"] == SPEC["runtime"] + "-intake-v1"
+              and intake["status"] == h.APPLICATION_SUCCESS
+              and intake["carrier_commit"] == SPEC["original233"]["source_commit"]
+              and intake["candidate_base_commit"] == SPEC["original233"]["base_commit"]
+              and intake["candidate_manifest"] == c.record(manifest_raw),
+              "Original233 restoration projection changed")
+    expected_helpers = {label:{**row, **c.record(read(row["path"]))}
+                        for label,row in h.APPLICATION_AUTHORITY_HELPERS.items()}
+    c.require(intake["authority_helpers"] == expected_helpers,
+              "Original233 original authority-helper receipt differs")
+    for row in h.APPLICATION_AUTHORITY_HELPERS.values():
+        c.require(c.git_blob(read(row["path"])) == row["git_blob"], "Original233 authority source changed")
+    old_paths = {name for m in h.APPLICATION_ACCEPTED_MODULES for name in h.build_paths(m)}
+    fingerprints = intake["installed_dependency_fingerprints"]
+    c.require(len(old_paths) == 266 and set(fingerprints) == old_paths
+              and set(intake["installed_original_files"]) == old_paths | {c.LEDGER}
+              and intake["validated_install_plan"] == intake["installed_original_files"],
+              "Original233 accepted266 coverage differs")
+    for m in h.APPLICATION_ACCEPTED_MODULES:
+        for name in [h.source_path(m), *h.build_paths(m)]:
+            c.require(read(name) == live["selected_old"][m][name], "Original233 accepted bytes changed: " + name)
+        for name in h.build_paths(m):
+            live["historical194_admission"].check_original194_fingerprint(
+                live["historical_tools"], read(name), fingerprints[name], name)
+    required = set(h.CONTROLS) | set(h.APPLICATION_OWNER_PINS) | set(h.APPLICATION_SUPPORT_FILES)
+    required |= set(SPEC["fixed233"]) | {row["path"] for row in h.APPLICATION_AUTHORITY_HELPERS.values()}
+    required |= {h.source_path(m) for m in h.APPLICATION_ACCEPTED_MODULES}
+    required |= {row["source_path"] for row in manifest["targets"]}
+    required |= {row["source_checkpoint_path"] for row in manifest["targets"]}
+    required |= {row["path"] for row in manifest["imported_audit_inputs"]}
+    c.require(required <= set(intake["protected_checkout_files"]), "Original233 source protection was weakened")
+    omissions = live["historical213_carrier"].validate_protected213(
+        intake["protected_checkout_files"], directory, files, root,
+        live["historical_tools"], "Original233 protected")
+    absent = intake["protected_absent_agents_files"]
+    c.require(isinstance(absent, list) and len(absent) == len(set(absent))
+              and all(isinstance(n,str) and n not in files and n not in intake["protected_checkout_files"]
+                      and not Path(n).is_absolute() and Path(n).as_posix() == n
+                      and ".." not in Path(n).parts for n in absent),
+              "Original233 absent instruction observations differ")
+    for row in manifest["targets"]:
+        m = row["module"]
+        raw = read(row["source_path"])
+        c.require(c.git_blob(raw) == SPEC220["source_blobs"][m]
+                  and raw == read(row["source_checkpoint_path"])
+                  and live["parser"].imports(raw.decode("utf-8")) == h.APPLICATION_IMPORTS[m]
+                  and h.declared_audits(m, raw) == h.APPLICATION_SOURCE_AUDITS[m],
+                  "Original233 historical source/checkpoint/interface differs")
+        h.require_application_audit_contract(manifest, m, raw)
+    for row in manifest["imported_audit_inputs"]:
+        c.require(c.git_blob(read(row["path"])) == row["git_blob"], "Original233 complete audit source changed")
+    raw = read(SPEC["runtime"] + "-compiled-prefix-intake.json")
+    receipt = c.parse_json(raw, "Original233 historical before301 admission")
+    prior, snapshot = receipt["admission"], receipt["snapshot"]
+    c.require(receipt["schema"] == "p196-post220-five-compiled-continuation-intake-v1"
+              and receipt["status"] == "FIVE_ORIGINAL_COMPILED_SETS_INSTALLED_ALL_THIRTEEN_FIRST_REPLAYS_PENDING"
+              and receipt["source_commit"] == SPEC["original233"]["source_commit"]
+              and receipt["immutable_helpers"] == SPEC["original233_resume_pins"]
+              and receipt["current_manifest"] == c.record(manifest_raw)
+              and receipt["current_accepted_intake"] == c.record(intake_raw)
+              and receipt["original_zip_authentication"] == c.record(live["download_raw"])
+              and prior == live["receipt"] and receipt["copied_products"] == 35
+              and receipt["compiler_invocations"] == receipt["kernel_replay_invocations"] == 0
+              and receipt["ledger_entries_synthesized"] == receipt["source_overwrites"] == 0,
+              "Original233 full before301 authority differs")
+    progress_raw = read(SPEC["runtime"] + "-compiled-prefix-progress.json")
+    c.require(c.parse_json(progress_raw, "Original233 actual copy progress") == SPEC["original233_copy_progress"]
+              and receipt["copy_progress"] == c.record(progress_raw)
+              and receipt["copy_plan_records"] == prior["original_product_records"]
+              and receipt["original_pending_module_keys"] == prior["original_pending_module_keys"],
+              "Original233 complete35 copy progression changed")
+    accepted, pending = snapshot["accepted_product_fingerprints"], snapshot["installed_pending_fingerprints"]
+    c.require(snapshot["schema"] == "p196-post220-real301-before-native-v1"
+              and snapshot["status"] == "EXACT301_FINGERPRINTS_BEFORE_NATIVE"
+              and snapshot["current_source_commit"] == SPEC["original233"]["source_commit"]
+              and snapshot["current_base_commit"] == SPEC["original233"]["base_commit"]
+              and snapshot["current_manifest_record"] == c.record(manifest_raw)
+              and accepted == fingerprints and set(pending) == set(PRODUCT_PINS)
+              and len(pending) == 35 and not (set(accepted) & set(pending))
+              and snapshot["original_full_product_pins"] == PRODUCT_PINS
+              and snapshot["original_pending_module_keys"] == prior["original_pending_module_keys"]
+              and snapshot["genuine_baseline_ledger"] == SPEC["original_ledger"]
+              and snapshot["expected_final_new_modules"] == h.APPLICATION_MODULES
+              and snapshot["protected_checkout_files"] == intake["protected_checkout_files"]
+              and snapshot["protected_absent_agents_files"] == absent
+              and snapshot["historical_after294_claimed"] is False
+              and snapshot["source_overwrites"] == snapshot["ledger_entries_synthesized"] == 0,
+              "Original233 before301 snapshot shape or source epoch differs")
+    for name, fingerprint in pending.items():
+        c.require(read(name) == live["selected_products"][name]
+                  and full_record(read(name), c) == PRODUCT_PINS[name],
+                  "Original233 retained compiled product changed")
+        live["historical194_admission"].check_original194_fingerprint(
+            live["historical_tools"], read(name), fingerprint, name)
+    expected_before = {
+        "status": "ORIGINAL301_PRESERVATION_PASSED_BEFORE",
+        "preserved_accepted_products": 266, "preserved_compiled_pending_products": 35,
+        "original_pending_module_keys": prior["original_pending_module_keys"],
+        "final_new_module_keys": {}, "final_product_records": {}, "all357_product_fingerprints": {},
+        "genuine_baseline_ledger": SPEC["original_ledger"], "current_ledger": SPEC["original_ledger"],
+        "first_replay_and_full_audit_acceptance": "CANONICAL_REPORT_AND_FULL_IMPORTED_AUDITS_REQUIRED",
+        "source_overwrites": 0, "ledger_entries_synthesized": 0,
+    }
+    c.require(receipt["before"] == expected_before, "Original233 before301 validation result differs")
+    return {"intake": intake, "intake_raw": intake_raw, "before": receipt, "before_raw": raw,
+            "manifest_raw": manifest_raw, "protected_instruction_omissions": omissions}
+
+def authenticate_original237(root, temporary, current):
+    """Authenticate one DATA237 carrier and every historical layer in one live invocation."""
+    c = current
+    require_current(c)
+    root, temporary = Path(root).resolve(strict=True), Path(temporary).resolve(strict=True)
+    download_raw, metadata_raw = validate_download(root, temporary, c)
+    directory = temporary / (SPEC["runtime"] + "-compiled237-donor")
+    outer, outer_raw = read_binding(
+        directory, SPEC["binding237"], SPEC["original237"], SPEC["expected237_payloads"], c, True)
+    c.require(outer["missing"] == [] and outer["original233"] == SPEC["original233"]
+              and outer["original_view"] == SPEC["nested233_prefix"]
+              and outer["mathematical_acceptance_claim"] is False,
+              "DATA237 complete original233 custody differs")
+    for name, pin in SPEC["fixed237"].items():
+        c.require(c.git_blob(read_bound(directory, outer["files"], name, c)) == pin,
+                  "Original237 DATA source differs: " + name)
+    def data_record(label):
+        pin = SPEC[label]
+        raw = read_bound(directory, outer["files"], pin["path"], c)
+        c.require(full_record(raw, c) == {k:v for k,v in pin.items() if k != "path"},
+                  "Exact DATA237 original record differs: " + label)
+        return raw, c.parse_json(raw, label)
+    data_raw, data = data_record("data237_receipt")
+    metadata_product_raw, metadata_product = data_record("data237_product_metadata")
+    export_raw, exported = data_record("data237_export_index")
+    c.require(data["schema"] == "p196-original233-data-receipt-v1"
+              and data["status"] == "ORIGINAL233_DATA_ONLY_VERIFIED_EXPORTED_AND_RETAINED"
+              and data["source_commit"] == SPEC["original237"]["source_commit"]
+              and str(data["run_id"]) == str(SPEC["original237"]["run_id"])
+              and str(data["run_attempt"]) == str(SPEC["original237"]["run_attempt"])
+              and data["original"] == SPEC["original233"]
+              and data["original_view"] == SPEC["nested233_prefix"]
+              and data["original_carrier_files"] == SPEC["expected233_payloads"] + 1
+              and data["selected_modules"] == 5 and data["selected_products"] == 35
+              and data["product_metadata"] == full_record(metadata_product_raw, c)
+              and data["raw_export_index"] == full_record(export_raw, c)
+              and data["raw_export_files"] == 11 and data["raw_export_chunks"] == 800
+              and data["raw_export_bytes"] == 38956225
+              and data["full_stdout_raw_files"] == 8 and data["full_stdout_raw_chunks"] == 24
+              and data["full_stdout_raw_bytes"] == 875361
+              and data["large_receipts_complete_in_artifact_only"] == 3
+              and data["large_receipt_stdout_readback_claim"] is False
+              and data["custody_errors"] == [] and data["missing_current_evidence"] == []
+              and data["archive_acquisitions_in_download_step"] == 1
+              and data["archive_acquisitions_by_this_collector"] == 0
+              and data["lean_invocations"] == data["kernel_replays"] == data["source_axiom_audits"] == 0
+              and data["ledger_writes"] == data["accepted_keys_created"] == 0
+              and data["mathematical_acceptance_claim"] is False,
+              "DATA237 result is not the exact data-only preservation")
+    c.require(metadata_product == SPEC["data237_product_metadata_value"]
+              and metadata_product["original"] == SPEC["original233"]
+              and metadata_product["binding"] == SPEC["binding233"]
+              and metadata_product["product_count"] == 35
+              and metadata_product["pending_keys_created"] == 0
+              and metadata_product["mathematical_acceptance_claim"] is False,
+              "Original233 complete35 product metadata differs")
+    for row in metadata_product["selected_modules"]:
+        selected = next(x for x in SPEC["retained_product_sets"] if x["module"] == row["module"])
+        c.require(row["source_path"] == selected["source_path"]
+                  and row["source"] == selected["source"] and row["products"] == selected["products"],
+                  "Original233 retained source/product bytes differ from original220")
+    c.require(exported["schema"] == "p196-original233-selected-raw-export-index-v1"
+              and exported["original"] == SPEC["original233"],
+              "DATA237 export provenance differs")
+    d233 = directory / SPEC["nested233_prefix"]
+    b233, b233_raw = read_binding(d233, SPEC["binding233"], SPEC["original233"],
+                                  SPEC["expected233_payloads"], c)
+    require_nested(outer["files"], SPEC["nested233_prefix"], b233["files"], b233_raw, c)
+    c.require(b233["missing"] == SPEC["exact233_missing"], "Original233 exact61 absences differ")
+    historical = load_original233_core(d233, b233["files"], c)
+    live = authenticate_nested_original226(root, temporary, c, d233, b233["files"])
+    archived = validate_original233_before(d233, b233["files"], root, c, historical, live)
+    all_products = {name for m in c.APPLICATION_MODULES for name in c.build_paths(m)}
+    c.require(set(b233["files"]) & all_products == set(PRODUCT_PINS)
+              and set(b233["missing"]) & all_products == all_products - set(PRODUCT_PINS),
+              "Original233 contains anything other than five complete target sets and56 absent products")
+    for name, raw in live["selected_products"].items():
+        c.require(read_bound(d233, b233["files"], name, c) == raw, "Original233 retained compiled bytes changed")
+    ledger_raw = read_bound(d233, b233["files"], c.LEDGER, c)
+    c.require(ledger_raw == live["ledger_raw"]
+              and full_record(ledger_raw, c) == SPEC["original_ledger"]
+              and all(m not in live["ledger"] for m in c.APPLICATION_MODULES),
+              "Original233 genuine ledger changed or any target was accepted")
+    progress_raw = read_bound(d233, b233["files"], "streamed-build/streamed-build-progress.json", c)
+    progress = c.parse_json(progress_raw, "Exact original233 interrupted streamed build")
+    c.require(progress == SPEC["original233_stream_progress"]
+              and progress["status"] == "FAILED_OR_INTERRUPTED_NO_ACCEPTANCE"
+              and progress["source_commit"] == SPEC["original233"]["source_commit"]
+              and progress["base_commit"] == SPEC["original233"]["base_commit"]
+              and progress["active_step"] is None and len(progress["steps"]) == 2
+              and progress["steps"][0]["returncode"] == 0
+              and progress["steps"][1]["returncode"] == 1
+              and progress["steps"][1]["requested_module"] == SPEC["current_source_delta"]["module"]
+              and progress["pending_keys_created_by_wrapper"] == 0
+              and progress["mathematical_acceptance_claim"] is False,
+              "Original233 failed stage or no-acceptance boundary differs")
+    for step in progress["steps"]:
+        c.require(full_record(read_bound(d233, b233["files"], "streamed-build/" + step["log_path"], c), c)
+                  == step["raw_log_identity"], "Original233 complete raw stage log changed")
+    prior = live["receipt"]
+    prior.update({
+        "schema": "p196-original237-carried233-five-compiled-validation-v1",
+        "status": "EXACT237_233_226_220_213_194_INPUTS_AUTHENTICATED_NO_ACCEPTANCE",
+        "original237": SPEC["original237"], "original237_binding": full_record(outer_raw, c),
+        "original237_bound_payloads": SPEC["expected237_payloads"],
+        "original237_data_receipt": full_record(data_raw, c),
+        "original237_product_metadata": full_record(metadata_product_raw, c),
+        "original237_raw_export_index": full_record(export_raw, c),
+        "original233": SPEC["original233"], "original233_binding": full_record(b233_raw, c),
+        "original233_bound_payloads": SPEC["expected233_payloads"],
+        "original233_missing": b233["missing"],
+        "original233_intake": c.record(archived["intake_raw"]),
+        "original233_before301": c.record(archived["before_raw"]),
+        "original233_stream_progress": full_record(progress_raw, c),
+        "original233_failed_stage": SPEC["original233_native_outcome"],
+        "historical_original233_after301_claimed": False,
+        "original233_instruction_omissions": archived["protected_instruction_omissions"],
+        "current_source_delta": SPEC["current_source_delta"],
+    })
+    live["historical233"] = archived
+    live["historical233_download_raw"] = live["download_raw"]
+    live["historical233_metadata_raw"] = live["metadata_raw"]
+    live["download_raw"], live["metadata_raw"] = download_raw, metadata_raw
+    live["live_context_token"] = c._LIVE_CONTEXT_TOKEN
+    return live
 
 def validate_streamed_completion(context):
     c, root, tmp = context["current"], context["root"], context["temporary"]

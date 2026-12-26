@@ -12,10 +12,10 @@ sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/thirteen-post220-streamed"
 RUNTIME = "serotine90-thirteen-post220-streamed"
 PINS = {
-    "restore_inputs.py": "d28340f27f6269bfad577e0cb0445e0f28ee5251",
-    "admit_compiled220.py": "e5fd9232a2ea94992a59b46727403a80381ac303",
-    "fetch_original226.py": "6ac2b1fd48f09ed182b49390a125efcd02f75049",
-    "original226-carrier-spec.json": "a6db82ad66c418d3b6fb3e939420161c1c5c8329",
+    "restore_inputs.py": "38d27a0885648fce40321b272f0ea455940fabb7",
+    "admit_compiled220.py": "ea0cb38fa5fb7f0e71084420023db4c2bba90a7d",
+    "fetch_original237.py": "d08d35280226469d3c9521a3201e8fee79262ebc",
+    "original237-carrier-spec.json": "49d3fab4d1ba05585001ff1406880c9d733d6cfc",
     "streamed_build.py": "182eed4f2074b0cc81ffab4bcbd9a8c8957428b7"
 }
 
@@ -70,13 +70,14 @@ def prepare_restore_admit(root, temporary):
     assert all(not p.exists() and not p.is_symlink() for p in
                (receipt_path, after_path, progress_path, failure_path, temporary / (RUNTIME + "-intake.json")))
     progress = {"schema": "p196-post220-five-compiled-copy-progress-v1", "status": "AUTHENTICATING_ORIGINALS",
-                "source_commit": os.environ["GITHUB_SHA"], "original226_run_id": 51921126532,
+                "source_commit": os.environ["GITHUB_SHA"], "original237_run_id": 51934057440,
+                "original233_run_id": 51928242777, "original226_run_id": 51921126532,
                 "original220_run_id": 51911546745, "expected_products": 35,
                 "copied_paths": [], "acceptance_claimed": False}
     c.write_receipt(progress_path, progress)
     try:
         # This is the sole complete historical validation invocation.
-        live = a.authenticate_original226(root, temporary, c)
+        live = a.authenticate_original237(root, temporary, c)
         assert live["live_context_token"] is c._LIVE_CONTEXT_TOKEN
         progress["status"] = "ALL_HISTORICAL_INPUTS_AUTHENTICATED_RESTORING266"
         c.write_receipt(progress_path, progress)
@@ -132,7 +133,7 @@ def prepare_restore_admit(root, temporary):
             "schema": "p196-post220-prepare-failure-v1", "status": "FAILED_CLOSED_NO_ACCEPTANCE",
             "source_commit": os.environ["GITHUB_SHA"], "failure": progress["failure"],
             "copied_product_paths": progress["copied_paths"], "acceptance_claimed": False,
-            "original226_archive_reacquisitions": 0})
+            "original233_archive_reacquisitions": 0, "original226_archive_reacquisitions": 0})
         raise
 
 def completion_result(context, current, admission):

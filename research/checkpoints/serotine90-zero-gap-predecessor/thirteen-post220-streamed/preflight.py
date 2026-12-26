@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin exact13 targets, one226 carrier,35 reused products and unchanged streamed limits."""
+"""Pin exact13 targets, one237 carrier preserving233/226/220,35 reused products and unchanged streamed limits."""
 import ast
 import hashlib
 import importlib.util
@@ -37,12 +37,12 @@ assert manifest["audit_explicit_argument_counts"] == t.APPLICATION_EXPLICIT_ARGU
 assert list(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == [12, 23, 22, 26, 0, 30, 12, 21, 23, 26, 0, 28, 12, 19, 12, 27, 28, 28, 12, 12]
 assert sum(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 373
 continuation_pins = {
-    "restore_inputs.py": "d28340f27f6269bfad577e0cb0445e0f28ee5251",
-    "target_constants.py": "e1d65b4bf29c953407b1fbe92306e664f4ba0e68",
-    "admit_compiled220.py": "e5fd9232a2ea94992a59b46727403a80381ac303",
-    "fetch_original226.py": "6ac2b1fd48f09ed182b49390a125efcd02f75049",
-    "resume_compiled220.py": "17634e767813df45aa6ed0e489d4dd74d42814d7",
-    "original226-carrier-spec.json": "a6db82ad66c418d3b6fb3e939420161c1c5c8329",
+    "restore_inputs.py": "38d27a0885648fce40321b272f0ea455940fabb7",
+    "target_constants.py": "4cf9d3fc1d92919531d1c470ba6c666787698ce5",
+    "admit_compiled220.py": "ea0cb38fa5fb7f0e71084420023db4c2bba90a7d",
+    "fetch_original237.py": "d08d35280226469d3c9521a3201e8fee79262ebc",
+    "resume_compiled220.py": "0d7eb68825db8b6759ffe6ad11efbbaf48a8f70e",
+    "original237-carrier-spec.json": "49d3fab4d1ba05585001ff1406880c9d733d6cfc",
     "streamed_build.py": "182eed4f2074b0cc81ffab4bcbd9a8c8957428b7"
 }
 for name, pin in continuation_pins.items():
@@ -55,6 +55,24 @@ admission = importlib.util.module_from_spec(admission_spec)
 admission_spec.loader.exec_module(admission)
 admission.require_current(t)
 a = admission.SPEC
+assert a["original237"]["source_commit"] == "e8403346fad64923719fb5bbada01cb3fcceda06"
+assert a["original237"]["run_id"] == 51934057440 and a["original237"]["run_attempt"] == 1
+assert a["original237"]["artifact"]["id"] == 17906942833 and a["expected237_payloads"] == 20810
+assert a["original233"]["source_commit"] == "3b6508a2213406f5669c73d72f2217643e8fc541"
+assert a["original233"]["run_id"] == 51928242777 and a["expected233_payloads"] == 19995
+assert a["nested233_prefix"] == "original/original233/"
+assert a["nested226_prefix"] == "original/compiled226/"
+assert len(a["exact233_missing"]) == 61 and len(a["raw233"]) == 11
+original_sources = {row["module"]:row["git_blob"] for row in a["historical_sources"]}
+delta = a["current_source_delta"]
+assert delta["module"] == "P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowCertificates"
+assert delta["historical_git_blob"] == "a1e3f417cfde612cce04f7634c3698af9a5e6f7c"
+assert delta["current_git_blob"] == "0d5e9df118bdcb0bd0e3707c71fe2cb57244f50b"
+assert original_sources[delta["module"]] == delta["historical_git_blob"]
+original_sources[delta["module"]] = delta["current_git_blob"]
+assert original_sources == t.APPLICATION_BLOBS and delta["module"] not in admission.SELECTED
+assert delta["independent_reviewed_index"] == "4e6c24ff6d13e6cfb835cfcc287ab23308e000bc"
+assert delta["public_types_changed"] is False and delta["resources_changed"] is False
 assert a["original226"]["source_commit"] == "de9abecd9236070ec56dc535d1d87af15e9f682f"
 assert a["original226"]["run_id"] == 51921126532 and a["original226"]["run_attempt"] == 1
 assert a["original226"]["artifact"]["id"] == 17901178292
@@ -136,7 +154,7 @@ for row in t.APPLICATION_AUTHORITY_HELPERS.values():
     assert git("hash-object", row["path"]) == row["git_blob"], row["path"]
 python_paths = [packet / name for name in
                 ("restore_inputs.py", "preflight.py", "check.py", "collect_evidence.py", "run_imported_audits.py",
-                 "admit_compiled220.py", "resume_compiled220.py", "fetch_original226.py",
+                 "admit_compiled220.py", "resume_compiled220.py", "fetch_original237.py",
                  "streamed_build.py")]
 python_paths += [root / row["path"] for row in t.APPLICATION_AUTHORITY_HELPERS.values()]
 python_paths += [root / name for name in t.APPLICATION_SUPPORT_FILES]
@@ -181,4 +199,4 @@ assert entry["endpoint_modules"] == {name: module for module in t.APPLICATION_MO
 for name, digest in t.CONTROL_PINS.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 assert (root / "lean/lean-toolchain").read_text().strip() == t.TOOLCHAIN
-print("Exact post220 13/13/20/373 gate;29 imports/38 accepted/266 products/267 files/23 owners. One original226 DATA carrier retains220/213/194 once;35 genuine compiled products remain unchanged,8 builds remain,301 real pre-native fingerprints and357 final fingerprints are required. The13 canonical paths plus registry must be absent in the bound retirement base. No compiler location or historical after snapshot is invented.")
+print("Exact post220 13/13/20/373 gate;29 imports/38 accepted/266 products/267 files/23 owners. One original237 DATA carrier retains233/226/220/213/194 once;35 genuine compiled products remain unchanged and8 builds remain. Only current FiveRow selects the reviewed kernel decision mitigation. Historical before301 is separate from a new301 epoch and357 final fingerprints. All13 canonical roots plus registry must be absent in the bound retirement base; no missing after snapshot or narrower compiler location is invented.")

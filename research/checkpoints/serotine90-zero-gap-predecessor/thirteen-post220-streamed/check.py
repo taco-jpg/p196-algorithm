@@ -82,7 +82,7 @@ assert intake["acceptance_authorities"] == t.APPLICATION_ACCEPTANCE_AUTHORITIES
 assert set(intake["used_original_files"]) == set(intake["original_producer_histories"]) == set(t.PRODUCER_TAGS)
 assert set(intake["original_bindings"]) == set(intake["original_raw_receipts"]) == set(t.PRODUCER_TAGS)
 resume_path = packet / "resume_compiled220.py"
-assert t.git_blob(resume_path.read_bytes()) == "17634e767813df45aa6ed0e489d4dd74d42814d7"
+assert t.git_blob(resume_path.read_bytes()) == "0d7eb68825db8b6759ffe6ad11efbbaf48a8f70e"
 resume_spec = importlib.util.spec_from_file_location("post220_readonly_continuation", resume_path)
 assert resume_spec is not None and resume_spec.loader is not None
 resume = importlib.util.module_from_spec(resume_spec)
@@ -95,6 +95,14 @@ assert continuation["after"]["accepted_products_unchanged"] == 266
 assert continuation["after"]["preserved_before_native_products"] == 301
 assert continuation["after"]["current_final_products"] == 357
 assert continuation["after"]["new_first_replays"] == 13
+assert continuation["original220"]["original237"]["source_commit"] == "e8403346fad64923719fb5bbada01cb3fcceda06"
+assert continuation["original220"]["original237"]["run_id"] == 51934057440
+assert continuation["original220"]["original237"]["artifact"]["id"] == 17906942833
+assert continuation["original220"]["original237_bound_payloads"] == 20810
+assert continuation["original220"]["original233"]["source_commit"] == "3b6508a2213406f5669c73d72f2217643e8fc541"
+assert continuation["original220"]["original233"]["run_id"] == 51928242777
+assert continuation["original220"]["original233_bound_payloads"] == 19995
+assert continuation["original220"]["historical_original233_after301_claimed"] is False
 assert continuation["original220"]["original220"]["run_id"] == 51911546745
 assert continuation["original220"]["original226"]["run_id"] == 51921126532
 assert continuation["original220"]["original226"]["artifact"]["id"] == 17901178292
@@ -108,7 +116,9 @@ assert continuation["original194"]["original_producer"]["run_id"] == 51881813141
 assert len(continuation["original194"]["original_product_records"]) == 28
 assert continuation["original213"]["original_producer"]["run_id"] == 51904249085
 assert continuation["original213"]["original213_after_snapshot_present"] is False
-compiled226_directory = tmp / (t.APPLICATION_RUNTIME + "-compiled226-donor")
+compiled237_directory = tmp / (t.APPLICATION_RUNTIME + "-compiled237-donor")
+compiled233_directory = compiled237_directory / "original" / "original233"
+compiled226_directory = compiled233_directory / "original" / "compiled226"
 compiled220_directory = compiled226_directory / "original" / "original220"
 compiled213_directory = compiled220_directory / "original" / "compiled213"
 compiled194_directory = compiled213_directory / "original" / "compiled194"
@@ -350,7 +360,7 @@ for ordinal, (row, outcome) in enumerate(zip(t.APPLICATION_IMPORTED_AUDIT_INPUTS
 result = {
     "source_commit": os.environ["GITHUB_SHA"],
     "status": "EXACT_NEW_MODULES_ACCEPTED",
-    "original226_carried220_five_compiled": continuation["original220"],
+    "original237_carried233_five_compiled": continuation["original220"],
     "streamed_canonical_completion": continuation["after"]["canonical_completion"],
     "original213_failed_carrier": continuation["original213"],
     "original194_compiled_continuation": {
@@ -401,7 +411,7 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.APPLICATION_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "One authenticated original226 DATA carrier retains original220, original213 and original194 once. Historical validators run before installation in the same live invocation; no serialized receipt permits restoration. Original220 saved only an incomplete rules-passed report with no compiler location. Five exact complete sets supply35 reused products, including four original194 sets and the new220 DoubleGrowthCertificates set. Eight selected builds share the unchanged1800/1790-second budget and write complete owned raw logs. Unchanged canonical verification must pass13 FIRST replays and20 full audits/373 arguments. Current301 before-native fingerprints and final357 imported-audit fingerprints are distinct from historical before294; no missing historical after record is invented. Only genuine6535 plus13 actual object/trace keys is allowed; archived6517 and older ledgers stay separate. Complete raw receipts and all original carriers remain artifact authority.",
+    "evidence_limit": "One authenticated original237 DATA carrier retains complete original233 and its226/220/213/194 lineage once. Every historical source and receipt remains exact; only the reviewed current FiveRow source selects kernel-mode decision proofs. Original233 stopped during its first provisional FiveRow build with Lean exit134, not a timeout; no narrower source location is inferred. Five exact complete sets35 are reused and eight selected builds share unchanged1800/1790-second limits with live full raw logs. Unchanged canonical verification must pass13 FIRSTs and20 full source audits/373 arguments, followed by all full imported examples. A new301 snapshot and final357 fingerprints remain separate from historical233 before301 and220 before294; no missing historical after record is invented. Only genuine6535 plus13 actual object/trace keys is installed. All whole original carriers and complete receipts remain artifact authority.",
     "scope_limit": "The thirteen exact unspecialized sources provide the registered five-row and double-growth geometry/certificates, conditional residual exclusions, actual residual clock restrictions, outer5/2/1 incoming alternatives, and second-growth exclusions under their complete public hypotheses and SAME finite joins. The extra public21-argument geometry helper is support rather than an additional selected audit. No fixed numerical control is promoted to an actual196 occurrence, no complete residual110 elimination is asserted, and no whole F8 or original196 resolution is claimed.",
 }
 (tmp / "serotine90-thirteen-post220-streamed-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -414,8 +424,8 @@ compact_files = {
     "full_imported_audits": (tmp, t.APPLICATION_RUNTIME + "-full-imported-audits.json"),
     "compiled_prefix_intake": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-intake.json"),
     "compiled_prefix_after": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-after.json"),
-    "original226_download": (tmp, t.APPLICATION_RUNTIME + "-original226-download.json"),
-    "original226_artifact_metadata": (tmp, t.APPLICATION_RUNTIME + "-original226-artifact-metadata.json"),
+    "original237_download": (tmp, t.APPLICATION_RUNTIME + "-original237-download.json"),
+    "original237_artifact_metadata": (tmp, t.APPLICATION_RUNTIME + "-original237-artifact-metadata.json"),
     "streamed_progress": (tmp / t.APPLICATION_RUNTIME, "streamed-build-progress.json"),
     "compiled_prefix_progress": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-progress.json"),
 }
@@ -456,6 +466,9 @@ compact_acceptance = {
     "remaining_source_builds": 8,
     "preserved_before_native_product_count": 301,
     "original220_run_id": 51911546745,
+    "original237_carrier_run_id": 51934057440,
+    "original237_carrier_artifact_id": 17906942833,
+    "original233_historical_run_id": 51928242777,
     "original226_carrier_run_id": 51921126532,
     "original226_carrier_artifact_id": 17901178292,
     "original194_run_id": 51881813141,

@@ -22,7 +22,7 @@ _LOCAL_HELPERS = {
     "legacy": ("authority_centralone_restore.py", "a4ba5e14a2b01ba2912f7850bd3df2de289f53a1"),
     "actual1359_authority": ("authority_actual1359_restore.py", "d42e22c4810cc75ebe89d204e182019a331dafa9"),
     "actual1359_admission": ("admit_actual1359.py", "41abf702088991b589464ce82e07d11343171f6d"),
-    "targets": ("target_constants.py", "e1d65b4bf29c953407b1fbe92306e664f4ba0e68"),
+    "targets": ("target_constants.py", "4cf9d3fc1d92919531d1c470ba6c666787698ce5"),
 }
 
 
