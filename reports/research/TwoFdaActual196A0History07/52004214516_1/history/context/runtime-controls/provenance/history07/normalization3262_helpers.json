@@ -1,0 +1,176 @@
+{
+  "schema": "actual196-literal-normalization-independent-review-helpers-v1",
+  "scope": "DATA-only original source, fixed-equation, literal-slice, reversal and source-shape verification. These functions do not invoke Lean, kernel decisions, finite carry census, project helpers or accepted-object decoders.",
+  "functions": {
+    "finite_preflight12_review_scanner_function": "function lexicalCommands(raw){\n const chars=raw.split(\"\"); let depth=0, quoted=false;\n for(let i=0;i<raw.length;i++){\n  if(depth){ if(raw.slice(i,i+2)===\"/-\"){chars[i]=chars[i+1]=\" \";depth++;i++;}\n   else if(raw.slice(i,i+2)===\"-/\"){chars[i]=chars[i+1]=\" \";depth--;i++;}\n   else if(raw[i]!==\"\\n\")chars[i]=\" \";continue;}\n  if(quoted){if(raw[i]===\"\\\\\"&&i+1<raw.length){chars[i]=chars[i+1]=\" \";i++;continue;}if(raw[i]==='\"')quoted=false;if(raw[i]!==\"\\n\")chars[i]=\" \";continue;}\n  if(raw.slice(i,i+2)===\"/-\"){chars[i]=chars[i+1]=\" \";depth=1;i++;continue;}\n  if(raw.slice(i,i+2)===\"--\"){while(i<raw.length&&raw[i]!==\"\\n\"){chars[i]=\" \";i++;}i--;continue;}\n  if(raw[i]==='\"'){quoted=true;chars[i]=\" \";}\n }\n const mask=chars.join(\"\");\n const re=/^(?:(?:private|protected|noncomputable|unsafe|partial|local|scoped)\\s+)*(theorem|def|abbrev|structure|inductive|instance|namespace|section|end|open|import|set_option|attribute|#print)\\b[^\\n]*/gm;\n const hits=[...mask.matchAll(re)];const stack=[];const out=[];\n for(let i=0;i<hits.length;i++){const h=hits[i],kind=h[1],start=h.index;let end=i+1<hits.length?hits[i+1].index:raw.length;\n  while(end>start&&/\\s/.test(mask[end-1]))end--;\n  const text=raw.slice(start,end);const first=mask.slice(start,end).split(\"\\n\")[0];const rest=first.slice(first.indexOf(kind)+kind.length).trim();\n  if(kind===\"namespace\"||kind===\"section\"){stack.push({kind,name:kind===\"namespace\"?rest.split(/\\s+/)[0]:\"\"});}\n  if(kind===\"end\"){if(stack.length)stack.pop();}\n  const name=[\"theorem\",\"def\",\"abbrev\",\"structure\",\"inductive\",\"instance\"].includes(kind)?rest.match(/^[A-Za-z_][A-Za-z_0-9'.]*/)?.[0]:undefined;\n  const ns=stack.filter(x=>x.kind===\"namespace\").map(x=>x.name).join(\".\");\n  const assign=mask.slice(start,end).indexOf(\":=\");\n  out.push({kind,name,fqn:name?[ns,name].filter(Boolean).join(\".\"):undefined,start,end,text,header:assign>=0?raw.slice(start,start+assign).trimEnd():text,body:assign>=0?raw.slice(start+assign+2,end):\"\",assign});\n }\n return out;\n}",
+    "finite_literal5_independent_clause_parser_function": "function(body){\n const out=[];let cur=null;\n for(const line of body.split(\"\\n\")){const m=line.match(/^[ \\t]*\\|[ \\t]+([^=\\n]+?)[ \\t]+=>[ \\t]*(.*)$/);if(m){if(cur){cur.rhs=cur.lines.join(\"\\n\").trim();delete cur.lines;out.push(cur);}cur={patterns:m[1].split(\",\").map(x=>x.trim()),lines:[m[2]]};}else if(cur)cur.lines.push(line);}\n if(cur){cur.rhs=cur.lines.join(\"\\n\").trim();delete cur.lines;out.push(cur);}if(!out.length||out.some(c=>c.patterns.some(p=>!/^([0-9]+|[a-zA-Z_][a-zA-Z0-9_]*)$/.test(p))))throw Error(\"Unexpected level grammar\");return out;\n}",
+    "finite_literal5_independent_clause_resolver_function": "function(clauses,args){\n for(let i=0;i<clauses.length;i++){const c=clauses[i];if(c.patterns.length!==args.length)throw Error(\"Unexpected arity\");const sub={};let fits=true;for(let k=0;k<args.length;k++){const p=c.patterns[k];if(!Number.isInteger(args[k])||args[k]<0)throw Error(\"Nonliteral argument\");if(/^[0-9]+$/.test(p))fits=fits&&Number(p)===args[k];else if(p!==\"_\"){if(Object.prototype.hasOwnProperty.call(sub,p)&&sub[p]!==args[k])fits=false;sub[p]=args[k];}}\n if(fits)return {clause_index:i,patterns:c.patterns,exact_rhs:c.rhs,substitution:sub,rhs:c.rhs.replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,w=>Object.prototype.hasOwnProperty.call(sub,w)?String(sub[w]):w)};}throw Error(\"No matching literal equation\");\n}",
+    "finite_literal5_structural_audit_function": "function(){\n const P=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),scan=eval(\"(\"+load(\"finite_preflight12_review_scanner_function\")+\")\"),parse=eval(\"(\"+load(\"finite_literal5_independent_clause_parser_function\")+\")\");\n const d=JSON.parse(load(\"finite_literal5_delta\").raw),it=JSON.parse(load(\"finite_literal5_intake\").raw),api=JSON.parse(load(\"finite_literal5_api\").raw),prior=JSON.parse(load(\"finite_preflight12_api\").raw);\n const checks=[],sourceRows=[],headerRows=[],certificateRows=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),bare=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),samePin=(a,b)=>eq(bare(a),bare(b));\n const ck=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});\n const originals=new Map(d.sources.map((s,i)=>[s.module,load(\"finite_literal5_old_\"+i)]));originals.set(\"P196.Actual196AZeroTagTwoFourteenClock\",load(\"clock_matcher_repair_v2_source\"));\n const listPrior=prior.reused_full_defining_bodies.find(x=>x.pin.blob===\"371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de\"),providerMap={};\n for(const ps of api.provider_sources){const expected=originals.get(ps.module)?.raw||listPrior?.body;ck(\"API.full_source.\"+ps.module,samePin(P(ps.raw),ps.pin)&&ps.raw===expected,{pin:ps.pin});}\n for(const p of api.providers){\n  const src=api.provider_sources.find(x=>x.module===p.module),body=src.raw.slice(p.start,p.end),cmd=scan(src.raw).find(x=>x.fqn===p.name);\n  ck(\"API.provider.slice.\"+p.name,body===p.body&&samePin(P(body),p.pin),{source:src.pin,start:p.start,end:p.end,body:p.pin});\n  ck(\"API.provider.declaration.\"+p.name,!!cmd&&cmd.text===p.body,{name:p.name});\n  const clauses=parse(body);ck(\"API.provider.clauses.\"+p.name,eq(clauses,p.clauses),{clauses:clauses.length});providerMap[p.name]={...p,clauses};\n  const index=d.sources.findIndex(s=>s.module===p.module);if(index>=0)ck(\"API.provider.unchanged_current.\"+p.name,scan(load(\"finite_literal5_new_\"+index).raw).find(x=>x.fqn===p.name)?.text===body,{current_source:load(\"finite_literal5_new_\"+index).pin});\n }\n for(const a of api.list_apis){const src=api.provider_sources.find(x=>x.pin.blob===a.source.blob);ck(\"API.List.\"+a.name,!!src&&src.raw.slice(a.start,a.end)===a.body&&samePin(P(a.body),a.pin),{source:a.source,body:a.pin,start:a.start,end:a.end});}\n let blocks=0,headers=0,whole=0,certs=0;\n for(let i=0;i<d.sources.length;i++){\n  const s=d.sources[i],old=load(\"finite_literal5_old_\"+i),cur=load(\"finite_literal5_new_\"+i),o=scan(old.raw),n=scan(cur.raw),ordered=[...s.edits].sort((a,b)=>a.offset-b.offset);let end=0;\n  ck(\"source.\"+i+\".old_pin\",samePin(P(old.raw),s.old_source)&&samePin(old.pin,it.current_sources[i].baseline),s.old_source);\n  ck(\"source.\"+i+\".new_pin\",samePin(P(cur.raw),s.new_source)&&samePin(cur.pin,it.current_sources[i].source),s.new_source);\n  for(const[ei,e]of ordered.entries()){\n   ck(\"edit.\"+i+\".\"+ei+\".nonoverlap\",e.offset>=end,{offset:e.offset,prior_end:end});end=e.offset+e.before.length;\n   ck(\"edit.\"+i+\".\"+ei+\".old_slice\",old.raw.slice(e.offset,end)===e.before,{declaration:e.declaration,old_offset:e.offset,before:P(e.before)});\n   const expected=e.offset+ordered.filter(x=>x.offset<e.offset).reduce((z,x)=>z+x.after.length-x.before.length,0);\n   ck(\"edit.\"+i+\".\"+ei+\".new_slice\",e.new_offset===expected&&cur.raw.slice(e.new_offset,e.new_offset+e.after.length)===e.after,{new_offset:e.new_offset,computed_new_offset:expected,after:P(e.after)});\n  }\n  let forward=old.raw;for(const e of [...ordered].reverse())forward=forward.slice(0,e.offset)+e.after+forward.slice(e.offset+e.before.length);\n  let back=cur.raw;for(const e of [...ordered].sort((a,b)=>b.new_offset-a.new_offset))back=back.slice(0,e.new_offset)+e.before+back.slice(e.new_offset+e.after.length);\n  ck(\"source.\"+i+\".complete_forward\",forward===cur.raw,{blocks:ordered.length});ck(\"source.\"+i+\".complete_reverse\",back===old.raw,{blocks:ordered.length});blocks+=ordered.length;\n  const isDecl=x=>x.fqn&&[\"theorem\",\"lemma\",\"def\",\"instance\",\"structure\",\"inductive\",\"abbrev\",\"opaque\"].includes(x.kind),od=o.filter(isDecl),nd=n.filter(isDecl),nm=new Map(nd.map(x=>[x.fqn,x])),changed=new Set(s.edits.map(e=>e.declaration));\n  ck(\"source.\"+i+\".declaration_sequence\",eq(od.map(x=>[x.kind,x.fqn]),nd.map(x=>[x.kind,x.fqn])),{declarations:od.length});\n  let localWhole=0,localCert=0;\n  for(const a of od){\n   const b=nm.get(a.fqn),sameHeader=!!b&&a.header===b.header,sameWhole=!!b&&a.text===b.text;\n   ck(\"header.\"+a.fqn,sameHeader,{before:P(a.header),after:b?P(b.header):null});headers++;\n   ck(\"declaration_scope.\"+a.fqn,changed.has(a.fqn)?!sameWhole:sameWhole,{changed:changed.has(a.fqn),before:P(a.text),after:b?P(b.text):null});\n   headerRows.push({module:s.module,name:a.fqn,header:P(a.header),unchanged:sameHeader,body_changed:changed.has(a.fqn)});\n   if(sameWhole)localWhole++;if(/\\bdecide\\s+\\+kernel\\b/.test(a.text)){localCert++;certificateRows.push({module:s.module,name:a.fqn,before:P(a.text),after:P(b.text),unchanged:sameWhole});}\n  }\n  ck(\"source.\"+i+\".closed_certificates\",certificateRows.filter(x=>x.module===s.module).every(x=>x.unchanged)&&localCert===s.counts.closed_certificates_unchanged,{count:localCert});\n  ck(\"source.\"+i+\".whole_count\",localWhole===s.counts.unchanged_whole_declarations,{actual:localWhole,expected:s.counts.unchanged_whole_declarations});\n  ck(\"source.\"+i+\".header_count\",od.length===s.counts.unchanged_headers,{actual:od.length,expected:s.counts.unchanged_headers});whole+=localWhole;certs+=localCert;\n  for(const kind of [\"import\",\"namespace\",\"open\",\"set_option\",\"attribute\",\"#print\",\"end\"])ck(\"source.\"+i+\".command.\"+kind,eq(o.filter(x=>x.kind===kind).map(x=>x.text),n.filter(x=>x.kind===kind).map(x=>x.text)),{kind});\n  ck(\"source.\"+i+\".raw_guard\",!/\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(cur.raw),{unchanged_gate_guard:true});\n  sourceRows.push({module:s.module,old_source:s.old_source,new_source:s.new_source,blocks:s.edits.length,headers:od.length,unchanged_whole_declarations:localWhole,closed_certificates:localCert});\n }\n ck(\"totals.structural\",blocks===165&&headers===824&&whole===660&&certs===458,{blocks,headers,whole,certs});\n ck(\"prior.independent2515\",samePin(it.authorities.prior_twelve_preflight_independent2515,load(\"finite_preflight12_review\").pin),load(\"finite_preflight12_review\").pin);\n ck(\"current.Clock1137\",samePin(it.authorities.current_clock_v2,load(\"clock_matcher_repair_v2_source\").pin)&&samePin(it.authorities.current_clock_v2_independent1137,load(\"clock_matcher_repair_review\").pin),load(\"clock_matcher_repair_review\").pin);\n ck(\"original.failure_authority\",samePin(it.authorities.observed_original_clock_log,load(\"clock_matcher_repair_original_log\").pin),load(\"clock_matcher_repair_original_log\").pin);\n return {schema:\"p196.orbit-five-literal-structural-audit.v1\",checks,counts:{checks:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,sources:5,blocks,headers,unchanged_whole_declarations:whole,closed_certificates:certs},sources:sourceRows,headers:headerRows,closed_certificates:certificateRows,providers:providerMap};\n}",
+    "finite_literal5_tactic_audit_function": "function(){\n const P=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),scan=eval(\"(\"+load(\"finite_preflight12_review_scanner_function\")+\")\"),resolve=eval(\"(\"+load(\"finite_literal5_independent_clause_resolver_function\")+\")\");\n const d=JSON.parse(load(\"finite_literal5_delta\").raw),api=load(\"finite_literal5_structural_audit_object\").providers,checks=[],literalRows=[],zeroRows=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(id,pass,evidence)=>checks.push({id,pass:!!pass,evidence});\n let zeroBranches=0,bindings=0,memberships=0;\n for(let i=0;i<d.sources.length;i++){\n  const s=d.sources[i],o=scan(load(\"finite_literal5_old_\"+i).raw),n=scan(load(\"finite_literal5_new_\"+i).raw),nm=new Map(n.filter(x=>x.fqn).map(x=>[x.fqn,x]));let localZero=0;\n  for(const[ei,e]of s.edits.entries()){\n   const decl=o.find(x=>x.fqn===e.declaration),ndec=nm.get(e.declaration),provider=api[e.provider];\n   ck(\"edit_scope.\"+i+\".\"+ei,!!decl&&!!ndec&&e.offset>=decl.start&&e.offset+e.before.length<=decl.end&&e.new_offset>=ndec.start&&e.new_offset+e.after.length<=ndec.end,{declaration:e.declaration,kind:e.kind});\n   const lbs=e.literal_bindings||[{arguments:e.arguments,...e.literal_binding}];\n   for(const[bi,b]of lbs.entries()){\n    const got=resolve(provider.clauses,b.arguments);\n    ck(\"literal.\"+i+\".\"+ei+\".\"+bi+\".equation\",eq(got,{clause_index:b.clause_index,patterns:b.patterns,exact_rhs:b.exact_rhs,substitution:b.substitution,rhs:b.rhs}),{provider:e.provider,args:b.arguments,clause:got.clause_index,original_rhs:P(got.exact_rhs),instantiated_rhs:P(got.rhs)});\n    ck(\"literal.\"+i+\".\"+ei+\".\"+bi+\".inserted\",e.after.includes(b.rhs)||(b.rhs===\"[]\"&&e.after.includes(\"([] : List (List Cell))\")),{rhs:P(b.rhs),arguments:b.arguments});\n    literalRows.push({source:s.new_source,declaration:e.declaration,provider:e.provider,arguments:b.arguments,clause_index:got.clause_index,original_rhs:P(got.exact_rhs),current_rhs:P(got.rhs),kind:e.kind});bindings++;\n   }\n   if(e.kind===\"concrete_membership_normalization\"){\n    const h=decl.header.match(/\\(hs\\s*:\\s*s\\s*∈\\s*level\\s+([0-9\\s]+)\\)/);\n    ck(\"membership.\"+i+\".\"+ei+\".fixed_indices\",!!h&&eq(h[1].trim().split(/\\s+/).map(Number),e.arguments),{header:decl.header,args:e.arguments});\n    ck(\"membership.\"+i+\".\"+ei+\".tactics\",e.before===\"simp only [level,List.mem_cons,List.mem_singleton] at hs\"&&e.after===\"change s ∈ \"+e.literal_binding.rhs+\" at hs\\n  simp only [List.mem_cons,List.mem_singleton] at hs\",{list_simp_unchanged:true});memberships++;\n   }else if(e.kind===\"bounded_concrete_zero_base\"){\n    const z=e.exhaustive_split,compact=decl.header.replace(/\\s+/g,\"\"),args=lbs.map(b=>b.arguments);\n    ck(\"zero.\"+i+\".\"+ei+\".old_site\",e.before===\"        simpa only [level] using (List.mem_singleton.mpr h0)\",{declaration:e.declaration});\n    const changes=[...e.after.matchAll(/change f 0 ∈ \\[(initial|start) ([0-9 ]+)\\]/g)].map(v=>({name:v[1],numbers:v[2].trim().split(/\\s+/).map(Number)})),h0uses=[...e.after.matchAll(/exact List\\.mem_singleton\\.mpr h0/g)].length;\n    ck(\"zero.\"+i+\".\"+ei+\".every_branch\",changes.length===lbs.length&&h0uses===lbs.length&&changes.every((v,k)=>eq([...v.numbers,0],args[k])),{branches:changes.length,singleton_proofs:h0uses});\n    if(z.kind===\"two\"){\n     const expected=[];for(const j of [1,5])for(let k=0;k<=12;k++)expected.push([j,k,0]);\n     ck(\"zero.\"+i+\".\"+ei+\".existing_bounds\",compact.includes(\"(hj:j=1∨j=5)\")&&compact.includes(\"(hk:k≤12)\")&&compact.includes(\"(h0:f0=startjk)\"),{header:decl.header});\n     ck(\"zero.\"+i+\".\"+ei+\".exhaustive26\",eq(args,expected)&&eq(z.js,[1,5])&&z.maxK===12,{cases:args});\n     ck(\"zero.\"+i+\".\"+ei+\".split_syntax\",e.after.includes(\"have hkcases : \"+Array.from({length:13},(_,k)=>\"k=\"+k).join(\" ∨ \")+\" := by omega\")&&e.after.includes(\"rcases hj with rfl | rfl\")&&(e.after.match(/rcases hkcases with/g)||[]).length===2,{j_cases:2,k_cases:13});\n    }else{\n     const values=z.values,v=z.variable,condition=z.derive?compact.includes(\"(\"+(v===\"j\"?\"hj\":\"hk\")+\":\"+v+\"≤\"+Math.max(...values)+\")\"):compact.includes(\"(\"+z.hypothesis+\":\"+values.map(x=>v+\"=\"+x).join(\"∨\")+\")\");\n     ck(\"zero.\"+i+\".\"+ei+\".existing_bounds\",condition,{header:decl.header,variable:v,values});\n     ck(\"zero.\"+i+\".\"+ei+\".exhaustive\",z.derive?eq(values,Array.from({length:Math.max(...values)+1},(_,k)=>k)):eq(values,lbs.map(b=>b.arguments[0])),{values});\n     ck(\"zero.\"+i+\".\"+ei+\".split_syntax\",e.after.includes(\"rcases \"+(z.derive?\"hcases\":z.hypothesis)+\" with \"+values.map(()=>\"rfl\").join(\" | \"))&&(!z.derive||e.after.includes(\"have hcases : \"+values.map(x=>v+\"=\"+x).join(\" ∨ \")+\" := by omega\")),{derive:z.derive});\n    }\n    zeroRows.push({module:s.module,declaration:e.declaration,header:decl.header,split:z,branches:args,before:P(e.before),after:P(e.after)});localZero+=lbs.length;\n   }else if(e.kind===\"concrete_empty_membership\"){\n    ck(\"empty.\"+i+\".\"+ei+\".three_concrete_cases\",eq(lbs.map(b=>b.arguments),[[2,3],[3,3],[4,3]])&&lbs.every(b=>b.rhs===\"[]\")&&(e.after.match(/exact List.not_mem_nil hbad/g)||[]).length===3&&e.after.startsWith(\"  rcases hj with rfl | rfl | rfl\\n\"),{cases:[[2,3],[3,3],[4,3]]});\n    ck(\"empty.\"+i+\".\"+ei+\".same_hypothesis\",decl.header.replace(/\\s+/g,\"\").includes(\"(hj:j=2∨j=3∨j=4)\")&&decl.text.includes(\"have hbad\"),{header:decl.header});\n   }else if(e.kind===\"concrete_return_membership_cases\"){\n    ck(\"return.\"+i+\".\"+ei+\".eight_cases\",eq(lbs.map(b=>b.arguments),[[0,4],[0,5],[2,4],[2,5],[3,4],[3,5],[4,4],[4,5]]),{arguments:lbs.map(b=>b.arguments)});\n    ck(\"return.\"+i+\".\"+ei+\".unchanged_cert_refs\",eq([...e.before.matchAll(/exact return_0_4_\\d+/g)].map(x=>x[0]),[...e.after.matchAll(/exact return_0_4_\\d+/g)].map(x=>x[0]))&&(e.after.match(/False.elim \\(List.not_mem_nil hs\\)/g)||[]).length===7,{four_old_return_certificates:true,empty_cases:7});\n    ck(\"return.\"+i+\".\"+ei+\".existing_disjunctions\",decl.header.replace(/\\s+/g,\"\").includes(\"(hj:j=0∨j=2∨j=3∨j=4)\")&&decl.header.replace(/\\s+/g,\"\").includes(\"(hn:n=4∨n=5)\"),{header:decl.header});\n   }else ck(\"unknown_kind.\"+i+\".\"+ei,false,{kind:e.kind});\n  }\n  ck(\"source.\"+i+\".zero_branches\",localZero===s.counts.zero_branches,{actual:localZero,expected:s.counts.zero_branches});zeroBranches+=localZero;\n }\n ck(\"totals.literal\",memberships===156&&zeroBranches===71&&bindings===238,{membership_adapters:memberships,zeroBranches,bindings});\n return {schema:\"p196.orbit-five-literal-API-tactic-audit.v1\",checks,counts:{checks:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,membership_adapters:memberships,concrete_zero_branches:zeroBranches,literal_bindings:bindings},literal_bindings:literalRows,zero_cases:zeroRows,scope:\"Exact fixed-argument equation and Lean source-shape checks only. No carry-state census, kernel, compiler or prior proof execution.\"};\n}"
+  },
+  "inputs": {
+    "finite_literal5_intake": {
+      "blob": "db3aafef0d1fbe07fbeb29e91232cfbcef8e5702",
+      "sha256": "0ec426105c791a683b63c2298e623f9c36ecc721aa89492d2351a7161348fbd0",
+      "bytes": 11799
+    },
+    "finite_literal5_delta": {
+      "blob": "d90ef917c7ca47eecdead26ac23e022ab46dc58a",
+      "sha256": "3abbc83e70af230cf7eec535d6526d13043687af9d995ed225d9d4ba78be3d1c",
+      "bytes": 464215
+    },
+    "finite_literal5_api": {
+      "blob": "740b4074a86283e01476eb46aa06c2a60fdb6044",
+      "sha256": "df1bab9f57727e091832a918478e9f37f2560cad42e0b99cac370d4c7cd3af22",
+      "bytes": 736073
+    },
+    "finite_literal5_author_audit": {
+      "blob": "91ea62f28447e7a0a45369203a82cc6394312610",
+      "sha256": "e7d871aea4284c2d7ed6090b8fae64d3e358c89308e15b29c8aaad9c585eb0f6",
+      "bytes": 1042088
+    },
+    "finite_literal5_helpers": {
+      "blob": "7d75dd41cbe1e5d41a8e1b1e96d646a5e4414a89",
+      "sha256": "46d4ccbbc3b8441c9476f7926f1b9327d7ceaaf6288009b9273e29c9552337b1",
+      "bytes": 16177
+    },
+    "finite_preflight12_api": {
+      "blob": "221563f19b6f6831cc81db9a39e9a2c41535c5ca",
+      "sha256": "517d7276fed596d691ab687a5ce914d5f16803ec4fb17c29915276ca7f3bad6d",
+      "bytes": 548806
+    },
+    "finite_preflight12_review": {
+      "blob": "ea217a5197d91728e4bedd905cf90a2866363f11",
+      "sha256": "40aa00c8a759a606c264e7376a378a028721550577422f6f6f4805f1194f665c",
+      "bytes": 22922
+    },
+    "clock_matcher_repair_v2_source": {
+      "blob": "e181cb6cd76f6de20cd9f41e80f2a238203fe326",
+      "sha256": "d98f7e6a273a593dd29ced9a6d488acc035872480ffe2e0c7084a2ecc043cb98",
+      "bytes": 111647
+    },
+    "clock_matcher_repair_review": {
+      "blob": "41a2b26618031b1ea825501722b4e201cb9a06a9",
+      "sha256": "264a12dcc09c3498408d9a208a8995227f10e71fdf41adc2f915e9d48c3c87b1",
+      "bytes": 11393
+    },
+    "clock_matcher_repair_original_log": {
+      "blob": "93976a360d47d35471ec03940446ac26f8d4a162",
+      "sha256": "1ea83c00e2659c62e8b0b4e8031d8f06745576e22356ab7bcc55aea06bb75778",
+      "bytes": 12867
+    },
+    "finite_literal5_old_0": {
+      "blob": "0917c26e689ee2aa356ca845c341c190aacd67e8",
+      "sha256": "c37bab150a9c4ac910ebba5c2d0d13979db7f7d65aa62368bf97662d68f3f415",
+      "bytes": 11648
+    },
+    "finite_literal5_new_0": {
+      "blob": "718183d8b6053e95b5bc5e5c9f0c592f6cbc566d",
+      "sha256": "cbec1757926448f789615d04f253b705da989fa2243326b080092671c5f34275",
+      "bytes": 11830
+    },
+    "finite_literal5_old_1": {
+      "blob": "279a82c75375d5f1267c45d188d9aee538289788",
+      "sha256": "0c3e0cb28f0495f08941365f8964c80f9524b152f499cf3c26a08c309bb596a1",
+      "bytes": 149370
+    },
+    "finite_literal5_new_1": {
+      "blob": "53e1af45f6b3bc0e7dfbf426bcdc6059eed4eac4",
+      "sha256": "03a476c5f76cdee2fa339b7a14d5ea047402c61e9dbe4ce75cbce24a11ec9d86",
+      "bytes": 188900
+    },
+    "finite_literal5_old_2": {
+      "blob": "20021d45fc58acc7f512690847b88b915fdf3f09",
+      "sha256": "b6f8a2dfd016b0ff8933049589c72829c4866b471462b27debef75f8ab5c750b",
+      "bytes": 132133
+    },
+    "finite_literal5_new_2": {
+      "blob": "322f7abf9e54442b6def25918abec39c4ac6e471",
+      "sha256": "56636d9f290cccb03588d254d30345340a9eced394b08414e888e1072324269e",
+      "bytes": 180194
+    },
+    "finite_literal5_old_3": {
+      "blob": "326e52734677fdd76dd5553e1883884e4b961bcd",
+      "sha256": "27f26527e2605b8ff617302f211d06766f3adfbe70b39bf1211a0c40988f3b9d",
+      "bytes": 18228
+    },
+    "finite_literal5_new_3": {
+      "blob": "7d892fcb9952dec9662463c71d0772916051c757",
+      "sha256": "0374487fc5d80e2f6c80b932179909dc0e2bad03cfe1cc1fda7bbfd68ecaa9a8",
+      "bytes": 24930
+    },
+    "finite_literal5_old_4": {
+      "blob": "8fd8097bd3b510b8022b0b8f6d2e936eb3ad2432",
+      "sha256": "7f518b1047c326fb59036eed9b6f00897d4fa00337c034f785c2fcb1511e6e4a",
+      "bytes": 30526
+    },
+    "finite_literal5_new_4": {
+      "blob": "d7390cab18e813879b81e7caccde98e7ddf8686d",
+      "sha256": "fcd3d3f36d9416d344804e924d2617f17ceeb6c7f6080ed9ffbd766d08bbc43a",
+      "bytes": 40096
+    }
+  },
+  "execution_order": [
+    "finite_literal5_structural_audit_function",
+    "finite_literal5_tactic_audit_function"
+  ],
+  "hash_runtime": {
+    "bundle": {
+      "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+      "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+      "bytes": 11407
+    },
+    "helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}"
+  },
+  "published_audits": [
+    {
+      "key": "finite_literal5_review_structure_checks_1",
+      "pin": {
+        "blob": "4753bef5b193be052762fe04cc4a85bb2e6ec257",
+        "sha256": "ecff34c37f3369dc420d8de1b9dfe2e457386cf53608421a5044e13717c249a5",
+        "bytes": 257420
+      }
+    },
+    {
+      "key": "finite_literal5_review_structure_checks_2",
+      "pin": {
+        "blob": "a00a6219e0225c87a54ac06b3ec0b77e7eb20a2c",
+        "sha256": "7c1092c29f19a2a66c28502aa6a8fe91156e01f5e722f2fe452ba1716647a394",
+        "bytes": 254199
+      }
+    },
+    {
+      "key": "finite_literal5_review_structure_checks_3",
+      "pin": {
+        "blob": "345b2f1d10164d150789291349788ba61e1ba0e2",
+        "sha256": "bd201e8cf2625653536e087d6239b498dc85d88d054862af6236a2e5db7c239c",
+        "bytes": 280593
+      }
+    },
+    {
+      "key": "finite_literal5_review_structure_definitions",
+      "pin": {
+        "blob": "07a485f38ea43ba8bbd71cadd7ddada4212ce137",
+        "sha256": "7e3e38be322bd059fe1fe9057f2e240d92c8231855486f3099014600cafd0737",
+        "bytes": 615338
+      }
+    },
+    {
+      "key": "finite_literal5_review_tactic_audit",
+      "pin": {
+        "blob": "dc73bda35a5b168de6127b93db082cfd1545ac7f",
+        "sha256": "7c5bb5ba811ea67d0176114be7d01a827577c6e7d35d5efcabd30e37af9d4d38",
+        "bytes": 412307
+      }
+    },
+    {
+      "key": "finite_literal5_review_manual",
+      "pin": {
+        "blob": "7671f20013d6d6d6d7b2dec199dce54821758214",
+        "sha256": "4039dad0c06c21673cc3d9d5eb1ee3cdee7849d86c4db4944944d6f82884ed1d",
+        "bytes": 4705
+      }
+    }
+  ],
+  "author_helpers_executed": false
+}

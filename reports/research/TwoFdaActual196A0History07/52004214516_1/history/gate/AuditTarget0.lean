@@ -1,0 +1,4 @@
+import P196.Actual196AZeroFirstOddNine
+#print axioms Actual196AZeroFirstOddNine.first_nine_fourth_port
+#print axioms Actual196AZeroFirstOddNine.first_nine_quiet_walk
+#print axioms Actual196AZeroFirstOddNine.actual_A0_first_odd_nine

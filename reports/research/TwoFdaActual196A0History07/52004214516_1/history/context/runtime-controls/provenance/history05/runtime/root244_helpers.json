@@ -1,0 +1,84 @@
+{
+  "schema": "p196-history05-root-current35-runtime-helpers-v1",
+  "helper": "function(input){\n const {delta,before,after,cut,registryPin,intake,revision,held}=input;\n const hash=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),checks=[];\n const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(name,pass,details)=>checks.push({name,pass:!!pass,...(details===undefined?{}:{details})});\n const pinEq=(a,b)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>a[k]===b[k]);\n const offsets=(s,w)=>{const a=[];for(let i=0;(i=s.indexOf(w,i))>=0;i+=w.length)a.push(i);return a;};\n const spans=s=>{const a=[...s.matchAll(/^def ([A-Za-z_]\\w*)\\(/gm)];return Object.fromEntries(a.map((v,i)=>[v[1],s.slice(v.index,a[i+1]?.index??s.length)]));};\n let groups=0,occurrences=0;const same=[],changed=[];\n function roundTrip(tag,a,b,record,countTotals){\n  check(tag+\":before_identity\",pinEq(hash(a),record.before));check(tag+\":after_identity\",pinEq(hash(b),record.after));\n  let f=a;\n  for(const g of record.groups){const at=offsets(f,g.before);check(tag+\":literal_positions:\"+g.id,eq(at,g.working_before_offsets)&&at.length===g.occurrences);check(tag+\":post_positions:\"+g.id,eq(at.map((x,i)=>x+i*(g.after.length-g.before.length)),g.working_after_offsets));f=f.split(g.before).join(g.after);if(countTotals){groups++;occurrences+=at.length;}}\n  check(tag+\":complete_forward\",f===b);let r=b;\n  for(const g of [...record.groups].reverse()){for(const j of [...g.working_after_offsets].reverse()){check(tag+\":reverse_span:\"+g.id+\":\"+j,r.slice(j,j+g.after.length)===g.after);r=r.slice(0,j)+g.before+r.slice(j+g.after.length);}}\n  check(tag+\":complete_reverse\",r===a);\n }\n for(const name of [\"controller\",\"collector\",\"bootstrap\"]){\n   roundTrip(\"baseline_to_current:\"+name,before[name],after[name],delta.files[name],true);\n   roundTrip(\"held36_to_current35:\"+name,held[name],after[name],revision.files[name],false);\n   check(\"current_intake_pin:\"+name,pinEq(hash(after[name]),intake.current_files[name]));\n   const a=spans(before[name]),b=spans(after[name]);\n   check(\"function_set_unchanged:\"+name,eq(Object.keys(a),Object.keys(b)));\n   for(const n of Object.keys(a)){if(a[n]===b[n])same.push({file:name,name:n,...hash(a[n])});else changed.push({file:name,name:n,before:hash(a[n]),after:hash(b[n])});}\n   check(\"no_prior_scope_labels:\"+name,!/\\b140\\b|all140_|all280_|history140|history04|73743076/.test(after[name]));\n   const guard=before[name].match(/if not __debug__:\\n[ \\t]+raise RuntimeError\\((['\"])Assertions must remain enabled\\1\\)/)?.[0];\n   check(\"assertions_enabled:\"+name,!!guard&&after[name].includes(guard));\n }\n check(\"exact18_groups54_occurrences\",groups===18&&occurrences===54);\n check(\"24_complete_unchanged_functions\",same.length===24);\n check(\"4_complete_changed_functions\",changed.length===4);\n for(const r of delta.unchanged_function_spans){const v=same.find(x=>x.file===r.file&&x.name===r.name);check(\"unchanged_span_identity:\"+r.file+\".\"+r.name,!!v&&v.sha256===r.sha256&&v.bytes===r.bytes);}\n for(const r of delta.changed_function_identities){const v=changed.find(x=>x.file===r.file&&x.name===r.name);check(\"changed_span_identity:\"+r.file+\".\"+r.name,!!v&&pinEq(v.before,r.before)&&pinEq(v.after,r.after));}\n const c=after.controller,b=after.bootstrap,l=after.collector;\n const namespace=delta.files.controller.groups.find(g=>g.id===\"exact_ordered_namespace_binding\");\n check(\"only_namespace_nondata_controller_change\",delta.files.controller.groups.filter(g=>!/scope_|fresh_history05_paths|exact_two_groups/.test(g.id)).length===1);\n check(\"namespace_new_contract_present_once\",namespace.occurrences===1&&offsets(c,namespace.after).length===1);\n check(\"namespace_required_not_optional\",namespace.after.includes(\"namespace_declarations=binding['namespace_declarations']\")&&!namespace.after.includes(\".get(\"));\n check(\"namespace_list_nonempty_and_first_outer\",namespace.after.includes(\"assert isinstance(namespace_declarations,list) and namespace_declarations\")&&namespace.after.includes(\"assert namespace_declarations[0]==namespace\"));\n check(\"namespace_full_identifier_validation\",namespace.after.includes(\"re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\\\.[A-Za-z_][A-Za-z0-9_]*)*',n)\"));\n check(\"namespace_exact_ordered_source_equality\",namespace.after.includes(\"assert [line[10:] for line in data.decode().splitlines() if line.startswith('namespace ')]==namespace_declarations\"));\n const rawGuard=\"assert not re.search(r'\\\\b(sorry|admit|native_decide|unsafe)\\\\b|^\\\\s*axiom\\\\s',data.decode(),re.M)\";\n const endpointGuard=\"assert [n if n.startswith(namespace) else namespace+n for n in declared]==binding['endpoints']\";\n check(\"raw_source_guard_identical\",before.controller.includes(rawGuard)&&c.includes(rawGuard));\n check(\"endpoint_qualification_guard_identical\",before.controller.includes(endpointGuard)&&c.includes(endpointGuard));\n const expectedGroups=Object.fromEntries(Object.entries(cut.groups).map(([k,g])=>[k,[g.target_count,g.endpoint_symbols]]));\n check(\"scope_matches_selected35\",eq(expectedGroups,{positive_a0:[30,68],history:[5,10]})&&intake.scope.targets===35&&intake.scope.prints===78&&intake.scope.inputs===141&&intake.scope.members===282&&intake.scope.raw===76662134);\n check(\"controller_groups_exact\",c.includes(\"GROUPS={'positive_a0':(30,68),'history':(5,10)}\"));\n check(\"collector_groups_exact\",l.includes('GROUPS = {\"positive_a0\": (30, 68), \"history\": (5, 10)}'));\n check(\"bootstrap_groups_exact\",b.includes('GROUPS={\"positive_a0\":(30,68),\"history\":(5,10)}'));\n check(\"bootstrap_controller_pin_exact\",b.includes('CONTROLLER=\"'+hash(c).sha256+'\"'));\n check(\"bootstrap_registry_pin_exact\",b.includes('REGISTRY=\"'+registryPin.sha256+'\"'));\n check(\"hydrate_four_argument_contract\",b.includes('result=hydrator.hydrate(controls/\"actual196_a0_history141_manifest.json\",\\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")'));\n for(const s of ['result[\"dependency_pairs\"]==141','len(result[\"members\"])==result[\"member_count\"]==282','result[\"raw_member_bytes\"]==76662134','result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0','result[\"transport_retry_elapsed_budget_seconds\"]==300','result[\"transport_maximum_retries\"]==3','len(result[\"transport_diagnostics\"])<=4'])check(\"restoration_contract:\"+s,b.includes(s));\n for(const s of [\"'cpu_seconds':1200\",\"'wall_seconds':1210\",\"'address_space_bytes':8589934592\",\"'threads':1\",\"existing_modules_recompiled':False\",\"existing_modules_replayed':False\",\"strict_objects_and_replayed_objects_identical=True\"])check(\"strict_policy:\"+s,c.includes(s));\n for(const s of [\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\"e11f65c651edd58d68ba260015d2bfde5102cd7f\",\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"])check(\"runtime_pin_preserved:\"+s,c.includes(s)&&before.controller.includes(s));\n for(const [m,t] of Object.entries(cut.targets)){check(\"target_has_reviewed_namespace_binding:\"+m,Array.isArray(t.namespace_declarations)&&t.namespace_declarations.length>0&&t.namespace_declarations[0]===t.namespace&&t.endpoints.every(n=>n.startsWith(t.namespace+\".\")));}\n check(\"exact_two_nested_namespace_modules\",eq(Object.values(cut.targets).filter(t=>t.namespace_declarations.length>1).map(t=>t.module).sort(),[\"P196.Actual196AZeroTagTwoFirstReturnFinite\",\"P196.Actual196AZeroTaggedClock\"].sort()));\n return {schema:\"p196-history05-root-current35-runtime-data-audit-v1\",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failures:checks.filter(x=>!x.pass),counts:{literal_groups:groups,literal_occurrences:occurrences,unchanged_functions:same.length,changed_functions:changed.length},scope:\"Whole-byte literal derivative and source contract review only. No native Python/AST/Lean/checker invocation.\"};\n}",
+  "pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "inputs": {
+    "current_intake": {
+      "blob": "202a7085a059edfc59bffeeb801d65f22f6b8f35",
+      "sha256": "50c88b75fcee72a83242f0597ddd53f4c8630d62898944e269f1aa731d6d35fb",
+      "bytes": 6610
+    },
+    "whole_delta": {
+      "blob": "858458691325ff34a9fcd79396876cbe290609cb",
+      "sha256": "ea9532a01629837d8c37c625810a7f81bb31e7ec9f9dc6081618a08c53510dae",
+      "bytes": 22550
+    },
+    "narrow36_to35_delta": {
+      "blob": "342cc4bb8a029349ae3a558e0bd4666dd12c66e2",
+      "sha256": "85bbff28a33ecc6d962fc1791f4238f251093e10f9731c30a50893ff163f6fd4",
+      "bytes": 4127
+    },
+    "source_cut": {
+      "blob": "19b46d0ef99bf94f8bbcb61190e8ccd2c7d32152",
+      "sha256": "e62da3a620ac171f9ee630821e2d85557d524fc7d7a56a29beccbddb60478566",
+      "bytes": 244534
+    },
+    "registry": {
+      "blob": "0e967f81e49a92206d350a69e0faf6a81dd1203d",
+      "sha256": "6dc9f50e75a62f1c1cdad3d1364b1305709af65fe33364d6de8c51dd7d139043",
+      "bytes": 51239
+    },
+    "prior": {
+      "controller": {
+        "blob": "ebb0434776767d6e6b88dcb4b37d109a80c798d3",
+        "sha256": "6689d1c0d4a18ab97cd983c96fc02bc1e3e0a129ce0573c9e188ca17798aeca0",
+        "bytes": 11733
+      },
+      "collector": {
+        "blob": "1dbcd4cf9e8dbc849c88bd3e27cae22a1fe9c60e",
+        "sha256": "843288b859d393487022758a82fa91359c4494c985e4d47c4062cbe62a46ab16",
+        "bytes": 33072
+      },
+      "bootstrap": {
+        "blob": "c4dd40ce49536150ef9dabf57410dc6bd6ee4913",
+        "sha256": "f7ad4e69dcaa2f2dfa6e0ea0fccdcb36983e977cb1572d93ac7653bec7ef51d7",
+        "bytes": 13034
+      }
+    },
+    "current": {
+      "controller": {
+        "blob": "9c3a28f980887d752951213ee62784a180b17018",
+        "sha256": "3d9234ef1a5584e44ea1b33180ee0194f8c4dfb7351d8513d8203ebe7d25d338",
+        "bytes": 12089
+      },
+      "collector": {
+        "blob": "eed2947df05c8f1f5f838b3e448d9635d98c1423",
+        "sha256": "f7fd1e790eed6de60036faf1076db5eec6bb8475bd7afa49a184bd4ca10c406f",
+        "bytes": 33028
+      },
+      "bootstrap": {
+        "blob": "029375cd838953395a6398860349ba2593d85b92",
+        "sha256": "a46d3b67ef70d3d5784d287e911f5d687df96138d378a2221a0163327e3a9582",
+        "bytes": 12996
+      }
+    },
+    "held36": {
+      "controller": {
+        "blob": "996dc7bf2015f33601221aa9e15f2084c55824f6",
+        "sha256": "61319d5585a60bd5ed48c5cdca4f76eb222abf8e3de8737db1a14eb1b790b9e6",
+        "bytes": 12089
+      },
+      "collector": {
+        "blob": "2743ab429dd1a87504f29396b1b2f56562251a5b",
+        "sha256": "d146cec205f1114f513f2bffb486a9b348eb795b7d7f66f5ecaf5fe75b2a84d8",
+        "bytes": 33028
+      },
+      "bootstrap": {
+        "blob": "cb2c600270cfa35cd1744c6070adf1e9591b14d9",
+        "sha256": "c070a44dc89ad261bfcac414079ef5d4da3974ba6ef32e4262289499eee514c7",
+        "bytes": 12996
+      }
+    }
+  },
+  "scope": "No AST or native execution claimed; exact whole-text deltas and mandatory source-bound contracts."
+}
