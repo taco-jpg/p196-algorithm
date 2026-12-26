@@ -1,0 +1,312 @@
+{
+  "schema": "manager82.source35.PalindromeBridge-actual-prefix-reuse-admission.v1",
+  "owner": 82,
+  "status": "SCOPED_CURRENT_PAIR_ADMITTED_FOR_EXACT_DEPENDENCY_REUSE",
+  "run_id": "manager82_source35_critical_chain_first_attempt1",
+  "module": "P196.Agent104P620Witness.PalindromeBridge",
+  "source": {
+    "path": "lean/P196/Agent104P620Witness/PalindromeBridge.lean",
+    "bytes": 7688,
+    "sha256": "67810ebba4444aaa82bfe4824fe761ab39bcbecc2586c7f31cfe045c99810ea8",
+    "git_blob": "0d9ed78cb9e12252b4e6564e61e362d4a36b5f81",
+    "content": "import P196.Foundations.LychrelDigitSums\n\n/-!\n# Exact final-step bridge and a conditional ordinary-196 reduction\n\nThe final-step theorems below prove equation (2) of `P196_739_Proof.md`\nfor every positive source and every palindromic target whose leading\ndecimal digit exceeds one. Neither width preservation nor carry freedom\nis assumed: both are proved from canonical decimal representations.\n\nThe final 196 corollary is deliberately conditional on a uniform bound\nof 39 on the ancestry depth of 739-prefix palindromes. This file does not\nprove that finite-graph certificate and does not assert the full 196\nconjecture. The finite computation through time 100 is imported from the\nexisting kernel-checked `LychrelDigitSums` module.\n-/\n\nnamespace SevenColumnKernel.PalindromeBridge\n\nopen DecimalDigits FoldedDecimal Lychrel196\n\n/-- Canonical decimal representations of the same positive numeral have\nthe same width and agree at every position within that width. -/\ntheorem canonical_unique {n : Nat} {d e : Nat → Nat} {L W : Nat}\n    (hd : Canonical n d L) (he : Canonical n e W) :\n    L = W ∧ ∀ i, i < L → d i = e i := by\n  have hL := DecimalQuantitativeMass.decimalLength_of_canonical n d L hd\n  have hW := DecimalQuantitativeMass.decimalLength_of_canonical n e W he\n  have hwidth : L = W := hL.symm.trans hW\n  refine ⟨hwidth, ?_⟩\n  clear hL hW\n  subst W\n  exact value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n\n/-- A target leading digit greater than one rules out an appended carry.\nThis uses the independently given canonical target representation, so\nequal source and target widths are not a premise. -/\ntheorem no_overflow_of_target_leading_gt_one\n    {n P L W : Nat} {d e : Nat → Nat}\n    (hsource : Canonical n d L) (htarget : Canonical P e W)\n    (hstep : step n = P) (hlead : 1 < e (W - 1)) :\n    carry (columnSum d L) L = 0 := by\n  rcases actual_overflow_cases d L hsource.2.1 with hc | hc\n  · exact hc\n  · have hnext : Canonical P (extended (columnSum d L) L) (L + 1) := by\n      rw [← hstep]\n      exact canonical_next_overflow n d L hsource hc\n    obtain ⟨hwidth, hdigit⟩ := canonical_unique hnext htarget\n    have heL : 1 < e L := by\n      simpa only [← hwidth, Nat.add_sub_cancel] using hlead\n    have hlast := hdigit L (by omega)\n    simp only [extended, Nat.lt_irrefl, if_false, hc] at hlast\n    omega\n\n/-- Exact fixed-width form of the final-step bridge: the output has the\nsource width, all computed carries vanish, and each source pair-column\nis the corresponding target digit. -/\ntheorem canonical_last_step\n    {n P L W : Nat} {d e : Nat → Nat}\n    (hsource : Canonical n d L) (htarget : Canonical P e W)\n    (hstep : step n = P) (hpal : Palindrome P)\n    (hlead : 1 < e (W - 1)) :\n    L = W ∧\n      (∀ i, i ≤ L → carry (columnSum d L) i = 0) ∧\n      (∀ i, i < L → columnSum d L i = e i) ∧\n      (∀ i, i < L → columnSum d L i ≤ 9) := by\n  have hc := no_overflow_of_target_leading_gt_one hsource htarget hstep hlead\n  have hnext : Canonical P (output (columnSum d L)) L := by\n    rw [← hstep]\n    exact canonical_next_no_overflow n d L hsource hc\n  obtain ⟨hwidth, hdigit⟩ := canonical_unique hnext htarget\n  have hp : Palindrome (value (output (columnSum d L)) L) := by\n    rw [hnext.2.2.2]\n    exact hpal\n  have hs := (palindrome_value_iff (output (columnSum d L)) L\n    hnext.2.1 (Or.inr hnext.2.2.1)).mp hp\n  obtain ⟨hcarry, hpair⟩ := DecimalCarry.no_overflow_palindrome_has_no_carries\n    L (columnSum d L) (carry (columnSum d L)) (output (columnSum d L))\n    hsource.1 (columnSum_symmetric d L) hs\n    (fun i _ => column_equation (columnSum d L) i) rfl hc\n  refine ⟨hwidth, hcarry, ?_, ?_⟩\n  · intro i hi\n    exact (hpair i hi).trans (hdigit i hi)\n  · intro i hi\n    rw [hpair i hi]\n    exact output_bounded _ i\n\n/-- Numeric form: for any positive ordinary predecessor, its canonical\nwidth equals the target width and its complete pair-column word equals\nthe target's complete digit word. -/\ntheorem numeric_last_step\n    {n P W : Nat} {e : Nat → Nat}\n    (hn : 0 < n) (htarget : Canonical P e W)\n    (hstep : step n = P) (hpal : Palindrome P)\n    (hlead : 1 < e (W - 1)) :\n    ∃ d, Canonical n d W ∧\n      (∀ i, i ≤ W → carry (columnSum d W) i = 0) ∧\n      (∀ i, i < W → columnSum d W i = e i) ∧\n      (∀ i, i < W → columnSum d W i ≤ 9) := by\n  obtain ⟨d, L, hsource⟩ := canonical_exists n hn\n  obtain ⟨hwidth, hcarry, hpair, hsmall⟩ :=\n    canonical_last_step hsource htarget hstep hpal hlead\n  subst L\n  exact ⟨d, hsource, hcarry, hpair, hsmall⟩\n\n/-- An ordinary numeral has leading decimal digits 739. Width is exact\nand digits are indexed from the units end. -/\ndef Starts739 (P : Nat) : Prop :=\n  ∃ e W, Canonical P e W ∧ 3 ≤ W ∧\n    e (W - 1) = 7 ∧ e (W - 2) = 3 ∧ e (W - 3) = 9\n\n/-- The target family; palindromicity is explicit rather than inferred\nfrom a finite prefix. -/\ndef PalindromeStarts739 (P : Nat) : Prop :=\n  Palindrome P ∧ Starts739 P\n\n/-- The final predecessor of any 739-prefix palindrome has low-end\npair-column prefix 7,3,9, has the exact target width, and has no carries. -/\ntheorem predecessor_of_739_palindrome\n    {n P : Nat} (hn : 0 < n) (hstep : step n = P)\n    (hP : PalindromeStarts739 P) :\n    ∃ d e W, Canonical n d W ∧ Canonical P e W ∧ 3 ≤ W ∧\n      (∀ i, i ≤ W → carry (columnSum d W) i = 0) ∧\n      (∀ i, i < W → columnSum d W i = e i) ∧\n      columnSum d W 0 = 7 ∧ columnSum d W 1 = 3 ∧\n      columnSum d W 2 = 9 := by\n  obtain ⟨hpal, e, W, htarget, hW, h7, h3, h9⟩ := hP\n  have hlead : 1 < e (W - 1) := by omega\n  obtain ⟨d, hsource, hcarry, hpair, _⟩ :=\n    numeric_last_step hn htarget hstep hpal hlead\n  have hp : Palindrome (value e W) := by\n    rw [htarget.2.2.2]\n    exact hpal\n  have hsym := (palindrome_value_iff e W htarget.2.1\n    (Or.inr htarget.2.2.1)).mp hp\n  refine ⟨d, e, W, hsource, htarget, hW, hcarry, hpair, ?_, ?_, ?_⟩\n  · rw [hpair 0 (by omega), hsym 0 (by omega)]\n    simpa using h7\n  · rw [hpair 1 (by omega), hsym 1 (by omega)]\n    simpa only [Nat.sub_sub] using h3\n  · rw [hpair 2 (by omega), hsym 2 (by omega)]\n    simpa only [Nat.sub_sub] using h9\n\n/-- Generic ordinary-196 reduction. A uniform ancestry bound within the\nalready verified first 100 steps excludes the entire target family from\nthe infinite 196 orbit. The uniform bound is an explicit premise. -/\ntheorem no_196_target_of_ancestry_bound\n    (Target : Nat → Prop) (B : Nat) (hB : B ≤ 100)\n    (hpal : ∀ P, Target P → Palindrome P)\n    (hdepth : ∀ A P t, 0 < A → Target P → orbit A t = P → t ≤ B) :\n    ∀ t, ¬ Target (orbit 196 t) := by\n  intro t htarget\n  have ht : t ≤ B := hdepth 196 (orbit 196 t) t (by decide) htarget rfl\n  exact no_palindrome_through_100 t (by omega) (hpal _ htarget)\n\n/-- Conditional endpoint of the seven-column certificate program.\nProving the 39-step ancestry premise would exclude all 739-prefix\npalindromes from the ordinary 196 orbit, at every time. -/\ntheorem no_196_739_palindrome_of_ancestry_bound39\n    (hdepth : ∀ A P t, 0 < A → PalindromeStarts739 P →\n      orbit A t = P → t ≤ 39) :\n    ∀ t, ¬ PalindromeStarts739 (orbit 196 t) := by\n  exact no_196_target_of_ancestry_bound PalindromeStarts739 39 (by decide)\n    (fun _ h => h.1) hdepth\n\n#print axioms canonical_unique\n#print axioms no_overflow_of_target_leading_gt_one\n#print axioms canonical_last_step\n#print axioms numeric_last_step\n#print axioms predecessor_of_739_palindrome\n#print axioms no_196_target_of_ancestry_bound\n#print axioms no_196_739_palindrome_of_ancestry_bound39\n\nend SevenColumnKernel.PalindromeBridge\n"
+  },
+  "full_imported_audit": {
+    "path": "audit/PalindromeBridge.full7.lean",
+    "bytes": 3238,
+    "sha256": "2ef1b9c99208d2d0092008f7992fbba46cfb90ddb45810d5e11886c7fb0dc3c3",
+    "git_blob": "8822fd05a69fb42dd0ba5eb46e0f28f0980974ae",
+    "content": "import P196.Agent104P620Witness.PalindromeBridge\n\nopen DecimalDigits FoldedDecimal Lychrel196\nopen SevenColumnKernel.PalindromeBridge\n\nset_option autoImplicit false\nset_option Elab.async false\n\nexample {n : Nat} {d e : Nat → Nat} {L W : Nat}\n    (hd : Canonical n d L) (he : Canonical n e W) :\n    L = W ∧ ∀ i, i < L → d i = e i := by\n  exact @SevenColumnKernel.PalindromeBridge.canonical_unique n d e L W hd he\n\nexample\n    {n P L W : Nat} {d e : Nat → Nat}\n    (hsource : Canonical n d L) (htarget : Canonical P e W)\n    (hstep : step n = P) (hlead : 1 < e (W - 1)) :\n    carry (columnSum d L) L = 0 := by\n  exact @SevenColumnKernel.PalindromeBridge.no_overflow_of_target_leading_gt_one n P L W d e hsource htarget hstep hlead\n\nexample\n    {n P L W : Nat} {d e : Nat → Nat}\n    (hsource : Canonical n d L) (htarget : Canonical P e W)\n    (hstep : step n = P) (hpal : Palindrome P)\n    (hlead : 1 < e (W - 1)) :\n    L = W ∧\n      (∀ i, i ≤ L → carry (columnSum d L) i = 0) ∧\n      (∀ i, i < L → columnSum d L i = e i) ∧\n      (∀ i, i < L → columnSum d L i ≤ 9) := by\n  exact @SevenColumnKernel.PalindromeBridge.canonical_last_step n P L W d e hsource htarget hstep hpal hlead\n\nexample\n    {n P W : Nat} {e : Nat → Nat}\n    (hn : 0 < n) (htarget : Canonical P e W)\n    (hstep : step n = P) (hpal : Palindrome P)\n    (hlead : 1 < e (W - 1)) :\n    ∃ d, Canonical n d W ∧\n      (∀ i, i ≤ W → carry (columnSum d W) i = 0) ∧\n      (∀ i, i < W → columnSum d W i = e i) ∧\n      (∀ i, i < W → columnSum d W i ≤ 9) := by\n  exact @SevenColumnKernel.PalindromeBridge.numeric_last_step n P W e hn htarget hstep hpal hlead\n\nexample\n    {n P : Nat} (hn : 0 < n) (hstep : step n = P)\n    (hP : PalindromeStarts739 P) :\n    ∃ d e W, Canonical n d W ∧ Canonical P e W ∧ 3 ≤ W ∧\n      (∀ i, i ≤ W → carry (columnSum d W) i = 0) ∧\n      (∀ i, i < W → columnSum d W i = e i) ∧\n      columnSum d W 0 = 7 ∧ columnSum d W 1 = 3 ∧\n      columnSum d W 2 = 9 := by\n  exact @SevenColumnKernel.PalindromeBridge.predecessor_of_739_palindrome n P hn hstep hP\n\nexample\n    (Target : Nat → Prop) (B : Nat) (hB : B ≤ 100)\n    (hpal : ∀ P, Target P → Palindrome P)\n    (hdepth : ∀ A P t, 0 < A → Target P → orbit A t = P → t ≤ B) :\n    ∀ t, ¬ Target (orbit 196 t) := by\n  exact @SevenColumnKernel.PalindromeBridge.no_196_target_of_ancestry_bound Target B hB hpal hdepth\n\nexample\n    (hdepth : ∀ A P t, 0 < A → PalindromeStarts739 P →\n      orbit A t = P → t ≤ 39) :\n    ∀ t, ¬ PalindromeStarts739 (orbit 196 t) := by\n  exact @SevenColumnKernel.PalindromeBridge.no_196_739_palindrome_of_ancestry_bound39 hdepth\n\n#print axioms SevenColumnKernel.PalindromeBridge.canonical_unique\n#print axioms SevenColumnKernel.PalindromeBridge.no_overflow_of_target_leading_gt_one\n#print axioms SevenColumnKernel.PalindromeBridge.canonical_last_step\n#print axioms SevenColumnKernel.PalindromeBridge.numeric_last_step\n#print axioms SevenColumnKernel.PalindromeBridge.predecessor_of_739_palindrome\n#print axioms SevenColumnKernel.PalindromeBridge.no_196_target_of_ancestry_bound\n#print axioms SevenColumnKernel.PalindromeBridge.no_196_739_palindrome_of_ancestry_bound39\n"
+  },
+  "public_endpoints": 7,
+  "full_arguments": 48,
+  "stages": [
+    {
+      "id": "01-compile",
+      "seconds": 0.5724704389995168,
+      "returncode": 0
+    },
+    {
+      "id": "02-replay",
+      "seconds": 0.2388287579997268,
+      "returncode": 0
+    },
+    {
+      "id": "03-primary-audit",
+      "seconds": 0.4092145229997186,
+      "returncode": 0
+    }
+  ],
+  "commands": [
+    {
+      "stage": "01-compile",
+      "argv": [
+        "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/bin/lean",
+        "-j1",
+        "-DElab.async=false",
+        "-DwarningAsError=true",
+        "-o",
+        "/workspace/scratch/da84c8fe8002/native_source35_preparation/controller_review/runs/manager82_source35_critical_chain_first_attempt1/objects/P196/Agent104P620Witness/PalindromeBridge.olean",
+        "-i",
+        "/workspace/scratch/da84c8fe8002/native_source35_preparation/controller_review/runs/manager82_source35_critical_chain_first_attempt1/objects/P196/Agent104P620Witness/PalindromeBridge.ilean",
+        "P196/Agent104P620Witness/PalindromeBridge.lean"
+      ]
+    },
+    {
+      "stage": "02-replay",
+      "argv": [
+        "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/checker/.lake/build/bin/lean4checker",
+        "--verbose",
+        "P196.Agent104P620Witness.PalindromeBridge"
+      ]
+    },
+    {
+      "stage": "03-primary-audit",
+      "argv": [
+        "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/bin/lean",
+        "-j1",
+        "-DElab.async=false",
+        "-DwarningAsError=true",
+        "/workspace/scratch/da84c8fe8002/native_source35_preparation/controller_review/runs/manager82_source35_critical_chain_first_attempt1/input/audit/PalindromeBridge.full7.lean"
+      ]
+    }
+  ],
+  "cumulative_execution_seconds": 1.2205137199989622,
+  "cumulative_cleanup_seconds": 0.001482306000070821,
+  "original_capsules": [
+    {
+      "bytes": 425378,
+      "sha256": "8c6a8fe007629010e215a841a5f27f1723918ffa1c4d7b6c2fe88b600dc3e8c6",
+      "git_blob": "2ff0fbb272653abeb58c837f62854472681fea94"
+    },
+    {
+      "bytes": 25850,
+      "sha256": "8e6af1e8215d4ea8799b802396c1ac84968ad9138301c18f3cece15dbd887593",
+      "git_blob": "97ac8a196f4338dcd6bc4f006814c9533997806e"
+    },
+    {
+      "bytes": 29839,
+      "sha256": "e0c514ca994e42ab62bfc09e7c90ad175e109cb7d4fb5e2de8aa8b800631bfeb",
+      "git_blob": "64643e4320b29ec0fabd4fa144a5620b736cdf8b"
+    }
+  ],
+  "independent_actual_review": {
+    "bytes": 802006,
+    "sha256": "f8664b5eb8ce6fb669f9a1d58701f25e71b0a10dafe52e5a0658147115784e7f",
+    "git_blob": "49da8845e52b4182884884146e190dc34c4fa491"
+  },
+  "observed_axioms": [
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.canonical_unique"
+    },
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.no_overflow_of_target_leading_gt_one"
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.canonical_last_step"
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.numeric_last_step"
+    },
+    {
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.predecessor_of_739_palindrome"
+    },
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.no_196_target_of_ancestry_bound"
+    },
+    {
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "endpoint": "SevenColumnKernel.PalindromeBridge.no_196_739_palindrome_of_ancestry_bound39"
+    }
+  ],
+  "objects": [
+    {
+      "path": "objects/P196/Agent104P620Witness/PalindromeBridge.ilean",
+      "identity": {
+        "bytes": 20419,
+        "sha256": "3768ebf67e59a9a0ce7cf652bfceb62db53a6874bac26eaa6331877c1bbf4014"
+      },
+      "full_binary_body_location": "2ff0fbb272653abeb58c837f62854472681fea94"
+    },
+    {
+      "path": "objects/P196/Agent104P620Witness/PalindromeBridge.olean",
+      "identity": {
+        "bytes": 194792,
+        "sha256": "d568c4cc514f0a809ab7d30966428ebdbf441540b1f6564833c2b0d4fa1b9665"
+      },
+      "full_binary_body_location": "2ff0fbb272653abeb58c837f62854472681fea94"
+    }
+  ],
+  "imported_dependency_objects": [
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "object_path": "P196/Foundations/LychrelDigitSums.olean",
+      "original_path": "/workspace/scratch/da84c8fe8002/native_small82_preparation/controller_review/runs/manager82_common_b111_20261226_attempt1/objects/P196/Foundations/LychrelDigitSums.olean",
+      "prepared_path": "retained_support/P196/Foundations/LychrelDigitSums.olean",
+      "identity": {
+        "bytes": 13564176,
+        "sha256": "271da026edb7291ed056b44a33468299fda11982ade2888ad557d35ccfdb2904",
+        "git_blob": "6ba3f50a9948bdc282f16de575acceccb00e3cac"
+      }
+    },
+    {
+      "module": "P196.Foundations.LychrelDigitSums",
+      "object_path": "P196/Foundations/LychrelDigitSums.ilean",
+      "original_path": "/workspace/scratch/da84c8fe8002/native_small82_preparation/controller_review/runs/manager82_common_b111_20261226_attempt1/objects/P196/Foundations/LychrelDigitSums.ilean",
+      "prepared_path": "retained_support/P196/Foundations/LychrelDigitSums.ilean",
+      "identity": {
+        "bytes": 522772,
+        "sha256": "c9f42d832cef161ab147bd26538e81939111578d0d9ad56f6a8eadde5764aa3f",
+        "git_blob": "90c886511b948b0133762d0001501b46aadcdd43"
+      }
+    },
+    {
+      "module": "P196.Agent104P620Witness.PrefixInverse",
+      "object_path": "P196/Agent104P620Witness/PrefixInverse.olean",
+      "original_path": "/workspace/scratch/da84c8fe8002/native_small82_preparation/controller_review/runs/manager82_common_b111_20261226_attempt1/objects/P196/Agent104P620Witness/PrefixInverse.olean",
+      "prepared_path": "retained_support/P196/Agent104P620Witness/PrefixInverse.olean",
+      "identity": {
+        "bytes": 619256,
+        "sha256": "9d40d7ca43584f6e19a948755ebc3bf5c6444b60f465aeebbee5fbc5588674fe",
+        "git_blob": "883141dbbfc14e8ae3eaa8e6fa3385682ebeebc1"
+      }
+    },
+    {
+      "module": "P196.Agent104P620Witness.PrefixInverse",
+      "object_path": "P196/Agent104P620Witness/PrefixInverse.ilean",
+      "original_path": "/workspace/scratch/da84c8fe8002/native_small82_preparation/controller_review/runs/manager82_common_b111_20261226_attempt1/objects/P196/Agent104P620Witness/PrefixInverse.ilean",
+      "prepared_path": "retained_support/P196/Agent104P620Witness/PrefixInverse.ilean",
+      "identity": {
+        "bytes": 30995,
+        "sha256": "371c655ef4cad823a2b82eb7d614a1231b0dcdd04079a64a5bea9e8efdf5a1a4",
+        "git_blob": "ee605b4b83f46e5a4a4f53532e4885a8fbcd7f06"
+      }
+    },
+    {
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "object_path": "P196/Agent104P620Witness/ActualPrefix.olean",
+      "original_path": "/workspace/scratch/da84c8fe8002/native_small82_preparation/controller_review/runs/manager82_common_b111_20261226_attempt1/objects/P196/Agent104P620Witness/ActualPrefix.olean",
+      "prepared_path": "retained_support/P196/Agent104P620Witness/ActualPrefix.olean",
+      "identity": {
+        "bytes": 914544,
+        "sha256": "edfd75b10255c94283ec7db6b5f66f5eed218de3b904d1cd4457bf25b4d58d7a",
+        "git_blob": "ed2b87e519ff5b2e70fe4353d67ac6b870bead19"
+      }
+    },
+    {
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "object_path": "P196/Agent104P620Witness/ActualPrefix.ilean",
+      "original_path": "/workspace/scratch/da84c8fe8002/native_small82_preparation/controller_review/runs/manager82_common_b111_20261226_attempt1/objects/P196/Agent104P620Witness/ActualPrefix.ilean",
+      "prepared_path": "retained_support/P196/Agent104P620Witness/ActualPrefix.ilean",
+      "identity": {
+        "bytes": 36894,
+        "sha256": "48abbe9b3bc668387d8421f894575514bf6771f3f495d74c55125531a66664aa",
+        "git_blob": "9f9b0fbd8fc7c55f8d11dec1f53e4a11092671ed"
+      }
+    }
+  ],
+  "imported_dependency_sources": [
+    {
+      "path": "lean/P196/Foundations/LychrelDigitSums.lean",
+      "identity": {
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "role": "SOURCE_FOR_REUSED_SAVED_SUPPORT"
+    },
+    {
+      "path": "lean/P196/Agent104P620Witness/PrefixInverse.lean",
+      "identity": {
+        "bytes": 10333,
+        "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e"
+      },
+      "git_blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+      "role": "SOURCE_FOR_REUSED_SAVED_SUPPORT"
+    },
+    {
+      "path": "lean/P196/Agent104P620Witness/ActualPrefix.lean",
+      "identity": {
+        "bytes": 12661,
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5"
+      },
+      "git_blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+      "role": "SOURCE_FOR_REUSED_SAVED_SUPPORT"
+    }
+  ],
+  "runtime": {
+    "root": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36",
+    "toolchain": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4",
+    "lean": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/lean4/bin/lean",
+    "checker": "/workspace/scratch/ab208c869d0b/runtime_recovery/runtime36/checker/.lake/build/bin/lean4checker",
+    "manifest_path": "/workspace/scratch/ab208c869d0b/runtime_recovery/replacement36/files_manifest.json",
+    "manifest_identity": {
+      "bytes": 1087448,
+      "sha256": "5e815ff6e9cc0103b0e54cd251810aadae9780b7f70d43b2b2f9b0bbe40c96b0"
+    },
+    "restoration_path": "/workspace/scratch/ab208c869d0b/runtime_recovery/replacement36/RESTORATION.json",
+    "restoration_identity": {
+      "bytes": 779,
+      "sha256": "d07be9c56726b6ffb28d1016f50c7771c776e4341665f1942bcb3cfb20015367"
+    },
+    "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+    "lean_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+    "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+    "manifest_entries": 5116,
+    "read_only": true
+  },
+  "controller": {
+    "bytes": 40059,
+    "sha256": "4127e53e15e33db16754cabf82fe7ceaac4d4e1eb9e517e9f1a5ff305d747dda",
+    "git_blob": "f2b7364b5ca323ba626abd9ab13cc9b1c36df650"
+  },
+  "plan": {
+    "bytes": 40335,
+    "sha256": "1b75e5a930a0fe79fe1bfc2aa59277cee44f04e1c3ed1288bda7ccc5524470e1",
+    "git_blob": "1e9324d0b2531590403b080b4d9b292f68c1385a"
+  },
+  "historical_full_audit_gap": {
+    "status": "THREE_ORIGINAL_HISTORICAL_FULL_AUDIT_BODIES_NOT_SUPPLIED",
+    "modules": [
+      "P196.Foundations.LychrelDigitSums",
+      "P196.Agent104P620Witness.PrefixInverse",
+      "P196.Agent104P620Witness.ActualPrefix"
+    ],
+    "effect": "Exact attempt1 compiled/replayed support object pairs are reused. No historical full-audit recovery, support reexecution, or broader historical acceptance transfer is asserted."
+  },
+  "new_research_result_credit": 0,
+  "scope_boundary": "Existing PalindromeBridge theorems, current exact-source fresh object context only. Source35 failed04 and all later modules receive zero acceptance; global P196 remains unproved.",
+  "cross_context_boundary": "Current Foundation is13564176B/SHA271da026edb7291ed056b44a33468299fda11982ade2888ad557d35ccfdb2904. Peer179 current291→295 Foundation13922984B/SHAa36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4 differs. No cross-epoch compatibility, substitution, historical key synthesis or acceptance transfer is granted.",
+  "next": "Reuse this exact pair with its exact three imported saved pairs in the independently reviewed remaining5-module repair scope; do not recompile this successful prefix.",
+  "original196": "UNPROVED"
+}
