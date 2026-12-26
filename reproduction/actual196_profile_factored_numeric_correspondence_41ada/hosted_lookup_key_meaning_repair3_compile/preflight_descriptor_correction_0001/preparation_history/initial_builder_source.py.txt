@@ -1,0 +1,474 @@
+"""Pure source/data construction. Never imports or executes the reviewed programs."""
+from pathlib import Path
+import ast
+import copy
+import difflib
+import hashlib
+import json
+import re
+
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+BASE = ROOT / 'factored_lookup_key_meaning_repair3_ops'
+OLD = BASE / 'restorer_current_boundary_correction_0001'
+OUT = ROOT / 'factored_repair3_preflight_repair'
+PACK = OUT / 'packet'
+PACK.mkdir(exist_ok=True)
+PREFIX = 'reproduction/actual196_profile_factored_numeric_correspondence_41ada/hosted_lookup_key_meaning_repair3_compile'
+PARENT = 'be7759d1c45b9a9f7569966f31742ed9cb466e0b'
+OLD_OPS = '9f8cda6636f8c032708704d5b1da019208c14a0f'
+OLD_TREE = '6456c95f401645991ebd998dc5b214569c369a12'
+HISTORY = 'history/descriptor_preflight_correction_0001'
+EVIDENCE = 'preflight_descriptor_correction_0001'
+REQUEST_STATUS = 'PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_LOOKUP_KEY_MEANING_REPAIR3_DESCRIPTOR_PREFLIGHT_PACKET'
+COMPILE_STATUS = 'PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_LOOKUP_KEY_MEANING_REPAIR3_DESCRIPTOR_PREFLIGHT_SOURCE'
+
+
+def raw_pin(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode('ascii') + b'\0' + raw).hexdigest()}
+
+
+def descriptor(path, raw):
+    return {'path': path, **raw_pin(raw)}
+
+
+def js(value):
+    return (json.dumps(value, indent=2, ensure_ascii=False) + '\n').encode()
+
+
+old_publication = json.loads((OLD / 'publication_plan.json').read_text())
+old_rows = {row['path']: row for row in old_publication['files']}
+rows = copy.deepcopy(old_rows)
+new_paths = []
+aliases = []
+changes = []
+checks = []
+
+
+def checked_old(path):
+    candidates = [OLD / 'packet' / path, BASE / 'packet' / path]
+    for f in candidates:
+        if f.is_file():
+            raw = f.read_bytes()
+            if all(raw_pin(raw)[k] == old_rows[path][k] for k in ('bytes', 'sha256', 'git_blob')):
+                return raw
+    raise ValueError('Exact old local body unavailable: ' + path)
+
+
+def put(path, raw, role='CURRENT_DESCRIPTOR_PREFLIGHT_CORRECTION'):
+    if isinstance(raw, str):
+        raw = raw.encode()
+    f = PACK / path
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(raw)
+    rows[path] = {**descriptor(path, raw), 'role': role}
+    if path not in new_paths:
+        new_paths.append(path)
+    return descriptor(path, raw)
+
+
+def putj(path, value, role='CURRENT_DESCRIPTOR_PREFLIGHT_CORRECTION'):
+    return put(path, js(value), role)
+
+
+def alias(path, source, origin=None):
+    row = {**copy.deepcopy(source), 'path': path, 'role': 'EXACT_RETAINED_HISTORY_NO_REPLAY'}
+    rows[path] = row
+    aliases.append({'path': path, 'git_blob': row['git_blob'], 'source': origin})
+    return {k: row[k] for k in ('path', 'bytes', 'sha256', 'git_blob')}
+
+
+def check(name, condition, details):
+    record = {'id': name, 'pass': bool(condition), 'details': details}
+    checks.append(record)
+    with (OUT / 'new_source_comparisons.progress.jsonl').open('a') as f:
+        f.write(json.dumps(record, ensure_ascii=False) + '\n')
+    if not condition:
+        raise ValueError('New source comparison failed: ' + name)
+
+
+def substitute(path, before, operations):
+    text = before.decode()
+    records = []
+    for old, new, count in operations:
+        found = text.count(old)
+        check('literal_count:' + path + ':' + str(len(records)), found == count,
+              {'expected': count, 'actual': found, 'old': old})
+        previous = text
+        text = text.replace(old, new)
+        records.append({'before': old, 'after': new, 'occurrences': count,
+                        'input': raw_pin(previous.encode()), 'output': raw_pin(text.encode())})
+    restored = text
+    for row in reversed(records):
+        check('inverse_count:' + path + ':' + str(records.index(row)),
+              restored.count(row['after']) == row['occurrences'],
+              {'expected': row['occurrences'], 'actual': restored.count(row['after'])})
+        restored = restored.replace(row['after'], row['before'])
+    check('exact_inverse:' + path, restored.encode() == before, raw_pin(before))
+    after = text.encode()
+    put(path, after)
+    name = path.replace('/', '__')
+    forward = ''.join(difflib.unified_diff(before.decode().splitlines(True), text.splitlines(True),
+                                         fromfile='before/' + path, tofile='after/' + path))
+    inverse = ''.join(difflib.unified_diff(text.splitlines(True), before.decode().splitlines(True),
+                                         fromfile='after/' + path, tofile='before/' + path))
+    forward_pin = put(EVIDENCE + '/deltas/' + name + '.forward.patch', forward)
+    inverse_pin = put(EVIDENCE + '/deltas/' + name + '.inverse.patch', inverse)
+    changes.append({'path': path, 'before': descriptor(path, before), 'after': descriptor(path, after),
+                    'operations': records, 'forward': forward_pin, 'inverse': inverse_pin,
+                    'inverse_restores_exact_original': True})
+    return after
+
+
+guard_before = checked_old('require_actual_dependencies.py')
+reader_before = """    need(type(descriptor) is dict and set(descriptor) == {'path', 'sha256', 'bytes'} and
+         type(descriptor['bytes']) is int and descriptor['bytes'] >= 0 and
+         re.fullmatch('[0-9a-f]{64}', descriptor['sha256']) is not None,
+         'Actual immutable evidence descriptor required')
+"""
+reader_after = """    need(type(descriptor) is dict and set(descriptor) in
+         ({'path', 'sha256', 'bytes'}, {'path', 'sha256', 'bytes', 'git_blob'}) and
+         type(descriptor['bytes']) is int and descriptor['bytes'] >= 0 and
+         re.fullmatch('[0-9a-f]{64}', descriptor['sha256']) is not None,
+         'Actual immutable evidence descriptor required')
+    if 'git_blob' in descriptor:
+        need(type(descriptor['git_blob']) is str and
+             re.fullmatch('[0-9a-f]{40}', descriptor['git_blob']) is not None,
+             'Exact optional Git blob identity required')
+"""
+tail_before = """    need(len(raw) == descriptor['bytes'] and digest(raw) == descriptor['sha256'],
+         'Exact original evidence bytes')
+    return raw
+"""
+tail_after = """    need(len(raw) == descriptor['bytes'] and digest(raw) == descriptor['sha256'],
+         'Exact original evidence bytes')
+    if 'git_blob' in descriptor:
+        framed = b'blob ' + str(len(raw)).encode('ascii') + b'\\0' + raw
+        need(hashlib.sha1(framed).hexdigest() == descriptor['git_blob'],
+             'Exact original evidence Git blob')
+    return raw
+"""
+guard_after = substitute('require_actual_dependencies.py', guard_before,
+                         [(reader_before, reader_after, 1), (tail_before, tail_after, 1)])
+before_ast, after_ast = ast.parse(guard_before), ast.parse(guard_after)
+def function_text(raw, tree):
+    text = raw.decode()
+    return {n.name: ast.get_source_segment(text, n) for n in tree.body if isinstance(n, ast.FunctionDef)}
+before_functions, after_functions = function_text(guard_before, before_ast), function_text(guard_after, after_ast)
+changed_functions = [k for k in before_functions if before_functions[k] != after_functions[k]]
+check('reader_only_function_changed', changed_functions == ['read'] and before_functions.keys() == after_functions.keys(),
+      {'changed_functions': changed_functions, 'unchanged_functions': len(before_functions) - 1})
+check('guard_imports_unchanged', [ast.dump(n) for n in before_ast.body if isinstance(n, (ast.Import, ast.ImportFrom))] ==
+      [ast.dump(n) for n in after_ast.body if isinstance(n, (ast.Import, ast.ImportFrom))],
+      {'new_imports': 0, 'source_evaluations': 0})
+
+plan_before = checked_old('plan.json')
+plan = json.loads(plan_before)
+old_branch = plan['branch']
+new_branch = old_branch.replace('-repair3-compile', '-repair3-descriptor1-compile')
+old_workflow = plan['workflow_path']
+new_workflow = old_workflow.replace('-repair3-compile.yml', '-repair3-descriptor1-compile.yml')
+workflow_before = checked_old('workflow.yml.draft')
+workflow_after = substitute('workflow.yml.draft', workflow_before,
+                            [(old_branch, new_branch, 1),
+                             (old_branch.replace('research/', 'research-'), new_branch.replace('research/', 'research-'), 1),
+                             (old_workflow, new_workflow, 1)])
+check('new_branch_distinct', new_branch != old_branch and new_workflow != old_workflow,
+      {'old_branch': old_branch, 'new_branch': new_branch, 'new_workflow': new_workflow})
+plan.update(branch=new_branch, workflow_path=new_workflow,
+            workflow_sha256=raw_pin(workflow_after)['sha256'],
+            dependency_guard_sha256=raw_pin(guard_after)['sha256'],
+            required_review_status=REQUEST_STATUS, required_compile_status=COMPILE_STATUS)
+plan['current_preflight_correction'] = {
+    'kind': 'EXACT_OPTIONAL_GIT_BLOB_DESCRIPTOR_VALIDATION',
+    'failed_actual_source': 'ae7daa1b9f84b1ea91d7bb1e95f13210c3e8822c',
+    'failed_run_id': 52023920197, 'failed_job_id': 160854401292, 'failed_attempt': 1,
+    'saved_failure_phase': 'SOURCE_AND_DISPATCH_PREFLIGHT', 'saved_error_class': 'RuntimeError',
+    'original_exception_message_available': False, 'failed_compile_helper_invocations': 0,
+    'complete_custody_commit': PARENT, 'original_log_requests': 1, 'decoder_invocations': 1,
+    'old_intake_permanently_closed': True, 'new_branch_activated': False,
+    'new_source_commit': None, 'new_run_id': None, 'new_job_id': None, 'new_object': None}
+plan['historical_failure_field_scope'] = (
+    'The unchanged original/previous/latest compile-failure fields and material_source_repair_contract '
+    'continue to bind their accepted historical repair2 compiler failure. Current operational preflight '
+    'failure is current_preflight_correction; no earlier actual tuple is reused.')
+plan_after = js(plan)
+put('plan.json', plan_after)
+coordinator_before = checked_old('run_first_compile.py')
+coordinator_after = substitute('run_first_compile.py', coordinator_before,
+                               [(raw_pin(plan_before)['sha256'], raw_pin(plan_after)['sha256'], 1)])
+check('coordinator_ast_parse', isinstance(ast.parse(coordinator_after), ast.Module),
+      {'method': 'Syntax-only AST parse; no compile/evaluation'})
+check('strict_limits_preserved', all(plan[k] == json.loads(plan_before)[k] for k in
+      ['first_timeout_seconds', 'address_space_limit_bytes', 'lean_threads', 'stack_kib',
+       'accepted_dependencies', 'target_closure', 'protected_paths', 'distinct_payloads',
+       'prospective_compile_protection_entries', 'source_sha256', 'source_bytes', 'endpoints',
+       'hosted_target_compile_limit', 'official_replays']),
+      {'seconds': 60, 'bytes': 8589934592, 'threads': 1, 'stack_kib': 262144,
+       'imports': 87, 'closure': 88, 'protections': 2442, 'compile_protections': 2443,
+       'source_bytes': 22962, 'endpoints': 4})
+
+contract = json.loads(checked_old('material_source_repair_contract.json'))
+diagnosis = json.loads((OUT / 'concrete_preflight_diagnosis.json').read_text())
+descriptor_comparisons = []
+for d in diagnosis['descriptors']:
+    pin = old_rows[d['path']]
+    actual = {k: d[k] for k in ('bytes', 'sha256', 'git_blob')}
+    expected = {k: pin[k] for k in ('bytes', 'sha256', 'git_blob')}
+    ok = actual == expected and d['keys'] == ['bytes', 'git_blob', 'path', 'sha256']
+    check('new_descriptor_binding:' + d['selector'], ok,
+          {'path': d['path'], 'expected': expected, 'actual': actual,
+           'old_reader_rejects': not d['original_reader_key_gate'], 'source_reader_invoked': False})
+    descriptor_comparisons.append({'selector': d['selector'], 'path': d['path'], 'matches': ok})
+
+for path in ['concrete_preflight_diagnosis.json', 'external_source_inventory_comparison.json',
+             'manifest_current_projection.json', 'input_preservation.json']:
+    put(EVIDENCE + '/' + path, (OUT / path).read_bytes())
+put(EVIDENCE + '/local_workflow_locator_resolution.json',
+    (OUT / 'history/local_workflow_locator_resolution.json').read_bytes(), 'EXACT_LOCAL_READ_HISTORY')
+for name in ['candidate_root', 'candidate_reproduction', 'candidate_lane', 'parent_inventory_tree',
+             'custody_commit', 'custody_root']:
+    for suffix in ['.json', '.tool.json']:
+        put(EVIDENCE + '/source_metadata/' + name + suffix, (OUT / 'input' / (name + suffix)).read_bytes(),
+            'EXACT_NEW_IMMUTABLE_PROVIDER_METADATA')
+for path in ['decoded_result.json', 'coordinator_failure.json', 'actual_provider_metadata.json',
+             'actual_dispatch.json', 'accepted_operations_review.json', 'accepted_decoder_review.json',
+             'accepted_preintake_review.json', 'accepted_postcustody_review.json', 'parent_source_inventory.json']:
+    raw = (OUT / 'input' / path).read_bytes()
+    alias(HISTORY + '/actual52023920197/' + path, descriptor(path, raw), 'Saved exact source/custody copy')
+
+named = json.loads(checked_old('named_dispatch_fields.json'))
+named['source_sha256'] = raw_pin(coordinator_after)['sha256']
+named['source_span_adoption'] = 'The exact bindings dictionary span is unchanged; accepted 21-key identity retained without replay.'
+putj('named_dispatch_fields.json', named)
+gate = json.loads(checked_old('metadata/coordinator_current_gate_inventory.json'))
+gate['coordinator'] = raw_pin(coordinator_after)
+gate['current_delta'] = 'Only PLAN_SHA changes. All gate source spans and prior static comparison records are adopted unchanged, not replayed.'
+gate['current_plan_sha256'] = raw_pin(plan_after)['sha256']
+gate['new_dynamic_execution'] = False
+putj('metadata/coordinator_current_gate_inventory.json', gate)
+
+decoder_contract = json.loads(checked_old('decoder/new_source_contract.json'))
+decoder_contract['prepared_plan'] = descriptor('plan.json', plan_after)
+decoder_contract['current_operations_binding_scope'] = 'Enclosing descriptor-preflight-corrected source packet; exact published operations commit follows in the separate matching decoder binding.'
+decoder_contract['historical_actual_intake_closed'] = {
+    'source_commit': 'ae7daa1b9f84b1ea91d7bb1e95f13210c3e8822c', 'run_id': 52023920197,
+    'job_id': 160854401292, 'attempt': 1, 'complete_custody_commit': PARENT,
+    'original_log_requests': 1, 'decoder_invocations': 1, 'compile_helper_invocations': 0,
+    'no_reopen': True}
+putj('decoder/new_source_contract.json', decoder_contract)
+intake = json.loads(checked_old('original_intake_binding_contract.json'))
+intake['operations_plan'] = descriptor('plan.json', plan_after)
+intake['expected_branch'] = new_branch
+intake['expected_workflow'] = new_workflow
+intake['closed_predecessor'] = decoder_contract['historical_actual_intake_closed']
+putj('original_intake_binding_contract.json', intake)
+
+putj(EVIDENCE + '/exact_source_derivation.json', {
+    'schema': 'p196-factored-repair3-descriptor-preflight-source-derivation-v1',
+    'accepted_operations_commit': OLD_OPS, 'accepted_owned_tree': OLD_TREE,
+    'changes': changes, 'source_operations': sum(len(x['operations']) for x in changes),
+    'source_substitutions': sum(y['occurrences'] for x in changes for y in x['operations']),
+    'dependency_guard_only_changed_function': 'read',
+    'unchanged_guard_functions': sorted(set(before_functions) - {'read'}),
+    'historical_three_key_descriptor_behavior_preserved': True,
+    'four_key_descriptor_is_checked_with_sha256_size_and_git_blob': True,
+    'unrecognized_descriptor_keys_still_rejected': True,
+    'immutable_target_Lean_source': old_rows['compile_source/ProfileFactoredNumericCorrespondence.lean.txt'],
+    'source_evaluations': 0, 'old_validator_replays': 0, 'fixture_calls': 0,
+    'compiler_calls': 0, 'original_calls': 0, 'decoder_invocations': 0})
+
+programs = [dict(rows[p['path']]) for p in json.loads(checked_old('review_request.json'))['programs']]
+putj('derivation_summary.json', {
+    'schema': 'p196-factored-repair3-descriptor-preflight-current-derivation-v1',
+    'accepted_parent': OLD_OPS, 'accepted_parent_owned_tree': OLD_TREE,
+    'historical_derivation': {'path': HISTORY + '/before/derivation_summary.json',
+                             **{k: old_rows['derivation_summary.json'][k] for k in ('bytes', 'sha256', 'git_blob')}},
+    'current_derivation': rows[EVIDENCE + '/exact_source_derivation.json'],
+    'program_count': 8, 'current_programs': programs,
+    'current_source_operations': sum(len(x['operations']) for x in changes),
+    'current_source_substitutions': sum(y['occurrences'] for x in changes for y in x['operations']),
+    'unchanged_program_paths': [p['path'] for p in programs if p['path'] not in {x['path'] for x in changes}],
+    'prior_author_comparisons_retained': 13328,
+    'prior_independent_source_comparisons_retained': 1914,
+    'old_comparisons_replayed': 0, 'source_evaluations': 0})
+
+putj('metadata/current_executable_gate_coverage.json', {
+    'schema': 'p196-factored-repair3-descriptor-preflight-gate-coverage-v1',
+    'prior_coverage': {'path': HISTORY + '/before/metadata/current_executable_gate_coverage.json',
+                       **{k: old_rows['metadata/current_executable_gate_coverage.json'][k] for k in ('bytes', 'sha256', 'git_blob')}},
+    'current_programs': programs,
+    'new_reader_source': {'before': reader_before + tail_before, 'after': reader_after + tail_after},
+    'new_current_descriptor_sites': len(descriptor_comparisons),
+    'unique_current_paths': len(set(x['path'] for x in descriptor_comparisons)),
+    'descriptor_pins_match_accepted_publication': all(x['matches'] for x in descriptor_comparisons),
+    'current_dispatch_fields': named['fields'],
+    'current_branch': new_branch, 'current_workflow': new_workflow,
+    'prior_status_and_2442_count_gates_unchanged': True,
+    'scope_limit': 'Source text and immutable data only. No guard, coordinator, fixture or runtime execution.',
+    'source_evaluations': 0, 'old_validator_replays': 0, 'fixture_calls': 0})
+
+putj('accepted_history_adoption.json', {
+    'schema': 'p196-factored-repair3-preflight-history-adoption-v1',
+    'accepted_operations_commit': OLD_OPS,
+    'matching_decoder_commit': '4fe397baca6e8a827e19c22faef94728c7879b03',
+    'independent_operations_and_decoder_commit': 'e6aca8a77f22268935aac51f0cf7e7e5e54544c2',
+    'Root_source_adoption_commit': '6fdb39ca7d27161b414cc0221600ff24f9ad3487',
+    'adopted_source_comparisons': {'initial_independent': 1652, 'restorer_delta': 262, 'combined': 1914},
+    'prior_history_record': {'path': HISTORY + '/before/accepted_history_adoption.json',
+                             **{k: old_rows['accepted_history_adoption.json'][k] for k in ('bytes', 'sha256', 'git_blob')}},
+    'actual_failure_complete_custody': PARENT,
+    'accepted_passes_are_historical': True,
+    'previous_uncovered_reader_schema_defect_attached': EVIDENCE + '/concrete_preflight_diagnosis.json',
+    'old_comparisons_replayed': 0, 'original_bodies_reopened': 0, 'source_only': True})
+
+putj('historical_field_roles.json', {
+    'schema': 'p196-factored-repair3-descriptor-correction-field-roles-v1',
+    'current_mathematical_source': {'commit': plan['compile_preparation_commit'],
+                                    **raw_pin(checked_old('compile_source/ProfileFactoredNumericCorrespondence.lean.txt'))},
+    'current_API_commit': plan['root_source_adoption_commit'],
+    'current_operations_packet': 'This immutable source packet; reviewed_commit is supplied only by its independent reviewer.',
+    'current_operational_failure': plan['current_preflight_correction'],
+    'new_future_actual_tuple': {'source_commit': None, 'run_id': None, 'job_id': None,
+                              'attempt': None, 'workspace': None, 'original_log_sha256': None, 'object': None},
+    'prior_roles_retained': {'path': HISTORY + '/before/historical_field_roles.json',
+                            **{k: old_rows['historical_field_roles.json'][k] for k in ('bytes', 'sha256', 'git_blob')}},
+    'unchanged_material_source_contract': 'It binds accepted repair3 mathematics to historical repair2 actual compiler failure, never the new preflight failure.',
+    'unchanged_plan_failure_fields': 'All original/previous/latest historical compiler-failure operands remain exact. Current preflight history is explicitly separate.',
+    'unchanged_restorer_correction_record': 'Completed narrow prior restorer correction. Its plan/coordinator descriptors are historical; its restorer remains current.',
+    'unchanged_derivation_and_comparison_files': 'Completed prior records retained exactly. Only current request descriptors and current manifest define this successor.',
+    'activation_dispatch_files': 'The failed candidate dispatch/review are preserved under history only. No current activation binding is installed.',
+    'no_replay': True, 'P196': 'UNRESOLVED'})
+
+put('README.md', '# Factored repair3 descriptor preflight correction\n\n'
+    'The saved run 52023920197 stopped before the compiler helper. The original exception message is unavailable. '
+    'Independent source inspection found that the current contract supplies a fourth Git blob field while the reader '
+    'accepts only three fields. This successor validates the optional fourth field and retains the strict path, byte '
+    'count and SHA256 checks. Every historical three-field descriptor remains supported.\n\n'
+    'The 22962-byte Lean source, 87 accepted imports, 88-module target closure, 2442 prior protections, '
+    '2443 prospective compile protections, 60-second limit, 8 GiB address-space limit, one thread, stack 262144 '
+    'and fatal warnings remain unchanged. The new workflow branch is frozen in plan.json; it has not been activated.\n\n'
+    'The 1914 accepted independent source comparisons and all prior records are retained without replay. '
+    'All original intake and decoder operations for the failed predecessor remain closed at one each. '
+    'This source packet grants no activation, compile acceptance or theorem conclusion. P196 remains unresolved.\n')
+
+put(EVIDENCE + '/prepare_descriptor_correction.py.txt', Path(__file__).read_bytes())
+comparison_pin = putj('metadata/descriptor_preflight_comparisons.json', {
+    'schema': 'p196-factored-repair3-new-descriptor-source-comparisons-v1',
+    'scope': 'Only source deltas and new descriptor interoperability after the concrete preflight failure.',
+    'checks': checks, 'passed': sum(x['pass'] for x in checks), 'failed': sum(not x['pass'] for x in checks),
+    'old_comparisons_replayed': 0, 'subject_calls': 0, 'fixture_calls': 0, 'compiler_calls': 0,
+    'original_calls': 0, 'decoder_invocations': 0, 'activation_calls': 0})
+putj('descriptor_preflight_correction.json', {
+    'schema': 'p196-factored-repair3-descriptor-preflight-correction-v1',
+    'status': 'SOURCE_ONLY_CORRECTION_PENDING_INDEPENDENT_REVIEW',
+    'source_parent_commit': OLD_OPS, 'publication_parent_commit': PARENT,
+    'diagnosis': rows[EVIDENCE + '/concrete_preflight_diagnosis.json'],
+    'derivation': rows[EVIDENCE + '/exact_source_derivation.json'],
+    'comparisons': comparison_pin, 'current_guard': rows['require_actual_dependencies.py'],
+    'current_plan': rows['plan.json'], 'current_coordinator': rows['run_first_compile.py'],
+    'current_workflow_draft': rows['workflow.yml.draft'],
+    'actual_failed_source_commit': 'ae7daa1b9f84b1ea91d7bb1e95f13210c3e8822c',
+    'actual_failed_run_id': 52023920197, 'actual_failed_job_id': 160854401292,
+    'actual_failed_attempt': 1, 'original_exception_message_available': False,
+    'new_branch': new_branch, 'new_workflow': new_workflow,
+    'new_source_commit': None, 'new_run_id': None, 'new_job_id': None, 'new_object': None,
+    'source_only': True, 'execution_authorized': False, 'target_compiled': False,
+    'full_kernel_acceptance': False, 'P196': 'UNRESOLVED'})
+
+# Preserve exact replaced files as Git aliases. No old body is re-uploaded.
+for path in sorted(set(new_paths).intersection(old_rows) | {'source_manifest.json', 'review_request.json'}):
+    alias(HISTORY + '/before/' + path, old_rows[path], OLD_OPS + ':' + PREFIX + '/' + path)
+
+manifest = json.loads(checked_old('source_manifest.json'))
+manifest['status'] = 'REPAIR3_DESCRIPTOR_PREFLIGHT_CORRECTED_SOURCE_ONLY_REVIEW_PENDING'
+manifest['metadata_comparisons'] = len(checks)
+manifest['adopted_parent_metadata_comparisons'] = 64
+manifest['adopted_parent_metadata_origin'] = OLD_OPS
+manifest['current_source_correction'] = rows['descriptor_preflight_correction.json']
+manifest['current_correction_result'] = comparison_pin
+manifest['files'] = [rows[p] for p in sorted(rows) if p not in ['source_manifest.json', 'review_request.json']]
+manifest_pin = putj('source_manifest.json', manifest)
+
+request = json.loads(checked_old('review_request.json'))
+request.update(status='SOURCE_ONLY_DESCRIPTOR_PREFLIGHT_CORRECTION_READY_FOR_INDEPENDENT_REVIEW',
+               requested_status=REQUEST_STATUS, requested_compile_status=COMPILE_STATUS,
+               publication_parent=PARENT, source_manifest=manifest_pin, plan=rows['plan.json'],
+               source_files=len(rows), programs=programs,
+               derivation_summary=rows['derivation_summary.json'],
+               metadata_validation=comparison_pin,
+               metadata_input_reference=rows[EVIDENCE + '/input_preservation.json'],
+               metadata_comparisons=len(checks),
+               coordinator_gate_inventory=rows['metadata/coordinator_current_gate_inventory.json'],
+               history_adoption=rows['accepted_history_adoption.json'],
+               current_and_historical_roles=rows['historical_field_roles.json'],
+               current_source_correction=rows['descriptor_preflight_correction.json'],
+               current_executable_gate_coverage=rows['metadata/current_executable_gate_coverage.json'],
+               previous_matching_decoder_source_commit='4fe397baca6e8a827e19c22faef94728c7879b03',
+               previous_matching_decoder_binding_scope='Historical accepted operations 9f8cda66; current operations binding must use this new successor.',
+               adopted_prior_metadata_comparisons=1914,
+               adopted_prior_metadata_origin='e6aca8a77f22268935aac51f0cf7e7e5e54544c2',
+               review_scope='Only the concrete reader descriptor mismatch, additive strict Git-identity verification, exact reversible source deltas, new branch/workflow and dependent current pins. Adopt all accepted source and mathematical reviews without replay.')
+bindings = {k: plan[k] for k in named['fields'] if k not in ['plan_sha256', 'coordinator_sha256', 'source_manifest_sha256']}
+bindings.update(plan_sha256=raw_pin(plan_after)['sha256'], coordinator_sha256=raw_pin(coordinator_after)['sha256'],
+                source_manifest_sha256=manifest_pin['sha256'])
+required = request['required_review_fields']
+required.update(bindings)
+required.update(status=REQUEST_STATUS, compile_status=COMPILE_STATUS,
+                named_dispatch_fields_sha256=rows['named_dispatch_fields.json']['sha256'],
+                coordinator_current_gate_inventory_sha256=rows['metadata/coordinator_current_gate_inventory.json']['sha256'],
+                metadata_repair_status='PASS_PROFILE_FACTORED_NUMERIC_CORRESPONDENCE_LOOKUP_KEY_MEANING_REPAIR3_DESCRIPTOR_CURRENT_BINDINGS',
+                new_program_derivation_operations=sum(len(x['operations']) for x in changes),
+                new_program_derivation_substitutions=sum(y['occurrences'] for x in changes for y in x['operations']),
+                latest_original_failure_custody_commit=PARENT,
+                latest_original_failure_verification_commit=None,
+                latest_original_failure_status='PRE_COMPILER_SOURCE_AND_DISPATCH_PREFLIGHT_FAILURE',
+                latest_original_failure_returncode=None,
+                latest_original_failure_phase='SOURCE_AND_DISPATCH_PREFLIGHT',
+                latest_original_failure_error_class='RuntimeError',
+                latest_original_failure_compile_helper_invocations=0,
+                original_exception_message_available=False,
+                current_descriptor_reader_keys=[['bytes', 'path', 'sha256'], ['bytes', 'git_blob', 'path', 'sha256']],
+                current_git_blob_pin_checked=True, current_descriptor_sites=41,
+                current_descriptor_unique_paths=24,
+                historical_reader_other_functions_unchanged=len(before_functions)-1,
+                current_descriptor_correction_sha256=rows['descriptor_preflight_correction.json']['sha256'],
+                actual_failed_candidate_source_commit='ae7daa1b9f84b1ea91d7bb1e95f13210c3e8822c',
+                actual_failed_run_id=52023920197, actual_failed_job_id=160854401292, actual_failed_attempt=1,
+                old_failure_intake_closed=True, proposed_branch=new_branch, proposed_workflow_path=new_workflow,
+                failure_verifier_invocations_in_this_preparation=0, fixture_calls=0, activation_calls=0)
+required.pop('current_unchanged_python_spans', None)
+request['required_review_fields'] = required
+request['required_review_field_count'] = len(required)
+request['actual_named_dispatch_digests'] = bindings
+request['new_source_compiled'] = False
+putj('review_request.json', request)
+
+changed = sorted(p for p in new_paths if p in old_rows and rows[p]['git_blob'] != old_rows[p]['git_blob'])
+new_only = sorted(set(rows) - set(old_rows))
+result = {
+    'schema': 'p196-factored-repair3-descriptor-preflight-publication-plan-v1',
+    'publication_parent_commit': PARENT, 'publication_parent_root_tree': 'bc4f2ec70632749a051f17f6518602e4fe36cf15',
+    'source_base_commit': OLD_OPS, 'source_base_owned_tree': OLD_TREE, 'prefix': PREFIX,
+    'files': [rows[p] for p in sorted(rows)], 'new_raw_paths': sorted(new_paths),
+    'changed_parent_paths': changed, 'added_paths': new_only, 'aliases': aliases,
+    'new_checks': len(checks), 'new_passed': sum(x['pass'] for x in checks), 'new_failed': sum(not x['pass'] for x in checks),
+    'required_consumer_fields': len(required), 'dispatch_fields': len(bindings),
+    'request': rows['review_request.json'], 'manifest': rows['source_manifest.json'],
+    'plan': rows['plan.json'], 'correction': rows['descriptor_preflight_correction.json'],
+    'new_branch': new_branch, 'new_workflow': new_workflow,
+    'source_only': True, 'execution_authorized': False,
+    'removed_failed_activation_paths_from_current_scope': ['dispatch.json', 'independent_hosted_review.json'],
+    'failed_activation_paths_preserved_under': HISTORY + '/actual52023920197',
+    'old_comparisons_replayed': 0, 'all_subject_calls': 0, 'P196': 'UNRESOLVED'}
+(OUT / 'publication_plan.json').write_bytes(js(result))
+(OUT / 'preparation_checkpoint.json').write_bytes(js({
+    'status': 'SOURCE_PACKET_PREPARED_UNPUBLISHED_PENDING_NEW_METADATA_GATE',
+    'paths': len(rows), 'new_raw_paths': len(new_paths), 'aliases': len(aliases),
+    'new_checks': len(checks), 'all_pass': all(x['pass'] for x in checks),
+    'actual_new_source': None, 'actual_run': None, 'actual_job': None, 'actual_object': None,
+    'activation_calls': 0, 'source_evaluations': 0, 'P196': 'UNRESOLVED'}))
+print(json.dumps({'paths': len(rows), 'new_raw_paths': len(new_paths), 'aliases': len(aliases),
+                  'changed_paths': changed, 'new_checks': len(checks), 'required_fields': len(required),
+                  'source_operations': sum(len(x['operations']) for x in changes),
+                  'guard': rows['require_actual_dependencies.py'], 'plan': rows['plan.json']}, indent=2))
