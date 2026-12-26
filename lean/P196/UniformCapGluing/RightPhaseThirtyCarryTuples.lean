@@ -35,7 +35,7 @@ private theorem actual_suffix_bound
 
 private theorem select_five_actual_tuples
     (c25 c30 k25 k27 k29 k30 : Nat)
-    (h25 : c25=8 ∨ c25=9)
+    (_h25 : c25=8 ∨ c25=9)
     (h30 : c30=5 ∨ c30=6 ∨ c30=8 ∨ c30=9 ∨ c30=14)
     (b25 : k25≤1) (b27 : k27≤1) (b29 : k29≤1)
     (relation : c30+61=8*c25+4*k25+2*k27+k29)
