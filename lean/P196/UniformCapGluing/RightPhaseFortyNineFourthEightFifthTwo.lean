@@ -174,8 +174,11 @@ private theorem high48_third_cases
     (a b c k : Nat) (ha : a=6 ∨ a=15) (hb : b=8 ∨ b=17)
     (hc : c≤18) (hk : k≤1)
     (he : highPairValue b c (a/10) k=9) : c=1 ∨ c=10 := by
+  have qcases : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
   rcases ha with rfl|rfl <;> rcases hb with rfl|rfl <;>
-    simp only [highPairValue,Nat.reduceAdd,Nat.reduceDiv,Nat.add_zero] at he <;>
+    rcases qcases with q|q <;>
+    simp only [highPairValue,q,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+      Nat.add_zero] at he <;>
     omega
 
 private theorem shape_right (f : CapFrame) (hf : Shape f)
@@ -265,11 +268,13 @@ private theorem high48_fourth_three
     have right : (1+(d+e)/10)%10=1+(d+e)/10 :=
       Nat.mod_eq_of_lt (by omega)
     simp only [highPairValue,left,right,Nat.add_zero] at eq
-    omega
+    have qcases : (d+e)/10=0 ∨ (d+e)/10=1 := by omega
+    rcases qcases with q|q <;> rw [q] at eq <;> omega
   · have left : (10+l)/10=1 := by omega
     have right : (10+(d+e)/10)%10=(d+e)/10 := by omega
     simp only [highPairValue,left,right] at eq
-    omega
+    have qcases : (d+e)/10=0 ∨ (d+e)/10=1 := by omega
+    rcases qcases with q|q <;> rw [q] at eq <;> omega
 
 private theorem high48_fifth_upper
     (d f l g v : Nat) (hd : d=2 ∨ d=11)
@@ -340,7 +345,7 @@ theorem right228_phase49_prefix8149_fourth_eight_fifth_two
   have k495b : K 49 5≤1 := actual_suffix_bound R h (49 : Fin 228) 5
 
   have zero492 := N76RightPhaseFortyNinePair814Carry.right228_phase49_prefix814_actual_carry_zero R h hw a49 b49
-  have row49three := split_three (R 49) ((by decide : 3≤5).trans long49)
+  have row49three := split_three (R 49) (Nat.le_trans (by decide : 3≤5) long49)
   rw [c49] at row49three
   have tail49 : (R 49).drop 2=9::(R 49).drop 3 := by
     rw [row49three]
@@ -350,8 +355,8 @@ theorem right228_phase49_prefix8149_fourth_eight_fifth_two
   change (9+K 49 3)/10=0 at zero492
   have zero493 : K 49 3=0 := nine_exit_zero (K 49 3) zero492
   have rel493 : K 49 3=(D 49+K 49 4)/10 :=
-    fourth_exit (R 49) ((by decide : 4≤5).trans long49) 0
-  have row49four := split_four (R 49) ((by decide : 4≤5).trans long49)
+    fourth_exit (R 49) (Nat.le_trans (by decide : 4≤5) long49) 0
+  have row49four := split_four (R 49) (Nat.le_trans (by decide : 4≤5) long49)
   rw [a49,b49,c49] at row49four
   change R 49=8::14::9::D 49::(R 49).drop 4 at row49four
   have edge49four := h 49 (by decide)
@@ -385,7 +390,7 @@ theorem right228_phase49_prefix8149_fourth_eight_fifth_two
   clear zero492 zero493 rel493 rel495 row49three row49four row49five
     edge49four edge49five fourth49 fifth49
 
-  have row48three := split_three (R 48) ((by decide : 3≤5).trans long48)
+  have row48three := split_three (R 48) (Nat.le_trans (by decide : 3≤5) long48)
   change R 48=A 48::B 48::C 48::(R 48).drop 3 at row48three
   have edge48three := h 48 (by decide)
   change Accept (rightFrame (tableFrame 48) 0 2 4)
@@ -393,7 +398,7 @@ theorem right228_phase49_prefix8149_fourth_eight_fifth_two
   rw [row48three] at edge48three
   have out48 := high_three (tableFrame 48) 2 (A 48) (B 48) (C 48)
     0 2 4 ((R 48).drop 3) (R 49) rfl rfl
-    ((by decide : 3≤5).trans long49) edge48three
+    (Nat.le_trans (by decide : 3≤5) long49) edge48three
   have first48 := out48.1
   have second48 := out48.2.1
   have third48 := out48.2.2
@@ -416,7 +421,7 @@ theorem right228_phase49_prefix8149_fourth_eight_fifth_two
     (K 48 3) a48cases b48cases c48b k483b third48
   clear out48 edge48three first48 second48 third48 q481b q482b
 
-  have row48four := split_four (R 48) ((by decide : 4≤5).trans long48)
+  have row48four := split_four (R 48) (Nat.le_trans (by decide : 4≤5) long48)
   change R 48=A 48::B 48::C 48::D 48::(R 48).drop 4 at row48four
   have edge48four := h 48 (by decide)
   change Accept (rightFrame (tableFrame 48) 0 2 4)

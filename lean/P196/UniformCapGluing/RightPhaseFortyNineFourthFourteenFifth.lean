@@ -766,7 +766,8 @@ theorem right228_phase49_fourth53_fourteen_fifth_options
         simpa only [tail] using row53
       rw [literal] at edge53
       have whole := edge53.2.2.1
-      change [2,2,2,2,6,9,11]=[2,2,2]++R 54 at whole
+      change [2,2,2,2,6,9,11]=([2,2,2]++R 54)++[] at whole
+      simp only [List.append_nil] at whole
       have boundary := congrArg (fun V : List Nat => coeff V 6) whole
       change 11=D 54 at boundary
       omega

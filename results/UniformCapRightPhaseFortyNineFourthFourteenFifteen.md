@@ -39,3 +39,17 @@ This distinct child changes only RightPhaseFortyNineFourthFourteenFifth. It adds
 ThirdSevenCarry and FourthEightFifthTwo remain known failed with missing original source-error headers. Static inspection has not justified a further repair. This is not a claim that all twelve modules are fixed. The canonical verifier, checker, hosted helper, selection, replay contract and resource limits remain unchanged. The current producer-limited log path is preserved; the unvalidated passive-observer idea is excluded from this input.
 
 The sole parent is the failed95a51 input. The comparison baseline remains the reviewed accepted-source carrier fba04dec424a9507a0f937fa94e4da8811973275; checkout depth3 retains that ancestor. Root alone may activate this changed input after exact concrete review and fresh guards. No unchanged failed-input rerun is authorized.
+
+## Changed retry03: reviewed source repairs
+
+Original retry02 input5df17a completed with native return code1 和 no accepted target. Its retained report tail exposes the FourthFourteenFifth frameWindow change mismatch 和 the FourthEightFifthTwo quotient/inequality-field failures. The ThirdSevenCarry individual diagnostic is still absent; its source remains unchanged.
+
+This distinct successor binds the reviewed trailing-empty-list normalization in FourthFourteenFifth 和 the reviewed nine-site FourthEightFifthTwo repair. It preserves every public statement, the other10 selected sources, all116 accepted imported identities, the12-target/14-endpoint selection, canonical acceptance gates 和 resource limits. All12 selected targets remain unaccepted. Checkout depth changes from3 to4 solely to retain the same accepted comparison baseline through the failed input ancestry.
+
+Exact original retry02 provider responses, job log, outer verification streams, retained report tail 和 completed raw failure review are preserved under original02. No missing child output or ThirdSeven diagnostic is reconstructed. The current preparation 和 separate source-review packets bind the changed input explicitly. Preparation performs no compiler, replay, dispatch, artifact acquisition or ref action.
+
+- [Current retry preparation](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/RETRY03_PREPARATION.json)
+- [Append repair](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/RETRY03_APPEND_SOURCE_HANDOFF.json)
+- [FourthEight repair](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/RETRY03_FOURTH_EIGHT_SOURCE_HANDOFF.json)
+- [Original retry02 terminal](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/original02/TERMINAL.json)
+- [Original retry02 raw review](../reports/research/AAECRightPhaseFortyNineFourthFourteenFifteenHosted/original02/RAW_FAILURE_REVIEW.json)
