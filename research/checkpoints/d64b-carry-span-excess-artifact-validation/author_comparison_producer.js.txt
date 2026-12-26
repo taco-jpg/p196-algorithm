@@ -1,0 +1,114 @@
+function prepareSpanExcessIntakeSources(input,identitySource){
+  "use strict";
+  const u=Function("return ("+identitySource+")()")(),pin=body=>({git_blob:u.gitBlob(body),...u.hash(body)}),enc=x=>JSON.stringify(x,null,2)+"\n";
+  const checks=[],ck=(name,ok,details)=>{checks.push({name,pass:!!ok,...(details?{details}:{})});if(!ok)throw Error(name);};
+  const descriptor=x=>typeof x==="string"&&x.length>4096?{exact_raw_string_identity:pin(x)}:x;
+  const eq=(name,a,b)=>ck(name,JSON.stringify(a)===JSON.stringify(b),{actual:descriptor(a),expected:descriptor(b)});
+  const parse=n=>JSON.parse(input[n].body),out={},transformations={};
+  for(const [name,rec] of Object.entries(input))for(const field of ["git_blob","sha256","bytes"])eq("input."+name+"."+field,pin(rec.body)[field],rec.pin[field]);
+  const o=parse("canonical_outcome"),metadata=parse("terminal_metadata"),m=parse("manifest"),report=parse("report"),receipt=parse("receipt"),inventory=parse("derived_inventory"),guards=parse("activation_guards");
+  eq("canonical.success",o.status,"CANONICAL_SUCCESS_ARTIFACT_ACCEPTANCE_PENDING");
+  eq("canonical.identity",[o.source_commit,o.source_tree,o.run_id,o.job_id,o.artifact_id],["13e97799435add5acc9fe9676ce6c543cac27a89","bd0a0831cbe2940158e1d192f1e073e41a3d3e78",51906890506,160482924676,17896066246]);
+  eq("canonical.counts",[o.closure,o.accepted_baseline,o.selected,o.fresh,o.reused,o.audits,o.finals,o.receipt_files,o.derived_archive_members],[92,91,1,1,0,4,4,184,185]);
+  eq("canonical.unconsumed",[o.archive_inventory_observed,o.current_attempt_counts.original_archive_transfers,o.current_attempt_counts.archive_extractions,o.current_attempt_counts.owner_validator_invocations],[false,0,0,0]);
+  const run=metadata.run,job=metadata.jobs.jobs.find(x=>x.id===o.job_id),artifact=metadata.artifacts.artifacts.find(x=>x.id===o.artifact_id),commit=guards.observations.candidate;
+  ck("actual.complete_inputs",!!run&&!!job&&!!artifact&&!!commit);
+  eq("actual.run",[run.id,run.head_sha,run.head_commit.tree_id,run.status,run.conclusion,run.run_attempt,run.event],[o.run_id,o.source_commit,o.source_tree,"completed","success",1,"push"]);
+  eq("actual.branch",run.head_branch,"research/d64b-carry-span-flux");
+  eq("actual.workflow",run.path,".github/workflows/research-d64b-carry-span-flux.yml");
+  eq("actual.job",[job.id,job.run_id,job.status,job.conclusion],[o.job_id,o.run_id,"completed","success"]);
+  for(const step of ["Verify exact SpanExcess inputs","Check repository organization","Run unchanged canonical verifier","Collect actual evidence","Preserve source-bound canonical evidence"]){const s=job.steps.find(x=>x.name===step);ck("actual.step."+step,s&&s.status==="completed"&&s.conclusion==="success");}
+  eq("actual.commit",[commit.sha,commit.tree.sha,commit.parents.map(x=>x.sha)],[o.source_commit,o.source_tree,m.expected_parents]);
+  eq("actual.artifact",[artifact.id,artifact.workflow_run.id,artifact.workflow_run.head_sha,artifact.expired,artifact.size_in_bytes,artifact.digest],[o.artifact_id,o.run_id,o.source_commit,false,o.archive_bytes,"sha256:"+o.archive_sha256]);
+  for(const [name,data] of Object.entries({"actual_run.json":run,"actual_job.json":job,"actual_commit.json":commit,"actual_artifact.json":artifact})){const body=enc(data);out[name]={body,pin:pin(body)};}
+  out["actual_job.log"]=input.original_log;out["recorded_source_bound_receipt.json"]=input.receipt;out["recorded_canonical_report.json"]=input.report;
+  eq("manifest.base",m.baseline_commit,"68c3a2816cd1e2efb88a5c8d21e6bc46a705bc4f");
+  eq("manifest.parent",m.expected_parents,["dd2ae5e08d2f35b017e4c05e5a711256de1e243e"]);
+  eq("manifest.source_count",Object.keys(m.source_modules).length,92);
+  eq("manifest.selected",m.selected_modules,["P196.N228CarryHistory.SpanExcess"]);
+  eq("manifest.audits",m.endpoint_count,4);
+  eq("manifest.required_fresh",m.required_fresh_modules,m.selected_modules);
+  eq("report.source",report.source_commit,o.source_commit);eq("receipt.source",receipt.source_commit,o.source_commit);
+  eq("report.base",report.base,m.baseline_commit);eq("report.success",report.status,"passed");
+  eq("receipt.success",receipt.status,"VERIFIED_CHANGED_ONLY");eq("receipt.errors",receipt.errors,[]);
+  for(const [module,row] of Object.entries(m.source_modules)){eq("source.report."+module,report.source_modules_sha256[module],row.sha256);eq("source.receipt."+module,receipt.source_modules[module],row.sha256);}
+  const names=receipt.files.map(x=>x.path);eq("receipt.unique",new Set(names).size,184);
+  eq("derived.names",inventory.names,[...names,"source_bound_receipt.json"].sort());
+  eq("derived.counts",[inventory.expected_member_count,inventory.expected_uncompressed_bytes],[185,receipt.files.reduce((a,x)=>a+x.bytes,0)+input.receipt.pin.bytes]);
+  eq("derived.unobserved",inventory.archive_inventory_observed,false);
+  const provenance="docs/REFERENCE_DISPOSITIONS.json",prov=m.provenance_inputs[provenance],provReceipt=receipt.files.find(x=>x.path==="canonical_provenance/"+provenance);
+  ck("provenance.actual_receipt",provReceipt?.sha256===prov.sha256&&provReceipt?.bytes===prov.bytes);
+  ck("provenance.collector_copy",input.collector.body.includes("for path in m['provenance_inputs']:identity['files'].append(copy(ROOT/path,'canonical_provenance/'+path))"));
+  const lines=input.original_log.body.split(/\r?\n/).map(l=>l.replace(/^\uFEFF/,"").replace(/^\d{4}-\d{2}-\d{2}T\S+\s/,""));
+  for(const [kind,label] of [["SOURCE_BOUND_RECEIPT","receipt"],["CANONICAL_REPORT","report"]]){const begin="D64B_SPAN_EXCESS_"+kind+"_BEGIN",end="D64B_SPAN_EXCESS_"+kind+"_END",a=lines.indexOf(begin),b=lines.indexOf(end);eq("logged."+label+".begin_count",lines.filter(x=>x===begin).length,1);eq("logged."+label+".end_count",lines.filter(x=>x===end).length,1);ck("logged."+label+".order",a>=0&&b>a);eq("logged."+label+".raw",lines.slice(a+1,b).join("\n")+"\n",input[label].body);ck("logged."+label+".digest",lines.includes("D64B_SPAN_EXCESS_"+kind+"_SHA256="+input[label].pin.sha256));}
+  function adapt(name,before,groups){
+    let result=before;const rows=[];
+    for(const g of groups){const [id,from,to,want=1]=g;eq(name+"."+id+".occurrences",result.split(from).length-1,want);result=result.split(from).join(to);rows.push({id,before:from,after:to,count:want});}
+    let inverse=result;for(const row of [...rows].reverse()){eq(name+"."+row.id+".inverse_occurrences",inverse.split(row.after).length-1,row.count);inverse=inverse.split(row.after).join(row.before);}
+    eq(name+".whole_inverse",inverse,before);transformations[name]={template:pin(before),result:pin(result),groups:rows,group_count:rows.length,forward_exact:true,inverse_exact:true};
+    return result;
+  }
+  const provenanceAnchor="for name,row in m['evidence_files'].items():";
+  const provenanceGuard="for name,row in m['provenance_inputs'].items():\n    bound(data['canonical_provenance/'+name],row)\n    assert data['canonical_provenance/'+name]==(CHECKOUT/name).read_bytes()\n"+provenanceAnchor;
+  const validator=adapt("validator",input.template_validator.body,[
+    ["title","one actual SpanFlux canonical artifact","one actual SpanExcess canonical artifact"],
+    ["checkout","CHECKOUT=HERE.parent/'d64b-carry-span-flux-intake-checkout'","CHECKOUT=HERE.parent/'d64b-carry-span-excess-intake-checkout'"],
+    ["package","PACKAGE='research/checkpoints/d64b-carry-span-flux'","PACKAGE='research/checkpoints/d64b-carry-span-excess'"],
+    ["source","COMMIT='68c3a2816cd1e2efb88a5c8d21e6bc46a705bc4f'","COMMIT='"+o.source_commit+"'"],
+    ["tree","TREE='c54594fbb2a0a7508aa8e97f1921dfc9d248146d'","TREE='"+o.source_tree+"'"],
+    ["base","BASE='9efee64bcc5b7ff22183df860cf2d1847d2c70f4'","BASE='"+m.baseline_commit+"'"],
+    ["parent","PARENTS=['15574ed84a179e956bb60da803c73ffb6e87484e']","PARENTS=['"+m.expected_parents[0]+"']"],
+    ["manifest","INPUTS_SHA256='bf9c1aeff0780a9ca5ea07bea7656d128f46929e25ee683ba2757c6a8206b0a6'","INPUTS_SHA256='"+input.manifest.pin.sha256+"'"],
+    ["run","RUN=51883473792","RUN="+o.run_id],
+    ["job","JOB=160408073837","JOB="+o.job_id],
+    ["step","Verify exact SpanFlux inputs","Verify exact SpanExcess inputs"],
+    ["saved_log_markers","D64B_SPAN_FLUX_","D64B_SPAN_EXCESS_",6],
+    ["closure","len(m['source_modules'])==91","len(m['source_modules'])==92"],
+    ["provenance_guard",provenanceAnchor,provenanceGuard],
+    ["canonical_output_directory","Path(execution['command'][5]).parent.name=='d64b-carry-span-flux'","Path(execution['command'][5]).parent.name=='d64b-carry-span-excess'"],
+    ["required_fresh_module","=={'P196.N228CarryHistory.SpanFlux'}","=={'P196.N228CarryHistory.SpanExcess'}"],
+    ["gate_schema","p196-span-flux-actual-artifact-gate-v1","p196-span-excess-actual-artifact-gate-v1"],
+    ["qualification_count","full raw 91-source inspection","full raw 92-source inspection"]
+  ]);
+  out["validate_artifact.py"]={body:validator,pin:pin(validator)};
+  const actualPins=JSON.parse(input.template_actual_pins.body);
+  Object.assign(actualPins,{schema:"p196-span-excess-actual-intake-inputs-v1",source_commit:o.source_commit,source_tree:o.source_tree,baseline_commit:m.baseline_commit,parents:m.expected_parents,run_id:o.run_id,job_id:o.job_id,run_attempt:1,artifact_id:o.artifact_id,
+    files:Object.fromEntries(Object.entries(out).filter(([name])=>name!=="validate_artifact.py").map(([name,rec])=>[name,rec.pin])),
+    expected_source_bound_receipt:{...input.receipt.pin,raw_body_observed:true},expected_canonical_report:{...input.report.pin,raw_body_observed:true},
+    verification_inputs:input.manifest.pin,
+    counts:{closure:92,baseline:91,selected:1,fresh:1,reused:0,audits:4,registry_fragments:1,receipt_files:184,expected_archive_files:185,all_checkout_sources_in_report:Object.keys(report.source_modules_sha256).length},
+    expected_archive_members:inventory.names,expected_archive_file_count:185,expected_uncompressed_bytes:inventory.expected_uncompressed_bytes,archive_inventory_observed:false,
+    archive_layout_derivation:"Exact 184 logged receipt file names and byte sizes plus the exact "+input.receipt.pin.bytes+"-byte source_bound_receipt.json; the checked collector writes no additional files after this receipt.",
+    canonical_outcome:input.canonical_outcome.pin,source_review_required:true,final_remote_context_approved:false,owner_validator_invocations:0,original_archive_transfers:0,original_archive_extractions:0,
+    qualification:"Both complete report and receipt bodies reconstruct from the sole retained original canonical job log. Original ZIP member layout and total remain derived, not observed; the first reviewed owner transfer must verify those bytes and emit the observed inventory. actual_commit.json preserves the exact compact commit/tree/parents observation from the original read-only activation guards, with its API provenance field. The job wrapper exposes job ID and run ID, not a separate head_sha."
+  });
+  actualPins.files["original_artifact.zip"]={bytes:o.archive_bytes,sha256:o.archive_sha256};
+  const pinsBody=enc(actualPins);out["actual_pins.json"]={body:pinsBody,pin:pin(pinsBody)};
+  const oldPins=parse("template_actual_pins");
+  const launcher=adapt("launcher",input.template_launcher.body,[
+    ["validator_hash",input.template_validator.pin.sha256,out["validate_artifact.py"].pin.sha256],
+    ["actual_pins_hash",input.template_actual_pins.pin.sha256,out["actual_pins.json"].pin.sha256],
+    ["archive_hash",oldPins.files["original_artifact.zip"].sha256,o.archive_sha256],
+    ["run_hash",oldPins.files["actual_run.json"].sha256,out["actual_run.json"].pin.sha256],
+    ["job_hash",oldPins.files["actual_job.json"].sha256,out["actual_job.json"].pin.sha256],
+    ["log_hash",oldPins.files["actual_job.log"].sha256,input.original_log.pin.sha256],
+    ["archive_size","ARCHIVE_SIZE=3394343","ARCHIVE_SIZE="+o.archive_bytes],
+    ["source","68c3a2816cd1e2efb88a5c8d21e6bc46a705bc4f",o.source_commit,2],
+    ["schema","p196-span-flux-remote-artifact-intake-execution-v1","p196-span-excess-remote-artifact-intake-execution-v1"],
+    ["run","'canonical_run_id':51883473792","'canonical_run_id':"+o.run_id],
+    ["job","'canonical_job_id':160408073837","'canonical_job_id':"+o.job_id],
+    ["artifact","'canonical_artifact_id':17887275340","'canonical_artifact_id':"+o.artifact_id]
+  ]);
+  out["run_validator_once.py"]={body:launcher,pin:pin(launcher)};
+  ck("source.actual_bound",validator.includes("ACTUAL_INPUTS_BOUND=True")&&launcher.includes("ACTUAL_INPUTS_BOUND=True"));
+  ck("source.final_context_held",launcher.includes("review['final_remote_context_approved'] is False")&&actualPins.final_remote_context_approved===false);
+  eq("source.branch_kept",validator.split("run['head_branch']=='research/d64b-carry-span-flux'").length-1,1);
+  eq("source.workflow_kept",validator.split("run['path']=='.github/workflows/research-d64b-carry-span-flux.yml'").length-1,1);
+  ck("source.additional_provenance_guard",validator.includes(provenanceGuard));
+  ck("launcher.single_child_call",launcher.split("subprocess.run(").length-1===1);
+  ck("launcher.no_retry",launcher.includes("Inspect existing attempts; do not restart.")&&launcher.includes("intent.open('x')")&&launcher.includes("execution.open('x')"));
+  ck("launcher.resources",launcher.includes("'wall_seconds':300,'cpu_seconds':300,'address_space_bytes':1073741824"));
+  eq("selected.new",receipt.actual_fresh_replay_modules,m.selected_modules);eq("selected.reused",receipt.actual_unchanged_replay_modules,[]);
+  eq("manifest.current_workflow",m.workflow.sha256,input.workflow.pin.sha256);
+  return {schema:"p196-span-excess-first-intake-source-preparation-result-v1",status:"PASS_SOURCE_PREPARATION_ONLY_FINAL_CONTEXT_HELD",check_count:checks.length,checks,records:out,transformations,actual_pins:actualPins,source_scope:{closure:92,baseline:91,selected:1,fresh:1,reused:0,audits:4,finals:4,receipt_files:184,derived_archive_members:185,derived_uncompressed_bytes:inventory.expected_uncompressed_bytes},new_guard:"Explicit canonical_provenance paths are bound to manifest Git/SHA/length identity and exact immutable checkout bytes, in addition to the unchanged complete receipt and ZIP checks.",runtime_operations:0,host_status:"OFFLINE_NO_PYTHON_AST_OR_TARGET_PROCESS"};
+}
