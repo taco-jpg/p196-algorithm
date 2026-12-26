@@ -1,0 +1,3 @@
+# Original four-target attempt
+
+Run51946220340/job160607703403/attempt1 at bdf3fb8d2859289983ea877fd3f2b33acbcf4627 completed with failure in first NineFourteen module, private growing_five_after_affine_six at240:43. Exact original omega failure and rejected sorryAx are retained. No endpoint or module accepted; TenTwelve, FourEleven and Source35 are unattempted. Parser86 checks pass, zero blockers. Original terminal CLOSED1; no reacquisition. Artifact metadata is in RECOVERY_V150, all artifact endpoints UNREAD0. R134 owns proof-only repair of its source; current mathematical statement/full1 audit must remain exact. Existing accepted modules remain excluded. Workflow removed by this evidence child; existing native branch reservation remains Root95-owned. P196 UNDECIDED.
