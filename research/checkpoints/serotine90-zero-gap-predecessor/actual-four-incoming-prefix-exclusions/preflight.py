@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin nine four-incoming sources and thirteen complete endpoint types with exact original custody."""
+"""Pin nine full targets and guarded original211 three-compiled admission over exact old315 custody."""
 import ast
 import hashlib
 import importlib.util
@@ -22,6 +22,34 @@ assert isinstance(base, str) and re.fullmatch(r"[0-9a-f]{40}", base)
 git = lambda *args: subprocess.check_output(["git", *args], text=True).strip()
 assert git("hash-object", str(packet / "restore_inputs.py")) == manifest["restorer_source_git_blob"]
 assert manifest == t.expected_manifest(manifest["restorer_source_git_blob"], base)
+extra_pins = {
+    "admit_compiled211.py": "d3d277f08299829d196e90b84da0993475ce989c",
+    "resume_compiled211.py": "110e725be29079fa2ee97e62086ed512d824a507",
+}
+for name, blob in extra_pins.items():
+    assert git("hash-object", str(packet / name)) == blob, name
+admission_spec = importlib.util.spec_from_file_location("pinned_original211_admission_preflight",
+                                                     packet / "admit_compiled211.py")
+assert admission_spec is not None and admission_spec.loader is not None
+admission = importlib.util.module_from_spec(admission_spec)
+admission_spec.loader.exec_module(admission)
+admission.require_bound_admission()
+assert admission.SPEC["current_core"] == {
+    "git_blob": manifest["restorer_source_git_blob"],
+    "target_git_blob": t.git_blob((packet / "target_constants.py").read_bytes()),
+    "registry_git_blob": t.git_blob((root / manifest["registry_path"]).read_bytes()),
+}
+assert admission.SPEC["modules"] == t.APPLICATION_MODULES
+assert admission.SPEC["current_source_blobs"] == t.APPLICATION_BLOBS
+assert len(admission.SPEC["selected_modules"]) == 3
+assert len(admission.SPEC["selected_product_paths"]) == 21
+assert len(admission.SPEC["rejected_partial_product_paths"]) == 2
+assert admission.SPEC["future_carrier"]["native_outcomes_required"] is False
+assert admission.SPEC["future_carrier"]["original208_view"] == "original/carrier211/original/continuation202/"
+for name in ("path", "target_path"):
+    source_path = admission.SPEC["reader_authority"][name]
+    pin_name = "git_blob" if name == "path" else "target_git_blob"
+    assert git("hash-object", source_path) == admission.SPEC["reader_authority"][pin_name]
 assert manifest["donors"] == [t.producer_metadata(tag) for tag in t.PRODUCER_TAGS]
 assert t.PRODUCER_TAGS == ["continuation202"]
 assert manifest["accepted_dependencies"] == t.APPLICATION_ACCEPTED_KEYS
@@ -79,7 +107,8 @@ for name, blob in t.APPLICATION_SUPPORT_FILES.items():
 for row in t.APPLICATION_AUTHORITY_HELPERS.values():
     assert git("hash-object", row["path"]) == row["git_blob"], row["path"]
 python_paths = [packet / name for name in
-                ("restore_inputs.py", "preflight.py", "check.py", "collect_evidence.py", "run_imported_audits.py")]
+                ("restore_inputs.py", "preflight.py", "check.py", "collect_evidence.py", "run_imported_audits.py",
+                 "admit_compiled211.py", "resume_compiled211.py")]
 python_paths += [root / row["path"] for row in t.APPLICATION_AUTHORITY_HELPERS.values()]
 python_paths += [root / name for name in t.APPLICATION_SUPPORT_FILES]
 for path in python_paths:
@@ -123,4 +152,4 @@ assert entry["endpoint_modules"] == {name: module for module in t.APPLICATION_MO
 for name, digest in t.CONTROL_PINS.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 assert (root / "lean/lean-toolchain").read_text().strip() == t.TOOLCHAIN
-print("Exact four-incoming9/9/13 gate;13 complete endpoints/182 explicit arguments;8 actual imports/45 restored/315 products/316 files/24 owners; only9 fresh canonical roots plus registry; genuine completed-continuation ledger and complete original authorities required.")
+print("Exact original211 continuation:3 reused complete builds/6 remaining builds/9 FIRST replays/13 full endpoints/182 arguments;8 old imports/45 restored/315 accepted products plus21 pending products; final378; one guarded future carrier and genuine7514 ledger.")

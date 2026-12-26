@@ -21,7 +21,7 @@ _CHECKOUT = Path.cwd().resolve(strict=True)
 PARENT_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions"
 PARENT_HELPER = PARENT_PACKET + "/continue_original202.py"
 PARENT_HELPER_BLOB = "a98c4482e1e198ae16debbeccdb4aefd1d226fc7"
-TARGET_CONSTANTS_BLOB = "50ec297acf6046b588fd60741b2469fd257781cd"
+TARGET_CONSTANTS_BLOB = "2abffec6348b6625aa6f7d4f87a325f53e76efcc"
 REGISTRY_BLOB = "c1dd271131cd78048846d9050d013e141209d6d1"
 CONTINUATION_PRODUCER = json.loads(r'''{
   "status": "BOUND_ORIGINAL208_SUCCESS_RAW_RUNTIME_VALIDATION_REQUIRED",
@@ -740,8 +740,9 @@ def main():
     require(original.is_dir() and not original.is_symlink(),
             "Completed continuation donor directory required")
     directory = original.resolve(strict=True)
-    require(directory == tmp / (APPLICATION_RUNTIME + "-continuation202-donor"),
-            "Only the single exact completed-continuation donor path is allowed")
+    require(directory == tmp / (APPLICATION_RUNTIME + "-compiled211-carrier-donor")
+            / "original" / "carrier211" / "original" / "continuation202",
+            "Only the exact nested208 view inside the future original211 carrier is allowed")
     receipt = Path(sys.argv[2]).absolute()
     require(receipt == tmp / (APPLICATION_RUNTIME + "-intake.json")
             and not receipt.exists() and not receipt.is_symlink(),

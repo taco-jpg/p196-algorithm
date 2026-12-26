@@ -23,14 +23,14 @@ APPLICATION_MODULES = [
 ]
 
 APPLICATION_BLOBS = {
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourteenZeroIncomingReturn": "fb75784059d72c897640f4bf3896675f1a927936",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourteenZeroIncomingReturn": "961fda98cd0a2e8e8d181be8887e27933b07bcb1",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourteenZeroIncomingReturn": "c3fb7d5f805b259448fdc167639882bbd6c9c751",
     "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveZeroEighteenFourIncoming": "92095f367f64ef593bdc4be36d8953e15aaa6f56",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveZeroEighteenFourIncoming": "9f87614632bc8d92eb42c34ba2ae7f8ddbfca8bb",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualOuterTenNecessaryPrefixes": "0897aaa8c8b0ebebfdc68400856b01e532ce9f82",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveZeroNineIncomingReturn": "6dd193e3c6fcbc52bd9d5f07cd28c8ff8f36ff3a",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveZeroNineIncomingReturn": "4034d9328b3421ed175b57814f3361f26efd0952",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFiveZeroNineIncomingReturn": "e0f8a44d2559c5ec7a098029d51fbc0a0924bf3c",
-    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourteenNineNineIncomingReturn": "f5f4ac6c47c91065497dd425752357314e399c41",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourteenNineNineIncomingReturn": "bcc81fa61898d2abebc3db8c36bcf8a1d2b815aa",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourteenNineNineIncomingReturn": "c8a134c5df7edfaabdff0fee1f19da5234481f80"
 }
 

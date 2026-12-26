@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind nine FIRST replays and thirteen full endpoint types over the completed208 original315 custody."""
+"""Bind three reused builds plus six new builds to nine FIRSTs and thirteen full endpoint types."""
 import importlib.util
 import json
 import os
@@ -80,13 +80,26 @@ assert intake["provenance_only_modules"] == manifest["provenance_only_modules"] 
 assert intake["acceptance_authorities"] == t.APPLICATION_ACCEPTANCE_AUTHORITIES
 assert set(intake["used_original_files"]) == set(intake["original_producer_histories"]) == set(t.PRODUCER_TAGS)
 assert set(intake["original_bindings"]) == set(intake["original_raw_receipts"]) == set(t.PRODUCER_TAGS)
-directory = tmp / (t.APPLICATION_RUNTIME + "-continuation202-donor")
+resume_path = packet / "resume_compiled211.py"
+assert t.git_blob(resume_path.read_bytes()) == "110e725be29079fa2ee97e62086ed512d824a507"
+resume_spec = importlib.util.spec_from_file_location("exact_original211_resume_checker", resume_path)
+assert resume_spec is not None and resume_spec.loader is not None
+resume = importlib.util.module_from_spec(resume_spec)
+resume_spec.loader.exec_module(resume)
+continuation = resume.validate_resume(root, tmp, after=True, current_core=t)
+resumed = continuation["after"]
+assert resumed["original_compiled_modules"] == 3
+assert resumed["original_compiled_products_unchanged"] == 21
+assert resumed["accepted_products_unchanged"] == 315
+assert resumed["preserved_before_native_products"] == 336
+assert resumed["current_final_products"] == 378
+assert resumed["new_first_replays"] == 9
+assert resumed["unexpected_original_compilations"] == []
+logical = continuation["logical_authority"]
+directory, binding = logical["directory"], logical["binding"]
+parent, selected_originals = logical["parent"], logical["selected_originals"]
 assert t.PRODUCER_TAGS == ["continuation202"]
 t.require_continuation_producer_pins()
-original_parser = t.load_pinned_parser(root)
-directory, binding = t.read_completed_continuation(directory, root)
-parent = t.validate_completed_continuation(root, directory, binding)
-selected_originals = t.validate_selected_inputs(parent, original_parser)
 assert len(selected_originals) == 45
 assert len(binding["files"]) == t.CONTINUATION_PRODUCER["expected_bound_payloads"]
 donors = {"continuation202": directory}
@@ -287,6 +300,17 @@ result = {
     "imported_module_keys": dict(t.APPLICATION_IMPORTED_KEYS),
     "original_dependency_products_and_stat_fingerprints_unchanged": True,
     "original_dependency_product_count": 315,
+    "original_compiled_modules_reused": 3,
+    "remaining_source_compilations": 6,
+    "original_compiled_product_count": 21,
+    "original_compiled_products_and_current_stat_fingerprints_unchanged": True,
+    "preserved_before_native_product_count": 336,
+    "original_pending_module_keys": continuation["intake"]["original_pending_module_keys"],
+    "original_compiled_product_records": continuation["intake"]["copy_plan_records"],
+    "compiled_prefix_intake": continuation["intake_receipt"],
+    "compiled_prefix_after": continuation["after_receipt"],
+    "original_failed211_admission": continuation["original211"],
+    "unrelated_future_carrier_proof_results_admitted": 0,
     "explicit_endpoint_argument_counts": dict(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS),
     "complete_source_public_types": dict(t.APPLICATION_PUBLIC_TYPES),
     "public_result_types": dict(t.APPLICATION_RESULT_TYPES),
@@ -306,7 +330,7 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.APPLICATION_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "Nine fresh modules receive nine FIRST official SAME-object replays and thirteen complete registered source audits with all182 explicit arguments. Nine byte-pinned imported-example files compile every complete unspecialized public statement and result. The actual old imported closure contains Foundation plus the original seven modules; all45 original accepted sources,315 products and24 owners remain authenticated custody. Final378 product bytes and full stat fingerprints are unchanged across imported audits. Only the genuine7514-byte completed208 ledger is installed and exactly nine new keys are added. The entire successful continuation, original205 failure, original202 seven source/FIRST successes and twenty completed imported examples, and all older authorities remain preserved without accepted proof execution or ledger union.",
+    "evidence_limit": "Three unchanged original211 compilations and six remaining source compilations receive nine FIRST official SAME-object replays and thirteen complete registered source audits with all182 explicit arguments. Nine byte-pinned imported-example files compile every complete unspecialized public statement and result. The actual old imported closure contains Foundation plus the original seven modules; all45 original accepted sources,315 products and24 owners remain authenticated custody. Final378 product bytes and full stat fingerprints are unchanged across imported audits. Only the genuine7514-byte completed208 ledger is installed and exactly nine new keys are added. The entire successful continuation, original205 failure, original202 seven source/FIRST successes and twenty completed imported examples, and all older authorities remain preserved without accepted proof execution or ledger union.",
     "scope_limit": "The four-incoming return and exclusion statements retain every stated admissibility, SAME-row join, actual-clock, width, canonical-digit and time premise. The complete actual outer-ten necessary-prefix conclusion and its conditional width-five exclusion remain unchanged. The10509 and101499 return pairs preserve the exact branch alternatives and carry cuts in their full results. These necessary restrictions do not prove full-history realization, resolve the whole residual/F8 case, or resolve P196.",
 }
 (tmp / "serotine90-actual-four-incoming-prefix-exclusions-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -317,6 +341,9 @@ compact_files = {
     "verification": (tmp, t.APPLICATION_RUNTIME + "-verification.json"),
     "ledger": (root, t.LEDGER),
     "full_imported_audits": (tmp, t.APPLICATION_RUNTIME + "-full-imported-audits.json"),
+    "compiled_prefix_preparation": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-preparation.json"),
+    "compiled_prefix_intake": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-intake.json"),
+    "compiled_prefix_after": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-after.json"),
 }
 compact_pins = {}
 for label, (base_directory, relative_path) in compact_files.items():
@@ -335,6 +362,10 @@ compact_acceptance = {
     "project": t.APPLICATION_PROJECT,
     "fresh_replay_keys": new_keys,
     "fresh_module_count": 9,
+    "original_compiled_module_count": 3,
+    "remaining_source_compilation_count": 6,
+    "original_compiled_product_count": 21,
+    "preserved_before_native_product_count": 336,
     "first_official_replay_count": replay["requested_replay_count"],
     "accepted_unchanged_count": replay["accepted_unchanged_count"],
     "incomplete_count": replay["incomplete_count"],
