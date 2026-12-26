@@ -34,6 +34,9 @@ COMMAND_SECONDS = 600
 TOTAL_SECONDS = 4200
 MAX_TEXT = 8 * 1024 * 1024
 MAX_COMMAND_LOGS = 16 * 1024 * 1024
+METADATA_GIT_POLICY = {
+    "core.packedGitWindowSize": "1m", "core.packedGitLimit": "32m",
+    "pack.windowMemory": "32m"}
 OUTPUT_REPORT = "reports/research/W20Terminal16Leaf4"
 COMPLETION_REPORT = OUTPUT_REPORT + "/catalog-completion-source.json"
 CATALOG_OUTPUTS = (
@@ -233,6 +236,8 @@ def environment():
         b'COMPLETION_INPUTS_SHA256: "UNBOUND_COMPLETION_INPUTS_SHA256"', workflow)
     require(replacements == 1 and digest(normalized) == cfg["normalized_workflow_sha256"],
             "Reviewed completion workflow shape differs")
+    require(cfg.get("metadata_git_policy") == METADATA_GIT_POLICY,
+            "Exact metadata-child Git pack policy differs")
     require(cfg["commands"] == [list(x) for x in COMMANDS]
             and cfg["limits"] == {"command_wall_seconds": COMMAND_SECONDS,
                 "total_wall_seconds": TOTAL_SECONDS, "virtual_memory_bytes": MEMORY},
@@ -597,11 +602,28 @@ def metadata_command(number, argv, directory, overall_started):
     stdout = directory / ("command-%02d.stdout.log" % number)
     stderr = directory / ("command-%02d.stderr.log" % number)
     began = time.monotonic()
+    # These overrides apply only to the original metadata command and its Git
+    # children. They preserve the exact argv, source, limits and every check.
+    child_environment = dict(os.environ)
+    require(not any(key == "GIT_CONFIG_COUNT" or key == "GIT_CONFIG_PARAMETERS"
+                    or key.startswith("GIT_CONFIG_KEY_")
+                    or key.startswith("GIT_CONFIG_VALUE_")
+                    for key in child_environment),
+            "Unexpected inherited command-scoped Git configuration")
+    child_environment["GIT_CONFIG_COUNT"] = str(len(METADATA_GIT_POLICY))
+    for index, (key, value) in enumerate(METADATA_GIT_POLICY.items()):
+        child_environment["GIT_CONFIG_KEY_%d" % index] = key
+        child_environment["GIT_CONFIG_VALUE_%d" % index] = value
+    trace = directory / ("command-%02d.git-trace2.jsonl" % number)
+    with trace.open("xb"):
+        pass
+    child_environment["GIT_TRACE2_EVENT"] = str(trace)
     timed_out, was_interrupted, interruption = False, False, None
     process, code = None, None
     with stdout.open("xb") as out, stderr.open("xb") as err:
         try:
-            process = subprocess.Popen(list(argv), stdout=out, stderr=err, start_new_session=True)
+            process = subprocess.Popen(list(argv), stdout=out, stderr=err,
+                                       start_new_session=True, env=child_environment)
             CURRENT_CHILD = process
             code = process.wait(timeout=min(COMMAND_SECONDS, remaining))
         except subprocess.TimeoutExpired:
@@ -620,6 +642,9 @@ def metadata_command(number, argv, directory, overall_started):
               "interruption": interruption, "elapsed_seconds": time.monotonic() - began,
               "wall_limit_seconds": min(COMMAND_SECONDS, remaining),
               "memory_limit_bytes": MEMORY, "full_capture": True,
+              "process_local_git_policy": dict(METADATA_GIT_POLICY),
+              "repository_git_configuration_modified": False,
+              "git_trace2": dict(pin(trace.read_bytes()), path=trace.name),
               "stdout": dict(pin(stdout.read_bytes()), path=stdout.name),
               "stderr": dict(pin(stderr.read_bytes()), path=stderr.name)}
     record(directory, "command-%02d.json" % number, result)
@@ -733,6 +758,9 @@ def completion_plan(cfg, source, restored, rendered):
         "new_deterministic_canonical_markdown": rendered,
         "original_post_report_markdown_bytes_retained": False,
         "metadata_commands": [list(x) for x in COMMANDS],
+        "metadata_child_git_policy": dict(METADATA_GIT_POLICY),
+        "prior_completion_failure": cfg["prior_completion_failure"],
+        "original_discarded_git_errors_reconstructed": False,
         "actual_completion_results": "Exact JSON plus full logs are retained in RUNNER_TEMP and the publication commit message.",
         "plan_is_written_before_all_six_metadata_commands": True,
         "catalog_completion_claimed_by_this_plan": False,
@@ -830,7 +858,7 @@ def main():
         require(set(backup["files"]) == allowed, "A required checked publication output is absent")
         logs, log_bytes = {}, 0
         for result in results:
-            for stream in ("stdout", "stderr"):
+            for stream in ("stdout", "stderr", "git_trace2"):
                 descriptor = result[stream]
                 raw = (directory / descriptor["path"]).read_bytes()
                 require(pin(raw) == {k: descriptor[k] for k in ("bytes", "sha256", "git_blob")},
@@ -850,6 +878,9 @@ def main():
             "original_job_id": ORIGINAL_JOB, "whole_original_workflow_conclusion": "failure",
             "original_native_status": "passed", "original_hosted_fixtures": 97,
             "custody": cfg["custody"], "metadata_commands": results,
+            "metadata_child_git_policy": dict(METADATA_GIT_POLICY),
+            "prior_completion_failure": cfg["prior_completion_failure"],
+            "original_discarded_git_errors_reconstructed": False,
             "complete_command_logs": logs, "full_command_log_bytes": log_bytes,
             "outputs": backup, "original_selected_object_costs": values["current_resources"],
             "original195_resource_dictionary": cfg["retained_metadata"]["resources"],
