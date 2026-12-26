@@ -1,0 +1,293 @@
+{
+  "schema": "p196-history05-restoration141-data-helper-texts-v1",
+  "scope": "Pure text/JSON identity and reversible-delta audits only; no Python, AST, project helper, native process, binary inflate or proof invocation.",
+  "audit_function": "function(input,pinOf){\n const out=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),p3=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes});\n const ck=(id,pass,detail)=>out.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});\n const j={};for(const[k,v]of Object.entries(input)){if(v&&typeof v.raw===\"string\"){ck(\"identity:\"+k,eq(p3(pinOf(v.raw)),p3(v.pin)));if(/^\\s*[\\[{]/.test(v.raw))j[k]=JSON.parse(v.raw);}}\n const m=j.manifest,o=j.old_manifest,r=j.registry,ro=j.old_registry,meta=j.metadata,mo=j.old_metadata,root=j.root,packet=j.packet,d=j.source_delta,md=j.manifest_delta;\n const before=input.old_helper.raw,after=input.helper.raw;\n let work=before,shift=0;\n for(const x of d.changed_full_spans){\n  ck(\"full_span_old:\"+x.id,before.slice(x.start,x.end)===x.before);\n  ck(\"full_span_position:\"+x.id,x.current_start===x.start+shift&&x.current_end===x.current_start+x.after.length);\n  const at=x.start+shift;ck(\"full_span_forward:\"+x.id,work.slice(at,at+x.before.length)===x.before);\n  work=work.slice(0,at)+x.after+work.slice(at+x.before.length);shift+=x.after.length-x.before.length;\n }\n ck(\"complete_source_forward\",work===after);\n for(const x of [...d.changed_full_spans].reverse()){ck(\"full_span_reverse:\"+x.id,work.slice(x.current_start,x.current_end)===x.after);work=work.slice(0,x.current_start)+x.before+work.slice(x.current_end);}\n ck(\"complete_source_reverse\",work===before);\n work=before;\n for(const g of d.fine_grained_groups){\n  const positions=[];let at=0;while((at=work.indexOf(g.before,at))!==-1){positions.push(at);at+=g.before.length;}\n  ck(\"literal_count:\"+g.name,positions.length===g.expected_occurrences&&eq(positions,g.sequential_before_offsets));\n  for(const pos of positions.slice().reverse())work=work.slice(0,pos)+g.after+work.slice(pos+g.before.length);\n }\n ck(\"literal_forward\",work===after);\n for(const g of [...d.fine_grained_groups].reverse())for(const at of [...g.sequential_after_offsets].reverse()){ck(\"literal_reverse:\"+g.name+\":\"+at,work.slice(at,at+g.after.length)===g.after);work=work.slice(0,at)+g.before+work.slice(at+g.after.length);}\n ck(\"literal_reverse_complete\",work===before);\n ck(\"exact_source_scope\",d.group_count===28&&d.occurrence_count===29&&d.fine_grained_groups.length===28);\n const spans=s=>{const a=[...s.matchAll(/^def (\\w+)\\(/gm)];return Object.fromEntries(a.map((x,i)=>[x[1],s.slice(x.index,a[i+1]?.index??s.length)]));};\n const oldf=spans(before),newf=spans(after);\n ck(\"same28functions\",Object.keys(oldf).length===28&&eq(Object.keys(oldf),Object.keys(newf)));\n for(const n of d.unchanged_functions)ck(\"unchanged_function:\"+n,oldf[n]===newf[n],p3(pinOf(oldf[n])));\n ck(\"exact25unchanged_functions\",d.unchanged_functions.length===25);\n ck(\"only_three_changed_functions\",eq(Object.keys(oldf).filter(n=>oldf[n]!==newf[n]),[\"validate_added_root_authority\",\"collect_historical_members\",\"hydrate\"]));\n const constants={MANIFEST_SHA:input.manifest.pin.sha256,REGISTRY_SHA:input.registry.pin.sha256,MANIFEST_BLOB:input.manifest.pin.blob,REGISTRY_BLOB:input.registry.pin.blob,MANIFEST_BYTES:input.manifest.pin.bytes,REGISTRY_BYTES:input.registry.pin.bytes,INPUT_PAIRS:141,INPUT_MEMBERS:282,TOTAL_RAW_MEMBER_BYTES:76662134,BASE_INPUT_PAIRS:136,BASE_INPUT_MEMBERS:272,BASE_TOTAL_RAW_MEMBER_BYTES:66087263,MAX_TOTAL_FETCH_BYTES:40737817,TOOLCHAIN:\"leanprover/lean4:v4.19.0\"};\n for(const[k,v]of Object.entries(constants))ck(\"current_constant:\"+k,after.includes(\"\\n\"+k+\"=\"+(typeof v===\"string\"?JSON.stringify(v):v)+\"\\n\"));\n const checks=[\n ['debug_guard','    if not __debug__:\\n        raise RuntimeError(\"Assertions must remain enabled\")'],\n ['four_argument_api','def hydrate(manifest_path,registry_path,destination,receipt_path):'],\n ['no_destination_before_validation','    bodies,pins,expected,fingerprints,archive_evidence,added_originals=collect_historical_members(manifest,registry,get)'],\n ['exact_fetch_exhaustion','    assert set(cache)==set(allowed) and fetched_bytes==MAX_TOTAL_FETCH_BYTES'],\n ['readonly_input_controls','    assert manifest_identity[3]==registry_identity[3]==0o444'],\n ['original_raw_verification','            body=check_pin(bounded_decode(encoded,\"zlib+base64\"),selected[\"raw\"])'],\n ['single_transport_state','    transport={\"retry_deadline\":None,\"retry_count\":0,\"diagnostics\":[]}'],\n ['shared_transport_fetch','            cache[key]=fetch_blob(pin,transport)'],\n ['final_retry_bounds','    assert 0<=transport[\"retry_count\"]<=3 and len(transport[\"diagnostics\"])<=4'],\n ['final_inventory','    assert final_bindings==bindings and final_identities==written and final_total==total'],\n ['result_members_list','\"dependency_pairs\":INPUT_PAIRS,\"members\":bindings,\"member_count\":INPUT_MEMBERS'],\n ['no_proof_result','\"raw_member_bytes\":total,\"proof_invocations\":0,\"accepted_proof_rebuilds\":0'],\n ['old304_fetch_pin_prefix','    assert prior_manifest[\"fetch_catalog\"]==manifest[\"fetch_catalog\"][:304]'],\n ['old140_pair_prefix','    assert registry[\"pairs\"][:140]==prior_registry[\"pairs\"]'],\n ['old140_metadata_prefix','    assert all(metadata[\"modules\"][name]==row for name,row in prior_metadata[\"modules\"].items())'],\n ['old231_edge_prefix','    assert metadata[\"accepted_project_edges\"][:231]==prior_metadata[\"accepted_project_edges\"]'],\n ['list_admission_current','            assert registry[\"root_admissions\"]==[row[\"accepted_metadata_record\"][\"root_admission\"]]'],\n ['map_admission_prior','            assert prior_registry[\"root_admissions\"][name]==row[\"accepted_metadata_record\"][\"root_admission\"]'],\n ['mode_explicit_old_registry','    assert prior_manifest[\"registry\"]=={**manifest[\"baseline140\"][\"registry\"],\"mode\":0o444}'],\n ['mode_projection_current_registry','    assert metadata[\"registry\"]=={k:manifest[\"registry\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}'],\n ['old_member_authority','\"trace_validation_scope\":\"Six exporter04 traces validated in memory; archive traces remain original receipt metadata and are not restored.\"']\n ];\n for(const[id,fragment]of checks)ck(\"source_guard:\"+id,after.includes(fragment));\n ck(\"validation_precedes_create\",after.indexOf('    bodies,pins,expected,fingerprints,archive_evidence,added_originals=collect_historical_members')<after.indexOf('    destination.mkdir(mode=0o700)'));\n ck(\"exact_shared_retry_policy\",eq(m.transport_policy,o.transport_policy)&&eq(m.transport_policy,{name:\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\",elapsed_retry_budget_seconds:300,maximum_retries:3,shared_across_one_hydrate_invocation:true,diagnostics_maximum:4}));\n ck(\"same_helper_safety_imports\",before.split(\"\\n\").slice(2,5).join(\"\\n\")===after.split(\"\\n\").slice(2,5).join(\"\\n\"));\n function replay(v,delta,rev){const z={...v};for(const f of delta.changed_fields){const present=rev?f.before_present:f.after_present;if(present)z[f.key]=rev?f.before:f.after;else delete z[f.key];}return Object.fromEntries((rev?delta.before_key_order:delta.after_key_order).map(k=>[k,z[k]]));}\n ck(\"manifest_complete_forward\",JSON.stringify(replay(o,md,false),null,2)+\"\\n\"===input.manifest.raw);\n ck(\"manifest_complete_reverse\",JSON.stringify(replay(m,md,true),null,2)+\"\\n\"===input.old_manifest.raw);\n ck(\"manifest23fields\",md.changed_fields.length===23);\n for(const k of md.unchanged_fields)ck(\"manifest_unchanged:\"+k,eq(m[k],o[k]));\n ck(\"manifest_identity_constants\",eq(p3(m.registry),p3(input.registry.pin))&&eq(p3(m.module_map),p3(input.metadata.pin)));\n ck(\"manifest_schema\",m.schema===\"p196.actual196-a0-history141.restoration-manifest.v1\");\n ck(\"input_counts\",m.input_pairs===141&&m.input_members===282&&m.input_raw_bytes===76662134);\n ck(\"base136_unchanged\",eq(m.base136,o.base136));\n ck(\"actual6catalog_unchanged\",eq(m.actual6_catalog,o.actual6_catalog));\n ck(\"old_four_bindings_unchanged\",eq(m.added_original_pairs.slice(0,4),o.added_original_pairs));\n ck(\"old139_authority_unchanged\",eq(m.baseline139,o.baseline139)&&eq(m.predecessor_original_authority,o.predecessor_original_authority));\n ck(\"old140_baseline_manifest\",eq(m.baseline140.manifest,p3(input.old_manifest.pin)));\n ck(\"old140_baseline_registry\",eq(m.baseline140.registry,p3(input.old_registry.pin)));\n ck(\"old140_baseline_metadata\",eq(m.baseline140.module_map,p3(input.old_metadata.pin)));\n ck(\"old140_baseline_helper\",eq(m.baseline140.helper,p3(input.old_helper.pin)));\n ck(\"old140_independent_authority\",eq(m.baseline140.complete_independent_review,p3(input.old_review.pin)));\n ck(\"manifest_new_partition\",eq(m.transport_partition,{existing_exporter04:6,original_recovery01:61,original_recovery02:69,root_admitted_actual196_originals:5}));\n ck(\"manifest_original_requirements_preserved\",Object.entries(o.requirements).every(([k,v])=>m.requirements[k]===v));\n ck(\"manifest_new_requirement\",m.requirements.exact_base140_registry_and_metadata_prefix===true);\n ck(\"manifest_no_invocation\",m.hydration_invoked===false&&m.data_scope.historical_keys_replayed===false&&Object.entries(m.data_scope).every(([k,v])=>k===\"historical_keys_replayed\"||v===true));\n ck(\"current35_source_cut\",eq(p3(m.source_cut),p3(input.source_cut.pin))&&Object.keys(j.source_cut.targets).length===35&&j.source_cut.counts.targets===35&&j.source_cut.counts.prints===78);\n ck(\"registry_current_schema\",r.schema===\"p196-actual196-a0-history05-input-registry141-v1\"&&r.status===\"EXACT_ACCEPTED_INPUT_UNION_140_PLUS_ORIGINAL_INTERIOR\");\n ck(\"metadata_current_schema\",meta.schema===\"p196-actual196-a0-history05-input-metadata141-v1\"&&meta.status===\"EXACT_ACCEPTED_141_PAIR_METADATA_NO_NEW_BINARY_DECODE\");\n ck(\"registry141_count\",r.count===141&&r.pairs.length===141);\n ck(\"metadata141_count\",Object.keys(meta.modules).length===141);\n ck(\"current_metadata_counts\",eq(meta.counts,{pairs:141,members:282,raw_member_bytes:76662134,base_pairs:140,base_members:280,base_raw_bytes:73743076,added_pairs:1,added_members:2,added_raw_bytes:2919058,accepted_project_edges:233}));\n ck(\"old140_schemas\",ro.schema===\"p196.actual196-prefix-chain140.accepted-input-registry.v1\"&&mo.schema===\"p196.actual196-prefix-chain140.accepted-module-metadata.v1\"&&o.schema===\"p196.actual196-a0-history140.restoration-manifest.v1\");\n ck(\"old140_schemas_status\",ro.status===mo.status&&mo.status===\"EXACT_ROOT_ACCEPTED_INPUT_UNION_PENDING_RESTORATION_REVIEW\");\n ck(\"old140_counts\",ro.count===140&&ro.pairs.length===140&&Object.keys(mo.modules).length===140&&o.input_pairs===140&&o.input_members===280&&o.input_raw_bytes===73743076);\n ck(\"old140_registry_metadata_mode\",eq(mo.registry,o.registry)&&eq(o.registry,{...p3(input.old_registry.pin),mode:292})&&eq(o.module_map,{...p3(input.old_metadata.pin),mode:292}));\n ck(\"new141_registry_metadata_pin\",eq(meta.registry,p3(input.registry.pin)));\n ck(\"current_prior_metadata_locators\",eq(meta.original140_metadata,m.baseline140.module_map)&&eq(meta.original140_registry,m.baseline140.registry)&&eq(r.base140_registry,m.baseline140.registry));\n ck(\"current_preservation_flags\",r.all140_original_records_and_order_unchanged===true&&meta.all140_original_metadata_records_and_order_unchanged===true&&meta.new_original_interior_root_record_exact===true);\n ck(\"old140_order\",eq(r.pairs.slice(0,140).map(x=>x.module),ro.pairs.map(x=>x.module))&&eq(Object.keys(meta.modules).slice(0,140),Object.keys(mo.modules))&&eq(m.topological_order.slice(0,140),o.topological_order));\n for(let i=0;i<140;i++){const n=ro.pairs[i].module;ck(\"old_registry_exact:\"+n,eq(r.pairs[i],ro.pairs[i]));ck(\"old_metadata_exact:\"+n,eq(meta.modules[n],mo.modules[n]));}\n ck(\"old233_edge_prefix\",eq(meta.accepted_project_edges.slice(0,231),mo.accepted_project_edges));\n const names=m.topological_order,pos=Object.fromEntries(names.map((n,i)=>[n,i])),edges=[];let sourceBytes=0,objectBytes=0;\n ck(\"topological_names\",names.length===141&&new Set(names).size===141&&eq(names,r.pairs.map(x=>x.module))&&eq(names,Object.keys(meta.modules)));\n for(const n of names){\n  const row=meta.modules[n],pair=r.pairs[pos[n]];\n  sourceBytes+=row.source_bytes;objectBytes+=row.object_bytes;\n  ck(\"member_paths:\"+n,row.source===\"sources/\"+n.replaceAll(\".\",\"/\")+\".lean\"&&row.object===\"lib/\"+n.replaceAll(\".\",\"/\")+\".olean\"&&row.source_input_path===\"accepted_inputs/\"+row.source&&row.object_input_path===\"accepted_inputs/\"+row.object);\n  ck(\"member_hashes:\"+n,pair.source_sha256===row.source_sha256&&pair.object_sha256===row.object_sha256&&/^[a-f0-9]{64}$/.test(row.source_sha256)&&/^[a-f0-9]{64}$/.test(row.object_sha256)&&Number.isSafeInteger(row.source_bytes)&&row.source_bytes>0&&Number.isSafeInteger(row.object_bytes)&&row.object_bytes>0&&row.new_compilation===false);\n  for(const dep of row.imports){ck(\"closure:\"+n+\"->\"+dep,dep===\"Std\"||Number.isInteger(pos[dep])&&pos[dep]<pos[n]);if(dep!==\"Std\")edges.push({from:n,to:dep});}\n }\n ck(\"exact233_project_edges\",edges.length===233&&eq(edges,meta.accepted_project_edges)&&m.accepted_project_edges===233);\n ck(\"raw_byte_totals\",sourceBytes===1289286&&objectBytes===75372848&&sourceBytes+objectBytes===76662134&&m.input_source_bytes===sourceBytes&&m.input_object_bytes===objectBytes);\n ck(\"only_interior_added\",eq(r.only_added_modules,[\"P196.Actual196AZeroInterior\"])&&meta.added_module===\"P196.Actual196AZeroInterior\");\n ck(\"old_omitted_results_remain_excluded\",eq(m.actual6_catalog.excluded_result_modules,ro.omitted_result_modules)&&ro.omitted_result_modules.every(n=>!names.includes(n)));\n ck(\"registry_no_acceptance_action\",r.new_proof_admissions===0&&r.accepted_rebuilds===0&&r.actual196_resolved===false&&meta.raw_objects_decoded===0&&meta.accepted_proofs_rebuilt===0&&meta.activation===false);\n ck(\"fetches309_exact\",m.fetch_catalog.length===309&&new Set(m.fetch_catalog.map(x=>x.blob)).size===309&&m.limits.exact_unique_fetch_blobs===309);\n for(let i=0;i<304;i++)ck(\"old_fetch_exact:\"+i,eq(m.fetch_catalog[i],o.fetch_catalog[i]));\n const expectedNew=[input.old_manifest.pin,input.old_registry.pin,input.metadata.pin,input.root.pin,input.packet.pin].map(x=>({...p3(x),mode:292}));\n ck(\"exact_five_new_fetches\",eq(m.fetch_catalog.slice(304),expectedNew));\n ck(\"all309_fetch_limits\",m.fetch_catalog.every(x=>(x.mode===undefined||x.mode===292)&&Number.isSafeInteger(x.bytes)&&x.bytes>0&&x.bytes<=2097152&&/^[0-9a-f]{40}$/.test(x.blob)&&/^[0-9a-f]{64}$/.test(x.sha256)));\n ck(\"exact_fetch_bytes\",m.fetch_catalog.reduce((s,x)=>s+x.bytes,0)===40737817&&m.limits.total_exact_fetch_bytes===40737817);\n ck(\"other_limits_unchanged\",Object.entries(o.limits).every(([k,v])=>[\"exact_unique_fetch_blobs\",\"total_exact_fetch_bytes\"].includes(k)||m.limits[k]===v));\n const b=m.added_original_pairs.at(-1),context=b.original_context,pair=b.original_complete_pair;\n ck(\"five_labels_exact\",eq(m.added_original_pairs.map(x=>x.label),[\"Image\",\"Blocks\",\"NineRun\",\"Predecessor\",\"Interior\"]));\n ck(\"interior_module\",b.label===\"Interior\"&&b.module===root.module&&root.module===meta.added_module&&b.module===r.pairs.at(-1).module);\n ck(\"interior_registry_record\",eq(b.registry_pair,r.pairs.at(-1)));\n ck(\"interior_metadata_record\",eq(b.accepted_metadata_record,meta.modules[b.module]));\n ck(\"root_admission_bindings\",eq(b.root_admission,p3(input.root.pin))&&eq(meta.interior_root_admission,b.root_admission)&&eq(r.root_admissions,[b.root_admission]));\n ck(\"raw_authority_bindings\",eq(b.original_record_text_authority,p3(input.raw_authority.pin))&&eq(meta.interior_raw_authority,b.original_record_text_authority)&&eq(root.evidence.raw_verification,b.original_record_text_authority));\n ck(\"interior_root_schema\",root.schema===b.root_admission_schema&&root.schema===\"p196-history04-root-original-interior-admission-v1\"&&root.status===b.root_admission_status&&root.status===\"ADMITTED_ORIGINAL_STRICT_SAME_OBJECT_REPLAY_ONE_PRINT\");\n ck(\"root64_counts\",eq(root.root_checks,{data:60,manual:4,total:64,raw_records:19,raw_bytes:3518022}));\n ck(\"root_execution_scope\",eq(root.execution,{new_proof_invocations:0,new_replays:0,accepted_object_decodes:0,new_object_raw_verifications:1,original_reruns:0}));\n ck(\"root_future141\",eq(root.future_input_union,{unchanged_previous_pairs:140,added_original_pairs:1,total_pairs:141,total_members:282,raw_bytes:76662134}));\n ck(\"same_original_run\",root.original.run_id===51953122505&&String(root.original.run_id)===context.run_id&&root.original.attempt===1&&context.run_attempt===\"1\");\n ck(\"same_original_source\",root.original.source_commit===context.source_commit&&context.source_commit===\"6c42b6163d302568337690a9561e3039c2762c28\");\n ck(\"same_original_report\",root.original.final_report===b.original_report_commit&&b.original_report_commit===\"18213047dfecce3a233f93c52a8df711b8e3f965\");\n ck(\"whole_failure_preserved\",eq(root.original.whole_outcome,{completed_pairs:1,printed_endpoints:1,failed_targets:[\"P196.Actual196OverflowSkewNine\",\"P196.Actual196AZeroEarlierClock\",\"P196.Actual196AZeroTagTwoFourteenInterface\",\"P196.Actual196FourteenBackwardSelector\"],blocked_targets:8,conclusion:\"failure\"}));\n ck(\"one_complete_prefix\",eq(context.original_completed_targets,[b.module])&&eq(context.captured_complete_targets,[b.module])&&context.captured_endpoint_count===1&&context.accepted_input_count===140);\n ck(\"old_failed_and_blocked_context\",context.original_master_status===\"failed\"&&context.original_process_returncode===1&&eq(context.original_blocked_targets,[\"P196.Actual196AZeroFirstOddNine\",\"P196.Actual196AZeroAlternatingRise\",\"P196.Actual196AZeroOnsetTenExclusion\",\"P196.Actual196AZeroOnsetTwelveExclusion\"]));\n ck(\"no_rewritten_receipts\",context.acceptance_claimed===false&&context.accepted_dependency_payloads_embedded===false&&context.original_master_was_not_rewritten===true&&context.terminal_or_missing_outcomes_were_not_synthesized===true&&eq(context.unaccepted_object_inventory,{}));\n ck(\"three_original_stages\",eq(pair.stages.map(x=>x.name),[\"strict-build-0\",\"official-same-object-replay-0\",\"audit-imported-endpoints-0\"])&&pair.stages.every(x=>x.exit_code===0));\n ck(\"single_endpoint_axioms\",eq(root.endpoints,pair.endpoints)&&pair.endpoints.length===1&&eq(root.standard_axioms_only,[\"propext\",\"Classical.choice\",\"Quot.sound\"])&&eq(pair.axioms,{[pair.endpoints[0]]:root.standard_axioms_only}));\n ck(\"target_index0\",pair.index===0&&pair.receipt_path===\"gate/target-0.json\"&&pair.module===b.module);\n ck(\"packet_pin\",eq(b.packet,p3(input.packet.pin)));\n ck(\"packet_current_schema\",packet.schema===\"p196.actual196-a0-history141.original-pair-portable.v1\"&&packet.status===\"COPIED_ORIGINAL_COMPRESSED_RECORD_TEXTS_NO_RAW_REDECODE\");\n ck(\"packet_original_context\",eq(packet.original_context,context)&&eq(packet.original_complete_pair,pair)&&eq(packet.original_complete_prefix,b.original_complete_prefix)&&eq(root.evidence.compact,b.original_complete_prefix));\n ck(\"packet_root\",eq(packet.root_admission,b.root_admission)&&packet.module===b.module&&packet.record_count===2&&Object.keys(packet.records).length===2);\n ck(\"packet_scope\",packet.compressed_data_texts_preserved===true&&packet.source_object_raw_bytes_decoded_here===0&&packet.proof_invocations===0&&packet.accepted_rebuilds===0&&packet.new_admissions===0&&b.preparation_raw_decode===false);\n for(const kind of [\"source\",\"object\"]){\n  const rec=packet.records[kind],selected=b.record_bindings[kind],original={...rec};delete original.raw_record_text;\n  ck(\"record_metadata:\"+kind,eq(original,selected));\n  ck(\"record_text_identity:\"+kind,eq(p3(pinOf(rec.raw_record_text)),p3(selected.record_text)));\n  const enc=JSON.parse(rec.raw_record_text);\n  ck(\"encoded_record_schema:\"+kind,eq(Object.keys(enc).sort(),[\"bytes\",\"sha256\",\"encoding\",\"data\"].sort())&&enc.encoding===\"zlib+base64\"&&enc.bytes===selected.raw.bytes&&enc.sha256===selected.raw.sha256);\n  ck(\"encoded_stream_text_identity:\"+kind,enc.data.length===selected.compressed_base64_characters&&pinOf(enc.data).sha256===selected.compressed_base64_text_sha256);\n  ck(\"root_raw_record:\"+kind,eq(p3(root[kind]),selected.raw)&&pair[kind+\"_sha256\"]===root[kind].sha256);\n  ck(\"member_original_path:\"+kind,selected.original_path===\"gate/payload/\"+selected.destination&&pair[kind+\"_path\"]===selected.original_path&&selected.destination===b.accepted_metadata_record[kind]);\n  ck(\"member_metadata_identity:\"+kind,eq(p3(b.accepted_metadata_record[kind+\"_record\"]),selected.raw)&&b.accepted_metadata_record[kind+\"_sha256\"]===selected.raw.sha256&&b.accepted_metadata_record[kind+\"_bytes\"]===selected.raw.bytes);\n }\n ck(\"only_two_new_original_members\",b.raw_source_object_bytes===2919058&&packet.raw_source_object_bytes===2919058&&b.record_bindings.source.raw.bytes+b.record_bindings.object.raw.bytes===2919058);\n ck(\"decimal196_unresolved\",root.decimal196_resolved===false&&r.actual196_resolved===false);\n return {schema:\"p196-history05-restoration141-author-data-audit-v1\",checks:out,total:out.length,passed:out.filter(x=>x.pass).length,failed:out.filter(x=>!x.pass),scope:{kind:\"DATA_AND_SOURCE_TEXT_ONLY_NOT_RUNTIME\",accepted_input_pairs:141,members:282,raw_bytes:76662134,original140_unchanged:true,source_literal_groups:28,source_literal_occurrences:29,unchanged_functions:25,manifest_changed_fields:23,new_fetches:5,old_fetches_reused:304},original_binary_authority_reused:{old140_complete_independent_review:input.old_review.pin,new_interior_root_raw:input.raw_authority.pin,original_record_copy_audit:input.member_copy_audit.pin},execution:{helper_invocations:0,python:0,ast:0,native:0,accepted_binary_decodes:0,proof_invocations:0,original_reruns:0,commits:0,refs:0,activation:0}};\n}",
+  "source_builder_function": "function(history04,groups){\n const positions=(s,needle)=>{const a=[];let i=0;while((i=s.indexOf(needle,i))!==-1){a.push(i);i+=needle.length;}return a;};\n let raw=history04;const applied=[];\n for (const [name,before,after,count] of groups){\n  const offsets=positions(raw,before);\n  if(offsets.length!==count)throw Error(name+\": expected \"+count+\" matches, observed \"+offsets.length);\n  let edited=raw;for(const at of offsets.slice().reverse())edited=edited.slice(0,at)+after+edited.slice(at+before.length);\n  applied.push({name,before,after,expected_occurrences:count,sequential_before_offsets:offsets,sequential_after_offsets:offsets.map((x,i)=>x+i*(after.length-before.length)),original_literal_offsets:positions(history04,before),before_text_bytes:raw.length,after_text_bytes:edited.length});\n  raw=edited;\n }\n let reverse=raw;\n for(const g of applied.slice().reverse())for(const at of g.sequential_after_offsets.slice().reverse()){\n  if(reverse.slice(at,at+g.after.length)!==g.after)throw Error(\"Reverse mismatch: \"+g.name);\n  reverse=reverse.slice(0,at)+g.before+reverse.slice(at+g.after.length);\n }\n if(reverse!==history04)throw Error(\"Full source reverse mismatch\");\n return {raw,groups:applied,groups_count:applied.length,occurrences:applied.reduce((s,g)=>s+g.expected_occurrences,0),full_reverse_exact:true};\n}",
+  "source_literal_groups": [
+    [
+      "current_constant_bindings",
+      "MANIFEST_SHA=\"e2e40bc9e5e351c8a7a9535a60c2bf1d22f234db9469e7ed3b611ccd54a440c3\"\nREGISTRY_SHA=\"91615b0ab876edb4eed70a728594f5eec083eaa599ee8ce4558e4dadcefb974d\"\nMANIFEST_BLOB=\"37ab40f1a1064d96919c4421ccfb6e5900350f72\"\nREGISTRY_BLOB=\"70a8a7228bcce7531a02c83767dac3f5ec1b4139\"\nMANIFEST_BYTES=164883\nREGISTRY_BYTES=51444\nINPUT_PAIRS=140\nINPUT_MEMBERS=280\nTOTAL_RAW_MEMBER_BYTES=73743076\n",
+      "MANIFEST_SHA=\"4a5922fbb92ad9af7a807975451053994e4845cbb75333d6c8468c02839a311f\"\nREGISTRY_SHA=\"6dc9f50e75a62f1c1cdad3d1364b1305709af65fe33364d6de8c51dd7d139043\"\nMANIFEST_BLOB=\"9fb4a6b782f2385c82efdf591c53dd5701ae5260\"\nREGISTRY_BLOB=\"0e967f81e49a92206d350a69e0faf6a81dd1203d\"\nMANIFEST_BYTES=177902\nREGISTRY_BYTES=51239\nINPUT_PAIRS=141\nINPUT_MEMBERS=282\nTOTAL_RAW_MEMBER_BYTES=76662134\n",
+      1
+    ],
+    [
+      "fifth_original_pair_description",
+      "\"\"\"Restore historical136 plus four admitted actual196 pairs without proof execution.\"\"\"",
+      "\"\"\"Restore historical136 plus five admitted actual196 pairs without proof execution.\"\"\"",
+      1
+    ],
+    [
+      "exact_aggregate_fetch_bytes",
+      "MAX_TOTAL_FETCH_BYTES=38913750",
+      "MAX_TOTAL_FETCH_BYTES=40737817",
+      1
+    ],
+    [
+      "preserved_predecessor_label_branch",
+      "    else:\n        assert label==\"Predecessor\"\n        assert root[\"schema\"]==\"p196-history03-root-original-predecessor-admission-v1\"",
+      "    elif label==\"Predecessor\":\n        assert root[\"schema\"]==\"p196-history03-root-original-predecessor-admission-v1\"",
+      1
+    ],
+    [
+      "current_interior_root64_schema",
+      "    assert authority[\"endpoints\"]==pair[\"endpoints\"] and authority[\"axioms\"]==pair[\"axioms\"]",
+      "    else:\n        assert label==\"Interior\"\n        assert root[\"schema\"]==\"p196-history04-root-original-interior-admission-v1\"\n        assert root[\"status\"]==\"ADMITTED_ORIGINAL_STRICT_SAME_OBJECT_REPLAY_ONE_PRINT\"\n        assert root[\"module\"]==name==\"P196.Actual196AZeroInterior\"\n        assert root[\"root_checks\"]=={\"data\":60,\"manual\":4,\"total\":64,\n            \"raw_records\":19,\"raw_bytes\":3518022}\n        assert root[\"execution\"]=={\"new_proof_invocations\":0,\"new_replays\":0,\n            \"accepted_object_decodes\":0,\"new_object_raw_verifications\":1,\"original_reruns\":0}\n        original=root[\"original\"];evidence=root[\"evidence\"]\n        assert original[\"source_commit\"]==context[\"source_commit\"]==\"6c42b6163d302568337690a9561e3039c2762c28\"\n        assert str(original[\"run_id\"])==context[\"run_id\"]==\"51953122505\"\n        assert str(original[\"attempt\"])==context[\"run_attempt\"]==\"1\"\n        assert original[\"final_report\"]==binding[\"original_report_commit\"]==\"18213047dfecce3a233f93c52a8df711b8e3f965\"\n        assert original[\"whole_outcome\"]=={\"completed_pairs\":1,\"printed_endpoints\":1,\n            \"failed_targets\":[\"P196.Actual196OverflowSkewNine\",\"P196.Actual196AZeroEarlierClock\",\n                \"P196.Actual196AZeroTagTwoFourteenInterface\",\"P196.Actual196FourteenBackwardSelector\"],\n            \"blocked_targets\":8,\"conclusion\":\"failure\"}\n        assert evidence[\"compact\"]=={k:binding[\"original_complete_prefix\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        assert evidence[\"raw_verification\"]=={k:binding[\"original_record_text_authority\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        assert root[\"future_input_union\"]=={\"unchanged_previous_pairs\":140,\"added_original_pairs\":1,\n            \"total_pairs\":141,\"total_members\":282,\"raw_bytes\":76662134}\n        assert root[\"standard_axioms_only\"]==[\"propext\",\"Classical.choice\",\"Quot.sound\"]\n        authority={**root,\"axioms\":{symbol:root[\"standard_axioms_only\"] for symbol in root[\"endpoints\"]}}\n    assert authority[\"endpoints\"]==pair[\"endpoints\"] and authority[\"axioms\"]==pair[\"axioms\"]",
+      1
+    ],
+    [
+      "exact_endpoint_counts",
+      "{\"Image\":6,\"Blocks\":3,\"NineRun\":4,\"Predecessor\":4}",
+      "{\"Image\":6,\"Blocks\":3,\"NineRun\":4,\"Predecessor\":4,\"Interior\":1}",
+      2
+    ],
+    [
+      "exact_original_input_counts",
+      "{\"Image\":1,\"Blocks\":2,\"NineRun\":136,\"Predecessor\":139}",
+      "{\"Image\":1,\"Blocks\":2,\"NineRun\":136,\"Predecessor\":139,\"Interior\":140}",
+      1
+    ],
+    [
+      "decimal_unresolved_field",
+      "if label in (\"NineRun\",\"Predecessor\"):",
+      "if label in (\"NineRun\",\"Predecessor\",\"Interior\"):",
+      1
+    ],
+    [
+      "load_exact_baseline140_texts",
+      "    projection=json.loads(get(base[\"runtime_projection\"]))\n    metadata=json.loads(get(manifest[\"module_map\"]))",
+      "    projection=json.loads(get(base[\"runtime_projection\"]))\n    metadata=json.loads(get(manifest[\"module_map\"]))\n    prior_manifest=json.loads(get(manifest[\"baseline140\"][\"manifest\"]))\n    prior_registry=json.loads(get(manifest[\"baseline140\"][\"registry\"]))\n    prior_metadata=json.loads(get(manifest[\"baseline140\"][\"module_map\"]))",
+      1
+    ],
+    [
+      "validate_exact_old140_and_current141_metadata",
+      "    assert metadata[\"schema\"]==\"p196.actual196-prefix-chain140.accepted-module-metadata.v1\"\n    assert metadata[\"status\"]==\"EXACT_ROOT_ACCEPTED_INPUT_UNION_PENDING_RESTORATION_REVIEW\"\n    assert metadata[\"registry\"]==manifest[\"registry\"]\n    assert metadata[\"counts\"]=={\"pairs\":140,\"members\":280,\"raw_member_bytes\":73743076,\n        \"base_pairs\":136,\"base_members\":272,\"base_raw_bytes\":66087263,\n        \"added_pairs\":4,\"added_members\":8,\"added_raw_bytes\":7655813,\"accepted_project_edges\":231}\n    assert metadata[\"base136_registry\"]==base[\"registry\"]\n    assert metadata[\"base136_exact_runtime_projection\"]==base[\"runtime_projection\"]\n    assert metadata[\"all136_original_projection_records_and_order_unchanged\"] is True\n    assert metadata[\"all_three_added_root_metadata_records_exact\"] is True\n",
+      "    assert prior_manifest[\"schema\"]==\"p196.actual196-a0-history140.restoration-manifest.v1\"\n    assert prior_manifest[\"status\"]==\"DATA_ONLY_EXACT_EXISTING_ACCEPTED_UNION_NO_REBUILD\"\n    assert prior_registry[\"schema\"]==\"p196.actual196-prefix-chain140.accepted-input-registry.v1\"\n    assert prior_registry[\"status\"]==\"EXACT_ROOT_ACCEPTED_INPUT_UNION_PENDING_RESTORATION_REVIEW\"\n    assert prior_registry[\"count\"]==len(prior_registry[\"pairs\"])==140\n    assert prior_manifest[\"registry\"]=={**manifest[\"baseline140\"][\"registry\"],\"mode\":0o444}\n    assert prior_manifest[\"module_map\"]=={**manifest[\"baseline140\"][\"module_map\"],\"mode\":0o444}\n    assert prior_manifest[\"input_pairs\"]==140 and prior_manifest[\"input_members\"]==280\n    assert prior_manifest[\"input_raw_bytes\"]==73743076\n    assert prior_manifest[\"fetch_catalog\"]==manifest[\"fetch_catalog\"][:304]\n    assert prior_manifest[\"base136\"]==base\n    assert prior_manifest[\"actual6_catalog\"]==manifest[\"actual6_catalog\"]\n    assert prior_manifest[\"added_original_pairs\"]==manifest[\"added_original_pairs\"][:4]\n    assert prior_manifest[\"transport_policy\"]==manifest[\"transport_policy\"]\n    assert prior_manifest[\"topological_order\"]==manifest[\"topological_order\"][:140]\n    assert all(manifest[\"baseline140\"][key] is True for key in (\n        \"all140_registry_module_records_and_order_preserved\",\n        \"all_original_base136_transports_and_four_original_pair_bindings_preserved\"))\n    assert prior_metadata[\"schema\"]==\"p196.actual196-prefix-chain140.accepted-module-metadata.v1\"\n    assert prior_metadata[\"status\"]==\"EXACT_ROOT_ACCEPTED_INPUT_UNION_PENDING_RESTORATION_REVIEW\"\n    assert prior_metadata[\"registry\"]==prior_manifest[\"registry\"]\n    assert prior_metadata[\"counts\"]=={\"pairs\":140,\"members\":280,\"raw_member_bytes\":73743076,\n        \"base_pairs\":136,\"base_members\":272,\"base_raw_bytes\":66087263,\n        \"added_pairs\":4,\"added_members\":8,\"added_raw_bytes\":7655813,\"accepted_project_edges\":231}\n    assert prior_metadata[\"base136_registry\"]==base[\"registry\"]\n    assert prior_metadata[\"base136_exact_runtime_projection\"]==base[\"runtime_projection\"]\n    assert prior_metadata[\"all136_original_projection_records_and_order_unchanged\"] is True\n    assert prior_metadata[\"all_three_added_root_metadata_records_exact\"] is True\n    assert metadata[\"schema\"]==\"p196-actual196-a0-history05-input-metadata141-v1\"\n    assert metadata[\"status\"]==\"EXACT_ACCEPTED_141_PAIR_METADATA_NO_NEW_BINARY_DECODE\"\n    assert metadata[\"registry\"]=={k:manifest[\"registry\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n    assert metadata[\"counts\"]=={\"pairs\":141,\"members\":282,\"raw_member_bytes\":76662134,\n        \"base_pairs\":140,\"base_members\":280,\"base_raw_bytes\":73743076,\n        \"added_pairs\":1,\"added_members\":2,\"added_raw_bytes\":2919058,\"accepted_project_edges\":233}\n    assert metadata[\"original140_metadata\"]==manifest[\"baseline140\"][\"module_map\"]\n    assert metadata[\"original140_registry\"]==registry[\"base140_registry\"]==manifest[\"baseline140\"][\"registry\"]\n    assert metadata[\"all140_original_metadata_records_and_order_unchanged\"] is True\n    assert registry[\"all140_original_records_and_order_unchanged\"] is True\n    assert metadata[\"added_module\"]==\"P196.Actual196AZeroInterior\"\n    assert registry[\"only_added_modules\"]==[metadata[\"added_module\"]]\n    assert metadata[\"new_original_interior_root_record_exact\"] is True\n    assert registry[\"pairs\"][:140]==prior_registry[\"pairs\"]\n    assert list(metadata[\"modules\"])[:140]==list(prior_metadata[\"modules\"])\n    assert len(prior_metadata[\"modules\"])==140\n    assert all(metadata[\"modules\"][name]==row for name,row in prior_metadata[\"modules\"].items())\n    assert metadata[\"accepted_project_edges\"][:231]==prior_metadata[\"accepted_project_edges\"]\n",
+      1
+    ],
+    [
+      "five_exact_added_modules",
+      "    added_names=[\"P196.Actual196OverflowImage\",\"P196.Actual196OverflowBlocks\",\"P196.Actual196AZeroNineRun\",\n        \"P196.Actual196OverflowPredecessor\"]\n    assert [row[\"label\"] for row in added]==[\"Image\",\"Blocks\",\"NineRun\",\"Predecessor\"]",
+      "    added_names=[\"P196.Actual196OverflowImage\",\"P196.Actual196OverflowBlocks\",\"P196.Actual196AZeroNineRun\",\n        \"P196.Actual196OverflowPredecessor\",\"P196.Actual196AZeroInterior\"]\n    assert [row[\"label\"] for row in added]==[\"Image\",\"Blocks\",\"NineRun\",\"Predecessor\",\"Interior\"]",
+      1
+    ],
+    [
+      "preserve_prior139_qualification",
+      "    assert len(added)==4\n    assert metadata[\"original139_metadata\"]==manifest[\"baseline139\"][\"module_map\"]\n    assert registry[\"original139_registry\"]==manifest[\"baseline139\"][\"registry\"]\n    assert metadata[\"all139_original_metadata_records_and_order_unchanged\"] is True\n    assert registry[\"all139_original_records_and_order_unchanged\"] is True\n    assert metadata[\"new_original_predecessor_root_record_exact\"] is True",
+      "    assert len(added)==5\n    assert prior_metadata[\"original139_metadata\"]==manifest[\"baseline139\"][\"module_map\"]\n    assert prior_registry[\"original139_registry\"]==manifest[\"baseline139\"][\"registry\"]\n    assert prior_metadata[\"all139_original_metadata_records_and_order_unchanged\"] is True\n    assert prior_registry[\"all139_original_records_and_order_unchanged\"] is True\n    assert prior_metadata[\"new_original_predecessor_root_record_exact\"] is True",
+      1
+    ],
+    [
+      "preserve_prior_omission_authority",
+      "assert manifest[\"actual6_catalog\"][\"excluded_result_modules\"]==registry[\"omitted_result_modules\"]==omitted",
+      "assert manifest[\"actual6_catalog\"][\"excluded_result_modules\"]==prior_registry[\"omitted_result_modules\"]==omitted",
+      1
+    ],
+    [
+      "preserve_prior_base136_record_flag",
+      "    assert registry[\"base136_records_and_order_unchanged\"] is True",
+      "    assert prior_registry[\"base136_records_and_order_unchanged\"] is True",
+      1
+    ],
+    [
+      "five_exact_admission_record_bindings",
+      "        if row[\"label\"]==\"Predecessor\":\n            assert name==\"P196.Actual196OverflowPredecessor\"\n            assert name not in actual_pairs\n            assert row[\"accepted_metadata_record\"]==metadata[\"modules\"][name]\n            assert metadata[\"predecessor_root_admission\"]=={k:row[\"root_admission\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n            assert metadata[\"predecessor_raw_authority\"]=={k:row[\"original_record_text_authority\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        else:\n            assert row[\"registry_pair\"]==actual_pairs[name]\n            assert row[\"accepted_metadata_record\"]==actual_metadata[\"modules\"][name]==metadata[\"modules\"][name]\n        assert row[\"accepted_metadata_record\"][\"root_admission\"]=={k:row[\"root_admission\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        assert registry[\"root_admissions\"][name]==row[\"accepted_metadata_record\"][\"root_admission\"]\n",
+      "        if row[\"label\"]==\"Interior\":\n            assert name==\"P196.Actual196AZeroInterior\"\n            assert name not in actual_pairs\n            assert row[\"accepted_metadata_record\"]==metadata[\"modules\"][name]\n            assert metadata[\"interior_root_admission\"]=={k:row[\"root_admission\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n            assert metadata[\"interior_raw_authority\"]=={k:row[\"original_record_text_authority\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n            assert registry[\"root_admissions\"]==[row[\"accepted_metadata_record\"][\"root_admission\"]]\n        elif row[\"label\"]==\"Predecessor\":\n            assert name==\"P196.Actual196OverflowPredecessor\"\n            assert name not in actual_pairs\n            assert row[\"accepted_metadata_record\"]==metadata[\"modules\"][name]\n            assert prior_metadata[\"predecessor_root_admission\"]=={k:row[\"root_admission\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n            assert prior_metadata[\"predecessor_raw_authority\"]=={k:row[\"original_record_text_authority\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        else:\n            assert row[\"registry_pair\"]==actual_pairs[name]\n            assert row[\"accepted_metadata_record\"]==actual_metadata[\"modules\"][name]==metadata[\"modules\"][name]\n        assert row[\"accepted_metadata_record\"][\"root_admission\"]=={k:row[\"root_admission\"][k] for k in (\"blob\",\"sha256\",\"bytes\")}\n        if row[\"label\"]!=\"Interior\":\n            assert prior_registry[\"root_admissions\"][name]==row[\"accepted_metadata_record\"][\"root_admission\"]\n",
+      1
+    ],
+    [
+      "select_current_interior_packet_schema",
+      "        expected_packet_schema=(\"p196.actual196-a0-history140.original-pair-portable.v1\" if label==\"Predecessor\"\n            else \"p196.actual196-a0-history139.original-pair-portable.v1\")",
+      "        expected_packet_schema=(\"p196.actual196-a0-history141.original-pair-portable.v1\" if label==\"Interior\" else\n            \"p196.actual196-a0-history140.original-pair-portable.v1\" if label==\"Predecessor\"\n            else \"p196.actual196-a0-history139.original-pair-portable.v1\")",
+      1
+    ],
+    [
+      "preserve_interior_original_failure_and_blocks",
+      "        if label in (\"Image\",\"Predecessor\"):\n            assert context[\"original_master_status\"]==\"failed\" and context[\"original_process_returncode\"]==1\n            expected_blocked=([\"P196.Actual196OverflowBlocks\"] if label==\"Image\" else\n                [\"P196.Actual196OverflowSkewNine\",\"P196.Actual196AZeroFirstOddNine\",\n                 \"P196.Actual196AZeroAlternatingRise\",\"P196.Actual196AZeroOnsetTenExclusion\",\n                 \"P196.Actual196AZeroOnsetTwelveExclusion\"])",
+      "        if label in (\"Image\",\"Predecessor\",\"Interior\"):\n            assert context[\"original_master_status\"]==\"failed\" and context[\"original_process_returncode\"]==1\n            expected_blocked=([\"P196.Actual196OverflowBlocks\"] if label==\"Image\" else\n                [\"P196.Actual196AZeroFirstOddNine\",\"P196.Actual196AZeroAlternatingRise\",\n                 \"P196.Actual196AZeroOnsetTenExclusion\",\"P196.Actual196AZeroOnsetTwelveExclusion\"] if label==\"Interior\" else\n                [\"P196.Actual196OverflowSkewNine\",\"P196.Actual196AZeroFirstOddNine\",\n                 \"P196.Actual196AZeroAlternatingRise\",\"P196.Actual196AZeroOnsetTenExclusion\",\n                 \"P196.Actual196AZeroOnsetTwelveExclusion\"])",
+      1
+    ],
+    [
+      "exact_project_edge_total",
+      "assert len(edges)==manifest[\"accepted_project_edges\"]==231",
+      "assert len(edges)==manifest[\"accepted_project_edges\"]==233",
+      1
+    ],
+    [
+      "exact_source_byte_total",
+      "assert sum(row[\"source_bytes\"] for row in modules.values())==manifest[\"input_source_bytes\"]==1274244",
+      "assert sum(row[\"source_bytes\"] for row in modules.values())==manifest[\"input_source_bytes\"]==1289286",
+      1
+    ],
+    [
+      "exact_object_byte_total",
+      "assert sum(row[\"object_bytes\"] for row in modules.values())==manifest[\"input_object_bytes\"]==72468832",
+      "assert sum(row[\"object_bytes\"] for row in modules.values())==manifest[\"input_object_bytes\"]==75372848",
+      1
+    ],
+    [
+      "hydrate_current_contract_description",
+      "    \"\"\"Validate the fixed140 accepted union before creating280 fresh readonly files.\"\"\"",
+      "    \"\"\"Validate the fixed141 accepted union before creating282 fresh readonly files.\"\"\"",
+      1
+    ],
+    [
+      "hydrate_current_schema_contract",
+      "    assert manifest[\"schema\"]==\"p196.actual196-a0-history140.restoration-manifest.v1\"\n    assert manifest[\"status\"]==\"DATA_ONLY_EXACT_EXISTING_ACCEPTED_UNION_NO_REBUILD\"\n    assert registry[\"schema\"]==\"p196.actual196-prefix-chain140.accepted-input-registry.v1\"\n    assert registry[\"status\"]==\"EXACT_ROOT_ACCEPTED_INPUT_UNION_PENDING_RESTORATION_REVIEW\"",
+      "    assert manifest[\"schema\"]==\"p196.actual196-a0-history141.restoration-manifest.v1\"\n    assert manifest[\"status\"]==\"DATA_ONLY_EXACT_EXISTING_ACCEPTED_UNION_NO_REBUILD\"\n    assert registry[\"schema\"]==\"p196-actual196-a0-history05-input-registry141-v1\"\n    assert registry[\"status\"]==\"EXACT_ACCEPTED_INPUT_UNION_140_PLUS_ORIGINAL_INTERIOR\"",
+      1
+    ],
+    [
+      "exact_five_pair_partition",
+      "    assert manifest[\"transport_partition\"]=={\"existing_exporter04\":6,\"original_recovery01\":61,\"original_recovery02\":69,\"root_admitted_actual196_originals\":4}",
+      "    assert manifest[\"transport_partition\"]=={\"existing_exporter04\":6,\"original_recovery01\":61,\"original_recovery02\":69,\"root_admitted_actual196_originals\":5}",
+      1
+    ],
+    [
+      "exact_fetch_pin_count",
+      "assert len(allowed)==len(catalog)==manifest[\"limits\"][\"exact_unique_fetch_blobs\"]==304",
+      "assert len(allowed)==len(catalog)==manifest[\"limits\"][\"exact_unique_fetch_blobs\"]==309",
+      1
+    ],
+    [
+      "current_result_schema",
+      "result={\"schema\":\"p196.actual196-a0-history140.data-hydration-result.v1\",",
+      "result={\"schema\":\"p196.actual196-a0-history141.data-hydration-result.v1\",",
+      1
+    ],
+    [
+      "current_result_project_edges",
+      "\"historical_project_edges\":226,\"accepted_project_edges\":231,",
+      "\"historical_project_edges\":226,\"accepted_project_edges\":233,",
+      1
+    ],
+    [
+      "current_result_added_pair_count",
+      "\"added_original_verification\":added_originals,\"added_original_pairs\":4,\"added_original_members\":8,",
+      "\"added_original_verification\":added_originals,\"added_original_pairs\":5,\"added_original_members\":10,",
+      1
+    ],
+    [
+      "current_result_materialization_count",
+      "\"materialization\":\"280_fresh_distinct_readonly_files_from_immutable_original_bytes\",",
+      "\"materialization\":\"282_fresh_distinct_readonly_files_from_immutable_original_bytes\",",
+      1
+    ]
+  ],
+  "manifest_builder_function": "function(){\n const parse=k=>JSON.parse(load(k).raw),pin=k=>load(k).pin,clone=x=>JSON.parse(JSON.stringify(x)),withMode=p=>({...p,mode:292}),old=parse(\"history04_restoration_manifest\"),meta=parse(\"history05_metadata141\"),reg=parse(\"history05_registry141\"),ad=parse(\"history_next_interior_admission\"),packet=load(\"history05_interior_portable_value\");\n const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};\n const added={label:\"Interior\",module:ad.module,imports:clone(meta.modules[ad.module].imports),registry_pair:clone(reg.pairs.at(-1)),accepted_metadata_record:clone(meta.modules[ad.module]),root_admission:pin(\"history_next_interior_admission\"),root_admission_schema:ad.schema,root_admission_status:ad.status,original_complete_prefix:pin(\"history04_original_history_compact\"),original_context:clone(packet.original_context),original_complete_pair:clone(packet.original_complete_pair),original_report_commit:ad.original.final_report,record_bindings:load(\"history05_interior_encoded_bindings\"),packet:pin(\"history05_interior_portable_packet\"),raw_source_object_bytes:2919058,preparation_raw_decode:false,original_record_text_authority:pin(\"history_next_interior_raw\")};\n const m=clone(old);\n Object.assign(m,{schema:\"p196.actual196-a0-history141.restoration-manifest.v1\",registry:withMode(pin(\"history05_registry141\")),module_map:withMode(pin(\"history05_metadata141\")),input_pairs:141,input_members:282,input_raw_bytes:76662134,input_source_bytes:Object.values(meta.modules).reduce((s,x)=>s+x.source_bytes,0),input_object_bytes:Object.values(meta.modules).reduce((s,x)=>s+x.object_bytes,0),accepted_project_edges:233,topological_order:reg.pairs.map(x=>x.module),added_original_pairs:[...clone(old.added_original_pairs),added],transport_partition:{...old.transport_partition,root_admitted_actual196_originals:5},input_union_audit:pin(\"history05_selection_audit\"),source_cut:pin(\"history05_source_cut\"),historical_metadata_qualification:\"All140 previous registry/module records and all prior136 transports plus four admitted pair packets retain exact earlier bytes and historical labels. The fifth added pair is Root-admitted original History04 Interior. Current141 registry/module map and the independent derivative review govern this restoration; no proof or new admission is performed.\",baseline140:{manifest:pin(\"history04_restoration_manifest\"),registry:pin(\"history04_registry140\"),module_map:pin(\"history04_metadata140\"),helper:pin(\"history04_restoration_helper\"),complete_independent_review:pin(\"history04_current_restoration_review\"),all140_registry_module_records_and_order_preserved:true,all_original_base136_transports_and_four_original_pair_bindings_preserved:true},interior_original_authority:{root_admission:pin(\"history_next_interior_admission\"),root_raw_check:pin(\"history_next_interior_raw\"),independent_evidence:pin(\"history04_original_independent_review\"),original_report_commit:ad.original.final_report,original_history_group_tree:ad.original.history_group_tree,new_raw_decode_by_preparer:0},interior_member_copy_audit:pin(\"history05_original_member_copy_audit\"),baseline_source_derivative_scope:{baseline:pin(\"history04_restoration_helper\"),historical_base136_source:old.baseline_source_derivative_scope.historical_base136_source,base_scope_validation:\"Every original136 collection, descriptor, slice, raw-hash, inventory and safe-write function remains byte-identical to the reviewed140 helper.\",old_added_scope:\"The existing Image/Blocks/NineRun/Predecessor bindings, encoded packets and exact original root-schema checks remain preserved. Their original140 manifest/registry/metadata are additionally hash-bound and checked as exact prefixes.\",added_scope:\"One Root-admitted original History04 Interior source/object pair is appended. Its complete original compressed record texts and exact Root64 admission schema are validated.\",shared_transport:\"One unchanged get/cache/transport closure is shared across the complete141 restoration.\",unchanged_safety_and_transport_functions_required:true}});\n delete m.data_scope.original136_transport_and_four_admitted_actual_pairs_only;m.data_scope.original136_transport_and_five_admitted_actual_pairs_only=true;m.requirements.exact_base140_registry_and_metadata_prefix=true;\n const newFetch=[pin(\"history04_restoration_manifest\"),pin(\"history04_registry140\"),pin(\"history05_metadata141\"),pin(\"history_next_interior_admission\"),pin(\"history05_interior_portable_packet\")];\n const seen=new Set(m.fetch_catalog.map(p=>p.blob));for(const p of newFetch){ck(\"new unique fetch \"+p.blob,!seen.has(p.blob));seen.add(p.blob);m.fetch_catalog.push(withMode(p));}\n m.limits.exact_unique_fetch_blobs=m.fetch_catalog.length;m.limits.total_exact_fetch_bytes=m.fetch_catalog.reduce((n,p)=>n+p.bytes,0);\n ck(\"309 unique fetches\",m.fetch_catalog.length===309&&seen.size===309);ck(\"old304 catalog prefix exact\",JSON.stringify(m.fetch_catalog.slice(0,304))===JSON.stringify(old.fetch_catalog));ck(\"old four bindings exact\",JSON.stringify(m.added_original_pairs.slice(0,4))===JSON.stringify(old.added_original_pairs));ck(\"base136 unchanged\",JSON.stringify(m.base136)===JSON.stringify(old.base136));ck(\"actual6 catalogue unchanged\",JSON.stringify(m.actual6_catalog)===JSON.stringify(old.actual6_catalog));ck(\"all current source+object bytes\",m.input_source_bytes===1289286&&m.input_object_bytes===75372848&&m.input_source_bytes+m.input_object_bytes===76662134);ck(\"single fetch ceiling retained\",m.fetch_catalog.every(p=>p.bytes>0&&p.bytes<=old.limits.maximum_single_fetch_bytes));\n const pos=Object.fromEntries(m.topological_order.map((n,i)=>[n,i]));for(const [n,r]of Object.entries(meta.modules))for(const im of r.imports)ck(\"input order \"+n+\" -> \"+im,im===\"Std\"||(im in pos&&pos[im]<pos[n]));\n return{manifest:m,added,checks,counts:{checks:checks.length,all_pass:checks.every(x=>x.pass),fetches:m.fetch_catalog.length,fetch_bytes:m.limits.total_exact_fetch_bytes,source_bytes:m.input_source_bytes,object_bytes:m.input_object_bytes}};\n}",
+  "original_record_slice_function": "function exactObjectValue(raw,key){\n const needle=JSON.stringify(key)+\":\";const startKey=raw.indexOf(needle);if(startKey<0||raw.indexOf(needle,startKey+needle.length)>=0)throw Error(\"unique JSON key \"+key);\n let s=startKey+needle.length;while(/\\s/.test(raw[s]))s++;if(raw[s]!==\"{\")throw Error(\"object start \"+key);\n let depth=0,quoted=false,escaped=false;for(let i=s;i<raw.length;i++){const c=raw[i];if(quoted){if(escaped)escaped=false;else if(c===\"\\\\\")escaped=true;else if(c==='\"')quoted=false;}else{if(c==='\"')quoted=true;else if(c===\"{\")depth++;else if(c===\"}\"&&--depth===0)return{raw:raw.slice(s,i+1),start:s,end_exclusive:i+1};}}throw Error(\"unterminated object \"+key);\n}",
+  "input_pins": {
+    "old_helper": {
+      "blob": "42424285092566908a0f6683f7bf4cc434e21e90",
+      "sha256": "03bbdb9be8a6e458fdf776135a21b715ec99e8398371d126bdd250c08bb2098c",
+      "bytes": 64284
+    },
+    "helper": {
+      "blob": "bcace6cab8bffcc9b10f910705ecda039c346f5a",
+      "sha256": "777ce12f6642ac07a064cacd4f037c402b479256a5b7153fde860152029009fc",
+      "bytes": 70460
+    },
+    "old_manifest": {
+      "blob": "37ab40f1a1064d96919c4421ccfb6e5900350f72",
+      "sha256": "e2e40bc9e5e351c8a7a9535a60c2bf1d22f234db9469e7ed3b611ccd54a440c3",
+      "bytes": 164883
+    },
+    "manifest": {
+      "blob": "9fb4a6b782f2385c82efdf591c53dd5701ae5260",
+      "sha256": "4a5922fbb92ad9af7a807975451053994e4845cbb75333d6c8468c02839a311f",
+      "bytes": 177902
+    },
+    "old_registry": {
+      "blob": "70a8a7228bcce7531a02c83767dac3f5ec1b4139",
+      "sha256": "91615b0ab876edb4eed70a728594f5eec083eaa599ee8ce4558e4dadcefb974d",
+      "bytes": 51444
+    },
+    "registry": {
+      "blob": "0e967f81e49a92206d350a69e0faf6a81dd1203d",
+      "sha256": "6dc9f50e75a62f1c1cdad3d1364b1305709af65fe33364d6de8c51dd7d139043",
+      "bytes": 51239
+    },
+    "old_metadata": {
+      "blob": "b48179b2ef3441b8f618491ca98796ad920f4af6",
+      "sha256": "ca2e624cd706e6d8fd2326079edfcfccedc0dacbf5fbf1f555a6a46c6f691cf1",
+      "bytes": 304378
+    },
+    "metadata": {
+      "blob": "89150035873cdac5b198581c4fcdcfd472044438",
+      "sha256": "4a00da756580bf72dabfc87c01a7c664c1ceb696dd91d85e2b5a2b16e5cc60ca",
+      "bytes": 307113
+    },
+    "root": {
+      "blob": "adb0347558e4fbba9dddea429925c4c4743c9224",
+      "sha256": "8054549ccb0d710ee8bf0a9d2ab904c5b5b9800099cb897c09250094579f6e80",
+      "bytes": 3747
+    },
+    "raw_authority": {
+      "blob": "a0666d19606a7686fd3261b3f1d80eef63bfab88",
+      "sha256": "c237dd97e0dc056e5af0b0904a7694e2c7ecc0c988dee4e7d62168c1fe7b1dd4",
+      "bytes": 5106
+    },
+    "packet": {
+      "blob": "4302501a63e823d0ee61cf69a7372e7e67c440c2",
+      "sha256": "293f981cf8e6d2f08b9a439e615beaafb8552ebca91da12fac8158e16160a9ed",
+      "bytes": 1296880
+    },
+    "old_review": {
+      "blob": "1de0ef39dbbba70c24617ef163e815a000cd3e87",
+      "sha256": "50cc97a61b540e733a1386149ebc7143b3e2e8122f04a0d2d98f296d82244415",
+      "bytes": 16213
+    },
+    "source_delta": {
+      "blob": "59f58e2122eb2334d94c62f12d1e5d3d9511a7f9",
+      "sha256": "ec560fe1460dd6d21f6841ea8f963747eb5a8953418cd782ce6e4a3f707f8c5b",
+      "bytes": 102287
+    },
+    "manifest_delta": {
+      "blob": "446e5e431db46802895bdb7d611f9b7480f5977b",
+      "sha256": "4d578c8e16df7be87e50eefe6a55a53eb6fc3ac9b32b0de549083541ae24c3a8",
+      "bytes": 252090
+    },
+    "source_cut": {
+      "blob": "19b46d0ef99bf94f8bbcb61190e8ccd2c7d32152",
+      "sha256": "e62da3a620ac171f9ee630821e2d85557d524fc7d7a56a29beccbddb60478566",
+      "bytes": 244534
+    },
+    "member_copy_audit": {
+      "blob": "a3fb5fc4105d95f4144bd95d11da3bdf48bf6341",
+      "sha256": "7cf624134cde3420da23364c88fa7d877c65e0e80b903a02537fe69fdadecc16",
+      "bytes": 8592
+    }
+  },
+  "author_correction_history": {
+    "checks": 1361,
+    "passed": 1359,
+    "failed": [
+      {
+        "id": "current35_source_cut",
+        "pass": false
+      },
+      {
+        "id": "all309_fetch_limits",
+        "pass": false
+      }
+    ],
+    "qualifications": [
+      {
+        "id": "current35_source_cut",
+        "correction": "The frozen cut stores targets as a module-keyed object, not an array. Count Object.keys(targets) and the exact counts.targets field."
+      },
+      {
+        "id": "all309_fetch_limits",
+        "correction": "The290 inherited baseline136 fetch descriptors omit mode. Preserve those exact descriptors; validate mode292 only when a mode is present. All runtime-created source/object files remain explicitly readonly."
+      }
+    ],
+    "candidate_source_or_manifest_changed": false
+  },
+  "source_builder_correction_history": [
+    {
+      "finding": "Initial insertion selector matched the same metadata load in two distinct functions.",
+      "observed_matches": 2,
+      "expected_matches": 1,
+      "disposition": "Added the preceding runtime-projection line to select collect_historical_members only. No candidate helper was published or invoked."
+    }
+  ]
+}
