@@ -1,0 +1,10 @@
+const fs=require('fs'),crypto=require('crypto'),path=require('path');
+const dir=process.argv[2]||__dirname,p=JSON.parse(fs.readFileSync(path.join(dir,'STATE.json'),'utf8'));
+const b=fs.readFileSync(path.join(dir,p.current_file));
+const h=crypto.createHash('sha256').update(b).digest('hex'),g=crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex');
+if(b.length!==p.bytes||h!==p.sha256||g!==p.git_blob_sha1)throw Error('Complete state binding mismatch');
+const s=JSON.parse(b),v=s.latest_v167;if(p.version!==167||s.current_checkpoint_version!==167||s.P196_status!=='UNDECIDED')throw Error('State version/status mismatch');
+if(v.f3.run!==52013113350||v.f3.job!==160819869876||v.f3.head!=='cfda06fa3779c6067bacbcefa00816abbfbdb824'||v.f3.acceptance!==null||v.f3.original_LOG!==0||v.f3.original_ART!==0)throw Error('Three-target checkpoint binding');
+if(v.f4.run.id!==52013354734||v.f4.run.head_sha!=='7261e928086e9134b7f68ca1412bbea743b64c4b'||v.f4.run.run_attempt!==1||v.f4.jobs.jobs[0].id!==160820633841||v.f4.acceptance!==null||v.f4.original_LOG!==0||v.f4.original_ART!==0)throw Error('Four-target checkpoint binding');
+if(!v.old_originals.Third.closed||!v.old_originals.Seven.closed||v.serotine_read_cursor!==9891||!v.no_main_mutation)throw Error('Custody boundary');
+console.log(JSON.stringify({status:'PASS_V167_RECOVERY_DATA',bytes:b.length,sha256:h,git_blob_sha1:g,P196:'UNDECIDED',native_attempts_duplicated:0,original_acquisitions:0}));
