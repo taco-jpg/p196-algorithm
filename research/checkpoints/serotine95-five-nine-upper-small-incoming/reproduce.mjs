@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const c=vm.createContext({});
+for(const p of ['evidence_utilities.js','check_source.js','check_scalar_diagnostics.js'])vm.runInContext(fs.readFileSync(new URL(p,import.meta.url),'utf8'),c);
+c.I=JSON.parse(fs.readFileSync(new URL('AUTHOR_INPUTS.json',import.meta.url),'utf8'));
+const a=vm.runInContext('reviewFiveNineUpperSource(I,makeEvidenceUtilities())',c);
+const s=vm.runInContext('checkFiveNineUpperScalars()',c);
+if(JSON.stringify(a)!==JSON.stringify(JSON.parse(fs.readFileSync(new URL('AUTHOR_CHECKS.json',import.meta.url),'utf8'))))throw Error('source report mismatch');
+if(JSON.stringify(s)!==JSON.stringify(JSON.parse(fs.readFileSync(new URL('SCALAR_DIAGNOSTICS.json',import.meta.url),'utf8'))))throw Error('scalar report mismatch');
+if(a.checks_failed||Object.values(s).some(x=>x.failures.length))throw Error('source-only checks failed');
+console.log(JSON.stringify({status:'SOURCE_ONLY_UNCOMPILED',checks:a.checks_passed,scalar:s,native_invocations:0}));
