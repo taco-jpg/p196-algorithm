@@ -1,0 +1,5 @@
+# Eight31 consumer: disabled 43-input gate
+
+This packet prepares exactly one original full17/14 endpoint in three new stages. The 42 old accepted input records remain unchanged; genuine Eight42 original source/object/type/stage receipts admit one additional dependency. The 15,861,152-byte object is restored from its authenticated original nested ZIP. Its computed raw Git identity is not represented as a hosted blob. The historical source review remains source-only and preserves its earlier pending dependency qualification; SOURCE_ADMISSION_RESOLUTION records the later genuine acceptance separately.
+
+The original42 metadata validator and three helpers are preserved exactly, including all old failures and original authority. The 3,921-byte native stage body, runtime, per-process limits, original null fields and full preservation checks are unchanged. No Lean, checker, controller, provider, archive acquisition, ref mutation or workflow activation was performed during authoring. Only static Python AST, JSON, graph, byte/hash and exact inverse checks were performed. Independent controls approval is pending.
