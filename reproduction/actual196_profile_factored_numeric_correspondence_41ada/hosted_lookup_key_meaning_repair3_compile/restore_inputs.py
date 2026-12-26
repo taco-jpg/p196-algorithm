@@ -378,7 +378,7 @@ class Restorer:
     def restore_inputs(self):
         rows = self.requirements['destinations']
         contents = self.requirements['contents']
-        need(len(rows) == len({x['path'] for x in rows}) == int('2420') and len(contents) == int('1444'), 'Exact original boundary counts')
+        need(len(rows) == len({x['path'] for x in rows}) == int('2442') and len(contents) == int('1466'), 'Exact original boundary counts')
         observed = {}
         for row in rows:
             target = Path(row['path'])
@@ -419,7 +419,7 @@ def main():
     package = args.package.resolve()
     checked(package / 'requirements.json', REQUIREMENTS_SHA)
     requirements = json.loads((package / 'requirements.json').read_bytes())
-    need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('2420') and
+    need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('2442') and
          requirements['accepted_dependencies'] == 87 and requirements['target_closure'] == 88,
          'Exact prepared scope')
     token = os.environ.get('GH_TOKEN', '')
