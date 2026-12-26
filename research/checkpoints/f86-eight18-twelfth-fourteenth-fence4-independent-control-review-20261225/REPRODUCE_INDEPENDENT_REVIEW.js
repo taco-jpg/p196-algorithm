@@ -1,0 +1,17 @@
+function reproduceFence4Review(currentFiles,reviewFiles) {
+ const H=new Function(reviewFiles["INDEPENDENT_HASH_HELPERS.js"]+";return {pins,canon,treeFromFiles};")();
+ const same=(a,b)=>H.canon(a)===H.canon(b),J=p=>JSON.parse(reviewFiles[p]),fp=s=>({...H.pins(s),mode:"100644"});
+ const rows=JSON.parse(currentFiles["BODY_BINDINGS.json"]).rows.slice(),oldRows=JSON.parse(currentFiles["history/fence3_actual/BODY_BINDINGS.json"]).rows.slice();
+ for(const p of ["SOURCE_MANIFEST.json","BODY_BINDINGS.json","gate_pins.json","INDEPENDENT_CONTROL_REVIEW.json"]){rows.push({path:p,...fp(currentFiles[p])});oldRows.push({path:p,...fp(currentFiles[p==="INDEPENDENT_CONTROL_REVIEW.json"?p:"history/fence3_actual/"+p])});}
+ rows.sort((a,b)=>a.path.localeCompare(b.path));oldRows.sort((a,b)=>a.path.localeCompare(b.path));
+ const m=J("GIT_METADATA.json"),git=m.git;
+ for(const [key,parts]of Object.entries(m.tree_parts)){git[key].tree=[];for(const p of parts){if(!same(H.pins(reviewFiles[p.path]),{bytes:p.bytes,sha256:p.sha256,git_blob_sha1:p.git_blob_sha1}))throw Error("Git part binding mismatch");const a=J(p.path);if(a.length!==p.entries)throw Error("Git entry count");git[key].tree.push(...a);}}
+ const recipe=JSON.parse(currentFiles["FENCE4_DATA_INPUT_RECIPE.json"]),authorFiles=Object.fromEntries(recipe.whole_text_paths.slice().sort().map(p=>[p,currentFiles[p]]));
+ const author=new Function("return "+currentFiles["FENCE4_DATA_CHECKER.js"])()({files:authorFiles,baseline_rows:oldRows,current_rows:rows},fp);
+ const authorities={prior_review:{text:currentFiles["prior/fence3_full_control_review/INDEPENDENT_CONTROL_REVIEW.json"]},prior_readback:{text:reviewFiles["authorities/prior_readback.json"]},author_readback:{text:reviewFiles["authorities/author_readback.json"]},author_handoff:{text:reviewFiles["authorities/author_handoff.json"]}};
+ const own=new Function(reviewFiles["INDEPENDENT_DATA_CHECKER.js"]+";return verifyIndependentFence4;")()({files:currentFiles,current_rows:rows,baseline_rows:oldRows,git,authorities,author_report:author},H);
+ const index=J("INDEPENDENT_DATA_CHECKS.json"),records=[];for(const p of index.parts){if(!same(H.pins(reviewFiles[p.path]),{bytes:p.bytes,sha256:p.sha256,git_blob_sha1:p.git_blob_sha1}))throw Error("Record part binding mismatch");const r=J(p.path);if(r.length!==p.records)throw Error("Record count mismatch");records.push(...r);}
+ const complete={schema:index.schema,status:index.status,check_count:index.check_count,failed:index.failed,records,full_baseline_checker_rerun:index.full_baseline_checker_rerun,actions:index.actions};
+ const exact=same(own,complete)&&same(author,JSON.parse(currentFiles["FENCE4_DATA_CHECKS.json"]))&&same(H.pins(JSON.stringify(complete,null,2)+"\n"),index.logical_full_report);
+ return {schema:1,status:exact&&!own.failed.length&&!author.failed?"PASS_EXACT_CURRENT_REVIEW_REPRODUCTION":"FAILED_CURRENT_REVIEW_REPRODUCTION",independent_records:own.check_count,independent_failed:own.failed,author_records:author.check_count,author_failed:author.failed,full_independent_report_exact:same(own,complete),full_author_report_exact:same(author,JSON.parse(currentFiles["FENCE4_DATA_CHECKS.json"])),logical_record_index_exact:same(H.pins(JSON.stringify(complete,null,2)+"\n"),index.logical_full_report),candidate_execution:0};
+}
