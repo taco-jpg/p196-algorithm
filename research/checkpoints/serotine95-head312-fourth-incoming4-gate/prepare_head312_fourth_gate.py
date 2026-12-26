@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive Head749-only verification with ten restored originals and three new stages."""
+"""Inactive incoming/classification/composition with Width23 and Width25: fifteen originals, six new modules."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -21,10 +21,53 @@ WORKFLOW=".github/workflows/research-serotine95-head312-fourth.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds"
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyOneForwardClassification",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineWidthTwentyOneExclusion",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyThreeForwardCounterexample",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyFiveSeventeenForwardCounterexample",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds.three_step_head749_predecessor_thirds"
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_sixth_support",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_sixth_support",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_sixth_is_one",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_sixth_is_one",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_upper_sixth_pressure",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_upper_sixth_pressure",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_seventh_support",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_seventh_support",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_seventh_is_nine",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_seventh_is_nine",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_eighth_is_nine",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_eighth_is_nine",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_nine_nine_ninth_le_eleven",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_nine_nine_ninth_le_eleven",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_sixteen_tail_predecessor_eighth",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_sixteen_tail_predecessor_eighth",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_width_twenty_one_tenth_exclusion",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_width_twenty_one_tenth_exclusion",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.six_step_head749_seventeen_forces_eleventh_nine",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineNineNineSixthProfile.actual196_head749_seventeen_forces_eleventh_nine",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyOneForwardClassification.width_twenty_one_terminal_middle_cases",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineWidthTwentyOneExclusion.six_step_ninth_prefix_terminal_low_width_ne_twenty_one",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineWidthTwentyOneExclusion.actual196_ninth_prefix_terminal_low_width_ne_twenty_one",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyThreeForwardCounterexample.explicit_numeric_start_realizes_columns",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyThreeForwardCounterexample.explicit_width_twenty_three_forward_window",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyThreeForwardCounterexample.explicit_numeric_first_palindrome_at_ten",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyThreeForwardCounterexample.forward_prefix_and_upper_six_do_not_force_tenth_high",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyFiveSeventeenForwardCounterexample.explicit_numeric_start_realizes_columns",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyFiveSeventeenForwardCounterexample.explicit_width_twenty_five_forward_window",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyFiveSeventeenForwardCounterexample.explicit_numeric_first_palindrome_at_ten",
+ "P196.Actual196NongrowthAdjacency.WidthTwentyFiveSeventeenForwardCounterexample.incoming_seventeen_prefix_does_not_exclude_forward_terminal_low",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.explicit_ancestor_numeral_realizes_columns",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.explicit_six_predecessor_nine_step_window",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.explicit_numeric_first_palindrome_at_sixteen",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.six_predecessors_do_not_exclude_seventeen_forward_terminal",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.residue_zero_ancestor_numeral_realizes_columns",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.residue_zero_six_predecessor_nine_step_window",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.residue_zero_numeric_first_palindrome_at_sixteen",
+ "P196.Actual196NongrowthAdjacency.SixAncestorSeventeenTerminatingWitness.residue_zero_six_predecessors_do_not_exclude_seventeen_forward_terminal"
 ]
 EXPECTED_OLD_MODULES=[
  "P196.Foundations.LychrelDigitSums",
@@ -36,7 +79,12 @@ EXPECTED_OLD_MODULES=[
  "P196.Actual196NongrowthAdjacency.OuterThreeBound",
  "P196.Actual196NongrowthAdjacency.OuterThreeTwelvePriorClockMatrix",
  "P196.Actual196NongrowthAdjacency.Head117FourthIncoming",
- "P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport"
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourThirdSupport",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNinePredecessorThirds",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineFifthPredecessorArithmetic",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineTwoStepHead34LowerBound",
+ "P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary",
+ "P196.Actual196NongrowthAdjacency.OuterSevenFourNineHead34SeventhUpperCuts"
 ]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
@@ -47,19 +95,19 @@ PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
 ADAPTER_SHA="728ba3a199d6aa506a8d4cb83e15c3902930156197f1cac152dfc05f0e00d1dd"
 ADAPTER_BYTES=17907
-TARGET_DESCRIPTOR_SHA="f433c1f82fc4574ed24a1f2d35683396363cb6cfa48079d44136beffe160ab16"
+TARGET_DESCRIPTOR_SHA="88479b48d42a47179a5896dd07cd3dbbf5a72f76a55366fdc15ebf3c56ceb1de"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 19540,
-  "sha256": "f7cc93f480d841e81f48908352d5c38a1a5946f506dfc7326ceae1d76a40b6c6"
+  "bytes": 36921,
+  "sha256": "347a575b23523cdc1dd3577d51e225cbc992b5f95a03660a4d02d676280849b2"
  },
  "LEGACY_IMPORTS.json": {
   "bytes": 68229,
   "sha256": "1786cc7359b8320e16486e4d11d2afd5456e2fcadbaa16645ad654c4dc8c91c8"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 1447,
-  "sha256": "2d72c60151dfd60b9a8dc5aeff0cb04c2129cbbeae4066f1a638ef9b27555e73"
+  "bytes": 47274,
+  "sha256": "76ae836743e65cee31a7fedca98f1b467fcd02880587178283a69ec0dc24db0b"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 26189,
@@ -92,6 +140,22 @@ INPUT_PINS={
  "continuation/HEAD74_COMPOSITE_INTAKE.json": {
   "bytes": 39919,
   "sha256": "3af4533907fb68198d7ba2062261fa1dbd5f3c5b2f777f0e436a073f915c0922"
+ },
+ "WIDTH21_ORIGINAL_INPUTS.json": {
+  "bytes": 2851,
+  "sha256": "560c4fcf863fb836ef2bfdd995a83ad7af02ea9bbb12237b8e73f168658a3f3f"
+ },
+ "CUTS_INTAKE.json": {
+  "bytes": 7184,
+  "sha256": "f46bd5d707d169112048df617ad2b0d26b01efc07c37d1233f617893118ca43c"
+ },
+ "ADDITIONAL_GIT_BINDINGS.json": {
+  "bytes": 40351,
+  "sha256": "d25b919722ea12f4d1f5e506021d8d80c74f8a389f281a7c6f245a03ef656ec6"
+ },
+ "restore_width21_original_inputs.py": {
+  "bytes": 59996,
+  "sha256": "91f0acd768fd02287ecec63e63244b21c4e2922490d9c131b62cca37508fee73"
  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
@@ -144,24 +208,76 @@ CONTROL_FILES=[
  "continuation/HEAD749_ONLY_CONTROL_DELTA.json",
  "continuation/HEAD749_ONLY_FUNCTION_BINDINGS.json",
  "continuation/HEAD749_ONLY_AUTHOR_CHECKS.json",
- "continuation/HEAD749_ONLY_PREPARATION_MANIFEST.json"
+ "continuation/HEAD749_ONLY_PREPARATION_MANIFEST.json",
+ "restore_width21_original_inputs.py",
+ "WIDTH21_ORIGINAL_INPUTS.json",
+ "CUTS_INTAKE.json",
+ "ADDITIONAL_GIT_BINDINGS.json",
+ "reviews/Incoming.NATIVE_REVIEW.json",
+ "reviews/Incoming.ORIGINAL_COMBINED_REVIEW.json",
+ "reviews/Incoming.REVIEW_ORDER_ADAPTER.json",
+ "reviews/Classification.COMBINED_REVIEW.json",
+ "reviews/Composition.COMBINED_REVIEW.json",
+ "reviews/Width23.COMBINED_REVIEW.json",
+ "WIDTH21_NATIVE_CONTROL_DELTA.json",
+ "WIDTH21_NATIVE_FUNCTION_BINDINGS.json",
+ "WIDTH21_NATIVE_AUTHOR_CHECKS.json",
+ "WIDTH21_NATIVE_PREPARATION_MANIFEST.json",
+ "WIDTH21_NATIVE_SOURCE_API_BINDINGS.json",
+ "WIDTH21_NATIVE_READBACK_RECEIPT.json",
+ "reviews/Width25.COMBINED_REVIEW.json",
+ "reviews/Width25.ORIGINAL_COMBINED_REVIEW.json",
+ "reviews/Width25.STATUS_COMPATIBILITY.json",
+ "WIDTH21_FIVE_CONTROL_DELTA.json",
+ "WIDTH21_FIVE_SUPERSESSION.json",
+ "WIDTH21_FIVE_SOURCE_READBACK.json",
+ "reviews/SixAncestorWitness.COMBINED_REVIEW.json",
+ "WIDTH21_SIX_CONTROL_DELTA.json",
+ "WIDTH21_SIX_SUPERSESSION.json",
+ "WIDTH21_SIX_SOURCE_READBACK.json"
 ]
-EXECUTABLE_INPUT_FILES=(
- "prepare_head312_fourth_gate.py","restore_existing_head312_imports.py",
- "research-serotine95-head312-fourth.yml.txt","PROJECT_CLOSURE.json","LEGACY_IMPORTS.json",
- "FULL_TYPE_INVENTORY.json","ORIGINAL_GIT_BINDINGS.json","INTAKE.json",
- "minimal-dependency-closure.json","original92_SHA256SUMS.json",
- "original-foundation-acceptance.json","original-import-cache-manifest.json",
- "original-outer-three-manifest.json","original-r17-control.json","original_provider.py",
- "reviews/Head312.COMBINED_REVIEW.json","reviews/FourthIncoming.source_api_review.json",
- "reviews/Head74.COMBINED_REVIEW.json","reviews/Head749.COMBINED_REVIEW.json",
+EXECUTABLE_INPUT_FILES=[
+ "prepare_head312_fourth_gate.py",
+ "restore_existing_head312_imports.py",
+ "research-serotine95-head312-fourth.yml.txt",
+ "PROJECT_CLOSURE.json",
+ "LEGACY_IMPORTS.json",
+ "FULL_TYPE_INVENTORY.json",
+ "ORIGINAL_GIT_BINDINGS.json",
+ "INTAKE.json",
+ "minimal-dependency-closure.json",
+ "original92_SHA256SUMS.json",
+ "original-foundation-acceptance.json",
+ "original-import-cache-manifest.json",
+ "original-outer-three-manifest.json",
+ "original-r17-control.json",
+ "original_provider.py",
+ "reviews/Head312.COMBINED_REVIEW.json",
+ "reviews/FourthIncoming.source_api_review.json",
+ "reviews/Head74.COMBINED_REVIEW.json",
+ "reviews/Head749.COMBINED_REVIEW.json",
  "continuation/BASE_PROJECT_CLOSURE.json",
  "continuation/ORIGINAL_PROGRESS_BINDING.json",
  "continuation/ORIGINAL_TARGETS.json",
  "continuation/ORIGINAL_CONTINUATION.json",
  "continuation/restore_original_continuation.py",
  "reviews/Head74AuditRepair.COMBINED_REVIEW.json",
- "continuation/HEAD74_COMPOSITE_INTAKE.json")
+ "continuation/HEAD74_COMPOSITE_INTAKE.json",
+ "restore_width21_original_inputs.py",
+ "WIDTH21_ORIGINAL_INPUTS.json",
+ "CUTS_INTAKE.json",
+ "ADDITIONAL_GIT_BINDINGS.json",
+ "reviews/Incoming.NATIVE_REVIEW.json",
+ "reviews/Incoming.ORIGINAL_COMBINED_REVIEW.json",
+ "reviews/Incoming.REVIEW_ORDER_ADAPTER.json",
+ "reviews/Classification.COMBINED_REVIEW.json",
+ "reviews/Composition.COMBINED_REVIEW.json",
+ "reviews/Width23.COMBINED_REVIEW.json",
+ "reviews/Width25.COMBINED_REVIEW.json",
+ "reviews/Width25.ORIGINAL_COMBINED_REVIEW.json",
+ "reviews/Width25.STATUS_COMPATIBILITY.json",
+ "reviews/SixAncestorWitness.COMBINED_REVIEW.json"
+]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
 def sha(data):
@@ -221,21 +337,23 @@ def canonical_json(value):
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-r95-head749-only-composite-context-scope-v1"
+    assert scope["schema"]=="p196-width21-incoming-classification-counterexample-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==1 and scope["new_endpoint_count"]==1
-    assert scope["old_module_count"]==10 and scope["new_native_stages"]==3
+    assert scope["new_module_count"]==6 and scope["new_endpoint_count"]==39
+    assert scope["old_module_count"]==15 and scope["new_native_stages"]==18
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
-    assert scope["mode"]=="standalone-original-composite-context-plus-new-module"
+    assert scope["mode"]=="standalone-original-composite-context-plus-six-new-modules"
     assert scope["partial_object_count"]==0 and scope["old_composite_module_count"]==1
-    assert scope["strict_compilations"]==scope["official_same_object_replays"]==1
-    assert scope["imported_audit_processes"]==1
+    assert scope["strict_compilations"]==scope["official_same_object_replays"]==6
+    assert scope["imported_audit_processes"]==6
     assert scope["phase_schedule"]==[
-        {"module":EXPECTED_MODULES[0],"stages":["compile","replay","audit"]}]
+        {"module":module,"stages":["compile","replay","audit"]} for module in EXPECTED_MODULES]
+    assert scope["additional_original_modules"]==EXPECTED_OLD_MODULES[10:]
+    assert scope["accepted_dependency_native_calls"]==0
     assert scope["original_run_id"]==51812133932
     assert scope["original_head"]=="0bdecf294837b0a0b832667d4cd336b687209385"
     assert scope["composite_audit_run_id"]==51821057275
@@ -243,7 +361,9 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
-        assert scope["status"]=="FROZEN", "BLOCKED: continuation is not frozen"
+        assert scope["status"]=="FROZEN", "BLOCKED: cohort is not frozen"
+        assert scope["additional_original_inputs_ready"] is True, "BLOCKED: original Cuts custody pending"
+        assert scope["cuts_custody_ready"] is True
         assert scope["head74_composite_ready"] is True, "BLOCKED: composite Head74 custody is pending"
         assert scope["original_progress_ready"] is True, "BLOCKED: original byte custody is pending"
         assert json.loads((HERE/"continuation/ORIGINAL_CONTINUATION.json").read_text())["ready"] is True
@@ -269,21 +389,26 @@ def review_bytes(pin):
 def bind_control_review(pin,scope,label):
     raw=review_bytes(pin)
     review=json.loads(raw)
-    assert review["schema"]=="p196-r95-head749-only-composite-control-review-v1"
+    assert review["schema"]=="p196-width21-incoming-classification-counterexample-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==1 and review["new_endpoint_count"]==1
-    assert review["old_module_count"]==10 and review["new_native_stages"]==3
+    assert review["new_module_count"]==6 and review["new_endpoint_count"]==39
+    assert review["old_module_count"]==15 and review["new_native_stages"]==18
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["target_sources_copied_verbatim"] is True
     assert review["head74_composite_acceptance_preserved"] is True
     assert review["original_compile_replay_preserved"] is True
     assert review["accepted_head74_native_calls"]==0
+    assert review["accepted_dependency_native_calls"]==0
+    assert review["additional_original_receipts_preserved"] is True
+    assert review["scalar_authentic_schema_preserved"] is True
+    assert review["cuts_chunk_only_custody_preserved"] is True
     assert review["blockers"]==[]
     expected={
         "controller":"prepare_head312_fourth_gate.py",
         "adapter":"restore_existing_head312_imports.py",
         "continuation_adapter":"continuation/restore_original_continuation.py",
+        "additional_adapter":"restore_width21_original_inputs.py",
         "workflow":"research-serotine95-head312-fourth.yml.txt",
         "project_closure":"PROJECT_CLOSURE.json",
         "original_import_bindings":"LEGACY_IMPORTS.json"}
@@ -296,6 +421,16 @@ def bind_control_review(pin,scope,label):
         assert git("rev-parse",scope["source_commit"]+":"+tracked).decode().strip()==item["git_blob"]
         assert git("show",scope["source_commit"]+":"+tracked)==path.read_bytes()
     put(EVIDENCE/"controls"/("actual-"+label+"-control-review.json"),raw)
+
+
+def width21_adapter():
+    path=HERE/"restore_width21_original_inputs.py"
+    pin=INPUT_PINS["restore_width21_original_inputs.py"]
+    check(path,pin["sha256"],pin["bytes"])
+    module_spec=importlib.util.spec_from_file_location("r140_width21_original_inputs",path)
+    adapter=importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(adapter)
+    return adapter
 
 
 def preflight():
@@ -349,9 +484,9 @@ def preflight():
         bind_control_review(pin,scope,label)
     project=json.loads(PROJECT.read_text())
     legacy=json.loads(LEGACY.read_text())
-    assert project["schema"]=="p196-r95-head749-only-composite-project-closure-v1"
-    assert project["old_module_count"]==10 and project["new_module_count"]==1
-    assert project["new_endpoint_count"]==1 and project["new_native_stages"]==3
+    assert project["schema"]=="p196-width21-incoming-classification-counterexample-project-closure-v1"
+    assert project["old_module_count"]==15 and project["new_module_count"]==6
+    assert project["new_endpoint_count"]==39 and project["new_native_stages"]==18
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -374,6 +509,15 @@ def preflight():
         assert git("rev-parse","HEAD:"+str(path.relative_to(ROOT))).decode().strip()==item["git_blob"]
         if item["sha256"] is not None:
             check(path,item["sha256"],item["bytes"])
+    extra_bindings=json.loads((HERE/"ADDITIONAL_GIT_BINDINGS.json").read_text())
+    assert extra_bindings["schema"]=="p196-width21-additional-original-git-bindings-v1"
+    assert extra_bindings["original_payload_downloads"]==extra_bindings["original_intake_validator_invocations"]==0
+    for item in extra_bindings["grafts"]:
+        path=HERE/relative(item["path"])
+        assert path.is_file() and not path.is_symlink() and path.stat().st_size==item["bytes"]
+        assert git("rev-parse","HEAD:"+str(path.relative_to(ROOT))).decode().strip()==item["git_blob"]
+    specs=width21_adapter().validated_specs(scope)
+    assert [item["expected"]["module"] for item in specs]==EXPECTED_OLD_MODULES[10:]
     for index,target in enumerate(scope["targets"]):
         for role in ("source","audit"):
             path=ROOT/relative(target[role+"_path"])
@@ -572,11 +716,15 @@ def prepare():
         "sha":sha,"check":check,"put":put,"git":git,"module_path":module_path,
         "observed_axioms":observed_axioms,"record":record,"relative":relative,"is_hex":is_hex,
         "allowed":ALLOWED,"flags":FLAGS,"cap":CAP,"budget":BUDGET,"root":ROOT})
-    assert set(additions)==set(EXPECTED_OLD_MODULES[7:])
-    assert set(old)==set(EXPECTED_OLD_MODULES)
-    assert head74["module"]==EXPECTED_OLD_MODULES[-1]
+    assert set(additions)==set(EXPECTED_OLD_MODULES[7:10])
+    assert set(old)==set(EXPECTED_OLD_MODULES[:10])
+    assert head74["module"]==EXPECTED_OLD_MODULES[9]
     assert head74["status"]=="RESTORED_ORIGINAL_COMPOSITE_ACCEPTED_MODULE"
     assert head74["source"]=={"bytes":old[head74["module"]]["source_bytes"],"sha256":old[head74["module"]]["source_sha256"]}
+    width21=width21_adapter()
+    five=width21.restore(HERE,CONTEXT,EVIDENCE,closure,old,scope)
+    assert set(five)==set(EXPECTED_OLD_MODULES[10:])
+    assert set(old)==set(EXPECTED_OLD_MODULES)
     provider=provider_module()
     config={"archives":closure["providers"],"runtime":closure["runtime"]}
     assert set(config["archives"])=={"runtime"}
@@ -606,7 +754,7 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==10 and set(dependencies)==set(EXPECTED_OLD_MODULES)
+        assert len(dependencies)==15 and set(dependencies)==set(EXPECTED_OLD_MODULES)
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
@@ -626,11 +774,14 @@ def prepare():
             "adapter_sha256":ADAPTER_SHA,"original_input_provenance":project["old_modules"],
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":10,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":20,"partial_object_count":0,
+            "old_module_count":15,"old_builds":0,"old_replays":0,"new_tool_builds":0,
+            "source_object_files":30,"partial_object_count":0,
             "original_composite":head74,"old_composite_module_count":1,"partial_source_object_files":0,
             "head74_composite_binding_sha256":digest(HERE/"continuation/HEAD74_COMPOSITE_INTAKE.json"),
             "continuation_adapter_sha256":digest(continuation_path),
+            "width21_additional_adapter_sha256":digest(HERE/"restore_width21_original_inputs.py"),
+            "width21_original_inputs_sha256":digest(HERE/"WIDTH21_ORIGINAL_INPUTS.json"),
+            "cuts_intake_sha256":digest(HERE/"CUTS_INTAKE.json"),
             "original_continuation_sha256":digest(HERE/"continuation/ORIGINAL_CONTINUATION.json"),"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
@@ -669,7 +820,7 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==10 and len(self.bound["dependencies"])==10
+        assert self.bound["old_module_count"]==15 and len(self.bound["dependencies"])==15
         assert self.bound["project_closure_sha256"]==digest(PROJECT)
         assert self.bound["legacy_imports_sha256"]==digest(LEGACY) and self.bound["adapter_sha256"]==ADAPTER_SHA
         self.lean=self.bound["toolchain"]["lean"]["path"]
@@ -683,17 +834,20 @@ class NativeGate:
         assert self.bound["continuation_adapter_sha256"]==digest(HERE/"continuation/restore_original_continuation.py")
         assert self.bound["original_continuation_sha256"]==digest(HERE/"continuation/ORIGINAL_CONTINUATION.json")
         assert self.bound["head74_composite_binding_sha256"]==digest(HERE/"continuation/HEAD74_COMPOSITE_INTAKE.json")
+        assert self.bound["width21_additional_adapter_sha256"]==digest(HERE/"restore_width21_original_inputs.py")
+        assert self.bound["width21_original_inputs_sha256"]==digest(HERE/"WIDTH21_ORIGINAL_INPUTS.json")
+        assert self.bound["cuts_intake_sha256"]==digest(HERE/"CUTS_INTAKE.json")
         self.head74=self.bound["original_composite"]
         assert self.head74["status"]=="RESTORED_ORIGINAL_COMPOSITE_ACCEPTED_MODULE"
-        assert self.head74["module"]==EXPECTED_OLD_MODULES[-1]
-        assert self.head74["object"]==self.bound["dependencies"][EXPECTED_OLD_MODULES[-1]]["object"]
+        assert self.head74["module"]==EXPECTED_OLD_MODULES[9]
+        assert self.head74["object"]==self.bound["dependencies"][EXPECTED_OLD_MODULES[9]]["object"]
         assert self.head74["original_checker_sha256"]==self.bound["toolchain"]["checker"]["sha256"]
         self.produced={}
         self.accepted={}
         self.receipts=[]
         self.started=time.monotonic()
         self.require_integrity()
-        assert not (CONTEXT/module_path(EXPECTED_MODULES[0],".olean")).exists()
+        assert all(not (CONTEXT/module_path(module,".olean")).exists() for module in EXPECTED_MODULES)
 
     def sources(self):
         return {t["module"]:digest(CONTEXT/module_path(t["module"],".lean")) for t in self.scope["targets"]}
@@ -827,48 +981,50 @@ class NativeGate:
         return raw
 
     def execute(self):
-        target=self.scope["targets"][0]
         current_head=git("rev-parse","HEAD").decode().strip()
-        compiled=self.stage(1,"compile",target)
-        compile_axioms=observed_axioms(compiled)
-        assert set(compile_axioms)==set(target["endpoints"])
-        self.stage(1,"replay",target)
-        audited=self.stage(1,"audit",target)
-        audit_axioms=observed_axioms(audited)
-        assert set(audit_axioms)==set(target["endpoints"])
-        assert audit_axioms==compile_axioms
-        module=target["module"]
+        for index,target in enumerate(self.scope["targets"],1):
+            compiled=self.stage(index,"compile",target)
+            compile_axioms=observed_axioms(compiled)
+            assert set(compile_axioms)==set(target["endpoints"])
+            self.stage(index,"replay",target)
+            audited=self.stage(index,"audit",target)
+            audit_axioms=observed_axioms(audited)
+            assert set(audit_axioms)==set(target["endpoints"])
+            assert audit_axioms==compile_axioms
+            module=target["module"]
+            self.require_integrity()
+            accepted={"status":"STANDALONE_ACCEPTED_MODULE","module":module,
+                "source_commit":current_head,"original_source_packet_commit":self.scope["source_commit"],
+                "source_sha256":target["source_sha256"],"source_bytes":target["source_bytes"],
+                "object":self.produced[module],"trace":None,"canonical_replay_key":None,
+                "endpoints":target["endpoints"],"explicit_imported_types":len(target["endpoints"]),
+                "observed_axioms":audit_axioms,"stage_receipts":self.receipts[-3:],
+                "dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
+                "checker":self.bound["toolchain"]["checker"],
+                "old_module_builds":0,"old_module_replays":0,"old_mathematical_credit":0,
+                "canonical_verifier_invoked":False,"ledger_written":False}
+            record("accepted-modules/"+module+".json",accepted)
+            self.accepted[module]=accepted
+            print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        accepted={"status":"STANDALONE_ACCEPTED_MODULE","module":module,
-            "source_commit":current_head,"original_source_packet_commit":self.scope["source_commit"],
-            "source_sha256":target["source_sha256"],"source_bytes":target["source_bytes"],
-            "object":self.produced[module],"trace":None,"canonical_replay_key":None,
-            "endpoints":target["endpoints"],"explicit_imported_types":len(target["endpoints"]),
-            "observed_axioms":audit_axioms,"stage_receipts":self.receipts[-3:],
-            "dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
-            "checker":self.bound["toolchain"]["checker"],
-            "old_module_builds":0,"old_module_replays":0,"old_mathematical_credit":0,
-            "canonical_verifier_invoked":False,"ledger_written":False}
-        record("accepted-modules/"+module+".json",accepted)
-        self.accepted[module]=accepted
-        print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
-        self.require_integrity()
-        assert [x["name"] for x in self.receipts]==["01-compile","01-replay","01-audit"]
-        assert len(self.accepted)==1 and set(self.accepted)==set(EXPECTED_MODULES)
+        assert [x["name"] for x in self.receipts]==[
+            str(index).zfill(2)+"-"+kind for index in range(1,7) for kind in ("compile","replay","audit")]
+        assert len(self.accepted)==6 and set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
         record("accepted-targets.json",{"status":"STANDALONE_ACCEPTED_ALL_TARGETS",
-            "mode":"standalone-original-composite-context-plus-new-module",
+            "mode":"standalone-original-composite-context-plus-six-new-modules",
             "source_commit":current_head,"original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":1,"explicit_imported_types":1,
-            "strict_compilations":1,"official_same_object_replays":1,"imported_audit_processes":1,
-            "native_processes":3,"resumed_original_compile_replay_stages":0,
-            "restored_composite_module_count":1,"old_source_object_files_unchanged":20,
+            "modules":self.accepted,"endpoint_count":39,"explicit_imported_types":39,
+            "strict_compilations":6,"official_same_object_replays":6,"imported_audit_processes":6,
+            "native_processes":18,"resumed_original_compile_replay_stages":0,
+            "restored_composite_module_count":1,"old_source_object_files_unchanged":30,
             "resumed_source_object_files_unchanged":0,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
             "aggregate_wall_seconds":time.monotonic()-self.started})
+
 
 def execute():
     scope=preflight()
@@ -898,7 +1054,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,2):
+    for index in range(1,7):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:
