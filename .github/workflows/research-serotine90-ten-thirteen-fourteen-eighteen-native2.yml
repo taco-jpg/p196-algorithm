@@ -1,0 +1,167 @@
+name: Verify Serotine90 two-source incoming exclusion from retained Foundation
+on:
+  push:
+    branches: [research/serotine90-zero-gap-predecessor-20261224]
+    paths:
+      - .github/workflows/research-serotine90-ten-thirteen-fourteen-eighteen-native2.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-serotine90-native2-retained-foundation-exact
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /AGENTS.md
+            **/AGENTS.md
+            /lean/
+            /tools/
+            /.github/workflows/verify.yml
+            /.github/workflows/research-serotine90-ten-thirteen-fourteen-eighteen-native2.yml
+            /research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/
+      - name: Check every pinned native2 source before any parent intake
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import ast, hashlib, importlib.util, json, os, re
+          from pathlib import Path
+          assert os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+          root = Path.cwd().resolve(strict=True)
+          packet = root / "research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2"
+          pins = {
+              "restore_inputs.py": "c15cbae3b1dbc95309466fcd696602a4510fb7ef",
+              "native2_inputs.py": "c0f5a9d2da44edd9870ff7ff6f27856c2d38fc46",
+              "target_constants.py": "90fd0f14d9ba3c33e09a72c09bbee967da7e2620",
+              "foundation-parent-spec.json": "ea398f4d04597ef5f7d9abfe214d4170cb9e4bfb",
+              "original251-provider.json": "0e4b02b83c47f7a3149b4d3634b195345bfcf21b",
+              "original251-collector-summary.json": "dc7dba80ff745d5ea710f0aa0dd678c0dc1c67ea",
+              "foundation_authority.py": "488fbe8c5ed4a1831020ec8e09a28f41da65ce63",
+              "fetch_foundation_parent.py": "a8cf1efee2fabad79dce4d0be3c103df2d1b275d",
+              "preflight.py": "e27171beb608971276347a723ed286db07f8e8a3",
+              "run_imported_audits.py": "07d3d4f7eaa06026b6b45c9a4aae1b3b0e92a465",
+              "check.py": "868561ac808d6864d63e14953b48f0942bbeb21b",
+              "collect_evidence.py": "bfbe5629d762706a0ac0ca318398bd6de0a22d46",
+              "original255-carrier-spec.json": "b1f1263e587dc68597ef49c48da174d1b42deed4",
+              "original255-provider.json": "b7ca59334081aeaf8755d366d08cf0d2c826c971",
+              "original255-collector-summary.json": "9d4d782afbea8c7c150a6bce153e4d6cee877135",
+              "fetch_original255.py": "a06a853c0efc08b9a97f3786cac9adcb4314afe6",
+              "Registry.json": "764502f9d41f6621a22b6f146e16fc0d7b91c5ff"
+          }
+          for name, expected in pins.items():
+              path = packet / name
+              assert path.is_file() and not path.is_symlink()
+              assert path.resolve(strict=True).relative_to(packet).as_posix() == name
+              raw = path.read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+              assert actual == expected, name
+              if name.endswith(".py"):
+                  ast.parse(raw.decode("utf-8"), filename=name)
+          manifest = json.loads((packet / "candidate-inputs.json").read_text(encoding="utf-8"))
+          assert isinstance(manifest["base_commit"], str) and re.fullmatch("[0-9a-f]{40}", manifest["base_commit"])
+          assert manifest["restorer_source_git_blob"] == pins["restore_inputs.py"]
+          assert manifest["helper_blobs"] == {name: pin for name, pin in pins.items()
+                                              if name not in ("restore_inputs.py", "Registry.json")}
+          loader = importlib.util.spec_from_file_location("native2_workflow_source_gate", packet / "restore_inputs.py")
+          assert loader is not None and loader.loader is not None
+          t = importlib.util.module_from_spec(loader)
+          loader.loader.exec_module(t)
+          assert manifest == t.expected_manifest(pins["restore_inputs.py"], manifest["base_commit"])
+          t.require_application_target_pins()
+          t.require_bound_parent_spec()
+          assert manifest["expected_new_builds"] == manifest["expected_first_replays"] == 2
+          assert manifest["expected_full_endpoints"] == 6 and manifest["expected_explicit_arguments"] == 51
+          assert manifest["expected_retained_products"] == 7 and manifest["expected_final_products"] == 21
+          parent = manifest["current_acquisition_carrier"]["parent"]
+          assert manifest["current_acquisition_carrier"]["original251"]["provider_request_count"] == 0
+          assert manifest["compiler_observation_contract"]["timeout_seconds"] == 30
+          assert parent["artifact"]["id"] == 17915427425
+          assert parent["artifact"]["bytes"] == 1844315770
+          assert parent["artifact"]["sha256"] == "c754aa0af821d5c1295fbba74c82dd461fee88f052a2b90b51b59909f80ff52e"
+          assert parent["source_commit"] == "4e3cffb6b62d92540a233c72f9448bc95f1d2385"
+          assert parent["run_id"] == 51957155062 and parent["job_id"] == 160641962551
+          assert manifest["old_original_provider_acquisitions"] == manifest["separate_capsule_acquisitions"] == 0
+          assert manifest["current_parent_acquisitions"] == 1
+          assert manifest["resource_limits"] == {
+              "restore_wall_seconds": 300, "native_wall_seconds": 1800,
+              "native_cpu_seconds": 1800, "virtual_memory_kib": 8388608,
+              "imported_audit_wall_seconds": 900, "audit_file_wall_seconds": 60,
+              "lean_num_threads": 1}
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+              stream.write("BASE_COMMIT=" + manifest["base_commit"] + "\n")
+          PY
+      - name: Require the exact five-path activation and six full public statements
+        run: python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/preflight.py
+      - name: Install the pinned Lean toolchain manager
+        run: |
+          set -euo pipefail
+          installer="$RUNNER_TEMP/serotine90-native2-elan-init.sh"
+          curl --fail --show-error --location --retry 3 --retry-all-errors --retry-delay 2 --retry-max-time 90 --connect-timeout 15 --max-time 45 --output "$installer" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+          sh "$installer" -y --default-toolchain none
+          test -x "$HOME/.elan/bin/lake"
+          test -x "$HOME/.elan/bin/lean"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Record the exact compiler version and both raw streams before any parent intake
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/restore_inputs.py check_compiler
+      - name: Acquire original255 once and read fifteen exact nested239 members through retained251
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/fetch_original255.py
+      - name: Authenticate original Foundation acceptance and restore seven products with its genuine ledger
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/restore_inputs.py prepare_restore_admit
+      - name: Run unchanged canonical verification for two builds and two FIRST replays
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 1800
+          timeout 1800 python3 -B tools/verify.py --changed "$BASE_COMMIT" --report-json "$RUNNER_TEMP/serotine90-ten-thirteen-fourteen-eighteen-native2-verification.json" 2>&1 | tee "$RUNNER_TEMP/serotine90-ten-thirteen-fourteen-eighteen-native2-verification.log"
+      - name: Check all six full imported statements without writing product objects
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 900
+          timeout 900 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/run_imported_audits.py
+      - name: Freshly reauthenticate original inputs and preserve seven old and twenty-one final products
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/check.py
+      - name: Retain the complete original255 ZIP and all raw compiler and current evidence
+        if: always()
+        run: |
+          ulimit -v 8388608
+          ulimit -t 300
+          timeout 300 python3 -B research/checkpoints/serotine90-zero-gap-predecessor/ten-thirteen-fourteen-eighteen-native2/collect_evidence.py
+      - name: Upload complete original custody and native2 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serotine90-ten-thirteen-fourteen-eighteen-native2-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/serotine90-ten-thirteen-fourteen-eighteen-native2-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
