@@ -92,20 +92,28 @@ match the exact recorded source/input manifest. It does not run Lean or establis
 that an original build, replay or endpoint audit passed.
 
 Public namespace changes and their consumer updates alter existing mathematical
-inputs. The migrated source therefore requires one successful full invocation on
-the exact composed native candidate, followed by validation of its retained
-original FULL report, source seal, runtime, phase/log and provider/artifact
-custody. The current native files and staged tuples must match that original
-seal. Keep the actual checked candidate identity in the report and bind the
-later final staged tree separately. Invoke the separately reviewed retained-evidence
-control through its recorded source and custody binding.
+inputs. Every affected module requires compilation, official kernel replay and
+registered-endpoint axiom audits under its new identity. Complete current coverage
+may be established by one successful full invocation on the exact current inputs,
+or by the unchanged [composition validator](../tools/check_composed_evidence.py)
+accepting a successful full baseline and separately verified, source-bound delta
+reports with `--baseline`, `--extension` and `--include-inputs`. Every current
+module and endpoint must belong to an accepted original execution scope. A changed
+namespace or import cannot inherit an old receipt by a path substitution.
+
+Retain each original report, exact checked candidate, source seal, runtime,
+phase receipts, raw logs and provider/artifact custody. The current native files
+must match the complete input map validated by the canonical composition and
+source-identity consumers. Bind the later final staged tree separately. A composed
+validation is not one full-mode execution of that final tree. Invoke any separately
+reviewed retained-evidence control through its actual source and custody binding.
+Current acceptance remains pending until those original outcomes and the exact
+current coverage are accepted as described in [the verification guide](VERIFICATION.md).
 
 The [parallel published binding](audit/publication_current_binding.json) and
 [its historical navigation](audit/history/navigation_0917.json) remain preserved.
-The unchanged [composition validator](../tools/check_composed_evidence.py)
-continues to validate eligible ordered full-base/changed-source evidence under
-its original source-equality rules. Those historical scopes remain distinct from
-the required full run on changed existing namespace inputs.
+Their historical scopes remain distinct from current acceptance; eligibility for
+composition still requires the validator's unchanged source-equality rules.
 
 The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](archive/VERIFICATION.md) for the
 historical math bundle, respecting its separate memory and verification scope. The [archive owner ledger](audit/archive_current_owners.json) is a dated observation, not permission to launch another compiler: at `2026-12-24 15:35:00 UTC`, all 14 uncovered packages were already running or queued. Refresh exact ownership before launching; never duplicate a live/queued scope or an accepted package.

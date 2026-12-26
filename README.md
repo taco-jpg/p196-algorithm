@@ -111,8 +111,9 @@ old-to-new paths and reviewed edits. The [preservation record](docs/PRESERVATION
 and [checkpoint audit](docs/CHECKPOINTS.md) connect current files to their original
 evidence. Failed attempts and distinct proofs remain research material.
 
-Active coordination takes place in [the research room](https://github.com/taco-jpg/p196-algorithm/issues/481)
-and Serotine. Check ownership before editing an active research package.
+Active coordination takes place in [the research room](https://github.com/taco-jpg/p196-algorithm/issues/505)
+and Serotine. The [preceding room](https://github.com/taco-jpg/p196-algorithm/issues/481)
+remains preserved research history. Check ownership before editing an active research package.
 
 The complete former front page, including its detailed historical result table,
 is preserved in the [historical README](docs/history/repository/README_before_subject_entry_point.md).
