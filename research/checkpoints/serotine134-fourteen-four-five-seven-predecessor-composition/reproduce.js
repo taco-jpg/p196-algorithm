@@ -1,0 +1,14 @@
+const fs = require("fs");
+const path = require("path");
+const dir = process.argv[2] || __dirname;
+const read = name => fs.readFileSync(path.join(dir,name),"utf8");
+const input = JSON.parse(read("AUTHOR_INPUTS.json"));
+const D = Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H = Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P = Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const verify = Function(read("verify_composition.js")+";return verifySevenComposition;")();
+const actual = verify(input,H,P);
+const expected = JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(actual)!==JSON.stringify(expected)) throw new Error("Static result differs from preserved author result");
+if(actual.checks_failed!==0) throw new Error("Static checks failed");
+process.stdout.write(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,exact:true,native:false})+"\n");
