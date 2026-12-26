@@ -1,0 +1,99 @@
+private def readTen (q : Nat → Nat) : Ten := ⟨readNine q, q 9⟩
+
+private theorem ten_ext (p q : Ten)
+    (hh : p.head = q.head) (h9 : p.c9 = q.c9) : p = q := by
+  cases p
+  cases q
+  cases hh
+  cases h9
+  rfl
+
+private theorem lowNext9_actual (q : Nat → Nat) :
+    lowNext9 (readNine q) = carry q 9 := by
+  rfl
+
+private theorem port10_actual (q : Nat → Nat) (L : Nat)
+    (hL : 10 ≤ L) (hs : ∀ i, i < L → q i = q (L - 1 - i)) :
+    port10 (readTen q) (carry q (L - 10)) = carry q (L - 9) := by
+  change (q 9 + carry q (L - 10)) / 10 = carry q (L - 9)
+  symm
+  simpa only [Nat.sub_sub, Nat.sub_zero] using
+    (folded_carry_transition q L 9
+      (Nat.lt_of_lt_of_le (by decide : 9 < 10) hL) hs).2
+
+private theorem gTen_actual (q : Nat → Nat) (L : Nat)
+    (hL : 10 ≤ L) (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc : carry q L = 1) :
+    readTen (nextColumns q L) = gTen (readTen q) (carry q (L - 10)) := by
+  apply ten_ext
+  · change readNine (nextColumns q L) =
+      gNine (readNine q) (port10 (readTen q) (carry q (L - 10)))
+    rw [port10_actual q L hL hs]
+    exact gNine_actual q L (Nat.le_trans (by decide : 9 ≤ 10) hL) hs hc
+  · change nextColumns q L 9 =
+      (q 9 + lowNext9 (readNine q)) % 10 +
+      (q 8 + port10 (readTen q) (carry q (L - 10))) % 10
+    rw [lowNext9_actual, port10_actual q L hL hs]
+    have hd := folded_delay_update q L 8
+      (Nat.lt_of_lt_of_le (by decide : 8 < 10) hL) hs
+    have he := folded_emission_overflow q L 9
+      (Nat.lt_of_lt_of_le (by decide : 9 < 10) hL) hc
+    rw [hd] at he
+    simpa only [Nat.sub_sub, Nat.sub_zero] using he
+
+private theorem ngTen_actual (q : Nat → Nat) (L : Nat)
+    (hL : 10 ≤ L) (hs : ∀ i, i < L → q i = q (L - 1 - i))
+    (hc : carry q L = 0) :
+    readTen (nextColumns q L) = ngTen (readTen q) (carry q (L - 10)) := by
+  apply ten_ext
+  · change readNine (nextColumns q L) =
+      ngNine (readNine q) (port10 (readTen q) (carry q (L - 10)))
+    rw [port10_actual q L hL hs]
+    exact ngNine_actual q L (Nat.le_trans (by decide : 9 ≤ 10) hL) hs hc
+  · change nextColumns q L 9 =
+      (q 9 + lowNext9 (readNine q)) % 10 + (q 9 + carry q (L - 10)) % 10
+    rw [lowNext9_actual]
+    simpa only [Nat.sub_sub, Nat.sub_zero] using
+      folded_emission_no_overflow q L 9
+        (Nat.lt_of_lt_of_le (by decide : 9 < 10) hL) hs hc
+
+private theorem readTen_congr
+    (q r : Nat → Nat) (L : Nat) (hL : 10 ≤ L)
+    (h : ∀ i, i < L → q i = r i) : readTen q = readTen r := by
+  apply ten_ext
+  · exact readNine_congr q r L (Nat.le_trans (by decide : 9 ≤ 10) hL) h
+  · exact h 9 (Nat.lt_of_lt_of_le (by decide : 9 < 10) hL)
+
+private theorem canonical_growing_readTen
+    (n : Nat) (a b : Nat → Nat) (A B : Nat)
+    (ha : Canonical n a A) (hb : Canonical (step n) b B)
+    (hA : 10 ≤ A) (hg : carry (columnSum a A) A = 1) :
+    readTen (columnSum b B) =
+      gTen (readTen (columnSum a A)) (carry (columnSum a A) (A - 10)) := by
+  have haAd : Admissible A (columnSum a A) :=
+    NormalizationBridge.canonical_admissible n a A ha
+  have hnext : Canonical (step n) (extended (columnSum a A) A) (A + 1) :=
+    canonical_next_overflow n a A ha hg
+  have hnextRow : nextColumns (columnSum a A) A =
+      columnSum (extended (columnSum a A) A) (A + 1) := by
+    funext i
+    simp only [nextColumns, hg, Nat.one_ne_zero, if_false]
+  obtain ⟨_hwidth, hcolumns⟩ :=
+    DecimalPrefixObstruction.canonical_columns_agree
+      (step n) (extended (columnSum a A) A) b (A + 1) B hnext hb
+  have hedge : ∀ i, i < A + 1 →
+      nextColumns (columnSum a A) A i = columnSum b B i := by
+    intro i hi
+    rw [hnextRow]
+    exact hcolumns i hi
+  have hread := readTen_congr (nextColumns (columnSum a A) A)
+    (columnSum b B) (A + 1) (Nat.le_trans hA (Nat.le_succ A)) hedge
+  exact hread.symm.trans
+    (gTen_actual (columnSum a A) A hA haAd.2.2.2.1 hg)
+
+private theorem history_ten_widths
+    (F J K L : Nat) (hL : 27 ≤ L)
+    (hJF : J = F + 1) (hKF : K = F + 2) (hLF : L = F + 3) :
+    10 ≤ J ∧ 10 ≤ K := by
+  omega
+

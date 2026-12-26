@@ -1,0 +1,133 @@
+private theorem one_constraint
+    (x y z w aa : Nat)
+    (hx : x < 19) (hy : y < 19) (hz : z < 19) (hw : w < 19)
+    (ha : aa < 2)
+    (hbad : triple (gTen (immediateSeed10 x y z w) aa).head ∈ oneBad) :
+    oneTest (gTen (immediateSeed10 x y z w) aa) = true := by
+  let a := port10 (immediateSeed10 x y z w) aa
+  have ha9 : a < 2 := port10_lt _ aa hw ha
+  have hc := one_certificate ⟨x,hx⟩
+  unfold oneTable at hc
+  have hc := all19_get _ hc y hy
+  have hc := all19_get _ hc z hz
+  have hc := all2_get _ hc a ha9
+  change triple (gNine (immediateSeed x y z) a) ∈ oneBad at hbad
+  have htest : decide (triple (gNine (immediateSeed x y z) a) ∈ oneBad) = true := by
+    simpa only [decide_eq_true_eq] using hbad
+  have hinner : all19 (fun ww => all2 (fun aaa =>
+      !decide (port10 (immediateSeed10 x y z ww) aaa = a) ||
+        oneTest (gTen (immediateSeed10 x y z ww) aaa))) = true := by
+    simpa only [oneCheck, htest, Bool.not_true, Bool.false_or] using hc
+  have hleaf := all19_get _ hinner w hw
+  have hleaf := all2_get _ hleaf aa ha
+  have hp : decide (port10 (immediateSeed10 x y z w) aa = a) = true := by
+    simp only [decide_eq_true_eq]
+    rfl
+  simpa only [hp, Bool.not_true, Bool.false_or] using hleaf
+
+private theorem two_constraint
+    (i : Fin 2) (x y z w aa bb : Nat)
+    (hx : x < 19) (hy : y < 19) (hz : z < 19) (hw : w < 19)
+    (ha : aa < 2) (hb : bb < 2)
+    (hbad : triple (gTen (gTen (grandSeed10 i.val x y z w) aa) bb).head = (0,9,9)) :
+    twoTest (gTen (gTen (grandSeed10 i.val x y z w) aa) bb) = true := by
+  let p := grandSeed10 i.val x y z w
+  let q := gTen p aa
+  let a := port10 p aa
+  let b := port10 q bb
+  have ha9 : a < 2 := port10_lt p aa hw ha
+  have hb9 : b < 2 := port10_lt q bb (gTen_last_lt p aa) hb
+  have hc := two_certificate i ⟨x,hx⟩
+  unfold twoTable at hc
+  have hc := all19_get _ hc y hy
+  have hc := all19_get _ hc z hz
+  have hc := all2_get _ hc a ha9
+  have hc := all2_get _ hc b hb9
+  change triple (gNine (gNine (grandSeed i.val x y z) a) b) = (0,9,9) at hbad
+  have htest : decide (triple (gNine (gNine (grandSeed i.val x y z) a) b) = (0,9,9)) = true := by
+    simpa only [decide_eq_true_eq] using hbad
+  have hinner : all19 (fun ww => all2 (fun aaa => all2 (fun bbb =>
+      let pp := grandSeed10 i.val x y z ww
+      let qq := gTen pp aaa
+      !(decide (port10 pp aaa = a) && decide (port10 qq bbb = b)) ||
+        twoTest (gTen qq bbb)))) = true := by
+    simpa only [twoCheck, htest, Bool.not_true, Bool.false_or] using hc
+  have hleaf := all19_get _ hinner w hw
+  have hleaf := all2_get _ hleaf aa ha
+  have hleaf := all2_get _ hleaf bb hb
+  change (!(decide (port10 p aa = a) && decide (port10 q bb = b)) ||
+    twoTest (gTen q bb)) = true at hleaf
+  have hp : (decide (port10 p aa = a) && decide (port10 q bb = b)) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨rfl,rfl⟩
+  simpa only [hp, Bool.not_true, Bool.false_or] using hleaf
+
+private theorem currentSeed10_eq (p : Ten) (h : Prefix p.head) :
+    p = currentSeed10 p.head.head.c6 p.head.head.c7 p.head.c8 p.c9 := by
+  rcases p with ⟨⟨⟨p0,p1,p2,p3,p4,p5,p6,p7⟩,z⟩,w⟩
+  rcases h with ⟨h0,h1,h2,h3,h4,h5⟩
+  cases h0
+  cases h1
+  cases h2
+  cases h3
+  cases h4
+  cases h5
+  rfl
+
+private theorem future_constraint
+    (p : Ten) (a b c d e f : Fin 2)
+    (hp : Prefix p.head) (hw : p.c9 < 19)
+    (hbad : triple p.head ∈ badFive)
+    (hsmall : SmallTen (futureTen p a.val b.val c.val d.val e.val f.val)) :
+    futureTest p = true := by
+  have hseed := currentSeed10_eq p hp
+  have hsmall' : SmallTen (futureTen
+      (currentSeed10 p.head.head.c6 p.head.head.c7 p.head.c8 p.c9)
+      a.val b.val c.val d.val e.val f.val) := by
+    rw [← hseed]
+    exact hsmall
+  have hc := future_certificate p.head.head.c6 p.head.head.c7 p.head.c8 hbad
+  unfold futureTable at hc
+  have hc := all19_get _ hc p.c9 hw
+  have hc := all2_get _ hc a.val a.isLt
+  have hc := all2_get _ hc b.val b.isLt
+  have hc := all2_get _ hc c.val c.isLt
+  have hc := all2_get _ hc d.val d.isLt
+  have hc := all2_get _ hc e.val e.isLt
+  have hc := all2_get _ hc f.val f.isLt
+  have hs := smallTenTest_of_small _ hsmall'
+  have hout : futureTest
+      (currentSeed10 p.head.head.c6 p.head.head.c7 p.head.c8 p.c9) = true := by
+    simpa only [futureCheck, hs, Bool.not_true, Bool.false_or] using hc
+  rw [← hseed] at hout
+  exact hout
+
+private theorem clash0 (w : Nat) (hi : w = 9 ∨ 15 ≤ w)
+    (hf : 10 ≤ w ∧ w ≤ 12) : False := by omega
+private theorem clash1 (w : Nat) (hi : 5 ≤ w) (hf : w ≤ 4) : False := by omega
+private theorem clash2 (w : Nat) (hi : w ≤ 12) (hf : 15 ≤ w) : False := by omega
+private theorem clash3 (w : Nat) (hi : 4 ≤ w) (hf : w ≤ 1) : False := by omega
+private theorem clash4 (w : Nat) (hi : w ≤ 15) (hf : 17 ≤ w) : False := by omega
+
+private theorem tests_incompatible (x y z w : Nat)
+    (hbad : (x,y,z) ∈ badFive)
+    (hone : (x,y,z) ∈ oneBad → oneTestValues x y z w = true)
+    (htwo : (x,y,z) = (0,9,9) → twoTestValues x y z w = true)
+    (hfuture : futureTestValues x y z w = true) : False := by
+  simp only [badFive, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hbad
+  rcases hbad with ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩ |
+    ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩
+  · exact clash0 w (by simpa [twoTestValues] using htwo rfl)
+      (by simpa [futureTestValues] using hfuture)
+  · exact clash1 w (by simpa [oneTestValues] using hone (by simp [oneBad]))
+      (by simpa [futureTestValues] using hfuture)
+  · exact clash2 w (by simpa [oneTestValues] using hone (by simp [oneBad]))
+      (by simpa [futureTestValues] using hfuture)
+  · exact clash3 w (by simpa [oneTestValues] using hone (by simp [oneBad]))
+      (by simpa [futureTestValues] using hfuture)
+  · exact clash4 w (by simpa [oneTestValues] using hone (by simp [oneBad]))
+      (by simpa [futureTestValues] using hfuture)
+
+private theorem support_table :
+    jointSupport.filter (fun t => decide (t ∉ badFive)) = support71 := by decide
+

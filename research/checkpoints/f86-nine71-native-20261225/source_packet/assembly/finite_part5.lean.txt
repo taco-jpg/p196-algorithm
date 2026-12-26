@@ -1,0 +1,88 @@
+
+private theorem third_not_bad (i : Fin 5) (x y z aa bb cc : Nat)
+    (hx : x < 19) (hy : y < 19) (hz : z < 19)
+    (ha : aa < 2) (hb : bb < 2) (hc9 : cc < 2)
+    (hprefix : Prefix (gNine (gNine (gNine (thirdSeed i.val x y z) aa) bb) cc)) :
+    triple (gNine (gNine (gNine (thirdSeed i.val x y z) aa) bb) cc) ∉ thirdBad := by
+  let p := thirdSeed i.val x y z
+  let q := gNine p aa
+  let r := gNine q bb
+  let a := port p aa
+  let b := port q bb
+  let c := port r cc
+  have ha8 : a < 2 := port_lt p aa hz ha
+  have hb8 : b < 2 := port_lt q bb (gNine_last_lt p aa) hb
+  have hc8 : c < 2 := port_lt r cc (gNine_last_lt q bb) hc9
+  have hc := third_certificate i
+  unfold thirdTable at hc
+  have hc := all19_get _ hc x hx
+  have hc := all19_get _ hc y hy
+  have hc := all2_get _ hc a ha8
+  have hc := all2_get _ hc b hb8
+  have hc := all2_get _ hc c hc8
+  intro hbad
+  have hp := badPair_of_mem thirdBad _ hbad
+  have hpr := prefixTest_of_prefix _ hprefix
+  change badPair thirdBad (gEight (gEight (gEight (predecessor i.val x y) a) b) c) = true at hp
+  change prefixTest (gEight (gEight (gEight (predecessor i.val x y) a) b) c) = true at hpr
+  have hinner : all19 (fun zz => all2 (fun aaa => all2 (fun bbb => all2 (fun ccc =>
+      let pp := thirdSeed i.val x y zz
+      let qq := gNine pp aaa
+      let rr := gNine qq bbb
+      !(decide (port pp aaa = a) && decide (port qq bbb = b) &&
+        decide (port rr ccc = c)) ||
+        decide (triple (gNine rr ccc) ∉ thirdBad))))) = true := by
+    simpa only [thirdCheck, hpr, hp, Bool.true_and, Bool.not_true, Bool.false_or] using hc
+  have hleaf := all19_get _ hinner z hz
+  have hleaf := all2_get _ hleaf aa ha
+  have hleaf := all2_get _ hleaf bb hb
+  have hleaf := all2_get _ hleaf cc hc9
+  have hports :
+      (decide (port p aa = a) && decide (port q bb = b) &&
+        decide (port r cc = c)) = true := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨⟨rfl, rfl⟩, rfl⟩
+  have hnot : triple (gNine r cc) ∉ thirdBad := by
+    simpa only [hports, Bool.not_true, Bool.false_or, decide_eq_true_eq] using hleaf
+  exact hnot hbad
+
+private theorem currentSeed_eq (p : Nine) (h : Prefix p) :
+    p = currentSeed p.head.c6 p.head.c7 p.c8 := by
+  rcases p with ⟨⟨p0,p1,p2,p3,p4,p5,p6,p7⟩,z⟩
+  rcases h with ⟨h0,h1,h2,h3,h4,h5⟩
+  cases h0
+  cases h1
+  cases h2
+  cases h3
+  cases h4
+  cases h5
+  rfl
+
+private theorem future_mem
+    (p : Nine) (a b c d e f : Fin 2)
+    (hp : Prefix p) (hz : p.c8 < 19)
+    (hpair : (p.head.c6,p.head.c7) ∈ pairs)
+    (hsmall : Small (futureModel p a.val b.val c.val d.val e.val f.val)) :
+    triple p ∈ futureSupport := by
+  have hseed := currentSeed_eq p hp
+  have hsmall' : Small (futureModel
+      (currentSeed p.head.c6 p.head.c7 p.c8)
+      a.val b.val c.val d.val e.val f.val) := by
+    rw [← hseed]
+    exact hsmall
+  have hc := future_certificate p.head.c6 p.head.c7 hpair
+  unfold futureTable at hc
+  have hc := all19_get _ hc p.c8 hz
+  have hc := all2_get _ hc a.val a.isLt
+  have hc := all2_get _ hc b.val b.isLt
+  have hc := all2_get _ hc c.val c.isLt
+  have hc := all2_get _ hc d.val d.isLt
+  have hc := all2_get _ hc e.val e.isLt
+  have hc := all2_get _ hc f.val f.isLt
+  have hs := smallTest_of_small _ hsmall'
+  simpa only [futureCheck, hs, Bool.not_true, Bool.false_or, decide_eq_true_eq, triple] using hc
+
+private theorem joint_table :
+    futureSupport.filter (fun t =>
+      decide (t ∉ oneBad ∧ t ∉ twoBad ∧ t ∉ thirdBad)) = jointSupport := by
+  decide

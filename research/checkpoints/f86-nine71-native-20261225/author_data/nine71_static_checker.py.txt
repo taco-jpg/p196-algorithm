@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Author static data checks only. Never imports or invokes candidate code."""
+from pathlib import Path
+import ast, hashlib, json, re, stat
+
+R=Path('/home/agent/audit_nine71_gate_0001')
+P=R/'packet';B=Path('/home/agent/uniform_nine59_gate_0001/packet')
+S=Path('/home/agent/cap_nine71_grouped_source_0001')
+U=Path('/home/agent/audit_u9_source_review_0001')
+checks=[]
+def check(label,value,detail=None):
+    checks.append({'check':label,'passed':bool(value),**({'detail':detail} if detail is not None else {})})
+def raw(n):return (P/n).read_bytes()
+def text(n):return raw(n).decode('utf-8')
+def sha(b):return hashlib.sha256(b).hexdigest()
+def pin(b):return {'bytes':len(b),'sha256':sha(b),'git_blob_sha1':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def unique(pairs):
+    d={}
+    for k,v in pairs:
+        if k in d:raise ValueError('Duplicate JSON key: '+k)
+        d[k]=v
+    return d
+def j(n):return json.loads(raw(n),object_pairs_hook=unique)
+def fj(p):return json.loads(Path(p).read_bytes(),object_pairs_hook=unique)
+def literal_constants(source):
+    result={}
+    for n in ast.parse(source).body:
+        if isinstance(n,ast.Assign) and len(n.targets)==1 and isinstance(n.targets[0],ast.Name):
+            try:result[n.targets[0].id]=ast.literal_eval(n.value)
+            except (ValueError,TypeError):pass
+    return result
+def fun(source,name):
+    nodes=[n for n in ast.walk(ast.parse(source)) if isinstance(n,ast.FunctionDef) and n.name==name]
+    assert len(nodes)==1,(name,len(nodes))
+    n=nodes[0];return '\n'.join(source.splitlines()[n.lineno-1:n.end_lineno])+'\n'
+
+files={x.relative_to(P).as_posix():x for x in P.rglob('*') if x.is_file()}
+rows={n:{'path':n,'mode':'100644',**pin(p.read_bytes())} for n,p in sorted(files.items())}
+pins=j('gate_pins.json');req=j('CONTROL_REVIEW_REQUIREMENTS.json');targets=j('TARGETS.json')['targets']
+for n,p in files.items():
+    check('regular safe path '+n,not p.is_symlink() and p.resolve()==p and stat.S_IMODE(p.stat().st_mode)==0o644 and not n.startswith('/') and '..' not in Path(n).parts)
+    if n.endswith('.json'):
+        try:j(n);ok=True
+        except Exception as e:ok=False;detail=str(e)
+        check('unique-key JSON '+n,ok)
+check('complete current file pins',pins['files']=={n:r['sha256'] for n,r in rows.items() if n!='gate_pins.json'})
+check('disabled only',pins['enabled'] is False and bool(pins['activation_blockers']) and j('INDEPENDENT_CONTROL_REVIEW.json')['status']=='PENDING_INDEPENDENT_CONTROL_REVIEW')
+check('two-field review descriptor',pins['control_review']=={'file':'INDEPENDENT_CONTROL_REVIEW.json','sha256':rows['INDEPENDENT_CONTROL_REVIEW.json']['sha256']})
+for name,excluded in [('SOURCE_MANIFEST.json',{'SOURCE_MANIFEST.json','BODY_BINDINGS.json','INDEPENDENT_CONTROL_REVIEW.json','gate_pins.json'}),('BODY_BINDINGS.json',{'BODY_BINDINGS.json','INDEPENDENT_CONTROL_REVIEW.json','gate_pins.json'})]:
+    d=j(name);expected=[r for n,r in rows.items() if n not in excluded]
+    check(name+' exact current map',d['files']==expected and d['row_count']==len(expected) and set(d['excluded'])==excluded)
+for n in ['run_gate.py','input71.py','input59.py','legacy_intake.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py']:
+    ast.parse(text(n));check('AST parse only '+n,True)
+
+baseline_rows=fj(R/'recovery/baseline_rows.json')
+pres=j('BASELINE_PRESERVATION.json');check('original915 authority count',len(baseline_rows)==len(pres['rows'])==pres['original_count']==915)
+for r in pres['rows']:
+    n=r['original_path'];q=r['current_original_locator'];b=(B/n).read_bytes()
+    check('baseline original bytes '+n,raw(q)==b and pin(b)=={k:r[k] for k in ['bytes','sha256','git_blob_sha1']})
+for r in baseline_rows:
+    check('recovered baseline immutable identity '+r['path'],pin((B/r['path']).read_bytes())=={k:r[k] for k in ['bytes','sha256','git_blob_sha1']})
+old_review=j('prior/actual59_control_review/INDEPENDENT_CONTROL_REVIEW.json')
+check('genuine prior review pin',rows['prior/actual59_control_review/INDEPENDENT_CONTROL_REVIEW.json']['sha256']=='5863ada7c720b991d2c23277954b79239ed44a368efe3597a06fc0587079b87d')
+check('genuine prior controls approval',old_review['status']=='PASS_NINE76_ACTUAL59_SOURCE_CONTROL_REVIEW_INACTIVE' and old_review['approved_scope']=={'accepted_inputs':59,'new_modules':1,'new_endpoints':1,'native_stages':3})
+for path,oldname,newname in [('CONTROLLER_DELTA.json','run_gate.py','run_gate.py'),('INPUT71_DELTA.json','input59.py','input71.py'),('WORKFLOW_DELTA.json','WORKFLOW.yml','WORKFLOW.yml')]:
+    d=j(path);old=(B/oldname).read_text();cur=text(newname);f=old
+    for i,g in enumerate(d['groups']):
+        check(path+' forward count '+str(i),f.count(g['before'])==g['occurrences']);f=f.replace(g['before'],g['after'])
+    check(path+' full forward',f==cur)
+    for i,g in reversed(list(enumerate(d['groups']))):
+        check(path+' inverse count '+str(i),f.count(g['after'])==g['occurrences']);f=f.replace(g['after'],g['before'])
+    check(path+' full inverse',f==old and d['original']==pin(old.encode()) and d['current']==pin(cur.encode()))
+oldpins=fj(B/'gate_pins.json');oldcfg={k:v for k,v in oldpins.items() if k!='files'};cfg={k:v for k,v in pins.items() if k!='files'};forward=dict(oldcfg)
+for row in j('CONFIG_DELTA.json')['non_files_replacements']:
+    check('configuration previous value '+row['key'],(row['key'] in forward)==row['before_present'] and forward.get(row['key'])==row['before'])
+    if row['after_present']:forward[row['key']]=row['after']
+    else:forward.pop(row['key'],None)
+check('full config forward',forward==cfg)
+for row in reversed(j('CONFIG_DELTA.json')['non_files_replacements']):
+    if row['before_present']:forward[row['key']]=row['before']
+    else:forward.pop(row['key'],None)
+check('full config inverse',forward==oldcfg)
+
+c=text('run_gate.py');bc=(B/'run_gate.py').read_text();a=text('input71.py');ba=(B/'input59.py').read_text();cc=literal_constants(c);ac=literal_constants(a)
+scope={'accepted_inputs':59,'new_modules':2,'new_endpoints':2,'native_stages':6}
+check('current exact59/2/2/6',cc['SCOPE']==pins['new_scope']==req['required_fields']['approved_scope']==scope)
+check('all limits unchanged',cc['LIMITS']==pins['limits']==oldpins['limits']==req['required_fields']['approved_limits'])
+check('six code pins exact',req['required_fields']['approved_code_sha256']=={n:rows[n]['sha256'] for n in cc['CODE']} and len(cc['CODE'])==6)
+check('exact targets and ordered six stages',cc['EXACT_TARGETS']==targets==pins['targets'] and cc['STAGE_ORDER']==[[t['module'],s] for t in targets for s in ['compile','official_replay','imported_audit']])
+check('two current module names',[t['module'] for t in targets]==['ThirdGrowthTenthSupport','P196.Actual196NongrowthAdjacency.OuterElevenTenNinthU9Refinement'])
+check('accepted finite76 distinct',ac['SELECTED_FINITE']=='ThirdGrowthNinthSupport' and ac['NEW_FINITE']=='ThirdGrowthTenthSupport')
+check('historical actual76 constant retained',ac['CONSUMER']==literal_constants(ba)['CONSUMER'])
+for n in cc['EXACT_HELPERS']:
+    check('unchanged helper '+n,raw(n)==(B/n).read_bytes() and sha(raw(n))==cc['EXACT_HELPERS'][n])
+check('original adapter kept byte exact',raw('input59.py')==(B/'input59.py').read_bytes())
+for name in ['validate_ninth_admission','validate_original_admission','validate_nine','bind_global56','source_boundary_state','restore_complete']:
+    check('complete accepted function unchanged '+name,fun(a,name)==fun(ba,name))
+for name in ['preservation_state','postcheck','check_boundary','stage']:
+    check('whole native/preservation function unchanged '+name,fun(c,name)==fun(bc,name))
+s=c.index('        def stage(');e=c.index('        need(len(record["targets"])',s);ns=c[s:e].encode()
+check('complete3941 native selected loop exact',len(ns)==3941 and sha(ns)=='38dadde156a2050a9dea3c4527b8eaa490e85edbaf7f425ee761e3887007851f')
+check('all root statuses propagate failure','if any(result[key]["status"] != "passed" for key in ("restored_objects", "original56_objects", "accepted59_sources")):\n            result["status"] = "failed"' in c)
+check('runtime and modes propagate failure','if result["mode_failures"]:\n            result["status"] = "failed"' in c and 'if result["runtime"]["status"] != "passed":\n                result["status"] = "failed"' in c)
+check('complete exact59 source/object counts before native','len(modules) == 59' in a and 'len(global_modules) == 56' in a)
+check('no accepted finite stage target','ThirdGrowthNinthSupport' not in [x[0] for x in cc['STAGE_ORDER']])
+check('original null/mode/runtime metadata unchanged',pins['runtime']==oldpins['runtime'] and raw('runtime_manifest.json')==(B/'runtime_manifest.json').read_bytes())
+
+sr=j('source_reviews/INDEPENDENT_SOURCE_REVIEW.json');sb=j('source_reviews/INDEPENDENT_BINDINGS.json');api=j('PUBLIC_TYPES.json')
+check('genuine source review exact',sha(raw('source_reviews/INDEPENDENT_SOURCE_REVIEW.json'))=='582c67e39f26ae2d68e4c3eba521140740de0b5e1aff7aa4510f024435dbc5e2' and sha(raw('source_reviews/INDEPENDENT_BINDINGS.json'))=='feb0d9d11a70e4f4d5207c595ede1f27d1805092a97ecfada570abee17f67631')
+check('genuine source review current schema',sr['schema']==1 and sr['status']=='PASS_UNCOMPILED' and sr['candidate']['commit']=='7fd5547264a20735b0e813cdad5b5c8188a55f1a' and sr['exact_source_scope']=={'new_modules':2,'endpoints':2})
+check('genuine source decision',sr['decision']['source_review_passed'] is True and sr['decision']['compiled'] is False and sr['decision']['native_accepted'] is False and sr['decision']['blocking_findings_remaining']==[])
+check('genuine792 static review schema',sr['verification']['total_static_checks']==792 and sr['verification']['failed_checks']==0)
+check('retained62/74670 no new evaluation',sr['complete_source_review']['finite_certificate_review']['rows']==62 and sr['complete_source_review']['finite_certificate_review']['independent_fixed_guards']==74670 and sr['complete_source_review']['finite_certificate_review']['violations']==0 and sr['complete_source_review']['finite_certificate_review']['duplicate_finite_evaluation_for_repair'] is False)
+for name,pointer in [('FINITE_DATA_CHECK.json',['baseline_complete_review','finite_data']),('STATIC_CHECKS.json',['baseline_complete_review','static']),('AUDIT_AND_BLOCKER_CHECKS.json',['baseline_complete_review','audit_and_blocker']),('REPAIR_CHECKS.json',['corrected_candidate'])]:
+    v=sb
+    for k in pointer:v=v[k]
+    check('retained data projection exact values '+name,j('retained_source_review/'+name)==v)
+check('exact public type authority',api==sr['complete_source_review']['original_public_context']['public_types'])
+for i,(t,r) in enumerate(zip(targets,sr['endpoints'])):
+    check('source-review endpoint '+t['module'],r['module']==t['module'] and r['endpoint']==t['endpoints'][0])
+    for role in ['source','audit']:
+        b=raw(t[role+'_file']);check('literal '+role+' '+t['module'],pin(b)['bytes']==t[role+'_bytes']==r[role]['bytes'] and sha(b)==t[role+'_sha256']==r[role]['sha256'] and b==(S/r[role]['file']).read_bytes())
+        check('literal imports '+role+' '+t['module'],re.findall(r'^import (\S+)',b.decode(),re.M)==t[role+'_imports'])
+    source=text(t['source_file']);audit=text(t['audit_file']);marker='theorem '+t['endpoints'][0].rsplit('.',1)[1];literal=source.split(marker,1)[1].split(' := by',1)[0];aliteral=re.split(r'(?m)^example\b',audit)[1].split(' :=',1)[0];er=j('ENDPOINTS.json')['endpoints'][i];public=api['finite' if i==0 else 'actual']
+    check('one full declaration/audit '+t['module'],source.count(marker)==1 and len(re.findall(r'(?m)^theorem\s+',source))==1 and len(re.findall(r'(?m)^example\b',audit))==1 and re.findall(r'(?m)^#print axioms\s+(\S+)\s*$',audit)==[t['endpoints'][0]])
+    check('literal full type binding '+t['module'],er['literal_type']==literal and er['audit_literal_type']==aliteral and public['full_type']==marker+literal and public['endpoint']==t['endpoints'][0] and er['literal_type_sha256']==sha(literal.encode()) and er['audit_literal_type_sha256']==sha(aliteral.encode()))
+    if i==0:check('full finite definition expansion',public['literal_audit']==audit and public['audit_expands']==['Prefix','SmallTen','Small','triple','jointSupport','support71'])
+    else:check('exact original17/14 actual type',len(public['original_binders'])==17 and public['original_premise_count']==14 and public['added_premises']==0 and re.sub(r'\s','',literal)==re.sub(r'\s','',aliteral))
+for parent,sub,count in [(U/'packet','nine71_source/original_rejected',68),(S,'nine71_source/grouped_repair',19)]:
+    fs=[p for p in parent.rglob('*') if p.is_file()];check('full source packet count '+sub,len(fs)==count)
+    for p in fs:check('exact retained source body '+sub+'/'+p.relative_to(parent).as_posix(),raw(sub+'/'+p.relative_to(parent).as_posix())==p.read_bytes())
+
+for n in ['accepted_imports.json','SUPPLEMENTAL_INPUTS.json','FINITE_COMPONENT_INPUT.json','COMPLETE_INPUTS59.json']:
+    check('accepted boundary body exact '+n,raw(n)==(B/n).read_bytes())
+spec=j('INPUT_SPEC59.json');closure=j('EXACT_SOURCE_CLOSURE.json');graph=closure['imports'];oldspec=fj(B/'INPUT_SPEC59.json')
+check('all59 accepted rows byte-data exact',spec['inputs']==oldspec['inputs'] and len(spec['inputs'])==59)
+check('all61 graph node bindings',graph=={r['module']:r['imports'] for r in spec['nodes']} and len(graph)==61 and closure['selected_modules']==[t['module'] for t in targets])
+check('old59 graph exact',all(graph[r['module']]==r['imports'] for r in oldspec['nodes'] if r['module'] not in [t['module'] for t in fj(B/'TARGETS.json')['targets']]))
+check('current109 plus8 graph edges',len(closure['project_edges'])==109 and len(closure['standard_edges'])==8 and sorted(closure['project_edges'])==sorted([[n,x] for n,bs in graph.items() for x in bs if x in graph]) and sorted(closure['standard_edges'])==sorted([[n,x] for n,bs in graph.items() for x in bs if x not in graph]))
+seen=set();active=set()
+def visit(n):
+    if n in ['Std','Init']:return
+    assert n in graph and n not in active
+    if n in seen:return
+    active.add(n)
+    for x in graph[n]:visit(x)
+    active.remove(n);seen.add(n)
+visit(targets[-1]['module']);check('all61 nodes reachable acyclic',seen==set(graph))
+check('no pendingactual76 orSixteen in source closure',ac['CONSUMER'] not in graph and ac['HISTORICAL_CONSUMER'] not in graph)
+check('accepted finite76 object identity',pin(raw('finite_component/original/r64-nine76-third-growth-native/objects/ThirdGrowthNinthSupport.olean'))=={'bytes':1091728,'sha256':'c67462ed8a90fa8d65169e39705fc2dc15f2be167728183c00ca77994b366194','git_blob_sha1':'3e72a2b92cc0e9585d79fede99ac337b6abded46'})
+check('finite76 complete original admission exact',sha(raw('finite_component/FINITE_COMPONENT_ADMISSION.json'))=='20a35dadcbe9936b100414ad1ea4b7e29dafda4572a26ff211ceb237ea70dc6a' and sha(raw('finite_component/INDEPENDENT_ACTUAL_REVIEW.json'))=='fbab59a84e1a9d80fe646f6fbabd3688825ce43594db760398a390f88102d04f')
+for prefix in ['finite_component/','original51/','union/','union_review/']:
+    old=[p for p in B.rglob('*') if p.is_file() and p.relative_to(B).as_posix().startswith(prefix)]
+    for p in old:check('unchanged accepted authority '+p.relative_to(B).as_posix(),raw(p.relative_to(B).as_posix())==p.read_bytes())
+
+claim=j('ACTUAL_NATIVE_CLAIM.json');expected=fj('/home/agent/root_nine71_native_claim.json');task=claim['task']
+check('genuine exact f1 snapshot',claim==expected and task['taskId']==cc['TASK']=='p196-r64-nine71-native-59-2-2' and task['fence']==pins['native_task_fence']==1 and task['agentNumber']==64 and task['owner']=='bowen' and task['status']=='active' and task['resultEventId'] is None and task['expiresAt']-task['updatedAt']==900000)
+workflow=text('WORKFLOW.yml');blocks=[];capture=False;lines=[]
+for ln in workflow.splitlines():
+    if ln.strip()=='python3 - <<\'PY\'':capture=True;lines=[];continue
+    if capture and ln.strip()=='PY':blocks.append('\n'.join(x[10:] for x in lines)+'\n');capture=False;continue
+    if capture:lines.append(ln)
+for i,b in enumerate(blocks):ast.parse(b);check('workflow embedded AST only '+str(i),True)
+export=next(b for b in blocks if 'allowed_objects=' in b);wc=literal_constants(export)
+check('only2 new object export paths',wc['allowed_objects']==set(j('OUTPUT_CONTRACT.json')['selected_new_objects']) and len(wc['allowed_objects'])==2)
+check('exact16 raw projection members',wc['text_targets']==j('OUTPUT_CONTRACT.json')['projected_members'] and len(wc['text_targets'])==16)
+check('projection sealed before raw reads',export.index("with zipfile.ZipFile(out,'w'")<export.index("with zipfile.ZipFile(out,'r'") and 'total>16*1024*1024' in export and '24576' in export)
+check('finite sources and objects at correct bare paths','r64-nine71-native/objects/ThirdGrowthTenthSupport.olean' in wc['allowed_objects'] and 'r64-nine71-native/lean/ThirdGrowthTenthSupport.lean' in wc['text_targets'])
+check('fresh exact workflow route',workflow.count('research/f86-nine71-native-20261225')==2 and '.github/workflows/research-f86-nine71-native-20261225.yml' in workflow and 'timeout-minutes: 150' in workflow)
+check('reviewed bootstrap before runtime download',workflow.index(' --check')<workflow.index('gh api repos/'))
+check('workflow full stage setup unchanged modulo delta',len(blocks)==3 and '--check' in workflow and 'python3 "$P196_NINE76_PACKET/run_gate.py"' in workflow)
+check('required current review schema',req['required_status']=='PASS_NINE71_THIRD_GROWTH59_SOURCE_CONTROL_REVIEW_INACTIVE' and req['required_schema']==1 and req['control_review_descriptor_exact_keys']==['file','sha256'])
+check('required exact workflow and handoff',req['required_fields']['approved_workflow_sha256']==rows['WORKFLOW.yml']['sha256'] and req['required_fields']['approved_input_handoff_sha256']==rows['INPUTS59_HANDOFF.json']['sha256'])
+check('operative closure descriptors',pins['closure']==j('INPUTS59_HANDOFF.json')['global_manifest'] and pins['complete_input_boundary']==j('INPUTS59_HANDOFF.json')['complete_boundary'] and j('INPUTS59_HANDOFF.json')['source_closure']['sha256']==rows['EXACT_SOURCE_CLOSURE.json']['sha256'])
+failed=[r for r in checks if not r['passed']]
+result={'schema':1,'status':'AUTHOR_STATIC_PREPARATION_CHECKS_ONLY','independent_approval':False,'candidate_invocations':0,'native_or_helper_execution':0,'finite_evaluation':0,'checks':checks,'check_count':len(checks),'passed':len(checks)-len(failed),'failed':failed,'current_file_count':len(files),'immutable_review_count':len(pins['files'])-1,'complete_current_body_bindings':list(rows.values()),'scope':scope,'current_stage_bytes':len(ns),'current_stage_sha256':sha(ns)}
+(R/'AUTHOR_STATIC_CHECKS.json').write_text(json.dumps(result,indent=2)+'\n')
+print(json.dumps({'count':len(checks),'failed':failed,'files':len(files),'immutable_approvals':len(pins['files'])-1},indent=2))
+raise SystemExit(bool(failed))
