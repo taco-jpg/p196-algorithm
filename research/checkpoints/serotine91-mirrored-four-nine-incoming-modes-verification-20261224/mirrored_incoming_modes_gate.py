@@ -16,7 +16,7 @@ AUDIT_PRINT_NAMES = [["P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineInc
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 FOUNDATION_IDENTITY = {"source_sha256":"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57","object_sha256":"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4","trace_sha256":"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea","accepted_key":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"}
 BRANCH = "research/serotine91-mirrored-four-nine-incoming-modes-verify-20261224"
-SOURCE_AUTHORITIES = {"P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes":{"packet_blob":"05cf7cb287a752ba134a84b113a0b6e4687b1524","review_blob":"e05b62ec00d0594752491f575ea24a1c4228a4a0"}}
+SOURCE_AUTHORITIES = {"P196.Direct196Nongrowth.ElevenFiveFourMirroredFourNineIncomingModes":{"packet_blob":"82d70305babaae9454b036b16a5d435fca950dac","review_blob":"75388b4ab89c9fe716af05ece9cbfa5a9149f04e","original_packet_blob":"05cf7cb287a752ba134a84b113a0b6e4687b1524","original_review_blob":"e05b62ec00d0594752491f575ea24a1c4228a4a0"}}
 GROUPS = ["five_four_mirrored_four_nine_incoming_modes1"]
 SCOPES = ["One new generic SAME-row mirrored incoming-modes endpoint. Preserve the complete actual A-to-E growth relation, four successor-column carry relations, three conditional predecessor modes and every exceptional boundary alternative. Only the exact accepted Foundation is copied; no old compiler or checker stage."]
 

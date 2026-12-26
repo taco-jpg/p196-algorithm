@@ -1,0 +1,3 @@
+# SAME selected U4 successor
+
+The entire immediate mismatch-return conclusion is retained first. The appended earlier U4 arm reuses the original selected witness and its Q-nine prefix. Q_b9 gives b<selected and therefore c=b+1<=selected; the equality remains possible. The retained row6 supplies actual c-entry low010/back001. The preceding E equation gives E_b=3+9*E-back_b and the matching next E-low bit. Existing strict-half room gives c<A, hence c+1<E internally. The Foundation-only full3 core supplies its complete six-row point, five survivors and E alternatives. Q_c9 implies c<selected; Q_c10/11/14 implies c=selected. No new actual caller premise or next-Q cover is introduced.
