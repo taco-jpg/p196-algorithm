@@ -13,9 +13,9 @@
   "inputs": {
     "driver": {
       "path": "research/checkpoints/serotine95-head312-fourth-incoming4-gate/diagnostics/incoming-memory/diagnose_memory.py",
-      "bytes": 22567,
-      "sha256": "b30c36485fbb09c4238ee3f4675742a3ba1652115d3a4fe3b9142bd50b78b1d8",
-      "git_blob": "04574e324ef54db0e0df155cd8862b69db952798"
+      "bytes": 23264,
+      "sha256": "e2269d978c0ec5fc1ee0dde1f734e76879d77f5452c8f128f1fa7feabc08b2b1",
+      "git_blob": "5f67dc8a2973a394cd1c83f6947daaab458d39ea"
     },
     "instrumented_source": {
       "path": "research/checkpoints/serotine95-head312-fourth-incoming4-gate/diagnostics/incoming-memory/Incoming20MemoryDiagnostic.lean.txt",
@@ -32,8 +32,8 @@
     "workflow": {
       "path": "research/checkpoints/serotine95-head312-fourth-incoming4-gate/diagnostics/incoming-memory/workflow.yml.txt",
       "bytes": 2096,
-      "sha256": "5900aeb6941f419b2b3a5c3667246d065b80761b8f4c72dc845a00141a42b275",
-      "git_blob": "19d6c34769cdb725a72cd9e427bccb6f6e7b8196"
+      "sha256": "e1a1370f420ea0c64420203b69828c9f0fa1851b9a5e626dccbf88a185260994",
+      "git_blob": "d4681c96846d3e77553663ea56584d05fb17a9ee"
     }
   },
   "cpu_count": 1,
@@ -60,5 +60,85 @@
     "terminal_log_requests": 1,
     "raw_log_sha256": "9225234f150aca0ed6eec8264c73d30b39422f79cbe30f7aa26f4e1038ac3481",
     "terminal_must_not_be_refetched": true
+  },
+  "signal_and_ancestry_repair": {
+    "schema": "p196-diagnostic-signal-and-ancestry-repair-v1",
+    "blocked_baseline": "f7a4e4801ea31720b00e013ac4318361d3f753cd",
+    "driver": {
+      "before": {
+        "bytes": 22567,
+        "sha256": "b30c36485fbb09c4238ee3f4675742a3ba1652115d3a4fe3b9142bd50b78b1d8",
+        "git_blob": "04574e324ef54db0e0df155cd8862b69db952798"
+      },
+      "after": {
+        "bytes": 23264,
+        "sha256": "e2269d978c0ec5fc1ee0dde1f734e76879d77f5452c8f128f1fa7feabc08b2b1",
+        "git_blob": "5f67dc8a2973a394cd1c83f6947daaab458d39ea"
+      },
+      "patches": [
+        {
+          "label": "signal-state",
+          "offset_utf16": 18561,
+          "before": "    started=time.monotonic();samples=[];last=None;events=[];timed=False;process=None\n",
+          "after": "    started=time.monotonic();samples=[];last=None;events=[];timed=False;interrupted=False;process=None;failure=None;previous={}\n    def kill_group():\n        if process is not None and process.poll() is None:\n            try:os.killpg(process.pid,signal.SIGKILL)\n            except ProcessLookupError:pass\n    def interrupt(signum,frame):\n        nonlocal interrupted\n        interrupted=True;kill_group()\n        raise RuntimeError(\"diagnostic interrupted by signal \"+str(signum))\n"
+        },
+        {
+          "label": "install-signal-handlers",
+          "offset_utf16": 19196,
+          "before": "                start_new_session=True,preexec_fn=_gate.child_limits)\n            while process.poll() is None:\n",
+          "after": "                start_new_session=True,preexec_fn=_gate.child_limits)\n            previous={sig:signal.getsignal(sig) for sig in (signal.SIGTERM,signal.SIGINT)}\n            for sig in previous:signal.signal(sig,interrupt)\n            while process.poll() is None:\n"
+        },
+        {
+          "label": "timeout-child-cleanup",
+          "offset_utf16": 19899,
+          "before": "                    timed=True;os.killpg(process.pid,signal.SIGKILL);break\n",
+          "after": "                    timed=True;kill_group();break\n"
+        },
+        {
+          "label": "preserve-process-exception",
+          "offset_utf16": 19979,
+          "before": "            process.wait()\n    finally:\n",
+          "after": "            process.wait()\n    except BaseException as error:\n        failure=type(error).__name__+\": \"+str(error)\n        raise\n    finally:\n"
+        },
+        {
+          "label": "restore-signal-handlers",
+          "offset_utf16": 20121,
+          "before": "        if process is not None and process.poll() is None:os.killpg(process.pid,signal.SIGKILL);process.wait()\n        final_marker=",
+          "after": "        kill_group()\n        if process is not None:process.wait()\n        for sig,handler in previous.items():signal.signal(sig,handler)\n        final_marker="
+        },
+        {
+          "label": "record-interruption",
+          "offset_utf16": 21115,
+          "before": "            \"timed_out\":timed,\"elapsed_seconds\":time.monotonic()-started,\"last_declaration\":final_marker,\n",
+          "after": "            \"timed_out\":timed,\"interrupted\":interrupted,\"failure\":failure,\"elapsed_seconds\":time.monotonic()-started,\"last_declaration\":final_marker,\n"
+        }
+      ]
+    },
+    "workflow": {
+      "before": {
+        "bytes": 2096,
+        "sha256": "5900aeb6941f419b2b3a5c3667246d065b80761b8f4c72dc845a00141a42b275",
+        "git_blob": "19d6c34769cdb725a72cd9e427bccb6f6e7b8196"
+      },
+      "after": {
+        "bytes": 2096,
+        "sha256": "e1a1370f420ea0c64420203b69828c9f0fa1851b9a5e626dccbf88a185260994",
+        "git_blob": "d4681c96846d3e77553663ea56584d05fb17a9ee"
+      },
+      "before_fragment": "fetch-depth: 2",
+      "after_fragment": "fetch-depth: 8"
+    },
+    "expected_activation_ancestry": [
+      "ACTIVATION_COMMIT",
+      "CURRENT_PREPARED_COMMIT",
+      "f7a4e4801ea31720b00e013ac4318361d3f753cd",
+      "e8c20e06314f8f7f57bef37c2780e56ac5868f1e"
+    ],
+    "ancestry_guards_unchanged": true,
+    "restoration_body_unchanged": true,
+    "proof_instrumentation_unchanged": true,
+    "resource_limits_unchanged": true,
+    "full_forward_inverse": true,
+    "native_calls": 0
   }
 }

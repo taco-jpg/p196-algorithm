@@ -254,11 +254,21 @@ def diagnostic_execute():
     record("diagnostic/started.json",{"head":git("rev-parse","HEAD").decode().strip(),"command":command,"native_process_count":1,
         "source_sha256":digest(source),"cpu_affinity":sorted(os.sched_getaffinity(0)),"memory_limit":CAP,"wall_limit":BUDGET,
         "theorem_acceptance":False,"accepted_proof_reexecutions":0})
-    started=time.monotonic();samples=[];last=None;events=[];timed=False;process=None
+    started=time.monotonic();samples=[];last=None;events=[];timed=False;interrupted=False;process=None;failure=None;previous={}
+    def kill_group():
+        if process is not None and process.poll() is None:
+            try:os.killpg(process.pid,signal.SIGKILL)
+            except ProcessLookupError:pass
+    def interrupt(signum,frame):
+        nonlocal interrupted
+        interrupted=True;kill_group()
+        raise RuntimeError("diagnostic interrupted by signal "+str(signum))
     try:
         with log.open("xb") as stream:
             process=subprocess.Popen(command,cwd=CONTEXT,env=env,stdout=stream,stderr=subprocess.STDOUT,
                 start_new_session=True,preexec_fn=_gate.child_limits)
+            previous={sig:signal.getsignal(sig) for sig in (signal.SIGTERM,signal.SIGINT)}
+            for sig in previous:signal.signal(sig,interrupt)
             while process.poll() is None:
                 elapsed=time.monotonic()-started;marker=MARKER.read_text() if MARKER.exists() else None
                 sample={"seconds":elapsed,"marker":marker,"memory":process_status(process.pid)};samples.append(sample)
@@ -266,11 +276,16 @@ def diagnostic_execute():
                     events.append(sample);last=marker
                     print("R95_INCOMING_DIAGNOSTIC_PROGRESS "+json.dumps(sample),flush=True)
                 if elapsed>=BUDGET:
-                    timed=True;os.killpg(process.pid,signal.SIGKILL);break
+                    timed=True;kill_group();break
                 time.sleep(1)
             process.wait()
+    except BaseException as error:
+        failure=type(error).__name__+": "+str(error)
+        raise
     finally:
-        if process is not None and process.poll() is None:os.killpg(process.pid,signal.SIGKILL);process.wait()
+        kill_group()
+        if process is not None:process.wait()
+        for sig,handler in previous.items():signal.signal(sig,handler)
         final_marker=MARKER.read_text() if MARKER.exists() else None
         if MARKER.exists():put(EVIDENCE/"diagnostic/last-declaration.txt",MARKER.read_bytes())
         source_unchanged=original_sources=={t["module"]:digest(CONTEXT/module_path(t["module"],".lean")) for t in scope["targets"]}
@@ -279,7 +294,7 @@ def diagnostic_execute():
         target_objects_absent=all(not (CONTEXT/module_path(t["module"],".olean")).exists() for t in scope["targets"])
         receipt={"status":"DIAGNOSTIC_COMPILE_FINISHED" if process is not None and process.returncode==0 else "DIAGNOSTIC_COMPILE_FAILED",
             "head":git("rev-parse","HEAD").decode().strip(),"returncode":process.returncode if process else None,
-            "timed_out":timed,"elapsed_seconds":time.monotonic()-started,"last_declaration":final_marker,
+            "timed_out":timed,"interrupted":interrupted,"failure":failure,"elapsed_seconds":time.monotonic()-started,"last_declaration":final_marker,
             "original_sources_unchanged":source_unchanged,"old_objects_unchanged":old_unchanged,
             "original_target_objects_absent":target_objects_absent,"diagnostic_object":file_binding(output) if output.exists() else None,
             "native_process_count":1 if process is not None else 0,"official_replay_count":0,"imported_audit_count":0,
