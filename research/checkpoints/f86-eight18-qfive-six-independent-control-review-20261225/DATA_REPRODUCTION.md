@@ -1,0 +1,5 @@
+# Independent current control DATA reproduction
+
+Use INDEPENDENT_BINDINGS.json to read all283 complete UTF8 current bodies at exact candidate896cec1541721adbfa6d7b9b96d9571581537588. Bind each body to its complete fingerprint and actual Git blob SHA. Read the exact ACTUAL_GIT_METADATA.json referenced there from the inherited progress packet. Evaluate only DATA_HASH_HELPERS.js and INDEPENDENT_DATA_CHECKER.js as pure text/hash/JSON verification. Call verifyRootCurrent(metadata,bodies,whole_current_files,fingerprint). Expected9317 checks, no failures. The hash argument may reuse a fingerprint only for an exactly identical complete body already authenticated.
+
+The author checker is independently reproduced using the exact minimal recipe in current AUTHOR_DATA_INPUT_BINDINGS.json and its original272 selected bodies. Expected8286 checks. AUTHOR_REPRODUCTION.json records the actual ordered result and explicitly qualifies the order difference after7197; the complete unique named predicate record set is identical. Neither checker runs project Python, Lean, controllers, helpers, models, providers or refs.
