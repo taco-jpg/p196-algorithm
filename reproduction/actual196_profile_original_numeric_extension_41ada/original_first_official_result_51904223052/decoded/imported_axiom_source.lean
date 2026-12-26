@@ -1,0 +1,2 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileOriginalNumericExtension
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.CompactNativeWitness.NumericExtension.original_invariant_has_checked_numeric_extension
