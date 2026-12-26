@@ -1,0 +1,9 @@
+# SAME5230 returned-bit composition
+
+The existing draft canonical chain supplies three actual predecessors of a canonical orbit196 row with prefix `[5,2,3,0]`. Its last witness r is at time k−3, width W−1, with growing clock, prefix `[10,4+9*a,6+9*b,3+9*c]`, low cuts `[0,1,a,b,c]`, 和 reflected cuts `[1,a,b,c,e]`. Each bit also has its actual reflected-carry identity.
+
+The accepted ReturnedFourth public endpoint applies to an actual canonical orbit196 row with time at least4 和 width at least5. The new consumer therefore explicitly strengthens the original caller to k≥7 和 W≥6. These inequalities give 4≤k−3 和5≤W−1. The proof passes the exact r canonical witness to that public endpoint, extracts the four existing column equalities from its prefix list, 和 obtains a=0.
+
+The conclusion preserves p, q, r, all three canonical time/width joins, both nongrowing clocks, the growing clock, all forward all-column equalities, 和 every unaffected digit/carry statement. The only selected coefficient becomes zero: r has prefix `[10,4,6+9*b,3+9*c]`, low cuts `[0,1,0,b,c]`, reflected cuts `[1,0,b,c,e]`, 和 an explicit zero identity for the first reflected bit. The proof reuses the supplier exactly; no scalar, clock, or bit-exclusion proof is duplicated.
+
+This result is a draft consumer. Its canonical-chain dependency remains independently unreviewed 和 native pending. The accepted bit supplier's original object is not requested or reexecuted. Native restoration bindings are not prepared here. The complete full1 imported audit is present, but no compilation, official replay, or imported audit execution is claimed. No occurrence or exclusion of the surviving5230 arm, no original source35 caller attachment, 和 no resolution of P196 is inferred. Cases k<7 or W<6 are outside this consumer's statement.
