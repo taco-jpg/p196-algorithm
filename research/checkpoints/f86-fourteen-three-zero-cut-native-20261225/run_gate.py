@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disabled two-target full16/full17 cohort: 54 admitted inputs restore-only; pending genuine current source review is fail-closed."""
+"""Disabled full16/full17 cohort with genuine current source reviews; 54 admitted inputs restore-only and independent current controls still required."""
 import hashlib
 import importlib.util
 import json
@@ -28,8 +28,8 @@ EXACT_TARGETS = [["P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTail
 EXACT_ENDPOINTS = {"P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut":"P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut.growing_nine_mirror_boundary_forces_high_output_cut","P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeZeroCut":"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeZeroCut.actual196_0001000_ten_eight_seventeen_fourteen_three_zero_cut"}
 EXACT_TARGET_IMPORTS = {"P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut":["P196.Foundations.LychrelDigitSums"],"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeZeroCut":["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFifthColumnSupport","P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut"]}
 EXACT_SIGNATURES = {'P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut': {'explicit_arguments': 16, 'proof_premises': 11, 'conclusion_implications': 0, 'explicit_argument_names': ['v', 'q', 'V', 'Q', 's', 'hv', 'hq', 'hvG', 'hWidth', 'hvq', 'hs', 'hsV', 'hHead', 'hPrevious', 'hLow', 'hHigh'], 'source_print_names': ['growing_nine_mirror_boundary_forces_high_output_cut'], 'audit_print_names': ['growing_nine_mirror_boundary_forces_high_output_cut']}, 'P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeZeroCut': {'explicit_arguments': 17, 'proof_premises': 14, 'conclusion_implications': 5, 'explicit_argument_names': ['t', 'ht', 'd', 'L', 'hcan', 'hL', 'hcU', 'hcT', 'hcR', 'hQ', 'hg', 'h0', 'h1', 'h2', 'hpal', 'hQone', 'hUthree'], 'source_print_names': ['actual196_0001000_ten_eight_seventeen_fourteen_three_zero_cut'], 'audit_print_names': ['P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeZeroCut.actual196_0001000_ten_eight_seventeen_fourteen_three_zero_cut']}}
-CURRENT_SOURCE_REVIEW_COMPLETE = False
-EXACT_SOURCE_AUTHORITIES = {}
+CURRENT_SOURCE_REVIEW_COMPLETE = True
+EXACT_SOURCE_AUTHORITIES = {'P196.Actual196NongrowthAdjacency.ZeroGapGrowingNineMirrorTailForcesHighCut': {'review_commit': '51bed36f2cf291672eae2a2e5a7cc9bea2bc8aa2', 'candidate_commit': '71e55aad60f3b8c26dd03ad7d1184a0469f1d754', 'selected_source_commit': '82c2649cc94a021cc34a76c3a9a6e56c414fdda9', 'file': 'source_review/reviews/generic/INDEPENDENT_SOURCE_REVIEW.json', 'mode': '100644', 'bytes': 9302, 'sha256': 'aea5430c8bb824afa8cfe38411109ba2ee51754e5a24209cdccdd7fe1d9e3220', 'git_blob_sha1': '1d1e55d74494756b101dff7c25c0dd59ca565bb2', 'bindings_file': 'source_review/INDEPENDENT_BINDINGS.json', 'bindings_bytes': 95459, 'bindings_sha256': '59d224648505ef0779887f42e2f588ff5c5e7f96263886cb000a149472dcad90', 'bindings_git_blob_sha1': '1013bb2d71070da16023a9352249e8700af797b5', 'exact_source_scope': {'new_modules': 1, 'endpoints': 1}, 'source_file': 'source_current/GenericMirrorTail.lean.txt', 'audit_file': 'source_current/GenericMirrorTailAudit.lean.txt', 'complete_source_type_field': 'complete_source_type', 'complete_literal_audit_type_field': 'complete_literal_audit_type', 'public_telescope_field': 'public_telescope.text', 'public_telescope_delimiter_suffix': ' ', 'original_binders_field': 'original_binders', 'original_premises_field': 'original_premises', 'conclusion_implications_field': 'original_conclusion_implications'}, 'P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeZeroCut': {'review_commit': '51bed36f2cf291672eae2a2e5a7cc9bea2bc8aa2', 'candidate_commit': '71e55aad60f3b8c26dd03ad7d1184a0469f1d754', 'selected_source_commit': '82c2649cc94a021cc34a76c3a9a6e56c414fdda9', 'file': 'source_review/reviews/three_zero_cut/INDEPENDENT_SOURCE_REVIEW.json', 'mode': '100644', 'bytes': 30398, 'sha256': '9b152d6de8835b1cc724dfdd97ba1f090b522fd743b1529e8e7333f50be259da', 'git_blob_sha1': '5408cdb1a44b951fb354cb681acb1964ca848d32', 'bindings_file': 'source_review/INDEPENDENT_BINDINGS.json', 'bindings_bytes': 95459, 'bindings_sha256': '59d224648505ef0779887f42e2f588ff5c5e7f96263886cb000a149472dcad90', 'bindings_git_blob_sha1': '1013bb2d71070da16023a9352249e8700af797b5', 'exact_source_scope': {'new_modules': 1, 'endpoints': 1}, 'source_file': 'source_current/OuterElevenTenEightSeventeenFourteenThreeZeroCut.lean.txt', 'audit_file': 'source_current/FullTypeAudit.lean.txt', 'complete_source_type_field': 'complete_source_type', 'complete_literal_audit_type_field': 'complete_literal_audit_type', 'public_telescope_field': 'public_telescope.text', 'public_telescope_delimiter_suffix': ' ', 'original_binders_field': 'original_binders', 'original_premises_field': 'original_premises', 'conclusion_implications_field': 'original_conclusion_implications'}}
 ADMISSION_COMMIT = 'f2127f41d18ac88a128ac2e1d67f8c4a5ad375d3'
 ADMITTED_SCOPE_TARGETS = ["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFourthColumn","P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFourthColumnPruning","P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFifthColumnSupport"]
 EXACT_ACCEPTED_THREE = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFourthColumn":{"source_bytes":35711,"source_sha256":"14db258ffd0b19a0624b12661eed964146adec38d0af57ff1bfa37c7f3b4f2d2","audit_sha256":"7f40b1458a82331f5f6795075078359745ca72de34aec1cc6f8157c48c7c4a28","object_bytes":4428328,"object_sha256":"e1dbeac37c8f794f8e6fe57c88219d4f72d280b90cc5e85c15dd725f9ac954fe"},"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFourthColumnPruning":{"source_bytes":20326,"source_sha256":"cd23294944f5cbaa3a301a90002dddedc24b47d7d97d75b3a8be30c1c895f4a9","audit_sha256":"01d084ef82ba303d7465e331f61dcdc34dea181993f57d6dc40d941b0ee41720","object_bytes":1159648,"object_sha256":"1f5421762b6fd5cb887c26cc87f1045645e3ea46b00faecd3cd07eb5ba7e07fe"},"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenFifthColumnSupport":{"source_bytes":35935,"source_sha256":"80181fa617107aec798e75da3085a183b3a7bdb1b03073e7e2c1fda22fafc7b7","audit_sha256":"766c6317529d295aed36bf0f8972da80b79152f817675e93e26a843cda488c90","object_bytes":3355496,"object_sha256":"0c0a1cbc84d6b3153d2ae9bd84e62cc3b65cbc10feba33f029aee56527b4dbc8"}}
@@ -348,7 +348,7 @@ def validate_original_authority(packet, pins, helper, restore):
 
 def validate_current_source_boundary(packet, pins, files, targets, helper):
     need(CURRENT_SOURCE_REVIEW_COMPLETE is True,
-         "Current source review is explicitly pending; this author draft cannot launch")
+         "Exact current source review binding required")
     bindings = read_json(packet/"SOURCE_CURRENT_BINDINGS.json")
     need(bindings["source_candidate"] == "82c2649cc94a021cc34a76c3a9a6e56c414fdda9"
          and bindings["source_context"] == "71e55aad60f3b8c26dd03ad7d1184a0469f1d754",
@@ -380,6 +380,49 @@ def validate_current_source_boundary(packet, pins, files, targets, helper):
          "External qualified generic authority or current Foundation-only dependency differs")
 
 
+    review = read_json(packet/"source_review/INDEPENDENT_SOURCE_REVIEW.json")
+    pair_bindings = read_json(packet/"source_review/INDEPENDENT_BINDINGS.json")
+    data = read_json(packet/"source_review/INDEPENDENT_DATA_CHECKS.json")
+    schemas = read_json(packet/"source_review/REVIEW_SCHEMA_CHECKS.json")
+    need(bindings["current_source_review"]["commit"] == "51bed36f2cf291672eae2a2e5a7cc9bea2bc8aa2"
+         and bindings["current_source_review"]["packet_tree"] == "d650cd367c2cbbf13ab55456d2c0d9a0363677c6"
+         and bindings["complete_review_additions"] == 12
+         and len(bindings["files"]) == 33
+         and review["schema"] == pair_bindings["schema"] == data["schema"] == schemas["schema"] == 1
+         and review["status"] == "PASS_UNCOMPILED"
+         and review["exact_source_scope"] == {"new_modules":2,"endpoints":2}
+         and review["candidate"] == pair_bindings["candidate"]
+         and review["candidate"]["commit"] == "71e55aad60f3b8c26dd03ad7d1184a0469f1d754"
+         and review["candidate"]["selected_source_commit"] == "82c2649cc94a021cc34a76c3a9a6e56c414fdda9"
+         and pair_bindings["accepted_records"] == context["accepted_records"]
+         and pair_bindings["selected_graph"] == context["graph"]
+         and pair_bindings["topological_order"] == context["topological_order"]
+         and data["status"] == "PASS_CURRENT54_TWO_SOURCE_DATA_REVIEW_UNCOMPILED"
+         and data["check_count"] == 689 and data["failed"] == 0
+         and len(data["checks"]) == 689
+         and schemas["status"] == "PASS_REVIEW_SCHEMA" and schemas["check_count"] == 20 and schemas["failed"] == 0
+         and review["native_acceptance"] is None,
+         "Genuine current two-source review, accepted provider boundary or complete report differs")
+    expected_context = {
+        "accepted_inputs":54,"new_modules":2,"new_endpoints":2,"full_endpoints":2,
+        "native_stages":6,"total_nodes":56,"project_edges":93,"standard_edges":5,
+        "source_closure_file":"CURRENT_SOURCE_CLOSURE.json",
+        "source_closure":{"bytes":109828,
+            "sha256":"9b78ccff8f014ebe200d7466ae33f40bb5d95b7c52dfa4e31693e6b94d1e8281",
+            "git_blob_sha1":"9661d1d7b03d6a0220fac148865704672ea6a941"}}
+    need(review["current_pair_context"] == expected_context
+         and {r["file"]:r["sha256"] for r in review["per_target_reviews"]} ==
+              {a["file"].removeprefix("source_review/"):a["sha256"] for a in EXACT_SOURCE_AUTHORITIES.values()},
+         "Current full16/full17 pair context or per-target genuine review map differs")
+    for folder,key in (("source_current/","current_source_bodies"),("source_context/","current_context_bodies")):
+        expected = {r["current_path"].removeprefix(folder):
+            {"path":r["current_path"].removeprefix(folder),
+             **{k:r[k] for k in ("mode","bytes","sha256","git_blob_sha1")}}
+            for r in bindings["files"] if r["current_path"].startswith(folder)}
+        need({r["path"]:r for r in pair_bindings[key]} == expected,
+             "Genuine review complete source/context body bindings differ")
+
+
 def preflight(packet, pins):
     need(pins.get("schema") == SCHEMA and pins.get("enabled") is True
          and pins.get("toolchain") == "leanprover/lean4:v4.19.0"
@@ -391,7 +434,7 @@ def preflight(packet, pins):
          and os.environ.get("GITHUB_EVENT_NAME") == "push"
          and os.environ.get("GITHUB_RUN_ATTEMPT") == "1"
          and os.environ.get("GITHUB_REF") == "refs/heads/"+BRANCH,"Exact first owned push attempt required")
-    need(CURRENT_SOURCE_REVIEW_COMPLETE is True, "Current source review is pending; draft cannot execute")
+    need(CURRENT_SOURCE_REVIEW_COMPLETE is True, "Current genuine source review binding is required")
     files = pins["files"]
     required = set(CODE) | {
         "WORKFLOW.yml","ACTUAL_NATIVE_CLAIM.json","accepted_imports.json","runtime_manifest.json",
@@ -470,9 +513,59 @@ def preflight(packet, pins):
         source_type = source_text.split(marker,1)[1].split(" := by",1)[0]
         audit_type = audit_text.split("\nexample",1)[1].split(" :=",1)[0]
         signature = EXACT_SIGNATURES[name]
-        # No generic approval is synthesized from an unrelated original18 consumer.
-        # This block is completed against the actual current review schema before final freeze.
-        need(False, "Pending actual current source-review binding; author work product remains disabled")
+        authority = EXACT_SOURCE_AUTHORITIES[name]
+        source_review = read_json(packet/relative(authority["file"]))
+        pair_bindings = read_json(packet/relative(authority["bindings_file"]))
+        for field in ("file","bindings_file"):
+            path = packet/relative(authority[field])
+            prefix = "" if field == "file" else "bindings_"
+            raw = path.read_bytes()
+            need(regular(path) and len(raw) == authority[prefix+"bytes"]
+                 and digest(path) == authority[prefix+"sha256"]
+                 and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == authority[prefix+"git_blob_sha1"],
+                 "Whole genuine current source review or bindings differ")
+        need(source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+             and source_review["candidate"] == pair_bindings["candidate"]
+             and source_review["candidate"]["commit"] == authority["candidate_commit"]
+             and source_review["candidate"]["selected_source_commit"] == authority["selected_source_commit"]
+             and source_review["module"] == name and source_review["endpoint"] == EXACT_ENDPOINTS[name]
+             and source_review["exact_source_scope"] == {"new_modules":1,"endpoints":1}
+             and source_review["complete_source_type"] == source_review["full_type"] == source_type
+             and source_review["complete_literal_audit_type"] == source_review["full_literal_type"] == audit_type
+             and source_review["public_telescope"] == {
+                 "original_binders":signature["explicit_arguments"],
+                 "original_premises":signature["proof_premises"],
+                 "conclusion_implications":signature["conclusion_implications"],
+                 "text":endpoint["public_telescope"]+" "}
+             and source_review["original_binders"] == signature["explicit_arguments"]
+             and source_review["original_premises"] == signature["proof_premises"]
+             and source_review["original_conclusion_implications"] == signature["conclusion_implications"]
+             and source_review["source_imports"] == target["source_imports"]
+             and source_review["audit_imports"] == target["audit_imports"]
+             and source_review["static_verification"]["check_count"] == 689
+             and source_review["static_verification"]["failed"] == 0
+             and source_review["static_verification"]["exact_native_scope_approved"] is False
+             and source_review["native_acceptance"] is source_review["new_object"] is None,
+             "Actual per-target full16/full17 source-review schema or complete public contract differs")
+        for role in ("source","audit"):
+            actual = source_review[role]
+            raw = (packet/target[role+"_file"]).read_bytes()
+            need(actual == {"file":Path(target[role+"_file"]).name,
+                 "bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                 "git_blob_sha1":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                 "mode":"100644","selected_commit":authority["selected_source_commit"]},
+                 "Genuine current source/audit identity does not match selected bytes")
+        qualification = source_review["qualifications"]
+        need(qualification["prior_combined_generic_review"]["blob"] == "27edb8612aa9e6896ab2b0ec86d7556f6573decf"
+             and qualification["prior_combined_generic_review"]["status"] == "PASS_SOURCE_REVIEW_WITH_KNOWN_FAILED_IMPORTED_DEPENDENCY"
+             and qualification["prior_combined_generic_review"]["not_relabelled"] is True
+             and qualification["generic_execution_ownership"] == {
+                 "historical_owner":179,"delegation_event":9935,"current_delegated_owner":64,
+                 "new_execution_observed_by_review":False}
+             and qualification["accepted_dependency_evidence"]["three_original_admission"] == ADMISSION_COMMIT
+             and qualification["accepted_dependency_evidence"]["accepted_count"] == 54
+             and qualification["compiler_not_run"] is True,
+             "Genuine source review ownership or historical qualification differs")
         need(endpoint["source_sha256"] == target["source_sha256"] and endpoint["audit_sha256"] == target["audit_sha256"]
              and endpoint["literal_type"] == source_type
              and endpoint["full_declaration"] == marker+source_type
