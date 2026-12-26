@@ -1,0 +1,86 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFPhysical
+import P196.Direct196Overflow.AZeroJ4ElevenAPOneOriginalThreeRows
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Original-history attachment of the complete ElevenZeroF successor.
+The existing width-dominance proof is reused unchanged. Current P fit
+supplies the exact P/L width gap. The original final carry and palindrome
+supply binary D at the derived in-range successor. Both complete families
+and one further full column of room are retained on the same history.
+-/
+namespace Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFOriginal
+open Lychrel196 DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroNineBranchActualHistory
+open Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFContinuation
+open Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFPhysical
+set_option autoImplicit false
+set_option Elab.async false
+
+private abbrev prior_history_p_width_dominates :
+    ∀ (L r : Nat) (hr : 1≤r) (h11 : r<11),
+    historyWidth L 1≤historyWidth L r := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4ElevenAPOneOriginalThreeRows
+        `Direct196Overflow.AZeroJ4ElevenAPOneOriginalThreeRows.history_p_width_dominates
+      return Lean.mkConst privateName
+
+theorem selected_history_p_one_eleven_zero_f_successor_rows
+    (t L j : Nat) (rows : Nat → Nat → Nat)
+    (hcan : HistoryCanonical t L rows)
+    (hcols : HistoryMaps L rows)
+    (hc : carry (columnSum (rows 10) L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hfitP : j<historyWidth L 1)
+    (hrow : POneNextElevenZeroF (fun r => actualState (historyWidth L r) (historyColumns L rows r) j) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => historyColumns L rows r j)) :
+    ((POneNextElevenZeroF (fun r => actualState (historyWidth L r) (historyColumns L rows r) j) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => historyColumns L rows r j) ∧
+        ElevenZeroFUpperNext (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1)) ∧
+        ((historyColumns L rows 10 (j+1)=0 ∨ historyColumns L rows 10 (j+1)=11) →
+          PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1)) ∧ (ElevenZeroFNextZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1)) ∨
+         ElevenZeroFNextEleven (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1))))) ∧
+      (∀ r, 1≤r → r<11 → j+1<historyWidth L r) ∧
+      (historyWidth L 2=historyWidth L 1+1 → j+2<historyWidth L 1)) ∧
+    (∀ r, 1≤r → r<11 → j+2<historyWidth L r) ∧
+    PNineLowerRows (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1)) ∧ (ElevenZeroFNextZero (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1)) ∨
+         ElevenZeroFNextEleven (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+1)) (fun r => actualState (historyWidth L r) (historyColumns L rows r) (j+2)) (fun r => historyColumns L rows r (j+1))) := by
+  have ha : ∀ r, r<11 →
+      Admissible (historyWidth L r) (historyColumns L rows r) := by
+    intro r hr
+    exact _root_.NormalizationBridge.canonical_admissible _ _ _ (hcan r hr)
+  have hwidth : ∀ r, 1≤r → r<11 →
+      historyWidth L 1≤historyWidth L r := by
+    intro r hr h11
+    exact
+      prior_history_p_width_dominates
+        L r hr h11
+  have hgap : historyWidth L 2=historyWidth L 1+1 := by
+    change L-2=(L-3)+1
+    have hp : j<L-3 := hfitP
+    omega
+  have retained := physical_p_one_eleven_zero_f_successor_rows
+    (historyWidth L) (historyColumns L rows) j ha hcols hfitP hwidth hrow
+  have futureP : j+2<historyWidth L 1 := retained.2.2 hgap
+  have futureFit : ∀ r, 1≤r → r<11 → j+2<historyWidth L r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le futureP (hwidth r hr h11)
+  have hd : Canonical (orbit 196 t) (rows 10) L := hcan 10 (by decide)
+  have hpalStep : Palindrome (step (value (rows 10) L)) := by
+    rw [hd.2.2.2]
+    exact hpal
+  have hbinary : ∀ i, i<L →
+      columnSum (rows 10) L i=0 ∨ columnSum (rows 10) L i=11 :=
+    ((DecimalDigits.step_palindrome_iff_overflow (rows 10) L hd.1
+      hd.2.1 hd.2.2.1 hc).mp hpalStep).2
+  have jD : j+1<historyWidth L 10 :=
+    retained.2.1 10 (by decide) (by decide)
+  have terminal : historyColumns L rows 10 (j+1)=0 ∨
+      historyColumns L rows 10 (j+1)=11 := hbinary (j+1) jD
+  have rowsNext := retained.1.2.2 terminal
+  exact ⟨retained,futureFit,rowsNext.1,rowsNext.2⟩
+
+end Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFOriginal
