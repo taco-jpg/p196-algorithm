@@ -1,0 +1,382 @@
+import P196.Direct196Overflow.AZeroJ4UpperReflection
+import P196.Direct196Overflow.AZeroJ4FirstSixteenUpper
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Retain the SAME first-Sixteen witness and transport all actual P..D states.
+The lower rows align at different reflected offsets. Complete lowerZero
+returns three positions after the reflected H16 when two old Zero columns
+are available. Earlier qualifying entries do not by themselves prove descent.
+-/
+namespace Direct196Overflow.AZeroJ4FirstSixteenReflectedRun
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4ZeroFLowerRun
+open Direct196Overflow.AZeroJ4UpperModEleven
+open Direct196Overflow.AZeroJ4FirstSixteenUpper
+open Direct196Overflow.AZeroJ4UpperReflection
+set_option autoImplicit false
+set_option Elab.async false
+
+def ReflectedSixteenTerminal
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (k : Nat) : Prop :=
+  let r := W 1-k
+  (∀ a, 1≤a → a<11 →
+    actualState (W a) (q a) (W a-k)=
+      ⟨(actualState (W a) (q a) k).overflow,
+        (actualState (W a) (q a) k).high,(actualState (W a) (q a) k).low,
+        if carry (q a) (W a)=0 then -1 else Int.ofNat (output (q a) k),true⟩) ∧
+  actualState (W 1) (q 1) r=
+    ⟨1,(actualState (W 1) (q 1) k).high,
+      (actualState (W 1) (q 1) k).low,Int.ofNat (output (q 1) k),true⟩ ∧
+  (∀ a, 2≤a → a<6 →
+    actualState (W a) (q a) (r+1)=
+      ⟨0,(actualState (W a) (q a) k).high,
+        (actualState (W a) (q a) k).low,-1,true⟩) ∧
+  actualState (W 6) (q 6) (r+1)=⟨1,1,1,7,true⟩ ∧
+  actualState (W 7) (q 7) (r+2)=⟨0,0,0,-1,true⟩ ∧
+  actualState (W 8) (q 8) (r+2)=⟨1,1,0,4,true⟩ ∧
+  actualState (W 9) (q 9) (r+3)=⟨0,0,0,-1,true⟩ ∧
+  q 6 r=16 ∧
+  (upperScore (fun a => actualState (W a) (q a) r)%11=5 ∨
+    upperScore (fun a => actualState (W a) (q a) r)%11=7)
+
+def ReflectedZeroEntry
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (v : Nat) : Prop :=
+  let w := W 1-v+1
+  (∀ a, 1≤a → a<11 → w<W a) ∧
+  UpperGrowth (fun a => actualState (W a) (q a) w) ∧
+  UpperResidue (fun a => actualState (W a) (q a) w) ∧
+  ZeroFLowerProfile (fun a => actualState (W a) (q a) w) ∧
+  actualState (W 6) (q 6) w=⟨1,1,1,0,true⟩ ∧
+  actualState (W 7) (q 7) w=⟨0,0,0,-1,true⟩ ∧
+  actualState (W 8) (q 8) w=⟨1,0,0,0,true⟩ ∧
+  actualState (W 9) (q 9) w=⟨0,0,0,-1,true⟩ ∧
+  actualState (W 1) (q 1) w=
+    ⟨1,(actualState (W 1) (q 1) (v-1)).high,
+      (actualState (W 1) (q 1) (v-1)).low,Int.ofNat (output (q 1) (v-1)),true⟩ ∧
+  (∀ a, 2≤a → a<6 →
+    actualState (W a) (q a) w=
+      ⟨0,(actualState (W a) (q a) v).high,
+        (actualState (W a) (q a) v).low,-1,true⟩)
+
+def UpperTrackedFirstSixteenReflectedRun
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=
+  ∃ k, i≤k ∧ k<W 1 ∧ k<W 6 ∧
+    (∀ j, i≤j → j<k →
+      ZeroFLowerProfile (fun r => actualState (W r) (q r) j) ∧
+      PNineLowerZero (fun r => actualState (W r) (q r) j)
+        (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) ∧
+    ZeroFLowerProfile (fun r => actualState (W r) (q r) k) ∧
+    PNineLowerSixteen (fun r => actualState (W r) (q r) k)
+      (fun r => actualState (W r) (q r) (k+1)) (fun r => q r k) ∧
+    (∀ j, i≤j → j≤k →
+      UpperGrowth (fun r => actualState (W r) (q r) j) ∧
+      UpperResidue (fun r => actualState (W r) (q r) j)) ∧
+    (∀ r, 1≤r → r<11 → k<W r) ∧
+    (∀ r, 2≤r → r<11 → k+1<W r) ∧
+    ReflectedSixteenTerminal W q k ∧
+    (∀ c, W 1=2*c → k<c ∨ c<i) ∧
+    (∀ v, i≤v → v+2≤k → ReflectedZeroEntry W q v) ∧
+    (∀ c, W 1=2*c → c<i → i+2≤k →
+      W 1-k+3<i ∧ ReflectedZeroEntry W q (k-2))
+
+theorem physical_first_sixteen_reflected_run
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)
+    (ha : ∀ a, a<11 → Admissible (W a) (q a))
+    (hcols : ∀ a, a<10 → ∀ j, j<W (a+1) →
+      q (a+1) j=nextColumns (q a) (W a) j)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ a, 2≤a → a≤6 → W a=W 6)
+    (hG : W 7=W 6+1) (hF : W 8=W 7) (hE : W 9=W 7+1)
+    (hmin : ∀ a, 1≤a → a<11 → W 1≤W a)
+    (htracked : UpperTrackedFirstSixteen W q i) :
+    UpperTrackedFirstSixteen W q i ∧ UpperTrackedFirstSixteenReflectedRun W q i := by
+  refine ⟨htracked,?_⟩
+  obtain ⟨k,hik,hkP,hkH,hzeroPrefix,hprofile,hSixteen,htrack,hfit,hnextFit⟩ := htracked
+  let s := fun j a => actualState (W a) (q a) j
+  let r := W 1-k
+  have current := htrack k hik (Nat.le_refl k)
+  have growth : ∀ j, UpperGrowth (s j) := by
+    intro j
+    simpa only [s,UpperGrowth,actualState] using current.1
+  have hP : carry (q 1) (W 1)=1 := current.1.1
+  have sameUpper : ∀ a, 2≤a → a<6 → W a=W 6 := by
+    intro a ha' h6
+    exact hsame a ha' (by omega)
+  have ng : ∀ a, 2≤a → a<6 → carry (q a) (W a)=0 := by
+    intro a ha' h6
+    have cases : a=2 ∨ a=3 ∨ a=4 ∨ a=5 := by omega
+    rcases cases with rfl | rfl | rfl | rfl
+    · exact current.1.2.1
+    · exact current.1.2.2.1
+    · exact current.1.2.2.2.1
+    · exact current.1.2.2.2.2
+  have profileAt : ∀ j, i≤j → j≤k → ZeroFLowerProfile (s j) := by
+    intro j hij hjk
+    by_cases atExit : j=k
+    · simpa only [atExit] using hprofile
+    · exact (hzeroPrefix j hij (by omega)).1
+  have positiveEntry : 0<i := by
+    by_cases atZero : i=0
+    · have low : carry (q 6) i=1 :=
+        (profileAt i (Nat.le_refl i) hik).1.2.1
+      rw [atZero] at low
+      change (0 : Nat)=1 at low
+      omega
+    · omega
+  have positiveExit : 0<k := by omega
+  have reflectedInside : r<W 1 := by
+    dsimp [r]
+    omega
+  have scoreStep : ∀ j, j<W 1 →
+      (upperScore (s j)+upperScore (s (j+1)))%11=q 6 j%11 := by
+    intro j hj
+    have currentFit : ∀ a, 1≤a → a<11 → j<W a := by
+      intro a ha' h11
+      exact Nat.lt_of_lt_of_le hj (hmin a ha' h11)
+    have ht : ∀ a, 1≤a → a<6 →
+        Transition (s j a) (q a j) (s (j+1) a) := by
+      intro a ha' h6
+      exact actual_transition_full (W a) (q a) (ha a (by omega))
+        j (currentFit a ha' (by omega))
+    have he : ∀ a, 1≤a → a<6 →
+        emit (s j a) (q a j) (s (j+1) a).high=q (a+1) j := by
+      intro a ha' h6
+      exact (actual_emit_full (W a) (q a) (ha a (by omega))
+        j (currentFit a ha' (by omega))).trans
+          (hcols a (by omega) j
+            (currentFit (a+1) (by omega) (by omega))).symm
+    exact (upper_score_column (s j) (s (j+1)) (fun a => q a j)
+      (growth j) ht he).2
+  have evenBarrier : ∀ c, W 1=2*c → k<c ∨ c<i := by
+    intro c hc
+    by_cases belowCentre : k<c
+    · exact Or.inl belowCentre
+    · by_cases beforeEntry : c<i
+      · exact Or.inr beforeEntry
+      · have hic : i≤c := by omega
+        have hck : c≤k := by omega
+        have hcf : c<W 1 := by omega
+        have equalScore := physical_upper_reflected_score W q c
+          (ha 1 (by decide)) hgap sameUpper hP (by omega) (by omega)
+        have centreIndex : W 1-c+1=c+1 := by omega
+        rw [centreIndex] at equalScore
+        change upperScore (s c)%11=upperScore (s (c+1))%11 at equalScore
+        have residue := (htrack c hic hck).2
+        change upperScore (s c)%11=0 ∨ upperScore (s c)%11=9 at residue
+        have step := scoreStep c hcf
+        by_cases atExit : c=k
+        · have sixteen : q 6 c=16 := by simpa only [atExit] using hSixteen.2.1
+          rw [sixteen] at step
+          rcases residue with zero | nine <;> omega
+        · have nine : q 6 c=9 := (hzeroPrefix c hic (by omega)).2.2.1
+          rw [nine] at step
+          rcases residue with zero | nine <;> omega
+  have reflectedInput : q 6 r=16 := by
+    have symmetry := (ha 6 (by decide)).2.2.2.1 k hkH
+    have index : W 6-1-k=r := by
+      dsimp [r]
+      omega
+    rw [index] at symmetry
+    exact symmetry.symm.trans hSixteen.2.1
+  have reflectedScore : upperScore (s r)%11=5 ∨ upperScore (s r)%11=7 := by
+    have reflected := physical_upper_reflected_score W q k
+      (ha 1 (by decide)) hgap sameUpper hP positiveExit (by omega)
+    change upperScore (s k)%11=upperScore (s (r+1))%11 at reflected
+    have step := scoreStep r reflectedInside
+    rw [reflectedInput] at step
+    have residue := current.2
+    change upperScore (s k)%11=0 ∨ upperScore (s k)%11=9 at residue
+    rcases residue with zero | nine
+    · exact Or.inl (by omega)
+    · exact Or.inr (by omega)
+  have allTerminal : ∀ a, 1≤a → a<11 →
+      actualState (W a) (q a) (W a-k)=
+        ⟨(s k a).overflow,(s k a).high,(s k a).low,
+          if carry (q a) (W a)=0 then -1 else Int.ofNat (output (q a) k),true⟩ := by
+    intro a ha' h11
+    exact actual_reflected_state (W a) (q a) k (hfit a ha' h11)
+  have pMirror : s r 1=
+      ⟨1,(s k 1).high,(s k 1).low,Int.ofNat (output (q 1) k),true⟩ := by
+    have raw := allTerminal 1 (by decide) (by decide)
+    have grown : (s k 1).overflow=1 := current.1.1
+    simpa only [grown,hP,Nat.one_ne_zero,if_false] using raw
+  have upperMirror : ∀ a, 2≤a → a<6 →
+      s (r+1) a=⟨0,(s k a).high,(s k a).low,-1,true⟩ := by
+    intro a ha' h6
+    have width := sameUpper a ha' h6
+    have index : W a-k=r+1 := by
+      dsimp [r]
+      omega
+    have raw := allTerminal a (by omega) (by omega)
+    have grown : (s k a).overflow=0 := ng a ha' h6
+    simpa only [index,grown,ng a ha' h6,if_true] using raw
+  have hMirror : s (r+1) 6=⟨1,1,1,7,true⟩ := by
+    obtain ⟨hGrow,hLow,hHigh,_hDelay⟩ := hprofile.1
+    have globalH : carry (q 6) (W 6)=1 := hGrow
+    have carryLow : carry (q 6) k=1 := hLow
+    have input : q 6 k=16 := hSixteen.2.1
+    have index : W 6-k=r+1 := by
+      dsimp [r]
+      omega
+    have raw := allTerminal 6 (by decide) (by decide)
+    simpa only [index,hGrow,hLow,hHigh,globalH,Nat.one_ne_zero,if_false,
+      output,input,carryLow,Nat.reduceAdd,Nat.reduceMod] using raw
+  have gMirror : s (r+2) 7=⟨0,0,0,-1,true⟩ := by
+    obtain ⟨gGrow,gLow,gHigh⟩ := hprofile.2.1
+    have globalG : carry (q 7) (W 7)=0 := gGrow
+    have index : W 7-k=r+2 := by
+      dsimp [r]
+      omega
+    have raw := allTerminal 7 (by decide) (by decide)
+    simpa only [index,gGrow,gLow,gHigh,globalG,if_true] using raw
+  have fMirror : s (r+2) 8=⟨1,1,0,4,true⟩ := by
+    have fGrow : (s k 8).overflow=1 := hprofile.2.2.1.1.1
+    have fLow : (s k 8).low=0 := hprofile.2.2.1.2
+    have fHigh : (s k 8).high=1 := hSixteen.1
+    have globalF : carry (q 8) (W 8)=1 := fGrow
+    have carryLow : carry (q 8) k=0 := fLow
+    have input : q 8 k=14 := hSixteen.2.2.2.1
+    have index : W 8-k=r+2 := by
+      dsimp [r]
+      omega
+    have raw := allTerminal 8 (by decide) (by decide)
+    simpa only [index,fGrow,fLow,fHigh,globalF,Nat.one_ne_zero,if_false,
+      output,input,carryLow,Nat.reduceAdd,Nat.reduceMod] using raw
+  have eMirror : s (r+3) 9=⟨0,0,0,-1,true⟩ := by
+    obtain ⟨eGrow,eLow,eHigh⟩ := hprofile.2.2.2
+    have globalE : carry (q 9) (W 9)=0 := eGrow
+    have index : W 9-k=r+3 := by
+      dsimp [r]
+      omega
+    have raw := allTerminal 9 (by decide) (by decide)
+    simpa only [index,eGrow,eLow,eHigh,globalE,if_true] using raw
+  have terminal : ReflectedSixteenTerminal W q k :=
+    ⟨allTerminal,pMirror,upperMirror,hMirror,gMirror,fMirror,eMirror,
+      reflectedInput,reflectedScore⟩
+  have zeroEntries : ∀ v, i≤v → v+2≤k → ReflectedZeroEntry W q v := by
+    intro v hiv hvk
+    let w := W 1-v+1
+    have positive : 0<v := by omega
+    have previousFit : v-1<W 1 := by omega
+    have reflected := physical_upper_reflected_score W q v
+      (ha 1 (by decide)) hgap sameUpper hP positive (by omega)
+    change upperScore (s v)%11=upperScore (s w)%11 at reflected
+    have originalResidue := (htrack v hiv (by omega)).2
+    have residue : UpperResidue (s w) := by
+      change upperScore (s w)%11=0 ∨ upperScore (s w)%11=9
+      rw [← reflected]
+      exact originalResidue
+    have weakFit : w≤W 1 := by
+      dsimp [w]
+      omega
+    have strictFit : w<W 1 := by
+      by_cases fit : w<W 1
+      · exact fit
+      · have atBoundary : w=W 1 := by omega
+        have boundary := physical_upper_boundary_score W q ha hcols hgap hsame
+          (growth (W 1))
+        have atBoundaryResidue : UpperResidue (s (W 1)) := by
+          simpa only [atBoundary] using residue
+        change upperScore (s (W 1))%11=0 ∨
+          upperScore (s (W 1))%11=9 at atBoundaryResidue
+        have lower := boundary.1
+        have upper := boundary.2.1
+        rcases atBoundaryResidue with zero | nine <;> omega
+    have allFit : ∀ a, 1≤a → a<11 → w<W a := by
+      intro a ha' h11
+      exact Nat.lt_of_lt_of_le strictFit (hmin a ha' h11)
+    have pState : s w 1=
+        ⟨1,(s (v-1) 1).high,(s (v-1) 1).low,
+          Int.ofNat (output (q 1) (v-1)),true⟩ := by
+      have index : W 1-(v-1)=w := by
+        dsimp [w]
+        omega
+      have raw := actual_reflected_state (W 1) (q 1) (v-1) previousFit
+      have grown : (s (v-1) 1).overflow=1 := hP
+      simpa only [index,grown,hP,Nat.one_ne_zero,if_false] using raw
+    have upperStates : ∀ a, 2≤a → a<6 →
+        s w a=⟨0,(s v a).high,(s v a).low,-1,true⟩ := by
+      intro a ha' h6
+      have width := sameUpper a ha' h6
+      have fit : v<W a := by
+        have bound := hfit a (by omega) (by omega)
+        omega
+      have index : W a-v=w := by
+        dsimp [w]
+        omega
+      have raw := actual_reflected_state (W a) (q a) v fit
+      have grown : (s v a).overflow=0 := ng a ha' h6
+      simpa only [index,grown,ng a ha' h6,if_true] using raw
+    have firstData := hzeroPrefix v hiv (by omega)
+    have secondData := hzeroPrefix (v+1) (by omega) (by omega)
+    have thirdProfile := profileAt (v+2) (by omega) hvk
+    have hState : s w 6=⟨1,1,1,0,true⟩ := by
+      obtain ⟨hGrow,hLow,hHigh,_hDelay⟩ := firstData.1.1
+      have globalH : carry (q 6) (W 6)=1 := hGrow
+      have carryLow : carry (q 6) v=1 := hLow
+      have input : q 6 v=9 := firstData.2.2.1
+      have index : W 6-v=w := by
+        dsimp [w]
+        omega
+      have raw := actual_reflected_state (W 6) (q 6) v (by omega)
+      simpa only [index,hGrow,hLow,hHigh,globalH,Nat.one_ne_zero,if_false,
+        output,input,carryLow,Nat.reduceAdd,Nat.reduceMod] using raw
+    have gState : s w 7=⟨0,0,0,-1,true⟩ := by
+      obtain ⟨gGrow,gLow,gHigh⟩ := secondData.1.2.1
+      have globalG : carry (q 7) (W 7)=0 := gGrow
+      have index : W 7-(v+1)=w := by
+        dsimp [w]
+        omega
+      have sourceFit : v+1<W 7 := by
+        have bound := hfit 7 (by decide) (by decide)
+        omega
+      have raw := actual_reflected_state (W 7) (q 7) (v+1) sourceFit
+      simpa only [index,gGrow,gLow,gHigh,globalG,if_true] using raw
+    have fState : s w 8=⟨1,0,0,0,true⟩ := by
+      have fGrow : (s (v+1) 8).overflow=1 := secondData.1.2.2.1.1.1
+      have fLow : (s (v+1) 8).low=0 := secondData.1.2.2.1.2
+      have fHigh : (s (v+1) 8).high=0 := secondData.2.1
+      have globalF : carry (q 8) (W 8)=1 := fGrow
+      have carryLow : carry (q 8) (v+1)=0 := fLow
+      have input : q 8 (v+1)=0 := secondData.2.2.2.2.1
+      have index : W 8-(v+1)=w := by
+        dsimp [w]
+        omega
+      have sourceFit : v+1<W 8 := by
+        have bound := hfit 8 (by decide) (by decide)
+        omega
+      have raw := actual_reflected_state (W 8) (q 8) (v+1) sourceFit
+      simpa only [index,fGrow,fLow,fHigh,globalF,Nat.one_ne_zero,if_false,
+        output,input,carryLow,Nat.reduceAdd,Nat.reduceMod] using raw
+    have eState : s w 9=⟨0,0,0,-1,true⟩ := by
+      obtain ⟨eGrow,eLow,eHigh⟩ := thirdProfile.2.2.2
+      have globalE : carry (q 9) (W 9)=0 := eGrow
+      have index : W 9-(v+2)=w := by
+        dsimp [w]
+        omega
+      have sourceFit : v+2<W 9 := by
+        have bound := hfit 9 (by decide) (by decide)
+        omega
+      have raw := actual_reflected_state (W 9) (q 9) (v+2) sourceFit
+      simpa only [index,eGrow,eLow,eHigh,globalE,if_true] using raw
+    have zeroProfile : ZeroFLowerProfile (s w) := by
+      unfold ZeroFLowerProfile
+      rw [hState,gState,fState,eState]
+      decide
+    exact ⟨allFit,growth w,residue,zeroProfile,
+      hState,gState,fState,eState,pState,upperStates⟩
+  have earlierEven : ∀ c, W 1=2*c → c<i → i+2≤k →
+      W 1-k+3<i ∧ ReflectedZeroEntry W q (k-2) := by
+    intro c hc hci hrun
+    have start : i≤k-2 := by omega
+    have finish : (k-2)+2≤k := by omega
+    exact ⟨by omega,zeroEntries (k-2) start finish⟩
+  exact ⟨k,hik,hkP,hkH,hzeroPrefix,hprofile,hSixteen,htrack,hfit,hnextFit,
+    terminal,evenBarrier,zeroEntries,earlierEven⟩
+
+end Direct196Overflow.AZeroJ4FirstSixteenReflectedRun
