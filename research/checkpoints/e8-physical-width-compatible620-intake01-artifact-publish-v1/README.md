@@ -1,0 +1,11 @@
+# Compatible620 original successful OUTPUT collector
+
+This unactivated additive candidate preserves original metadata producer run 51868643198, job 160360199656, attempt 1, at head 936de69286530bc81de2d0cfa05f076aff46f09c. Both fixed original archives are bound by artifact ID, exact bytes, SHA256, original run and head. Exact names are retained from the original producer workflow.
+
+The executed fixed617 output collector is the sole algorithm baseline. Fifteen source and six workflow identity substitutions invert byte-for-byte. Eight generic collector declarations are unchanged. The two changed declarations retain the same algorithm and fixed guard structure. The same first-attempt check, immutable Git-only publication, publisher-only sparse checkout, bounded API requests, CPU/memory/wall limits, and always-preserved publication receipt remain.
+
+The output source-plan binding is the actual composition file c404bb38cfc6d8f14b93afa3564e5c3f133982a7, SHA256 1f8b84dfa06a34d6d7a5a9fd2dff1f6e5a61f45d08d6ac1f1f013fb139f663df. The outer producer plan c94915aa and the original Primitive03 proof plan have different purposes and are not substituted for this hash. The original output packer is 59667581, SHA256 ef4ed18b. Its 17 function bodies, including pack and restore, match the fixed617 packer exactly; only its fixed intake profile constants differ.
+
+The output is expected to preserve common615 plus the five original accepted contributions Even, Local, Mass, Boundary and Charge. Original failed and passed masters, independent proof contexts, full forest chains, receipts, objects and source identities remain original bytes. This collector does not synthesize a map, revalidate the forest, execute an intake, or replay a proof. The actual620 map, receipt, archive and acceptance remain null until original collection and root audit.
+
+Whole archives and a packed/intake_delta_content.zip member above 64 MiB remain opaque 4 MiB slices. The 512 MiB expanded cap and every inherited archive guard remain unchanged. The original log and once-guard blobs are linked by immutable identity only; their bodies are not reread or reproduced in Library. Root owns final review, activation, original acquisition and acceptance.
