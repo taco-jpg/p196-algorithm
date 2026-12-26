@@ -1,0 +1,43 @@
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import crypto from "node:crypto";
+import {fileURLToPath} from "node:url";
+const base=path.dirname(fileURLToPath(import.meta.url));
+const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
+const read=(p,pin,max)=>{const st=fs.lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>max)throw Error("Bounded regular DATA input required");const b=fs.readFileSync(p);if(b.length!==pin.bytes||sha(b)!==pin.sha256)throw Error("Exact worker input hash");const s=new TextDecoder("utf-8",{fatal:true}).decode(b);if(!Buffer.from(s).equals(b))throw Error("Exact UTF8 required");return s;};
+try{
+ if(process.argv.length!==5)throw Error("Fixed worker invocation");
+ const [inputRoot,contractSha,registrySha]=process.argv.slice(2);
+ if(!path.isAbsolute(inputRoot)||!(/^[0-9a-f]{64}$/).test(contractSha)||!(/^[0-9a-f]{64}$/).test(registrySha))throw Error("Exact worker arguments");
+ const cr=fs.readFileSync(path.join(base,"contract.json"));if(sha(cr)!==contractSha)throw Error("Contract identity");
+ const c=JSON.parse(cr),rr=fs.readFileSync(path.join(base,"controls.json"));if(sha(rr)!==registrySha)throw Error("Source registry identity");
+ const registry=JSON.parse(rr);
+ for(const r of registry.files)read(path.join(base,r.path),r,1024*1024);
+ for(const k of Object.keys(process.env))if(!["PATH","HOME","LANG","LC_ALL","TZ"].includes(k))throw Error("Credential-free exact child environment");
+ if(fs.existsSync(path.join(inputRoot,"result.json")))throw Error("One-shot result destination");
+ const prep=read(path.join(inputRoot,"preparation.json"),c.preparation_bound,20*1024*1024);
+ const metadata=read(path.join(inputRoot,"metadata.json"),c.inputs.actual_metadata,4*1024*1024);
+ const frames=read(path.join(inputRoot,"frames.json"),c.expected_frames,192*1024*1024);
+ const find=n=>{const r=registry.files.filter(x=>x.path===n);if(r.length!==1)throw Error("Exact worker source");return r[0];};
+ const hash=read(path.join(base,"hash_library.js"),find("hash_library.js"),16384);
+ const adapter=read(path.join(base,"auditor_adapter.js"),find("auditor_adapter.js"),16384);
+ const pure=read(path.join(base,"pure_contract.js"),find("pure_contract.js"),32768);
+ const sandbox=Object.create(null);
+ sandbox.preparationRaw=prep;sandbox.metadataRaw=metadata;sandbox.framesRaw=frames;
+ sandbox.expectedRaw=JSON.stringify({preparation:c.preparation_bound,metadata:c.inputs.actual_metadata,frames:{bytes:c.expected_frames.bytes,sha256:c.expected_frames.sha256}});
+ const context=vm.createContext(sandbox,{name:"exact-original-data-auditor",codeGeneration:{strings:true,wasm:false}});
+ const script=new vm.Script(hash+"\n"+pure+"\n"+adapter+"\nconst H=hashLibrary();const P=hostedDataPure(H);P.canonical(invokeExactOriginalDataAuditor(preparationRaw,metadataRaw,framesRaw,H,JSON.parse(expectedRaw)));",{filename:"exact-reviewed-original-auditor.vm.js"});
+ const result=script.runInContext(context,{timeout:c.limits.audit_wall_seconds*1000,breakOnSigint:true});
+ if(typeof result!=="string"||Buffer.byteLength(result)>c.limits.result_bytes)throw Error("Bounded complete DATA result");
+ const parsed=JSON.parse(result);
+ if(!parsed||typeof parsed.status!=="string"||!Array.isArray(parsed.accepted_modules)||!parsed.actual_execution_inputs)throw Error("Original auditor result shape");
+ const file=path.join(inputRoot,"result.json");
+ fs.writeFileSync(file,result,{encoding:"utf8",flag:"wx",mode:0o600});
+ const resultBytes=fs.readFileSync(file);
+ process.stdout.write(JSON.stringify({schema:"manager257-hosted-data-child-result-v1",status:"EXACT_AUDITOR_RETURNED",result_bytes:resultBytes.length,result_sha256:sha(resultBytes),auditor_status:parsed.status,acceptance_claimed_by_wrapper:false})+"\n");
+}catch(error){
+ const msg=String(error&&error.stack||error).slice(0,65500);
+ process.stderr.write(JSON.stringify({schema:"manager257-hosted-data-child-failure-v1",status:"NO_WRAPPER_ACCEPTANCE",error:msg,native_calls:0})+"\n");
+ process.exitCode=3;
+}
