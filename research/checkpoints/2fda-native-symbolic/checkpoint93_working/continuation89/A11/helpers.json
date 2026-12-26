@@ -1,0 +1,138 @@
+{
+  "schema": "p196.actual196-a11.audit-helpers.v1",
+  "status": "PURE_DATA_FUNCTION_TEXT_ONLY",
+  "functions": {
+    "author_check": "function(input,P,E,parse,parseTen,follow,balance,tenStep,enumerateTen,toCells,fromCells,buildClosure,generateFinite,generateCases){\n const checks=[],add=(check,pass,detail=null)=>checks.push({check,pass:!!pass,...detail===null?{}:{detail}}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),clean=s=>s.replace(/\\n\\/--[\\s\\S]*$/,\"\").trimEnd()+\"\\n\";\n const src=Object.fromEntries(input.bodies.sources.map(r=>[r.key,r]));\n for(const r of input.bodies.sources){const p=P(r.raw);for(const k of[\"blob\",\"sha256\",\"bytes\"])add(\"source:\"+r.key+\":\"+k,p[k]===r.pin[k]);}\n for(const a of input.api.defining_apis){add(\"api:\"+a.key+\":\"+a.name+\":body\",clean(E(src[a.key].raw,a.name).text)===a.body);add(\"api:\"+a.key+\":\"+a.name+\":hash\",eq(P(a.body),a.span_pin));}\n for(const d of input.api.candidate_declarations){add(\"declaration:\"+d.module+\":\"+d.name+\":\"+d.occurrence,clean(E(src[d.key].raw,d.name,d.occurrence).text)===d.body);}\n for(const r of input.api.source_rows){const raw=src[r.key].raw;add(\"imports:\"+r.module,eq([...raw.matchAll(/^import\\s+(\\S+)/gm)].map(m=>m[1]),r.imports));add(\"prints:\"+r.module,eq([...raw.matchAll(/^#print axioms\\s+(.+)$/gm)].map(m=>m[1]),r.prints));add(\"forbidden:\"+r.module,!/\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(raw));}\n const alias=src[\"A11:FourteenFiniteAPI\"].raw,block=input.alias_delta.blocks[0];\n add(\"alias:insertion\",alias.slice(block.position,block.position+block.current.length)===block.current);\n const restored=alias.slice(0,block.position)+alias.slice(block.position+block.current.length);\n for(const k of[\"blob\",\"sha256\",\"bytes\"])add(\"alias:reverse:\"+k,P(restored)[k]===input.alias_delta.old[k]);\n add(\"alias:only350bytes\",P(block.current).bytes===350&&block.old===\"\");\n add(\"alias:forward\",restored.slice(0,block.position)+block.current+restored.slice(block.position)===alias);\n for(const c of input.api.copied_private_declarations){const old=input.bodies.sources.find(r=>r.pin.blob===c.from.blob),now=input.bodies.sources.find(r=>r.pin.blob===c.to.blob);add(\"copied:\"+c.name,clean(E(old.raw,c.name).text)===clean(E(now.raw,c.name).text));}\n const cb=buildClosure(input.map,[\"P196.Actual196A11Exclusion\"]);for(const k of[\"records\",\"project_edges\",\"std_edges\",\"topological_order\",\"counts\"])add(\"closure:\"+k,eq(cb[k],input.closure[k]));\n for(const r of cb.records){const orig=input.base[r.module];if(r.status.startsWith(\"ACCEPTED\"))add(\"accepted:\"+r.module,!!orig&&eq(r,orig));}\n add(\"scope:154-137-17\",cb.counts.modules===154&&cb.counts.accepted===137&&cb.counts.pending===17);\n for(const r of input.bodies.sources){const names=cb.records.filter(x=>x.source.blob===r.pin.blob);add(\"body-in-closure:\"+r.key,names.length>0);}\n const rawLevel=E(alias,\"level\").text,deep=input.finite.deep_levels;\n for(const m of rawLevel.matchAll(/\\|\\s*(\\d+)\\s*,\\s*(\\d+)\\s*=>\\s*(?=\\[)/g))add(\"level:\"+m[1]+\":\"+m[2],eq(parse(rawLevel,m.index+m[0].length).value,deep[+m[1]][+m[2]]));\n for(const j of[0,1,2,3,4,5]){const match=E(alias,\"initial\").text.match(new RegExp(\"\\\\| \"+j+\" => (\\\\[.*\\\\])\"));add(\"initial:\"+j,!!match&&eq(parse(match[1]).value,deep[j][0][0]));}\n const specBody=E(alias,\"spec\").text;\n for(const m of specBody.matchAll(/\\|\\s*(\\d+)\\s*=>\\s*(?=\\[)/g)){const parsed=parse(specBody,m.index+m[0].length).value.map(([grow,prefix])=>({grow,prefix}));add(\"spec:\"+m[1],eq(parsed,input.finite.deep_specs[+m[1]]));}\n add(\"ten-levels\",eq(parseTen(src[\"Tag0Gap2:TenShared\"].raw).map(rows=>rows.map(x=>x.flat(Infinity))),input.finite.ten_levels));\n const norm=a=>a.map(x=>JSON.stringify([x.output,x.next,x.bits])).sort();let index=0;\n for(let j=0;j<6;j++)for(let k=0;k<deep[j][6].length;k++)for(let a=0;a<=18;a++){const d=norm(follow(input.finite.deep_specs[j],deep[j][6][k],7,a)),b=norm(balance(input.finite.deep_specs[j],deep[j][6][k],7,a));add(\"deep-two-engines:\"+j+\":\"+k+\":\"+a,eq(d,b)&&d.every(s=>![9,11].includes(JSON.parse(s)[0]))&&eq(d,input.finite.deep_new_transition_checks[index].direct)&&eq(b,input.finite.deep_new_transition_checks[index].balance));index++;}\n add(\"deep-input-count\",index===1026);\n const ten=input.finite.ten_levels,specs=[1,0,0,0,1,1,0,0,0,0].map(grow=>({grow,prefix:[]}));\n for(let k=0;k<ten[6].length;k++){const d=enumerateTen(tenStep,7,ten[6][k],11),b=[];for(let a=0;a<=18;a++)for(const x of balance(specs,toCells(ten[6][k]),7,a))if(x.output===11)b.push({input:a,output:x.output,next:fromCells(x.next),bits:x.bits});add(\"ten-two-engines:\"+k,eq(d,b)&&d.length===0);}\n for(const s of input.finite.return_five_scalar){const ante=Math.floor((s.a+s.r)/10)===0&&5+10*Math.floor(s.a/10)===2*s.a+s.r;add(\"five-scalar:\"+s.a+\":\"+s.r,ante===s.antecedent&&(!ante||s.a===2));}\n add(\"finite-regeneration\",generateFinite(deep,ten)===src[\"A11:FiniteSource\"].raw);\n const regenerated=generateCases(src[\"M4Actual:AliasesSource\"].raw,E,input.finite.deep_specs);\n for(let j=0;j<6;j++)add(\"physical-case:\"+j,clean(regenerated[j])===clean(E(src[\"A11:SixNinesSource\"].raw,\"case_\"+j).text));\n const h=clean(E(src[\"M4Actual:AliasesSource\"].raw,\"joined_tag_two_no_fourth\").text).replace(\"theorem joined_tag_two_no_fourth\",\"theorem joined_tag_two_no_six_nines_nine_or_eleven\").replace(\"(hreturn : columnSum d L 7=16)\",\"(hreturn : columnSum d L 7=9 ∨ columnSum d L 7=11)\");\n add(\"same-joined-proof\",h===clean(E(src[\"A11:SixNinesSource\"].raw,\"joined_tag_two_no_six_nines_nine_or_eleven\").text));\n const threshold=[];for(let m=4;m<=40;m++){const L=2*m+10,t=117;threshold.push({m,L,t,p_time:t-4,p_width:L-2,oldest_width:L-7,tail:m===4?11:9});add(\"boundary-width-time:\"+m,t-4>=113&&L-2>=13&&L-7>=8&&m+6<=L-1&&(m===4?m+3===7:7<m+3));}\n return{schema:\"p196.actual196-a11.author-audit.v1\",checks,counts:{data:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,deep_input_contexts:1026,ten_complete_bit_vectors:116736,new_certificate_instances:114},boundary_samples:threshold,manual_dispositions:input.manual,qualification:\"Data/source audit only. No Lean execution, accepted binary decode, gate activation, or independent review is claimed.\"};\n}",
+    "extract_declaration": "function(raw,name,index=0){const hits=[...raw.matchAll(new RegExp(\"^(?:private )?(?:def|theorem|structure|abbrev) \"+name+\"(?=[\\\\s(:])\",\"gm\"))];if(!hits[index])throw Error(name);const start=hits[index].index,tail=raw.slice(start+1),endHit=/\\n(?:private )?(?:def|theorem|structure|abbrev|instance|end|namespace|#print)\\b/.exec(tail),end=endHit?start+1+endHit.index+1:raw.length;return{start,end,text:raw.slice(start,end)};}",
+    "parse_numeric_literal": "function(raw,start=0){\n let p=start;\n function ws(){while(/\\s/.test(raw[p]||\"\"))p++;}\n function parse(){ws();const c=raw[p++];if(c===\"[\"||c===\"⟨\"){const end=c===\"[\"?\"]\":\"⟩\",out=[];ws();if(raw[p]===end){p++;return out;}for(;;){out.push(parse());ws();if(raw[p]===end){p++;return out;}if(raw[p++]!==\",\")throw Error(\"separator\");}}if(/[0-9]/.test(c)){let v=c;while(/[0-9]/.test(raw[p]||\"\"))v+=raw[p++];return Number(v);}throw Error(\"literal token\");}\n return{value:parse(),end:p};\n}",
+    "parse_ten_levels": "function(src) {\n  const start=src.indexOf(\"def level :\"), stop=src.indexOf(\"\\nprivate theorem\",start);\n  const body=src.slice(start,stop<0?undefined:stop), result=[];\n  const re=/\\|\\s*(\\d+)\\s*=>\\s*\\[/g;\n  let m;\n  while((m=re.exec(body))){\n    let p=re.lastIndex-1;\n    function ws(){while(/\\s/.test(body[p]||\"\"))p++;}\n    function atom(){\n      ws();const c=body[p++];\n      if(c===\"[\"||c===\"⟨\"){\n        const end=c===\"[\"?\"]\":\"⟩\",out=[];ws();\n        if(body[p]===end){p++;return out;}\n        for(;;){out.push(atom());ws();if(body[p]===end){p++;break;}if(body[p++]!==\",\")throw Error(\"literal separator\");}\n        return out;\n      }\n      if(/[0-9]/.test(c)){let n=c;while(/[0-9]/.test(body[p]||\"\"))n+=body[p++];return Number(n);}\n      throw Error(\"literal token \"+c);\n    }\n    result[Number(m[1])]=atom();re.lastIndex=p;\n  }\n  return result;\n}",
+    "direct_follow": "function(specs,state,i,input){const out=[];function go(k,a,next,bits){if(k===specs.length){out.push({output:a,next,bits});return;}const r=specs[k],s=state[k];if(i<r.prefix.length&&r.prefix[i]!==a)return;for(const b of[0,1]){const p=r.grow===1?s[0]:a;if(s[2]!==Math.floor((p+b)/10))continue;if(!(r.grow===0||b===Math.floor(a/10)||b===Math.floor((a+1)/10)))continue;const y=(a+s[1])%10+(p+b)%10;if(y>18)continue;go(k+1,y,[...next,[r.grow===1?a:0,Math.floor((a+s[1])/10),b]],[...bits,b]);}}go(0,input,[],[]);return out;}",
+    "balance_follow": "function(specs,cells,i,input){\n const out=[];\n function go(k,a,next,bits,columns){\n  if(k===specs.length){out.push({output:a,next,bits,columns});return;}\n  const spec=specs[k],cell=cells[k];\n  if(i<spec.prefix.length&&spec.prefix[i]!==a)return;\n  for(let b=0;b<2;b++)for(let low=0;low<2;low++){\n   if(spec.grow===1&&!(10*b<=a&&a<=10*b+9||10*b<=a+1&&a+1<=10*b+9))continue;\n   const delayed=spec.grow===1?cell[0]:a;\n   const lDigit=a+cell[1]-10*low,rDigit=delayed+b-10*cell[2];\n   if(lDigit<0||lDigit>9||rDigit<0||rDigit>9)continue;\n   const emitted=lDigit+rDigit;\n   go(k+1,emitted,[...next,[spec.grow===1?a:0,low,b]],[...bits,b],[...columns,a]);\n  }\n }\n go(0,input,[],[],[]);\n return out;\n}",
+    "direct_ten_step": "function(i,s,a,bits){\n  const [br,bx,by,bz,bw,bu,z4,z3,z2,z1]=bits;\n  const [rp,rl,rh,xp,xl,xh,yp,yl,yh,zl,zh,wp,wl,wh,up,ul,uh,l4,h4,l3,h3,l2,h2,l1,h1]=s;\n  if(rh!==Math.floor((rp+br)/10)||!(br===Math.floor(a/10)||br===Math.floor((a+1)/10)))return null;\n  const x=(a+rl)%10+(rp+br)%10;\n  if(x>18||xh!==Math.floor((x+bx)/10))return null;\n  const y=(x+xl)%10+(x+bx)%10;\n  if(y>18||yh!==Math.floor((y+by)/10))return null;\n  const z=(y+yl)%10+(y+by)%10;\n  if(z>18||zh!==Math.floor((z+bz)/10))return null;\n  const w=(z+zl)%10+(z+bz)%10;\n  if(w>18||(i===1&&!(x===2&&y===4&&z===9))||(i===2&&!(x===8&&y===17&&z===15)))return null;\n  if(wh!==Math.floor((wp+bw)/10)||!(bw===Math.floor(w/10)||bw===Math.floor((w+1)/10)))return null;\n  const u=(w+wl)%10+(wp+bw)%10;\n  if(u>18||uh!==Math.floor((up+bu)/10)||!(bu===Math.floor(u/10)||bu===Math.floor((u+1)/10)))return null;\n  const v4=(u+ul)%10+(up+bu)%10;\n  if(v4>18||h4!==Math.floor((v4+z4)/10))return null;\n  const v3=(v4+l4)%10+(v4+z4)%10;\n  if(h3!==Math.floor((v3+z3)/10))return null;\n  const v2=(v3+l3)%10+(v3+z3)%10;\n  if(h2!==Math.floor((v2+z2)/10))return null;\n  const v1=(v2+l2)%10+(v2+z2)%10;\n  if(h1!==Math.floor((v1+z1)/10))return null;\n  const output=(v1+l1)%10+(v1+z1)%10;\n  return {output,next:[a,Math.floor((a+rl)/10),br,0,Math.floor((x+xl)/10),bx,0,Math.floor((y+yl)/10),by,Math.floor((z+zl)/10),bz,w,Math.floor((w+wl)/10),bw,u,Math.floor((u+ul)/10),bu,Math.floor((v4+l4)/10),z4,Math.floor((v3+l3)/10),z3,Math.floor((v2+l2)/10),z2,Math.floor((v1+l1)/10),z1]};\n}",
+    "enumerate_ten": "function(step,i,s,wanted){\n  const out=[];\n  for(let a=0;a<19;a++)for(let mask=0;mask<1024;mask++){\n    const bits=Array.from({length:10},(_,k)=>(mask>>k)&1),r=step(i,s,a,bits);\n    if(r&&(wanted===null||r.output===wanted))out.push({...r,input:a,bits});\n  }\n  return out;\n}",
+    "ten_to_cells": "s=>[[s[0],s[1],s[2]],[0,s[4],s[5]],[0,s[7],s[8]],[0,s[9],s[10]],[s[11],s[12],s[13]],[s[14],s[15],s[16]],[0,s[17],s[18]],[0,s[19],s[20]],[0,s[21],s[22]],[0,s[23],s[24]]]",
+    "cells_to_ten": "s=>[...s[0],...s[1],...s[2],s[3][1],s[3][2],...s[4],...s[5],s[6][1],s[6][2],s[7][1],s[7][2],s[8][1],s[8][2],s[9][1],s[9][2]]",
+    "build_closure": "function(map,roots){const done=new Set(),active=new Set(),order=[],edges=[],std=[];function visit(n){if(done.has(n))return;if(active.has(n))throw Error(\"Import cycle: \"+n);const r=map[n];if(!r)throw Error(\"Missing module: \"+n);active.add(n);for(const d of r.imports){if(d===\"Std\"||d.startsWith(\"Std.\")){std.push([n,d]);continue;}edges.push([n,d]);visit(d);}active.delete(n);done.add(n);order.push(n);}for(const r of roots)visit(r);const records=order.map(n=>{const{body_key,...r}=map[n];return r});const accepted=records.filter(r=>r.status.startsWith(\"ACCEPTED\")).length;return{roots,records,topological_order:order,project_edges:edges,std_edges:std,counts:{modules:records.length,accepted,pending:records.length-accepted,project_edges:edges.length,std_edges:std.length}};}",
+    "generate_finite_source": "function(levels,ten){\n const cells=s=>\"[\"+s.map(c=>\"⟨\"+c.join(\",\")+\"⟩\").join(\",\")+\"]\";\n const frame=s=>\"⟨\"+s.slice(0,3).join(\",\")+\",⟨⟨\"+s.slice(3,11).join(\",\")+\"⟩,⟨\"+s.slice(11).join(\",\")+\"⟩⟩⟩\";\n let s=\"import P196.Actual196AZeroTagTwoFourteenClock\\nimport P196.Actual196AZeroTenClockGapBound\\n\\n/-! Conditional certificates for six nines followed by9 or11. -/\\n\\nnamespace Actual196A11SixNinesFinite\\n\\nset_option autoImplicit false\\nset_option Elab.async false\\nset_option maxRecDepth 100000\\nset_option maxHeartbeats 4000000\\n\\nnamespace Deep\\nopen Actual196AZeroTagTwoFourteenClock\\n\\n\";\n for(let j=0;j<6;j++){\n  for(let k=0;k<levels[j][6].length;k++)s+=`private theorem row_${j}_${k} :\\n    Certificate (spec ${j}) 7 9 ${cells(levels[j][6][k])} [] ∧\\n    Certificate (spec ${j}) 7 11 ${cells(levels[j][6][k])} [] := by\\n  decide +kernel\\n\\n`;\n  s+=`private theorem case_${j} (s : List Cell) (hs : s ∈ level ${j} 6) :\\n    Certificate (spec ${j}) 7 9 s [] ∧ Certificate (spec ${j}) 7 11 s [] := by\\n`;\n  if(!levels[j][6].length)s+=\"  change s ∈ [] at hs\\n  exact False.elim (List.not_mem_nil hs)\\n\\n\";\n  else{s+=\"  simp only [level,List.mem_cons,List.mem_singleton] at hs\\n  rcases hs with \"+levels[j][6].map(()=>\"rfl\").join(\" | \")+\"\\n\";s+=levels[j][6].map((_,k)=>`  · exact row_${j}_${k}\\n`).join(\"\")+\"\\n\";}\n }\n s+=`private theorem tail_certificates (j : Nat) (hj : j ≤ 5) (s : List Cell)\n    (hs : s ∈ level j 6) :\n    Certificate (spec j) 7 9 s [] ∧ Certificate (spec j) 7 11 s [] := by\n  have hc : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 := by omega\n  rcases hc with rfl | rfl | rfl | rfl | rfl | rfl\n`;\n for(let j=0;j<6;j++)s+=`  · exact case_${j} s hs\\n`;\n s+=`\ntheorem no_six_nines_nine_or_eleven (j : Nat) (hj : j ≤ 5) (f : Nat → List Cell)\n    (h0 : f 0 = initial j)\n    (hnext : ∀ n, n < 6 → Next (spec j) (n+1) 9 (f n) (f (n+1)))\n    (htail : Next (spec j) 7 9 (f 6) (f 7) ∨ Next (spec j) 7 11 (f 6) (f 7)) :\n    False := by\n  have hmem : ∀ n, n ≤ 6 → f n ∈ level j n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        change f 0 ∈ [initial j]\n        exact List.mem_singleton.mpr h0\n    | succ n ih =>\n        intro hn\n        exact fourteen_prefix_next_mem j n hj (by omega) (f n) (f (n+1))\n          (ih (by omega)) (hnext n (by omega))\n  have hc := tail_certificates j hj (f 6) (hmem 6 (by decide))\n  rcases htail with h9 | h11\n  · exact List.not_mem_nil\n      (certificate_mem (spec j) 7 9 (f 6) (f 7) [] hc.1 h9)\n  · exact List.not_mem_nil\n      (certificate_mem (spec j) 7 11 (f 6) (f 7) [] hc.2 h11)\n\nend Deep\n\nnamespace Ten\nopen Actual196AZeroTenClockGapBound\n\n`;\n for(let k=0;k<ten[6].length;k++)s+=`private theorem row_${k} : Certificate 7 11 (${frame(ten[6][k])}) [] := by\\n  decide +kernel\\n\\n`;\n s+=`private theorem tail_certificate (s : Frame) (hs : s ∈ level 6) :\n    Certificate 7 11 s [] := by\n  simp only [level,List.mem_cons,List.mem_singleton] at hs\n  rcases hs with `+ten[6].map(()=>\"rfl\").join(\" | \")+\"\\n\";\n s+=ten[6].map((_,k)=>`  · exact row_${k}\\n`).join(\"\");\n s+=`\ntheorem no_six_nines_eleven (f : Nat → Frame)\n    (h0 : f 0 = initial)\n    (hnext : ∀ n, n < 6 → Next (n+1) 9 (f n) (f (n+1)))\n    (htail : Next 7 11 (f 6) (f 7)) : False := by\n  have hmem : ∀ n, n ≤ 6 → f n ∈ level n := by\n    intro n\n    induction n with\n    | zero =>\n        intro _\n        rw [h0]\n        decide +kernel\n    | succ n ih =>\n        intro hn\n        exact ten_next_mem n (by omega) (f n) (f (n+1))\n          (ih (by omega)) (hnext n (by omega))\n  exact List.not_mem_nil\n    (ten_certificate_mem 7 11 (f 6) (f 7) []\n      (tail_certificate (f 6) (hmem 6 (by decide))) htail)\n\nend Ten\n\n#print axioms Deep.no_six_nines_nine_or_eleven\n#print axioms Ten.no_six_nines_eleven\nend Actual196A11SixNinesFinite\n`;\n return s;\n}",
+    "generate_physical_cases": "function(old,E,specs){\n const clean=s=>s.replace(/\\n\\/--[\\s\\S]*$/,\"\").trimEnd()+\"\\n\";\n return Array.from({length:6},(_,j)=>{\n  let s=clean(E(old,\"case_\"+j).text).replace(\"(hreturn : p 7=16)\",\"(hreturn : p 7=9 ∨ p 7=11)\");\n  for(const n of[\"fit_one\",\"fit_two\",\"fit_three\",\"tailRows\",\"tail_chain\",\"physical_initials\"])s=s.replace(new RegExp(\"\\\\b\"+n+\"\\\\b\",\"g\"),n+\"_api\");\n  const ns=j===0||j===3?[\"r14\",\"r13\",\"r12\",\"r11\",\"r10\",\"x\",\"y\",\"z\",\"w\",\"u\",\"v4\",\"v3\",\"v2\",\"v1\"]:[\"r13\",\"r12\",\"r11\",\"r10\",\"x\",\"y\",\"z\",\"w\",\"u\",\"v4\",\"v3\",\"v2\",\"v1\"];\n  const start=s.indexOf(\"    simp [headCells\"),end=s.indexOf(\"\\n  refine physical_no_seventh\",start);\n  const cells=ns.map((n,k)=>`initialCell ${specs[j][k].grow} (${n} 0) (${k+1<ns.length?ns[k+1]:\"p\"} 0)`);\n  const hp=(j===0||j===3?[\"hp_r14\"]:[]).concat([\"hp_r13.1\",\"hp_r12.1\",\"hp_r11.1\",\"hp_r10.1\",\"hx0\",\"hy0\",\"hz0\",\"hb.base.hw\",\"hb.base.hu\",\"hb.base.h4\",\"hb.base.h3\",\"hb.base.h2\",\"hb.base.h1\",\"hb.base.hp\"]);\n  s=s.slice(0,start)+\"    change [\"+cells.join(\",\\n      \")+\"] =\\n      Actual196AZeroTagTwoFourteenClock.initial \"+j+\"\\n    rw [\"+hp.join(\",\")+\"]\\n    rfl\"+s.slice(end);\n  const widths=ns.map(n=>({r14:\"L-5\",r13:j===0||j===3?\"L-4\":\"L-5\",r12:\"L-4\",r11:\"L-4\",r10:\"L-3\",x:\"L-3\",y:\"L-2\",z:\"L-2\",w:\"L-2\",u:\"L-1\",v4:\"L\",v3:\"L\",v2:\"L\",v1:\"L\"})[n]);\n  s=s.replace(\"  dsimp only [qs,tailRows_api] at ha\",\"  change a∈[\"+ns.map((n,k)=>`⟨${widths[k]},${n}⟩`).join(\",\")+\"] at ha\");\n  return s;\n });\n}"
+  },
+  "hashing_bundle": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407
+  },
+  "inputs": {
+    "bodies": {
+      "blob": "e95acc5c37950863780352e4a188655361a3f537",
+      "sha256": "d6d47e032ef34eea854831575512a13080231b500c7475fe650512b470754e1a",
+      "bytes": 741107,
+      "mode": 292
+    },
+    "api": {
+      "blob": "eef4e212dfa5eefeecc834f698284b0a20597560",
+      "sha256": "798e5b144a6cfc311fdedd0c37ad0be322d1d3cded4c43873a391ca1334d11b8",
+      "bytes": 308163,
+      "mode": 292
+    },
+    "alias_delta": {
+      "blob": "acfb115e097937974096bec3f4bf9afc96d870a0",
+      "sha256": "35c8ea5ce2c6dadaa682f77a587625a617493aa5adf5c6ca1a2301152b2c6b83",
+      "bytes": 1081,
+      "mode": 292
+    },
+    "closure": {
+      "blob": "3c27737394770ac01a45910e32928f756630f4e0",
+      "sha256": "cd18c5812702e1ea818e8de050486938f8ef0555477bf1f6a4988132e8f4ec25",
+      "bytes": 106071,
+      "mode": 292
+    },
+    "finite": {
+      "blob": "c73dc07f95acd960b580f4fe76ce43d35b19b66f",
+      "sha256": "db63de80b4af1fce9f9004716ccb3207eb89e396e43ee416b12bf954152d218a",
+      "bytes": 305810,
+      "mode": 292
+    },
+    "inherited": {
+      "blob": "dee7a430be8b2d918f5e347033b879cc7e12e7bc",
+      "sha256": "c59d2ddfdb723ac28b140e1e16dcf750569df112e59ea7168257f5fde82c3fb2",
+      "bytes": 61727,
+      "mode": 292
+    }
+  },
+  "reconstruction": {
+    "map": "Object.fromEntries(closure.records.map(r=>[r.module,r]))",
+    "base": "Object.fromEntries(inherited.records.map(r=>[r.module,r]))",
+    "manual": [
+      {
+        "id": "A11-family",
+        "finding": "The actual A11 source15 branch uses rowsEleven, never the rowsZero return theorem."
+      },
+      {
+        "id": "actual-W3",
+        "finding": "The 14,5,0 and 16,0,0 exclusions are copied from accepted NineRun and apply only to their same canonical actual rows with the stated absolute ages."
+      },
+      {
+        "id": "four-rows",
+        "finding": "The source retains e/f/g/h at t-1/t-2/t-3/t-4 with widths L/L-1/L-1/L-2 and all four complete ordinary column links."
+      },
+      {
+        "id": "zero-ports",
+        "finding": "The middle nongrowing row's even outer segment fixes both carry ports through m+3 on that row."
+      },
+      {
+        "id": "return11",
+        "finding": "Output5 with both ports zero forces the prior coefficient2; the earlier overflow row with preceding9 and the retained carry ports forces coefficient11."
+      },
+      {
+        "id": "clock-witness",
+        "finding": "SixEarlier is destructured once; its actual sixth row is passed directly into the three-ancestor selector to assemble JoinedNine."
+      },
+      {
+        "id": "tag1",
+        "finding": "Tag1 is excluded using the fourth actual nine, without requiring an A0 return16 hypothesis."
+      },
+      {
+        "id": "tag0",
+        "finding": "The old seventh-nine certificate is reused. Six new current-state certificates cover return11."
+      },
+      {
+        "id": "tag2",
+        "finding": "The same six canonical cases and original prefix frontiers are reused. The 54 retained level6 states each have separate empty tail9 and tail11 certificates."
+      },
+      {
+        "id": "physical-width",
+        "finding": "For each deepest chain, L>=13 bounds every row width by8, so physical column7 is strictly interior even on the oldest width L-5 row."
+      },
+      {
+        "id": "public-alias",
+        "finding": "One 350-byte public propagation theorem exposes the existing private step_certificate; all old FourteenClock bytes and its old print remain exact."
+      },
+      {
+        "id": "endpoints",
+        "finding": "The final theorem assumes only the actual A11 prefix, t>=117, m>=4, and the existing 2*m+10<=L frontier. It adds no carry, centre, or post-return coefficient assumption."
+      },
+      {
+        "id": "m-split",
+        "finding": "For m4 the same earlier row has coefficient11 at column7. For every m>=5 that column is still9. Both are rejected after six nines."
+      },
+      {
+        "id": "status",
+        "finding": "EarlierClock, Interface, and FourteenSelector compiler repairs remain separately bound readiness conditions; new declarations and all uncompiled dependencies remain strict pending."
+      }
+    ]
+  },
+  "harness_representation_correction": {
+    "check": "ten-levels",
+    "original_expected_representation": "flat25",
+    "parsed_source_representation": "nested Frame with inner UpperFrame and Base.Frame",
+    "correction": "Flatten numeric structure literals before comparing exact25-field data rows",
+    "source_changes": 0,
+    "data_changes": 0,
+    "old_failed_check_count": 1
+  },
+  "limitations": [
+    "Text/data checks only; no AST or Lean invocation.",
+    "The full accepted binary authority is reused without new binary reads.",
+    "Finite certificate validity remains subject to strict Lean verification."
+  ]
+}

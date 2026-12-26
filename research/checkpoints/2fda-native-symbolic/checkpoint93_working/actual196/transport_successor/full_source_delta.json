@@ -1,0 +1,181 @@
+{
+  "schema": "p196.actual196-foundation.transport-successor.full-reversible-delta.v1",
+  "baseline": {
+    "blob": "1b266f9c4e2afcc977a1ed443f284a3b161fdd6f",
+    "sha256": "f03ff36e04b20e082858b7a4546dfb86340769fa89bf3a22a3d2fae0be2fb6f2",
+    "bytes": 28365,
+    "mode": 292
+  },
+  "current": {
+    "blob": "6fa4072b12a7364aaf89b9b544b0930c5fc515c5",
+    "sha256": "d8bec9eb3c441a470f14b07a452c60a54833e048c70c607b88f701dbcc939670",
+    "bytes": 36071,
+    "mode": 292
+  },
+  "changes": [
+    {
+      "label": "explicit actual196 transport successor description",
+      "before": "\"\"\"Restore exactly one original proof dependency as fresh readonly data.\"\"\"",
+      "after": "\"\"\"Restore one original proof dependency with bounded classified HTTP retries.\"\"\"",
+      "count": 1,
+      "before_positions": [
+        23
+      ],
+      "after_positions": [
+        23
+      ]
+    },
+    {
+      "label": "standard-library response diagnostics and monotonic timing imports",
+      "before": "import base64, hashlib, json, os, re, stat, sys, urllib.request, zlib",
+      "after": "import base64, email.utils, hashlib, json, os, re, stat, sys, time, urllib.error, urllib.request, zlib",
+      "count": 1,
+      "before_positions": [
+        145
+      ],
+      "after_positions": [
+        145
+      ]
+    },
+    {
+      "label": "reuse bounded same-endpoint transport policy with exact actual196 byte validation",
+      "before": "def fetch_blob(pin):\n    blob=git_identity(pin)\n    assert type(pin[\"bytes\"]) is int and 0<pin[\"bytes\"]<=MAX_FETCH_BYTES\n    url=\"https://api.github.com/repos/\"+REPOSITORY+\"/git/blobs/\"+blob\n    headers={\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\n             \"User-Agent\":\"p196-actual196-foundation1-data-hydration\"}\n    token=os.environ.get(\"GH_TOKEN\")\n    if token:\n        headers[\"Authorization\"]=\"Bearer \"+token\n    request=urllib.request.Request(url,headers=headers)\n    limit=2*pin[\"bytes\"]+65536\n    with urllib.request.urlopen(request,timeout=60) as response:\n        assert response.status==200\n        wire=response.read(limit+1)\n    assert len(wire)<=limit\n    value=json.loads(wire)\n    assert value[\"sha\"]==blob and value[\"size\"]==pin[\"bytes\"]\n    assert value[\"encoding\"]==\"base64\"\n    body=base64.b64decode(\"\".join(value[\"content\"].split()),validate=True)\n    return check_pin(body,pin)\n\n",
+      "after": "class SameEndpointOnly(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None\n\ndef diagnostic_text(value, token, limit):\n    text=str(value)\n    if token:\n        text=text.replace(token,\"[redacted]\")\n    text=re.sub(r\"(?i)\\bauthorization\\b[^\\r\\n]*\",\"[redacted]\",text)\n    text=re.sub(r\"(?i)\\bbearer\\s+\\S+\",\"[redacted]\",text)\n    text=re.sub(r\"\\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\\b\",\"[redacted]\",text)\n    text=\"\".join(c if c.isprintable() else \" \" for c in text)\n    return text[:limit]\n\ndef retry_after_seconds(value, wall_now):\n    if value is None:\n        return None\n    value=value.strip()\n    if not value or len(value)>128:\n        raise ValueError(\"invalid Retry-After\")\n    if re.fullmatch(r\"[0-9]{1,12}\",value):\n        return float(value)\n    parsed=email.utils.parsedate_to_datetime(value)\n    if parsed is None or parsed.tzinfo is None:\n        raise ValueError(\"invalid Retry-After date\")\n    return max(0.0,parsed.timestamp()-wall_now)\n\ndef rate_limit_policy(status, headers, message, retries, wall_now):\n    lower=message.lower()\n    denial=(\"resource not accessible\",\"bad credentials\",\"requires authentication\",\n            \"must authenticate\",\"not authorized\",\"not permitted\",\"permission\",\n            \"access denied\",\"access blocked\",\"forbidden\",\"saml\",\"ip allow list\")\n    if any(marker in lower for marker in denial):\n        return {\"retry\":False,\"classification\":\"authorization_or_permission_denial\"}\n    if status not in (403,429):\n        return {\"retry\":False,\"classification\":\"non_rate_limit_http_status\"}\n    primary=(headers.get(\"X-RateLimit-Remaining\",\"\").strip()==\"0\")\n    secondary=(\"secondary rate limit\" in lower)\n    if not (primary or secondary or status==429):\n        return {\"retry\":False,\"classification\":\"unidentified_403_no_retry\"}\n    try:\n        after=retry_after_seconds(headers.get(\"Retry-After\"),wall_now)\n        reset=None\n        if primary:\n            raw_reset=headers.get(\"X-RateLimit-Reset\",\"\").strip()\n            if not re.fullmatch(r\"[0-9]{1,15}\",raw_reset):\n                raise ValueError(\"missing or invalid reset\")\n            reset=max(0.0,float(raw_reset)-wall_now)+1.0\n    except (ValueError,TypeError,OverflowError):\n        return {\"retry\":False,\"classification\":\"identified_rate_limit_invalid_server_delay\"}\n    kind=\"primary_rate_limit\" if primary else \"secondary_rate_limit\" if secondary else \"http429_rate_limit\"\n    delay=max(1.0,after if after is not None else 0.0,reset if reset is not None else 0.0)\n    if not primary:\n        delay=max(delay,60.0*(2**retries))\n    return {\"retry\":True,\"classification\":kind,\"delay_seconds\":delay}\n\ndef transport_failure(transport, reason):\n    data={\"reason\":reason,\"retry_count\":transport[\"retry_count\"],\n          \"diagnostics\":transport[\"diagnostics\"]}\n    raise RuntimeError(\"actual196 foundation transport stopped: \"+json.dumps(data,sort_keys=True)) from None\n\ndef fetch_blob(pin, transport):\n    blob=git_identity(pin)\n    assert type(pin[\"bytes\"]) is int and 0<pin[\"bytes\"]<=MAX_FETCH_BYTES\n    url=\"https://api.github.com/repos/\"+REPOSITORY+\"/git/blobs/\"+blob\n    headers={\"Accept\":\"application/vnd.github+json\",\"X-GitHub-Api-Version\":\"2022-11-28\",\n             \"User-Agent\":\"p196-actual196-foundation1-data-hydration\"}\n    token=os.environ.get(\"GH_TOKEN\")\n    if token:\n        headers[\"Authorization\"]=\"Bearer \"+token\n    request=urllib.request.Request(url,headers=headers)\n    limit=2*pin[\"bytes\"]+65536\n    opener=urllib.request.build_opener(SameEndpointOnly())\n    retrying=False\n    while True:\n        timeout=60.0\n        if retrying:\n            remaining=transport[\"retry_deadline\"]-time.monotonic()\n            if remaining<=0:\n                transport_failure(transport,\"rate_limit_elapsed_budget_exhausted\")\n            timeout=min(timeout,remaining)\n        if (request.full_url!=url or request.get_method()!=\"GET\" or\n                request.get_header(\"Authorization\")!=(\"Bearer \"+token if token else None)):\n            transport_failure(transport,\"request_identity_changed\")\n        try:\n            with opener.open(request,timeout=timeout) as response:\n                if response.geturl()!=url:\n                    transport_failure(transport,\"endpoint_identity_changed\")\n                assert response.status==200\n                wire=response.read(limit+1)\n            if retrying and time.monotonic()>transport[\"retry_deadline\"]:\n                transport_failure(transport,\"rate_limit_elapsed_budget_exhausted_after_response\")\n            break\n        except urllib.error.HTTPError as error:\n            observed=time.monotonic()\n            raw_headers=error.headers\n            message=\"\"\n            body_read_failed=False\n            try:\n                error_body=error.read(4096)\n                parsed=json.loads(error_body)\n                if isinstance(parsed,dict) and isinstance(parsed.get(\"message\"),str):\n                    message=parsed[\"message\"]\n            except Exception:\n                body_read_failed=True\n            finally:\n                error.close()\n            selected={name:raw_headers.get(name) for name in (\n                \"Retry-After\",\"X-RateLimit-Remaining\",\"X-RateLimit-Reset\",\n                \"X-RateLimit-Resource\",\"X-GitHub-Request-Id\",\"X-Request-Id\")\n                if raw_headers is not None and raw_headers.get(name) is not None}\n            ambiguous=any(len(raw_headers.get_all(name,[]))>1 for name in (\n                \"Retry-After\",\"X-RateLimit-Remaining\",\"X-RateLimit-Reset\")) if raw_headers is not None else False\n            policy=({\"retry\":False,\"classification\":\"ambiguous_rate_limit_headers\"} if ambiguous else\n                    rate_limit_policy(error.code,selected,message,transport[\"retry_count\"],time.time()))\n            diagnostic={\"blob\":blob,\"part_index\":pin.get(\"index\"),\"http_status\":error.code,\n                \"ambiguous_rate_limit_headers\":ambiguous,\n                \"headers\":{k:diagnostic_text(v,token,160) for k,v in selected.items()},\n                \"message\":diagnostic_text(message,token,384) if message else \"[message unavailable]\",\n                \"error_body_read_or_parse_failed\":body_read_failed,\n                \"classification\":policy[\"classification\"],\"retry_eligible\":policy[\"retry\"],\n                \"retries_already_started\":transport[\"retry_count\"]}\n            transport[\"diagnostics\"].append(diagnostic)\n            if not policy[\"retry\"]:\n                diagnostic[\"decision\"]=\"stop_nonretryable\"\n                transport_failure(transport,\"response_not_an_identified_retryable_rate_limit\")\n            if transport[\"retry_deadline\"] is None:\n                transport[\"retry_deadline\"]=observed+300.0\n            delay=policy[\"delay_seconds\"]\n            diagnostic[\"required_delay_seconds\"]=delay\n            if transport[\"retry_count\"]>=3:\n                diagnostic[\"decision\"]=\"stop_retry_count_budget\"\n                transport_failure(transport,\"rate_limit_retry_count_exhausted\")\n            remaining=transport[\"retry_deadline\"]-time.monotonic()\n            if delay>=remaining:\n                diagnostic[\"decision\"]=\"stop_server_delay_exceeds_elapsed_budget\"\n                transport_failure(transport,\"server_delay_exceeds_rate_limit_elapsed_budget\")\n            diagnostic[\"decision\"]=\"wait_then_same_request\"\n            print(\"ACTUAL196_FOUNDATION_HTTP_DIAGNOSTIC \"+json.dumps(diagnostic,sort_keys=True),\n                  file=sys.stderr,flush=True)\n            wake=time.monotonic()+delay\n            while True:\n                remaining_delay=wake-time.monotonic()\n                if remaining_delay<=0:\n                    break\n                time.sleep(min(remaining_delay,1.0))\n            if time.monotonic()>=transport[\"retry_deadline\"]:\n                transport_failure(transport,\"rate_limit_elapsed_budget_exhausted_before_retry\")\n            transport[\"retry_count\"]+=1\n            retrying=True\n    assert len(wire)<=limit\n    value=json.loads(wire)\n    assert value[\"sha\"]==blob and value[\"size\"]==pin[\"bytes\"]\n    assert value[\"encoding\"]==\"base64\"\n    body=base64.b64decode(\"\".join(value[\"content\"].split()),validate=True)\n    return check_pin(body,pin)\n\n",
+      "count": 1,
+      "before_positions": [
+        2652
+      ],
+      "after_positions": [
+        2652
+      ]
+    },
+    {
+      "label": "one retry budget shared across all original immutable metadata and subset fetches",
+      "before": "    cache={};fetched=[];fetched_bytes=0\n    def get(pin):\n        nonlocal fetched_bytes\n        key=git_identity(pin)\n        if key not in cache:\n            assert fetched_bytes+pin[\"bytes\"]<=MAX_TOTAL_FETCH_BYTES\n            cache[key]=fetch_blob(pin)\n            fetched_bytes+=len(cache[key])\n            fetched.append({\"blob\":key,\"sha256\":pin[\"sha256\"],\"bytes\":len(cache[key])})\n        return check_pin(cache[key],pin)\n",
+      "after": "    cache={};fetched=[];fetched_bytes=0\n    transport={\"retry_deadline\":None,\"retry_count\":0,\"diagnostics\":[]}\n    def get(pin):\n        nonlocal fetched_bytes\n        key=git_identity(pin)\n        if key not in cache:\n            assert fetched_bytes+pin[\"bytes\"]<=MAX_TOTAL_FETCH_BYTES\n            cache[key]=fetch_blob(pin,transport)\n            fetched_bytes+=len(cache[key])\n            fetched.append({\"blob\":key,\"sha256\":pin[\"sha256\"],\"bytes\":len(cache[key])})\n        return check_pin(cache[key],pin)\n",
+      "count": 1,
+      "before_positions": [
+        31677
+      ],
+      "after_positions": [
+        31677
+      ]
+    },
+    {
+      "label": "append bounded safe transport evidence to existing data-only receipt",
+      "before": "        \"prior_failed_exports_or_mathematical_statuses_changed\":False}",
+      "after": "        \"prior_failed_exports_or_mathematical_statuses_changed\":False,\n        \"transport_policy\":\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\",\n        \"transport_retry_elapsed_budget_seconds\":300,\n        \"transport_maximum_retries\":3,\n        \"transport_retries_started\":transport[\"retry_count\"],\n        \"transport_diagnostics\":transport[\"diagnostics\"]}",
+      "count": 1,
+      "before_positions": [
+        35254
+      ],
+      "after_positions": [
+        35254
+      ]
+    }
+  ],
+  "groups": 5,
+  "occurrences": 5,
+  "forward_exact": true,
+  "positional_reverse_exact": true,
+  "shared_policy_source": {
+    "blob": "e76b9a751db9e03c9b3827826b6d12f2fe62c556",
+    "sha256": "5e1fc6960d5813914fc7dab029eb752b75a07a6aab4effddd3d6ece2722ba37b",
+    "bytes": 14389,
+    "mode": 292
+  },
+  "shared_policy_source_intake": {
+    "blob": "ff0c8d370e39cf53e94b76a07dad8530592c914e",
+    "sha256": "b72f512403339d174a0277e074b1579f97f3e41249a752d7e0dfc2fbe554cd48",
+    "bytes": 11707,
+    "mode": 292
+  },
+  "common_policy_pin": {
+    "blob": "7d8bdfd03e100b86e97ceeb5c935ebdafc000923",
+    "sha256": "7e7888e10069385a4cf3b9050cf7c260752b4e1996953bed4e0ac313ffa58868",
+    "bytes": 2962,
+    "mode": 292
+  },
+  "common_policy_after_context_label_pin": {
+    "blob": "00a5fc4ce1c0517001ee602d7daa81a195e2c809",
+    "sha256": "eb4f87c296f35b9e2708cc0dfbfc3e9b62c237de7e182ef9dd092b3777f4ecb7",
+    "bytes": 2971,
+    "mode": 292
+  },
+  "request_loop_adapters": [
+    {
+      "label": "retain original actual196 response size sentinel",
+      "before": "wire=response.read(2*pin[\"bytes\"]+65536)",
+      "after": "wire=response.read(limit+1)",
+      "count": 1,
+      "before_positions": [
+        846
+      ],
+      "after_positions": [
+        846
+      ]
+    },
+    {
+      "label": "support original exact pin aliases and non-part metadata fetches",
+      "before": "\"blob\":pin[\"blob\"],\"part_index\":pin[\"index\"]",
+      "after": "\"blob\":blob,\"part_index\":pin.get(\"index\")",
+      "count": 1,
+      "before_positions": [
+        2322
+      ],
+      "after_positions": [
+        2322
+      ]
+    },
+    {
+      "label": "actual196 diagnostic context label",
+      "before": "print(\"ACCEPTED299_HTTP_DIAGNOSTIC \"",
+      "after": "print(\"ACTUAL196_FOUNDATION_HTTP_DIAGNOSTIC \"",
+      "count": 1,
+      "before_positions": [
+        3857
+      ],
+      "after_positions": [
+        3857
+      ]
+    }
+  ],
+  "request_loop_adapter_count": 3,
+  "unchanged_original_request_identity_prefix": {
+    "blob": "f2f5ecc25a274f3451fdf6aae115c439822c784a",
+    "sha256": "b5391acb86a58fc982f42e5186fbfc27c1b432362332e0a97414f9823c17fdc5",
+    "bytes": 517,
+    "mode": 292
+  },
+  "unchanged_original_response_byte_validation_tail": {
+    "blob": "7cbc6363054d335e1a7697d989006713afedeb17",
+    "sha256": "768bac8c34e2faa1936d71cad6b85d470b0a87ad6b1cebe4061cf2f34bf3b015",
+    "bytes": 263,
+    "mode": 292
+  },
+  "original_manifest": {
+    "blob": "352617663a396885d8415b84cb0858f903e4fd65",
+    "sha256": "8b370d8f30bfec4bcdce37d79a25f0c9808646e97d75c08de89c4a05b10274dc",
+    "bytes": 17785
+  },
+  "original_registry": {
+    "blob": "723327e3c285ebbfc9e17ba2aa8721127c40d71b",
+    "sha256": "1ee3e72db2d890004724275d1db2049e85b61fc4b4b90aaf2967199165d6da1d",
+    "bytes": 1266
+  },
+  "original_complete_helper_binding": {
+    "blob": "0e128d55677d3be99eee4a2aca7f1c2ce215db7f",
+    "sha256": "a784e01851acc95675f749dc63b9d7049c7febc24c535f78b5a1ffb7a42a1d26",
+    "bytes": 5265,
+    "mode": 292
+  },
+  "accepted_source_object_and_trace_records_changed": 0,
+  "execution": {
+    "native": 0,
+    "python": 0,
+    "ast": 0,
+    "helper": 0,
+    "proof": 0,
+    "activation": 0
+  }
+}
