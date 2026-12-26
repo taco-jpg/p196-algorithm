@@ -1,0 +1,112 @@
+name: Prepare exact unapplied union map
+on:
+  push:
+    branches:
+      - p196-maintenance/union-accounting-d457-01
+permissions:
+  contents: write
+concurrency:
+  group: p196-union-accounting-d457-01
+  cancel-in-progress: false
+jobs:
+  prepare_unapplied_map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - name: Materialize the pinned bootstrap and actual activation DATA
+        id: seed
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          python3 -B - <<'PY'
+          import base64, hashlib, json, os, re, stat, urllib.error, urllib.request
+          from pathlib import Path
+          REPO="taco-jpg/p196-algorithm"
+          EXPECTED={"bytes":39270,"sha256":"3cdf33649ee355dfcb07b99fed98c29908b113e7fe3f79798f5ce55ff1fed0c7","git_blob":"0da163c9bcb596d77616d2b7bc013d85189cb68d"}
+          REF="refs/heads/p196-maintenance/union-accounting-d457-01"
+          def need(x,m):
+              if not x: raise RuntimeError(m)
+          def identity(raw):
+              h=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"); h.update(raw)
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":h.hexdigest()}
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*a,**k): raise RuntimeError("Provider redirect rejected")
+          def api(method,suffix,payload=None):
+              q=urllib.request.Request("https://api.github.com/repos/"+REPO+suffix,
+                  data=None if payload is None else json.dumps(payload).encode(),method=method,
+                  headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json",
+                           "Content-Type":"application/json","X-GitHub-Api-Version":"2022-11-28"})
+              with urllib.request.build_opener(NoRedirect()).open(q,timeout=60) as r:
+                  raw=r.read(2*1024**2+1)
+                  need(len(raw)<=2*1024**2,"Seed provider bound")
+                  return json.loads(raw)
+          def blob(oid):
+              v=api("GET","/git/blobs/"+oid)
+              need(v.get("sha")==oid and v.get("encoding")=="base64","Seed blob response")
+              raw=base64.b64decode(v["content"].replace("\n",""),validate=True)
+              need(identity(raw)["git_blob"]==oid,"Seed blob full Git identity")
+              return raw
+          need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")==REF
+               and os.environ.get("GITHUB_EVENT_NAME")=="push","Exact controller invocation")
+          commit=os.environ["GITHUB_SHA"]
+          run=os.environ["GITHUB_RUN_ID"]; attempt=os.environ["GITHUB_RUN_ATTEMPT"]
+          need(re.fullmatch("[0-9a-f]{40}",commit) and run.isdigit() and attempt.isdigit(),"Actual provider selectors")
+          c=api("GET","/git/commits/"+commit)
+          need(c.get("sha")==commit,"Actual controller commit response differs")
+          tree=api("GET","/git/trees/"+c["tree"]["sha"])
+          need(tree.get("sha")==c["tree"]["sha"] and not tree.get("truncated"),"Complete controller root tree required")
+          matches=[r for r in tree["tree"] if r["path"]=="activation.json"]
+          need(len(matches)==1 and matches[0]["type"]=="blob" and matches[0]["mode"]=="100644",
+               "One exact activation DATA leaf")
+          activation=blob(matches[0]["sha"])
+          need(len(activation)<=65536,"Activation byte bound")
+          bootstrap=blob(EXPECTED["git_blob"])
+          need(identity(bootstrap)==EXPECTED,"Exact reviewed bootstrap body")
+          root=Path("/tmp")/("p196-accounting-seed-"+run+"-"+attempt)
+          need(not root.exists() and not root.is_symlink() and Path("/tmp").resolve()==Path("/tmp"),
+               "Fresh seed root")
+          root.mkdir(mode=0o700)
+          def write(name,raw):
+              p=root/name
+              with os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),"wb") as f:
+                  f.write(raw); f.flush(); os.fsync(f.fileno())
+              need(p.read_bytes()==raw,"Seed full literal readback")
+          write("bootstrap.py",bootstrap); write("activation.json",activation)
+          observation={"schema":"p196.union-accounting.actual-hosted-seed.v1","repository":REPO,
+              "controller_commit":commit,"controller_tree":c["tree"]["sha"],"ref":REF,
+              "run_id":run,"run_attempt":attempt,"bootstrap":EXPECTED,"activation":identity(activation),
+              "worker_executed":False,"independent_review_claimed":False}
+          body=(json.dumps(observation,indent=2)+"\n").encode()
+          write("seed-observation.json",body)
+          made=api("POST","/git/blobs",{"encoding":"base64","content":base64.b64encode(body).decode()})
+          need(made.get("sha")==identity(body)["git_blob"] and blob(made["sha"])==body,"Seed observation readback")
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as f:
+              f.write("P196_BOOTSTRAP="+str(root/"bootstrap.py")+"\n")
+              f.write("P196_ACTIVATION="+str(root/"activation.json")+"\n")
+              f.write("P196_ACTIVATION_SHA256="+identity(activation)["sha256"]+"\n")
+          print(json.dumps({"seed_observation":identity(body),"full_remote_readback":True},sort_keys=True))
+          PY
+      - name: Verify reviews and materialize isolated immutable inputs
+        id: prepare
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          python3 -B "$P196_BOOTSTRAP" --mode prepare --activation "$P196_ACTIVATION" --activation-sha256 "$P196_ACTIVATION_SHA256"
+      - name: Invoke the unchanged reviewed accounting outer control
+        id: accounting
+        timeout-minutes: 128
+        shell: bash
+        run: |
+          python3 -B "$P196_BOOTSTRAP" --mode run --activation "$P196_ACTIVATION" --activation-sha256 "$P196_ACTIVATION_SHA256"
+      - name: Retain actual successful or failed original outputs
+        if: always() && steps.seed.outcome == 'success'
+        timeout-minutes: 32
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          python3 -B "$P196_BOOTSTRAP" --mode retain --activation "$P196_ACTIVATION" --activation-sha256 "$P196_ACTIVATION_SHA256"
