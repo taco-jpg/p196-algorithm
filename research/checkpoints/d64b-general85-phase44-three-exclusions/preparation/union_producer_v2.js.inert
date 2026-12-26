@@ -1,0 +1,34 @@
+function preparePhase44ThreeUnion(I,H){
+ const checks=[],ck=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);},pinEq=(a,b)=>!!a&&!!b&&a.git_blob===b.git_blob&&a.sha256===b.sha256&&a.bytes===b.bytes;
+ const sources={},modules={},roots=[],endpoints=[],finals=[],packets={},peers={},authorClosures={};let baselineOrder=null;
+ const accepted=JSON.parse(I.accepted_manifest.body);
+ ck("accepted_manifest_hash",pinEq(H.hashes(I.accepted_manifest.body),I.accepted_manifest.pin));
+ for(const leaf of I.leaves){
+   for(const key of ["packet","source","raw","closure","peer"])ck("record:"+leaf.key+":"+key,pinEq(H.hashes(leaf[key].body),leaf[key].pin));
+   const p=JSON.parse(leaf.packet.body),r=JSON.parse(leaf.raw.body),c=JSON.parse(leaf.closure.body),peer=JSON.parse(leaf.peer.body);
+   ck("source_peer:"+leaf.key,["PASS","PASS_SOURCE_API_ONLY"].includes(peer.status)&&pinEq(peer.source,p.source)&&peer.canonical_acceptance===false);
+   ck("one_new_leaf:"+leaf.key,c.count===114&&c.accepted_source_identities===113&&c.new_source_modules.length===1&&c.new_source_modules[0]===p.module);
+   ck("source_body:"+leaf.key,r.sources[p.module].body===leaf.source.body&&pinEq(r.sources[p.module].pin,p.source));
+   const order=c.topological_order.filter(m=>m!==p.module);
+   if(baselineOrder===null)baselineOrder=order;else ck("identical_baseline_order:"+leaf.key,JSON.stringify(order)===JSON.stringify(baselineOrder));
+   for(const [m,row]of Object.entries(r.sources)){
+      if(sources[m])ck("shared_source_exact:"+leaf.key+":"+m,sources[m].body===row.body&&pinEq(sources[m].pin,row.pin));
+      else sources[m]=row;
+      if(m!==p.module){ck("accepted_identity:"+leaf.key+":"+m,pinEq(row.pin,accepted.modules[m]));modules[m]=c.modules[m];}
+   }
+   modules[p.module]={...c.modules[p.module],acceptance:{kind:"new_source_independent_source_api_pass_canonical_pending",source_peer:leaf.peer.pin,canonical_accepted:false}};
+   roots.push(p.module);endpoints.push(...p.public_endpoints);finals.push(...p.original_finals);
+   packets[p.module]=leaf.packet.pin;peers[p.module]=leaf.peer.pin;authorClosures[p.module]=leaf.closure.pin;
+ }
+ ck("three_roots",roots.length===3&&new Set(roots).size===3);ck("113_baseline",baselineOrder.length===113);ck("116_union",Object.keys(sources).length===116&&Object.keys(modules).length===116);
+ const order=[...baselineOrder,...roots],pos=new Map(order.map((m,i)=>[m,i]));
+ for(const [m,row]of Object.entries(sources)){
+   ck("union_hash:"+m,pinEq(H.hashes(row.body),row.pin));ck("union_closure_identity:"+m,pinEq(row.pin,modules[m]));
+   for(const dep of modules[m].imports)if(pos.has(dep))ck("union_order:"+m+":"+dep,pos.get(dep)<pos.get(m));
+ }
+ ck("six_audits",endpoints.length===6&&new Set(endpoints).size===6);ck("three_original_finals",finals.length===3&&new Set(finals).size===3);
+ const closure={schema:"p196-phase44-three-exclusions-source-closure-v1",status:"THREE_SOURCE_API_PASSED_CANONICAL_PENDING",roots,baseline_commit:I.base,baseline_tree:I.base_tree,accepted_handoff:I.accepted_handoff.pin,accepted_manifest:I.accepted_manifest.pin,source_packets:packets,source_peers:peers,author_closures:authorClosures,modules,topological_order:order,count:116,baseline_module_count:113,baseline_modules:baselineOrder,selected_modules:roots,required_fresh_modules:roots,new_source_module_count:3,pending_dependency_module_count:0,accepted_unchanged_replay_count:0,external_imports:["Init","Std","Lean"],endpoint_audits:6,public_endpoints:endpoints,required_original_final_endpoints:finals,canonical_acceptance:false,original_queries:0};
+ const external=new Set();for(const row of Object.values(modules))for(const dep of row.imports)if(!pos.has(dep))external.add(dep);closure.external_imports=[...external].sort();
+ const raw={schema:"p196-phase44-three-exclusions-raw-source-bundle-v1",roots,count:116,accepted_source_identities:113,new_source_modules:roots,sources,canonical_acceptance:false,compiler_invocations:0,native_queries:0};
+ return {schema:"p196-phase44-three-exclusions-union-preparation-v1",status:"PASS",checks_passed:checks.length,checks_failed:0,checks,closure,raw,scope:{closure:116,baseline:113,new:3,fresh:3,reused:0,audits:6,original_finals:3},compiler_invocations:0,scalar_or_frame_evaluations:0,original_evidence_requests:0,ref_mutations:0};
+}
