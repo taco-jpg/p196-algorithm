@@ -4,7 +4,7 @@ The receipt retains **2536 observed branch names**, including `main`, and **59 l
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `b824ee8a7369eda9f3cc9105332dfa6b2b736bc2`.
+Snapshot main: `df97ae9126ba57a6b9dd0ac00b0b649be7eba973`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -2020,7 +2020,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `research/ffba-source-607-root63-b6c33b56` | [b6c33b56c63e](https://github.com/taco-jpg/p196-algorithm/tree/b6c33b56c63eb5cfc49d7664f6e2ad8566a18915) | no |
 | branch `research/ffba-width-eight-leaves-20261224` | [5ee10bfbd685](https://github.com/taco-jpg/p196-algorithm/tree/5ee10bfbd685ab0fd62bf470fa226167d53fac52) | no |
 | branch `research/ffba-width8-continuation-20261224` | [acc9cd8006ce](https://github.com/taco-jpg/p196-algorithm/tree/acc9cd8006ce86949c656190fa2b3aea40f5ded4) | no |
-| branch `research/manager85-isolated-data-recovery` | [8e4f9d13d7be](https://github.com/taco-jpg/p196-algorithm/tree/8e4f9d13d7becd2ca97d7a11af855803dce6c0bc) | yes |
+| branch `research/manager85-isolated-data-recovery` | [2e80bf2a4597](https://github.com/taco-jpg/p196-algorithm/tree/2e80bf2a4597b8dd656157c0f8449125726e4d5c) | yes |
 | branch `research/manager85-r57-evidence-relay-51685963941` | [01d2c4fba030](https://github.com/taco-jpg/p196-algorithm/tree/01d2c4fba03006556b4c42839f4266b3eafd7ce7) | no |
 | branch `research/manager85-r57-six-integration` | [cd378e94bb2a](https://github.com/taco-jpg/p196-algorithm/tree/cd378e94bb2aa846ef319bacbef79a4d7458d1cb) | no |
 | branch `research/periodic-bulk-29b06170619e` | [11ebe0a70403](https://github.com/taco-jpg/p196-algorithm/tree/11ebe0a704032335ad923a54fc8c1afb23370cd1) | no |
