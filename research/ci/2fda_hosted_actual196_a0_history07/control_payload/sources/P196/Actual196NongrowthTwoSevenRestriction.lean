@@ -43,7 +43,7 @@ private theorem guarded_third_nine (q : Nat → Nat)
   · have hmissing := missing_eleven_fourteen ⟨q 2,by omega⟩ heq
     unfold Agent124.Forward.Mem at hmem
     rw [prefix_three,h0,h1,hmissing] at hmem
-    exact Bool.false_ne_true hmem
+    exact False.elim (Bool.false_ne_true hmem)
 
 private theorem small_head_carry (q : Nat → Nat) (K : Nat)
     (ha : Admissible K q) (hq : q 0≤8) : carry q K=0 := by

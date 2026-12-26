@@ -80,10 +80,15 @@ private theorem even_scalar
     first
     | exact False.elim hp
     | rcases hp with ⟨rfl,rfl,hport⟩
-      rcases hport with ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩ <;>
-        rcases hx with rfl | rfl <;>
-        simp only [Nat.add_zero,Nat.zero_add,Nat.reduceAdd,Nat.reduceDiv] at hd <;>
-        omega
+      rcases hport with ⟨rfl,rfl,rfl⟩ | ⟨rfl,rfl,rfl⟩
+      all_goals
+        have hleftCases : e = 0 ∨ e = 1 := by omega
+        have hrightCases : f = 0 ∨ f = 1 := by omega
+        rcases hleftCases with rfl | rfl <;>
+          rcases hrightCases with rfl | rfl <;>
+          rcases hx with rfl | rfl <;>
+          simp only [Nat.add_zero,Nat.zero_add,Nat.reduceAdd,Nat.reduceDiv] at hd <;>
+          omega
 
 private theorem first_five_scalar
     (s t : Phase) (w p a v b c z e f u : Nat)

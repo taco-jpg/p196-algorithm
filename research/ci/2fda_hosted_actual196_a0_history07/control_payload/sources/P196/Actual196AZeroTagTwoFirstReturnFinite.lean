@@ -1275,77 +1275,79 @@ theorem three_nines_forces_last_leaf (j k : Nat) (hj : j=1 ∨ j=5) (hk : k≤12
     (f : Nat → List Cell) (h0 : f 0=start j k)
     (hn : ∀ i,i<3 → NextW3 j k (i+1) 9 (f i) (f (i+1))) :
     j=5 ∧ k=9 := by
-  by_contra hnot
-  have hmem : ∀ i,i≤3 → f i∈level j k i := by
-    intro i
-    induction i with
-    | zero =>
-        intro _
-        have hkcases : k=0 ∨ k=1 ∨ k=2 ∨ k=3 ∨ k=4 ∨ k=5 ∨ k=6 ∨ k=7 ∨ k=8 ∨ k=9 ∨ k=10 ∨ k=11 ∨ k=12 := by omega
-        rcases hj with rfl | rfl
-        · rcases hkcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-          · change f 0 ∈ [start 1 0]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 1]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 2]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 3]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 4]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 5]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 6]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 7]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 8]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 9]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 10]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 11]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 1 12]
-            exact List.mem_singleton.mpr h0
-        · rcases hkcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-          · change f 0 ∈ [start 5 0]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 1]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 2]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 3]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 4]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 5]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 6]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 7]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 8]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 9]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 10]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 11]
-            exact List.mem_singleton.mpr h0
-          · change f 0 ∈ [start 5 12]
-            exact List.mem_singleton.mpr h0
-    | succ i ih =>
-        intro hi
-        exact filtered_certificate_mem j k (i+1) 9 (f i) (f (i+1))
-          (level j k (i+1))
-          (step_three j k i (f i) hj hk (by omega) (ih (by omega)))
-          (hn i (by omega))
-  have hbad := hmem 3 (Nat.le_refl 3)
-  rw [empty_third j k hj hk hnot] at hbad
-  exact List.not_mem_nil hbad
+  by_cases hnot : j=5 ∧ k=9
+  · exact hnot
+  · apply False.elim
+    have hmem : ∀ i,i≤3 → f i∈level j k i := by
+      intro i
+      induction i with
+      | zero =>
+          intro _
+          have hkcases : k=0 ∨ k=1 ∨ k=2 ∨ k=3 ∨ k=4 ∨ k=5 ∨ k=6 ∨ k=7 ∨ k=8 ∨ k=9 ∨ k=10 ∨ k=11 ∨ k=12 := by omega
+          rcases hj with rfl | rfl
+          · rcases hkcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · change f 0 ∈ [start 1 0]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 1]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 2]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 3]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 4]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 5]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 6]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 7]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 8]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 9]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 10]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 11]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 1 12]
+              exact List.mem_singleton.mpr h0
+          · rcases hkcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+            · change f 0 ∈ [start 5 0]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 1]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 2]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 3]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 4]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 5]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 6]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 7]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 8]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 9]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 10]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 11]
+              exact List.mem_singleton.mpr h0
+            · change f 0 ∈ [start 5 12]
+              exact List.mem_singleton.mpr h0
+      | succ i ih =>
+          intro hi
+          exact filtered_certificate_mem j k (i+1) 9 (f i) (f (i+1))
+            (level j k (i+1))
+            (step_three j k i (f i) hj hk (by omega) (ih (by omega)))
+            (hn i (by omega))
+    have hbad := hmem 3 (Nat.le_refl 3)
+    rw [empty_third j k hj hk hnot] at hbad
+    exact List.not_mem_nil hbad
 
 end Original
 

@@ -268,7 +268,7 @@ theorem physical_follow (rs : List Spec) (qs : List Row)
               hfit.1 hfit.2.1 hi).2
           have hb : b ∈ [0,1] := by
             have hcases : b = 0 ∨ b = 1 := by omega
-            simpa only [List.mem_cons,List.mem_singleton] using hcases
+            simpa only [List.mem_cons,List.mem_singleton,List.not_mem_nil,or_false] using hcases
           have hs := physical_cell_step r q i hfit hi0 hi
           rw [hlink i (by omega)] at hs
           have hf := follow_cons r rs

@@ -104,14 +104,16 @@ private theorem nine_before_eighteen (q : Nat → Nat) (K : Nat)
     (hnext : nextColumns q K 0=18) :
     carry q K=0 := by
   have hb := carry_bounded q K ha.2.2.1 K (by omega)
-  by_contra hz
-  have hc : carry q K=1 := by omega
-  have hl : carry q 1=0 := by
-    change (q 0+0)/10=0
-    rw [h0]
-  have he := next_column_overflow_outer q K ha.1 hc
-  rw [hnext,hl,h0] at he
-  omega
+  by_cases hz : carry q K=0
+  · exact hz
+  · apply False.elim
+    have hc : carry q K=1 := by omega
+    have hl : carry q 1=0 := by
+      change (q 0+0)/10=0
+      rw [h0]
+    have he := next_column_overflow_outer q K ha.1 hc
+    rw [hnext,hl,h0] at he
+    omega
 
 private theorem previous_small_single (t L a b c : Nat)
     (d : Nat → Nat) (p : List Nat)
