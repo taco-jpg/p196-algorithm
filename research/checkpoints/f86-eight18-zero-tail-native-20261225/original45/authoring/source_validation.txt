@@ -1,0 +1,82 @@
+    for target, endpoint in zip(targets, endpoints):
+        authority = EXACT_SOURCE_AUTHORITIES[target["module"]]
+        review_path = packet / authority["file"]
+        source_review = read_json(review_path)
+        public = read_json(packet / "current_source/FULL_PUBLIC_TYPES.json")
+        declaration = read_json(packet / "current_source/ENDPOINTS.json")
+        source_text = (packet / target["source_file"]).read_text()
+        audit_text = (packet / target["audit_file"]).read_text()
+        marker = "theorem " + target["endpoints"][0].rsplit(".", 1)[1]
+        need(source_text.count(marker) == 1 and audit_text.count("\nexample\n") == 1,
+             "Full literal endpoint/audit is ambiguous")
+        # Only the exact leading LF delimiter is removed; indentation and full types remain literal.
+        literal = source_text.split(marker, 1)[1].split(" := by", 1)[0].lstrip("\n")
+        audit_literal = audit_text.split("\nexample", 1)[1].split(" :=", 1)[0].lstrip("\n")
+        scope = {"module": target["module"], "endpoint": target["endpoints"][0],
+                 "original_binders": 17, "original_premises": 14,
+                 "branch_conditions_as_implications": 5, "new_public_premises": 0,
+                 "public_quadruples": 33, "accepted_inputs_at_source_freeze": 43,
+                 "pending_inputs_at_source_freeze": 1, "new_modules": 1,
+                 "new_endpoints": 1, "prospective_native_stages": 3}
+        need(authority["sha256"] == files[authority["file"]]
+             and review_path.stat().st_size == authority["bytes"]
+             and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+             and source_review["candidate_commit"] == authority["candidate_commit"] ==
+                 "ca99c1896aedfe1ea893bbfc80fab73f24048517"
+             and source_review["source"]["sha256"] == target["source_sha256"]
+             and source_review["source"]["bytes"] == (packet / target["source_file"]).stat().st_size
+             and source_review["audit"]["sha256"] == target["audit_sha256"]
+             and source_review["audit"]["bytes"] == (packet / target["audit_file"]).stat().st_size
+             and source_review["scope"] == scope
+             and source_review["complete_source_type"] == literal == public["full_type"] == endpoint["literal_type"]
+             and source_review["complete_literal_audit_type"] == audit_literal ==
+                 public["literal_expanded_audit_type"] == endpoint["audit_literal_type"]
+             and declaration["full_type"] == literal
+             and declaration["literal_expanded_audit_type"] == audit_literal
+             and declaration["module"] == public["module"] == target["module"]
+             and declaration["endpoint"] == public["endpoint"] == target["endpoints"][0]
+             and public["original_binders"] == endpoint["original_binders"] == 17
+             and public["original_premises"] == endpoint["original_premises"] == 14
+             and public["public_telescope"] == literal.split(" :\n", 1)[0]
+             and source_text.count(public["support_definitions"]) == 1
+             and len(re.findall(r"\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)",
+                                public["support_definitions"])) == 33
+             and re.findall(r"\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)",
+                            public["support_definitions"]) ==
+                 re.findall(r"\((\d+),\s*(\d+),\s*(\d+),\s*(\d+)\)", audit_literal),
+             "Genuine source-review schema, complete17/14 type or literal33 correlations differ")
+        need(source_review["verification"]["status"] == "PASS_UNCOMPILED_INDEPENDENT_SOURCE_REVIEW"
+             and source_review["verification"]["checks"] == 726 and source_review["verification"]["failed"] == []
+             and all(source_review["verification"][k] == 0 for k in
+                     ("new_model_evaluations", "Lean_calls", "official_checker_calls", "original_provider_requests"))
+             and source_review["whole_body_reads"]["complete_bodies"] == 87
+             and source_review["whole_body_reads"]["complete_current_graph_nodes"] == 45
+             and source_review["whole_body_reads"]["project_edges"] == 81
+             and source_review["whole_body_reads"]["standard_edges"] == 5
+             and source_review["limitations"]["compiled"] is False
+             and source_review["limitations"]["replayed"] is False,
+             "Genuine whole-source approval or uncompiled qualification differs")
+        current_admission = source_review["dependency_qualification"]["current_actual_acceptance"]
+        need(current_admission["commit"] == "6227c257f5ffbfbd92660e735a7a4580e35deb9e"
+             and current_admission["sha256"] == digest(packet / "eight18_admission/ROOT_ACCEPTANCE.json")
+             and current_admission["custody"] == "b3d7057aaddc200b66a3c6e5ee5824640ff9df38"
+             and current_admission["object_git_blob"] == "64535552f784bcaa02bab727b9fbb90aeb344a53"
+             and (packet / "current_source/draft/OuterElevenTenEightEighteenTenthSupport.lean.txt").read_bytes() ==
+                 (packet / target["source_file"]).read_bytes()
+             and (packet / "current_source/draft/FullTypeAudit.lean.txt").read_bytes() ==
+                 (packet / target["audit_file"]).read_bytes(),
+             "Current genuine dependency admission or unchanged source/audit differs")
+        binding = read_json(packet / "current_source/INDEPENDENT_BODY_BINDINGS.json")
+        need(binding["schema"] == 1 and binding["candidate"] == authority["candidate_commit"]
+             and len(binding["files"]) == 87
+             and len({r["path"] for r in binding["files"]}) == 87,
+             "Genuine complete source-body binding map differs")
+        for row in binding["files"]:
+            selected = packet / "current_source" / relative(row["path"])
+            raw = selected.read_bytes()
+            need(row["passed"] is True and row["mode"] == row["actual_mode"] == "100644"
+                 and regular(selected) and len(raw) == row["bytes"] == row["actual_size"]
+                 and digest(selected) == row["sha256"] == files["current_source/" + row["path"]]
+                 and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() ==
+                     row["git_blob_sha1"] == row["actual_git"],
+                 "Complete current source packet body differs: " + row["path"])
