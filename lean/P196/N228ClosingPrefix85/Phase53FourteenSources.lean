@@ -24,8 +24,12 @@ theorem phase54_right_end (P Z : List Nat) (a : Nat)
       exitCarry (P++[a]).reverse 1=1 := by omega
   have hw : window (P++[a]) 1 1 [exitCarry (P++[a]) 1]
       [8+exitCarry (P++[a]).reverse 1] []=Z++[2] := by
-    rcases hl with hl|hl <;> rcases hh with hh|hh
-    all_goals simpa [frameWindow,closing54,hl,hh] using h54.2.2.1
+    have hhr : exitCarry (a::P.reverse) 1=0 ∨
+        exitCarry (a::P.reverse) 1=1 := by
+      simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+        List.nil_append,List.singleton_append] using hh
+    rcases hl with hl|hl <;> rcases hhr with hhr|hhr
+    all_goals simpa [frameWindow,closing54,hl,hhr] using h54.2.2.1
   have hlast :
       (window (P++[a]) 1 1 [exitCarry (P++[a]) 1]
         [8+exitCarry (P++[a]).reverse 1] []).getLastD 0=
@@ -35,11 +39,14 @@ theorem phase54_right_end (P Z : List Nat) (a : Nat)
       List.nil_append,List.singleton_append,digits,List.append_nil]
     change (List.zipWith (·+·)
       (digits (P++[a]) 1++[exitCarry (P++[a]) 1])
-      (([8+exitCarry (P++[a]).reverse 1]++
+      (([8+exitCarry (a::P.reverse) 1]++
         (digits P.reverse ((a+1)/10)).reverse)++[(a+1)%10])).getLastD 0=_
     rw [List.zipWith_append (by simp [digits_length,Nat.add_comm])]
     simp
   have he := congrArg (fun L : List Nat => L.getLastD 0) hw
+  change (window (P++[a]) 1 1 [exitCarry (P++[a]) 1]
+    [8+exitCarry (P++[a]).reverse 1] []).getLastD 0=
+    (Z++[2]).getLastD 0 at he
   rw [hlast,List.getLastD_concat] at he
   have he' : (a+exitCarry P 1)/10+(a+1)%10=2 := by
     simpa only [exit_append,exitCarry] using he

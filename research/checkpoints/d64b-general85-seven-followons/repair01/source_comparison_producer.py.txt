@@ -1,0 +1,56 @@
+from pathlib import Path
+import json,hashlib,re
+S=Path("/workspace/library-files/.scratch-d64b-general85-seven-followons");R=S/"repair01/source_review";R.mkdir(parents=True,exist_ok=True)
+checks=[]
+def ck(v,label):
+ assert v,label;checks.append(label)
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def exact(path,expected):
+ b=Path(path).read_bytes();v=pin(b)
+ for k in v:ck(v[k]==expected[k],str(path)+" "+k)
+ return b
+p=json.loads((R/"author_packet.json").read_bytes())
+old=exact(S/"payload"/p["path"],p["failed_source"]).decode();new=exact(p["physical_source"],p["repaired_source"]).decode()
+ck(pin((R/"author_packet.json").read_bytes())=={"bytes":4766,"sha256":"7a7ae030d3cb01626fa1bbbf93622cc5449c2f74cef071fc5ba72ccb280f95eb","git_blob":"c4782cf42c90ccce1e1ae00d075fc47f25136cb4"},"exact immutable repair packet")
+x=old
+for i,e in enumerate(p["edits"]):
+ ck(x.count(e["old"])==e["count"]==1,"forward unique edit "+str(i));x=x.replace(e["old"],e["new"])
+ck(x==new,"complete forward exact")
+x=new
+for i,e in reversed(list(enumerate(p["edits"]))):
+ ck(x.count(e["new"])==1,"inverse unique edit "+str(i));x=x.replace(e["new"],e["old"])
+ck(x==old,"complete inverse exact")
+def declarations(text):
+ out=[]
+ for m in re.finditer(r"(?m)^theorem ([A-Za-z0-9_]+)",text):
+  end=text.index(":= by",m.start());out.append({"name":m.group(1),"raw":text[m.start():end]})
+ return out
+ck(declarations(old)==declarations(new),"all public statement bytes unchanged");ck(len(declarations(new))==3,"three public endpoints")
+for label,pattern in [("imports",r"(?m)^import .*$"),("options",r"(?m)^set_option .*$"),("axiom audits",r"(?m)^#print axioms .*$")]:
+ ck(re.findall(pattern,old)==re.findall(pattern,new),"unchanged "+label)
+ck(old[old.index("theorem phase53_prefix14_pair_source"):]==new[new.index("theorem phase53_prefix14_pair_source"):],"complete later proof suffix unchanged")
+ck("have hhr : exitCarry (a::P.reverse) 1=0" in new,"normalized reverse carry premise")
+ck("rcases hhr with hhr|hhr" in new,"normalized carry cases used")
+ck("simpa [frameWindow,closing54,hl,hhr] using h54.2.2.1" in new,"full existing frame equality retained")
+ck("(([8+exitCarry (a::P.reverse) 1]++" in new,"change matches actual normalized reverse-cons")
+ck("(Z++[2]).getLastD 0 at he" in new,"beta-equivalent congrArg result exposed")
+ck("rw [hlast,List.getLastD_concat] at he" in new,"same terminal equation applied")
+ck("have he' : (a+exitCarry P 1)/10+(a+1)%10=2" in new,"same correlated carry scalar")
+ck(not re.search(r"\b(sorry|admit|axiom)\b",new),"no proof bypass syntax")
+diag=exact(S/"failed_attempt01/diagnostic.txt",p["retained_actual_diagnostic"]).decode()
+for line in [28,36,43]:ck("Phase53FourteenSources.lean:"+str(line)+":" in diag,"actual compiler site "+str(line))
+ck("sorryAx" in diag,"failed diagnostic axiom rejection retained")
+log=exact(S/"failed_attempt01/full_job.log",p["original_log"])
+for label,sha in [("D64B_CANONICAL_REPORT","9c5e92568e12fae60e3d8105aba04b0ff33b536990b459fad72abf04d8a5f462"),("D64B_SOURCE_BOUND_RECEIPT","08d61a17a0e7e503d99201e9460da4a8d00eb1021b52a1c74c5a832b47404311")]:
+ lines=[re.sub(r"^\\ufeff?\\d{4}-\\d{2}-\\d{2}T[\\d:.]+Z ","",x) for x in []]
+ ck((label+"_SHA256="+sha).encode() in log,"original logged footer hash "+label)
+manifest=json.loads((S/"preparation_manifest.json").read_bytes());other=[]
+for path,v in manifest["candidate_files"].items():
+ if path.startswith("lean/") and path.endswith(".lean") and path!=p["path"]:
+  exact(S/"payload"/path,v);other.append(path)
+ck(len(other)==6,"six other selected sources unchanged")
+result={"schema":"p196-seven-repair01-independent-source-comparison-v1","status":"PASS_SOURCE_BYTES_AND_API_CHECKS_CANONICAL_REQUIRED","checks_passed":len(checks),"checks":checks,"failed_source":p["failed_source"],"repaired_source":p["repaired_source"],"exact_edit_groups":3,"public_statement_names":[x["name"] for x in declarations(new)],"unchanged_other_selected_sources":other,"compiler_invocations":0,"native_queries":0,"original_log_fetches":0,"artifact_transfers":0}
+b=(json.dumps(result,indent=2)+"\n").encode()
+with (R/"comparison.json").open("xb") as f:f.write(b)
+ck((R/"comparison.json").read_bytes()==b,"comparison physical readback")
+print(json.dumps({"status":result["status"],"recorded_checks":result["checks_passed"],"checks_including_readback":len(checks),"comparison":pin(b)}))
