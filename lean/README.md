@@ -44,6 +44,6 @@ A changed-only run scans all active source rules but builds and audits only affe
 
 For a source-policy check without compilation, use `python3 tools/verify.py --rules-only`.
 Its output is explicitly limited to source rules. `python3 tools/check_lean_evidence.py`
-compares all active mathematical input bytes with the recorded full CI receipt; it
+compares all active mathematical input bytes with the recorded mathematical-input manifest; it
 also does not run Lean. Historical sources have a separate [archive audit and
 isolated build guide](../docs/archive/LEAN_SOURCES.md).
