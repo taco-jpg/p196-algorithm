@@ -1,0 +1,44 @@
+function reviewEighteenFiveFour(i,U,G) {
+ const checks=[],c=(name,ok)=>checks.push({name,pass:!!ok});
+ const pin=s=>({bytes:U.utf8encode(s).length,sha256:U.sha256(U.utf8encode(s)),git_blob:G(U.utf8encode(s),U)});
+ const decls=s=>{const m=[...s.matchAll(/^(?:private )?(?:theorem|def) ([A-Za-z0-9_]+)\b/gm)];return Object.fromEntries(m.map((x,n)=>[x[1],s.slice(x.index,m[n+1]?.index??s.indexOf("#print axioms",x.index)).trimEnd()]));};
+ const ds=decls(i.source),donors=i.donors.map(decls),api=i.api,name="actual196_eighteen_five_four_affine_incoming_profile",module="P196.Actual196NongrowthAdjacency.EighteenFiveFourAffineIncomingProfile",endpoint=module+"."+name;
+ const raw=ds[name].slice(("theorem "+name).length,ds[name].indexOf(":= by"));
+ const auditRaw=i.audit.slice(i.audit.indexOf("example")+7,i.audit.indexOf(":= by"));
+ const parameters=raw.slice(0,raw.indexOf(" :\n")),callers=[...parameters.matchAll(/\(([A-Za-z][A-Za-z0-9_]*(?:\s+[A-Za-z][A-Za-z0-9_]*)*)\s*:/g)].flatMap(m=>m[1].split(/\s+/));
+ c("source exact independent pin",pin(i.source).sha256==="8d6cd067175470e19e0bbd4b1a01405df35e60ab593d88eb759e391fc0009c37"&&pin(i.source).bytes===12146);
+ c("audit exact independent pin",pin(i.audit).sha256==="904a03ad7d8420b346598bbf1bea1a8094b404975109d27e132edeed477b2e55"&&pin(i.audit).bytes===1452);
+ c("foundation only",JSON.stringify(i.source.match(/^import .+$/gm))===JSON.stringify(["import P196.Foundations.LychrelDigitSums"]));
+ c("audit imports exact module",JSON.stringify(i.audit.match(/^import .+$/gm))===JSON.stringify(["import "+module]));
+ c("one public endpoint",Object.entries(ds).filter(([k,v])=>!v.startsWith("private ")).map(([k])=>k).join()===name);
+ for(let n=0;n<i.groups.length;n++)for(const name of i.groups[n])c("whole accepted declaration "+name,ds[name]===donors[n][name]);
+ for(let n=0;n<i.records.length;n++){const r=i.records[n];c("accepted donor source digest "+n,pin(i.donors[n]).sha256===r.source_sha256&&pin(i.donors[n]).bytes===r.source_bytes);c("three saved PASS stages "+n,r.status==="STANDALONE_ACCEPTED_MODULE"&&r.stage_receipts.length===3&&r.stage_receipts.every(s=>s.status==="PASS"));}
+ c("literal complete full1 audit",raw===auditRaw&&raw===api.raw_public_types[endpoint]&&raw===api.raw_expanded_types[endpoint]);
+ c("raw948 trimmed942",pin(raw).bytes===948&&pin(raw.trim()).bytes===942);
+ c("full thirteen caller order",callers.join()==="k,W,b,c,d,hk,hcanon,hW,hb,hc,h0,h1,h2"&&JSON.stringify(callers)===JSON.stringify(api.argument_order[endpoint]));
+ c("direct thirteen argument application",i.audit.includes("exact "+endpoint+" "+callers.join(" ")));
+ c("positive time and actual current canonical caller",parameters.includes("(hk : 0 < k)")&&parameters.includes("Canonical (orbit 196 k) d W"));
+ c("current width-four caller retained",parameters.includes("(hW : 4 ≤ W)"));
+ c("both independent bit bounds retained",parameters.includes("(hb : b ≤ 1)")&&parameters.includes("(hc : c ≤ 1)"));
+ c("no fourth head premise",!parameters.includes("(h3 "));
+ c("exact target head",parameters.includes("columnSum d W 0 = 18")&&parameters.includes("columnSum d W 1 = 5+9*b")&&parameters.includes("columnSum d W 2 = 4+9*c"));
+ c("SAME canonical predecessor",raw.includes("Canonical (orbit 196 (k-1)) r W"));
+ c("same predecessor admissible and nongrowing",raw.includes("Admissible W (columnSum r W)")&&raw.includes("carry (columnSum r W) W = 0"));
+ c("complete same width and emitted-column join",raw.includes("nextWidth (columnSum r W) W = W")&&raw.includes("nextColumns (columnSum r W) W i = columnSum d W i"));
+ c("four-case affine head retained",raw.includes("[9,2+5*b,2+10*(1-b)+4*c]"));
+ c("full low and reflected cuts",raw.includes("= [0,0,0,1-b]")&&raw.includes("= [0,0,1-b,c]"));
+ c("width-five remains conditional",raw.includes("5 ≤ W ∧ (W = 5 → c = 0)"));
+ c("width-six exact overlap",raw.includes("(W = 6 → c = 1-b)"));
+ c("four third cases use accepted suppliers",ds.nongrowing_eighteen_five_four_profile.includes("ng_0_1_4")&&ds.nongrowing_eighteen_five_four_profile.includes("ng_four_third")&&ds.nongrowing_eighteen_five_four_profile.includes("ng_0_0_4")&&ds.nongrowing_eighteen_five_four_profile.includes("ng_four_second"));
+ c("width-four proof uses actual reflection",ds[name].includes("columnSum_symmetric d W 1")&&ds[name].includes("rw [hi,h1,h2] at hs"));
+ c("typed width-five same-cut proof",ds[name].includes("have hsame : carry (columnSum r L) 2 = c")&&ds[name].includes("exact hsame.symm.trans hl2"));
+ c("typed width-six same-cut proof",ds[name].includes("have hsame : carry (columnSum r L) 3 = c")&&ds[name].includes("exact hsame.symm.trans hl3"));
+ c("no proof holes or native bypass",!/(?:\bsorry\b|\badmit\b|\bnative_decide\b|\bsorryAx\b|^axiom\s|^unsafe\s)/m.test(i.source+"\n"+i.audit));
+ c("both endpoint axiom commands",i.source.includes("#print axioms "+name)&&i.audit.includes("#print axioms "+endpoint));
+ c("no occurrence or global exclusion in conclusion",!raw.includes("False")&&!raw.includes("∃ k"));
+ c("actual paired commit",i.actualCommit.sha==="e226edf5ae83b7db952d8a461db3b8e8e8be0ef0"&&i.actualCommit.tree.sha==="244fa984241670012491eb9e7d0dc6dd9a060485");
+ c("exact two new source paths",i.actualDelta.changes.length===2&&i.actualDelta.changes.every(x=>x.old===null)&&i.actualDelta.changes.some(x=>x.current.sha===pin(i.source).git_blob)&&i.actualDelta.changes.some(x=>x.current.sha===pin(i.audit).git_blob));
+ c("accepted FourSeventeen public gap retained",i.acceptedPublicGap.includes("(h3 : columnSum d W 3 = 9+5*b)"));
+ c("reviewer independent of source author",i.reviewer!==i.author);
+ return {schema:"p196-independent-source-api-review-v1",status:checks.every(x=>x.pass)?"SOURCE_API_PASS_NATIVE_PENDING":"SOURCE_API_BLOCKED",reviewed_commit:i.actualCommit.sha,module,endpoints:[endpoint],source:{commit:i.actualCommit.sha,path:i.sourcePath,...pin(i.source),git_blob_sha1:pin(i.source).git_blob},audit:{commit:i.actualCommit.sha,path:i.auditPath,...pin(i.audit),git_blob_sha1:pin(i.audit).git_blob},explicit_imported_types:1,full_public_types:{[endpoint]:raw.trim()},full_expanded_types:{[endpoint]:auditRaw.trim()},raw_public_types:{[endpoint]:raw},raw_expanded_types:{[endpoint]:auditRaw},full_expanded_audit_matches_public_type_byte_for_byte:raw===auditRaw,raw_public_and_audit_byte_identical:raw===auditRaw,argument_order:{[endpoint]:callers},explicit_argument_counts:{[endpoint]:callers.length},checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,blockers:checks.filter(x=>!x.pass).map(x=>x.name),source_corrections_requested:[],native_acceptance:false,lean_parse_verified:false,expected_allowed_axioms:["propext","Classical.choice","Quot.sound"],reviewer:i.reviewer,source_author:i.author,new_scalar_proofs:0,new_scalar_diagnostics:0,original_endpoint_requests:0,accepted_proof_reruns:0,original196_status:"UNDECIDED",findings:i.findings};
+}
