@@ -1,0 +1,102 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFortySixFiftyComplete
+
+/-! The actual phase46 terminal identifies the same phase45 suffix port
+and removes only its final collar from the complete phase47 word. -/
+namespace UniformCapLeftTailDynamics
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapAccounting
+open PhaseFortyHeadExclusion PhaseFortyOneFortyFiveComplete
+open PhaseFortySixFiftyComplete
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+namespace PhaseFortySixInnerWord
+
+private theorem phase46_variable_append
+    (V : List Nat) (c : Nat) (hV : bounded V) (hc : c≤1) :
+    phase46Prefix (V++[13+c])=
+      List.zipWith (·+·) (digits V 1++[3+c+exitCarry V 1])
+        ((6+exitCarry V.reverse 1)::(digits V.reverse 1).reverse)++[9+c] := by
+  have hv : exitCarry V 1≤1 := exit_bound V 1 (by decide) hV
+  have hq : (13+c+exitCarry V 1)/10=1 := by omega
+  have hm : (13+c+exitCarry V 1)%10=3+c+exitCarry V 1 := by omega
+  have hrq : (13+c+1)/10=1 := by omega
+  have hrm : (13+c+1)%10=4+c := by omega
+  have hlo : digits (V++[13+c]) 1=digits V 1++[3+c+exitCarry V 1] := by
+    simp [digits_append,digits,hm]
+  have hex : exitCarry (V++[13+c]) 1=1 := by
+    simp [exit_append,exitCarry,hq]
+  have hhi : (digits (V++[13+c]).reverse 1).reverse=
+      (digits V.reverse 1).reverse++[4+c] := by
+    simp [List.reverse_append,digits,hrq,hrm]
+  have hxr : exitCarry (V++[13+c]).reverse 1=exitCarry V.reverse 1 := by
+    simp [List.reverse_append,exitCarry,hrq]
+  have hlen : (digits V 1++[3+c+exitCarry V 1]).length=
+      ((6+exitCarry V.reverse 1)::(digits V.reverse 1).reverse).length := by
+    simp [digits_length]
+  have hj := List.zipWith_append (f := fun a b : Nat => a+b)
+    (l₁' := [5]) (l₂' := [4+c]) hlen
+  have hsum : 5+(4+c)=9+c := by omega
+  unfold phase46Prefix
+  rw [hlo,hex,hhi,hxr]
+  simpa only [List.append_assoc,List.cons_append,List.nil_append,List.append_nil,
+    List.zipWith_cons_cons,List.zipWith_nil_left,Nat.reduceAdd,hsum] using hj
+
+/-- No nonempty-word assumption is required for the exact terminal cancellation. -/
+theorem phase46_inner_word
+    (V Z : List Nat) (c : Nat) (hV : bounded V) (hc : c≤1)
+    (hmap : phase46Prefix (V++[13+c])=Z++[10]) :
+    c=1 ∧ Z=phase46Prefix V := by
+  have hfull := (phase46_variable_append V c hV hc).symm.trans hmap
+  have hlast : 9+c=10 := by
+    simpa only [List.getLastD_concat] using
+      congrArg (fun L : List Nat => L.getLastD 0) hfull
+  have hc1 : c=1 := by omega
+  have hcancel : phase46Prefix V++[10]=Z++[10] := by
+    simpa only [hc1,phase46Prefix,Nat.reduceAdd] using hfull
+  exact ⟨hc1,(List.append_cancel_right hcancel).symm⟩
+
+abbrev FortySixInnerTrace (Q : Nat → List Nat) : Prop :=
+  ∃ U : List Nat,
+    Q 45=8::U ∧ bounded U ∧ U≠[] ∧
+    exitCarry U.reverse 1=0 ∧ exitCarry U 0=1 ∧
+    Q 46=N152CarrySeparation.NeutralRunInverse.aligned U 0 1++[14] ∧
+    Q 47=phase46Prefix (N152CarrySeparation.NeutralRunInverse.aligned U 0 1)
+
+theorem returning_phase46_inner_word
+    (Q : Nat → List Nat) (h : ReturningLeftCap 0 Q) :
+    PhaseThirtyOneThirtyEightTrace Q ∧
+      PhaseThirtySevenFortyTerminalTrace Q ∧ FortyHeadTrace Q ∧
+      FortyOneFortyFiveTrace Q ∧ FortySixFiftyTrace Q ∧
+      FortySixInnerTrace Q := by
+  have hprior := returning_phase46_fifty_complete Q h
+  have hsave := hprior.2.2.2.2
+  obtain ⟨hEdges,U,h45,hU,hUne,hUr,h45r,h46,hb46,hb47,hb48,hb49,hb50,
+    hmap46,h47f,h47r,h48,hmap48,h49f,h49r,h50,hmap50⟩ := hsave
+  have hV : bounded (N152CarrySeparation.NeutralRunInverse.aligned U 0 1) := by
+    intro x hx
+    have hx46 : x∈Q 46 := by
+      rw [h46]
+      exact List.mem_append_left _ hx
+    exact hb46 x hx46
+  have hc : exitCarry U 0≤1 := exit_bound U 0 (by decide) hU
+  have hcut : phase46Prefix
+      (N152CarrySeparation.NeutralRunInverse.aligned U 0 1++[13+exitCarry U 0])=
+      Q 47++[10] := by simpa only [h46] using hmap46
+  have hp := phase46_inner_word
+    (N152CarrySeparation.NeutralRunInverse.aligned U 0 1) (Q 47)
+    (exitCarry U 0) hV hc hcut
+  have h46exact : Q 46=N152CarrySeparation.NeutralRunInverse.aligned U 0 1++[14] := by
+    simpa only [hp.1,Nat.reduceAdd] using h46
+  have hnew : FortySixInnerTrace Q :=
+    ⟨U,h45,hU,hUne,hUr,hp.1,h46exact,hp.2⟩
+  exact ⟨hprior.1,hprior.2.1,hprior.2.2.1,hprior.2.2.2.1,
+    hprior.2.2.2.2,hnew⟩
+
+#print axioms phase46_inner_word
+#print axioms returning_phase46_inner_word
+end PhaseFortySixInnerWord
+end UniformCapLeftTailDynamics
