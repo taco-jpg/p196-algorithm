@@ -1,0 +1,7 @@
+# Original accepted-six archive completed
+
+Original archive51997528150/job160769764547 succeeded atdbcf7f9da01c517afc2f4f1616e0f5aa88fdaafc. Artifact17927417126 was acquired once and is CLOSED_SPENT1. All10791069 ZIP bytes,256 members and255 manifest pins are preserved in carrier0aab075511a3063f1fa881e2de0ae178ff12b0ff as272 exact additions, including six consecutive ZIP chunks. Root observed722 PASS/0 from complete original terminal and actual Git/control/member metadata. No proof was rerun and no new mathematical credit is claimed.
+
+Original native6/full10 remains established by its existing633-check receipt. Selected saved-byte production intake is not yet performed; restoration_ready=false. The4081912-byte Sixteen object, compressed1344332 bytes, needs separately authored and genuinely reviewed handling against the existing2097152 selected-member limit. No cap exception or reader execution is included here.
+
+Original archival terminal is CLOSED1,103491 bytes/SHA8ea74f912246fc8ff73edbe59a3ee93232b87fa0e5f0a3408f8cdb86a73fbf72. Initial observer metadata-shape/key-order/template-path assumptions and exact corrections are preserved; no candidate controls or original bytes changed. This tree removes the archival workflow. Root must retire the archival ref from expected0aab075 after evidence readback. Native branch stays inactive atd7aa18b. Current FIVE/full9 core6a29caf is being bound and independently reviewed;33 accepted modules are excluded. P196 remains UNDECIDED.
