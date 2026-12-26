@@ -537,24 +537,24 @@ private theorem actual_low_one_zero_zero_three_backs
     simpa only [hRNine,hRLow,hPhiOne] using hQ
   have hRNext : carry R (k+1)=0 := by
     change (R k+carry R k)/10=0
-    simpa only [hRNine,hRLow] using (show (9+0)/10=0 from rfl)
+    simp only [hRNine,hRLow]
   rcases hCases with hFourteen | hSixteen
   · obtain ⟨hU,hTValue,hEtaZero⟩ := hFourteen
     have hUNext : carry u (k+1)=1 := by
       change (u k+carry u k)/10=1
-      simpa only [hU,hUL] using (show (14+1)/10=1 from rfl)
+      simp only [hU,hUL]
     have hTNext : carry T (k+1)=0 := by
       change (T k+carry T k)/10=0
-      simpa only [hTValue,hTLow] using (show (9+0)/10=0 from rfl)
+      simp only [hTValue,hTLow]
     exact ⟨hRNine,hQNine,hThetaOne,hPhiOne,hUNext,hRNext,
       Or.inl ⟨hU,hTValue,hEtaZero,hTNext⟩⟩
   · obtain ⟨hU,hTValue,hEtaOne⟩ := hSixteen
     have hUNext : carry u (k+1)=1 := by
       change (u k+carry u k)/10=1
-      simpa only [hU,hUL] using (show (16+1)/10=1 from rfl)
+      simp only [hU,hUL]
     have hTNext : carry T (k+1)=1 := by
       change (T k+carry T k)/10=1
-      simpa only [hTValue,hTLow] using (show (14+0)/10=1 from rfl)
+      simp only [hTValue,hTLow]
     exact ⟨hRNine,hQNine,hThetaOne,hPhiOne,hUNext,hRNext,
       Or.inr ⟨hU,hTValue,hEtaOne,hTNext⟩⟩
 
@@ -700,13 +700,13 @@ private theorem physical_five_one_low_nine
   · obtain ⟨hU,hTV,hRV,hUI,hTI,hRI⟩ := hEleven
     have hUNext : carry u (j+1)=1 := by
       change (u j+carry u j)/10=1
-      simpa only [hU,hUL] using (show ((11 : Nat)+1)/10=1 from rfl)
+      simp only [hU,hUL]
     have hTNext : carry T (j+1)=0 := by
       change (T j+carry T j)/10=0
-      simpa only [hTV,hTL] using (show ((4 : Nat)+0)/10=0 from rfl)
+      simp only [hTV,hTL]
     have hRNext : carry R (j+1)=0 := by
       change (R j+carry R j)/10=0
-      simpa only [hRV,hRL] using (show ((9 : Nat)+0)/10=0 from rfl)
+      simp only [hRV,hRL]
     have hOutput : nextColumns e E j=5+6 := (heu j hjL).trans hU
     have hMatched := matched_e_step e E j 5 6 he hj0 hjE heg
       (by decide) (by decide) hPrevious hELow hOutput
@@ -718,13 +718,13 @@ private theorem physical_five_one_low_nine
   · obtain ⟨hU,hTV,hRV,hUI,hTI,_hRI⟩ := hThirteen
     have hUNext : carry u (j+1)=1 := by
       change (u j+carry u j)/10=1
-      simpa only [hU,hUL] using (show ((13 : Nat)+1)/10=1 from rfl)
+      simp only [hU,hUL]
     have hTNext : carry T (j+1)=0 := by
       change (T j+carry T j)/10=0
-      simpa only [hTV,hTL] using (show ((7 : Nat)+0)/10=0 from rfl)
+      simp only [hTV,hTL]
     have hRNext : carry R (j+1)=1 := by
       change (R j+carry R j)/10=1
-      simpa only [hRV,hRL] using (show ((14 : Nat)+0)/10=1 from rfl)
+      simp only [hRV,hRL]
     have hOutput : nextColumns e E j=5+8 := (heu j hjL).trans hU
     have hMatched := matched_e_step e E j 5 8 he hj0 hjE heg
       (by decide) (by decide) hPrevious hELow hOutput
