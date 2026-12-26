@@ -1,0 +1,7 @@
+# Current SIX control review
+
+Root95 independently reviewed actual core ab773d3ca484abb3397088d36f17b0805d401e65 and documentary final 1d3fa2de0366d71bc1127f9f42a751909fc30a8d. All620 current source/control and final-binding checks pass. The fixed selection is six new modules, ten complete public endpoints, eighteen proposed native stages, six previously accepted imports and111 unchanged original grafts. All33 accepted modules remain excluded. No native execution or new mathematical acceptance is claimed by this source review.
+
+The19 controller and3 workflow substitutions reconstruct in both directions against genuine-reviewed39dd/5ef. Resource and proof-checking functions, all five restoration roles and both nested process-control closures are unchanged. Complete source/audit APIs match the six current genuine reports. The partial original51996101172 result is reused without reacquisition. The current direct wrap obstruction imports only the existing Foundation and GrowingNineUpperCutBoundary; the clock-dependent generic refinement is outside this cohort.
+
+Reproduce by reconstructing INPUT_MANIFEST.json, loading evidence_utilities.js and python_region_parser.js, then calling reviewSixWrapFinal(input,makeEvidenceUtilities(),defsGitBlob,pythonRegions). This performs source/control review only. The Root role in recovering publication was to commit R126's exact authored tree after a404; Root changed no control bytes.
