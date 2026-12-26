@@ -1,0 +1,47 @@
+function validate(c,H,U){
+ const checks=[];const ok=(condition,label)=>{if(!condition)throw Error(label);checks.push(label)};
+ const inverse=(result,d,parent,label)=>{let x=result;for(const [i,e] of [...d.edits].reverse().entries()){ok(H(x)===e.after_sha256,label+" after "+i);for(const p of [...e.result_positions].reverse()){ok(x.slice(p,p+e.new.length)===e.new,label+" position "+i+":"+p);x=x.slice(0,p)+e.old+x.slice(p+e.new.length)}ok(H(x)===e.before_sha256,label+" before "+i)}ok(x===parent,label+" full inverse");};
+ inverse(c.scope,c.scope_derivation,c.parent_scope,"scope");inverse(c.template,c.wrapper_derivation,c.parent_template,"wrapper");
+ ok(c.scope_derivation.edits.length===9,"nine scope edits");ok(c.wrapper_derivation.edits.length===11,"eleven wrapper edits");
+ ok(c.template.split(c.scope).length===2,"scope embedded once");
+ const block=(s,n)=>{const start=s.indexOf("def "+n+"(");if(start<0)throw Error(n);let end=s.indexOf("\ndef ",start+1);if(end<0)end=s.indexOf("\nif __name__",start+1);return s.slice(start,end<0?s.length:end)};
+ for(const n of ["need","sha","write","_audit","protected"])ok(block(c.template,n)===block(c.parent_template,n),"unchanged "+n);
+ ok(H(c.helper)==="6060ede25bca29038521a3c6756fde10aaae89b5d9232bb217670ac51d047b1c","unchanged official helper");
+ ok(c.template.split("__ACTUAL_PLAN_SHA__").length===2,"one inert placeholder");
+ const main=c.template.slice(c.template.indexOf("def main():"));
+ ok(main.indexOf("re.fullmatch")<main.indexOf("ap = argparse"),"unbound refusal before plan or proof access");
+ ok(!c.template.includes("ProfileRcRouteProjection")&&!c.template.includes("RcLeastWitness.RouteProjection"),"only depth target");
+ ok(c.template.includes("lean-4.19.0-linux")&&!c.template.includes("lean-8.19")&&!c.template.includes("lean-1.19"),"pinned Lean version unchanged");
+ ok(c.template.includes("choices=['ProfileReachDepth']"),"one target choice");
+ ok(c.template.includes("source_recompile'] is False"),"no source compilation during verification");
+ ok(c.template.includes("no successful compile")===false&&c.template.includes("'No successful compile'"),"genuine compiler success required");
+ ok(c.template.includes("not op.is_symlink()")&&c.template.includes("b'olean'"),"regular discoverable genuine object");
+ ok(c.template.includes("not list(history.glob('attempt_*'))"),"no previous official attempt");
+ ok(c.template.includes("os.environ['LEAN_SYSROOT'] = str(T)"),"explicit pinned sysroot");
+ ok(c.template.includes("8*1024**3")&&c.template.includes("timeout_per_step'] == 1200"),"unchanged official limits");
+ ok(c.endpoint.module===c.contract.target.module&&c.endpoint.endpoint_count===8&&c.endpoint.endpoints.length===8,"exact eight endpoints");
+ ok(JSON.stringify(c.endpoint.endpoints)===JSON.stringify(c.contract.target.endpoints),"ordered endpoint interface");
+ ok(new Set(c.endpoint.endpoints).size===8,"unique endpoint names");
+ ok(H(c.endpoint_raw)===c.contract.source_endpoint_plan_sha256,"current source plan");
+ ok(H(c.endpoint_raw)===c.contract.published_endpoint_plan_sha256,"published source plan same raw bytes");
+ ok(H(c.inventory_raw)===c.contract.inventory_sha256,"current exact inventory");
+ ok(c.inventory.accepted_dependency_modules===79&&c.inventory.prospective_total_module_closure===80,"79 dependencies 80 closure");
+ const mods=new Map(c.inventory.modules.map(r=>[r.module,r]));ok(mods.size===79,"79 unique accepted modules");
+ const seen=new Set();function visit(m){ok(mods.has(m),"accepted dependency exists "+m);if(seen.has(m))return;seen.add(m);for(const d of mods.get(m).direct_p196_imports)visit(d);}visit(c.endpoint.direct_import);
+ ok(seen.size===79,"complete actual 79-module graph");
+ for(const row of c.inventory.modules){ok(/^[a-f0-9]{64}$/.test(row.source_sha256)&&/^[a-f0-9]{64}$/.test(row.object_sha256),"source/object identity "+row.module);ok(row.source_bytes>0&&row.object_bytes>=64,"nonempty accepted pair "+row.module);}
+ ok(c.endpoint.source_sha256===c.contract.target.source_sha256&&c.endpoint.source_bytes===16421,"repaired source binding");
+ ok(H(c.current_source)===c.contract.target.source_sha256&&U(c.current_source).length===16421,"exact current source raw bytes");
+ for(const [k,v]of Object.entries(c.unbound.actual))ok(v===null,"actual unbound "+k);
+ for(const [k,v]of Object.entries(c.unbound.official))ok(v===null,"official unbound "+k);
+ ok(c.unbound.outcome===null,"no synthetic outcome");
+ ok(c.runtime.prospective_restore_path_count===null&&c.runtime.prospective_official_protection_count===null,"future inventories not invented");
+ ok(c.runtime.runtime.compiler_sha256==="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023","exact compiler");
+ ok(c.runtime.runtime.checker_sha256==="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9","exact checker");
+ ok(c.runtime.baseline_requirements.protected_paths===819&&c.runtime.baseline_requirements.distinct_payloads===542,"unchanged accepted restoration baseline");
+ ok(c.history.original_failure.status==="COMPILER_ERROR"&&c.history.original_failure.returncode===1&&c.history.original_failure.object_accepted===false,"original failure retained");
+ ok(c.history.repaired_source.actual_compile_outcome===null,"repaired source not accepted");
+ ok(Object.keys(c.phase_blobs).length===107,"all107 source and failure history files retained");
+ for(const [p,pin]of Object.entries(c.phase_blobs))ok(c.preserved["compile_preparation/"+p].sha===pin.sha&&c.preserved["compile_preparation/"+p].bytes===pin.bytes&&c.preserved["compile_preparation/"+p].sha256===pin.sha256,"exact retained "+p);
+ return {status:"PASS_METADATA_ONLY_OFFICIAL_SOURCE_PREPARATION",checks:checks.length,check_labels:checks,scope_inverse_edits:9,wrapper_inverse_edits:11,unchanged_functions:5,accepted_modules:79,complete_closure:80,actual_plan_bound:false,python_AST_calls:0,target_source_calls:0,restoration_calls:0,compiler_calls:0,checker_calls:0,old_proof_replays:0,actual_log_decodes:0};
+}
