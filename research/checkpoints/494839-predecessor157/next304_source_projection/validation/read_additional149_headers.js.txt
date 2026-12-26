@@ -1,0 +1,17 @@
+async function readHeader(row){
+ const r=await tools.mcp__codex_apps__github_fetch_blob({repository_full_name:"taco-jpg/p196-algorithm",blob_sha:row.git_blob});
+ if(r.isError||typeof r.structuredContent?.content!=="string")throw Error("source text "+row.module);
+ const t=r.structuredContent.content,H=(new Function("return ("+load("semantic_hashing_source")+")()"))(),source=H.pin(t);
+ if(source.git_blob!==row.git_blob||source.bytes!==row.bytes||source.sha256!==row.sha256)throw Error("source pin "+row.module);
+ const importLines=t.match(/^import[ \t]+[^\n\r]+/gm)||[],imports=importLines.flatMap(s=>s.replace(/^import[ \t]+/,"").replace(/--.*$/,"").trim().split(/[ \t]+/));
+ const spaces=Array.from(t.matchAll(/^namespace[ \t]+([A-Za-z0-9_.]+)[ \t]*$/gm),m=>m[1]);
+ if(spaces.length!==1)throw Error("namespace scope "+row.module+" "+JSON.stringify(spaces));
+ const commands=Array.from(t.matchAll(/^#print[ \t]+axioms[ \t]+([A-Za-z0-9_.']+)[ \t]*$/gm),m=>m[0]);
+ const commandCount=(t.match(/^#print[ \t]+axioms\b/gm)||[]).length;
+ if(commandCount!==commands.length)throw Error("nonliteral print "+row.module);
+ const names=commands.map(s=>s.replace(/^#print[ \t]+axioms[ \t]+/,"").trim()).map(n=>n.startsWith("W20ScalarT240.")?n:spaces[0]+"."+n);
+ if(JSON.stringify(imports)!==JSON.stringify(row.imports))throw Error("author imports "+row.module);
+ if(names.length!==row.prints)throw Error("author print count "+row.module);
+ const rec={module:row.module,source,stored_source:row.path,source_import_lines:importLines,imports,namespace:spaces[0],source_print_commands:commands,printed_declarations:names,axiom_commands:names,selection:"additional149_source",prior_status:"NOT_INVOKED",new_compile_requested:false,original_author_order:load("next304_new149_index").value.files.findIndex(x=>x.module===row.module),metadata_method:"Complete source text hash and exact import/namespace/print-line projection only; the existing mathematical source review is reused."};
+ const old=load("next304_149_reads")||{};old[row.module]=rec;store("next304_149_reads",old);return {module:row.module,prints:names.length,bytes:source.bytes};
+}
