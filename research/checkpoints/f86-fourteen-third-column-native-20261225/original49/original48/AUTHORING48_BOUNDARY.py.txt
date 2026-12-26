@@ -1,0 +1,75 @@
+def validate_twelve_fourteen_boundary(packet, pins, files, targets):
+    contract = read_json(packet / "BASELINE48_CONTRACT.json")
+    preservation = read_json(packet / "BASELINE48_PRESERVATION.json")
+    need(contract["schema"] == 1 and contract["baseline_commit"] == "beaf48ce6dd3a6a18bd5ada80135e8153851e3b1"
+         and contract["baseline_packet_tree"] == "410031f40a2641d55a3e081165bce356b1b6f53d"
+         and contract["baseline_file_count"] == 1774
+         and preservation["baseline"] == contract["baseline_commit"]
+         and preservation["baseline_packet_tree"] == contract["baseline_packet_tree"]
+         and len(preservation["rows"]) == 1774
+         and len({r["path"] for r in preservation["rows"]}) == 1774,
+         "Complete accepted46 baseline preservation map differs")
+    old_pins = read_json(packet / "prior/accepted46_qfour_qonetwo/gate_pins.json")
+    for row in preservation["rows"]:
+        path = packet / relative(row["preserved_path"])
+        need(row["mode"] == "100644" and regular(path)
+             and path.stat().st_size == row["bytes"] and digest(path) == row["sha256"]
+             and files[row["preserved_path"]] == row["sha256"]
+             and (row["path"] == "gate_pins.json" or old_pins["files"][row["path"]] == row["sha256"]),
+             "Complete original46 body not preserved: " + row["path"])
+    delta = read_json(packet / "CONTROLLER_DELTA.json")
+    restored = (packet / "run_gate.py").read_text()
+    for group in reversed(delta["groups"]):
+        need(restored.count(group["after"]) == group["occurrences"],"Controller inverse occurrence differs")
+        restored = restored.replace(group["after"],group["before"])
+    need(restored.encode() == (packet / "prior/accepted46_qfour_qonetwo/run_gate.py").read_bytes(),
+         "Exact accepted46 whole-controller inverse differs")
+    workflow_delta = read_json(packet / "WORKFLOW_DELTA.json")
+    old_workflow = (packet / "WORKFLOW.yml").read_text()
+    for group in reversed(workflow_delta["groups"]):
+        need(old_workflow.count(group["after"]) == group["occurrences"],"Workflow inverse occurrence differs")
+        old_workflow = old_workflow.replace(group["after"],group["before"])
+    need(old_workflow.encode() == (packet / "prior/accepted46_qfour_qonetwo/WORKFLOW.yml").read_bytes(),
+         "Exact successful baseline workflow inverse differs")
+    twelve = read_json(packet / "current_sources/Twelve/INPUT_BINDINGS.json")
+    fourteen = read_json(packet / "current_sources/Fourteen/INPUT_BINDINGS.json")
+    old_manifest = read_json(packet / "prior/accepted46_qfour_qonetwo/accepted_imports.json")
+    resolution = read_json(packet / "CURRENT48_DEPENDENCY_RESOLUTION.json")
+    rows = read_json(packet / "QFOUR_QONETWO_REUSE_RECORDS.json")["records"]
+    tp,fp = twelve["pending_dependencies"],fourteen["pending_dependencies"]
+    need(twelve["inputs"] == fourteen["inputs"] == old_manifest["imports"]
+         and twelve["providers"] == fourteen["providers"] == old_manifest["providers"]
+         and twelve["accepted_input_count"] == fourteen["accepted_input_count"] == 46
+         and len(tp) == 2 and len(fp) == 3 and fp[:2] == tp
+         and all(r["native_acceptance"] is None and r["object"] is None and r["trace"] is None
+                 and r["canonical_replay_key"] is None for r in fp)
+         and resolution["twelve_historical_pending_dependencies"] == tp
+         and resolution["fourteen_historical_pending_dependencies"] == fp
+         and [x["module"] for x in tp] == [x["module"] for x in rows]
+         and len(resolution["accepted_resolution"]) == 2
+         and all(x["historical_descriptor"] == tp[i] and x["current_record"] == rows[i]
+                 and x["admission"]["sha256"] == "9ea7236d27549287f5873e2d74edbf87b597c5370341135314fc2815a0eb3d16"
+                 and tp[i]["source"]["sha256"] == rows[i]["source"]["sha256"]
+                 and tp[i]["audit"]["sha256"] == rows[i]["original_acceptance"]["audit"]["sha256"]
+                 for i,x in enumerate(resolution["accepted_resolution"]))
+         and resolution["selected_new_dependency"]["historical_descriptor"] == fp[2]
+         and fp[2]["module"] == targets[0]["module"]
+         and fp[2]["source"]["sha256"] == targets[0]["source_sha256"]
+         and fp[2]["audit"]["sha256"] == targets[0]["audit_sha256"]
+         and resolution["selected_new_dependency"]["current_source_review"] == EXACT_SOURCE_AUTHORITIES[targets[0]["module"]]
+         and resolution["selected_new_dependency"]["native_acceptance"] is None
+         and resolution["selected_new_dependency"]["object"] is None
+         and resolution["selected_order"] == [t["module"] for t in targets]
+         and (resolution["accepted_input_count"],resolution["new_modules"],resolution["new_endpoints"],
+              resolution["native_stages"]) == (48,2,2,6)
+         and resolution["old_native_processes"] == 0 and resolution["current_native_acceptance"] is None
+         and resolution["historical_source_metadata_mutated"] is False
+         and resolution["no_projection_only_admission"] is True,
+         "Historical pending statuses, original46 rows or genuine current dependency resolution differ")
+    current_graph = read_json(packet / "EXACT_SOURCE_CLOSURE.json")["graph"]
+    need(read_json(packet / "current_sources/Fourteen/EXACT_SOURCE_CLOSURE.json")["graph"] == current_graph
+         and read_json(packet / "current_sources/Twelve/EXACT_SOURCE_CLOSURE.json")["graph"] ==
+             {n:ds for n,ds in current_graph.items() if n != targets[1]["module"]},
+         "Frozen source closure and operative accepted48 target graph differ")
+
+
