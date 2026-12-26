@@ -518,7 +518,7 @@ private theorem no_step_1 (f : Nat → Frame)
   rcases htail with h9 | h16
   · have hbad := certificate_next 1 4 9 (f 3) (f 4) _
       (level_step_1 3 (by decide) (f 3) (hmem 3 (by decide))) h9
-    simpa only [level,List.not_mem_nil] using hbad
+    simp only [level,List.not_mem_nil] at hbad
   · have hbad := certificate_next 1 4 16 (f 3) (f 4) _
       (return_step_1 (f 3) (hmem 3 (by decide))) h16
     exact List.not_mem_nil hbad
@@ -1184,7 +1184,7 @@ private theorem no_step_2 (f : Nat → Frame)
   rcases htail with h9 | h16
   · have hbad := certificate_next 2 8 9 (f 7) (f 8) _
       (level_step_2 7 (by decide) (f 7) (hmem 7 (by decide))) h9
-    simpa only [level,List.not_mem_nil] using hbad
+    simp only [level,List.not_mem_nil] at hbad
   · have hbad := certificate_next 2 8 16 (f 7) (f 8) _
       (return_step_2 (f 7) (hmem 7 (by decide))) h16
     exact List.not_mem_nil hbad

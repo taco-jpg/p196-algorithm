@@ -494,7 +494,7 @@ private theorem no_tenth_step (f : Nat → Frame)
   rcases htail with h9 | h16
   · have hbad := next_mem 9 (by decide) (f 9) (f 10)
       (hmem 9 (by decide)) h9
-    simpa only [level,List.not_mem_nil] using hbad
+    simp only [level,List.not_mem_nil] at hbad
   · obtain ⟨x,bw,bu,z4,z3,z2,z1,hstep⟩ := h16
     have hbad := no_return_certificate (f 9) (hmem 9 (by decide))
       x bw bu z4 z3 z2 z1

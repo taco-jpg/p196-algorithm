@@ -352,7 +352,7 @@ private theorem no_seventh_step (f : Nat → Frame)
   rcases htail with h9 | h16
   · have hbad := next_mem 6 (by decide) (f 6) (f 7)
       (hmem 6 (by decide)) h9
-    simpa only [level,List.not_mem_nil] using hbad
+    simp only [level,List.not_mem_nil] at hbad
   · have hbad := certificate_mem 7 16 (f 6) (f 7) []
       (no_return_certificate (f 6) (hmem 6 (by decide))) h16
     exact List.not_mem_nil hbad

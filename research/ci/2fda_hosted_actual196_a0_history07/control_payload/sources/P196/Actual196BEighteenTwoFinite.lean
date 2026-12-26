@@ -179,7 +179,7 @@ theorem three_columns_impossible (j : Nat)
   have hbad := certificate_mem (spec j) 3 0 (f 3) (f 4) (level j 3)
     (step_2 j hj (f 3) hm2) h3
   rcases hj with rfl | rfl | rfl | rfl <;>
-    simpa only [level,List.not_mem_nil] using hbad
+    simp only [level,List.not_mem_nil] at hbad
 
 #print axioms three_columns_impossible
 

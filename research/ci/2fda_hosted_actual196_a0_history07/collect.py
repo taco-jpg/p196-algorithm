@@ -18,7 +18,7 @@ import traceback
 import zlib
 
 ROOT = Path(__file__).resolve().parent
-GROUPS = {"a0_and_b": (31, 69), "history": (4, 9), "nongrowth": (1, 2)}
+GROUPS = {"a0_and_b": (28, 60), "history": (3, 6)}
 UTILITY_SHA256 = "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
 COMPILER_SHA256 = "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
 CHECKER_SHA256 = "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
@@ -197,7 +197,7 @@ def encoded(data):
 
 def validate_context(plan, group, host, controls, gate, observed):
     count, endpoint_count = GROUPS[group]
-    assert plan["group"] == group and len(plan["modules"]) == 145
+    assert plan["group"] == group and len(plan["modules"]) == 150
     assert len(plan["targets"]) == len(plan["target_order"]) == count
     assert sum(len(v["endpoints"]) for v in plan["targets"].values()) == endpoint_count
     assert set(plan["targets"]) == set(plan["target_order"])
@@ -213,7 +213,7 @@ def validate_context(plan, group, host, controls, gate, observed):
                 for v in registry["pairs"]}
     current = {(n, v["source_sha256"], v["object_sha256"])
                for n, v in plan["modules"].items()}
-    assert registry["count"] == 145 and len(expected) == 145 and expected == current
+    assert registry["count"] == 150 and len(expected) == 150 and expected == current
     observed["control_files"] = {}
     required = dict(plan["control_hashes"])
     for rel, wanted in plan["provenance_hashes"].items():
@@ -391,7 +391,7 @@ def main():
         "collector_sha256": digest(read(Path(__file__))),
         "original_master_status": None, "original_completed_targets": None,
         "original_process_returncode": None, "exported_complete_targets": [],
-        "acceptance_claimed": False, "accepted_input_count_expected": 145,
+        "acceptance_claimed": False, "accepted_input_count_expected": 150,
         "accepted_dependency_binary_copies_in_report": 0,
         "proof_tool_invocations": 0, "project_helper_invocations": 0,
         "query_invocations": 0, "original_files_modified": False,
@@ -462,11 +462,11 @@ def main():
     accepted_payload_paths = set()
     if plan is not None:
         try:
-            assert len(plan["modules"]) == 145
+            assert len(plan["modules"]) == 150
             for binding in plan["modules"].values():
                 for kind in ("source", "object"):
                     accepted_payload_paths.add("payload/" + safe(binding[kind]).as_posix())
-            assert len(accepted_payload_paths) == 290
+            assert len(accepted_payload_paths) == 300
         except Exception as error:
             report["validation_errors"].append({"scope": "input path classification",
                                                  "error": repr(error)})
@@ -554,12 +554,12 @@ def main():
             assert master["compiler_sha256"] == COMPILER_SHA256
             assert master["checker_sha256"] == CHECKER_SHA256
             assert master["checker_commit"] == CHECKER_COMMIT
-            assert master["strict_limits"] == LIMITS and master["accepted_input_count"] == 145
+            assert master["strict_limits"] == LIMITS and master["accepted_input_count"] == 150
             assert master["existing_modules_recompiled"] is False
             assert master["existing_modules_replayed"] is False
             assert master["census_or_solver_invocations"] == 0
-            assert master["all145_inputs_bound_to_root_registry"] is True
-            assert master["all290_readonly_inputs_verified"] is True
+            assert master["all150_inputs_bound_to_root_registry"] is True
+            assert master["all300_readonly_inputs_verified"] is True
             assert master["target_order"] == plan["target_order"]
             assert len(master["preflight_cpu_affinity"]) == 1
             for pair in observed["input_pairs"].values():
@@ -628,7 +628,7 @@ def main():
         "captured_complete_targets": [v["module"] for v in complete],
         "captured_complete_pairs": complete,
         "captured_endpoint_count": sum(len(v["endpoints"]) for v in complete),
-        "accepted_input_count": 145,
+        "accepted_input_count": 150,
         "accepted_dependency_payloads_embedded": False,
         "acceptance_claimed": False,
         "original_master_was_not_rewritten": True,

@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""Restore historical136 plus nine admitted actual196 pairs without proof execution."""
+"""Restore historical136 plus fourteen admitted actual196 pairs without proof execution."""
 from pathlib import Path, PurePosixPath
 import base64, email.utils, hashlib, json, os, re, stat, sys, time, urllib.error, urllib.request, zlib
 sys.dont_write_bytecode=True
 
 REPOSITORY="taco-jpg/p196-algorithm"
-MANIFEST_SHA="d836954f700197564c0f6ef2da8026c6639de975906407912e0829d3e19532f8"
-REGISTRY_SHA="8f0357b249ba7b9b3e33b919ae30d5722061504ffa31afa78419c45c008328a8"
-MANIFEST_BLOB="16b4d9a9f6f7685b1899f3db2d9c50b2c57f474f"
-REGISTRY_BLOB="cd037af0e93ed6caba5302cdcaccdf19ec9a1d04"
-MANIFEST_BYTES=242419
-REGISTRY_BYTES=53145
-INPUT_PAIRS=145
-INPUT_MEMBERS=290
-TOTAL_RAW_MEMBER_BYTES=79229510
+MANIFEST_SHA="69df72b92b1f9b68779700382a3d52c9043af3604b21f0c7ae6439fc970fc921"
+REGISTRY_SHA="6d946f3ed60228807e75a5f6155a962ae5966389f6476561ce7ea3c288c57a99"
+MANIFEST_BLOB="26dddba041ae97a8009df1292014ffc4cbb59dc9"
+REGISTRY_BLOB="83933caa2e3b3a5df916f90d52b3b0ef4962eb25"
+MANIFEST_BYTES=327940
+REGISTRY_BYTES=55251
+INPUT_PAIRS=150
+INPUT_MEMBERS=300
+TOTAL_RAW_MEMBER_BYTES=88228801
 BASE_INPUT_PAIRS=136
 BASE_INPUT_MEMBERS=272
 BASE_TOTAL_RAW_MEMBER_BYTES=66087263
 PACKET_BYTES=14777717
 MAX_FETCH_BYTES=2*1024**2
-MAX_TOTAL_FETCH_BYTES=42505695
+MAX_TOTAL_FETCH_BYTES=47352068
 MAX_RECORD_BYTES=64*1024**2
 MAX_DECODED_BYTES=128*1024**2
 MAX_ARCHIVE_SLICE_BYTES=786432
@@ -1086,7 +1086,8 @@ def validate_history05_root_authority(binding,root,raw_authority):
     assert context["unaccepted_object_inventory"]=={}
     return authority
 
-def collect_historical_members(manifest,registry,get):
+def collect_previous145_members(manifest,registry,get):
+    INPUT_PAIRS=145;INPUT_MEMBERS=290;TOTAL_RAW_MEMBER_BYTES=79229510
     baseline=manifest["baseline141"]
     previous_manifest=json.loads(get(baseline["manifest"]))
     previous_registry=json.loads(get(baseline["registry"]))
@@ -1233,8 +1234,316 @@ def collect_historical_members(manifest,registry,get):
     assert sum(row["object_bytes"] for row in modules.values())==manifest["input_object_bytes"]==77914136
     return bodies,pins,expected,fingerprints,archive_evidence,original_verification
 
+def validate_history07_r5_authority(binding,admission,evidence,raw_authority,target_binding):
+    ordered=[
+        "P196.Actual196AZeroTagTwoFourteenPhysical",
+        "P196.Actual196BSourceHistory",
+        "P196.Actual196BEighteenTwoPredecessors",
+        "P196.Actual196AZeroFirstOddNine",
+        "P196.Actual196NongrowthTwoSevenRestriction"]
+    name=binding["module"];position=ordered.index(name)
+    group="a0_and_b" if position<3 else ("history" if position==3 else "nongrowth")
+    index=position if position<3 else 0
+    report=["9d3c048792414bd7199a7986cfa4c4ff7b10cf32",
+        "84351f9cf3132bc6193f0a4c7c658628b88fbcd8",
+        "d8046a904c7ced9fbdcc9a09f6471e7cce214d06"][0 if position<3 else position-2]
+    context=binding["original_context"];pair=binding["original_complete_pair"]
+    assert admission["schema"]=="p196.actual196.history07.r5.five-pair-original-admission.v1"
+    assert admission["status"]=="ADMITTED_EXACTLY_FIVE_ORIGINAL_COMPLETE_PAIRS"
+    assert admission["original_run_id"]==52004214516 and admission["run_attempt"]==1
+    assert admission["original_source_commit"]=="52516729d3b42d25de35170bb3d1b935a0be99c4"
+    assert admission["terminal_report_commit"]=="d8046a904c7ced9fbdcc9a09f6471e7cce214d06"
+    assert admission["original_whole_run_conclusion"]=="failure"
+    assert admission["base_pairs"]==145 and admission["base_members"]==290
+    assert admission["base_raw_bytes"]==79229510
+    assert admission["added_pairs"]==5 and admission["added_members"]==10
+    assert admission["added_source_bytes"]==74219 and admission["added_object_bytes"]==8925072
+    assert admission["added_raw_bytes"]==8999291
+    assert admission["result_pairs"]==150 and admission["result_members"]==300
+    assert admission["result_raw_bytes"]==88228801 and admission["endpoint_count"]==14
+    assert admission["all145_prior_records_and_order_preserved"] is True
+    assert all(admission[key]==0 for key in ("accepted_proof_rebuilds","accepted_binary_decodes",
+        "original_attempt_reruns","new_gate_invocations"))
+    assert [row["module"] for row in admission["pairs"]]==ordered
+    authority=admission["pairs"][position]
+    assert authority["module"]==name and authority["group"]==group
+    assert authority["original_target_binding"]==binding["original_metadata_binding"]
+    assert authority["raw_authority"]==binding["original_record_text_authority"]
+    assert evidence["schema"]=="p196.history07.r5.original-complete-independent-review.v1"
+    assert evidence["status"]=="PASS_ORIGINAL_FIVE_COMPLETE_PAIRS_ONLY"
+    assert evidence["counts"]["independent_data_checks"]==8537
+    assert evidence["counts"]["manual_source_scope_dispositions"]==12
+    assert evidence["counts"]["total"]==8549 and evidence["counts"]["failed_checks"]==0
+    assert evidence["counts"]["complete_pairs"]==5 and evidence["counts"]["printed_endpoints"]==14
+    assert evidence["counts"]["failed_targets"]==2 and evidence["counts"]["blocked_targets"]==29
+    assert evidence["original"]["run_id"]==52004214516 and evidence["original"]["attempt"]==1
+    assert evidence["original"]["source_commit"]==admission["original_source_commit"]
+    assert evidence["original"]["reports"][-1]==admission["terminal_report_commit"]
+    assert evidence["original"]["whole_run_conclusion"]=="failure"
+    assert evidence["bindings"][position]=={"module":name,"pin":binding["original_metadata_binding"]}
+    assert target_binding["schema"]=="p196.history07.r5.original-target-binding.v1"
+    assert target_binding["status"]=="ORIGINAL_STRICT_REPLAY_IMPORTED_AXIOM_TRIPLE_VERIFIED"
+    assert target_binding["module"]==name and target_binding["group"]==group
+    assert target_binding["index"]==index
+    assert target_binding["original_run"]==52004214516 and target_binding["run_attempt"]==1
+    assert target_binding["source_commit"]==admission["original_source_commit"]
+    assert target_binding["terminal_report"]==admission["terminal_report_commit"]
+    assert target_binding["whole_run_conclusion"]=="failure"
+    assert target_binding["original_report"]==binding["original_report_commit"]==report
+    assert target_binding["original_prefix"]==binding["original_complete_prefix"]
+    assert target_binding["raw_authority"]==binding["original_record_text_authority"]
+    assert target_binding["receipt"]==authority["receipt"]
+    assert target_binding["source_unchanged"] is True
+    assert target_binding["object_unchanged_after_replay"] is True
+    assert target_binding["accepted_input_objects_rebuilt"] is False
+    assert target_binding["proof_invocations_by_reviewer"]==target_binding["binary_redecodes"]==0
+    assert pair["module"]==name and pair["index"]==index
+    assert pair["endpoints"]==authority["endpoints"]==target_binding["endpoints"]
+    assert pair["axioms"]==authority["axioms"]==target_binding["axioms"]
+    assert set(pair["axioms"])==set(pair["endpoints"])
+    assert all(set(values)<={"propext","Classical.choice","Quot.sound"}
+        for values in pair["axioms"].values())
+    expected_stages=["strict-build-"+str(index),"official-same-object-replay-"+str(index),
+        "audit-imported-endpoints-"+str(index)]
+    assert [row["name"] for row in pair["stages"]]==expected_stages
+    assert [row["name"] for row in target_binding["stages"]]==expected_stages
+    for old_stage,checked in zip(pair["stages"],target_binding["stages"]):
+        assert old_stage["exit_code"]==checked["exit_code"]==0
+        assert checked["wall_timeout"] is False
+        assert old_stage["receipt_sha256"]==checked["receipt"]["sha256"]
+        assert old_stage["log_sha256"]==checked["log"]["sha256"]
+    assert pair["receipt_sha256"]==target_binding["receipt"]["sha256"]
+    assert raw_authority["schema"]==("P196.History07R5.OriginalA0Prefix.RawAuthority.v1" if position<3
+        else "P196.History07R5.OriginalCompletePrefix.RawAuthority.v1")
+    assert raw_authority["status"]==("PASS_ONCE_ORIGINAL_RAW_BINDING_NO_ADMISSION" if position<3
+        else "PASS_ORIGINAL_BYTES_BOUND_ADMISSION_PENDING")
+    assert raw_authority["run_id"]==52004214516 and raw_authority["run_attempt"]==1
+    assert raw_authority["source_commit"]==admission["original_source_commit"]
+    assert raw_authority["report_commit"]==report and raw_authority["group"]==group
+    assert raw_authority["prefix"]==binding["original_complete_prefix"]
+    assert raw_authority["old_objects_decoded"]==raw_authority["proof_invocations"]==0
+    original_records={row["path"]:row for row in raw_authority["records"]}
+    assert len(original_records)==len(raw_authority["records"])
+    for kind in ("source","object"):
+        selected=binding["record_bindings"][kind];locator=authority[kind+"_encoded_locator"]
+        assert authority[kind]==target_binding[kind]==selected["raw"]
+        assert pair[kind+"_sha256"]==selected["raw"]["sha256"]
+        assert pair[kind+"_path"]==selected["original_path"]
+        assert locator["packet"]==binding["original_complete_prefix"]
+        assert locator["key"]==selected["original_path"]
+        assert locator["encoded_data_sha256"]==selected["compressed_base64_text_sha256"]
+        observed=original_records[selected["original_path"]]
+        assert observed["pin"]==selected["raw"]
+        assert observed["encoded_data_sha256"]==selected["compressed_base64_text_sha256"]
+        assert observed["encoded_characters"]==selected["compressed_base64_characters"]
+        assert observed["packet_pin"]==binding["original_complete_prefix"]
+        assert observed["record_key"]==selected["original_path"]
+        assert observed["binary"] is (kind=="object")
+    assert context["schema"]=="p196.hosted-registry-recovery.complete-prefix-capture.v1"
+    assert context["status"]=="DATA_ONLY_COMPLETE_TRIPLES_NOT_ROOT_ACCEPTANCE"
+    assert context["source_commit"]==admission["original_source_commit"]
+    assert context["run_id"]=="52004214516" and context["run_attempt"]=="1"
+    assert context["group"]==binding["original_group"]==group
+    completed=ordered[:3] if position<3 else [ordered[position]]
+    assert context["original_completed_targets"]==context["captured_complete_targets"]==completed
+    assert context["captured_endpoint_count"]==(9 if position<3 else (3 if position==3 else 2))
+    assert context["original_master_status"]==("passed" if position==4 else "failed")
+    assert context["original_process_returncode"]==(0 if position==4 else 1)
+    assert len(context["original_blocked_targets"] or [])==(27 if position<3 else (2 if position==3 else 0))
+    assert context["accepted_input_count"]==145
+    assert context["accepted_dependency_payloads_embedded"] is False
+    assert context["acceptance_claimed"] is False
+    assert context["original_master_was_not_rewritten"] is True
+    assert context["terminal_or_missing_outcomes_were_not_synthesized"] is True
+    assert context["unaccepted_object_inventory"]=={}
+    return authority
+
+def collect_historical_members(manifest,registry,get):
+    baseline=manifest["baseline145"]
+    previous_manifest=json.loads(get(baseline["manifest"]))
+    previous_registry=json.loads(get(baseline["registry"]))
+    previous_metadata=json.loads(get(baseline["module_map"]))
+    metadata=json.loads(get(manifest["module_map"]))
+    authority=manifest["history07_r5_original_authority"]
+    admission=json.loads(get(authority["admission"]))
+    evidence=json.loads(get(authority["independent_evidence"]))
+    qualification=json.loads(get(authority["capture_narrative_qualification"]))
+    raw_authorities=[json.loads(get(pin)) for pin in authority["raw_authorities"]]
+    assert all(baseline[key] is True for key in (
+        "all145_registry_module_records_and_order_preserved",
+        "all320_fetch_identities_and_order_preserved","all_nine_original_pair_bindings_preserved"))
+    assert previous_manifest["schema"]=="p196.actual196-a0-history145.restoration-manifest.v1"
+    assert previous_manifest["registry"]=={**baseline["registry"],"mode":0o444}
+    assert previous_manifest["module_map"]=={**baseline["module_map"],"mode":0o444}
+    assert previous_manifest["input_pairs"]==145 and previous_manifest["input_members"]==290
+    assert previous_manifest["input_raw_bytes"]==79229510
+    assert previous_manifest["fetch_catalog"]==manifest["fetch_catalog"][:320]
+    assert previous_manifest["added_original_pairs"]==manifest["added_original_pairs"][:9]
+    assert previous_manifest["base136"]==manifest["base136"]
+    assert previous_manifest["actual6_catalog"]==manifest["actual6_catalog"]
+    assert previous_manifest["transport_policy"]==manifest["transport_policy"]
+    assert previous_manifest["topological_order"]==manifest["topological_order"][:145]
+    assert previous_registry["schema"]=="p196-actual196-a0-history06-input-registry145-v1"
+    assert previous_registry["status"]=="EXACT_ACCEPTED_INPUT_UNION_141_PLUS_FOUR_ORIGINAL_HISTORY05_PAIRS"
+    assert previous_registry["count"]==len(previous_registry["pairs"])==145
+    assert registry["base145_registry"]==metadata["original145_registry"]==baseline["registry"]
+    assert metadata["original145_metadata"]==baseline["module_map"]
+    assert registry["pairs"][:145]==previous_registry["pairs"]
+    assert registry["all145_original_records_and_order_unchanged"] is True
+    assert metadata["all145_original_metadata_records_and_order_unchanged"] is True
+    assert metadata["all237_prior_edges_and_order_unchanged"] is True
+    assert list(metadata["modules"])[:145]==list(previous_metadata["modules"])
+    assert all(metadata["modules"][name]==row for name,row in previous_metadata["modules"].items())
+    assert metadata["accepted_project_edges"][:237]==previous_metadata["accepted_project_edges"]
+    assert metadata["schema"]=="p196-actual196-a0-history07-r6-input-metadata150-v1"
+    assert metadata["status"]=="EXACT_ACCEPTED_150_PAIR_METADATA_NO_NEW_BINARY_DECODE"
+    assert metadata["registry"]=={k:manifest["registry"][k] for k in ("blob","sha256","bytes")}
+    assert metadata["counts"]=={"pairs":150,"members":300,"raw_member_bytes":88228801,
+        "base_pairs":145,"base_members":290,"base_raw_bytes":79229510,
+        "added_pairs":5,"added_members":10,"added_raw_bytes":8999291,"accepted_project_edges":247}
+    admission_pin=authority["admission"]
+    assert registry["original_admission"]==metadata["original_admission"]==admission_pin
+    assert admission["base_registry"]==baseline["registry"]
+    assert admission["base_metadata"]==baseline["module_map"]
+    assert admission["original_evidence_review"]==authority["independent_evidence"]
+    assert admission["original_raw_authorities"]==authority["raw_authorities"]
+    assert evidence["original_raw_authorities"]==authority["raw_authorities"]
+    assert registry["independent_original_evidence"]==metadata["independent_original_evidence"]==authority["independent_evidence"]
+    assert registry["original_evidence_qualification"]==metadata["original_evidence_qualification"]==authority["capture_narrative_qualification"]
+    assert qualification["schema"]=="p196.history07.r5.original-review-capture-narrative-correction.v1"
+    assert qualification["status"]=="NARRATIVE_CORRECTION_NO_EVIDENCE_OR_ADMISSION_CHANGE"
+    assert qualification["original_review"]==authority["independent_evidence"]
+    assert qualification["original_admission"]==admission_pin
+    assert qualification["all_five_admissions_unchanged"] is True
+    assert qualification["object_redecodes"]==qualification["proof_invocations"]==0
+    assert qualification["counts_unchanged"]["source_controls"]==529
+    assert qualification["counts_unchanged"]["captured_controls_per_group"]==527
+    added=manifest["added_original_pairs"][9:]
+    assert len(manifest["added_original_pairs"])==14 and len(added)==5
+    assert [row["label"] for row in added]==[
+        "Physical","BSourceHistory","BEighteenPredecessors","FirstOddNine","NongrowthTwoSeven"]
+    assert [row["module"] for row in added]==registry["only_added_modules"]==metadata["only_added_modules"]
+    assert registry["pairs"][145:]==[row["registry_pair"] for row in added]
+    assert list(metadata["modules"])[145:]==[row["module"] for row in added]
+    assert manifest["topological_order"]==[row["module"] for row in registry["pairs"]]
+    assert manifest["limits"]["maximum_original_record_text_slice_bytes"]==786432
+    assert manifest["limits"]["maximum_original_record_text_slices"]==4
+    for binding in added:
+        name=binding["module"]
+        assert binding["accepted_metadata_record"]==metadata["modules"][name]
+        assert binding["original_admission"]==metadata["modules"][name]["original_admission"]==admission_pin
+        assert metadata["modules"][name]["status"]=="ACCEPTED_ORIGINAL_HISTORY07_R5_STRICT_REPLAY_AXIOM_AUDIT_PAIR"
+    bodies,pins,base_expected,fingerprints,archive_evidence,original_verification=collect_previous145_members(
+        previous_manifest,previous_registry,get)
+    assert len(bodies)==len(pins)==len(base_expected)==290
+    assert sum(map(len,bodies.values()))==79229510
+    module_bindings,expected=registry_members(registry,INPUT_PAIRS)
+    assert len(expected)==INPUT_MEMBERS and set(base_expected)<=set(expected)
+    assert all(expected[rel]==value for rel,value in base_expected.items())
+    for i,binding in enumerate(added):
+        name=binding["module"];context=binding["original_context"];pair=binding["original_complete_pair"]
+        target_binding=json.loads(get(binding["original_metadata_binding"]))
+        accepted=validate_history07_r5_authority(binding,admission,evidence,
+            raw_authorities[0 if i<3 else i-2],target_binding)
+        packet=json.loads(get(binding["packet"]))
+        assert packet["schema"]=="p196.actual196-a0-history150.original-pair-portable.v1"
+        assert packet["status"]=="COPIED_ORIGINAL_COMPRESSED_RECORD_TEXTS_NO_RAW_REDECODE"
+        assert packet["module"]==name and packet["group"]==binding["original_group"]
+        assert packet["original_complete_prefix"]==binding["original_complete_prefix"]
+        assert packet["original_context"]==context and packet["original_complete_pair"]==pair
+        assert packet["original_admission"]==binding["original_admission"]
+        assert packet["independent_original_evidence"]==authority["independent_evidence"]
+        assert packet["original_evidence_qualification"]==authority["capture_narrative_qualification"]
+        assert packet["record_count"]==len(packet["records"])==2
+        assert packet["raw_source_object_bytes"]==binding["raw_source_object_bytes"]
+        assert packet["compressed_data_texts_preserved"] is True
+        assert packet["source_object_raw_bytes_decoded_here"]==0
+        assert packet["proof_invocations"]==packet["accepted_rebuilds"]==packet["new_admissions"]==0
+        assert binding["preparation_raw_decode"] is False
+        for kind,prefix,suffix in (("source","sources/",".lean"),("object","lib/",".olean")):
+            record=packet["records"][kind];selected=binding["record_bindings"][kind]
+            assert {k:v for k,v in record.items() if k!="raw_record_text"}==selected
+            rel=prefix+name.replace(".","/")+suffix;safe(rel)
+            assert selected["destination"]==rel and selected["original_path"]=="gate/payload/"+rel
+            assert pair[kind+"_path"]==selected["original_path"] and selected["encoding"]=="zlib+base64"
+            record_transport=selected["record_text_transport"]
+            if record_transport["kind"]=="INLINE_IN_PACKET":
+                assert record_transport=={"kind":"INLINE_IN_PACKET"}
+                assert type(record["raw_record_text"]) is str
+                record_text=record["raw_record_text"].encode("ascii")
+            else:
+                assert record_transport["kind"]=="PINNED_ASCII_SLICES"
+                assert "raw_record_text" not in record
+                assert 1<=len(record_transport["parts"])<=4
+                fragments=[];offset=0
+                for part_index,part in enumerate(record_transport["parts"]):
+                    assert part["index"]==part_index and part["offset"]==offset
+                    assert 0<part["bytes"]==part["pin"]["bytes"]<=786432
+                    fragment=get(part["pin"])
+                    assert len(fragment)==part["bytes"]
+                    fragment.decode("ascii")
+                    fragments.append(fragment);offset+=len(fragment)
+                assert offset==record_transport["total_bytes"]==selected["record_text"]["bytes"]
+                assert offset<=MAX_RECORD_BYTES
+                record_text=b"".join(fragments)
+            check_pin(record_text,selected["record_text"])
+            encoded=json.loads(record_text)
+            assert set(encoded)=={"bytes","sha256","encoding","data"}
+            assert encoded["bytes"]==selected["raw"]["bytes"] and encoded["sha256"]==selected["raw"]["sha256"]
+            assert encoded["encoding"]==selected["encoding"]
+            assert len(encoded["data"])==selected["compressed_base64_characters"]
+            assert digest(encoded["data"].encode("ascii"))==selected["compressed_base64_text_sha256"]
+            canonical=json.dumps(encoded,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+            assert digest(canonical)==selected["canonical_record_sha256"]
+            assert digest(canonical)==binding["accepted_metadata_record"]["original_encoded_locator"][kind+"_record_sha256"]
+            body=check_pin(bounded_decode(encoded,"zlib+base64"),selected["raw"])
+            assert expected[rel]==(name,kind,digest(body))
+            assert rel not in bodies and rel not in pins
+            assert binding["accepted_metadata_record"][kind]==rel
+            assert binding["accepted_metadata_record"][kind+"_sha256"]==digest(body)
+            assert binding["accepted_metadata_record"][kind+"_bytes"]==len(body)
+            assert {k:binding["accepted_metadata_record"][kind+"_record"][k] for k in ("blob","sha256","bytes")}==selected["raw"]
+            assert accepted[kind]==selected["raw"]
+            bodies[rel]=body;pins[rel]=selected["raw"]
+        assert sum(len(bodies[binding["record_bindings"][kind]["destination"]]) for kind in ("source","object"))==binding["raw_source_object_bytes"]
+        imports=re.findall(r"^import\s+([A-Za-z0-9_.]+)\s*$",bodies[binding["record_bindings"]["source"]["destination"]].decode("utf-8"),re.MULTILINE)
+        assert imports==binding["imports"]==binding["accepted_metadata_record"]["imports"]
+        original_verification.append({"module":name,"original_admission":binding["original_admission"],
+            "original_complete_prefix":binding["original_complete_prefix"],"original_context":context,
+            "original_complete_pair":pair,"packet":binding["packet"],
+            "original_raw_authority":binding["original_record_text_authority"],
+            "original_target_binding":binding["original_metadata_binding"],
+            "raw_source_object_bytes":binding["raw_source_object_bytes"],
+            "both_original_raw_identities_verified":True,"record_texts_preserved":True,
+            "new_compilation_or_replay":False,"new_admission":False})
+    assert set(bodies)==set(pins)==set(expected) and len(bodies)==INPUT_MEMBERS
+    assert sum(map(len,bodies.values()))==TOTAL_RAW_MEMBER_BYTES<=MAX_DECODED_BYTES
+    modules=metadata["modules"];names=manifest["topological_order"];position={name:i for i,name in enumerate(names)}
+    assert len(modules)==len(position)==INPUT_PAIRS and set(modules)==set(module_bindings)
+    edges=[]
+    for name in names:
+        row=modules[name];pair=module_bindings[name]
+        for kind,prefix,suffix in (("source","sources/",".lean"),("object","lib/",".olean")):
+            rel=prefix+name.replace(".","/")+suffix
+            assert row[kind]==rel and row[kind+"_input_path"]=="accepted_inputs/"+rel
+            assert row[kind+"_sha256"]==pair[kind+"_sha256"]==digest(bodies[rel])
+            assert row[kind+"_bytes"]==len(bodies[rel])
+        assert row["new_compilation"] is False
+        imports=re.findall(r"^import\s+([A-Za-z0-9_.]+)\s*$",bodies[row["source"]].decode("utf-8"),re.MULTILINE)
+        assert imports==row["imports"]
+        for dependency in imports:
+            assert dependency=="Std" or dependency in position
+            if dependency!="Std":
+                assert position[dependency]<position[name]
+                edges.append({"from":name,"to":dependency})
+    assert len(edges)==manifest["accepted_project_edges"]==247
+    assert sorted((x["from"],x["to"]) for x in edges)==sorted((x["from"],x["to"]) for x in metadata["accepted_project_edges"])
+    assert sum(row["source_bytes"] for row in modules.values())==manifest["input_source_bytes"]==1389593
+    assert sum(row["object_bytes"] for row in modules.values())==manifest["input_object_bytes"]==86839208
+    return bodies,pins,expected,fingerprints,archive_evidence,original_verification
+
 def hydrate(manifest_path,registry_path,destination,receipt_path):
-    """Validate the fixed145 accepted union before creating290 fresh readonly files."""
+    """Validate the fixed150 accepted union before creating300 fresh readonly files."""
     if not __debug__:
         raise RuntimeError("Assertions must remain enabled")
     destination=fresh_path(destination)
@@ -1252,10 +1561,10 @@ def hydrate(manifest_path,registry_path,destination,receipt_path):
     assert git_blob(mb)==MANIFEST_BLOB and git_blob(rb)==REGISTRY_BLOB
     assert manifest_identity[3]==registry_identity[3]==0o444
     manifest=json.loads(mb);registry=json.loads(rb)
-    assert manifest["schema"]=="p196.actual196-a0-history145.restoration-manifest.v1"
+    assert manifest["schema"]=="p196.actual196-a0-history150.restoration-manifest.v1"
     assert manifest["status"]=="DATA_ONLY_EXACT_EXISTING_ACCEPTED_UNION_NO_REBUILD"
-    assert registry["schema"]=="p196-actual196-a0-history06-input-registry145-v1"
-    assert registry["status"]=="EXACT_ACCEPTED_INPUT_UNION_141_PLUS_FOUR_ORIGINAL_HISTORY05_PAIRS"
+    assert registry["schema"]=="p196-actual196-a0-history07-r6-input-registry150-v1"
+    assert registry["status"]=="EXACT_ACCEPTED_INPUT_UNION_145_PLUS_FIVE_ORIGINAL_R5_PAIRS"
     assert manifest["repository"]==REPOSITORY and manifest["toolchain"]==TOOLCHAIN
     assert manifest["input_pairs"]==INPUT_PAIRS and manifest["input_members"]==INPUT_MEMBERS
     assert manifest["input_raw_bytes"]==TOTAL_RAW_MEMBER_BYTES
@@ -1264,12 +1573,12 @@ def hydrate(manifest_path,registry_path,destination,receipt_path):
     assert manifest["data_scope"]["historical_keys_replayed"] is False
     assert all(value is True for key,value in manifest["data_scope"].items()
                if key!="historical_keys_replayed")
-    assert manifest["transport_partition"]=={"existing_exporter04":6,"original_recovery01":61,"original_recovery02":69,"root_admitted_actual196_originals":9}
+    assert manifest["transport_partition"]=={"existing_exporter04":6,"original_recovery01":61,"original_recovery02":69,"root_admitted_actual196_originals":14}
     assert manifest["registry"]["mode"]==0o444
     check_pin(rb,manifest["registry"])
     catalog=manifest["fetch_catalog"]
     allowed={git_identity(pin):pin for pin in catalog}
-    assert len(allowed)==len(catalog)==manifest["limits"]["exact_unique_fetch_blobs"]==320
+    assert len(allowed)==len(catalog)==manifest["limits"]["exact_unique_fetch_blobs"]==343
     assert sum(pin["bytes"] for pin in catalog)==MAX_TOTAL_FETCH_BYTES==manifest["limits"]["total_exact_fetch_bytes"]
     assert all(0<pin["bytes"]<=MAX_FETCH_BYTES for pin in catalog)
     cache={};fetched=[];fetched_bytes=0
@@ -1306,17 +1615,17 @@ def hydrate(manifest_path,registry_path,destination,receipt_path):
     assert stat.S_ISDIR(current_root.st_mode) and not destination.is_symlink()
     assert read_control(manifest_path,MANIFEST_SHA,MANIFEST_BYTES)==(mb,manifest_identity)
     assert read_control(registry_path,REGISTRY_SHA,REGISTRY_BYTES)==(rb,registry_identity)
-    result={"schema":"p196.actual196-a0-history145.data-hydration-result.v1",
+    result={"schema":"p196.actual196-a0-history150.data-hydration-result.v1",
         "status":"EXACT_EXISTING_ACCEPTED_UNION_RESTORED_NO_NEW_ADMISSION",
         "manifest_sha256":MANIFEST_SHA,"registry_sha256":REGISTRY_SHA,
         "dependency_pairs":INPUT_PAIRS,"members":bindings,"member_count":INPUT_MEMBERS,
         "raw_member_bytes":total,"proof_invocations":0,"accepted_proof_rebuilds":0,
         "acceptance_delta":0,"new_mathematical_verification":False,"project_code_invoked":False,
-        "historical_project_edges":226,"accepted_project_edges":237,"restoration_partition":manifest["transport_partition"],
+        "historical_project_edges":226,"accepted_project_edges":247,"restoration_partition":manifest["transport_partition"],
         "historical_source_null_size_and_trace_metadata_unchanged":True,
         "exporter04_original_fingerprint_checks":fingerprints,
         "archive_original_verification":archive_evidence,
-        "added_original_verification":added_originals,"added_original_pairs":9,"added_original_members":18,
+        "added_original_verification":added_originals,"added_original_pairs":14,"added_original_members":28,
         "original136_records_and_transport_unchanged":True,
         "archive_source_object_parts_validated":261,"archive_source_object_members_validated":260,
         "trace_validation_scope":"Six exporter04 traces validated in memory; archive traces remain original receipt metadata and are not restored.",
@@ -1325,7 +1634,7 @@ def hydrate(manifest_path,registry_path,destination,receipt_path):
         "fetched_blobs":fetched,"fetched_raw_bytes":fetched_bytes,
         "input_controls_unchanged_before_after":True,
         "final_exact_inventory_and_readonly_modes_checked":True,
-        "materialization":"290_fresh_distinct_readonly_files_from_immutable_original_bytes",
+        "materialization":"300_fresh_distinct_readonly_files_from_immutable_original_bytes",
         "original_files_modified":False,"hardlinks_or_original_inodes_claimed":False,
         "standalone_raw_object_git_publication_claimed":False,
         "prior_failed_exports_or_mathematical_statuses_changed":False,

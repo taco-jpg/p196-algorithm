@@ -62,8 +62,12 @@ private theorem alternating_step
     AlternatingPort (s + 1) x c d := by
   have hs := Nat.mod_lt s (by decide : 0 < 2)
   have hs' := Nat.mod_lt (s + 1) (by decide : 0 < 2)
+  have ha : a ≤ 1 := by
+    rcases hp with h | h <;> omega
+  have hc : c ≤ 1 := by omega
+  have hd : d ≤ 1 := by omega
   simp only [AlternatingPort] at hp ⊢
-  omega
+  rcases hp with h | h <;> omega
 
 private theorem onset_bound
     (s v a b x c d z y : Nat)
@@ -86,8 +90,12 @@ private theorem fourteen_onset
     s % 2 = 1 ∧
       ((x = 9 ∧ c = 0 ∧ d = 0) ∨ (x = 18 ∧ c = 1 ∧ d = 1)) := by
   have hs := Nat.mod_lt s (by decide : 0 < 2)
+  have ha : a ≤ 1 := by
+    rcases hp with h | h <;> omega
+  have hc : c ≤ 1 := by omega
+  have hd : d ≤ 1 := by omega
   simp only [AlternatingPort] at hp
-  omega
+  rcases hp with h | h <;> omega
 
 private theorem zero_carry_holding
     (p q : Nat → Nat) (N k : Nat)

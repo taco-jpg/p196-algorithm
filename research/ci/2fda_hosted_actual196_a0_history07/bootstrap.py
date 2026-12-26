@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Restore 145 exact accepted pairs and invoke one fresh actual196 history group once."""
+"""Restore 150 exact accepted pairs and invoke one fresh actual196 history group once."""
 from pathlib import Path, PurePosixPath
 import hashlib, importlib.util, json, os, shutil, stat, subprocess, sys, time, traceback
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parent
 BRANCH="research/2fda-hosted-actual196-a0-history07"
-GROUPS={"a0_and_b":(31,69),"history":(4,9),"nongrowth":(1,2)}
+GROUPS={"a0_and_b":(28,60),"history":(3,6)}
 CS="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023"
 KS="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
 KC="e11f65c651edd58d68ba260015d2bfde5102cd7f"
 US="3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9"
-CONTROLLER="09e0a8c52d388e21c7473fc686c199afd03cf35e08301955e1ca6673f9f286e8"
-REGISTRY="8f0357b249ba7b9b3e33b919ae30d5722061504ffa31afa78419c45c008328a8"
+CONTROLLER="57f259e02f2fd76309e2ccf81a1bdb171ab3bbf12f0d27e7ff6ff076e364a47d"
+REGISTRY="6d946f3ed60228807e75a5f6155a962ae5966389f6476561ce7ea3c288c57a99"
 MIN_INITIAL_FREE=4*1024**3
 
 def sha(path):
@@ -48,13 +48,13 @@ def main():
     assert sha(pins_path)==os.environ["HOSTED_PINS_SHA256"]
     pins=json.loads(pins_path.read_bytes())
     assert pins["schema"]=="p196.hosted-actual196-a0-history07.wrapper-pins.v1"
-    assert pins["branch"]==BRANCH and pins["dependency_pairs"]==145
+    assert pins["branch"]==BRANCH and pins["dependency_pairs"]==150
     assert pins["groups"]=={k:list(v) for k,v in GROUPS.items()}
-    assert pins["new_targets"]==36 and pins["endpoint_symbols"]==80
+    assert pins["new_targets"]==31 and pins["endpoint_symbols"]==66
     assert pins["controller_sha256"]==CONTROLLER and pins["utility_sha256"]==US
     assert pins["registry_sha256"]==REGISTRY
     assert sha(__file__)==pins["bootstrap_sha256"]
-    assert sha(ROOT/"hydrate_actual196_history145.py")==pins["hydrator_sha256"]
+    assert sha(ROOT/"hydrate_actual196_history150.py")==pins["hydrator_sha256"]
     assert sha(ROOT/"collect.py")==pins["collector_sha256"]
     assert os.environ["PINS_SHA256"]==pins["plans"][group]["sha256"]
     report_prefix=safe(pins["report_prefix"])
@@ -70,7 +70,7 @@ def main():
     record={"schema":"p196.hosted-actual196-a0-history07.actual-bootstrap.v1",
             "status":"preparing","group":group,"source_commit":os.environ["GITHUB_SHA"],
             "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
-            "branch":BRANCH,"dependency_pairs":145,"gate_invoked":False,
+            "branch":BRANCH,"dependency_pairs":150,"gate_invoked":False,
             "old_native_controller_invoked":False,"accepted_proofs_rebuilt":False,
             "original_native03_outputs_recreated":False,"original_outcomes_changed":False,
             "bootstrap_sha256":sha(__file__),"hosted_pins_sha256":sha(pins_path),
@@ -101,21 +101,21 @@ def main():
             pp=controls/"plans"/(key+".json")
             assert sha(pp)==pins["plans"][key]["sha256"]
             p=json.loads(pp.read_bytes())
-            assert p["group"]==key and len(p["modules"])==145
+            assert p["group"]==key and len(p["modules"])==150
             assert len(p["target_order"])==len(p["targets"])==count[0]
             assert sum(len(t["endpoints"]) for t in p["targets"].values())==count[1]
             assert not names.intersection(p["targets"]);names.update(p["targets"])
-        assert len(names)==36
+        assert len(names)==31
         plan_path=controls/"plans"/(group+".json");plan=json.loads(plan_path.read_bytes())
-        hydrator=import_pinned("actual196_history145_data_hydrator",
-                              ROOT/"hydrate_actual196_history145.py",pins["hydrator_sha256"])
-        assert sha(controls/"actual196_history145_manifest.json")==pins["restoration_manifest"]["sha256"]
-        result=hydrator.hydrate(controls/"actual196_history145_manifest.json",
+        hydrator=import_pinned("actual196_history150_data_hydrator",
+                              ROOT/"hydrate_actual196_history150.py",pins["hydrator_sha256"])
+        assert sha(controls/"actual196_history150_manifest.json")==pins["restoration_manifest"]["sha256"]
+        result=hydrator.hydrate(controls/"actual196_history150_manifest.json",
                                 controls/"ACCEPTED_PAIR_REGISTRY.json",
                                 host/"accepted_inputs",host/"hydration-receipt.json")
-        assert result["dependency_pairs"]==145
-        assert len(result["members"])==result["member_count"]==290
-        assert result["raw_member_bytes"]==79229510
+        assert result["dependency_pairs"]==150
+        assert len(result["members"])==result["member_count"]==300
+        assert result["raw_member_bytes"]==88228801
         assert result["manifest_sha256"]==pins["restoration_manifest"]["sha256"]
         assert result["registry_sha256"]==REGISTRY
         assert result["proof_invocations"]==result["accepted_proof_rebuilds"]==0
@@ -126,11 +126,11 @@ def main():
         record.update(dependency_transport_policy=result["transport_policy"],
                       dependency_transport_retries_started=result["transport_retries_started"],
                       dependency_transport_diagnostics=result["transport_diagnostics"])
-        record.update(status="original_accepted145_dependencies_restored",
+        record.update(status="original_accepted150_dependencies_restored",
                       hydration_receipt_sha256=sha(host/"hydration-receipt.json"),
                       restoration_manifest_sha256=result["manifest_sha256"],
-                      restored_original_dependency_pairs=145,
-                      restored_input_members=290,restored_raw_bytes=79229510,
+                      restored_original_dependency_pairs=150,
+                      restored_input_members=300,restored_raw_bytes=88228801,
                       new_mathematical_admissions=0)
         atomic(receipt,record)
         utility=import_pinned("actual196_a0_history07_unchanged_strict_utility",controls/"utility.py",US)
@@ -164,7 +164,7 @@ def main():
         assert sha(host/safe(plan["checker_path"]))==KS
         gate_output=host/safe(plan["output_path"])
         assert gate_output.parent==host/"outputs" and not gate_output.exists()
-        assert shutil.disk_usage(host).free>=4*79229510+64*1024**2
+        assert shutil.disk_usage(host).free>=4*88228801+64*1024**2
         env.update(PINS_SHA256=pins["plans"][group]["sha256"],LEAN_NUM_THREADS="1")
         intent=host/("gate-invocation-intent-"+group+".json")
         with intent.open("x") as f:
