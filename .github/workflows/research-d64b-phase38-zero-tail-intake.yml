@@ -1,0 +1,40 @@
+name: research-d64b-phase38-zero-tail-intake
+on:
+  push:
+    branches: [research/d64b-phase38-zero-tail-artifact-validation]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: d64b-phase38-zero-tail-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Bound Git pack mapping windows before proof preflight
+        run: |
+          set -euo pipefail
+          git config --local core.packedGitWindowSize 16m
+          git config --local core.packedGitLimit 128m
+          test "$(git config --type=int --get core.packedGitWindowSize)" = "16777216"
+          test "$(git config --type=int --get core.packedGitLimit)" = "134217728"
+      - name: Run the reviewed exact-artifact Python intake once
+        run: python3 research/checkpoints/d64b-phase38-zero-tail-artifact-validation/run_intake.py 68b99dde47d15a98a10eb8f0cb1a264e44723d5c68c2306f072f2573a6c0e93d
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONUNBUFFERED: 1
+      - name: Preserve the original archive and exact intake evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-phase38-zero-tail-intake-${{ github.run_id }}
+          path: ${{ runner.temp }}/d64b-phase38-zero-tail-intake
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 30
