@@ -1,21 +1,38 @@
-# Repository reorganization recovery snapshot
+# P196 physical reorganization recovery checkpoint
 
-The physical subject layout is assembled at `dae4491f922662269b7c001f3a270dba942cdb7e` on `maintenance/subject-layout-assembly275`. It contains 21,177 files and the 12 mathematical subject packages. Published `main` was still `60f4369e52919f52c5eaef95ff0f445cc0924417` at the recorded observation; the physical migration has not yet been published there.
+This checkpoint preserves an unfinished, physically migrated repository and its exact verification controls. It is not a claim of completed publication or a proof of P196.
 
-P196 remains unresolved. All completion flags in [CHECKPOINT.json](CHECKPOINT.json) remain false or unbound until their actual gates succeed.
+## Actual adopted source
+
+- Assembly branch: `maintenance/subject-layout-assembly275`.
+- Actual assembly commit: `f359cf6dde3e9f053b8dbe835c1c27b8cfddd773`.
+- Actual tree: `73ef5b116f2378f68d40445cd49c7fa14c29d836`; 21,177 files.
+- Ordered parents: `dae4491f922662269b7c001f3a270dba942cdb7e`, `d57c1c712bc83d08a7202c1569bfd31948540a75`.
+- The full subject-organized source is already physically present on that assembly branch. The latest adoption changes exactly the reviewed reconciliation production and test files, keeps the entire Lean subtree unchanged, and preserves both histories.
+- Independent actual-tree review: `reviews/reconciliation-pause-actual-tree.json`.
+- Current main observation remains `d57c1c712bc83d08a7202c1569bfd31948540a75`; the physical migration is not yet published to main.
 
 ## Active native verification
 
-The unchanged source0103 full invocation 51950175185/attempt 1, job 160620100631, was still running its full-verifier step at the recorded observation. Original LOG 0 / ZIP 0 remain exclusively reserved to Root 301. The accepted one-module delta 519286 remains unchanged and must not be rerun.
+Run `51950175185`, attempt 1, job `160620100631`, controller `d8f4c5d07481a99a4c69794fab1747b5ae71578c`, is still in progress in the latest recorded metadata. The exact full source is `0103aef8bfa7f5d153a4650076caad8e4dd0421c`: 7,202 modules, 647 projects, 13,105 endpoint entries and 7,853 inputs. The separately accepted one-module delta produces the eventual 7,203-module scope.
 
-## Original evidence custody repair
+Original new-run acquisitions remain LOG0/ZIP0, reserved to logical organizer301. On terminal state use the reviewed preservation-corrected collector, bind actual provider metadata and INPUT, and preserve one complete original archive before interpreting members. A cache restoration, source review, or in-progress job is not native acceptance.
 
-The confirmed old collector loss path is closed in the [complete successor source packet](sources/original-evidence-collector-preservation-successor.json), supported by [independent review](reviews/original-evidence-collector-independent.json) and [Root source readiness](reviews/original-evidence-collector-root-source.json). The optional same-access original-artifact backup is default-disabled and requires exact terminal INPUT. Its 16 actual synthetic tests must pass before acquisition. Original parser/privacy/size/CRC/Git-publication checks and failure outcomes remain intact. No new original has been acquired or uploaded by this snapshot.
+## Current finite inputs
 
-## Publication state
+- Accounting: the exact 25-part plan and 93-alias DATA input are in `migration/current-accounting-plan.json` and `migration/current-accounting-inputs.json`. They preserve the original24 parts and70 aliases, append the actual two-path component, advance tooling to `da2bcb25...`, and include the required `5e294fe6...` carrier. No map or generated17 output is accepted here.
+- Native packaging: `sources/native-packager.json` contains the reviewed successful-eight-object exporter successor. Use its current hosted SOURCE review. The older capsule-only transport cannot supply the eight required Git payload objects.
+- Final11: `sources/final-eleven-checks.json` and its genuine Root SOURCE reviews expect 968 actual maintenance tests. All eleven gates and their original commands, budgets and strict acceptance rules remain intact. Historical963 results remain historical.
+- Publication document: fill all eight pending outcomes from genuine full/native8 evidence before the final accounting and source freeze. Final11 success stays in the separate stable custody record.
 
-The [publication document template](proposals/verification-document-publication-template.json) keeps original full/native8 values unbound until actual acceptance. Final candidate identities and final11 results belong in the reserved external custody, so the final document need not be rewritten after its source freeze. Native8 adoption, checkpoint2/catalog14 accounting and complete17-output adoption, the final immutable merge, the eleven original gate outcomes, main CAS and actual main-tree inspection remain outstanding.
+## Remaining acceptance
 
-## Ownership and continuation
+Actual successful full originals and independent acceptance; successful native8 packaging and actual eight-object adoption; truthful final document; instantiated accounting with exact INPUT and actual17 output adoption; independent final-tree and exact final-merge review; all eleven gates on that exact immutable merge; sole-writer expected-head publication; inspection of the published main tree.
 
-Root301 retains assembly fence 15 and transport fence 16 under genuinely renewable leases. Existing main writer 244 remains assigned; manager 257 is recovering its live task and final handoff. Use the latest Serotine ownership state, not expired copied leases. This DATA snapshot changes neither the mathematical assembly nor main, and preserves the preceding recovery commit as its parent.
+The E17 accepted-source package is preserved under `queue/`. It requires exact migrated module/dependency and metadata bindings before adoption. It does not alter the frozen native scope or become a P196 proof.
+
+## Ownership and recovery
+
+Logical organizer301 owns assembly fence15 and immutable transport fence16 in the last recorded renewals. These short task leases are not long execution authorizations. Main writer244 was asked for its current exact task/fence or handoff; do not create competing publication ownership. No private session is stored here.
+
+Read `CHECKPOINT.json` first. It contains full immutable identities, latest observations, artifact paths and explicit unaccepted outcomes. Earlier checkpoint history remains reachable through the parent commit. Continue the existing organization work without restarting the mathematical migration or relabelling old verification.
