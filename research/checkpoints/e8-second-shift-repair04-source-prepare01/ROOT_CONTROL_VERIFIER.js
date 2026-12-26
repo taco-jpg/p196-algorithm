@@ -1,0 +1,41 @@
+function verifySecondShiftPrepare01(){
+ const H=eval(load("RootRecoveryUtilitiesSource")),G=eval(load("RootGitObjectIntegrityUtilitiesSource")),b=load("SecondShiftPrepare01LibraryBodies"),p=load("SecondShiftPrepare01Packet"),iv=JSON.parse(b["EXACT_CONTROL_INVERSES.json"]),api=JSON.parse(b["SOURCE_API.json"]),checks=[];
+ const eq=(x,y)=>JSON.stringify(H.canon(x))===JSON.stringify(H.canon(y));
+ function ck(n,v){checks.push({name:n,pass:!!v});if(!v)throw Error(n)}
+ function pin(t,r,n){let z=G.textPin(t);if(r.git_blob)ck(n+" Git",z.git_blob===r.git_blob);ck(n+" SHA256",z.sha256===r.sha256);ck(n+" bytes",z.bytes===r.bytes)}
+ const old=b["baseline/EXECUTED_PREPARE.py"],now=b["source/hosted_primitive_two_prepare.py"];
+ pin(old,iv.driver.before,"Executed driver");pin(now,iv.driver.after,"Candidate driver");
+ let d=old;for(const g of [...iv.driver.groups].sort((a,b)=>b.start-a.start)){ck("Driver old region "+g.label,d.slice(g.start,g.end)===g.before);d=d.slice(0,g.start)+g.after+d.slice(g.end)}ck("Whole driver forward exact",d===now);
+ d=now;for(const g of [...iv.driver.groups].sort((a,b)=>b.after_start-a.after_start)){ck("Driver new region "+g.label,d.slice(g.after_start,g.after_end)===g.after);d=d.slice(0,g.after_start)+g.before+d.slice(g.after_end)}ck("Whole driver inverse exact",d===old);
+ let w=b["baseline/EXECUTED_WORKFLOW.yml"];pin(w,iv.workflow.before,"Executed workflow");
+ for(const g of iv.workflow.groups){pin(w,g.before_file,"Workflow intermediate before "+g.label);for(const z of [...g.before_offsets].sort((a,b)=>b-a)){ck("Workflow exact old offset "+g.label+":"+z,w.slice(z,z+g.before.length)===g.before);w=w.slice(0,z)+g.after+w.slice(z+g.before.length)}pin(w,g.after_file,"Workflow intermediate after "+g.label)}
+ ck("Whole workflow forward exact",w===b["workflow.yml"]);
+ for(const g of [...iv.workflow.groups].reverse()){for(const z of [...g.after_offsets].sort((a,b)=>b-a)){ck("Workflow exact new offset "+g.label+":"+z,w.slice(z,z+g.after.length)===g.after);w=w.slice(0,z)+g.before+w.slice(z+g.after.length)}pin(w,g.before_file,"Workflow inverse "+g.label)}ck("Whole workflow inverse exact",w===b["baseline/EXECUTED_WORKFLOW.yml"]);
+ const paths={proof_plan:["baseline/EXECUTED_PROOF_PLAN.json","bundle/proof_plan.json"],outer_plan:["baseline/EXECUTED_OUTER_PLAN.json","plan.json"],static:["baseline/EXECUTED_STATIC_FILES.json","STATIC_FILES.json"]};
+ function at(o,path){let x=o;for(const k of path.slice(0,-1))x=x[k];return {parent:x,key:path.at(-1)}} 
+ for(const [name,ps] of Object.entries(paths)){let a=JSON.parse(b[ps[0]]),z=JSON.parse(b[ps[1]]),q=iv.json[name];pin(b[ps[0]],q.before,name+" original");pin(b[ps[1]],q.after,name+" candidate");for(const g of q.groups){const r=at(a,g.path);ck(name+" old value "+g.path.join("."),Object.hasOwn(r.parent,r.key)===g.before_exists&&(!g.before_exists||eq(r.parent[r.key],g.before)));if(g.after_exists)r.parent[r.key]=g.after;else delete r.parent[r.key]}ck(name+" whole forward",eq(a,z));for(const g of [...q.groups].reverse()){const r=at(z,g.path);ck(name+" new value "+g.path.join("."),Object.hasOwn(r.parent,r.key)===g.after_exists&&(!g.after_exists||eq(r.parent[r.key],g.after)));if(g.before_exists)r.parent[r.key]=g.before;else delete r.parent[r.key]}ck(name+" whole inverse",eq(z,JSON.parse(b[ps[0]])))}
+ function fn(s,n){const start=s.indexOf("def "+n+"(");ck("Function exists "+n,start>=0);const tail=s.slice(start),m=/\n(?=def )/.exec(tail);return m?tail.slice(0,m.index+1):tail}
+ let unchanged=0;for(const f of api.function_preservation){const a=fn(old,f.name),z=fn(now,f.name);pin(a,f.before,"Function baseline "+f.name);pin(z,f.after,"Function candidate "+f.name);ck("Function unchanged classification "+f.name,(a===z)===f.unchanged);if(f.unchanged)unchanged++}
+ ck("42 functions, 35 byte-exact",api.function_preservation.length===42&&unchanged===35);
+ const plan=JSON.parse(b["bundle/proof_plan.json"]),baseline=JSON.parse(b["baseline/EXECUTED_PROOF_PLAN.json"]),original=JSON.parse(b["baseline/ORIGINAL_LOCAL02_SOURCE_PLAN.json"]),outer=JSON.parse(b["plan.json"]),st=JSON.parse(b["STATIC_FILES.json"]),desc=JSON.parse(b["bundle/specification/SECOND_REPAIR04_TARGET_DESCRIPTOR.json"]),deps=JSON.parse(b["bundle/dependencies/COMPLETE_ORIGINAL102.json"]),peer=JSON.parse(b["bundle/reviews/SecondRepair04.frontier_audit.json"]),peerChecks=JSON.parse(b["bundle/reviews/SecondRepair04.CHECKS.json"]),source=b["bundle/source/P196/NeutralNineCap/EightBulkSecondShiftPairRestriction.lean"],target="P196.NeutralNineCap.EightBulkSecondShiftPairRestriction",map=load("Actual622Map");
+ ck("Exactly one uncompiled target",eq(plan.target_order,[target])&&desc.targets.length===1&&plan.target_counts.modules===1&&plan.target_counts.printed_endpoints===2);
+ ck("Native proof limits unchanged",eq(plan.limits,baseline.limits)&&plan.limits.proof_action_cpu_seconds===1200&&plan.limits.proof_action_wall_seconds===1210&&plan.limits.address_space_bytes===8589934592&&plan.limits.cpu_affinity_count===1);
+ ck("Native runtime exact",eq(plan.runtime,baseline.runtime));ck("Original plan evidence prefix",eq(plan.evidence.slice(0,original.evidence.length),original.evidence));
+ ck("Original support prefix",eq(plan.support_files.slice(0,original.support_files.length),original.support_files));
+ ck("Single reviewed source digest",G.textPin(source).git_blob==="5fde0962c585278baa3f6135d1c37aee83aa0edb");pin(source,desc.targets[0],"Closed target source");
+ ck("Genuine supplier source",peer.source.git_blob==="5fde0962c585278baa3f6135d1c37aee83aa0edb"&&peer.target_count===1&&peer.endpoint_count===2);
+ ck("Genuine supplier compilation boundary",peer.verdict.Lean_compilation==="UNCOMPILED"&&peer.new_mathematical_acceptance===0);
+ ck("Genuine supplier checks",peerChecks.count===373&&peerChecks.checks.length===373&&peerChecks.checks.every(x=>x.pass===true));
+ ck("Supplier guard exact in driver",now.includes(api.supplier_guard_source));ck("No Shifted supplier import",!desc.targets[0].imports.some(x=>x.includes("ShiftedOuterPair"))&&!map[target]);
+ for(const t of api.public_types)ck("Exact public header "+t.endpoint,source.includes(t.source_header));
+ ck("102 complete original records",Object.keys(deps.records).length===102);for(const [n,r]of Object.entries(deps.records))ck("Original dependency record "+n,eq(r,map[n]));
+ const seen=new Set();function visit(n){if(!n.startsWith("P196.")||seen.has(n))return;ck("Complete import supplied "+n,!!map[n]);seen.add(n);for(const v of map[n].imports||[])visit(v)}for(const n of desc.targets[0].imports)visit(n);ck("Exact recursive project closure",eq([...seen].sort(),Object.keys(deps.records).sort()));
+ ck("Full Second map equal",eq(JSON.parse(b["bundle/dependencies/SecondRepair04.COMPLETE102.json"]),deps.records));
+ ck("24 source bundle inputs",st.bundle_files.length===24&&st.bundle_file_count===24);for(const f of st.bundle_files){let t=b["bundle/"+f.path]??b[f.path];ck("Bundle body exists "+f.path,typeof t==="string");pin(t,f,"Bundle binding "+f.path)}
+ const wf=b["workflow.yml"],sparse=wf.match(/          sparse-checkout: \|\n([\s\S]*?)(?=      - name:)/)?.[1];ck("Sparse list exists",!!sparse);
+ const sparsePaths=sparse.split("\n").map(x=>x.trim()).filter(x=>x.startsWith("/")).map(x=>x.slice(1));ck("112 unique sparse paths",sparsePaths.length===112&&new Set(sparsePaths).size===112);store("SecondShiftPrepare01RootSparsePaths",sparsePaths);
+ ck("Fresh branch fixed in workflow",wf.includes("branches: ["+p.intended_branch+"]")&&wf.includes("github.ref == 'refs/heads/"+p.intended_branch+"'"));
+ ck("Source preparation original input unchanged",eq(outer.accepted_input,JSON.parse(b["baseline/EXECUTED_OUTER_PLAN.json"]).accepted_input));ck("Source preparation limits unchanged",eq(outer.limits,JSON.parse(b["baseline/EXECUTED_OUTER_PLAN.json"]).limits));
+ const out={schema:"e8-second-shift-repair04-prepare01-root-control-verification-v1",status:"PASS_SOURCE_PREPARATION_CONTROLS_ONLY",checks,driver_groups:24,workflow_groups:9,json_groups:{proof_plan:8,outer_plan:5,static:5},functions:42,unchanged_functions:35,source_target_count:1,source_endpoint_count:2,complete_original_dependencies:102,sparse_paths:112};
+ store("SecondShiftPrepare01RootControlVerification",out);return{status:out.status,checks:checks.length};
+}
