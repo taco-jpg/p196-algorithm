@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve thirteen fresh results and both complete original custody archives without duplicate nested copies."""
+"""Preserve the complete original194 once, all current receipts, and thirteen full continuation results."""
 import hashlib
 import importlib.util
 import json
@@ -47,9 +47,15 @@ paths += [path.as_posix() for path in packet.rglob("*") if path.is_file()]
 for name in sorted(set(paths)):
     copy(root / name, name)
 for suffix in ("verification.json", "verification.log", "intake.json", "acceptance.json",
-               "full-imported-audits.json", "host-boundary.json"):
+               "full-imported-audits.json", "host-boundary.json",
+               "compiled-prefix-intake.json", "compiled-prefix-after.json",
+               "original194-download.json", "original194-artifact-metadata.json"):
     name = "serotine90-nine-fifteen-outer-five-second-growth-exclusion-" + suffix
     copy(tmp / name, name)
+
+failure_name = t.APPLICATION_RUNTIME + "-compiled-prefix-failure.json"
+if (tmp / failure_name).is_file():
+    copy(tmp / failure_name, failure_name)
 
 consumed = {tag: {} for tag in t.PRODUCER_TAGS}
 receipt_path = tmp / (t.APPLICATION_RUNTIME + "-intake.json")
@@ -58,51 +64,100 @@ if receipt_path.is_file():
     consumed = receipt.get("used_original_files", consumed)
     assert isinstance(consumed, dict) and set(consumed) <= set(t.PRODUCER_TAGS)
 custody_errors = []
-donor = tmp / (t.APPLICATION_RUNTIME + "-centralone-donor")
-original = t.PRODUCERS["centralone"]
-original_names = {
-    "artifact-bindings.json", t.LEDGER,
-    original["report"], original["acceptance"], original["intake"], original["log"],
-    *t.CONTROLS, *original["fixed_files"], *original["additional_fixed_files"], *original["raw_receipt_pins"],
+# Preserve the sole authenticated ZIP if exact extraction failed. This is
+# archival failure evidence only; no missing aliases or accepted keys are made.
+download_status = None
+download_path = tmp / (t.APPLICATION_RUNTIME + "-original194-download.json")
+if download_path.is_file() and not download_path.is_symlink():
+    try:
+        download_status = t.parse_json(download_path.read_bytes(), "Download status")["status"]
+    except (KeyError, ValueError, TypeError) as error:
+        custody_errors.append({"donor": "compiled194", "error": "download_receipt_invalid",
+                               "detail": type(error).__name__ + ": " + str(error)})
+complete_extraction = download_status == "EXACT_ORIGINAL194_ZIP_AND_COMPLETE_MEMBERS_VERIFIED"
+raw_zip_custody = {
+    "original_run_id": 51881813141, "original_artifact_id": 17887531874,
+    "expected_bytes": 1524872168,
+    "expected_sha256": "fbe2aa14962c3a2e3341be19452c3ed375507380bbbe06fd9b9f8e06ebd3b63a",
+    "download_status": download_status, "accepted_result_claimed": False,
+    "case_aliases_synthesized": 0,
+    "status": "NOT_DUPLICATED_AFTER_COMPLETE_EXTRACTION" if complete_extraction
+              else "NO_COMPLETE_AUTHENTICATED_ZIP_AVAILABLE",
 }
-for module in t.APPLICATION_ACCEPTED_MODULES:
-    if t.APPLICATION_MODULE_DONORS[module] != "actual1359":
-        original_names.update([t.source_path(module), *t.build_paths(module)])
-original_names.update(consumed.get("centralone", {}))
-for tag in ("uniform", "history"):
-    original_names.update("original/" + tag + "/" + name for name in consumed.get(tag, {}))
-for name in sorted(original_names):
-    copy(t.safe_path(donor,name), "original/centralone/" + name, link_original=True)
-# Retain every bound original member, including any member not selected as a live input.
-# These are two physical archives; uniform/history remain views inside centralone.
-physical_originals = {
-    "centralone": (donor, "original/centralone/", 15809),
-    "actual1359": (tmp / (t.APPLICATION_RUNTIME + "-actual1359-donor"),
-                   "original/actual1359/", 1976),
-}
-for tag, (directory, prefix, expected_payloads) in physical_originals.items():
+if not complete_extraction:
+    zip_source = tmp / (t.APPLICATION_RUNTIME + "-original194.zip")
+    if zip_source.is_file() and not zip_source.is_symlink():
+        before_zip = zip_source.stat()
+        digest, count = hashlib.sha256(), 0
+        with zip_source.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+                count += len(chunk)
+        after_zip = zip_source.stat()
+        stable = (before_zip.st_dev, before_zip.st_ino, before_zip.st_size, before_zip.st_mtime_ns) == (
+            after_zip.st_dev, after_zip.st_ino, after_zip.st_size, after_zip.st_mtime_ns)
+        raw_zip_custody["observed"] = {"bytes": count, "sha256": digest.hexdigest(),
+                                     "stable_during_hash": stable}
+        if (stable and count == before_zip.st_size == raw_zip_custody["expected_bytes"]
+                and digest.hexdigest() == raw_zip_custody["expected_sha256"]):
+            zip_name = "original/compiled194.zip"
+            destination = out / zip_name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if destination.exists():
+                assert destination.is_file() and not destination.is_symlink()
+                assert os.path.samefile(zip_source, destination)
+            else:
+                os.link(zip_source, destination)
+            copied[zip_name] = {"bytes": count, "sha256": digest.hexdigest()}
+            raw_zip_custody.update({
+                "status": "EXACT_ORIGINAL194_ZIP_PRESERVED_AFTER_INCOMPLETE_EXTRACTION",
+                "path": zip_name, "identity": dict(copied[zip_name]),
+                "qualification": "Whole pinned ZIP preserved from the sole acquisition; extraction/admission failed. No proof or acceptance is inferred.",
+            })
+        else:
+            custody_errors.append({"donor": "compiled194", "error": "incomplete_or_changed_zip",
+                                   "observed": raw_zip_custody["observed"]})
+
+# A complete extraction is preserved once as the original authority tree.
+# An incomplete extraction is retained separately as unauthenticated diagnostics.
+directory = tmp / (t.APPLICATION_RUNTIME + "-compiled194-donor")
+prefix = "original/compiled194/"
+partial_original_files = {}
+if complete_extraction:
     binding_path = t.safe_path(directory, "artifact-bindings.json")
-    if not binding_path.is_file() or binding_path.is_symlink():
+    if binding_path.is_file() and not binding_path.is_symlink():
+        original_binding = t.parse_json(
+            t.regular_bytes(directory, "artifact-bindings.json"), "Original194 complete binding")
+        original_files = original_binding.get("files")
+        t.require(isinstance(original_files, dict), "Original194 inventory is not a mapping")
+        if len(original_files) != 18305:
+            custody_errors.append({"donor": "compiled194", "error": "original_payload_count",
+                                   "expected": 18305, "actual": len(original_files)})
+        for name in sorted(set(original_files) | {"artifact-bindings.json"}):
+            copy(t.safe_path(directory, name), prefix + name, link_original=True)
+        for name, identity in original_files.items():
+            if copied.get(prefix + name) != identity:
+                custody_errors.append({"donor": "compiled194", "path": name,
+                                       "expected": identity, "copied": copied.get(prefix + name)})
+    else:
         copy(binding_path, prefix + "artifact-bindings.json", link_original=True)
-        continue
-    original_binding = t.parse_json(
-        t.regular_bytes(directory, "artifact-bindings.json"), tag + " original binding")
-    original_files = original_binding.get("files")
-    t.require(isinstance(original_files, dict),
-              "Original payload inventory is not a mapping: " + tag)
-    if len(original_files) != expected_payloads:
-        custody_errors.append({"donor": tag, "error": "original_payload_count",
-                               "expected": expected_payloads, "actual": len(original_files)})
-    for name in sorted(set(original_files) | {"artifact-bindings.json"}):
-        copy(t.safe_path(directory, name), prefix + name, link_original=True)
-    for name, identity in original_files.items():
-        if copied.get(prefix + name) != identity:
-            custody_errors.append({"donor": tag, "path": name,
-                                   "expected": identity, "copied": copied.get(prefix + name)})
-view_prefixes = {"centralone":"original/centralone/",
-                 "uniform":"original/centralone/original/uniform/",
-                 "history":"original/centralone/original/history/",
-                 "actual1359":"original/actual1359/"}
+elif directory.is_dir() and not directory.is_symlink():
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            custody_errors.append({"donor": "compiled194", "error": "partial_directory_symlink",
+                                   "path": path.relative_to(directory).as_posix()})
+        elif path.is_file():
+            name = path.relative_to(directory).as_posix()
+            diagnostic_name = "diagnostics/original194-partial/" + name
+            copy(path, diagnostic_name, link_original=True)
+            partial_original_files[name] = copied.get(diagnostic_name)
+view_prefixes = {
+    "compiled194": "original/compiled194/",
+    "centralone": "original/compiled194/original/centralone/",
+    "uniform": "original/compiled194/original/centralone/original/uniform/",
+    "history": "original/compiled194/original/centralone/original/history/",
+    "actual1359": "original/compiled194/original/actual1359/",
+}
 for tag in t.PRODUCER_TAGS:
     used = consumed.get(tag,{})
     assert isinstance(used,dict)
@@ -124,15 +179,24 @@ binding = {
     "missing": sorted(set(missing)),
     "custody_errors": custody_errors,
     "preserved_original_view_prefixes": view_prefixes,
-    "scope": "Thirteen fresh modules receive thirteen FIRST official SAME-object replays and twenty complete registered audits with373 explicit arguments. Thirteen byte-pinned imported-example files independently compile all twenty full public types without output objects. The actual imported closure has29 modules;38 accepted originals remain restored custody with266 products and23 ownership files. Only the genuine6535-byte current central-one ledger is installed and only thirteen fresh keys may be added. Complete uniform/history originals and original518675, including original518620 compilation and exact prior2/new2 first-replay partition, remain authenticated inside one central-one archive. One separate originalactual1359 archive retains all1976 payloads plus binding and the complete nestedgeneric1359 history; selected4 sources/28 products/two owners are authenticated separately. Its archived6517 ledger is never installed or unioned. All357 current old-plus-new product bytes and filesystem identities are protected. No accepted input compilation, accepted proof replay, or synthetic ledger entry is allowed. The thirteen targets develop same-row five-column and double-growth certificates and exclude the second-growth placement of the actual outer-five configuration while preserving the complete parent bindings and the T=3 alternative. No whole F8 exclusion or original196 resolution is claimed.",
+    "original194_raw_zip_custody": raw_zip_custody,
+    "original194_partial_directory_diagnostics": partial_original_files,
+    "scope": "One exact original194 ZIP supplies all nested accepted authorities plus four compiled but unreplayed sources. Only their28 complete products are admitted; two historical failed partial ileans remain archived diagnostics. A new real294 pre-native fingerprint epoch protects266 accepted and28 reused products; no historical after snapshot is invented. Nine remaining sources build. The complete original194 binding and18305 payloads are preserved once under original/compiled194, including all raw failed receipts. Thirteen fresh modules receive thirteen FIRST official SAME-object replays and twenty complete registered audits with373 explicit arguments. Thirteen byte-pinned imported-example files independently compile all twenty full public types without output objects. The actual imported closure has29 modules;38 accepted originals remain restored custody with266 products and23 ownership files. Only the genuine6535-byte current central-one ledger is installed and only thirteen fresh keys may be added. Complete uniform/history originals and original518675, including original518620 compilation and exact prior2/new2 first-replay partition, remain authenticated inside one central-one archive. One separate originalactual1359 archive retains all1976 payloads plus binding and the complete nestedgeneric1359 history; selected4 sources/28 products/two owners are authenticated separately. Its archived6517 ledger is never installed or unioned. All357 current old-plus-new product bytes and filesystem identities are protected. No accepted input compilation, accepted proof replay, or synthetic ledger entry is allowed. The thirteen targets develop same-row five-column and double-growth certificates and exclude the second-growth placement of the actual outer-five configuration while preserving the complete parent bindings and the T=3 alternative. No whole F8 exclusion or original196 resolution is claimed.",
 }
 (out / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
 print(json.dumps({"copied_files": len(copied), "missing": binding["missing"], "custody_errors": custody_errors}))
+print(json.dumps({"status": "ORIGINAL194_RAW_ZIP_CUSTODY", "custody": raw_zip_custody,
+                  "partial_diagnostic_files": len(partial_original_files)}, sort_keys=True))
 pins = {}
 for name in ("artifact-bindings.json", "serotine90-nine-fifteen-outer-five-second-growth-exclusion-verification.json",
              t.LEDGER, "serotine90-nine-fifteen-outer-five-second-growth-exclusion-acceptance.json",
              "serotine90-nine-fifteen-outer-five-second-growth-exclusion-intake.json",
-             "serotine90-nine-fifteen-outer-five-second-growth-exclusion-full-imported-audits.json"):
+             "serotine90-nine-fifteen-outer-five-second-growth-exclusion-full-imported-audits.json",
+             t.APPLICATION_RUNTIME + "-compiled-prefix-intake.json",
+             t.APPLICATION_RUNTIME + "-compiled-prefix-after.json",
+             t.APPLICATION_RUNTIME + "-compiled-prefix-failure.json",
+             t.APPLICATION_RUNTIME + "-original194-download.json",
+             t.APPLICATION_RUNTIME + "-original194-artifact-metadata.json"):
     path = out / name
     if path.is_file():
         data = path.read_bytes()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bind thirteen first replays and twenty full types; preserve266 original products and both genuine donor archives."""
+"""Bind13 FIRSTs/20 full types while preserving266 accepted plus28 original194 compiled products."""
 import importlib.util
 import json
 import os
@@ -81,8 +81,27 @@ assert intake["provenance_only_modules"] == manifest["provenance_only_modules"] 
 assert intake["acceptance_authorities"] == t.APPLICATION_ACCEPTANCE_AUTHORITIES
 assert set(intake["used_original_files"]) == set(intake["original_producer_histories"]) == set(t.PRODUCER_TAGS)
 assert set(intake["original_bindings"]) == set(intake["original_raw_receipts"]) == set(t.PRODUCER_TAGS)
-centralone_directory = tmp / (t.APPLICATION_RUNTIME + "-centralone-donor")
-actual1359_directory = tmp / (t.APPLICATION_RUNTIME + "-actual1359-donor")
+resume_path = packet / "resume_compiled194.py"
+assert t.git_blob(resume_path.read_bytes()) == "4cd0957d0d5e00f1f30f5f3df1baafd24975a8f3"
+resume_spec = importlib.util.spec_from_file_location("original194_readonly_continuation", resume_path)
+assert resume_spec is not None and resume_spec.loader is not None
+resume = importlib.util.module_from_spec(resume_spec)
+resume_spec.loader.exec_module(resume)
+continuation = resume.validate_resume(root, tmp, after=True, current_core=t)
+assert continuation["after"]["source_commit"] == os.environ["GITHUB_SHA"]
+assert continuation["after"]["original_compiled_modules"] == 4
+assert continuation["after"]["original_compiled_products_unchanged"] == 28
+assert continuation["after"]["accepted_products_unchanged"] == 266
+assert continuation["after"]["preserved_before_native_products"] == 294
+assert continuation["after"]["current_final_products"] == 357
+assert continuation["after"]["new_first_replays"] == 13
+assert continuation["original194"]["original_producer"]["run_id"] == 51881813141
+assert len(continuation["original194"]["original_product_records"]) == 28
+assert len(continuation["original194"]["original_pending_module_keys"]) == 4
+assert continuation["original194"]["accepted_module_keys_added"] == {}
+compiled194_directory = tmp / (t.APPLICATION_RUNTIME + "-compiled194-donor")
+centralone_directory = compiled194_directory / "original" / "centralone"
+actual1359_directory = compiled194_directory / "original" / "actual1359"
 donors = {"uniform": centralone_directory / "original" / "uniform",
           "history": centralone_directory / "original" / "history",
           "centralone": centralone_directory,
@@ -287,6 +306,10 @@ for target in manifest["targets"]:
         assert name not in new_products
         new_products[name] = t.record(t.regular_bytes(root, name))
 assert set(new_keys) == set(t.APPLICATION_MODULES) and len(new_keys) == 13
+assert new_keys == continuation["after"]["preservation"]["final_new_module_keys"]
+for module, key in continuation["original194"]["original_pending_module_keys"].items():
+    assert new_keys[module] == key
+assert len(continuation["after"]["preservation"]["final_product_records"]) == 357
 assert set(new_products) == target_products and len(new_products) == 91
 assert ledger == {**original_ledger, **new_keys}
 assert t.observed_ledger_membership(ledger) == membership
@@ -294,7 +317,7 @@ log = (tmp / "serotine90-nine-fifteen-outer-five-second-growth-exclusion-verific
 unexpected = [line for line in log.splitlines()
               if any(re.search(r"(?<![A-Za-z0-9_.])" + re.escape(module) +
                                r"(?![A-Za-z0-9_.])", line)
-                     for module in t.APPLICATION_ACCEPTED_MODULES)
+                     for module in t.APPLICATION_ACCEPTED_MODULES + continuation["original194"]["selected_modules"])
               and any(word in line for word in ("Built ", "Rebuilt ", "Building ", "Compiling "))]
 assert not unexpected, unexpected
 full_audit_raw = t.regular_bytes(tmp, t.APPLICATION_RUNTIME + "-full-imported-audits.json")
@@ -339,6 +362,24 @@ for ordinal, (row, outcome) in enumerate(zip(t.APPLICATION_IMPORTED_AUDIT_INPUTS
 result = {
     "source_commit": os.environ["GITHUB_SHA"],
     "status": "EXACT_NEW_MODULES_ACCEPTED",
+    "original194_compiled_continuation": {
+        "intake_receipt": continuation["intake_receipt"],
+        "after_receipt": continuation["after_receipt"],
+        "download_receipt": continuation["download_receipt"],
+        "original_producer": continuation["original194"]["original_producer"],
+        "original_raw_receipt_pins": continuation["original194"]["original_receipt_pins"],
+        "original_binding": continuation["original194"]["original_binding"],
+        "selected_modules": continuation["original194"]["selected_modules"],
+        "original_pending_module_keys": continuation["original194"]["original_pending_module_keys"],
+        "original_product_records": continuation["original194"]["original_product_records"],
+        "original_failed_build": continuation["original194"]["original_failure"],
+        "rejected_partial_products_not_installed": continuation["original194"]["rejected_partial_products"],
+        "historical_instruction_omissions": continuation["original194"]["original_instruction_omissions"],
+        "reused_source_compilations": 4, "remaining_source_compilations": 9,
+        "preserved_before_native_products": 294, "final_products": 357,
+        "all_thirteen_FIRST_replays_complete": True,
+        "original194_after_snapshot_invented": False,
+    },
     "fresh_modules": list(t.APPLICATION_MODULES),
     "fresh_replay_keys": new_keys,
     "audited_endpoints": list(t.APPLICATION_AUDITS),
@@ -369,7 +410,7 @@ result = {
     "fresh_build_products": new_products,
     "unexpected_dependency_build_log_lines": unexpected,
     "provenance_only_modules": list(t.APPLICATION_PROVENANCE_ONLY_MODULES),
-    "evidence_limit": "Thirteen fresh modules receive thirteen FIRST official SAME-object replays and twenty complete registered audits with373 explicit arguments. Thirteen byte-pinned imported-example files compile all twenty full public types, with exact header-plus-proof-delimiter matching and no output objects. The actual imported closure has29 modules;38 original accepted modules remain restored custody with266 products and23 owners. Final357 old/fresh product fingerprints are identical before and after imported audits. Only the genuine6535-byte current central-one ledger is installed, and exactly thirteen fresh keys may be added. Complete uniform/history originals and accepted original518675, including original518620 compilation and prior2/new2 first-replay partition, remain authenticated. A separate complete actual1359 original17874134064 retains1976 payloads plus binding, its nested generic4/4/8 authority, selected4 sources/28 products/two owners, and the archived6517 ledger without installation or union. Shared-source comparisons remain limited to the original three donors. Every accepted source/product identity and current source/helper file is protected; no accepted proof compilation or replay is performed.",
+    "evidence_limit": "Four exact successful original194 source compilations and all28 original product bytes/stat fingerprints are reused unchanged. Nine remaining sources build. Original failed partial ileans are never installed; their bytes remain only inside the complete archived failed original. The actual current294-product pre-native snapshot is distinct from historical stats. Thirteen fresh modules receive thirteen FIRST official SAME-object replays and twenty complete registered audits with373 explicit arguments. Thirteen byte-pinned imported-example files compile all twenty full public types, with exact header-plus-proof-delimiter matching and no output objects. The actual imported closure has29 modules;38 original accepted modules remain restored custody with266 products and23 owners. Final357 old/fresh product fingerprints are identical before and after imported audits. Only the genuine6535-byte current central-one ledger is installed, and exactly thirteen fresh keys may be added. Complete uniform/history originals and accepted original518675, including original518620 compilation and prior2/new2 first-replay partition, remain authenticated. A separate complete actual1359 original17874134064 retains1976 payloads plus binding, its nested generic4/4/8 authority, selected4 sources/28 products/two owners, and the archived6517 ledger without installation or union. Shared-source comparisons remain limited to the original three donors. Every accepted source/product identity and current source/helper file is protected; no accepted proof compilation or replay is performed.",
     "scope_limit": "The thirteen exact unspecialized sources provide the registered five-row and double-growth geometry/certificates, conditional residual exclusions, actual residual clock restrictions, outer5/2/1 incoming alternatives, and second-growth exclusions under their complete public hypotheses and SAME finite joins. The extra public21-argument geometry helper is support rather than an additional selected audit. No fixed numerical control is promoted to an actual196 occurrence, no complete residual110 elimination is asserted, and no whole F8 or original196 resolution is claimed.",
 }
 (tmp / "serotine90-nine-fifteen-outer-five-second-growth-exclusion-acceptance.json").write_text(json.dumps(result, indent=2) + "\n")
@@ -380,6 +421,9 @@ compact_files = {
     "verification": (tmp, t.APPLICATION_RUNTIME + "-verification.json"),
     "ledger": (root, t.LEDGER),
     "full_imported_audits": (tmp, t.APPLICATION_RUNTIME + "-full-imported-audits.json"),
+    "compiled_prefix_intake": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-intake.json"),
+    "compiled_prefix_after": (tmp, t.APPLICATION_RUNTIME + "-compiled-prefix-after.json"),
+    "original194_download": (tmp, t.APPLICATION_RUNTIME + "-original194-download.json"),
 }
 compact_pins = {}
 for label, (base_directory, relative_path) in compact_files.items():
@@ -411,6 +455,12 @@ compact_acceptance = {
     "restored_module_count": 38,
     "owner_file_count": 23,
     "original_product_count": 266,
+    "original194_compiled_modules_reused": 4,
+    "original194_compiled_products_unchanged": 28,
+    "remaining_source_builds": 9,
+    "preserved_before_native_product_count": 294,
+    "original194_run_id": 51881813141,
+    "original194_partial_ileans_installed": 0,
     "original_products_and_stat_fingerprints_unchanged": True,
     "all357_products_and_stat_fingerprints_unchanged": True,
     "full_imported_example_audits": {"files": 13, "examples": 20, "all357_products_unchanged": True},

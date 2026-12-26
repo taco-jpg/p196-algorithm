@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pin thirteen outer-five sources and twenty complete public types with exact original custody."""
+"""Pin thirteen full targets plus exact original194 four-compile continuation custody."""
 import ast
 import hashlib
 import importlib.util
@@ -36,6 +36,34 @@ assert manifest["expected_audited_endpoints"] == len(t.APPLICATION_AUDITS) == 20
 assert manifest["audit_explicit_argument_counts"] == t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS
 assert list(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == [12, 23, 22, 26, 0, 30, 12, 21, 23, 26, 0, 28, 12, 19, 12, 27, 28, 28, 12, 12]
 assert sum(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 373
+continuation_pins = {
+    "restore_inputs.py": "d205dc2b5b4c2f6053058eb80d54cab53aca2bee",
+    "admit_compiled194.py": "49bc3e0a661b02106d354c7b48c9edc600862a1e",
+    "resume_compiled194.py": "4cd0957d0d5e00f1f30f5f3df1baafd24975a8f3",
+    "fetch_original194.py": "c59d4d272f4bf2956b86c7bb71cd3c601e97fb1f",
+}
+for name, pin in continuation_pins.items():
+    assert git("hash-object", str(packet / name)) == pin, name
+admission_spec = importlib.util.spec_from_file_location("original194_source_scope", packet / "admit_compiled194.py")
+assert admission_spec is not None and admission_spec.loader is not None
+admission = importlib.util.module_from_spec(admission_spec)
+admission_spec.loader.exec_module(admission)
+assert admission.SPEC["source_commit"] == "0a6e30063abfc331bfc95bf48b8fde196e8e4e3e"
+assert admission.SPEC["run_id"] == 51881813141 and admission.SPEC["run_attempt"] == 1
+assert admission.SPEC["artifact"]["id"] == 17887531874
+assert admission.SPEC["current_core_git_blob"] == continuation_pins["restore_inputs.py"]
+assert admission.SPEC["current_targets_git_blob"] == "dd97a3e2570e854a2e892e12d65f627add0c5e68"
+assert admission.SPEC["current_source_blobs"] == t.APPLICATION_BLOBS
+assert admission.SPEC["modules"] == t.APPLICATION_MODULES
+assert len(admission.SPEC["selected_modules"]) == 4
+assert len(admission.SPEC["selected_product_paths"]) == 28
+assert len(set(t.APPLICATION_MODULES) - set(admission.SPEC["selected_modules"])) == 9
+for module in admission.SPEC["selected_modules"]:
+    assert t.APPLICATION_BLOBS[module] == admission.SPEC["source_blobs"][module]
+assert set(admission.SPEC["selected_product_paths"]) == {
+    name for module in admission.SPEC["selected_modules"] for name in t.build_paths(module)}
+assert not (set(admission.SPEC["selected_product_paths"])
+            & set(admission.SPEC["rejected_partial_product_paths"]))
 assert manifest["expected_imported_project_modules"] == 29
 assert manifest["expected_restored_project_modules"] == 38
 assert manifest["expected_original_product_count"] == 266
@@ -78,7 +106,8 @@ for name, blob in t.APPLICATION_SUPPORT_FILES.items():
 for row in t.APPLICATION_AUTHORITY_HELPERS.values():
     assert git("hash-object", row["path"]) == row["git_blob"], row["path"]
 python_paths = [packet / name for name in
-                ("restore_inputs.py", "preflight.py", "check.py", "collect_evidence.py", "run_imported_audits.py")]
+                ("restore_inputs.py", "preflight.py", "check.py", "collect_evidence.py", "run_imported_audits.py",
+                 "admit_compiled194.py", "resume_compiled194.py", "fetch_original194.py")]
 python_paths += [root / row["path"] for row in t.APPLICATION_AUTHORITY_HELPERS.values()]
 python_paths += [root / name for name in t.APPLICATION_SUPPORT_FILES]
 for path in python_paths:
@@ -122,4 +151,4 @@ assert entry["endpoint_modules"] == {name: module for module in t.APPLICATION_MO
 for name, digest in t.CONTROL_PINS.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest
 assert (root / "lean/lean-toolchain").read_text().strip() == t.TOOLCHAIN
-print("Exact outer-five13/13/20 gate; all373 explicit arguments;29 imports/38 restored/266 products/267 files/23 owners; only13 fresh canonical roots plus registry; genuine6535 ledger and complete original authorities required.")
+print("Exact outer-five13/13/20 gate;373 arguments;29 imports/38 accepted/266 products/267 files/23 owners. One original194 archive supplies28 reusable compiled products; only9 builds remain. All13 FIRSTs/20 full audits remain required, with294 real pre-native fingerprints and357 final imported-audit fingerprints. Genuine6535 ledger; no failed partial product admission.")
