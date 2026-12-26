@@ -1,0 +1,305 @@
+{
+  "schema": "e8-root-d13-joint-source-collector-review-v1",
+  "status": "SOURCE_CUSTODY_ONLY_NO_LEAN_ACCEPTANCE",
+  "p196_status": "UNDECIDED",
+  "candidate": "a8d86074711588f9f8838e89fc72c9ebc576f431",
+  "candidate_tree": "60b7f6c52c400c21bb4833efd65b724f6d2cdccc",
+  "parent": "e1df50db31082d0feffe78416db27f83905a83f5",
+  "parent_tree": "a262724df259a1435396f1cf9bf6068b486887bb",
+  "source": {
+    "git_blob": "9b9e1e9fdcde42595af07da2220269c3a09906cb",
+    "sha256": "6402420f3d34eee3f3b20c99672971452d0b77a2979c3977bbf20caf1badd055",
+    "bytes": 12986
+  },
+  "workflow": {
+    "git_blob": "f5fa569ece408c5e121356a2c50e0174dfd24c5d",
+    "sha256": "270a57f90cc373122a74663c8f663f4ad524d852d046425adb74bcebfe1967cf",
+    "bytes": 3588
+  },
+  "complete_source": "#!/usr/bin/env python3\n\"\"\"Preserve exact completed D13CoordinateMovingSource01 source-preparation artifacts as immutable Git objects only.\"\"\"\nfrom pathlib import PurePosixPath, Path\nimport base64, hashlib, io, json, os, resource, signal, stat, time\nimport urllib.request, urllib.error, urllib.parse, zipfile\n\nREPO = \"taco-jpg/p196-algorithm\"\nBRANCH = \"research/e8-d13-coordinate-moving-source-artifact-publish01\"\nWORKFLOW = \".github/workflows/research-e8-d13-coordinate-moving-source-artifact-publish01.yml\"\nORIGINAL_RUN = 51874495021\nORIGINAL_JOB = 160379158051\nORIGINAL_HEAD = \"e1df50db31082d0feffe78416db27f83905a83f5\"\nEXPECTED = {\n    17882314725: (8703068, \"241eefdac9196b83797f14998a09ba6799a0c031b9ad8c12297a1b21d4926628\", \"original_output\"),\n    17883485791: (496, \"4b72e4a959dbf6b64444a492219808066fb3d5d6473a52531831df10bf99d91a\", \"original_upload_receipt\"),\n}\nPREFIX = \"reports/research/EightD13CoordinateMovingSource/51874495021\"\nPART = 4 * 1024**2\nMAX_EXPANDED = 512 * 1024**2\nMAX_MEMBER = 64 * 1024**2\nTOKEN = None\nRECEIPT = None\nSTATE = {\"status\": \"STARTED\", \"original_run\": ORIGINAL_RUN, \"original_job\": ORIGINAL_JOB,\n         \"original_head\": ORIGINAL_HEAD, \"original_attempt\": 1,\n         \"proof_calls\": 0, \"intake_calls\": 0, \"source_helper_calls\": 0,\n         \"commit_writes\": 0, \"ref_writes\": 0, \"uploads\": [], \"trees\": [], \"files\": [],\n         \"artifacts\": [], \"metadata_only\": True}\n\nclass NoRedirect(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, hdrs, newurl):\n        return None\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef git_blob(data):\n    return hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()\n\ndef save():\n    if RECEIPT is not None:\n        temp = RECEIPT.with_suffix(\".tmp\")\n        temp.write_text(json.dumps(STATE, indent=2, sort_keys=True) + \"\\n\")\n        temp.replace(RECEIPT)\n\ndef stop(signum, frame):\n    signal.setitimer(signal.ITIMER_REAL, 0)\n    raise TimeoutError(\"bounded immutable artifact publication\")\n\ndef request(path, method=\"GET\", body=None, redirect=False):\n    assert path.startswith(\"/\") and not path.startswith(\"//\")\n    if method == \"POST\":\n        assert path in (\"/git/blobs\", \"/git/trees\")\n    else:\n        assert method == \"GET\" and body is None\n        assert path.startswith((\"/actions/\", \"/git/commits/\"))\n    raw = None if body is None else json.dumps(body, separators=(\",\", \":\")).encode()\n    req = urllib.request.Request(\"https://api.github.com/repos/\" + REPO + path,\n        data=raw, method=method, headers={\"Authorization\": \"Bearer \" + TOKEN,\n        \"Accept\": \"application/vnd.github+json\", \"Content-Type\": \"application/json\",\n        \"User-Agent\": \"e8-exact-foundation-artifact-publication\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\"})\n    opener = urllib.request.build_opener(NoRedirect())\n    try:\n        with opener.open(req, timeout=45) as r:\n            assert r.status in (200, 201)\n            data = r.read(8 * 1024**2 + 1)\n            assert len(data) <= 8 * 1024**2\n            return json.loads(data)\n    except urllib.error.HTTPError as err:\n        if redirect and err.code == 302:\n            url = err.headers[\"Location\"]\n            p = urllib.parse.urlsplit(url)\n            assert p.scheme == \"https\" and p.hostname and not p.username and not p.password\n            return url\n        STATE[\"failed_api_request\"] = {\"method\": method, \"path\": path, \"status\": int(err.code)}\n        save()\n        raise RuntimeError(\"GitHub API returned status \" + str(err.code)) from None\n\ndef upload_blob(data, label):\n    expected = git_blob(data)\n    record = {\"label\": label, \"bytes\": len(data), \"sha256\": sha(data),\n              \"expected_git_blob\": expected, \"status\": \"STARTED\"}\n    STATE[\"uploads\"].append(record); save()\n    response = request(\"/git/blobs\", \"POST\",\n        {\"encoding\": \"base64\", \"content\": base64.b64encode(data).decode(\"ascii\")})\n    assert response[\"sha\"] == expected\n    record.update(status=\"UPLOADED_EXACT\", git_blob_sha=response[\"sha\"]); save()\n    return expected\n\ndef download(aid):\n    size, digest, label = EXPECTED[aid]\n    a = request(\"/actions/artifacts/\" + str(aid))\n    assert a[\"id\"] == aid and a[\"size_in_bytes\"] == size and not a[\"expired\"]\n    assert a[\"digest\"] == \"sha256:\" + digest\n    assert a[\"workflow_run\"][\"id\"] == ORIGINAL_RUN\n    assert a[\"workflow_run\"][\"head_sha\"] == ORIGINAL_HEAD\n    record = {\"artifact_id\": aid, \"bytes\": size, \"sha256\": digest,\n              \"label\": label, \"status\": \"DOWNLOAD_STARTED\"}\n    STATE[\"artifacts\"].append(record); save()\n    url = request(\"/actions/artifacts/\" + str(aid) + \"/zip\", redirect=True)\n    data = bytearray()\n    with urllib.request.build_opener(NoRedirect()).open(\n            urllib.request.Request(url, headers={\"User-Agent\": \"e8-exact-artifact-reader\"}), timeout=45) as r:\n        assert r.status == 200\n        while True:\n            b = r.read(1024**2)\n            if not b: break\n            data.extend(b)\n            assert len(data) <= size\n    assert len(data) == size and sha(data) == digest\n    record[\"status\"] = \"DOWNLOADED_ORIGINAL_BYTES\"; save()\n    return bytes(data)\n\ndef main():\n    global TOKEN, RECEIPT\n    if not __debug__: raise RuntimeError(\"Python optimization is forbidden\")\n    assert os.environ[\"GITHUB_REPOSITORY\"] == REPO\n    assert os.environ[\"GITHUB_REF_NAME\"] == BRANCH\n    assert os.environ[\"GITHUB_RUN_ATTEMPT\"] == \"1\"\n    assert os.environ[\"GITHUB_EVENT_NAME\"] == \"push\"\n    assert os.environ[\"GITHUB_JOB\"] == \"preserve\"\n    TOKEN = os.environ.pop(\"GH_TOKEN\")\n    assert TOKEN\n    out = Path(os.environ[\"RUNNER_TEMP\"]) / \"e8-d13-coordinate-moving-source-artifact-publication01\"\n    assert not out.exists()\n    out.mkdir(mode=0o700)\n    RECEIPT = out / \"PUBLICATION_RECEIPT.json\"\n    STATE[\"publisher_source_sha256\"] = sha(Path(__file__).read_bytes())\n    STATE[\"publisher_commit\"] = os.environ[\"GITHUB_SHA\"]\n    STATE[\"publisher_run\"] = int(os.environ[\"GITHUB_RUN_ID\"])\n    save()\n    os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})\n    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n    resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))\n    resource.setrlimit(resource.RLIMIT_CPU, (600, 600))\n    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGALRM):\n        signal.signal(s, stop)\n    signal.setitimer(signal.ITIMER_REAL, 1200)\n    started = time.monotonic()\n    try:\n        current = request(\"/actions/runs/\" + str(STATE[\"publisher_run\"]))\n        assert current[\"head_sha\"] == STATE[\"publisher_commit\"]\n        assert current[\"head_branch\"] == BRANCH and current[\"path\"] == WORKFLOW\n        assert current[\"run_attempt\"] == 1\n        prior = request(\"/actions/workflows/\" + str(current[\"workflow_id\"]) +\n            \"/runs?branch=\" + urllib.parse.quote(BRANCH, safe=\"\") + \"&per_page=100\")\n        assert prior[\"total_count\"] == len(prior[\"workflow_runs\"]) == 1\n        assert prior[\"workflow_runs\"][0][\"id\"] == STATE[\"publisher_run\"]\n        original = request(\"/actions/runs/\" + str(ORIGINAL_RUN))\n        assert original[\"head_sha\"] == ORIGINAL_HEAD and original[\"run_attempt\"] == 1\n        assert original[\"status\"] == \"completed\" and original[\"conclusion\"] == \"success\"\n        assert original[\"head_branch\"] == \"research/e8-d13-coordinate-moving-source-prepare01\"\n        assert original[\"path\"] == \".github/workflows/research-e8-d13-coordinate-moving-source-prepare01.yml\"\n        jobs = request(\"/actions/runs/\" + str(ORIGINAL_RUN) + \"/jobs\")\n        assert len(jobs[\"jobs\"]) == 1 and jobs[\"jobs\"][0][\"id\"] == ORIGINAL_JOB\n        assert jobs[\"jobs\"][0][\"conclusion\"] == \"success\"\n        source = request(\"/git/commits/\" + STATE[\"publisher_commit\"])\n        tree = source[\"tree\"][\"sha\"]\n        STATE[\"base_tree\"] = tree\n        STATE[\"original_run_metadata\"] = {k: original[k] for k in\n            (\"id\", \"head_sha\", \"head_branch\", \"path\", \"run_attempt\", \"status\", \"conclusion\")}\n        pending = []\n        pending_bytes = 0\n        blob_cache = {}\n        seen_paths = set()\n        def flush():\n            nonlocal tree, pending, pending_bytes\n            if not pending: return\n            record = {\"status\": \"STARTED\", \"base_tree\": tree, \"entries\": len(pending)}\n            STATE[\"trees\"].append(record); save()\n            result = request(\"/git/trees\", \"POST\", {\"base_tree\": tree, \"tree\": pending})\n            assert isinstance(result[\"sha\"], str) and len(result[\"sha\"]) == 40\n            tree = result[\"sha\"]; record.update(status=\"CREATED\", tree=tree)\n            pending = []; pending_bytes = 0; STATE[\"current_tree\"] = tree; save()\n        def add(path, data, origin):\n            nonlocal pending_bytes\n            assert path.startswith(PREFIX + \"/\") and path not in seen_paths\n            seen_paths.add(path)\n            h = sha(data); oid = git_blob(data)\n            row = {\"path\": path, \"bytes\": len(data), \"sha256\": h, \"git_blob_sha\": oid, \"origin\": origin}\n            entry = {\"path\": path, \"mode\": \"100644\", \"type\": \"blob\"}\n            try: text = data.decode(\"utf-8\")\n            except UnicodeDecodeError: text = None\n            if origin.get(\"opaque_original_zip\"): text = None\n            if text is not None and len(data) <= 800000:\n                entry[\"content\"] = text; pending_bytes += len(data)\n            else:\n                if oid not in blob_cache:\n                    blob_cache[oid] = upload_blob(data, path)\n                entry[\"sha\"] = blob_cache[oid]\n            pending.append(entry); STATE[\"files\"].append(row)\n            if pending_bytes >= 1000000 or len(pending) >= 150: flush()\n        for aid in sorted(EXPECTED):\n            data = download(aid)\n            archive_parts = []\n            for i, offset in enumerate(range(0, len(data), PART)):\n                piece = data[offset:offset + PART]\n                path = PREFIX + \"/original_archives/\" + str(aid) + \"/part-\" + str(i).zfill(3) + \".bin\"\n                add(path, piece, {\"artifact_id\": aid, \"offset\": offset, \"opaque_original_zip\": True})\n                archive_parts.append({\"path\": path, \"offset\": offset, \"bytes\": len(piece),\n                    \"sha256\": sha(piece), \"git_blob_sha\": git_blob(piece)})\n            parts_manifest = {\"artifact_id\": aid, \"archive_bytes\": len(data), \"archive_sha256\": sha(data),\n                              \"parts\": archive_parts, \"recompression\": False}\n            add(PREFIX + \"/original_archives/\" + str(aid) + \"/PARTS.json\",\n                (json.dumps(parts_manifest, indent=2, sort_keys=True) + \"\\n\").encode(),\n                {\"generated_exact_byte_slice_manifest\": True})\n            with zipfile.ZipFile(io.BytesIO(data)) as z:\n                infos = z.infolist()\n                assert 0 < len(infos) <= 10000\n                assert sum(i.file_size for i in infos) <= MAX_EXPANDED\n                names = set()\n                for info in infos:\n                    name = info.filename; rel = PurePosixPath(name)\n                    assert name not in names and \"\\\\\" not in name and \"\\0\" not in name\n                    assert not rel.is_absolute() and \"..\" not in rel.parts and \".\" not in rel.parts\n                    assert rel.parts and rel.as_posix() == name.rstrip(\"/\")\n                    names.add(name)\n                    kind = stat.S_IFMT(info.external_attr >> 16)\n                    assert kind in (0, stat.S_IFREG, stat.S_IFDIR) and not info.flag_bits & 1\n                    if info.is_dir(): continue\n                    assert kind != stat.S_IFDIR and 0 <= info.file_size <= MAX_MEMBER\n                    raw = z.read(info)\n                    assert len(raw) == info.file_size\n                    add(PREFIX + \"/\" + EXPECTED[aid][2] + \"/\" + rel.as_posix(), raw,\n                        {\"artifact_id\": aid, \"zip_member\": name, \"original_zip_mode\": oct(info.external_attr >> 16)})\n            STATE[\"artifacts\"][-1][\"status\"] = \"EXACT_ARCHIVE_AND_MEMBERS_PREPARED\"; save()\n        flush()\n        STATE.update(status=\"IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF\", output_tree=tree,\n                     seconds=time.monotonic() - started, complete_member_count=len(STATE[\"files\"]))\n        signal.setitimer(signal.ITIMER_REAL, 0); save()\n        print(\"BEGIN_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n        print(json.dumps(STATE, sort_keys=True))\n        print(\"END_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n    except BaseException as error:\n        signal.setitimer(signal.ITIMER_REAL, 0)\n        STATE.update(status=\"FAILED_PRESERVE_ORIGINAL_ATTEMPT_NO_RETRY\",\n                     error_type=type(error).__name__, seconds=time.monotonic() - started)\n        save()\n        print(\"BEGIN_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n        print(json.dumps(STATE, sort_keys=True))\n        print(\"END_E8_FOUNDATION_ARTIFACT_PUBLICATION_RECEIPT\")\n        raise RuntimeError(\"Immutable metadata publication failed; original receipt is authoritative\") from None\n    finally:\n        TOKEN = None\n\nif __name__ == \"__main__\":\n    main()\n",
+  "complete_workflow": "name: E8 immutable original D13CoordinateMovingSource01 source preparation publication\non:\n  push:\n    branches: [research/e8-d13-coordinate-moving-source-artifact-publish01]\n    paths:\n      - .github/workflows/research-e8-d13-coordinate-moving-source-artifact-publish01.yml\n      - research/ci/e8_d13_coordinate_moving_source_artifact_publish01_v1/**\npermissions:\n  contents: write\n  actions: read\nconcurrency:\n  group: e8-d13-coordinate-moving-source-artifact-publish01-exclusive\n  cancel-in-progress: false\njobs:\n  preserve:\n    if: github.repository == 'taco-jpg/p196-algorithm' && github.ref == 'refs/heads/research/e8-d13-coordinate-moving-source-artifact-publish01'\n    runs-on: ubuntu-24.04\n    timeout-minutes: 30\n    env:\n      PYTHONDONTWRITEBYTECODE: '1'\n      PYTHONHASHSEED: '0'\n      PYTHONOPTIMIZE: '0'\n      LEAN_NUM_THREADS: '1'\n    steps:\n      - name: Check out the fixed artifact publisher\n        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262\n        timeout-minutes: 3\n        with:\n          fetch-depth: 1\n          persist-credentials: false\n          sparse-checkout: |\n            /research/ci/e8_d13_coordinate_moving_source_artifact_publish01_v1/publish_original_artifacts.py\n          sparse-checkout-cone-mode: false\n      - name: Validate and preserve original artifacts as immutable Git objects\n        id: publish\n        timeout-minutes: 22\n        env:\n          GH_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 - <<'PY'\n          import ast,hashlib,pathlib\n          p=pathlib.Path('research/ci/e8_d13_coordinate_moving_source_artifact_publish01_v1/publish_original_artifacts.py')\n          assert p.is_file() and not p.is_symlink()\n          ast.parse(p.read_text(encoding='utf-8'))\n          assert p.stat().st_size == 12986\n          assert hashlib.sha256(p.read_bytes()).hexdigest() == '6402420f3d34eee3f3b20c99672971452d0b77a2979c3977bbf20caf1badd055'\n          PY\n          timeout --signal=TERM --kill-after=30s 1260s python3 research/ci/e8_d13_coordinate_moving_source_artifact_publish01_v1/publish_original_artifacts.py\n      - name: Preserve the actual immutable-object publication receipt\n        id: receipt\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        timeout-minutes: 3\n        with:\n          name: e8-d13-coordinate-moving-source-artifact-publication01-receipt-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: error\n          retention-days: 90\n          path: ${{ runner.temp }}/e8-d13-coordinate-moving-source-artifact-publication01/PUBLICATION_RECEIPT.json\n      - name: Require successful immutable publication and receipt preservation\n        if: always()\n        timeout-minutes: 1\n        env:\n          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}\n          RECEIPT_OUTCOME: ${{ steps.receipt.outcome }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          test \"$PUBLISH_OUTCOME\" = success\n          test \"$RECEIPT_OUTCOME\" = success\n          python3 - <<'PY'\n          import json,os,pathlib\n          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'e8-d13-coordinate-moving-source-artifact-publication01/PUBLICATION_RECEIPT.json'\n          r=json.loads(p.read_text())\n          assert r['status']=='IMMUTABLE_ORIGINAL_ARTIFACT_TREE_CREATED_NO_PROOF'\n          assert r['commit_writes']==r['ref_writes']==r['proof_calls']==r['intake_calls']==r['source_helper_calls']==0\n          assert r['output_tree']==r['current_tree']\n          PY\n",
+  "exact_source_inverse": [
+    {
+      "old": "Scalar02MovingSource01",
+      "new": "D13CoordinateMovingSource01",
+      "count": 1,
+      "positions_before": [
+        51
+      ],
+      "positions_after": [
+        51
+      ]
+    },
+    {
+      "old": "e8-scalar02-moving-source-artifact-publish01",
+      "new": "e8-d13-coordinate-moving-source-artifact-publish01",
+      "count": 2,
+      "positions_before": [
+        361,
+        446
+      ],
+      "positions_after": [
+        361,
+        452
+      ]
+    },
+    {
+      "old": "51852328936",
+      "new": "51874495021",
+      "count": 2,
+      "positions_before": [
+        523,
+        924
+      ],
+      "positions_after": [
+        523,
+        924
+      ]
+    },
+    {
+      "old": "160307850490",
+      "new": "160379158051",
+      "count": 1,
+      "positions_before": [
+        550
+      ],
+      "positions_after": [
+        550
+      ]
+    },
+    {
+      "old": "674685fe29f9f60e8df0bb4f3f91f9425820d4be",
+      "new": "e1df50db31082d0feffe78416db27f83905a83f5",
+      "count": 1,
+      "positions_before": [
+        580
+      ],
+      "positions_after": [
+        580
+      ]
+    },
+    {
+      "old": "17873324810",
+      "new": "17882314725",
+      "count": 1,
+      "positions_before": [
+        639
+      ],
+      "positions_after": [
+        639
+      ]
+    },
+    {
+      "old": "17874885549",
+      "new": "17883485791",
+      "count": 1,
+      "positions_before": [
+        754
+      ],
+      "positions_after": [
+        754
+      ]
+    },
+    {
+      "old": "(7453340, \"ffd470afebdf7a36e0e9f9edd3e4332b527e8335f8d9acde800b152cb9b1b691\"",
+      "new": "(8703068, \"241eefdac9196b83797f14998a09ba6799a0c031b9ad8c12297a1b21d4926628\"",
+      "count": 1,
+      "positions_before": [
+        652
+      ],
+      "positions_after": [
+        652
+      ]
+    },
+    {
+      "old": "(493, \"95d9b762529b74faa288f31e8b6049e7c4630bd2fb7948b68bb266bebae794bf\"",
+      "new": "(496, \"4b72e4a959dbf6b64444a492219808066fb3d5d6473a52531831df10bf99d91a\"",
+      "count": 1,
+      "positions_before": [
+        767
+      ],
+      "positions_after": [
+        767
+      ]
+    },
+    {
+      "old": "EightScalar02MovingSource",
+      "new": "EightD13CoordinateMovingSource",
+      "count": 1,
+      "positions_before": [
+        898
+      ],
+      "positions_after": [
+        898
+      ]
+    },
+    {
+      "old": "e8-scalar02-moving-source-artifact-publication01",
+      "new": "e8-d13-coordinate-moving-source-artifact-publication01",
+      "count": 1,
+      "positions_before": [
+        5632
+      ],
+      "positions_after": [
+        5632
+      ]
+    },
+    {
+      "old": "e8-scalar02-moving-source-prepare01",
+      "new": "e8-d13-coordinate-moving-source-prepare01",
+      "count": 2,
+      "positions_before": [
+        7264,
+        7364
+      ],
+      "positions_after": [
+        7264,
+        7370
+      ]
+    }
+  ],
+  "exact_workflow_inverse": [
+    {
+      "old": "Scalar02MovingSource01",
+      "new": "D13CoordinateMovingSource01",
+      "count": 1,
+      "positions_before": [
+        28
+      ],
+      "positions_after": [
+        28
+      ]
+    },
+    {
+      "old": "e8-scalar02-moving-source-artifact-publish01",
+      "new": "e8-d13-coordinate-moving-source-artifact-publish01",
+      "count": 4,
+      "positions_before": [
+        123,
+        215,
+        404,
+        598
+      ],
+      "positions_after": [
+        123,
+        221,
+        416,
+        616
+      ]
+    },
+    {
+      "old": "e8_scalar02_moving_source_artifact_publish01_v1",
+      "new": "e8_d13_coordinate_moving_source_artifact_publish01_v1",
+      "count": 4,
+      "positions_before": [
+        296,
+        1135,
+        1602,
+        2046
+      ],
+      "positions_after": [
+        296,
+        1141,
+        1614,
+        2064
+      ]
+    },
+    {
+      "old": "e8-scalar02-moving-source-artifact-publication01",
+      "new": "e8-d13-coordinate-moving-source-artifact-publication01",
+      "count": 3,
+      "positions_before": [
+        2396,
+        2599,
+        3190
+      ],
+      "positions_after": [
+        2396,
+        2605,
+        3202
+      ]
+    },
+    {
+      "old": "12946",
+      "new": "12986",
+      "count": 1,
+      "positions_before": [
+        1840
+      ],
+      "positions_after": [
+        1840
+      ]
+    },
+    {
+      "old": "d4941ee6d31d4f989c73c5add7f5f9dea0d6a68484c053da6dbdfc505136e04a",
+      "new": "6402420f3d34eee3f3b20c99672971452d0b77a2979c3977bbf20caf1badd055",
+      "count": 1,
+      "positions_before": [
+        1910
+      ],
+      "positions_after": [
+        1910
+      ]
+    }
+  ],
+  "executed_baseline": {
+    "head": "f83be7063d7e0ea812cc16c5f071e557981047a8",
+    "run": 51856242634,
+    "job": 160320461249,
+    "source": {
+      "git_blob": "ee90abaff4d9e73ca63c784b959e4ad659986578",
+      "sha256": "d4941ee6d31d4f989c73c5add7f5f9dea0d6a68484c053da6dbdfc505136e04a",
+      "bytes": 12946
+    },
+    "workflow": {
+      "git_blob": "eb26b3f40e7f506937c698c1810b5c601a3ee660",
+      "sha256": "c8946f77cee1fe19bf96462bdf9a9285fba5ef0c29e595b86d6e8098c4546fa2",
+      "bytes": 3517
+    }
+  },
+  "original": {
+    "run": 51874495021,
+    "job": 160379158051,
+    "head": "e1df50db31082d0feffe78416db27f83905a83f5",
+    "conclusion": "success",
+    "guard": {
+      "git_blob": "396ada359c653194d54322eafeda8ab3bf25342c",
+      "sha256": "1af6a8521a6043428378684e8e0470192ace254afb0983b411e3f9d11ce09c1c",
+      "bytes": 225
+    },
+    "raw": {
+      "git_blob": "e0e6a42178f1e33105873263f95ef552175080f3",
+      "sha256": "c7c465723dd30ba947d15c4d740c6dd631071a7a41f5caa96e887e2ecb2661a0",
+      "bytes": 294604
+    },
+    "response": {
+      "git_blob": "1e87fc6532eb99ba852ce0bdf6130e364216e26c",
+      "sha256": "4872df8de57a408ee497f5479eb5e70df26e66256c2573f9bf5baf5d6d36f1ec",
+      "bytes": 297744
+    },
+    "artifacts": [
+      {
+        "id": 17883485791,
+        "name": "e8-d13-coordinate-moving-source-prepare01-receipt-51874495021-1",
+        "bytes": 496,
+        "digest": "sha256:4b72e4a959dbf6b64444a492219808066fb3d5d6473a52531831df10bf99d91a"
+      },
+      {
+        "id": 17882314725,
+        "name": "e8-d13-coordinate-moving-source-prepare01-51874495021-1",
+        "bytes": 8703068,
+        "digest": "sha256:241eefdac9196b83797f14998a09ba6799a0c031b9ad8c12297a1b21d4926628"
+      }
+    ]
+  },
+  "root_review": {
+    "all_changes_fixed_identities_only": true,
+    "complete_forward_reverse_exact": true,
+    "generic_declarations_unchanged": 8,
+    "all_resource_and_first_attempt_guards_unchanged": true,
+    "all_original_zip_bytes_retained": true,
+    "no_original_logs_reacquired": true
+  },
+  "proof_credit": 0,
+  "intake_credit": 0
+}
