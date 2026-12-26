@@ -5,6 +5,24 @@ and [formalization backlog](FORMALIZATION_BACKLOG.md) as the canonical entry poi
 The detailed result contracts remain in the Lean registries. The generated
 catalog reads those contracts and the research sources; it does not replace them.
 
+## Documentation language
+
+Maintained documentation and generated pages are written in English. Run
+`python3 tools/check_documentation_language.py --check` with the other maintenance
+checks. The dedicated documentation workflow runs this check on every pull
+request and push to `main`; mathematical Unicode is permitted.
+
+The [registry prose translations](registry_english.json) bind English display
+text to exact original registry values. The original registries remain unchanged
+verification inputs. The catalog uses the translated prose without changing
+modules, endpoints, assumptions, or proof status.
+
+The [frozen-document register](audit/documentation_language_exceptions.json)
+identifies exact historical source snapshots with separate English reading
+copies. Each original has an individually checked SHA-256. Catalog excerpts name
+their English text source separately from the original evidence identity.
+Directory-wide language exceptions are not permitted.
+
 ## Before adding a result
 
 Search the [research index](RESEARCH_INDEX.md), the backlog and the existing
@@ -37,9 +55,14 @@ python3 tools/audit_preservation.py --check
 python3 tools/verify.py --changed origin/main
 ```
 
-The organization CI job checks the catalog, references, checkpoints, preservation and regression tests on
-every push. A change to the verification workflow itself selects the full canonical Lean gate. The Lean job retains its independent source, build, kernel-replay
-and endpoint-axiom gates. Update the current checkpoint when an important
+The [maintained verification workflow](../.github/workflows/verify.yml) configures
+its organization job for pushes to `main`, scheduled runs and manual dispatch.
+It checks repository layout, exact physical migration, catalog, references,
+checkpoints, preservation and tooling regression tests. Its separate Lean job
+retains the independent source, build, kernel-replay and endpoint-axiom gates;
+a change to that workflow selects the full canonical Lean gate. These are
+configured requirements. Treat current native acceptance as pending until the
+exact current-input build, replay and axiom receipts have been accepted. Update the current checkpoint when an important
 conclusion or obligation changes. Do not hand-edit generated catalog outputs.
 
 The source inventory includes every tracked or nonignored file. Its own named
@@ -49,7 +72,13 @@ describe remain immutable.
 
 ## Verification evidence
 
-A full active-tree audit is:
+Run the complete current verifier from the repository root:
+
+```sh
+python3 tools/verify.py
+```
+
+To retain a machine-readable report of that full invocation:
 
 ```sh
 python3 tools/verify.py --report-json /tmp/p196-verification.json
@@ -59,20 +88,41 @@ Record interrupted or resource-limited runs as incomplete. A Lake build alone
 is not the complete trust audit. The [verification guide](VERIFICATION.md) separates
 actual build/replay/axiom outcomes from source identity and static checks.
 `python3 tools/check_lean_evidence.py` checks whether current mathematical inputs
-match the exact recorded source/input manifest; it does not run Lean or accept
-changed inputs. The [parallel published binding](audit/publication_current_binding.json) 和 [its historical navigation](audit/history/navigation_0917.json) remain preserved; their historical-only manifest description does not override this repository's current composed-input contract. The [composition validator](../tools/check_composed_evidence.py)
-separately checks the ordered full-base/changed-source evidence against current
-sources, registry contracts 和 global inputs. Its accepted union must preserve
-each original execution scope; it does not claim one full execution of the final
-tree. The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](archive/VERIFICATION.md) for the
+match the exact recorded source/input manifest. It does not run Lean or establish
+that an original build, replay or endpoint audit passed.
+
+Public namespace changes and their consumer updates alter existing mathematical
+inputs. The migrated source therefore requires one successful full invocation on
+the exact composed native candidate, followed by validation of its retained
+original FULL report, source seal, runtime, phase/log and provider/artifact
+custody. The current native files and staged tuples must match that original
+seal. Keep the actual checked candidate identity in the report and bind the
+later final staged tree separately. Invoke the separately reviewed retained-evidence
+control through its recorded source and custody binding.
+
+The [parallel published binding](audit/publication_current_binding.json) and
+[its historical navigation](audit/history/navigation_0917.json) remain preserved.
+The unchanged [composition validator](../tools/check_composed_evidence.py)
+continues to validate eligible ordered full-base/changed-source evidence under
+its original source-equality rules. Those historical scopes remain distinct from
+the required full run on changed existing namespace inputs.
+
+The SprintAgent04 provenance-note correction is explicitly distinguished from changes to proof statements or registry contracts in the verification record. Use the [isolated archive runner](archive/VERIFICATION.md) for the
 historical math bundle, respecting its separate memory and verification scope. The [archive owner ledger](audit/archive_current_owners.json) is a dated observation, not permission to launch another compiler: at `2026-12-24 15:35:00 UTC`, all 14 uncovered packages were already running or queued. Refresh exact ownership before launching; never duplicate a live/queued scope or an accepted package.
 
 ## Frozen organization audits
 
-[The accepted f53 baseline](audit/history/navigation_f53d96c.json) retains both successful whole-audit passes at `63de91c7`, together with the exact nine previous navigation bodies 和 their earlier preservation guards. New e879 navigation replacements guard those accepted bytes. The earlier 7d/8d guards remain historical evidence; they no longer substitute for the current installation guard.
+Commands and counts in this section describe the named frozen audit contexts. Reproduce them only with their recorded source and evidence bindings. They remain historical checks; the namespace-modified source follows the full-current route above.
 
-Run the independent audits from the repository root, with output outside the
-repository so new audit files do not change the inventory being checked:
+[The accepted f53 baseline](audit/history/navigation_f53d96c.json) retains both successful whole-audit passes at `63de91c7`, together with the exact nine previous navigation bodies and their earlier preservation guards. New e879 navigation replacements guard those accepted bytes. The earlier 7d/8d guards remain historical evidence; they no longer substitute for the current installation guard.
+
+The two earlier f53/`63de91c7` passes above remain evidence for their exact
+original audit scope. They do not establish the original wrapper outcome or
+current native acceptance. The following unchanged command block is a historical
+recipe from repository context `517b895d18591aaa1fb7730d1e016de89cc23153`.
+Its `e879d8e8` snapshot and recorded counts retain that historical meaning.
+Use the separate current-interface instruction below to request a historical
+replay, with output outside the repository:
 
 ```sh
 python3 tools/check_lean_evidence.py
@@ -86,30 +136,43 @@ python3 tools/audit_organization_snapshot.py \
 python3 tools/audit_catalog_payloads.py --output /tmp/p196-catalog-payload-audit.json
 ```
 
-[The snapshot auditor](../tools/audit_organization_snapshot.py) pins a reviewed
-research snapshot, original preservation baseline 和 expected review/module/
-contract counts. The example explicitly selects the reviewed, proof-bound `e879d8e8` source union 和 its 885 source records; default scope values must remain pinned to their independently reviewed snapshot. Use explicit
-`--snapshot` 和 `--expected-*` arguments only after reviewing the new source scope,
-updating the curated mappings 和 binding exact proof evidence; do not merely
-advance the expected numbers until a mismatch disappears. It checks current
-source identities, original paths, historical identities, endpoint mappings 和
-navigation. Exact missing historical blobs may be recovered with
+[The snapshot auditor](../tools/audit_organization_snapshot.py) now requires an
+explicit original repository context for historical replay. Separately from
+the preserved recipe above, its current interface accepts
+`--historical-context 517b895d18591aaa1fb7730d1e016de89cc23153` together with the
+same historical `--snapshot` and `--expected-*` arguments and external output
+path. This selects an isolated view of the immutable original517 tree and runs
+the unchanged original auditor there. All snapshot, baseline and count values
+remain historical parameters; keep defaults pinned to their independently
+reviewed scope. The wrapper records the actual outcome in
+`/tmp/p196-organization-audit/historical_source_audit.json`. Retaining this
+recipe does not establish a successful historical run. Current layout,
+source/registry/import, catalog, reference, preservation and native Lean gates
+remain separate requirements. Exact missing historical blobs may be recovered with
 `--fetch-missing-history` when authorized access is available; both recorded Git
-和 SHA-256 identities must match, 和 the recovered bytes remain audit output.
+and SHA-256 identities must match, and the recovered bytes remain audit output.
 
 [The payload auditor](../tools/audit_catalog_payloads.py) independently compares
 the physical inventory, compressed member payloads, generated source/table
-coverage 和 duplicate mappings. Its output is a JSON file; the snapshot auditor's
+coverage and duplicate mappings. Its output is a JSON file; the snapshot auditor's
 output is a directory. Neither command compiles Lean or reruns the original
 research experiments.
 
-The [final organization workflow](../.github/workflows/audit-repository-organization.yml)
-runs the frozen integration gates 和 retains their actual outcomes. Keep the
+The [frozen organization workflow](history/infrastructure/workflows/audit-repository-organization.yml)
+and its [original gate wrapper](history/infrastructure/organization-audits/run_organization_audits.py)
+preserve the exact original517 source bytes and recorded execution context,
+including fixed snapshot semantics. Their archive locations are storage only;
+they grant no current execution eligibility, including execution with a
+relocated `ROOT`. The original wrapper execution status remains unknown.
+The [workflow archival decision](audit/migrations/reviews/verification-infrastructure/organization-workflow-archival-decision.json)
+and its [helper disposition supplement](audit/migrations/reviews/verification-infrastructure/organization-audit-helper-archival-disposition.json)
+record the reviewed storage changes; the supplement relocates the unchanged
+helper after its caller census. Keep the
 [guarded source-merge manifest](audit/organization_merge_sources.json),
-[guarded navigation manifest](audit/organization_merge_navigation.json) 和
+[guarded navigation manifest](audit/organization_merge_navigation.json) and
 [independent scope-review record](audit/independent_review.json) with their exact
 before/after identities. Apply a reviewed replacement only to its expected input;
-preserve original source text 和 earlier failed/preparation receipts. A passing
+preserve original source text and earlier failed/preparation receipts. A passing
 catalog or metadata gate cannot replace an original proof receipt.
 
 ## Consolidation and history
@@ -135,14 +198,14 @@ claims while retaining the original research history.
 
 ## Publishing the complete generated catalog
 
-The generated-file set is defined once in `research_catalog.OUTPUTS`. Publication workflows use that tuple for staging 和 generated-conflict allowlists, so a later catalog output cannot be omitted by an old copied list. After regeneration 和 the normal checks, the existing publication step stages the canonical set with:
+The generated-file set is defined once in `research_catalog.OUTPUTS`. Publication workflows use that tuple for staging and generated-conflict allowlists, so a later catalog output cannot be omitted by an old copied list. After regeneration and the normal checks, the existing publication step stages the canonical set with:
 
 ```sh
 python3 -c 'import subprocess, sys; sys.path.insert(0, "tools"); from research_catalog import OUTPUTS; subprocess.run(["git", "add", "--", *OUTPUTS], check=True)'
 ```
 
-Stage the explicitly reviewed source 和 report paths required by the particular publication as well. Preserve the canonical verification command, its complete dependency selection 和 the nonforce publication check. The maintained workflows retain their original proof gates, report paths, permissions 和 resource limits.
+Stage the explicitly reviewed source and report paths required by the particular publication as well. Preserve the canonical verification command, its complete dependency selection and the nonforce publication check. The maintained workflows retain their original proof gates, report paths, permissions and resource limits.
 
 ## Immutable checkpoint prose after a status correction
 
-An original source manifest keeps its original byte contract. When a reviewed current-status section changes a frozen Markdown note, add an explicit exact document binding in `tools/audit_checkpoints.py`: pin the original manifest, immutable commit, document SHA256, Git blob 和 byte count. The historical exception is limited to those named Markdown entries; unchanged Lean/data payloads still check current bytes. Run the focused rejection fixtures 和 regenerate `docs/audit/checkpoint_audit.json` / `docs/audit/frozen_source_map.tsv` through the existing checkpoint command. Never edit the generated TSV to waive a digest failure or infer compiler acceptance from a historical source hash.
+An original source manifest keeps its original byte contract. When a reviewed current-status section changes a frozen Markdown note, add an explicit exact document binding in `tools/audit_checkpoints.py`: pin the original manifest, immutable commit, document SHA256, Git blob and byte count. The historical exception is limited to those named Markdown entries; unchanged Lean/data payloads still check current bytes. Run the focused rejection fixtures and regenerate `docs/audit/checkpoint_audit.json` / `docs/audit/frozen_source_map.tsv` through the existing checkpoint command. Never edit the generated TSV to waive a digest failure or infer compiler acceptance from a historical source hash.
