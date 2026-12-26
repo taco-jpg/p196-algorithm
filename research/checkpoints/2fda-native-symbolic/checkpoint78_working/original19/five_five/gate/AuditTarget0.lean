@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkSixSixPrefixObstructions
+#print axioms NeutralNineCap.EightBulkSixSixPrefixObstructions.phase5_eleven_small_prefix_impossible
+#print axioms NeutralNineCap.EightBulkSixSixPrefixObstructions.phase5_nine_large_prefix_impossible

@@ -1,0 +1,131 @@
+name: research-2fda-hosted-actual196-archive-recovery02
+"on":
+  push:
+    branches: [research/2fda-hosted-actual196-archive-recovery02]
+    paths:
+      - 'research/ci/2fda_hosted_actual196_archive_recovery02/**'
+      - '.github/workflows/research-2fda-hosted-actual196-archive-recovery02.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-hosted-actual196-archive-recovery02
+  cancel-in-progress: false
+jobs:
+  recover_original_data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPECTED_BRANCH: research/2fda-hosted-actual196-archive-recovery02
+      EXPECTED_PARENT: 0d4a67650dec043844b38e525e7cc722bd09aafa
+      HOSTED_PINS_SHA256: 35cd0a70192c9371f6d27f0ade76c3f66ec10905d7edbe9e39b8971e47deedbe
+      ARCHIVE_APP: research/ci/2fda_hosted_actual196_archive_recovery02
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify exact data-only source controls and original-attempt context
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_EVENT_NAME" = "push"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$(git rev-parse "$GITHUB_SHA^")" = "$EXPECTED_PARENT"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, os, re, stat
+          if not __debug__:
+              raise RuntimeError("Assertions must remain enabled")
+          def need(condition):
+              if not condition:
+                  raise RuntimeError("Frozen archive recovery control mismatch")
+          root=Path(os.environ["ARCHIVE_APP"])
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pp=root/"hosted_pins.json"
+          need(not pp.is_symlink() and sha(pp)==os.environ["HOSTED_PINS_SHA256"])
+          p=json.loads(pp.read_bytes())
+          need(p["schema"]=="p196.actual196-original-archive-recovery02-hosted-pins.v1")
+          need(p["branch"]==os.environ["GITHUB_REF_NAME"]==os.environ["EXPECTED_BRANCH"])
+          need(p["parent"]["commit"]==os.environ["EXPECTED_PARENT"])
+          need(p["parent"]["root_tree"]=="d10ebfd8b13c655f9dd80394fda3092808c027e2")
+          need(p["application_path"]==os.environ["ARCHIVE_APP"])
+          need(p["archive_count"]==1 and p["graph_pairs"]==136 and p["recovery_pairs"]==69)
+          need(p["authority_union_pairs"]==137 and p["original01_pairs_excluded"]==62)
+          need(p["existing_exporter_pairs_excluded"]==6 and p["required_trace_members"]==60)
+          need(p["optional_unpinned_trace_observations"]==9)
+          need(p["unknown_prior_object_sizes"]==9 and p["control_count"]==27)
+          need(p["execution"]["proof_invocations"]==0 and p["execution"]["accepted_admission_delta"]==0)
+          entries=list(root.rglob("*"))
+          need(all(not q.is_symlink() for q in entries))
+          actual={q.relative_to(root).as_posix() for q in entries if q.is_file()}
+          need(actual==set(p["controls"])|{"hosted_pins.json"})
+          for rel,b in p["controls"].items():
+              q=root/rel
+              need(q.is_file() and q.stat().st_size==b["bytes"] and sha(q)==b["sha256"])
+              q.chmod(0o444)
+              need(stat.S_IMODE(q.stat().st_mode)==0o444)
+          pp.chmod(0o444)
+          need(p["reader_source_sha256"]==p["controls"]["recover_original_archives.py"]["sha256"])
+          need(p["recovery_manifest_sha256"]==p["controls"]["recovery_manifest.json"]["sha256"])
+          need(re.fullmatch(r"reports/research/[A-Za-z0-9_.-]+",p["report_prefix"]) is not None)
+          need(os.environ["GITHUB_RUN_ID"].isdigit() and os.environ["GITHUB_RUN_ATTEMPT"]=="1")
+          report=p["report_prefix"]+"/"+os.environ["GITHUB_RUN_ID"]+"_1/archives"
+          Path(report).mkdir(parents=True,exist_ok=False)
+          incoming=str(Path(os.environ["RUNNER_TEMP"])/"p196-actual196-archive-recovery02"/"incoming")
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write("REPORT_RELATIVE_PATH="+report+"\n")
+              f.write("INCOMING_ARCHIVE_PATH="+incoming+"\n")
+              f.write("RECOVERY_SOURCE_SHA256="+p["reader_source_sha256"]+"\n")
+              f.write("RECOVERY_MANIFEST_SHA256="+p["recovery_manifest_sha256"]+"\n")
+          PY
+      - name: Download only the original A6 artifact and verify its historical ZIP fingerprint
+        timeout-minutes: 24
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$ARCHIVE_APP/recover_original_archives.py" download \
+            "$ARCHIVE_APP/recovery_manifest.json" "$INCOMING_ARCHIVE_PATH" "$REPORT_RELATIVE_PATH" \
+            2>&1 | tee "$REPORT_RELATIVE_PATH/download.log"
+      - name: Recover validated original members without running archived code
+        if: ${{ always() && env.REPORT_RELATIVE_PATH != '' }}
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 "$ARCHIVE_APP/recover_original_archives.py" recover \
+            "$ARCHIVE_APP/recovery_manifest.json" "$INCOMING_ARCHIVE_PATH" "$REPORT_RELATIVE_PATH" \
+            2>&1 | tee "$REPORT_RELATIVE_PATH/recovery.log"
+      - name: Preserve original member bytes and bounded data-only receipts
+        if: ${{ always() && env.REPORT_RELATIVE_PATH != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2fda-hosted-actual196-archive-recovery02-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.REPORT_RELATIVE_PATH }}/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish only the isolated recovery report
+        if: ${{ always() && env.REPORT_RELATIVE_PATH != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          report="$REPORT_RELATIVE_PATH"
+          test -d "$report"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$report"
+          if ! git diff --cached --quiet; then
+            git commit -m "Preserve original A6 recovery02 data for 69 historical pairs"
+            git fetch origin "$EXPECTED_BRANCH"
+            git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+            git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- lean tools .github research/ci
+            git rebase FETCH_HEAD
+            git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
+          fi
