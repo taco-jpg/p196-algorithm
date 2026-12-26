@@ -1,0 +1,52 @@
+{
+  "parent_sha256": "8391240f6710d4ad54edd7ca0acd79809b0beceaf6dc5af5e3f092254c481fb7",
+  "parent_bytes": 27082,
+  "output_sha256": "118596b95b3123156796fead1e423cc8fed312a32f443b8ee7096e6b090feba2",
+  "output_bytes": 29286,
+  "operations": [
+    {
+      "from": "def api(relative, token):\n    need(relative.startswith(('git/commits/', 'actions/runs')), 'Only dispatch metadata API')\n    request = urllib.request.Request(\n        'https://api.github.com/repos/' + REPOSITORY + '/' + relative,\n        headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json',\n                 'X-GitHub-Api-Version': '2022-11-28'})\n    with urllib.request.build_opener(NoRedirect).open(request, timeout=60) as response:\n        raw = response.read((8 << 20) + 1)\n    need(len(raw) <= (8 << 20), 'Bounded metadata response')\n    return json.loads(raw)\n",
+      "to": "def api(relative, token):\n    need(relative.startswith(('git/commits/', 'actions/runs')), 'Only dispatch metadata API')\n    request = urllib.request.Request(\n        'https://api.github.com/repos/' + REPOSITORY + '/' + relative,\n        headers={'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json',\n                 'X-GitHub-Api-Version': '2022-11-28'})\n    try:\n        with urllib.request.build_opener(NoRedirect).open(request, timeout=60) as response:\n            raw = response.read((8 << 20) + 1)\n    except urllib.error.HTTPError as error:\n        selected_headers = {}\n        for name in ('X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Used',\n                     'X-RateLimit-Reset', 'Retry-After'):\n            value = error.headers.get(name) if error.headers is not None else None\n            selected_headers[name] = (int(value) if type(value) is str and\n                                      re.fullmatch('[0-9]{1,20}', value) is not None else None)\n        metadata = {\n            'relative_endpoint': relative,\n            'http_status': error.code,\n            'selected_numeric_headers': selected_headers,\n            'error_json_read_limit_bytes': 4096,\n            'error_json_bytes_read': None,\n            'provider_message': None,\n            'provider_message_truncated': False,\n            'error_json_read_or_parse_error_class': None,\n        }\n        try:\n            error_raw = error.read(4096)\n            metadata['error_json_bytes_read'] = len(error_raw)\n            error_json = json.loads(error_raw.decode('utf-8'))\n            message = error_json.get('message') if type(error_json) is dict else None\n            if type(message) is str:\n                message = message.replace(token, '<redacted>') if token else message\n                message = re.sub(r'(?i)\\b(?:gh[pousr]_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+)\\b',\n                                 '<redacted>', message)\n                message = re.sub(r'(?i)\\b(?:bearer|authorization|token)\\s*[:=]?\\s*[^\\s,;]+',\n                                 '<redacted>', message)\n                message = re.sub(r'(?i)https?://[^\\s<>\"]+', '<url omitted>', message)\n                message = ''.join(c if c.isprintable() else ' ' for c in message)\n                metadata['provider_message_truncated'] = len(message) > 500\n                metadata['provider_message'] = message[:500]\n        except Exception as read_error:\n            metadata['error_json_read_or_parse_error_class'] = type(read_error).__name__\n        error.p196_http_metadata = metadata\n        raise\n    need(len(raw) <= (8 << 20), 'Bounded metadata response')\n    return json.loads(raw)\n",
+      "count": 1,
+      "positions_in_input": [
+        2326
+      ],
+      "positions_in_output": [
+        2326
+      ],
+      "input_sha256": "8391240f6710d4ad54edd7ca0acd79809b0beceaf6dc5af5e3f092254c481fb7",
+      "output_sha256": "290f5d9dd1ee12e725ef0081907b465777f276c9f4763fc52a6e71c08eb295a4"
+    },
+    {
+      "from": "            'http_status': error.code if isinstance(error, urllib.error.HTTPError) else None,\n",
+      "to": "            'http_status': error.code if isinstance(error, urllib.error.HTTPError) else None,\n            'provider_http_failure': getattr(error, 'p196_http_metadata', None),\n",
+      "count": 1,
+      "positions_in_input": [
+        28725
+      ],
+      "positions_in_output": [
+        28725
+      ],
+      "input_sha256": "290f5d9dd1ee12e725ef0081907b465777f276c9f4763fc52a6e71c08eb295a4",
+      "output_sha256": "fb4695be08daa57e7f8c2cb43542a8318dda8a84610e92bc35e8b639dea3ed8c"
+    },
+    {
+      "from": "PLAN_SHA = '__HOSTED_PLAN_SHA256__'",
+      "to": "PLAN_SHA = '2ba7a3e94d8b96fd10eff467b5b31d1e749ed55fbbadae26c307e8f2391d6504'",
+      "count": 1,
+      "positions_in_input": [
+        823
+      ],
+      "positions_in_output": [
+        823
+      ],
+      "input_sha256": "fb4695be08daa57e7f8c2cb43542a8318dda8a84610e92bc35e8b639dea3ed8c",
+      "output_sha256": "118596b95b3123156796fead1e423cc8fed312a32f443b8ee7096e6b090feba2"
+    }
+  ],
+  "operation_count": 3,
+  "replacement_count": 3,
+  "forward_exact": true,
+  "inverse_exact": true,
+  "subject_calls": 0
+}
