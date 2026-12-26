@@ -59,4 +59,4 @@ Motivating computational control:6c6b931eeda04d97c9195586ec882d576fb1cd01, resea
 This module defines the semantic retained table directly from Lean relations. It does not claim a proved equality with a serialized JSON table or a particular exporter.
 
 Coordination:https://github.com/taco-jpg/p196-algorithm/issues/481#issuecomment-8027730792.
-
+ 
