@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+const read = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
+const context = vm.createContext({});
+for (const name of ['streaming_digests.js','hash_text.js','declarations.js','verify_repair.js']) vm.runInContext(read(name), context, {filename:name});
+context.D = context.makeStreamingDigests();
+const input = JSON.parse(read('AUTHOR_INPUTS.json'));
+const actual = context.verifyRepair(input, context.declarations, context.hashText);
+const expected = JSON.parse(read('AUTHOR_CHECKS.json'));
+if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error('Saved author result differs');
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,exact_reproduction:true}));
