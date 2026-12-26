@@ -1,0 +1,11 @@
+# Five actual incoming-profile modules: verified native result
+
+P196 remains UNDECIDED. Actual run52008764955, job160805931608, attempt1, head e85edc08c3d53786d1a8d8bfe6e9f0383862a930 completed successfully. The original terminal was obtained once and the existing exact transcript parser was invoked once: 531 checks passed, none failed. All five new modules, nine complete explicit imported types and fifteen compile/replay/audit stages passed. Only propext, Classical.choice and Quot.sound occur in the nine endpoint axiom reports.
+
+Accepted modules: OneSevenSixCarryPortIncomingProfile, SixteenNineNineFivePredecessorProfile, TenSixFifteenIncomingProfile, FiveThreeSevenIncomingProfile and TwoElevenNineWrapObstruction. The second establishes a five-predecessor actual canonical-history restriction from [16,9,9] to [10,9,1] under k>=5, retaining the full clocks, joins and carry cases. The others supply the exact incoming cases and same-join wrap contradiction stated in the saved complete types. These conditional structural results do not supply an Entry, First228 witness, original196 realization, or a proof/disproof of P196.
+
+Prior run52007288775 failed before any native proof action because Git could not fetch the unadvertised peer-review commit. The corrected activation includes that review's sealed ancestry. Proofs, control bytes and restoration inputs were unchanged. Six accepted imports were restored without rebuilding or replaying them. Accepted exclusion count is now39.
+
+The original terminal and parser are CLOSED1. All three current artifact payloads remain UNREAD0. This tree removes the owned workflow and prepares one expected-SHA deactivation from e85edc08c3d53786d1a8d8bfe6e9f0383862a930; subsequent full readbacks and actual ref confirmation are required.
+
+The next source cohort is corrected TenFourFiveAffineIncomingProfile, NineFourteenZeroObstruction and their direct TenFourFiveNonzeroGrowingIncomingProfile consumer. None is yet Lean accepted. The consumer retains the SAME predecessor and complete nongrowing/G9/G18 alternatives and eliminates only Gzero at original k>=2. The repaired Ten provider is ba06d35439e541c9f93c1344960830221da1a52b. Earlier source/API review did not establish syntactic or native success.
