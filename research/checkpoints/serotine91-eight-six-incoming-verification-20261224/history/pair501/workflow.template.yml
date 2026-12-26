@@ -1,0 +1,80 @@
+name: Serotine91 Offset Seven And E17 Wrap Two Reviewed Modules
+on:
+  push:
+    branches: [research/serotine91-offset-seven-wrap-two-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine91-offset-seven-wrap-two-verification-20261224/**'
+      - '.github/workflows/serotine91-offset-seven-wrap-two.yml'
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: serotine91-offset-seven-wrap-two
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine91-offset-seven-wrap-two-verification-20261224
+      - name: Validate exact Foundation RepeatZero and Incoming receipts then prepare two new full1 targets
+        id: prepare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 research/checkpoints/serotine91-offset-seven-wrap-two-verification-20261224/prepare_offset_pair.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare" --expected-manifest __PAYLOAD_MANIFEST_SHA256__ --expected-control __PREPARED_CONTROL_SHA256__ 2>&1 | tee "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare.log"
+          python3 "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare/packet/offset_seven_wrap_two_gate.py" --packet "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare/packet" --expected-control __PREPARED_CONTROL_SHA256__ --output "$RUNNER_TEMP/r91-offset-seven-wrap-two-preflight" --prepare-only 2>&1 | tee "$RUNNER_TEMP/r91-offset-seven-wrap-two-preflight.log"
+      - name: Hydrate the unchanged original accepted runtime
+        id: runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r91-offset-seven-wrap-two-runtime.zip"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare/packet/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r91-offset-seven-wrap-two-runtime.zip" --receipt "$RUNNER_TEMP/r91-offset-seven-wrap-two-runtime-receipt.json" 2>&1 | tee "$RUNNER_TEMP/r91-offset-seven-wrap-two-runtime.log"
+      - name: Compile two new targets replay each same object and audit both complete endpoints
+        id: native
+        run: |
+          python3 "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare/packet/offset_seven_wrap_two_gate.py" --packet "$RUNNER_TEMP/r91-offset-seven-wrap-two-prepare/packet" --expected-control __PREPARED_CONTROL_SHA256__ --output "$RUNNER_TEMP/r91-offset-seven-wrap-two-run" 2>&1 | tee "$RUNNER_TEMP/r91-offset-seven-wrap-two-gate.log"
+      - name: Record actual workflow outcomes without publishing acceptance
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+        run: |
+          python3 research/checkpoints/serotine91-offset-seven-wrap-two-verification-20261224/save_job_outcomes.py --output "$RUNNER_TEMP/r91-offset-seven-wrap-two-job-outcomes.json"
+      - name: Export exact allowlisted original bytes for remote custody
+        if: always()
+        run: |
+          python3 research/checkpoints/serotine91-offset-seven-wrap-two-verification-20261224/export_console_evidence.py --runner-temp "$RUNNER_TEMP"
+
+      - name: Preserve every original source object receipt and failure log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-offset-seven-wrap-two-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-prepare
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-preflight
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-runtime-receipt.json
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-run
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-prepare.log
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-preflight.log
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-runtime.log
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-gate.log
+            ${{ runner.temp }}/r91-offset-seven-wrap-two-job-outcomes.json
+          if-no-files-found: warn
+          retention-days: 30
