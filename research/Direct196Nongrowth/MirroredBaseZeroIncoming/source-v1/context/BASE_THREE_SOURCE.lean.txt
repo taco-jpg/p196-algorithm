@@ -1,0 +1,287 @@
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredEightOneIncoming
+
+/-! Complete base-three alternatives for both preceding E8/E17 modes, with the SAME current Q9 and one-column room. The E13 opposite A9 cuts remain explicit. -/
+namespace P196.Direct196Nongrowth.ElevenFiveFourMirroredBaseThreeIncoming
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+open P196.Direct196Nongrowth.ElevenFiveFourMirroredNext
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem back_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) :
+    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by
+  have he := (folded_carry_transition q L i hi hq.2.2.2.1).2
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using he
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem shifted_balance
+    (a previous backPrevious back lowPrevious lowNext e base : Nat)
+    (hPrevious : previous=base+9*backPrevious)
+    (hLowPrevious : lowPrevious=backPrevious)
+    (hBalance : a+lowPrevious+previous+back=e+10*backPrevious+10*lowNext) :
+    a+back+base=e+10*lowNext := by
+  omega
+
+private theorem incoming_column_balance (a e : Nat → Nat) (A E j : Nat)
+    (ha : Admissible A a) (hEA : E=A+1)
+    (hag : carry a A=1) (hae : ∀ k, k<E → nextColumns a A k=e k)
+    (hRoom : j+1<A) :
+    a (j+1)+carry a (j+1)+a j+carry a (A-(j+1))=
+      e (j+1)+10*carry a (A-j)+10*carry a ((j+1)+1) := by
+  have hj0 : 0<j+1 := Nat.zero_lt_succ j
+  have hjE : j+1<E := by omega
+  have hPrevious : j+1-1=j := Nat.add_sub_cancel j 1
+  have hGrowth := growth_identity a A (j+1) ha hag hj0 hRoom
+  rw [hPrevious,hae (j+1) hjE] at hGrowth
+  have hColumn := column_equation a (j+1)
+  omega
+
+private theorem regular_incoming_data
+    (a e : Nat → Nat) (A E k offset : Nat)
+    (ha : Admissible A a) (hEA : E=A+1)
+    (hag : carry a A=1) (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (hRoom : k+1<A)
+    (hPrevious : a k=offset+9*carry a (A-k))
+    (hLow : carry a (k+1)=carry a (A-k)) :
+    let p := k+1
+    a p≤18 ∧ carry a (A-k)≤1 ∧ carry a (A-(p+1))≤1 ∧
+    carry a (A-p)≤1 ∧
+    carry a (A-p)=(a p+carry a (A-(p+1)))/10 ∧
+    carry a (p+1)=(a p+carry a (A-k))/10 ∧
+    a p+carry a (A-p)+offset=e p+10*carry a (p+1) := by
+  let p := k+1
+  have hpA : p<A := hRoom
+  have hLowP : carry a p=carry a (A-k) := hLow
+  have hOriginal := incoming_column_balance a e A E k ha hEA hag hae hRoom
+  have hBalance := shifted_balance (a p) (a k) (carry a (A-k))
+    (carry a (A-p)) (carry a p) (carry a (p+1)) (e p) offset
+    hPrevious hLowP hOriginal
+  have hPreviousBound : carry a (A-k)≤1 :=
+    carry_bounded a A ha.2.2.1 (A-k) (Nat.sub_le A k)
+  have hInnerBound : carry a (A-(p+1))≤1 :=
+    carry_bounded a A ha.2.2.1 (A-(p+1)) (Nat.sub_le A (p+1))
+  have hBackBound : carry a (A-p)≤1 :=
+    carry_bounded a A ha.2.2.1 (A-p) (Nat.sub_le A p)
+  have hBack := back_equation a A p ha hpA
+  have hLowNext : carry a (p+1)=(a p+carry a (A-k))/10 := by
+    change (a p+carry a p)/10=(a p+carry a (A-k))/10
+    rw [hLowP]
+  exact ⟨ha.2.2.1 p hpA,hPreviousBound,hInnerBound,hBackBound,
+    hBack,hLowNext,hBalance⟩
+
+private theorem regular_e_bounds (a alpha back low e base : Nat)
+    (hAlpha : alpha≤1) (hBack : back≤1)
+    (hLow : low=(a+alpha)/10)
+    (hBalance : a+back+base=e+10*low) :
+    base≤e+1 ∧ e≤base+10 := by
+  have hMod := Nat.mod_add_div (a+alpha) 10
+  have hRemainder : (a+alpha)%10<10 := Nat.mod_lt (a+alpha) (by decide)
+  rw [← hLow] at hMod
+  omega
+
+private theorem incoming_a_base (a alpha delta back lowNext c : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hDelta : delta≤1)
+    (hC0 : 1≤c) (hC8 : c≤8)
+    (hBack : back=(a+delta)/10) (hLow : lowNext=(a+alpha)/10)
+    (hBalance : a+back=c+10*lowNext) :
+    a=c+9*back ∧ lowNext=back := by
+  by_cases hSmall : a≤8
+  · have hBDiv : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hLDiv : (a+alpha)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hBDiv] at hBack
+    rw [hLDiv] at hLow
+    omega
+  · by_cases hNine : a=9
+    · have hBackBound : back≤1 := by omega
+      have hLowBound : lowNext≤1 := by omega
+      omega
+    · have hBDiv : (a+delta)/10=1 := by
+        clear hBalance
+        omega
+      have hLDiv : (a+alpha)/10=1 := by
+        clear hBalance
+        omega
+      rw [hBDiv] at hBack
+      rw [hLDiv] at hLow
+      omega
+
+
+private def BaseThreeECases (e u back low : Nat) : Prop :=
+    (u=9 ∧ e=10 ∧ back=1 ∧ low=1) ∨
+    (u=12 ∧ e=4 ∧ back=0 ∧ low=0) ∨
+    (u=12 ∧ e=13 ∧ back=1 ∧ low=1) ∨
+    (u=13 ∧ e=5 ∧ back=0 ∧ low=0) ∨
+    (u=14 ∧ e=6 ∧ back=0 ∧ low=0)
+
+def BaseThreeIncomingCases (a e u eb el alpha inner back low : Nat) : Prop :=
+    (u=9 ∧ e=10 ∧ eb=1 ∧ el=1 ∧ a=7+9*back ∧ low=back) ∨
+    (u=12 ∧ e=4 ∧ eb=0 ∧ el=0 ∧ a=1+9*back ∧ low=back) ∨
+    (u=12 ∧ e=13 ∧ eb=1 ∧ el=1 ∧
+      a=9 ∧ back=1 ∧ low=0 ∧ alpha=0 ∧ inner=1) ∨
+    (u=13 ∧ e=5 ∧ eb=0 ∧ el=0 ∧ a=2+9*back ∧ low=back) ∨
+    (u=14 ∧ e=6 ∧ eb=0 ∧ el=0 ∧ a=3+9*back ∧ low=back)
+
+private theorem base_three_e_cases
+    (e u alpha inner back low : Nat)
+    (hLower : 2≤e) (hUpper : e≤13)
+    (hAlpha : alpha≤1) (hInner : inner≤1)
+    (hBack : back=(e+inner)/10) (hLow : low=(e+alpha)/10)
+    (hBalance : e+back+8=u+10*low)
+    (hCover : u=9 ∨ u=12 ∨ u=13 ∨ u=14) :
+    BaseThreeECases e u back low := by
+  unfold BaseThreeECases
+  by_cases hSmall : e≤8
+  · have hb : back=0 := by omega
+    have hl : low=0 := by omega
+    rcases hCover with h9 | h12 | h13 | h14
+    · omega
+    · exact Or.inr (Or.inl ⟨h12,by omega,hb,hl⟩)
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h13,by omega,hb,hl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h14,by omega,hb,hl⟩)))
+  · by_cases hNine : e=9
+    · have hb : back≤1 := by omega
+      have hl : low≤1 := by omega
+      rcases hCover with h9 | h12 | h13 | h14 <;> omega
+    · have hb : back=1 := by omega
+      have hl : low=1 := by omega
+      rcases hCover with h9 | h12 | h13 | h14
+      · exact Or.inl ⟨h9,by omega,hb,hl⟩
+      · exact Or.inr (Or.inr (Or.inl ⟨h12,by omega,hb,hl⟩))
+      · omega
+      · omega
+
+private theorem base_three_thirteen_boundary
+    (a alpha inner back low : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hInner : inner≤1)
+    (hBack : back=(a+inner)/10) (hLow : low=(a+alpha)/10)
+    (hBalance : a+back+3=13+10*low) :
+    a=9 ∧ back=1 ∧ low=0 ∧ alpha=0 ∧ inner=1 := by
+  by_cases hSmall : a≤8
+  · have hb : back=0 := by omega
+    have hl : low=0 := by omega
+    omega
+  · by_cases hNine : a=9
+    · exact ⟨hNine,by omega,by omega,by omega,by omega⟩
+    · have hb : back=1 := by omega
+      have hl : low=1 := by omega
+      omega
+
+private theorem base_three_complete_cases
+    (a e u eb el alpha inner back low : Nat)
+    (ha : a≤18) (hAlpha : alpha≤1) (hInner : inner≤1)
+    (hBack : back=(a+inner)/10) (hLow : low=(a+alpha)/10)
+    (hBalance : a+back+3=e+10*low)
+    (hCases : BaseThreeECases e u eb el) :
+    BaseThreeIncomingCases a e u eb el alpha inner back low := by
+  unfold BaseThreeIncomingCases
+  rcases hCases with h10 | h4 | h13 | h5 | h6
+  · have he : e=10 := h10.2.1
+    have hBal : a+back=7+10*low := by omega
+    have hA := incoming_a_base a alpha inner back low 7
+      ha hAlpha hInner (by decide) (by decide) hBack hLow hBal
+    exact Or.inl ⟨h10.1,he,h10.2.2.1,h10.2.2.2,hA⟩
+  · have he : e=4 := h4.2.1
+    have hBal : a+back=1+10*low := by omega
+    have hA := incoming_a_base a alpha inner back low 1
+      ha hAlpha hInner (by decide) (by decide) hBack hLow hBal
+    exact Or.inr (Or.inl ⟨h4.1,he,h4.2.2.1,h4.2.2.2,hA⟩)
+  · have he : e=13 := h13.2.1
+    have hBal : a+back+3=13+10*low := by omega
+    have hA := base_three_thirteen_boundary a alpha inner back low
+      ha hAlpha hInner hBack hLow hBal
+    exact Or.inr (Or.inr (Or.inl ⟨h13.1,he,h13.2.2.1,h13.2.2.2,hA⟩))
+  · have he : e=5 := h5.2.1
+    have hBal : a+back=2+10*low := by omega
+    have hA := incoming_a_base a alpha inner back low 2
+      ha hAlpha hInner (by decide) (by decide) hBack hLow hBal
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h5.1,he,h5.2.2.1,h5.2.2.2,hA⟩)))
+  · have he : e=6 := h6.2.1
+    have hBal : a+back=3+10*low := by omega
+    have hA := incoming_a_base a alpha inner back low 3
+      ha hAlpha hInner (by decide) (by decide) hBack hLow hBal
+    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h6.1,he,h6.2.2.1,h6.2.2.2,hA⟩)))
+
+theorem physical_base_three_incoming_rows
+    (a e u : Nat → Nat) (A E L k : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hEA : E=A+1) (hLE : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hRoom : k+1<A)
+    (hAPrevious : a k=3+9*carry a (A-k))
+    (hALow : carry a (k+1)=carry a (A-k))
+    (hEPrevious : e k=8+9*carry e (E-k))
+    (hELow : carry e (k+1)=carry e (E-k))
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u (k+1)=0) (hUB : carry u (L-(k+1))=1)
+    (hTL : carry (nextColumns u L) (k+1)=1)
+    (hTB : carry (nextColumns u L) (L-(k+1))=0)
+    (hRL : carry (nextColumns (nextColumns u L) L) (k+1)=0)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-(k+1))=1)
+    (hQ9 : nextColumns (nextColumns (nextColumns u L) L) L (k+1)=9) :
+    let p := k+1
+    let alpha := carry a (A-k)
+    let delta := carry a (A-(p+1))
+    let beta := carry a (A-p)
+    let low := carry a (p+1)
+    MirroredInletFourRows u L p ∧
+    alpha≤1 ∧ delta≤1 ∧ beta≤1 ∧
+    carry e (E-k)≤1 ∧ carry e (E-(p+1))≤1 ∧
+    2≤e p ∧ e p≤13 ∧
+    a p+beta+3=e p+10*low ∧
+    e p+carry e (E-p)+8=u p+10*carry e (p+1) ∧
+    BaseThreeIncomingCases (a p) (e p) (u p) (carry e (E-p))
+      (carry e (p+1)) alpha delta beta low := by
+  let p := k+1
+  have hpE : p<E := by dsimp [p]; omega
+  have hpL : p<L := by omega
+  have hRows := ElevenFiveFourMirroredEightOneIncoming.actual_reflected_mirrored_nine_rows
+    u L p hu hpL hU0 hT0 hR0 hUL hUB hTL hTB hRL hRB hQ9
+  have hUCover : u p=9 ∨ u p=12 ∨ u p=13 ∨ u p=14 := by
+    rcases hRows with h9 | h12 | h13 | h14
+    · exact Or.inl h9.1
+    · exact Or.inr (Or.inl h12.1)
+    · exact Or.inr (Or.inr (Or.inl h13.1))
+    · exact Or.inr (Or.inr (Or.inr h14.1))
+  have hAData := regular_incoming_data a e A E k 3 ha hEA hag hae
+    hRoom hAPrevious hALow
+  obtain ⟨hA,hAlpha,hDelta,hBeta,hABack,hANext,hABalance⟩ := hAData
+  have hEData := regular_incoming_data e u E L k 8 he hLE heg heu
+    hpE hEPrevious hELow
+  obtain ⟨hE,hEAlpha,hEDelta,hEBackBound,hEBack,hENext,hEBalance⟩ := hEData
+  have hRange := regular_e_bounds (a p) (carry a (A-k))
+    (carry a (A-p)) (carry a (p+1)) (e p) 3
+    hAlpha hBeta hANext hABalance
+  have hELower : 2≤e p := by
+    have hLower := hRange.1
+    omega
+  have hEUpper : e p≤13 := hRange.2
+  have hECases := base_three_e_cases (e p) (u p) (carry e (E-k))
+    (carry e (E-(p+1))) (carry e (E-p)) (carry e (p+1))
+    hELower hEUpper hEAlpha hEDelta hEBack hENext hEBalance hUCover
+  have hACases := base_three_complete_cases (a p) (e p) (u p)
+    (carry e (E-p)) (carry e (p+1)) (carry a (A-k))
+    (carry a (A-(p+1))) (carry a (A-p)) (carry a (p+1))
+    hA hAlpha hDelta hABack hANext hABalance hECases
+  exact ⟨hRows,hAlpha,hDelta,hBeta,hEAlpha,hEDelta,hELower,hEUpper,
+    hABalance,hEBalance,hACases⟩
+
+end P196.Direct196Nongrowth.ElevenFiveFourMirroredBaseThreeIncoming
+
+#print axioms P196.Direct196Nongrowth.ElevenFiveFourMirroredBaseThreeIncoming.physical_base_three_incoming_rows

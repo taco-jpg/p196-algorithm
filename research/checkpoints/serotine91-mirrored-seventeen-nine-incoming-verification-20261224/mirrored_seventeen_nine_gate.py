@@ -16,7 +16,7 @@ AUDIT_PRINT_NAMES = [["P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNi
 FOUNDATION = "P196.Foundations.LychrelDigitSums"
 FOUNDATION_IDENTITY = {"source_sha256":"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57","object_sha256":"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4","trace_sha256":"9af53c037aa6845257c9320960ec6bda44cdcbae6968922b9ec5cfb065966eea","accepted_key":"24c10ae43ccc9c0a2d3ef3462ba96227cb7ffeff3b78bf0d09cd9cbf9d7289b7"}
 BRANCH = "research/serotine91-mirrored-seventeen-nine-incoming-verify-20261224"
-SOURCE_AUTHORITIES = {"P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNineIncoming":{"packet_blob":"2eccd41c8d283026e1e178e7df7234489f23df69","review_blob":"707b59d016c8945aeaca66fa96cb15b68009a7e2"}}
+SOURCE_AUTHORITIES = {"P196.Direct196Nongrowth.ElevenFiveFourMirroredSeventeenNineIncoming":{"packet_blob":"bd720d5b91150485dfde5bc30f71874f9edfec89","review_blob":"0ed21f10ee498773f707e94c1e450f9029ed3e26"}}
 GROUPS = ["five_four_mirrored_seventeen_nine_incoming1"]
 SCOPES = ["One new generic actual-row mirrored E17/A9 incoming endpoint. Preserve all 33 original arguments, the four incoming profiles, every actual carry and the conditional seven-row Q profile. Only the exact accepted Foundation is copied; no old compiler or checker stage."]
 
