@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Install ten exact accepted inputs, then verify five FIRSTs and five full statements.
 
-The current267 ledger is copied unchanged before native work. Complete original267
-acceptance and existing nested239 FiveTwoG membership are freshly authenticated.
+The current267 ledger is copied unchanged before native work. One complete273 carrier
+retains original267; full267 acceptance and nested239 FiveTwoG membership are reauthenticated.
 """
 import copy
 import hashlib
@@ -19,17 +19,22 @@ import time
 sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
 HELPER_BLOBS = {
-    "Registry.json": "a0b334e611962c2394c7625cdd9a61847e1580fa",
     "check.py": "3666e09a18c3767836021d6e260d405121d98844",
-    "collect_evidence.py": "162fa434d24b413ddcffbfd43dcda1868f6f14f5",
+    "collect_evidence.py": "2e1fd257e0da6a51d5519657b34583d45ac217a3",
     "exact_nine_inputs.py": "d560bb52ebc6e6e7824bd1f8b976f836fa0b12c4",
-    "fetch_original267.py": "490b3b506c484f7fa565f524b98b72a7478170a3",
-    "original267_authority.py": "4cd0c624a476143bdeb0608ac6b2f59941985d57",
-    "original267-spec.json": "ce23dbc0a38552249fb150dc6846a45df19d118b",
-    "original267-provider.json": "7615bdf66802721c9f40bcf59aa19048ef7bbafd",
+    "fetch_original273.py": "caf9b0fbc2126504cdffbcc1ffcb5a8272cf5670",
+    "original267_authority.py": "8761b7459a2359a030798d0d3154e41edcfea74c",
     "original267-collector-summary.json": "c1e97da667fca909494c6b4f652b54e5f94575fd",
     "original267-compact-acceptance.json": "97c024fde8f4a02fcc0eb6d050aac80ceb124109",
-    "preflight.py": "f66da347e09142e7f1cc3e83a8556c50e78e86e1",
+    "original267-provider.json": "7615bdf66802721c9f40bcf59aa19048ef7bbafd",
+    "original267-spec.json": "ce23dbc0a38552249fb150dc6846a45df19d118b",
+    "original273_authority.py": "e6022eba6608a6160f6a96870b4bc3bb216651b5",
+    "original273-carrier-spec.json": "bfdf00ad6faa9e1b91588f997f631de448797e18",
+    "original273-collector-summary.json": "c0ad38533bff2229753f58f75347fd7ddf0e9dae",
+    "original273-failure.json": "bfde4824e4bb291c8447a7792fc52d5fdaa45ab3",
+    "original273-provider.json": "58fecea58e4d0e9d788d94ed18122cb4bbe13a38",
+    "preflight.py": "fd44181985fdff590272bee5f7cc3861c93a4264",
+    "Registry.json": "a0b334e611962c2394c7625cdd9a61847e1580fa",
     "run_imported_audits.py": "a21e32c356aeac9a640f1383378e677e299ad793",
     "target_constants.py": "b2b9f3f972c390a8e5ccd0b779564792e6110305"
 }
@@ -65,12 +70,13 @@ def _load_local(filename, module_name):
     return module
 
 
-a = _load_local("original267_authority.py", "exact_nine_current_original267_authority")
-g = _load_local("fetch_original267.py", "exact_nine_current_original267_fetch")
-require(a.SPEC_RAW == g.a.SPEC_RAW, "Current helpers disagree on exact original267 authority")
+a = _load_local("original273_authority.py", "exact_nine_current_original273_authority")
+g = _load_local("fetch_original273.py", "exact_nine_current_original273_fetch")
+require(a.SPEC_RAW == g.a.SPEC_RAW and a.CARRIER273_RAW == g.a.CARRIER273_RAW,
+        "Current helpers disagree on exact original273/267 authority")
 f = a.f
 SPEC = a.SPEC
-CARRIER = SPEC
+CARRIER = a.CARRIER273
 AXIOMS = set(t.AXIOMS)
 
 
@@ -79,7 +85,7 @@ def regular_bytes(root, name, max_bytes=32 * 1024 * 1024):
 
 
 def require_bound_parent_spec():
-    parent = a.require_spec()
+    parent = a.require_current_carrier()
     g.saved_provider_records()
     return parent
 
@@ -142,6 +148,7 @@ def expected_manifest(restorer_blob, base_commit):
         "current_acquisition_carrier": copy.deepcopy(CARRIER),
         "compiler_observation_contract": copy.deepcopy(a.a.SPEC["compiler_observation"]),
         "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
+        "original273_acquisitions": 1, "original267_provider_acquisitions": 0,
         "separate_capsule_acquisitions": 0, "complete_parent_archive_retention_required": True,
         "helper_blobs": copy.deepcopy(HELPER_BLOBS),
         "historical_helper_blobs": copy.deepcopy(SPEC["historical"]["helper_pins"]),
@@ -217,7 +224,7 @@ def write_receipt(path, payload):
 def runtime_paths():
     root = Path.cwd().resolve(strict=True)
     tmp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
-    paths = a.runtime_paths()
+    paths = a.current_carrier_paths()
     return root, tmp, paths["zip_name"], paths["view_name"]
 
 
@@ -417,53 +424,58 @@ def install_exact(root, name, raw, authority):
 
 
 def validate_acquisition(root, tmp, authority):
-    """A downstream receipt is checked only after full live267/FiveTwoG admission."""
+    """Only complete live273/267/FiveTwoG admission precedes downstream receipt comparison."""
     a.require_live_authority(authority)
     compiler = g.require_preacquisition_compiler(root, tmp)
-    paths = a.runtime_paths()
+    paths = a.current_carrier_paths()
     download_raw = regular_bytes(tmp, paths["download_receipt"].name)
-    selection_raw = regular_bytes(tmp, paths["selection_receipt"].name)
-    download = parse_json(download_raw, "Actual sole original267 acquisition")
-    selection = parse_json(selection_raw, "Current267 and nested raw view selection")
+    selection_raw = regular_bytes(tmp, a.runtime_paths()["selection_receipt"].name)
+    download = parse_json(download_raw, "Actual sole original273 acquisition")
+    selection = parse_json(selection_raw, "Current273 and nested raw view selection")
     expected_selection = {
-        "schema": "p196-exact-nine-original267-raw-selection-v1",
-        "status": "COMPLETE267_AND_RETAINED263_257_255_251_239_VIEWS_AUTHENTICATED",
-        "source_commit": os.environ["GITHUB_SHA"], "parent": SPEC["parent"],
-        "outer267": authority["outer267"], "outer263": authority["outer263"],
-        "outer257": authority["outer257"], "retained255": authority["retained255"],
+        "schema": "p196-exact-nine-original273-retained267-raw-selection-v1",
+        "status": "COMPLETE273_AND_RETAINED267_263_257_255_251_239_VIEWS_AUTHENTICATED",
+        "source_commit": os.environ["GITHUB_SHA"], "parent": CARRIER["parent"],
+        "retained267_parent": SPEC["parent"],
+        "outer273": authority["outer273"], "outer267": authority["outer267"],
+        "outer263": authority["outer263"], "outer257": authority["outer257"],
+        "retained255": authority["retained255"],
         "foundation_raw_records": authority["foundation_records"],
         "foundation_binding_derived_records": authority["foundation_resolved_records"],
         "clock_raw_records": authority["clock_records"],
         "five_two_raw_records": authority["five_two_records"],
         "current_parent_acquisitions": 1, "old_provider_acquisitions": 0,
+        "original273_acquisitions": 1, "original267_provider_acquisitions": 0,
         "separate_capsule_acquisitions": 0, "accepted_input_compilations": 0,
         "accepted_input_replays": 0, "ledger_entries_synthesized": 0,
         "acceptance_claimed": False,
     }
     require(selection == expected_selection, "Current raw selection differs from live complete inputs")
-    require(download["schema"] == "p196-exact-nine-original267-download-v1"
+    require(download["schema"] == "p196-exact-nine-original273-download-v1"
             and download["status"] == expected_selection["status"]
             and download["source_commit"] == os.environ["GITHUB_SHA"]
-            and download["parent"] == SPEC["parent"]
+            and download["parent"] == CARRIER["parent"]
             and download["saved_provider_records"] == g.saved_provider_records()
-            and download["archive"] == authority["outer267"]["archive"]
+            and download["archive"] == authority["outer273"]["archive"]
             and all(download[key] == authority[key]
-                    for key in ("outer267", "outer263", "outer257", "retained255"))
+                    for key in ("outer273", "outer267", "outer263", "outer257", "retained255"))
             and download["compiler_before_acquisition"] == compiler
             and download["archive_endpoint_request_count"] == download["archive_transfer_count"]
-                == download["current_parent_acquisitions"] == 1
-            and download["old_provider_acquisitions"] == download["fresh_provider_metadata_request_count"]
-                == download["separate_capsule_acquisitions"] == download["accepted_input_compilations"]
-                == download["accepted_input_replays"] == download["ledger_entries_synthesized"] == 0
+                == download["current_parent_acquisitions"] == download["original273_acquisitions"] == 1
+            and download["original267_provider_acquisitions"] == download["old_provider_acquisitions"]
+                == download["fresh_provider_metadata_request_count"] == download["separate_capsule_acquisitions"]
+                == download["accepted_input_compilations"] == download["accepted_input_replays"]
+                == download["ledger_entries_synthesized"] == 0
             and download["selection"] == record(selection_raw)
             and download["acceptance_claimed"] is False and 0 <= download["elapsed_seconds"] <= 300,
-            "Actual sole267 acquisition/accounting differs")
-    return {"archive": authority["outer267"]["archive"], "outer267": authority["outer267"],
-            "outer263": authority["outer263"], "outer257": authority["outer257"],
-            "retained255": authority["retained255"], "download_receipt": record(download_raw),
-            "selection_receipt": record(selection_raw), "compiler_before_acquisition": compiler,
-            "current_parent_acquisitions": 1, "old_original_provider_acquisitions": 0,
-            "separate_capsule_acquisitions": 0}
+            "Actual sole273 acquisition/accounting differs")
+    return {"archive": authority["outer273"]["archive"], "outer273": authority["outer273"],
+            "outer267": authority["outer267"], "outer263": authority["outer263"],
+            "outer257": authority["outer257"], "retained255": authority["retained255"],
+            "download_receipt": record(download_raw), "selection_receipt": record(selection_raw),
+            "compiler_before_acquisition": compiler, "current_parent_acquisitions": 1,
+            "original273_acquisitions": 1, "original267_provider_acquisitions": 0,
+            "old_original_provider_acquisitions": 0, "separate_capsule_acquisitions": 0}
 
 
 def prepare_restore_admit():
@@ -791,6 +803,7 @@ def finish_after_and_check():
             "original_authority": authority["summary"], "archive": intake["acquisition"]["archive"],
             "complete_parent_archive_present_and_authenticated": True,
             "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
+        "original273_acquisitions": 1, "original267_provider_acquisitions": 0,
             "separate_capsule_acquisitions": 0,
             "genuine_original267_ledger": record(authority["ledger_raw"]),
             "current_ledger": record(canonical["ledger_raw"]),
@@ -845,9 +858,11 @@ def finish_after_and_check():
             "complete_parent_archive_present_and_authenticated": True,
             "complete_parent_archive_retention_required_in_artifact": True,
             "old_original_provider_acquisitions": 0, "current_parent_acquisitions": 1,
+        "original273_acquisitions": 1, "original267_provider_acquisitions": 0,
             "separate_capsule_acquisitions": 0,
             "evidence_scope": (
-                "One complete original267 carrier retains original263 and all nested historical originals. "
+                "One complete original273 carrier retains the unchanged original267 ZIP, original263 and "
+                "all nested historical originals. No loose duplicate267 archive is added to current evidence. "
                 "Complete raw original267 acceptance and after constructors are reproduced from its actual "
                 "source/controller/manifest,63 same-object products and historical fingerprints. Seven "
                 "additional FiveTwoG products come from the authenticated nested239 source/owner/product "
@@ -879,6 +894,7 @@ def finish_after_and_check():
             "foundation_key_present": False, "old_compilations": 0, "old_replays": 0, "synthetic_keys": 0,
             "archive": result["archive"], "old_original_provider_acquisitions": 0,
             "current_parent_acquisitions": 1,
+            "original273_acquisitions": 1, "original267_provider_acquisitions": 0,
         }
         text = json.dumps(compact, sort_keys=True)
         require(len(text.encode("utf-8")) < 200000, "Compact acceptance exceeds stdout bound")

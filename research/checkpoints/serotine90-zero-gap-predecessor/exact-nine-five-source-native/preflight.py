@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require exact native5 activation before the sole original267 intake."""
+"""Require exact native5 activation before the sole original273 intake."""
 import ast
 import hashlib
 import importlib.util
@@ -53,6 +53,9 @@ assert limits["imported_audit_wall_seconds"] == 900 and limits["audit_file_wall_
 t.require_bound_parent_spec()
 assert manifest["old_original_provider_acquisitions"] == 0
 assert manifest["current_parent_acquisitions"] == 1
+assert manifest["original273_acquisitions"] == 1 and manifest["original267_provider_acquisitions"] == 0
+assert manifest["current_acquisition_carrier"] == t.a.CARRIER273
+assert manifest["current_acquisition_carrier"]["parent"]["artifact"]["id"] == 17925770736
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
@@ -150,4 +153,4 @@ entry = registry[t.APPLICATION_PROJECT]
 assert entry["roots"] == entry["modules"] == t.APPLICATION_MODULES
 assert entry["endpoints"] == t.APPLICATION_AUDITS
 assert entry["endpoint_modules"] == {e: m for m in t.APPLICATION_MODULES for e in t.APPLICATION_ENDPOINTS[m]}
-print("Exact-nine activation:8 paths;5 new roots/FIRSTs;5 full statements/53 arguments;10 retained modules/70 products;final105. Whole original267 acceptance and existing nested239 FiveTwoG ledger membership remain required.")
+print("Exact-nine activation:8 paths;5 new roots/FIRSTs;5 full statements/53 arguments;10 retained modules/70 products;final105. Whole original273 custody, unchanged complete267 acceptance and existing nested239 FiveTwoG ledger membership remain required.")

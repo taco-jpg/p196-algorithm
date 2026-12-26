@@ -742,7 +742,10 @@ def authenticate_five_two(root, data, foundation, parent):
                       "Original239 preserved FiveTwoG products")
     require(full["status"] == "ALL_TWENTYNINE_FULL_IMPORTED_EXAMPLES_PASSED"
             and full["full_example_count"] == 29
-            and full["ledger_before"] == full["ledger_after"] == record(foundation["ledger_raw"]),
+            and full["ledger_before"] == full["ledger_after"]
+            and a.old_a._identity_pin(full["ledger_before"], "Original239 FiveTwoG ledger preservation")
+                == a.old_a._identity_pin(record(foundation["ledger_raw"]),
+                                         "Genuine original239 FiveTwoG raw ledger"),
             "Original239 full preservation or genuine ledger identity differs")
     before, after = full["all441_product_fingerprints_before"], full["all441_product_fingerprints_after"]
     require(len(before) == len(after) == 441 and set(before) == set(after),

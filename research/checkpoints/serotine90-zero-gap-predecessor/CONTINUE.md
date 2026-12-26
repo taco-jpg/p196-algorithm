@@ -1,3 +1,19 @@
+# CURRENT — checkpoint276, exact repaired same-five host ready
+
+P196 UNDECIDED. Accepted endpoint count remains242. Original273 failed before Lean; no fresh object, FIRST, or full audit was admitted.
+
+The complete selected original273 continuation is author96e7587af9bc74ed2d233872532b5eecf4525126 / peer05e3b261f1cbbb1d2d519bc235bc4f23d8f48e6c. Root actually reproduced peer285 with author646, exact receipt5951b95915c2ddcc3bc162bc69b880be34971952. All31 complete pairs, source/audit bodies, full53 interface,70 retained and105 final products remain fixed. The known historical2-key versus3-key identity mismatch is repaired only in8761b7459a2359a030798d0d3154e41edcfea74c. Narrow peer103 and remaining-schema56 were also exactly reproduced.
+
+The inactive host lives in exact-nine-five-source-native. NULL manifest7ab60a8c4c13f5bbf2143e647584223002835f73, core017abac6d4291497465d8db891ff9a53d5ca389f, bridgee6022eba6608a6160f6a96870b4bc3bb216651b5, workflow7a87894d9bbad3eb5ab54d17bf98a4660bd9c1bc. Only immediate actual clean-parent base_commit may be bound. Activation must be exactly the five canonical sources, registry, bound manifest and workflow. All five canonical sources and active workflow remain absent in this clean checkpoint. Hosted source/AST/import, exact activation and compiler observation precede intake. No local Python/Lean execution is claimed.
+
+Original273 sourceef611e2872c02e4f0a7676bc9c1a396a7e11adeb/run51982401479/job160721664950/attempt1 remains closed LOG1. Its exact archive17925770736 is UNACQUIRED and exclusively reserved for the repaired host:2323165684B/SHA8fa4b40cdc67a7ce0e6151d492cab932233dc42728c1166e0584730be2c21a5d. One current273 endpoint only. Original267 endpoint is SPENT at273. New collection preserves complete273 once with unchanged267 inside; no old provider acquisition, synthetic receipt, ledger key or failed273 product is permitted. All123 original files,33 fixed historical sources,118 omissions, historical compiler/download/failure observations and complete inner267/FiveTwoG authority must pass.
+
+Parallel source work is saved here. Combined first18 source has independent131/root exact with two explicit Std-only supplier openings corrected, all full13 interfaces unchanged. Mirror-forward author200/root exact retains full24/13 and same78→79 components. Mirror4 return has independent Root28/author200 exact. Source35 next-growing output generic8fa8/full11 and actual22264/full13 are saved; CG completes full packet. Mirror7 obstruction ba24e/e949 has full20/13 audits, complete23-node source map and actual79→80 retention; Strip reviews. Both new actual sources remain uncompiled. Source35 global final timeT+1 stays unchanged.
+
+Current STATE is authoritative; prior continuation below is retained as history. Check actual branch head and current run metadata before any action. Saving this checkpoint does not terminate research.
+
+## Preserved prior checkpoint274 continuation
+
 # Root179 checkpoint274 continuation
 
 P196 UNRESOLVED; scoped accepted242/latest267 unchanged. Original273 sourceef611e2872c02e4f0a7676bc9c1a396a7e11adeb/run51982401479/job160721664950 failed stage8 before any new Lean. The only whole log9493300b36ee228696f3af8e3027bc85c9d349c1 is saved; allocation SPENT. Original267 archive was acquired exactly once and is closed.
