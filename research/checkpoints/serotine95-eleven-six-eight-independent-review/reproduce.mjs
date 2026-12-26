@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url)),text=n=>fs.readFileSync(path.join(root,n),"utf8"),json=n=>JSON.parse(text(n));
+const utils=text("evidence_utilities.js");
+const U=new Function(utils+"\nreturn makeEvidenceUtilities;")()(),G=new Function(utils+"\nreturn defsGitBlob;")();
+const review=new Function(text("review_source.js")+";return reviewElevenSixEight;")()(json("REVIEW_INPUTS.json"),U,G);
+const contract=new Function(text("review_contract.js")+";return checkElevenSourceReportContract;")()(review,json("REVIEW_INPUTS.json").api);
+const got={...review,report_contract_checks:contract};
+if(JSON.stringify(got)!==JSON.stringify(json("COMBINED_REVIEW.json")))throw Error("Report differs");
+if(review.checks_failed||contract.some(x=>!x.pass))throw Error("Source review blocked");
+console.log(JSON.stringify({source_checks:review.checks_passed,contract_checks:contract.length,failures:0,scalar_or_lean_executions:0},null,2));
