@@ -1,5 +1,6 @@
 import P196.Direct196Nongrowth.OneLowTwoBackSevenNineTenReturn
-import P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFourteenAdvance
+import P196.Direct196Nongrowth.OneLowTwoBackFourteenPhysicalCore
+import P196.Direct196Nongrowth.ElevenFiveFourSeventeenNineFollowing
 
 /-! Existing110/101 continuation after the SAME strict U15 point.
 The historical selected certificate is weakened only to its actually used data.
@@ -17,7 +18,7 @@ open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFirstExit
 open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneOneOneFourteen
 open P196.Direct196Nongrowth.ElevenFiveFourMirroredZeroOneOneComplete
 open P196.Direct196Nongrowth.ElevenFiveFourMirroredOneLowTerminalRows
-open P196.Direct196Nongrowth.ElevenFiveFourMirroredPairedFourteenAdvance
+open P196.Direct196Nongrowth.OneLowTwoBackFourteenPhysicalCore
 set_option autoImplicit false
 set_option Elab.async false
 set_option maxRecDepth 100000
@@ -255,7 +256,7 @@ theorem physical_seven_fifteen_following
   have hQNextE : q+1<E := hRoom
   have hQStart : start≤q := Nat.le_trans hStart (Nat.le_succ s)
   have hCover := selected_prefix_cover Q start q selected hQStart hQLe hExit hPrefix
-  have hFull := ElevenFiveFourMirroredPairedFourteenAdvance.physical_mirrored_fourteen_e_only_rows
+  have hFull := OneLowTwoBackFourteenPhysicalCore.physical_mirrored_fourteen_e_only_rows
     e u E L s he hu hEL heg heu hU0 hT0 hR0 hRoom hEPrevious hELow
     hUL hUB hTL hTB hRL hRB hCover
   have hRows := hFull.2.2.2.1
