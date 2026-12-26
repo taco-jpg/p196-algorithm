@@ -1,0 +1,59 @@
+name: P196 exact original A6 member recovery
+on:
+  push:
+    branches: [research/2fda-legacy-a6-original-recovery01]
+    paths:
+      - .github/workflows/2fda-legacy-a6-original-recovery01.yml
+      - research/ci/2fda_legacy_a6_original_recovery01/**
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-legacy-a6-original-recovery01-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  recover_original_members:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Require first original recovery invocation and exact source bytes
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF_NAME" = research/2fda-legacy-a6-original-recovery01
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 - <<'PY'
+          import hashlib
+          from pathlib import Path
+          root=Path("research/ci/2fda_legacy_a6_original_recovery01")
+          expected={
+              "config.json": "976333c31e675e8c23ca0adf8293b0b61676999aff0f06dec332a781c8042237",
+              "recover_original_a6.py": "c0e8883ac164e9a2ad450ba1a344fea3cd90f5f4de6d850c2605bca8f877abe6",
+          }
+          for name,digest in expected.items():
+              assert hashlib.sha256((root/name).read_bytes()).hexdigest()==digest,name
+          PY
+      - name: Recover bounded exact original archive members
+        timeout-minutes: 8
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B research/ci/2fda_legacy_a6_original_recovery01/recover_original_a6.py \
+            --config research/ci/2fda_legacy_a6_original_recovery01/config.json \
+            --output reports/research/TwoFdaLegacyA6Recovery01
+      - name: Publish only the owned recovery evidence
+        if: always()
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$GITHUB_REF_NAME" = research/2fda-legacy-a6-original-recovery01
+          test -d reports/research/TwoFdaLegacyA6Recovery01 || exit 0
+          git add -- reports/research/TwoFdaLegacyA6Recovery01
+          git diff --cached --quiet && exit 0
+          git fetch --no-tags origin "$GITHUB_REF_NAME"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Preserve exact original A6 members and data recovery receipt"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
