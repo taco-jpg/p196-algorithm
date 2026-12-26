@@ -1,0 +1,846 @@
+{
+  "schema": "p196.independent-source-review.v1",
+  "status": "PASS_SOURCE_API_FINITE_BRANCH_REVIEW_NATIVE_PENDING",
+  "repository": "taco-jpg/p196-algorithm",
+  "reviewer": "Serotine R94 boundary_physical",
+  "author_under_review": "R94 root",
+  "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c110-P1-crossed-Nine-independent46.json",
+  "p196": "UNDECIDED",
+  "scope": {
+    "module": "P196.Direct196Overflow.AZeroJ4P1CrossedNine",
+    "public_endpoints": 1,
+    "explicit_arguments": 7,
+    "selected_cases": 5,
+    "numeric_selected_row_checks": 20,
+    "no_native_or_ref_action": true
+  },
+  "source": {
+    "blob": "77bedfea73b7d4b82f8df3b7bd68273517e3ce4a",
+    "bytes": 10687,
+    "sha256": "57c449d71a5617cf16d49bdd6cc163b9ebe3898badc90e19d2863740d4bbf552",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c110-AZeroJ4P1CrossedNine.lean.txt",
+    "complete_source": "import Lean\nimport P196.Direct196Overflow.AZeroJ4P1ReflectedEntry\nimport P196.Direct196Overflow.AZeroUpperBalanceConservation\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nComplete mixed-cut H9 successor classification. All five raw upper\nvectors and next carry pairs are retained. Original conservation terms\nare applied directly; no physical realizability conclusion is asserted.\n-/\nnamespace Direct196Overflow.AZeroJ4P1CrossedNine\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4ZeroFZeroFollower\nopen Direct196Overflow.AZeroJ4P1ReflectedEntry\nopen Direct196Overflow.AZeroUpperBalanceConservation\nset_option autoImplicit false\nset_option Elab.async false\n\ndef CrossedNineCase (t : Nat → State) (a : Nat → Nat)\n    (l k j i B llo lhi klo khi jlo jhi ilo ihi : Nat) : Prop :=\n  a 2=l ∧ a 3=k ∧ a 4=j ∧ a 5=i ∧ ZBalance (t 1) B ∧\n    ZNG (t 2) llo lhi ∧ ZNG (t 3) klo khi ∧\n    ZNG (t 4) jlo jhi ∧ ZNG (t 5) ilo ihi\n\ndef CrossedNineSuccessors (t : Nat → State) (a : Nat → Nat) : Prop :=\n  CrossedNineCase t a 9 9 9 9 8 1 0 0 1 0 1 1 0 ∨\n  CrossedNineCase t a 4 9 9 9 3 0 0 0 1 0 1 1 0 ∨\n  CrossedNineCase t a 6 14 9 9 5 0 1 1 1 0 1 1 0 ∨\n  CrossedNineCase t a 8 17 14 9 7 0 0 1 0 1 1 1 0 ∨\n  CrossedNineCase t a 7 16 12 4 6 0 1 1 0 1 0 0 0\n\nprivate theorem prior_nongrowing_conservation\n    (s t : State) (x y : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hg : s.overflow=0) :\n    2*x+s.low+t.high=y+10*(t.low+s.high) := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroUpperBalanceConservation\n        `Direct196Overflow.AZeroUpperBalanceConservation.nongrowing_emit_conservation\n      let args ← #[`s, `t, `x, `y, `ht, `he, `hg].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n\nprivate theorem nongrowing_equations\n    (s t : State) (x y lo hi : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hc : ZNG s lo hi) :\n    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧\n      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by\n  have low : t.low=(x+s.low)/10 :=\n    congrArg State.low ht.2.2.2.2\n  have law := prior_nongrowing_conservation s t x y ht he hc.1\n  refine ⟨ht.1,ht.2.2.1,ht.2.2.2.1.trans hc.2.2,?_,?_⟩\n  · simpa only [hc.2.1] using low\n  · simpa only [hc.2.1,hc.2.2] using law\n\nprivate theorem p_one_balance_from_output\n    (s t : State) (x y B : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hp : ZBalance s 1) (hy : y=B+1) (hB : B≤8) :\n    ZBalance t B ∧ t.low=s.high ∧ x+1=y+9*s.high := by\n  have low : t.low=(x+s.low)/10 :=\n    congrArg State.low ht.2.2.2.2\n  have lowBound : t.low≤1 := by\n    have inputBound := ht.1\n    have currentLow := hp.2.1\n    omega\n  have highBound := ht.2.2.1\n  have delay := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2\n  change t.delay.toNat=\n    (if s.overflow=0 then (-1 : Int)\n     else Int.ofNat ((x+t.high)%10)).toNat at delay\n  rw [hp.1] at delay\n  change t.delay.toNat=(x+t.high)%10 at delay\n  have delayBound : t.delay.toNat≤9 := by\n    have cap := Nat.mod_lt (x+t.high) (show 0<10 by decide)\n    omega\n  have shifted : ShiftedBalance s=2 := by\n    unfold ShiftedBalance\n    have balance := hp.2.2.2\n    omega\n  have conserved := growing_column_shifted_balance s t x y ht he hp.1\n  rw [shifted] at conserved\n  unfold ShiftedBalance at conserved\n  have currentHigh := hp.2.2.1\n  have lowMatches : t.low=s.high := by omega\n  have nextBalance : t.delay.toNat+t.low=B+t.high := by omega\n  have nextProfile : ZBalance t B :=\n    ⟨(congrArg State.overflow ht.2.2.2.2).trans hp.1,\n      lowBound,highBound,nextBalance⟩\n  have emitted : (x+s.low)%10+s.delay.toNat=y := by\n    simpa only [emit,hp.1,Nat.one_ne_zero,if_false] using he\n  have column := Nat.mod_add_div (x+s.low) 10\n  rw [← low] at column\n  have currentBalance := hp.2.2.2\n  have input : x+1=y+9*s.high := by omega\n  exact ⟨nextProfile,lowMatches,input⟩\n\nprivate theorem next_cut\n    (s t : State) (x lo hi : Nat)\n    (ht : Transition s x t) (hg : s.overflow=0)\n    (hl : t.low=lo) (hh : t.high=hi) : ZNG t lo hi :=\n  ⟨(congrArg State.overflow ht.2.2.2.2).trans hg,hl,hh⟩\n\ntheorem crossed_nine_upper_successors\n    (s t : Nat → State) (a : Nat → Nat)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))\n    (hcross : P1CrossedUpper s) (h9 : a 6=9) :\n    P1CrossedUpper s ∧ CrossedNineSuccessors t a ∧\n      (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high := by\n  refine ⟨hcross,?_⟩\n  have hp := hcross.1\n  have lCut : ZNG (s 2) 1 0 :=\n    ⟨congrArg State.overflow hcross.2.1,\n      congrArg State.low hcross.2.1,congrArg State.high hcross.2.1⟩\n  have kCut : ZNG (s 3) 0 1 :=\n    ⟨congrArg State.overflow hcross.2.2.1,\n      congrArg State.low hcross.2.2.1,congrArg State.high hcross.2.2.1⟩\n  have jCut : ZNG (s 4) 0 1 :=\n    ⟨congrArg State.overflow hcross.2.2.2.1,\n      congrArg State.low hcross.2.2.2.1,congrArg State.high hcross.2.2.2.1⟩\n  have iCut : ZNG (s 5) 1 0 :=\n    ⟨congrArg State.overflow hcross.2.2.2.2.1,\n      congrArg State.low hcross.2.2.2.2.1,\n      congrArg State.high hcross.2.2.2.2.1⟩\n  have pack : ∀ (l k j i B llo lhi klo khi jlo jhi ilo ihi : Nat),\n      (a 2=l ∧ (t 2).low=llo ∧ (t 2).high=lhi) →\n      (a 3=k ∧ (t 3).low=klo ∧ (t 3).high=khi) →\n      (a 4=j ∧ (t 4).low=jlo ∧ (t 4).high=jhi) →\n      (a 5=i ∧ (t 5).low=ilo ∧ (t 5).high=ihi) →\n      l=B+1 → B≤8 →\n      CrossedNineCase t a l k j i B llo lhi klo khi jlo jhi ilo ihi ∧\n        (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high := by\n    intro l k j i B llo lhi klo khi jlo jhi ilo ihi lv kv jv iv hB hcap\n    have pg := p_one_balance_from_output\n      (s 1) (t 1) (a 1) (a 2) B\n      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))\n      hp (lv.1.trans hB) hcap\n    have lc := next_cut (s 2) (t 2) (a 2) llo lhi\n      (ht 2 (by decide) (by decide)) lCut.1 lv.2.1 lv.2.2\n    have kc := next_cut (s 3) (t 3) (a 3) klo khi\n      (ht 3 (by decide) (by decide)) kCut.1 kv.2.1 kv.2.2\n    have jc := next_cut (s 4) (t 4) (a 4) jlo jhi\n      (ht 4 (by decide) (by decide)) jCut.1 jv.2.1 jv.2.2\n    have ic := next_cut (s 5) (t 5) (a 5) ilo ihi\n      (ht 5 (by decide) (by decide)) iCut.1 iv.2.1 iv.2.2\n    exact ⟨⟨lv.1,kv.1,jv.1,iv.1,pg.1,lc,kc,jc,ic⟩,pg.2⟩\n  have iValues :\n      (a 5=9 ∧ (t 5).low=1 ∧ (t 5).high=0) ∨\n      (a 5=4 ∧ (t 5).low=0 ∧ (t 5).high=0) := by\n    obtain ⟨iq,ib,iquot,ilow,ilaw⟩ := nongrowing_equations\n      (s 5) (t 5) (a 5) (a 6) 1 0\n      (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) iCut\n    omega\n  rcases iValues with i9 | i4\n  · have jValues :\n        (a 4=9 ∧ (t 4).low=0 ∧ (t 4).high=1) ∨\n        (a 4=14 ∧ (t 4).low=1 ∧ (t 4).high=1) := by\n      obtain ⟨jq,jb,jquot,jlow,jlaw⟩ := nongrowing_equations\n        (s 4) (t 4) (a 4) (a 5) 0 1\n        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jCut\n      have output := i9.1\n      omega\n    rcases jValues with j9 | j14\n    · have kValues :\n          (a 3=9 ∧ (t 3).low=0 ∧ (t 3).high=1) ∨\n          (a 3=14 ∧ (t 3).low=1 ∧ (t 3).high=1) := by\n        obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations\n          (s 3) (t 3) (a 3) (a 4) 0 1\n          (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut\n        have output := j9.1\n        omega\n      rcases kValues with k9 | k14\n      · have lValues :\n            (a 2=9 ∧ (t 2).low=1 ∧ (t 2).high=0) ∨\n            (a 2=4 ∧ (t 2).low=0 ∧ (t 2).high=0) := by\n          obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations\n            (s 2) (t 2) (a 2) (a 3) 1 0\n            (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut\n          have output := k9.1\n          omega\n        rcases lValues with l9 | l4\n        · have result := pack 9 9 9 9 8 1 0 0 1 0 1 1 0\n            l9 k9 j9 i9 (by decide) (by decide)\n          exact ⟨Or.inl result.1,result.2⟩\n        · have result := pack 4 9 9 9 3 0 0 0 1 0 1 1 0\n            l4 k9 j9 i9 (by decide) (by decide)\n          exact ⟨Or.inr (Or.inl result.1),result.2⟩\n      · have lValues : a 2=6 ∧ (t 2).low=0 ∧ (t 2).high=1 := by\n          obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations\n            (s 2) (t 2) (a 2) (a 3) 1 0\n            (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut\n          have output := k14.1\n          omega\n        have result := pack 6 14 9 9 5 0 1 1 1 0 1 1 0\n          lValues k14 j9 i9 (by decide) (by decide)\n        exact ⟨Or.inr (Or.inr (Or.inl result.1)),result.2⟩\n    · have kValues : a 3=17 ∧ (t 3).low=1 ∧ (t 3).high=0 := by\n        obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations\n          (s 3) (t 3) (a 3) (a 4) 0 1\n          (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut\n        have output := j14.1\n        omega\n      have lValues : a 2=8 ∧ (t 2).low=0 ∧ (t 2).high=0 := by\n        obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations\n          (s 2) (t 2) (a 2) (a 3) 1 0\n          (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut\n        have output := kValues.1\n        omega\n      have result := pack 8 17 14 9 7 0 0 1 0 1 1 1 0\n        lValues kValues j14 i9 (by decide) (by decide)\n      exact ⟨Or.inr (Or.inr (Or.inr (Or.inl result.1))),result.2⟩\n  · have jValues : a 4=12 ∧ (t 4).low=1 ∧ (t 4).high=0 := by\n      obtain ⟨jq,jb,jquot,jlow,jlaw⟩ := nongrowing_equations\n        (s 4) (t 4) (a 4) (a 5) 0 1\n        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jCut\n      have output := i4.1\n      omega\n    have kValues : a 3=16 ∧ (t 3).low=1 ∧ (t 3).high=0 := by\n      obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations\n        (s 3) (t 3) (a 3) (a 4) 0 1\n        (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut\n      have output := jValues.1\n      omega\n    have lValues : a 2=7 ∧ (t 2).low=0 ∧ (t 2).high=1 := by\n      obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations\n        (s 2) (t 2) (a 2) (a 3) 1 0\n        (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut\n      have output := kValues.1\n      omega\n    have result := pack 7 16 12 4 6 0 1 1 0 1 0 0 0\n      lValues kValues jValues i4 (by decide) (by decide)\n    exact ⟨Or.inr (Or.inr (Or.inr (Or.inr result.1))),result.2⟩\n\nend Direct196Overflow.AZeroJ4P1CrossedNine\n"
+  },
+  "audit": {
+    "blob": "5e120ed36b05778c4f1334bef6b5964d2eccfcdf",
+    "bytes": 785,
+    "sha256": "513e53f8a273fca5380ff6f456a23ae2bc3c61cd50ebd8f8f2638cfa79a7dd72",
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c110-AZeroJ4P1CrossedNine-full7.lean.txt",
+    "complete_audit": "import P196.Direct196Overflow.AZeroJ4P1CrossedNine\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4P1ReflectedEntry\nopen Direct196Overflow.AZeroJ4P1CrossedNine\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (s t : Nat → State) (a : Nat → Nat)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))\n    (hcross : P1CrossedUpper s) (h9 : a 6=9) :\n    P1CrossedUpper s ∧ CrossedNineSuccessors t a ∧\n      (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high :=\n  Direct196Overflow.AZeroJ4P1CrossedNine.crossed_nine_upper_successors s t a ht he hcross h9\n\n#print axioms Direct196Overflow.AZeroJ4P1CrossedNine.crossed_nine_upper_successors\n"
+  },
+  "complete_public_binding": {
+    "endpoint": "Direct196Overflow.AZeroJ4P1CrossedNine.crossed_nine_upper_successors",
+    "source_header": "theorem crossed_nine_upper_successors\n    (s t : Nat → State) (a : Nat → Nat)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))\n    (hcross : P1CrossedUpper s) (h9 : a 6=9) :\n    P1CrossedUpper s ∧ CrossedNineSuccessors t a ∧\n      (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high",
+    "audit_header": "example\n    (s t : Nat → State) (a : Nat → Nat)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))\n    (hcross : P1CrossedUpper s) (h9 : a 6=9) :\n    P1CrossedUpper s ∧ CrossedNineSuccessors t a ∧\n      (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high",
+    "ordered_arguments": [
+      "s",
+      "t",
+      "a",
+      "ht",
+      "he",
+      "hcross",
+      "h9"
+    ],
+    "argument_count": 7
+  },
+  "accepted_conservation_provider": {
+    "source": {
+      "blob": "c1da9c4bc9687d2a5bf875d067f3ce0dec7f186f",
+      "bytes": 7320,
+      "sha256": "4df0c1c759bd608eec05d4fdd5fcd17b258b3183c54283743d8de8c1ba69b153"
+    },
+    "complete_source": "import P196.Direct196Overflow.AZeroFullColumns\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nExact P/L/K/J/I conservation on the SAME column, including input9 and\nbare growing states. ShiftedBalance is balance plus one; current and next\nhigh-bit bounds justify its natural subtraction without a balance-range\nhypothesis. The nongrowing scalar proof is copied byte-for-byte from the\nreviewed NineFullWidthCarryReset helper. No exit is selected here.\n-/\nnamespace Direct196Overflow.AZeroUpperBalanceConservation\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nset_option autoImplicit false\nset_option Elab.async false\n\ndef ShiftedBalance (s : State) : Nat :=\n  s.delay.toNat+s.low+1-s.high\n\ndef FourLow (s : Nat → State) : Nat :=\n  8*(s 2).low+4*(s 3).low+2*(s 4).low+(s 5).low\n\ndef FourHigh (s : Nat → State) : Nat :=\n  8*(s 2).high+4*(s 3).high+2*(s 4).high+(s 5).high\n\ndef UpperColumnConservation (s t : Nat → State) (a : Nat → Nat) : Prop :=\n  16*(ShiftedBalance (s 1)+ShiftedBalance (t 1))+\n      176*(s 1).high+FourLow s+FourHigh t =\n    a 6+10*(FourLow t+FourHigh s)+32+176*(t 1).low\n\nprivate theorem nongrowing_emit_conservation\n    (s t : State) (x y : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hg : s.overflow=0) :\n    2*x+s.low+t.high=y+10*(t.low+s.high) := by\n  have hem : (x+s.low)%10+(x+t.high)%10=y := by\n    simpa only [emit,hg,if_true] using he\n  have low : t.low=(x+s.low)/10 :=\n    congrArg State.low ht.2.2.2.2\n  have high : (x+t.high)/10=s.high := ht.2.2.2.1\n  have leftMod := Nat.mod_add_div (x+s.low) 10\n  have rightMod := Nat.mod_add_div (x+t.high) 10\n  rw [← low] at leftMod\n  rw [high] at rightMod\n  omega\n\n/-- An unrestricted growing step, including both unequal-carry input9\ncorners. The shifted balance of bare grow/low0/high1/delay0 is zero. -/\ntheorem growing_column_shifted_balance\n    (s t : State) (x y : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hg : s.overflow=1) :\n    y+2+11*t.low=ShiftedBalance s+ShiftedBalance t+11*s.high := by\n  have inputBound := ht.1\n  have nextHigh := ht.2.2.1\n  have quotient := ht.2.2.2.1\n  have high : s.high ≤ 1 := by omega\n  have hem : (x+s.low)%10+s.delay.toNat=y := by\n    simpa only [emit,hg,Nat.one_ne_zero,if_false] using he\n  have low : t.low=(x+s.low)/10 :=\n    congrArg State.low ht.2.2.2.2\n  have delay : t.delay.toNat=(x+t.high)%10 := by\n    simpa [nextState,hg] using\n      congrArg (fun u : State => u.delay.toNat) ht.2.2.2.2\n  have current : ShiftedBalance s+s.high=s.delay.toNat+s.low+1 := by\n    unfold ShiftedBalance\n    omega\n  have following : ShiftedBalance t+t.high=t.delay.toNat+t.low+1 := by\n    unfold ShiftedBalance\n    omega\n  have lowColumn := Nat.mod_add_div (x+s.low) 10\n  have highColumn := Nat.mod_add_div (x+t.high) 10\n  rw [← low] at lowColumn\n  rw [quotient,← delay] at highColumn\n  omega\n\n/-- Four original nongrowing rows retain every carry-boundary case. -/\ntheorem four_nongrowing_column_conservation\n    (s t : Nat → State) (a : Nat → Nat)\n    (ht : ∀ r, 2≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 2≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))\n    (hng : ∀ r, 2≤r → r<6 → (s r).overflow=0) :\n    16*a 2+FourLow s+FourHigh t=\n      a 6+10*(FourLow t+FourHigh s) := by\n  have lrow := nongrowing_emit_conservation (s 2) (t 2) (a 2) (a 3)\n    (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide))\n    (hng 2 (by decide) (by decide))\n  have krow := nongrowing_emit_conservation (s 3) (t 3) (a 3) (a 4)\n    (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide))\n    (hng 3 (by decide) (by decide))\n  have jrow := nongrowing_emit_conservation (s 4) (t 4) (a 4) (a 5)\n    (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide))\n    (hng 4 (by decide) (by decide))\n  have irow := nongrowing_emit_conservation (s 5) (t 5) (a 5) (a 6)\n    (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide))\n    (hng 5 (by decide) (by decide))\n  simp only [FourLow,FourHigh]\n  omega\n\n/-- Couple growing P to the four original upper rows through H input.\nNo prescribed input, P balance, low/high link or H state is required. -/\ntheorem upper_growing_column_conservation\n    (s t : Nat → State) (a : Nat → Nat)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))\n    (hpg : (s 1).overflow=1)\n    (hng : ∀ r, 2≤r → r<6 → (s r).overflow=0) :\n    UpperColumnConservation s t a := by\n  have p := growing_column_shifted_balance (s 1) (t 1) (a 1) (a 2)\n    (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide)) hpg\n  have upper := four_nongrowing_column_conservation s t a\n    (by intro r lower bound; exact ht r (by omega) bound)\n    (by intro r lower bound; exact he r (by omega) bound) hng\n  unfold UpperColumnConservation\n  omega\n\n/-- The identity uses the five SAME physical source transitions and maps.\nOnly current source fits are needed; there is no transition at H. -/\ntheorem actual_upper_growing_column_conservation\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ r, 1≤r → r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, 1≤r → r<6 → ∀ i, i<W r →\n      nextColumns (q r) (W r) i=q (r+1) i)\n    (hfit : ∀ r, 1≤r → r<6 → j<W r)\n    (hpg : (actualState (W 1) (q 1) j).overflow=1)\n    (hng : ∀ r, 2≤r → r<6 →\n      (actualState (W r) (q r) j).overflow=0) :\n    UpperColumnConservation\n      (fun r => actualState (W r) (q r) j)\n      (fun r => actualState (W r) (q r) (j+1))\n      (fun r => q r j) := by\n  apply upper_growing_column_conservation\n    (fun r => actualState (W r) (q r) j)\n    (fun r => actualState (W r) (q r) (j+1))\n    (fun r => q r j)\n  · intro r lower upper\n    exact actual_transition_full (W r) (q r) (ha r lower upper) j\n      (hfit r lower upper)\n  · intro r lower upper\n    exact (actual_emit_full (W r) (q r) (ha r lower upper) j\n      (hfit r lower upper)).trans (hcols r lower upper j (hfit r lower upper))\n  · exact hpg\n  · exact hng\n\n/-- Transport on a supplied interval without choosing a new exit or\nstrengthening an endpoint fit into an ordinary endpoint transition. -/\ntheorem actual_upper_growing_interval_conservation\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j k : Nat)\n    (ha : ∀ r, 1≤r → r<6 → Admissible (W r) (q r))\n    (hcols : ∀ r, 1≤r → r<6 → ∀ i, i<W r →\n      nextColumns (q r) (W r) i=q (r+1) i)\n    (hfit : ∀ r, 1≤r → r<6 → k≤W r)\n    (hpg : (actualState (W 1) (q 1) j).overflow=1)\n    (hng : ∀ r, 2≤r → r<6 →\n      (actualState (W r) (q r) j).overflow=0) :\n    ∀ i, j≤i → i<k → UpperColumnConservation\n      (fun r => actualState (W r) (q r) i)\n      (fun r => actualState (W r) (q r) (i+1))\n      (fun r => q r i) := by\n  intro i _lower upper\n  exact actual_upper_growing_column_conservation W q i ha hcols\n    (by intro r lower bound; exact Nat.lt_of_lt_of_le upper (hfit r lower bound))\n    hpg hng\n\n#print axioms growing_column_shifted_balance\n#print axioms four_nongrowing_column_conservation\n#print axioms upper_growing_column_conservation\n#print axioms actual_upper_growing_column_conservation\n#print axioms actual_upper_growing_interval_conservation\nend Direct196Overflow.AZeroUpperBalanceConservation\n",
+    "exact_private_header": "private theorem nongrowing_emit_conservation\n    (s t : State) (x y : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hg : s.overflow=0) :\n    2*x+s.low+t.high=y+10*(t.low+s.high)",
+    "exact_public_growing_header": "theorem growing_column_shifted_balance\n    (s t : State) (x y : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hg : s.overflow=1) :\n    y+2+11*t.low=ShiftedBalance s+ShiftedBalance t+11*s.high",
+    "status": "ORIGINAL_NATIVE_ACCEPTED_REUSE_ONLY",
+    "acceptance": "727e9c49a9bd4621572b7815f3ad31be3799575b",
+    "evidence": "5bdf92f45c414c3337216ab8caef4a864302c342",
+    "new_execution": false
+  },
+  "exact_reused_alias": {
+    "complete_alias": "private theorem prior_nongrowing_conservation\n    (s t : State) (x y : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hg : s.overflow=0) :\n    2*x+s.low+t.high=y+10*(t.low+s.high) := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroUpperBalanceConservation\n        `Direct196Overflow.AZeroUpperBalanceConservation.nongrowing_emit_conservation\n      let args ← #[`s, `t, `x, `y, `ht, `he, `hg].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n\n",
+    "complete_adapter": "private theorem nongrowing_equations\n    (s t : State) (x y lo hi : Nat)\n    (ht : Transition s x t) (he : emit s x t.high=y)\n    (hc : ZNG s lo hi) :\n    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧\n      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by\n  have low : t.low=(x+s.low)/10 :=\n    congrArg State.low ht.2.2.2.2\n  have law := prior_nongrowing_conservation s t x y ht he hc.1\n  refine ⟨ht.1,ht.2.2.1,ht.2.2.2.1.trans hc.2.2,?_,?_⟩\n  · simpa only [hc.2.1] using low\n  · simpa only [hc.2.1,hc.2.2] using law\n\n",
+    "literal_to_H16_packet": true,
+    "H16_contract": {
+      "bytes": 127524,
+      "sha256": "9c6d4c5c9deaefbead3cbc35d27a3e8e68741ea207a33e8aa08768f9941ad556",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c109-P1-crossed-Sixteen-obstruction.json",
+      "blob": "b15fdbfc2a12b86119ee20b9619280dff7214291"
+    },
+    "H16_peer76": {
+      "blob": "58fb36298b7e929a31f9a229b379650ed87271ec",
+      "bytes": 86625,
+      "sha256": "4f52d4caf3150de61afad569e0c5654bc9fe37839595bbc2e4ee66cd44f4bc16"
+    },
+    "seven_explicit_arguments": [
+      "s",
+      "t",
+      "x",
+      "y",
+      "ht",
+      "he",
+      "hg"
+    ],
+    "checked_assignment_mechanism": "Lean.Elab.Tactic.closeMainGoalUsing with Lean.mkPrivateNameCore; no numeric private-name syntax or new proof assumption."
+  },
+  "selected_crossed_profile_provider": {
+    "source": {
+      "bytes": 12828,
+      "sha256": "7ad82ebf45209cb3244e4bd29b604ca68df7c67d3f88fbb6b1d0f01a6246f3a8",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c107-AZeroJ4P1ReflectedEntry-normalized-R1.lean.txt",
+      "blob": "15d4e1eb8c6514bcc353bc4244bcb2f3f4988dfa"
+    },
+    "complete_source": "import P196.Direct196Overflow.AZeroJ4UpperReflection\nimport P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\nimport P196.Direct196Overflow.AZeroJ4UpperPrefixEntryRoom\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe current P1 NineH column reflects to P1 with the opposite four\nnongrowing carry pairs. The exact score reflection is reused.\nWhen the retained first exit is not immediate, the same reflected\nposition also has the complete lowerZero profile.\n-/\nnamespace Direct196Overflow.AZeroJ4P1ReflectedEntry\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4ElevenAPOneContinuation\nopen Direct196Overflow.AZeroJ4ZeroFZeroFollower\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4FirstSixteenUpper\nopen Direct196Overflow.AZeroJ4UpperReflection\nopen Direct196Overflow.AZeroJ4UpperPrefixEntryRoom\nset_option autoImplicit false\nset_option Elab.async false\n\ndef P1CrossedUpper (s : Nat → State) : Prop :=\n  ZBalance (s 1) 1 ∧\n  s 2=⟨0,1,0,-1,true⟩ ∧ s 3=⟨0,0,1,-1,true⟩ ∧\n  s 4=⟨0,0,1,-1,true⟩ ∧ s 5=⟨0,1,0,-1,true⟩ ∧\n  upperScore s=20+55*(s 1).high ∧ upperScore s%11=9\n\ndef P1ReflectedEntry\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat) : Prop :=\n  let u := W 1-j+1\n  (∀ a, 1≤a → a<11 → u<W a) ∧\n  P1CrossedUpper (fun a => actualState (W a) (q a) u) ∧\n  ZeroFLowerProfile (fun a => actualState (W a) (q a) u) ∧\n  actualState (W 6) (q 6) u=⟨1,1,1,0,true⟩ ∧\n  actualState (W 7) (q 7) u=⟨0,0,0,-1,true⟩ ∧\n  actualState (W 8) (q 8) u=⟨1,0,0,0,true⟩ ∧\n  actualState (W 9) (q 9) u=⟨0,0,0,-1,true⟩ ∧\n  actualState (W 1) (q 1) u=\n    ⟨1,(actualState (W 1) (q 1) (j-1)).high,\n      (actualState (W 1) (q 1) (j-1)).low,\n      Int.ofNat (output (q 1) (j-1)),true⟩\n\ndef P1ReflectedEntryFacts\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat) : Prop :=\n  (q 6 (j+1)=16 ∨\n    (q 6 (j+1)=9 ∧ P1ReflectedEntry W q j)) ∧\n  2*j≠W 1 ∧\n  (∀ c, W 1=2*c → c<j+1 →\n    q 6 (j+1)=16 ∨\n      (q 6 (j+1)=9 ∧ W 1-j+1<j+1 ∧ P1ReflectedEntry W q j))\n\ntheorem physical_p_one_nine_h_reflected_upper\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (haP : Admissible (W 1) (q 1))\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ a, 2≤a → a<6 → W a=W 6)\n    (within : j≤W 1)\n    (hprofile : POneNineHProfile\n      (fun a => actualState (W a) (q a) j)) :\n    POneNineHProfile (fun a => actualState (W a) (q a) j) ∧\n    P1CrossedUpper (fun a => actualState (W a) (q a) (W 1-j+1)) := by\n  refine ⟨hprofile,?_⟩\n  let s := fun v a => actualState (W a) (q a) v\n  let u := W 1-j+1\n  have original := p_one_nine_h_upper_score (s j) hprofile\n  obtain ⟨hp,hl,hk,hJ,hi,hH,_hG,_hF,_hE⟩ := hprofile\n  have hP : carry (q 1) (W 1)=1 := hp.1\n  have positive : 0<j := by\n    by_cases atZero : j=0\n    · have low : carry (q 6) j=1 := hH.2.1\n      rw [atZero] at low\n      change (0 : Nat)=1 at low\n      omega\n    · omega\n  have reflected := physical_upper_reflected_score W q j\n    haP hgap hsame hP positive within\n  change upperScore (s j)%11=upperScore (s u)%11 at reflected\n  have residue : upperScore (s u)%11=9 := by\n    rw [← reflected]\n    exact original.2.2\n  have mirror : ∀ a, 2≤a → a<6 → ∀ lo hi,\n      POneNongrowthCut (s j a) lo hi →\n      s u a=⟨0,hi,lo,-1,true⟩ := by\n    intro a ha h6 lo hi cut\n    obtain ⟨grow,low,high⟩ := cut\n    have width := hsame a ha h6\n    have fit : j<W a := by omega\n    have index : W a-j=u := by\n      dsimp [u]\n      omega\n    have globalCarry : carry (q a) (W a)=0 := grow\n    have raw := actual_reflected_state (W a) (q a) j fit\n    simpa only [index,grow,low,high,globalCarry,if_true] using raw\n  have lState := mirror 2 (by decide) (by decide) 0 1 hl\n  have kState := mirror 3 (by decide) (by decide) 1 0 hk\n  have jState := mirror 4 (by decide) (by decide) 1 0 hJ\n  have iState := mirror 5 (by decide) (by decide) 0 1 hi\n  have mirrorWithin : u≤W 1 := by\n    dsimp [u]\n    omega\n  have mirrorPositive : 0<u := by\n    dsimp [u]\n    omega\n  have delayFit : W 1-u<W 1 := by omega\n  have lowBound : (s u 1).low≤1 :=\n    carry_bounded (q 1) (W 1) haP.2.2.1 u mirrorWithin\n  have highBound : (s u 1).high≤1 :=\n    carry_bounded (q 1) (W 1) haP.2.2.1 (W 1-u) (by omega)\n  have delay : (s u 1).delay.toNat=output (q 1) (W 1-u) := by\n    simp [s,actualState,hP,extended,delayFit]\n  have delayBound : (s u 1).delay.toNat≤9 := by\n    rw [delay]\n    exact output_bounded (q 1) (W 1-u)\n  have score : upperScore (s u)=\n      5*((s u 1).delay.toNat+(s u 1).low+10*(s u 1).high)+15 := by\n    simp only [upperScore,pCarryWeight,upperLow,upperHigh,\n      lState,kState,jState,iState] <;> omega\n  have balance : (s u 1).delay.toNat+(s u 1).low=1+(s u 1).high := by\n    omega\n  have target : ZBalance (s u 1) 1 :=\n    ⟨hP,lowBound,highBound,balance⟩\n  have exactScore : upperScore (s u)=20+55*(s u 1).high := by omega\n  exact ⟨target,lState,kState,jState,iState,exactScore,residue⟩\n\ntheorem physical_p_one_reflected_entry\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (j : Nat)\n    (ha : ∀ a, a<11 → Admissible (W a) (q a))\n    (hcols : ∀ a, a<10 → ∀ v, v<W (a+1) →\n      q (a+1) v=nextColumns (q a) (W a) v)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ a, 2≤a → a≤6 → W a=W 6)\n    (hG : W 7=W 6+1) (hF : W 8=W 7) (hE : W 9=W 7+1)\n    (hmin : ∀ a, 1≤a → a<11 → W 1≤W a)\n    (hprofile : POneNineHProfile\n      (fun a => actualState (W a) (q a) j))\n    (hnext : POneNextNine\n        (fun a => actualState (W a) (q a) j)\n        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨\n      POneNextTen\n        (fun a => actualState (W a) (q a) j)\n        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨\n      POneNextElevenZeroF\n        (fun a => actualState (W a) (q a) j)\n        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j))\n    (htracked : UpperTrackedFirstSixteen W q (j+1)) :\n    POneNineHProfile (fun a => actualState (W a) (q a) j) ∧\n    (POneNextNine\n        (fun a => actualState (W a) (q a) j)\n        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨\n      POneNextTen\n        (fun a => actualState (W a) (q a) j)\n        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j) ∨\n      POneNextElevenZeroF\n        (fun a => actualState (W a) (q a) j)\n        (fun a => actualState (W a) (q a) (j+1)) (fun a => q a j)) ∧\n    UpperTrackedFirstSixteen W q (j+1) ∧\n    P1ReflectedEntryFacts W q j := by\n  refine ⟨hprofile,hnext,htracked,?_⟩\n  obtain ⟨k,hik,hkP,_hkH,hzeroPrefix,hprofileK,hSixteen,\n    _htrack,hfit,_hnextFit⟩ := htracked\n  let s := fun v a => actualState (W a) (q a) v\n  let u := W 1-j+1\n  have sameUpper : ∀ a, 2≤a → a<6 → W a=W 6 := by\n    intro a ha' h6\n    exact hsame a ha' (by omega)\n  have upper := physical_p_one_nine_h_reflected_upper W q j\n    (ha 1 (by decide)) hgap sameUpper (by omega) hprofile\n  have crossed : P1CrossedUpper (s u) := upper.2\n  have htail : POneZeroFTail (s j) (s (j+1)) (fun a => q a j) := by\n    rcases hnext with nine | ten | eleven\n    · exact nine.2.2\n    · exact ten.2.2\n    · exact eleven.2.2\n  have hH : q 6 j=9 := htail.2.1\n  have notCentre : 2*j≠W 1 := by\n    intro centre\n    have index : u=j+1 := by\n      dsimp [u]\n      omega\n    have nextScore := p_one_next_upper_score_zero\n      (s j) (s (j+1)) (fun a => q a j) hnext\n    have reflectedResidue : upperScore (s (j+1))%11=9 := by\n      simpa only [index] using crossed.2.2.2.2.2.2\n    have zero : upperScore (s (j+1))%11=0 := nextScore.2\n    omega\n  have dichotomy : q 6 (j+1)=16 ∨\n      (q 6 (j+1)=9 ∧ P1ReflectedEntry W q j) := by\n    by_cases immediate : k=j+1\n    · exact Or.inl (by simpa only [immediate] using hSixteen.2.1)\n    · have firstData := hzeroPrefix (j+1) (Nat.le_refl _) (by omega)\n      refine Or.inr ⟨firstData.2.2.1,?_⟩\n      have residue : upperScore (s u)%11=9 := crossed.2.2.2.2.2.2\n      have hP : carry (q 1) (W 1)=1 := hprofile.1.1\n      have growth : ∀ v, UpperGrowth (s v) := by\n        intro v\n        exact ⟨hprofile.1.1,hprofile.2.1.1,hprofile.2.2.1.1,\n          hprofile.2.2.2.1.1,hprofile.2.2.2.2.1.1⟩\n      have positive : 0<j := by\n        by_cases atZero : j=0\n        · have low : carry (q 6) j=1 := hprofile.2.2.2.2.2.1.2.1\n          rw [atZero] at low\n          change (0 : Nat)=1 at low\n          omega\n        · omega\n      have weakFit : u≤W 1 := by\n        dsimp [u]\n        omega\n      have strictFit : u<W 1 := by\n        by_cases fit : u<W 1\n        · exact fit\n        · have atBoundary : u=W 1 := by omega\n          have boundary := physical_upper_boundary_score W q ha hcols hgap hsame\n            (growth (W 1))\n          have rAtBoundary : upperScore (s (W 1))%11=9 := by\n            simpa only [atBoundary] using residue\n          have lower := boundary.1\n          have upperBound := boundary.2.1\n          omega\n      have allFit : ∀ a, 1≤a → a<11 → u<W a := by\n        intro a ha' h11\n        exact Nat.lt_of_lt_of_le strictFit (hmin a ha' h11)\n      have pState : s u 1=\n          ⟨1,(s (j-1) 1).high,(s (j-1) 1).low,\n            Int.ofNat (output (q 1) (j-1)),true⟩ := by\n        have index : W 1-(j-1)=u := by\n          dsimp [u]\n          omega\n        have raw := actual_reflected_state (W 1) (q 1) (j-1) (by omega)\n        have grown : (s (j-1) 1).overflow=1 := hP\n        simpa only [index,grown,hP,Nat.one_ne_zero,if_false] using raw\n      have nextProfile : ZeroFLowerProfile (s (j+2)) := by\n        by_cases atExit : j+2=k\n        · simpa only [atExit] using hprofileK\n        · exact (hzeroPrefix (j+2) (by omega) (by omega)).1\n      have hState : s u 6=⟨1,1,1,0,true⟩ := by\n        obtain ⟨hGrow,hLow,hHigh,_hDelay⟩ := hprofile.2.2.2.2.2.1\n        have globalH : carry (q 6) (W 6)=1 := hGrow\n        have carryLow : carry (q 6) j=1 := hLow\n        have index : W 6-j=u := by\n          dsimp [u]\n          omega\n        have sourceFit : j<W 6 := by\n          have bound := hfit 6 (by decide) (by decide)\n          omega\n        have raw := actual_reflected_state (W 6) (q 6) j sourceFit\n        simpa only [index,hGrow,hLow,hHigh,globalH,Nat.one_ne_zero,if_false,\n          output,hH,carryLow,Nat.reduceAdd,Nat.reduceMod] using raw\n      have gState : s u 7=⟨0,0,0,-1,true⟩ := by\n        obtain ⟨gGrow,gLow,gHigh⟩ := firstData.1.2.1\n        have globalG : carry (q 7) (W 7)=0 := gGrow\n        have index : W 7-(j+1)=u := by\n          dsimp [u]\n          omega\n        have sourceFit : j+1<W 7 := by\n          have bound := hfit 7 (by decide) (by decide)\n          omega\n        have raw := actual_reflected_state (W 7) (q 7) (j+1) sourceFit\n        simpa only [index,gGrow,gLow,gHigh,globalG,if_true] using raw\n      have fState : s u 8=⟨1,0,0,0,true⟩ := by\n        have fGrow : (s (j+1) 8).overflow=1 := firstData.1.2.2.1.1.1\n        have fLow : (s (j+1) 8).low=0 := firstData.1.2.2.1.2\n        have fHigh : (s (j+1) 8).high=0 := firstData.2.1\n        have globalF : carry (q 8) (W 8)=1 := fGrow\n        have carryLow : carry (q 8) (j+1)=0 := fLow\n        have input : q 8 (j+1)=0 := firstData.2.2.2.2.1\n        have index : W 8-(j+1)=u := by\n          dsimp [u]\n          omega\n        have sourceFit : j+1<W 8 := by\n          have bound := hfit 8 (by decide) (by decide)\n          omega\n        have raw := actual_reflected_state (W 8) (q 8) (j+1) sourceFit\n        simpa only [index,fGrow,fLow,fHigh,globalF,Nat.one_ne_zero,if_false,\n          output,input,carryLow,Nat.reduceAdd,Nat.reduceMod] using raw\n      have eState : s u 9=⟨0,0,0,-1,true⟩ := by\n        obtain ⟨eGrow,eLow,eHigh⟩ := nextProfile.2.2.2\n        have globalE : carry (q 9) (W 9)=0 := eGrow\n        have index : W 9-(j+2)=u := by\n          dsimp [u]\n          omega\n        have sourceFit : j+2<W 9 := by\n          have bound := hfit 9 (by decide) (by decide)\n          omega\n        have raw := actual_reflected_state (W 9) (q 9) (j+2) sourceFit\n        simpa only [index,eGrow,eLow,eHigh,globalE,if_true] using raw\n      have zeroProfile : ZeroFLowerProfile (s u) := by\n        unfold ZeroFLowerProfile\n        rw [hState,gState,fState,eState]\n        unfold ZGC ZNG ZBalance\n        decide\n      exact ⟨allFit,crossed,zeroProfile,hState,gState,fState,eState,pState⟩\n  have earlier : ∀ c, W 1=2*c → c<j+1 →\n      q 6 (j+1)=16 ∨\n        (q 6 (j+1)=9 ∧ W 1-j+1<j+1 ∧ P1ReflectedEntry W q j) := by\n    intro c hc hci\n    rcases dichotomy with immediate | ⟨nine,entry⟩\n    · exact Or.inl immediate\n    · have strict : W 1-j+1<j+1 := by omega\n      exact Or.inr ⟨nine,strict,entry⟩\n  exact ⟨dichotomy,notCentre,earlier⟩\n\nend Direct196Overflow.AZeroJ4P1ReflectedEntry\n",
+    "repair": {
+      "bytes": 99502,
+      "sha256": "d2a3a95ecf31b341de328501f46f9cd2d94d72fe585ac1b5f8412198aebdfbc3",
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/repairs/c107-P1ReflectedEntry-closed-predicate-normalization-R1.json",
+      "blob": "96837d4345c582745bae77742f8b00fb38375cda"
+    },
+    "peer72": {
+      "blob": "f360ec11f4a81ad7ed6d744b9d87fa794acd0a8e",
+      "bytes": 129332,
+      "sha256": "0c37c928947bc6b390863d223e76054c5450d0fe414716904982ab6c890ecd88"
+    },
+    "status": "SOURCE_ONLY_UNCOMPILED"
+  },
+  "case_matrix": [
+    {
+      "case": 1,
+      "inputs": [
+        9,
+        9,
+        9,
+        9
+      ],
+      "P_balance": 8,
+      "next_cuts": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "input": 9,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 3,
+          "input": 9,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 4,
+          "input": 9,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 5,
+          "input": 9,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        }
+      ]
+    },
+    {
+      "case": 2,
+      "inputs": [
+        4,
+        9,
+        9,
+        9
+      ],
+      "P_balance": 3,
+      "next_cuts": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "input": 4,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 0,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 3,
+          "input": 9,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 4,
+          "input": 9,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 5,
+          "input": 9,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        }
+      ]
+    },
+    {
+      "case": 3,
+      "inputs": [
+        6,
+        14,
+        9,
+        9
+      ],
+      "P_balance": 5,
+      "next_cuts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "input": 6,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 14,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 3,
+          "input": 14,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 1,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 4,
+          "input": 9,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 5,
+          "input": 9,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        }
+      ]
+    },
+    {
+      "case": 4,
+      "inputs": [
+        8,
+        17,
+        14,
+        9
+      ],
+      "P_balance": 7,
+      "next_cuts": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "input": 8,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 0,
+          "next_high": 0,
+          "output": 17,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 3,
+          "input": 17,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 14,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 4,
+          "input": 14,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 1,
+          "next_high": 1,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 5,
+          "input": 9,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        }
+      ]
+    },
+    {
+      "case": 5,
+      "inputs": [
+        7,
+        16,
+        12,
+        4
+      ],
+      "P_balance": 6,
+      "next_cuts": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "rows": [
+        {
+          "row": 2,
+          "input": 7,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 0,
+          "next_high": 1,
+          "output": 16,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 3,
+          "input": 16,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 12,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 4,
+          "input": 12,
+          "current_low": 0,
+          "current_high": 1,
+          "next_low": 1,
+          "next_high": 0,
+          "output": 4,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        },
+        {
+          "row": 5,
+          "input": 4,
+          "current_low": 1,
+          "current_high": 0,
+          "next_low": 0,
+          "next_high": 0,
+          "output": 9,
+          "input_cap": true,
+          "high_bit": true,
+          "high_quotient": true,
+          "low_quotient": true,
+          "emission": true,
+          "conservation": true
+        }
+      ]
+    }
+  ],
+  "case_matrix_scope": "Checks only the five stated cases' 20 rows against quotient, low-carry, emission and conservation equations. This is not a new transition census, a standalone exhaustiveness proof, or a physical-realizability test.",
+  "score_consistency": [
+    {
+      "case": 1,
+      "fixed_score_part": 55,
+      "residue": 0
+    },
+    {
+      "case": 2,
+      "fixed_score_part": 22,
+      "residue": 0
+    },
+    {
+      "case": 3,
+      "fixed_score_part": 44,
+      "residue": 0
+    },
+    {
+      "case": 4,
+      "fixed_score_part": 44,
+      "residue": 0
+    },
+    {
+      "case": 5,
+      "fixed_score_part": 44,
+      "residue": 0
+    }
+  ],
+  "mathematical_topics": [
+    {
+      "topic": "Exact current profile",
+      "status": "PASS",
+      "finding": "The four current cuts are L10/K01/J01/I10, projected from the full P1CrossedUpper input. No all10/four01 substitution."
+    },
+    {
+      "topic": "H9 inverse at I",
+      "status": "PASS",
+      "finding": "The quotient/low/conservation equations give I9 with next10 or I4 with next00; the input9 corner is retained."
+    },
+    {
+      "topic": "I9 branch at J",
+      "status": "PASS",
+      "finding": "J9/next01 and J14/next11 are both retained."
+    },
+    {
+      "topic": "J9 branch at K",
+      "status": "PASS",
+      "finding": "K9/next01 and K14/next11 are both retained."
+    },
+    {
+      "topic": "K9 branch at L",
+      "status": "PASS",
+      "finding": "L9/next10 and L4/next00 are both retained. These are the first two declared cases."
+    },
+    {
+      "topic": "Remaining I9 chains",
+      "status": "PASS",
+      "finding": "K14 forces L6/next01; J14 forces K17/next10 then L8/next00. Both complete chains remain."
+    },
+    {
+      "topic": "I4 chain",
+      "status": "PASS",
+      "finding": "I4 forces J12/next10, K16/next10 and L7/next01; the fifth complete chain remains."
+    },
+    {
+      "topic": "P shifted balance",
+      "status": "PASS",
+      "finding": "For y=B+1 with B<=8, current balance1 gives shifted balance2. Next low/high bits and delay<=9 exclude unequal old-high/next-low alternatives in the accepted identity, giving next balanceB and next.low=old.high."
+    },
+    {
+      "topic": "P input correlation",
+      "status": "PASS",
+      "finding": "The same emitted remainder, Nat.mod_add_div equation and current balance give x+1=y+9*old.high. No P-high choice is dropped."
+    },
+    {
+      "topic": "Case packing",
+      "status": "PASS",
+      "finding": "The five pack instances match the definition parameter vectors exactly, including all four next cuts and balances8/3/5/7/6."
+    },
+    {
+      "topic": "Whole raw result",
+      "status": "PASS",
+      "finding": "The complete hcross predicate and both P correlations are retained outside the exhaustive five-way disjunction. No current/next physical fit, original history, or global-binary claim is added."
+    },
+    {
+      "topic": "Source and full audit",
+      "status": "PASS_SOURCE",
+      "finding": "Seven explicit binders, one complete example application and a fully qualified axiom query match exactly. The reused private-term alias and adapter are literal; no concrete elaboration or type defect was identified. Native compilation remains pending."
+    }
+  ],
+  "checks": [
+    {
+      "name": "root_source_bytes",
+      "pass": true
+    },
+    {
+      "name": "root_source_hash",
+      "pass": true
+    },
+    {
+      "name": "root_audit_bytes",
+      "pass": true
+    },
+    {
+      "name": "root_audit_hash",
+      "pass": true
+    },
+    {
+      "name": "single_public_endpoint",
+      "pass": true
+    },
+    {
+      "name": "full_public_type_literal",
+      "pass": true
+    },
+    {
+      "name": "all_seven_arguments",
+      "pass": true
+    },
+    {
+      "name": "qualified_axiom_query",
+      "pass": true
+    },
+    {
+      "name": "three_exact_imports",
+      "pass": true
+    },
+    {
+      "name": "audit_target_import",
+      "pass": true
+    },
+    {
+      "name": "autoimplicit_off",
+      "pass": true
+    },
+    {
+      "name": "async_off",
+      "pass": true
+    },
+    {
+      "name": "no_resource_override",
+      "pass": true
+    },
+    {
+      "name": "no_unjustified_constructs",
+      "pass": true
+    },
+    {
+      "name": "no_numeric_private_name",
+      "pass": true
+    },
+    {
+      "name": "alias_literal_H16",
+      "pass": true
+    },
+    {
+      "name": "adapter_literal_H16",
+      "pass": true
+    },
+    {
+      "name": "alias_type_matches_accepted",
+      "pass": true
+    },
+    {
+      "name": "all_five_declared_cases",
+      "pass": true
+    },
+    {
+      "name": "all_five_pack_instances",
+      "pass": true
+    },
+    {
+      "name": "case_1_four_numeric_rows",
+      "pass": true
+    },
+    {
+      "name": "case_2_four_numeric_rows",
+      "pass": true
+    },
+    {
+      "name": "case_3_four_numeric_rows",
+      "pass": true
+    },
+    {
+      "name": "case_4_four_numeric_rows",
+      "pass": true
+    },
+    {
+      "name": "case_5_four_numeric_rows",
+      "pass": true
+    },
+    {
+      "name": "five_P_balance_labels",
+      "pass": true
+    },
+    {
+      "name": "balance_output_relation_all_cases",
+      "pass": true
+    },
+    {
+      "name": "all_four_full_cut_predicates",
+      "pass": true
+    },
+    {
+      "name": "old_profile_retained",
+      "pass": true
+    },
+    {
+      "name": "both_P_correlations_exported",
+      "pass": true
+    },
+    {
+      "name": "public_growing_call_once",
+      "pass": true
+    },
+    {
+      "name": "current_P_low_bound",
+      "pass": true
+    },
+    {
+      "name": "next_delay_mod_bound",
+      "pass": true
+    },
+    {
+      "name": "current_shifted_balance_two",
+      "pass": true
+    },
+    {
+      "name": "low_match_precedes_input_relation",
+      "pass": true
+    },
+    {
+      "name": "input_relation_uses_mod_equation",
+      "pass": true
+    },
+    {
+      "name": "P_growth_uses_same_transition",
+      "pass": true
+    },
+    {
+      "name": "pack_retains_P_relations",
+      "pass": true
+    },
+    {
+      "name": "I9_corner_retained",
+      "pass": true
+    },
+    {
+      "name": "J9_corner_retained",
+      "pass": true
+    },
+    {
+      "name": "K9_corner_retained",
+      "pass": true
+    },
+    {
+      "name": "L9_corner_retained",
+      "pass": true
+    },
+    {
+      "name": "five_disjunction_positions",
+      "pass": true
+    },
+    {
+      "name": "raw_scope_no_physical_inputs",
+      "pass": true
+    },
+    {
+      "name": "no_induction_or_search",
+      "pass": true
+    },
+    {
+      "name": "all_five_next_score_residue_zero",
+      "pass": true
+    }
+  ],
+  "check_count": 46,
+  "correction_requested": false,
+  "verification": {
+    "source_remote_readback_exact": true,
+    "audit_remote_readback_exact": true,
+    "hashes_match_root_pins": true,
+    "lean_compiled": false,
+    "axiom_audit_executed": false,
+    "no_provider_proof_replay": true,
+    "no_new_realizability_claim": true
+  }
+}
