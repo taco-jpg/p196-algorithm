@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=name=>fs.readFileSync(path.join(dir,name),"utf8");
+const D=Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const run=Function(read("verify_source_packet.js")+";return checkSourcePacket;")();
+const result=run(JSON.parse(read("AUTHOR_INPUTS.json")),H,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("static reproduction mismatch");
+if(result.failed)throw Error("static source check failed");
+process.stdout.write(JSON.stringify({passed:result.passed,failed:result.failed,scope:result.scope})+"\n");
