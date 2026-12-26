@@ -1,0 +1,78 @@
+def restore_and_bind39(packet, cache_root, import_root, original38_root, original37_root, original36_root,
+                       old_import_root, evidence_root, handoff, manifest, modules, helper, restore, frozen):
+    baseline = load_original38(packet)
+    old_packet = packet / "original38"
+    old_pins = read_json(old_packet / "gate_pins.json")
+    original37 = baseline.load_original37(old_packet)
+    old_handoff, old_manifest, old_modules, _ = baseline.validate_accepted38(
+        old_packet, old_pins, helper, restore, original37)
+    old_evidence = evidence_root / "original38"
+    original38_snapshot, _, old_intake, original37_snapshot, original36_snapshot, original35_snapshot = baseline.restore_and_bind38(
+        old_packet, cache_root, original38_root, original37_root, original36_root, old_import_root,
+        old_evidence, old_handoff, old_manifest, old_modules, helper, restore, frozen)
+    need(not import_root.exists() and not import_root.is_symlink(), "Current39 import root must be fresh")
+    import_root.mkdir(parents=True, exist_ok=False)
+    snapshot, plan, intake_rows = {}, {}, []
+    old_by_name = {r["module"]: r for r in old_intake["modules"]}
+    for name, row in old_modules.items():
+        source = evidence_root / helper.module_path(name, ".lean")
+        obj = import_root / helper.module_path(name, ".olean")
+        restore.copy_exact(old_evidence / helper.module_path(name, ".lean"), source,
+                           row["source"]["sha256"], row["source"]["bytes"])
+        restore.copy_exact(original38_root / helper.module_path(name, ".olean"), obj,
+                           row["object"]["sha256"], row["object"]["bytes"])
+        intake_rows.append(dict(old_by_name[name], source_path=str(source), object_path=str(obj)))
+        frozen[str(source)] = row["source"]["sha256"]
+        frozen[str(original38_root / helper.module_path(name, ".olean"))] = row["object"]["sha256"]
+        key = helper.module_path(name, ".olean").as_posix()
+        snapshot[key] = row["object"]["sha256"]
+        plan[key] = {"target": str(obj), "object_sha256": row["object"]["sha256"]}
+    row = modules[FIRST38]
+    source = evidence_root / helper.module_path(FIRST38, ".lean")
+    obj = import_root / helper.module_path(FIRST38, ".olean")
+    restore.copy_exact(packet / row["source"]["file"], source, FIRST38_SOURCE_SHA, 20353)
+    restore.copy_exact(packet / row["object"]["file"], obj, FIRST38_OBJECT_SHA, FIRST38_OBJECT_BYTES)
+    need(stat.S_IMODE(obj.stat().st_mode) == stat.S_IMODE(source.stat().st_mode) == 0o444
+         and helper.imports(source.read_text()) == row["imports"],
+         "Current First38 readonly mode or source imports differ")
+    key = helper.module_path(FIRST38, ".olean").as_posix()
+    snapshot[key] = FIRST38_OBJECT_SHA
+    plan[key] = {"target": str(obj), "object_sha256": FIRST38_OBJECT_SHA}
+    frozen[str(source)] = FIRST38_SOURCE_SHA
+    intake_rows.append({"module": FIRST38, "imports": row["imports"],
+        "source_path": str(source), "source_sha256": FIRST38_SOURCE_SHA, "source_bytes": 20353,
+        "object_path": str(obj), "object_sha256": FIRST38_OBJECT_SHA, "object_bytes": FIRST38_OBJECT_BYTES,
+        "source_provider": row["source"], "object_provider": row["object"],
+        "original_acceptance": row["original_acceptance"], "original_source_mode": 420,
+        "original_object_mode": 420, "current_normalized_mode": 292,
+        "original_trace_sha256": None, "original_canonical_replay_key": None,
+        "historical_current_context": row["current_context"],
+        "original_unknown_fields": row["original_unknown_fields"]})
+    need(len(snapshot) == len(plan) == len(intake_rows) == 39
+         and set(snapshot) == set(helper.module_path(n, ".olean").as_posix() for n in modules),
+         "Exact current39 intake inventory differs")
+    restore.freeze_imports(import_root)
+    need(restore.verify_unchanged(import_root, snapshot)
+         and restore.verify_unchanged(original38_root, original38_snapshot)
+         and restore.verify_unchanged(original37_root, original37_snapshot)
+         and restore.verify_unchanged(original36_root, original36_snapshot)
+         and restore.verify_unchanged(old_import_root, original35_snapshot),
+         "Current39 or one of four original object roots/mode changed during data copy")
+    intake = {"schema": "p196-r64-firstninth-accepted39-intake-v1", "status": "passed",
+        "native_commands_run": 0, "old_source_compilations": 0, "old_replays": 0,
+        "first38_compilations": 0, "first38_replays": 0,
+        "modules": sorted(intake_rows, key=lambda r: r["module"]), "object_snapshot": snapshot,
+        "original38_intake_sha256": digest(old_evidence / "intake.json"),
+        "original38_object_snapshot": original38_snapshot,
+        "original37_object_snapshot": original37_snapshot,
+        "original36_object_snapshot": original36_snapshot, "original35_object_snapshot": original35_snapshot,
+        "manifest_sha256": digest(packet / "accepted_imports.json"),
+        "first38_object_sha256": FIRST38_OBJECT_SHA, "first38_object_bytes": FIRST38_OBJECT_BYTES,
+        "first38_root_acceptance_commit": FIRST38_ADMISSION_COMMIT,
+        "first38_root_acceptance_sha256": FIRST38_ADMISSION_SHA,
+        "first38_retained_missing_evidence": handoff["retained_missing_evidence"],
+        "first38_original_modes": {"source": 420, "object": 420}, "first38_current_mode": 292,
+        "original_trace_key_fields_preserved": True, "canonical_key_updates": 0}
+    restore.write_json(evidence_root / "intake.json", intake)
+    return snapshot, plan, intake, original38_snapshot, original37_snapshot, original36_snapshot, original35_snapshot
+

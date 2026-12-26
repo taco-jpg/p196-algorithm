@@ -1,0 +1,79 @@
+    source_review = read_json(packet / "current_source/INDEPENDENT_SOURCE_REVIEW.json")
+    source_bindings = read_json(packet / "current_source/INDEPENDENT_BINDINGS.json")
+    design = read_json(packet / "current_source/PUBLIC_API.json")
+    need(files["current_source/INDEPENDENT_SOURCE_REVIEW.json"] == SOURCE_REVIEW_SHA
+         and files["current_source/INDEPENDENT_BINDINGS.json"] == SOURCE_BINDINGS_SHA
+         and source_review["schema"] == "p196-independent-firstninth-source-review-v1"
+         and source_review["status"] == "PASS_UNCOMPILED"
+         and source_review["candidate_commit"] == "fe3c8dcc80eb5b7eb7001438f65b806b65ad3ef8"
+         and source_review["tree"] == "365a3d0d5fc4b989697727f524b4890294566bc2"
+         and source_review["source"]["sha256"] == target["source_sha256"]
+         and source_review["audit"]["sha256"] == target["audit_sha256"]
+         and source_review["source"]["bytes"] == len(source.encode()) == 24542
+         and source_review["audit"]["bytes"] == len(audit.encode()) == 4656
+         and source_review["scope"] == {"original_binders": 19, "original_premises": 16,
+             "extra_public_premises": 0, "endpoints": 1, "correlated_quadruples": 151,
+             "accepted_inputs": 38, "pending_inputs": 1, "total_required_inputs": 39,
+             "total_graph_nodes": 40, "project_edges": 69, "standard_edges": 5}
+         and source_review["verification"]["check_count"] == 1761
+         and source_review["verification"]["all_passed"] is True
+         and source_review["dependency_qualification"]["current_native_admission"] is False
+         and source_bindings["candidate"] == source_review["candidate_commit"]
+         and source_bindings["complete_count"] == len(source_bindings["files"]) == 78,
+         "Genuine FirstNinth source review, actual schema or historical dependency qualification differs")
+    names = set()
+    for row in source_bindings["files"]:
+        name = row["path"]
+        need(name not in names and row["passed"] is True
+             and row["mode"] == row["actual_mode"] == "100644"
+             and row["bytes"] == row["actual_size"]
+             and row["git_blob_sha1"] == row["actual_git"]
+             and files.get("current_source/" + name) == row["sha256"],
+             "Genuine source review complete immutable binding differs: " + name)
+        names.add(name)
+        body = (packet / "current_source" / relative(name)).read_bytes()
+        need(len(body) == row["bytes"]
+             and hashlib.sha1(b"blob " + str(len(body)).encode() + b"\0" + body).hexdigest() == row["git_blob_sha1"],
+             "Genuine current source packet raw Git identity differs: " + name)
+    need(source.encode() == (packet / "current_source/draft/OuterElevenFiveNineNinthFirstSupport.lean.txt").read_bytes()
+         and audit.encode() == (packet / "current_source/draft/ImportedAudit.lean.txt").read_bytes(),
+         "New source or complete audit differs from the reviewed packet")
+    short = endpoint.split(".")[-1]
+    start = source.index("theorem " + short + "\n") + len("theorem " + short + "\n")
+    literal = source[start:source.index(":= by", start)].rstrip()
+    audit_literal = audit[audit.index("example\n") + len("example\n"):audit.index(" :=\n")].rstrip()
+    prior = (packet / "first38_original/r64-five-nine-eighth-first-native/lean" /
+             helper.module_path(FIRST38, ".lean")).read_text()
+    prior_short = FIRST38_ENDPOINT.split(".")[-1]
+    prior_start = prior.index("theorem " + prior_short + "\n") + len("theorem " + prior_short + "\n")
+    prior_binders = prior[prior_start:prior.index(" :\n", prior_start)]
+    rows_body = source.split("def firstNinthRows : List (Nat × Nat × Nat × Nat) :=\n", 1)[1].split("\ndef FirstNinthSupport", 1)[0].strip()
+    literal_call = "FirstNinthSupport (columnSum d L 7) (Q (columnSum d L) L 7)\n        (columnSum d L 8) (Q (columnSum d L) L 8)"
+    expanded = literal.replace(literal_call,
+        "(columnSum d L 7, Q (columnSum d L) L 7, columnSum d L 8, Q (columnSum d L) L 8) ∈ " + rows_body)
+    normalize = lambda text: re.sub(r"\s+", "", text)
+    endpoint_rows = read_json(packet / "ENDPOINTS.json")["endpoints"]
+    need(design["module"] == target["module"] and design["endpoint"] == endpoint
+         and design["original_binders"] == 19 and design["original_premises"] == 16
+         and design["new_public_premises"] == 0
+         and design["telescope"] == prior_binders
+         and literal[:literal.index(" :\n")] == prior_binders
+         and literal == design["source_full_type"] == source_review["complete_source_type"]
+         and audit_literal == design["literal_full_audit_type"] == source_review["complete_literal_audit_type"]
+         and literal.count(literal_call) == 1 and normalize(expanded) == normalize(audit_literal)
+         and len(re.findall(r"\(\d+, \d+, \d+, \d+\)", rows_body)) == 151
+         and design["correlated_tuple_order"] == ["U7", "Q7", "U8", "Q8"]
+         and design["correlated_tuple_count"] == 151
+         and len(endpoint_rows) == 1 and endpoint_rows[0]["endpoint"] == endpoint
+         and endpoint_rows[0]["source_type"] == literal and endpoint_rows[0]["literal_type"] == audit_literal
+         and endpoint_rows[0]["full_literal_audit"] == audit
+         and re.findall(r"(?m)^#print axioms\s+(\S+)\s*$", audit) == [endpoint]
+         and len(re.findall(r"(?m)^theorem ", source)) == 1
+         and not re.search(r"\b(sorry|admit|native_decide|axiom|unsafe)\b|#eval|run_cmd|run_tac", source),
+         "Original19/16 contract, exact151 correlated rows or full imported audit differs")
+    baseline = load_original38(packet)
+    handoff, manifest, modules, graph = validate_accepted39(packet, pins, helper, restore, baseline)
+    need(pins["runtime"]["inventory"]["sha256"] == RUNTIME_SHA
+         and files["runtime_manifest.json"] == RUNTIME_SHA, "Exact full runtime differs")
+    return helper, restore, targets, handoff, manifest, modules, graph, frozen
+

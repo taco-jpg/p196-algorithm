@@ -1,0 +1,300 @@
+def load_original38(packet):
+    path = packet / "original38/run_gate.py"
+    need(regular(path) and digest(path) == ORIGINAL38_CONTROLLER_SHA, "Original38 controller differs")
+    spec = importlib.util.spec_from_file_location("r64_firstninth_original38", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    need(module.SCOPE == {"accepted_inputs": 38, "new_modules": 1, "new_endpoints": 1, "native_stages": 3}
+         and module.EXACT_TARGETS == ((FIRST38, FIRST38_SOURCE_SHA, FIRST38_AUDIT_SHA),)
+         and module.LIMITS == LIMITS and module.RUNTIME_SHA == RUNTIME_SHA
+         and module.RUNTIME_RECORD_SHA == RUNTIME_RECORD_SHA
+         and module.ORIGINAL37_CONTROLLER_SHA == ORIGINAL37_CONTROLLER_SHA
+         and module.ORIGINAL36_CONTROLLER_SHA == ORIGINAL36_CONTROLLER_SHA
+         and module.ORIGINAL35_CONTROLLER_SHA == ORIGINAL35_CONTROLLER_SHA,
+         "Historical original38 constants differ")
+    return module
+
+
+def validate_first38_component(packet, pins, helper, old_pins, old_manifest, old_modules, old_graph):
+    original = packet / "first38_original"
+    data = original / "r64-five-nine-eighth-first-native"
+    admission_path = packet / "first38_admission/ROOT_ACCEPTANCE.json"
+    need(digest(admission_path) == FIRST38_ADMISSION_SHA
+         and pins["first38_admission"] == {"commit": FIRST38_ADMISSION_COMMIT,
+             "file": "first38_admission/ROOT_ACCEPTANCE.json", "sha256": FIRST38_ADMISSION_SHA,
+             "bytes": 27138}, "Exact independent archive admission differs")
+    admission = read_json(admission_path)
+    need(admission["schema"] == "p196-root64-first38-sealed-archive-acceptance-v1"
+         and admission["status"] == "ACCEPTED_ORIGINAL_NATIVE_THEOREM_FROM_SEALED_ARCHIVE"
+         and admission["actor"] == 64
+         and {k: admission["original_identity"][k] for k in
+              ("run_id", "job_id", "attempt", "head", "artifact_id")} ==
+             {"run_id": 51887010101, "job_id": 160419422407, "attempt": 1,
+              "head": FIRST38_BOOTSTRAP, "artifact_id": 17887694873}
+         and admission["scope"] == old_pins["new_scope"]
+         and admission["source_review"] == "52d4a9c13950f75846912e977a5f944b5e93dd58"
+         and admission["control_review"] == "0b4a47e0a74adbb11751cc83badb899c96661ca9"
+         and admission["archive_custody"] == FIRST38_EVIDENCE
+         and admission["archive_custody_readback"] == "19da61d57d3623d8fa946159d6482f98952101e4",
+         "Original First38 acceptance identity or authority differs")
+    missing = admission["retained_missing_evidence"]
+    need(missing["original_job_console"] == {"status": "UNRECOVERED", "bytes": 2143332,
+              "sha256": "db93d0c60104588f5b73715828e3588a4bf50b0663adcd7bcdfe515301869b5f"}
+         and missing["original_provider_metadata"] ==
+             {"status": "UNRECOVERED", "exact_serialized_bytes_unknown": True}
+         and missing["original_console_projection_complete"] is False
+         and admission["evidence_standard"]["status"] == "APPROVED_BY_ROOT_INDEPENDENT_REVIEW"
+         and all(admission["evidence_standard"][k] == 0 for k in
+                 ("controller_changes", "workflow_changes", "guard_waivers"))
+         and admission["independent_evidence"]["root_all_passed"] is True
+         and admission["independent_evidence"]["root_saved_original_checks"] == 1285
+         and admission["original_trace"] is None and admission["canonical_replay_key"] is None
+         and admission["unknown_original_runtime_fields_preserved"] is True
+         and admission["original_acquisitions"] == {"log": 1, "artifact": 1, "new_requests_in_this_review": 0},
+         "Sealed-archive qualification, missing originals or unknown fields were changed")
+    for name, expected in FIRST38_ORIGINAL_FILES.items():
+        path = original / relative(name)
+        need(regular(path) and path.stat().st_size == expected["bytes"]
+             and digest(path) == expected["sha256"], "Exact original First38 member differs: " + name)
+    run = read_json(data / "evidence/run.json")
+    export = read_json(original / "r64-five-nine-eighth-first-native-export-manifest.json")
+    intake = read_json(data / "evidence/imports/intake.json")
+    for name, expected in FIRST38_ORIGINAL_FILES.items():
+        if name.startswith("r64-five-nine-eighth-first-native/"):
+            need(export["members"][name] == expected, "Original First38 export binding differs: " + name)
+    target = {"module": FIRST38, "status": "passed", "source_sha256": FIRST38_SOURCE_SHA,
+              "audit_sha256": FIRST38_AUDIT_SHA, "object_sha256": FIRST38_OBJECT_SHA,
+              "trace_sha256": None, "canonical_replay_key": None,
+              "endpoint_axioms": {FIRST38_ENDPOINT: ["propext", "Classical.choice", "Quot.sound"]}}
+    need(run["schema"] == "p196-r64-five-nine-eighth-native-v1-receipt"
+         and run["status"] == "passed" and run["source_commit"] == FIRST38_BOOTSTRAP
+         and run["pins_sha256"] == digest(packet / "original38/gate_pins.json")
+         and run["scope"] == old_pins["new_scope"]
+         and run["targets"] == admission["original_targets"] == [target]
+         and run["stages"] == admission["original_stages"]
+         and run["native_processes_started"] == run["native_launch_attempts"] == 3
+         and all(run[k] == 0 for k in ("old_source_compilations", "old_replays", "canonical_key_updates",
+                 "old_middle_source_compilations", "old_middle_replays", "old_five_nine_source_compilations",
+                 "old_five_nine_replays", "old_seventh_source_compilations", "old_seventh_replays", "version_probes"))
+         and run["canonical_activation"] is False
+         and admission["original_run_record"]["bytes"] == (data / "evidence/run.json").stat().st_size == 57031
+         and admission["original_run_record"]["sha256"] == digest(data / "evidence/run.json"),
+         "Original First38 complete native receipt or same-object authority differs")
+    expected = {helper.module_path(n, ".olean").as_posix(): r["object"]["sha256"]
+                for n, r in old_modules.items()}
+    need(run["runtime"] == old_pins["runtime"] == pins["runtime"]
+         and run["accepted_import_count"] == 38
+         and [run[k] for k in ("original35_count", "original36_count", "original37_count")] == [35, 36, 37]
+         and run["accepted_import_snapshot"] == expected
+         and {k: r["object_sha256"] for k, r in run["accepted_import_links"].items()} == expected
+         and run["original_acceptance_authority"] == old_manifest["authority"]
+         and run["source_graph"] == {**old_graph, FIRST38: [SEVENTH]}
+         and run["original_compiler_binary_sha256"] is None and run["original_full_std_inventory"] is None
+         and run["original_unknown_runtime_fields_preserved"] is True
+         and intake["status"] == "passed"
+         and intake["schema"] == "p196-r64-five-nine-eighth-accepted38-intake-v1"
+         and intake["manifest_sha256"] == digest(packet / "original38/accepted_imports.json")
+         and intake["object_snapshot"] == expected and run["intake_sha256"] == digest(data / "evidence/imports/intake.json")
+         and all(intake[k] == 0 for k in ("native_commands_run", "old_source_compilations", "old_replays",
+                                         "seventh_compilations", "seventh_replays", "canonical_key_updates"))
+         and intake["original_trace_key_fields_preserved"] is True,
+         "Original First38 input/runtime graph or complete restoration identity differs")
+    intake_rows = {r["module"]: r for r in intake["modules"]}
+    need(len(intake_rows) == len(intake["modules"]) == 38 and set(intake_rows) == set(old_modules),
+         "Original First38 intake census differs")
+    for name, row in old_modules.items():
+        actual = intake_rows[name]
+        need(actual["imports"] == row["imports"] and actual["original_acceptance"] == row["original_acceptance"]
+             and all(actual[role + "_sha256"] == row[role]["sha256"]
+                     and actual[role + "_bytes"] == row[role]["bytes"]
+                     and actual[role + "_provider"] == row[role] for role in ("source", "object")),
+             "Original First38 complete inherited provider row differs: " + name)
+    for label, excluded in (("original35", (MIDDLE, FIVE_NINE, SEVENTH)),
+                             ("original36", (FIVE_NINE, SEVENTH)), ("original37", (SEVENTH,))):
+        subset = {helper.module_path(n, ".olean").as_posix(): r["object"]["sha256"]
+                  for n, r in old_modules.items() if n not in excluded}
+        need(intake[label + "_object_snapshot"] == run[label + "_import_snapshot"] == subset,
+             "Original First38 inherited root differs: " + label)
+    object_rel = helper.module_path(FIRST38, ".olean").as_posix()
+    source_rel = helper.module_path(FIRST38, ".lean").as_posix()
+    flags = ["-j1", "-s65536", "-DElab.async=false", "-DwarningAsError=true", "-DautoImplicit=false"]
+    compiler = "/workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain/bin/lean"
+    checker = "/workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker"
+    work = "/home/runner/work/_temp/r64-five-nine-eighth-first-native"
+    commands = [[compiler, *flags, "-o", work + "/objects/" + object_rel, source_rel],
+                [checker, FIRST38], [compiler, *flags, "Audits/OuterElevenFiveNineEighthFirstSupport.lean"]]
+    need([(s["module"], s["stage"], s["returncode"]) for s in run["stages"]] ==
+         [(FIRST38, stage, 0) for stage in ("compile", "official_replay", "imported_audit")],
+         "Original First38 three-stage order differs")
+    for row, command in zip(run["stages"], commands):
+        path = data / "evidence" / row["log"]
+        need(regular(path) and digest(path) == row["log_sha256"] and row["status"] == "passed"
+             and row["command"] == command and row["cwd"] == work + "/lean"
+             and isinstance(row["seconds"], (int, float)) and 0 <= row["seconds"] <= 1201,
+             "Original First38 exact command, full log or bounded result differs")
+    for pc in [r["postcheck"] for r in run["stages"]] + [run["latest_postcheck"]]:
+        runtime = pc["runtime"]
+        need(pc["status"] == "passed" and pc["accepted_import_count"] == pc["actual_link_count"] == 38
+             and pc["failures"] == pc["mode_failures"] == []
+             and pc["restored_objects"] == {"status": "passed", "count": 38}
+             and all(pc["original" + str(n) + "_objects"] == {"status": "passed", "count": n}
+                     for n in (35, 36, 37))
+             and pc["new_object_hashes"] == {object_rel: FIRST38_OBJECT_SHA}
+             and runtime["status"] == "passed" and runtime["manifest_sha256"] == RUNTIME_SHA
+             and runtime["actual_entries"] == 5151 and runtime["declared_records"] == 5145
+             and runtime["declared_regular_files"] == 4672
+             and runtime["expected_records_sha256"] == runtime["actual_records_sha256"] == RUNTIME_RECORD_SHA
+             and runtime["missing"] == runtime["extra"] == runtime["changed"] == [],
+             "Original First38 recorded same-object, full-root, mode or runtime postcheck differs")
+    source = (data / "lean" / source_rel).read_bytes()
+    audit = (data / "lean/Audits/OuterElevenFiveNineEighthFirstSupport.lean").read_bytes()
+    raw = (data / "objects" / object_rel).read_bytes()
+    full_type = admission["full_type"]
+    need(source == (packet / "original38" / old_pins["targets"][0]["source_file"]).read_bytes()
+         and audit == (packet / "original38" / old_pins["targets"][0]["audit_file"]).read_bytes()
+         and helper.imports(source.decode()) == [SEVENTH]
+         and admission["source"]["sha256"] == FIRST38_SOURCE_SHA
+         and admission["audit"]["sha256"] == FIRST38_AUDIT_SHA
+         and admission["object"] == {"bytes": FIRST38_OBJECT_BYTES, "sha256": FIRST38_OBJECT_SHA,
+             "git_blob_sha1": FIRST38_OBJECT_GIT, "original_mode": 420}
+         and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == FIRST38_OBJECT_GIT
+         and full_type["module"] == FIRST38 and full_type["endpoint"] == FIRST38_ENDPOINT
+         and full_type["original_binders"] == 19 and full_type["original_premises"] == 16
+         and full_type["full_audit"].encode() == audit
+         and full_type["actual_axioms"] == target["endpoint_axioms"]
+         and helper.parse_axioms((data / "evidence/OuterElevenFiveNineEighthFirstSupport.imported_audit.log").read_text(),
+                                 old_pins["targets"][0]) == target["endpoint_axioms"],
+         "Original First38 source, literal audit, raw object or standard axioms differ")
+    return admission
+
+
+def validate_accepted39(packet, pins, helper, restore, baseline):
+    original = packet / "original38"
+    old_pins = read_json(original / "gate_pins.json")
+    preservation = read_json(packet / "BASELINE_PRESERVATION.json")
+    actual = {p.relative_to(original).as_posix() for p in original.rglob("*") if p.is_file()}
+    need(preservation["original38_commit"] == FIRST38_BOOTSTRAP
+         and len(actual) == len(preservation["original38_files"]) == 1053
+         and actual == {r["original_path"] for r in preservation["original38_files"]}
+         and actual == set(old_pins["files"]) | {"gate_pins.json"} and len(old_pins["files"]) == 1052,
+         "Complete original38 bootstrap inventory differs")
+    for row in preservation["original38_files"]:
+        path = original / relative(row["original_path"])
+        need(regular(path) and path.stat().st_size == row["bytes"]
+             and digest(path) == row["sha256"] == pins["files"].get("original38/" + row["original_path"]),
+             "Complete original38 bootstrap body differs: " + row["original_path"])
+    for name, sha in old_pins["files"].items():
+        need(pins["files"].get("original38/" + name) == sha and digest(original / name) == sha,
+             "Original38 operative pin differs: " + name)
+    old_review = read_json(original / "INDEPENDENT_CONTROL_REVIEW.json")
+    need(old_pins["enabled"] is True and old_pins["new_scope"] == baseline.SCOPE
+         and old_pins["limits"] == LIMITS and old_pins["runtime"] == pins["runtime"]
+         and old_review["status"] == "PASS_FIVE_NINE_EIGHTH_FIRST38_SOURCE_CONTROL_REVIEW_INACTIVE"
+         and old_review["approved_scope"] == baseline.SCOPE and old_review["approved_limits"] == LIMITS
+         and old_review["approved_code_sha256"] == {n: old_pins["files"][n] for n in baseline.CODE}
+         and old_review["approved_immutable_input_sha256"] ==
+             {n: s for n, s in old_pins["files"].items() if n != "INDEPENDENT_CONTROL_REVIEW.json"}
+         and old_review["approved_workflow_sha256"] == old_pins["files"]["WORKFLOW.yml"]
+         and old_review["approved_input_handoff_sha256"] == old_pins["files"]["INPUTS38_HANDOFF.json"]
+         and old_pins["control_review"] ==
+             {"file": "INDEPENDENT_CONTROL_REVIEW.json", "sha256": old_pins["files"]["INDEPENDENT_CONTROL_REVIEW.json"]}
+         and old_pins["closure"] == {"file": "accepted_imports.json",
+             "sha256": old_pins["files"]["accepted_imports.json"], "expected_import_count": 38},
+         "Original38 genuine operative control/input authority differs")
+    original37 = baseline.load_original37(original)
+    old_handoff, old_manifest, old_modules, old_graph = baseline.validate_accepted38(
+        original, old_pins, helper, restore, original37)
+    admission = validate_first38_component(packet, pins, helper, old_pins, old_manifest, old_modules, old_graph)
+    component = read_json(packet / "FIRST38_ACCEPTED_COMPONENT.json")
+    for role, folder, suffix, sha, size in (("source", "lean", ".lean", FIRST38_SOURCE_SHA, 20353),
+                                           ("object", "objects", ".olean", FIRST38_OBJECT_SHA, FIRST38_OBJECT_BYTES)):
+        row = component[role]
+        need(row["kind"] == "packet_file" and row["file"] ==
+             "first38_original/r64-five-nine-eighth-first-native/" + folder + "/" + helper.module_path(FIRST38, suffix).as_posix()
+             and row["sha256"] == sha and row["bytes"] == size and row["original_mode"] == 420,
+             "Exact First38 data provider differs: " + role)
+    need(component["module"] == FIRST38 and component["imports"] == [SEVENTH]
+         and component["trace"] is None and component["canonical_replay_key"] is None
+         and component["object"]["original_git_provider"] == admission["accepted_object_provider"]
+         and component["source"]["original_git_provider"]["commit"] == FIRST38_EVIDENCE
+         and component["source"]["original_git_provider"]["sha256"] == FIRST38_SOURCE_SHA
+         and component["source"]["original_git_provider"]["git_blob_sha1"] == admission["source"]["git_blob_sha1"]
+         and component["original_acceptance"] == {
+             "commit": FIRST38_ADMISSION_COMMIT, "file": "first38_admission/ROOT_ACCEPTANCE.json",
+             "sha256": FIRST38_ADMISSION_SHA, "status": admission["status"],
+             "original_identity": admission["original_identity"], "full_type": admission["full_type"],
+             "original_stages": admission["original_stages"], "original_targets": admission["original_targets"],
+             "evidence_standard": admission["evidence_standard"],
+             "fresh_provider_records": admission["fresh_provider_records"],
+             "retained_missing_evidence": admission["retained_missing_evidence"],
+             "original_acquisitions": admission["original_acquisitions"],
+             "unknown_original_runtime_fields_preserved": True}
+         and component["current_context"] == {"restoration_performed": False, "mode": None, "receipt": None}
+         and component["original_unknown_fields"] == {"compiler_binary_sha256": None, "full_std_inventory": None},
+         "First38 same-object accepted authority or complete qualification differs")
+    handoff = read_json(packet / "INPUTS39_HANDOFF.json")
+    manifest = read_json(packet / "accepted_imports.json")
+    expected_rows = sorted(old_manifest["imports"] + [component], key=lambda r: r["module"])
+    authority = {
+        "handoff_sha256": digest(packet / "INPUTS39_HANDOFF.json"),
+        "original38_manifest_sha256": digest(original / "accepted_imports.json"),
+        "original38_handoff_sha256": digest(original / "INPUTS38_HANDOFF.json"),
+        "first38_root_acceptance_commit": FIRST38_ADMISSION_COMMIT,
+        "first38_root_acceptance_sha256": FIRST38_ADMISSION_SHA,
+        "first38_run_sha256": FIRST38_ORIGINAL_FILES["r64-five-nine-eighth-first-native/evidence/run.json"]["sha256"],
+        "restoration": "Unchanged original38 restoration in its original packet context, then exact readonly current39 copies; zero prior proof stages."}
+    need(handoff["schema"] == "p196-r64-firstninth-accepted39-handoff-v1" and handoff["scope"] == SCOPE
+         and handoff["original38_manifest_sha256"] == digest(original / "accepted_imports.json")
+         and handoff["original38_handoff_sha256"] == digest(original / "INPUTS38_HANDOFF.json")
+         and handoff["original38_authority"] == old_manifest["authority"]
+         and handoff["accepted_first38"] == component and handoff["first38_reexecution"] is False
+         and handoff["retained_missing_evidence"] == admission["retained_missing_evidence"]
+         and manifest["schema"] == "p196-r64-firstninth-accepted39-manifest-v1"
+         and manifest["enabled"] is True and manifest["imports"] == expected_rows
+         and manifest["providers"] == old_manifest["providers"] and manifest["records"] == old_manifest["records"] == []
+         and manifest["project_prefixes"] == old_manifest["project_prefixes"]
+         and manifest["standard_imports"] == old_manifest["standard_imports"]
+         and manifest["accepted_roots"] == [FIRST38]
+         and manifest["pending_roots"] == manifest["pending_producers"] == manifest["context_conflicts"] == []
+         and manifest["old_source_compilations"] == manifest["old_replays"] == manifest["canonical_key_updates"] == 0
+         and manifest["authority"] == authority,
+         "Exact original38-plus-admitted-First38 data boundary differs")
+    modules = restore.validate_graph(manifest)
+    graph = {name: row["imports"] for name, row in modules.items()}
+    target_graph = {t["module"]: t["source_imports"] for t in pins["targets"]}
+    full_graph = {**graph, **target_graph}
+    closure = read_json(packet / "EXACT_SOURCE_CLOSURE.json")
+    historical = read_json(packet / "current_source/EXACT_SOURCE_CLOSURE.json")
+    need(len(modules) == 39 and set(modules) == set(old_modules) | {FIRST38}
+         and graph == {**old_graph, FIRST38: [SEVENTH]}
+         and closure["scope"] == SCOPE and closure["accepted_graph"] == graph
+         and closure["target_graph"] == target_graph and closure["graph"] == full_graph
+         and closure["total_nodes"] == 40 and closure["accepted_project_edges"] == 68
+         and closure["total_project_edges"] == 69 and closure["standard_edges"] == 5
+         and sum(helper.project(d) for ds in graph.values() for d in ds) == 68
+         and sum(helper.project(d) for ds in full_graph.values() for d in ds) == 69
+         and sum(d == "Std" for ds in full_graph.values() for d in ds) == 5
+         and historical["accepted_graph"] == old_graph
+         and historical["pending_graph"] == {FIRST38: [SEVENTH]}
+         and historical["target_graph"] == target_graph
+         and historical["graph"] == full_graph,
+         "Exact current39 graph or historical pending source graph differs")
+    seen, active = set(), set()
+    def visit(name):
+        if not helper.project(name):
+            need(name == "Std", "Unexpected external import")
+            return
+        need(name in full_graph and name not in active, "Missing or cyclic project import")
+        if name in seen:
+            return
+        active.add(name)
+        for dep in full_graph[name]:
+            visit(dep)
+        active.remove(name)
+        seen.add(name)
+    visit(EXACT_TARGETS[0][0])
+    need(seen == set(full_graph) and closure["all_reachable"] is True
+         and closure["acyclic"] is True and closure["missing"] == [], "Unreachable input or target")
+    return handoff, manifest, modules, graph
+
