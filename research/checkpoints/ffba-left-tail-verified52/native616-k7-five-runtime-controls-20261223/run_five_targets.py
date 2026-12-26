@@ -559,15 +559,67 @@ def run(packet, work, provider_works, runtime_work):
             "schema": report["schema"], "status": report["status"],
             "accepted_catalog_unchanged": report["accepted_catalog_unchanged"],
             "selected_accepted_pairs": 269, "provider_union_pairs": 283,
+            "plan_sha256": report.get("plan_sha256"),
+            "core_sha256": report.get("core_sha256"),
+            "closure_sha256": report.get("closure_sha256"),
+            "provider_catalog_sha256": report.get("provider_catalog_sha256"),
             "builder_call_attempts": report["builder_call_attempts"],
-            "completed_targets": [{k: r[k] for k in
-                                   ("position", "module", "status", "object_sha256", "object_bytes")}
-                                  for r in report["completed_targets"]],
-            "active_target": None if active is None else
-                {k: active[k] for k in ("position", "module", "status")},
-            "original_result_path": str(output), "root_intake_pending": True,
-            "automatic_catalog_append": False,
+            "builder_targets": report["builder_targets"],
+            "completed_targets": report["completed_targets"],
+            "active_target": report.get("active_target"),
+            "tools_before": report.get("tools_before"),
+            "tools_after": report.get("tools_after"),
+            "all283_provider_pairs_and_receipts_unchanged":
+                report.get("all283_provider_pairs_and_receipts_unchanged"),
+            "all269_and_five_sources_tools_and_verified_prefix_unchanged":
+                report.get("all269_and_five_sources_tools_and_verified_prefix_unchanged"),
+            "original_result_path": str(output),
+            "original_result_sha256": sha(output),
+            "root_intake_pending": True, "automatic_catalog_append": False,
         }, sort_keys=True), flush=True)
+        source_exports = []
+        try:
+            require(staged and root is not None and authority is not None,
+                    "Fixed staged source export unavailable")
+            for module, expected_bytes, expected_digest in (
+                ("P196.UniformCapLeftTailDynamics.RootEightPhaseFourteenEnds",
+                 10366, "10a5b3ff8d32a7f305353e9406da0ee63eda2910f41b2ce311c1263ebe8a0399"),
+                ("P196.UniformCapLeftTailDynamics.OpeningThirdLists",
+                 2757, "86630923888ef4983c3994903cfe108c67ca34a2b90a74f91c94e5cf25b64a34"),
+            ):
+                require(module in authority and
+                        any(row["module"] == module for row in pairs) and
+                        authority[module]["source_sha256"] == expected_digest,
+                        "Fixed source is not the selected current615 tuple")
+                source_path = canonical(str(root / (module.replace(".", "/") + ".lean")))
+                require(source_path.is_file() and
+                        stat.S_IMODE(source_path.stat().st_mode) == 0o444,
+                        "Fixed staged source is not a readonly regular file")
+                raw_source = source_path.read_bytes()
+                require(len(raw_source) == expected_bytes and
+                        hashlib.sha256(raw_source).hexdigest() == expected_digest,
+                        "Fixed staged source bytes differ")
+                source_exports.append({
+                    "module": module, "source_path": str(source_path),
+                    "source_bytes": len(raw_source), "source_sha256": expected_digest,
+                    "object_sha256": authority[module]["object_sha256"],
+                    "imports": authority[module]["imports"],
+                    "source_text": raw_source.decode("utf-8"),
+                })
+            print(json.dumps({
+                "schema": "p196-native616-fixed-source-console-copy/v1",
+                "status": "PASS_TWO_READONLY_SELECTED_SOURCES",
+                "core_sha256": CORE_SHA, "sources": source_exports,
+                "native_evidence_and_status_unchanged": True,
+            }, sort_keys=True), flush=True)
+        except BaseException as error:
+            print(json.dumps({
+                "schema": "p196-native616-fixed-source-console-copy/v1",
+                "status": "SOURCE_EXPORT_FAILED_NATIVE_EVIDENCE_UNCHANGED",
+                "core_sha256": CORE_SHA, "sources": source_exports,
+                "error": {"type": type(error).__name__, "detail": str(error)},
+                "native_evidence_and_status_unchanged": True,
+            }, sort_keys=True), flush=True)
     return code
 
 
