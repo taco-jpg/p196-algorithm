@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 PACKAGE=HERE.parent
-EXPECTED_INPUTS='0b22a0a5b9ed64ba168163eee4d4152c2a0acfbf17918450ccb37a4c85e3e095'
+EXPECTED_INPUTS='bf9c1aeff0780a9ca5ea07bea7656d128f46929e25ee683ba2757c6a8206b0a6'
 raw=(HERE/'verification_inputs.json').read_bytes()
 assert hashlib.sha256(raw).hexdigest()==EXPECTED_INPUTS
 m=json.loads(raw)
@@ -34,7 +34,12 @@ preceding=m['preceding_failed_parent']
 assert git('rev-parse',preceding['commit']+'^{tree}')==preceding['tree']
 preceding_header=git('cat-file','-p',preceding['commit']).split('\n\n',1)[0]
 preceding_parents=[line.split()[1] for line in preceding_header.splitlines() if line.startswith('parent ')]
-assert preceding_parents==preceding['parents']==[m['baseline_commit']]
+assert preceding_parents==preceding['parents']==[m['earlier_failed_parent']['commit']]
+earlier=m['earlier_failed_parent']
+assert git('rev-parse',earlier['commit']+'^{tree}')==earlier['tree']
+earlier_header=git('cat-file','-p',earlier['commit']).split('\n\n',1)[0]
+earlier_parents=[line.split()[1] for line in earlier_header.splitlines() if line.startswith('parent ')]
+assert earlier_parents==earlier['parents']==[m['baseline_commit']]
 assert git('rev-parse',m['baseline_commit']+'^{tree}')==m['baseline_tree']
 assert os.environ['LEAN_NUM_THREADS']==os.environ['KERNEL_REPLAY_JOBS']=='1'
 assert os.environ['KERNEL_REPLAY_BATCH_SIZE']=='1'

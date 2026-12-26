@@ -35,6 +35,7 @@ private theorem bounds3 (a b c : Int) :
     lower3 a b c≤a ∧ lower3 a b c≤b ∧ lower3 a b c≤c ∧
       a≤upper3 a b c ∧ b≤upper3 a b c ∧ c≤upper3 a b c := by
   by_cases hab : a≤b <;> by_cases hac : a≤c <;> by_cases hbc : b≤c
+  all_goals refine ⟨?_,?_,?_,?_,?_,?_⟩
   all_goals simp only [lower3,upper3,hab,hac,hbc,ite_true,ite_false]
   all_goals omega
 

@@ -1,0 +1,279 @@
+{
+  "schema": "p196-spanflux-repair03-source-preparation-v1",
+  "status": "SOURCE_ONLY_UNCOMPILED",
+  "repository": "taco-jpg/p196-algorithm",
+  "failed_source_commit": "15574ed84a179e956bb60da803c73ffb6e87484e",
+  "accepted_changed_base": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+  "old_source": {
+    "path": "lean/P196/N228CarryHistory/SpanFlux.lean",
+    "physical_path": "/workspace/library-files/.scratch-d64b-carry-global-lap-spread/canonical/repair02/source/lean/P196/N228CarryHistory/SpanFlux.lean",
+    "pin": {
+      "git_blob": "042a96c7aea1b7e380d787c54d3624f200db9f3e",
+      "sha256": "fab04c873f29742375c86fb42f241570266587a0c3d5efc904a7fc87782a03fa",
+      "bytes": 10616
+    },
+    "body": "import P196.N228CarryHistory.CountFlux\nimport P196.N152SeedReachability.OrbitSeparation\n\n/-!\nA cyclic carry-spread budget on the three actual phase-matched laps.\n\nThe existing exact mass law and nonzero-modulo-three gap theorem are reused.\nThe new integer potential retains the residue of the mass span modulo nine.\nIt strengthens the direct real-valued span estimate: the aggregate carry\nspan must pay at least one unit per phase, after a telescoping correction.\n\nEvery count is the sum of the two actual outgoing normalization histories.\nThe three laps remain independent. This is a necessary global constraint,\nnot an existence theorem, a First228 contradiction, or an entry construction.\n-/\nnamespace N228CarryHistory.SpanFlux\nopen N228Construction N76LiteralBridge.CarryCountCuts\nopen N228CarryHistory.CountFlux\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate def lower3 (a b c : Int) : Int :=\n  if a≤b then (if a≤c then a else c) else (if b≤c then b else c)\n\nprivate def upper3 (a b c : Int) : Int :=\n  if a≤b then (if b≤c then c else b) else (if a≤c then c else a)\n\n/-- The range of three integer observations, with their order unrestricted. -/\ndef span3 (a b c : Int) : Int := upper3 a b c-lower3 a b c\n\nprivate theorem bounds3 (a b c : Int) :\n    lower3 a b c≤a ∧ lower3 a b c≤b ∧ lower3 a b c≤c ∧\n      a≤upper3 a b c ∧ b≤upper3 a b c ∧ c≤upper3 a b c := by\n  by_cases hab : a≤b <;> by_cases hac : a≤c <;> by_cases hbc : b≤c\n  all_goals simp only [lower3,upper3,hab,hac,hbc,ite_true,ite_false]\n  all_goals omega\n\nprivate theorem differences_le_span (a b c : Int) :\n    a-b≤span3 a b c ∧ b-a≤span3 a b c ∧\n      a-c≤span3 a b c ∧ c-a≤span3 a b c ∧\n      b-c≤span3 a b c ∧ c-b≤span3 a b c := by\n  obtain ⟨ha,hb,hc,ha',hb',hc'⟩ := bounds3 a b c\n  unfold span3\n  omega\n\nprivate theorem span_le (a b c u : Int)\n    (hab : a-b≤u) (hba : b-a≤u)\n    (hac : a-c≤u) (hca : c-a≤u)\n    (hbc : b-c≤u) (hcb : c-b≤u) : span3 a b c≤u := by\n  by_cases h1 : a≤b <;> by_cases h2 : a≤c <;> by_cases h3 : b≤c\n  all_goals simp only [span3,lower3,upper3,h1,h2,h3]\n  all_goals omega\n\nprivate theorem twice_span_le (a b c u : Int)\n    (hab : 2*(a-b)≤u) (hba : 2*(b-a)≤u)\n    (hac : 2*(a-c)≤u) (hca : 2*(c-a)≤u)\n    (hbc : 2*(b-c)≤u) (hcb : 2*(c-b)≤u) : 2*span3 a b c≤u := by\n  by_cases h1 : a≤b <;> by_cases h2 : a≤c <;> by_cases h3 : b≤c\n  all_goals simp only [span3,lower3,upper3,h1,h2,h3]\n  all_goals omega\n\nprivate theorem span_rotate (a b c : Int) :\n    span3 b c a=span3 a b c := by\n  obtain ⟨hab,hba,hac,hca,hbc,hcb⟩ := differences_le_span a b c\n  obtain ⟨hbc',hcb',hba',hab',hca',hac'⟩ := differences_le_span b c a\n  have hleft : span3 b c a≤span3 a b c := by\n    apply span_le <;> omega\n  have hright : span3 a b c≤span3 b c a := by\n    apply span_le <;> omega\n  omega\n\nprivate theorem span_residue (a b c : Int)\n    (hba : (b-a)%9=3 ∨ (b-a)%9=6)\n    (hcb : (c-b)%9=3 ∨ (c-b)%9=6)\n    (hac : (a-c)%9=3 ∨ (a-c)%9=6) :\n    6≤span3 a b c ∧ (span3 a b c%9=3 ∨ span3 a b c%9=6) := by\n  have reverse_residue (d : Int) (hd : d%9=3 ∨ d%9=6) :\n      (-d)%9=3 ∨ (-d)%9=6 := by\n    rcases hd with hd|hd\n    · right\n      omega\n    · left\n      omega\n  have positive_gap (d : Int) (hd : d%9=3 ∨ d%9=6)\n      (hn : 0≤d) : 3≤d := by\n    rcases hd with hd|hd <;> omega\n  have hab := reverse_residue (b-a) hba\n  have hbc := reverse_residue (c-b) hcb\n  have hca := reverse_residue (a-c) hac\n  have hneg_ab : -(b-a)=a-b := by omega\n  have hneg_bc : -(c-b)=b-c := by omega\n  have hneg_ca : -(a-c)=c-a := by omega\n  rw [hneg_ab] at hab\n  rw [hneg_bc] at hbc\n  rw [hneg_ca] at hca\n  by_cases h1 : a≤b\n  · by_cases h3 : b≤c\n    · have h2 : a≤c := by omega\n      have hab3 := positive_gap (b-a) hba (by omega)\n      have hbc3 := positive_gap (c-b) hcb (by omega)\n      have hs : span3 a b c=c-a := by\n        simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n      rw [hs]\n      exact ⟨by omega,hca⟩\n    · by_cases h2 : a≤c\n      · have hac3 := positive_gap (c-a) hca (by omega)\n        have hcb3 := positive_gap (b-c) hbc (by omega)\n        have hs : span3 a b c=b-a := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hba⟩\n      · have hca3 := positive_gap (a-c) hac (by omega)\n        have hab3 := positive_gap (b-a) hba (by omega)\n        have hs : span3 a b c=b-c := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hbc⟩\n  · by_cases h2 : a≤c\n    · have h3 : b≤c := by omega\n      have hba3 := positive_gap (a-b) hab (by omega)\n      have hac3 := positive_gap (c-a) hca (by omega)\n      have hs : span3 a b c=c-b := by\n        simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n      rw [hs]\n      exact ⟨by omega,hcb⟩\n    · by_cases h3 : b≤c\n      · have hbc3 := positive_gap (c-b) hcb (by omega)\n        have hca3 := positive_gap (a-c) hac (by omega)\n        have hs : span3 a b c=a-b := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hab⟩\n      · have hcb3 := positive_gap (b-c) hbc (by omega)\n        have hba3 := positive_gap (a-b) hab (by omega)\n        have hs : span3 a b c=a-c := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hac⟩\n\nprivate theorem mass_span_step\n    (a b c x y z u v w k : Int)\n    (ha : x+9*u=2*a+k) (hb : y+9*v=2*b+k)\n    (hc : z+9*w=2*c+k) :\n    2*span3 a b c≤span3 x y z+9*span3 u v w := by\n  obtain ⟨hxy,hyx,hxz,hzx,hyz,hzy⟩ := differences_le_span x y z\n  obtain ⟨huv,hvu,huw,hwu,hvw,hwv⟩ := differences_le_span u v w\n  apply twice_span_le <;> omega\n\n/-- The integer residue gives a full unit of cost, rather than only two thirds. -/\nprivate theorem residue_potential (s next cost : Int)\n    (hs : 6≤s ∧ (s%9=3 ∨ s%9=6))\n    (hn : 6≤next ∧ (next%9=3 ∨ next%9=6))\n    (hstep : 2*s≤next+9*cost) :\n    s/9+1≤cost+next/9 := by\n  rcases hs with ⟨hs,hsr⟩\n  rcases hn with ⟨hn,hnr⟩\n  rcases hsr with hsr|hsr <;> rcases hnr with hnr|hnr <;> omega\n\ndef lapMassSpan (Q : Nat → List Nat) (t : Nat) : Int :=\n  span3 (phaseMass Q t) (phaseMass Q (t+76)) (phaseMass Q (t+152))\n\ndef lapCarrySpan (Q : Nat → List Nat) (t : Nat) : Int :=\n  span3 (phaseCount Q t) (phaseCount Q (t+76)) (phaseCount Q (t+152))\n\ndef sumPrefix (f : Nat → Int) : Nat → Int\n  | 0 => 0\n  | n+1 => sumPrefix f n+f n\n\n/-- The sum of ranges of the actual three-lap aggregate carry observations. -/\ndef totalCarrySpan (Q : Nat → List Nat) : Int :=\n  sumPrefix (lapCarrySpan Q) 76\n\nprivate theorem mass_period (Q : Nat → List Nat) (t : Nat) :\n    phaseMass Q (t+228)=phaseMass Q t := by\n  have hp : (t+228)%228=t%228 := by omega\n  simp only [phaseMass,hp]\n\n/-- The three actual masses are distinct modulo nine but congruent modulo three. -/\ntheorem first228_mass_span_residue\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) (t : Nat) :\n    6≤lapMassSpan Q t ∧\n      (lapMassSpan Q t%9=3 ∨ lapMassSpan Q t%9=6) := by\n  have h0 := first228_nonthree_lap_gap_residue Q hQ hm t\n  have h1 := first228_nonthree_lap_gap_residue Q hQ hm (t+76)\n  have h2 := first228_nonthree_lap_gap_residue Q hQ hm (t+152)\n  have h76 : t+76+76=t+152 := by omega\n  have h152 : t+152+76=t+228 := by omega\n  simp only [lapMassGap,h76,h152,mass_period] at h0 h1 h2\n  exact span_residue _ _ _ h0 h1 h2\n\nprivate theorem original_span_step\n    (Q : Nat → List Nat) (hQ : First228 Q) (t : Nat) (ht : t<76) :\n    2*lapMassSpan Q t≤lapMassSpan Q (t+1)+9*lapCarrySpan Q t := by\n  have h0 := first228_exact_mass Q hQ t (by omega)\n  have h1 := first228_exact_mass Q hQ (t+76) (by omega)\n  have h2 := first228_exact_mass Q hQ (t+152) (by omega)\n  have hp1 : (t+76)%76=t%76 := by omega\n  have hp2 : (t+152)%76=t%76 := by omega\n  have hn1 : t+76+1=t+1+76 := by omega\n  have hn2 : t+152+1=t+1+152 := by omega\n  simp only [phaseOffset,hp1,hp2,hn1,hn2] at h0 h1 h2\n  exact mass_span_step _ _ _ _ _ _ _ _ _ _ h0 h1 h2\n\n/-- Each actual phase pays one unit of carry span after the integer correction. -/\ntheorem first228_span_cost_step\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) (t : Nat) (ht : t<76) :\n    lapMassSpan Q t/9+1≤lapCarrySpan Q t+lapMassSpan Q (t+1)/9 :=\n  residue_potential _ _ _ (first228_mass_span_residue Q hQ hm t)\n    (first228_mass_span_residue Q hQ hm (t+1))\n    (original_span_step Q hQ t ht)\n\nprivate theorem telescope_cost (p c : Nat → Int) (n : Nat)\n    (h : ∀ t, t<n → p t+1≤c t+p (t+1)) :\n    (n:Int)+p 0≤sumPrefix c n+p n := by\n  induction n with\n  | zero => simp [sumPrefix]\n  | succ n ih =>\n    have hi := ih (fun t ht => h t (by omega))\n    have hn := h n (by omega)\n    change ((n+1:Nat):Int)+p 0≤sumPrefix c n+c n+p (n+1)\n    have hcast : ((n+1:Nat):Int)=(n:Int)+1 := by omega\n    rw [hcast]\n    omega\n\n/-- A global necessary budget on all228 physical edges.\nThe endpoint span closes by a cyclic permutation of three independent masses. -/\ntheorem first228_total_carry_span\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) : 76≤totalCarrySpan Q := by\n  have hs := telescope_cost (fun t => lapMassSpan Q t/9) (lapCarrySpan Q) 76\n    (fun t ht => first228_span_cost_step Q hQ hm t ht)\n  change (76:Int)+lapMassSpan Q 0/9≤\n    sumPrefix (lapCarrySpan Q) 76+lapMassSpan Q 76/9 at hs\n  have hclose : lapMassSpan Q 76=lapMassSpan Q 0 := by\n    change span3 (phaseMass Q 76) (phaseMass Q 152) (phaseMass Q 228)=\n      span3 (phaseMass Q 0) (phaseMass Q 76) (phaseMass Q 152)\n    rw [show phaseMass Q 228=phaseMass Q 0 from mass_period Q 0]\n    exact span_rotate _ _ _\n  rw [hclose] at hs\n  unfold totalCarrySpan\n  omega\n\n/-- Exact ordinary196 entry forces this same global budget.\nThe complete seed equality is retained as a premise. -/\ntheorem seed196_total_carry_span_obstruction\n    (Q : Nat → List Nat) (hQ : First228 Q) (a k entry : Nat)\n    (he : N76CycleLift.seed Q a k=Lychrel196.orbit 196 entry) :\n    76≤totalCarrySpan Q := by\n  apply first228_total_carry_span Q hQ\n  intro hm\n  exact N152SeedReachability.seed_orbits_disjoint196_of_mass Q a k 0 entry hm he\n\n#print axioms first228_mass_span_residue\n#print axioms first228_span_cost_step\n#print axioms first228_total_carry_span\n#print axioms seed196_total_carry_span_obstruction\nend N228CarryHistory.SpanFlux\n"
+  },
+  "repaired_source": {
+    "path": "lean/P196/N228CarryHistory/SpanFlux.lean",
+    "physical_path": "/workspace/library-files/.scratch-d64b-carry-global-lap-spread/canonical/repair03/source/lean/P196/N228CarryHistory/SpanFlux.lean",
+    "pin": {
+      "git_blob": "fc513670beb4b5966ccdf8c2f7f1dc1625ec7a33",
+      "sha256": "0e5040d03a7610a3f59970271fa7f12f36f36e8f809d9813b81230566007530b",
+      "bytes": 10659
+    },
+    "body": "import P196.N228CarryHistory.CountFlux\nimport P196.N152SeedReachability.OrbitSeparation\n\n/-!\nA cyclic carry-spread budget on the three actual phase-matched laps.\n\nThe existing exact mass law and nonzero-modulo-three gap theorem are reused.\nThe new integer potential retains the residue of the mass span modulo nine.\nIt strengthens the direct real-valued span estimate: the aggregate carry\nspan must pay at least one unit per phase, after a telescoping correction.\n\nEvery count is the sum of the two actual outgoing normalization histories.\nThe three laps remain independent. This is a necessary global constraint,\nnot an existence theorem, a First228 contradiction, or an entry construction.\n-/\nnamespace N228CarryHistory.SpanFlux\nopen N228Construction N76LiteralBridge.CarryCountCuts\nopen N228CarryHistory.CountFlux\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 20000\n\nprivate def lower3 (a b c : Int) : Int :=\n  if a≤b then (if a≤c then a else c) else (if b≤c then b else c)\n\nprivate def upper3 (a b c : Int) : Int :=\n  if a≤b then (if b≤c then c else b) else (if a≤c then c else a)\n\n/-- The range of three integer observations, with their order unrestricted. -/\ndef span3 (a b c : Int) : Int := upper3 a b c-lower3 a b c\n\nprivate theorem bounds3 (a b c : Int) :\n    lower3 a b c≤a ∧ lower3 a b c≤b ∧ lower3 a b c≤c ∧\n      a≤upper3 a b c ∧ b≤upper3 a b c ∧ c≤upper3 a b c := by\n  by_cases hab : a≤b <;> by_cases hac : a≤c <;> by_cases hbc : b≤c\n  all_goals refine ⟨?_,?_,?_,?_,?_,?_⟩\n  all_goals simp only [lower3,upper3,hab,hac,hbc,ite_true,ite_false]\n  all_goals omega\n\nprivate theorem differences_le_span (a b c : Int) :\n    a-b≤span3 a b c ∧ b-a≤span3 a b c ∧\n      a-c≤span3 a b c ∧ c-a≤span3 a b c ∧\n      b-c≤span3 a b c ∧ c-b≤span3 a b c := by\n  obtain ⟨ha,hb,hc,ha',hb',hc'⟩ := bounds3 a b c\n  unfold span3\n  omega\n\nprivate theorem span_le (a b c u : Int)\n    (hab : a-b≤u) (hba : b-a≤u)\n    (hac : a-c≤u) (hca : c-a≤u)\n    (hbc : b-c≤u) (hcb : c-b≤u) : span3 a b c≤u := by\n  by_cases h1 : a≤b <;> by_cases h2 : a≤c <;> by_cases h3 : b≤c\n  all_goals simp only [span3,lower3,upper3,h1,h2,h3]\n  all_goals omega\n\nprivate theorem twice_span_le (a b c u : Int)\n    (hab : 2*(a-b)≤u) (hba : 2*(b-a)≤u)\n    (hac : 2*(a-c)≤u) (hca : 2*(c-a)≤u)\n    (hbc : 2*(b-c)≤u) (hcb : 2*(c-b)≤u) : 2*span3 a b c≤u := by\n  by_cases h1 : a≤b <;> by_cases h2 : a≤c <;> by_cases h3 : b≤c\n  all_goals simp only [span3,lower3,upper3,h1,h2,h3]\n  all_goals omega\n\nprivate theorem span_rotate (a b c : Int) :\n    span3 b c a=span3 a b c := by\n  obtain ⟨hab,hba,hac,hca,hbc,hcb⟩ := differences_le_span a b c\n  obtain ⟨hbc',hcb',hba',hab',hca',hac'⟩ := differences_le_span b c a\n  have hleft : span3 b c a≤span3 a b c := by\n    apply span_le <;> omega\n  have hright : span3 a b c≤span3 b c a := by\n    apply span_le <;> omega\n  omega\n\nprivate theorem span_residue (a b c : Int)\n    (hba : (b-a)%9=3 ∨ (b-a)%9=6)\n    (hcb : (c-b)%9=3 ∨ (c-b)%9=6)\n    (hac : (a-c)%9=3 ∨ (a-c)%9=6) :\n    6≤span3 a b c ∧ (span3 a b c%9=3 ∨ span3 a b c%9=6) := by\n  have reverse_residue (d : Int) (hd : d%9=3 ∨ d%9=6) :\n      (-d)%9=3 ∨ (-d)%9=6 := by\n    rcases hd with hd|hd\n    · right\n      omega\n    · left\n      omega\n  have positive_gap (d : Int) (hd : d%9=3 ∨ d%9=6)\n      (hn : 0≤d) : 3≤d := by\n    rcases hd with hd|hd <;> omega\n  have hab := reverse_residue (b-a) hba\n  have hbc := reverse_residue (c-b) hcb\n  have hca := reverse_residue (a-c) hac\n  have hneg_ab : -(b-a)=a-b := by omega\n  have hneg_bc : -(c-b)=b-c := by omega\n  have hneg_ca : -(a-c)=c-a := by omega\n  rw [hneg_ab] at hab\n  rw [hneg_bc] at hbc\n  rw [hneg_ca] at hca\n  by_cases h1 : a≤b\n  · by_cases h3 : b≤c\n    · have h2 : a≤c := by omega\n      have hab3 := positive_gap (b-a) hba (by omega)\n      have hbc3 := positive_gap (c-b) hcb (by omega)\n      have hs : span3 a b c=c-a := by\n        simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n      rw [hs]\n      exact ⟨by omega,hca⟩\n    · by_cases h2 : a≤c\n      · have hac3 := positive_gap (c-a) hca (by omega)\n        have hcb3 := positive_gap (b-c) hbc (by omega)\n        have hs : span3 a b c=b-a := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hba⟩\n      · have hca3 := positive_gap (a-c) hac (by omega)\n        have hab3 := positive_gap (b-a) hba (by omega)\n        have hs : span3 a b c=b-c := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hbc⟩\n  · by_cases h2 : a≤c\n    · have h3 : b≤c := by omega\n      have hba3 := positive_gap (a-b) hab (by omega)\n      have hac3 := positive_gap (c-a) hca (by omega)\n      have hs : span3 a b c=c-b := by\n        simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n      rw [hs]\n      exact ⟨by omega,hcb⟩\n    · by_cases h3 : b≤c\n      · have hbc3 := positive_gap (c-b) hcb (by omega)\n        have hca3 := positive_gap (a-c) hac (by omega)\n        have hs : span3 a b c=a-b := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hab⟩\n      · have hcb3 := positive_gap (b-c) hbc (by omega)\n        have hba3 := positive_gap (a-b) hab (by omega)\n        have hs : span3 a b c=a-c := by\n          simp only [span3,lower3,upper3,h1,h2,h3,ite_true,ite_false]\n        rw [hs]\n        exact ⟨by omega,hac⟩\n\nprivate theorem mass_span_step\n    (a b c x y z u v w k : Int)\n    (ha : x+9*u=2*a+k) (hb : y+9*v=2*b+k)\n    (hc : z+9*w=2*c+k) :\n    2*span3 a b c≤span3 x y z+9*span3 u v w := by\n  obtain ⟨hxy,hyx,hxz,hzx,hyz,hzy⟩ := differences_le_span x y z\n  obtain ⟨huv,hvu,huw,hwu,hvw,hwv⟩ := differences_le_span u v w\n  apply twice_span_le <;> omega\n\n/-- The integer residue gives a full unit of cost, rather than only two thirds. -/\nprivate theorem residue_potential (s next cost : Int)\n    (hs : 6≤s ∧ (s%9=3 ∨ s%9=6))\n    (hn : 6≤next ∧ (next%9=3 ∨ next%9=6))\n    (hstep : 2*s≤next+9*cost) :\n    s/9+1≤cost+next/9 := by\n  rcases hs with ⟨hs,hsr⟩\n  rcases hn with ⟨hn,hnr⟩\n  rcases hsr with hsr|hsr <;> rcases hnr with hnr|hnr <;> omega\n\ndef lapMassSpan (Q : Nat → List Nat) (t : Nat) : Int :=\n  span3 (phaseMass Q t) (phaseMass Q (t+76)) (phaseMass Q (t+152))\n\ndef lapCarrySpan (Q : Nat → List Nat) (t : Nat) : Int :=\n  span3 (phaseCount Q t) (phaseCount Q (t+76)) (phaseCount Q (t+152))\n\ndef sumPrefix (f : Nat → Int) : Nat → Int\n  | 0 => 0\n  | n+1 => sumPrefix f n+f n\n\n/-- The sum of ranges of the actual three-lap aggregate carry observations. -/\ndef totalCarrySpan (Q : Nat → List Nat) : Int :=\n  sumPrefix (lapCarrySpan Q) 76\n\nprivate theorem mass_period (Q : Nat → List Nat) (t : Nat) :\n    phaseMass Q (t+228)=phaseMass Q t := by\n  have hp : (t+228)%228=t%228 := by omega\n  simp only [phaseMass,hp]\n\n/-- The three actual masses are distinct modulo nine but congruent modulo three. -/\ntheorem first228_mass_span_residue\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) (t : Nat) :\n    6≤lapMassSpan Q t ∧\n      (lapMassSpan Q t%9=3 ∨ lapMassSpan Q t%9=6) := by\n  have h0 := first228_nonthree_lap_gap_residue Q hQ hm t\n  have h1 := first228_nonthree_lap_gap_residue Q hQ hm (t+76)\n  have h2 := first228_nonthree_lap_gap_residue Q hQ hm (t+152)\n  have h76 : t+76+76=t+152 := by omega\n  have h152 : t+152+76=t+228 := by omega\n  simp only [lapMassGap,h76,h152,mass_period] at h0 h1 h2\n  exact span_residue _ _ _ h0 h1 h2\n\nprivate theorem original_span_step\n    (Q : Nat → List Nat) (hQ : First228 Q) (t : Nat) (ht : t<76) :\n    2*lapMassSpan Q t≤lapMassSpan Q (t+1)+9*lapCarrySpan Q t := by\n  have h0 := first228_exact_mass Q hQ t (by omega)\n  have h1 := first228_exact_mass Q hQ (t+76) (by omega)\n  have h2 := first228_exact_mass Q hQ (t+152) (by omega)\n  have hp1 : (t+76)%76=t%76 := by omega\n  have hp2 : (t+152)%76=t%76 := by omega\n  have hn1 : t+76+1=t+1+76 := by omega\n  have hn2 : t+152+1=t+1+152 := by omega\n  simp only [phaseOffset,hp1,hp2,hn1,hn2] at h0 h1 h2\n  exact mass_span_step _ _ _ _ _ _ _ _ _ _ h0 h1 h2\n\n/-- Each actual phase pays one unit of carry span after the integer correction. -/\ntheorem first228_span_cost_step\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) (t : Nat) (ht : t<76) :\n    lapMassSpan Q t/9+1≤lapCarrySpan Q t+lapMassSpan Q (t+1)/9 :=\n  residue_potential _ _ _ (first228_mass_span_residue Q hQ hm t)\n    (first228_mass_span_residue Q hQ hm (t+1))\n    (original_span_step Q hQ t ht)\n\nprivate theorem telescope_cost (p c : Nat → Int) (n : Nat)\n    (h : ∀ t, t<n → p t+1≤c t+p (t+1)) :\n    (n:Int)+p 0≤sumPrefix c n+p n := by\n  induction n with\n  | zero => simp [sumPrefix]\n  | succ n ih =>\n    have hi := ih (fun t ht => h t (by omega))\n    have hn := h n (by omega)\n    change ((n+1:Nat):Int)+p 0≤sumPrefix c n+c n+p (n+1)\n    have hcast : ((n+1:Nat):Int)=(n:Int)+1 := by omega\n    rw [hcast]\n    omega\n\n/-- A global necessary budget on all228 physical edges.\nThe endpoint span closes by a cyclic permutation of three independent masses. -/\ntheorem first228_total_carry_span\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) : 76≤totalCarrySpan Q := by\n  have hs := telescope_cost (fun t => lapMassSpan Q t/9) (lapCarrySpan Q) 76\n    (fun t ht => first228_span_cost_step Q hQ hm t ht)\n  change (76:Int)+lapMassSpan Q 0/9≤\n    sumPrefix (lapCarrySpan Q) 76+lapMassSpan Q 76/9 at hs\n  have hclose : lapMassSpan Q 76=lapMassSpan Q 0 := by\n    change span3 (phaseMass Q 76) (phaseMass Q 152) (phaseMass Q 228)=\n      span3 (phaseMass Q 0) (phaseMass Q 76) (phaseMass Q 152)\n    rw [show phaseMass Q 228=phaseMass Q 0 from mass_period Q 0]\n    exact span_rotate _ _ _\n  rw [hclose] at hs\n  unfold totalCarrySpan\n  omega\n\n/-- Exact ordinary196 entry forces this same global budget.\nThe complete seed equality is retained as a premise. -/\ntheorem seed196_total_carry_span_obstruction\n    (Q : Nat → List Nat) (hQ : First228 Q) (a k entry : Nat)\n    (he : N76CycleLift.seed Q a k=Lychrel196.orbit 196 entry) :\n    76≤totalCarrySpan Q := by\n  apply first228_total_carry_span Q hQ\n  intro hm\n  exact N152SeedReachability.seed_orbits_disjoint196_of_mass Q a k 0 entry hm he\n\n#print axioms first228_mass_span_residue\n#print axioms first228_span_cost_step\n#print axioms first228_total_carry_span\n#print axioms seed196_total_carry_span_obstruction\nend N228CarryHistory.SpanFlux\n"
+  },
+  "exact_edits": [
+    {
+      "old": "  all_goals simp only [lower3,upper3,hab,hac,hbc,ite_true,ite_false]\n",
+      "new": "  all_goals refine ⟨?_,?_,?_,?_,?_,?_⟩\n  all_goals simp only [lower3,upper3,hab,hac,hbc,ite_true,ite_false]\n",
+      "count": 1
+    }
+  ],
+  "inverse_exact": true,
+  "all_declaration_statements": [
+    {
+      "name": "lower3",
+      "body": "private def lower3 (a b c : Int) : Int",
+      "sha256": "296a89774f061004c3ae4b9f660f16f6dfecfb67176793bff5196c7f269f7b08",
+      "bytes": 38
+    },
+    {
+      "name": "upper3",
+      "body": "private def upper3 (a b c : Int) : Int",
+      "sha256": "b69dcb77a4ecfb656a86ef807edaa947c6cc499b3087e8c307aa39e88ca9c80a",
+      "bytes": 38
+    },
+    {
+      "name": "span3",
+      "body": "def span3 (a b c : Int) : Int",
+      "sha256": "4336736c7b47734904b410435f4757104970640272dc5b826543d85ee0e854fe",
+      "bytes": 29
+    },
+    {
+      "name": "bounds3",
+      "body": "private theorem bounds3 (a b c : Int) :\n    lower3 a b c≤a ∧ lower3 a b c≤b ∧ lower3 a b c≤c ∧\n      a≤upper3 a b c ∧ b≤upper3 a b c ∧ c≤upper3 a b c",
+      "sha256": "cdd5a097040ed2c8fb8c512784268c52b1d60070e44519a59a1a40d2bbd9c9aa",
+      "bytes": 171
+    },
+    {
+      "name": "differences_le_span",
+      "body": "private theorem differences_le_span (a b c : Int) :\n    a-b≤span3 a b c ∧ b-a≤span3 a b c ∧\n      a-c≤span3 a b c ∧ c-a≤span3 a b c ∧\n      b-c≤span3 a b c ∧ c-b≤span3 a b c",
+      "sha256": "173a65622f4bb2bb36767558918051179b41048a4e9f0293f0e0ea2ad8fac33c",
+      "bytes": 195
+    },
+    {
+      "name": "span_le",
+      "body": "private theorem span_le (a b c u : Int)\n    (hab : a-b≤u) (hba : b-a≤u)\n    (hac : a-c≤u) (hca : c-a≤u)\n    (hbc : b-c≤u) (hcb : c-b≤u) : span3 a b c≤u",
+      "sha256": "6733c3aeefe6282a2ce35b38e05ee47383b42c4adb5efd59f404fcc09ba8ba49",
+      "bytes": 165
+    },
+    {
+      "name": "twice_span_le",
+      "body": "private theorem twice_span_le (a b c u : Int)\n    (hab : 2*(a-b)≤u) (hba : 2*(b-a)≤u)\n    (hac : 2*(a-c)≤u) (hca : 2*(c-a)≤u)\n    (hbc : 2*(b-c)≤u) (hcb : 2*(c-b)≤u) : 2*span3 a b c≤u",
+      "sha256": "c905625163c02fd6cfe9c57e285dc9c4eb4cea59c5082acd149729bdb7131e8c",
+      "bytes": 197
+    },
+    {
+      "name": "span_rotate",
+      "body": "private theorem span_rotate (a b c : Int) :\n    span3 b c a=span3 a b c",
+      "sha256": "74a5270057ad848ad1d479f2f6ebb9d249b073a106b4fe6add8c17e379622a89",
+      "bytes": 71
+    },
+    {
+      "name": "span_residue",
+      "body": "private theorem span_residue (a b c : Int)\n    (hba : (b-a)%9=3 ∨ (b-a)%9=6)\n    (hcb : (c-b)%9=3 ∨ (c-b)%9=6)\n    (hac : (a-c)%9=3 ∨ (a-c)%9=6) :\n    6≤span3 a b c ∧ (span3 a b c%9=3 ∨ span3 a b c%9=6)",
+      "sha256": "038d609132e8ece3b6891b60888eb57722ff5d1bba9d2c0a65801035e0e6f3c8",
+      "bytes": 214
+    },
+    {
+      "name": "mass_span_step",
+      "body": "private theorem mass_span_step\n    (a b c x y z u v w k : Int)\n    (ha : x+9*u=2*a+k) (hb : y+9*v=2*b+k)\n    (hc : z+9*w=2*c+k) :\n    2*span3 a b c≤span3 x y z+9*span3 u v w",
+      "sha256": "68a200798a4f37d838c122d6a2b18916ab860fd4368381f41470a8aca6988414",
+      "bytes": 175
+    },
+    {
+      "name": "residue_potential",
+      "body": "private theorem residue_potential (s next cost : Int)\n    (hs : 6≤s ∧ (s%9=3 ∨ s%9=6))\n    (hn : 6≤next ∧ (next%9=3 ∨ next%9=6))\n    (hstep : 2*s≤next+9*cost) :\n    s/9+1≤cost+next/9",
+      "sha256": "613e297d8963cebc51e74ac67f50703965f377cd3d9ae977836fc9091595e8e4",
+      "bytes": 198
+    },
+    {
+      "name": "lapMassSpan",
+      "body": "def lapMassSpan (Q : Nat → List Nat) (t : Nat) : Int",
+      "sha256": "7339f4f0111c3ff255562a1c5d5701c11fcec3ef6ea0ede55da466725a29718e",
+      "bytes": 54
+    },
+    {
+      "name": "lapCarrySpan",
+      "body": "def lapCarrySpan (Q : Nat → List Nat) (t : Nat) : Int",
+      "sha256": "af1d0fb8eee83ed4b68d1e769cac02f262ab4ea8923be09f92a139455a723a84",
+      "bytes": 55
+    },
+    {
+      "name": "sumPrefix",
+      "body": "def sumPrefix (f : Nat → Int) : Nat → Int",
+      "sha256": "51982e8d10b425e8ef7f6b973e50dd3a845459f81584db5787cbc50f6574d354",
+      "bytes": 45
+    },
+    {
+      "name": "totalCarrySpan",
+      "body": "def totalCarrySpan (Q : Nat → List Nat) : Int",
+      "sha256": "cf201449fce84b6dbe2d8d3e7297f7b53edec9e24f2576ebbb18e8f0066890a8",
+      "bytes": 47
+    },
+    {
+      "name": "mass_period",
+      "body": "private theorem mass_period (Q : Nat → List Nat) (t : Nat) :\n    phaseMass Q (t+228)=phaseMass Q t",
+      "sha256": "ed94c9f96ca707e2e36da761ec89006732195c01a63d7e7aaf2bf93a99826dde",
+      "bytes": 100
+    },
+    {
+      "name": "first228_mass_span_residue",
+      "body": "theorem first228_mass_span_residue\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) (t : Nat) :\n    6≤lapMassSpan Q t ∧\n      (lapMassSpan Q t%9=3 ∨ lapMassSpan Q t%9=6)",
+      "sha256": "1f7561b33b0db868336b24219e787fe80ab08fdc45de687fe64fcf734b86795e",
+      "bytes": 198
+    },
+    {
+      "name": "original_span_step",
+      "body": "private theorem original_span_step\n    (Q : Nat → List Nat) (hQ : First228 Q) (t : Nat) (ht : t<76) :\n    2*lapMassSpan Q t≤lapMassSpan Q (t+1)+9*lapCarrySpan Q t",
+      "sha256": "40825a64a4fd92e862dbf575983ac06c581603a09e4fd5b59fee27eb5131e915",
+      "bytes": 166
+    },
+    {
+      "name": "first228_span_cost_step",
+      "body": "theorem first228_span_cost_step\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) (t : Nat) (ht : t<76) :\n    lapMassSpan Q t/9+1≤lapCarrySpan Q t+lapMassSpan Q (t+1)/9",
+      "sha256": "6a57759926646fcaca886ae49fae5dc86b2b26cad80e313b315bdbb26a79280e",
+      "bytes": 192
+    },
+    {
+      "name": "telescope_cost",
+      "body": "private theorem telescope_cost (p c : Nat → Int) (n : Nat)\n    (h : ∀ t, t<n → p t+1≤c t+p (t+1)) :\n    (n:Int)+p 0≤sumPrefix c n+p n",
+      "sha256": "380ce9c4ca02e4a6748ed241f33d30400fba2f80e88e6f97d1cfb9c41328b307",
+      "bytes": 143
+    },
+    {
+      "name": "first228_total_carry_span",
+      "body": "theorem first228_total_carry_span\n    (Q : Nat → List Nat) (hQ : First228 Q)\n    (hm : (Q 0).sum%3≠0) : 76≤totalCarrySpan Q",
+      "sha256": "9ca76430c10fb405ff4ac1b75e4afc5fcbc2f77f7d4368e94f3e0e12d3fd525f",
+      "bytes": 129
+    },
+    {
+      "name": "seed196_total_carry_span_obstruction",
+      "body": "theorem seed196_total_carry_span_obstruction\n    (Q : Nat → List Nat) (hQ : First228 Q) (a k entry : Nat)\n    (he : N76CycleLift.seed Q a k=Lychrel196.orbit 196 entry) :\n    76≤totalCarrySpan Q",
+      "sha256": "cc2ffacdd3409b92534fb87bfa377711e39435e0f6af38b1e728857217cb6e6e",
+      "bytes": 197
+    }
+  ],
+  "all_declaration_statement_count": 22,
+  "unchanged_suffix": {
+    "starts_at": "private theorem differences_le_span",
+    "sha256": "f3095cca4fc52c6c9d9c8ad421d1c0c07e058e69e7cf3fe3fe63c42cf3813cf3",
+    "bytes": 8971
+  },
+  "unchanged_audit_directives": [
+    "first228_mass_span_residue",
+    "first228_span_cost_step",
+    "first228_total_carry_span",
+    "seed196_total_carry_span_obstruction"
+  ],
+  "actual_failure": {
+    "outcome": {
+      "path": "/workspace/library-files/.scratch-d64b-carry-global-lap-spread/canonical/repair02/completed_failure/failure_outcome.json",
+      "git_blob": "03fccb67f34c04ac40b848afe112c1e7af6835d2",
+      "sha256": "ffc97e375d5f2c6d44ab7423a361a26288cf26d94999585c6c3ae7b1421179f4",
+      "bytes": 25175
+    },
+    "original_job_log": {
+      "git_blob": "ba6689d1a1dcb4dd082320750560f9c177b2b6f4",
+      "sha256": "b1817029ee0c50ec7cd58b7d92e6e352f9fdc1d4dcf8f3014f28a2013348e6f5",
+      "bytes": 1154866
+    },
+    "canonical_report": {
+      "git_blob": "4915740c802fd548047115836ddb123440cff4a4",
+      "sha256": "13d5cc3b1557dc48d75d1aea1878da48ebf065961487c5a91d94a0023849c0e7",
+      "bytes": 842089
+    },
+    "source_bound_receipt": {
+      "git_blob": "b06fb2588c968062c96d0f5effb4a61dcd5226af",
+      "sha256": "6990118b5ae637ba9445698cd3e0e459291fa338d1342607b880e7a94aa5846f",
+      "bytes": 38757
+    },
+    "archive_inventory": {
+      "git_blob": "4ded78d6b38461aaf17bfdd39a772ac8c9a6810d",
+      "sha256": "599fcd88c26e7330c2649ea1338b852c3b62f0dd2b2768a2850d6337e3e51556",
+      "bytes": 45063
+    },
+    "archive_capture": {
+      "git_blob": "0447c9f3b9daa8049fd4ff56910c0b6aa67317f2",
+      "sha256": "baeb55180dda4ccabe7cef503ed56e87271f2b6b7ccc3a8f140625ed29643876",
+      "bytes": 2114
+    },
+    "failed_source": {
+      "git_blob": "042a96c7aea1b7e380d787c54d3624f200db9f3e",
+      "sha256": "fab04c873f29742375c86fb42f241570266587a0c3d5efc904a7fc87782a03fa",
+      "bytes": 10616
+    },
+    "run_id": 51879792376,
+    "job_id": 160396234151,
+    "diagnostics": {
+      "preflight": "PASS",
+      "organization": "PASS",
+      "rules": "passed",
+      "build": "failed",
+      "build_returncode": 1,
+      "compiler_errors": [
+        {
+          "file": "P196/N228CarryHistory/SpanFlux.lean",
+          "line": 39,
+          "column": 12,
+          "kind": "omega could not prove the goal",
+          "occurrences": 5
+        }
+      ],
+      "declaration": "private bounds3",
+      "official_replay_phase_reached": false,
+      "official_axiom_audit_phase_reached": false,
+      "informational_error_recovery_sorryAx_occurrences": 3,
+      "error_recovery_proofs_accepted": false,
+      "canonical_report_errors": [
+        "lake build failed"
+      ]
+    },
+    "counters": {
+      "original_job_log_fetches": 1,
+      "original_artifact_connector_captures": 1,
+      "host_materializations": 1,
+      "archive_inventories": 1,
+      "bulk_extractions": 0,
+      "new_selected_text_copies": 5,
+      "existing_logged_text_copies_matched": 2,
+      "validator_invocations": 0,
+      "compiler_reexecution": 0,
+      "model_or_original_queries": 0
+    }
+  },
+  "proof_explanation": "The current bounds3 proof keeps the same eight order cases, but now explicitly refines its six conjunction components before the unchanged conditional simplifications and scalar omega calls. Thus each remaining goal is one actual lower/upper linear inequality. No definition, premise, statement, later proof, bound or resource changes. This source has not been elaborated or compiled.",
+  "preserved": {
+    "failed_source": "/workspace/library-files/.scratch-d64b-carry-global-lap-spread/canonical/repair03/history/failed_repair02/SpanFlux.lean.txt",
+    "all_failed_evidence": "/workspace/library-files/.scratch-d64b-carry-global-lap-spread/canonical/repair02/completed_failure",
+    "prior_source_packet": {
+      "path": "/workspace/library-files/.scratch-d64b-carry-global-lap-spread/canonical/repair02/source_preparation.json",
+      "git_blob": "18cd3d431209d917f7d6c78cbf0db8473fb96d0c",
+      "sha256": "f7ecb3f55a94e8ab71667e4472430d9500e696b4a5bbd832e16ca5b14cb00b3e",
+      "bytes": 33244
+    }
+  },
+  "operation_counts": {
+    "source_compiler_invocations": 0,
+    "standalone_predicates": 0,
+    "model_imports": 0,
+    "original_queries": 0,
+    "validator_invocations": 0,
+    "ref_mutations": 0,
+    "new_original_log_or_archive_transfers_in_preparation": 0
+  },
+  "canonical_required": true,
+  "P196_status": "UNRESOLVED"
+}
