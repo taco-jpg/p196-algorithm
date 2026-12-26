@@ -1,9 +1,13 @@
-# Checkpoint133 continuation
+# Checkpoint134: original N12 continuation
 
-P196 and originalN12 remain unresolved. All completed sources/programs/data were remotely saved before the runtime reset and recovered by exactGit identities. No originalmodel or Lean execution was repeated.
+P196, ordinary196, the whole W20 cap, and original N12 remain unresolved.
 
-The original171-label data peer is closed (651checks). Semantic's92bad-seed projection already ends empty at45 (6893rows/10629edges). Namespace Terminal22N12OneCoefficientRestriction exports restrictionGuard,candidatePairs,allowedParameters79,parameterSeed,badSeeds92,badSeedCover,Tree23..45 andStep22..44. Root owns the actualadapter. Late49/53 interfaces are unnecessary.
+The complete current record is CURRENT_STATE.json; MATH_RESULTS.json and RUNTIME.json have matching exact pins there. PACKET_ALIASES.json resolves all 1076 logical artifacts to their retained repository paths, avoiding copied prior work.
 
-Next concrete target:V11/K0 atwidth>=12. Savedtwo-extra data leaves onlyx22=0; newincoming21sourcee7dd5aa1 givesnonzero. This is not yet a Leanaccepted exclusion. PROOF_OBLIGATIONS.md records the38seed closure and exact dependencies. Frontier owns incomingpeer andlate78bridge.
+The new substantive result is a saved-edge contradiction for38 phase22 width12 seeds with V=11, K=0 and x=5 or14: all paths disappear at46. The independent223-check review is reported; semantic is generating50 finite Lean modules. Root is composing this with the pending79-triple restriction and the incoming21 nonzero lemma. The 92 excluded width11 labels already end empty45; all48 finite sources have a complete independent peer. Actual source733fe74 is pending peer/native.
 
-Active21/218 evidence remains runtime-owned. Standalone3 restoration/35fixturepacket is frozen, peers pending, no activation. Combined62 metadata is complete, waiting onphase27 originalcustody. Continue without recomputing earlier transitions or acceptedproofs.
+Scaffoldfa395, late78cd707, and incoming21e7dd have complete independent source/API peers. All remain uninvoked. Corrected B31 sourcea64f121 replaces only the unsupported by_contra tactic spelling and preserves all theorem statements.
+
+Native21 failed; original subject outcomes are not yet observed. Its sole original log request returned Transport closed. Runtime owns the inert first-artifact reader and native218 continuation. The separate frozenstandalone3 executable peer is closed and its immutable stage is being prepared. Do not repeat original acquisitions or proof actions.
+
+Actual sources, exact selectors, intermediate rows/edges, peers, pending dependencies, and current obligations are preserved below this checkpoint and through the aliases. Continue research after publication.

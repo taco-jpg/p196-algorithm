@@ -1,0 +1,31 @@
+function generateOriginal22Bad92(data) {
+ const root="Terminal22N12OneCoefficientRestriction",ns="W20ScalarT240."+root,files=[],parts=[],stages=[];
+ const list=q=>"["+q.map(v=>Array.isArray(v)?list(v):String(v)).join(",")+"]";
+ const tuples=q=>"["+q.map(v=>"("+v.join(",")+")").join(",")+"]";
+ const tree=q=>{if(!q.length)return "(.empty)";const m=Math.floor(q.length/2);return "(.node "+tree(q.slice(0,m))+" "+list(q[m])+" "+tree(q.slice(m+1))+")";};
+ const add=(name,imports,body)=>files.push({path:"source/P196/W20ScalarT240/"+name+".lean.txt",module:"P196.W20ScalarT240."+name,prior_status:"NOT_INVOKED",text:imports.map(m=>"import P196.W20ScalarT240."+m).join("\n")+"\n\n/-! Generated from retained source/target index records only. No transition model\nwas reexecuted. Finite claims below remain uninvoked until native verification. -/\nnamespace "+ns+"\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n"+body+"\nend "+ns+"\n"});
+ const guard="def restrictionGuard (s : Nat) (q : List Nat) : Bool :=\n  (((decide (headDigit q ∈ headDomain s) &&\n    (if s = 27 then decide (q.take 7 = [14,13,6,4,6,5,2]) else true)) &&\n    (if s = 36 then decide (q.getD 4 0 = 13) else true)) &&\n    (if s = 45 then\n      (decide (q.take 4 ∈ Terminal53.terminalDomain 45) &&\n       decide (q.take 4 ≠ [4,5,10,9]))\n     else true))\n";
+ add(root+"Guards",["PrefixTreeMembership","HeadDomains","Terminal53Finite"],guard);
+ let seed="def candidatePairs : List (Nat × Nat) := "+tuples(data.initial_pairs)+"\n\ndef allowedParameters : List (Nat × Nat × Nat) := "+tuples(data.allowed_parameters)+"\n\ndef parameterSeed (V K x : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,5+(V+K)/10,(V+1)%10+(V+K)%10,x]\n\ndef badSeeds : List (List Nat) := "+list(data.common_stages[0].states)+"\n\n";
+ data.initial_pairs.forEach(([V,K],i)=>{seed+="private theorem seedPair"+i+" : ∀ x : Fin 19,\n    ("+V+","+K+",x.val) ∉ allowedParameters →\n    parameterSeed "+V+" "+K+" x.val ∈ badSeeds := by\n  decide +kernel\n\n";});
+ seed+="theorem badSeedCover (V K x : Nat)\n    (hp : (V,K) ∈ candidatePairs) (hx : x ≤ 18)\n    (hbad : (V,K,x) ∉ allowedParameters) :\n    parameterSeed V K x ∈ badSeeds := by\n  have hx19 : x < 19 := by omega\n  simp only [candidatePairs, List.mem_cons, List.not_mem_nil, or_false] at hp\n  rcases hp with "+data.initial_pairs.map(()=> "h").join(" | ")+"\n";
+ data.initial_pairs.forEach(([V,K],i)=>{seed+="  · have hv : V = "+V+" := congrArg Prod.fst h\n    have hk : K = "+K+" := congrArg Prod.snd h\n    subst V\n    subst K\n    exact seedPair"+i+" ⟨x,hx19⟩ hbad\n";});
+ seed+="\n#print axioms badSeedCover\n";add(root+"Seeds",[root+"Guards"],seed);
+ for(const st of data.common_stages.slice(1))add(root+"Tree"+st.phase,[root+"Guards"],"def pTree"+st.phase+" : PrefixTree := "+tree(st.states)+"\n\ndef pAt"+st.phase+" : List (List Nat) := members pTree"+st.phase+"\n");
+
+ for(let i=0;i+1<data.common_stages.length;i++){
+  const a=data.common_stages[i],b=data.common_stages[i+1],s=a.phase,src=i===0?"badSeeds":"pAt"+s,srcModule=i===0?root+"Seeds":root+"Tree"+s;
+  if(b.phase!==s+1||!a.states.length)throw Error("Unexpected stage");
+  let body="";const names=[];
+  for(let j=0;j<a.states.length;j+=8){
+   const name="part"+String(j/8).padStart(3,"0"),rows=a.states.slice(j,j+8);names.push(name);
+   body+="private def "+name+" : List (List Nat) := "+list(rows)+"\nprivate theorem "+name+"_step :\n    treeStepClaim "+s+" "+name+" pTree"+b.phase+" (restrictionGuard "+b.phase+") := by\n  unfold treeStepClaim\n  decide +kernel\n\n";
+   parts.push({module:root+"Step"+s,name,phase:s,offset:j,rows:rows.length,target:"pTree"+b.phase});
+  }
+  const joined=names.reduceRight((tail,n)=>tail?n+" ++ ("+tail+")":n,""),proof=names.reduceRight((tail,n)=>tail?"⟨"+n+"_step c, "+tail+"⟩":n+"_step c","");
+  body+="theorem step"+s+" : treeStepClaim "+s+" "+src+" pTree"+b.phase+" (restrictionGuard "+b.phase+") := by\n  have partition : "+src+" = "+joined+" := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact "+proof+"\n\n#print axioms step"+s+"\n";
+  add(root+"Step"+s,[srcModule,root+"Tree"+b.phase],body);
+  stages.push({phase:s,source:src,target:"pTree"+b.phase,guard:"restrictionGuard "+b.phase,source_rows:a.states.length,target_rows:b.states.length,source_width:a.states[0].length,target_width:b.states[0]?.length??5,partitions:names.length,public_theorem:ns+".step"+s});
+ }
+ return{files,parts,stages,root,namespace:ns,public_seed:ns+".badSeedCover",guard_source:guard,status:"NOT_INVOKED",model_evaluations:0,Lean_invocations:0};
+}
