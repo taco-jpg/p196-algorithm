@@ -1,0 +1,5 @@
+"use strict";
+const fs=require("fs"),path=require("path"),assert=require("assert");const read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");
+const U=new Function(read("evidence_utilities.js")+"\nreturn makeEvidenceUtilities;")()(),G=new Function(read("evidence_utilities.js")+"\nreturn defsGitBlob;")(),P=new Function(read("python_regions.js")+"\nreturn pythonRegions;")();
+const parts=JSON.parse(read("INPUT_CHUNKS.json")).parts;let raw="";for(const p of parts){const t=read(p.path),b=U.utf8encode(t);assert.equal(b.length,p.bytes);assert.equal(U.sha256(b),p.sha256);assert.equal(G(b,U),p.git_blob);raw+=t;}
+const result=new Function(read("review_controls.js")+"\nreturn reviewElevenObstructionArchive;")()(JSON.parse(raw),U,G,P);assert.deepStrictEqual(result,JSON.parse(read("ROOT_CONTROL_REVIEW.json")));if(result.checks_failed)throw Error("Current controls failed");process.stdout.write(JSON.stringify({status:result.status,checks_passed:result.checks_passed,checks_failed:result.checks_failed})+"\n");
