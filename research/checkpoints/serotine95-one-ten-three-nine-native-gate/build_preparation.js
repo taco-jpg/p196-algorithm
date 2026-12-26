@@ -43,7 +43,7 @@ function typesOf(source,audit,module){
   return {publicTypes,expanded,rawPublic,rawExpanded,names};
 }
 function buildPreparation(cfg,base,records,H){
-  if(records.length!==2)throw new Error("Two actual paired sources required");
+  if(records.length!==3)throw new Error("Three actual paired sources required");
   const foundation="P196.Foundations.LychrelDigitSums",files={},grafts=[],sourceReviews=[];
   const moduleTypes=[],targets=[];
   for(let i=0;i<records.length;i++){
@@ -51,7 +51,7 @@ function buildPreparation(cfg,base,records,H){
     const sp=H.pin(s),ap=H.pin(a),rp=H.pin(r.review.content);
     if(r.source.sha!==sp.git_blob_sha1||r.audit.sha!==ap.git_blob_sha1||r.review.sha!==rp.git_blob_sha1)throw new Error("Git identity mismatch");
     const parsed=typesOf(s,a,r.module),endpoints=parsed.names;
-    if(endpoints.length!==[2,4][i])throw new Error("Target endpoint count");
+    if(endpoints.length!==[2,4,4][i])throw new Error("Target endpoint count");
     if(review.schema!=="p196-independent-source-api-review-v1"||review.status!=="SOURCE_API_PASS_NATIVE_PENDING"||review.reviewed_commit!==r.pair||review.module!==r.module)throw new Error("Genuine source review contract");
     if(review.checks_failed!==0||review.blockers.length!==0||review.native_acceptance!==false||review.full_expanded_audit_matches_public_type_byte_for_byte!==true)throw new Error("Review status");
     if(canonical(review.endpoints)!==canonical(endpoints)||canonical(review.full_public_types)!==canonical(parsed.publicTypes)||canonical(review.full_expanded_types)!==canonical(parsed.expanded))throw new Error("Review full types");
@@ -59,7 +59,8 @@ function buildPreparation(cfg,base,records,H){
       const q=review[role];if(q.commit!==r.pair||q.path!==path||q.bytes!==pin.bytes||q.sha256!==pin.sha256||q.git_blob_sha1!==pin.git_blob_sha1)throw new Error("Review "+role+" role");
     }
     const imports=[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1].trim());
-    if(canonical(imports)!==canonical([foundation]))throw new Error("Only accepted Foundation import");
+    const expectedImports=i<2?[foundation]:[records[1].module];
+    if(canonical(imports)!==canonical(expectedImports))throw new Error("Exact Foundation or preceding Nine import");
     const auditImports=[...a.matchAll(/^import (.+)$/gm)].map(m=>m[1].trim());
     if(canonical(auditImports)!==canonical([r.module]))throw new Error("Audit import");
     const sourceCommands=[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]);
@@ -80,12 +81,12 @@ function buildPreparation(cfg,base,records,H){
   }
   const descriptor=H.sha256(canonical(targets));
   const scope=clone(base.scope);
-  Object.assign(scope,{schema:"p196-r126-one-ten-three-nine-fixed-two-scope-v1",status:"UNFROZEN",source_commit:null,activation_base:null,activation_branch:cfg.activation_branch,source_api_review:"SOURCE_API_PASS_NATIVE_PENDING",root_control_review:null,independent_control_review:null,targets,new_module_count:2,new_endpoint_count:6,old_module_count:1,new_native_stages:6});
+  Object.assign(scope,{schema:"p196-r126-one-ten-three-nine-fixed-three-scope-v1",status:"UNFROZEN",source_commit:null,activation_base:null,activation_branch:cfg.activation_branch,source_api_review:"SOURCE_API_PASS_NATIVE_PENDING",root_control_review:null,independent_control_review:null,targets,new_module_count:3,new_endpoint_count:10,old_module_count:1,new_native_stages:9});
   files["scope.json"]=pretty(scope);
   const project=clone(base.project);
-  Object.assign(project,{schema:"p196-r126-one-ten-three-nine-project-closure-v1",new_module_count:2,new_endpoint_count:6,new_native_stages:6,new_modules:targets.map(t=>({module:t.module,imports:t.imports,endpoints:t.endpoints})),project_order:[foundation,...targets.map(t=>t.module)],project_edges:Object.fromEntries([[foundation,[]],...targets.map(t=>[t.module,[foundation]])])});
+  Object.assign(project,{schema:"p196-r126-one-ten-three-nine-project-closure-v1",new_module_count:3,new_endpoint_count:10,new_native_stages:9,new_modules:targets.map(t=>({module:t.module,imports:t.imports,endpoints:t.endpoints})),project_order:[foundation,...targets.map(t=>t.module)],project_edges:Object.fromEntries([[foundation,[]],...targets.map(t=>[t.module,[...t.imports]])])});
   files["PROJECT_CLOSURE.json"]=pretty(project);
-  files["FULL_TYPE_INVENTORY.json"]=pretty({schema:"p196-r126-one-ten-three-nine-full-types-v1",new_module_count:2,new_endpoint_count:6,modules:moduleTypes,all_complete_types_match:true,source_audit_edits:0});
+  files["FULL_TYPE_INVENTORY.json"]=pretty({schema:"p196-r126-one-ten-three-nine-full-types-v1",new_module_count:3,new_endpoint_count:10,modules:moduleTypes,all_complete_types_match:true,source_audit_edits:0});
   for(const name of ["ORIGINAL_GIT_BINDINGS.json","INTAKE.json","minimal-dependency-closure.json"]){files[name]=base.texts[name];}
   for(const name of ["original92-actual-evidence.tar.gz","original92_SHA256SUMS.json","original-foundation-acceptance.json","original_provider.py"]){
     const m=base.directory.find(x=>x.name===name);if(!m)throw new Error("Missing original Git graft "+name);
@@ -94,7 +95,7 @@ function buildPreparation(cfg,base,records,H){
   const pins={};
   for(const name of ["PROJECT_CLOSURE.json","FULL_TYPE_INVENTORY.json","ORIGINAL_GIT_BINDINGS.json","INTAKE.json"]){const p=H.pin(files[name]);pins[name]={bytes:p.bytes,sha256:p.sha256};}
   const c={text:base.controller,patches:[]};
-  patchText(c,'"""Inactive fixed gate: OldestPrefix; one module/two endpoints/Foundation only."""','"""Inactive fixed gate: OneTenThree + NineAncestor; two modules/six endpoints/Foundation only."""',"fixed gate description");
+  patchText(c,'"""Inactive fixed gate: OldestPrefix; one module/two endpoints/Foundation only."""','"""Inactive fixed gate: OneTenThree + NineAncestor + TenAncestor; three modules/ten endpoints/one original Foundation."""',"fixed gate description");
   patchText(c,'WORK=TEMP/"r95-oldest-prefix-work"','WORK=TEMP/"r95-one-ten-three-nine-work"',"work directory");
   patchText(c,'EVIDENCE=TEMP/"r95-oldest-prefix-evidence"','EVIDENCE=TEMP/"r95-one-ten-three-nine-evidence"',"evidence directory");
   patchText(c,'SOURCE_PACKET="'+cfg.baseline_prefix+'"','SOURCE_PACKET="'+cfg.prefix+'"',"packet directory");
@@ -110,35 +111,35 @@ function buildPreparation(cfg,base,records,H){
   const controlFiles=["scope.json","PROJECT_CLOSURE.json","FULL_TYPE_INVENTORY.json","ORIGINAL_GIT_BINDINGS.json","INTAKE.json","minimal-dependency-closure.json","original92_SHA256SUMS.json","original-foundation-acceptance.json","original_provider.py",cfg.controller,cfg.workflow,...sourceReviews.map(x=>x.local_file),"CONTROL_DELTA.json","FUNCTION_BINDINGS.json","AUTHOR_CHECKS.json","READINESS.json","CONTROL_REVIEW_CONTRACT.json","CHECKPOINT.md"];
   const executableFiles=controlFiles.filter(x=>!["scope.json","CONTROL_DELTA.json","FUNCTION_BINDINGS.json","AUTHOR_CHECKS.json","READINESS.json","CONTROL_REVIEW_CONTRACT.json","CHECKPOINT.md"].includes(x));
   patchText(c,controlBlock,"CONTROL_FILES="+JSON.stringify(controlFiles,null,1)+"\nEXECUTABLE_INPUT_FILES="+JSON.stringify(executableFiles,null,1)+"\n","complete source review and control inputs");
-  patchText(c,'scope["schema"]=="p196-r126-oldest-prefix-fixed-one-scope-v1"','scope["schema"]=="p196-r126-one-ten-three-nine-fixed-two-scope-v1"',"scope schema");
-  patchText(c,'scope["new_module_count"]==1 and scope["new_endpoint_count"]==2','scope["new_module_count"]==2 and scope["new_endpoint_count"]==6',"scope module and endpoint counts");
-  patchText(c,'scope["old_module_count"]==1 and scope["new_native_stages"]==3','scope["old_module_count"]==1 and scope["new_native_stages"]==6',"scope stage count");
+  patchText(c,'scope["schema"]=="p196-r126-oldest-prefix-fixed-one-scope-v1"','scope["schema"]=="p196-r126-one-ten-three-nine-fixed-three-scope-v1"',"scope schema");
+  patchText(c,'scope["new_module_count"]==1 and scope["new_endpoint_count"]==2','scope["new_module_count"]==3 and scope["new_endpoint_count"]==10',"scope module and endpoint counts");
+  patchText(c,'scope["old_module_count"]==1 and scope["new_native_stages"]==3','scope["old_module_count"]==1 and scope["new_native_stages"]==9',"scope stage count");
   patchText(c,'"BLOCKED: fixed oldest-prefix scope is not frozen"','"BLOCKED: fixed one-ten-three-nine scope is not frozen"',"inactive guard label");
   patchText(c,'review["schema"]=="p196-r126-oldest-prefix-control-review-v1"','review["schema"]=="p196-r126-one-ten-three-nine-control-review-v1"',"control review schema");
-  patchText(c,'review["new_module_count"]==1 and review["new_endpoint_count"]==2','review["new_module_count"]==2 and review["new_endpoint_count"]==6',"control review counts");
-  patchText(c,'review["old_module_count"]==1 and review["new_native_stages"]==3','review["old_module_count"]==1 and review["new_native_stages"]==6',"control stage count");
+  patchText(c,'review["new_module_count"]==1 and review["new_endpoint_count"]==2','review["new_module_count"]==3 and review["new_endpoint_count"]==10',"control review counts");
+  patchText(c,'review["old_module_count"]==1 and review["new_native_stages"]==3','review["old_module_count"]==1 and review["new_native_stages"]==9',"control stage count");
   patchText(c,'"controller":"prepare_oldest_prefix_gate.py"','"controller":"'+cfg.controller+'"',"controller review role");
   patchText(c,'"workflow":"research-serotine95-oldest-prefix.yml.txt"','"workflow":"'+cfg.workflow+'"',"workflow review role");
   patchText(c,'allowed_workflows={"research-serotine95-oldest-prefix.yml","research-serotine95-metadata.yml"}','allowed_workflows={"'+cfg.workflow.replace(".txt","")+'","research-serotine95-metadata.yml"}',"allowed future workflow");
   patchText(c,'(HERE/"research-serotine95-oldest-prefix.yml.txt").read_bytes()','(HERE/"'+cfg.workflow+'").read_bytes()',"exact workflow bytes guard");
   patchText(c,'project["schema"]=="p196-r126-oldest-prefix-project-closure-v1"','project["schema"]=="p196-r126-one-ten-three-nine-project-closure-v1"',"closure schema");
-  patchText(c,'project["old_module_count"]==1 and project["new_module_count"]==1','project["old_module_count"]==1 and project["new_module_count"]==2',"closure module counts");
-  patchText(c,'project["new_endpoint_count"]==2 and project["new_native_stages"]==3','project["new_endpoint_count"]==6 and project["new_native_stages"]==6',"closure endpoint and stage counts");
-  patchText(c,'        assert index==0\n','        assert index in (0,1)\n',"both genuine source review indices");
-  patchText(c,'assert len(self.receipts)==3 and len(self.accepted)==1','assert len(self.receipts)==6 and len(self.accepted)==2',"complete acceptance cardinality");
-  patchText(c,'"modules":self.accepted,"endpoint_count":2,"explicit_imported_types":2','"modules":self.accepted,"endpoint_count":6,"explicit_imported_types":6',"accepted endpoint and type counters");
-  patchText(c,'"strict_compilations":1,"official_same_object_replays":1,"native_processes":3','"strict_compilations":2,"official_same_object_replays":2,"native_processes":6',"accepted native stage counters");
-  patchText(c,'for index in range(1,2):','for index in range(1,3):',"collect both actual imported audits");
+  patchText(c,'project["old_module_count"]==1 and project["new_module_count"]==1','project["old_module_count"]==1 and project["new_module_count"]==3',"closure module counts");
+  patchText(c,'project["new_endpoint_count"]==2 and project["new_native_stages"]==3','project["new_endpoint_count"]==10 and project["new_native_stages"]==9',"closure endpoint and stage counts");
+  patchText(c,'        assert index==0\n','        assert index in (0,1,2)\n',"all three genuine source review indices");
+  patchText(c,'assert len(self.receipts)==3 and len(self.accepted)==1','assert len(self.receipts)==9 and len(self.accepted)==3',"complete acceptance cardinality");
+  patchText(c,'"modules":self.accepted,"endpoint_count":2,"explicit_imported_types":2','"modules":self.accepted,"endpoint_count":10,"explicit_imported_types":10',"accepted endpoint and type counters");
+  patchText(c,'"strict_compilations":1,"official_same_object_replays":1,"native_processes":3','"strict_compilations":3,"official_same_object_replays":3,"native_processes":9',"accepted native stage counters");
+  patchText(c,'for index in range(1,2):','for index in range(1,4):',"collect all three actual imported audits");
   patchText(c,'"serotine95-oldest-prefix-context-"','"serotine95-one-ten-three-nine-context-"',"context artifact name");
   patchText(c,'("r95-oldest-prefix-preflight.log","r95-oldest-prefix-preparation.log","r95-oldest-prefix-native.log")','("r95-one-ten-three-nine-preflight.log","r95-one-ten-three-nine-preparation.log","r95-one-ten-three-nine-native.log")',"actual workflow log names");
   patchText(c,'bundle=TEMP/"r95-oldest-prefix-evidence.tar.gz"','bundle=TEMP/"r95-one-ten-three-nine-evidence.tar.gz"',"evidence bundle name");
   files[cfg.controller]=c.text;
   const w={text:base.workflow,patches:[]};
-  patchText(w,"name: Verify Serotine95 oldest folded prefix obstruction","name: Verify Serotine95 OneTenThree and NineAncestor","workflow title");
+  patchText(w,"name: Verify Serotine95 oldest folded prefix obstruction","name: Verify Serotine95 OneTenThree, NineAncestor and TenAncestor","workflow title");
   patchText(w,"oldest-prefix","one-ten-three-nine","workflow branch paths and artifact names",w.text.split("oldest-prefix").length-1);
   patchText(w,"prepare_oldest_prefix_gate.py",cfg.controller,"workflow controller invocation",w.text.split("prepare_oldest_prefix_gate.py").length-1);
-  patchText(w,"Check one reviewed module, two endpoints and genuine Foundation provenance","Check two reviewed modules, six endpoints and genuine Foundation provenance","preflight label");
-  patchText(w,"One strict compile, official same-object replay and two-type imported audit","Two strict compiles, official same-object replays and six-type imported audits","native label");
+  patchText(w,"Check one reviewed module, two endpoints and genuine Foundation provenance","Check three reviewed modules, ten endpoints and genuine Foundation provenance","preflight label");
+  patchText(w,"One strict compile, official same-object replay and two-type imported audit","Three strict compiles, official same-object replays and ten-type imported audits","native label");
   files[cfg.workflow]=w.text;
   for(const [original,state] of [[base.controller,c],[base.workflow,w]]){if(replayPatches(original,state.patches)!==state.text||replayPatches(state.text,state.patches,true)!==original)throw new Error("Whole inverse");}
   const bRegions=pythonRegions(base.controller),nRegions=pythonRegions(c.text),bindings=[];
