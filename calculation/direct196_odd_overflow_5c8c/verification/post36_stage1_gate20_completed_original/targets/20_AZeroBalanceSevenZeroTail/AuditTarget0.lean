@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroBalanceSevenZeroTail
+#print axioms Direct196Overflow.AZeroBalanceSevenZeroTail.balance_seven_zero_tail_step
+#print axioms Direct196Overflow.AZeroBalanceSevenZeroTail.zero_balance_low_E_tail_step
+#print axioms Direct196Overflow.AZeroBalanceSevenZeroTail.low_E_three_row_tail_cases

@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.AZeroForkBareHighCover
+#print axioms Direct196Overflow.AZeroForkBareHighCover.fork_bare_high_first_four_two_columns
+#print axioms Direct196Overflow.AZeroForkBareHighCover.fork_bare_high_two_columns_cover
+#print axioms Direct196Overflow.AZeroForkBareHighCover.physical_fork_bare_high_two_columns_cover
+#print axioms Direct196Overflow.AZeroForkBareHighCover.balance_four_six_two_columns_high_trap
