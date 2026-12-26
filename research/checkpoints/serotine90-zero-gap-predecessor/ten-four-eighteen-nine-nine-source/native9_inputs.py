@@ -15,7 +15,7 @@ import sys
 
 sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
-CONSTANTS_BLOB = "4cf5a16158f20ed030caee01a5e9440144c8706b"
+CONSTANTS_BLOB = "cf66d36a6a97bd5049bbe5f817e8ae3ab233dee7"
 REGISTRY_BLOB = "d50adf71c456631fdd17ad57ab93c56072a39f2a"
 MAX_TEXT_BYTES = 4 * 1024 * 1024
 _PACKET = Path(__file__).resolve(strict=True).parent

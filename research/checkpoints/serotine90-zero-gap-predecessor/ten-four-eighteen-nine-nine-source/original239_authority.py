@@ -17,7 +17,7 @@ import sys
 sys.dont_write_bytecode = True
 
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
-INPUTS_BLOB = "746a0a04aaee6ee7ddec21a6afc050475a28d734"
+INPUTS_BLOB = "525a5f44808c7e7fdb58a0267a16ab416c1f2075"
 SPEC_BLOB = "e3a7e73d41d84b9044ed06af91cbd91bd7c4773d"
 _PACKET = Path(__file__).resolve(strict=True).parent
 

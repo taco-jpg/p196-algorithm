@@ -38,7 +38,7 @@ assert len(t.APPLICATION_AUDITS) == len(set(t.APPLICATION_AUDITS)) == 11
 arguments = [8, 0, 10, 10, 23, 9, 9, 9, 9, 24, 9]
 assert [t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS[e] for e in t.APPLICATION_AUDITS] == arguments
 assert sum(arguments) == 120
-assert t.git_blob(t.regular_bytes(packet, "target_constants.py")) == "4cf5a16158f20ed030caee01a5e9440144c8706b"
+assert t.git_blob(t.regular_bytes(packet, "target_constants.py")) == "cf66d36a6a97bd5049bbe5f817e8ae3ab233dee7"
 assert manifest["targets"] == t.APPLICATION_SOURCE_INPUTS
 assert manifest["imported_audit_inputs"] == t.APPLICATION_IMPORTED_AUDIT_INPUTS
 assert [r["module"] for r in manifest["targets"]] == t.APPLICATION_MODULES

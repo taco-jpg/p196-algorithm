@@ -1,0 +1,935 @@
+import Std
+
+namespace P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowGeometry
+set_option autoImplicit false
+set_option Elab.async false
+
+structure FiveState where
+  rPrevious : Nat
+  rPreviousLow : Nat
+  bPrevious : Nat
+  rLow : Nat
+  rHigh : Nat
+  qLow : Nat
+  qHigh : Nat
+  aLow : Nat
+  aHigh : Nat
+  bLow : Nat
+  bHigh : Nat
+  pLow : Nat
+  pHigh : Nat
+  deriving DecidableEq, Repr
+
+def fiveQ (s : FiveState) (x : Nat) : Nat :=
+  (x+s.rLow)%10+(s.rPrevious+s.rHigh)%10
+def fiveA (s : FiveState) (x qn : Nat) : Nat :=
+  (fiveQ s x+s.qLow)%10+(fiveQ s x+qn)%10
+def fiveB (s : FiveState) (x qn an : Nat) : Nat :=
+  (fiveA s x qn+s.aLow)%10+(fiveA s x qn+an)%10
+def fiveP (s : FiveState) (x qn an : Nat) : Nat :=
+  (fiveB s x qn an+s.bLow)%10+(s.bPrevious+s.bHigh)%10
+
+def nextFive (s : FiveState) (x rn qn an bn pn : Nat) : FiveState :=
+  ⟨x, s.rLow, fiveB s x qn an,
+   (x+s.rLow)/10, rn,
+   (fiveQ s x+s.qLow)/10, qn,
+   (fiveA s x qn+s.aLow)/10, an,
+   (fiveB s x qn an+s.bLow)/10, bn,
+   (fiveP s x qn an+s.pLow)/10, pn⟩
+
+def ValidFiveCell (out : Nat) (s : FiveState)
+    (x rn qn an bn pn : Nat) : Prop :=
+  x ≤ 18 ∧ rn ≤ 1 ∧ qn ≤ 1 ∧ an ≤ 1 ∧ bn ≤ 1 ∧ pn ≤ 1 ∧
+  s.rHigh = (x+rn)/10 ∧ s.qHigh = (fiveQ s x+qn)/10 ∧
+  s.aHigh = (fiveA s x qn+an)/10 ∧
+  s.bHigh = (fiveB s x qn an+bn)/10 ∧
+  s.pHigh = (fiveP s x qn an+pn)/10 ∧
+  (fiveP s x qn an+s.pLow)%10+(fiveP s x qn an+pn)%10 = out
+
+instance validFiveCellDecidable (out : Nat) (s : FiveState)
+    (x rn qn an bn pn : Nat) :
+    Decidable (ValidFiveCell out s x rn qn an bn pn) := by
+  unfold ValidFiveCell
+  infer_instance
+
+def CenterCompatible (s : FiveState) (x rn qn an bn pn : Nat) : Prop :=
+  x = s.rPrevious ∧ s.rLow = s.rHigh ∧ rn = s.rPreviousLow ∧
+  fiveQ s x % 2 = 0 ∧ fiveA s x qn % 2 = 0 ∧
+  fiveB s x qn an % 2 = 0 ∧ qn = s.qLow ∧ an = s.aLow ∧ bn = s.bLow ∧
+  (nextFive s x rn qn an bn pn).pLow = pn
+
+instance centerCompatibleDecidable (s : FiveState) (x rn qn an bn pn : Nat) :
+    Decidable (CenterCompatible s x rn qn an bn pn) := by
+  unfold CenterCompatible
+  infer_instance
+
+
+
+end P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowGeometry
+
+namespace P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowCertificates
+
+open P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowGeometry
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 64000000
+
+inductive StateTree where
+  | empty : StateTree
+  | node : FiveState → StateTree → StateTree → StateTree
+
+def stateKey (s : FiveState) : Nat :=
+  let k0 := (s.rPrevious*2+s.rPreviousLow)*19+s.bPrevious
+  let k1 := k0*2+s.rLow
+  let k2 := k1*2+s.rHigh
+  let k3 := k2*2+s.qLow
+  let k4 := k3*2+s.qHigh
+  let k5 := k4*2+s.aLow
+  let k6 := k5*2+s.aHigh
+  let k7 := k6*2+s.bLow
+  let k8 := k7*2+s.bHigh
+  let k9 := k8*2+s.pLow
+  k9*2+s.pHigh
+
+private def forceNat (n : Nat) (k : Nat → Bool) : Bool :=
+  Nat.rec (k 0) (fun predecessor _ => k predecessor.succ) n
+
+private theorem forceNat_eq (n : Nat) (k : Nat → Bool) :
+    forceNat n k = k n := by
+  cases n <;> rfl
+
+def contains : StateTree → FiveState → Bool
+  | .empty, _ => false
+  | .node pivot left right, s =>
+      if s = pivot then true
+      else forceNat (stateKey s) fun sourceKey =>
+        forceNat (stateKey pivot) fun pivotKey =>
+          if sourceKey < pivotKey then contains left s else contains right s
+
+private theorem contains_node_equation
+    (pivot : FiveState) (left right : StateTree) (s : FiveState) :
+    contains (.node pivot left right) s =
+      (if s = pivot then true
+       else if stateKey s < stateKey pivot then contains left s else contains right s) := by
+  simp only [contains, forceNat_eq]
+
+def allStates (f : FiveState → Bool) : StateTree → Bool
+  | .empty => true
+  | .node pivot left right => f pivot && (allStates f left && allStates f right)
+
+theorem allStates_of_contains
+    (t : StateTree) (f : FiveState → Bool) (s : FiveState)
+    (ht : allStates f t = true) (hs : contains t s = true) : f s = true := by
+  revert ht hs
+  induction t with
+  | empty =>
+      intro ht hs
+      change false = true at hs
+      cases hs
+  | node pivot left right ihL ihR =>
+      intro ht hs
+      have hp : f pivot = true ∧ allStates f left = true ∧
+          allStates f right = true := by
+        simpa only [allStates, Bool.and_eq_true] using ht
+      by_cases he : s = pivot
+      · simpa only [he] using hp.1
+      · by_cases hk : stateKey s < stateKey pivot
+        · have hl : contains left s = true := by
+            simpa only [contains, forceNat_eq, if_neg he, if_pos hk] using hs
+          exact ihL hp.2.1 hl
+        · have hr : contains right s = true := by
+            simpa only [contains, forceNat_eq, if_neg he, if_neg hk] using hs
+          exact ihR hp.2.2 hr
+
+abbrev CellFilter := FiveState → Nat → Nat → Nat → Nat → Nat → Nat → Bool
+
+def cellCheck (target : StateTree) (out : Nat) (need : CellFilter)
+    (s : FiveState) : Bool :=
+  (List.range 19).all fun x => (List.range 2).all fun rn =>
+    if s.rHigh = (x+rn)/10 then
+      (List.range 2).all fun qn =>
+      if s.qHigh = (fiveQ s x+qn)/10 then
+        (List.range 2).all fun an =>
+        if s.aHigh = (fiveA s x qn+an)/10 then
+          (List.range 2).all fun bn =>
+          if s.bHigh = (fiveB s x qn an+bn)/10 then
+            (List.range 2).all fun pn =>
+            if s.pHigh = (fiveP s x qn an+pn)/10 then
+              if (fiveP s x qn an+s.pLow)%10+(fiveP s x qn an+pn)%10 = out then
+                if need s x rn qn an bn pn = true then
+                  contains target (nextFive s x rn qn an bn pn)
+                else true
+              else true
+            else true
+          else true
+        else true
+      else true
+    else true
+
+def stepCheck (source target : StateTree) (out : Nat) (need : CellFilter) : Bool :=
+  allStates (cellCheck target out need) source
+
+theorem checked_transfer
+    (source target : StateTree) (out : Nat) (need : CellFilter)
+    (hcheck : stepCheck source target out need = true)
+    (s : FiveState) (x rn qn an bn pn : Nat)
+    (hs : contains source s = true)
+    (hv : ValidFiveCell out s x rn qn an bn pn)
+    (hn : need s x rn qn an bn pn = true) :
+    contains target (nextFive s x rn qn an bn pn) = true := by
+  rcases hv with ⟨hx, hrn, hqn, han, hbn, hpn, hR, hQ, hA, hB, hP, hOut⟩
+  have h0 := allStates_of_contains source (cellCheck target out need) s hcheck hs
+  have h1 := (List.all_eq_true.mp h0) x (List.mem_range.mpr (by omega))
+  have h2 := (List.all_eq_true.mp h1) rn (List.mem_range.mpr (by omega))
+  rw [if_pos hR] at h2
+  have h3 := (List.all_eq_true.mp h2) qn (List.mem_range.mpr (by omega))
+  rw [if_pos hQ] at h3
+  have h4 := (List.all_eq_true.mp h3) an (List.mem_range.mpr (by omega))
+  rw [if_pos hA] at h4
+  have h5 := (List.all_eq_true.mp h4) bn (List.mem_range.mpr (by omega))
+  rw [if_pos hB] at h5
+  have h6 := (List.all_eq_true.mp h5) pn (List.mem_range.mpr (by omega))
+  simpa only [if_pos hP, if_pos hOut, if_pos hn] using h6
+
+def keepAll : CellFilter := fun _ _ _ _ _ _ _ => true
+def keepCenter : CellFilter := fun s x rn qn an bn pn =>
+  decide (CenterCompatible s x rn qn an bn pn)
+def prefixOne : CellFilter := fun s x _ qn an _ _ =>
+  decide (fiveQ s x = 6 ∧ fiveA s x qn = 12 ∧
+    fiveB s x qn an = 5 ∧ fiveP s x qn an = 9)
+def prefixTwo : CellFilter := fun s x _ qn an _ _ =>
+  decide (fiveQ s x = 7 ∧ fiveA s x qn = 14 ∧
+    fiveB s x qn an = 9 ∧ fiveP s x qn an = 15)
+def prefixThree : CellFilter := fun s x _ qn an _ _ =>
+  decide (fiveA s x qn = 9 ∧ fiveB s x qn an = 9 ∧ fiveP s x qn an = 9)
+
+theorem allStates_node_intro
+    (f : FiveState → Bool) (pivot : FiveState) (left right : StateTree)
+    (hp : f pivot = true) (hl : allStates f left = true)
+    (hr : allStates f right = true) :
+    allStates f (.node pivot left right) = true := by
+  change (f pivot && (allStates f left && allStates f right)) = true
+  rw [hp, hl, hr]
+  rfl
+
+#check allStates_node_intro
+
+/-- Split one saved cell check into its nineteen original coefficient positions.
+Each decision subgoal retains only the five binary carry choices. -/
+private def cellCheckAt (target : StateTree) (out : Nat) (need : CellFilter)
+    (s : FiveState) (x : Nat) : Bool :=
+  (List.range 2).all fun rn =>
+    if s.rHigh = (x+rn)/10 then
+      (List.range 2).all fun qn =>
+      if s.qHigh = (fiveQ s x+qn)/10 then
+        (List.range 2).all fun an =>
+        if s.aHigh = (fiveA s x qn+an)/10 then
+          (List.range 2).all fun bn =>
+          if s.bHigh = (fiveB s x qn an+bn)/10 then
+            (List.range 2).all fun pn =>
+            if s.pHigh = (fiveP s x qn an+pn)/10 then
+              if (fiveP s x qn an+s.pLow)%10+(fiveP s x qn an+pn)%10 = out then
+                if need s x rn qn an bn pn = true then
+                  contains target (nextFive s x rn qn an bn pn)
+                else true
+              else true
+            else true
+          else true
+        else true
+      else true
+    else true
+
+private theorem cellCheck_from_columns
+    (target : StateTree) (out : Nat) (need : CellFilter) (s : FiveState)
+    (h0 : cellCheckAt target out need s 0 = true)
+    (h1 : cellCheckAt target out need s 1 = true)
+    (h2 : cellCheckAt target out need s 2 = true)
+    (h3 : cellCheckAt target out need s 3 = true)
+    (h4 : cellCheckAt target out need s 4 = true)
+    (h5 : cellCheckAt target out need s 5 = true)
+    (h6 : cellCheckAt target out need s 6 = true)
+    (h7 : cellCheckAt target out need s 7 = true)
+    (h8 : cellCheckAt target out need s 8 = true)
+    (h9 : cellCheckAt target out need s 9 = true)
+    (h10 : cellCheckAt target out need s 10 = true)
+    (h11 : cellCheckAt target out need s 11 = true)
+    (h12 : cellCheckAt target out need s 12 = true)
+    (h13 : cellCheckAt target out need s 13 = true)
+    (h14 : cellCheckAt target out need s 14 = true)
+    (h15 : cellCheckAt target out need s 15 = true)
+    (h16 : cellCheckAt target out need s 16 = true)
+    (h17 : cellCheckAt target out need s 17 = true)
+    (h18 : cellCheckAt target out need s 18 = true)
+    : cellCheck target out need s = true := by
+  apply List.all_eq_true.mpr
+  intro x hx
+  have hxlt : x < 19 := List.mem_range.mp hx
+  have hcases : x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6 ∨ x = 7 ∨ x = 8 ∨ x = 9 ∨ x = 10 ∨ x = 11 ∨ x = 12 ∨ x = 13 ∨ x = 14 ∨ x = 15 ∨ x = 16 ∨ x = 17 ∨ x = 18 := by omega
+  rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact h0
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h5
+  · exact h6
+  · exact h7
+  · exact h8
+  · exact h9
+  · exact h10
+  · exact h11
+  · exact h12
+  · exact h13
+  · exact h14
+  · exact h15
+  · exact h16
+  · exact h17
+  · exact h18
+
+private def afterTail2_rootLLLLLLL : StateTree := (StateTree.node ⟨0, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 6, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 6, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨0, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨0, 0, 6, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 6, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLLLR : StateTree := (StateTree.node ⟨0, 0, 6, 0, 1, 0, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 0, 6, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨0, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨0, 0, 15, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨0, 0, 6, 0, 1, 0, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLLL : StateTree :=
+  StateTree.node ⟨0, 0, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootLLLLLLL afterTail2_rootLLLLLLR
+
+private def afterTail2_rootLLLLLRL : StateTree := (StateTree.node ⟨0, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨0, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨0, 0, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLLRR : StateTree := (StateTree.node ⟨0, 0, 15, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨0, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLLR : StateTree :=
+  StateTree.node ⟨0, 0, 15, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0⟩ afterTail2_rootLLLLLRL afterTail2_rootLLLLLRR
+
+private def afterTail2_rootLLLLL : StateTree :=
+  StateTree.node ⟨0, 0, 15, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0⟩ afterTail2_rootLLLLLL afterTail2_rootLLLLLR
+
+private def afterTail2_rootLLLLRLL : StateTree := (StateTree.node ⟨0, 1, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 6, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 0, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨0, 1, 6, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨0, 1, 6, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLRLR : StateTree := (StateTree.node ⟨0, 1, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 6, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨0, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨0, 1, 6, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLRL : StateTree :=
+  StateTree.node ⟨0, 1, 6, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLLLRLL afterTail2_rootLLLLRLR
+
+private def afterTail2_rootLLLLRRL : StateTree := (StateTree.node ⟨0, 1, 15, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨0, 1, 15, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨0, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLRRR : StateTree := (StateTree.node ⟨0, 1, 15, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨0, 1, 15, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLLRR : StateTree :=
+  StateTree.node ⟨0, 1, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootLLLLRRL afterTail2_rootLLLLRRR
+
+private def afterTail2_rootLLLLR : StateTree :=
+  StateTree.node ⟨0, 1, 6, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLLLRL afterTail2_rootLLLLRR
+
+private def afterTail2_rootLLLL : StateTree :=
+  StateTree.node ⟨0, 0, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootLLLLL afterTail2_rootLLLLR
+
+private def afterTail2_rootLLLRLLL : StateTree := (StateTree.node ⟨1, 0, 6, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨0, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨0, 1, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨1, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨1, 0, 6, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRLLR : StateTree := (StateTree.node ⟨1, 0, 6, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨1, 0, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨1, 0, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨1, 0, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨1, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨1, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRLL : StateTree :=
+  StateTree.node ⟨1, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootLLLRLLL afterTail2_rootLLLRLLR
+
+private def afterTail2_rootLLLRLRL : StateTree := (StateTree.node ⟨1, 0, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨1, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨1, 0, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨1, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨1, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨1, 0, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRLRR : StateTree := (StateTree.node ⟨1, 1, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨1, 0, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨1, 0, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨1, 1, 6, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨1, 1, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRLR : StateTree :=
+  StateTree.node ⟨1, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLLLRLRL afterTail2_rootLLLRLRR
+
+private def afterTail2_rootLLLRL : StateTree :=
+  StateTree.node ⟨1, 0, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootLLLRLL afterTail2_rootLLLRLR
+
+private def afterTail2_rootLLLRRLL : StateTree := (StateTree.node ⟨1, 1, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨1, 1, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨1, 1, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨1, 1, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨1, 1, 6, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨1, 1, 6, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRRLR : StateTree := (StateTree.node ⟨1, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨1, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨1, 1, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨1, 1, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨1, 1, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRRL : StateTree :=
+  StateTree.node ⟨1, 1, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootLLLRRLL afterTail2_rootLLLRRLR
+
+private def afterTail2_rootLLLRRRL : StateTree := (StateTree.node ⟨2, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨1, 1, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨1, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨1, 1, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨2, 0, 6, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨2, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRRRR : StateTree := (StateTree.node ⟨2, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨2, 0, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨2, 0, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨2, 0, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨2, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLLRRR : StateTree :=
+  StateTree.node ⟨2, 0, 6, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLLRRRL afterTail2_rootLLLRRRR
+
+private def afterTail2_rootLLLRR : StateTree :=
+  StateTree.node ⟨1, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootLLLRRL afterTail2_rootLLLRRR
+
+private def afterTail2_rootLLLR : StateTree :=
+  StateTree.node ⟨1, 1, 6, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLLRL afterTail2_rootLLLRR
+
+private def afterTail2_rootLLL : StateTree :=
+  StateTree.node ⟨0, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootLLLL afterTail2_rootLLLR
+
+private def afterTail2_rootLLRLLLL : StateTree := (StateTree.node ⟨2, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨2, 0, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨2, 0, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨2, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨2, 0, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨2, 0, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLLLR : StateTree := (StateTree.node ⟨2, 1, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨2, 0, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨2, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨2, 0, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨2, 1, 6, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨2, 1, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLLL : StateTree :=
+  StateTree.node ⟨2, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootLLRLLLL afterTail2_rootLLRLLLR
+
+private def afterTail2_rootLLRLLRL : StateTree := (StateTree.node ⟨2, 1, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨2, 1, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨2, 1, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨2, 1, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨2, 1, 6, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨2, 1, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLLRR : StateTree := (StateTree.node ⟨2, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨2, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨2, 1, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨2, 1, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨2, 1, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLLR : StateTree :=
+  StateTree.node ⟨2, 1, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootLLRLLRL afterTail2_rootLLRLLRR
+
+private def afterTail2_rootLLRLL : StateTree :=
+  StateTree.node ⟨2, 1, 6, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLRLLL afterTail2_rootLLRLLR
+
+private def afterTail2_rootLLRLRLL : StateTree := (StateTree.node ⟨2, 1, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨2, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨2, 1, 15, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨2, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨2, 1, 15, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨2, 1, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLRLR : StateTree := (StateTree.node ⟨3, 0, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨3, 0, 6, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLRL : StateTree :=
+  StateTree.node ⟨2, 1, 15, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0⟩ afterTail2_rootLLRLRLL afterTail2_rootLLRLRLR
+
+private def afterTail2_rootLLRLRRL : StateTree := (StateTree.node ⟨3, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨3, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨3, 0, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLRRR : StateTree := (StateTree.node ⟨3, 0, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 0, 6, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨3, 0, 15, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 15, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRLRR : StateTree :=
+  StateTree.node ⟨3, 0, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ afterTail2_rootLLRLRRL afterTail2_rootLLRLRRR
+
+private def afterTail2_rootLLRLR : StateTree :=
+  StateTree.node ⟨3, 0, 6, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLRLRL afterTail2_rootLLRLRR
+
+private def afterTail2_rootLLRL : StateTree :=
+  StateTree.node ⟨2, 1, 15, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0⟩ afterTail2_rootLLRLL afterTail2_rootLLRLR
+
+private def afterTail2_rootLLRRLLL : StateTree := (StateTree.node ⟨3, 0, 15, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨3, 0, 15, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨3, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨3, 0, 15, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨3, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨3, 0, 15, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRLLR : StateTree := (StateTree.node ⟨3, 1, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 15, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨3, 0, 15, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨3, 1, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨3, 1, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRLL : StateTree :=
+  StateTree.node ⟨3, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLLRRLLL afterTail2_rootLLRRLLR
+
+private def afterTail2_rootLLRRLRL : StateTree := (StateTree.node ⟨3, 1, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨3, 1, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨3, 1, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRLRR : StateTree := (StateTree.node ⟨3, 1, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨3, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨3, 1, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRLR : StateTree :=
+  StateTree.node ⟨3, 1, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ afterTail2_rootLLRRLRL afterTail2_rootLLRRLRR
+
+private def afterTail2_rootLLRRL : StateTree :=
+  StateTree.node ⟨3, 1, 6, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ afterTail2_rootLLRRLL afterTail2_rootLLRRLR
+
+private def afterTail2_rootLLRRRLL : StateTree := (StateTree.node ⟨3, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨3, 1, 15, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨3, 1, 15, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨3, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨3, 1, 15, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨3, 1, 15, 0, 1, 1, 1, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRRLR : StateTree := (StateTree.node ⟨4, 0, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨4, 0, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨4, 0, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨4, 0, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRRL : StateTree :=
+  StateTree.node ⟨4, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ afterTail2_rootLLRRRLL afterTail2_rootLLRRRLR
+
+private def afterTail2_rootLLRRRRL : StateTree := (StateTree.node ⟨4, 0, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 0, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨4, 0, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨4, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨4, 0, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRRRR : StateTree := (StateTree.node ⟨4, 0, 15, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨4, 0, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 0, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨4, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨4, 0, 15, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLLRRRR : StateTree :=
+  StateTree.node ⟨4, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLLRRRRL afterTail2_rootLLRRRRR
+
+private def afterTail2_rootLLRRR : StateTree :=
+  StateTree.node ⟨4, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ afterTail2_rootLLRRRL afterTail2_rootLLRRRR
+
+private def afterTail2_rootLLRR : StateTree :=
+  StateTree.node ⟨3, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLLRRL afterTail2_rootLLRRR
+
+private def afterTail2_rootLLR : StateTree :=
+  StateTree.node ⟨3, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootLLRL afterTail2_rootLLRR
+
+private def afterTail2_rootLL : StateTree :=
+  StateTree.node ⟨2, 0, 6, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ afterTail2_rootLLL afterTail2_rootLLR
+
+private def afterTail2_rootLRLLLLL : StateTree := (StateTree.node ⟨4, 0, 15, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 0, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 0, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨4, 0, 15, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨4, 1, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨4, 1, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLLLR : StateTree := (StateTree.node ⟨4, 1, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 1, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 1, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨4, 1, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨4, 1, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 1, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLLL : StateTree :=
+  StateTree.node ⟨4, 1, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootLRLLLLL afterTail2_rootLRLLLLR
+
+private def afterTail2_rootLRLLLRL : StateTree := (StateTree.node ⟨4, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 1, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨4, 1, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨4, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨4, 1, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 1, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLLRR : StateTree := (StateTree.node ⟨4, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨4, 1, 15, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨4, 1, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨4, 1, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLLR : StateTree :=
+  StateTree.node ⟨4, 1, 15, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ afterTail2_rootLRLLLRL afterTail2_rootLRLLLRR
+
+private def afterTail2_rootLRLLL : StateTree :=
+  StateTree.node ⟨4, 1, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ afterTail2_rootLRLLLL afterTail2_rootLRLLLR
+
+private def afterTail2_rootLRLLRLL : StateTree := (StateTree.node ⟨5, 0, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨4, 1, 15, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨5, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨5, 0, 6, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLRLR : StateTree := (StateTree.node ⟨5, 0, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨5, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨5, 0, 6, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLRL : StateTree :=
+  StateTree.node ⟨5, 0, 6, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootLRLLRLL afterTail2_rootLRLLRLR
+
+private def afterTail2_rootLRLLRRL : StateTree := (StateTree.node ⟨5, 0, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨5, 0, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨5, 0, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLRRR : StateTree := (StateTree.node ⟨5, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨5, 0, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLLRR : StateTree :=
+  StateTree.node ⟨5, 0, 15, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ afterTail2_rootLRLLRRL afterTail2_rootLRLLRRR
+
+private def afterTail2_rootLRLLR : StateTree :=
+  StateTree.node ⟨5, 0, 6, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootLRLLRL afterTail2_rootLRLLRR
+
+private def afterTail2_rootLRLL : StateTree :=
+  StateTree.node ⟨4, 1, 15, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ afterTail2_rootLRLLL afterTail2_rootLRLLR
+
+private def afterTail2_rootLRLRLLL : StateTree := (StateTree.node ⟨5, 1, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 0, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨5, 0, 15, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨5, 1, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨5, 1, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRLLR : StateTree := (StateTree.node ⟨5, 1, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨5, 1, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨5, 1, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨5, 1, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨5, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRLL : StateTree :=
+  StateTree.node ⟨5, 1, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ afterTail2_rootLRLRLLL afterTail2_rootLRLRLLR
+
+private def afterTail2_rootLRLRLRL : StateTree := (StateTree.node ⟨5, 1, 15, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨5, 1, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨5, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRLRR : StateTree := (StateTree.node ⟨5, 1, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨5, 1, 15, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨5, 1, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRLR : StateTree :=
+  StateTree.node ⟨5, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLRLRLRL afterTail2_rootLRLRLRR
+
+private def afterTail2_rootLRLRL : StateTree :=
+  StateTree.node ⟨5, 1, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ afterTail2_rootLRLRLL afterTail2_rootLRLRLR
+
+private def afterTail2_rootLRLRRLL : StateTree := (StateTree.node ⟨6, 0, 6, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨6, 0, 6, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨6, 0, 6, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRRLR : StateTree := (StateTree.node ⟨6, 0, 6, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨6, 0, 6, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRRL : StateTree :=
+  StateTree.node ⟨6, 0, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootLRLRRLL afterTail2_rootLRLRRLR
+
+private def afterTail2_rootLRLRRRL : StateTree := (StateTree.node ⟨6, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨6, 0, 6, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨6, 0, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨6, 0, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRRRR : StateTree := (StateTree.node ⟨6, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 0, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨6, 0, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRLRRR : StateTree :=
+  StateTree.node ⟨6, 0, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ afterTail2_rootLRLRRRL afterTail2_rootLRLRRRR
+
+private def afterTail2_rootLRLRR : StateTree :=
+  StateTree.node ⟨6, 0, 6, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0⟩ afterTail2_rootLRLRRL afterTail2_rootLRLRRR
+
+private def afterTail2_rootLRLR : StateTree :=
+  StateTree.node ⟨5, 1, 15, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ afterTail2_rootLRLRL afterTail2_rootLRLRR
+
+private def afterTail2_rootLRL : StateTree :=
+  StateTree.node ⟨5, 0, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootLRLL afterTail2_rootLRLR
+
+private def afterTail2_rootLRRLLLL : StateTree := (StateTree.node ⟨6, 1, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨6, 0, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨6, 1, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨6, 1, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨6, 1, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLLLR : StateTree := (StateTree.node ⟨6, 1, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 1, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨6, 1, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨6, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨6, 1, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLLL : StateTree :=
+  StateTree.node ⟨6, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootLRRLLLL afterTail2_rootLRRLLLR
+
+private def afterTail2_rootLRRLLRL : StateTree := (StateTree.node ⟨6, 1, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨6, 1, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨6, 1, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨6, 1, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨7, 0, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨7, 0, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLLRR : StateTree := (StateTree.node ⟨7, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨7, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨7, 0, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨7, 0, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨7, 0, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLLR : StateTree :=
+  StateTree.node ⟨7, 0, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootLRRLLRL afterTail2_rootLRRLLRR
+
+private def afterTail2_rootLRRLL : StateTree :=
+  StateTree.node ⟨6, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLRRLLL afterTail2_rootLRRLLR
+
+private def afterTail2_rootLRRLRLL : StateTree := (StateTree.node ⟨7, 0, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨7, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨7, 0, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨7, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨7, 0, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨7, 0, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLRLR : StateTree := (StateTree.node ⟨7, 1, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨7, 1, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨7, 1, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨7, 1, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨7, 1, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLRL : StateTree :=
+  StateTree.node ⟨7, 0, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootLRRLRLL afterTail2_rootLRRLRLR
+
+private def afterTail2_rootLRRLRRL : StateTree := (StateTree.node ⟨7, 1, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨7, 1, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨7, 1, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨7, 1, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨7, 1, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨7, 1, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLRRR : StateTree := (StateTree.node ⟨7, 1, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨7, 1, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨7, 1, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨8, 0, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨8, 0, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRLRR : StateTree :=
+  StateTree.node ⟨7, 1, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ afterTail2_rootLRRLRRL afterTail2_rootLRRLRRR
+
+private def afterTail2_rootLRRLR : StateTree :=
+  StateTree.node ⟨7, 1, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLRRLRL afterTail2_rootLRRLRR
+
+private def afterTail2_rootLRRL : StateTree :=
+  StateTree.node ⟨7, 0, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootLRRLL afterTail2_rootLRRLR
+
+private def afterTail2_rootLRRRLLL : StateTree := (StateTree.node ⟨8, 0, 6, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 6, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨8, 0, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨8, 0, 15, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 6, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRLLR : StateTree := (StateTree.node ⟨8, 0, 15, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨8, 0, 15, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨8, 0, 15, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRLL : StateTree :=
+  StateTree.node ⟨8, 0, 15, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLRRRLLL afterTail2_rootLRRRLLR
+
+private def afterTail2_rootLRRRLRL : StateTree := (StateTree.node ⟨8, 0, 15, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨8, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨8, 0, 15, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRLRR : StateTree := (StateTree.node ⟨8, 0, 15, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨8, 1, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨8, 0, 15, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRLR : StateTree :=
+  StateTree.node ⟨8, 0, 15, 0, 1, 0, 1, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLRRRLRL afterTail2_rootLRRRLRR
+
+private def afterTail2_rootLRRRL : StateTree :=
+  StateTree.node ⟨8, 0, 15, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootLRRRLL afterTail2_rootLRRRLR
+
+private def afterTail2_rootLRRRRLL : StateTree := (StateTree.node ⟨8, 1, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨8, 1, 6, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨8, 1, 6, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨8, 1, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨8, 1, 6, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨8, 1, 6, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRRLR : StateTree := (StateTree.node ⟨8, 1, 15, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨8, 1, 15, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨8, 1, 15, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨9, 0, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨9, 0, 6, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRRL : StateTree :=
+  StateTree.node ⟨8, 1, 15, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootLRRRRLL afterTail2_rootLRRRRLR
+
+private def afterTail2_rootLRRRRRL : StateTree := (StateTree.node ⟨9, 0, 6, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨9, 0, 6, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨9, 0, 6, 0, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨9, 0, 6, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨9, 0, 15, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨9, 0, 6, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRRRR : StateTree := (StateTree.node ⟨9, 1, 6, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨9, 0, 15, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨9, 0, 15, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨9, 1, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨9, 1, 6, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootLRRRRR : StateTree :=
+  StateTree.node ⟨9, 0, 15, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootLRRRRRL afterTail2_rootLRRRRRR
+
+private def afterTail2_rootLRRRR : StateTree :=
+  StateTree.node ⟨9, 0, 6, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootLRRRRL afterTail2_rootLRRRRR
+
+private def afterTail2_rootLRRR : StateTree :=
+  StateTree.node ⟨8, 1, 6, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootLRRRL afterTail2_rootLRRRR
+
+private def afterTail2_rootLRR : StateTree :=
+  StateTree.node ⟨8, 0, 6, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootLRRL afterTail2_rootLRRR
+
+private def afterTail2_rootLR : StateTree :=
+  StateTree.node ⟨6, 0, 15, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ afterTail2_rootLRL afterTail2_rootLRR
+
+private def afterTail2_rootL : StateTree :=
+  StateTree.node ⟨4, 0, 15, 0, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootLL afterTail2_rootLR
+
+private def afterTail2_rootRLLLLLL : StateTree := (StateTree.node ⟨9, 1, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨9, 1, 6, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨9, 1, 6, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨9, 1, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨9, 1, 6, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨9, 1, 6, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLLLR : StateTree := (StateTree.node ⟨9, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨9, 1, 15, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨9, 1, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLLL : StateTree :=
+  StateTree.node ⟨9, 1, 15, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0⟩ afterTail2_rootRLLLLLL afterTail2_rootRLLLLLR
+
+private def afterTail2_rootRLLLLRL : StateTree := (StateTree.node ⟨9, 1, 15, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨9, 1, 15, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨9, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLLRR : StateTree := (StateTree.node ⟨10, 0, 6, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 0, 6, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨9, 1, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨10, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLLR : StateTree :=
+  StateTree.node ⟨9, 1, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRLLLLRL afterTail2_rootRLLLLRR
+
+private def afterTail2_rootRLLLL : StateTree :=
+  StateTree.node ⟨9, 1, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRLLLLL afterTail2_rootRLLLLR
+
+private def afterTail2_rootRLLLRLL : StateTree := (StateTree.node ⟨10, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨10, 0, 6, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨10, 0, 6, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨10, 0, 6, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨10, 0, 6, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨10, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLRLR : StateTree := (StateTree.node ⟨10, 0, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨10, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨10, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨10, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨10, 0, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLRL : StateTree :=
+  StateTree.node ⟨10, 0, 6, 1, 1, 0, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootRLLLRLL afterTail2_rootRLLLRLR
+
+private def afterTail2_rootRLLLRRL : StateTree := (StateTree.node ⟨10, 1, 6, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 0, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨10, 0, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨10, 1, 6, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨10, 1, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 1, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLRRR : StateTree := (StateTree.node ⟨10, 1, 6, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 1, 6, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨10, 1, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨10, 1, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 1, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLLRR : StateTree :=
+  StateTree.node ⟨10, 1, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRLLLRRL afterTail2_rootRLLLRRR
+
+private def afterTail2_rootRLLLR : StateTree :=
+  StateTree.node ⟨10, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootRLLLRL afterTail2_rootRLLLRR
+
+private def afterTail2_rootRLLL : StateTree :=
+  StateTree.node ⟨10, 0, 6, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRLLLL afterTail2_rootRLLLR
+
+private def afterTail2_rootRLLRLLL : StateTree := (StateTree.node ⟨10, 1, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨10, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨10, 1, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨10, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨10, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨10, 1, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRLLR : StateTree := (StateTree.node ⟨11, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨10, 1, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨10, 1, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨11, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨11, 0, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨11, 0, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRLL : StateTree :=
+  StateTree.node ⟨10, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootRLLRLLL afterTail2_rootRLLRLLR
+
+private def afterTail2_rootRLLRLRL : StateTree := (StateTree.node ⟨11, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨11, 0, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨11, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨11, 0, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨11, 0, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨11, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRLRR : StateTree := (StateTree.node ⟨11, 0, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨11, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨11, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨11, 1, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨11, 0, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRLR : StateTree :=
+  StateTree.node ⟨11, 0, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRLLRLRL afterTail2_rootRLLRLRR
+
+private def afterTail2_rootRLLRL : StateTree :=
+  StateTree.node ⟨11, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ afterTail2_rootRLLRLL afterTail2_rootRLLRLR
+
+private def afterTail2_rootRLLRRLL : StateTree := (StateTree.node ⟨11, 1, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨11, 1, 6, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨11, 1, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨11, 1, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨11, 1, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨11, 1, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRRLR : StateTree := (StateTree.node ⟨11, 1, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨11, 1, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨11, 1, 6, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨11, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨11, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRRL : StateTree :=
+  StateTree.node ⟨11, 1, 6, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ afterTail2_rootRLLRRLL afterTail2_rootRLLRRLR
+
+private def afterTail2_rootRLLRRRL : StateTree := (StateTree.node ⟨11, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨11, 1, 15, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨11, 1, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨11, 1, 15, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨11, 1, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨11, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRRRR : StateTree := (StateTree.node ⟨12, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨11, 1, 15, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨11, 1, 15, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨12, 0, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLLRRR : StateTree :=
+  StateTree.node ⟨11, 1, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRLLRRRL afterTail2_rootRLLRRRR
+
+private def afterTail2_rootRLLRR : StateTree :=
+  StateTree.node ⟨11, 1, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRLLRRL afterTail2_rootRLLRRR
+
+private def afterTail2_rootRLLR : StateTree :=
+  StateTree.node ⟨11, 1, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRLLRL afterTail2_rootRLLRR
+
+private def afterTail2_rootRLL : StateTree :=
+  StateTree.node ⟨10, 1, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRLLL afterTail2_rootRLLR
+
+private def afterTail2_rootRLRLLLL : StateTree := (StateTree.node ⟨12, 0, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨12, 0, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨12, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLLLR : StateTree := (StateTree.node ⟨12, 0, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨12, 0, 6, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨12, 0, 15, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨12, 0, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLLL : StateTree :=
+  StateTree.node ⟨12, 0, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootRLRLLLL afterTail2_rootRLRLLLR
+
+private def afterTail2_rootRLRLLRL : StateTree := (StateTree.node ⟨12, 0, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨12, 0, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨12, 0, 15, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 15, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLLRR : StateTree := (StateTree.node ⟨12, 0, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 0, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨12, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨12, 1, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLLR : StateTree :=
+  StateTree.node ⟨12, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootRLRLLRL afterTail2_rootRLRLLRR
+
+private def afterTail2_rootRLRLL : StateTree :=
+  StateTree.node ⟨12, 0, 15, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0⟩ afterTail2_rootRLRLLL afterTail2_rootRLRLLR
+
+private def afterTail2_rootRLRLRLL : StateTree := (StateTree.node ⟨12, 1, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨12, 1, 6, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨12, 1, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLRLR : StateTree := (StateTree.node ⟨12, 1, 6, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨12, 1, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 1, 6, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLRL : StateTree :=
+  StateTree.node ⟨12, 1, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRLRLRLL afterTail2_rootRLRLRLR
+
+private def afterTail2_rootRLRLRRL : StateTree := (StateTree.node ⟨12, 1, 15, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨12, 1, 15, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨12, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨12, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLRRR : StateTree := (StateTree.node ⟨13, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨13, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨12, 1, 15, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨13, 0, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨13, 0, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRLRR : StateTree :=
+  StateTree.node ⟨12, 1, 15, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRLRLRRL afterTail2_rootRLRLRRR
+
+private def afterTail2_rootRLRLR : StateTree :=
+  StateTree.node ⟨12, 1, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootRLRLRL afterTail2_rootRLRLRR
+
+private def afterTail2_rootRLRL : StateTree :=
+  StateTree.node ⟨12, 1, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootRLRLL afterTail2_rootRLRLR
+
+private def afterTail2_rootRLRRLLL : StateTree := (StateTree.node ⟨13, 0, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 0, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨13, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨13, 0, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 0, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRLLR : StateTree := (StateTree.node ⟨13, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 0, 15, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 0, 15, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨13, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨13, 0, 15, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 0, 15, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRLL : StateTree :=
+  StateTree.node ⟨13, 0, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootRLRRLLL afterTail2_rootRLRRLLR
+
+private def afterTail2_rootRLRRLRL : StateTree := (StateTree.node ⟨13, 1, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 1, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨13, 1, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨13, 1, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 1, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRLRR : StateTree := (StateTree.node ⟨13, 1, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 1, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨13, 1, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨13, 1, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨13, 1, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRLR : StateTree :=
+  StateTree.node ⟨13, 1, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootRLRRLRL afterTail2_rootRLRRLRR
+
+private def afterTail2_rootRLRRL : StateTree :=
+  StateTree.node ⟨13, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootRLRRLL afterTail2_rootRLRRLR
+
+private def afterTail2_rootRLRRRLL : StateTree := (StateTree.node ⟨13, 1, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨13, 1, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨13, 1, 15, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 1, 15, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRRLR : StateTree := (StateTree.node ⟨13, 1, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 1, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨13, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨13, 1, 15, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨13, 1, 15, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRRL : StateTree :=
+  StateTree.node ⟨13, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootRLRRRLL afterTail2_rootRLRRRLR
+
+private def afterTail2_rootRLRRRRL : StateTree := (StateTree.node ⟨14, 0, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨14, 0, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨14, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 6, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRRRR : StateTree := (StateTree.node ⟨14, 0, 6, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨14, 0, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨14, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRLRRRR : StateTree :=
+  StateTree.node ⟨14, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRLRRRRL afterTail2_rootRLRRRRR
+
+private def afterTail2_rootRLRRR : StateTree :=
+  StateTree.node ⟨14, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ afterTail2_rootRLRRRL afterTail2_rootRLRRRR
+
+private def afterTail2_rootRLRR : StateTree :=
+  StateTree.node ⟨13, 1, 6, 1, 1, 1, 1, 0, 1, 0, 1, 0, 0⟩ afterTail2_rootRLRRL afterTail2_rootRLRRR
+
+private def afterTail2_rootRLR : StateTree :=
+  StateTree.node ⟨13, 0, 6, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRLRL afterTail2_rootRLRR
+
+private def afterTail2_rootRL : StateTree :=
+  StateTree.node ⟨12, 0, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ afterTail2_rootRLL afterTail2_rootRLR
+
+private def afterTail2_rootRRLLLLL : StateTree := (StateTree.node ⟨14, 0, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨14, 0, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨14, 0, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨14, 0, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨14, 0, 15, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨14, 0, 15, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLLLR : StateTree := (StateTree.node ⟨14, 0, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨14, 0, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨14, 0, 15, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 0, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLLL : StateTree :=
+  StateTree.node ⟨14, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootRRLLLLL afterTail2_rootRRLLLLR
+
+private def afterTail2_rootRRLLLRL : StateTree := (StateTree.node ⟨14, 1, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨14, 1, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨14, 1, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨14, 1, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨14, 1, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨14, 1, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLLRR : StateTree := (StateTree.node ⟨14, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 1, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨14, 1, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLLR : StateTree :=
+  StateTree.node ⟨14, 1, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootRRLLLRL afterTail2_rootRRLLLRR
+
+private def afterTail2_rootRRLLL : StateTree :=
+  StateTree.node ⟨14, 0, 15, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ afterTail2_rootRRLLLL afterTail2_rootRRLLLR
+
+private def afterTail2_rootRRLLRLL : StateTree := (StateTree.node ⟨14, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨14, 1, 15, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨14, 1, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLRLR : StateTree := (StateTree.node ⟨14, 1, 15, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨15, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨14, 1, 15, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLRL : StateTree :=
+  StateTree.node ⟨14, 1, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ afterTail2_rootRRLLRLL afterTail2_rootRRLLRLR
+
+private def afterTail2_rootRRLLRRL : StateTree := (StateTree.node ⟨15, 0, 6, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨15, 0, 6, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨15, 0, 6, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLRRR : StateTree := (StateTree.node ⟨15, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨15, 0, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLLRR : StateTree :=
+  StateTree.node ⟨15, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRRLLRRL afterTail2_rootRRLLRRR
+
+private def afterTail2_rootRRLLR : StateTree :=
+  StateTree.node ⟨15, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRRLLRL afterTail2_rootRRLLRR
+
+private def afterTail2_rootRRLL : StateTree :=
+  StateTree.node ⟨14, 1, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRRLLL afterTail2_rootRRLLR
+
+private def afterTail2_rootRRLRLLL : StateTree := (StateTree.node ⟨15, 0, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨15, 0, 6, 1, 1, 0, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨15, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨15, 0, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRLLR : StateTree := (StateTree.node ⟨15, 0, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨15, 0, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨15, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRLL : StateTree :=
+  StateTree.node ⟨15, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootRRLRLLL afterTail2_rootRRLRLLR
+
+private def afterTail2_rootRRLRLRL : StateTree := (StateTree.node ⟨15, 1, 6, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 0, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨15, 0, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨15, 0, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨15, 1, 6, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 1, 6, 1, 0, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRLRR : StateTree := (StateTree.node ⟨15, 1, 6, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 1, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 1, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨15, 1, 6, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 1, 6, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRLR : StateTree :=
+  StateTree.node ⟨15, 1, 6, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRRLRLRL afterTail2_rootRRLRLRR
+
+private def afterTail2_rootRRLRL : StateTree :=
+  StateTree.node ⟨15, 0, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ afterTail2_rootRRLRLL afterTail2_rootRRLRLR
+
+private def afterTail2_rootRRLRRLL : StateTree := (StateTree.node ⟨15, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 1, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨15, 1, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨15, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨15, 1, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 1, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRRLR : StateTree := (StateTree.node ⟨15, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨15, 1, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨15, 1, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨15, 1, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRRL : StateTree :=
+  StateTree.node ⟨15, 1, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRRLRRLL afterTail2_rootRRLRRLR
+
+private def afterTail2_rootRRLRRRL : StateTree := (StateTree.node ⟨16, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨16, 0, 6, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨15, 1, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨16, 0, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨16, 0, 6, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0⟩ (StateTree.node ⟨16, 0, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRRRR : StateTree := (StateTree.node ⟨16, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨16, 0, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨16, 0, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨16, 0, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨16, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRLRRR : StateTree :=
+  StateTree.node ⟨16, 0, 6, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRRLRRRL afterTail2_rootRRLRRRR
+
+private def afterTail2_rootRRLRR : StateTree :=
+  StateTree.node ⟨15, 1, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRRLRRL afterTail2_rootRRLRRR
+
+private def afterTail2_rootRRLR : StateTree :=
+  StateTree.node ⟨15, 1, 6, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootRRLRL afterTail2_rootRRLRR
+
+private def afterTail2_rootRRL : StateTree :=
+  StateTree.node ⟨15, 0, 6, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0⟩ afterTail2_rootRRLL afterTail2_rootRRLR
+
+private def afterTail2_rootRRRLLLL : StateTree := (StateTree.node ⟨16, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 0, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 0, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨16, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨16, 0, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 0, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLLLR : StateTree := (StateTree.node ⟨16, 1, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨16, 1, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨16, 0, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨16, 1, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨16, 1, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨16, 1, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLLL : StateTree :=
+  StateTree.node ⟨16, 0, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ afterTail2_rootRRRLLLL afterTail2_rootRRRLLLR
+
+private def afterTail2_rootRRRLLRL : StateTree := (StateTree.node ⟨16, 1, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 1, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 1, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨16, 1, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨16, 1, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 1, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLLRR : StateTree := (StateTree.node ⟨16, 1, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨16, 1, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨16, 1, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨17, 0, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLLR : StateTree :=
+  StateTree.node ⟨16, 1, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ afterTail2_rootRRRLLRL afterTail2_rootRRRLLRR
+
+private def afterTail2_rootRRRLL : StateTree :=
+  StateTree.node ⟨16, 1, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootRRRLLL afterTail2_rootRRRLLR
+
+private def afterTail2_rootRRRLRLL : StateTree := (StateTree.node ⟨17, 0, 6, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨17, 0, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨17, 0, 6, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨17, 0, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨17, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨17, 0, 6, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLRLR : StateTree := (StateTree.node ⟨17, 0, 15, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨17, 0, 15, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLRL : StateTree :=
+  StateTree.node ⟨17, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootRRRLRLL afterTail2_rootRRRLRLR
+
+private def afterTail2_rootRRRLRRL : StateTree := (StateTree.node ⟨17, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨17, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨17, 0, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLRRR : StateTree := (StateTree.node ⟨17, 0, 15, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨17, 0, 15, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 0, 15, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRLRR : StateTree :=
+  StateTree.node ⟨17, 0, 15, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0⟩ afterTail2_rootRRRLRRL afterTail2_rootRRRLRRR
+
+private def afterTail2_rootRRRLR : StateTree :=
+  StateTree.node ⟨17, 0, 15, 1, 0, 1, 0, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRRRLRL afterTail2_rootRRRLRR
+
+private def afterTail2_rootRRRL : StateTree :=
+  StateTree.node ⟨17, 0, 6, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootRRRLL afterTail2_rootRRRLR
+
+private def afterTail2_rootRRRRLLL : StateTree := (StateTree.node ⟨17, 1, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨17, 1, 6, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨17, 1, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨17, 1, 6, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨17, 1, 6, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨17, 1, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRLLR : StateTree := (StateTree.node ⟨17, 1, 15, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨17, 1, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 1, 15, 1, 0, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨17, 1, 15, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨17, 1, 15, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRLL : StateTree :=
+  StateTree.node ⟨17, 1, 6, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ afterTail2_rootRRRRLLL afterTail2_rootRRRRLLR
+
+private def afterTail2_rootRRRRLRL : StateTree := (StateTree.node ⟨17, 1, 15, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 1, 15, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 1, 15, 1, 1, 0, 1, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨17, 1, 15, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨17, 1, 15, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨17, 1, 15, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRLRR : StateTree := (StateTree.node ⟨18, 0, 6, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨18, 0, 6, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ (StateTree.node ⟨18, 0, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨18, 0, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨18, 0, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRLR : StateTree :=
+  StateTree.node ⟨18, 0, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRRRRLRL afterTail2_rootRRRRLRR
+
+private def afterTail2_rootRRRRL : StateTree :=
+  StateTree.node ⟨17, 1, 15, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRRRRLL afterTail2_rootRRRRLR
+
+private def afterTail2_rootRRRRRLL : StateTree := (StateTree.node ⟨18, 0, 15, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨18, 0, 15, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨18, 0, 6, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨18, 0, 15, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨18, 0, 15, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨18, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRRLR : StateTree := (StateTree.node ⟨18, 0, 15, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0⟩ (StateTree.node ⟨18, 0, 15, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨18, 0, 15, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨18, 0, 15, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨18, 0, 15, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRRL : StateTree :=
+  StateTree.node ⟨18, 0, 15, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRRRRRLL afterTail2_rootRRRRRLR
+
+private def afterTail2_rootRRRRRRL : StateTree := (StateTree.node ⟨18, 1, 6, 1, 0, 1, 1, 1, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨18, 1, 6, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨18, 1, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) (StateTree.node ⟨18, 1, 6, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty)) (StateTree.node ⟨18, 1, 6, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0⟩ (StateTree.node ⟨18, 1, 6, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRRRR : StateTree := (StateTree.node ⟨18, 1, 15, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨18, 1, 15, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0⟩ (StateTree.node ⟨18, 1, 6, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty) (StateTree.node ⟨18, 1, 15, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ (StateTree.node ⟨18, 1, 15, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0⟩ StateTree.empty StateTree.empty) StateTree.empty))
+
+private def afterTail2_rootRRRRRR : StateTree :=
+  StateTree.node ⟨18, 1, 6, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootRRRRRRL afterTail2_rootRRRRRRR
+
+private def afterTail2_rootRRRRR : StateTree :=
+  StateTree.node ⟨18, 0, 15, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0⟩ afterTail2_rootRRRRRL afterTail2_rootRRRRRR
+
+private def afterTail2_rootRRRR : StateTree :=
+  StateTree.node ⟨18, 0, 6, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0⟩ afterTail2_rootRRRRL afterTail2_rootRRRRR
+
+private def afterTail2_rootRRR : StateTree :=
+  StateTree.node ⟨17, 1, 6, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0⟩ afterTail2_rootRRRL afterTail2_rootRRRR
+
+private def afterTail2_rootRR : StateTree :=
+  StateTree.node ⟨16, 0, 15, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0⟩ afterTail2_rootRRL afterTail2_rootRRR
+
+private def afterTail2_rootR : StateTree :=
+  StateTree.node ⟨14, 0, 15, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0⟩ afterTail2_rootRL afterTail2_rootRR
+
+private def afterTail2_root : StateTree :=
+  StateTree.node ⟨9, 1, 6, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0⟩ afterTail2_rootL afterTail2_rootR
+
+def afterTail2 : StateTree := afterTail2_root
+
+/-- Exact first failing closed cell from original241 at source35032:105. Ground-key eager evaluation candidate. -/
+theorem diagnostic_first_failing_cell :
+    cellCheck afterTail2 17 keepAll ⟨5,1,2,0,0,1,0,0,1,0,0,1,0⟩ = true := by
+  apply cellCheck_from_columns afterTail2 17 keepAll ⟨5,1,2,0,0,1,0,0,1,0,0,1,0⟩ <;> decide +kernel
+
+#print axioms diagnostic_first_failing_cell
+end P196.Actual196NongrowthAdjacency.ZeroGapNineFifteenFiveRowCertificates

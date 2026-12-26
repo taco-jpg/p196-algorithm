@@ -20,7 +20,7 @@ sys.dont_write_bytecode = True
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
 RUNTIME = "serotine90-ten-four-eighteen-nine-nine-source"
 SPEC_PIN = "e3a7e73d41d84b9044ed06af91cbd91bd7c4773d"
-INPUTS_PIN = "746a0a04aaee6ee7ddec21a6afc050475a28d734"
+INPUTS_PIN = "525a5f44808c7e7fdb58a0267a16ab416c1f2075"
 ROOT = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
 TMP = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
 OUTPUT = TMP / (RUNTIME + "-evidence")

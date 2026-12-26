@@ -1,0 +1,78 @@
+function verifyEagerSearchRepair(I) {
+  const U = Function(I.byte_utility + "\nreturn P196RawDataBytes;")();
+  const checks = [];
+  const check = (label, ok, details) => {checks.push({label,pass:!!ok,...(details===undefined?{}:{details})});if(!ok)throw Error(label);};
+  const identity=s=>U.rawIdentity(U.utf8Encode(s));
+  const sameIdentity=(s,r)=>{const a=identity(s);return a.bytes===r.bytes&&a.computed_git_blob===r.computed_git_blob&&a.sha256===r.sha256;};
+  const count=(s,q)=>s.split(q).length-1;
+  const inv=JSON.parse(I.inverse_source), candidate=I.candidate_source;
+  check("Byte utility has the saved independently reviewed identity",identity(I.byte_utility).computed_git_blob==="61094a018a439ca09337395e61977ffd1612c009");
+  check("Complete inverse has the selected immutable identity",identity(I.inverse_source).computed_git_blob==="f87bce04c7e5b729e08bc46f48c3905ca074e241");
+  check("Original and selected source pins are exact",inv.original.computed_git_blob==="0d5e9df118bdcb0bd0e3707c71fe2cb57244f50b"&&inv.candidate.computed_git_blob==="ea232606b7586adace019a4ddeb62c367f335f5c");
+  check("Selected complete source bytes, Git identity and SHA256 agree",sameIdentity(candidate,inv.candidate));
+  check("Exactly three bounded inverse stages",inv.edits.length===3);
+  let original=candidate;
+  for(let n=2;n>=0;n--){const e=inv.edits[n];check("Inverse stage "+n+" has one exact occurrence",count(original,e.after)===1);original=original.replace(e.after,e.before);}
+  check("Reconstructed whole original has exact bytes, Git identity and SHA256",sameIdentity(original,inv.original));
+  let forward=original;
+  for(let n=0;n<3;n++){const e=inv.edits[n];check("Forward stage "+n+" has one exact occurrence",count(forward,e.before)===1);forward=forward.replace(e.before,e.after);}
+  check("Three forward stages reproduce the entire selected source",forward===candidate);
+  const force = "private def forceNat (n : Nat) (k : Nat → Bool) : Bool :=\n  Nat.rec (k 0) (fun predecessor _ => k predecessor.succ) n\n\nprivate theorem forceNat_eq (n : Nat) (k : Nat → Bool) :\n    forceNat n k = k n := by\n  cases n <;> rfl\n";
+  check("forceNat and its identity use ordinary Nat elimination",candidate.includes(force)&&count(candidate,"private def forceNat ")===1);
+  const oldEquation="def contains : StateTree → FiveState → Bool\n  | .empty, _ => false\n  | .node pivot left right, s =>\n      if s = pivot then true\n      else if stateKey s < stateKey pivot then contains left s else contains right s\n\n";
+  check("Original search equation is exactly the claimed baseline",inv.edits[0].before===oldEquation);
+  const newEquation="def contains : StateTree → FiveState → Bool\n  | .empty, _ => false\n  | .node pivot left right, s =>\n      if s = pivot then true\n      else forceNat (stateKey s) fun sourceKey =>\n        forceNat (stateKey pivot) fun pivotKey =>\n          if sourceKey < pivotKey then contains left s else contains right s\n";
+  check("Only the two state keys are forced; equality and subtree branches are unchanged",candidate.includes(newEquation));
+  const semantic="private theorem contains_node_equation\n    (pivot : FiveState) (left right : StateTree) (s : FiveState) :\n    contains (.node pivot left right) s =\n      (if s = pivot then true\n       else if stateKey s < stateKey pivot then contains left s else contains right s) := by\n  simp only [contains, forceNat_eq]\n";
+  check("New private equation states the complete former node semantics",candidate.includes(semantic));
+  check("Two membership proof edits only add the definitional identity",inv.edits[1].after===inv.edits[1].before.replace("contains, ","contains, forceNat_eq, ")&&inv.edits[2].after===inv.edits[2].before.replace("contains, ","contains, forceNat_eq, "));
+  const decls=s=>Array.from(s.matchAll(/^(?:(private|protected|noncomputable) )?(def|theorem|inductive|abbrev|structure|instance)\s+([A-Za-z_][A-Za-z0-9_']*)/gm),m=>({visibility:m[1]||"public",kind:m[2],name:m[3],start:m.index}));
+  const od=decls(original),nd=decls(candidate);
+  check("All 6959 original declarations remain and only three private declarations are added",od.length===6959&&nd.length===6962&&JSON.stringify(nd.filter(x=>!od.some(y=>y.name===x.name)).map(({start,...x})=>x))===JSON.stringify([{visibility:"private",kind:"def",name:"forceNat"},{visibility:"private",kind:"theorem",name:"forceNat_eq"},{visibility:"private",kind:"theorem",name:"contains_node_equation"}]));
+  const heads=s=>decls(s).filter(x=>x.kind==="theorem").map(x=>({...x,header:s.slice(x.start,s.indexOf(":= by",x.start))}));
+  const oh=heads(original),nh=new Map(heads(candidate).map(x=>[x.name,x]));
+  check("All 3988 original theorem headers are literal",oh.length===3988&&oh.every(x=>nh.get(x.name)?.header===x.header));
+  const pubs=oh.filter(x=>x.visibility==="public").map(x=>x.name);
+  check("All five public theorem interfaces remain literal",JSON.stringify(pubs)===JSON.stringify(["allStates_of_contains","checked_transfer","allStates_node_intro","five_row_residual_finite_certificate","initial_cut_membership"]));
+  const suffix="theorem five_row_residual_finite_certificate :";
+  check("Complete closed12-conjunct certificate, constructor, initial membership proof and axiom print remain literal",original.slice(original.indexOf(suffix))===candidate.slice(candidate.indexOf(suffix)));
+  const h=nh.get("five_row_residual_finite_certificate").header;
+  check("Selected public result retains zero explicit inputs and twelve conclusions",h.startsWith(suffix)&&count(h,"∧")===11&&h.slice(0,h.indexOf(":")).trim()==="theorem five_row_residual_finite_certificate");
+  check("Unchanged imported full audit is the literal complete public result",I.full_audit.includes(h.replace("theorem five_row_residual_finite_certificate","example")+" := by")||I.full_audit.includes(h.replace("theorem five_row_residual_finite_certificate","example")+":= by"));
+  check("Imported audit applies the same closed endpoint",I.full_audit.includes("exact five_row_residual_finite_certificate")&&count(I.full_audit,"\nexample ")===1);
+  const options=s=>s.match(/^set_option .*$/gm)||[];
+  check("No resource or elaboration option increase",JSON.stringify(options(original))===JSON.stringify(options(candidate))&&JSON.stringify(options(candidate))===JSON.stringify(["set_option autoImplicit false","set_option Elab.async false","set_option maxRecDepth 100000","set_option maxHeartbeats 64000000"]));
+  check("All existing diagnostic milestones remain literal",JSON.stringify(original.match(/^#check .*$/gm))===JSON.stringify(candidate.match(/^#check .*$/gm)));
+  check("Main source import remains exact",JSON.stringify(original.match(/^import .*$/gm))===JSON.stringify(candidate.match(/^import .*$/gm)));
+  const trees=s=>s.match(/^(?:private )?def \S+ : StateTree :=/gm)||[];
+  check("All 2958 tree declaration names remain literal",trees(original).length===2958&&JSON.stringify(trees(original))===JSON.stringify(trees(candidate)));
+  const absent=/\b(?:sorry|admit|axiom|unsafe|implemented_by|extern|native_decide)\b/;
+  check("No unsafe bypass, new axiom or nonkernel decision instruction",!absent.test(original)&&!absent.test(candidate)&&!absent.test(I.reproducer_original)&&!absent.test(I.reproducer_candidate));
+  const ro=I.reproducer_original,rn=I.reproducer_candidate;
+  check("Both complete reproducer identities and sizes match",sameIdentity(ro,inv.diagnostic.baseline)&&sameIdentity(rn,inv.diagnostic.candidate));
+  let rp=ro;
+  for(let n=0;n<3;n++){const e=inv.edits[n];check("Reproducer stage "+n+" has exactly one original span",count(rp,e.before)===1);rp=rp.replace(e.before,e.after);}
+  check("Remaining reproducer change is only the explicit provenance comment",rp.replace("Unchanged original algorithm","Ground-key eager evaluation candidate")===rn);
+  const tree=s=>{const a=s.indexOf("private def afterTail2_");const tail="def afterTail2 : StateTree := afterTail2_root\n";const b=s.indexOf(tail,a);if(a<0||b<0)throw Error("tree boundaries");return s.slice(a,b+tail.length);};
+  const t=tree(original);
+  check("Entire 84404-byte target tree has exact recorded identity",sameIdentity(t,inv.diagnostic.target_tree)&&inv.diagnostic.target_tree.bytes===84404);
+  check("All four source/reproducer tree bodies are identical",t===tree(candidate)&&t===tree(ro)&&t===tree(rn));
+  const common=s=>s.slice(s.indexOf("inductive StateTree where\n"),s.indexOf("private def cut1_root : StateTree :="));
+  const reproCommon=s=>s.slice(s.indexOf("inductive StateTree where\n"),s.indexOf("private def afterTail2_"));
+  check("Baseline reproducer retains the complete original numerical proof engine",common(original)===reproCommon(ro));
+  check("Eager reproducer retains the complete selected numerical proof engine",common(candidate)===reproCommon(rn));
+  check("Geometry dependency source has the exact historical pin",identity(I.geometry_source).computed_git_blob==="ea4012b96675e27403b6cdb61553cc9f2f7bcc42");
+  function block(s,name){const m=s.match(new RegExp("^(?:structure|def|instance) "+name+"\\b","m"));if(!m)throw Error(name);const end=s.indexOf("\n\n",m.index);if(end<0)throw Error(name+" boundary");return s.slice(m.index,end).trimEnd();}
+  for(const name of ["FiveState","fiveQ","fiveA","fiveB","fiveP","nextFive","ValidFiveCell","validFiveCellDecidable","CenterCompatible","centerCompatibleDecidable"])check("Reproducer geometry declaration is literal: "+name,block(I.geometry_source,name)===block(ro,name)&&block(ro,name)===block(rn,name));
+  check("Both reproducers import only Std",JSON.stringify(ro.match(/^import .*$/gm))===JSON.stringify(["import Std"])&&JSON.stringify(rn.match(/^import .*$/gm))===JSON.stringify(["import Std"]));
+  check("Reproducer resource options are unchanged",JSON.stringify(options(ro))===JSON.stringify(options(rn))&&options(rn).includes("set_option maxRecDepth 100000")&&options(rn).includes("set_option maxHeartbeats 64000000"));
+  const cell="cellCheck afterTail2 17 keepAll ⟨5,1,2,0,0,1,0,0,1,0,0,1,0⟩ = true";
+  check("Both closed reproducer conclusions are exact",ro.includes(cell)&&rn.includes(cell));
+  const site=original.split("\n")[35031];
+  check("Reproducer uses the exact saved source35032 cell",site.replace(/\s+/g,"").includes("cellCheck_from_columnsafterTail217keepAll⟨5,1,2,0,0,1,0,0,1,0,0,1,0⟩"));
+  const proof="apply cellCheck_from_columns afterTail2 17 keepAll ⟨5,1,2,0,0,1,0,0,1,0,0,1,0⟩ <;> decide +kernel";
+  check("Both probe proofs use the original ordinary kernel decision shape",ro.includes(proof)&&rn.includes(proof));
+  check("Both probes retain the exact axiom audit command",ro.includes("#print axioms diagnostic_first_failing_cell")&&rn.includes("#print axioms diagnostic_first_failing_cell"));
+  check("Scope explicitly remains unmeasured source hypothesis",inv.status==="SOURCE_ONLY_HYPOTHESIS_NATIVE_PENDING"&&inv.diagnostic.parent_artifact_needed===false&&I.executed_lean===false&&I.reexecuted_finite_census===false&&I.provider_actions===0&&I.ref_actions===0);
+  return {schema:"p196-eager-search-key-independent-source-review-v1",status:"PASS_SOURCE_ONLY_NATIVE_PENDING",checks:checks.length,passed:checks.filter(x=>x.pass).length,failures:0,records:checks,scope:{original:inv.original,candidate:inv.candidate,reproducer_original:inv.diagnostic.baseline,reproducer_candidate:inv.diagnostic.candidate,full_original_theorem_headers:3988,public_theorems:pubs,tree_definitions:2958,main_public_arguments:0,main_public_conjuncts:12},limitations:["No Lean or compiler execution; performance and resource fit remain unmeasured.","No transition enumeration, search or census was repeated.","The actual failure locator is supplied historical metadata; this review checks its exact original source cell, without reacquiring the original log.","The full candidate may still require a measured compiler diagnostic before any native gate selection."]};
+}

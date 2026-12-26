@@ -1,0 +1,19 @@
+# Isolated FiveRow key diagnostic
+
+The packet contains two unchanged Std-only sources: baseline f71494dfba353bfcfab6104d17debb1ac07f2627 and eager-key candidate0377f81cafff3e2c0c74cce2f436dd273d3e53d9. Their95116/95779-byte UTF-8 identities and supplied SHA256 values were independently recomputed with the retained pure-byte utility. The entire afterTail2 tree and the fixed first failing cell statement are equal. No finite-state or orbit census was run.
+
+The selected controller is013bbdbb9c6cccc597a8ebdd0cd77598be188ecd. The manifest isf8fc4a59d1b313e552342885c152f69573a02c24. Final inactive workflow863040cf75436ec5ec5608ed83d17ac84f8469fe adds one custody correction to the initial138b workflow: all four pinned source/control inputs are copied before toolchain installation. Its full creation and exact correction are retained in the inverse.
+
+Each source runs in a fresh directory under RUNNER_TEMP, through the explicit Lean4.19.0 toolchain with -j1. LEAN_PATH, LEAN_SRC_PATH and LEAN_SYSROOT are cleared. The source imports only Std and no project artifact, registry, verifier or replay engine is used.
+
+Each source has CPU70 seconds, wall90 seconds and8GiB address space. The wall wait uses an absolute deadline. The default stack limit is recorded and never changed. The separate exact-version probe has10 CPU/15 wall seconds. The workflow supplies a240-second outer controller ceiling with a10-second kill fallback; its job ceiling is10 minutes.
+
+The process starts a new owned session. Cleanup checks the whole group even after the leader exits, kills a remaining group, reaps the leader and checks group absence. Log flush/fsync occurs before hashing. External TERM/INT kills the active owned group and preserves an interrupted report. A residual child is recorded explicitly. Zero's bounded18-check source review found no concrete blocker in observe/interrupt/main; root retains the complete independent review.
+
+Both ordinary nonzero source exits and observed wall timeouts are outcomes, not reasons to omit the second source. A controller/toolchain/cleanup problem produces DIAGNOSTIC_INCOMPLETE. OBSERVATIONS_COLLECTED merely means both outcomes were recorded; every report and summary retains theorem_acceptance=false and global_p196_acceptance=false. Actual return codes, command lines, version bytes, resource limits, source identities, cleanup results and raw logs remain available without inventing a narrower failure cause.
+
+No -o/-i output switches are supplied. Any unexpected files are retained and make the diagnostic incomplete. All full logs and exact source copies are uploaded even when the controller fails. Report, version, baseline, eager and installation logs receive lossless numbered raw chunks of49152 bytes, each with raw and ASCII transport identities, when the whole file is at most8MiB. Larger files remain complete artifacts with explicit ARTIFACT_ONLY status.
+
+The own-branch push trigger has exactly one path: this packet's activation.json. Unrelated pushes cannot rerun the diagnostic. The inactive file8db4a1cb791ab3ee7eaa8327efc05505c37f642a has enabled=false, base_commit=null and request_id=null. Root stages the inert files first, then may activate by changing activation.json and, if necessary, installing the one canonical workflow. The changed-path set permits only those two paths. The manifest pin remains exact; attempt2 is not run.
+
+Author107 checks pass over complete source text, identities, all six full forward/inverse pairs, seven literal stages, exact source/tree/cell preservation, resource/process/export interfaces and workflow activation isolation. These are pure-JavaScript source checks. Python AST parsing is deferred to the future pinned workflow; no Python, Lean, controller, provider, archive, ref or diagnostic execution occurred during authorship.

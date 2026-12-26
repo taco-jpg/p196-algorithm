@@ -254,6 +254,7 @@ _CONSTANTS = json.loads(r'''{
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineAge.actual196_ten_four_eighteen_nine_return_without_age": "CanonicalFourIncoming (orbit 196 (k - 4)) d L",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineSharpAge.actual196_ten_four_eighteen_nine_sharp_age": "CanonicalFourIncomingSixth (orbit 196 (k - 4)) d L ∧\n    24 ≤ k ∧ 14 ≤ L",
     "P196.Actual196NongrowthAdjacency.ZeroGapOddThirteenResidues.canonical_thirteen_profile_mod_eleven_forces_mod_three": "n % 3 = 0",
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineWidthThirteenShape.four_incoming_ten_four_eighteen_nine_width_thirteen_center_shape": "((FourIncomingReturn v c b a V C B A ∧\n    a 4 = 9 ∧ b 4 = 9 ∧ c 4 = 14 ∧\n    carry a 5 = 0 ∧ carry b 5 = 0 ∧ carry c 5 = 1 ∧\n    carry a (A-5) = 1 ∧ carry b (B-5) = 1 ∧ carry c (C-5) = 0 ∧\n    11 ≤ C ∧ 10 ≤ V ∧ OldestFourteenFifth v V) ∧\n    SixthColumnSplit v c b a V C B A) ∧\n    C = 14 ∧ B = 14 ∧ A = 14 ∧ WidthThirteenCenterShape v",
     "P196.Actual196NongrowthAdjacency.ZeroGapActualTenFourEighteenNineResidueAge.actual196_ten_four_eighteen_nine_age_at_least_twenty_six": "CanonicalFourIncomingSixth (orbit 196 (k - 4)) d L ∧\n    26 ≤ k ∧ 15 ≤ L"
   },
   "APPLICATION_EXPLICIT_ARGUMENT_COUNTS": {

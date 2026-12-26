@@ -1,19 +1,15 @@
-# P196 continuation — checkpoint243
+# P196 continuation — checkpoint245
 
-P196 UNRESOLVED; accepted endpoints231 unchanged. Original239 remains the last accepted run.
+P196 is UNRESOLVED. Accepted scoped endpoints remain231. Complete prior state is preserved byte-exact in history/STATE.before245.json (22da74468bcaea917535a15d9e736870fa00a037); all mathematical sources and receipts remain in prior packets.
 
-## Native9 activation
+Actual244, source665ebf62/run51945268511/job160604685707, failed in its first preflight before acquisition or Lean. Constants4cf5 omitted the sole full24 WidthThirteenShape result. Original whole loga6be1a5a is SPENT1; failuredeaa61a3 is preserved. The repaired14-file packet indexb1b95b8447292a508acc124d6502bae0471f8235 has independent54 and all57 data predicates passing. Guards and all9 mathematical sources are unchanged. Original239 artifact17908720690 remains UNACQUIRED. This clean checkpoint removes provisional9 canonical roots, registry and active workflow.
 
-Final reviewed host2cc80f75178e3b14fa96061f14d9210c9f5d8062, author444/independent1231919de43aa9300cdd6eb09dbfc31c1d37373da5e, is physically complete. Bind only NULLbase to this clean commit; exact12 activation paths are in CompleteNativeNineIndex.json. Nine canonical roots/registry/workflow must be absent beforehand. Scope9builds/9FIRST/11full120;448retained→511final. Root alone may acquire original239carrier17908720690 once, currently0. Authenticate the complete46.85MB acceptance and genuine ledger. No synthetic423 membership. Runtime authority remainsNULL until actual execution.
+Activate the reviewed isolated diagnostic using only activation.json plus .github/workflows/research-serotine90-five-row-key-diagnostic.yml. Bind its immediate clean parent and a fresh explicit request ID. Exact packetc459a171/rootef2aa851 contains Std-only baselinef71494df/eager0377f81c, CPU70/wall90/8GiB/-j1/default stack, no parent products. Collect actual outcomes; no full certificate or P196 acceptance follows from these isolated observations.
 
-## Complete new mathematical sources
+The native9 gate can then use the diagnostic activation commit as immediate parent while its9 canonical sources remain absent: bind only the NULL base, add exact12 paths from repaired index, require fresh run0, normal nonforce ref update. The diagnostic has an activation-only path filter. Native9 triggers on every branch push: remove its workflow before unrelated later checkpointing to prevent duplicate runs. Root owns the sole original239 archive intake.
 
-Index56cc2f23bdda9cdbd7674f65114924205d625d60 binds3sources/7full61. Actual10131418 exclusion derives width≥7/time≥7 without an age premise; SAME10599 attachment preserves8witnesses/all19oldfacts and excludes head13 in the guarded1418 arm. Author209 passed; independent/native pending. Existing Agent104 product supplier request9390 unresolved. Full source bodies, audits, inverse and obligations are in its packet.
+New source-only mathematics:10131418 index56cc2f23,3modules/full7/61; SAME positive104189 indexc26c154f,3/full4/28;1041418 indexcd1716c5,3/full5/48. CG reviews complete mathematical interfaces. Strip is locating existing Agent104 raw product/ledger custody; exact source equality alone is insufficient. Child299 continues a distinct SAME-row age composition while R134 deeper-tail ownership is checked. Reuse supplier3f2d1a5b and accepted original239 results.
 
-## Original241 repair
+Original241 failed first at source35032:105 then kernel deep recursion/stack failure. Log52bc4e54 and original237 intake are SPENT1. Full eager candidateea232606 has semantic peer57 but remains unmeasured. Complete this diagnostic before considering another full13 retry. Preserve failed artifacts without claiming partial declarations as accepted.
 
-native241/ preserves original log52bc4e5, complete failed stage4ec2458 and exact failure indexe8abf95b; no new acceptance. Full candidateea232606b7586adace019a4ddeb62c367f335f5c changes3 exact spans to force ground search keys while proving the old contains equation. All original public headers/data remain literal. Inversef87bce04 exact. Std-only baselinef71494df and eager0377f81c preserve the whole afterTail2 tree and exact first failed cell. Independent source review sealing; effect unmeasured. Strip authors a bounded diagnostic without parent artifacts or accepted-proof replay. Original241carrier17910450331 remains unacquired.
-
-## Continued branch research
-
-Child299 owns1041418 incoming-history/fence1 after fresh checks. Reuse R134 source3f2d1a5bcb983d41515878edcabbe8a6255d7e7d for NG[5,2,7,9]→[2,11,3,4]. G[9,14,18,18] impossibility remains local-equation evidence. Root’s16 leases remain active. Continue mathematics and native repair immediately; complete details in STATE.json and packet indexes.
+Keep GitHub505 comment8070813629 and Serotine current. Renew only owned task fences, preserve actual source/evidence, and continue research after each checkpoint.

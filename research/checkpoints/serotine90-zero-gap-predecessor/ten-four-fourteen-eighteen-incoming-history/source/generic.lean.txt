@@ -1,0 +1,383 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+The exact one-edge cover of10/4/14/18 and the separate9/14/18/18
+incoming obstruction. Every carry is the actual carry of the same source.
+The last reflected fourth cut in the growing cover remains a free bit.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapTenFourFourteenEighteenIncomingHistory
+
+open DecimalDigits FoldedDecimal
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+private theorem folded_step
+    (a : Nat → Nat) (K j lo hi T : Nat) (ha : Admissible K a)
+    (hc : carry a K=0) (hj : j<K)
+    (hlo : carry a j=lo) (hhi : carry a (K-j)=hi)
+    (ht : nextColumns a K j=T) :
+    a j≤18 ∧ carry a (j+1)≤1 ∧ carry a (K-(j+1))≤1 ∧
+    carry a (j+1)=(a j+lo)/10 ∧
+    hi=(a j+carry a (K-(j+1)))/10 ∧
+    T+10*(carry a (j+1)+hi)=2*a j+lo+carry a (K-(j+1)) := by
+  have hs := ha.2.2.2.1
+  have hb := carry_bounded a K ha.2.2.1
+  have hlow : carry a (j+1)=(a j+lo)/10 := by
+    change (a j+carry a j)/10=(a j+lo)/10
+    rw [hlo]
+  have hback := (folded_carry_transition a K j hj hs).2
+  have hback' : hi=(a j+carry a (K-(j+1)))/10 := by
+    simpa only [hhi,show K-1-j=K-(j+1) by omega] using hback
+  have he := next_column_no_overflow a K j hj hs hc
+  have he' : T+10*(carry a (j+1)+hi)=2*a j+lo+carry a (K-(j+1)) := by
+    simpa only [ht,hlo,hhi,show K-1-j=K-(j+1) by omega] using he
+  exact ⟨ha.2.2.1 j hj,hb (j+1) (by omega),
+    hb (K-(j+1)) (Nat.sub_le K (j+1)),hlow,hback',he'⟩
+
+private structure Growth (T e l h x l' h' : Nat) : Prop where
+  prior_bound : e≤18
+  source_bound : x≤18
+  low_bound : l≤1
+  high_bound : h≤1
+  next_low_bound : l'≤1
+  next_high_bound : h'≤1
+  low : l'=(x+l)/10
+  high : h=(x+h')/10
+  label : T+10*(l'+(e+h)/10)=x+e+l+h
+
+private theorem growth_at
+    (a : Nat → Nat) (K j : Nat) (ha : Admissible K a)
+    (hc : carry a K=1) (hj0 : 0<j) (hj : j<K) :
+    Growth (nextColumns a K j) (a (j-1))
+      (carry a j) (carry a (K-j)) (a j)
+      (carry a (j+1)) (carry a (K-(j+1))) := by
+  have hs := ha.2.2.2.1
+  have hb := carry_bounded a K ha.2.2.1
+  have low : carry a (j+1)=(a j+carry a j)/10 := rfl
+  have back := (folded_carry_transition a K j hj hs).2
+  have back' : carry a (K-j)=(a j+carry a (K-(j+1)))/10 := by
+    simpa only [show K-1-j=K-(j+1) by omega] using back
+  have prior := (folded_carry_transition a K (j-1) (by omega) hs).2
+  have prior' : carry a (K-j+1)=(a (j-1)+carry a (K-j))/10 := by
+    simpa only [show K-(j-1)=K-j+1 by omega,
+      show K-1-(j-1)=K-j by omega] using prior
+  have label := next_column_overflow_interior a K j hj0 hj hs hc
+  rw [prior'] at label
+  exact {
+    prior_bound := ha.2.2.1 (j-1) (by omega)
+    source_bound := ha.2.2.1 j hj
+    low_bound := hb j (by omega)
+    high_bound := hb (K-j) (Nat.sub_le K j)
+    next_low_bound := hb (j+1) (by omega)
+    next_high_bound := hb (K-(j+1)) (Nat.sub_le K (j+1))
+    low := low
+    high := back'
+    label := label
+  }
+
+private theorem decimal_quotient_bounds
+    (x q : Nat) (hq : q=x/10) : 10*q≤x ∧ x<10*(q+1) := by
+  have hrem := Nat.mod_lt x (by decide : 0<10)
+  have hsum := Nat.mod_add_div x 10
+  rw [←hq] at hsum
+  clear hq
+  omega
+
+private theorem overflow_head
+    (a : Nat → Nat) (K q : Nat) (ha : Admissible K a)
+    (hc : carry a K=1) (hq : nextColumns a K 0=q) :
+    a 0≤18 ∧ carry a 1=a 0/10 ∧ q+10*carry a 1=a 0+1 ∧
+      carry a (K-1)≤1 ∧ 1=(a 0+carry a (K-1))/10 := by
+  have hlow : carry a 1=a 0/10 := by simp only [carry,Nat.add_zero]
+  have hlabel := next_column_overflow_outer a K ha.1 hc
+  rw [hq] at hlabel
+  have hhigh := carry_bounded a K ha.2.2.1 (K-1) (Nat.sub_le K 1)
+  have hfolded := (folded_carry_transition a K 0 ha.1 ha.2.2.2.1).2
+  have hback : 1=(a 0+carry a (K-1))/10 := by
+    simpa only [Nat.sub_zero,hc] using hfolded
+  exact ⟨ha.2.2.1 0 ha.1,hlow,hlabel,hhigh,hback⟩
+
+def NongrowingFiveTwoSevenNine (a : Nat → Nat) (K : Nat) : Prop :=
+  carry a K = 0 ∧
+  a 0 = 5 ∧ a 1 = 2 ∧ a 2 = 7 ∧ a 3 = 9 ∧
+  carry a 1 = 0 ∧ carry a 2 = 0 ∧ carry a 3 = 0 ∧ carry a 4 = 0 ∧
+  carry a (K-1) = 0 ∧ carry a (K-2) = 0 ∧
+  carry a (K-3) = 0 ∧ carry a (K-4) = 0
+
+def GrowingNineFourteenEighteenEighteen (a : Nat → Nat) (K : Nat) : Prop :=
+  carry a K = 1 ∧
+  a 0 = 9 ∧ a 1 = 14 ∧ a 2 = 18 ∧ a 3 = 18 ∧
+  carry a 1 = 0 ∧ carry a 2 = 1 ∧ carry a 3 = 1 ∧ carry a 4 = 1 ∧
+  carry a (K-1) = 1 ∧ carry a (K-2) = 1 ∧
+  carry a (K-3) = 1 ∧ carry a (K-4) ≤ 1
+
+theorem ten_four_fourteen_eighteen_incoming_cases
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a) (hK : 4 ≤ K)
+    (h0 : nextColumns a K 0 = 10)
+    (h1 : nextColumns a K 1 = 4)
+    (h2 : nextColumns a K 2 = 14)
+    (h3 : nextColumns a K 3 = 18) :
+    NongrowingFiveTwoSevenNine a K ∨
+      GrowingNineFourteenEighteenEighteen a K := by
+  have hcarry : carry a K ≤ 1 := carry_bounded a K ha.2.2.1 K (by omega)
+  by_cases hNG : carry a K = 0
+  · apply Or.inl
+    obtain ⟨xBound0, lowBound0, highBound0, lowEq0, highEq0, emit0⟩ :=
+      folded_step a K 0 0 0 10 ha hNG (by omega)
+        (by rfl) (by simpa only [Nat.sub_zero] using hNG) h0
+    change a 0 ≤ 18 at xBound0
+    change carry a 1 ≤ 1 at lowBound0
+    change carry a (K-1) ≤ 1 at highBound0
+    change carry a 1 = (a 0+0)/10 at lowEq0
+    change 0 = (a 0+carry a (K-1))/10 at highEq0
+    change 10+10*(carry a 1+0) = 2*a 0+0+carry a (K-1) at emit0
+    have lowRange0 := decimal_quotient_bounds _ _ lowEq0
+    have highRange0 := decimal_quotient_bounds _ _ highEq0
+    clear lowEq0 highEq0
+    have hq0 : a 0 = 5 := by omega
+    have hl1 : carry a 1 = 0 := by omega
+    have hh1 : carry a (K-1) = 0 := by omega
+    obtain ⟨xBound1, lowBound1, highBound1, lowEq1, highEq1, emit1⟩ :=
+      folded_step a K 1 0 0 4 ha hNG (by omega)
+        hl1 hh1 h1
+    change a 1 ≤ 18 at xBound1
+    change carry a 2 ≤ 1 at lowBound1
+    change carry a (K-2) ≤ 1 at highBound1
+    change carry a 2 = (a 1+0)/10 at lowEq1
+    change 0 = (a 1+carry a (K-2))/10 at highEq1
+    change 4+10*(carry a 2+0) = 2*a 1+0+carry a (K-2) at emit1
+    have lowRange1 := decimal_quotient_bounds _ _ lowEq1
+    have highRange1 := decimal_quotient_bounds _ _ highEq1
+    clear lowEq1 highEq1
+    have hq1 : a 1 = 2 := by omega
+    have hl2 : carry a 2 = 0 := by omega
+    have hh2 : carry a (K-2) = 0 := by omega
+    obtain ⟨xBound2, lowBound2, highBound2, lowEq2, highEq2, emit2⟩ :=
+      folded_step a K 2 0 0 14 ha hNG (by omega)
+        hl2 hh2 h2
+    change a 2 ≤ 18 at xBound2
+    change carry a 3 ≤ 1 at lowBound2
+    change carry a (K-3) ≤ 1 at highBound2
+    change carry a 3 = (a 2+0)/10 at lowEq2
+    change 0 = (a 2+carry a (K-3))/10 at highEq2
+    change 14+10*(carry a 3+0) = 2*a 2+0+carry a (K-3) at emit2
+    have lowRange2 := decimal_quotient_bounds _ _ lowEq2
+    have highRange2 := decimal_quotient_bounds _ _ highEq2
+    clear lowEq2 highEq2
+    have hq2 : a 2 = 7 := by omega
+    have hl3 : carry a 3 = 0 := by omega
+    have hh3 : carry a (K-3) = 0 := by omega
+    obtain ⟨xBound3, lowBound3, highBound3, lowEq3, highEq3, emit3⟩ :=
+      folded_step a K 3 0 0 18 ha hNG (by omega)
+        hl3 hh3 h3
+    change a 3 ≤ 18 at xBound3
+    change carry a 4 ≤ 1 at lowBound3
+    change carry a (K-4) ≤ 1 at highBound3
+    change carry a 4 = (a 3+0)/10 at lowEq3
+    change 0 = (a 3+carry a (K-4))/10 at highEq3
+    change 18+10*(carry a 4+0) = 2*a 3+0+carry a (K-4) at emit3
+    have lowRange3 := decimal_quotient_bounds _ _ lowEq3
+    have highRange3 := decimal_quotient_bounds _ _ highEq3
+    clear lowEq3 highEq3
+    have hq3 : a 3 = 9 := by omega
+    have hl4 : carry a 4 = 0 := by omega
+    have hh4 : carry a (K-4) = 0 := by omega
+    exact ⟨hNG, hq0, hq1, hq2, hq3, hl1, hl2, hl3, hl4, hh1, hh2, hh3, hh4⟩
+  · apply Or.inr
+    have hG : carry a K = 1 := by omega
+    obtain ⟨x0, lowEq0, emit0, highBound0, highEq0⟩ :=
+      overflow_head a K 10 ha hG h0
+    have lowRange0 := decimal_quotient_bounds _ _ lowEq0
+    have highRange0 := decimal_quotient_bounds _ _ highEq0
+    clear lowEq0 highEq0
+    have hq0 : a 0 = 9 := by omega
+    have hl1 : carry a 1 = 0 := by omega
+    have hh1 : carry a (K-1) = 1 := by omega
+    have g1 := growth_at a K 1 ha hG (by decide) (by omega)
+    rw [h1] at g1
+    change Growth 4 (a 0) (carry a 1) (carry a (K-1))
+      (a 1) (carry a 2) (carry a (K-2)) at g1
+    rw [hq0, hl1, hh1] at g1
+    obtain ⟨_ep1, x1, _lb1, _hb1, lb2, hb2, le1, he1, eq1⟩ := g1
+    change 4+10*(carry a 2+1) = a 1+9+0+1 at eq1
+    have lr1 := decimal_quotient_bounds _ _ le1
+    have hr1 := decimal_quotient_bounds _ _ he1
+    clear le1 he1
+    have hq1 : a 1 = 14 := by omega
+    have hl2 : carry a 2 = 1 := by omega
+    have g2 := growth_at a K 2 ha hG (by decide) (by omega)
+    rw [h2] at g2
+    change Growth 14 (a 1) (carry a 2) (carry a (K-2))
+      (a 2) (carry a 3) (carry a (K-3)) at g2
+    rw [hq1, hl2] at g2
+    obtain ⟨_ep2, x2, _lb2, hb2', lb3, hb3, le2, he2, eq2⟩ := g2
+    have prior2 : (14+carry a (K-2))/10 = 1 := by omega
+    rw [prior2] at eq2
+    have lr2 := decimal_quotient_bounds _ _ le2
+    have hr2 := decimal_quotient_bounds _ _ he2
+    clear le2 he2
+    have hq2 : a 2 = 18 := by omega
+    have hl3 : carry a 3 = 1 := by omega
+    have hh2 : carry a (K-2) = 1 := by omega
+    have g3 := growth_at a K 3 ha hG (by decide) (by omega)
+    rw [h3] at g3
+    change Growth 18 (a 2) (carry a 3) (carry a (K-3))
+      (a 3) (carry a 4) (carry a (K-4)) at g3
+    rw [hq2, hl3] at g3
+    obtain ⟨_ep3, x3, _lb3, hb3', lb4, hb4, le3, he3, eq3⟩ := g3
+    have prior3 : (18+carry a (K-3))/10 = 1 := by omega
+    rw [prior3] at eq3
+    have lr3 := decimal_quotient_bounds _ _ le3
+    have hr3 := decimal_quotient_bounds _ _ he3
+    clear le3 he3
+    have hq3 : a 3 = 18 := by omega
+    have hl4 : carry a 4 = 1 := by omega
+    have hh3 : carry a (K-3) = 1 := by omega
+    exact ⟨hG, hq0, hq1, hq2, hq3, hl1, hl2, hl3, hl4, hh1, hh2, hh3, hb4⟩
+
+theorem nine_fourteen_eighteen_eighteen_incoming_impossible
+    (a : Nat → Nat) (K : Nat) (ha : Admissible K a) (hK : 4 ≤ K)
+    (h0 : nextColumns a K 0 = 9)
+    (h1 : nextColumns a K 1 = 14)
+    (h2 : nextColumns a K 2 = 18)
+    (h3 : nextColumns a K 3 = 18) : False := by
+  have hcarry : carry a K ≤ 1 := carry_bounded a K ha.2.2.1 K (by omega)
+  by_cases hNG : carry a K = 0
+  ·
+    obtain ⟨xBound0, lowBound0, highBound0, lowEq0, highEq0, emit0⟩ :=
+      folded_step a K 0 0 0 9 ha hNG (by omega)
+        (by rfl) (by simpa only [Nat.sub_zero] using hNG) h0
+    change a 0 ≤ 18 at xBound0
+    change carry a 1 ≤ 1 at lowBound0
+    change carry a (K-1) ≤ 1 at highBound0
+    change carry a 1 = (a 0+0)/10 at lowEq0
+    change 0 = (a 0+carry a (K-1))/10 at highEq0
+    change 9+10*(carry a 1+0) = 2*a 0+0+carry a (K-1) at emit0
+    have lowRange0 := decimal_quotient_bounds _ _ lowEq0
+    have highRange0 := decimal_quotient_bounds _ _ highEq0
+    clear lowEq0 highEq0
+    have hq0 : a 0 = 4 := by omega
+    have hl1 : carry a 1 = 0 := by omega
+    have hh1 : carry a (K-1) = 1 := by omega
+    obtain ⟨xBound1, lowBound1, highBound1, lowEq1, highEq1, emit1⟩ :=
+      folded_step a K 1 0 1 14 ha hNG (by omega)
+        hl1 hh1 h1
+    change a 1 ≤ 18 at xBound1
+    change carry a 2 ≤ 1 at lowBound1
+    change carry a (K-2) ≤ 1 at highBound1
+    change carry a 2 = (a 1+0)/10 at lowEq1
+    change 1 = (a 1+carry a (K-2))/10 at highEq1
+    change 14+10*(carry a 2+1) = 2*a 1+0+carry a (K-2) at emit1
+    have lowRange1 := decimal_quotient_bounds _ _ lowEq1
+    have highRange1 := decimal_quotient_bounds _ _ highEq1
+    clear lowEq1 highEq1
+    have hq1 : a 1 = 17 := by omega
+    have hl2 : carry a 2 = 1 := by omega
+    have hh2 : carry a (K-2) = 0 := by omega
+    obtain ⟨xBound2, lowBound2, highBound2, lowEq2, highEq2, emit2⟩ :=
+      folded_step a K 2 1 0 18 ha hNG (by omega)
+        hl2 hh2 h2
+    change a 2 ≤ 18 at xBound2
+    change carry a 3 ≤ 1 at lowBound2
+    change carry a (K-3) ≤ 1 at highBound2
+    change carry a 3 = (a 2+1)/10 at lowEq2
+    change 0 = (a 2+carry a (K-3))/10 at highEq2
+    change 18+10*(carry a 3+0) = 2*a 2+1+carry a (K-3) at emit2
+    have lowRange2 := decimal_quotient_bounds _ _ lowEq2
+    have highRange2 := decimal_quotient_bounds _ _ highEq2
+    clear lowEq2 highEq2
+    have hq2 : a 2 = 8 := by omega
+    have hl3 : carry a 3 = 0 := by omega
+    have hh3 : carry a (K-3) = 1 := by omega
+    obtain ⟨x3, lb4, hb4, le3, he3, eq3⟩ :=
+      folded_step a K 3 0 1 18 ha hNG (by omega) hl3 hh3 h3
+    change a 3 ≤ 18 at x3
+    change carry a 4 ≤ 1 at lb4
+    change carry a (K-4) ≤ 1 at hb4
+    change carry a 4 = (a 3+0)/10 at le3
+    change 1 = (a 3+carry a (K-4))/10 at he3
+    change 18+10*(carry a 4+1) = 2*a 3+0+carry a (K-4) at eq3
+    have lr3 := decimal_quotient_bounds _ _ le3
+    have hr3 := decimal_quotient_bounds _ _ he3
+    clear le3 he3
+    omega
+  · have hG : carry a K = 1 := by omega
+    obtain ⟨x0, lowEq0, emit0, highBound0, highEq0⟩ :=
+      overflow_head a K 9 ha hG h0
+    have lowRange0 := decimal_quotient_bounds _ _ lowEq0
+    have highRange0 := decimal_quotient_bounds _ _ highEq0
+    clear lowEq0 highEq0
+    have hq0 : a 0 = 18 := by omega
+    have hl1 : carry a 1 = 1 := by omega
+    have g1 := growth_at a K 1 ha hG (by decide) (by omega)
+    rw [h1] at g1
+    change Growth 14 (a 0) (carry a 1) (carry a (K-1))
+      (a 1) (carry a 2) (carry a (K-2)) at g1
+    rw [hq0, hl1] at g1
+    obtain ⟨_ep1, x1, _lb1, hb1, lb2, hb2, le1, he1, eq1⟩ := g1
+    have prior1 : (18+carry a (K-1))/10 = 1 := by omega
+    rw [prior1] at eq1
+    have lr1 := decimal_quotient_bounds _ _ le1
+    have hr1 := decimal_quotient_bounds _ _ he1
+    clear le1 he1
+    have hq1 : a 1 = 5+9*carry a 2 := by omega
+    have g2 := growth_at a K 2 ha hG (by decide) (by omega)
+    rw [h2] at g2
+    change Growth 18 (a 1) (carry a 2) (carry a (K-2))
+      (a 2) (carry a 3) (carry a (K-3)) at g2
+    rw [hq1] at g2
+    obtain ⟨_ep2, x2, lb2', hb2', lb3, hb3, le2, he2, eq2⟩ := g2
+    have prior2 : (5+9*carry a 2+carry a (K-2))/10 = carry a 2 := by
+      have hc2 : carry a 2 = 0 ∨ carry a 2 = 1 := by omega
+      rcases hc2 with hzero | hone
+      · rw [hzero]
+        omega
+      · rw [hone]
+        omega
+    rw [prior2] at eq2
+    have lr2 := decimal_quotient_bounds _ _ le2
+    have hr2 := decimal_quotient_bounds _ _ he2
+    clear le2 he2
+    omega
+
+theorem two_incoming_ten_four_fourteen_eighteen_nongrowing
+    (v a : Nat → Nat) (V K : Nat)
+    (hv : Admissible V v) (ha : Admissible K a)
+    (hVK : nextWidth v V = K)
+    (hva : ∀ i, i < K → nextColumns v V i = a i)
+    (hK : 4 ≤ K)
+    (h0 : nextColumns a K 0 = 10)
+    (h1 : nextColumns a K 1 = 4)
+    (h2 : nextColumns a K 2 = 14)
+    (h3 : nextColumns a K 3 = 18) :
+    NongrowingFiveTwoSevenNine a K := by
+  rcases ten_four_fourteen_eighteen_incoming_cases a K ha hK h0 h1 h2 h3 with hn | hg
+  · exact hn
+  · rcases hg with ⟨_hg, ha0, ha1, ha2, ha3, _rest⟩
+    have hK5 : 5 ≤ K := by
+      by_cases hfour : K = 4
+      · have hs := ha.2.2.2.1 3 (by omega)
+        rw [hfour] at hs
+        change a 3 = a 0 at hs
+        omega
+      · omega
+    have hmax : nextWidth v V ≤ V+1 := by
+      unfold nextWidth
+      split <;> omega
+    have hV : 4 ≤ V := by omega
+    exact False.elim
+      (nine_fourteen_eighteen_eighteen_incoming_impossible v V hv hV
+        ((hva 0 (by omega)).trans ha0)
+        ((hva 1 (by omega)).trans ha1)
+        ((hva 2 (by omega)).trans ha2)
+        ((hva 3 (by omega)).trans ha3))
+
+#print axioms ten_four_fourteen_eighteen_incoming_cases
+#print axioms nine_fourteen_eighteen_eighteen_incoming_impossible
+#print axioms two_incoming_ten_four_fourteen_eighteen_nongrowing
+
+end P196.Actual196NongrowthAdjacency.ZeroGapTenFourFourteenEighteenIncomingHistory

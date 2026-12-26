@@ -21,9 +21,9 @@ sys.dont_write_bytecode = True
 _PACKET = Path(__file__).resolve(strict=True).parent
 _CHECKOUT = Path.cwd().resolve(strict=True)
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
-INPUTS_BLOB = "746a0a04aaee6ee7ddec21a6afc050475a28d734"
-PARENT_BLOB = "7712ce7342c9c24df4c173216b9987bbeb2216f2"
-SUPPLIER_BLOB = "c4c4fa400dd674b8c463a1b4c0ca5c3d1cb393d8"
+INPUTS_BLOB = "525a5f44808c7e7fdb58a0267a16ab416c1f2075"
+PARENT_BLOB = "845f3c1703e9ace3cf55567e9f94c249714edf13"
+SUPPLIER_BLOB = "e38e1bf330db30f47b46a6f6842317c14c683bc6"
 
 def _load_local(name, expected, label):
     path = _PACKET / name
@@ -73,15 +73,15 @@ APPLICATION_RETAINED_NOT_IMPORTED_MODULES = [
     m for m in APPLICATION_ACCEPTED_MODULES if m not in APPLICATION_IMPORTED_MODULES]
 APPLICATION_OWNER_PINS = copy.deepcopy(p.SPEC["owner_pins"])
 HELPER_BLOBS = json.loads(r'''{
-  "native9_inputs.py": "746a0a04aaee6ee7ddec21a6afc050475a28d734",
-  "original239_authority.py": "7712ce7342c9c24df4c173216b9987bbeb2216f2",
-  "original423_inputs.py": "c4c4fa400dd674b8c463a1b4c0ca5c3d1cb393d8",
+  "native9_inputs.py": "525a5f44808c7e7fdb58a0267a16ab416c1f2075",
+  "original239_authority.py": "845f3c1703e9ace3cf55567e9f94c249714edf13",
+  "original423_inputs.py": "e38e1bf330db30f47b46a6f6842317c14c683bc6",
   "original239-spec.json": "e3a7e73d41d84b9044ed06af91cbd91bd7c4773d",
-  "target_constants.py": "4cf5a16158f20ed030caee01a5e9440144c8706b",
+  "target_constants.py": "cf66d36a6a97bd5049bbe5f817e8ae3ab233dee7",
   "fetch_original239.py": "b7d1d3a042235135ffb0a45cf380f45454ed9ba5",
   "check.py": "48e8785bce732d9ebe61e3f16db6f11eb70aefe3",
-  "collect_evidence.py": "26c65fe5576468e46eb525fac664dbca1bfc0298",
-  "preflight.py": "464e836c50a99a20a76f6d52d3ca08e9d287a66c",
+  "collect_evidence.py": "431b0965eb0efed048dfdfed5afca60c3bc70aae",
+  "preflight.py": "40922d8068d266b38a3c231e201ce9d2f54debd7",
   "run_imported_audits.py": "41b81d14372d8f1bf6640ba02086eb8eb4ed8ae4",
   "Registry.json": "d50adf71c456631fdd17ad57ab93c56072a39f2a",
   "authority/originalVerification.json": "554c37d20e95ddf5ac4635e2a66f38d3783f107e",
