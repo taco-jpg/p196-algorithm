@@ -6,7 +6,7 @@ This source-only repair addresses the nine errors in the immutable compiler diag
 
 The root-owned original record reports a failed compiler attempt of 23.683 seconds, no memory panic, no object, 和 no accepted target. The twenty axiom-print outputs containing `sorryAx` arose from failed elaboration. They are not acceptance evidence. The original terminal was collected once by root. This repair used only the already published `compiler-diagnostic.txt` at afc27851b4b6817f6a1413e0014532c812f9d275.
 
-SOURCE_DELTA.json records eleven complete before/after substitutions with sequential-current UTF-16 offsets. The executed forward reconstruction produces the paired 171,236-byte repaired source; the inverse recovers the exact 169,418-byte dcb2 source. The audit reuses its original Git blob. Historical genuine source/API review 8f012d8d32d29079e0b873887f127d82779f81e5 remains attributed to the original source. A fresh independent repair review is pending.
+SOURCE_DELTA.json records twelve complete before/after substitutions with sequential-current UTF-16 offsets. The executed forward reconstruction produces the paired 171,270-byte repaired source; the inverse recovers the exact 169,418-byte dcb2 source. The audit reuses its original Git blob. Historical genuine source/API review 8f012d8d32d29079e0b873887f127d82779f81e5 remains attributed to the original source. A fresh independent repair review is pending.
 
 ## Four unused private binders
 
@@ -51,8 +51,14 @@ The repair uses only
 `simp only [Nat.reduceAdd, Nat.reduceMod, Nat.zero_add] at hRout5`.
 This evaluates the explicit constant additions 和 remainders without unfolding the actual iterated folded history.
 
+## Core tactic compatibility correction
+
+Independent reviewer researcher126 identified that the first prepared proof used the unavailable `by_contra` tactic spelling. The immutable a619 pair 和 3c18 complete packet remain preserved. The d940 successor changes only that step to `apply Decidable.byContradiction` followed by `intro h`. This keeps the same contradiction proposition 和 proof argument, adds no import, 和 changes no public body or type. It is a static compatibility correction, not a new observed native failure.
+
 ## Verification boundary
 
-The author completed 101 static/source checks: whole forward/inverse reconstruction, twenty complete public type/audit equalities, twenty complete public proof-body equalities, original imports/options preservation, exact source/audit readbacks, 和 the two small arithmetic diagnostics covering 152 assignments total.
+The original a619 preparation completed 101 static/source checks: whole forward/inverse reconstruction, twenty complete public type/audit equalities, twenty complete public proof-body equalities, original imports/options preservation, exact source/audit readbacks, 和 the two small arithmetic diagnostics covering 152 assignments total.
+
+The d940 compatibility successor adds 15 fresh checks covering its exact forward/inverse, the full cumulative twelve-patch inverse, unchanged public bodies/types/imports/options/commands, 和 both complete paired readbacks. The earlier finite scalar diagnostics are retained without repetition.
 
 No repaired compilation, official same-object replay, imported-audit execution, kernel-axiom observation, object file, performance result, or native acceptance is claimed. The fresh independent source/API repair review 和 root-owned strict native stages remain separate requirements.
