@@ -1,0 +1,15 @@
+import {readFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+const root=dirname(fileURLToPath(import.meta.url)),read=n=>readFileSync(join(root,n),"utf8");
+const D=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const hash=new Function("D",read("hash_text.js")+"\nreturn hashText;")(D),cache=new Map(),H=s=>{if(!cache.has(s))cache.set(s,hash(s));return cache.get(s);};
+const P=new Function(read("declarations.js")+"\nreturn declarations;")();
+const manifest=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));
+const pieces=manifest.parts.map(p=>{const s=read(p.name),h=H(s);for(const k of ["bytes","sha256","git_blob"])if(h[k]!==p[k])throw Error("Input part pin: "+p.name+" "+k);return s;});
+const text=pieces.join(""),h=H(text);for(const k of ["bytes","sha256","git_blob"])if(h[k]!==manifest.complete_input[k])throw Error("Complete input pin: "+k);
+const i=JSON.parse(text),review=new Function(read("review_source.js")+"\nreturn reviewCurrent;")(),result=review(i,H,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("CHECK_RESULTS.json"))))throw Error("Complete check result mismatch");
+const verify=new Function(read("verify_report_contract.js")+"\nreturn verifyReport;")(),contract=verify(JSON.parse(read("COMBINED_REVIEW.json")),i,result,H);
+if(JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Report contract mismatch");
+console.log(JSON.stringify({current_checks:result.checks_passed,current_failures:result.checks_failed,report_contract_checks:contract.checks_passed,report_contract_failures:contract.checks_failed}));
