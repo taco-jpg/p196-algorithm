@@ -30,7 +30,9 @@ class SixteenContractTests(unittest.TestCase):
     def setUpClass(cls):
         prior_fixture.FifteenContractTests.setUpClass()
         cls.prior = prior_fixture.FifteenContractTests(methodName="runTest")
-        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        current_policy = json.loads((CONTROL / "policy.json").read_bytes())
+        current_module = load("resume_seventeen.py")
+        cls.policy = current_module.predecessor_policy(ROOT, current_policy)
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
         assert cls.original_policy == cls.prior.policy
         cls.records = prior_fixture.pinned_records(ORIGINAL, cls.policy["resume_sixteen"]["files"])

@@ -31,7 +31,7 @@ def ForkBareHighFollower (s : Nat → State) : Prop :=
 
 private theorem bare_nine_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (_ak : k ≤ 18) (_aj : j ≤ 18) (ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 0) (qk : (k+bk)/10 = 1)
@@ -105,6 +105,35 @@ private theorem next_delay (s t : State) (q : Nat)
   change t.delay.toNat = (q+t.high)%10 at hx
   exact hx
 
+private theorem bare_root_numbers
+    (x eta b : Nat) (_hx : x ≤ 18) (_heta : eta ≤ 1) (_hb : b ≤ 1)
+    (_quotient : (x+b)/10 = 1) (_emission : x%10 = 6+eta) :
+    x = 16+eta ∧ x/10 = 1 ∧ (x+b)%10 = 6+eta+b ∧
+      (x+b)%10+1 = 7+eta+b := by
+  have input : x = 16+eta := by omega
+  refine ⟨input,?_,?_,?_⟩ <;> omega
+
+private theorem bare_successor_lows
+    (eta : Nat) (_heta : eta ≤ 1) :
+    (6+eta+1)/10 = 0 ∧ (14+eta+1)/10 = 1 ∧
+    (10+2*eta+1)/10 = 1 ∧ (2+4*eta)/10 = 0 ∧
+    (4+9*eta)/10 = eta := by
+  have cases : eta = 0 ∨ eta = 1 := by omega
+  rcases cases with zero | one
+  · subst eta
+    decide
+  · subst eta
+    decide
+
+private theorem bare_h_successor_balance
+    (eta b : Nat) (_heta : eta ≤ 1) (_hb : b ≤ 1) :
+    (4+9*eta+b)%10+eta = 4+b := by
+  have cases : eta = 0 ∨ eta = 1 := by omega
+  rcases cases with zero | one <;> omega
+
+private theorem bare_bit_cases
+    (eta : Nat) (_heta : eta ≤ 1) : eta = 0 ∨ eta = 1 := by omega
+
 theorem fork_bare_two_columns :
     ∀ (s t u : Nat → State) (a b : Nat → Nat)
     (_ht0 : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -130,12 +159,13 @@ theorem fork_bare_two_columns :
       intro r hr
       simpa only [Nat.add_assoc,Nat.reduceAdd]
         using he1 (r+6) (by omega) (by omega))
-    h.1 (by have hl := h.2.1; omega) h.2.2.2 g f e hb0 hb1
+    h.1 (by change (s 6).low ≤ 1; rw [h.2.1]; decide) h.2.2.2 g f e hb0 hb1
   have hg9 : a 7 = 9 := by
     rcases forced with trapped | nine
-    · have oldlow := h.2.1
-      have lowone := trapped.1
-      omega
+    · have oldlow : (s 6).low = 0 := h.2.1
+      have lowone : (s 6).low = 1 := trapped.1
+      exact False.elim ((by decide : ¬((0 : Nat) = 1))
+        (oldlow.symm.trans lowone))
     · exact nine
   have tail := tail_cases (fun r => s (r+7)) (fun r => t (r+7))
     (fun r => a (r+7))
@@ -148,8 +178,10 @@ theorem fork_bare_two_columns :
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have wrong : a 7 = 4 := four.1
+      exact False.elim ((by decide : ¬((9 : Nat) = 4)) (hg9.symm.trans wrong))
+    · have wrong : a 7 = 6 := six.1
+      exact False.elim ((by decide : ¬((9 : Nat) = 6)) (hg9.symm.trans wrong))
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : (a 2+1)%10+(a 2+(t 2).high)%10 = a 3 := by
@@ -189,66 +221,61 @@ theorem fork_bare_two_columns :
   have qp := ((ht0 1 (by decide) (by decide)).2.2.2.1).trans p.2.2.1
   have plo := p.2.1
   have pzero := p.2.2.2
-  have ap : a 1 = 16+(s 6).high := by
-    rw [plo,pzero,Nat.add_zero] at ep
-    have bound := (ht0 1 (by decide) (by decide)).1
-    have am := Nat.mod_add_div (a 1) 10
-    have ec : (s 6).high = 0 ∨ (s 6).high = 1 := by omega
-    rcases ec with etaZero | etaOne <;> omega
+  have rootNumbers := bare_root_numbers (a 1) (s 6).high (t 1).high
+    (ht0 1 (by decide) (by decide)).1 etaBound bp qp
+    (by
+      rw [plo,pzero,Nat.add_zero] at ep
+      exact ep.trans al)
+  have ap : a 1 = 16+(s 6).high := rootNumbers.1
   have pl : (t 1).low = 1 := by
     have hn := next_low (s 1) (t 1) (a 1) (ht0 1 (by decide) (by decide))
-    rw [plo] at hn
-    omega
+    rw [plo,Nat.add_zero] at hn
+    exact hn.trans rootNumbers.2.1
   have pd := next_delay (s 1) (t 1) (a 1) (ht0 1 (by decide) (by decide)) p.1
-  have pdExact : (t 1).delay.toNat = 6+(s 6).high+(t 1).high := by
-    have ec : (s 6).high = 0 ∨ (s 6).high = 1 := by omega
-    rcases ec with etaZero | etaOne <;> omega
+  have pdExact : (t 1).delay.toNat = 6+(s 6).high+(t 1).high :=
+    pd.trans rootNumbers.2.2.1
   have pg := (next_growth (s 1) (t 1) (a 1)
     (ht0 1 (by decide) (by decide))).trans p.1
   have pnext : (t 1).delay.toNat+(t 1).low =
-      7+(s 6).high+(t 1).high := by omega
+      7+(s 6).high+(t 1).high := by
+    rw [pd,pl]
+    exact rootNumbers.2.2.2
+  have lowNumbers := bare_successor_lows (s 6).high etaBound
   have lg := (next_growth (s 2) (t 2) (a 2)
     (ht0 2 (by decide) (by decide))).trans l.1
   have ll : (t 2).low = 0 := by
     have hn := next_low (s 2) (t 2) (a 2) (ht0 2 (by decide) (by decide))
-    rw [l.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rw [l.2.1,al] at hn
+    exact hn.trans lowNumbers.1
   have kg := (next_growth (s 3) (t 3) (a 3)
     (ht0 3 (by decide) (by decide))).trans k.1
   have kl : (t 3).low = 1 := by
     have hn := next_low (s 3) (t 3) (a 3) (ht0 3 (by decide) (by decide))
-    rw [k.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rw [k.2.1,ak] at hn
+    exact hn.trans lowNumbers.2.1
   have jg := (next_growth (s 4) (t 4) (a 4)
     (ht0 4 (by decide) (by decide))).trans j.1
   have jl : (t 4).low = 1 := by
     have hn := next_low (s 4) (t 4) (a 4) (ht0 4 (by decide) (by decide))
-    rw [j.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rw [j.2.1,aj] at hn
+    exact hn.trans lowNumbers.2.2.1
   have ig := (next_growth (s 5) (t 5) (a 5)
     (ht0 5 (by decide) (by decide))).trans i.1
   have il : (t 5).low = 0 := by
     have hn := next_low (s 5) (t 5) (a 5) (ht0 5 (by decide) (by decide))
-    rw [i.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rw [i.2.1,Nat.add_zero,ai] at hn
+    exact hn.trans lowNumbers.2.2.2.1
   have hg := (next_growth (s 6) (t 6) (a 6)
     (ht0 6 (by decide) (by decide))).trans h.1
   have hl : (t 6).low = (s 6).high := by
     have hn := next_low (s 6) (t 6) (a 6) (ht0 6 (by decide) (by decide))
-    rw [h.2.1] at hn
-    have etaBound := h.2.2.1
-    omega
+    rw [h.2.1,Nat.add_zero,ah] at hn
+    exact hn.trans lowNumbers.2.2.2.2
   have hd := next_delay (s 6) (t 6) (a 6) (ht0 6 (by decide) (by decide)) h.1
   have bhi := (ht0 6 (by decide) (by decide)).2.2.1
   have hnext : (t 6).delay.toNat+(t 6).low = 4+(t 6).high := by
-    have ec : (s 6).high = 0 ∨ (s 6).high = 1 := by
-      have etaBound := h.2.2.1
-      omega
-    rcases ec with etaZero | etaOne <;> omega
+    rw [hd,hl,ah]
+    exact bare_h_successor_balance (s 6).high (t 6).high etaBound bhi
   have gg := (next_growth (s 7) (t 7) (a 7)
     (ht0 7 (by decide) (by decide))).trans g.1
   have gl : (t 7).low = 1 := by
@@ -269,8 +296,8 @@ theorem fork_bare_two_columns :
   have d0 : a 10 = 0 := by
     simpa [emit,e.1,e.2.1,e0,be0] using (he0 9 (by decide) (by decide)).symm
   have etaOne : (s 6).high = 1 := by
-    by_cases hz : (s 6).high = 0
-    · have lh : (t 2).high = 1 := by omega
+    rcases bare_bit_cases (s 6).high etaBound with hz | one
+    · have lh : (t 2).high = 1 := by simpa only [hz] using bl
       have lower := Direct196Overflow.AZeroUpperChainDelay.upper_chain_delay_lower
         (t 1) (t 2) (t 3) (t 4) (u 1) (u 2) (u 3) (u 4)
         (b 1) (b 2) (b 3) (b 4)
@@ -279,13 +306,24 @@ theorem fork_bare_two_columns :
         (he1 1 (by decide) (by decide)) (he1 2 (by decide) (by decide))
         (he1 3 (by decide) (by decide))
         pg lg ll lh kg kl bk bj
-      omega
-    · omega
+      have zeroDelay : (t 1).delay.toNat = 6+(t 1).high := by
+        simpa only [hz,Nat.add_zero] using pdExact
+      have upper : (t 1).delay.toNat ≤ 7 := by
+        rw [zeroDelay]
+        exact Nat.add_le_add_left bp 6
+      exact False.elim ((by decide : ¬((8 : Nat) ≤ 7)) (Nat.le_trans lower upper))
+    · exact one
   refine ⟨etaOne,?_,?_⟩
-  · exact ⟨by omega,by omega,by omega,by omega,by omega,by omega,
-      hg9,f9,e0,d0⟩
-  · exact ⟨⟨pg,pl,bp,by omega⟩,⟨lg,ll,by omega⟩,⟨kg,kl,bk⟩,
-      ⟨jg,jl,bj⟩,⟨ig,il,by omega⟩,⟨hg,by omega,bhi,hnext⟩,
+  · exact ⟨by simpa only [etaOne] using ap,
+      by simpa only [etaOne] using al,
+      by simpa only [etaOne] using ak,
+      by simpa only [etaOne] using aj,
+      by simpa only [etaOne] using ai,
+      by simpa only [etaOne] using ah,hg9,f9,e0,d0⟩
+  · exact ⟨⟨pg,pl,bp,by simpa only [etaOne] using pnext⟩,
+      ⟨lg,ll,by simpa only [etaOne] using bl⟩,⟨kg,kl,bk⟩,
+      ⟨jg,jl,bj⟩,⟨ig,il,by simpa only [etaOne] using bi⟩,
+      ⟨hg,by simpa only [etaOne] using hl,bhi,hnext⟩,
       ⟨gg,gl,bg0⟩,⟨fg,fl,bf1,fzero⟩,⟨eg,elow,be0⟩⟩
 
 theorem physical_fork_bare_two_columns :
