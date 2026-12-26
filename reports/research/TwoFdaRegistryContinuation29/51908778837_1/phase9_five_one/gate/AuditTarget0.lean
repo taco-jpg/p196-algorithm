@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkPhaseNineFiveOneZeroObstruction
+#print axioms NeutralNineCap.EightBulkPhaseNineFiveOneZeroObstruction.phase9_five_one_zero_profile
+#print axioms NeutralNineCap.EightBulkPhaseNineFiveOneZeroObstruction.phase9_five_one_zero_impossible
