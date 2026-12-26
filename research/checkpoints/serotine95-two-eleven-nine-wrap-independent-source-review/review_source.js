@@ -1,0 +1,36 @@
+function reviewWrapObstruction(i,U,G){
+const checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass}),pin=t=>{const b=U.utf8encode(t);return{bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)}},cp=(n,t,p)=>{const v=pin(t);for(const k of["bytes","sha256","git_blob"])ck(n+" "+k,v[k]===p[k]);return v};
+const s=i.source.content,a=i.audit.content,sp=cp("candidate source",s,i.expected_source),ap=cp("candidate audit",a,i.expected_audit),supplier=i.supplier.content,receipt=JSON.parse(i.supplier_acceptance.content),p=i.boundary_binding;
+ck("actual paired source Git",i.source.sha===sp.git_blob);ck("actual paired audit Git",i.audit.sha===ap.git_blob);
+cp("accepted supplier source",supplier,p.source_member);cp("accepted supplier receipt",i.supplier_acceptance.content,p.accepted_module);
+ck("actual supplier source Git",i.supplier.sha===p.source_member.git_blob);ck("actual supplier receipt Git",i.supplier_acceptance.sha===p.accepted_module.git_blob);
+const fpin=cp("existing Foundation source",i.foundation.content,i.foundation_pin);ck("actual Foundation Git",i.foundation.sha===fpin.git_blob);
+ck("accepted supplier status and source",receipt.status==="STANDALONE_ACCEPTED_MODULE"&&receipt.module===p.expected.module&&receipt.source_bytes===p.source_member.bytes&&receipt.source_sha256===p.source_member.sha256);
+ck("accepted exact supplier object",receipt.object.bytes===364648&&receipt.object.sha256==="402d712d3aad4bda63c12d561de637c77b34454b4a38b80392608b2d4b3d9853"&&receipt.object.bytes===p.object.bytes&&receipt.object.sha256===p.object.sha256);
+ck("three accepted original stages",receipt.stage_receipts.length===3&&receipt.stage_receipts.every(x=>x.status==="PASS")&&receipt.stage_receipts.map(x=>x.name).join(",")==="01-compile,01-replay,01-audit");
+ck("accepted allowed axioms",Object.values(receipt.observed_axioms).every(xs=>xs.every(x=>["propext","Classical.choice","Quot.sound"].includes(x))));
+ck("only restored imports",JSON.stringify([...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]))===JSON.stringify(["P196.Foundations.LychrelDigitSums","P196.Actual196NongrowthAdjacency.GrowingNineUpperCutBoundary"]));
+ck("no pending clock or refinement import",!s.includes("import P196.Actual196NongrowthAdjacency.ZeroGap")&&!s.includes("import P196.Actual196NongrowthAdjacency.TwoElevenNineThird"));
+ck("no private or duplicated accepted proof",!/^private /m.test(s)&&!s.includes("theorem growing_nine_zero_low_upper_one_forces_next_upper_zero")&&!s.includes("theorem carry_congr_upto"));
+ck("no unfinished or nonkernel proof constructs",!/\b(sorry|admit|sorryAx|axiom|native_decide|unsafe)\b/.test(s)&&!/\b(sorry|admit|sorryAx|axiom|native_decide|unsafe)\b/.test(a));
+for(const x of["set_option autoImplicit false","set_option Elab.async false","set_option maxHeartbeats 4000000"])ck("strict option "+x,s.includes(x)&&a.includes(x));
+const module="P196.Actual196NongrowthAdjacency.TwoElevenNineWrapObstruction",short="growing_nine_wrap_same_join_impossible",name=module+"."+short,ps=[...s.matchAll(/^theorem ([A-Za-z0-9_]+)([\s\S]*?):= by\n/gm)],qs=[...a.matchAll(/^example([\s\S]*?):= by\n  exact ([A-Za-z0-9_.]+) ([^\n]+)/gm)],t=ps[0]?.[2]||"";
+ck("exact namespace and import",s.includes("namespace "+module+"\n")&&s.endsWith("end "+module+"\n")&&a.startsWith("import "+module+"\n"));
+ck("one complete public endpoint",ps.length===1&&qs.length===1&&ps[0]?.[1]===short&&qs[0]?.[2]===name);
+ck("complete raw audit type identical",t===qs[0]?.[1]);
+ck("all thirteen explicit audit callers",qs[0]?.[3]==="v q V Q hv hg hV hVQ hvq h2 hl3 hu3 hq3");
+for(const [n,x]of Object.entries({same_functions:"(v q : Nat → Nat)",same_widths:"(V Q : Nat)",admissibility:"(hv : Admissible V v)",growing:"(hg : carry v V = 1)",index_fits:"(hV : 2 < V)",same_width_join:"(hVQ : V+1 = Q)",full_column_join:"(hvq : ∀ i, i < Q → nextColumns v V i = q i)",source_nine:"(h2 : v 2 = 9)",source_low_zero:"(hl3 : carry v 3 = 0)",source_reflected_one:"(hu3 : carry v (V-3) = 1)",output_reflected_one:"(hq3 : carry q (Q-3) = 1)",contradiction:"False"}))ck("explicit caller/conclusion "+n,t.includes(x));
+const st=supplier.match(/^theorem growing_nine_zero_low_upper_one_forces_next_upper_zero([\s\S]*?):= by\n/m);
+ck("supplier generic boundary API",!!st&&st[1].includes("(k : Nat) (hk : k < L)")&&st[1].includes("(hq : q k = 9)")&&st[1].includes("(hl : carry q (k + 1) = 0)")&&st[1].includes("(hu : carry q (L - (k + 1)) = 1)")&&st[1].includes("carry (nextColumns q L) ((L + 1) - (k + 1)) = 0"));
+ck("exact public supplier application",s.includes(p.expected.endpoints[0]+"\n      v V hv hg 2 hV h2 hl3 hu3"));
+const ct=i.foundation.content.match(/^theorem carry_congr_upto([\s\S]*?):= by\n/m);
+ck("actual public carry transport API",!!ct&&ct[1].includes("(q r : Nat → Nat) (L : Nat)")&&ct[1].includes("(h : ∀ i, i < L → q i = r i)")&&ct[1].includes("∀ i, i ≤ L → carry q i = carry r i"));
+ck("definitional index2 boundary transport",s.includes("change carry (nextColumns v V) ((V+1)-3) = 0 at hzero")&&s.includes("rw [hVQ] at hzero"));
+ck("SAME full join transport at bounded Q-3",s.includes("carry_congr_upto (nextColumns v V) q Q hvq (Q-3) (Nat.sub_le Q 3)"));
+ck("correct carry equality orientation",s.includes("have hqzero : carry q (Q-3) = 0 := hsame.symm.trans hzero"));
+ck("typed zero-one contradiction",s.includes("have hfalse : (0 : Nat) = 1 := hqzero.symm.trans hq3")&&s.includes("cases hfalse"));
+ck("both explicit axiom audits",s.includes("#print axioms "+short+"\n")&&a.includes("#print axioms "+name+"\n"));
+ck("no scalar census or arithmetic proof added",!/\b(omega|decide|native_decide|interval_cases)\b/.test(s)&&!/^private /m.test(s));
+const failures=checks.filter(x=>!x.pass);
+return{schema:"p196-independent-source-api-review-v1",status:failures.length?"BLOCKED":"SOURCE_API_PASS_NATIVE_PENDING",reviewer:"Root95",reviewer_agent:"/root",author:"R134 / verification_access",authorship_disclosure:i.authorship_disclosure,reviewed_commit:i.pair,source_pair:i.pair,source_snapshot:i.pair,module,source:{commit:i.pair,path:i.source_path,...sp,git_blob_sha1:sp.git_blob},audit:{commit:i.pair,path:i.audit_path,...ap,git_blob_sha1:ap.git_blob},endpoints:[name],raw_public_types:{[name]:t},raw_expanded_types:{[name]:t},full_public_types:{[name]:t.trim()},full_expanded_types:{[name]:t.trim()},explicit_argument_counts:{[name]:13},trimmed_type_pins:{[name]:pin(t.trim())},checks_passed:checks.length-failures.length,checks_failed:failures.length,check_details:checks,blockers:failures,mathematical_findings:i.mathematical_findings,accepted_supplier:p,foundation_source:{commit:i.foundation_commit,path:"lean/P196/Foundations/LychrelDigitSums.lean",...fpin},accepted_public_proofs_reproved:false,native_commands:0,original_endpoint_requests:0,binary_acquisitions:0,old_proof_replays:0,new_scalar_enumerations:0,ref_mutations:0,native_acceptance:false,P196_status:"UNDECIDED",qualification:"A new exact SAME-join contradiction using two existing public theorems. It excludes the stated simultaneous carry conditions. The later application eliminating b=1 from the pending third-column profile remains a separate consumer. No occurrence or final P196 result is claimed."};
+}
