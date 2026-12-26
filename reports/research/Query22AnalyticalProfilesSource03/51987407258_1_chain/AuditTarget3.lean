@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22LeftCarryZero
+#print axioms UniformSixRelaxationProbe.Query22LeftCarryZero.left_fourth_carries_zero

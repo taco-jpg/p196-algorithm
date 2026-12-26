@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22LeftCarryOrder
+#print axioms UniformSixRelaxationProbe.Query22LeftCarryOrder.left_carries_ordered
