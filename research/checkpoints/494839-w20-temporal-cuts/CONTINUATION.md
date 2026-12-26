@@ -1,13 +1,17 @@
-# Checkpoint134: original N12 continuation
+# Checkpoint135: incoming two-column obstruction
 
 P196, ordinary196, the whole W20 cap, and original N12 remain unresolved.
 
-The complete current record is CURRENT_STATE.json; MATH_RESULTS.json and RUNTIME.json have matching exact pins there. PACKET_ALIASES.json resolves all 1076 logical artifacts to their retained repository paths, avoiding copied prior work.
+CURRENT_STATE.json contains the exact snapshot. MATH_RESULTS.json and RUNTIME.json distinguish compiled results, source-only claims, and computational evidence. PACKET_ALIASES.json resolves1268 logical artifacts without copying retained work.
 
-The new substantive result is a saved-edge contradiction for38 phase22 width12 seeds with V=11, K=0 and x=5 or14: all paths disappear at46. The independent223-check review is reported; semantic is generating50 finite Lean modules. Root is composing this with the pending79-triple restriction and the incoming21 nonzero lemma. The 92 excluded width11 labels already end empty45; all48 finite sources have a complete independent peer. Actual source733fe74 is pending peer/native.
+Original Lean4.19 verification passed all three standalone subjects: the finite certificate and actual impossibility of phase36 prefix [13,17,3,1,13,15,0], and the global phase45 domain of96 rows. Original RESULT63f91e06 records16 standard-axiom prints,57 restored originals, and no old compiles or replays. Object custody remains with runtime.
 
-Scaffoldfa395, late78cd707, and incoming21e7dd have complete independent source/API peers. All remain uninvoked. Corrected B31 sourcea64f121 replaces only the unsupported by_contra tactic spelling and preserves all theorem statements.
+The new phase21 two-column relation preserves the same actual a,d,c and both output coordinates. Its bounded projection removes46 of622 saved original22 quads. V10/K1/x9 forces the actual next coordinate y to be nonzero. All18 seeds y=1..18 reach empty45 in retained edges. The48 finite sources, incoming d432/e5ab, actual92968320, and73-cover675a9c are complete source, not yet invoked in Lean.
 
-Native21 failed; original subject outcomes are not yet observed. Its sole original log request returned Transport closed. Runtime owns the inert first-artifact reader and native218 continuation. The separate frozenstandalone3 executable peer is closed and its immutable stage is being prepared. Do not repeat original acquisitions or proof actions.
+Earlier actual adapters required explicit JointChargeSupport scope. Current B31/79/74 sources are7cff4969/d701f165/c727094f. The missed visibility check is recorded; earlier static peers remain historical.
 
-Actual sources, exact selectors, intermediate rows/edges, peers, pending dependencies, and current obligations are preserved below this checkpoint and through the aliases. Continue research after publication.
+The further228-seed selection for12 additional triples reaches exactly the old V11 eleven-row phase45 domain and empty46. Its actual rows, edges and selector are saved; the new finite formalization remains outstanding. The saved late53..65 join made no further exclusion and must not be repeated.
+
+Runtime owns native218, standalone3 original custody, and the activated peer-closed Native21 data-only reader. The proposed next independent cohort contains five bridges and98 finite modules. The failed original21 log must never be retried.
+
+GitHub API access was unavailable10:56:49..11:13:29UTC. All substantive source and data in this checkpoint were published after recovery. Continue research after publication.
