@@ -1,0 +1,87 @@
+function reviewMovingBoundary(data,H,extract) {
+ const checks=[],check=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const old=data.old,current=data.current,before="open JointChargeSupport Tail\n",after="open JointChargeSupport\n";
+ check("exact-original-source",old.pin.git_blob==="70bd93557f535fed20032d7a0554875b929eda1a"&&same(H.pin(old.text),old.pin));
+ check("exact-current-source",current.pin.git_blob==="75e11efc3ab1102d3d7823abd3f115f642165611"&&same(H.pin(current.text),current.pin));
+ check("single-old-open",old.text.split(before).length===2);
+ check("single-current-open",current.text.split(after).length===2);
+ check("one-region-forward",old.text.replace(before,after)===current.text);
+ check("one-region-inverse",current.text.replace(after,before)===old.text);
+ const oldDecls=extract(old.text,H),decls=extract(current.text,H);
+ check("three-complete-declarations",oldDecls.length===3&&decls.length===3);
+ check("two-public-theorems",decls.filter(d=>d.kind==="theorem"&&!d.private).length===2);
+ for(let i=0;i<decls.length;i++){
+   check("complete-declaration-exact:"+decls[i].name,decls[i].name===oldDecls[i].name&&decls[i].full===oldDecls[i].full);
+   check("complete-statement-exact:"+decls[i].name,decls[i].statement===oldDecls[i].statement);
+ }
+ check("two-exact-axiom-prints",same(current.text.match(/^#print axioms .*$/gm),["#print axioms edge_boundary_compatible","#print axioms caps_boundary_compatible"]));
+ check("no-custom-axiom-or-placeholder",!/\b(?:sorry|admit|native_decide|axiom)\b/.test(current.text));
+ check("explicit-carry-namespace",/^open JointChargeSupport$/m.test(current.text));
+ check("actual-tail-namespace",same(data.dependencies.Tail.text.match(/^namespace .*$/gm),["namespace W20ScalarT240"]));
+ const roots=current.text.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7));
+ check("exact-direct-imports",same(roots,data.closure.roots));
+ for(const [m,r]of Object.entries(data.dependencies)){
+   check("dependency-full-identity:"+m,same(H.pin(r.text),r.pin));
+   const imports=r.text.split("\n").filter(x=>x.startsWith("import ")).map(x=>x.slice(7));
+   check("dependency-import-record:"+m,same(imports,data.graph["P196.W20ScalarT240."+m]));
+   const original=data.closure.records.find(x=>x.module==="P196.W20ScalarT240."+m)?.record;
+   check("dependency-original-source:"+m,!!original&&(original.source?.sha256??original.source_sha256)===r.pin.sha256);
+ }
+ check("seventeen-complete-prior-APIs",data.api.complete_prior_APIs.length===17);
+ for(const a of data.api.complete_prior_APIs){
+   const m=a.source_module.split(".").at(-1),r=data.dependencies[m];
+   check("complete-prior-API-source:"+a.name,!!r&&r.text.includes(a.full));
+   check("complete-prior-API-pin:"+a.name,same(H.pin(a.full),a.full_pin));
+ }
+ const byName=Object.fromEntries(decls.map(d=>[d.name,d]));
+ const predicate=byName.boundaryCompatible.full,edge=byName.edge_boundary_compatible.full,caps=byName.caps_boundary_compatible.full;
+ const requirements={
+  "gate-moving-clock-one":predicate.includes("if advance t=1 ∧ clock t=1 then"),
+  "false-gate-unconstrained":predicate.includes("else true"),
+  "exact-last-retained-cell":predicate.includes("q.getD (q.length-1) 0=9"),
+  "physical-left-port":predicate.includes("(norm q (leftLow t (cut t))).2≠inward"),
+  "following-carry-equals-actual-inward":predicate.includes("following=inward"),
+  "generic-edge-keeps-actual-source-target":edge.includes("(he : edgeB width t Q R=true)"),
+  "generic-actual-inlets":edge.includes("(highCarry t Q k) (highCarry u R (k-1))=true"),
+  "positive-retained-width":edge.includes("(hk0 : 0<k) (hkw : k≤width)"),
+  "actual-edge-source-bounds":edge.includes("simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at payload")&&edge.includes("hbQ"),
+  "prefix-length-exact":edge.includes("Nat.min_eq_left hkQ"),
+  "macro-helper-correct-length-and-index-arguments":edge.includes("(retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)"),
+  "actual-low-carry-definition":edge.includes("change lowCarry t Q k≠highCarry t Q k at different"),
+  "low-bit-bound-from-actual-coefficients":edge.includes("norm_carry_le_one (Q.take k) (leftLow t (cut t))"),
+  "high-bit-bound-from-actual-suffix":edge.includes("norm_carry_le_one (Q.drop k).reverse (scalarCarry t)"),
+  "two-complementary-corners":edge.includes("(lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨")&&edge.includes("(lowCarry t Q k=0 ∧ highCarry t Q k=1)"),
+  "zero-corner-exact-API-order":edge.includes("he gate.2 gate.1 hk0 hkw lastNine lowOne highZero\n        (same.trans highZero)"),
+  "one-corner-exact-API-order":edge.includes("he gate.2 gate.1 hk0 hkw lastNine lowZero highOne\n        (same.trans highOne)"),
+  "caps-nonseam-condition":caps.includes("(ht : t+1<240)"),
+  "caps-existing-actual-edge":caps.includes("Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)"),
+  "caps-exact-next-index":caps.includes("rw [Nat.mod_eq_of_lt ht] at edge"),
+  "caps-same-actual-rows":caps.includes("exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw"),
+  "no-N12-or-later-membership-assumption":!/\b(?:h27|h36|h20|h2112|terminalDomain|partialEdgeB|treeStepClaim)\b/.test(current.text)
+ };
+ for(const [id,pass]of Object.entries(requirements))check(id,pass);
+ const needed=["P196.W20ScalarT240.Terminal20LowTwelveSources","P196.W20ScalarT240.Terminal20LowTenthUpper","P196.W20ScalarT240.Terminal20ThreeFiveFourteenLowCoreSupport","P196.W20ScalarT240.MovingNineTail"];
+ for(const m of needed)check("reachable-helper:"+m,data.closure.topological_order.includes(m));
+ check("macro-exact-private-declaration-name",data.dependencies.Terminal20LowTwelveSources.text.includes("Lean.Name.num `_private.P196.W20ScalarT240.Terminal20LowTenthUpper 0"));
+ check("original-getD-hypotheses",data.api.complete_prior_APIs.find(a=>a.name==="getD_take_before").statement.includes("(hn : n≤Q.length) (hj : j<n)"));
+ check("all-83-imports-original",data.closure.original_record_count===83&&data.closure.topological_order.length===83&&data.closure.records.every(x=>x.record));
+ check("zero-unresolved-imports",data.closure.unresolved.length===0);
+ const failures=checks.filter(x=>!x.pass);
+ return {schema:"p196-moving-boundary-compatibility-independent-source-api-comparison-v1",
+ status:failures.length?"FAIL":"PASS_SOURCE_ONLY_NOT_INVOKED",
+ original_source:old.pin,current_source:current.pin,check_count:checks.length,failed_count:failures.length,checks,
+ complete_subject_declarations:decls,
+ exact_namespace_repair:{before,after,complete_forward:true,complete_inverse:true},
+ complete_prior_APIs:data.api.complete_prior_APIs,
+ import_paths:data.api.import_paths,original_import_closure:data.closure,
+ mathematical_scope:[
+   "A necessary condition, not a sufficient realization test, at a retained source endpoint.",
+   "The generic edge theorem permits arbitrary target normalization time u exactly as the accepted moving-nine theorem does. The caps theorem specializes it to the actual consecutive time t+1.",
+   "The source length and digit bounds follow from the supplied actual edge. The retained nonempty prefix has length k; its last coefficient is the actual Q[k-1].",
+   "The low carry begins at leftLow t (cut t). The two possible unequal bit pairs invoke the two accepted moving-nine contradictions with the same Q, R, k and target inlet.",
+   "No suffix is selected independently. No N12, phase27, phase36, saved-data or terminal-domain premise is introduced.",
+   "The caps wrapper deliberately retains t+1<240 and therefore makes no new claim about the cyclic seam."
+ ],
+ invocation:{new_Lean:0,old_proof_replays:0,model_calls:0,original_object_payload_reads:0}};
+}

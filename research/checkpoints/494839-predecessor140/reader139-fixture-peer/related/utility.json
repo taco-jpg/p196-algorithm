@@ -1,0 +1,88 @@
+function reviewFixtureAuthorHistory(records,H) {
+  const checks=[];
+  const check=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})});
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const pin=x=>({git_blob:x.git_blob,bytes:x.bytes,sha256:x.sha256});
+  const fixture=records.fixture,controller=records.controller,index=records.index.value,
+        manifest=records.manifest.value,handoff=records.handoff.value,delta=records.delta.value,
+        comparison=records.comparison.value,api=records.api.value,coverage=records.coverage.value;
+  for(const [name,r] of Object.entries(records)){
+    if(!r || typeof r.text!=="string" || !r.pin)continue;
+    check("full-record-identity:"+name,eq(H.pin(r.text),pin(r.pin)));
+  }
+  check("current-fixture-exact",fixture.pin.git_blob==="ca859e4ae7f90249e1f2f8b08e2fa691ec9c55d3");
+  check("current-controller-exact",controller.pin.git_blob==="5d36405c1190883070642c699dbe45db73c25226");
+  check("four-preparation-regions",delta.edits.length===4);
+  check("delta-before-pin",eq(delta.before,pin(records.initial.pin)));
+  check("delta-after-pin",eq(delta.after,pin(fixture.pin)));
+  let forward=records.initial.text;
+  for(const e of delta.edits){
+    check("forward-unique:"+e.label,forward.split(e.before).length===2);
+    forward=forward.replace(e.before,e.after);
+  }
+  check("complete-forward",forward===fixture.text);
+  let inverse=fixture.text;
+  for(const e of [...delta.edits].reverse()){
+    check("inverse-unique:"+e.label,inverse.split(e.after).length===2);
+    inverse=inverse.replace(e.after,e.before);
+  }
+  check("complete-inverse",inverse===records.initial.text);
+  check("no-preparation-execution",delta.source_or_fixture_execution===false&&handoff.history.failed_execution===false);
+  const observedDefinitions=[...fixture.text.matchAll(/^([ \t]*)def ([A-Za-z_]\w*)\(/gm)].map(m=>({name:m[2],indent:m[1].length}));
+  const functionRows=comparison.complete_fixture_functions;
+  check("complete-definition-count",observedDefinitions.length===51&&functionRows.length===51);
+  check("complete-definition-order",eq(observedDefinitions,functionRows.map(x=>({name:x.name,indent:x.indent}))));
+  for(let i=0;i<functionRows.length;i++){
+    const d=functionRows[i];
+    check("fixture-body-full:"+i+":"+d.name,fixture.text.includes(d.full));
+    check("fixture-body-pin:"+i+":"+d.name,eq(H.pin(d.full),pin(d.full_pin)));
+    check("fixture-signature:"+i+":"+d.name,d.full.includes(d.signature));
+  }
+  const actualCalls=[...new Set([...fixture.text.matchAll(/\bm\.([A-Za-z_]\w*)\(/g)].map(m=>m[1]))].sort();
+  check("twenty-called-APIs",actualCalls.length===20&&api.complete_called_helpers.length===20);
+  check("complete-called-API-names",eq(actualCalls,api.complete_called_helpers.map(d=>d.name).sort()));
+  for(const d of api.complete_called_helpers){
+    check("called-API-full:"+d.name,controller.text.includes(d.full));
+    check("called-API-pin:"+d.name,eq(H.pin(d.full),pin(d.full_pin)));
+    check("called-API-signature:"+d.name,d.full.includes(d.signature)&&d.indent===0);
+  }
+  const tests=functionRows.filter(d=>/^test_\d\d_/.test(d.name));
+  check("twenty-coverage-cases",coverage.cases.length===20&&tests.length===20);
+  for(let i=0;i<20;i++){
+    const row=coverage.cases[i],d=tests[i];
+    check("coverage-case:"+i,row.number===i+1&&row.name===d.name&&eq(row.complete_function,d.full_pin)&&row.fixture_invocations===0);
+  }
+  const bySha=new Map(Object.values(records).filter(x=>x&&x.pin).map(x=>[x.pin.git_blob,x]));
+  check("twenty-two-index-entries",index.file_count===22&&index.files.length===22);
+  check("unique-index-paths",new Set(index.files.map(x=>x.path)).size===22);
+  for(const row of index.files){
+    const r=bySha.get(row.git_blob);
+    check("indexed-full-record:"+row.path,!!r&&eq(pin(row),pin(r.pin)));
+  }
+  check("manifest-complete-index-projection",eq(index.files.slice(0,-1),[...manifest.owned_files,...manifest.reference_files]));
+  check("manifest-index-self",index.files.at(-1).path==="MANIFEST.json"&&eq(pin(index.files.at(-1)),pin(records.manifest.pin)));
+  check("handoff-complete-index",eq(handoff.complete_record_paths,index.files));
+  check("handoff-manifest-pin",eq(handoff.manifest,pin(records.manifest.pin)));
+  check("handoff-index-pin",eq(handoff.index,pin(records.index.pin)));
+  check("handoff-history",eq(handoff.history,manifest.history));
+  check("manifest-current-fixture",eq(manifest.fixture,pin(fixture.pin))&&eq(handoff.fixture,pin(fixture.pin)));
+  check("author-history-config-is-prior-template",eq(handoff.configuration,pin(records.configuration.pin))&&handoff.configuration.git_blob==="63caddf671e4e4b1d72221b28a0960826465efaf");
+  check("author-history-workflow-is-prior-template",eq(handoff.workflow,pin(records.workflow.pin))&&handoff.workflow.git_blob==="f9e64d0e6b809c06754d07b5a01579155dcb4025");
+  check("runtime-binding-successor-already-reviewed",records.runtime_binding.pin.git_blob==="bbf6573c44f33088e28854db9ae927cb5712322a");
+  check("author-check-count-is-static-only",comparison.check_count===140&&comparison.checks.length===140&&comparison.checks.every(x=>x.pass===true));
+  check("source-only-qualification",coverage.status==="SOURCE_ONLY_NOT_INVOKED"&&handoff.execution_contract.invoked===false);
+  const failed=checks.filter(x=>!x.pass);
+  return {
+    schema:"p196-native218-missing139-fixture-author-history-independent-comparison-v1",
+    status:failed.length?"FAIL":"PASS_SOURCE_METADATA_ONLY",
+    inputs:Object.fromEntries(Object.entries(records).filter(([,r])=>r&&r.pin).map(([k,r])=>[k,pin(r.pin)])),
+    check_count:checks.length,failed_count:failed.length,checks,
+    current_fixture:fixture.pin,current_controller:controller.pin,
+    previous_full_review:records.previous_review.pin,
+    preparation_edits:delta.edits,
+    complete_fixture_definitions:functionRows,
+    complete_called_controller_APIs:api.complete_called_helpers,
+    indexed_paths:index.files,
+    qualification:"This supplements the closed current-source review with exact author packet and preparation-history bindings. No Python, fixture, controller, original archive, raw-object decoding, native invocation or reference action was performed."
+  };
+}

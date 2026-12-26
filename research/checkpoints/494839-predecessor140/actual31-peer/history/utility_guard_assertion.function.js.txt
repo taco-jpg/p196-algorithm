@@ -1,0 +1,61 @@
+function reviewActual31(I,H,extract){
+ const checks=[],need=(id,ok,detail)=>{checks.push({id,pass:!!ok,...(detail?{detail}: {})});if(!ok)throw Error(id);};
+ const ds=extract(I.cut.text),cs=extract(I.composition.text),norm=s=>s.replace(/\s+/g," ").trim();
+ need("cut-exact",H.pin(I.cut.text).git_blob==="b5152c46d709cfdc4c8807e7dcdea7a015f9d3fb");
+ need("composition-exact",H.pin(I.composition.text).git_blob==="553eb6d066a515da3f3e85f625004e1603c15671");
+ need("complete-declarations",ds.length===4&&cs.length===3);
+ for(const [kind,list]of [["cut",ds],["composition",cs]])for(const d of list){need(kind+":"+d.name+":full",H.pin(d.full).git_blob===d.full_pin.git_blob);need(kind+":"+d.name+":type",H.pin(d.type).git_blob===d.type_pin.git_blob);need(kind+":"+d.name+":body",d.body!==null&&H.pin(d.body).git_blob===d.body_pin.git_blob);}
+ for(const [key,r]of Object.entries({cut:I.cut,composition:I.composition})){
+  need(key+":no-admission-or-evaluation",!/\b(?:sorry|admit|native_decide|unsafe|axiom)\b|#(?:eval|reduce|run)/.test(r.text.replace(/#print axioms[^\n]*/g,"")));
+  need(key+":explicit-carry-namespace",/open[^\n]*JointChargeSupport/.test(r.text));
+ }
+ need("cut-public-prints",(I.cut.text.match(/^#print axioms /gm)||[]).length===3);
+ need("composition-public-prints",(I.composition.text.match(/^#print axioms /gm)||[]).length===2);
+ const original=extract(I.prior32.text).find(x=>x.name==="caps_phase20_low_twelve_thirteen_thirty_two_parameters");
+ const premise=t=>t.match(/\(width : Nat\)[\s\S]*?\(h36 :[^\n]*\)/)?.[0];
+ const current=ds.find(x=>x.name==="caps_phase20_low_twelve_thirteen_ten_zero_twelve_impossible");
+ const join=cs.find(x=>x.name==="caps_phase20_low_twelve_thirteen_thirty_one_parameters");
+ need("cut-original-fifteen-binders-exact",premise(current.type)===premise(original.type));
+ need("join-original-fifteen-binders-exact",premise(join.type)===premise(original.type));
+ need("public-h36-thirteen",current.type.includes("(h36 : (rows.getD (b+36) []).getD 4 0=13)")&&join.type.includes("(h36 : (rows.getD (b+36) []).getD 4 0=13)"));
+ need("no-public-h27",!current.type.includes("(h27")&&!join.type.includes("(h27"));
+ need("original-width13-explicit",current.type.includes("(hw13 : 13≤width)")&&join.type.includes("(hw13 : 13≤width)"));
+ need("triple-extra-premises-exact",current.type.includes("(hV : (rows.getD (b+21) []).getD 9 0=10)")&&current.type.includes("(hK : highCarry (b+21) (rows.getD (b+21) []) 10=0)")&&current.type.includes("(hx : (rows.getD (b+22) []).getD 10 0=12)"));
+ const lengths={22:12,23:12,24:12,25:11,26:11,27:11,28:11,29:10,30:10,31:10,32:10,33:9,34:9,35:9,36:9},transports=[];
+ for(let s=22;s<=35;s++){
+  const t=s+1,k=lengths[s],next=lengths[t],src=s===22?"badSeeds":"pAt"+s;
+  const p=I.cut.text.indexOf("  have reach"+t+" :"),e=I.cut.text.indexOf("\n  have reach"+(t+1)+" :",p);
+  const block=I.cut.text.slice(p,e<0?I.cut.text.indexOf("\n  simpa only [pAt36",p):e);
+  const expected=`have reach${t} : (Q ${t}).take ${next}∈pAt${t} := by exact caps_tree_forward_mem width rows hc b hb ${s} (by decide) ${k} (by decide) hw${k} ${src} pTree${t} (targetGuard ${t}) reach${s} guard${t} step${s}`;
+  need("complete-actual-transport:"+s,norm(block)===norm(expected));
+  need("width-accounting:"+s,next===k-(s%4===0?1:0)&&k<=12&&next>0);
+  const a=I.APIs.find(x=>x.name==="step"+s);
+  need("complete-imported-step-type:"+s,norm(a.type)===`theorem step${s} : treeStepClaim ${s} ${src} pTree${t} (targetGuard ${t})`);
+  const gpos=I.cut.text.indexOf("  have guard"+t+" :"),gend=I.cut.text.indexOf("\n  have head"+(t+1)+" :",gpos);
+  const gblock=I.cut.text.slice(gpos,gend<0?I.cut.text.indexOf("\n  have reach22 :",gpos):gend);
+  need("guard-target-same-row:"+t,gblock.includes(`targetGuard ${t} ((Q ${t}).take ${next})=true`));
+  need("guard-parenthesized-whole-boolean:"+t,gblock.includes("change ((decide (headDigit")&&/\)\)=true|\)\)=true|\)\)=true/.test(gblock));
+  need("actual-head-source-and-normalized-ports:"+t,I.cut.text.includes(`actualHead ${t} ${next} (by decide) (by decide) hw${next}\n      (by rcases hb with rfl | rfl | rfl <;> decide)`));
+  transports.push({phase:s,target_phase:t,source_width:k,target_width:next,source:src,target:"pTree"+t,guard:"targetGuard "+t,full_source:block,full_pin:H.pin(block),full_guard:gblock,guard_pin:H.pin(gblock),step_type:a.type_pin});
+ }
+ need("actual-slice-crop",I.cut.text.includes("(retainedLowTenth% getD_take_before) (Q s) k j")&&I.cut.text.includes("(by rw [hlen s hs]; exact hk) hj"));
+ need("actual-head-proof-calls-original",I.cut.text.includes("caps_head_domain width rows hc (b+s) (base_phase_lt240 b s hb hs)"));
+ need("phase27-full-seven-prefix",I.cut.text.includes("((Q 27).take 11).take 7=[14,13,6,4,6,5,2]"));
+ need("phase36-fifth-actual-crop",I.cut.text.includes("rw [crop 36 9 4 (by decide) hw9 (by decide)]"));
+ need("empty-target-final",I.cut.text.includes("simpa only [pAt36, pTree36, members, List.not_mem_nil] using reach36"));
+ need("empty-tree-source",/def pTree36 : PrefixTree :=\s*\.empty/.test(I.tree36.text));
+ need("exact-four-seed-definition",I.seeds.text.includes("[18,11,6,13,16,15,9,7,6,1,12,y]")&&I.seeds.text.includes("(hy : y ∈ [0,1,2,9])"));
+ const body=current.body;
+ for(const token of ["forward.2.2.2.2.2.2.1","width rows hc b hb hw13 E hE forward.1","⟨hbound,hmoving,hVeq,hKeq,hxeq,hyeq⟩","E X Y Z c20 c21 hbound hmoving","(hVeq.trans hV) (hKeq.trans hK) (hxeq.trans hx)","rw [hyeq] at hQy","Terminal22ThirteenPrefixScaffold.caps_original22_eleven","ext11.2.2","rw [hv,hk,hxx] at hp","22 (by decide) 11 hw12","using ext12.2.2","Terminal20TwelvePhase27Guard.caps_phase20_low_twelve_phase27_prefix","width rows hc b hb hw12 y hy p12 p27 h36"])need("complete-wrapper-call:"+token,body.includes(token));
+ need("no-later-conditional-filter",!/\b(?:h45|h49|h53|EightCut|TwelveFourteenCut|Global96)\b/.test(current.full));
+ need("same-actual-input-aliases",body.includes("let X := (Q 20).getD 10 0")&&body.includes("let Y := (Q 20).getD 11 0")&&body.includes("let Z := (Q 20).getD 12 0")&&body.includes("let c20 := highCarry (b+20) (Q 20) 13")&&body.includes("let c21 := highCarry (b+21) (Q 21) 12"));
+ need("join-only-one-filter",norm(cs[0].body)===norm("Terminal22ThirteenThirtyTwo.remainingParameters.filter (fun p => decide (p≠(10,0,12)))"));
+ for(const token of ["fun p : Nat × Nat × Nat => p.1","fun p : Nat × Nat × Nat => p.2.1","fun p : Nat × Nat × Nat => p.2.2","List.mem_filter.mpr ⟨prior,decide_eq_true excluded⟩","width rows hc b hb hw13 h20 hA hB hC hD h18 hN h21 h36 hV hK hx"])need("complete-composition:"+token,join.body.includes(token));
+ const remain=I.output32.filter(p=>JSON.stringify(p)!=="[10,0,12]");
+ need("retained-list-count",I.output32.length===32&&remain.length===31);
+ need("retained-list-unique",new Set(I.output32.map(JSON.stringify)).size===32);
+ need("removed-only-ten-zero-twelve",I.output32.filter(p=>!remain.some(q=>JSON.stringify(q)===JSON.stringify(p))).map(JSON.stringify).join()==="[10,0,12]");
+ for(const a of I.APIs){need("API-full-pin:"+a.module+"."+a.name,H.pin(a.full).git_blob===a.full_pin.git_blob);need("API-type-pin:"+a.module+"."+a.name,H.pin(a.type).git_blob===a.type_pin.git_blob);}
+ for(const p of I.paths)need("exact-import-path:"+p.to,Array.isArray(p.path)&&p.path.length>1);
+ return{checks,full_declarations:[...ds.map(x=>({subject:"cut",...x})),...cs.map(x=>({subject:"composition",...x}))],transports,remainingParameters:remain,source_model_invocations:0,Lean_invocations:0};
+}

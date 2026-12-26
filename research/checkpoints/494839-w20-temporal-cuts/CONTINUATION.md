@@ -1,27 +1,23 @@
-# P196 checkpoint139
+# P196 checkpoint140
 
-P196, ordinary196, the whole W20 cap and original N12 remain unresolved. Every new Lean source below remains NOT_INVOKED. Source peers are not native proof acceptance.
+P196, ordinary196, the whole W20 cap and original N12 remain unresolved. New Lean sources remain NOT_INVOKED. No source peer is represented as native acceptance.
 
-## Completed mathematical source work
+## Mathematical progress and exact limit
 
-The four-root finite packet is complete:30 sources,90 closed partitions,226 complete declarations,15 axiom prints,651 retained rows and1028 edges over22..36. Root independent review4f4e0863 checked463 conditions including every saved parent index/edge, every whole declaration, all14 public unions, the exact three guards, empty Tree36, and26 unchanged original metadata records. No transition model was rerun.
+The actual31 chain is source-peer closed. Review d16955eeaf106ca36a3d10553d75a91233f91728 checked244 conditions across7 complete declarations,45 complete prior APIs and14 actual transports. The actual four-root cut and31-list theorem preserve the original15 hypotheses, width>=13 and phase36 fifth=13. No extra phase27 assumption was introduced. Existing finite30, finite40 and symbolic four-y peers are reused.
 
-The actual cut b5152c46d709cfdc4c8807e7dcdea7a015f9d3fb uses14 same-row transports, derives the phase27 prefix, and connects actual V10,K0,x12 through the new actual width13 history and symbolic y theorem to the four seeds y0/1/2/9. It preserves the original15 assumptions plus the triple being excluded. The 31-parameter composition553eb6d066a515da3f3e85f625004e1603c15671 filters the previous actual32 list. Both complete sources and exact assembly records are retained; Frontier owns their queued independent peer.
+MovingBoundaryCompatibility source75e11efc3ab1102d3d7823abd3f115f642165611 packages the accepted moving-nine obstruction at the last retained coefficient using the same actual source and target carries. Independent peer c8331365ba0e85273629dcdbd3b99165dcc36c8f checked117 conditions, all3 declarations,2 complete public types,17 complete APIs and83 original imports. The sole preparation correction removes an invalid Tail namespace open; prior70bd and the whole inverse are preserved. The caps wrapper does not assert the cyclic seam.
 
-The finite40/32-triple independent peer is closed at a36f38c2,6296 checks. The symbolic-y independent peer is closed at0be3c511,49 static and7 algebra checks; its complete finalized22-file packet preserves all earlier versions. The actual20/32 source peer remains unchanged.
+The saved future DAG filter executed once, without transition-model calls. Data272b38b766816cd992c20d7b2e38e6ffaec124d7 is4,810,499 bytes and has a complete exact remote readback. It saves all inlet masks/path pointers,143 low-carry calculations, the36 original-index join and conditional45 split. It rejects119 live edge/carry alternatives, but retains every one of the622 previous roots and all163 incoming-compatible roots over31 triples. No parameter theorem stronger than the current31-list follows from this computation. Do not rerun it.
 
-## Important scope obstruction
+The exact accepted StationaryNineTail source0364ed03dc367c9e412d96e45dea5b706295d650 was located. Its two obstructions apply at clock-one, advance-zero edges and use unchanged target depth. A combined necessary-condition source is in preparation; no stationary filter was executed before this snapshot.
 
-The accepted Z8 source e821c20d proves its EightCut only when phase36 fifth=15. Our current31-parameter branch has fifth=13. Full-statement inspection rejected a proposed extra exclusion of(5,1,17). No such exclusion or altered theorem was produced, and the accepted proof was not replayed. Exact original evidence and the rejected-reuse record are retained.
+## Native and custody continuation
 
-## Native verification
+The exact missing139 original-artifact reader has full executable, fixture-history, parser and immutable-boundary peers. Candidate7e868b0c07307a25408af8bbfd6450a85ed9bfac, stageba7203befdf3517c3cd4536868c97137abe33eac, controller5d36405c1190883070642c699dbe45db73c25226: one original artifact acquisition,139 selected envelopes, one Phase27 raw object,158 data-only publication additions, no Lean invocation. Root authorized Runtime's exact gated activation. At this snapshot root has not received its activation receipt; the original artifact remains UNACQUIRED in the last observation.
 
-All five repaired Native218 sources have root independent peer0befe954:4167 checks,216 old declarations,16 complete public types including internal let-bindings,98 exact invertible regions and1370 closed private certificates. Original five failures remain preserved. The two prefix repairs instantiate the same actual Q20; the three finer certificate partitions retain all row/carry cases. Runtime/memory improvements remain unobserved. A separate exact native retry is pending; active103 is unchanged.
+Native103 remains RUNNING in the last received observation, with35 fixtures passed and original subject outcomes not received. No root original log/artifact action occurred. Native218's158 passed/5 failed/55 blocked and genuine Phase27 success remain unchanged. The five source repairs are independently closed but uninvoked. The exact remaining actual31 native inventory is assigned to semantic_review; do not infer its total by arithmetic alone.
 
-The missing139-envelope data-only reader has complete inert controller/config/workflow and exact metadata selection saved here. Selection peer2306 checks and author1456 checks are retained;20 fixtures and full executable/final-boundary peers are pending. Original artifact acquisition remains zero. Existing372-path inline custody stays on its exact separate evidence ref. Runtime alone owns acquisition and fixed103, whose35 fixtures passed while original subject outcomes remain unobserved.
+## Recovery
 
-## Active mathematical continuation
-
-Root announced a necessary carry-coherence filter on the SAVED phase22..53 graph. At a moving phase, a final source coefficient9 and unequal low/high carry force the following actual inlet to differ from the current inlet, by the existing MovingNineTail theorem. The filter must use the exact leftLow initial carry and preserve all36/conditional45 joins. This new direction has not yet run. It will retain actual consecutive inlet bits instead of forgetting them between individually valid prefix edges.
-
-Read CURRENT_STATE.json, MATH_RESULTS.json, RUNTIME.json and PACKET_ALIASES.json. Resume actual31 source peer/native closure and the announced inlet-pair work. Reuse accepted objects; do not repeat original acquisitions or old model enumerations. Main and canonical ledger are unchanged.
+Use PACKET_ALIASES.json for all2269 logical references. Reuse the saved computation and exact source bytes. Never reacquire native218's original job log, restart native103, or retry a consumed artifact acquisition. Runtime owns native/custody actions. New incomplete sources remain outside the main build; main and the canonical ledger are unchanged. Continue mathematical work immediately after publishing this checkpoint.

@@ -1,0 +1,55 @@
+function runNative218CustodyParserSyntheticChecks(H, source) {
+"use strict";
+const parser=new Function("return ("+source+")")()(H);
+const marker="P196_NATIVE218_OBJECT_CUSTODY_RECORD=";
+const complete="P196_NATIVE218_OBJECT_CUSTODY_COMPLETE=PASS";
+const names={"priority-original-raw-object":"P196.W20ScalarT240.Terminal20TwelvePhase27Guard","priority-original-authentication":"PRIORITY_ORIGINAL_AUTHENTICATION.json","publication-boundary":"PUBLICATION_BOUNDARY.json","publication-receipt":"PUBLICATION.json","complete-original-authentication":"AUTHENTICATION.json","complete-acquisition-receipt":"ACQUISITION.json","custody-failure-receipt":"ACQUISITION.json"};
+const checks=[];
+const clone=v=>JSON.parse(JSON.stringify(v));
+function assert(ok,message){if(!ok)throw Error(message);}
+function test(name,fn){fn();checks.push({name,status:"PASS"});}
+function rejects(fn){let rejected=false;try{fn();}catch(error){rejected=true;}assert(rejected,"required rejection");}
+function record(kind,name,bytes){return{kind,name,pin:H.pinBytes(bytes),base64:H.encode(bytes)};}
+function data(value){return H.utf8(JSON.stringify(value));}
+function log(rows,suffix=""){return rows.map(row=>"2026-01-01T00:00:00.0000000Z "+marker+JSON.stringify(row)+"\n").join("")+suffix;}
+function group(kind,bytes){const name=names[kind],parts=[],rows=[];let offset=0;for(let number=0;offset<bytes.length;number++){const value=bytes.slice(offset,offset+131072);const pin=H.pinBytes(value);parts.push({number,offset,...pin});rows.push(record(kind+"-part",name+"/"+String(number).padStart(4,"0"),value));offset+=value.length;}const descriptor={kind,name,whole:H.pinBytes(bytes),parts};rows.push(record("complete-parts-descriptor",name,data(descriptor)));return{rows,descriptor,bytes};}
+function replaceDescriptor(g,value){const rows=clone(g.rows);rows[rows.length-1]=record("complete-parts-descriptor",g.descriptor.name,data(value));return rows;}
+function decode(rows,kind="priority-original-raw-object",expected){const text=log(rows),index=parser.scan(text);return parser.parts(text,index,kind,expected);}
+const small=H.utf8("invented original object bytes; no retained evidence");
+const base=group("priority-original-raw-object",small);
+test("partial group preserves exact invented bytes without acceptance",()=>{const got=decode(base.rows);assert(H.textOf(got.bytes)===H.textOf(small)&&!got.reader_complete&&!got.original_result_or_object_acceptance&&got.gzip_decodes===0&&got.native_invocations===0,"partial qualifications");});
+test("multipart exact boundary",()=>{const bytes=H.utf8("x".repeat(131072)+"invented tail");const g=group("priority-original-raw-object",bytes);const got=decode(g.rows,"priority-original-raw-object",H.pinBytes(bytes));assert(g.descriptor.parts.length===2&&H.pinBytes(got.bytes).sha256===H.pinBytes(bytes).sha256,"multipart bytes");});
+test("timestamp CRLF and missing final newline",()=>{const text=log(base.rows).replace(/\n/g,"\r\n").trimEnd();const got=parser.parts(text,parser.scan(text),"priority-original-raw-object");assert(got.pin.bytes===small.length,"line endings");});
+test("descriptor before parts rejected",()=>rejects(()=>decode([base.rows[1],base.rows[0]])));
+test("reordered multipart records rejected",()=>{const g=group("priority-original-raw-object",H.utf8("a".repeat(131073)));rejects(()=>decode([g.rows[1],g.rows[0],g.rows[2]]));});
+test("duplicate part rejected",()=>rejects(()=>parser.scan(log([base.rows[0],...base.rows]))));
+test("missing part rejected",()=>rejects(()=>decode(base.rows.slice(1))));
+test("incorrect record bytes rejected",()=>{const rows=clone(base.rows);rows[0].base64=H.encode(H.utf8("z".repeat(small.length)));rejects(()=>decode(rows));});
+test("incorrect whole digest rejected",()=>{const value=clone(base.descriptor);value.whole.sha256="0".repeat(64);rejects(()=>decode(replaceDescriptor(base,value)));});
+test("incorrect expected whole identity rejected",()=>rejects(()=>decode(base.rows,"priority-original-raw-object",H.pin("different invented bytes"))));
+test("missing descriptor rejected",()=>rejects(()=>decode(base.rows.slice(0,1))));
+test("duplicate ordinary descriptor rejected",()=>rejects(()=>parser.scan(log([...base.rows,base.rows[1]]))));
+test("nonzero first offset rejected",()=>{const value=clone(base.descriptor);value.parts[0].offset=1;rejects(()=>decode(replaceDescriptor(base,value)));});
+test("noncontiguous part number rejected",()=>{const value=clone(base.descriptor);value.parts[0].number=1;rejects(()=>decode(replaceDescriptor(base,value)));});
+test("unknown record kind rejected",()=>{const row=clone(base.rows[0]);row.kind="unknown";rejects(()=>parser.scan(log([row])));});
+test("overlarge single record rejected",()=>{const row=record("priority-original-raw-object-part",names["priority-original-raw-object"]+"/0000",H.utf8("x".repeat(131073)));rejects(()=>parser.scan(log([row])));});
+test("malformed base64 rejected",()=>{const row=clone(base.rows[0]);row.base64="!".repeat(row.base64.length);rejects(()=>parser.scan(log([row])));});
+test("unknown row field rejected",()=>{const row=clone(base.rows[0]);row.unexpected=true;rejects(()=>parser.scan(log([row])));});
+const latch=record("original-acquisition-started","ORIGINAL_ACQUISITION_LATCH.json",data({invented:true,original_artifact_acquisitions:0}));
+const allRows=[latch];
+for(let n=0;n<139;n++)allRows.push(record("selected-original-envelope-authenticated","P196.W20ScalarT240.Synthetic"+n,data({invented:true,index:n})));
+for(const kind of Object.keys(names))if(kind!=="custody-failure-receipt")allRows.push(...group(kind,data({invented:true,kind})).rows);
+test("complete invented protocol validates six groups and139 notifications",()=>{const text=log(allRows,complete+"\n"),index=parser.scan(text);assert(index.complete_marker&&index.original_artifact_acquisitions===0&&index.native_invocations===0,"complete parser scope");for(const kind of Object.keys(names))if(kind!=="custody-failure-receipt"){const got=parser.parts(text,index,kind);assert(got.reader_complete&&!got.original_result_or_object_acceptance,"complete group scope");}});
+test("complete marker without latch rejected",()=>rejects(()=>parser.scan(log(allRows.slice(1),complete+"\n"))));
+test("complete marker without139 notifications rejected",()=>rejects(()=>parser.scan(log(allRows.filter(row=>row.name!=="P196.W20ScalarT240.Synthetic138"),complete+"\n"))));
+test("complete marker with failure records rejected",()=>rejects(()=>parser.scan(log([...allRows,...group("custody-failure-receipt",data({invented:true,failure:true})).rows],complete+"\n"))));
+test("complete and failure acquisition descriptors remain distinct in partial stream",()=>{const rows=[...group("complete-acquisition-receipt",data({invented:true,stage:"before-publication"})).rows,...group("custody-failure-receipt",data({invented:true,stage:"later-failure"})).rows];const text=log(rows),index=parser.scan(text);const first=parser.parts(text,index,"complete-acquisition-receipt"),last=parser.parts(text,index,"custody-failure-receipt");assert(JSON.parse(H.textOf(first.bytes)).stage==="before-publication"&&JSON.parse(H.textOf(last.bytes)).stage==="later-failure"&&!index.complete_marker,"duplicate outer name qualified");});
+test("duplicate complete marker rejected",()=>rejects(()=>parser.scan(log(allRows,complete+"\n"+complete+"\n"))));
+test("unique metadata returns authenticated invented JSON",()=>{const text=log([latch]),index=parser.scan(text),got=parser.metadata(text,index,"original-acquisition-started");assert(got.value.invented===true&&got.value.original_artifact_acquisitions===0,"metadata identity");});
+test("incorrect inner descriptor name rejected",()=>{const value=clone(base.descriptor);value.name="wrong";rejects(()=>decode(replaceDescriptor(base,value)));});
+test("overlarge whole group rejected before allocation",()=>{const value=clone(base.descriptor);value.whole.bytes=8*1024*1024+1;rejects(()=>decode(replaceDescriptor(base,value)));});
+test("more than64 parts rejected",()=>{const value=clone(base.descriptor);value.parts=Array.from({length:65},()=>clone(value.parts[0]));rejects(()=>decode(replaceDescriptor(base,value)));});
+test("truncated retained record rejected",()=>rejects(()=>parser.scan(log(base.rows).slice(0,-4))));
+test("whole group length mismatch rejected",()=>{const value=clone(base.descriptor);value.whole.bytes+=1;rejects(()=>decode(replaceDescriptor(base,value)));});
+return{schema:"p196-native218-object-custody-parser-synthetic-checks-v1",status:"PASS_SYNTHETIC_ONLY",parser:H.pin(source),checks:checks.length,results:checks,original_logs_read:0,original_artifact_requests:0,original_payload_decodes:0,gzip_decodes:0,controller_invocations:0,compiler_invocations:0,qualification:"Only invented in-memory text and bytes were parsed. No original evidence, artifact, gzip or compiler operation occurred."};
+}
