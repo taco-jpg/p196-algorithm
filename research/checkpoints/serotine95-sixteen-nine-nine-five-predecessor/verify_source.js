@@ -1,0 +1,36 @@
+function verifySixteenNineNineSource(input,U,G){
+ const {source:src,audit,pins}=input,defs=input.accepted_private_donor.definitions,names=input.accepted_private_donor.reused,frames=input.adaptations;
+ const checks=[];const C=(id,ok,detail)=>checks.push({id,pass:!!ok,detail});
+ const pin=t=>({bytes:U.utf8encode(t).length,sha256:U.sha256(U.utf8encode(t)),git_blob:G(U.utf8encode(t),U)});
+ C("source_pin",JSON.stringify(pin(src))===JSON.stringify(pins.source),pin(src));
+ C("audit_pin",JSON.stringify(pin(audit))===JSON.stringify(pins.audit),pin(audit));
+ C("foundation_only_import",JSON.stringify([...src.matchAll(/^import (.+)$/gm)].map(m=>m[1]))===JSON.stringify(["P196.Foundations.LychrelDigitSums"]));
+ C("one_public_theorem",[...src.matchAll(/^theorem /gm)].length===1);
+ C("no_unverified_escape",!/\b(sorry|admit|axiom|native_decide|unsafe|implemented_by|extern)\b/.test(src.replace(/\/-[\s\S]*?-\//g,"").replace(/^--.*$/gm,"")));
+ C("exact_full_raw_audit",audit.includes("example"+pins.raw_public_type+":=\n  "+pins.endpoint+" k W d hk hcanon hW h0 h1 h2\n"));
+ C("full_type_trim",pins.full_public_type===pins.raw_public_type.trim());
+ C("nine_callers",pins.callers===9);
+ for(const name of names) C("literal_private_donor_"+name,src.includes(defs[name])&&/^private (?:def|theorem) /.test(defs[name]),{name,bytes:U.utf8encode(defs[name]).length,sha256:U.sha256(U.utf8encode(defs[name]))});
+ C("nineteen_literal_private_donors",names.length===19);
+ C("reused_scalar_literal",src.includes(input.reused_scalar.body));
+ for(const fr of frames) C("exact_adaptation_"+fr.name,src.includes(fr.after)&&input.accepted_private_donor.source.includes(fr.before));
+ C("new_scalar_recorded_once",input.new_scalar_diagnostics.length===2&&input.new_scalar_diagnostics.every(x=>x.assignments===152&&x.antecedents===2&&x.failures.length===0));
+ C("explicit_width_five",pins.full_public_type.includes("(hW : 5 ≤ W)"));
+ C("clock_five",pins.full_public_type.includes("(hk : 5 ≤ k)"));
+ C("exact_current_prefix",pins.full_public_type.includes("columnSum d W 2 = 9"));
+ C("both_carry_arms_retained",pins.full_public_type.includes("∃ b h : Nat, b ≤ 1 ∧ h ≤ 1")&&!pins.full_public_type.includes("b = "));
+ for(const [w,row] of [["L","r"],["N","s"],["P","t"],["Q","v"]]) C("public_W_preserved_"+w,src.includes("have h"+w+"W : W = "+w+" := by\n    simpa only [nextWidth,if_pos h"+row+"ng] using h"+row+"width.symm\n  subst h"+w+"W"));
+ C("five_actual_predecessor_calls",[...input.public_declaration.matchAll(/\n    actual_predecessor /g)].length===5);
+ C("five_canonical_fields",[...pins.full_public_type.matchAll(/Canonical \(orbit 196 \(k-/g)].length===5);
+ C("five_admissibility_fields",[...pins.full_public_type.matchAll(/\n        Admissible /g)].length===5);
+ C("five_all_column_joins",[...pins.full_public_type.matchAll(/∀ i : Nat, i < W/g)].length===5);
+ C("five_prefix_fields",[...pins.full_public_type.matchAll(/\] = \[(?:8,4,9\+5\*b|4,2,4\+3\*b|2,1,2\+b|1,0,11|10,9,1)\]/g)].length===5);
+ C("five_next_width_fields",[...pins.full_public_type.matchAll(/nextWidth /g)].length===5);
+ C("five_low_cuts",[...pins.full_public_type.matchAll(/\[carry \(columnSum [rstvz] (?:W|\(W-1\))\) 0,/g)].length===5);
+ C("five_high_cuts",[...pins.full_public_type.matchAll(/\[carry \(columnSum [rstvz] (?:W|\(W-1\))\) (?:W|\(W-1\)),/g)].length===5);
+ C("old_small_u_endpoint_absent",!src.includes("actual196_sixteen_nine_small_five_predecessor_profile"));
+ C("no_small_u_bound_relabel",!/\bhu\b|\bu\/4\b|\bu ≤ 7\b/.test(src));
+ C("width_four_and_five_exclusions_retained",src.includes("have hR6 : 6 ≤ R := by")&&src.includes("by_cases hfour : R = 4")&&src.includes("by_cases hfive : R = 5"));
+ C("accepted_donor_exact_native",input.accepted_private_donor.original_acceptance.full_cohort_native_acceptance===true&&JSON.stringify(input.accepted_private_donor.original_acceptance).includes("a44c2e431185996895926bd6cbd9c3c39abad1f51e9eb198f02751a2ae8df743"));
+ return {schema:"P196_SIXTEEN_NINE_NINE_AUTHOR_STATIC_V1",checks,pass:checks.filter(x=>x.pass).length,fail:checks.filter(x=>!x.pass),status:checks.every(x=>x.pass)?"SOURCE_STATIC_CHECKS_PASS_NATIVE_PENDING":"STATIC_FAILURE"};
+}
