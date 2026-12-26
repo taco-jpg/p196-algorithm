@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFullLowTrap
+#print axioms Direct196Overflow.AZeroFullLowTrap.physical_successor_avoids_low_trap_growing
+#print axioms Direct196Overflow.AZeroFullLowTrap.physical_successor_avoids_low_trap_full
