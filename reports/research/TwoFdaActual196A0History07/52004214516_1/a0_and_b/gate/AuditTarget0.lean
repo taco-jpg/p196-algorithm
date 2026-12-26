@@ -1,0 +1,5 @@
+import P196.Actual196AZeroTagTwoFourteenPhysical
+#print axioms Actual196AZeroTagTwoFourteenPhysical.physical_cell_step
+#print axioms Actual196AZeroTagTwoFourteenPhysical.physical_initial_cell
+#print axioms Actual196AZeroTagTwoFourteenPhysical.physical_follow
+#print axioms Actual196AZeroTagTwoFourteenPhysical.physical_next
