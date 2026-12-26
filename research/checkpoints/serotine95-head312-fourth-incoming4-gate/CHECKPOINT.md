@@ -1,11 +1,11 @@
-# Width21 incoming, classification, exclusion and Width23 — inactive native preparation
+# Inactive incoming20, width21 classification/composition, and width23/25 witnesses
 
-Four new modules, 25 full endpoints and 12 strict stages; fifteen accepted project modules are restored from original bytes. The precise order is Incoming (18), Classification (1), Composition (2), Width23 (4). Composition imports the first two freshly accepted modules. Width23 is an explicit forward counterexample and has no six-ancestor or actual196 attachment.
+Exactly five new modules, 31 full endpoints and 15 strict native stages are selected. All fifteen earlier modules remain accepted original dependencies; none is scheduled for compilation or replay.
 
-The accepted Head749-only engine supplies the unchanged stage, resource, official same-object replay, full audit, original seven-input restoration and composite Head74 restoration. The additional reader preserves the existing original ZIP/CRC/member/receipt/object checks, adds the separate fixed Cuts385c chunk contract, and keeps the authentic scalar descriptor schema. It references the five additional raw archives in new evidence instead of embedding their ZIP bodies again. The original legacy evidence outputs are unchanged.
+The completed four-module preparation at 6e8e09f43ff92e237970d122a2aafef7dc45f603 is superseded before freeze, not a failed native run. Incoming3c341 retains all earlier eighteen public APIs and adds two. Width25b897 is an independent Foundation-only forward counterexample; it is not an actual196 or six-predecessor supplier.
 
-The exact GrowingBoundary reader retains its historical one-recovery acquisition record. Cuts385c is a different fixed first-acquisition case with 27 chunks, 54,774,022 original bytes and acquisition counts 0/1/1. Its actual carrier, descriptor and review are null. The scope is UNFROZEN, and both root and peer controls remain null. No runnable activator is installed by this packet.
+The genuine incoming review ef09 is copied verbatim. Its separate attributed adapter changes only the schema alias and endpoint command order. The genuine Width25 status successor17ad is copied verbatim. Every full source/audit/review type is checked by the existing parser, including all declaration colons.
 
-All 25 source/audit types and genuine reports are bound. The incoming report's endpoint ordering is adapted transparently to the identical source/audit print order, retaining the genuine report and a full inverse. Width23 uses the original declaration-colon framing without a source or report change.
+The additional original reader remains byte-identical to the four-module preparation. Cuts385c is already natively accepted; only its genuine original-byte descriptor, report and chunk placements remain pending. The scope is UNFROZEN, with activation base and current root/peer approvals null. Root owns eventual integration, freeze and activation.
 
-Static controls and whole forward/inverse deltas are recorded separately from native verification. No Python execution, native execution, original artifact request, original log request or original intake invocation occurred during this preparation. Root retains activation ownership; actual Cuts custody must be bound before freeze.
+No Lean, checker, native replay, original artifact request, original terminal-log request, binary body read or original intake validator was invoked in this preparation.
