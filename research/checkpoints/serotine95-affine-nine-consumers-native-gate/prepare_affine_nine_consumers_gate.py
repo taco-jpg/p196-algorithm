@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive three new modules/full-four successor with six original import-only modules."""
+"""Inactive five new modules/full-nine successor with six original import-only modules."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -20,15 +20,22 @@ WORKFLOW=".github/workflows/research-serotine95-affine-nine-consumers.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.TwoNineAffineUpperIncomingProfile",
  "P196.Actual196NongrowthAdjacency.FourteenThirteenNineIncomingProfile",
- "P196.Actual196NongrowthAdjacency.OneSevenSixCarryPortIncomingProfile"
+ "P196.Actual196NongrowthAdjacency.OneSevenSixCarryPortIncomingProfile",
+ "P196.Actual196NongrowthAdjacency.SixteenNineNineFivePredecessorProfile",
+ "P196.Actual196NongrowthAdjacency.TenSixFifteenIncomingProfile",
+ "P196.Actual196NongrowthAdjacency.FiveThreeSevenIncomingProfile"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.TwoNineAffineUpperIncomingProfile.actual196_two_nine_affine_thirteen_incoming_profile",
- "P196.Actual196NongrowthAdjacency.TwoNineAffineUpperIncomingProfile.actual196_two_nine_affine_fourteen_sub_incoming_profile",
  "P196.Actual196NongrowthAdjacency.FourteenThirteenNineIncomingProfile.actual196_fourteen_thirteen_nine_incoming_profile",
- "P196.Actual196NongrowthAdjacency.OneSevenSixCarryPortIncomingProfile.actual196_one_seven_six_carry_port_incoming_profile"
+ "P196.Actual196NongrowthAdjacency.OneSevenSixCarryPortIncomingProfile.actual196_one_seven_six_carry_port_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.SixteenNineNineFivePredecessorProfile.actual196_sixteen_nine_nine_five_predecessor_profile",
+ "P196.Actual196NongrowthAdjacency.TenSixFifteenIncomingProfile.actual196_ten_six_zero_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.TenSixFifteenIncomingProfile.actual196_ten_fifteen_zero_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.TenSixFifteenIncomingProfile.actual196_ten_fifteen_nine_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.FiveThreeSevenIncomingProfile.actual196_five_three_zero_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.FiveThreeSevenIncomingProfile.actual196_five_seven_ten_incoming_profile",
+ "P196.Actual196NongrowthAdjacency.FiveThreeSevenIncomingProfile.actual196_five_seven_nine_affine_incoming_profile"
 ]
 EXPECTED_OLD_MODULES=[
  "P196.Foundations.LychrelDigitSums",
@@ -45,15 +52,15 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="be5fb160f8c1a0c682270aa83f18372bb69819b95ce6870fabac241a1e62bf2e"
+TARGET_DESCRIPTOR_SHA="5904c23db16f2de2262682c43a32159d37a278a36bf4dfbb678525e03d51dd2c"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
-  "bytes": 12302,
-  "sha256": "370e92c138e58572d224c7058b0dcf93a214a1a107528453d931c4ce6c7568d6"
+  "bytes": 13525,
+  "sha256": "730300473ad2747c54451373cef49a59aa2657d24f3d977ffa7323236aa42f6b"
  },
  "FULL_TYPE_INVENTORY.json": {
-  "bytes": 24619,
-  "sha256": "9247866c6919cb4dd1582706b0805425959a2c1a89b7a9d9f1d77ea8fd7b3e61"
+  "bytes": 54997,
+  "sha256": "1700c0669a6959dcf12a897956cb87c4f70b2aa4ee4e8e73e5c4ac912d3c6e06"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 62519,
@@ -88,9 +95,11 @@ CONTROL_FILES=[
  "original_provider.py",
  "prepare_affine_nine_consumers_gate.py",
  "research-serotine95-affine-nine-consumers.yml.txt",
- "reviews/TwoNineAffineUpperIncomingProfile.COMBINED_REVIEW.json",
  "reviews/FourteenThirteenNineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/OneSevenSixCarryPortIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/SixteenNineNineFivePredecessorProfile.COMBINED_REVIEW.json",
+ "reviews/TenSixFifteenIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/FiveThreeSevenIncomingProfile.COMBINED_REVIEW.json",
  "CONTROL_DELTA.json",
  "FUNCTION_BINDINGS.json",
  "AUTHOR_CHECKS.json",
@@ -113,9 +122,11 @@ EXECUTABLE_INPUT_FILES=[
  "original_provider.py",
  "prepare_affine_nine_consumers_gate.py",
  "research-serotine95-affine-nine-consumers.yml.txt",
- "reviews/TwoNineAffineUpperIncomingProfile.COMBINED_REVIEW.json",
  "reviews/FourteenThirteenNineIncomingProfile.COMBINED_REVIEW.json",
- "reviews/OneSevenSixCarryPortIncomingProfile.COMBINED_REVIEW.json"
+ "reviews/OneSevenSixCarryPortIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/SixteenNineNineFivePredecessorProfile.COMBINED_REVIEW.json",
+ "reviews/TenSixFifteenIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/FiveThreeSevenIncomingProfile.COMBINED_REVIEW.json"
 ]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
@@ -176,12 +187,12 @@ def canonical_json(value):
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-r95-affine-nine-consumers-fixed-three-scope-v1"
+    assert scope["schema"]=="p196-r95-affine-nine-consumers-fixed-five-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==3 and scope["new_endpoint_count"]==4
-    assert scope["old_module_count"]==6 and scope["new_native_stages"]==9
+    assert scope["new_module_count"]==5 and scope["new_endpoint_count"]==9
+    assert scope["old_module_count"]==6 and scope["new_native_stages"]==15
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
@@ -215,8 +226,8 @@ def bind_control_review(pin,scope,label):
     assert review["schema"]=="p196-r95-affine-nine-consumers-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==3 and review["new_endpoint_count"]==4
-    assert review["old_module_count"]==6 and review["new_native_stages"]==9
+    assert review["new_module_count"]==5 and review["new_endpoint_count"]==9
+    assert review["old_module_count"]==6 and review["new_native_stages"]==15
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
     assert review["blockers"]==[]
@@ -290,8 +301,8 @@ def preflight():
         bind_control_review(pin,scope,label)
     project=json.loads(PROJECT.read_text())
     assert project["schema"]=="p196-r95-affine-nine-consumers-project-closure-v1"
-    assert project["old_module_count"]==6 and project["new_module_count"]==3
-    assert project["new_endpoint_count"]==4 and project["new_native_stages"]==9
+    assert project["old_module_count"]==6 and project["new_module_count"]==5
+    assert project["new_endpoint_count"]==9 and project["new_native_stages"]==15
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -343,7 +354,7 @@ def preflight():
         assert resolved==target["source_axiom_resolved_endpoints"]==target["endpoints"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
         reviewed=json.loads(review_bytes(target["original_source_review"]))
-        assert index in (0,1,2)
+        assert index in (0,1,2,3,4)
         assert reviewed["schema"]=="p196-independent-source-api-review-v1"
         assert reviewed["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert reviewed["reviewed_commit"]==target["source_origin_commit"]
@@ -775,7 +786,7 @@ class NativeGate:
             self.accepted[module]=accepted
             print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert len(self.receipts)==9 and len(self.accepted)==3
+        assert len(self.receipts)==15 and len(self.accepted)==5
         assert set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
@@ -783,8 +794,8 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":4,"explicit_imported_types":4,
-            "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
+            "modules":self.accepted,"endpoint_count":9,"explicit_imported_types":9,
+            "strict_compilations":5,"official_same_object_replays":5,"native_processes":15,
             "old_source_object_files_unchanged":12,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
@@ -819,7 +830,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,4):
+    for index in range(1,6):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:
