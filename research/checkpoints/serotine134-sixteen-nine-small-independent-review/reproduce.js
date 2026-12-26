@@ -1,0 +1,10 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const read = n => fs.readFileSync(path.join(__dirname,n),"utf8");
+const D = Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H = Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const run = Function("H",read("verify_source_api.js")+";return i=>reviewSixteenNine(i,H,{declarations,explicitArguments,auditExamples});")(H);
+const result = run(JSON.parse(read("REVIEW_INPUTS.json")));
+const report = JSON.parse(read("COMBINED_REVIEW.json"));
+if(result.checks_failed || result.checks_passed!==report.checks_passed || JSON.stringify(result.checks)!==JSON.stringify(report.checks)) throw Error("static review reproduction mismatch");
+console.log(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,field_count:result.field_count,native_acceptance:false}));
