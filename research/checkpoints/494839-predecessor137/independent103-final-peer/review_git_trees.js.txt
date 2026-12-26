@@ -1,0 +1,22 @@
+async function compareFixed103Trees(base,head,label){
+ const g=(new Function("return ("+load("semantic_git_json_source")+")"))(),rows=[],equal=[],reads=[];
+ async function tree(sha,recursive=false){const key="fixed103_tree_"+sha+(recursive?"_recursive":"");const r=await g(key,"git/trees/"+sha+(recursive?"?recursive=1":""));if(r.value.sha!==sha||r.value.truncated)throw Error("tree identity/truncation "+sha);reads.push({sha,recursive,response:r.pin});return r.value.tree;}
+ async function flatten(entry,prefix,status){
+  if(entry.type==="blob"){rows.push({status,path:prefix,mode:entry.mode,git_blob:entry.sha,bytes:entry.size});return;}
+  if(entry.type!=="tree")throw Error("non-blob tree item");
+  for(const x of await tree(entry.sha,true))if(x.type!=="tree"){if(x.type!=="blob")throw Error("non-blob descendant");rows.push({status,path:prefix+"/"+x.path,mode:x.mode,git_blob:x.sha,bytes:x.size});}
+ }
+ async function walk(a,b,prefix){
+  const r=await Promise.allSettled([tree(a),tree(b)]);for(const x of r)if(x.status!=="fulfilled")throw x.reason;
+  const A=new Map(r[0].value.map(x=>[x.path,x])),B=new Map(r[1].value.map(x=>[x.path,x]));
+  for(const path of [...new Set([...A.keys(),...B.keys()])].sort()){
+   const x=A.get(path),y=B.get(path),p=prefix?prefix+"/"+path:path;
+   if(!x){await flatten(y,p,"A");continue;}if(!y){await flatten(x,p,"D");continue;}
+   if(x.sha===y.sha&&x.type===y.type&&x.mode===y.mode){equal.push({path:p,type:x.type,mode:x.mode,git_blob:x.sha});continue;}
+   if(x.type==="tree"&&y.type==="tree"){await walk(x.sha,y.sha,p);continue;}
+   rows.push({status:"M",path:p,before:x,after:y});
+  }
+ }
+ await walk(base,head,"");
+ return{label,base_tree:base,head_tree:head,rows:rows.sort((a,b)=>a.path.localeCompare(b.path)),unchanged:equal,tree_reads:reads};
+}

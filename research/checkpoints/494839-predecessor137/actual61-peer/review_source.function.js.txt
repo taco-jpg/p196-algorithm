@@ -1,0 +1,129 @@
+function reviewExtraActual(input,H) {
+ const checks=[],check=(id,pass,evidence)=>checks.push({id,pass:!!pass,...(evidence===undefined?{}:{evidence})});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b), compact=t=>t.replace(/\s+/g,"");
+ const declarations=text=>{
+  const starts=[...text.matchAll(/^(private\s+)?(theorem|def|abbrev)\s+([A-Za-z0-9_]+)/gm)];
+  return starts.map((m,n)=>{
+   const next=starts[n+1]?.index??text.length;
+   let full=text.slice(m.index,next);
+   const boundary=full.search(/^(?:#print axioms|end |\/-)/m);
+   if(boundary>=0)full=full.slice(0,boundary);
+   full=full.trimEnd();
+   const cut=full.indexOf(":=");
+   if(cut<0)throw Error("Missing declaration assignment "+m[3]);
+   const type=full.slice(0,cut).trimEnd(),body=full.slice(cut);
+   return {name:m[3],kind:m[2],private:!!m[1],full_source:full,full_type:type,full_source_pin:H.pin(full),type_pin:H.pin(type),body_pin:H.pin(body)};
+  });
+ };
+ const binders=type=>{
+  const start=type.match(/(?:theorem|def|abbrev)\s+[A-Za-z0-9_]+/),out=[];let depth=0,begin=-1;
+  for(let i=start.index+start[0].length;i<type.length;i++){const c=type[i];if(depth===0&&c===":")break;if(c==="("){if(depth===0)begin=i;depth++;}if(c===")"){depth--;if(depth===0&&begin>=0){out.push(type.slice(begin,i+1));begin=-1;}}}
+  return out;
+ };
+ const records={},prints={},imports={};
+ for(const [role,count,pubs] of [["actual",4,3],["composition",3,2]]){
+  const s=input[role];check("full source identity "+role,eq(H.pin(s.text),s.pin));
+  records[role]=declarations(s.text);prints[role]=[...s.text.matchAll(/^#print axioms (\S+)/gm)].map(x=>x[1]);imports[role]=[...s.text.matchAll(/^import (\S+)/gm)].map(x=>x[1]);
+  check("declaration count "+role,records[role].length===count);
+  check("public theorem count "+role,records[role].filter(x=>x.kind==="theorem"&&!x.private).length===pubs);
+  check("print order "+role,eq(prints[role],records[role].filter(x=>x.kind==="theorem"&&!x.private).map(x=>x.name)));
+  check("explicit highCarry scope "+role,/^open .*JointChargeSupport$/m.test(s.text));
+  check("autoImplicit false "+role,s.text.includes("set_option autoImplicit false"));
+  check("no placeholder or native evaluator "+role,!/\b(sorry|admit|unsafe|native_decide|by_contra)\b|^\s*axiom\s/m.test(s.text));
+ }
+ const assembly=input.assembly.value;
+ check("assembly identity",eq(H.pin(input.assembly.text),input.assembly.pin));
+ check("assembly exact actual pin",eq(assembly.actual,input.actual.pin));
+ for(const [name,x] of Object.entries(assembly.source_sections))check("assembly whole section "+name,eq(H.pin(x.text),x.pin));
+ check("whole assembly",Object.values(assembly.source_sections).map(x=>x.text).join("")===input.actual.text);
+ check("assembly composition pin",eq(assembly.sixty_one,input.composition.pin));
+ const expectedImports=Array.from({length:23},(_,n)=>"P196.W20ScalarT240.Terminal22ThirteenExtraTwelveStep"+(n+22)).concat(["P196.W20ScalarT240.Terminal22N12ElevenZeroCutStep45","P196.W20ScalarT240.Terminal22ThirteenPrefixScaffold","P196.W20ScalarT240.Terminal20TwelvePhase27Guard","P196.W20ScalarT240.Terminal45TenNineCut"]);
+ check("all 27 direct actual imports",eq(imports.actual,expectedImports));
+ check("two direct composition imports",eq(imports.composition,["P196.W20ScalarT240.Terminal22ThirteenSeventyThree","P196.W20ScalarT240.Terminal22ThirteenExtraTwelve"]));
+ const A=Object.fromEntries(records.actual.map(x=>[x.name,x])),C=Object.fromEntries(records.composition.map(x=>[x.name,x]));
+ const finite=Object.fromEntries(input.finite_api.public_theorems.map(x=>[x.name,x]));
+ check("finite API count24",Object.keys(finite).length===24);
+ check("seedCover exact type",compact(finite.seedCover.full_type)===compact("theorem seedCover (V K x y : Nat) (hp : (V,K,x) ∈ badLabels) (hy : y ≤ 18) : seed V K x y ∈ badSeeds"));
+ const importedFinite=[];
+ for(const rec of input.finite_api.public_theorems){
+  const src=input.finite_sources[rec.module];
+  check("finite source pin "+rec.name,!!src&&eq(H.pin(src.text),src.pin));
+  const d=declarations(src.text).find(x=>x.name===rec.name);
+  check("complete finite declaration identity "+rec.name,!!d&&eq(d.full_source_pin,rec.full_pin)&&eq(d.type_pin,rec.type_pin)&&d.full_type===rec.full_type);
+  importedFinite.push({module:rec.module,source:src.pin,...d});
+ }
+ const oldFinal=declarations(input.old_final_step.text).find(x=>x.name==="step45");
+ check("reused final step identity",eq(oldFinal.full_source_pin,input.finite_api.reused_final_step.full_pin));
+ check("reused final step exact type",compact(oldFinal.full_type)===compact("theorem step45 : treeStepClaim 45 pAt45 pTree46 (cutGuard 46)"));
+ check("reused guard exact alias",input.reuse.text.includes("abbrev cutGuard (s : Nat) (q : List Nat) : Bool := Terminal22N12ElevenZeroCut.cutGuard s q"));
+ check("reused phase45 tree alias",input.reuse.text.includes("abbrev pTree45 : PrefixTree := Terminal22N12ElevenZeroCut.pTree45"));
+ check("reused phase45 members alias",input.reuse.text.includes("abbrev pAt45 : List (List Nat) := Terminal22N12ElevenZeroCut.pAt45"));
+ check("no duplicated step45",!input.finite_index.source_modules.some(x=>x.module.endsWith("ExtraTwelveStep45")));
+ check("exact old terminal empty",/def pTree46 : PrefixTree :=\s*\(?\.empty\)?/.test(input.old_empty46.text));
+ const widths={},stages=[];
+ for(let s=22,k=12;s<=46;s++){widths[s]=k;if(s<46)k-=s%4===0?1:0;}
+ for(let s=22;s<=45;s++){
+  const n=s+1,k=widths[s],kn=widths[n],from=s===22?"badSeeds":"pAt"+s;
+  const dst=s===45?"Terminal22N12ElevenZeroCut.pTree46":"pTree"+n;
+  const target=s===45?"Terminal22N12ElevenZeroCut.pAt46":"pAt"+n;
+  const step=s===45?"Terminal22N12ElevenZeroCut.step45":"step"+s;
+  const expected="have reach"+n+" : (Q "+n+").take "+kn+"∈"+target+" := by\n    exact caps_tree_forward_mem width rows hc b hb "+s+" (by decide)\n      "+k+" (by decide) hw"+k+" "+from+" "+dst+" (cutGuard "+n+")\n      reach"+s+" guard"+n+" "+step;
+  check("same-row transport "+s,input.actual.text.includes(expected));
+  check("source width consumes advance "+s,kn===k-(s%4===0?1:0)&&kn>0&&k<=12);
+  if(s<45)check("finite step contract "+s,compact(finite["step"+s].full_type)===compact("theorem step"+s+" : treeStepClaim "+s+" "+from+" pTree"+n+" (cutGuard "+n+")"));
+  stages.push({phase:s,next_phase:n,source_width:k,target_width:kn,source:from,target_tree:dst,guard:"cutGuard "+n,step,same_actual_rows:true});
+ }
+ check("exactly24 actual transports",(input.actual.text.match(/exact caps_tree_forward_mem/g)||[]).length===24);
+ const guards=[];
+ for(let n=23;n<=46;n++){
+  const k=widths[n],m=input.actual.text.match(new RegExp("  have guard"+n+" :[\\s\\S]*?(?=  have head"+(n+1)+" :|  have reach22 :)"));
+  check("guard block present "+n,!!m);
+  if(!m)continue;const block=m[0],change=block.slice(block.lastIndexOf("    change ")+11).split("\n    simpa")[0].trim();
+  let depth=0,firstClose=-1;
+  for(let j=0;j<change.length;j++){if(change[j]==="(")depth++;if(change[j]===")"){depth--;if(depth===0&&firstClose<0)firstClose=j;}}
+  check("complete outer Bool parentheses "+n,change.startsWith("(")&&firstClose>=0&&change.slice(firstClose+1).replace(/\s/g,"")==="=true");
+  check("actual head and original base "+n,input.actual.text.includes("actualHead "+n+" "+k+" (by decide) (by decide) hw"+k+"\n      (by rcases hb with rfl | rfl | rfl <;> decide)"));
+  if(n===27)check("phase27 actual crop",block.includes("List.take_take")&&block.includes("using h27")&&block.includes("[14,13,6,4,6,5,2]"));
+  else if(n===36)check("phase36 same actual fifth",block.includes("crop 36 9 4 (by decide) hw9 (by decide)")&&block.includes("exact h36"));
+  else if(n===45)check("phase45 derived global and TenNine",block.includes("Terminal53Caps.caps_offset_terminal_profile width rows hc b hb")&&block.includes("Terminal45TenNineCut.caps_phase45_ten_nine_impossible width rows hc b hb h45")&&block.includes("using actual45")&&block.includes("using not45"));
+  else if(n===46)check("phase46 derived global guard",block.includes("Terminal53Caps.caps_offset_terminal_profile width rows hc b hb")&&block.includes("profile 46 (by decide) (by decide)")&&block.includes("using actual46"));
+  else check("ordinary guard only actual head "+n,block.includes("using head"+n)&&!block.includes("using h27")&&!block.includes("exact h36"));
+  guards.push({phase:n,width:k,full_source:block,pin:H.pin(block)});
+ }
+ check("global bounds below240",input.actual.text.includes("(hs : s≤46) : b+s<240")&&input.actual.text.includes("rcases hb with rfl | rfl | rfl <;> omega"));
+ check("crop length bound supplied",input.actual.text.includes("(retainedLowTenth% getD_take_before) (Q s) k j\n      (by rw [hlen s hs]; exact hk) hj"));
+ check("all global head rows actual",input.actual.text.includes("caps_head_domain width rows hc (b+s) (base_phase_lt240 b s hb hs)"));
+ check("initial membership premise exact",input.actual.text.includes("have reach22 : (Q 22).take 12∈badSeeds := h22"));
+ check("final contradiction reuses old empty",input.actual.text.includes("simpa only [Terminal22N12ElevenZeroCut.pAt46,\n    Terminal22N12ElevenZeroCut.pTree46, members, List.not_mem_nil] using reach46"));
+ const original=A.caps_phase20_low_twelve_thirteen_extra_twelve_impossible;
+ const covered=C.caps_phase20_low_twelve_thirteen_sixty_one_parameters;
+ const prior=declarations(input.previous73.text).find(x=>x.name==="caps_phase20_low_twelve_thirteen_seventy_three_parameters");
+ check("original fifteen binders exact previous73",eq(binders(original.full_type).slice(0,-1),binders(prior.full_type)));
+ check("composition fifteen binders exact previous73",eq(binders(covered.full_type),binders(prior.full_type)));
+ check("original only label premise appended",binders(original.full_type).length===16&&binders(original.full_type).at(-1).startsWith("(hlabel :"));
+ check("no public h27 original",!binders(original.full_type).some(x=>x.startsWith("(h27")));
+ check("explicit width12 retained",binders(original.full_type).includes("(hw12 : 12≤width)"));
+ check("original actual phase22 extension",original.full_source.includes("caps_original22_eleven\n    width rows hc b hb hw11 h20 hA hB hC hD h18 hN h21")&&original.full_source.includes("caps_extend_actual_prefix\n    width rows hc b hb 22 (by decide) 11 hw12"));
+ check("same actual V K x y",original.full_source.includes("let K := highCarry (b+21) (Q 21) 10")&&original.full_source.includes("let x := (Q 22).getD 10 0")&&original.full_source.includes("let y := (Q 22).getD 11 0"));
+ check("original phase27 derived noncircular",original.full_source.includes("caps_phase20_low_twelve_phase27_prefix\n    width rows hc b hb hw11 h20 hA hB hC hD h18 hN h21).1"));
+ check("original bounded actual y passed",original.full_source.includes("V K x y hlabel ext12.1 p12 p27 h36"));
+ check("generic seed proof exact",A.caps_phase22_extra_twelve_impossible.full_source.includes("rw [h22]\n    exact seedCover V K x y hp hy"));
+ const labelText=input.seeds.text.match(/def badLabels : List \(Nat × Nat × Nat\) := ([^\n]+)/)[1];
+ const badLabels=JSON.parse(labelText.replaceAll("(","[").replaceAll(")","]"));
+ check("twelve exact distinct labels",badLabels.length===12&&new Set(badLabels.map(JSON.stringify)).size===12);
+ const old73=input.previous_filter.new73,oldSet=new Set(old73.map(JSON.stringify)),badSet=new Set(badLabels.map(JSON.stringify));
+ check("every excluded label in previous73",badLabels.every(x=>oldSet.has(JSON.stringify(x))));
+ const next61=old73.filter(x=>!badSet.has(JSON.stringify(x)));
+ check("exact list counts73minus12is61",old73.length===73&&next61.length===61);
+ check("composition exact filter",C.remainingParameters.full_source.includes("Terminal22ThirteenSeventyThree.remainingParameters.filter\n    (fun p => decide (p∉Terminal22ThirteenExtraTwelve.badLabels))"));
+ check("composition uses two exact prior endpoints",covered.full_source.includes("caps_phase20_low_twelve_thirteen_seventy_three_parameters\n    width rows hc b hb hw12 h20 hA hB hC hD h18 hN h21 h36")&&covered.full_source.includes("caps_phase20_low_twelve_thirteen_extra_twelve_impossible\n      width rows hc b hb hw12 h20 hA hB hC hD h18 hN h21 h36 h"));
+ check("filter proof correct positive predicate",covered.full_source.includes("List.mem_filter.mpr ⟨prior,decide_eq_true excluded⟩"));
+ const priorAPIs=input.prior_apis;
+ for(const api of priorAPIs){
+  const full=api.full_declaration||api.full_source||api.full||api.declaration?.full_source||api.declaration?.full;
+  const type=api.full_type||api.type||api.declaration?.full_type||api.declaration?.type;
+  const name=api.name||api.declaration?.name;
+  check("prior full contract retained "+name,typeof full==="string"&&full.length>0&&typeof type==="string"&&type.length>0);
+ }
+ return {schema:"p196-extra-twelve-actual-sixty-one-source-review-v1",status:checks.every(x=>x.pass)?"PASS_SOURCE_MATH_API_ONLY_NOT_INVOKED":"FAIL",inputs:input.pins,counts:{checks:checks.length,failures:checks.filter(x=>!x.pass).length,complete_declarations:7,public_theorems:5,actual_transports:24,finite_new_interfaces:24,old_final_step_reused:1,prior_apis:priorAPIs.length},checks,failures:checks.filter(x=>!x.pass),declarations:records,print_inventory:prints,direct_imports:imports,actual_coordinate_map:stages,guard_blocks:guards,finite_interfaces:importedFinite,reused_final_step:{source:input.old_final_step.pin,declaration:oldFinal},prior_contracts:priorAPIs,original_binders:binders(covered.full_type),literal_filter:{old73,removed12:badLabels,remaining61:next61,method:"Existing literal list projection only; no transition or kernel evaluation"},execution:{Lean_invocations:0,model_calls:0,fixture_calls:0,payload_reads:0},independence:{actual_and_sixty_one_author:"root",reviewer:"semantic_review",finite47_review:"separate_pending",previous_finite50_peer:input.old_finite_peer}};
+}
