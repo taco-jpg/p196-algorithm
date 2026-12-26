@@ -1,0 +1,3 @@
+# Reproduce pure DATA verification
+
+Load the complete UTF-8 text bodies listed in DATA_INPUT_BINDINGS.json as F. Load INHERITED_BODY_BINDINGS.json.files as reuse and DATA_HASH_HELPERS.js as H. Invoke verifyThreeEightSeventeenthJoint(F,reuse,H). It compares exact source/audit strings, copied declarations, the complete inverse, current public contracts, accepted authorities, source-review bindings and the minimal import graph. It does not execute the Lean case proofs, any mathematical model, project helper, controller, provider endpoint or native process. Whole-body coverage and actual Git identities are reported separately.

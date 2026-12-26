@@ -1,0 +1,3 @@
+# Reproduce source DATA checks
+
+Load all complete text bodies listed by DATA_INPUT_BINDINGS.json as the F map, preserving exact UTF-8 bytes. Load INHERITED_BODY_BINDINGS.json.files as reuse and DATA_HASH_HELPERS.js as H. Invoke verifySixteenthThreePruning(F, reuse, H). The checker compares source strings, exact copies, public/literal types, immutable identities, genuine source-review bindings and the minimal graph. It does not execute Lean, project helpers, models, native stages or provider endpoints. The original complete prior packet is an authenticated reuse; whole current fresh reads are reported separately.

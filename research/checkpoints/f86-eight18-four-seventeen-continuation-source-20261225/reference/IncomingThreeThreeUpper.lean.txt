@@ -1,0 +1,93 @@
+private theorem incoming_three_three_upper
+    (A P U : Nat → Nat) (V W L : Nat)
+    (hV : 20 ≤ V) (hW : 20 ≤ W) (hLW : L = W + 1)
+    (hA : Admissible V A) (hP : Admissible W P) (hU : Admissible L U)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hAP : ∀ i, i < V + 1 → nextColumns A V i = P i)
+    (hPU : ∀ i, i < W + 1 → nextColumns P W i = U i)
+    (hA9 : A 9 = 3 ∨ A 9 = 12) (hP8 : P 8 = 8) (hP9 : P 9 = 9)
+    (hP10lo : 9 ≤ P 10) (hP10hi : P 10 ≤ 13)
+    (hU10eq : U 10 = P 10 % 10) (hPCut10 : carry P (W - 10) = 1)
+    (hU10 : U 10 = 9) (hU11 : U 11 = 0) (hU12 : U 12 = 0)
+    (hU13 : U 13 = 17) (hU14 : U 14 = 14) (hU15 : U 15 = 8)
+    (hU16 : U 16 = 3) (hU17 : U 17 = 3) : U 18 ≤ 9 := by
+  have hV16 : 16 ≤ V := Nat.le_trans (by decide : 16 ≤ 20) hV
+  have hW16 : 16 ≤ W := Nat.le_trans (by decide : 16 ≤ 20) hW
+  have hi16 := late_index W 16 hW (by decide)
+  have hi17 := late_index W 17 hW (by decide)
+  have hi18 := late_index W 18 hW (by decide)
+  obtain ⟨hP12, hPLow13, hPCut13, hA12⟩ :=
+    incoming_thirteen_prefix A P U V W L hV16 hW16 hLW hA hP hU
+      hGrowA hGrowP hAP hPU hA9 hP8 hP9 hP10lo hP10hi hU10eq hPCut10
+      hU10 hU11 hU12
+  obtain ⟨_hU15, hP15, _hPCut15, hA14, _hP14, hPLow15⟩ :=
+    incoming_fifteen_ancestor_data A P U V W hV16 hW16 hA hP hGrowA hGrowP hAP hPU
+      hP12 hPLow13 hPCut13 hA12 hU13 hU14 (Or.inr (Or.inr hU15))
+  have hA15 : A 15 = 5 ∨ A 15 = 14 :=
+    ancestor_pair_following A P V 14 5 10
+      (late_index V 15 hV (by decide)) hA hGrowA hAP
+      (by decide) (by decide) (by decide) (by decide) hA14 hP15
+  have hDelay15 := pair_delay_bounds 5 _ _ (by decide) (by decide) hA15
+    (row_bit A V hA _ (Nat.sub_le V 16))
+  have hP16Bounds := parent_next_bounds A P V 15 4 6
+    (late_index V 16 hV (by decide)) hA hGrowA hAP hDelay15.1 hDelay15.2
+  have hPLow16 : carry P 16 = 1 := by
+    rw [low_step P 15, hP15, hPLow15]
+  have hPBit16 := row_bit P W hP _ (Nat.sub_le W 16)
+  have hPBit17 := row_bit P W hP _ (Nat.sub_le W 17)
+  have hEmit16 : nextColumns P W 16 = (P 16 + carry P 16) % 10 +
+      (P 15 + carry P (W - 16)) % 10 :=
+    grow_step P W 15 hi16 hP hGrowP
+  rw [hPU 16 (Nat.lt_trans hi16 (Nat.lt_succ_self W)),
+    hU16, hPLow16, hP15] at hEmit16
+  have hTenMod : (10 + carry P (W - 16)) % 10 = carry P (W - 16) :=
+    ten_mod_bit _ hPBit16
+  rw [hTenMod] at hEmit16
+  have hHigh16 : carry P (W - 16) = (P 16 + carry P (W - 17)) / 10 :=
+    high_step P W 16 hi16 hP
+  obtain ⟨hP16, _hPCut16⟩ :=
+    three_after_ten_scalar _ _ _ hP16Bounds.1 hP16Bounds.2
+      hPBit16 hPBit17 hHigh16 hEmit16
+  have hA16 : A 16 = 6 ∨ A 16 = 15 :=
+    ancestor_pair_following A P V 15 5 11
+      (late_index V 16 hV (by decide)) hA hGrowA hAP
+      (by decide) (by decide) (by decide) (by decide) hA15 hP16
+  have hDelay16 := pair_delay_bounds 6 _ _ (by decide) (by decide) hA16
+    (row_bit A V hA _ (Nat.sub_le V 17))
+  have hP17Bounds := parent_next_bounds A P V 16 5 7
+    (late_index V 17 hV (by decide)) hA hGrowA hAP hDelay16.1 hDelay16.2
+  have hPLow17 : carry P 17 = 1 := by
+    rw [low_step P 16, hP16, hPLow16]
+  have hEmit17 : nextColumns P W 17 = (P 17 + carry P 17) % 10 +
+      (P 16 + carry P (W - 17)) % 10 :=
+    grow_step P W 16 hi17 hP hGrowP
+  rw [hPU 17 (Nat.lt_trans hi17 (Nat.lt_succ_self W)),
+    hU17, hPLow17, hP16, eleven_mod_bit _ hPBit17] at hEmit17
+  have he17 : 3 = (P 17 + 1) % 10 + 1 + carry P (W - 17) :=
+    hEmit17.trans (Nat.add_assoc _ _ _).symm
+  have hHigh17 : carry P (W - 17) = (P 17 + carry P (W - 18)) / 10 :=
+    high_step P W 17 hi17 hP
+  obtain ⟨hP17, _hPCut17⟩ :=
+    three_after_eleven_scalar _ _ _ hP17Bounds.1 hP17Bounds.2 hPBit17
+      (row_bit P W hP _ (Nat.sub_le W 18)) hHigh17 he17
+  have hA17 : A 17 = 4 ∨ A 17 = 13 :=
+    ancestor_pair_following A P V 16 6 10
+      (late_index V 17 hV (by decide)) hA hGrowA hAP
+      (by decide) (by decide) (by decide) (by decide) hA16 hP17
+  have hDelay17 := pair_delay_bounds 4 _ _ (by decide) (by decide) hA17
+    (row_bit A V hA _ (Nat.sub_le V 18))
+  have hP18Bounds := parent_next_bounds A P V 17 3 5
+    (late_index V 18 hV (by decide)) hA hGrowA hAP hDelay17.1 hDelay17.2
+  have hPLow18 : carry P 18 = 1 := by
+    rw [low_step P 17, hP17, hPLow17]
+  have hPBit18 := row_bit P W hP _ (Nat.sub_le W 18)
+  have hPBit19 := row_bit P W hP _ (Nat.sub_le W 19)
+  have hEmit18 : nextColumns P W 18 = (P 18 + carry P 18) % 10 +
+      (P 17 + carry P (W - 18)) % 10 :=
+    grow_step P W 17 hi18 hP hGrowP
+  rw [hPU 18 (Nat.lt_trans hi18 (Nat.lt_succ_self W)),
+    hPLow18, hP17, ten_mod_bit _ hPBit18] at hEmit18
+  have hHigh18 : carry P (W - 18) = (P 18 + carry P (W - 19)) / 10 :=
+    high_step P W 18 hi18 hP
+  rw [hEmit18]
+  exact after_ten_upper _ _ _ hP18Bounds.2 hPBit18 hPBit19 hHigh18
