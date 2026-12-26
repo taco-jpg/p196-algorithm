@@ -1,0 +1,88 @@
+name: D64b original Phase38 and Phase39 head6 lower bound
+on:
+  push:
+    branches: [research/d64b-phase38-six-lower]
+    paths:
+      - 'lean/**'
+      - 'tools/**'
+      - 'research/checkpoints/d64b-phase38-six-lower/ci/**'
+      - '.github/workflows/research-d64b-phase38-six-lower.yml'
+permissions:
+  contents: read
+concurrency:
+  group: d64b-phase38-six-lower
+  cancel-in-progress: false
+jobs:
+  canonical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      LEAN_NUM_THREADS: '1'
+      KERNEL_REPLAY_JOBS: '1'
+      KERNEL_REPLAY_BATCH_SIZE: '1'
+      KERNEL_REPLAY_BUDGET_MIN: '280'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Fetch exact integration and historical checkpoint parents
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          from pathlib import Path
+          m=json.loads(Path('research/checkpoints/d64b-phase38-six-lower/ci/verification_inputs.json').read_text())
+          commits=set(m['expected_parents'])|set(m['historical_checkpoint_commits'])
+          for path in Path('.').rglob('source_manifest.json'):
+              value=json.loads(path.read_text())
+              source=value.get('verified_source_commit') or value.get('source_commit')
+              if source is not None:
+                  assert isinstance(source,str) and re.fullmatch(r'[0-9a-f]{40}',source),str(path)
+                  commits.add(source)
+          for commit in sorted(commits):
+              subprocess.run(['git','fetch','--no-tags','--depth=1','--filter=blob:none','origin',commit],check=True)
+          PY
+      - name: Verify exact integration inputs
+        id: preflight
+        run: python3 research/checkpoints/d64b-phase38-six-lower/ci/preflight.py
+      - name: Check repository organization
+        id: organization
+        run: python3 research/checkpoints/d64b-phase38-six-lower/ci/organization.py
+      - name: Install pinned toolchain manager
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restore canonical cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d64b-phase38-six-lower-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            d64b-phase38-six-lower-${{ hashFiles('lean/lean-toolchain') }}-
+            d64b-main-accepted85-86-${{ hashFiles('lean/lean-toolchain') }}-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Run unchanged canonical verifier
+        id: canonical
+        timeout-minutes: 320
+        run: python3 research/checkpoints/d64b-phase38-six-lower/ci/run_canonical.py
+      - name: Collect actual evidence
+        if: always()
+        env:
+          PREFLIGHT_OUTCOME: ${{ steps.preflight.outcome }}
+          ORGANIZATION_OUTCOME: ${{ steps.organization.outcome }}
+          CANONICAL_OUTCOME: ${{ steps.canonical.outcome }}
+        run: python3 research/checkpoints/d64b-phase38-six-lower/ci/collect.py
+      - name: Preserve source-bound canonical evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: D64b_Phase38_SixLower_${{ github.run_id }}
+          path: ${{ runner.temp }}/d64b-phase38-six-lower
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90
+      - name: Save exact canonical cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: d64b-phase38-six-lower-${{ hashFiles('lean/lean-toolchain') }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
