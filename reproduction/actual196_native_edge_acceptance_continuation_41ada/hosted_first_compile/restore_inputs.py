@@ -22,11 +22,11 @@ sys.dont_write_bytecode = True
 ROOT = Path('/workspace/scratch/41adaf5a294f')
 STATE = ROOT / 'native_edge_acceptance_continuation/first_compile/hosted_first_compile'
 REPOSITORY = 'taco-jpg/p196-algorithm'
-REQUIREMENTS_SHA = '9c0083750983db55fa888d37fff123c9fa1a4efc22c789ce31d485403dc21a03'
-CHECKOUT_INDEX_SHA = '901699cb2579e864afb7fc85b2d3a1f0b582da95343357f40d4e0651f523def7'
+REQUIREMENTS_SHA = '3c474b0380610345e2eb721c93b7b0a545bcc01e448732da7c59944a9888589e'
+CHECKOUT_INDEX_SHA = 'cc496d33bdfa423db15845e9ce8aad273e1023d9b92929ade67504adbde2e5b8'
 CHECKOUT_INDEX_BYTES = 8680
 CHECKOUT_TREE = '682cbf576a2ff4a93c93a1781782a8aa5a08a3aa'
-ORIGINAL_REQUIREMENTS_SHA = '9c0083750983db55fa888d37fff123c9fa1a4efc22c789ce31d485403dc21a03'
+ORIGINAL_REQUIREMENTS_SHA = '3c474b0380610345e2eb721c93b7b0a545bcc01e448732da7c59944a9888589e'
 DOWNLOADER_SHA = '849c5af056ea3109434e10fc860ef4ce307191a27b0fc57034136f3a75a3955a'
 RUNTIME_RESTORER_SHA = '2f981499b888b7aa2e7ba33260f1bd1dc626c5e4688132e196874bc72ee4377b'
 SDK = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux'
@@ -120,7 +120,7 @@ class Restorer:
                  'Unique canonical checkout payload descriptor')
             actual[row['sha256']] = row
         need(actual == expected and len(actual) == index['entry_count'] == 45 and
-             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 6322913 and
+             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 6326765 and
              max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 3154488,
              'Checkout bundle equals every original Git payload and nested carrier')
         self.checkout_payloads = actual
@@ -418,9 +418,9 @@ def main():
     checked(package / 'requirements.json', REQUIREMENTS_SHA)
     requirements = json.loads((package / 'requirements.json').read_bytes())
     need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('75') and
-         requirements['accepted_dependencies'] == 30 and requirements['required_dependencies'] == 31 and requirements['target_closure'] == 32,
+         requirements['accepted_dependencies'] == 31 and requirements['required_dependencies'] == 31 and requirements['target_closure'] == 32,
          'Exact prepared scope')
-    need(requirements['status'] == 'FROZEN_REQUIRED_IMPORTS_PREFIX_FULL_GATE_PENDING' and
+    need(requirements['status'] == 'BOUND_EXACT_ACCEPTED_IMPORTS' and
          requirements['source_api_review_pending'] is False,
          'Genuine source/API-bound restoration inputs required')
     token = os.environ.get('GH_TOKEN', '')

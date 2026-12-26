@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_native_edge_acceptance_continuation_first_compile_staging')
-PLAN_SHA = 'b8c58815ee77215dd44d38904c9e92212d9254beaea7dc179415a05fe7e7646c'
+PLAN_SHA = 'd933c4d8e630bc1549e2ba392785d08141d08484588293acc0752f6a14544fe2'
 PROTECTED_COUNT = int('75')
 MODULE = 'P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation'
 GROUP = 'EdgeAcceptanceContinuation'
@@ -135,7 +135,7 @@ def installed_closure(inventory, source, old):
     rows = inventory['modules']
     by_name = {row['module']: row for row in rows}
     need(len(rows) == len(by_name) == inventory['required_dependency_modules'] == 31 and
-         inventory['accepted_dependency_modules'] == 30 and inventory['pending_full_dependency_modules'] == 1 and
+         inventory['accepted_dependency_modules'] == 31 and inventory['pending_full_dependency_modules'] == 0 and
          inventory['prospective_total_module_closure'] == 32 and inventory['module'] == MODULE,
          'Actual 31-pair inventory with genuine Prefix FULL gate')
     direct = imported(source.read_text())
@@ -204,7 +204,7 @@ def context(package, plan, evidence):
          dispatch['expected_parent'] == review['reviewed_commit'] and
          re.fullmatch('[0-9a-f]{40}', dispatch['expected_parent']) is not None, 'Exact reviewed single-parent dispatch')
     need(review['status'] == plan['required_review_status'] and review['module'] == MODULE and
-         type(review['accepted_dependencies']) is int and review['accepted_dependencies'] == 30 and
+         type(review['accepted_dependencies']) is int and review['accepted_dependencies'] == 31 and
          type(review['protected_paths']) is int and review['protected_paths'] == PROTECTED_COUNT and
          type(review['module_count']) is int and review['module_count'] == 1 and
          type(review['endpoint_count']) is int and review['endpoint_count'] == 4 and review['endpoints'] == plan['endpoints'] and
@@ -438,11 +438,12 @@ def require_prefix_full(package, plan):
         'primary_sha256': pins['primary'], 'official_receipt_sha256': pins['official_receipt'],
         'invocation_receipt_sha256': pins['invocation_receipt'],
         'official_report_sha256': pins['official_report'], 'full_kernel_acceptance': True,
-        'official_replay_count': 1, 'endpoint_count': 4, 'endpoints': required_full['endpoints'],
+        'official_replay_count': 1, 'endpoints': required_full['endpoints'],
     }
     expected_primary = {key: expected_root[key] for key in
                         ('module', 'source_sha256', 'object_sha256', 'object_bytes',
-                         'compile_receipt_sha256', 'full_kernel_acceptance')}
+                         'compile_receipt_sha256')}
+    expected_primary['all_checks_pass'] = True
     for role, field_name, expected in [
             ('root_full_acceptance', 'actual_root_fields', expected_root),
             ('primary', 'actual_primary_fields', expected_primary)]:
@@ -471,7 +472,7 @@ def execute(package, evidence, state):
     need(plan['status'] == 'BOUND_PREFIX_FULL_FIRST_COMPILE_PENDING_ACTIVATION' and
          plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 4 and
          plan['endpoints'] == ['Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.acceptance_cache_reuse','Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.edge_delta_relabel','Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_preserves_same_assignment','Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_trace_preserves_same_assignment'] and
-         plan['accepted_dependencies'] == 30 and
+         plan['accepted_dependencies'] == 31 and
          plan['protected_paths'] == PROTECTED_COUNT and plan['required_dependencies'] == 31 and plan['target_closure'] == 32 and
          plan['hosted_target_compile_limit'] == 1 and plan['official_replays'] == 0 and
          plan['first_timeout_seconds'] == 60 and plan['address_space_limit_bytes'] == 8589934592,

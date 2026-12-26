@@ -134,9 +134,9 @@ def require_dependencies(package, plan):
     custody_by_name = {row['module']: row for row in custody_inventory['modules']}
     need(len(source_rows) == len(original_by_name) == 30 and len(rows) == len(by_name) == 31 and
          set(by_name) == set(original_by_name) | {binding['prefix_import_record']['module']} and
-         inventory['accepted_dependency_modules'] == 30 and
+         inventory['accepted_dependency_modules'] == 31 and
          inventory['required_dependency_modules'] == 31 and
-         inventory['pending_full_dependency_modules'] == 1 and
+         inventory['pending_full_dependency_modules'] == 0 and
          inventory['prospective_total_module_closure'] == 32 and inventory['module'] == MODULE and
          inventory['direct_p196_imports'] == source_inventory['direct_p196_imports'] ==
          ['P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation'],
@@ -198,7 +198,7 @@ def require_dependencies(package, plan):
          'Every required pair is exactly the original successful Prefix compile closure')
     need(import_receipt['schema'] == 'p196-native-edge-acceptance-continuation-accepted-imports-v1' and
          import_receipt['status'] == 'FROZEN_REQUIRED_SOURCE_OBJECT_IMPORTS_PREFIX_FULL_GATE_REQUIRED' and
-         import_receipt['accepted_dependency_modules'] == 30 and import_receipt['required_dependency_modules'] == 31 and
+         import_receipt['accepted_dependency_modules'] == 31 and import_receipt['required_dependency_modules'] == 31 and
          import_receipt['target_closure_modules'] == 32 and len(import_receipt['protected_files']) == 62 and
          {row['path']: row for row in import_receipt['protected_files']} == accepted_files,
          'Exact minimal accepted source/object protection receipt')
@@ -209,7 +209,7 @@ def require_dependencies(package, plan):
          requirements['distinct_payloads'] == binding['distinct_payloads'] == len(contents) == 75 and
          len(destinations) == len({row['path'] for row in destinations}) == 75 and
          len(protected) == len({row['path'] for row in protected}) == 75 and
-         requirements['accepted_dependencies'] == 30 and requirements['required_dependencies'] == inputs['dependency_count'] == 31 and
+         requirements['accepted_dependencies'] == 31 and requirements['required_dependencies'] == inputs['dependency_count'] == 31 and
          requirements['target_closure'] == inputs['complete_closure_count'] == 32 and
          inputs['status'] == 'FROZEN_REQUIRED_IMPORT_BYTES_PREFIX_FULL_GATE_REQUIRED' and
          requirements['source_api_review_pending'] is inputs['source_api_review_pending'] is False,

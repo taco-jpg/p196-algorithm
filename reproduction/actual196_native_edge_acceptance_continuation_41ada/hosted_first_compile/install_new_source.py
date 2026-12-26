@@ -3,7 +3,7 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'native_edge_acceptance_continuation/first_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='329d30ce67aa300da97b15ed7307a0db8043b4dede3c761dd85d132c6eda47b3';contract=json.loads(contract_raw)
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='41b0ef3afafa1b558a7e2fba86b75fa25865c478473a557d0e2c6bad625e13ad';contract=json.loads(contract_raw)
 assert contract['schema']=='p196-native-edge-acceptance-continuation-new-compile-contract-v1' and contract['status']=='FROZEN_REVIEWED_EDGE_SOURCE_PREFIX_FULL_GATE_REQUIRED' and contract['source_boundary_commit']=='fc8f99bc96a1a6dc33d28a928704ccaff48b881e'
 assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_EDGE_ACCEPTANCE_CONTINUATION_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==75
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]

@@ -22,9 +22,9 @@ def mirror_file(source,target):
         return {"status":"PENDING","path":str(target),"errno":e.errno,"message":str(e)}
 def protected_snapshot(target):
     rp=ROOT/"native_edge_acceptance_continuation/first_compile/accepted_imports.json"
-    if sha(rp)!="91326c0d8234f66774f59cdaf82e52af1ae0d7c22d4805951ad37d4b8258bbf6":raise RuntimeError("accepted import receipt pin")
+    if sha(rp)!="33f02a6d404bf6db4b92cbdae8fb25ae371127fde4a7b9b2f93d6de4a6cb18bb":raise RuntimeError("accepted import receipt pin")
     data=json.loads(rp.read_bytes())
-    if data["schema"]!="p196-native-edge-acceptance-continuation-accepted-imports-v1" or data["status"]!="FROZEN_REQUIRED_SOURCE_OBJECT_IMPORTS_PREFIX_FULL_GATE_REQUIRED" or data["accepted_dependency_modules"]!=30 or data["required_dependency_modules"]!=31 or data["target_closure_modules"]!=32:raise RuntimeError("accepted import receipt scope")
+    if data["schema"]!="p196-native-edge-acceptance-continuation-accepted-imports-v1" or data["status"]!="FROZEN_REQUIRED_SOURCE_OBJECT_IMPORTS_PREFIX_FULL_GATE_REQUIRED" or data["accepted_dependency_modules"]!=31 or data["required_dependency_modules"]!=31 or data["target_closure_modules"]!=32:raise RuntimeError("accepted import receipt scope")
     if sha(LEAN)!="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023":raise RuntimeError("compiler pin")
     rows=data["protected_files"]
     if len(rows)!=62 or len({row["path"] for row in rows})!=62:raise RuntimeError("accepted import receipt count")
@@ -34,7 +34,7 @@ def protected_snapshot(target):
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("changed import: "+str(p))
         checked[str(p)]=row["sha256"]
     extra_path=ROOT/"native_edge_acceptance_continuation/first_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="356b4320e169e50dbe3889ba2a21ed6408a0fd7761c7cce0267a2e6107677c85":raise RuntimeError("edge execution input pin")
+    if sha(extra_path)!="58d3597f3ece2aa8c0c684bea695af4a9a83d9969674cb12ac98439c55b62d6a":raise RuntimeError("edge execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_REQUIRED_IMPORT_BYTES_PREFIX_FULL_GATE_REQUIRED" or extra["dependency_count"]!=31 or extra["complete_closure_count"]!=32:raise RuntimeError("edge import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed edge source changed")
