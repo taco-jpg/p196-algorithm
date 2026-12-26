@@ -136,12 +136,10 @@ theorem right228_phase49_prefix8149_fourth_two_fifth_options
   let T := fun t : Nat => (R t).drop 5
   let E := fun t : Nat => exitCarry (S t).reverse (tableFrame t).highIn
   let G := fun t : Nat => exitCarry (T t).reverse (tableFrame t).highIn
-  have finer := N76RightPhaseFortyNinePrefix8149FourthOptions.
-    right228_phase49_prefix8149_fourth_options R h hw a49 b49 c49
+  have finer := N76RightPhaseFortyNinePrefix8149FourthOptions.right228_phase49_prefix8149_fourth_options R h hw a49 b49 c49
   have one51 : E 51=1 := finer.2.1 d50two
   clear finer
-  rcases N76RightPhaseFortyNinePrefix8149One51One53.
-      right228_phase49_prefix8149_actual_carry_strip R h hw a49 b49 c49 with
+  rcases N76RightPhaseFortyNinePrefix8149One51One53.right228_phase49_prefix8149_actual_carry_strip R h hw a49 b49 c49 with
     ⟨⟨zero49,_zero50,_one51,_one53⟩,
       ⟨a50,b50,c50⟩,⟨a51,b51,c51⟩,_row52,_row53,_row54,
       ⟨_positive,_upper,d51eq⟩,⟨long49,long50,long51⟩⟩
