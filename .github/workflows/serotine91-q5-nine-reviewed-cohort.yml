@@ -1,0 +1,80 @@
+name: Serotine91 Q5 and Nine Reviewed Cohort
+on:
+  push:
+    branches: [research/serotine91-q5-nine-reviewed-cohort-verify-20261224]
+    paths:
+      - 'research/checkpoints/serotine91-q5-nine-reviewed-cohort-verification-20261224/**'
+      - '.github/workflows/serotine91-q5-nine-reviewed-cohort.yml'
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: serotine91-q5-nine-reviewed-cohort
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/serotine91-q5-nine-reviewed-cohort-verification-20261224
+      - name: Validate and copy genuine Foundation and Inlet receipts then prepare three new full1 targets
+        id: prepare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 research/checkpoints/serotine91-q5-nine-reviewed-cohort-verification-20261224/prepare_cohort.py --repo "$GITHUB_WORKSPACE" --output "$RUNNER_TEMP/r91-q5-nine-cohort-prepare" --expected-manifest 8c9ec3da2a14d2ad207853d814294f62199084ea559d5028369de699eace6536 --expected-control f47e08acfbae871c00e3ce8939a27b211d94850fdc3bc46719cde754fb4ec146 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-cohort-prepare.log"
+          python3 "$RUNNER_TEMP/r91-q5-nine-cohort-prepare/packet/q5_nine_cohort_gate.py" --packet "$RUNNER_TEMP/r91-q5-nine-cohort-prepare/packet" --expected-control f47e08acfbae871c00e3ce8939a27b211d94850fdc3bc46719cde754fb4ec146 --output "$RUNNER_TEMP/r91-q5-nine-cohort-preflight" --prepare-only 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-cohort-preflight.log"
+      - name: Hydrate the unchanged original accepted runtime
+        id: runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --fail --location --retry 3 --retry-all-errors --connect-timeout 30 --max-time 900 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip --output "$RUNNER_TEMP/r91-q5-nine-cohort-runtime.zip"
+          sudo mkdir -p /workspace/scratch/ffba608bf883
+          sudo chown "$USER" /workspace/scratch/ffba608bf883
+          python3 "$RUNNER_TEMP/r91-q5-nine-cohort-prepare/packet/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r91-q5-nine-cohort-runtime.zip" --receipt "$RUNNER_TEMP/r91-q5-nine-cohort-runtime-receipt.json" 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-cohort-runtime.log"
+      - name: Compile three new targets replay each same object and audit each complete endpoint
+        id: native
+        run: |
+          python3 "$RUNNER_TEMP/r91-q5-nine-cohort-prepare/packet/q5_nine_cohort_gate.py" --packet "$RUNNER_TEMP/r91-q5-nine-cohort-prepare/packet" --expected-control f47e08acfbae871c00e3ce8939a27b211d94850fdc3bc46719cde754fb4ec146 --output "$RUNNER_TEMP/r91-q5-nine-cohort-run" 2>&1 | tee "$RUNNER_TEMP/r91-q5-nine-cohort-gate.log"
+      - name: Record actual workflow outcomes without publishing acceptance
+        if: always()
+        env:
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          RUNTIME_OUTCOME: ${{ steps.runtime.outcome }}
+          NATIVE_OUTCOME: ${{ steps.native.outcome }}
+        run: |
+          python3 research/checkpoints/serotine91-q5-nine-reviewed-cohort-verification-20261224/save_job_outcomes.py --output "$RUNNER_TEMP/r91-q5-nine-cohort-job-outcomes.json"
+      - name: Export exact allowlisted original bytes for remote custody
+        if: always()
+        run: |
+          python3 research/checkpoints/serotine91-q5-nine-reviewed-cohort-verification-20261224/export_console_evidence.py --runner-temp "$RUNNER_TEMP"
+
+      - name: Preserve every original source object receipt and failure log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: serotine91-q5-nine-reviewed-cohort-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r91-q5-nine-cohort-prepare
+            ${{ runner.temp }}/r91-q5-nine-cohort-preflight
+            ${{ runner.temp }}/r91-q5-nine-cohort-runtime-receipt.json
+            ${{ runner.temp }}/r91-q5-nine-cohort-run
+            ${{ runner.temp }}/r91-q5-nine-cohort-prepare.log
+            ${{ runner.temp }}/r91-q5-nine-cohort-preflight.log
+            ${{ runner.temp }}/r91-q5-nine-cohort-runtime.log
+            ${{ runner.temp }}/r91-q5-nine-cohort-gate.log
+            ${{ runner.temp }}/r91-q5-nine-cohort-job-outcomes.json
+          if-no-files-found: warn
+          retention-days: 30

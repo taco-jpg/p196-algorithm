@@ -1,0 +1,9 @@
+# Q5 and Nine reviewed cohort: final inactive proposal
+
+The fixed topological order is Q5 incoming R1, Q5 center R1, then NineAdvance R1. Each new module has one complete literal endpoint audit and the same three native stages. The scope is three new modules, three endpoint types and nine new stages. Only Foundation and the genuinely accepted InletCore R1 are restored, giving closure five and zero old compilation or replay.
+
+The exact Inlet source and object are bound to Root's original run 51895828876. Every original source, object, full2 audit, stage record, raw stage log, complete input context, runtime receipt and Root acceptance artifact is pinned. The data-only validator passes on those genuine bytes. Prepared and run controls have equal JSON values; their distinct UTF-8 and ASCII-escaped byte identities are preserved separately. The original missing trace remains explicitly absent.
+
+All three new source packets and independent full1 reviews remain byte-identical to the draft. The whole native engine, runtime hydrator, source policy, per-target native-call block and fixed limits remain unchanged. Source and object restoration uses only immutable pinned Git blobs. The new workflow keeps explicit bash, read-only permissions, the established narrow runtime directory setup, exact console framing and complete original artifact preservation. It contains no acceptance publisher.
+
+The old null-receipt draft is preserved under history and by its immutable full-packet pin. The current input and deterministic prepared control bind the actual accepted object. A generated driver or preparer main has not been run by the author. This is an inactive proposal; Root independently reviews the controller and alone owns publication, activation and original collection. The interrupted U4 is outside this scope and is not restarted.
