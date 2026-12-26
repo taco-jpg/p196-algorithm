@@ -1,0 +1,88 @@
+import Std
+
+namespace W20ScalarT240.ClockZeroIncomingColumnImage
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+/-- Exact one-cell image for a fixed low inlet and fixed outward high carry.
+The source coefficient and the next inward carry remain one shared witness. -/
+def admissible (l h w : Nat) : Prop :=
+  w≤18 ∧ ((l=1 ∧ h=0) → w≠0) ∧ ((l=0 ∧ h=1) → w≠18)
+
+def admissibleB (l h w : Nat) : Bool :=
+  decide (w≤18 ∧ ((l=1 ∧ h=0) → w≠0) ∧ ((l=0 ∧ h=1) → w≠18))
+
+/-- A deterministic source coefficient for every admissible output. -/
+def sourceWitness (l h w : Nat) : Nat :=
+  if l=0 then 10*h+w/2 else if w=0 then 9 else 10*h+(w-1)/2
+
+/-- The matching inward carry for the same deterministic source coefficient. -/
+def inwardWitness (l w : Nat) : Nat :=
+  if l=0 then w%2 else if w=0 then 1 else (w-1)%2
+
+theorem image_necessary (l h w u eta : Nat)
+    (hl : l≤1) (hu : u≤18) (heta : eta≤1)
+    (hhigh : (u+eta)/10=h)
+    (hout : (u+l)%10+(u+eta)%10=w) :
+    admissible l h w := by
+  unfold admissible
+  omega
+
+/-- Constructive surjectivity onto the stated image. There is no finite
+enumeration, predecessor-list premise, or assertion of cap extendibility. -/
+theorem witnesses_correct (l h w : Nat) (hl : l≤1) (hh : h≤1)
+    (hw : admissible l h w) :
+    sourceWitness l h w≤18 ∧ inwardWitness l w≤1 ∧
+      (sourceWitness l h w+inwardWitness l w)/10=h ∧
+      (sourceWitness l h w+l)%10+
+        (sourceWitness l h w+inwardWitness l w)%10=w := by
+  have hbit : h=0 ∨ h=1 := by omega
+  have lbit : l=0 ∨ l=1 := by omega
+  rcases lbit with rfl | rfl
+  · simp only [sourceWitness,inwardWitness,↓reduceIte]
+    unfold admissible at hw
+    rcases hbit with rfl | rfl <;> omega
+  · by_cases hz : w=0
+    · subst w
+      have hone : h=1 := by
+        unfold admissible at hw
+        omega
+      subst h
+      decide +kernel
+    · simp only [sourceWitness,inwardWitness,hz,↓reduceIte]
+      unfold admissible at hw
+      rcases hbit with rfl | rfl <;> omega
+
+/-- The complete existential image, with both input ports explicitly binary. -/
+theorem bounded_image_iff (l h w : Nat) (hl : l≤1) (hh : h≤1) :
+    (∃ u eta : Nat, u≤18 ∧ eta≤1 ∧ (u+eta)/10=h ∧
+      (u+l)%10+(u+eta)%10=w) ↔ admissible l h w := by
+  constructor
+  · rintro ⟨u,eta,hu,heta,hhigh,hout⟩
+    exact image_necessary l h w u eta hl hu heta hhigh hout
+  · intro hw
+    exact ⟨sourceWitness l h w,inwardWitness l w,
+      witnesses_correct l h w hl hh hw⟩
+
+theorem admissibleB_eq_true_iff (l h w : Nat) :
+    admissibleB l h w=true ↔ admissible l h w := by
+  simp only [admissibleB,decide_eq_true_eq,admissible]
+
+/-- The two equal-port cases have nineteen output values. The unequal-port
+cases have eighteen, with the excluded endpoint determined by the ports. -/
+theorem admissible_port_cases (w : Nat) :
+    (admissible 0 0 w ↔ w≤18) ∧
+    (admissible 0 1 w ↔ w≤17) ∧
+    (admissible 1 0 w ↔ 1≤w ∧ w≤18) ∧
+    (admissible 1 1 w ↔ w≤18) := by
+  unfold admissible
+  omega
+
+#print axioms image_necessary
+#print axioms witnesses_correct
+#print axioms bounded_image_iff
+#print axioms admissibleB_eq_true_iff
+#print axioms admissible_port_cases
+end W20ScalarT240.ClockZeroIncomingColumnImage

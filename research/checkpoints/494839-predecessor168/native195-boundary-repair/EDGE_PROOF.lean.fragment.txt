@@ -1,0 +1,65 @@
+  let j := k-advance (t+1)
+  have indexData := interior_indices width k (advance (t+1))
+    (advance_bound (t+1)) hk2 hkw
+  have hk0 : 0<k := indexData.1
+  have hj0 : 0<j := indexData.2.1
+  have hjw : j<width := indexData.2.2.1
+  have hpred : k-1+1=k := indexData.2.2.2.1
+  have hkpred : k-1<width := indexData.2.2.2.2
+  obtain ⟨hclockQ,hclockR,hclockS,hclockT⟩ := odd_clock_schedule t hodd
+  obtain ⟨rLength,_,rBound,_⟩ := edge_row_data width (t+1) R S eRS
+  obtain ⟨tLength,uLength,tBound,uBound⟩ := edge_row_data width (t+3) T U eTU
+  have rIndex : k<R.length := by simpa only [rLength] using hkw
+  have tIndex : j<T.length := by simpa only [tLength] using hjw
+  have uIndex : k-1<U.length := by simpa only [uLength] using hkpred
+  have rStep := high_carry_step (t+1) R k rIndex
+  have tStep := high_carry_step (t+3) T j tIndex
+  have uStep : highCarry (t+4) U (k-1)=
+      (U.getD (k-1) 0+highCarry (t+4) U k)/10 := by
+    simpa only [hpred] using high_carry_step (t+4) U (k-1) uIndex
+  have qCell := edge_original_cell width t Q R eQR hclockQ k hkw
+  have qLow := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp qCell.1
+  have qHigh := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp qCell.2.1
+  have qSum := (N228OddCellJoin.sum_mem_iff _ _ _).mp qCell.2.2
+  have qBound : Q.getD k 0<19 := qLow.1
+  have qNext : highCarry t Q (k+1)<2 := qHigh.2.1
+  have qStep : highCarry t Q k=
+      (Q.getD k 0+highCarry t Q (k+1))/10 := qHigh.2.2.2
+  have rRaw : R.getD k 0=
+      (Q.getD k 0+lowCarry t Q k)%10+
+      (Q.getD k 0+highCarry t Q (k+1))%10 := by
+    simpa only [lowDigit,highDigit] using qSum.2.2
+  have sCell := edge_original_cell width (t+2) S T eST hclockS j hjw
+  have sHigh := (N228OddCellJoin.normalization_mem_iff _ _ _ _).mp sCell.2.1
+  have sSum := (N228OddCellJoin.sum_mem_iff _ _ _).mp sCell.2.2
+  have sNext : highCarry (t+2) S (j+1)<2 := sHigh.2.1
+  have sStep : highCarry (t+2) S j=
+      (S.getD j 0+highCarry (t+2) S (j+1))/10 := sHigh.2.2.2
+  have tRaw : T.getD j 0=
+      (S.getD j 0+lowCarry (t+2) S j)%10+
+      (S.getD j 0+highCarry (t+2) S (j+1))%10 := by
+    simpa only [lowDigit,highDigit] using sSum.2.2
+  have sRaw : S.getD j 0=
+      (R.getD k 0+lowCarry (t+1) R k)%10+
+      highDigit (t+1) R (k-1) :=
+    clock_one_output width (t+1) R S k eRS hclockR hk0 hkw
+  have uRaw : U.getD (k-1) 0=
+      (T.getD j 0+lowCarry (t+3) T j)%10+
+      highDigit (t+3) T (j-1) := by
+    have h := clock_one_output width (t+3) T U j eTU hclockT hj0 hjw
+    have halign : j-advance (t+3)=k-1 := aligned_final_column t k hodd
+    rw [halign] at h
+    exact h
+  have rNext : highCarry (t+1) R (k+1)<2 :=
+    high_lt_two (t+1) R (k+1) rBound
+  have tNext : highCarry (t+3) T (j+1)<2 :=
+    high_lt_two (t+3) T (j+1) tBound
+  have uNext : highCarry (t+4) U k<2 :=
+    high_lt_two (t+4) U k uBound
+  refine ⟨qBound,qNext,rNext,sNext,tNext,uNext,?_⟩
+  exact cellB_of_equations (boundaryAt t Q R S T U k)
+    (Q.getD k 0) (R.getD k 0) (S.getD j 0) (T.getD j 0) (U.getD (k-1) 0)
+    (highCarry t Q (k+1)) (highCarry (t+1) R (k+1))
+    (highCarry (t+2) S (j+1)) (highCarry (t+3) T (j+1))
+    (highCarry (t+4) U k)
+    rRaw sRaw tRaw uRaw qStep rStep sStep tStep uStep

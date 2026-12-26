@@ -1,0 +1,50 @@
+/-- Arithmetic side goals are checked without the physical row context. -/
+private theorem advance_bound (t : Nat) : advance t≤1 := by
+  unfold advance
+  split <;> decide
+
+private theorem interior_indices (width k a : Nat)
+    (ha : a≤1) (hk2 : 2≤k) (hkw : k<width) :
+    0<k ∧ 0<k-a ∧ k-a<width ∧ k-1+1=k ∧ k-1<width := by
+  omega
+
+private theorem odd_clock_schedule (t : Nat) (hodd : t%2=1) :
+    clock t=0 ∧ clock (t+1)=1 ∧ clock (t+2)=0 ∧ clock (t+3)=1 := by
+  have hQ : t%2≠0 := by omega
+  have hR : (t+1)%2=0 := by omega
+  have hS : (t+2)%2≠0 := by omega
+  have hT : (t+3)%2=0 := by omega
+  exact ⟨by simp only [clock,if_neg hQ],
+    by simp only [clock,if_pos hR],
+    by simp only [clock,if_neg hS],
+    by simp only [clock,if_pos hT]⟩
+
+/-- Extract only lengths and coefficient bounds before the cell equations. -/
+private theorem edge_row_data
+    (width t : Nat) (Q Z : List Nat) (he : edgeB width t Q Z=true) :
+    Q.length=width ∧ Z.length=width ∧
+      (∀ x∈Q,x≤18) ∧ (∀ x∈Z,x≤18) := by
+  have payload := he
+  simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload
+  rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,qLength⟩,zLength⟩,qAll⟩,zAll⟩,_⟩,_⟩,_⟩
+  refine ⟨qLength,zLength,?_,?_⟩
+  · simpa only [List.all_eq_true,decide_eq_true_eq] using qAll
+  · simpa only [List.all_eq_true,decide_eq_true_eq] using zAll
+
+/-- Assemble the Boolean cell from scalar equations in a small context. -/
+private theorem cellB_of_equations
+    (z : Boundary) (q r s t u Hn hn bn gn kn : Nat)
+    (rRaw : r=(q+z.qLow)%10+(q+Hn)%10)
+    (sRaw : s=(r+z.rLow)%10+z.rPreviousHighDigit)
+    (tRaw : t=(s+z.sLow)%10+(s+bn)%10)
+    (uRaw : u=(t+z.tLow)%10+z.tPreviousHighDigit)
+    (qStep : z.qHigh=(q+Hn)/10)
+    (rStep : z.rHigh=(r+hn)/10)
+    (sStep : z.sHigh=(s+bn)/10)
+    (tStep : z.tHigh=(t+gn)/10)
+    (uStep : z.uHigh=(u+kn)/10) :
+    cellB z q Hn hn bn gn kn=true := by
+  dsimp only [cellB]
+  rw [←rRaw,←sRaw,←tRaw,←uRaw]
+  simp [←qStep,←rStep,←sStep,←tStep,←uStep]
+
