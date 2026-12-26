@@ -213,7 +213,41 @@ function verifyZeroAddControlDelta(F, digestText) {
   C("current_to_final_only_contract_and_preparation_metadata",
     F.current_to_final.files.every(x=>x.filename===F.config.prefix+"/CONTROL_REVIEW_CONTRACT.json" ||
       x.filename===F.config.prefix+"/ZERO_ADD_PREPARATION.json" ||
-      x.filename===F.config.prefix+"/ZERO_ADD_AUDIT_PROVENANCE_CORRECTION.json"));
+      x.filename===F.config.prefix+"/ZERO_ADD_AUDIT_PROVENANCE_CORRECTION.json" ||
+      x.filename===F.config.prefix+"/ZERO_ADD_ALIGNED_READBACK.json"));
+  const supersededScope=JSON.parse(F.superseded_scope.content);
+  const correctionPaths=diff(supersededScope,scope).map(x=>x.path.join(".")).sort();
+  C("correction_exactly_two_audit_provenance_fields",
+    same(correctionPaths,["targets.0.audit_origin_commit","targets.0.audit_origin_path"]),correctionPaths);
+  C("corrected_descriptor_matches_independently_predicted_value",
+    contract.target_descriptor_sha256==="966198a925690e6daef87be7bce9b391c8eba0dfbccda0d5086f7ded6545e4c2");
+  C("corrected_controller_matches_independently_predicted_pin",
+    digestText(F.controller.content).sha256==="cac53b5014b878ba0fedacf445923cc2fc1e1675db44c5c580c2e95bbc64f3d4" &&
+    F.controller.sha==="488149bf3a1d0666f4e4e58b6407be0b11bc4b06");
+  C("corrected_scope_matches_independently_predicted_pin",
+    digestText(F.scope.content).sha256==="4d53fde297310881d6399491d5187da71a7ab0129a6ebc7b0ccf8157ac955045" &&
+    F.scope.sha==="40597bf4554d06a5318706e5a72ae92438a753c2");
+  C("corrected_core_descends_from_superseded_preparation",
+    F.core_git.sha===F.config.reviewed && F.core_git.parents.length===1 &&
+    F.core_git.parents[0].sha==="b60ade69f6b28b5a571b8bf1c79f99ff439090d0");
+  C("final_binding_is_direct_child_of_corrected_core",
+    F.final_git.sha===F.config.final && F.final_git.parents.length===1 &&
+    F.final_git.parents[0].sha===F.config.reviewed);
+  C("source_and_peer_blobs_match_actual_corrected_git_tree",
+    F.baseline_to_current.files.find(x=>x.filename===t.source_path)?.sha===F.source.sha &&
+    F.baseline_to_current.files.find(x=>x.filename===F.config.prefix+"/"+reviewPin.local_file)?.sha===F.local_peer.sha);
+  const correction=JSON.parse(F.correction.content);
+  C("author_correction_records_exact_obstruction_and_no_native_attempt",
+    correction.before.audit_origin_commit===supersededScope.targets[0].audit_origin_commit &&
+    correction.before.audit_origin_path===supersededScope.targets[0].audit_origin_path &&
+    correction.after.audit_origin_commit===t.audit_origin_commit &&
+    correction.after.audit_origin_path===t.audit_origin_path &&
+    correction.found_by==="/root/incoming_repair_gate" && correction.native_attempts_on_superseded_packet===0);
+  const rb=JSON.parse(F.aligned_readback.content);
+  C("five_actual_core_readbacks_bind_current_files",
+    rb.core_commit===F.config.reviewed && rb.core_tree===F.core_git.tree.sha &&
+    rb.readbacks.length===5 && rb.readbacks.every(x=>x.exact===true &&
+      [F.scope,F.controller,F.core_contract,F.delta,F.correction].some(f=>f.sha===x.sha && f.content.length===x.chars)));
   const failed=checks.filter(x=>!x.pass);
   return {
     schema:"p196-six39-zero-add-independent-executed-checks-v1",
