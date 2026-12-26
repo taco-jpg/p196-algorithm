@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const H=(new Function("return "+read("evidence_utils.js")))();
+const check=(new Function("return "+read("check_source.js")))();
+const inputs=JSON.parse(read("AUTHOR_INPUTS.json"));
+const result=check(inputs,H);
+const saved=JSON.parse(read("AUTHOR_REVIEW.json"));
+if(JSON.stringify(result)!==JSON.stringify(saved))throw new Error("Static reproduction differs from the saved result");
+if(result.checks_failed!==0)throw new Error("Author static checks failed");
+console.log(JSON.stringify({status:result.status,checks_passed:result.checks_passed,checks_failed:result.checks_failed,native_acceptance:false}));
