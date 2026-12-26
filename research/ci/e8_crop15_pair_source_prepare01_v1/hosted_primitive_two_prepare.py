@@ -9,8 +9,8 @@ import shutil, signal, stat, subprocess, sys, time, urllib.error, urllib.parse, 
 sys.dont_write_bytecode = True
 
 REPO = "taco-jpg/p196-algorithm"
-BRANCH = "research/e8-crop15-pair-source-prepare01"
-WORKFLOW = ".github/workflows/research-e8-crop15-pair-source-prepare01.yml"
+BRANCH = "research/e8-crop15-pair-source-prepare02"
+WORKFLOW = ".github/workflows/research-e8-crop15-pair-source-prepare02.yml"
 SCHEMA = "e8-crop15-pair-hosted-source-prepare-plan-v1"
 BASE = "d788998ed6ac44d7ec5c3549ab48990e47ec417d"
 BASE_TREE = "920207a90fd9c0209ec66ab9059bd149e27a532f"
@@ -144,7 +144,7 @@ STATIC_INPUTS = {
     "sha256": "2d1e73891a042e78db27a07e70bdae5f37ac2a0317a4fcc9ae4064d44ffd5118",
     "bytes": 6555
 }
-INPUT_CHECKPOINT = "research/checkpoints/e8-crop15-pair-source-prepare01-v1"
+INPUT_CHECKPOINT = "research/checkpoints/e8-crop15-pair-source-prepare01-v2"
 STAGING = {
     "input_checkpoint_prefix": "research/checkpoints/e8-crop15-pair-source-prepare01-v2",
     "static_inputs": {
@@ -2368,7 +2368,7 @@ def prepare(c):
                  for item in STAGING["evidence_copies"]]
     prepared += [(item["path"], regular(c["root"] / "accepted622/intake", item["filename"]))
                  for item in STAGING["actual_metadata"]]
-    need(len(prepared) == len({name for name, _ in prepared}) == 28, "Exact fresh data-write scope differs")
+    need(len(prepared) == len({name for name, _ in prepared}) == 33, "Exact fresh data-write scope differs")
     writes = []
     for item in SOURCE_CONTROL_BINDINGS:
         pinned(c["source_repo"], {key: item[key] for key in ("path", "sha256", "bytes")})

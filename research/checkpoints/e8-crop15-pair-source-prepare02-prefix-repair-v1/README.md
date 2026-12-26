@@ -1,0 +1,9 @@
+# CropClock source preparation 02 — exact prefix and data-count repair
+
+This uninvoked successor is based on executed failed head 6f74a1a6af086d6c901e087ee9a4ca5a3554d97a. It repairs the INPUT_CHECKPOINT constant to the already-preserved v2 bundle and changes the fixed constructed-data count from 28 to 33. The construction is one source, one proof plan, 28 evidence copies and three actual input metadata files. Seven unchanged control installations bring the exact staged total to 40.
+
+The fresh branch and workflow use preparation02 because the unchanged first_attempt predicate permits exactly one run per workflow and branch. The failed preparation01 run and its pre-execution review remain immutable history. Runtime and artifact output roots use preparation02; the actual source cohort, source-checkout name, v2 bundle paths, proof plan, STATIC_FILES, all five Lean endpoints, complete original100 dependency records and original622 input are unchanged.
+
+The packet contains four exact driver regions, nine workflow transformation groups and three outer-plan JSON leaf changes. All 41 other function bodies, including first_attempt, are byte-identical. Full forward and inverse bytes, four-way prefix alignment, 33-item data inventory, 40-item complete inventory and 118 sparse paths are recorded. Two deployed control aliases are intentionally replaced on the detached candidate; the old workflow and complete v1/v2 checkpoint subtrees remain untouched.
+
+The root terminal notice is preserved in full. Original run logs, response bodies, archives and object payloads are identity-only authorities; this lane acquired none. Root alone reviews and activates the fresh workflow. No helper, Lean compiler, checker, original acquisition, runtime or remote ref action was performed. All new execution and freeze fields remain null; P196 remains undecided.
