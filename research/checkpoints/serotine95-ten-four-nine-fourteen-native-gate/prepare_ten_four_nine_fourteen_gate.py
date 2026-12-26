@@ -749,7 +749,7 @@ class NativeGate:
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
             "modules":self.accepted,"endpoint_count":5,"explicit_imported_types":5,
-            "strict_compilations":2,"official_same_object_replays":2,"native_processes":6,
+            "strict_compilations":3,"official_same_object_replays":3,"native_processes":9,
             "old_source_object_files_unchanged":2,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,

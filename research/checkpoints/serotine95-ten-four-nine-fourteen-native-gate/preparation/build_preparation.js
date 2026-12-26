@@ -94,6 +94,8 @@ function buildTenFourNineFourteenPreparation(I,U,G){
  replace("controller","project_stage_count","project[\"new_native_stages\"]==6","project[\"new_native_stages\"]==9");
  replace("controller","target_index_whitelist","assert index in (0,1)","assert index in (0,1,2)");
  replace("controller","completed_stage_count","assert len(self.receipts)==6 and len(self.accepted)==2","assert len(self.receipts)==9 and len(self.accepted)==3");
+ replace("controller","accepted_stage_summary","\"strict_compilations\":2,\"official_same_object_replays\":2,\"native_processes\":6","\"strict_compilations\":3,\"official_same_object_replays\":3,\"native_processes\":9");
+ need("accepted_stage_summary_matches_fixed_scope",controller.includes("\"strict_compilations\":3,\"official_same_object_replays\":3,\"native_processes\":9"));
  replace("controller","collect_three_audits","for index in range(1,3):","for index in range(1,4):");
  const oldDescriptor=/TARGET_DESCRIPTOR_SHA="([0-9a-f]{64})"/.exec(controller)?.[0];
  replace("controller","target_descriptor",oldDescriptor,'TARGET_DESCRIPTOR_SHA="'+descriptor+'"');
