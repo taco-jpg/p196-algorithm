@@ -73,6 +73,7 @@ private theorem moving53_head (a b y z : Nat)
     by_cases hc : (10+(a+(b+(e+k)/10)/10)/10)%10=1
     · exact hc
     · simp [hc] at hs
+      simpa only [Nat.add_mod, Nat.mod_self, Nat.zero_add, Nat.mod_mod] using hs.1.1
   have first : (a+1)%10+(a+(b+(e+k)/10)/10)%10=2 := by
     by_cases hf : (a+1)%10+(a+(b+(e+k)/10)/10)%10=2
     · exact hf

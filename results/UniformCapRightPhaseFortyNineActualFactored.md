@@ -7,3 +7,9 @@ Exact generic49 proof relocation and consumer/API preservation reuse the indepen
 The helper has nine reversible identity/schema/selection-label edits from the reviewed paired52 helper; fourteen complete functions and its dispatcher remain unchanged. The workflow template has two identity/package substitution groups. PROJECT, registry key/id and six sorted module selectors agree. Future acceptance requires six fresh same-object official replays and all eight allowed-axiom inventories under unchanged canonical gates, pinned checker, genuine cache policy and one-CPU/8-GiB/1200-second bounds.
 
 The exact accepted carrier is0f1419a0a4eb3ee6c8d97a89bcfaf7262e6e6b60. Its complete retained tree binds all107 imported sources and excludes all18 prospective added paths. This packet changes prerequisite acceptance metadata only; no concrete candidate, native/helper invocation, cache mutation or ref action occurs. Checkout depth2 applies only to a later reviewed direct child of that accepted carrier.
+
+## Retry02: observed Pair814Carry normalization
+
+The original run51978469617 failed with native exit1 at Pair814Carry75:4. Its complete retained diagnostic, original streams and independent failure review are preserved. Exactly one85-byte `simpa only` normalization transports the existing first conjunct to the observed modular goal; all theorem statements, imports, options and five other selected sources are unchanged. Root35 and independent79+8 source reviews passed. All six targets remain unaccepted.
+
+This distinct input is a child of failed29344e9ea8e9ee0ebdcf1fd106de4b5b0307aeb4, still compared canonically against accepted0f1419a0a4eb3ee6c8d97a89bcfaf7262e6e6b60. Checkout depth3 retains that comparison ancestor. The unchanged helper, registry, six-target/eight-endpoint selection,107 accepted imports, resource bounds and official fresh-replay contract remain binding. Root owns any fresh expected-head branch activation; no identical rerun is requested.
