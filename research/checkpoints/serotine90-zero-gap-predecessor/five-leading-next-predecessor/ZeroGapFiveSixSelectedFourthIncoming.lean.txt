@@ -1,0 +1,119 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapFiveLeadingSelectedTripleIncoming
+
+/-! SOURCE_ONLY_NATIVE_PENDING. Exact fourth-cell transport in the two
+nonzero oldest-bit cases. The entire earlier triple result is retained. -/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapFiveSixSelectedFourthIncoming
+open DecimalDigits FoldedDecimal
+open P196.Actual196NongrowthAdjacency.ZeroGapFiveLeadingSelectedTripleIncoming
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+def FiveSixSelectedFourthProfile (u t : Nat → Nat) (U : Nat) : Prop :=
+  (t 2 = 13 ∧ t 3 = 11 ∧ [u 0,u 1,u 2,u 3] = [2,13,6,5] ∧
+    [carry u 0,carry u 1,carry u 2,carry u 3,carry u 4] = [0,0,1,0,0] ∧
+    [carry u U,carry u (U-1),carry u (U-2),carry u (U-3),carry u (U-4)] = [0,1,0,0,1]) ∨
+  (t 2 = 18 ∧ t 3 = 1 ∧ [u 0,u 1,u 2,u 3] = [2,13,8,10] ∧
+    [carry u 0,carry u 1,carry u 2,carry u 3,carry u 4] = [0,0,1,0,1] ∧
+    [carry u U,carry u (U-1),carry u (U-2),carry u (U-3),carry u (U-4)] = [0,1,0,1,1])
+
+private theorem same_nongrowing_cell_balance
+    (u : Nat → Nat) (U i : Nat) (hu : Admissible U u)
+    (hi : i < U) (hNG : carry u U = 0) :
+    carry u (i+1) = (u i + carry u i) / 10 ∧
+    carry u (U-i) = (u i + carry u (U-(i+1))) / 10 ∧
+    nextColumns u U i + 10 * (carry u (i+1) + carry u (U-i)) =
+      2 * u i + carry u i + carry u (U-(i+1)) := by
+  have hIndex : U-1-i = U-(i+1) := by omega
+  obtain ⟨hLow, hHigh⟩ :=
+    folded_carry_transition u U i hi hu.2.2.2.1
+  have hEmit := next_column_no_overflow u U i hi hu.2.2.2.1 hNG
+  rw [hIndex] at hHigh hEmit
+  exact ⟨hLow, hHigh, hEmit⟩
+
+theorem five_six_selected_fourth_nongrowing
+    (u t : Nat → Nat) (U T : Nat)
+    (hu : Admissible U u)
+    (hWidth : nextWidth u U = T)
+    (hEdge : ∀ i, i < T → nextColumns u U i = t i)
+    (hT : 4 ≤ T)
+    (hHead : t 0 = 5 ∧ t 1 = 6 ∧
+      ((t 2 = 13 ∧ t 3 = 11) ∨ (t 2 = 18 ∧ t 3 = 1))) :
+    (4 ≤ U ∧ U = T ∧ carry u U = 0 ∧
+      FiveLeadingSelectedTripleProfile u t U) ∧
+    FiveSixSelectedFourthProfile u t U := by
+  obtain ⟨h0,h1,hCases⟩ := hHead
+  have hTripleHead : t 0 = 5 ∧
+      ((t 1 = 2 ∧ t 2 = 3) ∨ (t 1 = 6 ∧ t 2 = 13) ∨
+       (t 1 = 6 ∧ t 2 = 18)) := by
+    refine ⟨h0, ?_⟩
+    rcases hCases with ⟨h2,h3⟩ | ⟨h2,h3⟩
+    · exact Or.inr (Or.inl ⟨h1,h2⟩)
+    · exact Or.inr (Or.inr ⟨h1,h2⟩)
+  have hOld := five_leading_selected_triples_nongrowing
+    u t U T hu hWidth hEdge hT hTripleHead
+  have hU := hOld.1
+  have hNG := hOld.2.2.1
+  have hTrip := hOld.2.2.2
+  unfold FiveLeadingSelectedTripleProfile at hTrip
+  have b3 := hu.2.2.1 3 (by omega)
+  have bL4 := carry_bounded u U hu.2.2.1 4 (by omega)
+  have bH4 := carry_bounded u U hu.2.2.1 (U-4) (Nat.sub_le U 4)
+  obtain ⟨hLow4,hHigh3,hEmit3⟩ :=
+    same_nongrowing_cell_balance u U 3 hu (by omega) hNG
+  refine ⟨hOld, ?_⟩
+  unfold FiveSixSelectedFourthProfile
+  rcases hCases with ⟨h2,h3⟩ | ⟨h2,h3⟩
+  · have hInitial : [u 0,u 1,u 2] = [2,13,6] ∧
+        [carry u 0,carry u 1,carry u 2,carry u 3] = [0,0,1,0] ∧
+        [carry u U,carry u (U-1),carry u (U-2),carry u (U-3)] = [0,1,0,0] := by
+      rcases hTrip with hA | hB | hC
+      · have hx := hA.1
+        omega
+      · exact hB.2.2
+      · have hx := hC.2.1
+        omega
+    obtain ⟨hCoefficients,hLowPorts,hHighPorts⟩ := hInitial
+    have hL3 : carry u 3 = 0 := by
+      simpa using congrArg (fun xs : List Nat => xs.getD 3 0) hLowPorts
+    have hH3 : carry u (U-3) = 0 := by
+      simpa using congrArg (fun xs : List Nat => xs.getD 3 0) hHighPorts
+    have hOut3 : nextColumns u U 3 = 11 := (hEdge 3 (by omega)).trans h3
+    rw [hL3] at hLow4 hEmit3
+    rw [hH3] at hHigh3 hEmit3
+    rw [hOut3] at hEmit3
+    have hCell3 : u 3 = 5 ∧ carry u 4 = 0 ∧ carry u (U-4) = 1 := by omega
+    obtain ⟨hu3,hL4,hH4⟩ := hCell3
+    apply Or.inl
+    refine ⟨h2,h3,?_,?_,?_⟩
+    · simpa [hu3] using congrArg (fun xs : List Nat => xs ++ [u 3]) hCoefficients
+    · simpa [hL4] using congrArg (fun xs : List Nat => xs ++ [carry u 4]) hLowPorts
+    · simpa [hH4] using congrArg (fun xs : List Nat => xs ++ [carry u (U-4)]) hHighPorts
+  · have hInitial : [u 0,u 1,u 2] = [2,13,8] ∧
+        [carry u 0,carry u 1,carry u 2,carry u 3] = [0,0,1,0] ∧
+        [carry u U,carry u (U-1),carry u (U-2),carry u (U-3)] = [0,1,0,1] := by
+      rcases hTrip with hA | hB | hC
+      · have hx := hA.1
+        omega
+      · have hx := hB.2.1
+        omega
+      · exact hC.2.2
+    obtain ⟨hCoefficients,hLowPorts,hHighPorts⟩ := hInitial
+    have hL3 : carry u 3 = 0 := by
+      simpa using congrArg (fun xs : List Nat => xs.getD 3 0) hLowPorts
+    have hH3 : carry u (U-3) = 1 := by
+      simpa using congrArg (fun xs : List Nat => xs.getD 3 0) hHighPorts
+    have hOut3 : nextColumns u U 3 = 1 := (hEdge 3 (by omega)).trans h3
+    rw [hL3] at hLow4 hEmit3
+    rw [hH3] at hHigh3 hEmit3
+    rw [hOut3] at hEmit3
+    have hCell3 : u 3 = 10 ∧ carry u 4 = 1 ∧ carry u (U-4) = 1 := by omega
+    obtain ⟨hu3,hL4,hH4⟩ := hCell3
+    apply Or.inr
+    refine ⟨h2,h3,?_,?_,?_⟩
+    · simpa [hu3] using congrArg (fun xs : List Nat => xs ++ [u 3]) hCoefficients
+    · simpa [hL4] using congrArg (fun xs : List Nat => xs ++ [carry u 4]) hLowPorts
+    · simpa [hH4] using congrArg (fun xs : List Nat => xs ++ [carry u (U-4)]) hHighPorts
+
+#print axioms five_six_selected_fourth_nongrowing
+end P196.Actual196NongrowthAdjacency.ZeroGapFiveSixSelectedFourthIncoming
