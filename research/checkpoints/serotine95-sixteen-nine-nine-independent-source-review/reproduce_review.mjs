@@ -1,0 +1,14 @@
+import {readFileSync} from "node:fs";
+const read=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const G=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=new Function("D",read("hash_text.js")+"\nreturn hashText;")(G);
+const P=new Function(read("declarations.js")+"\nreturn declarations;")();
+const manifest=JSON.parse(read("REVIEW_INPUT_MANIFEST.json"));
+const text=manifest.parts.map(p=>{const s=read(p.filename),h=H(s);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("Input part pin differs");return JSON.parse(s).text;}).join("");
+if(JSON.stringify(H(text))!==JSON.stringify(manifest.assembled_json_pin))throw Error("Assembled input pin differs");
+const i=JSON.parse(text),r=JSON.parse(read("COMBINED_REVIEW.json"));
+const checks=new Function(read("verify_source_review.js")+"\nreturn reviewSource;")()(i,H,P);
+if(JSON.stringify(checks)!==JSON.stringify(JSON.parse(read("CHECK_RESULTS.json"))))throw Error("Source review reproduction differs");
+const contract=new Function(read("verify_report_contract.js")+"\nreturn reviewReportContract;")()(r,i,checks,H);
+if(JSON.stringify(contract)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("Report contract reproduction differs");
+console.log(JSON.stringify({source_checks:checks.checks_passed,contract_checks:contract.checks_passed,failures:checks.checks_failed+contract.checks_failed,native_actions:0,scalar_census_executions:0}));
