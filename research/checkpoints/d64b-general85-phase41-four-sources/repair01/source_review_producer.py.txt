@@ -1,0 +1,66 @@
+from pathlib import Path
+import hashlib,json,re
+P=Path('/tmp/d64b-root-phase41-repair01/source_preparation.json')
+O=Path('/tmp/d64b-dedup-phase41-repair01-review')
+def pin(b):
+ if isinstance(b,str):b=b.encode()
+ return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
+checks=[]
+def ck(label,ok,**e):
+ checks.append({'label':label,'pass':bool(ok),**e})
+ if not ok:raise AssertionError(label)
+packet_raw=P.read_bytes();j=json.loads(packet_raw)
+ck('exact packet',pin(packet_raw)=={'git_blob':'26d5e80dca07725b3c2ec5b7f9cc9184e82608ab','sha256':'0be96eb440defe2a20ab47bee42ab071e742ab523c63b7eab6aff3673c0eebe1','bytes':27270})
+old=Path(j['failed_source_physical']).read_text();new=Path(j['physical_source_path']).read_text()
+actual=Path('/tmp/d64b-general85-phase41-four-sources/completed_canonical/exact_artifact/source/lean/P196/N228ClosingPrefix85/Phase41FourSources.lean').read_text()
+diag=Path('/tmp/d64b-general85-phase41-four-sources/completed_canonical/lean_failure_diagnostics.txt').read_text()
+ck('old exact source identity',pin(old)==j['failed_source'])
+ck('new exact source identity',pin(new)==j['repaired_source'])
+ck('failed actual artifact source exact',actual==old)
+ck('both packed raw bodies exact',old==j['original_text'] and new==j['source_text'])
+ck('exact owned diagnostic',pin(diag)==j['diagnostics'])
+ck('root diagnostic copy exact',Path(j['diagnostics_physical']).read_text()==diag)
+ck('exact two edit groups',len(j['edits'])==2 and [x['count'] for x in j['edits']]==[1,3])
+s=old
+for i,e in enumerate(j['edits']):
+ ck('forward occurrence '+str(i),s.count(e['old'])==e['count'])
+ prior=s;s=s.replace(e['old'],e['new'])
+ ck('local inverse '+str(i),s.replace(e['new'],e['old'])==prior)
+ck('complete forward source exact',s==new)
+for e in reversed(j['edits']):s=s.replace(e['new'],e['old'])
+ck('complete inverse source exact',s==old)
+def declarations(s):
+ matches=list(re.finditer(r'(?m)^(?:private )?theorem ([A-Za-z0-9_]+)',s));out={}
+ for i,m in enumerate(matches):
+  body_end=matches[i+1].start() if i+1<len(matches) else s.index('\n#print axioms',m.start())
+  type_end=s.index(' := by',m.end())
+  out[m.group(1)]={'type':s[m.start():type_end],'body':s[m.start():body_end]}
+ return out
+a,b=declarations(old),declarations(new)
+ck('exact eight declaration names',list(a)==list(b) and len(a)==8)
+for name in a:ck('unchanged complete type '+name,a[name]['type']==b[name]['type'],type_pin=pin(b[name]['type']))
+private=[n for n in a if n.startswith('four41_')]
+ck('six existing private helpers',len(private)==6)
+for name in private:ck('unchanged complete helper proof '+name,a[name]['body']==b[name]['body'])
+wrapper='theorem first228_phase50_prefix69_phase41_four_sources'
+ck('entire final adapter and audits exact',old[old.index(wrapper):]==new[new.index(wrapper):])
+ck('entire helper and statement prefix exact',old[:old.index('  rcases hbc with')]==new[:new.index('  rcases hbc with')])
+ck('all six ambiguous substitutions removed',old.count('  · subst b\n    subst c\n    obtain')==3 and new.count('    subst c')==0 and new.count('subst b')==0)
+ck('explicit branch equality elimination',new.count('rcases hbc with ⟨rfl,rfl,hIcarry⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩')==1)
+ck('all three h2 evidence uses retained',new.count('simpa using h2')==3 and old.count('simpa using h2')==3)
+ck('all h1 evidence uses retained',new.count("hd hecarry hr1 h1'")==3 and old.count("hd hecarry hr1 h1'")==3)
+ck('imports identical',re.findall(r'(?m)^import .+$',old)==re.findall(r'(?m)^import .+$',new)==['import P196.N228ClosingPrefix85.Phase40RemainingSources'])
+ck('two audits unchanged',re.findall(r'(?m)^#print axioms .+$',old)==re.findall(r'(?m)^#print axioms .+$',new) and new.count('#print axioms ')==2)
+ck('options unchanged',re.findall(r'(?m)^set_option .+$',old)==re.findall(r'(?m)^set_option .+$',new))
+ck('no new axiom placeholder or unsafe evaluation',not re.search(r'\b(sorry|admit|axiom|unsafe|native_decide|eval)\b',new))
+for line in [141,144,149,152,156,159,164,168,171,176]:
+ ck('exact failed source site '+str(line),'Phase41FourSources.lean:'+str(line)+':' in diag)
+ck('actual mismatched h1 and missing h2 are recorded',"h1'" in diag and "unknown identifier 'h2'" in diag)
+ck('failed source was not accepted','sorryAx' in diag and 'error: build failed' in diag)
+ck('fixed scope preserved',j['counts']=={'closure':117,'baseline':116,'new_source_modules':1,'endpoint_audits':2,'original_finals':1})
+ck('same failed parent and accepted base',j['original_failed_candidate']=='6eeb147a98852b0a7e34e3da89325b3f8c01eef2' and j['accepted_base']=='c8f20c8bfb30d1d08f741c3a3665b66622c11a0e')
+result={'schema':'p196-independent-phase41-repair01-source-comparison-v1','status':'PASS','reviewer':'/root/dedup_and_closure','packet':pin(packet_raw),'old_source':pin(old),'new_source':pin(new),'diagnostic':pin(diag),'producer':pin(Path(__file__).read_bytes()),'checks':checks,'checks_passed':len(checks),'compiler_runs':0,'model_imports':0,'queries':0,'owner_bytes_changed':False,'source_only_canonical_required':True}
+body=(json.dumps(result,indent=2,ensure_ascii=False)+'\n').encode()
+target=O/'comparison.json'
+with target.open('xb') as f:f.write(body)
+print(json.dumps({'status':'PASS','checks_passed':len(checks),'comparison':pin(body),'producer':result['producer']}))

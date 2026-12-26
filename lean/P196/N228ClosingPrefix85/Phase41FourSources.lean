@@ -134,10 +134,8 @@ theorem phase41_remaining42_four_sources (Y I : List Nat) (b c : Nat)
     simpa using h1
   have hnested : exitCarry (d::e::K).reverse 0=1 := by
     simpa only [high_cons] using hr1
-  rcases hbc with ⟨hb1,hc9,hIcarry⟩|⟨hb1,hc18⟩|⟨hb10,hc18⟩
-  · subst b
-    subst c
-    obtain ⟨hd10,he0⟩ := four41_high1_scalar
+  rcases hbc with ⟨rfl,rfl,hIcarry⟩|⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · obtain ⟨hd10,he0⟩ := four41_high1_scalar
       d ((e+exitCarry K.reverse 0)/10) hd hecarry hr1 h1'
     subst d
     have h2' : (e+1)%10+(e+exitCarry K.reverse 0)%10=9 := by
@@ -150,9 +148,7 @@ theorem phase41_remaining42_four_sources (Y I : List Nat) (b c : Nat)
     · subst e
       exact ⟨10,9,K,bK,rfl,hnested,h41,
         Or.inr (Or.inl ⟨rfl,rfl,rfl,rfl,hIcarry,hK0⟩)⟩
-  · subst b
-    subst c
-    obtain ⟨hd10,he0⟩ := four41_high1_scalar
+  · obtain ⟨hd10,he0⟩ := four41_high1_scalar
       d ((e+exitCarry K.reverse 0)/10) hd hecarry hr1 h1'
     subst d
     have h2' : (e+1)%10+(e+exitCarry K.reverse 0)%10=18 := by
@@ -162,9 +158,7 @@ theorem phase41_remaining42_four_sources (Y I : List Nat) (b c : Nat)
     subst e
     exact ⟨10,8,K,bK,rfl,hnested,h41,
       Or.inr (Or.inr (Or.inl ⟨rfl,rfl,rfl,rfl,hK1⟩))⟩
-  · subst b
-    subst c
-    obtain ⟨hd14,he1⟩ := four41_high10_scalar
+  · obtain ⟨hd14,he1⟩ := four41_high10_scalar
       d ((e+exitCarry K.reverse 0)/10) hd hecarry hr1 h1'
     subst d
     have h2' : (e+1)%10+(e+exitCarry K.reverse 0)%10=18 := by
