@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22SixthDepthRigidity
+#print axioms UniformSixRelaxationProbe.Query22SixthDepthRigidity.sixth_depth_rigidity
