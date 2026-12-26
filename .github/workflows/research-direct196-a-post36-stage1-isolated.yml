@@ -1,4 +1,4 @@
-name: Direct196 Resume21 exact Python prerequisites only
+name: Direct196 Resume21 exact native-parent prerequisites only
 on:
   push:
     branches: [ci/direct196-resume21-3181d4d9-5c8c105226cc]
@@ -20,8 +20,45 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: fee678c3545dda1e520a1c6c08b2ee82c9eb324a
           fetch-depth: 1
           persist-credentials: false
+      - name: Authenticate the exact native source parent checked by these fixtures
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os,re,subprocess
+          root=Path.cwd()
+          query=lambda args:subprocess.check_output(["git"]+args,cwd=root,text=True,timeout=30).strip()
+          checked="fee678c3545dda1e520a1c6c08b2ee82c9eb324a"
+          tree="057897fafc5cdc9f878e398853af9177be67c32a"
+          assert query(["rev-parse","HEAD"])==checked
+          assert query(["rev-parse","HEAD^{tree}"])==tree
+          assert query(["status","--porcelain","--untracked-files=no"])==""
+          assert query(["remote","get-url","origin"]).removesuffix(".git")=="https://github.com/taco-jpg/p196-algorithm"
+          driver=os.environ["GITHUB_SHA"]
+          assert re.fullmatch(r"[0-9a-f]{40}",driver) and driver!=checked
+          assert os.environ["GITHUB_REPOSITORY"]=="taco-jpg/p196-algorithm"
+          assert os.environ["GITHUB_REF_NAME"]=="ci/direct196-resume21-3181d4d9-5c8c105226cc"
+          assert os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          digest=lambda path:hashlib.sha256((root/path).read_bytes()).hexdigest()
+          workflow=".github/workflows/research-direct196-a-post36-stage1-isolated.yml"
+          manifest="calculation/direct196_odd_overflow_5c8c/verification/post36_stage1_resume21/manifest.json"
+          assert digest(workflow)=="e7aca69a1ffe58f94f9b4f41a54cb239f354bd0407449019e22d6236dc4b156c"
+          assert digest(manifest)=="9bdd27729da3c189beb27b3255d6fdda652ecd179543db5bd9ef49a9fe75bb57"
+          record={"schema":"p196.post36.resume21-checked-source.v1","status":"EXACT_NATIVE_SOURCE_PARENT_BOUND",
+           "driver_commit":driver,"checked_source_commit":checked,"checked_source_tree":tree,
+           "branch":os.environ["GITHUB_REF_NAME"],"repository":os.environ["GITHUB_REPOSITORY"],
+           "run_id":os.environ["GITHUB_RUN_ID"],"run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
+           "checked_workflow_path":workflow,"checked_workflow_sha256":digest(workflow),
+           "checked_manifest_path":manifest,"checked_manifest_sha256":digest(manifest),
+           "native_workflow_executed":False}
+          (Path(os.environ["RUNNER_TEMP"])/"post36-stage1-resume21-checked-source.json").write_text(json.dumps(record,indent=2)+"\n")
+          print(json.dumps(record,sort_keys=True))
+          PY
       - name: Bind exact reviewed controls and run original and new prerequisite fixtures
         timeout-minutes: 2
         shell: bash
@@ -96,7 +133,7 @@ jobs:
           set -euo pipefail
           python3 -B - <<'PY'
           from pathlib import Path
-          import hashlib,json,os,re
+          import hashlib,json,os,re,subprocess
           root=Path.cwd()
           out=Path(os.environ["RUNNER_TEMP"])/"post36-stage1-resume21-prerequisites"
           log=out/"fixtures.log"
@@ -123,9 +160,26 @@ jobs:
           assert not (root/"lean/lakefile.lean").exists()
           assert not (root/"lean/.lake/kernel-replay-ok.json").exists()
           assert not (root/"lean/.lake/build/lib/lean/P196").exists()
-          record={"schema":"p196.post36.resume21-prerequisites-only.v1",
+          checked_path=Path(os.environ["RUNNER_TEMP"])/"post36-stage1-resume21-checked-source.json"
+          checked_bytes=checked_path.read_bytes()
+          checked=json.loads(checked_bytes)
+          assert checked["schema"]=="p196.post36.resume21-checked-source.v1"
+          assert checked["status"]=="EXACT_NATIVE_SOURCE_PARENT_BOUND"
+          assert checked["driver_commit"]==os.environ["GITHUB_SHA"]
+          assert checked["branch"]==os.environ["GITHUB_REF_NAME"] and checked["repository"]==os.environ["GITHUB_REPOSITORY"]
+          assert checked["run_id"]==os.environ["GITHUB_RUN_ID"] and checked["run_attempt"]==os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          assert checked["native_workflow_executed"] is False
+          assert checked["checked_source_commit"]=="fee678c3545dda1e520a1c6c08b2ee82c9eb324a"
+          assert checked["checked_source_tree"]=="057897fafc5cdc9f878e398853af9177be67c32a"
+          assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True,timeout=30).strip()==checked["checked_source_commit"]
+          assert subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],cwd=root,text=True,timeout=30).strip()==""
+          assert hashlib.sha256((root/checked["checked_workflow_path"]).read_bytes()).hexdigest()==checked["checked_workflow_sha256"]=="e7aca69a1ffe58f94f9b4f41a54cb239f354bd0407449019e22d6236dc4b156c"
+          assert hashlib.sha256((root/checked["checked_manifest_path"]).read_bytes()).hexdigest()==checked["checked_manifest_sha256"]=="9bdd27729da3c189beb27b3255d6fdda652ecd179543db5bd9ef49a9fe75bb57"
+          record={"schema":"p196.post36.resume21-prerequisites-only.v2",
            "status":"EXACT_PYTHON_PREREQUISITES_AND_RULES_PASSED",
-           "source_commit":os.environ["GITHUB_SHA"],"branch":os.environ["GITHUB_REF_NAME"],
+           "driver_commit":os.environ["GITHUB_SHA"],"checked_source_commit":checked["checked_source_commit"],
+           "checked_source_tree":checked["checked_source_tree"],"checked_source_receipt_sha256":hashlib.sha256(checked_bytes).hexdigest(),
+           "checked_native_workflow_sha256":checked["checked_workflow_sha256"],"branch":os.environ["GITHUB_REF_NAME"],
            "repository":os.environ["GITHUB_REPOSITORY"],"run_id":os.environ["GITHUB_RUN_ID"],
            "run_attempt":os.environ["GITHUB_RUN_ATTEMPT"],
            "policy_sha256":hashlib.sha256(policy_bytes).hexdigest(),
@@ -146,6 +200,7 @@ jobs:
           name: direct196-post36-stage1-resume21-prerequisites-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/post36-stage1-resume21-prerequisites/
+            ${{ runner.temp }}/post36-stage1-resume21-checked-source.json
             ${{ runner.temp }}/post36-stage1-rules.json
             ${{ runner.temp }}/post36-stage1-rules.log
           include-hidden-files: true
