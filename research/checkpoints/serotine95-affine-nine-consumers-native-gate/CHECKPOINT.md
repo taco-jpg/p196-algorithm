@@ -1,9 +1,9 @@
-# Minimal THREE retry after measured redundant tactics
+# Inactive six incoming-profile verification preparation
 
-The fixed order remains TenFourFive, NineFourteenZero, then the direct nonzero-growing consumer: three modules, three complete public endpoints, nine native stages. Only TenFourFive's exact paired source/audit origin and genuine source-review binding change. Its repair removes four redundant `decide` lines; the full public interface and audit are unchanged. The other two complete source/audit/review triples are unchanged.
+The fixed order is NineFourteenNineEighteen, FourSeventeenEight, OneFourSeven, EighteenFiveFour, FourSeventeenFourNine, then TwoEightFourteen. The packet contains six unchanged paired sources, seven complete public endpoints and eighteen planned native stages. All six sources import only Foundation.
 
-The saved original run 52015548580 failed only the first strict compile. It accepted no module; the other two targets were unattempted. All 39 previously accepted modules remain excluded. The actual inactive evidence base is `02c98ee1433b3b14993dd53c6ea7f1fab827209b`.
+The measured preceding THREE run 52021921927 passed its saved 327-check parser with all three targets accepted. Its immutable result at 269f6335d8bfa84601764aaad04db2c762bb20d9 is preserved. All 42 accepted modules are excluded from this target list. No original result was reparsed and no accepted proof was executed by this preparation.
 
-The controller differs from executed core `280f4a527161fb41d599ad8e437e87901a23a3e4` only in the descriptor checksum. The workflow, all 35 regions, all 32 whole callables, both nested closures and all six existing import restorations / 111 members are exact. This preparation runs no compiler, replay, parser, binary reader, original request, production intake or ref operation.
+The controller is the complete reviewed 99fe baseline with exactly nineteen bounded selection/count/pin substitutions. The workflow has three display-label substitutions. All original restoration algorithms, old six bindings and 111 original Git grafts remain exact. Twenty-seven of thirty-two whole callables and both nested closures are unchanged; only five callable cardinality checks change.
 
-The packet is UNFROZEN. Root and Incoming must publish genuine current control reviews; both finals and all selected source reports must be reachable from eventual activation. The repair review final is an explicit planned additional parent; the existing provider/report ancestry is authenticated through the actual retired native head.
+The current source/API reports are complete and copied exactly. Current Root and separate genuine control approval remain pending, with activation fields null. Source-review ancestry is documented by actual Git parent records. Root alone owns activation, original acquisition, native execution and intake. P196 remains UNDECIDED.
