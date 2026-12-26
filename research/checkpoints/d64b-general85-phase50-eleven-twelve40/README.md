@@ -12,3 +12,10 @@ All32 earlier proof bodies, the seven coefficient12 additions and the one local 
 - [Source preparation](source_review/source40_preparation.json)
 
 The pinned verifier, toolchain, limits, existing replay ledger and all35 inherited workflows remain unchanged. Only the new isolated workflow selects this literal branch. Canonical and artifact acceptance remain pending. P196 remains unresolved.
+
+## Resource repair01
+
+The original selected-module build ended with an out-of-memory panic without a theorem or line location. One private scalar proof now splits the existing bounded Nat cases before simplification; all 40 theorem types and 39 other proofs are unchanged. Forty-one literal-string check markers delimit the existing declarations. The resource effect is unmeasured. Limits, verifier, toolchain, prior replay ledger and the fourteen audits remain unchanged. The sole parent is the failed original40 candidate; the accepted base remains fixed and checkout depth is three. Canonical compilation and artifact acceptance remain required. Source52 is outside this candidate.
+
+- [Independent source review](repair01/independent_source_review.json)
+- [Original failed outcome](history/failed_original40/outcome.json)

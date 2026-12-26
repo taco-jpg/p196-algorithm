@@ -9,6 +9,8 @@ set_option Elab.async false
 set_option maxHeartbeats 8000000
 set_option maxRecDepth 100000
 
+#check "D64B_SOURCE40_BEFORE_001_eleven_twelve_prefix_three"
+
 private theorem eleven_twelve_prefix_three
     (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c x y z : Nat) (A B : List Nat) (ht : f.targetLeft=[])
@@ -19,6 +21,8 @@ private theorem eleven_twelve_prefix_three
   change frameWindow f ([a,b,c]++A)=f.targetLeft++(x::y::z::B)++f.targetRight at hw
   rw [hw] at hp
   simpa [ht] using hp.symm
+
+#check "D64B_SOURCE40_BEFORE_002_eleven_twelve_predecessor_tail"
 
 private theorem eleven_twelve_predecessor_tail
     (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
@@ -31,6 +35,8 @@ private theorem eleven_twelve_predecessor_tail
     simp only [List.length_cons,List.length_nil] at hn
     omega
   | cons c C => exact ⟨c,C,rfl⟩
+
+#check "D64B_SOURCE40_BEFORE_003_eleven_twelve_phase48_third_lower"
 
 private theorem eleven_twelve_phase48_third_lower
     (a b v w : Nat) (A B : List Nat)
@@ -56,6 +62,8 @@ private theorem eleven_twelve_phase48_third_lower
       simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
       omega
 
+#check "D64B_SOURCE40_BEFORE_004_eleven_twelve_phase49_third"
+
 private theorem eleven_twelve_phase49_third
     (w c : Nat) (B C : List Nat)
     (h49 : Accept closing49 (5::6::w::B) (11::12::c::C))
@@ -72,6 +80,8 @@ private theorem eleven_twelve_phase49_third
   rw [Nat.mod_eq_of_lt hw,Nat.mod_eq_of_lt hsmall] at he
   omega
 
+#check "D64B_SOURCE40_BEFORE_005_eleven_twelve_phase50_third"
+
 private theorem eleven_twelve_phase50_third
     (c g : Nat) (C D : List Nat)
     (h50 : Accept closing50 (11::12::c::C) (3::5::g::D)) :
@@ -87,6 +97,8 @@ private theorem eleven_twelve_phase50_third
   rcases hq with hq|hq
   all_goals simpa [prefixFrame,closing50,digits,exitCarry,hq,Nat.add_assoc] using hd
 
+#check "D64B_SOURCE40_BEFORE_006_eleven_twelve_phase51_third"
+
 private theorem eleven_twelve_phase51_third
     (g u : Nat) (D E : List Nat)
     (h51 : Accept closing51 (3::5::g::D) (6::10::u::E))
@@ -97,6 +109,8 @@ private theorem eleven_twelve_phase51_third
   have hp := eleven_twelve_prefix_three closing51 3 5 g 6 10 u D E rfl h51
   have hd := congrArg (List.drop 2) hp
   simpa [prefixFrame,closing51,digits,exitCarry,hq] using hd
+
+#check "D64B_SOURCE40_BEFORE_007_eleven_twelve_phase52_third"
 
 private theorem eleven_twelve_phase52_third
     (u z : Nat) (E F : List Nat)
@@ -112,6 +126,8 @@ private theorem eleven_twelve_phase52_third
   have hd := congrArg (List.drop 2) hp
   rcases hq with hq|hq
   all_goals simpa [prefixFrame,closing52,digits,exitCarry,hq] using hd
+
+#check "D64B_SOURCE40_BEFORE_008_eleven_twelve_third_scalar"
 
 private theorem eleven_twelve_third_scalar
     (c g u z k l m : Nat)
@@ -130,27 +146,29 @@ private theorem eleven_twelve_third_scalar
     (c=12 ∧ g=6 ∧ u=12 ∧ z=4 ∧ l=0) ∨
     (c=13 ∧ g=7 ∧ u=15 ∧ z=7 ∧ l=1) ∨
     (c=14 ∧ g=8 ∧ u=16 ∧ z=8 ∧ l=0) := by
-  have hgl : g+l<10 := by omega
-  have hg : g<10 := by omega
-  rw [Nat.mod_eq_of_lt hg,Nat.mod_eq_of_lt hgl] at h51
-  have hcl : (c+1)/10=0 ∨ (c+1)/10=1 := by omega
-  have hcr : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
-  have hul : (u+1)/10=0 ∨ (u+1)/10=1 := by omega
-  have hur : (u+m)/10=0 ∨ (u+m)/10=1 := by omega
-  have hdc := Nat.mod_add_div (c+1) 10
-  have hdu := Nat.mod_add_div (u+1) 10
-  rcases hcl with hcl|hcl <;> rcases hcr with hcr|hcr <;>
-    rcases hul with hul|hul <;> rcases hur with hur|hur
-  all_goals
-    rw [hcl] at hdc
-    rw [hcr] at h50
-    rw [hul] at hdu
-    rw [hur] at h52
-    omega
+  have hc_cases : c=4 ∨ c=5 ∨ c=6 ∨ c=7 ∨ c=8 ∨ c=9 ∨ c=10 ∨
+      c=11 ∨ c=12 ∨ c=13 ∨ c=14 ∨ c=15 ∨ c=16 ∨ c=17 ∨ c=18 := by omega
+  have hk_cases : k=0 ∨ k=1 := by omega
+  have hl_cases : l=0 ∨ l=1 := by omega
+  have hm_cases : m=0 ∨ m=1 := by omega
+  rcases hc_cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  all_goals rcases hk_cases with rfl|rfl
+  all_goals simp at h50
+  all_goals subst g
+  all_goals rcases hl_cases with rfl|rfl
+  all_goals simp at hG h51
+  all_goals subst u
+  all_goals rcases hm_cases with rfl|rfl
+  all_goals simp at h52
+  all_goals subst z
+  all_goals simp_all
+
+
+#check "D64B_SOURCE40_BEFORE_009_phases48_to52_prefix1112_third_cases"
 
 /-- Five complete actual edges restrict the third phase50 coefficient
 and retain its correlated phase51/52/53 coefficients and suffix carries.
-No finite enumeration or assumption on the final tail length is used. -/
+Only the bounded scalar arithmetic is split into cases; the final tail length stays arbitrary. -/
 theorem phases48_to52_prefix1112_third_cases
     (a b v w c g u z : Nat) (A B C D E F : List Nat)
     (hab : (a=3 ∧ b=12) ∨ (a=12 ∧ (b=3 ∨ b=12)))
@@ -194,6 +212,8 @@ theorem phases48_to52_prefix1112_third_cases
     (eleven_twelve_phase50_third c g C D h50)
     (eleven_twelve_phase51_third g u D E h51 hD)
     (eleven_twelve_phase52_third u z E F h52) hz⟩
+
+#check "D64B_SOURCE40_BEFORE_010_first228_phase59_prefix911_prefix1112_third_cases"
 
 /-- On the original phase59 prefix9,11 route, a phase50 prefix11,12
 has one of seven third coefficients4,5,9,11,12,13,14. The complete
@@ -320,6 +340,8 @@ scalar third-coefficient list. The shifted-nine induction is an exact
 name-only copy of the accepted Phase38ZeroTail helper. -/
 open N152CarrySeparation.NeutralEvenBarrier
 
+#check "D64B_SOURCE40_BEFORE_011_eleven_twelve_shifted_nine_tail"
+
 private theorem eleven_twelve_shifted_nine_tail (A T : List Nat) (L z : Nat)
     (hlen : T.length=A.length)
     (hA : exitCarry A.reverse 1=0)
@@ -352,6 +374,8 @@ private theorem eleven_twelve_shifted_nine_tail (A T : List Nat) (L z : Nat)
         rw [hm] at hfirst
         omega
 
+#check "D64B_SOURCE40_BEFORE_012_eleven_twelve_closing48_exact"
+
 private theorem eleven_twelve_closing48_exact (Q Z : List Nat) :
     Accept closing48 Q Z ↔ bounded Q ∧
       window Q 1 1 [exitCarry Q 1] [1+exitCarry Q.reverse 1] []=Z++[5] := by
@@ -365,6 +389,8 @@ private theorem eleven_twelve_closing48_exact (Q Z : List Nat) :
     all_goals rcases hh with h|h
     all_goals simp [Accept,frameWindow,closing48,b,l,h]
   · simp [Accept,b]
+
+#check "D64B_SOURCE40_BEFORE_013_eleven_twelve_phase48_third_two_data"
 
 private theorem eleven_twelve_phase48_third_two_data
     (a b v : Nat) (A B : List Nat)
@@ -392,6 +418,8 @@ private theorem eleven_twelve_phase48_third_two_data
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
 
+#check "D64B_SOURCE40_BEFORE_014_phase48_prefix562_tail_nonzero"
+
 /-- At the exact third output2, the complete phase48 tail is a shifted9.
 Its actual reverse carry cannot vanish at any finite tail length. -/
 theorem phase48_prefix562_tail_nonzero
@@ -414,6 +442,8 @@ theorem phase48_prefix562_tail_nonzero
     all_goals simpa [window_cons,high_cons,hA,exitCarry] using hdrop
   exact eleven_twelve_shifted_nine_tail A B (exitCarry A 1) 5 hlen hA htail
 
+#check "D64B_SOURCE40_BEFORE_015_phases48_49_no_prefix11124"
+
 /-- The actual phase49 third output4 would force the preceding tail carry0,
 contradicting the complete shifted-nine phase48 tail. -/
 theorem phases48_49_no_prefix11124
@@ -433,6 +463,8 @@ theorem phases48_49_no_prefix11124
   have hkeep : w=2 ∧ exitCarry B0.reverse 0=0 := by omega
   obtain ⟨rfl,hzero⟩ := hkeep
   exact phase48_prefix562_tail_nonzero a b v A0 B0 hab h48 hzero
+
+#check "D64B_SOURCE40_BEFORE_016_first228_phase50_no_prefix11124"
 
 /-- Every original Fin3 lap excludes phase50 prefix11,12,4.
 The phase59 route is not assumed by this stronger finite-tail exclusion. -/
@@ -457,6 +489,8 @@ theorem first228_phase50_no_prefix11124
 original phase59 route. All compared fourth cells belong to the same
 five consecutive physical edges. -/
 
+#check "D64B_SOURCE40_BEFORE_017_eleven_twelve_prefix_four"
+
 private theorem eleven_twelve_prefix_four
     (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c d x y z w : Nat) (A B : List Nat) (ht : f.targetLeft=[])
@@ -467,6 +501,8 @@ private theorem eleven_twelve_prefix_four
   change frameWindow f ([a,b,c,d]++A)=f.targetLeft++(x::y::z::w::B)++f.targetRight at hw
   rw [hw] at hp
   simpa [ht] using hp.symm
+
+#check "D64B_SOURCE40_BEFORE_018_eleven_twelve_three_cell_predecessor_tail"
 
 private theorem eleven_twelve_three_cell_predecessor_tail
     (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
@@ -479,6 +515,8 @@ private theorem eleven_twelve_three_cell_predecessor_tail
     simp only [List.length_cons,List.length_nil] at hn
     omega
   | cons d D => exact ⟨d,D,rfl⟩
+
+#check "D64B_SOURCE40_BEFORE_019_eleven_twelve_phase48_third_four_data"
 
 private theorem eleven_twelve_phase48_third_four_data
     (a b v : Nat) (A B : List Nat)
@@ -510,6 +548,8 @@ private theorem eleven_twelve_phase48_third_four_data
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
 
+#check "D64B_SOURCE40_BEFORE_020_eleven_twelve_phase48_fourth_small"
+
 private theorem eleven_twelve_phase48_fourth_small
     (a b v a4 b4 : Nat) (A B : List Nat)
     (hab : (a=3 ∧ b=12) ∨ (a=12 ∧ (b=3 ∨ b=12)))
@@ -536,6 +576,8 @@ private theorem eleven_twelve_phase48_fourth_small
     all_goals rcases hv with rfl|rfl <;> rcases hq with hq|hq
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_021_phases48_to52_no_prefix11129"
 
 /-- The third-coefficient9 branch is incompatible with its actual five
 edges. Fourth-cell comparisons force phase49 and50 fourth cells9,
@@ -636,6 +678,8 @@ theorem phases48_to52_no_prefix11129
     simpa only [high_cons] using hF
   omega
 
+#check "D64B_SOURCE40_BEFORE_022_first228_phase59_prefix911_no_phase50_prefix11129"
+
 /-- The original phase59 prefix9,11 route excludes phase50 prefix11,12,9
 on each of its three independent laps, with no tail-length premise. -/
 theorem first228_phase59_prefix911_no_phase50_prefix11129
@@ -671,6 +715,8 @@ theorem first228_phase59_prefix911_no_phase50_prefix11129
 /-! The coefficient11 branch is removed by three complete actual edges;
 the prior22 declarations and their audits remain unchanged. -/
 
+#check "D64B_SOURCE40_BEFORE_023_eleven_twelve_phase48_third_five_data"
+
 private theorem eleven_twelve_phase48_third_five_data
     (a b v : Nat) (A B : List Nat)
     (hab : (a=3 ∧ b=12) ∨ (a=12 ∧ (b=3 ∨ b=12)))
@@ -701,6 +747,8 @@ private theorem eleven_twelve_phase48_third_five_data
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
 
+#check "D64B_SOURCE40_BEFORE_024_eleven_twelve_phase48_fourth_twelve"
+
 private theorem eleven_twelve_phase48_fourth_twelve
     (a b v a4 b4 : Nat) (A B : List Nat)
     (hab : (a=3 ∧ b=12) ∨ (a=12 ∧ (b=3 ∨ b=12)))
@@ -727,6 +775,8 @@ private theorem eleven_twelve_phase48_fourth_twelve
     all_goals rcases hv with rfl|rfl <;> rcases hq with hq|hq
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_025_phases48_to50_no_prefix111211"
 
 /-- The third-coefficient11 branch cannot satisfy the three complete
 phase48/49/50 edges. The first fourth output is at most12, the next is9
@@ -796,6 +846,8 @@ theorem phases48_to50_no_prefix111211
     simpa only [high_cons] using hD
   omega
 
+#check "D64B_SOURCE40_BEFORE_026_first228_phase59_prefix911_no_phase50_prefix111211"
+
 /-- Every original lap on the phase59 prefix9,11 route excludes the
 phase50 prefix11,12,11, with its physical suffix carries retained. -/
 theorem first228_phase59_prefix911_no_phase50_prefix111211
@@ -827,6 +879,8 @@ theorem first228_phase59_prefix911_no_phase50_prefix111211
 
 /-! Third coefficient13 is excluded by an arbitrary-length shifted-zero
 tail obstruction and the same five complete physical edges. -/
+
+#check "D64B_SOURCE40_BEFORE_027_eleven_twelve_shifted_zero_tail"
 
 private theorem eleven_twelve_shifted_zero_tail (A T : List Nat) (L z : Nat)
     (hlen : T.length=A.length) (bA : bounded A) (bT : bounded T)
@@ -871,6 +925,8 @@ private theorem eleven_twelve_shifted_zero_tail (A T : List Nat) (L z : Nat)
         simpa [hAone] using hrest
       exact ih T hlen' bA' bT' hAone hw' ht.2
 
+#check "D64B_SOURCE40_BEFORE_028_eleven_twelve_phase48_third_six_data"
+
 private theorem eleven_twelve_phase48_third_six_data
     (a b v : Nat) (A B : List Nat)
     (hab : (a=3 ∧ b=12) ∨ (a=12 ∧ (b=3 ∨ b=12)))
@@ -900,6 +956,8 @@ private theorem eleven_twelve_phase48_third_six_data
     all_goals rw [hr] at hdec0
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_029_eleven_twelve_phase48_six_fourth_data"
 
 private theorem eleven_twelve_phase48_six_fourth_data
     (a b v a4 b4 : Nat) (A B : List Nat)
@@ -931,6 +989,8 @@ private theorem eleven_twelve_phase48_six_fourth_data
     all_goals rw [hr] at hdec
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_030_eleven_twelve_thirteen_fourth_scalar"
 
 private theorem eleven_twelve_thirteen_fourth_scalar
     (b c d e f k l m n p : Nat)
@@ -966,6 +1026,8 @@ private theorem eleven_twelve_thirteen_fourth_scalar
   all_goals rw [qc] at h50
   all_goals rw [qe] at h52
   all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_031_phases48_to52_no_prefix111213"
 
 /-- Third13 would force the phase48 fourth input9 followed by a
 shifted-zero tail whose actual target carry is1, contradicting induction. -/
@@ -1068,6 +1130,8 @@ theorem phases48_to52_no_prefix111213
   exact eleven_twelve_shifted_zero_tail A0 B0 (exitCarry A0 0) 5
     hlen bA0 bB0 hA0one htail hB0one
 
+#check "D64B_SOURCE40_BEFORE_032_first228_phase59_prefix911_no_phase50_prefix111213"
+
 /-- The original phase59 prefix9,11 route excludes phase50 prefix11,12,13
 on each independent lap and for every finite tail. -/
 theorem first228_phase59_prefix911_no_phase50_prefix111213
@@ -1100,6 +1164,8 @@ theorem first228_phase59_prefix911_no_phase50_prefix111213
 /-! Third coefficient12 is excluded using seven complete actual edges.
 The phase53 alignment and both phase55 suffix carries are kept explicit. -/
 
+#check "D64B_SOURCE40_BEFORE_033_eleven_twelve_prefix_five"
+
 private theorem eleven_twelve_prefix_five
     (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c d e x y z w t : Nat) (A B : List Nat) (ht : f.targetLeft=[])
@@ -1112,6 +1178,8 @@ private theorem eleven_twelve_prefix_five
   rw [hw] at hp
   simpa [ht] using hp.symm
 
+#check "D64B_SOURCE40_BEFORE_034_eleven_twelve_four_cell_predecessor_tail"
+
 private theorem eleven_twelve_four_cell_predecessor_tail
     (f : N152CarrySeparation.TerminalPrefixProduct.LiteralBridge.Frame)
     (a b c d x y z w t : Nat) (A B : List Nat) (hg : Geometry f)
@@ -1123,6 +1191,8 @@ private theorem eleven_twelve_four_cell_predecessor_tail
     simp only [List.length_cons,List.length_nil] at hn
     omega
   | cons e E => exact ⟨e,E,rfl⟩
+
+#check "D64B_SOURCE40_BEFORE_035_eleven_twelve_phase48_six_fourth_lower"
 
 private theorem eleven_twelve_phase48_six_fourth_lower
     (a b v a4 b4 : Nat) (A B : List Nat)
@@ -1148,6 +1218,8 @@ private theorem eleven_twelve_phase48_six_fourth_lower
     all_goals rcases hv with rfl|rfl <;> rcases hq with hq|hq
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_036_eleven_twelve_phase48_six_fourth_five_data"
 
 private theorem eleven_twelve_phase48_six_fourth_five_data
     (a b v a4 : Nat) (A B : List Nat)
@@ -1184,6 +1256,8 @@ private theorem eleven_twelve_phase48_six_fourth_five_data
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
 
+#check "D64B_SOURCE40_BEFORE_037_eleven_twelve_phase48_six_fifth_twelve"
+
 private theorem eleven_twelve_phase48_six_fifth_twelve
     (a b v a4 a5 b5 : Nat) (A B : List Nat)
     (hab : (a=3 ∧ b=12) ∨ (a=12 ∧ (b=3 ∨ b=12)))
@@ -1214,6 +1288,8 @@ private theorem eleven_twelve_phase48_six_fifth_twelve
       rcases hq with hq|hq
     all_goals simp [prefixFrame,closing48,digits,exitCarry,hq] at hd
     all_goals omega
+
+#check "D64B_SOURCE40_BEFORE_038_phases48_to54_no_prefix111212"
 
 /-- The coefficient12 branch contradicts its actual seven-edge route.
 The complete phase53 alignment includes its terminal10, and the next
@@ -1451,6 +1527,8 @@ theorem phases48_to54_no_prefix111212
       simpa only [high_cons] using hDnext
     omega
 
+#check "D64B_SOURCE40_BEFORE_039_first228_phase59_prefix911_no_phase50_prefix111212"
+
 /-- The phase59 prefix9,11 route excludes phase50 prefix11,12,12 on
 every original Fin3 lap. All seven edges use the same Q and physical tails. -/
 theorem first228_phase59_prefix911_no_phase50_prefix111212
@@ -1517,6 +1595,8 @@ theorem first228_phase59_prefix911_no_phase50_prefix111212
 #print axioms phases48_to54_no_prefix111212
 #print axioms first228_phase59_prefix911_no_phase50_prefix111212
 
+#check "D64B_SOURCE40_BEFORE_040_phases48_to52_prefix111214_local_witness"
+
 /-- A concrete compatible five-edge chain with phase50 third14.
 It prevents treating only phases48--52 and the displayed tail carries
 as a universal obstruction. It is not an original First228 witness. -/
@@ -1535,5 +1615,7 @@ theorem phases48_to52_prefix111214_local_witness :
     closing51,closing52,f5,window,digits,exitCarry,List.zipWith]
 
 #print axioms phases48_to52_prefix111214_local_witness
+
+#check "D64B_SOURCE40_ALL_40_DECLARATIONS_COMPLETE"
 
 end N228ClosingPrefix85
