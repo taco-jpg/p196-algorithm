@@ -25,7 +25,7 @@ import zlib
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REPOSITORY_ID = 1417407400
-PARENT = "1bd2086f8dbf1fc401a1500c3e4fd3afd4071b38"
+PARENT = "f8029a64be69721408e143ad2a09719b9de734ab"
 CURRENT_EXECUTOR, CURRENT_FENCE = "301", 18
 BRANCH = RUN_ID = ATTEMPT = JOB_ID = CONTROLLER = SOURCE_CANDIDATE = None
 NATIVE_BRANCH = ARTIFACT_ID = ARTIFACT_NAME = ZIP_BYTES = ZIP_SHA256 = ARTIFACT_CREATED = None
@@ -166,7 +166,7 @@ def bind_input(request):
     NATIVE_BRANCH = value["head_branch"]
     ARTIFACT_ID, ARTIFACT_NAME = artifact["id"], artifact["name"]
     ZIP_BYTES, ZIP_SHA256, ARTIFACT_CREATED = artifact["bytes"], artifact["sha256"], artifact["created_at"]
-    BRANCH = "maintenance/subject-migration-evidence-custody-" + str(RUN_ID) + "-" + str(ARTIFACT_ID) + "-control-repair1"
+    BRANCH = "maintenance/subject-migration-evidence-custody-" + str(RUN_ID) + "-" + str(ARTIFACT_ID) + "-control-repair2"
     ZIP_ENDPOINT = API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID) + "/zip"
     METADATA_ENDPOINTS = (
         API_ROOT + "/actions/runs/" + str(RUN_ID) + "/attempts/" + str(ATTEMPT),
