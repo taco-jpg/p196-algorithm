@@ -1,0 +1,256 @@
+def validate_original_authority(packet, pins, helper, restore):
+    """Restore the admitted original TwelfthZero; only its three remaining consumers are new."""
+    prior = packet / "prior/alias48_actual"
+    prior_pins = read_json(prior / "gate_pins.json")
+    prior_review = read_json(prior / "INDEPENDENT_CONTROL_REVIEW.json")
+    need(digest(prior / "gate_pins.json") ==
+              "614758ba37b8fe3f4bbcbcea0674bcc1b0fbbd8d19c6b4ed866fd7dcc7b4dc1b"
+         and prior_pins["schema"] == "p196-r64-eight18-alias-repair-native-v1"
+         and prior_pins["enabled"] is True
+         and prior_pins["new_scope"] == {"accepted_inputs": 48, "new_modules": 4,
+              "new_endpoints": 4, "native_stages": 12}
+         and prior_pins["runtime"] == pins["runtime"] and prior_pins["limits"] == LIMITS
+         and digest(prior / "run_gate.py") ==
+              "ec704caa329fcf636f3faac606630286302a15dc50bcf75d00356028557702b4",
+         "Exact actual alias48 baseline differs")
+    need(digest(prior / "INDEPENDENT_CONTROL_REVIEW.json") ==
+              "c0fe854c90d18dacc0ee2bee98abbe6c50b106f5fc64cc89e5ef18c539dd881f"
+         and prior_review["schema"] == 1
+         and prior_review["status"] == "PASS_EIGHT18_ALIAS_REPAIR48_SOURCE_CONTROL_REVIEW_INACTIVE"
+         and prior_review["candidate"]["commit"] == "be7dd4fd86473e649c066b7de38236df559dbdfa"
+         and prior_review["approved_scope"] == prior_pins["new_scope"]
+         and prior_review["approved_limits"] == LIMITS
+         and prior_review["approved_code_sha256"] == {n: prior_pins["files"][n] for n in CODE}
+         and prior_review["approved_immutable_input_sha256"] ==
+              {n: h for n, h in prior_pins["files"].items() if n != "INDEPENDENT_CONTROL_REVIEW.json"}
+         and prior_review["approved_workflow_sha256"] == prior_pins["files"]["WORKFLOW.yml"]
+         and prior_review["approved_input_handoff_sha256"] == prior_pins["files"]["ACCEPTED48_HANDOFF.json"]
+         and prior_review["approved_operative_closure"] == prior_pins["closure"]
+         and prior_pins["control_review"] == {"file": "INDEPENDENT_CONTROL_REVIEW.json",
+              "sha256": digest(prior / "INDEPENDENT_CONTROL_REVIEW.json")},
+         "Genuine complete alias48 controls approval differs")
+    preservation = read_json(packet / "ACTUAL_ALIAS48_BASELINE_PRESERVATION.json")
+    expected = {**prior_pins["files"], "gate_pins.json": digest(prior / "gate_pins.json")}
+    need(preservation["baseline_commit"] == "2ba372005161b11fd639de27e7e833b940f2a10a"
+         and preservation["baseline_packet_tree"] == "1453e5a78aca5fce28650c8980709f407e6ecac0"
+         and preservation["baseline_file_count"] == len(expected) == len(preservation["files"]) == 3013
+         and {r["original_path"] for r in preservation["files"]} == set(expected)
+         and len({r["current_path"] for r in preservation["files"]}) == 3013,
+         "Complete actual alias48 preservation differs")
+    for item in preservation["files"]:
+        need(item["current_path"] in (item["original_path"], "prior/alias48_actual/" + item["original_path"]),
+             "Unexpected historical alias48 path substitution")
+        path = packet / relative(item["current_path"])
+        raw = path.read_bytes()
+        need(item["mode"] == "100644" and regular(path) and len(raw) == item["bytes"]
+             and digest(path) == item["sha256"] == expected[item["original_path"]] ==
+                  pins["files"][item["current_path"]]
+             and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() ==
+                  item["git_blob_sha1"], "Historical alias48 body differs: " + item["original_path"])
+    old_handoff, old_manifest, old_modules, old_graph = (
+        validate_original48_authority(packet, prior_pins, helper, restore))
+    acceptance_path = packet / "accepted_twelfth/ROOT_NATIVE_ACCEPTANCE.json"
+    acceptance = read_json(acceptance_path)
+    component = read_json(packet / "TWELFTH_ACCEPTED_COMPONENT.json")
+    adapter = read_json(packet / "TWELFTH_PROVIDER_ADAPTER.json")
+    resolution = read_json(packet / "TWELFTH_DEPENDENCY_ADMISSION_RESOLUTION.json")
+    original_root = packet / "alias_attempt/selected_originals/r64-eight18-alias-repair-native"
+    run_path = original_root / "evidence/run.json"
+    run = read_json(run_path)
+    name, endpoint = TWELFTH_MODULE, TWELFTH_ENDPOINT
+    axioms = ["propext", "Classical.choice", "Quot.sound"]
+    need(regular(acceptance_path) and acceptance_path.stat().st_size == 34213
+         and digest(acceptance_path) == "d352817a8d206e389167a5fa3df0d587625970b2239956d3ec7feceeaf2fd20e"
+         and acceptance["schema"] == 1 and acceptance["status"] == "GENUINE_ROOT_ORIGINAL_NATIVE_ADMISSION"
+         and acceptance["P196"] == "UNDECIDED" and acceptance["root_owner"] == 64
+         and acceptance["accepted_modules"] == acceptance["accepted_endpoints"] == 1
+         and acceptance["accepted_inputs_before"] == 48 and acceptance["branch_closure_count_after"] == 49
+         and acceptance["global_union_count_claimed"] is False
+         and acceptance["admitted_scope"] == {"accepted_inputs": 48, "new_modules": 1,
+              "new_endpoints": 1, "native_stages": 3}
+         and acceptance["source_control_authorities"]["genuine_source_review"] ==
+              "9664b94219ee40203ccd9a9ac2c4fb4388b9f8d2"
+         and acceptance["source_control_authorities"]["genuine_control_review"] ==
+              "cfeb8af0ca01acd1af7d9f40a5e491de9acce547"
+         and acceptance["source_control_authorities"]["control_sha256"] ==
+              digest(prior / "INDEPENDENT_CONTROL_REVIEW.json")
+         and acceptance["root_data_review"]["checks"] == 9352
+         and acceptance["root_data_review"]["native_execution_by_verifier"] == 0,
+         "Exact Root TwelfthZero original admission differs")
+    original, custody = acceptance["original_run"], acceptance["original_selected_custody"]
+    need(original["run"] == 52022083425 and original["job"] == 160848540719
+         and original["attempt"] == 1 and original["head"] == "2ba372005161b11fd639de27e7e833b940f2a10a"
+         and original["scope"] == prior_pins["new_scope"] and original["status"] == "failure"
+         and original["native_processes_started"] == original["native_launch_attempts"] == 4
+         and original["log_attempts"] == original["artifact_attempts"] == 1
+         and original["artifact_closed"] is True and original["artifact_id"] == 17940823419
+         and original["old_source_compilations"] == original["old_replays"] ==
+              original["version_probes"] == original["canonical_key_updates"] == 0
+         and original["canonical_activation"] is False
+         and custody["commit"] == "35b11e69eb1705e7766b41d86c74a6b3e46dbe0c"
+         and custody["packet_tree"] == "74b06b648cea93f45e5d2814fc8236a9560f5bf4"
+         and custody["selected_members"] == 19 and custody["full_carriers_in_this_Git_commit"] is False
+         and acceptance["failed_next"]["module"] == EXACT_TARGETS[0][0]
+         and acceptance["failed_next"]["compile_returncode"] == 1
+         and acceptance["failed_next"]["later_modules_unattempted"] == 2
+         and acceptance["original_compiler_binary_sha256"] is None
+         and acceptance["original_full_std_inventory"] is None,
+         "Actual failed aggregate, closed original slots or historical unknowns differ")
+    need(regular(run_path) and run_path.stat().st_size == acceptance["native_receipt"]["bytes"]
+         and digest(run_path) == acceptance["native_receipt"]["sha256"] ==
+              "53df61c8920a0b9518fe829fccab73375b49c70eb2152df9c9d05fcca2f86bb1"
+         and run["status"] == "failed" and run["source_commit"] == original["head"]
+         and run["pins_sha256"] == digest(prior / "gate_pins.json")
+         and run["scope"] == prior_pins["new_scope"]
+         and run["native_processes_started"] == run["native_launch_attempts"] == 4
+         and run["runtime"] == acceptance["runtime"] == pins["runtime"]
+         and len(run["targets"]) == 1 and len(run["stages"]) == 4
+         and run["old_source_compilations"] == run["old_replays"] == run["version_probes"] ==
+              run["canonical_key_updates"] == 0 and run["canonical_activation"] is False
+         and run["accepted_import_snapshot"] ==
+              {helper.module_path(n, ".olean").as_posix(): r["object"]["sha256"] for n, r in old_modules.items()},
+         "Exact original four-stage receipt or accepted48 snapshot differs")
+    need(len(acceptance["targets"]) == 1, "Ambiguous TwelfthZero admission")
+    admitted, actual = acceptance["targets"][0], run["targets"][0]
+    need(admitted["module"] == name and admitted["endpoints"] == [endpoint]
+         and all(admitted[k] == v for k, v in prior_pins["targets"][0].items())
+         and actual["module"] == name and actual["status"] == "passed"
+         and actual["source_sha256"] == admitted["source"]["sha256"]
+         and actual["audit_sha256"] == admitted["audit"]["sha256"]
+         and actual["object_sha256"] == admitted["object"]["sha256"] ==
+              "857b9cbe98b16eeeafc1438aa53f7283cb9c97436c318345b57b264caf92ad06"
+         and actual["trace_sha256"] is admitted["trace_sha256"] is None
+         and actual["canonical_replay_key"] is admitted["canonical_replay_key"] is None
+         and actual["endpoint_axioms"] == admitted["endpoint_axioms"] == {endpoint: axioms}
+         and admitted["stages"] == run["stages"][:3]
+         and acceptance["failed_next_original_stage"] == run["stages"][3]
+         and run["latest_postcheck"] == run["stages"][3]["postcheck"]
+         and [(s["module"], s["stage"]) for s in run["stages"]] ==
+              [(name, s) for s in ("compile", "official_replay", "imported_audit")] +
+              [(EXACT_TARGETS[0][0], "compile")],
+         "Original same-object prefix versus failed/unattempted successors differs")
+    for index, stage in enumerate(run["stages"]):
+        pc = stage["postcheck"]
+        log = original_root / "evidence" / stage["log"]
+        need(regular(log) and digest(log) == stage["log_sha256"]
+             and pc["status"] == "passed" and pc["accepted_import_count"] == pc["actual_link_count"] == 48
+             and pc["failures"] == pc["mode_failures"] == []
+             and pc["restored_objects"] == {"status": "passed", "count": 48}
+             and pc["new_object_hashes"] == {helper.module_path(name, ".olean").as_posix(): admitted["object"]["sha256"]}
+             and pc["runtime"]["status"] == "passed" and pc["runtime"]["actual_entries"] == 5151
+             and pc["runtime"]["declared_records"] == 5145 and pc["runtime"]["manifest_sha256"] == RUNTIME_SHA
+             and pc["runtime"]["expected_records_sha256"] == pc["runtime"]["actual_records_sha256"] == RUNTIME_RECORD_SHA
+             and pc["runtime"]["missing"] == pc["runtime"]["extra"] == pc["runtime"]["changed"] == [],
+             "Original accepted48/object/runtime preservation differs")
+        if index < 3:
+            command = acceptance["exact_native_commands"][index]
+            need(stage["status"] == "passed" and stage["returncode"] == 0
+                 and {k: stage[k] for k in command} == command,
+                 "Original successful native command differs")
+            if index < 2:
+                need(log.read_bytes() == b"", "Original TwelfthZero compile/replay output differs")
+            else:
+                need(helper.parse_axioms(log.read_text(), admitted) == {endpoint: axioms}
+                     and "sorryAx" not in log.read_text(), "Original TwelfthZero imported audit differs")
+        else:
+            need(stage["status"] == "failed" and stage["returncode"] == 1
+                 and stage["log_sha256"] == "97b016d3031779bc3937cc9041ef35c59810850be152e1808603bc3242afb260",
+                 "Original failed Thirteenth diagnostic differs")
+    row, raw_row = component["row"], component["raw_source_record"]
+    need(component["schema"] == 1 and component["status"] == "GENUINE_ACCEPTED_TWELFTH_ORIGINAL_REUSE_ONLY"
+         and component["root_acceptance"] == acceptance
+         and component["root_acceptance_commit"] == "2ce58e951367a85a4e502c1ff9096873ae1da20c"
+         and raw_row["module"] == name and raw_row["imports"] == admitted["source_imports"]
+         and raw_row["source"] == admitted["source"] and raw_row["object"] == admitted["object"]
+         and raw_row["original_target_record"] == admitted
+         and raw_row["original_acceptance"] == component["authority"]
+         and component["authority"]["commit"] == component["root_acceptance_commit"]
+         and component["authority"]["sha256"] == digest(acceptance_path)
+         and component["authority"]["original"] == original
+         and component["authority"]["qualifications"] == acceptance["qualifications"]
+         and raw_row["trace_sha256"] is None and raw_row["canonical_replay_key"] is None
+         and row == {**raw_row,
+              "source": {**raw_row["source"], "git_blob": raw_row["source"]["git_blob_sha1"],
+                         "original_mode": raw_row["source"]["original_permission_mode"]},
+              "object": {**raw_row["object"], "git_blob": raw_row["object"]["git_blob_sha1"],
+                         "original_mode": raw_row["object"]["original_permission_mode"]}}
+         and adapter["original_record"] == raw_row and adapter["operative_record"] == row
+         and adapter["all_original_fields_preserved"] is True and adapter["resolver_unchanged"] is True,
+         "Exact TwelfthZero provider/mode adapter differs")
+    for role, spec in ((r, admitted[r]) for r in ("source", "audit", "object")):
+        file = component["product_files"][role]
+        path = packet / relative(file)
+        raw = path.read_bytes()
+        need(regular(path) and len(raw) == spec["bytes"] and digest(path) == spec["sha256"]
+             and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == spec["git_blob_sha1"]
+             and spec["kind"] == "repository_file" and spec["repository"] == "taco-jpg/p196-algorithm"
+             and spec["commit"] == custody["commit"] and spec["mode"] == "100644"
+             and spec["original_zip_mode"] == 33188 and spec["original_permission_mode"] == 420,
+             "Exact original TwelfthZero source/audit/object identity or dual mode differs")
+    source = (packet / component["product_files"]["source"]).read_text()
+    audit = (packet / component["product_files"]["audit"]).read_text()
+    marker = "theorem " + endpoint.rsplit(".", 1)[1]
+    need(source.count(marker) == 1 and audit.count("\nexample\n") == 1
+         and source.split(marker, 1)[1].split(" := by", 1)[0] == admitted["complete_source_type"]
+         and audit.split("\nexample", 1)[1].split(" :=", 1)[0] == admitted["complete_literal_audit_type"]
+         and helper.imports(source) == row["imports"] and helper.imports(audit) == [name]
+         and admitted["original_binders"] == 17 and admitted["original_premises"] == 14
+         and admitted["conclusion_implications"] == 5 and admitted["additional_public_premises"] == 0,
+         "Accepted TwelfthZero full original17/14/five literal contract differs")
+    manifest = read_json(packet / "accepted_imports.json")
+    changed = {"purpose", "accepted_roots", "imports", "authority", "twelfth_extension_authority"}
+    need(manifest["schema"] == old_manifest["schema"] and manifest["enabled"] is True
+         and manifest["imports"] == old_manifest["imports"] + [row]
+         and manifest["providers"] == old_manifest["providers"] and manifest["accepted_roots"] == [name]
+         and manifest["pending_roots"] == manifest["pending_producers"] == manifest["context_conflicts"] == []
+         and {k: v for k, v in manifest.items() if k not in changed} ==
+              {k: v for k, v in old_manifest.items() if k not in changed}
+         and manifest["authority"] == {**old_manifest["authority"],
+              "historical48_authority_unchanged": True, "current_extension": "twelfth_extension_authority"}
+         and manifest["twelfth_extension_authority"] == component["authority"],
+         "Exact49 manifest or unchanged48 records/providers differ")
+    modules = restore.validate_graph(manifest)
+    graph = {n: r["imports"] for n, r in modules.items()}
+    target_graph = {t["module"]: t["source_imports"] for t in pins["targets"]}
+    full_graph = {**graph, **target_graph}
+    closure = read_json(packet / "EXACT_SOURCE_CLOSURE.json")
+    need(len(old_modules) == 48 and len(modules) == 49 and graph == {**old_graph, name: row["imports"]}
+         and name not in target_graph and len(target_graph) == 3
+         and closure["accepted_graph"] == graph and closure["target_graph"] == target_graph
+         and closure["graph"] == full_graph and closure["accepted_inputs"] == 49
+         and closure["pending_inputs"] == 0 and closure["new_modules"] == closure["endpoints"] == 3
+         and closure["native_stages"] == 9 and closure["total_nodes"] == len(full_graph) == 52
+         and closure["project_edges"] == sum(helper.project(d) for ds in full_graph.values() for d in ds) == 88
+         and closure["standard_edges"] == sum(d == "Std" for ds in full_graph.values() for d in ds) == 5,
+         "Exact49 plus three-target closure differs")
+    reached, active = set(), set()
+    def visit(n):
+        if not helper.project(n):
+            need(n == "Std", "Unexpected external dependency")
+            return
+        need(n in full_graph and n not in active, "Missing or cyclic project import")
+        if n in reached:
+            return
+        active.add(n)
+        for child in full_graph[n]:
+            visit(child)
+        active.remove(n)
+        reached.add(n)
+    for target in pins["targets"]:
+        need(all(dep in reached or dep in modules or dep == "Std" for dep in target["source_imports"]),
+             "A selected source imports a not-yet-produced target")
+        visit(target["module"])
+    handoff = read_json(packet / "ACCEPTED49_HANDOFF.json")
+    need(reached == set(full_graph) and handoff["status"] == "GENUINE_ACCEPTED49_INPUT_BINDING"
+         and handoff["original48_manifest_sha256"] == digest(prior / "accepted_imports.json")
+         and handoff["accepted49_manifest_sha256"] == digest(packet / "accepted_imports.json")
+         and handoff["root_twelfth_acceptance_commit"] == component["root_acceptance_commit"]
+         and handoff["original48_records_and_providers_unchanged"] is True
+         and handoff["new_consumers_accepted"] is False
+         and resolution["current_accepted_row"] == row
+         and resolution["current_target_modules"] == [t["module"] for t in pins["targets"]]
+         and resolution["historical_source_freeze_labels_unchanged"] is True
+         and resolution["native_acceptance_of_new_targets"] is None,
+         "Exact current49 handoff/dependency resolution differs")
+    return {"original35": old_handoff["original35"], "target_graph": target_graph}, manifest, modules, graph
+

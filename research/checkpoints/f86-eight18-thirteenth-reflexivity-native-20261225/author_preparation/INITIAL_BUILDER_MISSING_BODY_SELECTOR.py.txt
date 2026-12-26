@@ -1,0 +1,316 @@
+"""Pure DATA assembly; never imports or executes any project/controller/helper source."""
+from pathlib import Path
+import json, hashlib, shutil, copy, re
+
+ROOT = Path(__file__).resolve().parent
+BASE = ROOT / 'active_baseline'
+OUT = ROOT / 'packet'
+REPO = 'taco-jpg/p196-algorithm'
+BASE_COMMIT = '2ba372005161b11fd639de27e7e833b940f2a10a'
+BASE_ROOT = 'research/checkpoints/f86-eight18-alias-repair-native-20261225'
+BASE_TREE = '1453e5a78aca5fce28650c8980709f407e6ecac0'
+SOURCE_COMMIT = 'fc1cffbc22dd89ac12d6555258fbcdabf0d01dcb'
+REVIEW_COMMIT = '2292b81c3defb7364fef3c9dc20ee0ee6770f4bf'
+ADMISSION = '2ce58e951367a85a4e502c1ff9096873ae1da20c'
+PREFIX = 'prior/alias48_actual/'
+PACKET_ROOT = 'research/checkpoints/f86-eight18-thirteenth-reflexivity-native-20261225'
+BRANCH = 'research/f86-eight18-thirteenth-reflexivity-native-20261225'
+WORKFLOW = '.github/workflows/research-f86-eight18-thirteenth-reflexivity-native-20261225.yml'
+STATUS = 'PASS_EIGHT18_THIRTEENTH_REFLEXIVITY49_SOURCE_CONTROL_REVIEW_INACTIVE'
+SCOPE = dict(accepted_inputs=49,new_modules=3,new_endpoints=3,native_stages=9)
+MODULE = 'P196.Actual196NongrowthAdjacency.OuterElevenTenEightEighteenTwelfthZero'
+ENDPOINT = MODULE + '.actual196_0001000_ten_eight_eighteen_twelfth_zero'
+ZERO_EXEC = dict(controller=0,helper=0,Python_AST=0,Lean=0,replay=0,model=0,original_endpoint=0,ref=0)
+
+def dump(x): return json.dumps(x,ensure_ascii=False,indent=2)+'\n'
+def compact(x): return json.dumps(x,ensure_ascii=False,separators=(',',':'))
+def fp(body):
+    b=body.encode() if isinstance(body,str) else body
+    return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_sha1=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),mode='100644')
+def load(p):return json.loads(p.read_text())
+def tree(rows):
+    root={}
+    for r in rows:
+        q=root
+        for n in r['path'].split('/')[:-1]:q=q.setdefault(n,{})
+        q[r['path'].split('/')[-1]]=(r['mode'],r['git_blob_sha1'])
+    def go(q):
+        entries=[]
+        for n,v in q.items():
+            mode,sha=('40000',go(v)) if isinstance(v,dict) else v
+            entries.append((n,mode,sha))
+        entries.sort(key=lambda x:(x[0]+('/' if x[1]=='40000' else '')).encode())
+        b=b''.join(m.encode()+b' '+n.encode()+b'\0'+bytes.fromhex(s) for n,m,s in entries)
+        return hashlib.sha1(b'tree '+str(len(b)).encode()+b'\0'+b).hexdigest()
+    return go(root)
+
+base_rows=load(ROOT/'ACTIVE_BASELINE_ROWS.json');base_index={r['path']:r for r in base_rows}
+assert len(base_rows)==3013 and tree(base_rows)==BASE_TREE
+base={q.relative_to(BASE).as_posix():q.read_text() for q in BASE.rglob('*') if q.is_file()}
+assert len(base)==251
+for n,b in base.items():assert all(fp(b)[k]==base_index[n][k] for k in fp(b)),n
+pins=load(BASE/'gate_pins.json');old_pins=copy.deepcopy(pins)
+assert pins['enabled'] and pins['control_review']['sha256']=='c0fe854c90d18dacc0ee2bee98abbe6c50b106f5fc64cc89e5ef18c539dd881f'
+claim_envelope=load(ROOT.parent/'thirteenth-reflexivity-source/NATIVE49_OWNERSHIP.json')
+claim=claim_envelope['task']
+assert claim['taskId']=='p196-r64-eight18-thirteenth-reflexivity-native-49-3-3' and claim['fence']==1
+admission=load(ROOT/'accepted_twelfth/ROOT_NATIVE_ACCEPTANCE.json')
+admitted=admission['targets'][0]
+assert admitted['module']==MODULE and admission['accepted_modules']==admission['accepted_endpoints']==1
+assert fp((ROOT/'accepted_twelfth/ROOT_NATIVE_ACCEPTANCE.json').read_bytes())['sha256']=='d352817a8d206e389167a5fa3df0d587625970b2239956d3ec7feceeaf2fd20e'
+authored={}
+def put(n,v):authored[n]=v if isinstance(v,str) else dump(v)
+source_dir=ROOT/'reflexivity_source'
+source_files={q.relative_to(source_dir).as_posix():q.read_text() for q in source_dir.rglob('*') if q.is_file()}
+source_rows=[dict(path=n,**fp(b)) for n,b in sorted(source_files.items())]
+assert len(source_rows)==35 and tree(source_rows)=='2683b135f7ee43d36974e3cc8738daab03bedad6'
+grafts=[dict(prefix='reflexivity_source/',directory=source_dir,rows=source_rows,commit=REVIEW_COMMIT,packet_tree=tree(source_rows),map='REFLEXIVITY_SOURCE_BODY_BINDINGS.json',receipt='REFLEXIVITY_SOURCE_GRAFT.json'),
+        dict(prefix='alias_attempt/',directory=ROOT/'authority_custody',rows=load(ROOT/'AUTHORITY_CUSTODY_ROWS.json') if (ROOT/'AUTHORITY_CUSTODY_ROWS.json').exists() else [],commit='35b11e69eb1705e7766b41d86c74a6b3e46dbe0c',packet_tree='74b06b648cea93f45e5d2814fc8236a9560f5bf4',map='ALIAS_ATTEMPT_BODY_BINDINGS.json',receipt='ALIAS_ATTEMPT_GRAFT.json'),
+        dict(prefix='accepted_twelfth/',directory=ROOT/'accepted_twelfth',rows=load(ROOT/'ACCEPTED_TWELFTH_ROWS.json'),commit=ADMISSION,packet_tree=None,map='TWELFTH_ADMISSION_BODY_BINDINGS.json',receipt='TWELFTH_ADMISSION_GRAFT.json')]
+grafts[1]['rows']=[dict(path=r['path'],**fp((grafts[1]['directory']/r['path']).read_bytes())) for r in load(ROOT/'ACTUAL_CUSTODY_TREE.json')['tree'] if r['type']=='blob']
+grafts[2]['packet_tree']=tree(grafts[2]['rows'])
+for g in grafts:
+    assert tree(g['rows'])==g['packet_tree']
+    put(g['map'],dict(schema=1,current_prefix=g['prefix'],rows=g['rows']))
+    put(g['receipt'],dict(schema=1,commit=g['commit'],packet_tree=g['packet_tree'],files=len(g['rows']),current_prefix=g['prefix'],all_original_bytes_unchanged=True,native_execution=0))
+
+contracts=load(BASE/'TARGET_CONTRACTS.json');contracts['targets']=contracts['targets'][1:]
+contracts['status']='GENUINE_CURRENT_THREE_SOURCE_APPROVALS_NO_NEW_NATIVE_ADMISSION'
+pins['targets']=pins['targets'][1:]
+authorities={}
+for t,c in zip(pins['targets'],contracts['targets']):
+    rfile='reviews/'+c['name']+'/INDEPENDENT_SOURCE_REVIEW.json'
+    rb=source_files[rfile];r=json.loads(rb)
+    assert r['candidate']['commit']==SOURCE_COMMIT and r['static_verification']['check_count']==513
+    assert r['module']==t['module'] and r['exact_source_scope']==dict(new_modules=1,endpoints=1)
+    source_name=t['module'].split('.')[-1]+'.lean.txt'
+    audit_name=t['module'].split('.')[-1]+'.audit.lean.txt'
+    put(t['source_file'],source_files[source_name]);put(t['audit_file'],source_files[audit_name])
+    put(c['review_file'],rb)
+    public=load(BASE/c['public_file']);public.update(source=r['source'],audit=r['audit'])
+    for k in ['module','endpoint','original_binders','original_premises','conclusion_implications','complete_source_type','complete_literal_audit_type','public_telescope']:
+        assert public[k]==r[k],(c['name'],k)
+    put(c['public_file'],public)
+    t.update(source_sha256=r['source']['sha256'],source_bytes=r['source']['bytes'],audit_sha256=r['audit']['sha256'],audit_bytes=r['audit']['bytes'])
+    a=dict(review_commit=REVIEW_COMMIT,file=c['review_file'],bytes=fp(rb)['bytes'],sha256=fp(rb)['sha256'],candidate_commit=SOURCE_COMMIT,public_file=c['public_file'],public_sha256=fp(authored[c['public_file']])['sha256'],check_count=513,exact_source_scope=dict(new_modules=1,endpoints=1))
+    authorities[t['module']]=a
+    c.update(prefix='reflexivity_source',review_commit=REVIEW_COMMIT,candidate_commit=SOURCE_COMMIT,review_pin=fp(rb),source=fp(authored[t['source_file']]),audit=fp(authored[t['audit_file']]),public_pin=fp(authored[c['public_file']]),review_static_count=513,source_classification=('ACTUAL_FAILED_THIRTEENTH_REFLEXIVITY_REPAIR_UNCOMPILED' if c['name']=='thirteenth' else 'UNCHANGED_UNATTEMPTED_SUCCESSOR'),source_graft_file=source_name,audit_graft_file=audit_name,review_graft_file=rfile)
+put('TARGET_CONTRACTS.json',contracts)
+ep=load(BASE/'ENDPOINTS.json');ep['endpoints']=ep['endpoints'][1:]
+for key in list(ep):
+    if key not in ['endpoints','schema']:print('endpoint_metadata',key,repr(ep[key])[:220])
+put('ENDPOINTS.json',ep)
+binding=load(BASE/'SOURCE_REVIEW_BINDING.json')
+binding.update(source_authorities=authorities,ordered_targets=[t['module'] for t in pins['targets']],current_source_candidate=SOURCE_COMMIT,current_source_review=REVIEW_COMMIT,current_new_target_native_acceptance=None,new_accepted_proof_execution=0)
+binding['root_source_authentication']=None
+binding['historical_root_source_authentication']='fbb44a163beb94f7fe66120d54aab12b55bc03b7'
+put('SOURCE_REVIEW_BINDING.json',binding)
+admission_descriptor=json.loads(source_files['reviews/thirteenth/INDEPENDENT_SOURCE_REVIEW.json'])['current_accepted_boundary']
+put('CURRENT_NATIVE_ADMISSION_BINDING.json',admission_descriptor)
+
+authority=dict(kind='genuine_root_original_native_admission',commit=ADMISSION,root='research/checkpoints/f86-eight18-twelfth-zero-original-native-acceptance-20261225',file='ROOT_NATIVE_ACCEPTANCE.json',sha256=fp((ROOT/'accepted_twelfth/ROOT_NATIVE_ACCEPTANCE.json').read_bytes())['sha256'],original=admission['original_run'],qualifications=admission['qualifications'],branch_closure_count_after=49,accepted_scope=admission['admitted_scope'],selected_original_custody=admission['original_selected_custody'],restore_only=True)
+raw_row=dict(module=MODULE,imports=admitted['source_imports'],source=admitted['source'],object=admitted['object'],original_acceptance=authority,trace_sha256=None,canonical_replay_key=None,original_target_record=admitted)
+row=copy.deepcopy(raw_row)
+for role in ['source','object']:row[role].update(git_blob=row[role]['git_blob_sha1'],original_mode=row[role]['original_permission_mode'])
+custody_root=admission['original_selected_custody']['root']+'/'
+product_files={role:'alias_attempt/'+admitted[role]['path'].removeprefix(custody_root) for role in ['source','audit','object']}
+component=dict(schema=1,status='GENUINE_ACCEPTED_TWELFTH_ORIGINAL_REUSE_ONLY',root_acceptance_commit=ADMISSION,root_acceptance=admission,raw_source_record=raw_row,row=row,authority=authority,product_files=product_files,old_accepted_proof_execution=0)
+put('TWELFTH_ACCEPTED_COMPONENT.json',component)
+put('TWELFTH_PROVIDER_ADAPTER.json',dict(schema=1,status='EXACT_SAVED_GIT_PROVIDER_ALIASES_FULL_MODE_PRESERVED',original_record=raw_row,operative_record=row,all_original_fields_preserved=True,original48_records_or_providers_changed=False,resolver_unchanged=True,addition_rule='Add git_blob aliases and original_mode=original_permission_mode420; preserve original_zip_mode33188, mode100644, CRC and every original field exactly.',new_original_acquisitions=0))
+manifest=load(BASE/'accepted_imports.json');old_manifest=copy.deepcopy(manifest)
+manifest['purpose']='Restore49 exact original accepted inputs including TwelfthZero; only three unaccepted full-type consumers may execute'
+manifest['imports'].append(row);manifest['accepted_roots']=[MODULE]
+manifest['authority'].update(historical48_authority_unchanged=True,current_extension='twelfth_extension_authority')
+manifest['twelfth_extension_authority']=authority
+put('accepted_imports.json',manifest)
+closure=load(BASE/'EXACT_SOURCE_CLOSURE.json');closure.update(status='EXACT_ACCEPTED49_PLUS_THREE_CURRENT_UNCOMPILED_TARGETS',accepted_inputs=49,new_modules=3,endpoints=3,native_stages=9,current_source_review=REVIEW_COMMIT,twelfth_restore_only=True,original48_rows_and_providers_unchanged=True)
+closure['accepted_graph'][MODULE]=admitted['source_imports'];del closure['target_graph'][MODULE]
+assert closure['graph']=={**closure['accepted_graph'],**closure['target_graph']}
+put('EXACT_SOURCE_CLOSURE.json',closure)
+put('TWELFTH_DEPENDENCY_ADMISSION_RESOLUTION.json',dict(schema=1,status='EXPLICIT_TWELFTH_PREFIX_ADMISSION_THREE_TARGETS_STILL_UNCOMPILED',root_acceptance_commit=ADMISSION,current_accepted_row=row,current_target_modules=[t['module'] for t in pins['targets']],historical_source_freeze_labels_unchanged=True,native_acceptance_of_new_targets=None,source_candidate_pending_label_preserved=True,source_review_current_boundary=admission_descriptor,aggregate_failed=True,accepted_prefix_only=True))
+put('ACCEPTED49_HANDOFF.json',dict(schema=1,status='GENUINE_ACCEPTED49_INPUT_BINDING',original48_head=BASE_COMMIT,original48_manifest_sha256=fp(base['accepted_imports.json'])['sha256'],accepted49_manifest_sha256=fp(authored['accepted_imports.json'])['sha256'],root_twelfth_acceptance_commit=ADMISSION,original48_records_and_providers_unchanged=True,new_consumers_accepted=False,accepted_inputs=49,current_scope=SCOPE,full_source_closure=dict(nodes=52,project_edges=88,standard_edges=5),original_nulls_and_mode_qualifications_preserved=True,twelfth_restore_only=True,old_source_compilations=0,old_replays=0))
+pins.update(schema='p196-r64-eight18-thirteenth-reflexivity-native-v1',enabled=False,new_scope=SCOPE,native_task_fence=claim['fence'],proposed_branch=BRANCH,proposed_workflow=WORKFLOW,source_authorities=authorities,new_source_commits=[SOURCE_COMMIT],new_source_review_commits=[REVIEW_COMMIT])
+pins['closure']=dict(file='accepted_imports.json',sha256=fp(authored['accepted_imports.json'])['sha256'],expected_import_count=49)
+pins['current_dependency_admission']=dict(commit=ADMISSION,file='accepted_twelfth/ROOT_NATIVE_ACCEPTANCE.json',sha256=authority['sha256'],old48_unchanged=True,new_accepted_inputs=49,twelfth_restore_only=True,full_original_archives_locally_saved_by_root=True,full_archives_in_current_git_packet=False)
+pins['exact_new_endpoint_contract'].update(new_endpoints=3,ordered_targets=[t['module'] for t in pins['targets']],full_type_bindings=pins['exact_new_endpoint_contract']['full_type_bindings'][1:])
+pins['activation_blockers']=['Genuine exact-current independent ThirteenthReflexivity49 controls approval is pending.','Root must verify the live dedicated owner64/bowen/fence1 task and unused route before the sole first push.','All49 accepted inputs including TwelfthZero are restore-only; exactly the three selected consumers may start.']
+pins['control_review']=dict(file='INDEPENDENT_CONTROL_REVIEW.json',sha256=None)
+put('ACTUAL_NATIVE_CLAIM.json',dict(schema=1,task=claim,scope=SCOPE,snapshot_not_live_lease_assertion=True,issuance_source='Exact Root NATIVE49_OWNERSHIP.json',historical_claim_envelope=claim_envelope,previous_original_head=BASE_COMMIT,distinct_new_task=True,native_authorization=False,activation_delegated=False))
+put('NATIVE49_OWNERSHIP_ORIGINAL.json',(ROOT.parent/'thirteenth-reflexivity-source/NATIVE49_OWNERSHIP.json').read_text())
+
+# Exact source-to-source substitutions only. The produced Python and workflow are never executed here.
+controller=base['run_gate.py'];cg=[]
+def cr(label,before,after,count=1):
+    global controller
+    assert before and controller.count(before)==count,(label,controller.count(before),count)
+    controller=controller.replace(before,after);cg.append(dict(label=label,before=before,after=after,occurrences=count))
+cr('fresh_route_schema_and_task','eight18-alias-repair','eight18-thirteenth-reflexivity',controller.count('eight18-alias-repair'))
+cr('three_target_task_scope_suffix','thirteenth-reflexivity-native-48-4-4','thirteenth-reflexivity-native-49-3-3')
+old_target_block=re.search(r'(?m)^EXACT_TARGETS = \([\s\S]*?^\)\n',controller).group(0)
+new_target_block='PRIOR48_TARGETS = '+old_target_block.split(' = ',1)[1]+'EXACT_TARGETS = (\n'+''.join('    '+repr((t['module'],t['source_sha256'],t['audit_sha256']))+',\n' for t in pins['targets'])+')\n'
+new_target_block+='TWELFTH_MODULE = '+repr(MODULE)+'\nTWELFTH_ENDPOINT = '+repr(ENDPOINT)+'\nTWELFTH_ADMISSION_PACKET_TREE = '+repr(grafts[2]['packet_tree'])+'\n'
+cr('current_three_targets_and_exact_historical_four',old_target_block,new_target_block)
+for key,val in [('EXACT_ENDPOINTS',{t['module']:t['endpoints'][0] for t in pins['targets']}),('EXACT_SOURCE_AUTHORITIES',authorities),('SCOPE',SCOPE)]:
+    line=re.search(r'(?m)^'+key+r' = .*$',controller).group(0);cr('current_'+key,line,key+' = '+compact(val))
+start=controller.index('def validate_original_authority(');end=controller.index('def preflight(')
+before=controller[start:end]
+after=before.replace('def validate_original_authority(','def validate_original48_authority(').replace('EXACT_TARGETS','PRIOR48_TARGETS').replace('packet / "accepted_imports.json"','packet / "prior/alias48_actual/accepted_imports.json"').replace('packet / "EXACT_SOURCE_CLOSURE.json"','packet / "prior/alias48_actual/EXACT_SOURCE_CLOSURE.json"')
+cr('preserve_original48_validator_as_historical_view',before,after+(ROOT/'design/ORIGINAL49_AUTHORITY_BODY.py.txt').read_text()+'\n')
+cr('current_preflight_approval_status','review.get("status") == "PASS_EIGHT18_ALIAS_REPAIR48_SOURCE_CONTROL_REVIEW_INACTIVE"','review.get("status") == "'+STATUS+'"')
+cr('current_input_handoff_approval','review.get("approved_input_handoff_sha256") == files["ACCEPTED48_HANDOFF.json"]','review.get("approved_input_handoff_sha256") == files["ACCEPTED49_HANDOFF.json"]')
+cr('current_resolver_closure_count','"sha256": files["accepted_imports.json"], "expected_import_count": 48','"sha256": files["accepted_imports.json"], "expected_import_count": 49')
+cr('require_current_admission_and_source_grafts','        "ACCEPTED47_HANDOFF.json", "ACCEPTED48_HANDOFF.json", "ACTUAL_NATIVE_CLAIM.json", "BASELINE46_PRESERVATION.json",','        "ACCEPTED47_HANDOFF.json", "ACCEPTED48_HANDOFF.json", "ACTUAL_NATIVE_CLAIM.json", "BASELINE46_PRESERVATION.json",\n        "ACCEPTED49_HANDOFF.json", "CURRENT_NATIVE_ADMISSION_BINDING.json",\n        "TWELFTH_ACCEPTED_COMPONENT.json", "TWELFTH_PROVIDER_ADAPTER.json",\n        "TWELFTH_DEPENDENCY_ADMISSION_RESOLUTION.json", "ACTUAL_ALIAS48_BASELINE_PRESERVATION.json",\n        "REFLEXIVITY_SOURCE_BODY_BINDINGS.json", "REFLEXIVITY_SOURCE_GRAFT.json",\n        "ALIAS_ATTEMPT_BODY_BINDINGS.json", "ALIAS_ATTEMPT_GRAFT.json",\n        "TWELFTH_ADMISSION_BODY_BINDINGS.json", "TWELFTH_ADMISSION_GRAFT.json",\n        "prior/alias48_actual/gate_pins.json", "prior/alias48_actual/run_gate.py",\n        "prior/alias48_actual/INDEPENDENT_CONTROL_REVIEW.json",\n        "prior/alias48_actual/accepted_imports.json", "prior/alias48_actual/EXACT_SOURCE_CLOSURE.json",')
+cr('three_current_source_pairs','and len(targets) == 4, "Exact four repaired source/audit pairs or dependency order differ"','and len(targets) == 3, "Exact three repaired source/audit pairs or dependency order differ"')
+cr('three_current_endpoints','len(endpoints) == 4 and len({r["endpoint"] for r in endpoints}) == 4','len(endpoints) == 3 and len({r["endpoint"] for r in endpoints}) == 3')
+cr('three_endpoint_diagnostic','"Four complete original endpoints differ"','"Three complete original endpoints differ"')
+cr('actual2292_shared_scope','source_review["shared_chain_scope"] == {"accepted_inputs": 48, "new_modules": 4,\n                  "endpoints": 4, "prospective_native_stages": 12}','source_review["shared_chain_scope"] == {"accepted_inputs": 49, "new_modules": 3,\n                  "endpoints": 3, "prospective_native_stages": 9}')
+cr('actual2292_admission_descriptor_schema','source_review["current_accepted_boundary"] ==\n                  {"accepted_inputs": 48, "Seven_restore_only": True, "pending_selected_targets": 4,\n                   "closure_nodes": 52, "project_edges": 88, "standard_edges": 5}','source_review["current_accepted_boundary"] ==\n                  read_json(packet / "CURRENT_NATIVE_ADMISSION_BINDING.json")\n             and source_review["current_accepted_boundary"]["commit"] ==\n                  "2ce58e951367a85a4e502c1ff9096873ae1da20c"\n             and source_review["current_accepted_boundary"]["accepted_inputs_after"] == 49\n             and source_review["current_accepted_boundary"]["restore_only"] is True')
+cr('complete_current35_source_and36_original_and3_admission_grafts','    contracts = read_json(packet / "TARGET_CONTRACTS.json")["targets"]',(ROOT/'design/CURRENT_GRAFT_VALIDATION_BODY.py.txt').read_text()+'    contracts = read_json(packet / "TARGET_CONTRACTS.json")["targets"]')
+cr('current_three_contracts_diagnostic','"Current four repaired contracts differ"','"Current three repaired contracts differ"')
+cr('current_source_copy_binding','source == (packet / "alias_source" / target["source_file"]).read_bytes()','source == (packet / "reflexivity_source" / contract["source_graft_file"]).read_bytes()')
+cr('current_audit_copy_binding','audit == (packet / "alias_source" / target["audit_file"]).read_bytes()','audit == (packet / "reflexivity_source" / contract["audit_graft_file"]).read_bytes()')
+cr('current_review_copy_binding','(packet / "alias_source/reviews" / contract["name"] / "INDEPENDENT_SOURCE_REVIEW.json").read_bytes()','(packet / "reflexivity_source" / contract["review_graft_file"]).read_bytes()')
+cr('restore_exact49_inputs','len(intake["modules"]) == 48, "Forty-eight original accepted inputs were not restored"','len(intake["modules"]) == 49, "Forty-nine original accepted inputs were not restored"')
+cr('bind_twelfth_saved_git_cache','modules[ZEROTAIL_MODULE], modules[SEVEN_MODULE]):','modules[ZEROTAIL_MODULE], modules[SEVEN_MODULE], modules[TWELFTH_MODULE]):')
+cr('record_twelfth_restore_only_count','accepted_zero_tail_count=1, accepted_seven_count=1,','accepted_zero_tail_count=1, accepted_seven_count=1, accepted_twelfth_zero_count=1,')
+cr('three_nine_exact_terminal_counts','len(record["targets"]) == 4 and len(record["stages"]) == 12\n             and record["native_processes_started"] == 12 and record["native_launch_attempts"] == 12\n             and len(objects) == 4 and sum(len(t["endpoint_axioms"]) for t in record["targets"]) == 4','len(record["targets"]) == 3 and len(record["stages"]) == 9\n             and record["native_processes_started"] == 9 and record["native_launch_attempts"] == 9\n             and len(objects) == 3 and sum(len(t["endpoint_axioms"]) for t in record["targets"]) == 3')
+cr('three_nine_scope_diagnostic','"Exact four-module/four-endpoint/twelve-stage scope differs"','"Exact three-module/three-endpoint/nine-stage scope differs"')
+cr('current_acceptance_scope_text','Only four repaired full-type same-history Eight18 Twelfth-through-Fourteenth consumers; forty-eight accepted inputs including Seven restored unchanged, no canonical ledger/key or main publication.','Only three full-type same-history Eight18 Thirteenth-through-Fourteenth consumers; forty-nine accepted inputs including TwelfthZero restored unchanged, no canonical ledger/key or main publication.')
+cr('current_module_docstring','Four repaired original17/14 Eight18 consumers; forty-eight accepted inputs including Seven restore without execution.','Three original17/14 Eight18 consumers; forty-nine accepted inputs including TwelfthZero restore without execution.')
+inverse=controller
+for g in reversed(cg):
+    assert inverse.count(g['after'])==g['occurrences'],g['label']
+    inverse=inverse.replace(g['after'],g['before'])
+assert inverse==base['run_gate.py']
+def native_unit(c):return c[c.index('        def stage('):c.index('        need(len(record["targets"])')]
+assert native_unit(controller)==native_unit(base['run_gate.py'])
+assert fp(native_unit(controller))['bytes']==3921 and fp(native_unit(controller))['sha256']=='cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4'
+put('run_gate.py',controller)
+put('REFLEXIVITY_CONTROLLER_DELTA.json',dict(schema=1,status='EXACT_DATA_ONLY_WHOLE_FORWARD_AND_INVERSE',baseline_commit=BASE_COMMIT,baseline_file=PREFIX+'run_gate.py',current_file='run_gate.py',before=fp(base['run_gate.py']),after=fp(controller),groups=cg,whole_forward_exact=True,whole_inverse_exact=True,execution=0))
+workflow=base['WORKFLOW.yml'];wg=[]
+def wr(label,before,after,count=1):
+    global workflow
+    assert before and workflow.count(before)==count,(label,workflow.count(before),count)
+    workflow=workflow.replace(before,after);wg.append(dict(label=label,before=before,after=after,occurrences=count))
+wr('fresh_route_schema_and_work_directories','eight18-alias-repair','eight18-thirteenth-reflexivity',workflow.count('eight18-alias-repair'))
+wr('fortynine_bootstrap_label','exact forty-eight-input bootstrap','exact forty-nine-input bootstrap')
+wr('three_target_bootstrap_diagnostic','Disabled or mismatched Eight18 four-module repaired tail gate','Disabled or mismatched Eight18 three-module reflexivity tail gate')
+preseed=(ROOT/'design/TWELFTH_CACHE_PRESEED_BODY.py.txt').read_text().replace('__TWELFTH_EXPECTED__',compact({k:row[k] for k in ['source','object']})).replace('__TWELFTH_FILES__',compact({k:product_files[k] for k in ['source','object']}))
+wr('exact_admitted_twelfth_cache_preseed','          PY\n      - name: Restore the exact previously exported runtime',preseed+'          PY\n      - name: Restore the exact previously exported runtime')
+wr('three_selected_native_step_label','Verify repaired TwelfthZero through FourteenthJoint: four new modules and four complete endpoints','Verify repaired Thirteenth through FourteenthJoint: three new modules and three complete endpoints')
+twelfth_obj='"r64-eight18-thirteenth-reflexivity-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenEightEighteenTwelfthZero.olean",'
+allowed_line=re.search(r'(?m)^          allowed_objects=.*$',workflow).group(0)
+assert allowed_line.count(twelfth_obj)==1
+wr('allow_only_three_new_objects',allowed_line,allowed_line.replace(twelfth_obj,''))
+start=workflow.index('          text_targets={');end=workflow.index('          try:',start)
+old_projection=workflow[start:end];new_projection=''.join(l for l in old_projection.splitlines(True) if 'OuterElevenTenEightEighteenTwelfthZero.' not in l)
+old_source_spec=compact(dict(bytes=29093,sha256='8497e2bc7887e92875ebda249e6ac97ce0048a4bd4a86fe1009d3807f4dcbe2f'))
+new_source_spec=compact(dict(bytes=29101,sha256='3f07e20aacfba30d15fcd85df297361e9a7a79bf391886f3643206b416905f87'))
+assert new_projection.count(old_source_spec)==1
+new_projection=new_projection.replace(old_source_spec,new_source_spec)
+wr('twentyone_exact_projection_paths_and_current_thirteenth_hash',old_projection,new_projection)
+inverse=workflow
+for g in reversed(wg):
+    assert inverse.count(g['after'])==g['occurrences'],g['label']
+    inverse=inverse.replace(g['after'],g['before'])
+assert inverse==base['WORKFLOW.yml']
+put('WORKFLOW.yml',workflow)
+put('REFLEXIVITY_WORKFLOW_DELTA.json',dict(schema=1,status='EXACT_DATA_ONLY_WHOLE_FORWARD_AND_INVERSE',baseline_commit=BASE_COMMIT,baseline_file=PREFIX+'WORKFLOW.yml',current_file='WORKFLOW.yml',before=fp(base['WORKFLOW.yml']),after=fp(workflow),groups=wg,whole_forward_exact=True,whole_inverse_exact=True,execution=0))
+
+put('REFLEXIVITY_SCOPE.json',dict(schema=1,status='INACTIVE_REQUIRES_GENUINE_CURRENT_CONTROLS',scope=SCOPE,limits=pins['limits'],ordered_targets=[t['module'] for t in pins['targets']],accepted_twelfth_restore_only=True,old48_records_and_providers_unchanged=True,source_candidate=SOURCE_COMMIT,source_review=REVIEW_COMMIT,source_review_check_count=513,source_only_status='PASS_UNCOMPILED',closure=dict(nodes=52,project_edges=88,standard_edges=5),original_binders=17,original_premises=14,conclusion_implications=5,new_public_premises=0,native_execution=0,P196='UNDECIDED'))
+put('REFLEXIVITY_ROLES_AND_HISTORY.json',dict(schema=1,current_source_author='root',current_source_reviewer='root/audit_existing',current_controls_author='root/audit_existing',designated_current_controls_reviewer='root/cap_continuation',finalizer_activator_original_collector='root',prior_alias_source_author='root/cap_continuation',prior_alias_source_reviewer='root/audit_existing',prior_alias_controls_author='root/audit_existing',prior_alias_controls_reviewer='root/cap_continuation',prior_same_target_qualification='Only the actual failed Thirteenth private proof gained eight bytes ; decide. The successful TwelfthZero is now accepted and restore-only. Later Exclusion and Joint are unchanged and unattempted.',historical_full_source_reviews_preserved=True,historical_full_control_reports_preserved=True,previous_native_status='AGGREGATE_FAILED_WITH_ONLY_TWELFTH_PREFIX_ACCEPTED',current_control_approval_pending=True,source_review_is_not_native_or_control_approval=True,execution=ZERO_EXEC))
+put('REFLEXIVITY_BASELINE_AUTHORITY.json',dict(schema=1,actual_baseline=dict(commit=BASE_COMMIT,root=BASE_ROOT,tree=load(ROOT/'ACTIVE_BASELINE_GIT.json')['raw_commit']['tree']['sha'],packet_tree=BASE_TREE,files=3013,enabled=True,fence=1),genuine_control_review=dict(commit='cfeb8af0ca01acd1af7d9f40a5e491de9acce547',root='research/checkpoints/f86-eight18-alias-repair-independent-control-review-20261225',file=PREFIX+'INDEPENDENT_CONTROL_REVIEW.json',**fp(base['INDEPENDENT_CONTROL_REVIEW.json'])),exact_pins=dict(file=PREFIX+'gate_pins.json',**fp(base['gate_pins.json'])),historical_full_author_report=dict(file='ALIAS_DATA_CHECKS.json',checks=11887,rerun=False),historical_independent_checks=12621,current_approval_pending=True,whole_body_reuse='The actual3013 Git identities and complete live-baseline pins are authenticated. All current changed bodies and explicit critical texts are read wholly; remaining unchanged inherited bodies reuse genuine cfeb coverage.',execution=ZERO_EXEC))
+put('ACTUAL_ALIAS48_BASELINE_ROWS.json',base_rows)
+put('REFLEXIVITY_PREPARATION_HISTORY.json',dict(schema=1,status='DATA_ONLY_AUTHOR_PREPARATION',baseline_files_wholly_read_locally=251,actual_baseline_git_blobs=3013,current_source_review_packet_whole_files=35,original_selected_custody_whole_files=36,admission_packet_whole_files=3,full_original_archive_inflation_performed=False,original_tool_requests=0,Python_AST=False,project_code_executed=False,compiler_processes=0,models=0,remarks=['Actual enabled baseline2ba differs from disabledbe7 only by genuine review and permitted final pins; both original enabled bodies are archived.','The runtime49 admission check uses the exact complete Root admission and original native receipt, without relabeling historical pending source metadata.','Original full ZIP mode33188 and permission420 remain separate; only documented resolver aliases are added.','Old11887 author and12621 independent checks remain historical; current DATA report is separate.','One metadata builder patch was aborted before dispatch; no operation or result was inferred.']))
+policy=load(BASE/'OUTPUT_AND_PRESERVATION_POLICY.json')
+policy['projection_paths']=[p.replace('eight18-alias-repair','eight18-thirteenth-reflexivity') for p in policy['projection_paths'] if 'OuterElevenTenEightEighteenTwelfthZero.' not in p]
+policy.update(current_scope=SCOPE,current_projection_member_count=21,accepted_twelfth_object_exported=False,accepted_twelfth_object_omission='Exact accepted original object is restore-only and follows the unchanged old-object omission rule; its immutable custody/provider remains bound.',original_slots='Root separately owns one original LOG slot and one original ART slot for any future run; neither is used during this preparation.')
+put('OUTPUT_AND_PRESERVATION_POLICY.json',policy)
+put('REFLEXIVITY_NATIVE_AND_RESTORATION_BINDINGS.json',dict(schema=1,native_stage_body=fp(native_unit(controller)),native_stage_body_exact_old=True,helpers_unchanged={n:fp(base[n]) for n in ['runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py']},runtime=old_pins['runtime'],limits=old_pins['limits'],ordered_native_stages=[dict(module=t['module'],stage=s) for t in pins['targets'] for s in ['compile','official_replay','imported_audit']],previous_objects_preserved_after_every_later_stage=True,stop_on_first_failure=True,accepted_source_compilations=0,accepted_replays=0,twelfth_restore_only=True,console_projection_bytes=16777216,complete_zip_sealed_before_projection=True,execution=ZERO_EXEC))
+req=load(BASE/'CONTROL_REVIEW_REQUIREMENTS.json')
+req.update(required_approval_status=STATUS,scope=SCOPE,current_file_count=None,pin_count=None,immutable_approval_count=None,inverse_groups=dict(controller=len(cg),workflow=len(wg),config_non_file=None),fence_snapshot=1,current_source_review=dict(commit=REVIEW_COMMIT,candidate=SOURCE_COMMIT,actual_schema=1,per_target_scope=dict(new_modules=1,endpoints=1),actual_check_count=513,current_reviewed_source_files=10,current_review_additions=25),author_data_recipe='REFLEXIVITY_DATA_INPUT_RECIPE.json',roles=json.loads(authored['REFLEXIVITY_ROLES_AND_HISTORY.json']))
+req['approved_code_sha256']={n:fp(authored.get(n,base[n]))['sha256'] for n in req['approved_code_files']}
+req['required']=[
+ 'Read the complete current controller and workflow, all exact forward/inverse changes, and the exact3921 native stage body. No Python AST, helper, controller or native execution is part of review.',
+ 'Authenticate actual enabled2ba alias48 pins, complete3013-body preservation, genuine cfeb source/control review, and unchanged48 accepted records/providers.',
+ 'Authenticate genuine2ce58 TwelfthZero original admission and full36-body35b11 selected custody, all three successful stages versus the following failed Thirteenth stage and two unattempted successors. Both original intake slots are closed.',
+ 'Verify exactly49 restored inputs, three selected sources and three complete original17/14/five endpoints in Thirteenth, Exclusion, Joint order; full closure52/88/5. TwelfthZero cannot appear in the native target list.',
+ 'Consume genuine2292 actual schema and three complete source/literal audit types including the initial LF. Thirteenth is the eight-byte actual-error repair; Exclusion/Joint and all three audits are exact.',
+ 'Check the current35-body source/review graft, complete historical112 alias and191 earlier source/review grafts, and original pending qualifications without relabeling.',
+ 'Preserve source/object original_zip_mode33188 separately from original_permission_mode420, mode100644, exact CRC, null trace/replay keys, and every old provider field. Add only documented resolver aliases.',
+ 'Verify the current dedicated task64/bowen/fence1 snapshot, disabled pins, exact two-key review descriptor, all18 code hashes and every immutable input. Root alone authenticates current live authority and unused route.',
+ 'Verify same-object replay/full audit, cumulative current objects and all49 input plus5151 runtime postchecks at every stage, stop on first failure, same8GiB/1200s/1CPU/64MiB limits.',
+ 'Verify exact21 projection paths and unchanged16MiB bounds. A projection error leaves the sealed complete original ZIP intact; Root handles separate original LOG and ART intake.',
+ 'Reproduce the current pure DATA report exactly; do not relabel historical11887 or12621 checks as current. No current approval follows from author evidence alone.'
+]
+put('CONTROL_REVIEW_REQUIREMENTS.json',req)
+finalization=load(BASE/'FINALIZATION_CONTRACT.json');finalization.update(scope=SCOPE,twelfth_restore_only=True)
+finalization['allowed_root_finalization']['active_workflow']='Root alone adds byte-identical WORKFLOW.yml at proposed_workflow after complete readbacks, genuine current controls, live same-task owner64/bowen/fence1 and unused-route checks.'
+put('FINALIZATION_CONTRACT.json',finalization)
+put('INDEPENDENT_CONTROL_REVIEW.json',dict(schema=1,status='PENDING_INDEPENDENT_CURRENT_CONTROL_REVIEW',candidate_scope=SCOPE,designated_reviewer='root/cap_continuation',approved_scope=None,approved_limits=None,approved_code_sha256=None,approved_immutable_input_sha256=None,approved_workflow_sha256=None,approved_input_handoff_sha256=None,approved_operative_closure=None,author_is_not_approver=True,native_execution=0))
+
+# Preserve DATA assembly and prospective-code templates; the latter are never executed by this builder.
+put('REFLEXIVITY_PACKET_BUILDER.py.txt',Path(__file__).read_text())
+for n in ['ORIGINAL49_AUTHORITY_BODY.py.txt','CURRENT_GRAFT_VALIDATION_BODY.py.txt','TWELFTH_CACHE_PRESEED_BODY.py.txt']:
+    put('author_design/'+n,(ROOT/'design'/n).read_text())
+for n in ['REFLEXIVITY_DATA_CHECKER.js','REFLEXIVITY_HASH_HELPERS.js','REPRODUCE_CURRENT_DATA.cjs']:
+    if (ROOT/n).exists():put(n,(ROOT/n).read_text())
+report_path=ROOT/'CURRENT_AUTHOR_REPORT.json'
+put('REFLEXIVITY_DATA_CHECKS.json',report_path.read_text() if report_path.exists() else dict(schema=1,status='AUTHOR_DATA_PENDING',checks=[],check_count=0,failed=[],placeholder=True))
+for n in ['gate_pins.json','SOURCE_MANIFEST.json','BODY_BINDINGS.json','REFLEXIVITY_DATA_INPUT_RECIPE.json','REFLEXIVITY_CONFIG_DELTA.json','REFLEXIVITY_METADATA_DELTA.json','ACTUAL_ALIAS48_BASELINE_PRESERVATION.json','PIN_EXPORT_DATA_MODEL.json']:
+    if n not in authored:put(n,{})
+rows={r['path']:copy.deepcopy(r) for r in base_rows};files=dict(base);binary_sources={}
+for g in grafts:
+    for r in g['rows']:
+        p=g['prefix']+r['path'];assert p not in rows
+        rows[p]=dict(r,path=p);q=g['directory']/r['path']
+        try:files[p]=q.read_bytes().decode('utf8')
+        except UnicodeDecodeError:binary_sources[p]=str(q)
+replaced=[]
+for p,b in authored.items():
+    if p in base_index and fp(b)['git_blob_sha1']!=base_index[p]['git_blob_sha1']:
+        q=PREFIX+p;assert q not in rows and p in base
+        rows[q]=dict(base_index[p],path=q);files[q]=base[p];replaced.append(p)
+    rows[p]=dict(path=p,**fp(b));files[p]=b
+def seal_put(n,v):
+    b=v if isinstance(v,str) else dump(v)
+    authored[n]=files[n]=b;rows[n]=dict(path=n,**fp(b))
+preserved=[dict(original_path=r['path'],current_path=PREFIX+r['path'] if r['path'] in replaced else r['path'],mode=r['mode'],bytes=r['bytes'],sha256=r['sha256'],git_blob_sha1=r['git_blob_sha1']) for r in base_rows]
+seal_put('ACTUAL_ALIAS48_BASELINE_PRESERVATION.json',dict(schema=1,baseline_commit=BASE_COMMIT,baseline_root=BASE_ROOT,baseline_packet_tree=BASE_TREE,baseline_file_count=3013,preserved_unchanged=3013-len(replaced),preserved_exact_archived=len(replaced),files=preserved))
+pins['control_review']['sha256']=fp(files['INDEPENDENT_CONTROL_REVIEW.json'])['sha256']
+before={k:v for k,v in old_pins.items() if k!='files'};after={k:v for k,v in pins.items() if k!='files'}
+groups=[dict(field=k,before=before.get(k),after=after.get(k),before_present=k in before,after_present=k in after) for k in sorted(set(before)|set(after)) if before.get(k)!=after.get(k) or (k in before)!=(k in after)]
+restored=copy.deepcopy(after)
+for g in groups:
+    if g['before_present']:restored[g['field']]=g['before']
+    else:restored.pop(g['field'],None)
+assert restored==before
+seal_put('REFLEXIVITY_CONFIG_DELTA.json',dict(schema=1,status='EXACT_NON_FILE_CONFIG_FORWARD_AND_INVERSE',baseline_commit=BASE_COMMIT,before=before,after=after,groups=groups,whole_inverse_exact=True,files_map_rule='Every current file is pinned; every overwritten actual alias48 body is retained at its exact archived path.'))
+req.update(current_file_count=len(rows),pin_count=len(rows)-1,immutable_approval_count=len(rows)-2)
+req['inverse_groups']['config_non_file']=len(groups)
+seal_put('CONTROL_REVIEW_REQUIREMENTS.json',req)
+omitted=sorted(n for n in rows if n.endswith('.olean'))
+seal_put('PIN_EXPORT_DATA_MODEL.json',dict(schema=1,status='TRANSLATED_DATA_PIN_EXPORT_PATH_RULE_ONLY',all_pin_rows_checked=len(rows)-1,present_pin_rows=len(rows)-1-len(omitted),omitted_pin_rows=len(omitted),omitted_paths=omitted,bootstrap_files=len(rows),archive_execution=0,native_execution=0,physical_import_roots_exported=False,runtime_binary_archive_exported=False,meaning='Only the unchanged path omission rule is evaluated. Accepted bootstrap .olean copies, including TwelfthZero, are intentionally omitted from future evidence archives; no archive outcome is asserted.'))
+seal_put('REFLEXIVITY_METADATA_DELTA.json',dict(schema=1,status='COMPLETE_CURRENT_PATH_DELTA_WITH_EXACT_ORIGINAL_BODIES',baseline_commit=BASE_COMMIT,baseline_packet_tree=BASE_TREE,modified_paths=sorted(replaced),added_paths=sorted(n for n in rows if n not in base_index),deleted_paths=[],archive_prefix=PREFIX,all_originals_recoverable=True,whole_current_bindings='BODY_BINDINGS.json',whole_original_bindings='ACTUAL_ALIAS48_BASELINE_ROWS.json',preservation_map='ACTUAL_ALIAS48_BASELINE_PRESERVATION.json',current_controller_delta='REFLEXIVITY_CONTROLLER_DELTA.json',current_workflow_delta='REFLEXIVITY_WORKFLOW_DELTA.json',current_config_delta='REFLEXIVITY_CONFIG_DELTA.json'))
+ordered=['gate_pins.json']+sorted(n for n in files if n!='gate_pins.json')
+seal_put('REFLEXIVITY_DATA_INPUT_RECIPE.json',dict(schema=1,status='EXACT_PURE_DATA_ONLY_RECIPE',entrypoint='REFLEXIVITY_DATA_CHECKER.js',hash_helpers='REFLEXIVITY_HASH_HELPERS.js',call='verifyThirteenthReflexivity49Gate({files,rows},H)',argument_shape=dict(files='Exact complete UTF8 bodies in whole_text_paths order.',rows='Actual final Git rows with path/mode/bytes/git_blob_sha1 and authenticated SHA256 from current pins; gate_pins whole body supplies its own hash.'),whole_text_paths=ordered,whole_text_count=len(ordered),row_order='ASCII path order; checker normalizes its own traversal',current_full_file_count=len(rows),whole_binary_reads='The exact6023432-byte TwelfthZero object was read locally and bound to its actual saved Git blob and genuine Root admission. Other unchanged historical binary identities reuse original approval coverage.',body_reuse='Unchanged original3013-file coverage is explicitly composed from genuine cfeb review and fresh actual Git identities; no fresh whole-all3013 claim.',roles=json.loads(authored['REFLEXIVITY_ROLES_AND_HISTORY.json']),execution=ZERO_EXEC))
+exclude=['SOURCE_MANIFEST.json','BODY_BINDINGS.json','gate_pins.json','INDEPENDENT_CONTROL_REVIEW.json']
+bound=[rows[n] for n in sorted(rows) if n not in exclude]
+seal_put('BODY_BINDINGS.json',dict(schema=1,status='EXACT_CURRENT_THIRTEENTH_REFLEXIVITY_PACKET_BODIES',root=PACKET_ROOT,exclusions=exclude,files=bound))
+seal_put('SOURCE_MANIFEST.json',dict(schema=1,status='EXACT_CURRENT_THIRTEENTH_REFLEXIVITY_PACKET_MANIFEST',root=PACKET_ROOT,exclusions=exclude,files=bound))
+pins['files']={n:rows[n]['sha256'] for n in sorted(rows) if n!='gate_pins.json'}
+seal_put('gate_pins.json',pins)
+assert sorted(n for n in rows if n in base_index and rows[n]['git_blob_sha1']!=base_index[n]['git_blob_sha1'])==sorted(replaced)
+for p,b in files.items():
+    q=OUT/p;q.parent.mkdir(parents=True,exist_ok=True);q.write_text(b)
+for p,q in binary_sources.items():
+    dst=OUT/p;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(q,dst)
+final_rows=[rows[n] for n in sorted(rows)]
+(ROOT/'CURRENT_GIT_ROWS.json').write_text(dump(final_rows))
+(ROOT/'AUTHORED_PATHS.json').write_text(dump(sorted(authored)))
+(ROOT/'GRAFTS.json').write_text(dump([{k:v for k,v in g.items() if k!='directory'} for g in grafts]))
+(ROOT/'LOCAL_BODY_PATHS.json').write_text(dump(ordered))
+summary=dict(schema=1,status='INACTIVE_DATA_ASSEMBLED_NOT_EXECUTED',files=len(rows),pins=len(rows)-1,immutable=len(rows)-2,code=len(req['approved_code_files']),whole_texts=len(ordered),new_binary_whole_reads=len(binary_sources),packet_tree=tree(final_rows),scope=SCOPE,controller=fp(controller),workflow=fp(workflow),native_unit=fp(native_unit(controller)),inverse_groups=dict(controller=len(cg),workflow=len(wg),config=len(groups)),modified=len(replaced),added=len(rows)-len(base_rows),disabled=pins['enabled'] is False,execution=ZERO_EXEC)
+(ROOT/'ASSEMBLY_STATE.json').write_text(dump(summary))
+print(dump(summary))
+
