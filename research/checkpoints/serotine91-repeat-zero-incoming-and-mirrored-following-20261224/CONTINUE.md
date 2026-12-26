@@ -1,13 +1,21 @@
-# P196 continuation
+# P196 continuation: SAME laneR91 / Serotine129
 
-P196 remains unresolved; owned accepted groups162. Read STATE_MANIFEST.json and continuation_0648. Same canonical checkpoint directory; prior complete checkpointbe1ffd remains immutable.
+P196 is unresolved. Owned accepted groups remain162. This complete repository tree preserves the previous b75696259503d11716a070bc5352c1cb06bbb745 checkpoint and original first-three candidate316a226c674e1b2a6190fe49c76912ece12d969c as actual parents.
 
-Original R2run51909382398/job160490909367 failed scalar compilation after240.568865204s: INTERNAL PANIC: out of memory. Complete custody4257044c is materialized under reports/research/Direct196Nongrowth/Q5NineRowsR2/51909382398_1: whole original log,27 exact originals/19absent, decoder312/root20 checks. Original log1/archive0; no object/replay/audit/physical compile. The prior d7eba preparation failure is distinct. Verifier authors proof-only R3 with smaller explicit cases, unchanged public types/audit/limits. No unchanged-input rerun or consumed original endpoint reacquisition.
+## Actual mathematical work
 
-Three-module controller2bdcd83 has independent615+20 review025be1f5. Root binding/activation is next: center/incoming/filter, full4/nine new stages, only Foundation+RepeatZero copied. Root metadata stays OUTSIDE strict68-file payload. Root alone activates and collects.
+Root offset-seven source71a454 is complete as a draft with one explicit imported audit and45 static checks. It retains E8/A-offset1 and E17/A9, including all carry-wrap correlations. Independent source review and native compilation are pending. Root next attaches this reusable physical result to the SAME repeated-zero whole parent; Direct owns bounded offsets1..5 and U1/U2 elimination. Do not duplicate those obligations.
 
-Root69efff preserves the entire center/output parent and SAME j/m/k/p/r, derives room internally and retains all incoming E/A/U cases. New12fbb2 retains that entire result and appends Q cover excluding3/8/12, theta<=phi in U17/T15, theta+phi<=1 in U18. Both SOURCE_ONLY, independent/native pending; complete source/audits/builders/inputs retained.
+Whole-parent incoming69eff passed74+14 independent checks; filtered12fbb passed60+14. Both remain uncompiled. Current mirrored six-row1daf passed129+22. U14 current implementation85b is authoritative; older rejected column-equation orientations remain preserved.
 
-Mirrored six-row current1daf747 and U14current85b341 fix four/two column-equation orientations via symm. Public statements/full audits/actual wrappers3b6ef and3ccf are unchanged. Preserve rejected41f6/fb6c. E15 independent91+18 passed. Direct's post-cut source packet eae933 is also anchored, author178/full2, independent/native pending; actual wrapper construction remains active. Its narrow local-frame continuation retains all seven rows, three E/A modes and exits, without importing earlier U14 history.
+## Actual native outcomes and continuation
 
-Original196 entry remains open. Main integration stays with existing owners. Owned continuation ref again absent06:46UTC; restore only the same name to this parent-preserving [skip ci] checkpoint. Specific deletion attribution remains unknown.
+First three-module candidate316a226/run51911898703/job160498879486 failed its first CenterGap compile on unused private hb. One original whole job log is spent and fully saved; original archive remains unacquired. Complete custodyed59617 and all31 actual exported bodies are materialized here. No object or endpoint was accepted. One-byte repair3c184c (hb to _hb) passed independent37+8; Verifier prepares its corrected controller without weakening any check.
+
+ScalarR3 source50ffab3 passed independent115+16. Its exact81-file inactive controller8c2f99ef is undergoing independent review; source, audit, runtime and old accepted Foundation copy pins are preserved. Root alone activates and consumes any new original evidence. Root metadata belongs OUTSIDE its exact payload. Never reacquire R0/R1/R2 logs or restart accepted original modules.
+
+## Resumption and coordination
+
+Read STATE_MANIFEST.json and concatenate all listed parts exactly. They preserve the entire earlier state plus continuation_0716, actual source/code/audits, failures and remaining dependencies. The latest owned branch lookup returned422 for a missing ref; the specific deletion remains unattributed. Publication uses the same continuation branch without force and keeps main ownership with existing organizers. Future retirement freeze was reported on main; older running definitions remain separate.
+
+No exact inspected original196 entry supplier or global recurrence proof exists in this lane. GitHub481/505 remain the central coordination issues. This checkpoint is not a stopping condition.
