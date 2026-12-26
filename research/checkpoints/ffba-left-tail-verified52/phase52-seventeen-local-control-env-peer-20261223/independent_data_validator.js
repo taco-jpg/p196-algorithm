@@ -1,0 +1,76 @@
+
+function validate(source,core,oldClosure,contracts,officialListSource) {
+  const checks=[];
+  const ck=(name,condition)=>{checks.push({name,pass:!!condition});if(!condition)throw Error(name)};
+  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const exit=(A,c)=>{for(const a of A)c=Math.floor((a+c)/10);return c};
+  const digits=(A,c)=>{const out=[];for(const a of A){out.push((a+c)%10);c=Math.floor((a+c)/10)}return out};
+  const aligned=(A,l,h)=>{const x=digits(A,l),y=digits([...A].reverse(),h).reverse();return x.map((a,i)=>a+y[i])};
+  const residual=(A,l,h,p,q)=>{const x=[...digits(A,l),p+exit(A,l)],y=[q+exit([...A].reverse(),h),...digits([...A].reverse(),h).reverse()];return x.map((a,i)=>a+y[i])};
+  const wordOne=(A,p)=>{const x=[...digits(A,1),0],y=[p,...digits([...A].reverse(),0).reverse()];return x.map((a,i)=>a+y[i])};
+  const rev=A=>[...A].reverse();
+  const W={};
+  for(const m of source.matchAll(/^def (\w+) : List Nat := \[([0-9,]+)\]$/gm))W[m[1]]=m[2].split(",").map(Number);
+  ck("all 16 complete closed words",Object.keys(W).length===16);
+  const {G,F,H,J,Y,P,S,V,Q54,Q55,Q56,Q57,Q58,Q59,Q60,Q61}=W;
+  for(const [name,A]of Object.entries(W))ck("bounded "+name,A.every(x=>x>=0&&x<=18));
+  ck("G nonempty",G.length>0);
+  ck("H same G plus 9",eq(H,[...G,9]));
+  ck("J same H plus 13,16",eq(J,[...H,13,16]));
+  ck("Y same F plus 9,7,14",eq(Y,[...F,9,7,14]));
+  ck("G forward0",exit(G,0)===0);ck("G reverse1",exit(rev(G),1)===1);
+  ck("F actual aligned G 0 1",eq(F,aligned(G,0,1)));ck("F forward1",exit(F,1)===1);
+  ck("H forward0",exit(H,0)===0);ck("H reverse1",exit(rev(H),1)===1);
+  ck("same H alignment",eq([...F,9],aligned(H,0,1)));
+  ck("J forward0",exit(J,0)===1);ck("J reverse1",exit(rev(J),1)===1);
+  ck("Y actual alignment",eq(Y,aligned(J,0,1)));
+  ck("P exact wordOne actual pad",eq(P,wordOne(F,5+exit(rev(F),0))));
+  ck("P forward0",exit(P,0)===0);ck("P reverse1",exit(rev(P),1)===0);
+  ck("P nonempty",P.length>0);ck("S complete suffix",eq(S,[...P,17,12]));
+  ck("phase52 terminal10",eq(residual(Y,1,1,4,5),[...S,10]));
+  ck("S forward0",exit(S,0)===1);ck("S reverse1",exit(rev(S),1)===0);
+  ck("V same S alignment",eq(V,aligned(S,0,1)));ck("Q54 full suffix2",eq(Q54,[...V,2]));
+  ck("phase54 shortened same V",eq(residual(V,1,0,2,8),Q55));
+  ck("phase54 full terminal4",eq(residual(Q54,1,0,2,8),[...Q55,4]));
+  ck("Q54 forward1",exit(Q54,1)===0);ck("Q55 forward1",exit(Q55,1)===0);
+  ck("Q55 reverse0",exit(rev(Q55),0)===1);ck("Q56 actual alignment",eq(Q56,aligned(Q55,1,0)));
+  ck("phase56 terminal16",eq(residual(Q56,1,0,8,4),[...Q57,16]));
+  ck("Q57 forward0",exit(Q57,0)===1);ck("Q57 reverse1",exit(rev(Q57),1)===0);
+  ck("Q58 actual alignment",eq(Q58,aligned(Q57,0,1)));
+  ck("phase58 terminal10",eq(residual(Q58,1,1,4,5),[...Q59,10]));
+  ck("Q59 forward0",exit(Q59,0)===1);ck("Q59 reverse1",exit(rev(Q59),1)===1);
+  ck("Q60 actual alignment",eq(Q60,aligned(Q59,0,1)));
+  ck("phase60 complete leading5",eq(residual(Q60,1,0,2,5),[5,...Q61]));
+  for(const [name,A,n] of [["Q56",Q56,3],["Q57",Q57,8],["Q58",Q58,17],["Q59",Q59,14],["Q60",Q60,9]])
+    ck(name+" head row",A[0]===n);
+  ck("Q57 actual following reverse1",exit(rev(Q57.slice(1)),1)===1);
+  ck("Q59 actual following reverse1",exit(rev(Q59.slice(1)),1)===1);
+  ck("Q60 actual following reverse0",exit(rev(Q60.slice(1)),0)===0);
+  const imports=[...source.matchAll(/^import (.+)$/gm)].map(m=>m[1]);
+  ck("two exact accepted imports",eq(imports,["P196.N152CarrySeparation.SevenFrameLiteralBridge","P196.UniformCapLeftTailDynamics.ShiftedPrefixCarryLifts"]));
+  const byModule=new Map(core.pairs.map((p,i)=>[p.module,{...p,accepted_ordinal:i+1}]));
+  const seen=new Set(),std=new Set();
+  function visit(m){if(seen.has(m))return;const p=byModule.get(m);if(!p){ck("standard import "+m,!m.startsWith("P196."));std.add(m);return;}seen.add(m);p.imports.forEach(visit)}
+  imports.forEach(visit);
+  const pairs=[...seen].map(m=>byModule.get(m)).sort((a,b)=>a.accepted_ordinal-b.accepted_ordinal);
+  ck("exact eleven unchanged input tuples",eq(pairs,oldClosure.pairs));
+  ck("maximum ordinal161",Math.max(...pairs.map(p=>p.accepted_ordinal))===161);
+  ck("current611 authority",core.accepted_count===611);
+  ck("target absent from accepted611",!byModule.has("P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyTwoSeventeenLocalControl"));
+  for(const p of pairs)ck("accepted source/object tuple "+p.module,p.source_sha256.length===64&&p.object_sha256.length===64);
+  const theoremNames=[...source.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]);
+  ck("four complete expected endpoints",eq(theoremNames,["bounded_words","same_predecessor_and_prefix","complete_maps_and_ports","later_head_row"]));
+  ck("four exact constructive decide bodies",(source.match(/:= by\n  decide/g)||[]).length===4);
+  ck("four exact named audits",eq([...source.matchAll(/^#print axioms (\w+)$/gm)].map(m=>m[1]),theoremNames));
+  ck("no proof placeholders or unsafe shortcuts",!/\b(sorry|admit|unsafe|native_decide|axiom)\b/.test(source.replace(/^#print axioms.*$/gm,"")));
+  ck("no private macro import",!source.includes("mkPrivateNameCore"));
+  ck("no physical proposition in theorem bodies",!source.slice(source.indexOf("theorem bounded_words")).includes("ReturningLeftCap")&&!source.slice(source.indexOf("theorem bounded_words")).includes("First228"));
+  ck("literal bounded contract",contracts.bounded==="def bounded (Q : List Nat) : Prop := ∀ x∈Q,x≤18");
+  ck("actual digits recursive definition",contracts.digits.includes("(a+c)%10 :: digits A ((a+c)/10)"));
+  ck("actual exitCarry recursive definition",contracts.exitCarry.includes("exitCarry A ((a+c)/10)"));
+  ck("actual aligned definition",contracts.aligned.includes("List.zipWith (·+·) (digits A l) (digits A.reverse h).reverse"));
+  ck("actual wordOne low1/high0/pad0",contracts.wordOne.includes("(digits P 1 ++ [0])")&&contracts.wordOne.includes("(p :: (digits P.reverse 0).reverse)"));
+  ck("official registered decidableBAll",officialListSource.includes("instance decidableBAll (p : α → Prop) [DecidablePred p] :\n    ∀ l : List α, Decidable (∀ x, x ∈ l → p x)"));
+  return {status:"PASS_SOURCE_DATA_AND_API_CHECKS_NOT_NATIVE",checks_count:checks.length,checks,words:W,closure:pairs};
+}
+
