@@ -1,0 +1,80 @@
+    source_review = read_json(packet / "source_reviews/SIMP_REPAIR_INDEPENDENT_SOURCE_REVIEW.json")
+    source_bindings = read_json(packet / "source_reviews/SIMP_REPAIR_INDEPENDENT_BINDINGS.json")
+    design = read_json(packet / "simp_source/PUBLIC_TYPES.json")
+    proof_delta = read_json(packet / "simp_source/PROOF_DELTA.json")
+    source_union = read_json(packet / "source_packet/ACCEPTED_INPUTS38.json")
+    need(files["source_reviews/SIMP_REPAIR_INDEPENDENT_SOURCE_REVIEW.json"] == SOURCE_REVIEW_SHA
+         and files["source_reviews/SIMP_REPAIR_INDEPENDENT_BINDINGS.json"] == SOURCE_BINDINGS_SHA
+         and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+         and source_review["candidate"]["commit"] == "184a4cdbdb96d12c3e1b0526365ffed9d4c74ae3"
+         and source_review["candidate"]["tree"] == "2d2ea08100e4dbce37bf449f45752962bb028491"
+         and source_review["source"]["sha256"] == target["source_sha256"]
+         and source_review["audit"]["sha256"] == target["audit_sha256"]
+         and source_review["source"]["bytes"] == len(source.encode()) == 20353
+         and source_review["audit"]["bytes"] == len(audit.encode()) == 2197
+         and source_review["endpoint"] == endpoint and source_review["module"] == target["module"]
+         and source_review["exact_source_scope"] == {"accepted_inputs": 38, "pending_inputs": 0,
+             "new_modules": 1, "endpoints": 1, "prospective_native_stages": 3,
+             "changed_private_proofs": 5, "new_premises": 0}
+         and source_review["original_binders"] == source_review["original_public_binders"] == 19
+         and source_review["original_premises"] == source_review["original_telescope_premises"] == 16
+         and source_review["static_verification"]["check_count"] == 358
+         and source_review["static_verification"]["all_pass"] is True
+         and source_review["blocking_findings"] == []
+         and source_review["static_verification"]["companion"]["sha256"] == SOURCE_BINDINGS_SHA
+         and source_bindings["schema"] == 1
+         and source_bindings["candidate"] == source_review["candidate"]
+         and source_bindings["status"] == "PASS_COMPLETE_SOURCE_API_TYPE_AND_IMMUTABLE_BINDINGS"
+         and source_bindings["source_and_audit"]["source"] == source_review["source"]
+         and source_bindings["source_and_audit"]["audit"] == source_review["audit"]
+         and source_bindings["proof_delta"] == proof_delta
+         and source_bindings["full_public_types"] == design
+         and source_bindings["data_checker"]["check_count"] == 358
+         and source_bindings["data_checker"]["proof_execution"] is False
+         and source_bindings["recorded_git_and_packet_checks"]
+         and all(row["pass"] is True for row in source_bindings["recorded_git_and_packet_checks"])
+         and len(source_bindings["candidate_files"]) == 42
+         and source_bindings["candidate_files"]["ACCEPTED_INPUTS38.json"]["sha256"] ==
+             files["source_packet/ACCEPTED_INPUTS38.json"]
+         and source_bindings["candidate_files"]["accepted_imports.json"]["sha256"] ==
+             files["accepted_imports.json"]
+         and source_bindings["candidate_files"]["EXACT_SOURCE_CLOSURE.json"]["sha256"] ==
+             files["EXACT_SOURCE_CLOSURE.json"]
+         and source_review["accepted_input_review"] == source_bindings["accepted_input_preservation"]
+         and source_review["accepted_input_review"]["count"] == 38
+         and source_review["accepted_input_review"]["full_manifest_identical_to_historical_diagnostic"] is True
+         and source_review["full_audit_text"] == audit,
+         "Genuine complete current five-proof source review or companion differs")
+    original_source = (packet / "simp_source/original_diagnostic_source/OuterElevenFiveNineEighthFirstSupport.lean.txt").read_bytes()
+    need(original_source == (packet / "recdepth_source/OuterElevenFiveNineEighthFirstSupport.lean.txt").read_bytes()
+         and len(original_source) == proof_delta["original_source"]["bytes"] == 20268
+         and hashlib.sha256(original_source).hexdigest() == proof_delta["original_source"]["sha256"] ==
+             "ba22590275646b7b035ba2a0661e25d95cdbbf54b67587fe07cc80968aebe536"
+         and proof_delta["source"]["sha256"] == target["source_sha256"]
+         and proof_delta["source"]["bytes"] == 20353
+         and proof_delta["audit"]["sha256"] == target["audit_sha256"]
+         and proof_delta["complete_inverse"] is True and len(proof_delta["spans"]) == 5,
+         "Exact actual failed-source origin or five-span contract differs")
+    reconstructed = original_source.decode("utf-8")
+    for span in proof_delta["spans"]:
+        need(reconstructed.count(span["before"]) == 1, "Proof delta forward span is not unique")
+        reconstructed = reconstructed.replace(span["before"], span["after"], 1)
+    need(reconstructed == source, "Proof delta does not reconstruct exact current source")
+    for span in reversed(proof_delta["spans"]):
+        need(reconstructed.count(span["after"]) == 1, "Proof delta inverse span is not unique")
+        reconstructed = reconstructed.replace(span["after"], span["before"], 1)
+    need(reconstructed.encode("utf-8") == original_source
+         and source.encode() == (packet / "simp_source/draft/OuterElevenFiveNineEighthFirstSupport.lean.txt").read_bytes()
+         and audit.encode() == (packet / "simp_source/draft/ImportedAudit.lean.txt").read_bytes()
+         and audit.encode() == (packet / "recdepth_source/ImportedAudit.lean.txt").read_bytes()
+         and (packet / "source_reviews/SIMP_REPAIR_INDEPENDENT_SOURCE_REVIEW.json").read_bytes() ==
+             (packet / "simp_source/INDEPENDENT_SOURCE_REVIEW.json").read_bytes()
+         and (packet / "source_reviews/SIMP_REPAIR_INDEPENDENT_BINDINGS.json").read_bytes() ==
+             (packet / "simp_source/INDEPENDENT_BINDINGS.json").read_bytes()
+         and (packet / "simp_source/ACCEPTED_INPUTS38.json").read_bytes() ==
+             (packet / "source_packet/ACCEPTED_INPUTS38.json").read_bytes()
+         and (packet / "simp_source/accepted_imports.json").read_bytes() ==
+             (packet / "accepted_imports.json").read_bytes()
+         and (packet / "simp_source/EXACT_SOURCE_CLOSURE.json").read_bytes() ==
+             (packet / "EXACT_SOURCE_CLOSURE.json").read_bytes(),
+         "Exact five-proof inverse, current review aliases or original38 inputs differ")
