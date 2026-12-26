@@ -326,11 +326,11 @@ theorem right228_phase52_prefix141417_impossible
         unfold L
         rw [row]
         rfl
-      rw [row,emptyL]
+      rw [emptyL]
       change 7≤5+(7+K 52)
       omega
     | cons x T =>
-      rw [row,shifted_window_cons]
+      rw [shifted_window_cons]
       change 7≤(x+1)%10+(7+K 52)
       omega
   rw [suffix52] at first52

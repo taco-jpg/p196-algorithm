@@ -361,8 +361,12 @@ theorem right228_phase52_prefix141416_forces_one53
     rw [c53] at row53
     let L : Nat := if exitCarry (S 52) 1=0 then 4 else 5
     have Lpositive : 1≤L := by
-      by_cases low : exitCarry (S 52) 1=0 <;>
-        simp only [L,low,if_pos,if_neg] <;> omega
+      change 1≤(if exitCarry (S 52) 1=0 then 4 else 5)
+      by_cases low : exitCarry (S 52) 1=0
+      · rw [if_pos low]
+        decide
+      · rw [if_neg low]
+        decide
     have whole52 :
         window (14::14::14::14::16::S 52) 1 0 [L] [5] []=
           [10,10,10,10,12]++S 53++[5] := by
@@ -394,11 +398,11 @@ theorem right228_phase52_prefix141416_forces_one53
         have emptyL : L=5 := by
           unfold L
           rw [row] <;> rfl
-        rw [row,emptyL]
+        rw [emptyL]
         change 6≤5+(6+K 52)
         omega
       | cons x T =>
-        rw [row,shifted_window_cons]
+        rw [shifted_window_cons]
         change 6≤(x+1)%10+(6+K 52)
         omega
     rw [suffix52] at first52
@@ -587,7 +591,11 @@ theorem right228_phase52_prefix141416_forces_one53
     rw [← k52eq] at fourth53
     have remThird : (16+K 52)%10=6+K 52 := by omega
     rw [remThird,d6] at fourth53
-    have d52nine : D52=9 := by omega
+    have d52nine : D52=9 := by
+      have carryCases : K 52=0 ∨ K 52=1 := by omega
+      have digitCases : (D52+1)/10=0 ∨ (D52+1)/10=1 := by omega
+      rcases carryCases with carry52 | carry52 <;>
+        rcases digitCases with digit52 | digit52 <;> omega
     have zero52 : K 52=0 := by omega
     have zeroTail52 : exitCarry T52.reverse 0=0 := by
       change E52=0
