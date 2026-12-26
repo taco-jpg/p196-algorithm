@@ -1,0 +1,26 @@
+function canonical(x){if(Array.isArray(x))return "["+x.map(canonical).join(",")+"]";if(x&&typeof x==="object")return "{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}";return JSON.stringify(x);}
+const value = k=>{const x=load(k);return (x.value||x).structuredContent;};
+const s=JSON.parse(value("scope.json").content),base=JSON.parse(value("baselineScope").content),t=s.targets[0],r=JSON.parse(value("incomingReview").content),body=value("incomingSource").content,audit=value("incomingAudit").content;
+text({targetsUnchanged:base.targets.map((x,i)=>({index:i,equal:canonical(x)===canonical(s.targets[i])})),target0ChangedFields:Object.keys(t).filter(k=>canonical(t[k])!==canonical(base.targets[0][k]))});
+text({reviewTopLevelKeys:Object.keys(r),schema:r.schema,status:r.status,reviewed_commit:r.reviewed_commit,module:r.module,endpointsCount:r.endpoints?.length,blockers:r.blockers,checks_failed:r.checks_failed,native_acceptance:r.native_acceptance,full_expanded_audit_matches_public_type_byte_for_byte:r.full_expanded_audit_matches_public_type_byte_for_byte,source:r.source,audit:r.audit});
+const pub={};for(const m of body.matchAll(/^theorem ([A-Za-z0-9_]+)\b/gm))pub[t.module+"."+m[1]]=body.slice(m.index+m[0].length,body.indexOf(":=",m.index+m[0].length)).trim();const exp={};const examples=[...audit.matchAll(/^example\b/gm)];examples.forEach((m,i)=>exp[t.endpoints[i]]=audit.slice(m.index+m[0].length,audit.indexOf(":=",m.index+m[0].length)).trim());
+const preds={
+schema:r.schema==="p196-independent-source-api-review-v1",
+status:r.status==="SOURCE_API_PASS_NATIVE_PENDING",
+reviewedCommit:r.reviewed_commit===t.source_origin_commit,
+module:r.module===t.module,
+endpoints:canonical(r.endpoints)===canonical(t.endpoints),
+blockers:canonical(r.blockers)==="[]",checksFailed:r.checks_failed===0,nativeAcceptance:r.native_acceptance===false,expandedPublicMatchFlag:r.full_expanded_audit_matches_public_type_byte_for_byte===true,
+sourceEntry:["commit","path","bytes","sha256","git_blob_sha1"].every((k,i)=>r.source[k]===t[["source_origin_commit","source_origin_path","source_bytes","source_sha256","source_git_blob"][i]]),
+auditEntry:["commit","path","bytes","sha256","git_blob_sha1"].every((k,i)=>r.audit[k]===t[["audit_origin_commit","audit_origin_path","audit_bytes","audit_sha256","audit_git_blob"][i]]),
+sourceImports:canonical(body.split("\n").map(l=>l.trim()).filter(l=>l.startsWith("import ")).map(l=>l.slice(7)))===canonical(t.imports),
+auditImports:canonical(audit.split("\n").map(l=>l.trim()).filter(l=>l.startsWith("import ")).map(l=>l.slice(7)))===canonical([t.module]),
+sourceAxioms:canonical([...body.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]))===canonical(t.source_axiom_commands),
+auditAxioms:canonical([...audit.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]))===canonical(t.audit_axiom_commands),
+examples:examples.length===t.explicit_imported_types&&examples.length===t.endpoints.length,
+publicEndpoints:canonical(Object.keys(pub).sort())===canonical(t.endpoints.slice().sort()),
+publicReview:canonical(pub)===canonical(r.full_public_types),
+expandedReview:canonical(exp)===canonical(r.full_expanded_types),
+publicExpanded:canonical(pub)===canonical(exp)
+};store("incomingPredicates",preds);text({target0TextComparisons:preds,publicCount:Object.keys(pub).length,expandedCount:examples.length});
+for(const name of ["originDir","localReviewsDir"]){const x=value(name);let arr=JSON.parse(x.content);text({id:name,entries:arr.filter(e=>name==="originDir"||e.name==="Incoming.RowAbstraction.COMBINED_REVIEW.json").map(e=>({path:e.path,sha:e.sha,size:e.size,type:e.type}))});}
