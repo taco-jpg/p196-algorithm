@@ -1,0 +1,83 @@
+"use strict";
+// P196: third-placement constrained collar, source-only computation.
+// Immutable inlet: aa35853eebc50c3eecbc820d1ab90e32ffb6bbb1.
+// The selected ordinary Lean pair b1edad/e4ad remains unchanged/native pending.
+function thirdGrowthEngine() {
+  const ng = new Map(), growing = new Map();
+  const put = (m,k,v) => { const a=m.get(k)||[]; a.push(v); m.set(k,a); };
+  for (let low=0;low<=1;low++) for (let x=0;x<=18;x++)
+    for (let highNext=0;highNext<=1;highNext++) {
+      const high=Math.floor((x+highNext)/10);
+      const lowNext=Math.floor((x+low)/10), digit=(x+low)%10;
+      const choice=[x,lowNext,highNext];
+      put(ng,(low+2*high)*19+digit+(x+highNext)%10,choice);
+      for (let previous=0;previous<=18;previous++)
+        put(growing,(previous*4+low+2*high)*19+digit+(previous+high)%10,choice);
+    }
+  function encode(s) {
+    if (s.length!==18 || s[0]<0 || s[0]>18 || s[1]<0 || s[1]>18)
+      throw Error("invalid state prefix");
+    let bits=0;
+    for(let k=0;k<16;k++){ if(s[k+2]!==0&&s[k+2]!==1)throw Error("invalid carry"); bits|=s[k+2]<<k; }
+    return (19*s[0]+s[1])*65536+bits;
+  }
+  function decode(code) {
+    if(!Number.isSafeInteger(code)||code<0||code>=361*65536)throw Error("invalid state code");
+    const v=Math.floor(code/65536),bits=code%65536;
+    return [Math.floor(v/19),v%19,...Array.from({length:16},(_,k)=>(bits>>k)&1)];
+  }
+  function step(states,out,centre=false,keepWitnesses=false) {
+    const result=new Set(), witnesses=keepWitnesses?new Map():null;
+    let candidates=0,accepted=0;
+    for(const source of states) {
+      const st=decode(source),chosen=new Array(8);
+      function go(row,target) {
+        if(row<0) {
+          candidates++;
+          if(centre) {
+            if(st[2]!==st[3]||chosen[0][0]!==st[0])return;
+            for(let r=1;r<=4;r++)
+              if(chosen[r][0]%2!==0||chosen[r][1]!==st[3+2*r]||chosen[r][2]!==st[2+2*r])return;
+            for(let r=5;r<=7;r++)if(chosen[r][1]!==chosen[r][2])return;
+          }
+          accepted++;
+          const state=[chosen[0][0],chosen[4][0],...chosen.flatMap(x=>x.slice(1))];
+          const next=encode(state);
+          if(!result.has(next)) {
+            result.add(next);
+            if(witnesses)witnesses.set(next,{source,coefficients:chosen.map(x=>x[0])});
+          }
+          return;
+        }
+        const low=st[2+2*row],high=st[3+2*row],isGrowing=row===0||row===4;
+        const previous=row===0?st[0]:st[1];
+        const key=isGrowing?(previous*4+low+2*high)*19+target:(low+2*high)*19+target;
+        for(const choice of (isGrowing?growing:ng).get(key)||[]) {
+          chosen[row]=choice;go(row-1,choice[0]);
+        }
+      }
+      go(7,out);
+    }
+    return {out,centre,inputCount:states.length,candidates,accepted,
+      states:Array.from(result).sort((a,b)=>a-b),
+      witnesses:witnesses?Array.from(witnesses.entries()).sort((a,b)=>a[0]-b[0]):null};
+  }
+  return {encode,decode,step};
+}
+const THIRD_GROWTH_INPUT = {
+  schema:"p196-third-growth-constrained-collar-input-v1",
+  immutableLocalInput:"aa35853eebc50c3eecbc820d1ab90e32ffb6bbb1",
+  selectedGeneric:"b1edad9fd8763a54738a1ddf3be52974620cb835",
+  selectedActual:"e4adf0fc8781591f732172e6093cf87d21656dbd",
+  sourcePeer:"b8752c6f9c09038b0fa2200db0d638b359d31595",
+  rowOrder:["u","t","s","r","q","a","b","p"],
+  stateOrder:["previous_u","previous_q","uLow","uHigh","tLow","tHigh","sLow","sHigh","rLow","rHigh","qLow","qHigh","aLow","aHigh","bLow","bHigh","pLow","pHigh"],
+  clocks:[1,0,0,0,1,0,0,0],
+  widths:["U","U+1","U+1","U+1","U+1","U+2","U+2","U+2"],
+  geometry:"U=2*j+12; j>=14; initial cut 4; output 9 for 4<=i<j",
+  tail:[4,17,16,5,9,13,2],
+  explicitGuard:"b nongrowing, p 1=9, s nongrowing, p 3=9",
+  initialStates:[[9,9,0,0,0,1,1,0,0,1,0,1,1,0,1,0,1,0],[18,9,1,0,0,1,1,0,0,1,0,1,1,0,1,0,1,0],[18,9,1,1,0,1,1,0,0,1,0,1,1,0,1,0,1,0]],
+  centreScope:"Necessary overapproximation only: u current low=high and current coefficient=previous; t/s/r/q odd-centre even coefficients and crossing carry cuts; a/b/p next low=high. The additional u next high=previous low is omitted.",
+  status:"COMPUTATIONAL_SOURCE_ONLY_NOT_A_PHYSICAL_WITNESS_OR_LEAN_ACCEPTANCE"
+};

@@ -1,0 +1,42 @@
+"use strict";
+// Exact one-cell predecessor extraction for the already saved third-growth graph.
+// This extracts a path; it is not a target census or a completeness theorem.
+function thirdGrowthPredecessors(engine, nextCode, out, allowed) {
+  const next=engine.decode(nextCode),chosen=new Array(8),old=new Array(18),results=[];
+  function go(row,target) {
+    if(row<0) {
+      const source=engine.encode(old);
+      if(!allowed || allowed.has(source))
+        results.push({source,next:nextCode,out,coefficients:chosen.slice()});
+      return;
+    }
+    const loNext=next[2+2*row],hiNext=next[3+2*row];
+    const grow=row===0||row===4, fixed=grow?next[row===0?0:1]:null;
+    for(let x=grow?fixed:0;x<=(grow?fixed:18);x++)for(let low=0;low<=1;low++) {
+      if(Math.floor((x+low)/10)!==loNext)continue;
+      const high=Math.floor((x+hiNext)/10);
+      if(high>1)continue;
+      old[2+2*row]=low;old[3+2*row]=high;chosen[row]=x;
+      if(grow) {
+        for(let previous=0;previous<=18;previous++)
+          if((x+low)%10+(previous+high)%10===target) {
+            old[row===0?0:1]=previous;go(row-1,x);
+          }
+      } else if((x+low)%10+(x+hiNext)%10===target)go(row-1,x);
+    }
+  }
+  go(7,out);
+  return results.sort((a,b)=>a.source-b.source);
+}
+function checkThirdGrowthLink(engine, link) {
+  const old=engine.decode(link.source),next=engine.decode(link.next),x=link.coefficients;
+  if(x.length!==8||next[0]!==x[0]||next[1]!==x[4])return false;
+  for(let r=0;r<8;r++) {
+    const low=old[2+2*r],high=old[3+2*r],ln=next[2+2*r],hn=next[3+2*r];
+    if(x[r]<0||x[r]>18||Math.floor((x[r]+low)/10)!==ln||Math.floor((x[r]+hn)/10)!==high)return false;
+    const grow=r===0||r===4,prev=r===0?old[0]:old[1];
+    const output=(x[r]+low)%10+(grow?(prev+high)%10:(x[r]+hn)%10);
+    if(output!==(r===7?link.out:x[r+1]))return false;
+  }
+  return true;
+}

@@ -1868,6 +1868,10 @@ CENTRALONE_FAILED = {
         }
     },
     "binding_count": 7885,
+    "workflow_git_blobs": {
+        ".github/workflows/research-serotine90-nine-fifteen-central-one-ancestry.yml": "abc654fef6f6477978326b30aa595c3ad6d8ddd4",
+        "research/checkpoints/serotine90-zero-gap-predecessor/nine-fifteen-central-one-ancestry/workflow.yml": "abc654fef6f6477978326b30aa595c3ad6d8ddd4"
+    },
     "helper_git_blob": "a37962563977fd5e1a569722df7c98579a9253ca",
     "changing_intake_fields": [
         "carrier_commit",
@@ -2951,9 +2955,24 @@ def validate_centralone_manifest(payload, base):
             and entry["endpoint_modules"] == {
                 e: m for m in spec["modules"] for e in spec["endpoints"][m]},
             "Accepted central-one ordered registry/audits differ")
-    require(payload[registry_name] == payload[spec["packet"] + "/registry.json"]
-            and payload[spec["workflow"]] == payload[spec["packet"] + "/workflow.yml"],
-            "Accepted central-one wrapper copies differ")
+    require(payload[registry_name] == payload[spec["packet"] + "/registry.json"],
+            "Accepted central-one registry copies differ")
+    workflow_paths = (spec["workflow"], spec["packet"] + "/workflow.yml")
+    if base == spec["metadata"]["base_commit"]:
+        workflow_pins = {
+            spec["workflow"]: spec["additional_fixed_files"][spec["workflow"]],
+            spec["packet"] + "/workflow.yml":
+                spec["fixed_files"][spec["packet"] + "/workflow.yml"],
+        }
+    else:
+        require(base == CENTRALONE_FAILED["producer"]["base_commit"],
+                "Unknown central-one manifest producer base")
+        workflow_pins = CENTRALONE_FAILED["workflow_git_blobs"]
+    require(set(workflow_pins) == set(workflow_paths),
+            "Original central-one workflow path coverage differs")
+    for path in workflow_paths:
+        require(git_blob(payload[path]) == workflow_pins[path],
+                "Original central-one workflow source differs: " + path)
     return manifest
 
 
