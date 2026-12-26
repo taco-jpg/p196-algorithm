@@ -1,0 +1,13 @@
+# Original run 51996101172: partial native acceptance
+
+P196 remains UNDECIDED. At activation 2b034f5e9e8dc074f0a14c8799ee7e9bc4708d62, original attempt 1 / job 160765217074, TwoNineAffineUpperIncomingProfile passed strict Lean 4.19 compilation, official replay of the same object, and both complete imported audits. The unchanged parser returned 166 PASS / 0 FAIL, with one accepted module and two full endpoints. Object: 2015760 bytes / SHA-256 52cec8a1725bef4fca97ac7682fe51bfef12fccf3f56c4c2b43d718fa1d0369f. The accepted-module reuse-only count is 33; do not replay or recredit TwoNine.
+
+Accepted endpoints: actual196_two_nine_affine_thirteen_incoming_profile and actual196_two_nine_affine_fourteen_sub_incoming_profile. Their complete statements retain the same canonical predecessor, nongrowing and growing alternatives, carry fields, width conditions, and small-width clauses. These conditional profiles do not establish occurrence, original196 entry, First228, or P196.
+
+FourteenThirteenNineIncomingProfile failed compilation at line 166:6: omega separated carry indices written (2+1) and 3. Its rejected diagnostic contains sorryAx; the failed module is not accepted. R126's minimal repair pair5969d1ee0a82326fc5c23ac99f863a61dacc68d1 uses a typed carry2 zero and explicit 0=1 contradiction, preserving the full theorem type and audit. Incoming owns genuine review. OneSevenSixCarryPortIncomingProfile remains unattempted.
+
+The original terminal was requested exactly once, CLOSED1: 47322 bytes / SHA-256 8c9be658bb353ca21dca4079f67a19aa9601d32038b7d00ed54c0e787032e9bf. The parser was invoked once. A helper export lookup error occurred before invocation; its correction is preserved without changing parser/helper sources or repeating the terminal request.
+
+The complete original terminal, parser input and result, activation observations, source bindings, artifact metadata, measured error, and prior coordination comment are saved alongside this file. All three artifacts remain UNREAD0. Metadata is not portable object custody. Workflow removal is included in this tree; Root95 must update the native ref from expected2b034 only after exact readback. Main remains owned by f86; earlier unknown original/intake operations remain NO RETRY.
+
+RECOVERY_V187.json records source/review locators for the bounded pending cohort, archive preparation, and the actual TwoEleven composition pair. The accepted clock supplies predecessor history, not an exclusion. Its original object identity is known, but no portable object locator is established. New generic third-column refinement belongs to R134.
