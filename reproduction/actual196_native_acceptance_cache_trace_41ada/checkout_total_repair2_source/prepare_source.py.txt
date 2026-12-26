@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Repair the current Cache checkout-total guard and bind one distinct future run."""
+from pathlib import Path
+import json,hashlib,copy,re
+W=Path('/workspace/scratch/41adaf5a294f')
+OLD=W/'cache_trace_elaboration_repair1_ops/status_selector_correction_0001/packet'
+OUT=W/'cache_trace_checkout_total_repair2'
+OUT.mkdir(exist_ok=False)
+PREFIX='reproduction/actual196_native_acceptance_cache_trace_41ada/elaboration_repair1_compile'
+EVIDENCE='reproduction/actual196_native_acceptance_cache_trace_41ada/checkout_total_repair2_source'
+PARENT='7c09a103bc188b11a77f0df1140089819a2c03fe'
+TREE='ff469bf28f668454086b6791a1385318dec4c825'
+old={p.relative_to(OLD).as_posix():p.read_bytes() for p in OLD.rglob('*') if p.is_file()}
+cur=dict(old)
+def pin(b):return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(('blob '+str(len(b))).encode()+bytes([0])+b).hexdigest()}
+def enc(x):return (json.dumps(x,indent=2,ensure_ascii=False)+'\n').encode()
+def save(p,b):
+ p.parent.mkdir(parents=True,exist_ok=True)
+ with p.open('xb') as f:f.write(b)
+def put(n,x):cur[n]=enc(x)
+assert pin(old['source_manifest.json'])['sha256']=='bb5c34236618cff160872155cb567716b46279d30d6fa5c69419d51db53158fd'
+assert pin(old['restore_inputs.py'])['sha256']=='eadbc10dd30a0fe6c5b70446ec42a79d10a967edf2684377747e5504af897cee'
+plan=json.loads(old['plan.json']);req=json.loads(old['requirements.json']);idx=json.loads(old['checkout_payload_index.json'])
+edits=[]
+def replace_once(n,a,b,role):
+ a=a.encode();b=b.encode();raw=cur[n];assert raw.count(a)==1
+ offset=raw.index(a);new=raw[:offset]+b+raw[offset+len(a):]
+ assert new[:offset]+a+new[offset+len(b):]==raw
+ cur[n]=new
+ record={'kind':'literal_replace_at_recorded_offsets','role':role,'path':n,'offset_unit':'UTF8_bytes','from':a.decode(),'to':b.decode(),'count':1,'before_offsets':[offset],'after_offsets':[offset],'before':pin(raw),'after':pin(new),'exact_inverse':True}
+ edits.append(record)
+ return record
+newbranch='research/41ada-native-acceptance-cache-trace-elaboration-repair1-checkout-total2'
+newworkflow='.github/workflows/research-41ada-native-acceptance-cache-trace-elaboration-repair1-checkout-total2.yml'
+replace_once('restore_inputs.py',"index['total_payload_bytes'] == 7092442","index['total_payload_bytes'] == 7088505",'MATERIAL_CURRENT_CHECKOUT_TOTAL_CORRECTION')
+replace_once('workflow.yml.draft',plan['branch'],newbranch,'DISTINCT_NEW_EXECUTION_BRANCH')
+plan['branch']=newbranch;plan['workflow_path']=newworkflow
+plan['workflow_sha256']=pin(cur['workflow.yml.draft'])['sha256']
+plan['restorer_sha256']=pin(cur['restore_inputs.py'])['sha256']
+closed={'source_commit':'accfad6114d8be9a43625bec13a38f6fdfc7e993','run_id':52017423015,'job_id':160833604167,'attempt':1,'custody':'235540199e10e02b2678c13107dd5397b52a8c50','failure_verification':'7c09a103bc188b11a77f0df1140089819a2c03fe','original_requests':1,'decoder_invocations':1,'failure_verifier_invocations':1,'success_primary_invocations':0,'archive_reads':0,'actual_compile_helper_invocations':0,'actual_lean_compilation':'NOT_STARTED','reacquisition_permanently_closed':True,'decoder_reinvocation_permanently_closed':True}
+plan['closed_precompile_restoration_failure']=closed
+plan['checkout_total_source_repair']={'before':7092442,'after':7088505,'new_Lean_source_changes':0,'new_attempt_branch':newbranch,'current_packet_total_equals_guard':True}
+put('plan.json',plan)
+replace_once('run_first_compile.py',pin(old['plan.json'])['sha256'],pin(cur['plan.json'])['sha256'],'EXACT_CURRENT_PLAN_BINDING')
+for edit in edits:
+ name='derivations/'+edit['path']+'.json'
+ d=json.loads(old[name]);d['edits'].append(edit);d['operations']+=1;d['substitutions']+=1;d['derived']=pin(cur[edit['path']])
+ d['checkout_total_repair2_delta']={'accepted_source':'022f3ef99025d686f0f875babef55d13db4a9619','root_source_adoption':'ff98b62caf0823dfb2db8687f6b21d825b9e78fb','closed_original':closed,'prior_derivation_replayed':False,'new_literal_operations':1}
+ put(name,d)
+deriv=json.loads(old['derivation.json'])
+for row in deriv['programs']:
+ if any(e['path']==row['path'] for e in edits):
+  dn='derivations/'+row['path']+'.json';d=json.loads(cur[dn]);row.update(derived=pin(cur[row['path']]),derivation=pin(cur[dn]),operations=d['operations'],substitutions=d['substitutions'])
+deriv['operations']+=3;deriv['substitutions']+=3
+deriv['checkout_total_repair2']={'new_programs_changed':3,'new_operations':3,'new_substitutions':3,'old_derivations_replayed':0,'closed_original':closed}
+put('derivation.json',deriv)
+dispatch=json.loads(old['activation_dispatch_contract.json'])
+for k,path in [('plan_sha256','plan.json'),('coordinator_sha256','run_first_compile.py'),('restorer_sha256','restore_inputs.py'),('workflow_sha256','workflow.yml.draft')]:dispatch['digests'][k]=pin(cur[path])['sha256']
+assert dispatch['digests']['source_manifest_sha256'] is None
+dispatch['material_restoration_fix']=True;dispatch['closed_precompile_failure']=closed
+put('activation_dispatch_contract.json',dispatch)
+manifest=json.loads(old['source_manifest.json'])
+for row in manifest['files']:
+ if row['path'] in cur and cur[row['path']]!=old[row['path']]:row.update(pin(cur[row['path']]))
+manifest['checkout_total_repair2']={'closed_failure':closed,'source_text_changes':3,'Lean_source_changes':0,'fixed_total':7088505,'distinct_future_branch':newbranch}
+put('source_manifest.json',manifest)
+request=json.loads(old['review_request.json'])
+for field,path in [('source_manifest','source_manifest.json'),('plan','plan.json'),('coordinator','run_first_compile.py'),('restorer','restore_inputs.py')]:request[field]=pin(cur[path])
+for field,path in [('plan_sha256','plan.json'),('coordinator_sha256','run_first_compile.py'),('restorer_sha256','restore_inputs.py'),('workflow_sha256','workflow.yml.draft'),('source_manifest_sha256','source_manifest.json')]:request['required_review_fields'][field]=pin(cur[path])['sha256']
+request['required_review_fields']['reviewed_commit']='EXACT_FUTURE_PUBLISHED_CHECKOUT_TOTAL_REPAIR2_SOURCE_COMMIT'
+request['checkout_total_repair2']={'closed_original':closed,'material_source_predicate':"index['total_payload_bytes'] == 7088505",'new_branch':newbranch,'new_workflow':newworkflow,'prior_1773_and_164_peer_checks_replayed':0,'new_peer_required':True,'new_execution_authorized':False}
+put('review_request.json',request)
+expected={}
+for row in req['contents'].values():
+ p=row if row['kind']=='git_blob' else row.get('carrier') if row['kind'] in {'gzip_decode','zip_member','base64_zip_member'} else None
+ if p:expected[p['sha256']]={'sha256':p['sha256'],'git_blob':p['blob'],'bytes':p['bytes']}
+actual={r['sha256']:r for r in idx['entries']}
+checks=[]
+def check(name,ok):
+ checks.append({'id':name,'pass':bool(ok)})
+ assert ok,name
+check('exact_current_checkout_map',actual==expected)
+check('current_60_payload_count',len(idx['entries'])==len(actual)==len(expected)==idx['entry_count']==60)
+check('current_checkout_sum',sum(x['bytes'] for x in actual.values())==idx['total_payload_bytes']==7088505)
+check('current_checkout_maximum',max(x['bytes'] for x in actual.values())==idx['maximum_payload_bytes']==3154488)
+check('current_requirement_origin',idx['origin_requirements']['sha256']==pin(cur['requirements.json'])['sha256'])
+check('current_destination_count',req['required_paths']==len(req['destinations'])==len({r['path'] for r in req['destinations']})==90)
+check('current_contents_count',req['distinct_payloads']==len(req['contents'])==90)
+check('current_import_closure',req['accepted_dependencies']==34 and req['target_closure']==35)
+check('fixed_total_literal_once',cur['restore_inputs.py'].count(b"index['total_payload_bytes'] == 7088505")==1 and b"index['total_payload_bytes'] == 7092442" not in cur['restore_inputs.py'])
+check('coordinator_plan_status',("plan['status'] == '"+plan['status']+"'").encode() in cur['run_first_compile.py'])
+check('coordinator_exact_plan_pin',pin(cur['plan.json'])['sha256'].encode() in cur['run_first_compile.py'])
+check('plan_current_workflow_pin',plan['workflow_sha256']==pin(cur['workflow.yml.draft'])['sha256'])
+check('plan_current_restorer_pin',plan['restorer_sha256']==pin(cur['restore_inputs.py'])['sha256'])
+check('requirements_unchanged',cur['requirements.json']==old['requirements.json'])
+check('checkout_index_unchanged',cur['checkout_payload_index.json']==old['checkout_payload_index.json'])
+check('decoder_unchanged',cur['owned_decoder/decode_owned_original.js']==old['owned_decoder/decode_owned_original.js'])
+check('decoder_contract_unchanged',cur['owned_decoder/binding_contract.json']==old['owned_decoder/binding_contract.json'])
+check('producer_unchanged',cur['print_retained_diagnostics.py']==old['print_retained_diagnostics.py'])
+check('dispatch_twenty_digests',len(dispatch['digests'])==dispatch['required_digest_count']==20)
+check('current_target_source_size',plan['source_bytes']==19540 and plan['source_sha256']=='aa5bd3cb33f0d76e14697706fe5b1be9377ad5b063e15b23e34928fc36cd0964')
+check('current_resource_limits',plan['first_timeout_seconds']==60 and plan['address_space_limit_bytes']==8589934592 and plan['lean_threads']==1 and plan['stack_kib']==262144 and plan['warnings_fatal'] is True)
+changed=sorted(n for n in cur if cur[n]!=old[n])
+assert len(changed)==11,changed
+evidence={'new_source_delta.json':enc({'schema':'p196-cache-current-checkout-total-repair2-delta-v1','edits':edits,'prior_source_checks_replayed':0,'actual_compiler_calls':0,'actual_decoder_calls':0,'actual_original_calls':0}),
+          'new_current_fixture_checks.json':enc({'schema':'p196-cache-current-checkout-total-repair2-fixture-checks-v1','checks':checks,'passed':len(checks),'prior_accepted_checks_replayed':0,'subject_executions':0}),
+          'closed_original_binding.json':enc(closed)}
+for n in changed:evidence['prior/'+n]=old[n]
+delta={'schema':'p196-cache-checkout-total-repair2-dependent-pins-v1','source_parent':PARENT,'root_tree_parent':TREE,'source_prefix':PREFIX,'evidence_prefix':EVIDENCE,'changed_paths':[{'path':n,'before':pin(old[n]),'after':pin(cur[n])} for n in changed],'source_program_changes':3,'material_predicate_changes':1,'new_execution_branch':newbranch,'new_workflow_path':newworkflow,'unchanged_Lean_source_sha256':plan['source_sha256'],'unchanged_Lean_source_bytes':19540,'unchanged_imports':34,'unchanged_closure':35,'unchanged_protections':90,'unchanged_compile_protections':91,'checkout_total':7088505,'new_current_fixture_checks':len(checks),'source_only':True,'actual_activation':False,'P196':'UNRESOLVED'}
+evidence['review_request.json']=enc(delta);evidence['prepare_source.py.txt']=Path(__file__).read_bytes()
+for n,b in cur.items():save(OUT/'packet'/n,b)
+for n,b in evidence.items():save(OUT/'evidence'/n,b)
+rows=[{'path':PREFIX+'/'+n,'local_path':str(OUT/'packet'/n),**pin(cur[n]),'new_blob':True} for n in changed]
+rows += [{'path':EVIDENCE+'/'+n,'local_path':str(OUT/'evidence'/n),**pin(b),'new_blob':not n.startswith('prior/')} for n,b in evidence.items()]
+publication={'parent':PARENT,'base_tree':TREE,'source_prefix':PREFIX,'evidence_prefix':EVIDENCE,'rows':rows,'source_rows':manifest['files']+[{'path':n,**pin(cur[n])} for n in ['source_manifest.json','review_request.json']],'evidence_rows':[{'path':n,**pin(b)} for n,b in evidence.items()]}
+save(OUT/'publication_plan.json',enc(publication));save(OUT/'preparation_receipt.json',enc(delta))
+print(json.dumps({'status':'MATERIAL_CURRENT_CHECKOUT_TOTAL_CORRECTED_SOURCE_ONLY','changed_paths':changed,'new_current_fixture_checks':len(checks),'publication_paths':len(rows),'plan':pin(cur['plan.json']),'restorer':pin(cur['restore_inputs.py']),'manifest':pin(cur['source_manifest.json']),'new_branch':newbranch,'new_workflow':newworkflow,'compiler_calls':0,'original_calls':0,'decoder_calls':0}))
+

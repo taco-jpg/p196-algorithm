@@ -121,7 +121,7 @@ class Restorer:
                  'Unique canonical checkout payload descriptor')
             actual[row['sha256']] = row
         need(actual == expected and len(actual) == index['entry_count'] == 60 and
-             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 7092442 and
+             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 7088505 and
              max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 3154488,
              'Checkout bundle equals every original Git payload and nested carrier')
         self.checkout_payloads = actual
