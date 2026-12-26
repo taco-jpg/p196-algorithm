@@ -1,0 +1,37 @@
+function checkOuterTen(x) {
+ const out=[]; const t=(name,pass)=>{out.push({name,pass:!!pass});if(!pass)throw Error(name);};
+ const s=x.source,a=x.audit,es=x.endpoints,p=x.allClockProof,g=x.growingProof;
+ t("only_accepted_Foundation_import",[...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]).join()==="P196.Foundations.LychrelDigitSums");
+ t("three_public_theorems",[...s.matchAll(/^theorem (\w+)/gm)].map(m=>m[1]).join()===es.map(e=>e.name).join());
+ t("one_ordinary_private_helper",[...s.matchAll(/^private theorem (\w+)/gm)].map(m=>m[1]).join()==="growing_outer_ten");
+ t("full_argument_counts",JSON.stringify(es.map(e=>e.args.length))==="[8,8,9]");
+ t("literal_binder_names",es.every(e=>[...e.header.slice(0,e.header.lastIndexOf(" :\n")).matchAll(/\((\w+)\s*:/g)].map(m=>m[1]).join()===e.args.join()));
+ t("full_source_boundaries_once",es.every(e=>s.split(e.header+" := by").length===2));
+ t("full_imported_headers_once",es.every(e=>a.split(e.header.replace("theorem "+e.name,"example")+" := by").length===2));
+ t("all_arguments_applied",es.every(e=>a.includes("exact "+e.name+" "+e.args.join(" "))));
+ t("complete_API_types",x.api.endpoints.every((e,i)=>e.full_type===es[i].header));
+ t("three_source_axiom_prints",[...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]).join()===es.map(e=>e.name).join());
+ t("three_imported_axiom_prints",[...a.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]).join()===es.map(e=>x.module+"."+e.name).join());
+ t("minimal_proof_byte_exact",s.includes(x.minimalHeader+" := "+x.minimalProof));
+ t("no_holes_new_axioms_or_meta",! /\b(sorry|admit|axiom|unsafe|elab|native_decide)\b/.test(s.replace(/^#print axioms.*$/gm,"")));
+ t("ordinary_Std_tactics",! /\b(by_contra|norm_num|linarith|nlinarith)\b/.test(s));
+ t("implicit_arguments_disabled",s.includes("set_option autoImplicit false"));
+ t("async_disabled",s.includes("set_option Elab.async false"));
+ t("genuine_target_width_guard",es[1].header.includes("(hW : 4 ≤ nextWidth v V)")&&!es[1].header.includes("(hg :"));
+ t("NG_width_guard_derived",p.includes("have hV : 4 ≤ V := by\n      simpa [nextWidth, hNG] using hW"));
+ t("G_width_guard_derived",p.includes("have hWV : 4 ≤ V + 1")&&p.includes("have hi1 : 1 < V := by omega"));
+ t("NG_forced_coefficients",["v 0 = 5","v 1 = 7","v 2 = 4"].every(z=>p.includes(z)));
+ t("NG_high_cuts",["carry v (V - 1) = 0","carry v (V - 2) = 0","carry v (V - 3) = 1"].every(z=>p.includes(z)));
+ t("NG_low_cuts",[1,2,3].every(i=>p.includes("have hl"+i+" : carry v "+i+" = 0")));
+ t("last_active_coefficient_bound",p.includes("have hb3 := hv.2.2.1 3 hi3"));
+ t("last_high_quotient_one",p.includes("(v 3 + carry v (V - 4)) / 10 = 1"));
+ t("last_actual_emission",p.includes("(folded_emission_no_overflow v V 3 hi3 hv.2.2.2.1 hNG).symm.trans h3"));
+ t("growing_input_width_explicit",es[2].header.includes("(hV : 4 ≤ V)"));
+ t("all_eight_prefix_alternatives",["= 5 ∨ nextColumns v V 1 = 14","= 0 ∨ nextColumns v V 2 = 9","= 9 ∨ nextColumns v V 3 = 18"].every(z=>es[2].header.includes(z)));
+ t("correlated_third_input_cases",["(v 2 = 3 ∧ carry v 3 = 0 ∧ carry v (V - 2) = 0)","(v 2 = 12 ∧ carry v 3 = 1 ∧ carry v (V - 2) = 1)"].every(z=>es[2].header.includes(z)));
+ t("minimal_exclusion_reused",g.includes("(growing_ten_five_zero_impossible v V hv (by omega) hg h0 hu1 hzero)"));
+ t("last_growing_bound13",g.includes("have hu3bound : nextColumns v V 3 ≤ 13"));
+ t("native_status_pending",x.api.status==="COMPLETE_SOURCE_ONLY_NATIVE_PENDING"&&x.api.observed_native_axioms===null);
+ t("no_numeric_or_time_hypothesis",es.every(e=>! /Canonical|orbit|Palindrome|split|digit/i.test(e.header)));
+ return {schema:"p196-outer-ten-source-author-checks-v1",status:"PASS",checks:out,check_count:out.length,native_executions:0,finite_enumerations:0};
+}
