@@ -1,0 +1,246 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenBoundedIncomingSupport
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+The complete earlier actual support is retained. In its immediate growing-s
+case, the SAME older t row is nongrowing with outer8 and zero entry cuts.
+The SAME u row is either nongrowing with outer4 or growing with outer17.
+All canonical witnesses and age bounds come from the parent theorem.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenImmediateGrowingIncomingSupport
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenBoundedIncomingSupport
+open P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenGrowingFiveRowSupport
+open P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor
+open P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+private theorem growing_outer_scalar
+    (x y : Nat) (hx : x ≤ 18)
+    (he : y+10*(x/10) = x+1) : y ≤ 10 := by
+  omega
+
+private theorem growing_eight_scalar
+    (x h : Nat) (hx : x ≤ 18) (hh : h ≤ 1)
+    (hc : 1 = (x+h)/10)
+    (he : 8+10*(x/10) = x+1) : x = 17 := by
+  omega
+
+private theorem growing_outer_bound
+    (u : Nat → Nat) (U : Nat) (hu : Admissible U u)
+    (hG : carry u U = 1) : nextColumns u U 0 ≤ 10 := by
+  have he := next_column_overflow_outer u U hu.1 hG
+  have hlo : carry u 1 = u 0/10 := by
+    simp only [carry, Nat.add_zero]
+  rw [hlo] at he
+  exact growing_outer_scalar (u 0) (nextColumns u U 0)
+    (hu.2.2.1 0 hu.1) he
+
+private theorem nongrowth_outer_linear
+    (u : Nat → Nat) (U : Nat) (hu : Admissible U u)
+    (hNG : carry u U = 0) :
+    nextColumns u U 0 = 2*u 0+carry u (U-1) := by
+  have hzero : carry u 0 = 0 := rfl
+  have hhigh : 0 = (u 0+carry u (U-1))/10 := by
+    simpa only [Nat.sub_zero, hNG] using
+      (folded_carry_transition u U 0 hu.1 hu.2.2.2.1).2
+  have hsum : u 0+carry u (U-1) < 10 := by omega
+  have hsmall : u 0 < 10 := by omega
+  have he : nextColumns u U 0 =
+      u 0%10+(u 0+carry u (U-1))%10 := by
+    simpa only [Nat.sub_zero, hzero, Nat.add_zero] using
+      folded_emission_no_overflow u U 0 hu.1 hu.2.2.2.1 hNG
+  rw [Nat.mod_eq_of_lt hsmall, Nat.mod_eq_of_lt hsum] at he
+  omega
+
+/-- Two actual incoming edges before an outer16 row retain their full
+widths and finite joins. The required clock/head/entry-cut split is forced. -/
+theorem outer_sixteen_two_incoming_cases
+    (u t s : Nat → Nat) (U T S : Nat)
+    (hu : Admissible U u) (ht : Admissible T t) (hs : Admissible S s)
+    (hwUT : nextWidth u U = T)
+    (hut : ∀ i, i < T → nextColumns u U i = t i)
+    (hwTS : nextWidth t T = S)
+    (hts : ∀ i, i < S → nextColumns t T i = s i)
+    (hs0 : s 0 = 16) :
+    carry t T = 0 ∧ t 0 = 8 ∧ T = S ∧
+    carry t 1 = 0 ∧ carry t (T-1) = 0 ∧
+    ((carry u U = 0 ∧ u 0 = 4 ∧ U = T ∧
+        carry u 1 = 0 ∧ carry u (U-1) = 0) ∨
+     (carry u U = 1 ∧ u 0 = 17 ∧ T = U+1 ∧ carry u 1 = 1)) := by
+  have htOut : nextColumns t T 0 = 16 := (hts 0 hs.1).trans hs0
+  have htNG : carry t T = 0 := by
+    have hb := carry_bounded t T ht.2.2.1 T (Nat.le_refl T)
+    by_cases hzero : carry t T = 0
+    · exact hzero
+    · have htG : carry t T = 1 := by omega
+      have hbound := growing_outer_bound t T ht htG
+      rw [htOut] at hbound
+      omega
+  have htOuter := nongrowth_outer_linear t T ht htNG
+  have htHigh : carry t (T-1) ≤ 1 :=
+    carry_bounded t T ht.2.2.1 (T-1) (by omega)
+  have ht0 : t 0 = 8 := by omega
+  have htH0 : carry t (T-1) = 0 := by omega
+  have htL0 : carry t 1 = 0 := by
+    change (t 0+0)/10 = 0
+    rw [ht0] <;> decide
+  have hTS : T = S := by
+    simpa only [nextWidth, htNG, if_pos] using hwTS
+  have huOut : nextColumns u U 0 = 8 := (hut 0 ht.1).trans ht0
+  have huBit : carry u U = 0 ∨ carry u U = 1 := by
+    have hb := carry_bounded u U hu.2.2.1 U (Nat.le_refl U)
+    omega
+  refine ⟨htNG, ht0, hTS, htL0, htH0, ?_⟩
+  rcases huBit with huNG | huG
+  · have huOuter := nongrowth_outer_linear u U hu huNG
+    have huHigh : carry u (U-1) ≤ 1 :=
+      carry_bounded u U hu.2.2.1 (U-1) (by omega)
+    have hu0 : u 0 = 4 := by omega
+    have huH0 : carry u (U-1) = 0 := by omega
+    have huL0 : carry u 1 = 0 := by
+      change (u 0+0)/10 = 0
+      rw [hu0] <;> decide
+    have hUT : U = T := by
+      simpa only [nextWidth, huNG, if_pos] using hwUT
+    exact Or.inl ⟨huNG, hu0, hUT, huL0, huH0⟩
+  · have huHigh : carry u (U-1) ≤ 1 :=
+      carry_bounded u U hu.2.2.1 (U-1) (by omega)
+    have huBack : 1 = (u 0+carry u (U-1))/10 := by
+      simpa only [Nat.sub_zero, huG] using
+        (folded_carry_transition u U 0 hu.1 hu.2.2.2.1).2
+    have huLow : carry u 1 = u 0/10 := by
+      simp only [carry, Nat.add_zero]
+    have huEmit := next_column_overflow_outer u U hu.1 huG
+    rw [huOut, huLow] at huEmit
+    have hu0 : u 0 = 17 :=
+      growing_eight_scalar (u 0) (carry u (U-1))
+        (hu.2.2.1 0 hu.1) huHigh huBack huEmit
+    have huL1 : carry u 1 = 1 := by
+      rw [huLow, hu0] <;> decide
+    have hTU : T = U+1 := by
+      simpa only [nextWidth, huG, Nat.one_ne_zero, if_false] using hwUT.symm
+    exact Or.inr ⟨huG, hu0, hTU, huL1⟩
+
+/-- Retain every parent actual witness and conclusion, then constrain the
+SAME older rows when the immediately older s edge grows. -/
+theorem actual196_residual_immediate_growing_incoming_support
+    (k : Nat) (d p : Nat → Nat) (L j : Nat)
+    (hcan : Canonical (orbit 196 k) d L)
+    (hrep : ∀ i, i < L → columnSum d L i = p i)
+    (hj : 14 ≤ j) (hgeom : L = 2*j+14)
+    (hhead : nextColumns p L 0 = 9 ∧
+      nextColumns p L 1 = 9 ∧ nextColumns p L 2 = 10)
+    (hNines : ∀ i, 3 ≤ i → i < j → nextColumns p L i = 9)
+    (hTail : nextColumns p L j = 4 ∧
+      nextColumns p L (j+1) = 17 ∧ nextColumns p L (j+2) = 16 ∧
+      nextColumns p L (j+3) = 5 ∧ nextColumns p L (j+4) = 9 ∧
+      nextColumns p L (j+5) = 13 ∧ nextColumns p L (j+6) = 2) :
+    77 ≤ k ∧ Admissible L p ∧ carry p L = 0 ∧ nextWidth p L = L ∧
+      NineNineTenNineNongrowthEntry p L ∧
+      ∃ (dr dq da db r q a b : Nat → Nat) (R Q A B : Nat),
+        Canonical (orbit 196 (k-4)) dr R ∧
+        Canonical (orbit 196 (k-3)) dq Q ∧
+        Canonical (orbit 196 (k-2)) da A ∧
+        Canonical (orbit 196 (k-1)) db B ∧
+        (∀ i, i < R → columnSum dr R i = r i) ∧
+        (∀ i, i < Q → columnSum dq Q i = q i) ∧
+        (∀ i, i < A → columnSum da A i = a i) ∧
+        (∀ i, i < B → columnSum db B i = b i) ∧
+        Admissible R r ∧ Admissible Q q ∧
+        Admissible A a ∧ Admissible B b ∧
+        4 ≤ R ∧ 4 ≤ Q ∧ 4 ≤ A ∧ 4 ≤ B ∧
+        nextWidth r R = Q ∧
+        (∀ i, i < Q → nextColumns r R i = q i) ∧
+        nextWidth q Q = A ∧
+        (∀ i, i < A → nextColumns q Q i = a i) ∧
+        nextWidth a A = B ∧
+        (∀ i, i < B → nextColumns a A i = b i) ∧
+        nextWidth b B = L ∧
+        (∀ i, i < L → nextColumns b B i = p i) ∧
+        value r R = orbit 196 (k-3) ∧
+        value q Q = orbit 196 (k-2) ∧
+        value a A = orbit 196 (k-1) ∧
+        value b B = orbit 196 k ∧ value p L = orbit 196 (k+1) ∧
+        SecondPredecessorSupport b B p L ∧
+        (carry b B = 1 →
+          ThirteenFiveNinePredecessorEntry a A ∧ a 3 = 9 ∧
+          PrefixCarryProfile a A 6 12 14 9 0 1 1 1 1 1 0 0 ∧
+          PrefixCarryProfile b B 13 5 9 9 1 0 0 0 0 1 1 1 ∧
+          p 1 = 9 ∧ p 2 = 15 ∧ p 3 = 9 ∧
+          GrowingFiveRowClockCases r q a b p R Q A B L ∧
+          (carry q Q = 1 →
+            ∃ (du dt ds u t s : Nat → Nat) (U T S : Nat),
+              Canonical (orbit 196 (k-7)) du U ∧
+              Canonical (orbit 196 (k-6)) dt T ∧
+              Canonical (orbit 196 (k-5)) ds S ∧
+              (∀ i, i < U → columnSum du U i = u i) ∧
+              (∀ i, i < T → columnSum dt T i = t i) ∧
+              (∀ i, i < S → columnSum ds S i = s i) ∧
+              Admissible U u ∧ Admissible T t ∧ Admissible S s ∧
+              4 ≤ U ∧ 4 ≤ T ∧ 4 ≤ S ∧
+              nextWidth u U = T ∧
+              (∀ i, i < T → nextColumns u U i = t i) ∧
+              nextWidth t T = S ∧
+              (∀ i, i < S → nextColumns t T i = s i) ∧
+              nextWidth s S = R ∧
+              (∀ i, i < R → nextColumns s S i = r i) ∧
+              value u U = orbit 196 (k-6) ∧
+              value t T = orbit 196 (k-5) ∧
+              value s S = orbit 196 (k-4) ∧
+              r 0 = 7 ∧
+              OuterSevenIncomingGrowthCases u t s U T S R ∧
+              (carry s S = 1 →
+                carry t T = 0 ∧ t 0 = 8 ∧ T = S ∧
+                carry t 1 = 0 ∧ carry t (T-1) = 0 ∧
+                ((carry u U = 0 ∧ u 0 = 4 ∧ U = T ∧
+                    carry u 1 = 0 ∧ carry u (U-1) = 0) ∨
+                 (carry u U = 1 ∧ u 0 = 17 ∧ T = U+1 ∧ carry u 1 = 1))))) := by
+  obtain ⟨hk77, hp, hpNG, hpWidth, hpEntry,
+    dr, dq, da, db, r, q, a, b, R, Q, A, B,
+    hdr, hdq, hda, hdb, hrepR, hrepQ, hrepA, hrepB,
+    hr, hq, ha, hb, hR4, hQ4, hA4, hB4,
+    hwRQ, hrq, hwQA, hqa, hwAB, hab, hwBP, hbp,
+    hvr, hvq, hva, hvb, hvp, hSupport, hGrow⟩ :=
+    actual196_residual_growing_bounded_incoming_support
+      k d p L j hcan hrep hj hgeom hhead hNines hTail
+  refine ⟨hk77, hp, hpNG, hpWidth, hpEntry,
+    dr, dq, da, db, r, q, a, b, R, Q, A, B,
+    hdr, hdq, hda, hdb, hrepR, hrepQ, hrepA, hrepB,
+    hr, hq, ha, hb, hR4, hQ4, hA4, hB4,
+    hwRQ, hrq, hwQA, hqa, hwAB, hab, hwBP, hbp,
+    hvr, hvq, hva, hvb, hvp, hSupport, ?_⟩
+  intro hbG
+  obtain ⟨haEntry, ha3, hAProfile, hBProfile, hp1, hp2, hp3, hClocks, hOlder⟩ :=
+    hGrow hbG
+  refine ⟨haEntry, ha3, hAProfile, hBProfile, hp1, hp2, hp3, hClocks, ?_⟩
+  intro hqG
+  obtain ⟨du, dt, ds, u, t, s, U, T, S,
+    hdu, hdt, hds, hrepU, hrepT, hrepS,
+    hu, ht, hs, hU4, hT4, hS4, hwUT, hut, hwTS, hts, hwSR, hsr,
+    hvu, hvt, hvs, hr0, hIncoming⟩ := hOlder hqG
+  refine ⟨du, dt, ds, u, t, s, U, T, S,
+    hdu, hdt, hds, hrepU, hrepT, hrepS,
+    hu, ht, hs, hU4, hT4, hS4, hwUT, hut, hwTS, hts, hwSR, hsr,
+    hvu, hvt, hvs, hr0, hIncoming, ?_⟩
+  intro hsG
+  have hs0 : s 0 = 16 := by
+    rcases hIncoming with hFirst | hSecond | hThird
+    · exact hFirst.2.1
+    · have hsNG : carry s S = 0 := hSecond.1
+      omega
+    · have hsNG : carry s S = 0 := hThird.1
+      omega
+  exact outer_sixteen_two_incoming_cases
+    u t s U T S hu ht hs hwUT hut hwTS hts hs0
+
+#print axioms outer_sixteen_two_incoming_cases
+#print axioms actual196_residual_immediate_growing_incoming_support
+
+end P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenImmediateGrowingIncomingSupport

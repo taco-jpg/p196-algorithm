@@ -1,0 +1,133 @@
+import P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenBoundedIncomingSupport
+
+/-!
+SOURCE_ONLY_NATIVE_PENDING.
+The complete earlier actual support is retained. In its immediate growing-s
+case, the SAME older t row is nongrowing with outer8 and zero entry cuts.
+The SAME u row is either nongrowing with outer4 or growing with outer17.
+All canonical witnesses and age bounds come from the parent theorem.
+-/
+namespace P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenImmediateGrowingIncomingSupport
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenBoundedIncomingSupport
+open P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenGrowingFiveRowSupport
+open P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineNongrowthPredecessor
+open P196.Actual196NongrowthAdjacency.ZeroGapNineNineTenNineSecondPredecessor
+open P196.Actual196NongrowthAdjacency.ZeroGapThirteenFiveNinePredecessor
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 2000000
+
+private theorem growing_outer_scalar
+    (x y : Nat) (hx : x ≤ 18)
+    (he : y+10*(x/10) = x+1) : y ≤ 10 := by
+  omega
+
+private theorem growing_eight_scalar
+    (x h : Nat) (hx : x ≤ 18) (hh : h ≤ 1)
+    (hc : 1 = (x+h)/10)
+    (he : 8+10*(x/10) = x+1) : x = 17 := by
+  omega
+
+private theorem growing_outer_bound
+    (u : Nat → Nat) (U : Nat) (hu : Admissible U u)
+    (hG : carry u U = 1) : nextColumns u U 0 ≤ 10 := by
+  have he := next_column_overflow_outer u U hu.1 hG
+  have hlo : carry u 1 = u 0/10 := by
+    simp only [carry, Nat.add_zero]
+  rw [hlo] at he
+  exact growing_outer_scalar (u 0) (nextColumns u U 0)
+    (hu.2.2.1 0 hu.1) he
+
+private theorem nongrowth_outer_linear
+    (u : Nat → Nat) (U : Nat) (hu : Admissible U u)
+    (hNG : carry u U = 0) :
+    nextColumns u U 0 = 2*u 0+carry u (U-1) := by
+  have hzero : carry u 0 = 0 := rfl
+  have hhigh : 0 = (u 0+carry u (U-1))/10 := by
+    simpa only [Nat.sub_zero, hNG] using
+      (folded_carry_transition u U 0 hu.1 hu.2.2.2.1).2
+  have hsum : u 0+carry u (U-1) < 10 := by omega
+  have hsmall : u 0 < 10 := by omega
+  have he : nextColumns u U 0 =
+      u 0%10+(u 0+carry u (U-1))%10 := by
+    simpa only [Nat.sub_zero, hzero, Nat.add_zero] using
+      folded_emission_no_overflow u U 0 hu.1 hu.2.2.2.1 hNG
+  rw [Nat.mod_eq_of_lt hsmall, Nat.mod_eq_of_lt hsum] at he
+  omega
+
+/-- Two actual incoming edges before an outer16 row retain their full
+widths and finite joins. The required clock/head/entry-cut split is forced. -/
+theorem outer_sixteen_two_incoming_cases
+    (u t s : Nat → Nat) (U T S : Nat)
+    (hu : Admissible U u) (ht : Admissible T t) (hs : Admissible S s)
+    (hwUT : nextWidth u U = T)
+    (hut : ∀ i, i < T → nextColumns u U i = t i)
+    (hwTS : nextWidth t T = S)
+    (hts : ∀ i, i < S → nextColumns t T i = s i)
+    (hs0 : s 0 = 16) :
+    carry t T = 0 ∧ t 0 = 8 ∧ T = S ∧
+    carry t 1 = 0 ∧ carry t (T-1) = 0 ∧
+    ((carry u U = 0 ∧ u 0 = 4 ∧ U = T ∧
+        carry u 1 = 0 ∧ carry u (U-1) = 0) ∨
+     (carry u U = 1 ∧ u 0 = 17 ∧ T = U+1 ∧ carry u 1 = 1)) := by
+  have htOut : nextColumns t T 0 = 16 := (hts 0 hs.1).trans hs0
+  have htNG : carry t T = 0 := by
+    have hb := carry_bounded t T ht.2.2.1 T (Nat.le_refl T)
+    by_cases hzero : carry t T = 0
+    · exact hzero
+    · have htG : carry t T = 1 := by omega
+      have hbound := growing_outer_bound t T ht htG
+      rw [htOut] at hbound
+      omega
+  have htOuter := nongrowth_outer_linear t T ht htNG
+  have htHigh : carry t (T-1) ≤ 1 :=
+    carry_bounded t T ht.2.2.1 (T-1) (by omega)
+  have ht0 : t 0 = 8 := by omega
+  have htH0 : carry t (T-1) = 0 := by omega
+  have htL0 : carry t 1 = 0 := by
+    change (t 0+0)/10 = 0
+    rw [ht0] <;> decide
+  have hTS : T = S := by
+    simpa only [nextWidth, htNG, if_pos] using hwTS
+  have huOut : nextColumns u U 0 = 8 := (hut 0 ht.1).trans ht0
+  have huBit : carry u U = 0 ∨ carry u U = 1 := by
+    have hb := carry_bounded u U hu.2.2.1 U (Nat.le_refl U)
+    omega
+  refine ⟨htNG, ht0, hTS, htL0, htH0, ?_⟩
+  rcases huBit with huNG | huG
+  · have huOuter := nongrowth_outer_linear u U hu huNG
+    have huHigh : carry u (U-1) ≤ 1 :=
+      carry_bounded u U hu.2.2.1 (U-1) (by omega)
+    have hu0 : u 0 = 4 := by omega
+    have huH0 : carry u (U-1) = 0 := by omega
+    have huL0 : carry u 1 = 0 := by
+      change (u 0+0)/10 = 0
+      rw [hu0] <;> decide
+    have hUT : U = T := by
+      simpa only [nextWidth, huNG, if_pos] using hwUT
+    exact Or.inl ⟨huNG, hu0, hUT, huL0, huH0⟩
+  · have huHigh : carry u (U-1) ≤ 1 :=
+      carry_bounded u U hu.2.2.1 (U-1) (by omega)
+    have huBack : 1 = (u 0+carry u (U-1))/10 := by
+      simpa only [Nat.sub_zero, huG] using
+        (folded_carry_transition u U 0 hu.1 hu.2.2.2.1).2
+    have huLow : carry u 1 = u 0/10 := by
+      simp only [carry, Nat.add_zero]
+    have huEmit := next_column_overflow_outer u U hu.1 huG
+    rw [huOut, huLow] at huEmit
+    have hu0 : u 0 = 17 :=
+      growing_eight_scalar (u 0) (carry u (U-1))
+        (hu.2.2.1 0 hu.1) huHigh huBack huEmit
+    have huL1 : carry u 1 = 1 := by
+      rw [huLow, hu0] <;> decide
+    have hTU : T = U+1 := by
+      simpa only [nextWidth, huG, Nat.one_ne_zero, if_false] using hwUT.symm
+    exact Or.inr ⟨huG, hu0, hTU, huL1⟩
+
+#print axioms outer_sixteen_two_incoming_cases
+
+end P196.Actual196NongrowthAdjacency.ZeroGapActualNineFifteenImmediateGrowingIncomingSupport
