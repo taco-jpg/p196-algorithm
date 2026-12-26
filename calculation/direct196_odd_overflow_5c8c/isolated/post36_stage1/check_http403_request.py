@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Read one exact failed run through the unchanged workflow reader, once."""
+"""Read one exact historical run through the unchanged workflow reader, once."""
 import hashlib, importlib.util, json, os, sys, urllib.error
 from pathlib import Path
 sys.dont_write_bytecode = True
 REPO = "taco-jpg/p196-algorithm"
 BRANCH = "research/direct196-a-suffix-outputs5-5c8c105226cc"
-URL = "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51886614724"
-EXPECTED_RUN = 51886614724
-EXPECTED_SOURCE = "fe1df23fc1c8e52f677349b0738c7cf1c4165d88"
+URL = "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/runs/51672306143"
+EXPECTED_RUN = 51672306143
+EXPECTED_SOURCE = "5489657dad776ea2b8241b3f4adad6cfe9c4189a"
 READER = "calculation/x07_adaptive_collision/restore_accepted_objects.py"
 READER_SHA = "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
 HEADER_NAMES = ("Date", "Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining",
@@ -67,7 +67,7 @@ def main():
         value = json.loads(raw)
         need(value["id"] == EXPECTED_RUN and value["head_sha"] == EXPECTED_SOURCE and
              value["run_attempt"] == 1 and value["status"] == "completed" and
-             value["conclusion"] == "failure", "exact original completed failed native run")
+             value["conclusion"] == "success", "exact original completed History run")
         record.update(status="EXACT_EXPECTED_RUN_RETURNED",response_bytes=len(raw),
             response_sha256=sha(raw),expected_run_id=EXPECTED_RUN,
             expected_source_commit=EXPECTED_SOURCE,
