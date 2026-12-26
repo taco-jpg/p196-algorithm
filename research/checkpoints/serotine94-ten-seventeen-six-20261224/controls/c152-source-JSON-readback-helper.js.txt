@@ -1,0 +1,18 @@
+return (() => {
+  function splitText(text,maxBytes=2*1024*1024) {
+    if(typeof text!=="string"||!Number.isSafeInteger(maxBytes)||maxBytes<4)throw Error("Invalid UTF-8 source partition input");
+    const segments=[];let start=0,offset=0,bytes=0;
+    for(let i=0;i<text.length;){const cp=text.codePointAt(i),width=cp>0xffff?2:1,size=cp<=0x7f?1:cp<=0x7ff?2:cp<=0xffff?3:4;if(cp>=0xd800&&cp<=0xdfff)throw Error("Unpaired UTF-16 surrogate");if(bytes+size>maxBytes){segments.push({text:text.slice(start,i),offset,bytes});offset+=bytes;start=i;bytes=0;}bytes+=size;i+=width;}
+    segments.push({text:text.slice(start),offset,bytes});return segments;
+  }
+  function makeWrappers(sourceRecord,basePath,u,maxBytes=2*1024*1024){
+    const parts=splitText(sourceRecord.raw,maxBytes);
+    return parts.map((s,i)=>{const path=basePath+"/part-"+String(i).padStart(4,"0")+".json";const body={schema:"p196-source-JSON-text-readback-part-v1",path,status:"IMMUTABLE_SOURCE_TEXT_ONLY",original_source:sourceRecord.pin,index:i,part_count:parts.length,utf8_byte_offset:s.offset,utf8_byte_length:s.bytes,source_text_sha256:u.sha256(s.text),text:s.text,scope:"Exact UTF-8 source JSON substring; no archive, object, native evidence, or executable control."};const raw=u.canonical(body);return{pin:{path,blob:u.git(raw),bytes:u.bytes(raw),sha256:u.sha256(raw)},raw,body};});
+  }
+  function reconstruct(records,originalPin,u){
+    if(!Array.isArray(records)||records.length===0)throw Error("Missing source-text parts");let offset=0;const texts=[];const checks=[];
+    for(let i=0;i<records.length;i++){const r=records[i],raw=r.readback_raw??r.raw;if(typeof raw!=="string")throw Error("Missing complete wrapper text");if(u.bytes(raw)!==r.pin.bytes||u.sha256(raw)!==r.pin.sha256||u.git(raw)!==r.pin.blob)throw Error("Wrapper identity mismatch");const p=JSON.parse(raw);if(p.schema!=="p196-source-JSON-text-readback-part-v1"||p.index!==i||p.part_count!==records.length||p.utf8_byte_offset!==offset)throw Error("Part order/offset mismatch");for(const k of ["blob","bytes","sha256","path"])if(p.original_source[k]!==originalPin[k])throw Error("Original source identity mismatch");if(u.bytes(p.text)!==p.utf8_byte_length||u.sha256(p.text)!==p.source_text_sha256)throw Error("Source substring mismatch");offset+=p.utf8_byte_length;texts.push(p.text);checks.push({index:i,utf8_byte_offset:p.utf8_byte_offset,utf8_byte_length:p.utf8_byte_length,source_text_sha256:p.source_text_sha256,wrapper:r.pin});}
+    const text=texts.join("");if(offset!==originalPin.bytes||u.bytes(text)!==originalPin.bytes||u.sha256(text)!==originalPin.sha256||u.git(text)!==originalPin.blob)throw Error("Complete source identity mismatch");JSON.parse(text);return {text,verification:{status:"COMPLETE_EXACT_SOURCE_TEXT_RECONSTRUCTION",original:originalPin,parts:checks,whole_bytes_sha256_git_and_JSON_exact:true}};
+  }
+  return {splitText,makeWrappers,reconstruct};
+})();

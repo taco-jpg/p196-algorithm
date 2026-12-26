@@ -1,0 +1,105 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4FirstSixteenUpper
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the accepted complete upper-boundary score result. The same exact
+widths and maps also force the still-fitted H column to have input at least
+16 and high carry 1. Reuse the accepted last nongrowing-column helper;
+there is no new scalar classification or proof of the score theorem.
+-/
+namespace Direct196Overflow.AZeroJ4UpperBoundaryHCarry
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4UpperModEleven
+open Direct196Overflow.AZeroJ4FirstSixteenUpper
+set_option autoImplicit false
+set_option Elab.async false
+
+def UpperBoundaryScoreAndH
+    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=
+  (5≤upperScore (fun r => actualState (W r) (q r) (W 1)) ∧
+    upperScore (fun r => actualState (W r) (q r) (W 1))≤7 ∧
+    (q 6 (W 1)=16 →
+      LastSixteenUpper (fun r => actualState (W r) (q r) (W 1))
+        (fun r => q r (W 1)) ∧
+      upperScore (fun r => actualState (W r) (q r) (W 1))=5)) ∧
+  16≤q 6 (W 1) ∧
+  (actualState (W 6) (q 6) (W 1)).high=1
+
+private theorem inherited_last_nongrowing_column
+    (L : Nat) (q : Nat → Nat) (i : Nat)
+    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :
+    (actualState L q i).high=0 ∧
+    emit (actualState L q i) (q i) (actualState L q (i+1)).high=
+      2*q i+(actualState L q i).low := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper
+        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column
+      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+theorem physical_upper_boundary_h_carry
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)
+    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :
+    UpperBoundaryScoreAndH W q := by
+  have retained := physical_upper_boundary_score W q ha hcols hgap hsame hg
+  let s := fun r => actualState (W r) (q r) (W 1)
+  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by
+    intro r hr h6
+    rw [hsame r hr h6,hgap]
+    omega
+  have hP : carry (q 1) (W 1)=1 := hg.1
+  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))
+  have positiveMap : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by
+    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,
+      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap
+  have positiveL : 1≤q 2 (W 1) := by omega
+  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by
+    intro r hr h6
+    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases cases with rfl | rfl | rfl | rfl
+    · exact hg.2.1
+    · exact hg.2.2.1
+    · exact hg.2.2.2.1
+    · exact hg.2.2.2.2
+  have lastMap : ∀ r, 2≤r → r<6 →
+      q (r+1) (W 1)=2*q r (W 1)+(s r).low := by
+    intro r hr h6
+    have hlast : W 1+1=W r := by
+      rw [hsame r hr (by omega),hgap]
+    have row := inherited_last_nongrowing_column
+      (W r) (q r) (W 1) (ha r (by omega)) (ng r hr h6) hlast
+    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))
+      (W 1) (hfit r hr (by omega))).trans
+        (hcols r (by omega) (W 1)
+          (hfit (r+1) (by omega) (by omega))).symm
+    exact emitted.symm.trans row.2
+  have le : q 3 (W 1)=2*q 2 (W 1)+(s 2).low :=
+    lastMap 2 (by decide) (by decide)
+  have ke : q 4 (W 1)=2*q 3 (W 1)+(s 3).low :=
+    lastMap 3 (by decide) (by decide)
+  have je : q 5 (W 1)=2*q 4 (W 1)+(s 4).low :=
+    lastMap 4 (by decide) (by decide)
+  have ie : q 6 (W 1)=2*q 5 (W 1)+(s 5).low :=
+    lastMap 5 (by decide) (by decide)
+  have hInput : 16≤q 6 (W 1) := by omega
+  have htH := actual_transition_full (W 6) (q 6) (ha 6 (by decide))
+    (W 1) (hfit 6 (by decide) (by decide))
+  have hBound : q 6 (W 1)≤18 := htH.1
+  have nextHigh : (actualState (W 6) (q 6) (W 1+1)).high≤1 := htH.2.2.1
+  have highEquation :
+      (q 6 (W 1)+(actualState (W 6) (q 6) (W 1+1)).high)/10=
+        (actualState (W 6) (q 6) (W 1)).high := htH.2.2.2.1
+  have hHigh : (actualState (W 6) (q 6) (W 1)).high=1 := by omega
+  exact ⟨retained,hInput,hHigh⟩
+
+end Direct196Overflow.AZeroJ4UpperBoundaryHCarry

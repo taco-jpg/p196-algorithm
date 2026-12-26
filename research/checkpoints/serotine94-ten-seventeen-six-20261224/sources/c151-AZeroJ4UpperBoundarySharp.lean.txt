@@ -1,0 +1,168 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4UpperBoundaryHCarry
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Retain the entire prior H-boundary result. Classify all three possible
+endpoint J/I low-carry pairs under the exact existing widths and maps.
+The accepted H-input16 branch remains; H-input17 and18 retain their
+distinct complete upper states. No original outer-prefix value,
+binary-D premise, new horizon, or graph completeness is assumed.
+-/
+namespace Direct196Overflow.AZeroJ4UpperBoundarySharp
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4UpperModEleven
+open Direct196Overflow.AZeroJ4FirstSixteenUpper
+open Direct196Overflow.AZeroJ4UpperBoundaryHCarry
+set_option autoImplicit false
+set_option Elab.async false
+
+def BoundaryUpperPattern
+    (s : Nat → State) (a : Nat → Nat) (jl il : Nat) : Prop :=
+  ZGC (s 1) 1 0 0 ∧
+  ZNG (s 2) 0 0 ∧ ZNG (s 3) 0 0 ∧
+  ZNG (s 4) jl 0 ∧ ZNG (s 5) il 0 ∧
+  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8+jl ∧
+  a 6=16+2*jl+il ∧ upperScore s=5+2*jl+il
+
+def UpperBoundarySharpRows
+    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=
+  UpperBoundaryScoreAndH W q ∧
+  ¬ ((actualState (W 4) (q 4) (W 1)).low=1 ∧
+      (actualState (W 5) (q 5) (W 1)).low=1) ∧
+  (BoundaryUpperPattern
+      (fun r => actualState (W r) (q r) (W 1))
+      (fun r => q r (W 1)) 0 0 ∨
+    BoundaryUpperPattern
+      (fun r => actualState (W r) (q r) (W 1))
+      (fun r => q r (W 1)) 0 1 ∨
+    BoundaryUpperPattern
+      (fun r => actualState (W r) (q r) (W 1))
+      (fun r => q r (W 1)) 1 0)
+
+private theorem inherited_last_nongrowing_column
+    (L : Nat) (q : Nat → Nat) (i : Nat)
+    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :
+    (actualState L q i).high=0 ∧
+    emit (actualState L q i) (q i) (actualState L q (i+1)).high=
+      2*q i+(actualState L q i).low := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper
+        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column
+      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+theorem physical_upper_boundary_sharp
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 6=W 1+1)
+    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)
+    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :
+    UpperBoundarySharpRows W q := by
+  have retained := physical_upper_boundary_h_carry W q ha hcols hgap hsame hg
+  let s := fun r => actualState (W r) (q r) (W 1)
+  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by
+    intro r hr h6
+    rw [hsame r hr h6,hgap]
+    omega
+  have hP : carry (q 1) (W 1)=1 := hg.1
+  have pl : (s 1).low=1 := hP
+  have ph : (s 1).high=0 := by
+    change carry (q 1) (W 1-W 1)=0
+    simp only [Nat.sub_self,carry]
+  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by
+    change (if carry (q 1) (W 1)=0 then (-1 : Int)
+      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=
+        extended (q 1) (W 1) 0
+    rw [hP]
+    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0
+    rw [Nat.sub_self]
+  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))
+  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by
+    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,
+      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap
+  have pw : pCarryWeight (s 1)=q 2 (W 1) := by
+    unfold pCarryWeight
+    omega
+  have positiveL : 1≤q 2 (W 1) := by omega
+  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by
+    intro r hr h6
+    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega
+    rcases cases with rfl | rfl | rfl | rfl
+    · exact hg.2.1
+    · exact hg.2.2.1
+    · exact hg.2.2.2.1
+    · exact hg.2.2.2.2
+  have last : ∀ r, 2≤r → r<6 →
+      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by
+    intro r hr h6
+    have hlast : W 1+1=W r := by
+      rw [hsame r hr (by omega),hgap]
+    have row := inherited_last_nongrowing_column (W r) (q r) (W 1)
+      (ha r (by omega)) (ng r hr h6) hlast
+    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))
+      (W 1) (hfit r hr (by omega))).trans
+        (hcols r (by omega) (W 1)
+          (hfit (r+1) (by omega) (by omega))).symm
+    exact ⟨row.1,emitted.symm.trans row.2⟩
+  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)
+  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)
+  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)
+  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)
+  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le
+  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke
+  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je
+  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie
+  have hHbound : q 6 (W 1)≤18 :=
+    (ha 6 (by decide)).2.2.1 (W 1) (hfit 6 (by decide) (by decide))
+  have one : q 2 (W 1)=1 := by omega
+  have ll : (s 2).low=0 := by omega
+  have kl : (s 3).low=0 := by omega
+  have two : q 3 (W 1)=2 := by omega
+  have four : q 4 (W 1)=4 := by omega
+  have delayZero : (s 1).delay.toNat=0 := by
+    unfold pCarryWeight at pw
+    omega
+  have jBit : (s 4).low≤1 :=
+    carry_bounded (q 4) (W 4) (ha 4 (by decide)).2.2.1
+      (W 1) (by have fit := hfit 4 (by decide) (by decide); omega)
+  have iBit : (s 5).low≤1 :=
+    carry_bounded (q 5) (W 5) (ha 5 (by decide)).2.2.1
+      (W 1) (by have fit := hfit 5 (by decide) (by decide); omega)
+  have noDouble : ¬ ((s 4).low=1 ∧ (s 5).low=1) := by
+    rintro ⟨hj,hi⟩
+    omega
+  have pack : ∀ jl il : Nat, (s 4).low=jl → (s 5).low=il →
+      BoundaryUpperPattern s (fun r => q r (W 1)) jl il := by
+    intro jl il hj hi
+    refine ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,
+      ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,hj,jh⟩,
+      ⟨hg.2.2.2.2,hi,ih⟩,one,two,four,?_,?_,?_⟩
+    · change q 5 (W 1)=8+jl
+      omega
+    · change q 6 (W 1)=16+2*jl+il
+      omega
+    · unfold upperScore pCarryWeight upperLow upperHigh
+      rw [pl,ph,delayZero,ll,lh,kl,kh,hj,jh,hi,ih]
+      omega
+  refine ⟨retained,noDouble,?_⟩
+  have jCases : (s 4).low=0 ∨ (s 4).low=1 := by omega
+  have iCases : (s 5).low=0 ∨ (s 5).low=1 := by omega
+  rcases jCases with hj | hj
+  · rcases iCases with hi | hi
+    · exact Or.inl (pack 0 0 hj hi)
+    · exact Or.inr (Or.inl (pack 0 1 hj hi))
+  · have hi : (s 5).low=0 := by
+      rcases iCases with hi | hi
+      · exact hi
+      · exact False.elim (noDouble ⟨hj,hi⟩)
+    exact Or.inr (Or.inr (pack 1 0 hj hi))
+
+end Direct196Overflow.AZeroJ4UpperBoundarySharp

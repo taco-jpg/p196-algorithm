@@ -1,0 +1,659 @@
+{
+  "schema": "R94_SOURCE_API_INDEPENDENT_REVIEW_V1",
+  "repository": "taco-jpg/p196-algorithm",
+  "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c151-sharp-upper-boundary-independent42.json",
+  "reviewer": "proof_inventory",
+  "status": "PASS_SOURCE_ONLY_NOT_RUN",
+  "subject": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c151-sharp-upper-boundary-three-patterns.json",
+    "blob": "82a9965d69402a5c471ff527b562a8f47288569a",
+    "bytes": 107562,
+    "sha256": "011c5c83191caf5f1ce68fb012b99ca029a31e6cf1a9eab4df090bd3d736d60b"
+  },
+  "selected_source": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c151-AZeroJ4UpperBoundarySharp.lean.txt",
+    "blob": "da1d6c69e8e4d2a4f97e098b5775579892536bf6",
+    "bytes": 6926,
+    "sha256": "d3c6d905b21337771fe1653f37179923b4c7e22623a6259665c672c3bae3e203",
+    "module": "P196.Direct196Overflow.AZeroJ4UpperBoundarySharp",
+    "complete_source": "import Lean\nimport P196.Direct196Overflow.AZeroJ4UpperBoundaryHCarry\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the entire prior H-boundary result. Classify all three possible\nendpoint J/I low-carry pairs under the exact existing widths and maps.\nThe accepted H-input16 branch remains; H-input17 and18 retain their\ndistinct complete upper states. No original outer-prefix value,\nbinary-D premise, new horizon, or graph completeness is assumed.\n-/\nnamespace Direct196Overflow.AZeroJ4UpperBoundarySharp\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4ZeroFZeroFollower\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4FirstSixteenUpper\nopen Direct196Overflow.AZeroJ4UpperBoundaryHCarry\nset_option autoImplicit false\nset_option Elab.async false\n\ndef BoundaryUpperPattern\n    (s : Nat → State) (a : Nat → Nat) (jl il : Nat) : Prop :=\n  ZGC (s 1) 1 0 0 ∧\n  ZNG (s 2) 0 0 ∧ ZNG (s 3) 0 0 ∧\n  ZNG (s 4) jl 0 ∧ ZNG (s 5) il 0 ∧\n  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8+jl ∧\n  a 6=16+2*jl+il ∧ upperScore s=5+2*jl+il\n\ndef UpperBoundarySharpRows\n    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=\n  UpperBoundaryScoreAndH W q ∧\n  ¬ ((actualState (W 4) (q 4) (W 1)).low=1 ∧\n      (actualState (W 5) (q 5) (W 1)).low=1) ∧\n  (BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 0 0 ∨\n    BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 0 1 ∨\n    BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 1 0)\n\nprivate theorem inherited_last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column\n      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n\ntheorem physical_upper_boundary_sharp\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q := by\n  have retained := physical_upper_boundary_h_carry W q ha hcols hgap hsame hg\n  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := inherited_last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n  have hHbound : q 6 (W 1)≤18 :=\n    (ha 6 (by decide)).2.2.1 (W 1) (hfit 6 (by decide) (by decide))\n  have one : q 2 (W 1)=1 := by omega\n  have ll : (s 2).low=0 := by omega\n  have kl : (s 3).low=0 := by omega\n  have two : q 3 (W 1)=2 := by omega\n  have four : q 4 (W 1)=4 := by omega\n  have delayZero : (s 1).delay.toNat=0 := by\n    unfold pCarryWeight at pw\n    omega\n  have jBit : (s 4).low≤1 :=\n    carry_bounded (q 4) (W 4) (ha 4 (by decide)).2.2.1\n      (W 1) (by have fit := hfit 4 (by decide) (by decide); omega)\n  have iBit : (s 5).low≤1 :=\n    carry_bounded (q 5) (W 5) (ha 5 (by decide)).2.2.1\n      (W 1) (by have fit := hfit 5 (by decide) (by decide); omega)\n  have noDouble : ¬ ((s 4).low=1 ∧ (s 5).low=1) := by\n    rintro ⟨hj,hi⟩\n    omega\n  have pack : ∀ jl il : Nat, (s 4).low=jl → (s 5).low=il →\n      BoundaryUpperPattern s (fun r => q r (W 1)) jl il := by\n    intro jl il hj hi\n    refine ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,\n      ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,hj,jh⟩,\n      ⟨hg.2.2.2.2,hi,ih⟩,one,two,four,?_,?_,?_⟩\n    · change q 5 (W 1)=8+jl\n      omega\n    · change q 6 (W 1)=16+2*jl+il\n      omega\n    · unfold upperScore pCarryWeight upperLow upperHigh\n      rw [pl,ph,delayZero,ll,lh,kl,kh,hj,jh,hi,ih]\n      omega\n  refine ⟨retained,noDouble,?_⟩\n  have jCases : (s 4).low=0 ∨ (s 4).low=1 := by omega\n  have iCases : (s 5).low=0 ∨ (s 5).low=1 := by omega\n  rcases jCases with hj | hj\n  · rcases iCases with hi | hi\n    · exact Or.inl (pack 0 0 hj hi)\n    · exact Or.inr (Or.inl (pack 0 1 hj hi))\n  · have hi : (s 5).low=0 := by\n      rcases iCases with hi | hi\n      · exact hi\n      · exact False.elim (noDouble ⟨hj,hi⟩)\n    exact Or.inr (Or.inr (pack 1 0 hj hi))\n\nend Direct196Overflow.AZeroJ4UpperBoundarySharp\n",
+    "readback_exact": true,
+    "complete_text": "import Lean\nimport P196.Direct196Overflow.AZeroJ4UpperBoundaryHCarry\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the entire prior H-boundary result. Classify all three possible\nendpoint J/I low-carry pairs under the exact existing widths and maps.\nThe accepted H-input16 branch remains; H-input17 and18 retain their\ndistinct complete upper states. No original outer-prefix value,\nbinary-D premise, new horizon, or graph completeness is assumed.\n-/\nnamespace Direct196Overflow.AZeroJ4UpperBoundarySharp\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4ZeroFZeroFollower\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4FirstSixteenUpper\nopen Direct196Overflow.AZeroJ4UpperBoundaryHCarry\nset_option autoImplicit false\nset_option Elab.async false\n\ndef BoundaryUpperPattern\n    (s : Nat → State) (a : Nat → Nat) (jl il : Nat) : Prop :=\n  ZGC (s 1) 1 0 0 ∧\n  ZNG (s 2) 0 0 ∧ ZNG (s 3) 0 0 ∧\n  ZNG (s 4) jl 0 ∧ ZNG (s 5) il 0 ∧\n  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8+jl ∧\n  a 6=16+2*jl+il ∧ upperScore s=5+2*jl+il\n\ndef UpperBoundarySharpRows\n    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=\n  UpperBoundaryScoreAndH W q ∧\n  ¬ ((actualState (W 4) (q 4) (W 1)).low=1 ∧\n      (actualState (W 5) (q 5) (W 1)).low=1) ∧\n  (BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 0 0 ∨\n    BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 0 1 ∨\n    BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 1 0)\n\nprivate theorem inherited_last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column\n      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n\ntheorem physical_upper_boundary_sharp\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q := by\n  have retained := physical_upper_boundary_h_carry W q ha hcols hgap hsame hg\n  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := inherited_last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n  have hHbound : q 6 (W 1)≤18 :=\n    (ha 6 (by decide)).2.2.1 (W 1) (hfit 6 (by decide) (by decide))\n  have one : q 2 (W 1)=1 := by omega\n  have ll : (s 2).low=0 := by omega\n  have kl : (s 3).low=0 := by omega\n  have two : q 3 (W 1)=2 := by omega\n  have four : q 4 (W 1)=4 := by omega\n  have delayZero : (s 1).delay.toNat=0 := by\n    unfold pCarryWeight at pw\n    omega\n  have jBit : (s 4).low≤1 :=\n    carry_bounded (q 4) (W 4) (ha 4 (by decide)).2.2.1\n      (W 1) (by have fit := hfit 4 (by decide) (by decide); omega)\n  have iBit : (s 5).low≤1 :=\n    carry_bounded (q 5) (W 5) (ha 5 (by decide)).2.2.1\n      (W 1) (by have fit := hfit 5 (by decide) (by decide); omega)\n  have noDouble : ¬ ((s 4).low=1 ∧ (s 5).low=1) := by\n    rintro ⟨hj,hi⟩\n    omega\n  have pack : ∀ jl il : Nat, (s 4).low=jl → (s 5).low=il →\n      BoundaryUpperPattern s (fun r => q r (W 1)) jl il := by\n    intro jl il hj hi\n    refine ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,\n      ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,hj,jh⟩,\n      ⟨hg.2.2.2.2,hi,ih⟩,one,two,four,?_,?_,?_⟩\n    · change q 5 (W 1)=8+jl\n      omega\n    · change q 6 (W 1)=16+2*jl+il\n      omega\n    · unfold upperScore pCarryWeight upperLow upperHigh\n      rw [pl,ph,delayZero,ll,lh,kl,kh,hj,jh,hi,ih]\n      omega\n  refine ⟨retained,noDouble,?_⟩\n  have jCases : (s 4).low=0 ∨ (s 4).low=1 := by omega\n  have iCases : (s 5).low=0 ∨ (s 5).low=1 := by omega\n  rcases jCases with hj | hj\n  · rcases iCases with hi | hi\n    · exact Or.inl (pack 0 0 hj hi)\n    · exact Or.inr (Or.inl (pack 0 1 hj hi))\n  · have hi : (s 5).low=0 := by\n      rcases iCases with hi | hi\n      · exact hi\n      · exact False.elim (noDouble ⟨hj,hi⟩)\n    exact Or.inr (Or.inr (pack 1 0 hj hi))\n\nend Direct196Overflow.AZeroJ4UpperBoundarySharp\n"
+  },
+  "selected_audit": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c151-AZeroJ4UpperBoundarySharp-full7.lean.txt",
+    "blob": "88315d71b6ee2227fd6fa44df49e54521f8a0e3b",
+    "bytes": 831,
+    "sha256": "038d45f131acfc156898a9bde321b5d371c10dce889e9b6156f62115f1dd497f",
+    "complete_audit": "import P196.Direct196Overflow.AZeroJ4UpperBoundarySharp\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4UpperBoundarySharp\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q :=\n  Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp W q ha hcols hgap hsame hg\n\n#print axioms Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp\n",
+    "readback_exact": true,
+    "complete_text": "import P196.Direct196Overflow.AZeroJ4UpperBoundarySharp\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4UpperBoundarySharp\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q :=\n  Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp W q ha hcols hgap hsame hg\n\n#print axioms Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp\n"
+  },
+  "argument": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/arguments/c151-sharp-upper-boundary-three-patterns.md",
+    "blob": "2f984bdb99b1f587fd98d72afbf94976b6facc31",
+    "bytes": 4233,
+    "sha256": "c24c440b2d07be6c478f0eec2af0e5700154f868e98eb830788af761d5469bc0",
+    "complete_text": "# Sharp physical upper-endpoint classifier\n\nStatus: SOURCE_ONLY_NOT_RUN. The complete Lean source and full7 audit are saved without compiler, replay, or axiom execution. The previously frozen H-boundary and local-path packets remain unchanged.\n\n## Exact new public content\n\nThe accepted FirstSixteenUpper source was read in full. Its public boundary theorem retains score 5 through 7 and gives the exact all-zero nongrowing cut only under H input 16. Its private last_nongrowing_column helper gives the exact high-zero/emission relation for each last nongrowing row. The accepted proof contains the general recurrence and score identity internally, but does not export the H-input17 and18 upper configurations.\n\nThe new full7 theorem takes exactly the prior boundary inputs W, q, ha, hcols, hgap, hsame, hg. It retains the entire UpperBoundaryScoreAndH result first, excludes J.low=I.low=1, and returns one of the following three complete upper patterns:\n\n| J.low | I.low | P | L/K | J/I high | L/K/J/I/H inputs | upperScore |\n|---|---|---|---|---|---|---|\n| 0 | 0 | ZGC(1,0,0) | 00/00 | 0/0 | 1,2,4,8,16 | 5 |\n| 0 | 1 | ZGC(1,0,0) | 00/00 | 0/0 | 1,2,4,8,17 | 6 |\n| 1 | 0 | ZGC(1,0,0) | 00/00 | 0/0 | 1,2,4,9,18 | 7 |\n\nEach case retains all five overflow fields and the complete ZGC/ZNG predicates. The previous result continues to provide H.high=1, H input at least16, the full score interval, and its original conditional Sixteen return.\n\n## Derivation and exact reuse\n\nThe proof calls physical_upper_boundary_h_carry with all seven arguments. It reuses the exact accepted private six-input last_nongrowing_column constant. Its initial P boundary semantics, fitted-row geometry, nongrowing maps, and four emitted recurrences are literal to the accepted source after changing only the delegate name. The accepted score theorem is not reproved.\n\nThe recurrences yield\nqH=16*qL+8*L.low+4*K.low+2*J.low+I.low.\nThe P boundary map gives qL>=1, and Admissible bounds qH by18. Hence qL=1, L.low=K.low=0, qK=2, and qJ=4. The P carry weight then gives its delay0 alongside low1/high0. The accepted carry_bounded API supplies both remaining low-bit bounds. The pair J.low=I.low=1 would force H input19. All three other bit pairs are retained.\n\nEvery ordinary nongrowing emission is called only after its exact current fit follows from hgap/hsame. No ordinary P transition is called at its endpoint, and no new future fit is assumed.\n\n## Original-prefix reuse boundary\n\nThe retained NineTracked full12 interface explicitly supplies the upper width equations. It does not list an H outer-column value as a separate input. This packet does not infer such a value from the weakened terminal-only record or replace the complete tracked interface.\n\nIf a particular original-history supplier already gives q6(0)=16, actual admissible symmetry and W6=W1+1 turn that value into H input16 at the P boundary. In that restricted setting the accepted public Sixteen branch already supplies the zero-low upper result. This packet claims no new original-prefix classifier and no occurrence of its17/18 alternatives in an original history.\n\nThe new generic information is the complete three-way endpoint-state/input relation without assuming an outer H value. It can be compared with a supplied complete terminal transition record while keeping every residual alternative.\n\n## Scope for the continuation\n\nThe local eight-column counterpath still has final H.high0, so the already-frozen H-boundary corollary excludes that exact placement. This new source does not alter it.\n\nThe existing all-nine next-column theorem already proves L.next.low=1 when its supplied current P input is10. Such a cut cannot be any of these three endpoint patterns, whose L.low is0; this is consistent with the previously proved k+4 room, not a new independent room proof.\n\nH.low, H.delay, and the remaining lower states are not classified here. Eliminating later boundary-compatible continuations requires their complete supplied lower record and its exact original width and binary provenance. No graph has been launched or expanded, no j=k relation has been invented, and no new minimum-width proof, binary-D sample, horizon induction, or native control change is introduced.\n"
+  },
+  "reused_prior_review": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c150-eight-column-local-and-upper-boundary-independent80.json",
+    "blob": "3f43bfaa33f367642a1066206a3ad486c1bbe0d5",
+    "bytes": 305670,
+    "sha256": "2e25d34aec4b5d5ec989c3cbca3c7e90a0ebeca272b171bc087c8114f4780ff2",
+    "scope": "The local certificate, H-boundary full7 and exact-path exclusion were already independently reviewed. Those80 checks are not recounted here."
+  },
+  "full_public_interface": {
+    "module": "P196.Direct196Overflow.AZeroJ4UpperBoundarySharp",
+    "name": "physical_upper_boundary_sharp",
+    "public_full_name": "Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp",
+    "header": "theorem physical_upper_boundary_sharp\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q",
+    "actual_audit_type": "example\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q",
+    "args": [
+      "W",
+      "q",
+      "ha",
+      "hcols",
+      "hgap",
+      "hsame",
+      "hg"
+    ],
+    "parsed_args": [
+      "W",
+      "q",
+      "ha",
+      "hcols",
+      "hgap",
+      "hsame",
+      "hg"
+    ],
+    "application_literal": "Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp W q ha hcols hgap hsame hg",
+    "query": "#print axioms Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp"
+  },
+  "exact_prior_input_conservation": {
+    "prior_endpoint": "Direct196Overflow.AZeroJ4UpperBoundaryHCarry.physical_upper_boundary_h_carry",
+    "prior_header": "theorem physical_upper_boundary_h_carry\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundaryScoreAndH W q",
+    "new_header": "theorem physical_upper_boundary_sharp\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q",
+    "complete_input_prefix_literal": true
+  },
+  "exact_accepted_supplier": {
+    "source": {
+      "blob": "3c2b9800ae8c68f77f9a8116fbb49405a029049c",
+      "bytes": 11054,
+      "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+    },
+    "complete_source": "import P196.Direct196Overflow.AZeroJ4UpperModEleven\nimport P196.Direct196Overflow.AZeroJ4ZeroFLowerRun\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe complete lower first-Sixteen witness retains a full upper carry residue.\nAll ordinary P steps occur strictly before its selected exit. At the possible\nP boundary, a separate actual-map calculation gives score5 through7.\nThe alternating residues0/9 therefore force the exit strictly inside P.\nNo half-width bound or later-column fit is assumed.\n-/\nnamespace Direct196Overflow.AZeroJ4FirstSixteenUpper\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4ElevenAPOneContinuation\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4ZeroFLowerRun\nopen Direct196Overflow.AZeroJ4UpperModEleven\nset_option autoImplicit false\nset_option Elab.async false\n\ndef LastSixteenUpper (s : Nat → State) (a : Nat → Nat) : Prop :=\n  POneGrowthCut (s 1) 1 0 0 ∧\n  POneNongrowthCut (s 2) 0 0 ∧ POneNongrowthCut (s 3) 0 0 ∧\n  POneNongrowthCut (s 4) 0 0 ∧ POneNongrowthCut (s 5) 0 0 ∧\n  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8\n\ndef UpperTrackedFirstSixteen\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=\n  ∃ k, i≤k ∧ k<W 1 ∧ k<W 6 ∧\n    (∀ j, i≤j → j<k →\n      ZeroFLowerProfile (fun r => actualState (W r) (q r) j) ∧\n      PNineLowerZero (fun r => actualState (W r) (q r) j)\n        (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) ∧\n    ZeroFLowerProfile (fun r => actualState (W r) (q r) k) ∧\n    PNineLowerSixteen (fun r => actualState (W r) (q r) k)\n      (fun r => actualState (W r) (q r) (k+1)) (fun r => q r k) ∧\n    (∀ j, i≤j → j≤k →\n      UpperGrowth (fun r => actualState (W r) (q r) j) ∧\n      UpperResidue (fun r => actualState (W r) (q r) j)) ∧\n    (∀ r, 1≤r → r<11 → k<W r) ∧\n    (∀ r, 2≤r → r<11 → k+1<W r)\n\nprivate theorem last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  have hfit : i<L := by omega\n  have ht := actual_transition_full L q ha i hfit\n  have tl : (actualState L q (i+1)).low=0 := by\n    change carry q (i+1)=0\n    simpa only [hi] using hc\n  have th : (actualState L q (i+1)).high=0 := by\n    change carry q (L-(i+1))=0\n    simp only [hi,Nat.sub_self,carry]\n  have hl := congrArg State.low ht.2.2.2.2\n  change (actualState L q (i+1)).low=\n    (q i+(actualState L q i).low)/10 at hl\n  have hsmall : q i+(actualState L q i).low<10 := by omega\n  have hq : q i<10 := by omega\n  have sh : (actualState L q i).high=0 := by\n    have hh := ht.2.2.2.1\n    rw [th,Nat.add_zero] at hh\n    exact hh.symm.trans (Nat.div_eq_of_lt hq)\n  refine ⟨sh,?_⟩\n  have sg : (actualState L q i).overflow=0 := hc\n  simp only [emit,sg,if_true,th,Nat.add_zero,\n    Nat.mod_eq_of_lt hsmall,Nat.mod_eq_of_lt hq]\n  omega\n\ntheorem physical_upper_boundary_score\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    5≤upperScore (fun r => actualState (W r) (q r) (W 1)) ∧\n    upperScore (fun r => actualState (W r) (q r) (W 1))≤7 ∧\n    (q 6 (W 1)=16 →\n      LastSixteenUpper (fun r => actualState (W r) (q r) (W 1))\n        (fun r => q r (W 1)) ∧\n      upperScore (fun r => actualState (W r) (q r) (W 1))=5) := by\n  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n  have identity : upperScore s+11*q 2 (W 1)=q 6 (W 1) := by\n    unfold upperScore upperLow upperHigh\n    rw [pw,lh,kh,jh,ih]\n    omega\n  have lower : 5≤upperScore s := by\n    unfold upperScore\n    omega\n  have hHbound := (ha 6 (by decide)).2.2.1 (W 1)\n    (hfit 6 (by decide) (by decide))\n  have upper : upperScore s≤7 := by omega\n  refine ⟨lower,upper,?_⟩\n  intro hSixteen\n  have scoreFive : upperScore s=5 := by omega\n  have columnOne : q 2 (W 1)=1 := by omega\n  have weightOne : pCarryWeight (s 1)=1 := pw.trans columnOne\n  have expanded := scoreFive\n  unfold upperScore upperLow upperHigh at expanded\n  have ll : (s 2).low=0 := by omega\n  have kl : (s 3).low=0 := by omega\n  have jl : (s 4).low=0 := by omega\n  have il : (s 5).low=0 := by omega\n  have delayZero : (s 1).delay.toNat=0 := by\n    unfold pCarryWeight at weightOne\n    omega\n  refine ⟨?_,scoreFive⟩\n  exact ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,\n    ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,jl,jh⟩,⟨hg.2.2.2.2,il,ih⟩,\n    columnOne,(by change q 3 (W 1)=2; omega),\n    (by change q 4 (W 1)=4; omega),(by change q 5 (W 1)=8; omega)⟩\n\ntheorem physical_first_sixteen_upper_tracked\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hmin : ∀ r, 2≤r → r<11 → W 6≤W r)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) i))\n    (hscore : upperScore (fun r => actualState (W r) (q r) i)%11=0)\n    (hfirst : ZeroFLowerFirstSixteen W q i) :\n    ZeroFLowerFirstSixteen W q i ∧ UpperTrackedFirstSixteen W q i := by\n  obtain ⟨k,hik,hk,hprefix,hprofile,hSixteen⟩ := hfirst\n  have hkP : k≤W 1 := by omega\n  have growth : ∀ v, UpperGrowth (fun r => actualState (W r) (q r) v) := by\n    intro v\n    simpa only [UpperGrowth,actualState] using hg\n  have residue : ∀ n : Nat, i+n≤k →\n      UpperResidue (fun r => actualState (W r) (q r) (i+n)) := by\n    intro n\n    induction n with\n    | zero =>\n      intro _hn\n      exact Or.inl (by simpa only [Nat.add_zero] using hscore)\n    | succ n ih =>\n      intro hn\n      have hnlt : i+n<k := by omega\n      have previous := ih (by omega)\n      have hfit : ∀ r, 1≤r → r<11 → i+n<W r := by\n        intro r hr h11\n        by_cases h1 : r=1\n        · subst r\n          omega\n        · exact Nat.lt_of_lt_of_le (by omega) (hmin r (by omega) h11)\n      have ht : ∀ r, 1≤r → r<6 →\n          Transition (actualState (W r) (q r) (i+n)) (q r (i+n))\n            (actualState (W r) (q r) ((i+n)+1)) := by\n        intro r hr h6\n        exact actual_transition_full (W r) (q r) (ha r (by omega))\n          (i+n) (hfit r hr (by omega))\n      have he : ∀ r, 1≤r → r<6 →\n          emit (actualState (W r) (q r) (i+n)) (q r (i+n))\n            (actualState (W r) (q r) ((i+n)+1)).high=q (r+1) (i+n) := by\n        intro r hr h6\n        exact (actual_emit_full (W r) (q r) (ha r (by omega))\n          (i+n) (hfit r hr (by omega))).trans\n            (hcols r (by omega) (i+n)\n              (hfit (r+1) (by omega) (by omega))).symm\n      have step := (upper_score_column\n        (fun r => actualState (W r) (q r) (i+n))\n        (fun r => actualState (W r) (q r) ((i+n)+1))\n        (fun r => q r (i+n)) (growth (i+n)) ht he).2\n      have hH : q 6 (i+n)=9 := (hprefix (i+n) (by omega) hnlt).2.2.1\n      have next : UpperResidue\n          (fun r => actualState (W r) (q r) ((i+n)+1)) := by\n        unfold UpperResidue at previous ⊢\n        rw [hH] at step\n        rcases previous with hp | hp <;> omega\n      simpa only [Nat.add_assoc] using next\n  have tracked : ∀ v, i≤v → v≤k →\n      UpperGrowth (fun r => actualState (W r) (q r) v) ∧\n      UpperResidue (fun r => actualState (W r) (q r) v) := by\n    intro v hiv hvk\n    have index : i+(v-i)=v := by omega\n    exact ⟨growth v,by simpa only [index] using residue (v-i) (by omega)⟩\n  have strict : k<W 1 := by\n    by_cases hstrict : k<W 1\n    · exact hstrict\n    · have atBoundary : k=W 1 := by omega\n      have terminal := physical_upper_boundary_score W q ha hcols hgap hsame\n        (growth (W 1))\n      have residueClass := (tracked k hik (Nat.le_refl k)).2\n      rw [atBoundary] at residueClass\n      unfold UpperResidue at residueClass\n      have lower := terminal.1\n      have upper := terminal.2.1\n      rcases residueClass with h0 | h9 <;> omega\n  have currentFit : ∀ r, 1≤r → r<11 → k<W r := by\n    intro r hr h11\n    by_cases h1 : r=1\n    · subst r\n      exact strict\n    · exact Nat.lt_of_lt_of_le hk (hmin r (by omega) h11)\n  have nextFit : ∀ r, 2≤r → r<11 → k+1<W r := by\n    intro r hr h11\n    exact Nat.lt_of_lt_of_le (by omega) (hmin r hr h11)\n  exact ⟨⟨k,hik,hk,hprefix,hprofile,hSixteen⟩,\n    ⟨k,hik,strict,hk,hprefix,hprofile,hSixteen,tracked,currentFit,nextFit⟩⟩\n\nend Direct196Overflow.AZeroJ4FirstSixteenUpper\n",
+    "complete_original_provider": {
+      "module": "P196.Direct196Overflow.AZeroJ4FirstSixteenUpper",
+      "acceptance_kind": "RAW_OFFICIAL_CHECKER_RECEIPTS",
+      "source": {
+        "archive_id": "tail3-original-two-partial",
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4FirstSixteenUpper.lean",
+        "bytes": 11054,
+        "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+      },
+      "object": {
+        "archive_id": "tail3-original-two-partial",
+        "member": "target-work/objects/P196/Direct196Overflow/AZeroJ4FirstSixteenUpper.olean",
+        "bytes": 1040784,
+        "sha256": "91f230df8cbb059abff5630705c2a624c62a66eb65278e67c43f613130084035"
+      },
+      "trace": null,
+      "replay_key": null,
+      "report_id": null,
+      "direct_imports": [
+        "P196.Direct196Overflow.AZeroJ4UpperModEleven",
+        "P196.Direct196Overflow.AZeroJ4ZeroFLowerRun"
+      ],
+      "raw_provenance": {
+        "kind": "partial94",
+        "intake_id": "tail3-original-two-partial-publication",
+        "source_commit": "39c036a0a49f897ed6c000838fdbd3bcb70c15e8",
+        "run_id": 51929377824,
+        "attempt": 1,
+        "original_origin": {
+          "evidence_commit": "cc0ddee8b40c1f989d1b1264a42846d5c1992f02",
+          "publication": {
+            "bytes": 22713,
+            "sha256": "e211a700ed34ac614feefa2647d6ee66cdbceed9065cf9ebfc6157b72483b321",
+            "blob": "69bbf93a26296da2e96f7c6d8b5d00c51b9b2577",
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-51929377824-1/PUBLICATION.json"
+          },
+          "job_id": 160554696190
+        },
+        "summary": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "acceptance-AZeroJ4FirstSixteenUpper.json",
+          "bytes": 3221,
+          "sha256": "6476ba28410d2dc0a48c66ea1f5525916215ee01a150a9b72b5a15c5569e230f"
+        },
+        "runtime": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "official-checker-identity.json",
+          "bytes": 233,
+          "sha256": "e808b4d29bce71a5a8445968d830c0a92ef3a653c2ea8eca37816f0cb847a9f0"
+        },
+        "compiler_runtime": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "runtime-identity.json",
+          "bytes": 299,
+          "sha256": "c93176567946616d8b61a2ded94163e911d1795285f958ea6dd6749e68bc1dbf"
+        },
+        "postcheck": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "import-postcheck.json",
+          "bytes": 1243,
+          "sha256": "2a92764163a9edf212b6ddd0d1cd85b1d85548655f297f3e3b07f654546e099a"
+        },
+        "stages": {
+          "compile": {
+            "receipt": {
+              "archive_id": "tail3-original-two-partial",
+              "member": "compile-AZeroJ4FirstSixteenUpper.json",
+              "bytes": 1114,
+              "sha256": "6b518fe43f52957afb9f8a2187d3c7619f9bb13abd7f2b0dfa5fb914172a320e"
+            },
+            "log": {
+              "archive_id": "tail3-original-two-partial",
+              "member": "compile-AZeroJ4FirstSixteenUpper.log",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "replay": {
+            "receipt": {
+              "archive_id": "tail3-original-two-partial",
+              "member": "official-replay-AZeroJ4FirstSixteenUpper.json",
+              "bytes": 782,
+              "sha256": "4cfadde651998365a18c0777c0fac13d725f019002ac17cca45be9f170adbcb9"
+            },
+            "log": {
+              "archive_id": "tail3-original-two-partial",
+              "member": "official-replay-AZeroJ4FirstSixteenUpper.log",
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+          },
+          "audit": {
+            "receipt": {
+              "archive_id": "tail3-original-two-partial",
+              "member": "imported-type-audit-AZeroJ4FirstSixteenUpper.json",
+              "bytes": 1079,
+              "sha256": "e68903588a72ac600a36dd171509c44beb858e811c1b6d1d27b87d29a11e82e4"
+            },
+            "log": {
+              "archive_id": "tail3-original-two-partial",
+              "member": "imported-type-audit-AZeroJ4FirstSixteenUpper.log",
+              "bytes": 240,
+              "sha256": "98d7c433b98f9ff8a09d6d0d041e594bea7f732c4293d4d5f1ea96a05a04c193"
+            }
+          }
+        },
+        "audit_source": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "target-work/audits/Audit_AZeroJ4FirstSixteenUpper.lean",
+          "bytes": 2146,
+          "sha256": "35e298338e7256a44f2e6294f444bbb7eed2b9bc29e7dedbd441a00684acdb27"
+        },
+        "audit_kind": "IMPORTED_EXPECTED_TYPES_AND_AXIOMS",
+        "endpoints": [
+          "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_upper_boundary_score",
+          "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_first_sixteen_upper_tracked"
+        ],
+        "observed_axioms": {
+          "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_first_sixteen_upper_tracked": [
+            "propext",
+            "Quot.sound"
+          ],
+          "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_upper_boundary_score": [
+            "propext",
+            "Quot.sound"
+          ]
+        },
+        "supporting_files": [
+          {
+            "archive_id": "tail3-original-two-partial",
+            "member": "superseded-job-response.json",
+            "bytes": 3920,
+            "sha256": "60e460e76aeede22b180b0ff083e5c1af45e0ba631c3e37d3aeb4fdd02229a2d"
+          },
+          {
+            "archive_id": "tail3-original-two-partial",
+            "member": "superseded-proof-guard.json",
+            "bytes": 1371,
+            "sha256": "bdb67f5573e58b8f2fd3b6097fe266ed7bb0b19d6d3a9cb4238928898ad99d85"
+          }
+        ]
+      },
+      "original_individual_acceptance": {
+        "blob": "1d956702ec4c621a5abae4658d43cf930260c915",
+        "bytes": 3221,
+        "sha256": "6476ba28410d2dc0a48c66ea1f5525916215ee01a150a9b72b5a15c5569e230f",
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-51929377824-1/acceptance-AZeroJ4FirstSixteenUpper.json"
+      },
+      "selected_source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c119-AZeroJ4FirstSixteenUpper-normalized-R1.lean.txt",
+        "blob": "3c2b9800ae8c68f77f9a8116fbb49405a029049c",
+        "bytes": 11054,
+        "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+      },
+      "selected_audit": {
+        "blob": "88e77da97f41e384bcf89623b82f257e29f8a5ad",
+        "bytes": 2146,
+        "sha256": "35e298338e7256a44f2e6294f444bbb7eed2b9bc29e7dedbd441a00684acdb27",
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4FirstSixteenUpper-full7-11-scope-R1.lean.txt"
+      },
+      "status": "ORIGINAL_NATIVE_PASS_CURRENT_TARGET_ONLY_NO_CANONICAL_KEY"
+    },
+    "private_full6": "private theorem last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low",
+    "complete_delegate": {
+      "literal_alias": "private theorem inherited_last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column\n      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n",
+      "ordered_arguments": [
+        "L",
+        "q",
+        "i",
+        "ha",
+        "hc",
+        "hi"
+      ],
+      "module": "P196.Direct196Overflow.AZeroJ4FirstSixteenUpper",
+      "private_name": "Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column"
+    },
+    "geometry_prefix_comparison": {
+      "accepted_prefix": "  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n",
+      "selected_prefix": "  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := inherited_last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n",
+      "sole_rename": "last_nongrowing_column -> inherited_last_nongrowing_column",
+      "exact": true
+    },
+    "carry_bounded": {
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "complete_declaration": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n",
+      "ordered_arguments": [
+        "q",
+        "L",
+        "hq",
+        "i",
+        "hi"
+      ],
+      "actual_applications": [
+        "carry_bounded (q 4) (W 4) (ha 4 (by decide)).2.2.1 (W 1) current_fit_le",
+        "carry_bounded (q 5) (W 5) (ha 5 (by decide)).2.2.1 (W 1) current_fit_le"
+      ]
+    }
+  },
+  "review_findings": [
+    "The entire UpperBoundaryScoreAndH return is the first conjunct. All seven caller inputs are literal to the reviewed H-boundary theorem.",
+    "Each ordinary L/K/J/I emission and destination map uses current fits proved first from hgap and hsame. No ordinary P transition is called at its own endpoint.",
+    "The accepted private last_nongrowing_column declaration is reused with all six exact arguments. The accepted initial geometry prefix is literal except for the delegate name.",
+    "The normalized recurrences and the same fitted H input bound18 force L input1, L.low0, K.low0, K input2 and J input4. P has overflow1, low1, high0 and delay0.",
+    "The existing carry_bounded theorem bounds J.low and I.low. Their simultaneous value1 would force H input19. Exactly00,01,10 remain, yielding H input16/17/18 and score5/6/7.",
+    "The full ZGC/ZNG predicates, all input correlations and all three alternatives remain in the selected result. No existence of any endpoint pattern in an original history is asserted.",
+    "The exact import route adds no new original supplier. The four-module boundary continuation remains source-only until actual native receipts."
+  ],
+  "finite_arithmetic_corroboration": {
+    "four_bit_pairs": [
+      {
+        "jl": 0,
+        "il": 0,
+        "H": 16,
+        "score": 5,
+        "within18": true
+      },
+      {
+        "jl": 0,
+        "il": 1,
+        "H": 17,
+        "score": 6,
+        "within18": true
+      },
+      {
+        "jl": 1,
+        "il": 0,
+        "H": 18,
+        "score": 7,
+        "within18": true
+      },
+      {
+        "jl": 1,
+        "il": 1,
+        "H": 19,
+        "score": 8,
+        "within18": false
+      }
+    ],
+    "retained": [
+      {
+        "jl": 0,
+        "il": 0,
+        "inputs": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "score": 5
+      },
+      {
+        "jl": 0,
+        "il": 1,
+        "inputs": [
+          1,
+          2,
+          4,
+          8,
+          17
+        ],
+        "score": 6
+      },
+      {
+        "jl": 1,
+        "il": 0,
+        "inputs": [
+          1,
+          2,
+          4,
+          9,
+          18
+        ],
+        "score": 7
+      }
+    ],
+    "graph_exploration": false,
+    "proof_execution": false
+  },
+  "scope": {
+    "new_modules": 1,
+    "new_public_endpoints": 1,
+    "new_explicit_arguments": 7,
+    "private_delegate_arguments": 6,
+    "retained_prior_review_checks": 80,
+    "new_review_checks": 42
+  },
+  "checks": [
+    {
+      "id": "exact_contract",
+      "result": "PASS",
+      "evidence": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c151-sharp-upper-boundary-three-patterns.json",
+          "blob": "82a9965d69402a5c471ff527b562a8f47288569a",
+          "bytes": 107562,
+          "sha256": "011c5c83191caf5f1ce68fb012b99ca029a31e6cf1a9eab4df090bd3d736d60b"
+        }
+      }
+    },
+    {
+      "id": "exact_source",
+      "result": "PASS",
+      "evidence": {
+        "pin": {
+          "blob": "da1d6c69e8e4d2a4f97e098b5775579892536bf6",
+          "bytes": 6926,
+          "sha256": "d3c6d905b21337771fe1653f37179923b4c7e22623a6259665c672c3bae3e203"
+        }
+      }
+    },
+    {
+      "id": "exact_audit",
+      "result": "PASS",
+      "evidence": {
+        "pin": {
+          "blob": "88315d71b6ee2227fd6fa44df49e54521f8a0e3b",
+          "bytes": 831,
+          "sha256": "038d45f131acfc156898a9bde321b5d371c10dce889e9b6156f62115f1dd497f"
+        }
+      }
+    },
+    {
+      "id": "exact_argument",
+      "result": "PASS",
+      "evidence": {
+        "pin": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/arguments/c151-sharp-upper-boundary-three-patterns.md",
+          "blob": "2f984bdb99b1f587fd98d72afbf94976b6facc31",
+          "bytes": 4233,
+          "sha256": "c24c440b2d07be6c478f0eec2af0e5700154f868e98eb830788af761d5469bc0"
+        }
+      }
+    },
+    {
+      "id": "literal_complete_public_header",
+      "result": "PASS",
+      "evidence": "Complete source header, contract header and actual theorem declaration agree."
+    },
+    {
+      "id": "literal_imported_type",
+      "result": "PASS",
+      "evidence": "Full seven-input audit type is literal after theorem-name substitution."
+    },
+    {
+      "id": "seven_binders_in_order",
+      "result": "PASS",
+      "evidence": [
+        "W",
+        "q",
+        "ha",
+        "hcols",
+        "hgap",
+        "hsame",
+        "hg"
+      ]
+    },
+    {
+      "id": "ordered_application",
+      "result": "PASS",
+      "evidence": "Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp W q ha hcols hgap hsame hg"
+    },
+    {
+      "id": "unique_qualified_query",
+      "result": "PASS",
+      "evidence": "#print axioms Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp"
+    },
+    {
+      "id": "single_source_import_route",
+      "result": "PASS",
+      "evidence": "The fresh source imports only Lean and the already reviewed H-boundary module."
+    },
+    {
+      "id": "audit_owner_scope",
+      "result": "PASS",
+      "evidence": "UpperGrowth and the new result owner are in scope."
+    },
+    {
+      "id": "strict_source_options",
+      "result": "PASS",
+      "evidence": "Both exact files retain the stated strict options."
+    },
+    {
+      "id": "whole_prior_source_audit",
+      "result": "PASS",
+      "evidence": "The prior complete texts match independent80's reviewed subject."
+    },
+    {
+      "id": "prior_peer_exact",
+      "result": "PASS",
+      "evidence": "Prior independent80 is reused without adding its checks to this review."
+    },
+    {
+      "id": "accepted_boundary_row_literal",
+      "result": "PASS",
+      "evidence": {
+        "module": "P196.Direct196Overflow.AZeroJ4FirstSixteenUpper",
+        "source": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4FirstSixteenUpper.lean",
+          "bytes": 11054,
+          "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+        }
+      }
+    },
+    {
+      "id": "accepted_boundary_source_integrity",
+      "result": "PASS",
+      "evidence": {
+        "blob": "3c2b9800ae8c68f77f9a8116fbb49405a029049c",
+        "bytes": 11054,
+        "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+      }
+    },
+    {
+      "id": "private_full6_literal",
+      "result": "PASS",
+      "evidence": "private theorem last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low"
+    },
+    {
+      "id": "private_full6_exact_delegate",
+      "result": "PASS",
+      "evidence": "The delegate elaborates the already accepted exact private constant with all six arguments."
+    },
+    {
+      "id": "accepted_geometry_prefix_literal",
+      "result": "PASS",
+      "evidence": "last_nongrowing_column -> inherited_last_nongrowing_column"
+    },
+    {
+      "id": "whole_prior_return_first",
+      "result": "PASS",
+      "evidence": "The full previous score, conditional-Sixteen and H-carry result is retained."
+    },
+    {
+      "id": "fits_before_actual_maps",
+      "result": "PASS",
+      "evidence": "The exact current width fit is established for source and destination rows before each ordinary emitted map."
+    },
+    {
+      "id": "no_ordinary_P_endpoint_call",
+      "result": "PASS",
+      "evidence": "P is used through its boundary nextColumns map; only rows2..5 use ordinary actual_emit_full."
+    },
+    {
+      "id": "P_boundary_data",
+      "result": "PASS",
+      "evidence": "P overflow1 gives endpoint low1/high0 and the exact delay/input identity."
+    },
+    {
+      "id": "exact_nongrowing_rows",
+      "result": "PASS",
+      "evidence": "All four nongrowing rows are derived from the same supplied UpperGrowth."
+    },
+    {
+      "id": "four_normalized_recurrences",
+      "result": "PASS",
+      "evidence": "The four recurrence atoms are explicitly normalized to the local state alias."
+    },
+    {
+      "id": "same_H_fit_bound",
+      "result": "PASS",
+      "evidence": "The H input upper bound18 uses the same current W1 column and its already derived H fit."
+    },
+    {
+      "id": "positive_L",
+      "result": "PASS",
+      "evidence": "qH=16*qL+8*L.low+4*K.low+2*J.low+I.low and qH≤18 with qL≥1 force qL1."
+    },
+    {
+      "id": "L_K_low_zero",
+      "result": "PASS",
+      "evidence": "The same nonnegative recurrence forces both weighted L/K low terms to0."
+    },
+    {
+      "id": "K_J_exact_inputs",
+      "result": "PASS",
+      "evidence": "Substitution yields qK2 and qJ4."
+    },
+    {
+      "id": "P_delay_zero",
+      "result": "PASS",
+      "evidence": "P carryWeight=qL1 together with low1/high0 gives delay0."
+    },
+    {
+      "id": "carry_bounded_full5",
+      "result": "PASS",
+      "evidence": "Both remaining low-bit bounds use the existing full5 Foundation supplier at current fitted W1."
+    },
+    {
+      "id": "exclude_only_double_one",
+      "result": "PASS",
+      "evidence": "The rejected bit pair forces H input19, contrary to18; no other bit pair is removed."
+    },
+    {
+      "id": "complete_predicate_fields",
+      "result": "PASS",
+      "evidence": "Each result contains full ZGC/ZNG overflow, low, high and P delay fields."
+    },
+    {
+      "id": "three_pattern_constructors",
+      "result": "PASS",
+      "evidence": "All00,01,10 cases are explicitly returned."
+    },
+    {
+      "id": "score_identity",
+      "result": "PASS",
+      "evidence": "The exact existing score definition gives5+2*J.low+I.low without re-proving the accepted bound."
+    },
+    {
+      "id": "finite_comparison_matches_contract",
+      "result": "PASS",
+      "evidence": "Four independent bit-pair arithmetic evaluations match the three retained contract classes."
+    },
+    {
+      "id": "no_extra_boundary_premises",
+      "result": "PASS",
+      "evidence": {
+        "literal_prior_input_prefix": true,
+        "complete_input_prefix": "\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1)))",
+        "previous_endpoint": "Direct196Overflow.AZeroJ4UpperBoundaryHCarry.physical_upper_boundary_h_carry"
+      }
+    },
+    {
+      "id": "no_lower_or_horizon_claim",
+      "result": "PASS",
+      "evidence": "No lower-state classification, graph completeness or original-history existence is asserted."
+    },
+    {
+      "id": "default_resources",
+      "result": "PASS",
+      "evidence": "No resource override or proof-hole tactic was introduced."
+    },
+    {
+      "id": "native_not_run",
+      "result": "PASS",
+      "evidence": "The review is source/API only; no compiler, replay or imported audit execution occurred."
+    },
+    {
+      "id": "no_new_original_dependencies",
+      "result": "PASS",
+      "evidence": "Adding sharp contributes one fresh-to-fresh edge and one Lean edge; the same21 original providers suffice."
+    },
+    {
+      "id": "argument_scope_precision",
+      "result": "PASS",
+      "evidence": "The argument distinguishes the conditional necessary classification from occurrence in an original history and leaves lower-state fields unclassified."
+    }
+  ],
+  "check_count": 42,
+  "all_checks_passed": true,
+  "native": {
+    "status": "NOT_RUN",
+    "compile": null,
+    "official_replay": null,
+    "full_imported_type_audit": null,
+    "accepted_proof_reruns": 0
+  },
+  "actions": {
+    "source_edits": 0,
+    "active_control_edits": 0,
+    "refs": 0,
+    "archive_or_object_payload_acquisition": 0,
+    "graph_exploration": 0
+  },
+  "limitations": [
+    "Static source/API and mathematical review does not constitute Lean compilation or native acceptance.",
+    "The previously verified original provider metadata is reused literally; no new provider admission is created."
+  ]
+}

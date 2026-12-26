@@ -1,0 +1,865 @@
+{
+  "schema": "p196.source-contract.sharp-upper-boundary.v1",
+  "repository": "taco-jpg/p196-algorithm",
+  "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c151-sharp-upper-boundary-three-patterns.json",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "p196": "UNDECIDED",
+  "scope": {
+    "fresh_modules": 1,
+    "public_endpoints": 1,
+    "explicit_arguments": 7,
+    "private_delegates": 1,
+    "private_delegate_arguments": 6,
+    "upper_patterns": 3,
+    "no_graph_expansion": true
+  },
+  "source": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c151-AZeroJ4UpperBoundarySharp.lean.txt",
+    "blob": "da1d6c69e8e4d2a4f97e098b5775579892536bf6",
+    "bytes": 6926,
+    "sha256": "d3c6d905b21337771fe1653f37179923b4c7e22623a6259665c672c3bae3e203",
+    "module": "P196.Direct196Overflow.AZeroJ4UpperBoundarySharp",
+    "complete_source": "import Lean\nimport P196.Direct196Overflow.AZeroJ4UpperBoundaryHCarry\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the entire prior H-boundary result. Classify all three possible\nendpoint J/I low-carry pairs under the exact existing widths and maps.\nThe accepted H-input16 branch remains; H-input17 and18 retain their\ndistinct complete upper states. No original outer-prefix value,\nbinary-D premise, new horizon, or graph completeness is assumed.\n-/\nnamespace Direct196Overflow.AZeroJ4UpperBoundarySharp\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4ZeroFZeroFollower\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4FirstSixteenUpper\nopen Direct196Overflow.AZeroJ4UpperBoundaryHCarry\nset_option autoImplicit false\nset_option Elab.async false\n\ndef BoundaryUpperPattern\n    (s : Nat → State) (a : Nat → Nat) (jl il : Nat) : Prop :=\n  ZGC (s 1) 1 0 0 ∧\n  ZNG (s 2) 0 0 ∧ ZNG (s 3) 0 0 ∧\n  ZNG (s 4) jl 0 ∧ ZNG (s 5) il 0 ∧\n  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8+jl ∧\n  a 6=16+2*jl+il ∧ upperScore s=5+2*jl+il\n\ndef UpperBoundarySharpRows\n    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=\n  UpperBoundaryScoreAndH W q ∧\n  ¬ ((actualState (W 4) (q 4) (W 1)).low=1 ∧\n      (actualState (W 5) (q 5) (W 1)).low=1) ∧\n  (BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 0 0 ∨\n    BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 0 1 ∨\n    BoundaryUpperPattern\n      (fun r => actualState (W r) (q r) (W 1))\n      (fun r => q r (W 1)) 1 0)\n\nprivate theorem inherited_last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column\n      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n\ntheorem physical_upper_boundary_sharp\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q := by\n  have retained := physical_upper_boundary_h_carry W q ha hcols hgap hsame hg\n  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := inherited_last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n  have hHbound : q 6 (W 1)≤18 :=\n    (ha 6 (by decide)).2.2.1 (W 1) (hfit 6 (by decide) (by decide))\n  have one : q 2 (W 1)=1 := by omega\n  have ll : (s 2).low=0 := by omega\n  have kl : (s 3).low=0 := by omega\n  have two : q 3 (W 1)=2 := by omega\n  have four : q 4 (W 1)=4 := by omega\n  have delayZero : (s 1).delay.toNat=0 := by\n    unfold pCarryWeight at pw\n    omega\n  have jBit : (s 4).low≤1 :=\n    carry_bounded (q 4) (W 4) (ha 4 (by decide)).2.2.1\n      (W 1) (by have fit := hfit 4 (by decide) (by decide); omega)\n  have iBit : (s 5).low≤1 :=\n    carry_bounded (q 5) (W 5) (ha 5 (by decide)).2.2.1\n      (W 1) (by have fit := hfit 5 (by decide) (by decide); omega)\n  have noDouble : ¬ ((s 4).low=1 ∧ (s 5).low=1) := by\n    rintro ⟨hj,hi⟩\n    omega\n  have pack : ∀ jl il : Nat, (s 4).low=jl → (s 5).low=il →\n      BoundaryUpperPattern s (fun r => q r (W 1)) jl il := by\n    intro jl il hj hi\n    refine ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,\n      ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,hj,jh⟩,\n      ⟨hg.2.2.2.2,hi,ih⟩,one,two,four,?_,?_,?_⟩\n    · change q 5 (W 1)=8+jl\n      omega\n    · change q 6 (W 1)=16+2*jl+il\n      omega\n    · unfold upperScore pCarryWeight upperLow upperHigh\n      rw [pl,ph,delayZero,ll,lh,kl,kh,hj,jh,hi,ih]\n      omega\n  refine ⟨retained,noDouble,?_⟩\n  have jCases : (s 4).low=0 ∨ (s 4).low=1 := by omega\n  have iCases : (s 5).low=0 ∨ (s 5).low=1 := by omega\n  rcases jCases with hj | hj\n  · rcases iCases with hi | hi\n    · exact Or.inl (pack 0 0 hj hi)\n    · exact Or.inr (Or.inl (pack 0 1 hj hi))\n  · have hi : (s 5).low=0 := by\n      rcases iCases with hi | hi\n      · exact hi\n      · exact False.elim (noDouble ⟨hj,hi⟩)\n    exact Or.inr (Or.inr (pack 1 0 hj hi))\n\nend Direct196Overflow.AZeroJ4UpperBoundarySharp\n",
+    "readback_exact": true
+  },
+  "audit": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c151-AZeroJ4UpperBoundarySharp-full7.lean.txt",
+    "blob": "88315d71b6ee2227fd6fa44df49e54521f8a0e3b",
+    "bytes": 831,
+    "sha256": "038d45f131acfc156898a9bde321b5d371c10dce889e9b6156f62115f1dd497f",
+    "complete_audit": "import P196.Direct196Overflow.AZeroJ4UpperBoundarySharp\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4UpperBoundarySharp\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q :=\n  Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp W q ha hcols hgap hsame hg\n\n#print axioms Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp\n",
+    "readback_exact": true
+  },
+  "argument": {
+    "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/arguments/c151-sharp-upper-boundary-three-patterns.md",
+    "blob": "2f984bdb99b1f587fd98d72afbf94976b6facc31",
+    "bytes": 4233,
+    "sha256": "c24c440b2d07be6c478f0eec2af0e5700154f868e98eb830788af761d5469bc0",
+    "complete_argument": "# Sharp physical upper-endpoint classifier\n\nStatus: SOURCE_ONLY_NOT_RUN. The complete Lean source and full7 audit are saved without compiler, replay, or axiom execution. The previously frozen H-boundary and local-path packets remain unchanged.\n\n## Exact new public content\n\nThe accepted FirstSixteenUpper source was read in full. Its public boundary theorem retains score 5 through 7 and gives the exact all-zero nongrowing cut only under H input 16. Its private last_nongrowing_column helper gives the exact high-zero/emission relation for each last nongrowing row. The accepted proof contains the general recurrence and score identity internally, but does not export the H-input17 and18 upper configurations.\n\nThe new full7 theorem takes exactly the prior boundary inputs W, q, ha, hcols, hgap, hsame, hg. It retains the entire UpperBoundaryScoreAndH result first, excludes J.low=I.low=1, and returns one of the following three complete upper patterns:\n\n| J.low | I.low | P | L/K | J/I high | L/K/J/I/H inputs | upperScore |\n|---|---|---|---|---|---|---|\n| 0 | 0 | ZGC(1,0,0) | 00/00 | 0/0 | 1,2,4,8,16 | 5 |\n| 0 | 1 | ZGC(1,0,0) | 00/00 | 0/0 | 1,2,4,8,17 | 6 |\n| 1 | 0 | ZGC(1,0,0) | 00/00 | 0/0 | 1,2,4,9,18 | 7 |\n\nEach case retains all five overflow fields and the complete ZGC/ZNG predicates. The previous result continues to provide H.high=1, H input at least16, the full score interval, and its original conditional Sixteen return.\n\n## Derivation and exact reuse\n\nThe proof calls physical_upper_boundary_h_carry with all seven arguments. It reuses the exact accepted private six-input last_nongrowing_column constant. Its initial P boundary semantics, fitted-row geometry, nongrowing maps, and four emitted recurrences are literal to the accepted source after changing only the delegate name. The accepted score theorem is not reproved.\n\nThe recurrences yield\nqH=16*qL+8*L.low+4*K.low+2*J.low+I.low.\nThe P boundary map gives qL>=1, and Admissible bounds qH by18. Hence qL=1, L.low=K.low=0, qK=2, and qJ=4. The P carry weight then gives its delay0 alongside low1/high0. The accepted carry_bounded API supplies both remaining low-bit bounds. The pair J.low=I.low=1 would force H input19. All three other bit pairs are retained.\n\nEvery ordinary nongrowing emission is called only after its exact current fit follows from hgap/hsame. No ordinary P transition is called at its endpoint, and no new future fit is assumed.\n\n## Original-prefix reuse boundary\n\nThe retained NineTracked full12 interface explicitly supplies the upper width equations. It does not list an H outer-column value as a separate input. This packet does not infer such a value from the weakened terminal-only record or replace the complete tracked interface.\n\nIf a particular original-history supplier already gives q6(0)=16, actual admissible symmetry and W6=W1+1 turn that value into H input16 at the P boundary. In that restricted setting the accepted public Sixteen branch already supplies the zero-low upper result. This packet claims no new original-prefix classifier and no occurrence of its17/18 alternatives in an original history.\n\nThe new generic information is the complete three-way endpoint-state/input relation without assuming an outer H value. It can be compared with a supplied complete terminal transition record while keeping every residual alternative.\n\n## Scope for the continuation\n\nThe local eight-column counterpath still has final H.high0, so the already-frozen H-boundary corollary excludes that exact placement. This new source does not alter it.\n\nThe existing all-nine next-column theorem already proves L.next.low=1 when its supplied current P input is10. Such a cut cannot be any of these three endpoint patterns, whose L.low is0; this is consistent with the previously proved k+4 room, not a new independent room proof.\n\nH.low, H.delay, and the remaining lower states are not classified here. Eliminating later boundary-compatible continuations requires their complete supplied lower record and its exact original width and binary provenance. No graph has been launched or expanded, no j=k relation has been invented, and no new minimum-width proof, binary-D sample, horizon induction, or native control change is introduced.\n",
+    "readback_exact": true
+  },
+  "public_interface": {
+    "complete_type": "theorem physical_upper_boundary_sharp\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundarySharpRows W q",
+    "ordered_arguments": [
+      "W",
+      "q",
+      "ha",
+      "hcols",
+      "hgap",
+      "hsame",
+      "hg"
+    ],
+    "application": "Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp W q ha hcols hgap hsame hg",
+    "axiom_query": "#print axioms Direct196Overflow.AZeroJ4UpperBoundarySharp.physical_upper_boundary_sharp"
+  },
+  "complete_prior": {
+    "contract": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c150-upper-boundary-H-carry-local-path-exclusion.json",
+      "blob": "91769812041e7cbaecf7abee75467d42433b91c3",
+      "bytes": 93648,
+      "sha256": "01d33c945034317df296a66cfa0d1129c0c041fb1653145ec163de90e7b61644"
+    },
+    "source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c150-AZeroJ4UpperBoundaryHCarry.lean.txt",
+      "blob": "53662e9f50fb30dc7e2794f3ad261ae08b206e02",
+      "bytes": 4579,
+      "sha256": "a94cb6ad2069c37372e4fd28a5e2eb2c42cb8918a669803f77f5f89387f79ab4"
+    },
+    "complete_source": "import Lean\nimport P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n\n/-!\nSOURCE_ONLY_NOT_RUN.\nRetain the accepted complete upper-boundary score result. The same exact\nwidths and maps also force the still-fitted H column to have input at least\n16 and high carry 1. Reuse the accepted last nongrowing-column helper;\nthere is no new scalar classification or proof of the score theorem.\n-/\nnamespace Direct196Overflow.AZeroJ4UpperBoundaryHCarry\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4FirstSixteenUpper\nset_option autoImplicit false\nset_option Elab.async false\n\ndef UpperBoundaryScoreAndH\n    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=\n  (5≤upperScore (fun r => actualState (W r) (q r) (W 1)) ∧\n    upperScore (fun r => actualState (W r) (q r) (W 1))≤7 ∧\n    (q 6 (W 1)=16 →\n      LastSixteenUpper (fun r => actualState (W r) (q r) (W 1))\n        (fun r => q r (W 1)) ∧\n      upperScore (fun r => actualState (W r) (q r) (W 1))=5)) ∧\n  16≤q 6 (W 1) ∧\n  (actualState (W 6) (q 6) (W 1)).high=1\n\nprivate theorem inherited_last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column\n      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n\ntheorem physical_upper_boundary_h_carry\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundaryScoreAndH W q := by\n  have retained := physical_upper_boundary_score W q ha hcols hgap hsame hg\n  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have positiveMap : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have lastMap : ∀ r, 2≤r → r<6 →\n      q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := inherited_last_nongrowing_column\n      (W r) (q r) (W 1) (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact emitted.symm.trans row.2\n  have le : q 3 (W 1)=2*q 2 (W 1)+(s 2).low :=\n    lastMap 2 (by decide) (by decide)\n  have ke : q 4 (W 1)=2*q 3 (W 1)+(s 3).low :=\n    lastMap 3 (by decide) (by decide)\n  have je : q 5 (W 1)=2*q 4 (W 1)+(s 4).low :=\n    lastMap 4 (by decide) (by decide)\n  have ie : q 6 (W 1)=2*q 5 (W 1)+(s 5).low :=\n    lastMap 5 (by decide) (by decide)\n  have hInput : 16≤q 6 (W 1) := by omega\n  have htH := actual_transition_full (W 6) (q 6) (ha 6 (by decide))\n    (W 1) (hfit 6 (by decide) (by decide))\n  have hBound : q 6 (W 1)≤18 := htH.1\n  have nextHigh : (actualState (W 6) (q 6) (W 1+1)).high≤1 := htH.2.2.1\n  have highEquation :\n      (q 6 (W 1)+(actualState (W 6) (q 6) (W 1+1)).high)/10=\n        (actualState (W 6) (q 6) (W 1)).high := htH.2.2.2.1\n  have hHigh : (actualState (W 6) (q 6) (W 1)).high=1 := by omega\n  exact ⟨retained,hInput,hHigh⟩\n\nend Direct196Overflow.AZeroJ4UpperBoundaryHCarry\n",
+    "audit": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c150-AZeroJ4UpperBoundaryHCarry-full7.lean.txt",
+      "blob": "ace60456665ec89e8b0607e8cb95edf2cd7543d5",
+      "bytes": 839,
+      "sha256": "fc81208f7ed8a80a30813a71f199a2c8e1e647f3f72dcdc82b9224a8a3df463e"
+    },
+    "complete_audit": "import P196.Direct196Overflow.AZeroJ4UpperBoundaryHCarry\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4UpperModEleven\nopen Direct196Overflow.AZeroJ4UpperBoundaryHCarry\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    UpperBoundaryScoreAndH W q :=\n  Direct196Overflow.AZeroJ4UpperBoundaryHCarry.physical_upper_boundary_h_carry W q ha hcols hgap hsame hg\n\n#print axioms Direct196Overflow.AZeroJ4UpperBoundaryHCarry.physical_upper_boundary_h_carry\n",
+    "independent80": {
+      "blob": "3f43bfaa33f367642a1066206a3ad486c1bbe0d5",
+      "bytes": 305670,
+      "sha256": "2e25d34aec4b5d5ec989c3cbca3c7e90a0ebeca272b171bc087c8114f4780ff2"
+    },
+    "whole_return_first": true,
+    "status": "SOURCE_REVIEWED_NATIVE_NOT_RUN"
+  },
+  "exact_suppliers": {
+    "accepted_boundary": {
+      "source": {
+        "blob": "3c2b9800ae8c68f77f9a8116fbb49405a029049c",
+        "bytes": 11054,
+        "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+      },
+      "complete_source": "import P196.Direct196Overflow.AZeroJ4UpperModEleven\nimport P196.Direct196Overflow.AZeroJ4ZeroFLowerRun\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nThe complete lower first-Sixteen witness retains a full upper carry residue.\nAll ordinary P steps occur strictly before its selected exit. At the possible\nP boundary, a separate actual-map calculation gives score5 through7.\nThe alternating residues0/9 therefore force the exit strictly inside P.\nNo half-width bound or later-column fit is assumed.\n-/\nnamespace Direct196Overflow.AZeroJ4FirstSixteenUpper\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\nopen Direct196Overflow.AZeroJ4ElevenAPOneContinuation\nopen Direct196Overflow.AZeroJ4PNineLowerContinuation\nopen Direct196Overflow.AZeroJ4ZeroFLowerTransport\nopen Direct196Overflow.AZeroJ4ZeroFLowerRun\nopen Direct196Overflow.AZeroJ4UpperModEleven\nset_option autoImplicit false\nset_option Elab.async false\n\ndef LastSixteenUpper (s : Nat → State) (a : Nat → Nat) : Prop :=\n  POneGrowthCut (s 1) 1 0 0 ∧\n  POneNongrowthCut (s 2) 0 0 ∧ POneNongrowthCut (s 3) 0 0 ∧\n  POneNongrowthCut (s 4) 0 0 ∧ POneNongrowthCut (s 5) 0 0 ∧\n  a 2=1 ∧ a 3=2 ∧ a 4=4 ∧ a 5=8\n\ndef UpperTrackedFirstSixteen\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=\n  ∃ k, i≤k ∧ k<W 1 ∧ k<W 6 ∧\n    (∀ j, i≤j → j<k →\n      ZeroFLowerProfile (fun r => actualState (W r) (q r) j) ∧\n      PNineLowerZero (fun r => actualState (W r) (q r) j)\n        (fun r => actualState (W r) (q r) (j+1)) (fun r => q r j)) ∧\n    ZeroFLowerProfile (fun r => actualState (W r) (q r) k) ∧\n    PNineLowerSixteen (fun r => actualState (W r) (q r) k)\n      (fun r => actualState (W r) (q r) (k+1)) (fun r => q r k) ∧\n    (∀ j, i≤j → j≤k →\n      UpperGrowth (fun r => actualState (W r) (q r) j) ∧\n      UpperResidue (fun r => actualState (W r) (q r) j)) ∧\n    (∀ r, 1≤r → r<11 → k<W r) ∧\n    (∀ r, 2≤r → r<11 → k+1<W r)\n\nprivate theorem last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  have hfit : i<L := by omega\n  have ht := actual_transition_full L q ha i hfit\n  have tl : (actualState L q (i+1)).low=0 := by\n    change carry q (i+1)=0\n    simpa only [hi] using hc\n  have th : (actualState L q (i+1)).high=0 := by\n    change carry q (L-(i+1))=0\n    simp only [hi,Nat.sub_self,carry]\n  have hl := congrArg State.low ht.2.2.2.2\n  change (actualState L q (i+1)).low=\n    (q i+(actualState L q i).low)/10 at hl\n  have hsmall : q i+(actualState L q i).low<10 := by omega\n  have hq : q i<10 := by omega\n  have sh : (actualState L q i).high=0 := by\n    have hh := ht.2.2.2.1\n    rw [th,Nat.add_zero] at hh\n    exact hh.symm.trans (Nat.div_eq_of_lt hq)\n  refine ⟨sh,?_⟩\n  have sg : (actualState L q i).overflow=0 := hc\n  simp only [emit,sg,if_true,th,Nat.add_zero,\n    Nat.mod_eq_of_lt hsmall,Nat.mod_eq_of_lt hq]\n  omega\n\ntheorem physical_upper_boundary_score\n    (W : Nat → Nat) (q : Nat → Nat → Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) (W 1))) :\n    5≤upperScore (fun r => actualState (W r) (q r) (W 1)) ∧\n    upperScore (fun r => actualState (W r) (q r) (W 1))≤7 ∧\n    (q 6 (W 1)=16 →\n      LastSixteenUpper (fun r => actualState (W r) (q r) (W 1))\n        (fun r => q r (W 1)) ∧\n      upperScore (fun r => actualState (W r) (q r) (W 1))=5) := by\n  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n  have identity : upperScore s+11*q 2 (W 1)=q 6 (W 1) := by\n    unfold upperScore upperLow upperHigh\n    rw [pw,lh,kh,jh,ih]\n    omega\n  have lower : 5≤upperScore s := by\n    unfold upperScore\n    omega\n  have hHbound := (ha 6 (by decide)).2.2.1 (W 1)\n    (hfit 6 (by decide) (by decide))\n  have upper : upperScore s≤7 := by omega\n  refine ⟨lower,upper,?_⟩\n  intro hSixteen\n  have scoreFive : upperScore s=5 := by omega\n  have columnOne : q 2 (W 1)=1 := by omega\n  have weightOne : pCarryWeight (s 1)=1 := pw.trans columnOne\n  have expanded := scoreFive\n  unfold upperScore upperLow upperHigh at expanded\n  have ll : (s 2).low=0 := by omega\n  have kl : (s 3).low=0 := by omega\n  have jl : (s 4).low=0 := by omega\n  have il : (s 5).low=0 := by omega\n  have delayZero : (s 1).delay.toNat=0 := by\n    unfold pCarryWeight at weightOne\n    omega\n  refine ⟨?_,scoreFive⟩\n  exact ⟨⟨hg.1,pl,ph,delayZero⟩,⟨hg.2.1,ll,lh⟩,\n    ⟨hg.2.2.1,kl,kh⟩,⟨hg.2.2.2.1,jl,jh⟩,⟨hg.2.2.2.2,il,ih⟩,\n    columnOne,(by change q 3 (W 1)=2; omega),\n    (by change q 4 (W 1)=4; omega),(by change q 5 (W 1)=8; omega)⟩\n\ntheorem physical_first_sixteen_upper_tracked\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →\n      q (r+1) j=nextColumns (q r) (W r) j)\n    (hgap : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hmin : ∀ r, 2≤r → r<11 → W 6≤W r)\n    (hg : UpperGrowth (fun r => actualState (W r) (q r) i))\n    (hscore : upperScore (fun r => actualState (W r) (q r) i)%11=0)\n    (hfirst : ZeroFLowerFirstSixteen W q i) :\n    ZeroFLowerFirstSixteen W q i ∧ UpperTrackedFirstSixteen W q i := by\n  obtain ⟨k,hik,hk,hprefix,hprofile,hSixteen⟩ := hfirst\n  have hkP : k≤W 1 := by omega\n  have growth : ∀ v, UpperGrowth (fun r => actualState (W r) (q r) v) := by\n    intro v\n    simpa only [UpperGrowth,actualState] using hg\n  have residue : ∀ n : Nat, i+n≤k →\n      UpperResidue (fun r => actualState (W r) (q r) (i+n)) := by\n    intro n\n    induction n with\n    | zero =>\n      intro _hn\n      exact Or.inl (by simpa only [Nat.add_zero] using hscore)\n    | succ n ih =>\n      intro hn\n      have hnlt : i+n<k := by omega\n      have previous := ih (by omega)\n      have hfit : ∀ r, 1≤r → r<11 → i+n<W r := by\n        intro r hr h11\n        by_cases h1 : r=1\n        · subst r\n          omega\n        · exact Nat.lt_of_lt_of_le (by omega) (hmin r (by omega) h11)\n      have ht : ∀ r, 1≤r → r<6 →\n          Transition (actualState (W r) (q r) (i+n)) (q r (i+n))\n            (actualState (W r) (q r) ((i+n)+1)) := by\n        intro r hr h6\n        exact actual_transition_full (W r) (q r) (ha r (by omega))\n          (i+n) (hfit r hr (by omega))\n      have he : ∀ r, 1≤r → r<6 →\n          emit (actualState (W r) (q r) (i+n)) (q r (i+n))\n            (actualState (W r) (q r) ((i+n)+1)).high=q (r+1) (i+n) := by\n        intro r hr h6\n        exact (actual_emit_full (W r) (q r) (ha r (by omega))\n          (i+n) (hfit r hr (by omega))).trans\n            (hcols r (by omega) (i+n)\n              (hfit (r+1) (by omega) (by omega))).symm\n      have step := (upper_score_column\n        (fun r => actualState (W r) (q r) (i+n))\n        (fun r => actualState (W r) (q r) ((i+n)+1))\n        (fun r => q r (i+n)) (growth (i+n)) ht he).2\n      have hH : q 6 (i+n)=9 := (hprefix (i+n) (by omega) hnlt).2.2.1\n      have next : UpperResidue\n          (fun r => actualState (W r) (q r) ((i+n)+1)) := by\n        unfold UpperResidue at previous ⊢\n        rw [hH] at step\n        rcases previous with hp | hp <;> omega\n      simpa only [Nat.add_assoc] using next\n  have tracked : ∀ v, i≤v → v≤k →\n      UpperGrowth (fun r => actualState (W r) (q r) v) ∧\n      UpperResidue (fun r => actualState (W r) (q r) v) := by\n    intro v hiv hvk\n    have index : i+(v-i)=v := by omega\n    exact ⟨growth v,by simpa only [index] using residue (v-i) (by omega)⟩\n  have strict : k<W 1 := by\n    by_cases hstrict : k<W 1\n    · exact hstrict\n    · have atBoundary : k=W 1 := by omega\n      have terminal := physical_upper_boundary_score W q ha hcols hgap hsame\n        (growth (W 1))\n      have residueClass := (tracked k hik (Nat.le_refl k)).2\n      rw [atBoundary] at residueClass\n      unfold UpperResidue at residueClass\n      have lower := terminal.1\n      have upper := terminal.2.1\n      rcases residueClass with h0 | h9 <;> omega\n  have currentFit : ∀ r, 1≤r → r<11 → k<W r := by\n    intro r hr h11\n    by_cases h1 : r=1\n    · subst r\n      exact strict\n    · exact Nat.lt_of_lt_of_le hk (hmin r (by omega) h11)\n  have nextFit : ∀ r, 2≤r → r<11 → k+1<W r := by\n    intro r hr h11\n    exact Nat.lt_of_lt_of_le (by omega) (hmin r hr h11)\n  exact ⟨⟨k,hik,hk,hprefix,hprofile,hSixteen⟩,\n    ⟨k,hik,strict,hk,hprefix,hprofile,hSixteen,tracked,currentFit,nextFit⟩⟩\n\nend Direct196Overflow.AZeroJ4FirstSixteenUpper\n",
+      "private_full6": "private theorem last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low",
+      "complete_original_provider": {
+        "module": "P196.Direct196Overflow.AZeroJ4FirstSixteenUpper",
+        "acceptance_kind": "RAW_OFFICIAL_CHECKER_RECEIPTS",
+        "source": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4FirstSixteenUpper.lean",
+          "bytes": 11054,
+          "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+        },
+        "object": {
+          "archive_id": "tail3-original-two-partial",
+          "member": "target-work/objects/P196/Direct196Overflow/AZeroJ4FirstSixteenUpper.olean",
+          "bytes": 1040784,
+          "sha256": "91f230df8cbb059abff5630705c2a624c62a66eb65278e67c43f613130084035"
+        },
+        "trace": null,
+        "replay_key": null,
+        "report_id": null,
+        "direct_imports": [
+          "P196.Direct196Overflow.AZeroJ4UpperModEleven",
+          "P196.Direct196Overflow.AZeroJ4ZeroFLowerRun"
+        ],
+        "raw_provenance": {
+          "kind": "partial94",
+          "intake_id": "tail3-original-two-partial-publication",
+          "source_commit": "39c036a0a49f897ed6c000838fdbd3bcb70c15e8",
+          "run_id": 51929377824,
+          "attempt": 1,
+          "original_origin": {
+            "evidence_commit": "cc0ddee8b40c1f989d1b1264a42846d5c1992f02",
+            "publication": {
+              "bytes": 22713,
+              "sha256": "e211a700ed34ac614feefa2647d6ee66cdbceed9065cf9ebfc6157b72483b321",
+              "blob": "69bbf93a26296da2e96f7c6d8b5d00c51b9b2577",
+              "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-51929377824-1/PUBLICATION.json"
+            },
+            "job_id": 160554696190
+          },
+          "summary": {
+            "archive_id": "tail3-original-two-partial",
+            "member": "acceptance-AZeroJ4FirstSixteenUpper.json",
+            "bytes": 3221,
+            "sha256": "6476ba28410d2dc0a48c66ea1f5525916215ee01a150a9b72b5a15c5569e230f"
+          },
+          "runtime": {
+            "archive_id": "tail3-original-two-partial",
+            "member": "official-checker-identity.json",
+            "bytes": 233,
+            "sha256": "e808b4d29bce71a5a8445968d830c0a92ef3a653c2ea8eca37816f0cb847a9f0"
+          },
+          "compiler_runtime": {
+            "archive_id": "tail3-original-two-partial",
+            "member": "runtime-identity.json",
+            "bytes": 299,
+            "sha256": "c93176567946616d8b61a2ded94163e911d1795285f958ea6dd6749e68bc1dbf"
+          },
+          "postcheck": {
+            "archive_id": "tail3-original-two-partial",
+            "member": "import-postcheck.json",
+            "bytes": 1243,
+            "sha256": "2a92764163a9edf212b6ddd0d1cd85b1d85548655f297f3e3b07f654546e099a"
+          },
+          "stages": {
+            "compile": {
+              "receipt": {
+                "archive_id": "tail3-original-two-partial",
+                "member": "compile-AZeroJ4FirstSixteenUpper.json",
+                "bytes": 1114,
+                "sha256": "6b518fe43f52957afb9f8a2187d3c7619f9bb13abd7f2b0dfa5fb914172a320e"
+              },
+              "log": {
+                "archive_id": "tail3-original-two-partial",
+                "member": "compile-AZeroJ4FirstSixteenUpper.log",
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            },
+            "replay": {
+              "receipt": {
+                "archive_id": "tail3-original-two-partial",
+                "member": "official-replay-AZeroJ4FirstSixteenUpper.json",
+                "bytes": 782,
+                "sha256": "4cfadde651998365a18c0777c0fac13d725f019002ac17cca45be9f170adbcb9"
+              },
+              "log": {
+                "archive_id": "tail3-original-two-partial",
+                "member": "official-replay-AZeroJ4FirstSixteenUpper.log",
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            },
+            "audit": {
+              "receipt": {
+                "archive_id": "tail3-original-two-partial",
+                "member": "imported-type-audit-AZeroJ4FirstSixteenUpper.json",
+                "bytes": 1079,
+                "sha256": "e68903588a72ac600a36dd171509c44beb858e811c1b6d1d27b87d29a11e82e4"
+              },
+              "log": {
+                "archive_id": "tail3-original-two-partial",
+                "member": "imported-type-audit-AZeroJ4FirstSixteenUpper.log",
+                "bytes": 240,
+                "sha256": "98d7c433b98f9ff8a09d6d0d041e594bea7f732c4293d4d5f1ea96a05a04c193"
+              }
+            }
+          },
+          "audit_source": {
+            "archive_id": "tail3-original-two-partial",
+            "member": "target-work/audits/Audit_AZeroJ4FirstSixteenUpper.lean",
+            "bytes": 2146,
+            "sha256": "35e298338e7256a44f2e6294f444bbb7eed2b9bc29e7dedbd441a00684acdb27"
+          },
+          "audit_kind": "IMPORTED_EXPECTED_TYPES_AND_AXIOMS",
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_upper_boundary_score",
+            "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_first_sixteen_upper_tracked"
+          ],
+          "observed_axioms": {
+            "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_first_sixteen_upper_tracked": [
+              "propext",
+              "Quot.sound"
+            ],
+            "Direct196Overflow.AZeroJ4FirstSixteenUpper.physical_upper_boundary_score": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          "supporting_files": [
+            {
+              "archive_id": "tail3-original-two-partial",
+              "member": "superseded-job-response.json",
+              "bytes": 3920,
+              "sha256": "60e460e76aeede22b180b0ff083e5c1af45e0ba631c3e37d3aeb4fdd02229a2d"
+            },
+            {
+              "archive_id": "tail3-original-two-partial",
+              "member": "superseded-proof-guard.json",
+              "bytes": 1371,
+              "sha256": "bdb67f5573e58b8f2fd3b6097fe266ed7bb0b19d6d3a9cb4238928898ad99d85"
+            }
+          ]
+        },
+        "original_individual_acceptance": {
+          "blob": "1d956702ec4c621a5abae4658d43cf930260c915",
+          "bytes": 3221,
+          "sha256": "6476ba28410d2dc0a48c66ea1f5525916215ee01a150a9b72b5a15c5569e230f",
+          "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-51929377824-1/acceptance-AZeroJ4FirstSixteenUpper.json"
+        },
+        "selected_source": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c119-AZeroJ4FirstSixteenUpper-normalized-R1.lean.txt",
+          "blob": "3c2b9800ae8c68f77f9a8116fbb49405a029049c",
+          "bytes": 11054,
+          "sha256": "7b67c310b38fd95fdb8080f10f51a6a4cf69752bed29c2c191f1011ebd556df6"
+        },
+        "selected_audit": {
+          "blob": "88e77da97f41e384bcf89623b82f257e29f8a5ad",
+          "bytes": 2146,
+          "sha256": "35e298338e7256a44f2e6294f444bbb7eed2b9bc29e7dedbd441a00684acdb27",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4FirstSixteenUpper-full7-11-scope-R1.lean.txt"
+        },
+        "status": "ORIGINAL_NATIVE_PASS_CURRENT_TARGET_ONLY_NO_CANONICAL_KEY"
+      },
+      "complete_accepted_public_return_reused_through_prior": true
+    },
+    "delegate": {
+      "literal_alias": "private theorem inherited_last_nongrowing_column\n    (L : Nat) (q : Nat → Nat) (i : Nat)\n    (ha : Admissible L q) (hc : carry q L=0) (hi : i+1=L) :\n    (actualState L q i).high=0 ∧\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high=\n      2*q i+(actualState L q i).low := by\n  run_tac\n    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do\n      let privateName := Lean.mkPrivateNameCore\n        `P196.Direct196Overflow.AZeroJ4FirstSixteenUpper\n        `Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column\n      let args ← #[`L, `q, `i, `ha, `hc, `hi].mapM fun n =>\n        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none\n      return Lean.mkAppN (Lean.mkConst privateName) args\n",
+      "ordered_arguments": [
+        "L",
+        "q",
+        "i",
+        "ha",
+        "hc",
+        "hi"
+      ],
+      "module": "P196.Direct196Overflow.AZeroJ4FirstSixteenUpper",
+      "private_name": "Direct196Overflow.AZeroJ4FirstSixteenUpper.last_nongrowing_column"
+    },
+    "accepted_geometry_prefix": {
+      "complete_new_prefix": "  let s := fun r => actualState (W r) (q r) (W 1)\n  have hfit : ∀ r, 2≤r → r≤6 → W 1<W r := by\n    intro r hr h6\n    rw [hsame r hr h6,hgap]\n    omega\n  have hP : carry (q 1) (W 1)=1 := hg.1\n  have pl : (s 1).low=1 := hP\n  have ph : (s 1).high=0 := by\n    change carry (q 1) (W 1-W 1)=0\n    simp only [Nat.sub_self,carry]\n  have pd : (s 1).delay.toNat=extended (q 1) (W 1) 0 := by\n    change (if carry (q 1) (W 1)=0 then (-1 : Int)\n      else Int.ofNat (extended (q 1) (W 1) (W 1-W 1))).toNat=\n        extended (q 1) (W 1) 0\n    rw [hP]\n    change extended (q 1) (W 1) (W 1-W 1)=extended (q 1) (W 1) 0\n    rw [Nat.sub_self]\n  have hmap := hcols 1 (by decide) (W 1) (hfit 2 (by decide) (by decide))\n  have lp : q 2 (W 1)=1+extended (q 1) (W 1) 0 := by\n    simpa only [nextColumns,hP,Nat.one_ne_zero,if_false,columnSum,\n      reflected,Nat.add_sub_cancel,Nat.sub_self,extended,Nat.lt_irrefl] using hmap\n  have pw : pCarryWeight (s 1)=q 2 (W 1) := by\n    unfold pCarryWeight\n    omega\n  have positiveL : 1≤q 2 (W 1) := by omega\n  have ng : ∀ r, 2≤r → r<6 → carry (q r) (W r)=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have last : ∀ r, 2≤r → r<6 →\n      (s r).high=0 ∧ q (r+1) (W 1)=2*q r (W 1)+(s r).low := by\n    intro r hr h6\n    have hlast : W 1+1=W r := by\n      rw [hsame r hr (by omega),hgap]\n    have row := inherited_last_nongrowing_column (W r) (q r) (W 1)\n      (ha r (by omega)) (ng r hr h6) hlast\n    have emitted := (actual_emit_full (W r) (q r) (ha r (by omega))\n      (W 1) (hfit r hr (by omega))).trans\n        (hcols r (by omega) (W 1)\n          (hfit (r+1) (by omega) (by omega))).symm\n    exact ⟨row.1,emitted.symm.trans row.2⟩\n  obtain ⟨lh,le⟩ := last 2 (by decide) (by decide)\n  obtain ⟨kh,ke⟩ := last 3 (by decide) (by decide)\n  obtain ⟨jh,je⟩ := last 4 (by decide) (by decide)\n  obtain ⟨ih,ie⟩ := last 5 (by decide) (by decide)\n  change q 3 (W 1)=2*q 2 (W 1)+(s 2).low at le\n  change q 4 (W 1)=2*q 3 (W 1)+(s 3).low at ke\n  change q 5 (W 1)=2*q 4 (W 1)+(s 4).low at je\n  change q 6 (W 1)=2*q 5 (W 1)+(s 5).low at ie\n",
+      "only_change": "last_nongrowing_column is replaced with the exact inherited delegate name.",
+      "accepted_score_identity_and_bound_proof_not_copied": true
+    },
+    "carry_bounded": {
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "bytes": 218799,
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      "complete_declaration": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega\n",
+      "explicit_arguments": [
+        "q",
+        "L",
+        "hq",
+        "i",
+        "hi"
+      ],
+      "actual_applications": [
+        "carry_bounded (q 4) (W 4) (ha 4 (by decide)).2.2.1 (W 1) current_fit_le",
+        "carry_bounded (q 5) (W 5) (ha 5 (by decide)).2.2.1 (W 1) current_fit_le"
+      ]
+    },
+    "actual_columns": {
+      "source": {
+        "blob": "fdb0fea80e5b9c2062941a561137cd39f547aa1a",
+        "bytes": 2291,
+        "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+      },
+      "complete_source": "import P196.Agent107FoldedTransducer.Agent107TransducerOutput\n\n/-!\nFull-column compatibility for the ten-row A obstruction. The finite search\nmay cross the centre of its shortest row. Its original literal states still\nsatisfy the local transition and emission identities at every i < L.\nThis does not extend the definition of a complete accepting folded path.\n-/\nnamespace Direct196Overflow.AZeroFullColumns\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\n\nprivate theorem actual_next_full (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L) :\n    actualState L q (i + 1) =\n      nextState (actualState L q i) (q i) (actualState L q (i + 1)).high := by\n  have hd := folded_delay_update q L i hi ha.2.2.2.1\n  have hs : L - 1 - i = L - (i + 1) := by omega\n  rw [hs] at hd\n  simp only [actualState,nextState]\n  rw [hd]\n  simp [carry]\n\n/-- The original local transition remains valid through every physical\ncolumn, including columns beyond the folded half. -/\ntheorem actual_transition_full (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L) :\n    Transition (actualState L q i) (q i) (actualState L q (i + 1)) := by\n  refine ⟨ha.2.2.1 i hi,?_,?_,?_,actual_next_full L q ha i hi⟩\n  · intro hfalse\n    have hi0 : i = 0 := by\n      by_cases hz : i = 0\n      · exact hz\n      · have hp : 0 < i := by omega\n        simp [actualState,hp] at hfalse\n    simpa [hi0] using ha.2.1\n  · exact carry_bounded q L ha.2.2.1 (L-(i+1)) (by omega)\n  · have hh := (folded_carry_transition q L i hi ha.2.2.2.1).2\n    have hs : L-1-i = L-(i+1) := by omega\n    simpa only [actualState,hs] using hh.symm\n\n/-- Reuse the accepted full-width emission identities in both carry cases. -/\ntheorem actual_emit_full (L : Nat) (q : Nat → Nat)\n    (ha : Admissible L q) (i : Nat) (hi : i < L) :\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high =\n      nextColumns q L i := by\n  have hb := carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n  by_cases hc : carry q L = 0\n  · exact actual_emit_no_overflow L q i hi ha.2.2.2.1 hc\n  · exact actual_emit_overflow L q i hi (by omega)\n\n#print axioms actual_transition_full\n#print axioms actual_emit_full\nend Direct196Overflow.AZeroFullColumns\n",
+      "original_provider": {
+        "module": "P196.Direct196Overflow.AZeroFullColumns",
+        "acceptance_kind": "ISOLATED_ACCEPTANCE",
+        "source": {
+          "archive_id": "original-provider-custody-c82",
+          "member": "payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+          "bytes": 2291,
+          "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+        },
+        "object": {
+          "archive_id": "original-provider-custody-c82",
+          "member": "payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+          "bytes": 157320,
+          "sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9"
+        },
+        "trace": null,
+        "replay_key": null,
+        "report_id": null,
+        "direct_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "original_custody_provider": {
+          "canonical_ledger_key": null,
+          "files": {
+            "lib": {
+              "bytes": 157320,
+              "member": "payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+              "sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9"
+            },
+            "sources": {
+              "bytes": 2291,
+              "member": "payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+              "sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+            }
+          },
+          "module": "P196.Direct196Overflow.AZeroFullColumns",
+          "new_proof_acceptance": null,
+          "original_descriptor": {
+            "acceptance_source": "original_Follower11_isolated_contract",
+            "imports": [
+              "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+            ],
+            "new_compilation": false,
+            "new_replay": false,
+            "object": "lib/P196/Direct196Overflow/AZeroFullColumns.olean",
+            "object_sha256": "35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9",
+            "original_full_type_audit_sha256": "5244faa22c32cd70ecfb1de703dfafc719ba3c648d339d448a399535fe9e50a2",
+            "original_proof_report_sha256": "10fed712ff56565fbec0357166a499d9d7384ddae007c7c5b909ce9efe12c992",
+            "original_target_receipt_sha256": "36fd986c6a1963cc8030f9239aa948fe269d629d576dcb90ebff324981a21a63",
+            "source": "sources/P196/Direct196Overflow/AZeroFullColumns.lean",
+            "source_sha256": "2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28"
+          },
+          "original_full_type_audit": {
+            "pin": {
+              "blob": "7332d2de3fb43b531b1162f7ca7464266e46ed53",
+              "bytes": 770,
+              "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+              "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry2_original/audits/AZeroFullColumns.lean",
+              "sha256": "5244faa22c32cd70ecfb1de703dfafc719ba3c648d339d448a399535fe9e50a2"
+            },
+            "raw": "import P196.Direct196Overflow.AZeroFullColumns\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nset_option autoImplicit false\nset_option Elab.async false\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (_ha : Admissible L q) (i : Nat) (_hi : i < L),\n    Transition (actualState L q i) (q i) (actualState L q (i+1)) :=\n  @Direct196Overflow.AZeroFullColumns.actual_transition_full\n\nexample : ∀ (L : Nat) (q : Nat → Nat)\n    (_ha : Admissible L q) (i : Nat) (_hi : i < L),\n    emit (actualState L q i) (q i) (actualState L q (i+1)).high =\n      nextColumns q L i :=\n  @Direct196Overflow.AZeroFullColumns.actual_emit_full\n\n#print axioms Direct196Overflow.AZeroFullColumns.actual_transition_full\n#print axioms Direct196Overflow.AZeroFullColumns.actual_emit_full\n"
+          },
+          "original_native_run": "51694960640",
+          "original_parent_status": "FAILED_INCOMPLETE",
+          "original_receipt": {
+            "pin": {
+              "blob": "2ea4974fa9013011f5ab63d3ce81bc3a6442bd6b",
+              "bytes": 9973,
+              "commit": "4fe96d9d97d50d5f65476d967bccba878e4172dd",
+              "path": "calculation/direct196_odd_overflow_5c8c/verification/follower11_retry2_original/targets/02_AZeroFullColumns/execution.json",
+              "sha256": "36fd986c6a1963cc8030f9239aa948fe269d629d576dcb90ebff324981a21a63"
+            },
+            "raw": "{\n  \"actions\": [\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"-o\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n        \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.05090799999999995,\n      \"cpu_user_seconds\": 0.27250900000000033,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/strict-build-0.log\",\n      \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"strict-build-0\",\n      \"seconds\": 0.36812985000000253,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n        \"P196.Direct196Overflow.AZeroFullColumns\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.09692600000000007,\n      \"cpu_user_seconds\": 0.12290500000000026,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/official-same-object-replay-0.log\",\n      \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"official-same-object-replay-0\",\n      \"seconds\": 0.26889031799999685,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    },\n    {\n      \"LEAN_NUM_THREADS\": \"1\",\n      \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n      \"address_space_limit_bytes\": 8589934592,\n      \"command\": [\n        \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n        \"-j1\",\n        \"-DwarningAsError=true\",\n        \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/AuditTarget0.lean\"\n      ],\n      \"cpu_affinity\": [\n        0\n      ],\n      \"cpu_limit_seconds\": 1200,\n      \"cpu_system_seconds\": 0.061282999999999976,\n      \"cpu_user_seconds\": 0.16275399999999962,\n      \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n      \"exit_code\": 0,\n      \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/audit-imported-endpoints-0.log\",\n      \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n      \"max_child_rss_so_far_kib\": 547896,\n      \"name\": \"audit-imported-endpoints-0\",\n      \"seconds\": 0.2723044820000027,\n      \"status\": \"passed\",\n      \"wall_limit_seconds\": 1200,\n      \"wall_timeout\": false\n    }\n  ],\n  \"completed_targets\": [\n    \"P196.Direct196Overflow.AZeroFullColumns\"\n  ],\n  \"full_type_audit\": {\n    \"LEAN_NUM_THREADS\": \"1\",\n    \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n    \"address_space_limit_bytes\": 8589934592,\n    \"command\": [\n      \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n      \"-j1\",\n      \"-DwarningAsError=true\",\n      \"/home/runner/work/_temp/follower11-isolated/audits/AZeroFullColumns.lean\"\n    ],\n    \"cpu_affinity\": [\n      0\n    ],\n    \"cpu_limit_seconds\": 1200,\n    \"cpu_system_seconds\": 0.04309600000000002,\n    \"cpu_user_seconds\": 0.13930799999999977,\n    \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n    \"exit_code\": 0,\n    \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/explicit-full-type-and-axiom-audit.log\",\n    \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n    \"max_child_rss_so_far_kib\": 547896,\n    \"name\": \"explicit-full-type-and-axiom-audit\",\n    \"seconds\": 0.2181596180000014,\n    \"status\": \"passed\",\n    \"wall_limit_seconds\": 1200,\n    \"wall_timeout\": false\n  },\n  \"status\": \"ISOLATED_ACCEPTANCE\",\n  \"targets\": {\n    \"P196.Direct196Overflow.AZeroFullColumns\": {\n      \"audit_source_sha256\": \"324cd2495b24bd48eff1aa5332b1211727bacc88e8cfb6f64070d8c700599995\",\n      \"axioms\": {\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ]\n      },\n      \"build\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"-o\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n          \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.05090799999999995,\n        \"cpu_user_seconds\": 0.27250900000000033,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/strict-build-0.log\",\n        \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"strict-build-0\",\n        \"seconds\": 0.36812985000000253,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"build_axioms\": {\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ],\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\": [\n          \"propext\",\n          \"Quot.sound\"\n        ]\n      },\n      \"completed_predecessors\": [],\n      \"completed_utc\": \"2026-12-25T00:35:51.107166+00:00\",\n      \"endpoint_audit\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/.elan/toolchains/leanprover--lean4---v4.19.0/bin/lean\",\n          \"-j1\",\n          \"-DwarningAsError=true\",\n          \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/AuditTarget0.lean\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.061282999999999976,\n        \"cpu_user_seconds\": 0.16275399999999962,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/audit-imported-endpoints-0.log\",\n        \"log_sha256\": \"0433a13c97580301783ba7a9bc4fb56f65a447af80cb13531a5c88af67e4ad30\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"audit-imported-endpoints-0\",\n        \"seconds\": 0.2723044820000027,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"endpoints\": [\n        \"Direct196Overflow.AZeroFullColumns.actual_transition_full\",\n        \"Direct196Overflow.AZeroFullColumns.actual_emit_full\"\n      ],\n      \"module\": \"P196.Direct196Overflow.AZeroFullColumns\",\n      \"object\": \"/home/runner/work/_temp/follower11-isolated/payload/lib/P196/Direct196Overflow/AZeroFullColumns.olean\",\n      \"object_sha256\": \"35d3ae685cca891222b112e11aa5bce78a19fee1e2e2b71097425ff2cecf26e9\",\n      \"object_unchanged\": true,\n      \"object_unchanged_after_replay\": true,\n      \"predecessor_objects\": {},\n      \"replay\": {\n        \"LEAN_NUM_THREADS\": \"1\",\n        \"LEAN_PATH\": \"/home/runner/work/_temp/follower11-isolated/payload/lib\",\n        \"address_space_limit_bytes\": 8589934592,\n        \"command\": [\n          \"/home/runner/work/p196-algorithm/p196-algorithm/lean/.lake/lean4checker/.lake/build/bin/lean4checker\",\n          \"P196.Direct196Overflow.AZeroFullColumns\"\n        ],\n        \"cpu_affinity\": [\n          0\n        ],\n        \"cpu_limit_seconds\": 1200,\n        \"cpu_system_seconds\": 0.09692600000000007,\n        \"cpu_user_seconds\": 0.12290500000000026,\n        \"cwd\": \"/home/runner/work/_temp/follower11-isolated/payload/sources\",\n        \"exit_code\": 0,\n        \"log\": \"/home/runner/work/_temp/follower11-isolated/targets/02_AZeroFullColumns/official-same-object-replay-0.log\",\n        \"log_sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n        \"max_child_rss_so_far_kib\": 547896,\n        \"name\": \"official-same-object-replay-0\",\n        \"seconds\": 0.26889031799999685,\n        \"status\": \"passed\",\n        \"wall_limit_seconds\": 1200,\n        \"wall_timeout\": false\n      },\n      \"source\": \"/home/runner/work/_temp/follower11-isolated/payload/sources/P196/Direct196Overflow/AZeroFullColumns.lean\",\n      \"source_sha256\": \"2cce7dfcdb33540cb70df72ce2dd01a3e7f65578b8fbe078c55dd66adce28b28\",\n      \"source_unchanged\": true,\n      \"stage\": \"complete\",\n      \"started_utc\": \"2026-12-25T00:35:49.794580+00:00\",\n      \"status\": \"passed\",\n      \"strict_object_and_replayed_object_identical\": true\n    }\n  }\n}\n"
+          },
+          "original_receipt_status": "ISOLATED_ACCEPTANCE",
+          "proof_evidence_schema": "ISOLATED_ACCEPTANCE",
+          "trace": null
+        },
+        "new_proof_acceptance": null
+      }
+    },
+    "actual_state": {
+      "source": {
+        "blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "bytes": 3209,
+        "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      "complete_source": "import P196.Foundations.LychrelDigitSums\n\n/-!\nAgent #107: the literal finite folded carry transducer.\n\nThe original Python state is `(overflow, low, high, delay, started)`.\nThe Int delay retains its actual -1 sentinel in the no-overflow branch.\nOnly the finite prefix through `L / 2` is part of a complete path.\nOriginal algorithms: creative_regular_direct blob\n5658e577de22431ee029cf49c2ff640321dc0d8a and\npersist_spacetime_weighted blob 8274715ce60ab084b602a08184ed909ee41a1f28.\n-/\n\nnamespace Agent107.FoldedTransducer\n\nopen DecimalDigits FoldedDecimal\n\nstructure State where\n  overflow : Nat\n  low : Nat\n  high : Nat\n  delay : Int\n  started : Bool\n  deriving DecidableEq, Repr\n\ndef initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩\n\ndef nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩\n\ndef emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat\n\ndef Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high\n\ninstance (s : State) (q : Nat) (t : State) : Decidable (Transition s q t) := by\n  unfold Transition\n  infer_instance\n\ndef Terminal (s : State) (c : Option Nat) : Prop :=\n  (s.started = true ∨ 0 < c.getD 0) ∧\n    match c with\n    | none => s.low = s.high\n    | some v => v ≤ 18 ∧ v % 2 = 0 ∧ (v + s.low) / 10 = s.high\n\ninstance (s : State) (c : Option Nat) : Decidable (Terminal s c) := by\n  unfold Terminal\n  cases c <;> infer_instance\n\ndef terminalExtra (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then none\n  else c.map (fun v => (v + s.low) % 10 + s.delay.toNat)\n\ndef terminalCenter (s : State) (c : Option Nat) : Option Nat :=\n  if s.overflow = 0 then c.map (fun v => 2 * ((v + s.low) % 10))\n  else match c with\n    | none => some (2 * s.delay.toNat)\n    | some _ => none\n\ndef inputCenter (L : Nat) (q : Nat → Nat) : Option Nat :=\n  if L % 2 = 0 then none else some (q (L / 2))\n\ndef Accepts (L : Nat) (q : Nat → Nat) (p : Nat → State) : Prop :=\n  (∃ h, h ≤ 1 ∧ p 0 = initial h) ∧\n  (∀ i, i < L / 2 → Transition (p i) (q i) (p (i + 1))) ∧\n  Terminal (p (L / 2)) (inputCenter L q)\n\ndef actualState (L : Nat) (q : Nat → Nat) (i : Nat) : State :=\n  ⟨carry q L, carry q i, carry q (L - i),\n    if carry q L = 0 then -1 else Int.ofNat (extended q L (L - i)),\n    decide (0 < i)⟩\n\nstructure Word where\n  pairs : List Nat\n  center : Option Nat\n  deriving DecidableEq, Repr\n\ndef foldPrefix (L : Nat) (q : Nat → Nat) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => q i.val), inputCenter L q⟩\n\ndef pathOutput (L : Nat) (q : Nat → Nat) (p : Nat → State) : Word :=\n  ⟨List.ofFn (fun i : Fin (L / 2) => emit (p i.val) (q i.val) (p (i.val + 1)).high)\n    ++ (terminalExtra (p (L / 2)) (inputCenter L q)).toList,\n    terminalCenter (p (L / 2)) (inputCenter L q)⟩\n\ndef finitePath (L : Nat) (p : Nat → State) : List State :=\n  List.ofFn (fun i : Fin (L / 2 + 1) => p i.val)\n\nend Agent107.FoldedTransducer\n",
+      "original_provider": {
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "acceptance_kind": "original_history_native_ledger",
+        "source": {
+          "archive_id": "original-provider-custody-c82",
+          "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+          "bytes": 3209,
+          "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+        },
+        "object": {
+          "archive_id": "original-provider-custody-c82",
+          "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+          "bytes": 360240,
+          "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+        },
+        "trace": {
+          "archive_id": "original-provider-custody-c82",
+          "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+          "bytes": 525,
+          "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+        },
+        "replay_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+        "report_id": "original-history-report",
+        "direct_imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "original_custody_provider": {
+          "files": {
+            "lib": {
+              "bytes": 360240,
+              "member": "payload/lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+              "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+            },
+            "sources": {
+              "bytes": 3209,
+              "member": "payload/sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+              "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+            },
+            "traces": {
+              "bytes": 525,
+              "member": "payload/traces/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+              "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+            }
+          },
+          "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+          "new_proof_acceptance": null,
+          "original_descriptor": {
+            "acceptance_source": "original_history_native_ledger",
+            "imports": [
+              "P196.Foundations.LychrelDigitSums"
+            ],
+            "new_compilation": false,
+            "new_replay": false,
+            "object": "lib/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+            "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+            "original_proof_report_sha256": "1feed6a28374b6bfcf0e52b92ce072c48f0290d8803d4badb061170e93caf7f7",
+            "original_stored_kernel_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+            "source": "sources/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+            "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+          },
+          "original_history_row": {
+            "computed_kernel_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+            "current_gate_kernel_acceptance": false,
+            "files": [
+              {
+                "bytes": 3209,
+                "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+                "sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+              },
+              {
+                "bytes": 360240,
+                "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+                "sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878"
+              },
+              {
+                "bytes": 525,
+                "path": "lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.trace",
+                "sha256": "77f85669fa3f085a1596aacc26a95d79d56eb40e29a4d2382697f1755b866db1"
+              }
+            ],
+            "fresh_replay_status": "not_claimed",
+            "imports": [
+              "P196.Foundations.LychrelDigitSums"
+            ],
+            "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+            "object_status": "present",
+            "olean_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+            "reported_kernel_key": null,
+            "selected_by_report": false,
+            "source_matches_report": true,
+            "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014",
+            "verification_status": "present_unselected_cache_object"
+          },
+          "original_ledger_key": "b9d2a77fc72041cae63204ffe9067debb8e524045e0b64fe9a8f3775ae783686",
+          "proof_evidence_schema": "original_history_native_ledger"
+        },
+        "new_proof_acceptance": null
+      }
+    },
+    "score": {
+      "source": {
+        "blob": "84521d65f09472748509897891f879decb81c78b",
+        "bytes": 4639,
+        "sha256": "a0b6ae0cc3d4ae77ab28c6d962c9a569b0eb5d076f8c460333602be856e2916f"
+      },
+      "complete_source": "import P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation\nimport P196.Direct196Overflow.AZeroUpperBalanceConservation\n\n/-!\nSOURCE_ONLY_UNCOMPILED.\nA full P/L/K/J/I carry residue. The exact identity retains every carry,\nincluding neutral input9 cases. A growing P row followed by four nongrowing\nrows gives an alternating residue when the H input is9.\n-/\nnamespace Direct196Overflow.AZeroJ4UpperModEleven\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroJ4ElevenAPOneContinuation\nopen Direct196Overflow.AZeroUpperBalanceConservation\nset_option autoImplicit false\nset_option Elab.async false\n\ndef pCarryWeight (s : State) : Nat :=\n  s.delay.toNat+s.low+10*s.high\n\ndef upperLow (s : Nat → State) : Nat :=\n  8*(s 2).low+4*(s 3).low+2*(s 4).low+(s 5).low\n\ndef upperHigh (s : Nat → State) : Nat :=\n  8*(s 2).high+4*(s 3).high+2*(s 4).high+(s 5).high\n\ndef upperScore (s : Nat → State) : Nat :=\n  5*pCarryWeight (s 1)+upperLow s+upperHigh s\n\ndef UpperGrowth (s : Nat → State) : Prop :=\n  (s 1).overflow=1 ∧ (s 2).overflow=0 ∧ (s 3).overflow=0 ∧\n    (s 4).overflow=0 ∧ (s 5).overflow=0\n\ndef UpperResidue (s : Nat → State) : Prop :=\n  upperScore s%11=0 ∨ upperScore s%11=9\n\ntheorem upper_score_column\n    (s t : Nat → State) (a : Nat → Nat)\n    (hg : UpperGrowth s)\n    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1)) :\n    (upperScore s+upperScore t+11*a 2=\n      a 6+11*(upperLow t+upperHigh s+5*((t 1).low+(t 1).high))) ∧\n    (upperScore s+upperScore t)%11=a 6%11 := by\n\n  have p := ht 1 (by decide) (by decide)\n  have pg := growing_column_shifted_balance (s 1) (t 1) (a 1) (a 2)\n    p (he 1 (by decide) (by decide)) hg.1\n  have currentHigh : (s 1).high≤1 := by\n    have bound := p.1\n    have nextBound := p.2.2.1\n    have quotient := p.2.2.2.1\n    omega\n  have nextHigh := p.2.2.1\n  have shiftedCurrent :\n      ShiftedBalance (s 1)+(s 1).high=(s 1).delay.toNat+(s 1).low+1 := by\n    unfold ShiftedBalance\n    omega\n  have shiftedNext :\n      ShiftedBalance (t 1)+(t 1).high=(t 1).delay.toNat+(t 1).low+1 := by\n    unfold ShiftedBalance\n    omega\n  have weights : pCarryWeight (s 1)+pCarryWeight (t 1)=\n      a 2+11*((t 1).low+(t 1).high) := by\n    unfold pCarryWeight\n    omega\n  have hng : ∀ r, 2≤r → r<6 → (s r).overflow=0 := by\n    intro r hr h6\n    have cases : r=2 ∨ r=3 ∨ r=4 ∨ r=5 := by omega\n    rcases cases with rfl | rfl | rfl | rfl\n    · exact hg.2.1\n    · exact hg.2.2.1\n    · exact hg.2.2.2.1\n    · exact hg.2.2.2.2\n  have four := four_nongrowing_column_conservation s t a\n    (by intro r lower upper; exact ht r (by omega) upper)\n    (by intro r lower upper; exact he r (by omega) upper) hng\n  change 16*a 2+upperLow s+upperHigh t=\n    a 6+10*(upperLow t+upperHigh s) at four\n  have identity : upperScore s+upperScore t+11*a 2=\n      a 6+11*(upperLow t+upperHigh s+5*((t 1).low+(t 1).high)) := by\n    unfold upperScore\n    omega\n  exact ⟨identity,by omega⟩\n\ntheorem p_one_next_upper_score_zero\n    (s t : Nat → State) (a : Nat → Nat)\n    (hrow : POneNextNine s t a ∨ POneNextTen s t a ∨ POneNextElevenZeroF s t a) :\n    UpperGrowth t ∧ upperScore t%11=0 := by\n  rcases hrow with hn | ht | he\n  · rcases hn with ⟨hp,hu,_tail⟩\n    rcases hp with ⟨_ha,⟨hp,_low⟩,_nine⟩\n    rcases hp with ⟨pg,_pl,_ph,pb⟩\n    rcases hu with ⟨_aL,_aK,_aJ,_aI,lc,kc,jc,ic⟩\n    rcases lc with ⟨lg,ll,lh⟩\n    rcases kc with ⟨kg,kl,kh⟩\n    rcases jc with ⟨jg,jl,jh⟩\n    rcases ic with ⟨ig,il,ih⟩\n    refine ⟨⟨pg,lg,kg,jg,ig⟩,?_⟩\n    simp only [upperScore,pCarryWeight,upperLow,upperHigh,ll,lh,kl,kh,jl,jh,il,ih]\n    omega\n  · rcases ht with ⟨hp,hu,_tail⟩\n    rcases hp with ⟨_ha,⟨hp,_low⟩,_nine⟩\n    rcases hp with ⟨pg,_pl,_ph,pb⟩\n    rcases hu with ⟨_aL,_aK,_aJ,_aI,lc,kc,jc,ic⟩\n    rcases lc with ⟨lg,ll,lh⟩\n    rcases kc with ⟨kg,kl,kh⟩\n    rcases jc with ⟨jg,jl,jh⟩\n    rcases ic with ⟨ig,il,ih⟩\n    refine ⟨⟨pg,lg,kg,jg,ig⟩,?_⟩\n    simp only [upperScore,pCarryWeight,upperLow,upperHigh,ll,lh,kl,kh,jl,jh,il,ih]\n    omega\n  · rcases he with ⟨hp,hu,_tail⟩\n    rcases hp with ⟨_before,_aP,pg,pl,ph,pd⟩\n    rcases hu with ⟨_aL,_aK,_aJ,_aI,lc,kc,jc,ic⟩\n    rcases lc with ⟨lg,ll,lh⟩\n    rcases kc with ⟨kg,kl,kh⟩\n    rcases jc with ⟨jg,jl,jh⟩\n    rcases ic with ⟨ig,il,ih⟩\n    refine ⟨⟨pg,lg,kg,jg,ig⟩,?_⟩\n    simp only [upperScore,pCarryWeight,upperLow,upperHigh,pl,ph,pd,ll,lh,kl,kh,jl,jh,il,ih]\n\nend Direct196Overflow.AZeroJ4UpperModEleven\n",
+      "original_provider": {
+        "module": "P196.Direct196Overflow.AZeroJ4UpperModEleven",
+        "acceptance_kind": "RAW_OFFICIAL_CHECKER_RECEIPTS",
+        "source": {
+          "archive_id": "tail4-original-uppermod-partial",
+          "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4UpperModEleven.lean",
+          "bytes": 4639,
+          "sha256": "a0b6ae0cc3d4ae77ab28c6d962c9a569b0eb5d076f8c460333602be856e2916f"
+        },
+        "object": {
+          "archive_id": "tail4-original-uppermod-partial",
+          "member": "target-work/objects/P196/Direct196Overflow/AZeroJ4UpperModEleven.olean",
+          "bytes": 704216,
+          "sha256": "442eadbe0d9ca5aaf001e0c08ed3dab0f8f6c76d015feec3814138614e2cec60"
+        },
+        "trace": null,
+        "replay_key": null,
+        "report_id": null,
+        "direct_imports": [
+          "P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation",
+          "P196.Direct196Overflow.AZeroUpperBalanceConservation"
+        ],
+        "raw_provenance": {
+          "kind": "partial94",
+          "intake_id": "tail4-original-uppermod-partial-publication",
+          "source_commit": "ba708f0c62a58cc06c68ad8dcceda02840341487",
+          "run_id": 51922939077,
+          "attempt": 1,
+          "original_origin": {
+            "evidence_commit": "20b36893ef93f49789f6e4ef7420f0e8b6dcd5a9",
+            "publication": {
+              "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-51922939077-1/PUBLICATION.json",
+              "blob": "651bdaa13298d8dda56e3064145d37a6d47950b1",
+              "bytes": 19847,
+              "sha256": "7d0cb5928ca012be5f010b0d05dc17850ccad12b2f5e28d8b81a974ea49eebe3"
+            },
+            "job_id": 160534392089
+          },
+          "summary": {
+            "archive_id": "tail4-original-uppermod-partial",
+            "member": "acceptance-AZeroJ4UpperModEleven.json",
+            "bytes": 3119,
+            "sha256": "9d9ced7a1f29220a4879a0cf7b062e7d5637e0e5d027700014464e6089ed073b"
+          },
+          "runtime": {
+            "archive_id": "tail4-original-uppermod-partial",
+            "member": "official-checker-identity.json",
+            "bytes": 233,
+            "sha256": "e808b4d29bce71a5a8445968d830c0a92ef3a653c2ea8eca37816f0cb847a9f0"
+          },
+          "compiler_runtime": {
+            "archive_id": "tail4-original-uppermod-partial",
+            "member": "runtime-identity.json",
+            "bytes": 299,
+            "sha256": "c93176567946616d8b61a2ded94163e911d1795285f958ea6dd6749e68bc1dbf"
+          },
+          "postcheck": {
+            "archive_id": "tail4-original-uppermod-partial",
+            "member": "import-postcheck.json",
+            "bytes": 1191,
+            "sha256": "45bfbbab38afb094fb8a2d678fdcb5a6c87be96898f2db743ce6b8c2e87a8f8f"
+          },
+          "stages": {
+            "compile": {
+              "receipt": {
+                "archive_id": "tail4-original-uppermod-partial",
+                "member": "compile-AZeroJ4UpperModEleven.json",
+                "bytes": 1107,
+                "sha256": "045e2dfbdc9cb3b81f78e528b7744660f14d736154c5831efb4506e0dd1958b4"
+              },
+              "log": {
+                "archive_id": "tail4-original-uppermod-partial",
+                "member": "compile-AZeroJ4UpperModEleven.log",
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            },
+            "replay": {
+              "receipt": {
+                "archive_id": "tail4-original-uppermod-partial",
+                "member": "official-replay-AZeroJ4UpperModEleven.json",
+                "bytes": 779,
+                "sha256": "1b3ad89c874d22a86e1e97c97b7e3b6fb52fdbed7178e6029f7657138b5aa370"
+              },
+              "log": {
+                "archive_id": "tail4-original-uppermod-partial",
+                "member": "official-replay-AZeroJ4UpperModEleven.log",
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            },
+            "audit": {
+              "receipt": {
+                "archive_id": "tail4-original-uppermod-partial",
+                "member": "imported-type-audit-AZeroJ4UpperModEleven.json",
+                "bytes": 1073,
+                "sha256": "cb46c10fa1327e388e1689579e0675dcfcb406efad82f7d9d170c468326616a0"
+              },
+              "log": {
+                "archive_id": "tail4-original-uppermod-partial",
+                "member": "imported-type-audit-AZeroJ4UpperModEleven.log",
+                "bytes": 213,
+                "sha256": "535871463bb3f2ffb975231483d230db843ad3c6ba436d7aaa2c186365dde71e"
+              }
+            }
+          },
+          "audit_source": {
+            "archive_id": "tail4-original-uppermod-partial",
+            "member": "target-work/audits/Audit_AZeroJ4UpperModEleven.lean",
+            "bytes": 1075,
+            "sha256": "3d2569855f636a74039e918e1c29db33408c5ed7cc58add38960c2dc6015aa52"
+          },
+          "audit_kind": "IMPORTED_EXPECTED_TYPES_AND_AXIOMS",
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4UpperModEleven.upper_score_column",
+            "Direct196Overflow.AZeroJ4UpperModEleven.p_one_next_upper_score_zero"
+          ],
+          "observed_axioms": {
+            "Direct196Overflow.AZeroJ4UpperModEleven.p_one_next_upper_score_zero": [
+              "propext",
+              "Quot.sound"
+            ],
+            "Direct196Overflow.AZeroJ4UpperModEleven.upper_score_column": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          "supporting_files": [
+            {
+              "archive_id": "tail4-original-uppermod-partial",
+              "member": "superseded-job-response.json",
+              "bytes": 3919,
+              "sha256": "ca0ec6ce62969e1534ad5d7e251adadd59ed9b9393cf81c71a1e965e573fd6d5"
+            },
+            {
+              "archive_id": "tail4-original-uppermod-partial",
+              "member": "superseded-proof-guard.json",
+              "bytes": 1370,
+              "sha256": "0c30ad23a4a8357c18559ea722d936f359c8556554a3ff4873338aa196103653"
+            }
+          ]
+        },
+        "original_individual_acceptance": {
+          "blob": "a64d3445395c3ea309a46143b9823e4a867ca471",
+          "bytes": 3119,
+          "sha256": "9d9ced7a1f29220a4879a0cf7b062e7d5637e0e5d027700014464e6089ed073b",
+          "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/evidence/run-51922939077-1/acceptance-AZeroJ4UpperModEleven.json"
+        },
+        "selected_source": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c115-AZeroJ4UpperModEleven-R2.lean.txt",
+          "blob": "84521d65f09472748509897891f879decb81c78b",
+          "bytes": 4639,
+          "sha256": "a0b6ae0cc3d4ae77ab28c6d962c9a569b0eb5d076f8c460333602be856e2916f"
+        },
+        "selected_audit": {
+          "blob": "0d27996216cc6503cdf5af24e70683f63ddb4e9a",
+          "bytes": 1075,
+          "sha256": "3d2569855f636a74039e918e1c29db33408c5ed7cc58add38960c2dc6015aa52",
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c101-AZeroJ4UpperModEleven-full6-4.lean.txt"
+        },
+        "status": "ORIGINAL_NATIVE_PASS_CURRENT_TARGET_ONLY_NO_CANONICAL_KEY"
+      }
+    },
+    "predicates": {
+      "source": {
+        "blob": "d969476465775bfe43bfa94b46424878a37a1e27",
+        "bytes": 15148,
+        "sha256": "57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a"
+      },
+      "complete_source": "import P196.Direct196Overflow.AZeroFullColumns\n\n/-!\nThe follower of the zero-tail branch from the J4 ElevenA zero-F continuation.\nAll current and successor carry ports are retained. Binary terminal output\nis used only in the conclusion; the unconditional output is D = 2*beta+delta.\n-/\nnamespace Direct196Overflow.AZeroJ4ZeroFZeroFollower\n\nopen DecimalDigits FoldedDecimal Agent107.FoldedTransducer\nopen Direct196Overflow.AZeroFullColumns\n\nset_option autoImplicit false\nset_option Elab.async false\n\ndef ZBalance (s : State) (B : Nat) : Prop :=\n  s.overflow=1 ∧ s.low≤1 ∧ s.high≤1 ∧ s.delay.toNat+s.low=B+s.high\n\ndef ZNG (s : State) (lo hi : Nat) : Prop :=\n  s.overflow=0 ∧ s.low=lo ∧ s.high=hi\n\ndef ZGC (s : State) (lo hi d : Nat) : Prop :=\n  s.overflow=1 ∧ s.low=lo ∧ s.high=hi ∧ s.delay.toNat=d\n\ndef ZeroFZeroProfile (s : Nat → State) : Prop :=\n  ZBalance (s 1) 5 ∧ ZNG (s 2) 1 1 ∧\n  ZNG (s 3) 0 1 ∧ ZNG (s 4) 0 1 ∧ ZNG (s 5) 0 1 ∧\n  ZGC (s 6) 1 1 0 ∧ ZNG (s 7) 0 0 ∧\n  (ZBalance (s 8) 0 ∧ (s 8).low=0) ∧ ZNG (s 9) 0 0\n\ndef ZeroFZeroGeneralNext (s t : Nat → State) (a : Nat → Nat) : Prop :=\n  a 1=9+9*(s 1).high ∧ a 2=14 ∧ a 3=9 ∧ a 4=9 ∧\n  a 5=9 ∧ a 6=9 ∧ a 7=0 ∧\n  a 8=(t 7).high ∧ a 9=(t 7).high ∧\n  a 10=2*(t 7).high+(t 9).high ∧ (s 8).high=0 ∧\n  ZBalance (t 1) 9 ∧ (t 1).low=(s 1).high ∧\n  ZNG (t 2) 1 0 ∧ ZNG (t 3) 0 1 ∧\n  ZNG (t 4) 0 1 ∧ ZNG (t 5) 0 1 ∧\n  ZGC (t 6) 1 1 0 ∧ ZNG (t 7) 0 (t 7).high ∧\n  (ZBalance (t 8) (t 7).high ∧ (t 8).low=0) ∧\n  ZNG (t 9) 0 (t 9).high ∧ (t 7).high≤1 ∧ (t 9).high≤1\n\ndef ZeroFZeroBinaryProfile (t : Nat → State) : Prop :=\n  ZBalance (t 1) 9 ∧ ZNG (t 2) 1 0 ∧\n  ZNG (t 3) 0 1 ∧ ZNG (t 4) 0 1 ∧ ZNG (t 5) 0 1 ∧\n  ZGC (t 6) 1 1 0 ∧ ZNG (t 7) 0 0 ∧\n  (ZBalance (t 8) 0 ∧ (t 8).low=0) ∧ ZNG (t 9) 0 0\n\nprivate theorem ng00 (q b z : Nat) (_hc : (q+b)/10=0)\n    (he : q%10+(q+b)%10=z) : 2*q+b=z := by\n  have hq : q<10 := by omega\n  have hqb : q+b<10 := by omega\n  rw [Nat.mod_eq_of_lt hq,Nat.mod_eq_of_lt hqb] at he\n  omega\n\nprivate theorem ng11 (q b z : Nat) (_hq : q≤18) (_hb : b≤1)\n    (hc : (q+b)/10=1) (he : (q+1)%10+(q+b)%10=z) :\n    (q=9 ∧ b=1 ∧ z=0) ∨ 2*q+1+b=z+20 := by\n  by_cases h9 : q=9\n  · have b1 : b=1 := by omega\n    have z0 : z=0 := by\n      simpa only [h9,b1,Nat.reduceAdd,Nat.reduceMod] using he.symm\n    exact Or.inl ⟨h9,b1,z0⟩\n  · have hd : (q+1)/10=1 := by omega\n    have hm0 := Nat.mod_add_div (q+1) 10\n    have hm1 := Nat.mod_add_div (q+b) 10\n    rw [hd] at hm0\n    rw [hc] at hm1\n    exact Or.inr (by omega)\n\nprivate theorem emit_nongrowth\n    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 0) (_hl : s.low = lo) :\n    (q+lo)%10+(q+t.high)%10 = z := by\n  simpa only [emit,_hg,if_true,_hl] using _he\n\nprivate theorem emit_growing\n    (s t : State) (q z lo d : Nat) (_he : emit s q t.high = z)\n    (_hg : s.overflow = 1) (_hl : s.low = lo) (_hd : s.delay.toNat = d) :\n    (q+lo)%10+d = z := by\n  simpa only [emit,_hg,Nat.one_ne_zero,if_false,_hl,_hd] using _he\n\nprivate theorem quotient_one_lower\n    (q b : Nat) (_hb : b≤1) (_hquot : (q+b)/10=1) : 9≤q := by\n  omega\n\nprivate theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :\n    t.low = (q+s.low)/10 := by\n  have hx := congrArg State.low ht.2.2.2.2\n  simpa only [nextState] using hx\n\nprivate theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :\n    t.overflow = s.overflow := by\n  have hx := congrArg State.overflow ht.2.2.2.2\n  simpa only [nextState] using hx\n\nprivate theorem next_delay (s t : State) (q : Nat)\n    (ht : Transition s q t) (hg : s.overflow = 1) :\n    t.delay.toNat = (q+t.high)%10 := by\n  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2\n  change t.delay.toNat =\n    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx\n  rw [hg] at hx\n  change t.delay.toNat = (q+t.high)%10 at hx\n  exact hx\n\nprivate theorem next_nongrowth_cut\n    (s t : State) (q lo hi : Nat) (ht : Transition s q t)\n    (hg : s.overflow=0) (hl : (q+s.low)/10=lo) (hh : t.high=hi) :\n    ZNG t lo hi :=\n  ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,hh⟩\n\nprivate theorem next_growing_cut\n    (s t : State) (q lo hi d : Nat) (ht : Transition s q t)\n    (hg : s.overflow=1) (hl : (q+s.low)/10=lo)\n    (hh : t.high=hi) (hd : (q+t.high)%10=d) :\n    ZGC t lo hi d :=\n  ⟨(next_growth s t q ht).trans hg,(next_low s t q ht).trans hl,\n    hh,(next_delay s t q ht hg).trans hd⟩\n\nprivate theorem next_balance_from_values\n    (s t : State) (q B lo : Nat) (ht : Transition s q t)\n    (hg : s.overflow=1) (hlo : lo≤1)\n    (hv : (q+s.low)/10=lo ∧ (q+t.high)%10+lo=B+t.high) :\n    ZBalance t B ∧ t.low=lo := by\n  have hl := (next_low s t q ht).trans hv.1\n  have hd : t.delay.toNat+t.low=B+t.high := by\n    rw [next_delay s t q ht hg,hl]\n    exact hv.2\n  exact ⟨⟨(next_growth s t q ht).trans hg,\n    by simpa only [hl] using hlo,ht.2.2.1,hd⟩,hl⟩\n\nprivate theorem balance_emit_upper\n    (q lo h d B z : Nat) (_hh : h≤1) (_hd : d+lo=B+h)\n    (_he : (q+lo)%10+d=z) : z≤B+10 := by\n  have hm := Nat.mod_lt (q+lo) (by decide : (0 : Nat)<10)\n  omega\n\nprivate theorem ng01_small_output_large\n    (q b z : Nat) (_hq : q≤12) (_hb : b≤1)\n    (_hc : (q+b)/10=1)\n    (he : q%10+(q+b)%10=z) (_hz : 9≤z) :\n    q=9 ∧ b=1 ∧ z=9 := by\n  have hq9 : q=9 := by omega\n  have hb1 : b=1 := by omega\n  have hz9 : z=9 := by\n    simpa only [hq9,hb1,Nat.reduceAdd,Nat.reduceMod] using he.symm\n  exact ⟨hq9,hb1,hz9⟩\n\nprivate theorem balance_five_emit_fourteen\n    (p lo hi d b : Nat)\n    (_hp : p≤18) (_hlo : lo≤1) (_hhi : hi≤1) (_hb : b≤1)\n    (hc : (p+b)/10=hi) (_hbal : d+lo=5+hi)\n    (_he : (p+lo)%10+d=14) :\n    p=9+9*hi ∧ (p+lo)/10=hi ∧ (p+b)%10+hi=9+b := by\n  have hm0 := Nat.mod_add_div (p+lo) 10\n  have hm1 := Nat.mod_add_div (p+b) 10\n  rw [hc] at hm1\n  have hl : (p+lo)/10=hi := by omega\n  have hpv : p=9+9*hi := by omega\n  exact ⟨hpv,hl,by omega⟩\n\nprivate theorem upper_column_values\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : ZeroFZeroProfile s)\n    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<10 →\n      emit (s r) (a r) (t r).high=a (r+1)) :\n    a 2=14 ∧ a 3=9 ∧ a 4=9 ∧ a 5=9 ∧ a 6=9 ∧\n    (t 2).high=0 ∧ (t 3).high=1 ∧ (t 4).high=1 ∧\n    (t 5).high=1 ∧ (t 6).high=1 := by\n  rcases hprofile with ⟨pc,lc,kc,jc,ic,hc,_gc,_fc,_ec⟩\n  clear _gc _fc _ec\n  have tl := ht 2 (by decide) (by decide)\n  have tk := ht 3 (by decide) (by decide)\n  have tj := ht 4 (by decide) (by decide)\n  have ti := ht 5 (by decide) (by decide)\n  have th := ht 6 (by decide) (by decide)\n  have ep := emit_growing (s 1) (t 1) (a 1) (a 2)\n    (s 1).low (s 1).delay.toNat\n    (he 1 (by decide) (by decide)) pc.1 rfl rfl\n  have hL15 : a 2≤15 :=\n    balance_emit_upper (a 1) (s 1).low (s 1).high\n      (s 1).delay.toNat 5 (a 2) pc.2.2.1 pc.2.2.2 ep\n  have el := emit_nongrowth (s 2) (t 2) (a 2) (a 3) 1\n    (he 2 (by decide) (by decide)) lc.1 lc.2.1\n  have lr := ng11 (a 2) (t 2).high (a 3) tl.1 tl.2.2.1\n    (tl.2.2.2.1.trans lc.2.2) el\n  have hK12 : a 3≤12 := by\n    rcases lr with hn | ho\n    · have hk0 := hn.2.2\n      omega\n    · have bl := tl.2.2.1\n      omega\n  have hJ9 := quotient_one_lower (a 4) (t 4).high tj.2.2.1\n    (tj.2.2.2.1.trans jc.2.2)\n  have hI9 := quotient_one_lower (a 5) (t 5).high ti.2.2.1\n    (ti.2.2.2.1.trans ic.2.2)\n  have hH9 := quotient_one_lower (a 6) (t 6).high th.2.2.1\n    (th.2.2.2.1.trans hc.2.2.1)\n  have ek : (a 3)%10+(a 3+(t 3).high)%10=a 4 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth (s 3) (t 3) (a 3) (a 4) 0\n        (he 3 (by decide) (by decide)) kc.1 kc.2.1\n  rcases ng01_small_output_large (a 3) (t 3).high (a 4)\n    hK12 tk.2.2.1 (tk.2.2.2.1.trans kc.2.2) ek hJ9 with ⟨hK,bK,hJ⟩\n  have ej : (a 4)%10+(a 4+(t 4).high)%10=a 5 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth (s 4) (t 4) (a 4) (a 5) 0\n        (he 4 (by decide) (by decide)) jc.1 jc.2.1\n  rcases ng01_small_output_large (a 4) (t 4).high (a 5)\n    (by omega) tj.2.2.1 (tj.2.2.2.1.trans jc.2.2) ej hI9 with ⟨_,bJ,hI⟩\n  have ei : (a 5)%10+(a 5+(t 5).high)%10=a 6 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth (s 5) (t 5) (a 5) (a 6) 0\n        (he 5 (by decide) (by decide)) ic.1 ic.2.1\n  rcases ng01_small_output_large (a 5) (t 5).high (a 6)\n    (by omega) ti.2.2.1 (ti.2.2.2.1.trans ic.2.2) ei hH9 with ⟨_,bI,hH⟩\n  have lv : a 2=14 ∧ (t 2).high=0 := by\n    rcases lr with hn | ho\n    · have hk0 := hn.2.2\n      omega\n    · have bl := tl.2.2.1\n      exact ⟨by omega,by omega⟩\n  have hL := lv.1\n  have bL := lv.2\n  have bH : (t 6).high=1 := by\n    have hq := th.2.2.2.1.trans hc.2.2.1\n    have hb := th.2.2.1\n    omega\n  exact ⟨hL,hK,hJ,hI,hH,bL,bK,bJ,bI,bH⟩\n\nprivate theorem lower_column_values\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : ZeroFZeroProfile s)\n    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<10 →\n      emit (s r) (a r) (t r).high=a (r+1))\n    (hH : a 6=9) :\n    a 7=0 ∧ a 8=(t 7).high ∧ a 9=(t 7).high ∧\n    a 10=2*(t 7).high+(t 9).high ∧ (s 8).high=0 := by\n  rcases hprofile with ⟨_pc,_lc,_kc,_jc,_ic,hc,gc,fc,ec⟩\n  clear _pc _lc _kc _jc _ic\n  have tg := ht 7 (by decide) (by decide)\n  have tf := ht 8 (by decide) (by decide)\n  have te := ht 9 (by decide) (by decide)\n  have eh := emit_growing (s 6) (t 6) (a 6) (a 7) 1 0\n    (he 6 (by decide) (by decide)) hc.1 hc.2.1 hc.2.2.2\n  have hG : a 7=0 := by\n    simpa only [hH,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using eh.symm\n  have eg : (a 7)%10+(a 7+(t 7).high)%10=a 8 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth (s 7) (t 7) (a 7) (a 8) 0\n        (he 7 (by decide) (by decide)) gc.1 gc.2.1\n  have gr := ng00 (a 7) (t 7).high (a 8)\n    (tg.2.2.2.1.trans gc.2.2) eg\n  have hF : a 8=(t 7).high := by\n    simpa only [hG,Nat.mul_zero,Nat.zero_add] using gr.symm\n  have hF1 : a 8≤1 := calc\n    a 8=(t 7).high := hF\n    _≤1 := tg.2.2.1\n  have fhigh0 : (s 8).high=0 := by\n    have hs : a 8+(t 8).high<10 :=\n      Nat.lt_of_le_of_lt (Nat.add_le_add hF1 tf.2.2.1) (by decide)\n    have hq : (a 8+(t 8).high)/10=0 := Nat.div_eq_of_lt hs\n    exact tf.2.2.2.1.symm.trans hq\n  have fdelay0 : (s 8).delay.toNat=0 := by\n    have hf := fc.1.2.2.2\n    simpa only [fc.2,fhigh0,Nat.add_zero,Nat.zero_add] using hf\n  have ef := emit_growing (s 8) (t 8) (a 8) (a 9) 0 0\n    (he 8 (by decide) (by decide)) fc.1.1 fc.2 fdelay0\n  have hFE : a 9=a 8 := by\n    have hlt : a 8<10 := Nat.lt_of_le_of_lt hF1 (by decide)\n    simpa only [Nat.add_zero,Nat.mod_eq_of_lt hlt] using ef.symm\n  have hE : a 9=(t 7).high := hFE.trans hF\n  have ee : (a 9)%10+(a 9+(t 9).high)%10=a 10 := by\n    simpa only [Nat.add_zero] using\n      emit_nongrowth (s 9) (t 9) (a 9) (a 10) 0\n        (he 9 (by decide) (by decide)) ec.1 ec.2.1\n  have er := ng00 (a 9) (t 9).high (a 10)\n    (te.2.2.2.1.trans ec.2.2) ee\n  have hD : a 10=2*(t 7).high+(t 9).high := by\n    simpa only [hE] using er.symm\n  exact ⟨hG,hF,hE,hD,fhigh0⟩\n\nprivate theorem general_next\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : ZeroFZeroProfile s)\n    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<10 →\n      emit (s r) (a r) (t r).high=a (r+1)) :\n    ZeroFZeroGeneralNext s t a := by\n  obtain ⟨hL,hK,hJ,hI,hH,bL,bK,bJ,bI,bH⟩ :=\n    upper_column_values s t a hprofile ht he\n  obtain ⟨hG,hF,hE,hD,fhigh0⟩ :=\n    lower_column_values s t a hprofile ht he hH\n  rcases hprofile with ⟨pc,lc,kc,jc,ic,hc,gc,fc,ec⟩\n  have tp := ht 1 (by decide) (by decide)\n  have tl := ht 2 (by decide) (by decide)\n  have tk := ht 3 (by decide) (by decide)\n  have tj := ht 4 (by decide) (by decide)\n  have ti := ht 5 (by decide) (by decide)\n  have th := ht 6 (by decide) (by decide)\n  have tg := ht 7 (by decide) (by decide)\n  have tf := ht 8 (by decide) (by decide)\n  have te := ht 9 (by decide) (by decide)\n  have ep := emit_growing (s 1) (t 1) (a 1) (a 2)\n    (s 1).low (s 1).delay.toNat\n    (he 1 (by decide) (by decide)) pc.1 rfl rfl\n  have pv := balance_five_emit_fourteen (a 1) (s 1).low\n    (s 1).high (s 1).delay.toNat (t 1).high\n    tp.1 pc.2.1 pc.2.2.1 tp.2.2.1 tp.2.2.2.1\n    pc.2.2.2 (ep.trans hL)\n  have np := next_balance_from_values (s 1) (t 1) (a 1) 9 (s 1).high\n    tp pc.1 pc.2.2.1 pv.2\n  have hF1 : a 8≤1 := calc\n    a 8=(t 7).high := hF\n    _≤1 := tg.2.2.1\n  have hFlt : a 8<10 := Nat.lt_of_le_of_lt hF1 (by decide)\n  have hFsum : a 8+(t 8).high<10 :=\n    Nat.lt_of_le_of_lt (Nat.add_le_add hF1 tf.2.2.1) (by decide)\n  have fv : (a 8+(s 8).low)/10=0 ∧\n      (a 8+(t 8).high)%10+0=(t 7).high+(t 8).high := by\n    refine ⟨?_,?_⟩\n    · simpa only [fc.2,Nat.add_zero] using (Nat.div_eq_of_lt hFlt)\n    · rw [Nat.mod_eq_of_lt hFsum,Nat.add_zero,hF]\n  have nf := next_balance_from_values (s 8) (t 8) (a 8) (t 7).high 0\n    tf fc.1.1 (by decide) fv\n  refine ⟨pv.1,hL,hK,hJ,hI,hH,hG,hF,hE,hD,fhigh0,np.1,np.2,\n    ?_,?_,?_,?_,?_,?_,nf,?_,tg.2.2.1,te.2.2.1⟩\n  · exact next_nongrowth_cut (s 2) (t 2) (a 2) 1 0 tl lc.1\n      (by simp only [hL,lc.2.1]) bL\n  · exact next_nongrowth_cut (s 3) (t 3) (a 3) 0 1 tk kc.1\n      (by simp only [hK,kc.2.1]) bK\n  · exact next_nongrowth_cut (s 4) (t 4) (a 4) 0 1 tj jc.1\n      (by simp only [hJ,jc.2.1]) bJ\n  · exact next_nongrowth_cut (s 5) (t 5) (a 5) 0 1 ti ic.1\n      (by simp only [hI,ic.2.1]) bI\n  · exact next_growing_cut (s 6) (t 6) (a 6) 1 1 0 th hc.1\n      (by simp only [hH,hc.2.1]) bH (by simp only [hH,bH])\n  · exact next_nongrowth_cut (s 7) (t 7) (a 7) 0 (t 7).high tg gc.1\n      (by simp only [hG,gc.2.1]) rfl\n  · exact next_nongrowth_cut (s 9) (t 9) (a 9) 0 (t 9).high te ec.1\n      (by\n        have hElt : a 9<10 := by simpa only [hE,hF] using hFlt\n        simpa only [ec.2.1,Nat.add_zero] using (Nat.div_eq_of_lt hElt)) rfl\n\nprivate theorem binary_after_general\n    (s t : Nat → State) (a : Nat → Nat)\n    (h : ZeroFZeroGeneralNext s t a) (hb : a 10=0 ∨ a 10=11) :\n    a 10=0 ∧ ZeroFZeroBinaryProfile t := by\n  rcases h with ⟨_p,_l,_k,_j,_i,_h,_g,_f,_e,hD,_fh,\n    pb,_pl,lc,kc,jc,ic,hc,gc,fb,ec,bg,be⟩\n  have d0 : a 10=0 := by\n    rcases hb with hz | hz\n    · exact hz\n    · omega\n  have g0 : (t 7).high=0 := by omega\n  have e0 : (t 9).high=0 := by omega\n  refine ⟨d0,pb,lc,kc,jc,ic,hc,?_,?_,?_⟩\n  · simpa only [g0] using gc\n  · simpa only [g0] using fb\n  · simpa only [e0] using ec\n\ntheorem zero_f_zero_next_rows\n    (s t : Nat → State) (a : Nat → Nat)\n    (hprofile : ZeroFZeroProfile s)\n    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))\n    (he : ∀ r, 1≤r → r<10 →\n      emit (s r) (a r) (t r).high=a (r+1)) :\n    ZeroFZeroProfile s ∧ ZeroFZeroGeneralNext s t a ∧\n      ((a 10=0 ∨ a 10=11) → a 10=0 ∧ ZeroFZeroBinaryProfile t) := by\n  have hn := general_next s t a hprofile ht he\n  exact ⟨hprofile,hn,fun hb => binary_after_general s t a hn hb⟩\n\n#print axioms zero_f_zero_next_rows\n\nend Direct196Overflow.AZeroJ4ZeroFZeroFollower\n"
+    }
+  },
+  "result": {
+    "whole_H_boundary_return_retained": true,
+    "P": "ZGC(s1)1 0 0",
+    "L": "ZNG(s2)0 0",
+    "K": "ZNG(s3)0 0",
+    "nongrowing_highs": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "J_I_choices": [
+      {
+        "J_low": 0,
+        "I_low": 0,
+        "inputs_L_K_J_I_H": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "score": 5
+      },
+      {
+        "J_low": 0,
+        "I_low": 1,
+        "inputs_L_K_J_I_H": [
+          1,
+          2,
+          4,
+          8,
+          17
+        ],
+        "score": 6
+      },
+      {
+        "J_low": 1,
+        "I_low": 0,
+        "inputs_L_K_J_I_H": [
+          1,
+          2,
+          4,
+          9,
+          18
+        ],
+        "score": 7
+      }
+    ],
+    "explicitly_excluded": "J.low=1 and I.low=1",
+    "lower_state_classification_added": false
+  },
+  "bounded_reuse_review": {
+    "entire_accepted_boundary_source_read": true,
+    "entire_H_prior_read": true,
+    "existing_public_exact_pattern_requires_H_input16": true,
+    "general_H_input17_18_patterns_not_exported_in_these_sources": true,
+    "no_global_absence_claim": true,
+    "upstream_NineTracked_full12": {
+      "source": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c135-AZeroJ4P1SixAfterTenNineTracked.lean.txt",
+        "blob": "588bc8b802962c4041fef0f9b10e96df306ae2f6",
+        "bytes": 8470,
+        "sha256": "fc7b3ba9a6c7c9875c3d16953e9dbbca0ba1221de265a42be602ca41903a476a"
+      },
+      "complete_full12": {
+        "endpoint": "Direct196Overflow.AZeroJ4P1SixAfterTenNineTracked.physical_six_after_ten_first_tracked",
+        "source_header": "theorem physical_six_after_ten_first_tracked\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ v, v<W (r+1) →\n      q (r+1) v=nextColumns (q r) (W r) v)\n    (hgapUpper : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hminUpper : ∀ r, 2≤r → r<11 → W 6≤W r)\n    (hgapLower : W 7=W 6+1)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ v, v<W 10 → q 10 v=0 ∨ q 10 v=11)\n    (hprior : MixedSixAfterTenPhysicalRows W q i) :\n    SixAfterTenFourthRetained W q i ∧\n      SixAfterTenFourthRemoved W q i ∧\n      (q 6 i=9 → SixAfterTenNineTrackedAt W q i)",
+        "audit_header": "example\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ v, v<W (r+1) →\n      q (r+1) v=nextColumns (q r) (W r) v)\n    (hgapUpper : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hminUpper : ∀ r, 2≤r → r<11 → W 6≤W r)\n    (hgapLower : W 7=W 6+1)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ v, v<W 10 → q 10 v=0 ∨ q 10 v=11)\n    (hprior : MixedSixAfterTenPhysicalRows W q i) :\n    SixAfterTenFourthRetained W q i ∧\n      SixAfterTenFourthRemoved W q i ∧\n      (q 6 i=9 → SixAfterTenNineTrackedAt W q i)",
+        "ordered_arguments": [
+          "W",
+          "q",
+          "i",
+          "ha",
+          "hcols",
+          "hgapUpper",
+          "hsame",
+          "hminUpper",
+          "hgapLower",
+          "hFE",
+          "hbinary",
+          "hprior"
+        ],
+        "argument_count": 12,
+        "application": "Direct196Overflow.AZeroJ4P1SixAfterTenNineTracked.physical_six_after_ten_first_tracked W q i ha hcols hgapUpper hsame hminUpper hgapLower hFE hbinary hprior",
+        "axiom_query": "#print axioms Direct196Overflow.AZeroJ4P1SixAfterTenNineTracked.physical_six_after_ten_first_tracked",
+        "full_type": "∀ (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)\n    (ha : ∀ r, r<11 → Admissible (W r) (q r))\n    (hcols : ∀ r, r<10 → ∀ v, v<W (r+1) →\n      q (r+1) v=nextColumns (q r) (W r) v)\n    (hgapUpper : W 6=W 1+1)\n    (hsame : ∀ r, 2≤r → r≤6 → W r=W 6)\n    (hminUpper : ∀ r, 2≤r → r<11 → W 6≤W r)\n    (hgapLower : W 7=W 6+1)\n    (hFE : W 8≤W 9)\n    (hbinary : ∀ v, v<W 10 → q 10 v=0 ∨ q 10 v=11)\n    (hprior : MixedSixAfterTenPhysicalRows W q i),\n    SixAfterTenFourthRetained W q i ∧\n      SixAfterTenFourthRemoved W q i ∧\n      (q 6 i=9 → SixAfterTenNineTrackedAt W q i)"
+      },
+      "not_derived_from_weakened_parent": true,
+      "original_history_wrapper_not_added": true
+    },
+    "original_outer_H16": "If independently supplied, symmetry reduces to the already accepted H16 branch. No new outer-prefix classifier is claimed."
+  },
+  "current_P3_comparison": {
+    "all_nine_contract": "fdb074bfb978a62508de22f01c3e392fc40af6c1",
+    "existing_implication": "The existing all-nine current-Pinput10 theorem forces next L.low=1, incompatible with every sharp endpoint case L.low=0.",
+    "new_room_claim": false,
+    "whole_existing_trackers_unchanged": true,
+    "same_terminal_branch_not_invented": true,
+    "remaining_obligation": "Later continuations must retain complete lower outputs and original width/binary provenance; no global exclusion is established."
+  },
+  "construction_checks": [
+    {
+      "id": "full7_same_inputs",
+      "pass": true
+    },
+    {
+      "id": "accepted_prefix_exact",
+      "pass": true
+    },
+    {
+      "id": "prior_whole_first",
+      "pass": true
+    },
+    {
+      "id": "all3_choices",
+      "pass": true
+    },
+    {
+      "id": "carry_bounds",
+      "pass": true
+    },
+    {
+      "id": "no_new_outer_binary_min",
+      "pass": true
+    },
+    {
+      "id": "fit_precedes_calls",
+      "pass": true
+    },
+    {
+      "id": "score_not_reproved",
+      "pass": true
+    },
+    {
+      "id": "exact_P_L_K",
+      "pass": true
+    },
+    {
+      "id": "exact_I_H_score",
+      "pass": true
+    },
+    {
+      "id": "excludes_both_one",
+      "pass": true
+    },
+    {
+      "id": "no_native_override",
+      "pass": true
+    },
+    {
+      "id": "full7_application",
+      "pass": true
+    },
+    {
+      "id": "qualified_query",
+      "pass": true
+    },
+    {
+      "id": "no_P_ordinary_boundary_call",
+      "pass": true
+    },
+    {
+      "id": "no_local_witness_dependency",
+      "pass": true
+    }
+  ],
+  "check_count": 16,
+  "all_checks_passed": true,
+  "native": {
+    "status": "NOT_RUN",
+    "compile": null,
+    "replay": null,
+    "full_type_audit": null
+  },
+  "independent_review": null,
+  "controls": {
+    "current_remaining4_modified": false,
+    "closed3_intent_modified": false,
+    "new_original_intake": false,
+    "new_payload_or_archive_acquisition": false
+  },
+  "preservation": {
+    "local_counterpath_contract": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c150-eight-column-clean-boundary-counterpath.json",
+      "blob": "8cd33a2055d4444b27b2a4a54a797ea45ed9db61",
+      "bytes": 71487,
+      "sha256": "a6731ccd1d87dfb61adcc0a7ecd48d566714438d53a84d16350367781b8e6a89"
+    },
+    "H_boundary_contract": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c150-upper-boundary-H-carry-local-path-exclusion.json",
+      "blob": "91769812041e7cbaecf7abee75467d42433b91c3",
+      "bytes": 93648,
+      "sha256": "01d33c945034317df296a66cfa0d1129c0c041fb1653145ec163de90e7b61644"
+    },
+    "all_nine_contract": "fdb074bfb978a62508de22f01c3e392fc40af6c1",
+    "all_sources_literal": true
+  }
+}
