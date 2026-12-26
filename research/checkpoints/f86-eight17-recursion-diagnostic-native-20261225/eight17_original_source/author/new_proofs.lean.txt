@@ -1,0 +1,142 @@
+private theorem grand_ninth_from_nine (x z b : Nat)
+    (hx : x = 6 ∨ x = 15) (hz : z ≤ 18) (hb : b ≤ 1)
+    (he : 9 = (z + (x + 1) / 10) % 10 + (x + (z + b) / 10) % 10) :
+    z = 3 ∨ z = 12 := by
+  have hzc : z = 0 ∨ z = 1 ∨ z = 2 ∨ z = 3 ∨ z = 4 ∨ z = 5 ∨
+      z = 6 ∨ z = 7 ∨ z = 8 ∨ z = 9 ∨ z = 10 ∨ z = 11 ∨
+      z = 12 ∨ z = 13 ∨ z = 14 ∨ z = 15 ∨ z = 16 ∨ z = 17 ∨ z = 18 := by omega
+  have hbc : b = 0 ∨ b = 1 := by omega
+  rcases hx with rfl | rfl <;>
+    rcases hzc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hbc with rfl | rfl <;> simp_all
+
+private theorem delayed_three_twelve_lower (z b : Nat)
+    (hz : z = 3 ∨ z = 12) (hb : b ≤ 1) :
+    2 ≤ (z + b) % 10 := by
+  rcases hz with rfl | rfl <;> omega
+
+private theorem zero_high_cut_lower (p b u : Nat)
+    (hp : 2 ≤ p) (hcut : 0 = (p + b) / 10)
+    (he : u = p % 10 + 9) : 11 ≤ u := by
+  omega
+
+private theorem high_cut_one (z b : Nat)
+    (hz0 : 11 ≤ z) (hz1 : z ≤ 18) (hb : b ≤ 1) :
+    (z + b) / 10 = 1 := by
+  omega
+
+/-- The lower bound uses the SAME A -> P -> U edges, not independent row witnesses. -/
+private theorem same_incoming_seventeen_lower
+    (A P U : Nat → Nat) (V W : Nat)
+    (hA : Admissible V A) (hP : Admissible W P)
+    (hV : 15 ≤ V) (hWV : W = V + 1)
+    (hGrowA : carry A V = 1) (hGrowP : carry P W = 1)
+    (hA0 : A 0 = 9) (hA1 : A 1 = 16) (hA2 : A 2 = 11) (hA3 : A 3 = 9)
+    (hA4 : A 4 = 7) (hA5 : A 5 = 2) (hA6 : A 6 = 9) (hA7 : A 7 = 11)
+    (hP0 : P 0 = 10) (hP1 : P 1 = 6) (hP2 : P 2 = 9) (hP3 : P 3 = 1)
+    (hP4 : P 4 = 17) (hP5 : P 5 = 9) (hP6 : P 6 = 12) (hP7 : P 7 = 1)
+    (hAP : ∀ i, i < V + 1 → nextColumns A V i = P i)
+    (hPU : ∀ i, i < W + 1 → nextColumns P W i = U i)
+    (hU8 : U 8 = 9) (hU9 : U 9 = 17) :
+    (A 9 = 3 ∨ A 9 = 12) ∧ 2 ≤ P 10 ∧ 11 ≤ U 10 := by
+  have hIncoming := incoming_four_nine A P U V W hA hP hV hWV hGrowA hGrowP
+    hA0 hA1 hA2 hA3 hA4 hA5 hA6 hA7 hP0 hP1 hP2 hP3 hP4 hP5 hP6 hP7 hAP hPU hU8
+  obtain ⟨hA8,hP8,_hP9lo,_hP9hi,_h9,_h14,_h16,h17,_h18⟩ := hIncoming
+  obtain ⟨hP9,hPcut10⟩ := h17 hU9
+  have hi8A : 8 < V := by omega
+  have hi9A : 9 < V := by omega
+  have hi10A : 10 < V := by omega
+  have hi9P : 9 < W := by omega
+  have hi10P : 10 < W := by omega
+  have hALow8 : carry A 8 = 1 := by
+    simpa only [carry,hA0,hA1,hA2,hA3,hA4,hA5,hA6,hA7]
+  have hALow9 : carry A 9 = (A 8 + 1) / 10 := by
+    change (A 8 + carry A 8) / 10 = (A 8 + 1) / 10
+    rw [hALow8]
+  have hABit10 : carry A (V - 10) ≤ 1 :=
+    carry_bounded A V hA.2.2.1 (V - 10) (Nat.sub_le V 10)
+  have hAHigh9 : carry A (V - 9) = (A 9 + carry A (V - 10)) / 10 := by
+    simpa only [Nat.sub_sub] using (folded_carry_transition A V 9 hi9A hA.2.2.2.1).2
+  have hADelay8 : extended A V (V - 9) = (A 8 + carry A (V - 9)) % 10 := by
+    simpa only [Nat.sub_sub] using folded_delay_update A V 8 hi8A hA.2.2.2.1
+  have hPEmit9 := folded_emission_overflow A V 9 hi9A hGrowA
+  rw [hAP 9 (by omega),hP9,hALow9,hADelay8,hAHigh9] at hPEmit9
+  have hA9 : A 9 = 3 ∨ A 9 = 12 :=
+    grand_ninth_from_nine (A 8) (A 9) (carry A (V - 10))
+      hA8 (hA.2.2.1 9 hi9A) hABit10 hPEmit9
+  have hADelay9 : extended A V (V - 10) = (A 9 + carry A (V - 10)) % 10 := by
+    simpa only [Nat.sub_sub] using folded_delay_update A V 9 hi9A hA.2.2.2.1
+  have hPEmit10 := folded_emission_overflow A V 10 hi10A hGrowA
+  rw [hAP 10 (by omega),hADelay9] at hPEmit10
+  have hDelayLower := delayed_three_twelve_lower (A 9) (carry A (V - 10)) hA9 hABit10
+  have hP10 : 2 ≤ P 10 := by
+    calc
+      2 ≤ (A 9 + carry A (V - 10)) % 10 := hDelayLower
+      _ ≤ (A 10 + carry A 10) % 10 + (A 9 + carry A (V - 10)) % 10 := Nat.le_add_left _ _
+      _ = P 10 := hPEmit10.symm
+  have hPLow9 : carry P 9 = 0 := by
+    simpa only [carry,hP0,hP1,hP2,hP3,hP4,hP5,hP6,hP7,hP8]
+  have hPLow10 : carry P 10 = 0 := by
+    change (P 9 + carry P 9) / 10 = 0
+    rw [hP9,hPLow9]
+  have hPHigh10 : carry P (W - 10) = (P 10 + carry P (W - 11)) / 10 := by
+    simpa only [Nat.sub_sub] using (folded_carry_transition P W 10 hi10P hP.2.2.2.1).2
+  rw [hPcut10] at hPHigh10
+  have hPDelay9 : extended P W (W - 10) = (P 9 + carry P (W - 10)) % 10 := by
+    simpa only [Nat.sub_sub] using folded_delay_update P W 9 hi9P hP.2.2.2.1
+  have hUEmit10 := folded_emission_overflow P W 10 hi10P hGrowP
+  rw [hPU 10 (by omega),hPLow10,Nat.add_zero,hPDelay9,hP9,hPcut10] at hUEmit10
+  have hU10 : 11 ≤ U 10 :=
+    zero_high_cut_lower (P 10) (carry P (W - 11)) (U 10) hP10 hPHigh10 hUEmit10
+  exact ⟨hA9,hP10,hU10⟩
+
+/-- Four fixed arithmetic cases; no large implication-tree decision procedure. -/
+private theorem seventeen_one_model (b c : Nat) (hb : b ≤ 1) (hc : c ≤ 1) :
+    (qModel 17 1 b c).c6 = 10 ∧
+      1 ≤ (qModel 17 1 b c).c9 ∧ (qModel 17 1 b c).c9 ≤ 4 := by
+  have hbc : b = 0 ∨ b = 1 := by omega
+  have hcc : c = 0 ∨ c = 1 := by omega
+  rcases hbc with rfl | rfl <;> rcases hcc with rfl | rfl <;> decide
+
+private theorem physical_seventeen_cut
+    (U : Nat → Nat) (L : Nat) (hU : Admissible L U) (hL : 11 ≤ L)
+    (hcU : carry U L = 0) (hcT : carry (T U L) L = 0) (hcR : carry (R U L) L = 0)
+    (hU0 : U 0 = 1) (hU1 : U 1 = 7) (hU2 : U 2 = 15)
+    (hU3 : U 3 = 10) (hU4 : U 4 = 9) (hU5 : U 5 = 8)
+    (hU6 : U 6 = 3) (hU7 : U 7 = 4) (hU8 : U 8 = 9) (hU9 : U 9 = 17)
+    (hU10 : 11 ≤ U 10) :
+    carry U (L - 10) = 1 ∧ Q U L 6 = 10 ∧ 1 ≤ Q U L 9 ∧ Q U L 9 ≤ 4 := by
+  have hi10 : 10 < L := by omega
+  have hBit11 : carry U (L - 11) ≤ 1 :=
+    carry_bounded U L hU.2.2.1 (L - 11) (Nat.sub_le L 11)
+  have hHigh10 : carry U (L - 10) = (U 10 + carry U (L - 11)) / 10 := by
+    simpa only [Nat.sub_sub] using (folded_carry_transition U L 10 hi10 hU.2.2.2.1).2
+  have hCut : carry U (L - 10) = 1 :=
+    hHigh10.trans (high_cut_one (U 10) (carry U (L - 11)) hU10 (hU.2.2.1 10 hi10) hBit11)
+  have hT : Admissible L (T U L) := by
+    simpa only [T,nextWidth,hcU,if_true] using NormalizationBridge.admissible_next U L hU
+  have hR : Admissible L (R U L) := by
+    simpa only [R,nextWidth,hcT,if_true] using NormalizationBridge.admissible_next (T U L) L hT
+  have hLten : 10 ≤ L := by omega
+  have hSeed : readTen U = seedTen 4 9 17 := by
+    apply ten_ext <;> simp only [readTen,seedTen,hU0,hU1,hU2,hU3,hU4,hU5,hU6,hU7,hU8,hU9]
+  have hTmodel := ngTen_actual U L hLten hU.2.2.2.1 hcU
+  change readTen (T U L) = ngTen (readTen U) (carry U (L - 10)) at hTmodel
+  rw [hSeed,hCut] at hTmodel
+  have hRmodel := ngTen_actual (T U L) L hLten hT.2.2.2.1 hcT
+  change readTen (R U L) = ngTen (readTen (T U L)) (carry (T U L) (L - 10)) at hRmodel
+  rw [hTmodel] at hRmodel
+  have hQmodel := ngTen_actual (R U L) L hLten hR.2.2.2.1 hcR
+  change readTen (Q U L) = ngTen (readTen (R U L)) (carry (R U L) (L - 10)) at hQmodel
+  rw [hRmodel] at hQmodel
+  have hBbit : carry (T U L) (L - 10) ≤ 1 :=
+    carry_bounded (T U L) L hT.2.2.1 (L - 10) (Nat.sub_le L 10)
+  have hCbit : carry (R U L) (L - 10) ≤ 1 :=
+    carry_bounded (R U L) L hR.2.2.1 (L - 10) (Nat.sub_le L 10)
+  have hLeaf := seventeen_one_model (carry (T U L) (L - 10)) (carry (R U L) (L - 10)) hBbit hCbit
+  have hOut : (readTen (Q U L)).c6 = 10 ∧
+      1 ≤ (readTen (Q U L)).c9 ∧ (readTen (Q U L)).c9 ≤ 4 := by
+    rw [hQmodel]
+    exact hLeaf
+  exact ⟨hCut, by simpa only [readTen] using hOut⟩
