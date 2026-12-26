@@ -1,29 +1,35 @@
-# Checkpoint193 — native192 provider success; exact raw receipt transport pending
+# Candidate194 — thirteen-source first native
 
-Original196 is UNRESOLVED. Accepted endpoint counter stays173 until the complete original192 acceptance record is read.
+Original196 remains UNRESOLVED. Counter173 awaits original192 raw-record recovery; original192 provider records every native/audit/preservation step successful. No repeat native is required for192.
 
-## Current native result
+## Exact current candidate
 
-Head584578508a163f051f00c79f41dcfe42854330e6, run51879520723/job160395364662/attempt1: every provider step succeeded. This includes corrected Geometry compilation, preservation of six earlier compiled modules, seven FIRST official replays, nine full registered audits, nine complete imported examples, preservation checks, final checker 和 artifact upload.
+Clean base0eedd6fe98e8bd13d1cf82836ef49da244efc323/treecf79109479a3ab05b81b0da6389d846473422b79.
+Manifest43052b81464cb5904989e95e3c317388c83f60dd differs from reviewed NULLmanifest only by the immediate base.
+Wrapperabd7dce82b600aa6356788c468af240f616b0060.
+Workflow8182e0e6d155ba5f94b25c703285f1e53edc74aa.
+Preflight4d023c17da7de61b886d8237126defbe02348367.
+Checker1f6f733c070242df2558d6acb76c58bd725abeb2.
+Collector11f199f902c56049611fb326a6074cc9842bafe5.
+Importedrunner6251cff0482fb2ea8a38b91f05da0d0f80dae1c4.
 
-Artifact17885261653 is1397815498 bytes with SHA256 e3cee3e363e509c4325924b84df736d2893ed31dd9d4030fc7b78f797d83e00d. No original ZIP was acquired by root.
+Source scope13 new modules /13 FIRST official replays /20 full audits /373 explicit arguments.
+Original38 modules /29 actual imports /266 oldproducts /267 installedfiles /23 owners. Full357 final products protected.
+Only two physical original archives17881195849 和17874134064; uniform/history are nested views. Genuine6535 live ledger 和 archived6517 remain separate. No original190 continuation; the13 source imports are disjoint from seven pending192 originals.
 
-Two specialized job-log tool requests returned Transport closed with zero payload bytes. Generic fetch rejected the unsupported endpoint. These failures are retained exactly in original192/TERMINAL_PROVIDER_AND_TRANSPORT.json. No further root log request is authorized by this checkpoint. Serotine8692 delegates sole successful original-log acquisition to manager231, pending explicit acceptance. Consume a published lossless chunk/index receipt; never present absent raw evidence as recovered. This delegation changes no native or branch ownership.
+Wrapper52, additional-admission40, four-companion40/10/28/48, finalworkflow45 reviews are saved in the packet. Checker prints a bounded compact index while retaining the complete raw acceptance file in the original artifact. Root activationreview6490966b60928d26f1dc819daba355e6491db358 binds exact60 cleanbase paths and all final source pins.
 
-## Actual mathematical work retained
+## Runtime ownership
 
-The full25 witness composition packet04f6f5665c504f97a0a681f62b2929e972fcc22d has independent42 PASS943d1aa1e6eb96c2bd07ec53061f9d384eec6f41. Source637074 preserves the original17+8 inputs, complete preceding conclusion 和 all86 actual predecessor bindings. It derives j>=17 internally, selects the same17/16/2 tail, then appends SAME bNG,p1=9,sNG => S=2*j+13 and18<=j using value s S=orbit196(k-4). Native verification remains pending.
+Root179/f2 owns first native194 和 its original terminal evidence. Discover the sole push run at the candidate head, retain source/head/job/attempt identity, then acquire its terminal log once. Do not create another push while the active workflow remains present. No other agent should acquire its log or ZIP. Preserve actual failures; fix only demonstrated failures. No accepted source compilation, old proof replay or ledger union is allowed.
 
-Manager231 event8690 identifies exact retained Finite110 source/object carrier eight.zip in Library11, bytes3996077/SHAe76ce53686a18f5458520bba684b6333da5486dfb53ddc9cbeecbe11aa7be79d. Historical replay key remains null. EightFamilies original authority remains unbound. This is a recovery lead, not newly authenticated proof authority.
+Original192 successful-log transport is delegated solely to manager231 by Serotine8692, pending acknowledgment. Root has two recorded Transport-closed requests, zero successful original log bytes and zero ZIP acquisitions. Never reset that history. Read the published exact lossless recovery packet when delivered.
 
-## Thirteen-target continuation
+## Active mathematics
 
-The complete13/13/20/373 source set is already retained. Wrapperabd7 has independent52 PASS94870599; preflight75cee 和 importedrunner6251 have independent40 PASSb18e. One literal filename repair4d023 now makes preflight parse actual check.py; its full inverse7b007 is retained. Restore38/import29/266 oldproducts/267 installedfiles/23 owners; all357 final products protected. Two physical original archives only: centralone17881195849 plusactual135917874134064. Genuine6535 live ledger 和 archived6517 remain separate.
+Zero examines the saved84942-state graph with its exact centre conditions, without regenerating the graph: does any co-reachable cycle allow j>=18, or does the model impose a finite bound?
+Strip prepares the precise pending full25 Lean DAG/source/audit closure.
+CG investigates replacement of the isolated EightFamilies monotonicity dependency using accepted facts or a minimal proof-body repair for its concrete missing-object gap.
+The original full25 proof retains every input and actual witness, with new conditional j>=18 only; it remains uncompiled. Finite110 retained-object lead8690 has no historical replay key.
 
-Final check.py1f6f retains the complete acceptance file while printing a bounded receipt. Strip independently reviews checker 和 collector11f199. Zero independently reviews final workflow8182 with exact preflight4d023/checker1f6f/collector11f199/runner6251 pins; no placeholder remains. Full root companion inverseee8e preserves28 workflowstages 和5 collectorstages. Final independent peer receipts are required before activation. Root owns final workflow, immediate-base manifest binding, Git ref publication 和 original collector coordination.
-
-The previous active workflow is removed in this clean checkpoint. Its exact source remains as WORKFLOW192_ORIGINAL.yml.txt. The seven successful canonical roots 和 registry remain byte-identical. No mathematical source is deleted or reexecuted.
-
-## Resume boundaries
-
-Keep main244/234 untouched. Read current issue481/505 和 Serotine deltas. Preserve every prior original acquisition; no repeated native result is needed. After exact receipts/source reviews, bind the thirteen-target manifest to this clean parent, verify complete tree/source/control bindings, then activate once. Save original outcomes 和 continue research. Checkpoint193 is an intermediate save.
+Keep main244/234 untouched. Checkpoint actual outcomes and continue the next mathematical obligation.
