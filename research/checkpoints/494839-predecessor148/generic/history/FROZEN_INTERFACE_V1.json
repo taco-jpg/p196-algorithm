@@ -1,0 +1,40 @@
+{
+  "schema": "p196-five-row-three-bit-transport-frozen-interface-v1",
+  "status": "SOURCE_INTERFACE_FROZEN_NO_INVOCATION",
+  "module": "P196.W20ScalarT240.FiveRowCarryTaggedPrefixTransport",
+  "namespace": "W20ScalarT240.FiveRowCarryTaggedPrefixTransport",
+  "header": {
+    "git_blob": "1dca552843c79172a5ba960a1c6add648ae09fd9",
+    "bytes": 3265,
+    "sha256": "f1f7d91342e158c5bc542b3371be0a4212d81c557bb760f7c0e3462d8fe4c595"
+  },
+  "source_header": "import P196.W20ScalarT240.ClockZeroFiveRowBoundaryCompatibility\nimport P196.W20ScalarT240.ClockZeroFiveRowSelectedCellFinite\nimport P196.W20ScalarT240.TwoStepCarryTaggedPrefixTransport\n\nnamespace W20ScalarT240.FiveRowCarryTaggedPrefixTransport\nopen ExceptionalPrefix PrefixWindow45 JointChargeSupport ActualPrefixForward\nopen PrefixTreeMembership ClockZeroFiveRowCellFinite\nopen Terminal20ThreeFiveFourteenLowCoreSupport\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\n/-- The exact three-bit state index; finite families use eight entries. -/\ndef tagIndex (first middle following : Nat) : Nat :=\n  4*first+2*middle+following\n\ndef selectRows (first middle following : Nat)\n    (families : List (List (List Nat))) : List (List Nat) :=\n  families.getD (tagIndex first middle following) []\n\ndef selectTree (first middle following : Nat)\n    (trees : List PrefixTree) : PrefixTree :=\n  trees.getD (tagIndex first middle following) .empty\n\n/-- Boundary data computed from the four retained prefixes and all five actual\ninward bits. The two delayed high digits use the last retained coefficient. -/\ndef prefixBoundary (s : Nat) (Q R S T : List Nat)\n    (cQ cR cS cT cU : Nat) : Boundary :=\n  { qLow := (norm Q (leftLow s (cut s))).2\n    qHigh := cQ\n    rLow := (norm R (leftLow (s+1) (cut (s+1)))).2\n    rHigh := cR\n    sLow := (norm S (leftLow (s+2) (cut (s+2)))).2\n    sHigh := cS\n    tLow := (norm T (leftLow (s+3) (cut (s+3)))).2\n    tHigh := cT\n    uHigh := cU\n    rPreviousHighDigit := (R.getD (R.length-1) 0+cR)%10\n    tPreviousHighDigit := (T.getD (T.length-1) 0+cT)%10 }\n\n/-- A two-row move with a four-edge lookahead. All four guards are explicit,\nincluding any already-established terminal guard used at the last target. -/\ndef fiveRowStepClaim (s : Nat) (srcs : List (List (List Nat)))\n    (dsts : List PrefixTree)\n    (guardR guardS guardT guardU : List Nat → Bool) : Prop :=\n  ∀ cQ cR cS cT cU : Fin 2,\n    (selectRows cQ.val cR.val cS.val srcs).all (fun q =>\n      let r := (partialRaw s q cQ.val).drop (advance s)\n      let z := (partialRaw (s+1) r cR.val).drop (advance (s+1))\n      let t := (partialRaw (s+2) z cS.val).drop (advance (s+2))\n      let u := (partialRaw (s+3) t cT.val).drop (advance (s+3))\n      decide (\n        partialEdgeB s q r cQ.val=true →\n        partialEdgeB (s+1) r z cR.val=true →\n        partialEdgeB (s+2) z t cS.val=true →\n        partialEdgeB (s+3) t u cT.val=true →\n        guardR r=true →\n        guardS z=true →\n        guardT t=true →\n        guardU u=true →\n        ClockOneBoundaryCompatibility.boundaryCompatible\n          (s+1) r cR.val cS.val=true →\n        ClockOneBoundaryCompatibility.boundaryCompatible\n          (s+3) t cT.val cU.val=true →\n        ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible\n          s q r cQ.val cR.val cS.val=true →\n        ClockZeroThreeRowBoundaryCompatibility.boundaryCompatible\n          (s+2) z t cS.val cT.val cU.val=true →\n        ClockZeroFiveRowCellFinite.selectedCellB\n          (prefixBoundary s q r z t\n            cQ.val cR.val cS.val cT.val cU.val)=false →\n        PrefixTreeMembership.contains z\n          (selectTree cS.val cT.val cU.val dsts)=true))=true\n\n",
+  "public_step": "fiveRowStepClaim",
+  "state_index": "4*cQ+2*cR+cS",
+  "phase_scope": "odd s, s <= 49",
+  "width_scope": "2 <= k < width",
+  "actual_depths": [
+    "k",
+    "k",
+    "k-advance(s+1)",
+    "k-advance(s+1)",
+    "k-1"
+  ],
+  "actual_next_state": [
+    "S prefix",
+    "cS",
+    "cT",
+    "cU"
+  ],
+  "required_guards": [
+    "R at s+1",
+    "S at s+2",
+    "T at s+3",
+    "U at s+4"
+  ],
+  "qualifications": [
+    "No model, selector, transition, finite-table or native evaluation.",
+    "All finite collections and subjects remain source-only.",
+    "Parent owns all finite certificate data and generation."
+  ]
+}
