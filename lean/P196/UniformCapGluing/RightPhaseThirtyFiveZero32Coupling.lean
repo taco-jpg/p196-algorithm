@@ -273,6 +273,8 @@ theorem right228_phase30_prefix265_zero32_coupling
     · have d30nine : D 30=9 := hnine.1
       have e30zero : exitCarry (T 30).reverse 1=0 := hnine.2
       have suffix30 := congrArg (fun W : List Nat => W.drop 6) window30
+      change (window (2::2::2::6::5::D 30::T 30) 0 1 [L30] [2] []).drop 6 =
+        (4::4::4::R 31).drop 6 at suffix30
       rw [d30nine,phase30_five_nine_suffix (T 30) L30 e30zero,row31] at suffix30
       simp only [List.drop_succ_cons,List.drop_zero] at suffix30
       have first := congrArg (fun W : List Nat => W.headD 0) suffix30
@@ -282,6 +284,8 @@ theorem right228_phase30_prefix265_zero32_coupling
       omega
     · have d30eighteen : D 30=18 := eighteen
       have suffix30 := congrArg (fun W : List Nat => W.drop 6) window30
+      change (window (2::2::2::6::5::D 30::T 30) 0 1 [L30] [2] []).drop 6 =
+        (4::4::4::R 31).drop 6 at suffix30
       rw [d30eighteen,phase30_five_eighteen_suffix (T 30) L30 e30bound,row31] at suffix30
       simp only [List.drop_succ_cons,List.drop_zero] at suffix30
       have first := congrArg (fun W : List Nat => W.headD 0) suffix30

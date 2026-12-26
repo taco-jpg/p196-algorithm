@@ -174,7 +174,11 @@ private theorem back28 (d e next : Nat)
     (edge : next=(d+1)%10+4+(d+e)/10)
     (selected : next=4 ∨ next=8 ∨ next=9) :
     d=3 ∨ d=4 ∨ d=9 ∨ d=12 ∨ d=13 := by
-  rcases selected with hn|hn|hn <;> omega
+  have qone : (d+1)/10=0 ∨ (d+1)/10=1 := by omega
+  have qcarry : (d+e)/10=0 ∨ (d+e)/10=1 := by omega
+  rcases qone with hqone|hqone <;>
+    rcases qcarry with hqcarry|hqcarry <;>
+      rcases selected with hn|hn|hn <;> omega
 
 private theorem back27 (d e next : Nat)
     (he : e≤1) (edge : next+19=2*d+e)
@@ -187,7 +191,11 @@ private theorem back26 (d e next : Nat)
     (edge : next=(d+1)%10+6+(d+e)/10)
     (selected : next=11 ∨ next=14 ∨ next=15 ∨ next=16) :
     d=4 ∨ d=7 ∨ d=8 ∨ d=13 ∨ d=16 ∨ d=17 ∨ d=18 := by
-  rcases selected with hn|hn|hn|hn <;> omega
+  have qone : (d+1)/10=0 ∨ (d+1)/10=1 := by omega
+  have qcarry : (d+e)/10=0 ∨ (d+e)/10=1 := by omega
+  rcases qone with hqone|hqone <;>
+    rcases qcarry with hqcarry|hqcarry <;>
+      rcases selected with hn|hn|hn|hn <;> omega
 
 private theorem back25 (d e next : Nat)
     (he : e≤1) (edge : next=2*d+e)
@@ -244,7 +252,7 @@ theorem right228_phase23_small_phase30_five_phase25_fourth
   have a25 : coeff (R 25) 0=4 := by omega
   have ret := returning_right R h
   have b25bound : coeff (R 25) 1≤18 := by
-    change (R 25).tail.headD 0≤18
+    rw [coeff_one]
     exact Nat.le_of_lt_succ (capB 0 R ret (25 : Fin 228)).isLt
   have local25 := actual_local_edge R h hw3 (25 : Fin 228)
   change LocalEdge false false 4 (coeff (R 25) 0) (coeff (R 25) 1)
