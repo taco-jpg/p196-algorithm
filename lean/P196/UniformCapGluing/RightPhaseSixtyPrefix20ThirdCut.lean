@@ -248,7 +248,7 @@ theorem right228_phase60_prefix20_third_seven_values_impossible
     ([2,2]++R 60) ([4,4]++R 61) at edge60
   rw [row60] at edge60
   have target61 : 3<([4,4]++R (61 : Nat)).length := by
-    have width := hw (61 : Fin 228)
+    have width : 3 ≤ (R (61 : Nat)).length := hw (61 : Fin 228)
     simp only [List.length_append,List.length_cons,List.length_nil]
     omega
   have first61 := actual_high_value (tableFrame 60) [2,2] (C::T)
