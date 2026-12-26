@@ -1,6 +1,6 @@
 # Lean formalizations
 
-This is the active Lean 4.19.0 project. Canonical source paths follow mathematical subjects. Original authors, project identifiers and review status remain in the registry and migration metadata; public theorem names and namespaces are preserved.
+This is the active Lean 4.19.0 project. Canonical source paths follow mathematical subjects. Original authors, project identifiers and review status remain in the registry and migration metadata; selected public namespaces follow the reviewed subject hierarchy, with original identifiers retained in migration provenance.
 
 | Package | Mathematical content |
 | --- | --- |
@@ -17,7 +17,7 @@ This is the active Lean 4.19.0 project. Canonical source paths follow mathematic
 | [Obstructions](P196/Obstructions/) | Counterexamples, structural exclusions and limitations of proposed methods |
 | [Nondecimal](P196/Nondecimal/) | Radix-specific constructions and controls outside decimal arithmetic |
 
-The [exact migration manifest](../docs/audit/migrations/lean-subjects.json) connects every old module identity to its current source, records both Git blobs, and specifies every import or private-module-name substitution. Generated certificate leaves remain separated by their mathematical prefix, stage and original finite partition.
+The [combined physical migration map](../docs/history/physical_migration.json) is the authoritative record of original paths, current paths and reviewed byte changes. The [Lean subject migration fragment](../docs/audit/migrations/lean-subjects.json) preserves the earlier module mappings and substitutions. The [concurrent seam-228 source packet](../docs/audit/migrations/current-main-n228-62/README.md) records the additional 48 Lean modules and 14 registry fragments, including their [exact module mappings](../docs/audit/migrations/current-main-n228-62/module-mapping.json) and reversible edits. Generated certificate leaves remain separated by their mathematical prefix, stage and original finite partition.
 
 The [result index](../docs/RESEARCH_INDEX.md) maps each group to its scope and roots. The [draft index](../docs/DRAFT_INDEX.md) separates source verification from independent scientific review. The [formalization backlog](../docs/FORMALIZATION_BACKLOG.md) is the authoritative list of remaining obligations. Verification policy stays in [registry.json](registry.json); all project contracts live in subject directories under [registry.d/](registry.d/). Each fragment contains one globally unique historical project key. Its physical filename describes the mathematics.
 
