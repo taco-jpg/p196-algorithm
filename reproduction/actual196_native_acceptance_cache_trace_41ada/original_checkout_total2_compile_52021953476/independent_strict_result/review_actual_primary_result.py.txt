@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""Narrow actual-result review. No primary/decoder or source predicate replay.
+
+Checks immutable result custody, ordered PASS transcript shape, real invocation
+binding and output fields against the already accepted exact input evidence.
+The original log, decoded bundle and object are not opened again.
+"""
+from pathlib import Path
+import hashlib
+import json
+import shutil
+
+BASE=Path(__file__).resolve().parent
+OUT=BASE/'packet';OUT.mkdir(exist_ok=False)
+PREFIX='reproduction/actual196_native_acceptance_cache_trace_41ada/original_checkout_total2_compile_52021953476'
+RESULT_COMMIT='5023ed1cc93512d5b8a8e0a89bee303dc71e6e87'
+RESULT_TREE='65df3fa6d1f737329954d107efabcae3420b208e'
+ROOT_ADOPTION='cce93d33436b7586735adde0fc6e5966227511e6'
+INPUT_PEER='6eabbfd32fc500c6567a41984f0178f1aa75c393'
+RESULT_PIN={'bytes':58832,'sha256':'73496c10702c86441c34b0acbcb48b8e83edca0a395c41b54593d0010b90ce1a','git_blob':'c58f882f7c14df4ac00b4e2b97c2e0f5bdb6e2b1'}
+REPORT_PIN={'bytes':2570,'sha256':'4ffbb0bc1860f95d0ae6f26ed599679f9e58360afdd820884802877ed6d03247','git_blob':'cec4025c7b777bd658a757d509b2b612c4f47898'}
+checks=[]
+
+def pin(raw):
+    return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+def read(path):return (BASE/path).read_bytes()
+def load(path):return json.loads(read(path))
+def write(path,value):
+    p=OUT/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(value,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+def check(name,actual,expected=True):
+    passed=json.dumps(actual,sort_keys=True)==json.dumps(expected,sort_keys=True)
+    checks.append({'id':len(checks)+1,'name':name,'passed':passed,'actual':actual,'expected':expected})
+
+result_raw=read('input/primary_result.json');report_raw=read('input/primary_report.json')
+check('exact actual primary result bytes before interpretation',pin(result_raw),RESULT_PIN)
+check('exact actual primary report bytes before interpretation',pin(report_raw),REPORT_PIN)
+if pin(result_raw)!=RESULT_PIN or pin(report_raw)!=REPORT_PIN:
+    write('failed_identity_comparisons.json',checks);raise SystemExit('Actual result or report identity mismatch')
+result=json.loads(result_raw);report=json.loads(report_raw)
+invocation=load('input/primary_invocation.json');result_pin=load('input/result_pin.json')
+accepted=load('reference/accepted_primary_input_review.json')
+binding=load('reference/current_primary_input_binding.json')
+external_pin=load('reference/expected_actual_input_pin.json')
+projection=load('reference/observed_actual_input_projection.json')
+files=load('reference/materialized_file_identity_receipt.json')
+fixed=load('reference/fixed_inputs.json')
+source_peer=load('reference/accepted_primary_source_review.json')
+actual=load('reference/actual_input.json')
+receipt_raw=read('reference/compiler_stage_receipt.json')
+receipt=json.loads(receipt_raw)
+check('exact root detached result pin',result_pin,RESULT_PIN)
+commit=load('input/strict_primary_result_commit.json')
+check('actual result commit tree and sole Root-adoption parent',
+      [commit['sha'],commit['tree']['sha'],[p['sha'] for p in commit['parents']]],
+      [RESULT_COMMIT,RESULT_TREE,[ROOT_ADOPTION]])
+names=['strict_primary_result_root_tree','strict_result_reproduction_tree','strict_result_lane_tree','strict_result_original_tree','strict_primary_result_tree']
+trees={n:load('input/'+n+'.json') for n in names}
+check('complete exact result tree responses',[t['truncated'] for t in trees.values()],[False]*5)
+check('result root matches published commit',trees['strict_primary_result_root_tree']['sha'],RESULT_TREE)
+for p,name,c in [('strict_primary_result_root_tree','reproduction','strict_result_reproduction_tree'),('strict_result_reproduction_tree','actual196_native_acceptance_cache_trace_41ada','strict_result_lane_tree'),('strict_result_lane_tree','original_checkout_total2_compile_52021953476','strict_result_original_tree'),('strict_result_original_tree','strict_primary_result','strict_primary_result_tree')]:
+    check('actual result tree ownership '+name,[[r['type'],r['sha']] for r in trees[p]['tree'] if r['path']==name],[['tree',trees[c]['sha']]])
+leaves={r['path']:r for r in trees['strict_primary_result_tree']['tree'] if r['type']=='blob'}
+check('exact six published Root result paths',sorted(leaves),['actual_input.json','input_bundle.json','primary_invocation.json','primary_report.json','primary_result.json','result_pin.json'])
+published_pins={'actual_input.json':binding['actual_input'],'input_bundle.json':binding['input_bundle'],
+ 'primary_invocation.json':pin(read('input/primary_invocation.json')),'primary_report.json':REPORT_PIN,
+ 'primary_result.json':RESULT_PIN,'result_pin.json':pin(read('input/result_pin.json'))}
+for name,p in published_pins.items():
+    r=leaves[name];check('exact result publication object '+name,[r['mode'],r['size'],r['sha']],['100644',p['bytes'],p['git_blob']])
+
+check('accepted input review exact immutable identity',pin(read('reference/accepted_primary_input_review.json')),
+      {'bytes':3227,'sha256':'b66216e5de60428694923e962dca60b68a417cad36942ee118848ba1d26a6f56','git_blob':'3e8b486234f4811b9b71283b6ff2c2139b3c4952'})
+check('accepted input caller binding exact immutable identity',pin(read('reference/current_primary_input_binding.json')),
+      {'bytes':4347,'sha256':'3261206d970d05d490536b2e6b5c86cb9a1a6de6fe9f79f36436b2071d42fc67','git_blob':'4fe4e7822c8baa4a3d00ccef4773ee114ac537dd'})
+check('retain accepted 209 input comparisons without replay',
+      [accepted['status'],accepted['new_comparisons_passed'],accepted['new_comparisons_failed'],accepted['retained_173_preintake_and_55_postcustody_checks_unreplayed']],
+      ['PASS_EXACT_CURRENT_PRIMARY_INPUT_BINDING_ONLY',209,0,True])
+check('same accepted source peer retained without semantic replay',
+      [source_peer['reviewed_commit'],source_peer['source'],source_peer['function_name']],
+      [binding['primary_source_commit'],binding['primary_source'],binding['function_name']])
+check('actual invocation exact source and helper identities',
+      [invocation['source_commit'],invocation['entry_function'],invocation['source'],invocation['helper']],
+      [binding['primary_source_commit'],binding['function_name'],binding['primary_source'],binding['sha256_helper']])
+check('actual invocation uses independently detached external pin',
+      [invocation['expectedActualInputPin'],external_pin,binding['expectedActualInputPin']], [accepted['expectedActualInputPin']]*3)
+check('actual invocation uses exact independently bound input bundle',invocation['input_bundle'],binding['input_bundle'])
+check('Root actual invocation follows exact input adoption once',
+      [invocation['owner'],invocation['Root_adoption'],invocation['original_requests'],invocation['decoder_invocations'],invocation['primary_invocations_reserved'],invocation['never_reinvoke_after_started']],
+      ['Root41ada',ROOT_ADOPTION,1,1,1,True])
+
+check('actual returned wrapper has only checks and result',sorted(result),['checks','result'])
+check('published primary_report is the exact returned result object',result['result'],report)
+check('actual returned status and count',[report['status'],report['all_checks_pass'],report['checks']],
+      ['PASS_ORIGINAL_STRICT_COMPILE_METADATA_PENDING_INDEPENDENT_REVIEW',True,500])
+records=result['checks']
+check('exact ordered primary transcript has 500 records',len(records),500)
+check('every primary record has exactly bounded id and literal true pass',
+      [i for i,r in enumerate(records) if not isinstance(r,dict) or set(r)!={'id','pass'} or not isinstance(r['id'],str) or not 0<len(r['id'])<=4096 or r['pass'] is not True],[])
+ids=[r['id'] for r in records]
+check('500 unique check identifiers without missing or duplicate slots',len(set(ids)),500)
+check('original ordered transcript begins at explicit input/helper binding',ids[:2],['explicit current input object','explicit pinned SHA256 primitive'])
+check('original ordered transcript ends at four ordered axiom checks',ids[-4:],['allowed original axioms 0','allowed original axioms 1','allowed original axioms 2','allowed original axioms 3'])
+# Preserve ordering by a detached digest, not by sorting/replaying predicates.
+canonical_records=json.dumps(records,separators=(',',':'),ensure_ascii=False).encode('utf-8')
+canonical_ids=json.dumps(ids,separators=(',',':'),ensure_ascii=False).encode('utf-8')
+transcript={'schema':'p196-cache-checkout-total2-ordered-primary-transcript-identity-v1',
+ 'container_commit':RESULT_COMMIT,'container_path':PREFIX+'/strict_primary_result/primary_result.json',
+ 'container_pin':RESULT_PIN,'json_pointer':'/checks','ordered_records':500,'unique_ids':500,'literal_PASS_records':500,
+ 'canonicalization':'JSON compact separators, UTF8, existing array order unchanged; derived metadata identity only',
+ 'canonical_ordered_records':pin(canonical_records),'canonical_ordered_ids':pin(canonical_ids),
+ 'original_order_preserved':True,'predicates_reexecuted':0,'primary_reinvocations':0,
+ 'outcomes_origin':'Root actual once-only invocation; this receipt verifies transport, shape, count and ordering identity'}
+
+tuple_fields=['source_commit','run_id','job_id','attempt']
+check('actual strict result tuple matches accepted current input',[report[k] for k in tuple_fields],[binding[k] for k in tuple_fields])
+check('actual result accepted operations selector',report['reviewed_operations_source_commit'],binding['reviewed_operations_source_commit'])
+check('actual module and exact source identity',
+      [report['module'],report['source_sha256'],report['source_bytes']],[fixed['module'],fixed['source']['sha256'],fixed['source']['bytes']])
+check('actual result object equals independently byte-bound candidate',
+      [report['object_sha256'],report['object_bytes']],[binding['candidate_object']['sha256'],binding['candidate_object']['bytes']])
+check('actual result receipt/log link to retained exact input bytes',
+      [report['compile_receipt_sha256'],report['compiler_log_sha256']], [projection['receipt']['sha256'],projection['compiler_log']['sha256']])
+check('actual result carries exact already-closed original identity',
+      [report['original_log_sha256'],report['original_log_bytes']],
+      [binding['raw_original_pin_carried_without_reopening']['sha256'],binding['raw_original_pin_carried_without_reopening']['bytes']])
+check('actual result records the independent input pin',report['current_actual_input_sha256'],external_pin['sha256'])
+check('retained current receipt exact identity for result statistics',pin(receipt_raw),projection['receipt'])
+check('reported returncode/seconds/RSS exactly equal retained current receipt',
+      [report['compile_returncode'],report['compile_seconds'],report['max_rss_kib']],
+      [receipt['returncode'],receipt['wall_seconds'],receipt['max_rss_kib']])
+check('genuine observed successful compiler return and recorded statistics',
+      [receipt['status'],report['compile_returncode'],report['compile_seconds'],report['max_rss_kib']],
+      ['COMPILER_SUCCESS',0,0.7677266110000005,527620])
+check('reported same 34 imports/35 closure/90 original/91 compile protections',
+      [report['accepted_imports'],report['total_closure'],report['original_protections'],report['protected_inputs']],
+      [fixed['accepted_imports'],fixed['target_closure'],fixed['prior_protected_paths'],fixed['compile_protected_paths']])
+check('reported unchanged protections agrees with saved actual receipt',
+      [report['all_protected_inputs_unchanged'],receipt['protected_inputs_unchanged'],len(receipt['protected_inputs_before']),len(receipt['protected_inputs_after'])], [True,True,91,91])
+check('observed actual resource command remains fixed',
+      [receipt['timeout_seconds'],receipt['virtual_memory_limit_bytes'],receipt['command']],
+      [60,8589934592,[fixed['compiler_path'],'-j1','-s262144','-DwarningAsError=true','-o',fixed['stage_path']+'/module.olean',fixed['source_path']]])
+check('reported four endpoints and ordered axioms match accepted actual compiler-log input',
+      [report['endpoints'],report['ordered_axioms']],
+      [[r['endpoint'] for r in projection['observed_four_ordered_axiom_declarations']],[r['axioms'] for r in projection['observed_four_ordered_axiom_declarations']]])
+check('reported endpoint order is the reviewed source order',report['endpoints'],fixed['endpoints'])
+check('reported axioms remain within allowed foundational set',all(set(row)<=set(fixed['allowed_axioms']) for row in report['ordered_axioms']))
+check('actual result has one new target compile and no imported replay',
+      [report['new_target_compilations'],report['old_import_compiles'],report['old_proof_replays']], [1,0,0])
+check('actual result leaves official replay and fresh endpoint audits pending',
+      [report['official_replays'],report['fresh_imported_axiom_audits'],report['full_kernel_acceptance']], [0,0,False])
+check('actual result closes original/decoder/primary at exactly one each',
+      [report['original_log_requests'],report['decoder_invocations'],report['primary_invocations_for_this_original'],report['original_artifact_reads'],report['original_intake_closed']], [1,1,1,0,True])
+check('actual result does not resolve P196',report['P196'],'UNRESOLVED')
+
+write('new_strict_result_comparisons.json',{'schema':'p196-cache-checkout-total2-independent-strict-result-comparisons-v1',
+ 'scope':'New actual result and invocation consumer fields only; original 500 outcomes retained, never replayed',
+ 'checks':checks,'passed':sum(r['passed'] for r in checks),'failed':sum(not r['passed'] for r in checks),
+ 'primary_reinvocations':0,'decoder_reinvocations':0,'source_semantic_replays':0,'prior_209_173_55_replays':0,'original_log_opens':0})
+if not all(c['passed'] for c in checks):
+    print(json.dumps({'status':'NARROW_ACTUAL_RESULT_REVIEW_FAILED','failed':[c['name'] for c in checks if not c['passed']]}));raise SystemExit(2)
+
+for directory in ['input','reference']:
+    for src in sorted((BASE/directory).rglob('*')):
+        if not src.is_file() or src.name.endswith('.tool.json'):continue
+        dst=OUT/src.relative_to(BASE);dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(src.read_bytes())
+shutil.copyfile(__file__,OUT/'review_actual_primary_result.py.txt')
+write('ordered_primary_check_identity.json',transcript)
+compiled={'schema':'p196-cache-checkout-total2-independent-strict-compiled-only-v1',
+ 'status':'PASS_CACHE_CHECKOUT_TOTAL2_ORIGINAL_STRICT_COMPILE_INDEPENDENT_REVIEW',
+ 'compile_status':'COMPILED_ONLY_OFFICIAL_PENDING','strict_original_metadata_accepted':True,
+ 'module':report['module'],'source_commit':report['source_commit'],'source_tree':binding['source_tree'],
+ 'reviewed_operations_source_commit':report['reviewed_operations_source_commit'],
+ 'run_id':report['run_id'],'job_id':report['job_id'],'attempt':report['attempt'],
+ 'source':fixed['source'],'object':binding['candidate_object'],
+ 'original_complete_custody_commit':binding['complete_custody'],
+ 'original_object_path':PREFIX+'/complete_custody/raw_files/compiler_stage_object.olean',
+ 'compile_receipt':projection['receipt'],'compiler_log':projection['compiler_log'],
+ 'actual_input':binding['actual_input'],'input_bundle':binding['input_bundle'],
+ 'primary_source_commit':binding['primary_source_commit'],'primary_source':binding['primary_source'],
+ 'helper':binding['sha256_helper'],'primary_function':binding['function_name'],
+ 'independent_input_peer':INPUT_PEER,'Root_input_adoption':ROOT_ADOPTION,
+ 'actual_result_publication':RESULT_COMMIT,'actual_result':RESULT_PIN,'actual_report':REPORT_PIN,
+ 'actual_invocation':pin(read('input/primary_invocation.json')),'actual_primary_checks':500,'actual_primary_failed':0,
+ 'compile_returncode':report['compile_returncode'],'compile_seconds':report['compile_seconds'],'max_rss_kib':report['max_rss_kib'],
+ 'accepted_imports':34,'total_closure':35,'original_protections':90,'protected_inputs':91,'all_protected_inputs_unchanged':True,
+ 'timeout_seconds':60,'address_space_limit_bytes':8589934592,'lean_threads':1,'stack_kib':262144,'warnings_fatal':True,
+ 'endpoints':report['endpoints'],'ordered_axioms':report['ordered_axioms'],
+ 'new_target_compilations':1,'original_log_requests':1,'decoder_invocations':1,'primary_invocations':1,'original_artifact_reads':0,
+ 'original_decoder_primary_reinvocation_closed':True,
+ 'official_replays':0,'fresh_imported_axiom_audits':0,'old_import_compiles':0,'old_proof_replays':0,
+ 'same_object_official_replay_required':True,'fresh_endpoint_audits_required':4,
+ 'Root_adoption_required':True,'future_execution_authorized':False,
+ 'full_kernel_acceptance':False,'P196_conjecture_resolved':False,'P196':'UNRESOLVED'}
+write('strict_compiled_only_peer.json',compiled)
+review={'schema':'p196-cache-checkout-total2-independent-actual-primary-result-review-v1',
+ 'status':compiled['status'],'compile_status':compiled['compile_status'],'reviewer':'cache_publication_preparation',
+ 'source_commit':report['source_commit'],'run_id':report['run_id'],'job_id':report['job_id'],'attempt':report['attempt'],
+ 'actual_result_publication':RESULT_COMMIT,'actual_result_tree':RESULT_TREE,'Root_input_adoption':ROOT_ADOPTION,
+ 'independent_input_peer':INPUT_PEER,'retained_input_comparisons':209,'retained_preintake_comparisons':173,'retained_postcustody_comparisons':55,
+ 'prior_compares_and_source_semantics_replayed':0,'actual_primary_records':500,'actual_primary_records_all_PASS':True,
+ 'actual_primary_records_order_preserved':True,'actual_primary_predicates_replayed':0,
+ 'ordered_check_identity':pin((OUT/'ordered_primary_check_identity.json').read_bytes()),
+ 'new_comparisons_passed':len(checks),'new_comparisons_failed':0,
+ 'new_comparisons':pin((OUT/'new_strict_result_comparisons.json').read_bytes()),
+ 'consumable_strict_compiled_only_peer':pin((OUT/'strict_compiled_only_peer.json').read_bytes()),
+ 'object':binding['candidate_object'],'source':fixed['source'],
+ 'strict_original_compile_metadata_accepted':True,'same_object_official_replay_pending':True,'fresh_four_endpoint_audits_pending':True,
+ 'invocation_counts':{'primary':0,'decoder':0,'original':0,'archive':0,'compiler':0,'Lean':0,'runtime':0,'old_validator':0,'source_semantic_replay':0,'prior_comparison_replay':0,'ref_mutation':0,'activation':0},
+ 'Root_actual_original_decoder_primary_counts':[1,1,1],
+ 'Root_adoption_required':True,'execution_authorized':False,'activation_granted':False,
+ 'full_kernel_acceptance':False,'P196_conjecture_resolved':False,'findings':[],'P196':'UNRESOLVED'}
+write('independent_strict_result_review.json',review)
+aliases={p.relative_to(OUT).as_posix() for p in (OUT/'reference').rglob('*') if p.is_file()}
+aliases.update({'input/primary_result.json','input/primary_invocation.json','input/primary_report.json','input/result_pin.json'})
+rows=[]
+for path in sorted(p for p in OUT.rglob('*') if p.is_file()):
+    rel=path.relative_to(OUT).as_posix();rows.append({'path':rel,**pin(path.read_bytes()),'publication':'existing_exact_git_blob_alias' if rel in aliases else 'new_raw_requires_blob_creation'})
+write('packet_manifest.json',{'schema':'p196-cache-checkout-total2-independent-strict-result-packet-manifest-v1',
+ 'status':'PREPARED_LOCAL_IMMUTABLE_PUBLICATION_PENDING','intended_parent':RESULT_COMMIT,'intended_base_tree':RESULT_TREE,
+ 'intended_prefix':PREFIX+'/independent_strict_result','publication_commit':None,
+ 'manifest_self_excluded':True,'files':rows,'declared_paths_excluding_manifest':len(rows),'existing_alias_paths':len(aliases),
+ 'new_raw_paths_excluding_manifest':len(rows)-len(aliases),'full_kernel_acceptance':False,'future_execution_authorized':False,'P196':'UNRESOLVED'})
+print(json.dumps({'status':review['status'],'new_passes':len(checks),'path_count':len(rows)+1,'existing_alias_paths':len(aliases),
+ 'review':pin((OUT/'independent_strict_result_review.json').read_bytes()),
+ 'compiled_only_peer':pin((OUT/'strict_compiled_only_peer.json').read_bytes())}))
