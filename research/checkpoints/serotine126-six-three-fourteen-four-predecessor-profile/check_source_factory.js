@@ -1,0 +1,53 @@
+function checkSource(input, pin, parse) {
+  const checks = [];
+  const check = (name, pass) => checks.push({name, pass: Boolean(pass)});
+  const s = input.source, a = input.audit, api = input.api;
+  const ds = parse(s), ps = ds.filter(d => !d.private), fq = api.endpoints[0];
+  const ep = fq.slice(fq.lastIndexOf(".")+1);
+  check("source pin", JSON.stringify(pin(s)) === JSON.stringify(input.source_pin));
+  check("audit pin", JSON.stringify(pin(a)) === JSON.stringify(input.audit_pin));
+  check("one complete public theorem", ps.length === 1 && ps[0].name === ep);
+  check("twenty-eight private declarations", ds.filter(d=>d.private).length === 28);
+  check("Foundation-only direct import", s.match(/^import .+$/gm).join("\n") === "import P196.Foundations.LychrelDigitSums");
+  check("one namespace", (s.match(/^namespace /gm)||[]).length === 1);
+  check("namespace matches module", s.includes("namespace "+api.module+"\n"));
+  check("source print remains inside namespace", s.indexOf("#print axioms "+fq) < s.lastIndexOf("end "+api.module));
+  check("one exact source axiom command", (s.match(/^#print axioms .+$/gm)||[]).join("\n") === "#print axioms "+fq);
+  check("one exact audit axiom command", (a.match(/^#print axioms .+$/gm)||[]).join("\n") === "#print axioms "+fq);
+  check("no unsafe or incomplete proof declaration", !/\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s));
+  check("options retained", ["autoImplicit false","Elab.async false","maxRecDepth 100000","maxHeartbeats 4000000"].every(o=>s.includes("set_option "+o)&&a.includes("set_option "+o)));
+  const raw = ps[0].header.slice(("theorem "+ep).length);
+  const ar = a.slice(a.indexOf("example")+7,a.indexOf(":=",a.indexOf("example")));
+  check("literal full public-audit type equality", raw === ar);
+  check("raw source map", api.raw_public_types[fq] === raw);
+  check("raw audit map", api.raw_expanded_types[fq] === ar);
+  check("trimmed source map", api.full_public_types[fq] === raw.trim());
+  check("trimmed audit map", api.full_expanded_types[fq] === ar.trim());
+  check("complete nine-caller audit application", a.includes("exact "+fq+" k W d hk hcanon hW h0 h1 h2"));
+  check("nine public callers recorded", api.explicit_argument_counts[fq] === 9);
+  check("both source and audit origins current", api.source.commit === input.pair && api.audit.commit === input.pair);
+  check("four-time guard preserved", raw.includes("(hk : 4 ≤ k)"));
+  check("width-four caller guard preserved", raw.includes("(hW : 4 ≤ W)"));
+  check("width seven is derived conclusion", raw.includes("7 ≤ W ∧") && !raw.includes("(hW : 7 ≤ W)"));
+  check("four actual predecessor transports", (ps[0].body.match(/actual_predecessor /g)||[]).length === 4);
+  check("three exact time normalizations", [2,3,4].every(i=>ps[0].body.includes("have htime"+i+" : (k-"+(i-1)+")-1 = k-"+i)));
+  check("odd-center width-five exclusion", ps[0].body.includes("har.2.2.2.2 2") && ps[0].body.includes("rw [hr2] at heven"));
+  check("coincident-cut width-six exclusion", ps[0].body.includes("have hi : W-3 = 3") && ps[0].body.includes("rw [hi] at hrh3"));
+  for (let i=0;i<input.row_blocks.length;i++) check("complete row "+(i+1)+" eight-field block", raw.includes(input.row_blocks[i]));
+  check("clock order NG NG G NG", input.rows.map(r=>r.clock).join(",") === "0,0,1,0");
+  check("exact width order", input.rows.map(r=>r.w).join(",") === "W,W,(W-1),(W-1)");
+  check("nineteen literal donors", input.donors.length === 19);
+  for (const donor of input.donors) {
+    const actual = ds.find(d=>d.name===donor.name);
+    check("exact donor "+donor.name, actual && actual.raw === donor.full_declaration);
+    check("pinned donor "+donor.name, pin(donor.full_declaration).git_blob_sha1 === donor.git_blob_sha1);
+  }
+  check("five new scalar declarations", input.new_scalar_names.length===5 && input.new_scalar_names.every(n=>ds.some(d=>d.name===n&&d.private)));
+  check("explicit reflected-bit splits in both new G scalars", input.new_scalar_names.slice(3).every(n=>ds.find(d=>d.name===n).body.includes("rcases hhcase with rfl | rfl")));
+  check("failed OneNine helper absent", !s.includes("seven_third_after_seventeen"));
+  check("complete source assembly", input.assembly.segments.map(p=>p.text).join("")===s);
+  check("zero scalar census executions", input.new_scalar_census_executions===0);
+  check("native pending", api.native_acceptance===false);
+  check("source and audit full readbacks", input.readbacks.length===2&&input.readbacks.every(r=>r.complete&&r.text_equal&&r.git_response_equal&&r.expected_pin_equal));
+  return {schema:"p196-author-static-source-check-v1",checks_passed:checks.filter(c=>c.pass).length,checks_failed:checks.filter(c=>!c.pass).length,checks,lean_executed:false,new_scalar_census_executions:0,native_acceptance:false};
+}
