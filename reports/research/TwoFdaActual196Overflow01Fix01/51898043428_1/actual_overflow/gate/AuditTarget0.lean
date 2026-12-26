@@ -1,0 +1,7 @@
+import P196.Actual196OverflowImage
+#print axioms OverflowPalindromeImage.zeroEleven_preimage_iff
+#print axioms OverflowPalindromeImage.spatial_recurrence
+#print axioms OverflowPalindromeImage.zeroEleven_digit_decoder
+#print axioms OverflowPalindromeImage.centre_restriction
+#print axioms OverflowPalindromeImage.zeroEleven_nextColumns_injective
+#print axioms OverflowPalindromeImage.actual196_overflow_palindrome_source
