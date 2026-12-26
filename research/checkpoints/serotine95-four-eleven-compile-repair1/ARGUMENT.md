@@ -1,0 +1,3 @@
+# Three scalar proof endings repaired
+
+The original completed native run accepted NineTwo and rejected FourEleven. Ten ordinary-decide failures arose at private scalar endings196,231,252; the residual goals contain free x and True conjunctions or implications. Only those three endings now simplify all local facts and goals before arithmetic when the original omega branch does not close. All declaration signatures, public theorem type, canonical joins, bit bounds, donor declarations and the entire imported audit are unchanged. No new mathematical assertion or scalar enumeration is introduced. Both original failed proof and exact actual diagnostics remain in immutable ancestry. This source is native-pending.
