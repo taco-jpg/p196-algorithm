@@ -1,21 +1,13 @@
-# P196 checkpoint129
+# P196 checkpoint130
 
-P196, ordinary196, the whole W20 cap and the original guarded N12 theorem remain unresolved.
+P196, ordinary196, the whole W20 cap, and original N12 remain unresolved.
 
-## Complete independent source review
+The noncircular phase27 supplier and h36-only wrapper pass complete independent source/math/API review. Both are NOT_INVOKED. The supplier is included in frozen218; the wrapper waits for pending original N12 dependencies.
 
-The Six/shared packet now has independent coverage of all176 selected sources: Root reviewed171 Frontier finite/support files; Semantic reviewed the two actual-row adapters and the three Root-authored suppliers. The original Six endpoint retains its16 inputs; the shared endpoint has11 named inputs. All79 actual transports and whole Boolean guards passed. The new final manifest preserves the complete source/data history and corrects only API provenance: source77b is accepted OuterHead, not ExceptionalHead. No source/object/import graph was changed and no proof was rerun.
+The complete unrestricted phase31-to59 graph and30 finite Lean sources are saved for Q36[4]=13 or15. Full early coverage31–36 is followed by the473-row bad-fifth branch36–45, empty under the accepted global phase45 domain. Full source/generator readbacks and1054 structural bindings pass. These checks do not replace compilation. Semantic owns the actual-row adapter after runtime218 peer; Root will independently review it. Exact interfaces: phase36_split/FINITE_INDEX.json. Do not rerun transitions.
 
-Nine's54 owned sources plus3 pending suppliers passed8413 independent checks. The original N12 composition passed49 checks against all nine exact exclusion types and range/width suppliers. These are source-only results; actual Lean verification remains necessary.
+Frontier saved both original fifth13 extension programs, boundaries, executions and complete data. One-cell survivors:128 over14 parents. Two-cell survivors:1224 over13 parents. The parent[13,17,3,1,13,15,0] is computationally empty over all361 two-cell extensions; Frontier formalizes that conditional cut. No unconditional exclusion is established. The backward23/9 rows remain computational evidence, not actual proof assumptions.
 
-## Existing compiled result
+Runtime alone owns native21 original intake and frozen218 controls. Digit8 exact actual source already passed; reuse authenticated retained output. Bounded-decode and digest-check raw objects before installation. Never replay accepted originals or duplicate original artifacts.
 
-The repaired Eight actual theorem passed original run51920152352. Its complete evidence and original gzip object are published at6d85d6d898f6b7c9d9e198cd628cd17d8b8a874f. The458944-byte raw object must still be bounded-decoded and hash-checked before reuse. No original acquisition or proof replay is authorized by this checkpoint.
-
-## New mathematical work
-
-Frontier found a noncircular route to the missing phase27 guard. Existing compiled phase22–25 certificates reach a68-row phase26 list without h27. Every row begins[17,5,1,12,3,2,0]; the same actual next edge should force Q27[6]=2. Frontier is writing the exact projection and original adapter. This is preliminary source inspection, not a new accepted theorem. The phase36 condition remains explicit.
-
-## Active execution
-
-Runtime owns the existing21-source native run and next217-source preparation. The latter has449 total modules,232 originals and420 planned prints, with no duplicate selected source. The original restoration graph remains unchanged. Semantic reviews its controls when concrete and the new mathematical source when frozen. Follow CURRENT_STATE.json and PACKET_ALIASES.json; preserve all sources and original evidence.
+Read CURRENT_STATE.json, MATH_RESULTS.json, RUNTIME.json and PACKET_ALIASES.json. Actual source/code/data are retained. Continue the active mathematical obligations after publication.
