@@ -1,0 +1,2 @@
+"use strict";
+return ((s)=>{const lines=s.split("\n"),out={};for(let i=0;i<lines.length;i++){const m=/^([ ]*)(?:async )?def ([A-Za-z_]\w*)\(/.exec(lines[i]);if(!m)continue;const indent=m[1].length;let j=i+1;for(;j<lines.length;j++){const line=lines[j];if(!line.trim()||line.trimStart().startsWith("#"))continue;const n=/^ */.exec(line)[0].length;if(n<=indent)break;}const key=indent+":"+m[2];out[key]=lines.slice(i,j).join("\n");}return out;});

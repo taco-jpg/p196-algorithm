@@ -1,0 +1,1350 @@
+{
+  "schema": "p196-edge-elaboration-repair1-validation-input-v1",
+  "old_source": "import P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation\n\n/-!\nOrdered closure-edge feedback after the retained Learner.acceptance operation.\n\nA fresh add_edge marks the implication cache, obtains the source acceptance\nidentifier, then obtains the target acceptance identifier using the resulting\nprefix and word caches.  Only then does it append [-accept(source), accept(target)].\nThis specification keeps that order and the duplicate-edge early return.\n\nThe caches are finite membership models of the original sets and dictionary.\nTheir list order is not claimed to be a Python insertion-order trace.  The\ncaller supplies one final pool and one label for every call.  The admitted edge\nuses the existing folded step and Ready predicate; correspondence from the\nPython successor_fold check to this admission remains a separate obligation.\nNo allocator execution, candidate, full current CNF, or P196 result is asserted.\n-/\nnamespace Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen FinitePrefixCertificate PrefixAcceptanceContinuation\n\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nstructure Request where\n  reversedLetters : List (Fin 19)\n  slot : Fin 11\n  deriving DecidableEq, Repr\n\ndef Request.key (w : Request) : List Nat × Option Nat :=\n  wordKey w.reversedLetters w.slot\n\ndef Request.sample (w : Request) : Sample :=\n  requestedSample w.reversedLetters w.slot\n\nstructure Edge where\n  source : Request\n  target : Request\n  deriving DecidableEq, Repr\n\ndef Edge.key (e : Edge) :\n    (List Nat × Option Nat) × (List Nat × Option Nat) :=\n  (e.source.key, e.target.key)\n\nstructure Cache where\n  prefixes : List (List Nat)\n  words : List (List Nat × Option Nat)\n  implications : List ((List Nat × Option Nat) × (List Nat × Option Nat))\n  deriving DecidableEq, Repr\n\n/-- The recursive parent is visited before insertion of the child.\nA cached child returns without visiting any parent. -/\ndef prefixCacheAfter (cached : List (List Nat)) :\n    List (Fin 19) → List (List Nat)\n  | [] => if [] ∈ cached then cached else [] :: cached\n  | q :: parent =>\n      if letters (q :: parent) ∈ cached then cached\n      else letters (q :: parent) :: prefixCacheAfter cached parent\n\n/-- A word-cache hit leaves both caches untouched.  A miss inserts the exact\nrequested word after the prefix operation.  No numeric identifier is allocated. -/\ndef acceptanceCacheAfter (cache : Cache) (w : Request) : Cache :=\n  if w.key ∈ cache.words then cache\n  else { cache with\n    prefixes := prefixCacheAfter cache.prefixes w.reversedLetters\n    words := w.key :: cache.words }\n\ndef markEdge (cache : Cache) (e : Edge) : Cache :=\n  { cache with implications := e.key :: cache.implications }\n\ndef targetCache (cache : Cache) (e : Edge) : Cache :=\n  acceptanceCacheAfter (markEdge cache e) e.source\n\ndef edgeCacheAfter (cache : Cache) (e : Edge) : Cache :=\n  if e.key ∈ cache.implications then cache\n  else acceptanceCacheAfter (targetCache cache e) e.target\n\ndef acceptanceId (pool : PhysicalKey → Nat) (w : Request) : Nat :=\n  pool (.accept (letters w.reversedLetters) (nativeCenter w.slot))\n\ndef RequestAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (w : Request) : Prop :=\n  AcceptanceAgreement pool label w.reversedLetters w.slot\n\ndef callDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (w : Request) : Std.Sat.CNF Nat :=\n  acceptanceDelta N pool cache.prefixes cache.words w.reversedLetters w.slot\n\ndef callRules (N : Nat) (cache : Cache) (w : Request) : List (Rule N) :=\n  acceptanceRules N cache.prefixes cache.words w.reversedLetters w.slot\n\ndef edgeDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (e : Edge) : Std.Sat.CNF Nat :=\n  if e.key ∈ cache.implications then []\n  else\n    (callDelta N pool (markEdge cache e) e.source ++\n      callDelta N pool (targetCache cache e) e.target) ++\n    [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]]\n\ndef edgeRules (N : Nat) (cache : Cache) (e : Edge) : List (Rule N) :=\n  if e.key ∈ cache.implications then []\n  else\n    (callRules N (markEdge cache e) e.source ++\n      callRules N (targetCache cache e) e.target) ++\n    [.implication e.source.sample e.target.sample]\n\n/-- The existing folded semantic admission.  Duplicate edges need no new\nadmission because their entire delta is empty.  This is not a claim that the\nPython guard has already been proved equivalent to this Boolean predicate. -/\ndef checkEdge (cache : Cache) (e : Edge) : Bool :=\n  if e.key ∈ cache.implications then true\n  else decide (Ready e.source.sample.word) &&\n    decide (stepWord e.source.sample.word = e.target.sample.word)\n\ndef traceDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) : List Edge → Std.Sat.CNF Nat\n  | [] => []\n  | e :: es =>\n      edgeDelta N pool cache e ++ traceDelta N pool (edgeCacheAfter cache e) es\n\ndef checkTrace (cache : Cache) : List Edge → Bool\n  | [] => true\n  | e :: es => checkEdge cache e && checkTrace (edgeCacheAfter cache e) es\n\n/-- The second acceptance call observes the first call's word-cache insertion.\nIn particular, an identical target does not re-emit the source equivalence. -/\ntheorem acceptance_cache_reuse (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (w : Request) :\n    callDelta N pool (acceptanceCacheAfter cache w) w = [] := by\n  have hm : w.key ∈ (acceptanceCacheAfter cache w).words := by\n    by_cases h : w.key ∈ cache.words\n    · simpa only [acceptanceCacheAfter, h, ite_true] using h\n    · change w.key ∈\n        (if w.key ∈ cache.words then cache else\n          { cache with\n            prefixes := prefixCacheAfter cache.prefixes w.reversedLetters\n            words := w.key :: cache.words }).words\n      rw [if_neg h]\n      exact List.mem_cons_self\n  change wordKey w.reversedLetters w.slot ∈\n    (acceptanceCacheAfter cache w).words at hm\n  simp only [callDelta, acceptanceDelta, hm, ite_true]\n\nprivate theorem call_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cache : Cache) (w : Request)\n    (h : RequestAgreement pool label w) :\n    (callDelta N pool cache w).relabel label =\n      (callRules N cache w).map Rule.clause :=\n  acceptance_delta_relabel pool label cache.prefixes cache.words\n    w.reversedLetters w.slot h\n\nprivate theorem edge_literal_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target) :\n    ([[ (acceptanceId pool e.source, false),\n        (acceptanceId pool e.target, true) ]] : Std.Sat.CNF Nat).relabel label =\n      [(.implication e.source.sample e.target.sample : Rule N)].map Rule.clause := by\n  have hsource : label (acceptanceId pool e.source) =\n      Atom.accept e.source.sample := hs.acceptance\n  have htarget : label (acceptanceId pool e.target) =\n      Atom.accept e.target.sample := ht.acceptance\n  simp only [Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_cons, List.map_nil, Rule.clause, hsource, htarget]\n\n/-- Exact ordered coverage of the full edge delta: both acceptance operations,\nwith the target using the updated cache, then the single implication clause. -/\ntheorem edge_delta_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cache : Cache) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target) :\n    (edgeDelta N pool cache e).relabel label =\n      (edgeRules N cache e).map Rule.clause := by\n  by_cases h : e.key ∈ cache.implications\n  · simp only [edgeDelta, edgeRules, h, ite_true,\n      Std.Sat.CNF.relabel, List.map_nil]\n  · simp only [edgeDelta, edgeRules, h, ite_false,\n      Std.Sat.CNF.relabel_append, List.map_append]\n    rw [call_relabel pool label (markEdge cache e) e.source hs,\n      call_relabel pool label (targetCache cache e) e.target ht,\n      edge_literal_relabel pool label e hs ht]\n\nprivate theorem sat_append (assignment : Nat → Bool)\n    (left right : Std.Sat.CNF Nat)\n    (hl : Std.Sat.CNF.Sat assignment left)\n    (hr : Std.Sat.CNF.Sat assignment right) :\n    Std.Sat.CNF.Sat assignment (left ++ right) := by\n  change Std.Sat.CNF.eval assignment left = true at hl\n  change Std.Sat.CNF.eval assignment right = true at hr\n  change Std.Sat.CNF.eval assignment (left ++ right) = true\n  rw [Std.Sat.CNF.eval_append, hl, hr]\n  rfl\n\nprivate theorem call_preserves {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (w : Request) (h : RequestAgreement pool label w)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ callDelta N pool cache w) :=\n  acceptance_delta_preserves_same_assignment M rc x pool label\n    cache.prefixes cache.words w.reversedLetters w.slot h old hold\n\nprivate theorem implication_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target)\n    (hedge : M.accepts e.source.sample.word → M.accepts e.target.sample.word) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]] := by\n  have hh : Holds M rc x (.implication e.source.sample e.target.sample : Rule N).clause :=\n    accept_implication M rc x e.source.sample e.target.sample hedge\n  have htyped : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x))\n      ([.implication e.source.sample e.target.sample].map (Rule.clause (N := N))) := by\n    apply cnfHolds_sat\n    intro c hc\n    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hc\n    have heq : r = .implication e.source.sample e.target.sample :=\n      List.mem_singleton.mp hr\n    rw [heq]\n    exact hh\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]] = true\n  rw [← Std.Sat.CNF.eval_relabel label (truthAssignment (Meaning M rc x))\n    [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]],\n    edge_literal_relabel pool label e hs ht]\n  exact htyped\n\n/-- A checked closure edge preserves the SAME old assignment.  The implication\nfact is derived from original Closed M, rather than supplied as a separate\nFactsSound field.  No safety premise or replacement Rc witness is needed. -/\ntheorem checked_edge_preserves_same_assignment {N : Nat} (M : DFA N)\n    (hc : Closed M)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (e : Edge)\n    (hcheck : checkEdge cache e = true)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ edgeDelta N pool cache e) := by\n  by_cases hcached : e.key ∈ cache.implications\n  · simpa only [edgeDelta, hcached, ite_true, List.append_nil] using hold\n  · have hparts : Ready e.source.sample.word ∧\n        stepWord e.source.sample.word = e.target.sample.word := by\n      have hb := hcheck\n      simp only [checkEdge, hcached, ite_false, Bool.and_eq_true] at hb\n      exact ⟨of_decide_eq_true hb.1, of_decide_eq_true hb.2⟩\n    have hedge : M.accepts e.source.sample.word → M.accepts e.target.sample.word := by\n      intro ha\n      rw [← hparts.2]\n      exact ready_step_accepted M hc hparts.1 ha\n    have hsource := call_preserves M rc x pool label\n      (markEdge cache e) e.source hs old hold\n    have htarget := call_preserves M rc x pool label\n      (targetCache cache e) e.target ht\n      (old ++ callDelta N pool (markEdge cache e) e.source) hsource\n    have hlast := implication_same_assignment M rc x pool label e hs ht hedge\n    have hfull := sat_append (truthAssignment (Meaning M rc x) ∘ label)\n      ((old ++ callDelta N pool (markEdge cache e) e.source) ++\n        callDelta N pool (targetCache cache e) e.target)\n      [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]]\n      htarget hlast\n    simpa only [edgeDelta, hcached, ite_false, List.append_assoc] using hfull\n\n/-- A finite ordered sequence keeps every old clause under one final pool,\nlabel, DFA, Rc and x interpretation.  Each later edge sees all earlier cache\nupdates.  This theorem neither chooses a new SAT assignment nor executes\nthe native learner or checks a saved candidate. -/\ntheorem checked_edge_trace_preserves_same_assignment {N : Nat} (M : DFA N)\n    (hc : Closed M)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (events : List Edge)\n    (hcheck : checkTrace cache events = true)\n    (hkeys : ∀ e ∈ events,\n      RequestAgreement pool label e.source ∧ RequestAgreement pool label e.target)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ traceDelta N pool cache events) := by\n  induction events generalizing cache old with\n  | nil =>\n      simpa only [traceDelta, List.append_nil] using hold\n  | cons e es ih =>\n      have hparts : checkEdge cache e = true ∧\n          checkTrace (edgeCacheAfter cache e) es = true := by\n        simpa only [checkTrace, Bool.and_eq_true] using hcheck\n      have he := hkeys e List.mem_cons_self\n      have htailkeys : ∀ f ∈ es,\n          RequestAgreement pool label f.source ∧\n          RequestAgreement pool label f.target := by\n        intro f hf\n        exact hkeys f (List.mem_cons_of_mem e hf)\n      have hhead := checked_edge_preserves_same_assignment M hc rc x pool label\n        cache e hparts.1 he.1 he.2 old hold\n      have htail := ih (cache := edgeCacheAfter cache e)\n        (old := old ++ edgeDelta N pool cache e) hparts.2 htailkeys hhead\n      simpa only [traceDelta, List.append_assoc] using htail\n\n#print axioms acceptance_cache_reuse\n#print axioms edge_delta_relabel\n#print axioms checked_edge_preserves_same_assignment\n#print axioms checked_edge_trace_preserves_same_assignment\n\nend Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation\n",
+  "source": "import P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation\n\n/-!\nOrdered closure-edge feedback after the retained Learner.acceptance operation.\n\nA fresh add_edge marks the implication cache, obtains the source acceptance\nidentifier, then obtains the target acceptance identifier using the resulting\nprefix and word caches.  Only then does it append [-accept(source), accept(target)].\nThis specification keeps that order and the duplicate-edge early return.\n\nThe caches are finite membership models of the original sets and dictionary.\nTheir list order is not claimed to be a Python insertion-order trace.  The\ncaller supplies one final pool and one label for every call.  The admitted edge\nuses the existing folded step and Ready predicate; correspondence from the\nPython successor_fold check to this admission remains a separate obligation.\nNo allocator execution, candidate, full current CNF, or P196 result is asserted.\n-/\nnamespace Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen FinitePrefixCertificate PrefixAcceptanceContinuation\n\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nstructure Request where\n  reversedLetters : List (Fin 19)\n  slot : Fin 11\n  deriving DecidableEq, Repr\n\ndef Request.key (w : Request) : List Nat × Option Nat :=\n  wordKey w.reversedLetters w.slot\n\ndef Request.sample (w : Request) : Sample :=\n  requestedSample w.reversedLetters w.slot\n\nstructure Edge where\n  source : Request\n  target : Request\n  deriving DecidableEq, Repr\n\ndef Edge.key (e : Edge) :\n    (List Nat × Option Nat) × (List Nat × Option Nat) :=\n  (e.source.key, e.target.key)\n\nstructure Cache where\n  prefixes : List (List Nat)\n  words : List (List Nat × Option Nat)\n  implications : List ((List Nat × Option Nat) × (List Nat × Option Nat))\n  deriving DecidableEq, Repr\n\n/-- The recursive parent is visited before insertion of the child.\nA cached child returns without visiting any parent. -/\ndef prefixCacheAfter (cached : List (List Nat)) :\n    List (Fin 19) → List (List Nat)\n  | [] => if [] ∈ cached then cached else [] :: cached\n  | q :: parent =>\n      if letters (q :: parent) ∈ cached then cached\n      else letters (q :: parent) :: prefixCacheAfter cached parent\n\n/-- A word-cache hit leaves both caches untouched.  A miss inserts the exact\nrequested word after the prefix operation.  No numeric identifier is allocated. -/\ndef acceptanceCacheAfter (cache : Cache) (w : Request) : Cache :=\n  if w.key ∈ cache.words then cache\n  else { cache with\n    prefixes := prefixCacheAfter cache.prefixes w.reversedLetters\n    words := w.key :: cache.words }\n\ndef markEdge (cache : Cache) (e : Edge) : Cache :=\n  { cache with implications := e.key :: cache.implications }\n\ndef targetCache (cache : Cache) (e : Edge) : Cache :=\n  acceptanceCacheAfter (markEdge cache e) e.source\n\ndef edgeCacheAfter (cache : Cache) (e : Edge) : Cache :=\n  if e.key ∈ cache.implications then cache\n  else acceptanceCacheAfter (targetCache cache e) e.target\n\ndef acceptanceId (pool : PhysicalKey → Nat) (w : Request) : Nat :=\n  pool (.accept (letters w.reversedLetters) (nativeCenter w.slot))\n\ndef RequestAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (w : Request) : Prop :=\n  AcceptanceAgreement pool label w.reversedLetters w.slot\n\ndef callDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (w : Request) : Std.Sat.CNF Nat :=\n  acceptanceDelta N pool cache.prefixes cache.words w.reversedLetters w.slot\n\ndef callRules (N : Nat) (cache : Cache) (w : Request) : List (Rule N) :=\n  acceptanceRules N cache.prefixes cache.words w.reversedLetters w.slot\n\ndef edgeDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (e : Edge) : Std.Sat.CNF Nat :=\n  if e.key ∈ cache.implications then []\n  else\n    (callDelta N pool (markEdge cache e) e.source ++\n      callDelta N pool (targetCache cache e) e.target) ++\n    [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]]\n\ndef edgeRules (N : Nat) (cache : Cache) (e : Edge) : List (Rule N) :=\n  if e.key ∈ cache.implications then []\n  else\n    (callRules N (markEdge cache e) e.source ++\n      callRules N (targetCache cache e) e.target) ++\n    [.implication e.source.sample e.target.sample]\n\n/-- The existing folded semantic admission.  Duplicate edges need no new\nadmission because their entire delta is empty.  This is not a claim that the\nPython guard has already been proved equivalent to this Boolean predicate. -/\ndef checkEdge (cache : Cache) (e : Edge) : Bool :=\n  if e.key ∈ cache.implications then true\n  else decide (Ready e.source.sample.word) &&\n    decide (stepWord e.source.sample.word = e.target.sample.word)\n\ndef traceDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) : List Edge → Std.Sat.CNF Nat\n  | [] => []\n  | e :: es =>\n      edgeDelta N pool cache e ++ traceDelta N pool (edgeCacheAfter cache e) es\n\ndef checkTrace (cache : Cache) : List Edge → Bool\n  | [] => true\n  | e :: es => checkEdge cache e && checkTrace (edgeCacheAfter cache e) es\n\n/-- The second acceptance call observes the first call's word-cache insertion.\nIn particular, an identical target does not re-emit the source equivalence. -/\ntheorem acceptance_cache_reuse (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (w : Request) :\n    callDelta N pool (acceptanceCacheAfter cache w) w = [] := by\n  have hm : w.key ∈ (acceptanceCacheAfter cache w).words := by\n    by_cases h : w.key ∈ cache.words\n    · simp only [acceptanceCacheAfter, h, ite_true]\n    · change w.key ∈\n        (if w.key ∈ cache.words then cache else\n          { cache with\n            prefixes := prefixCacheAfter cache.prefixes w.reversedLetters\n            words := w.key :: cache.words }).words\n      rw [if_neg h]\n      exact List.mem_cons_self\n  change wordKey w.reversedLetters w.slot ∈\n    (acceptanceCacheAfter cache w).words at hm\n  simp only [callDelta, acceptanceDelta, hm, ite_true]\n\nprivate theorem call_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cache : Cache) (w : Request)\n    (h : RequestAgreement pool label w) :\n    (callDelta N pool cache w).relabel label =\n      (callRules N cache w).map Rule.clause :=\n  acceptance_delta_relabel pool label cache.prefixes cache.words\n    w.reversedLetters w.slot h\n\nprivate theorem edge_literal_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target) :\n    Std.Sat.CNF.relabel label\n      ([[ (acceptanceId pool e.source, false),\n          (acceptanceId pool e.target, true) ]] : Std.Sat.CNF Nat) =\n      [(.implication e.source.sample e.target.sample : Rule N)].map Rule.clause := by\n  have hsource : label (acceptanceId pool e.source) =\n      Atom.accept e.source.sample := hs.acceptance\n  have htarget : label (acceptanceId pool e.target) =\n      Atom.accept e.target.sample := ht.acceptance\n  simp only [Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_cons, List.map_nil, Rule.clause, hsource, htarget]\n\n/-- Exact ordered coverage of the full edge delta: both acceptance operations,\nwith the target using the updated cache, then the single implication clause. -/\ntheorem edge_delta_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cache : Cache) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target) :\n    (edgeDelta N pool cache e).relabel label =\n      (edgeRules N cache e).map Rule.clause := by\n  by_cases h : e.key ∈ cache.implications\n  · simp only [edgeDelta, edgeRules, h, ite_true,\n      Std.Sat.CNF.relabel, List.map_nil]\n  · simp only [edgeDelta, edgeRules, h, ite_false,\n      Std.Sat.CNF.relabel_append, List.map_append]\n    rw [call_relabel pool label (markEdge cache e) e.source hs,\n      call_relabel pool label (targetCache cache e) e.target ht,\n      edge_literal_relabel pool label e hs ht]\n\nprivate theorem sat_append (assignment : Nat → Bool)\n    (left right : Std.Sat.CNF Nat)\n    (hl : Std.Sat.CNF.Sat assignment left)\n    (hr : Std.Sat.CNF.Sat assignment right) :\n    Std.Sat.CNF.Sat assignment (left ++ right) := by\n  change Std.Sat.CNF.eval assignment left = true at hl\n  change Std.Sat.CNF.eval assignment right = true at hr\n  change Std.Sat.CNF.eval assignment (left ++ right) = true\n  rw [Std.Sat.CNF.eval_append, hl, hr]\n  rfl\n\nprivate theorem call_preserves {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (w : Request) (h : RequestAgreement pool label w)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ callDelta N pool cache w) :=\n  acceptance_delta_preserves_same_assignment M rc x pool label\n    cache.prefixes cache.words w.reversedLetters w.slot h old hold\n\nprivate theorem implication_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target)\n    (hedge : M.accepts e.source.sample.word → M.accepts e.target.sample.word) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]] := by\n  have hh : Holds M rc x (.implication e.source.sample e.target.sample : Rule N).clause :=\n    accept_implication M rc x e.source.sample e.target.sample hedge\n  have htyped : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x))\n      ([.implication e.source.sample e.target.sample].map (Rule.clause (N := N))) := by\n    apply cnfHolds_sat\n    intro c hc\n    obtain ⟨r, hr, rfl⟩ := List.mem_map.mp hc\n    have heq : r = .implication e.source.sample e.target.sample :=\n      List.mem_singleton.mp hr\n    rw [heq]\n    exact hh\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]] = true\n  rw [← Std.Sat.CNF.eval_relabel label (truthAssignment (Meaning M rc x))\n    [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]],\n    edge_literal_relabel pool label e hs ht]\n  exact htyped\n\n/-- A checked closure edge preserves the SAME old assignment.  The implication\nfact is derived from original Closed M, rather than supplied as a separate\nFactsSound field.  No safety premise or replacement Rc witness is needed. -/\ntheorem checked_edge_preserves_same_assignment {N : Nat} (M : DFA N)\n    (hc : Closed M)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (e : Edge)\n    (hcheck : checkEdge cache e = true)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ edgeDelta N pool cache e) := by\n  by_cases hcached : e.key ∈ cache.implications\n  · simpa only [edgeDelta, hcached, ite_true, List.append_nil] using hold\n  · have hparts : Ready e.source.sample.word ∧\n        stepWord e.source.sample.word = e.target.sample.word := by\n      have hb := hcheck\n      simp only [checkEdge, hcached, ite_false, Bool.and_eq_true] at hb\n      exact ⟨of_decide_eq_true hb.1, of_decide_eq_true hb.2⟩\n    have hedge : M.accepts e.source.sample.word → M.accepts e.target.sample.word := by\n      intro ha\n      rw [← hparts.2]\n      exact ready_step_accepted M hc hparts.1 ha\n    have hsource := call_preserves M rc x pool label\n      (markEdge cache e) e.source hs old hold\n    have htarget := call_preserves M rc x pool label\n      (targetCache cache e) e.target ht\n      (old ++ callDelta N pool (markEdge cache e) e.source) hsource\n    have hlast := implication_same_assignment M rc x pool label e hs ht hedge\n    have hfull := sat_append (truthAssignment (Meaning M rc x) ∘ label)\n      ((old ++ callDelta N pool (markEdge cache e) e.source) ++\n        callDelta N pool (targetCache cache e) e.target)\n      [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]]\n      htarget hlast\n    simpa only [edgeDelta, hcached, ite_false, List.append_assoc] using hfull\n\n/-- A finite ordered sequence keeps every old clause under one final pool,\nlabel, DFA, Rc and x interpretation.  Each later edge sees all earlier cache\nupdates.  This theorem neither chooses a new SAT assignment nor executes\nthe native learner or checks a saved candidate. -/\ntheorem checked_edge_trace_preserves_same_assignment {N : Nat} (M : DFA N)\n    (hc : Closed M)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (events : List Edge)\n    (hcheck : checkTrace cache events = true)\n    (hkeys : ∀ e ∈ events,\n      RequestAgreement pool label e.source ∧ RequestAgreement pool label e.target)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ traceDelta N pool cache events) := by\n  induction events generalizing cache old with\n  | nil =>\n      simpa only [traceDelta, List.append_nil] using hold\n  | cons e es ih =>\n      have hparts : checkEdge cache e = true ∧\n          checkTrace (edgeCacheAfter cache e) es = true := by\n        simpa only [checkTrace, Bool.and_eq_true] using hcheck\n      have he := hkeys e List.mem_cons_self\n      have htailkeys : ∀ f ∈ es,\n          RequestAgreement pool label f.source ∧\n          RequestAgreement pool label f.target := by\n        intro f hf\n        exact hkeys f (List.mem_cons_of_mem e hf)\n      have hhead := checked_edge_preserves_same_assignment M hc rc x pool label\n        cache e hparts.1 he.1 he.2 old hold\n      have htail := ih (cache := edgeCacheAfter cache e)\n        (old := old ++ edgeDelta N pool cache e) hparts.2 htailkeys hhead\n      simpa only [traceDelta, List.append_assoc] using htail\n\n#print axioms acceptance_cache_reuse\n#print axioms edge_delta_relabel\n#print axioms checked_edge_preserves_same_assignment\n#print axioms checked_edge_trace_preserves_same_assignment\n\nend Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation\n",
+  "original_source": {
+    "bytes": 14835,
+    "sha256": "9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3",
+    "git_blob": "6cf32ff68a0c1ab98bb44b930c4925d1d2b76153"
+  },
+  "repaired_source": {
+    "bytes": 14846,
+    "sha256": "e1aee1a846b632797a150ec52a7b2bfb8c79fbd5ad8e2c9cf1e89e14c3a2f362",
+    "git_blob": "17e854a55fd7ad39775aa824f93c9980d13399d6"
+  },
+  "edits": [
+    {
+      "id": "strict_linter_simp",
+      "before": "    · simpa only [acceptanceCacheAfter, h, ite_true] using h\n",
+      "after": "    · simp only [acceptanceCacheAfter, h, ite_true]\n",
+      "reason": "The actual strict compiler reports the unnecessary simpa tactic under warningAsError. The same cache-hit hypothesis remains in the restricted simp set.",
+      "occurrences": 1
+    },
+    {
+      "id": "explicit_singleton_cnf_relabel",
+      "before": "    ([[ (acceptanceId pool e.source, false),\n        (acceptanceId pool e.target, true) ]] : Std.Sat.CNF Nat).relabel label =\n",
+      "after": "    Std.Sat.CNF.relabel label\n      ([[ (acceptanceId pool e.source, false),\n          (acceptanceId pool e.target, true) ]] : Std.Sat.CNF Nat) =\n",
+      "reason": "The actual elaborator resolves the annotated list literal through List and rejects .relabel. Invoke the exact Std.Sat.CNF.relabel function explicitly with its documented label-first arguments.",
+      "occurrences": 1
+    }
+  ],
+  "statements": {
+    "schema": "p196-native-edge-acceptance-continuation-public-statements-v1",
+    "source": {
+      "bytes": 14846,
+      "sha256": "e1aee1a846b632797a150ec52a7b2bfb8c79fbd5ad8e2c9cf1e89e14c3a2f362",
+      "git_blob": "17e854a55fd7ad39775aa824f93c9980d13399d6"
+    },
+    "statements": {
+      "acceptance_cache_reuse": {
+        "text": "theorem acceptance_cache_reuse (N : Nat) (pool : PhysicalKey → Nat)\n    (cache : Cache) (w : Request) :\n    callDelta N pool (acceptanceCacheAfter cache w) w = []\n",
+        "bytes": 165,
+        "sha256": "afaba80df39b7fbcafaef1efcffa5eb280fcf5d3df78d4af2ad1eb73fd4c151d",
+        "git_blob": "6192e9257c2ba7776a4d9dfe4a476bdf9e798998"
+      },
+      "edge_delta_relabel": {
+        "text": "theorem edge_delta_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cache : Cache) (e : Edge)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target) :\n    (edgeDelta N pool cache e).relabel label =\n      (edgeRules N cache e).map Rule.clause\n",
+        "bytes": 311,
+        "sha256": "0e09be269d4747b97ebff8e23fed94652171429fb11a7773354ee7ed98254ac6",
+        "git_blob": "09d47fd5cce7d459f0f9620b3ce604267fbd81f6"
+      },
+      "checked_edge_preserves_same_assignment": {
+        "text": "theorem checked_edge_preserves_same_assignment {N : Nat} (M : DFA N)\n    (hc : Closed M)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (e : Edge)\n    (hcheck : checkEdge cache e = true)\n    (hs : RequestAgreement pool label e.source)\n    (ht : RequestAgreement pool label e.target)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ edgeDelta N pool cache e)\n",
+        "bytes": 622,
+        "sha256": "c6778cc2a9a5369931a85ead2f20150d8c05f7a02ebc994935e21d7045ade80f",
+        "git_blob": "df3f416a964fbb36f5ca731db6234efbe6d5f5ed"
+      },
+      "checked_edge_trace_preserves_same_assignment": {
+        "text": "theorem checked_edge_trace_preserves_same_assignment {N : Nat} (M : DFA N)\n    (hc : Closed M)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cache : Cache) (events : List Edge)\n    (hcheck : checkTrace cache events = true)\n    (hkeys : ∀ e ∈ events,\n      RequestAgreement pool label e.source ∧ RequestAgreement pool label e.target)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ traceDelta N pool cache events)\n",
+        "bytes": 670,
+        "sha256": "4ae698f43e969b78cffe9e5156381e9968f8892554c8fba399f9061abec18660",
+        "git_blob": "5ef21eaca19c6dcfd295b9e812221a74326abb6c"
+      }
+    },
+    "public_statement_bytes_unchanged": true
+  },
+  "relabel_api": "/-\nCopyright (c) 2024 Lean FRO, LLC. All rights reserved.\nReleased under Apache 2.0 license as described in the file LICENSE.\nAuthors: Kim Morrison\n-/\nprelude\nimport Std.Sat.CNF.Basic\n\nnamespace Std\nnamespace Sat\n\nnamespace CNF\n\nnamespace Clause\n\n/--\nChange the literal type in a `Clause` from `α` to `β` by using `r`.\n-/\ndef relabel (r : α → β) (c : Clause α) : Clause β := c.map (fun (i, n) => (r i, n))\n\n@[simp] theorem eval_relabel {r : α → β} {a : β → Bool} {c : Clause α} :\n    (relabel r c).eval a = c.eval (a ∘ r) := by\n  induction c <;> simp_all [relabel]\n\n@[simp] theorem relabel_id' : relabel (id : α → α) = id := by funext; simp [relabel]\n\ntheorem relabel_congr {c : Clause α} {r1 r2 : α → β} (hw : ∀ v, Mem v c → r1 v = r2 v) :\n    relabel r1 c = relabel r2 c := by\n  simp only [relabel]\n  rw [List.map_congr_left]\n  intro ⟨v, p⟩ h\n  congr\n  apply hw _ (mem_of h)\n\n-- We need the unapplied equality later.\n@[simp] theorem relabel_relabel' : relabel r1 ∘ relabel r2 = relabel (r1 ∘ r2) := by\n  funext i\n  simp only [Function.comp_apply, relabel, List.map_map]\n  rfl\n\nend Clause\n\n/-! ### Relabelling\n\nIt is convenient to be able to construct a CNF using a more complicated literal type,\nbut eventually we need to embed in `Nat`.\n-/\n\n/--\nChange the literal type in a `CNF` formula from `α` to `β` by using `r`.\n-/\ndef relabel (r : α → β) (f : CNF α) : CNF β := f.map (Clause.relabel r)\n\n@[simp] theorem relabel_nil {r : α → β} : relabel r [] = [] := by simp [relabel]\n@[simp] theorem relabel_cons {r : α → β} : relabel r (c :: f) = (c.relabel r) :: relabel r f := by\n  simp [relabel]\n\n@[simp] theorem eval_relabel (r : α → β) (a : β → Bool) (f : CNF α) :\n    (relabel r f).eval a = f.eval (a ∘ r) := by\n  induction f <;> simp_all\n\n@[simp] theorem relabel_append : relabel r (f1 ++ f2) = relabel r f1 ++ relabel r f2 :=\n  List.map_append\n\n@[simp] theorem relabel_relabel : relabel r1 (relabel r2 f) = relabel (r1 ∘ r2) f := by\n  simp only [relabel, List.map_map, Clause.relabel_relabel']\n\n@[simp] theorem relabel_id : relabel id x = x := by simp [relabel]\n\ntheorem relabel_congr {f : CNF α} {r1 r2 : α → β} (hw : ∀ v, Mem v f → r1 v = r2 v) :\n    relabel r1 f = relabel r2 f := by\n  dsimp only [relabel]\n  rw [List.map_congr_left]\n  intro c h\n  apply Clause.relabel_congr\n  intro v m\n  exact hw _ (mem_of h m)\n\ntheorem sat_relabel {f : CNF α} (h : Sat (r1 ∘ r2) f) : Sat r1 (relabel r2 f) := by\n  simp_all [sat_def]\n\ntheorem unsat_relabel {f : CNF α} (r : α → β) (h : Unsat f) :\n    Unsat (relabel r f) := by\n  simp_all [unsat_def]\n\ntheorem nonempty_or_impossible (f : CNF α) : Nonempty α ∨ ∃ n, f = List.replicate n [] := by\n  induction f with\n  | nil => exact Or.inr ⟨0, rfl⟩\n  | cons c x ih => match c with\n    | [] => cases ih with\n      | inl h => left; exact h\n      | inr h =>\n        obtain ⟨n, rfl⟩ := h\n        right\n        exact ⟨n + 1, rfl⟩\n    | ⟨a, b⟩ :: c => exact Or.inl ⟨a⟩\n\ntheorem unsat_relabel_iff {f : CNF α} {r : α → β}\n    (hw : ∀ {v1 v2}, Mem v1 f → Mem v2 f → r v1 = r v2 → v1 = v2) :\n    Unsat (relabel r f) ↔ Unsat f := by\n  rcases nonempty_or_impossible f with (⟨⟨a₀⟩⟩ | ⟨n, rfl⟩)\n  · refine ⟨fun h => ?_, unsat_relabel r⟩\n    have em := Classical.propDecidable\n    let g : β → α := fun b =>\n      if h : ∃ a, Mem a f ∧ r a = b then h.choose else a₀\n    have h' := unsat_relabel g h\n    suffices w : relabel g (relabel r f) = f by\n      rwa [w] at h'\n    have : ∀ a, Mem a f → g (r a) = a := by\n      intro v h\n      dsimp [g]\n      rw [dif_pos ⟨v, h, rfl⟩]\n      apply hw _ h\n      · exact (Exists.choose_spec (⟨v, h, rfl⟩ : ∃ a', Mem a' f ∧ r a' = r v)).2\n      · exact (Exists.choose_spec (⟨v, h, rfl⟩ : ∃ a', Mem a' f ∧ r a' = r v)).1\n    rw [relabel_relabel, relabel_congr, relabel_id]\n    exact this\n  · cases n <;> simp [unsat_def, List.replicate_succ]\n\nend CNF\n\nend Sat\nend Std\n",
+  "compiler_log": "/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean:134:6: error: try 'simp' instead of 'simpa'\nnote: this linter can be disabled with `set_option linter.unnecessarySimpa false`\n/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean:158:4: error: invalid field 'relabel', the environment does not contain 'List.relabel'\n  [[(acceptanceId pool e.source, false), (acceptanceId pool e.target, true)]]\nhas type\n  List (Std.Sat.CNF.Clause Nat)\n/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean:160:83: error: unsolved goals\nN : Nat\npool : PhysicalKey → Nat\nlabel : Nat → Atom N\ne : Edge\nhs : RequestAgreement pool label e.source\nht : RequestAgreement pool label e.target\nhsource : label (acceptanceId pool e.source) = Atom.accept e.source.sample\nhtarget : label (acceptanceId pool e.target) = Atom.accept e.target.sample\n⊢ sorry = [[(Atom.accept e.source.sample, false), (Atom.accept e.target.sample, true)]]\n/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean:170:8: error: declaration uses 'sorry'\n/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean:208:16: error: declaration uses 'sorry'\n'Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.acceptance_cache_reuse' depends on axioms: [propext,\n Quot.sound]\n'Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.edge_delta_relabel' depends on axioms: [propext,\n sorryAx,\n Quot.sound]\n'Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_preserves_same_assignment' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n'Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_trace_preserves_same_assignment' depends on axioms: [propext,\n sorryAx,\n Classical.choice,\n Quot.sound]\n",
+  "failure": {
+    "schema": "p196-root-edge-original-first-compile-failure-review-v1",
+    "status": "FAILED_STRICT_COMPILATION_NO_ACCEPTED_OBJECT",
+    "source_commit": "9e0a988359667afc1a2029124ea0b5c9a5d3552a",
+    "operations_source": "847e37becf9dc77e86ccfe235178e5f9752da343",
+    "run_id": 51931481518,
+    "job_id": 160561302402,
+    "attempt": 1,
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation",
+    "source_sha256": "9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3",
+    "source_bytes": 14835,
+    "compiler_returncode": 1,
+    "compiler_seconds": 0.5674742409999993,
+    "max_rss_kib": 513404,
+    "compiler_receipt_sha256": "a31e93c17970d1528afb93985079bdcbab2f9453a51baa3110a28c3e1de8b603",
+    "compiler_log_sha256": "cced331bb3dbbf2633163df89dc0a13f26e94206d69b512f23429de1c1bdfc27",
+    "compiler_invocations": 1,
+    "old_import_compiles": 0,
+    "old_proof_replays": 0,
+    "official_replays": 0,
+    "actual_object": null,
+    "compiled_only_report": null,
+    "full_kernel_acceptance": false,
+    "accepted_target_endpoints": 0,
+    "original_log_requests": 1,
+    "decoder_invocations": 1,
+    "original_intake_closed": true,
+    "original_log_sha256": "40ae97bc6db94a1201e9a40f4ca282ca599699e334ca929929acdae5fe1b74a2",
+    "original_log_bytes": 301480,
+    "artifact_metadata": [
+      {
+        "id": 17905870779,
+        "name": "p196-native-edge-acceptance-continuation-first-compile-51931481518-1",
+        "size_in_bytes": 14221556,
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17905870779",
+        "archive_download_url": "https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17905870779/zip",
+        "expired": false,
+        "created_at": "2026-12-26T09:59:26Z",
+        "expires_at": "2027-01-25T09:59:24Z",
+        "updated_at": "2026-12-26T09:59:26Z",
+        "digest": "sha256:f13ff1bb256d63dcf467f064ddc9575fb483b4e378435a3f4a21dca8a5399872",
+        "workflow_run": {
+          "id": 51931481518,
+          "repository_id": 1417407400,
+          "head_repository_id": 1417407400,
+          "head_branch": "research/41ada-native-edge-acceptance-continuation-first-compile",
+          "head_sha": "9e0a988359667afc1a2029124ea0b5c9a5d3552a"
+        }
+      }
+    ],
+    "original_artifact_reads": 0,
+    "protected_inputs": 76,
+    "all_protected_inputs_unchanged": true,
+    "checks": 15,
+    "all_checks_pass": true,
+    "diagnoses": [
+      {
+        "source_line": 134,
+        "kind": "STRICT_LINTER_ERROR",
+        "message": "unnecessarySimpa; replace the redundant simpa proof step with simp."
+      },
+      {
+        "source_line": 158,
+        "kind": "ELABORATION_ERROR",
+        "message": "List-valued CNF literal does not resolve .relabel; use the qualified CNF relabel API with an explicit correctly typed formula."
+      },
+      {
+        "kind": "INDUCED_REJECTED_SORRY",
+        "message": "Unresolved elaboration propagates sorryAx into three printed endpoint diagnostics. No object or endpoint is accepted."
+      }
+    ],
+    "repair_owner": "defect_research",
+    "operations_repair_owner": "lean_environment",
+    "next_gate": "Independent review of corrected source, updated failed-target operations, then one new-source strict compile. Never rerun this failed source.",
+    "P196": "UNRESOLVED"
+  },
+  "compile_receipt_text": "{\n  \"schema\": \"p196-owned-new-module-local-compile-v2\",\n  \"module\": \"P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation\",\n  \"source_sha256\": \"9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3\",\n  \"command\": [\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean\",\n    \"-j1\",\n    \"-s262144\",\n    \"-DwarningAsError=true\",\n    \"-o\",\n    \"/tmp/p196_native_edge_acceptance_continuation_first_compile_staging/EdgeAcceptanceContinuation/attempt_0001/module.olean\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean\"\n  ],\n  \"official_replay\": false,\n  \"old_import_build\": false,\n  \"virtual_memory_limit_bytes\": 8589934592,\n  \"timeout_seconds\": 60,\n  \"stage_path\": \"/tmp/p196_native_edge_acceptance_continuation_first_compile_staging/EdgeAcceptanceContinuation/attempt_0001\",\n  \"workspace_attempt\": \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/compile_history/EdgeAcceptanceContinuation/attempt_0001\",\n  \"harness_sha256\": \"aaf5f695c010c1cf4a64b7daf8527c0ab0ed754f262bef94a748c3568129f28b\",\n  \"started_utc_unix\": 1798279162.6200404,\n  \"status\": \"COMPILER_ERROR\",\n  \"compiler_sha256\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n  \"protected_inputs_before\": {\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.lean\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.olean\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean\": \"2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean\": \"b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.lean\": \"5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.olean\": \"1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.lean\": \"d613cffdb5a49607bbd14eca7ab234b689c788d34cb63f2b2f935d9d140d75b8\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.olean\": \"c8d5f160cf60546253739a018157b388179f24cc3116a2d238b13a9290afdced\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.lean\": \"75af0da972bc18cf5ae594472dc65fc9a06ff688086cfd23ea06c4af2eb82eee\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.olean\": \"8df22238e5482a52b008e62ea0aab102a8ac52feae345175138762e847daa140\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean\": \"0592336716c96138efa9018730037dac1071241e9e11ca96564a4672acfd68b1\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.olean\": \"92ae7a8ffa7a8e5ccc41777a6696b4537a5b3ef60c4361d3873fd6464c027ad1\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean\": \"9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean\": \"677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.lean\": \"2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.olean\": \"a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean\": \"8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean\": \"e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.lean\": \"d5879b22288182fe96885e6bce5e8fde5f6c7a117d289beb1d94a859cfe48329\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.olean\": \"d4d99a1ff8324bfb93fd0ca5e4c74445292292039258f9e80ee5ec00dd0c2d59\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.lean\": \"93471efae1052ca36a411cd269952aa0258182905be45894c404902b99d1851e\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.olean\": \"267c518c9c751671e5b20f58cdc9d3de2f7186274418b9663e4c6b1a30903437\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean\": \"4cfd2a3a493a315292f58d7fce29e0d5441aa0079da01e3a4344e4c940bf4d27\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.olean\": \"8c05ce379ff083297e36e724a73c7ae9b9c8c9612462668fd6e204d98ac417a2\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean\": \"ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.olean\": \"ef160c59ab7ffd4ec27b5e78186189d5fef9cf4c411116d084bd78cdc316d3c9\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean\": \"b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean\": \"ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.lean\": \"1de6ad7e6e44d27f60cdd851d76d177d1db996c9c71e268ff16fb3383cc0161c\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.olean\": \"e9515962ba12c3a2e091e1fbff3a7406aaa6973af446f019731f4763f078a21a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean\": \"3fe22c47c9cb25573c479615bf7c79b034b5a4cbe0c49be218788f3b3ccac61a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.olean\": \"f0b7ac514e0adc6a9329637745f1261b7cd3bb3fcdb8be3ef95a3814ebcdef9a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean\": \"2f73fe6bca08ea9bbdc7bf2e9d470dc91a86c8ae2a127f5ce2146fe2eb6f7799\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.olean\": \"4c5f22ba475b75feb832a2d2534b0666bbca0701a7b37911ee5a5c8329811763\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean\": \"10eb71f5daf9a382a4121096a40cec1d081f72af55a0c645f54c3214037ba329\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.olean\": \"37bb37df3a6f2743289c10245175018fac94f23d1ca7b4d33b2bdd24f2cfa9cd\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean\": \"910d043620babf29b8aae7c8865f1d03eca695e3116ff294627e9344d8aa9df0\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.olean\": \"635243f0d6e7b862ee4625d08fa4cb78200234558cf6aa3f57220382e3005693\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.lean\": \"74d8033ac6ac7f737a8adb684d58ecf2d3a31ca376bb30a84b93b0365298572b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.olean\": \"41f321475486f5253d1c897c642d626d332ad7473080685a3c61b56dbc93f682\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean\": \"40abf338c6899a15215a82cf096ff67b7ee7c3c0473b35cc9c0dd540283d5d76\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.olean\": \"170bf9c0fdead31e4d72c17eb622e4eca7b5c4bb87acc25402ee6b772ab250ca\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean\": \"1158f425dca2930bd707369927fb677c65ccd5f7324a87184d49f98359d249d2\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.olean\": \"eee8909648885a2d8056f9675794ee553282496b69d4e128b84a6f3bba55269a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.lean\": \"9cb0166e368d8c06f780da53a99fbd1d03bfaa3bf5fa567928cceebbd7d9b27d\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.olean\": \"85b035bc75e8ad5300ea15ba021214566941eb198568349dfb28a0ecfede9b02\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.lean\": \"2389503d0f3177b392413f2e8eefe63955fc485bbe0e82f4171e1400e53b4c42\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.olean\": \"e41e886645a149fe25fc1ba5dab8a4204453b71a3c02f967cb9e7a655f8caf6b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean\": \"42b866ddf29607b9c40211ba9e1fce038423c362ff8e3ca9f8f30d2541137825\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.olean\": \"3645e318c5ad4d8ce9861aea882ec30bff82ac527ac5fdaec300c80ea09a378d\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.lean\": \"9394f22fd36775ecf10e2797a2454433187b3e1a0a4fb16a50cb357feccdbb3a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.olean\": \"6cd9dbf975a7d0699ff358ef2df46a033dcdb913b4f932b697eac2e38fb002a8\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.lean\": \"54cc6e5997e78842a6ec745000e390792dccd3650b9b3cfc0667b1523441906f\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.olean\": \"b48b80e6e1863197025525ad076d2fa41eeb101107c9dc678fee5a0e349ec128\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean\": \"6f2c50394eaa7098be5588324e24a72e9df6701421b4ec501f2e3719bf90a175\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.olean\": \"b50f504d0a8f36066f955b3fb654dd0136873cf85e434ef1e4575168737646ec\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean\": \"9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean\": \"79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean\": \"6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean\": \"8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean\": \"a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.olean\": \"674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_imports.json\": \"33f02a6d404bf6db4b92cbdae8fb25ae371127fde4a7b9b2f93d6de4a6cb18bb\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/accepted_source_inventory.json\": \"273e85be2d3abc15e3fc2cdf2fe7663a7ddd7910d2c9060d0edf15701963abd0\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/native_cnf_verification.json\": \"aad841492d05af6cf808da083747b47817dc320197325bb3b17a531d620a3e11\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/native_cnf_canonical_summary.json\": \"3c6bcd2445f741d5343a3c517aac7101d6068e6300122c8b047e684665101835\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/source_api_review.json\": \"c249555824fc1e1ed60c27c3b0bf9790b4fe06c49e7a28e160b757aa5f96ad9d\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/root_source_api_adoption.json\": \"5e8ae63585e21c842021112ab60265db86646772d49eda6f75bd374b8229f4ba\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_compile_receipt.json\": \"9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_compiled_only_report.json\": \"acdd8185a4db7da805c1913a7aa6e889449a3cfc96ded38464bea66fb3f552f9\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_peer.json\": \"1269657a3e8a2d1c208559bad30b0d524c1e3557d7a04d20bf1d235579833e7a\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_root.json\": \"8a16dc2c169c1aa4ae646b18795122dac853a38c32c1b8f8d9e4129ddc61980f\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_full_gate.json\": \"caf674f5e6351afc377172240901d3c1711b4b1dcaf49a07d77157570ce00d95\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean\": \"9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3\"\n  },\n  \"LEAN_SYSROOT\": \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/lean-4.19.0-linux\",\n  \"LEAN_PATH\": \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean\",\n  \"returncode\": 1,\n  \"wall_seconds\": 0.5674742409999993,\n  \"max_rss_kib\": 513404,\n  \"compiler_log_sha256\": \"cced331bb3dbbf2633163df89dc0a13f26e94206d69b512f23429de1c1bdfc27\",\n  \"protected_inputs_after\": {\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.lean\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.olean\": \"a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean\": \"2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean\": \"b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.lean\": \"5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.olean\": \"1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.lean\": \"d613cffdb5a49607bbd14eca7ab234b689c788d34cb63f2b2f935d9d140d75b8\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.olean\": \"c8d5f160cf60546253739a018157b388179f24cc3116a2d238b13a9290afdced\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.lean\": \"75af0da972bc18cf5ae594472dc65fc9a06ff688086cfd23ea06c4af2eb82eee\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.olean\": \"8df22238e5482a52b008e62ea0aab102a8ac52feae345175138762e847daa140\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean\": \"0592336716c96138efa9018730037dac1071241e9e11ca96564a4672acfd68b1\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.olean\": \"92ae7a8ffa7a8e5ccc41777a6696b4537a5b3ef60c4361d3873fd6464c027ad1\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean\": \"9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean\": \"677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.lean\": \"2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.olean\": \"a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean\": \"8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean\": \"e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.lean\": \"d5879b22288182fe96885e6bce5e8fde5f6c7a117d289beb1d94a859cfe48329\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.olean\": \"d4d99a1ff8324bfb93fd0ca5e4c74445292292039258f9e80ee5ec00dd0c2d59\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.lean\": \"93471efae1052ca36a411cd269952aa0258182905be45894c404902b99d1851e\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.olean\": \"267c518c9c751671e5b20f58cdc9d3de2f7186274418b9663e4c6b1a30903437\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean\": \"4cfd2a3a493a315292f58d7fce29e0d5441aa0079da01e3a4344e4c940bf4d27\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.olean\": \"8c05ce379ff083297e36e724a73c7ae9b9c8c9612462668fd6e204d98ac417a2\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean\": \"ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.olean\": \"ef160c59ab7ffd4ec27b5e78186189d5fef9cf4c411116d084bd78cdc316d3c9\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean\": \"b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean\": \"ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.lean\": \"1de6ad7e6e44d27f60cdd851d76d177d1db996c9c71e268ff16fb3383cc0161c\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.olean\": \"e9515962ba12c3a2e091e1fbff3a7406aaa6973af446f019731f4763f078a21a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean\": \"3fe22c47c9cb25573c479615bf7c79b034b5a4cbe0c49be218788f3b3ccac61a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.olean\": \"f0b7ac514e0adc6a9329637745f1261b7cd3bb3fcdb8be3ef95a3814ebcdef9a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean\": \"2f73fe6bca08ea9bbdc7bf2e9d470dc91a86c8ae2a127f5ce2146fe2eb6f7799\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.olean\": \"4c5f22ba475b75feb832a2d2534b0666bbca0701a7b37911ee5a5c8329811763\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean\": \"10eb71f5daf9a382a4121096a40cec1d081f72af55a0c645f54c3214037ba329\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.olean\": \"37bb37df3a6f2743289c10245175018fac94f23d1ca7b4d33b2bdd24f2cfa9cd\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean\": \"910d043620babf29b8aae7c8865f1d03eca695e3116ff294627e9344d8aa9df0\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.olean\": \"635243f0d6e7b862ee4625d08fa4cb78200234558cf6aa3f57220382e3005693\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.lean\": \"74d8033ac6ac7f737a8adb684d58ecf2d3a31ca376bb30a84b93b0365298572b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.olean\": \"41f321475486f5253d1c897c642d626d332ad7473080685a3c61b56dbc93f682\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean\": \"40abf338c6899a15215a82cf096ff67b7ee7c3c0473b35cc9c0dd540283d5d76\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.olean\": \"170bf9c0fdead31e4d72c17eb622e4eca7b5c4bb87acc25402ee6b772ab250ca\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean\": \"1158f425dca2930bd707369927fb677c65ccd5f7324a87184d49f98359d249d2\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.olean\": \"eee8909648885a2d8056f9675794ee553282496b69d4e128b84a6f3bba55269a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.lean\": \"9cb0166e368d8c06f780da53a99fbd1d03bfaa3bf5fa567928cceebbd7d9b27d\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.olean\": \"85b035bc75e8ad5300ea15ba021214566941eb198568349dfb28a0ecfede9b02\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.lean\": \"2389503d0f3177b392413f2e8eefe63955fc485bbe0e82f4171e1400e53b4c42\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.olean\": \"e41e886645a149fe25fc1ba5dab8a4204453b71a3c02f967cb9e7a655f8caf6b\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean\": \"42b866ddf29607b9c40211ba9e1fce038423c362ff8e3ca9f8f30d2541137825\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.olean\": \"3645e318c5ad4d8ce9861aea882ec30bff82ac527ac5fdaec300c80ea09a378d\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.lean\": \"9394f22fd36775ecf10e2797a2454433187b3e1a0a4fb16a50cb357feccdbb3a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.olean\": \"6cd9dbf975a7d0699ff358ef2df46a033dcdb913b4f932b697eac2e38fb002a8\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.lean\": \"54cc6e5997e78842a6ec745000e390792dccd3650b9b3cfc0667b1523441906f\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.olean\": \"b48b80e6e1863197025525ad076d2fa41eeb101107c9dc678fee5a0e349ec128\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean\": \"6f2c50394eaa7098be5588324e24a72e9df6701421b4ec501f2e3719bf90a175\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.olean\": \"b50f504d0a8f36066f955b3fb654dd0136873cf85e434ef1e4575168737646ec\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean\": \"9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean\": \"79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean\": \"6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean\": \"8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean\": \"a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.olean\": \"674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean\": \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker\": \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_imports.json\": \"33f02a6d404bf6db4b92cbdae8fb25ae371127fde4a7b9b2f93d6de4a6cb18bb\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/accepted_source_inventory.json\": \"273e85be2d3abc15e3fc2cdf2fe7663a7ddd7910d2c9060d0edf15701963abd0\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/native_cnf_verification.json\": \"aad841492d05af6cf808da083747b47817dc320197325bb3b17a531d620a3e11\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/native_cnf_canonical_summary.json\": \"3c6bcd2445f741d5343a3c517aac7101d6068e6300122c8b047e684665101835\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/source_api_review.json\": \"c249555824fc1e1ed60c27c3b0bf9790b4fe06c49e7a28e160b757aa5f96ad9d\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/root_source_api_adoption.json\": \"5e8ae63585e21c842021112ab60265db86646772d49eda6f75bd374b8229f4ba\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_compile_receipt.json\": \"9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_compiled_only_report.json\": \"acdd8185a4db7da805c1913a7aa6e889449a3cfc96ded38464bea66fb3f552f9\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_peer.json\": \"1269657a3e8a2d1c208559bad30b0d524c1e3557d7a04d20bf1d235579833e7a\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_strict_root.json\": \"8a16dc2c169c1aa4ae646b18795122dac853a38c32c1b8f8d9e4129ddc61980f\",\n    \"/workspace/scratch/41adaf5a294f/native_edge_acceptance_continuation/first_compile/accepted_dependencies/prefix_full_gate.json\": \"caf674f5e6351afc377172240901d3c1711b4b1dcaf49a07d77157570ce00d95\",\n    \"/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean\": \"9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3\"\n  },\n  \"protected_inputs_unchanged\": true\n}\n",
+  "inventory": {
+    "schema": "p196-native-edge-elaboration-repair1-import-inventory-v1",
+    "status": "FROZEN_ACCEPTED_IMPORT_BYTES_NEW_TARGET_UNCOMPILED",
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation",
+    "source_sha256": "e1aee1a846b632797a150ec52a7b2bfb8c79fbd5ad8e2c9cf1e89e14c3a2f362",
+    "source_bytes": 14846,
+    "accepted_dependency_modules": 31,
+    "pending_full_dependency_modules": 0,
+    "required_dependency_modules": 31,
+    "prospective_total_module_closure": 32,
+    "direct_p196_imports": [
+      "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation"
+    ],
+    "source_inventory_sha256": "273e85be2d3abc15e3fc2cdf2fe7663a7ddd7910d2c9060d0edf15701963abd0",
+    "source_path_aliases": [
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics",
+        "source_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "source_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "object_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "object_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "source_sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "object_sha256": "79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules",
+        "source_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "source_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "object_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "object_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "source_sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+        "object_sha256": "8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a"
+      }
+    ],
+    "modules": [
+      {
+        "direct_p196_imports": [],
+        "module": "P196.Foundations.LychrelDigitSums",
+        "object": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.olean",
+        "object_bytes": 13922984,
+        "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+        "source": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.lean",
+        "source_bytes": 218799,
+        "source_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+        "object_bytes": 360240,
+        "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+        "source_bytes": 3209,
+        "source_git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.olean",
+        "object_bytes": 2103728,
+        "object_sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.lean",
+        "source_bytes": 47385,
+        "source_git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "source_sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.olean",
+        "object_bytes": 540544,
+        "object_sha256": "c8d5f160cf60546253739a018157b388179f24cc3116a2d238b13a9290afdced",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.lean",
+        "source_bytes": 50002,
+        "source_git_blob": "f47861afdeb799f37ce11157d702b2640a9b2f52",
+        "source_sha256": "d613cffdb5a49607bbd14eca7ab234b689c788d34cb63f2b2f935d9d140d75b8"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTables",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.olean",
+        "object_bytes": 4188240,
+        "object_sha256": "8df22238e5482a52b008e62ea0aab102a8ac52feae345175138762e847daa140",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.lean",
+        "source_bytes": 30132,
+        "source_git_blob": "1a3a7a8af29d4741470267f033d16af397d99d0d",
+        "source_sha256": "75af0da972bc18cf5ae594472dc65fc9a06ff688086cfd23ea06c4af2eb82eee"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.olean",
+        "object_bytes": 257112,
+        "object_sha256": "92ae7a8ffa7a8e5ccc41777a6696b4537a5b3ef60c4361d3873fd6464c027ad1",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean",
+        "source_bytes": 4586,
+        "source_git_blob": "1192689d84962e7de4a549481c73f4ac1a542860",
+        "source_sha256": "0592336716c96138efa9018730037dac1071241e9e11ca96564a4672acfd68b1"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+        "object_bytes": 505216,
+        "object_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+        "source_bytes": 7538,
+        "source_git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.olean",
+        "object_bytes": 415656,
+        "object_sha256": "a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.lean",
+        "source_bytes": 6323,
+        "source_git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "source_sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+        "object_bytes": 749376,
+        "object_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+        "source_bytes": 7671,
+        "source_git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.olean",
+        "object_bytes": 93608,
+        "object_sha256": "d4d99a1ff8324bfb93fd0ca5e4c74445292292039258f9e80ee5ec00dd0c2d59",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.lean",
+        "source_bytes": 3749,
+        "source_git_blob": "1d600f1c8a98df3133ba3043c742893eb12fffbc",
+        "source_sha256": "d5879b22288182fe96885e6bce5e8fde5f6c7a117d289beb1d94a859cfe48329"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerReachable",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.olean",
+        "object_bytes": 264288,
+        "object_sha256": "267c518c9c751671e5b20f58cdc9d3de2f7186274418b9663e4c6b1a30903437",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.lean",
+        "source_bytes": 8988,
+        "source_git_blob": "f0c6668333add46e607114624ee1453bb525e343",
+        "source_sha256": "93471efae1052ca36a411cd269952aa0258182905be45894c404902b99d1851e"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+          "P196.Agent107FoldedTransducer.Agent107TransducerReachable"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerGraph",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.olean",
+        "object_bytes": 305728,
+        "object_sha256": "8c05ce379ff083297e36e724a73c7ae9b9c8c9612462668fd6e204d98ac417a2",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean",
+        "source_bytes": 9546,
+        "source_git_blob": "dde71444fa7f541154deead4c8e3f6d2db904a24",
+        "source_sha256": "4cfd2a3a493a315292f58d7fce29e0d5441aa0079da01e3a4344e4c940bf4d27"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerGraph"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.olean",
+        "object_bytes": 107208,
+        "object_sha256": "ef160c59ab7ffd4ec27b5e78186189d5fef9cf4c411116d084bd78cdc316d3c9",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean",
+        "source_bytes": 2727,
+        "source_git_blob": "a5c788f968bbc0d3b77ac908a7276a69bf0a0727",
+        "source_sha256": "ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean",
+        "object_bytes": 280296,
+        "object_sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean",
+        "source_bytes": 8142,
+        "source_git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "source_sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+          "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.olean",
+        "object_bytes": 35456,
+        "object_sha256": "e9515962ba12c3a2e091e1fbff3a7406aaa6973af446f019731f4763f078a21a",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.lean",
+        "source_bytes": 1977,
+        "source_git_blob": "aba6fe97f74cb407ae843800c45d2f216d4bce30",
+        "source_sha256": "1de6ad7e6e44d27f60cdd851d76d177d1db996c9c71e268ff16fb3383cc0161c"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.olean",
+        "object_bytes": 92632,
+        "object_sha256": "f0b7ac514e0adc6a9329637745f1261b7cd3bb3fcdb8be3ef95a3814ebcdef9a",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean",
+        "source_bytes": 2337,
+        "source_git_blob": "505fe406521281e4c2a4a173798e6143d05763f1",
+        "source_sha256": "3fe22c47c9cb25573c479615bf7c79b034b5a4cbe0c49be218788f3b3ccac61a"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn"
+        ],
+        "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.olean",
+        "object_bytes": 42216,
+        "object_sha256": "4c5f22ba475b75feb832a2d2534b0666bbca0701a7b37911ee5a5c8329811763",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean",
+        "source_bytes": 1953,
+        "source_git_blob": "03e676ddcd283b7eff7faced193e09de8801cd0a",
+        "source_sha256": "2f73fe6bca08ea9bbdc7bf2e9d470dc91a86c8ae2a127f5ce2146fe2eb6f7799"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.olean",
+        "object_bytes": 178976,
+        "object_sha256": "37bb37df3a6f2743289c10245175018fac94f23d1ca7b4d33b2bdd24f2cfa9cd",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean",
+        "source_bytes": 4020,
+        "source_git_blob": "442536b309d0672ac2e5e0ba5aa52417ce0c7e01",
+        "source_sha256": "10eb71f5daf9a382a4121096a40cec1d081f72af55a0c645f54c3214037ba329"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+          "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.olean",
+        "object_bytes": 373512,
+        "object_sha256": "635243f0d6e7b862ee4625d08fa4cb78200234558cf6aa3f57220382e3005693",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean",
+        "source_bytes": 8951,
+        "source_git_blob": "36cad908a8f5b6ee299f81a8c52c4f7a2d1b574d",
+        "source_sha256": "910d043620babf29b8aae7c8865f1d03eca695e3116ff294627e9344d8aa9df0"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.olean",
+        "object_bytes": 155368,
+        "object_sha256": "41f321475486f5253d1c897c642d626d332ad7473080685a3c61b56dbc93f682",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.lean",
+        "source_bytes": 5391,
+        "source_git_blob": "bc3decc6adae2b502d8595373599c4b05b155271",
+        "source_sha256": "74d8033ac6ac7f737a8adb684d58ecf2d3a31ca376bb30a84b93b0365298572b"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.olean",
+        "object_bytes": 273296,
+        "object_sha256": "170bf9c0fdead31e4d72c17eb622e4eca7b5c4bb87acc25402ee6b772ab250ca",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean",
+        "source_bytes": 3592,
+        "source_git_blob": "f387b6de7c96e1e063246bf405faac7829018c2b",
+        "source_sha256": "40abf338c6899a15215a82cf096ff67b7ee7c3c0473b35cc9c0dd540283d5d76"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.olean",
+        "object_bytes": 164504,
+        "object_sha256": "eee8909648885a2d8056f9675794ee553282496b69d4e128b84a6f3bba55269a",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean",
+        "source_bytes": 5497,
+        "source_git_blob": "20a7f938ca963764329075e48b6bf861a4539eda",
+        "source_sha256": "1158f425dca2930bd707369927fb677c65ccd5f7324a87184d49f98359d249d2"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.olean",
+        "object_bytes": 177256,
+        "object_sha256": "85b035bc75e8ad5300ea15ba021214566941eb198568349dfb28a0ecfede9b02",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.lean",
+        "source_bytes": 4363,
+        "source_git_blob": "a30dc9e1fb58f9a92b7213fb7b0a8aeea59d24ad",
+        "source_sha256": "9cb0166e368d8c06f780da53a99fbd1d03bfaa3bf5fa567928cceebbd7d9b27d"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.olean",
+        "object_bytes": 278728,
+        "object_sha256": "e41e886645a149fe25fc1ba5dab8a4204453b71a3c02f967cb9e7a655f8caf6b",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.lean",
+        "source_bytes": 3456,
+        "source_git_blob": "7304d28702245e3688f343404a581e30063e3786",
+        "source_sha256": "2389503d0f3177b392413f2e8eefe63955fc485bbe0e82f4171e1400e53b4c42"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "module": "P196.Drafts.Misc.Agent104DFABadMonitor",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.olean",
+        "object_bytes": 266304,
+        "object_sha256": "3645e318c5ad4d8ce9861aea882ec30bff82ac527ac5fdaec300c80ea09a378d",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean",
+        "source_bytes": 7564,
+        "source_git_blob": "6db3cfa61f342b5f31863f1f968ac10511f77e0e",
+        "source_sha256": "42b866ddf29607b9c40211ba9e1fce038423c362ff8e3ca9f8f30d2541137825"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Misc.Agent104DFABadMonitor"
+        ],
+        "module": "P196.FoldedDFAMonitor.Correspondence",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.olean",
+        "object_bytes": 525960,
+        "object_sha256": "6cd9dbf975a7d0699ff358ef2df46a033dcdb913b4f932b697eac2e38fb002a8",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.lean",
+        "source_bytes": 8857,
+        "source_git_blob": "e3f3f400b18aba415a39aa0ce33404750d29a0f1",
+        "source_sha256": "9394f22fd36775ecf10e2797a2454433187b3e1a0a4fb16a50cb357feccdbb3a"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.Correspondence"
+        ],
+        "module": "P196.FoldedDFAMonitor.SafetyRows",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.olean",
+        "object_bytes": 251768,
+        "object_sha256": "b48b80e6e1863197025525ad076d2fa41eeb101107c9dc678fee5a0e349ec128",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.lean",
+        "source_bytes": 4507,
+        "source_git_blob": "f7c9dd3f7e7f3dd8298a6b67ac8c363a63d78d2d",
+        "source_sha256": "54cc6e5997e78842a6ec745000e390792dccd3650b9b3cfc0667b1523441906f"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+          "P196.FoldedDFAMonitor.SafetyRows"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.olean",
+        "object_bytes": 293648,
+        "object_sha256": "b50f504d0a8f36066f955b3fb654dd0136873cf85e434ef1e4575168737646ec",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean",
+        "source_bytes": 6507,
+        "source_git_blob": "d1a911a663a14b607e2f59467a7c56e44c133ad1",
+        "source_sha256": "6f2c50394eaa7098be5588324e24a72e9df6701421b4ec501f2e3719bf90a175"
+      },
+      {
+        "accepted_module_key": "4308f841d99bffb61877060f22f4bf95e3d36060f4451a769e4e523a8e82eccf",
+        "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness"
+        ],
+        "import_replay": false,
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "object_bytes": 798424,
+        "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+        "object_git_blob": "6d2f7a4c0c056889779328b8b18729cb4f4b97c1",
+        "object_sha256": "79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da",
+        "published_carrier_git_blob": "34b4870eba0b36f5a2e437c5a1ac323c6d914d23",
+        "published_carrier_sha256": "545c7c4bcc90c78d591303142b3b1886ea4da34e84d32eaee63f2b94ae07b5a6",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+        "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+        "source_bytes": 11068,
+        "source_git_blob": "1d4bad7763af388e0aa94ba021fba070d6f39e1c",
+        "source_recompile": false,
+        "source_sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "trace_bytes": 5424,
+        "trace_git_blob": "ad4f3b7c164ea752f31bd2bbdb09a85f2ffdf29f",
+        "trace_sha256": "3ccde64da78b1c5e8490bafa836392b47c23ea5491e2492809694a97d6624437",
+        "original_accepted_source_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "original_accepted_object_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean"
+      },
+      {
+        "accepted_module_key": "5a6e5154712c5e92a260a803ac12eccd06a14c05ad40a7e8d82ffe1183c40de1",
+        "accepted_report_git_blob": "db6eae0d7fc7df03b256a9ad262725240d89c7b3",
+        "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics"
+        ],
+        "import_replay": false,
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "object_bytes": 3154488,
+        "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+        "object_git_blob": "a99425fc82104835bba76781e6e163d46d5005df",
+        "object_sha256": "8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+        "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+        "source_bytes": 9233,
+        "source_git_blob": "9084694205a0edde1649dde85fe217e3d5437882",
+        "source_recompile": false,
+        "source_sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+        "trace_bytes": 1509,
+        "trace_git_blob": "492b370d52c40f45c42e3f9a203cebb53686ec36",
+        "trace_sha256": "62407d3cad9e1c4de8adbe5baccf877e1db84bfff78f62d03857b2af3081e64a",
+        "custody_receipt_git_blob": "3aa77b534e617198e3e0656c57bd4a9abfc2fdb8",
+        "custody_receipt_sha256": "8a14afb691f36de9500ca8a0806ba45ce845d65cd56aaa80ed01a2ee855a857b",
+        "published_container": {
+          "bytes": 1567596,
+          "git_blob": "c7ca14875a6dbd8e4516e46147c4e8180510f14f",
+          "path": "docs/audit/history/native_cnf_ce36d08_artifact.zip",
+          "sha256": "6e75a4f95ae76039c5ba65ba1be7a3047082c8631d2a498d2bb0b7797b1d4e30"
+        },
+        "object_recompiled": false,
+        "object_replayed_in_this_recovery": false,
+        "accepted_key_recomputed_from_original_bytes": true,
+        "original_pool_inventory_unchanged": true,
+        "original_pool_inventory_git_blob": "c1acdb3b5416fc6b79857a22263356ea4c241630",
+        "original_accepted_source_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "original_accepted_object_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules"
+        ],
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean",
+        "source_sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+        "source_bytes": 17533,
+        "source_git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.olean",
+        "object_sha256": "674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c",
+        "object_bytes": 920064,
+        "object_git_blob": "518a84b4d38c25e9a961f4ebefddf06ac134deb4",
+        "strict_compile_receipt_sha256": "9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7",
+        "strict_acceptance_sha256": "8a16dc2c169c1aa4ae646b18795122dac853a38c32c1b8f8d9e4129ddc61980f",
+        "acceptance_at_source_freeze": "STRICT_COMPILED_OFFICIAL_FULL_PENDING"
+      }
+    ],
+    "old_import_compiles": 0,
+    "old_import_replays": 0,
+    "accepted_dependencies_at_inert_source_freeze": 30,
+    "prefix_full_acceptance": {
+      "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+      "bytes": 6484,
+      "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+      "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+    },
+    "source_git_blob": "17e854a55fd7ad39775aa824f93c9980d13399d6",
+    "source_recompile_for_failed_target_only": true,
+    "inherited_module_rows_unchanged": true,
+    "inherited_row_status_fields_are_historical": true,
+    "current_prefix_full_acceptance": {
+      "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+      "bytes": 6484,
+      "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+      "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+    },
+    "current_accepted_dependency_modules": 31
+  },
+  "previous_inventory": {
+    "schema": "p196-native-edge-acceptance-continuation-first-compile-import-inventory-v1",
+    "status": "FROZEN_REQUIRED_IMPORT_BYTES_PREFIX_FULL_GATE_REQUIRED",
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation",
+    "source_sha256": "9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3",
+    "source_bytes": 14835,
+    "accepted_dependency_modules": 31,
+    "pending_full_dependency_modules": 0,
+    "required_dependency_modules": 31,
+    "prospective_total_module_closure": 32,
+    "direct_p196_imports": [
+      "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation"
+    ],
+    "source_inventory_sha256": "273e85be2d3abc15e3fc2cdf2fe7663a7ddd7910d2c9060d0edf15701963abd0",
+    "source_path_aliases": [
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics",
+        "source_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "source_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "object_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "object_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "source_sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "object_sha256": "79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules",
+        "source_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "source_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "object_from": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "object_to": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "source_sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+        "object_sha256": "8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a"
+      }
+    ],
+    "modules": [
+      {
+        "direct_p196_imports": [],
+        "module": "P196.Foundations.LychrelDigitSums",
+        "object": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.olean",
+        "object_bytes": 13922984,
+        "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+        "source": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.lean",
+        "source_bytes": 218799,
+        "source_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+        "object_bytes": 360240,
+        "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+        "source_bytes": 3209,
+        "source_git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.olean",
+        "object_bytes": 2103728,
+        "object_sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.lean",
+        "source_bytes": 47385,
+        "source_git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "source_sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.olean",
+        "object_bytes": 540544,
+        "object_sha256": "c8d5f160cf60546253739a018157b388179f24cc3116a2d238b13a9290afdced",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.lean",
+        "source_bytes": 50002,
+        "source_git_blob": "f47861afdeb799f37ce11157d702b2640a9b2f52",
+        "source_sha256": "d613cffdb5a49607bbd14eca7ab234b689c788d34cb63f2b2f935d9d140d75b8"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTables",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.olean",
+        "object_bytes": 4188240,
+        "object_sha256": "8df22238e5482a52b008e62ea0aab102a8ac52feae345175138762e847daa140",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.lean",
+        "source_bytes": 30132,
+        "source_git_blob": "1a3a7a8af29d4741470267f033d16af397d99d0d",
+        "source_sha256": "75af0da972bc18cf5ae594472dc65fc9a06ff688086cfd23ea06c4af2eb82eee"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.olean",
+        "object_bytes": 257112,
+        "object_sha256": "92ae7a8ffa7a8e5ccc41777a6696b4537a5b3ef60c4361d3873fd6464c027ad1",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean",
+        "source_bytes": 4586,
+        "source_git_blob": "1192689d84962e7de4a549481c73f4ac1a542860",
+        "source_sha256": "0592336716c96138efa9018730037dac1071241e9e11ca96564a4672acfd68b1"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+        "object_bytes": 505216,
+        "object_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+        "source_bytes": 7538,
+        "source_git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.olean",
+        "object_bytes": 415656,
+        "object_sha256": "a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.lean",
+        "source_bytes": 6323,
+        "source_git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "source_sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+        "object_bytes": 749376,
+        "object_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+        "source_bytes": 7671,
+        "source_git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.olean",
+        "object_bytes": 93608,
+        "object_sha256": "d4d99a1ff8324bfb93fd0ca5e4c74445292292039258f9e80ee5ec00dd0c2d59",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.lean",
+        "source_bytes": 3749,
+        "source_git_blob": "1d600f1c8a98df3133ba3043c742893eb12fffbc",
+        "source_sha256": "d5879b22288182fe96885e6bce5e8fde5f6c7a117d289beb1d94a859cfe48329"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerReachable",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.olean",
+        "object_bytes": 264288,
+        "object_sha256": "267c518c9c751671e5b20f58cdc9d3de2f7186274418b9663e4c6b1a30903437",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.lean",
+        "source_bytes": 8988,
+        "source_git_blob": "f0c6668333add46e607114624ee1453bb525e343",
+        "source_sha256": "93471efae1052ca36a411cd269952aa0258182905be45894c404902b99d1851e"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+          "P196.Agent107FoldedTransducer.Agent107TransducerReachable"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerGraph",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.olean",
+        "object_bytes": 305728,
+        "object_sha256": "8c05ce379ff083297e36e724a73c7ae9b9c8c9612462668fd6e204d98ac417a2",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean",
+        "source_bytes": 9546,
+        "source_git_blob": "dde71444fa7f541154deead4c8e3f6d2db904a24",
+        "source_sha256": "4cfd2a3a493a315292f58d7fce29e0d5441aa0079da01e3a4344e4c940bf4d27"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerGraph"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.olean",
+        "object_bytes": 107208,
+        "object_sha256": "ef160c59ab7ffd4ec27b5e78186189d5fef9cf4c411116d084bd78cdc316d3c9",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean",
+        "source_bytes": 2727,
+        "source_git_blob": "a5c788f968bbc0d3b77ac908a7276a69bf0a0727",
+        "source_sha256": "ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean",
+        "object_bytes": 280296,
+        "object_sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean",
+        "source_bytes": 8142,
+        "source_git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "source_sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+          "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.olean",
+        "object_bytes": 35456,
+        "object_sha256": "e9515962ba12c3a2e091e1fbff3a7406aaa6973af446f019731f4763f078a21a",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.lean",
+        "source_bytes": 1977,
+        "source_git_blob": "aba6fe97f74cb407ae843800c45d2f216d4bce30",
+        "source_sha256": "1de6ad7e6e44d27f60cdd851d76d177d1db996c9c71e268ff16fb3383cc0161c"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.olean",
+        "object_bytes": 92632,
+        "object_sha256": "f0b7ac514e0adc6a9329637745f1261b7cd3bb3fcdb8be3ef95a3814ebcdef9a",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean",
+        "source_bytes": 2337,
+        "source_git_blob": "505fe406521281e4c2a4a173798e6143d05763f1",
+        "source_sha256": "3fe22c47c9cb25573c479615bf7c79b034b5a4cbe0c49be218788f3b3ccac61a"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn"
+        ],
+        "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.olean",
+        "object_bytes": 42216,
+        "object_sha256": "4c5f22ba475b75feb832a2d2534b0666bbca0701a7b37911ee5a5c8329811763",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean",
+        "source_bytes": 1953,
+        "source_git_blob": "03e676ddcd283b7eff7faced193e09de8801cd0a",
+        "source_sha256": "2f73fe6bca08ea9bbdc7bf2e9d470dc91a86c8ae2a127f5ce2146fe2eb6f7799"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.olean",
+        "object_bytes": 178976,
+        "object_sha256": "37bb37df3a6f2743289c10245175018fac94f23d1ca7b4d33b2bdd24f2cfa9cd",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean",
+        "source_bytes": 4020,
+        "source_git_blob": "442536b309d0672ac2e5e0ba5aa52417ce0c7e01",
+        "source_sha256": "10eb71f5daf9a382a4121096a40cec1d081f72af55a0c645f54c3214037ba329"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+          "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.olean",
+        "object_bytes": 373512,
+        "object_sha256": "635243f0d6e7b862ee4625d08fa4cb78200234558cf6aa3f57220382e3005693",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean",
+        "source_bytes": 8951,
+        "source_git_blob": "36cad908a8f5b6ee299f81a8c52c4f7a2d1b574d",
+        "source_sha256": "910d043620babf29b8aae7c8865f1d03eca695e3116ff294627e9344d8aa9df0"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.olean",
+        "object_bytes": 155368,
+        "object_sha256": "41f321475486f5253d1c897c642d626d332ad7473080685a3c61b56dbc93f682",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.lean",
+        "source_bytes": 5391,
+        "source_git_blob": "bc3decc6adae2b502d8595373599c4b05b155271",
+        "source_sha256": "74d8033ac6ac7f737a8adb684d58ecf2d3a31ca376bb30a84b93b0365298572b"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.olean",
+        "object_bytes": 273296,
+        "object_sha256": "170bf9c0fdead31e4d72c17eb622e4eca7b5c4bb87acc25402ee6b772ab250ca",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean",
+        "source_bytes": 3592,
+        "source_git_blob": "f387b6de7c96e1e063246bf405faac7829018c2b",
+        "source_sha256": "40abf338c6899a15215a82cf096ff67b7ee7c3c0473b35cc9c0dd540283d5d76"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.olean",
+        "object_bytes": 164504,
+        "object_sha256": "eee8909648885a2d8056f9675794ee553282496b69d4e128b84a6f3bba55269a",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean",
+        "source_bytes": 5497,
+        "source_git_blob": "20a7f938ca963764329075e48b6bf861a4539eda",
+        "source_sha256": "1158f425dca2930bd707369927fb677c65ccd5f7324a87184d49f98359d249d2"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.olean",
+        "object_bytes": 177256,
+        "object_sha256": "85b035bc75e8ad5300ea15ba021214566941eb198568349dfb28a0ecfede9b02",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.lean",
+        "source_bytes": 4363,
+        "source_git_blob": "a30dc9e1fb58f9a92b7213fb7b0a8aeea59d24ad",
+        "source_sha256": "9cb0166e368d8c06f780da53a99fbd1d03bfaa3bf5fa567928cceebbd7d9b27d"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.olean",
+        "object_bytes": 278728,
+        "object_sha256": "e41e886645a149fe25fc1ba5dab8a4204453b71a3c02f967cb9e7a655f8caf6b",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.lean",
+        "source_bytes": 3456,
+        "source_git_blob": "7304d28702245e3688f343404a581e30063e3786",
+        "source_sha256": "2389503d0f3177b392413f2e8eefe63955fc485bbe0e82f4171e1400e53b4c42"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "module": "P196.Drafts.Misc.Agent104DFABadMonitor",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.olean",
+        "object_bytes": 266304,
+        "object_sha256": "3645e318c5ad4d8ce9861aea882ec30bff82ac527ac5fdaec300c80ea09a378d",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean",
+        "source_bytes": 7564,
+        "source_git_blob": "6db3cfa61f342b5f31863f1f968ac10511f77e0e",
+        "source_sha256": "42b866ddf29607b9c40211ba9e1fce038423c362ff8e3ca9f8f30d2541137825"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Misc.Agent104DFABadMonitor"
+        ],
+        "module": "P196.FoldedDFAMonitor.Correspondence",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.olean",
+        "object_bytes": 525960,
+        "object_sha256": "6cd9dbf975a7d0699ff358ef2df46a033dcdb913b4f932b697eac2e38fb002a8",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.lean",
+        "source_bytes": 8857,
+        "source_git_blob": "e3f3f400b18aba415a39aa0ce33404750d29a0f1",
+        "source_sha256": "9394f22fd36775ecf10e2797a2454433187b3e1a0a4fb16a50cb357feccdbb3a"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.Correspondence"
+        ],
+        "module": "P196.FoldedDFAMonitor.SafetyRows",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.olean",
+        "object_bytes": 251768,
+        "object_sha256": "b48b80e6e1863197025525ad076d2fa41eeb101107c9dc678fee5a0e349ec128",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.lean",
+        "source_bytes": 4507,
+        "source_git_blob": "f7c9dd3f7e7f3dd8298a6b67ac8c363a63d78d2d",
+        "source_sha256": "54cc6e5997e78842a6ec745000e390792dccd3650b9b3cfc0667b1523441906f"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+          "P196.FoldedDFAMonitor.SafetyRows"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.olean",
+        "object_bytes": 293648,
+        "object_sha256": "b50f504d0a8f36066f955b3fb654dd0136873cf85e434ef1e4575168737646ec",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean",
+        "source_bytes": 6507,
+        "source_git_blob": "d1a911a663a14b607e2f59467a7c56e44c133ad1",
+        "source_sha256": "6f2c50394eaa7098be5588324e24a72e9df6701421b4ec501f2e3719bf90a175"
+      },
+      {
+        "accepted_module_key": "4308f841d99bffb61877060f22f4bf95e3d36060f4451a769e4e523a8e82eccf",
+        "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness"
+        ],
+        "import_replay": false,
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "object_bytes": 798424,
+        "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+        "object_git_blob": "6d2f7a4c0c056889779328b8b18729cb4f4b97c1",
+        "object_sha256": "79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da",
+        "published_carrier_git_blob": "34b4870eba0b36f5a2e437c5a1ac323c6d914d23",
+        "published_carrier_sha256": "545c7c4bcc90c78d591303142b3b1886ea4da34e84d32eaee63f2b94ae07b5a6",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+        "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+        "source_bytes": 11068,
+        "source_git_blob": "1d4bad7763af388e0aa94ba021fba070d6f39e1c",
+        "source_recompile": false,
+        "source_sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "trace_bytes": 5424,
+        "trace_git_blob": "ad4f3b7c164ea752f31bd2bbdb09a85f2ffdf29f",
+        "trace_sha256": "3ccde64da78b1c5e8490bafa836392b47c23ea5491e2492809694a97d6624437",
+        "original_accepted_source_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "original_accepted_object_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean"
+      },
+      {
+        "accepted_module_key": "5a6e5154712c5e92a260a803ac12eccd06a14c05ad40a7e8d82ffe1183c40de1",
+        "accepted_report_git_blob": "db6eae0d7fc7df03b256a9ad262725240d89c7b3",
+        "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics"
+        ],
+        "import_replay": false,
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "object_bytes": 3154488,
+        "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+        "object_git_blob": "a99425fc82104835bba76781e6e163d46d5005df",
+        "object_sha256": "8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+        "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+        "source_bytes": 9233,
+        "source_git_blob": "9084694205a0edde1649dde85fe217e3d5437882",
+        "source_recompile": false,
+        "source_sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+        "trace_bytes": 1509,
+        "trace_git_blob": "492b370d52c40f45c42e3f9a203cebb53686ec36",
+        "trace_sha256": "62407d3cad9e1c4de8adbe5baccf877e1db84bfff78f62d03857b2af3081e64a",
+        "custody_receipt_git_blob": "3aa77b534e617198e3e0656c57bd4a9abfc2fdb8",
+        "custody_receipt_sha256": "8a14afb691f36de9500ca8a0806ba45ce845d65cd56aaa80ed01a2ee855a857b",
+        "published_container": {
+          "bytes": 1567596,
+          "git_blob": "c7ca14875a6dbd8e4516e46147c4e8180510f14f",
+          "path": "docs/audit/history/native_cnf_ce36d08_artifact.zip",
+          "sha256": "6e75a4f95ae76039c5ba65ba1be7a3047082c8631d2a498d2bb0b7797b1d4e30"
+        },
+        "object_recompiled": false,
+        "object_replayed_in_this_recovery": false,
+        "accepted_key_recomputed_from_original_bytes": true,
+        "original_pool_inventory_unchanged": true,
+        "original_pool_inventory_git_blob": "c1acdb3b5416fc6b79857a22263356ea4c241630",
+        "original_accepted_source_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "original_accepted_object_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules"
+        ],
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean",
+        "source_sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+        "source_bytes": 17533,
+        "source_git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.olean",
+        "object_sha256": "674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c",
+        "object_bytes": 920064,
+        "object_git_blob": "518a84b4d38c25e9a961f4ebefddf06ac134deb4",
+        "strict_compile_receipt_sha256": "9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7",
+        "strict_acceptance_sha256": "8a16dc2c169c1aa4ae646b18795122dac853a38c32c1b8f8d9e4129ddc61980f",
+        "acceptance_at_source_freeze": "STRICT_COMPILED_OFFICIAL_FULL_PENDING"
+      }
+    ],
+    "old_import_compiles": 0,
+    "old_import_replays": 0,
+    "accepted_dependencies_at_inert_source_freeze": 30,
+    "prefix_full_acceptance": {
+      "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+      "bytes": 6484,
+      "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+      "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+    }
+  },
+  "prefix_full": {
+    "schema": "p196-root-prefix-acceptance-continuation-original-full-acceptance-v1",
+    "status": "PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_ORIGINAL_FULL_ACCEPTANCE",
+    "all_checks_pass": true,
+    "checks": 1255,
+    "source_commit": "d543a4c441b727e55a738ef662cb13905da013bf",
+    "run_id": 51924947757,
+    "job_id": 160540692650,
+    "attempt": 1,
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation",
+    "source_sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+    "object_sha256": "674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c",
+    "object_bytes": 920064,
+    "compile_receipt_sha256": "9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7",
+    "official_receipt_sha256": "b965b4e59c5b5d6ddb07c73ed5f00881ebbad2adfce1410fef9d3ecde346f27c",
+    "invocation_receipt_sha256": "023f0a66cd2bb64f6906ebc392d91a50fad45f46bd432643c20fe2b8b9f96d0f",
+    "official_plan_sha256": "45ac56c04cf29f51ab826940100443296cd5da7602095278331beb64ae990f2c",
+    "accepted_dependencies": 30,
+    "total_closure": 31,
+    "original_protected_paths": 71,
+    "actual_compile_protections": 72,
+    "restoration_paths": 548,
+    "official_protection_keys": 608,
+    "consistent_import_aliases": 60,
+    "ordered_endpoints": [
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_relabel",
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_relabel",
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_same_assignment",
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_preserves_same_assignment"
+    ],
+    "axioms": [
+      [
+        "propext",
+        "Quot.sound"
+      ],
+      [
+        "propext",
+        "Quot.sound"
+      ],
+      [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    ],
+    "kernel_returncode": 0,
+    "kernel_seconds": 0.3167748009999798,
+    "audit_returncode": 0,
+    "audit_seconds": 0.21658137800000077,
+    "same_object_replays": 1,
+    "source_recompiles": 0,
+    "old_import_compiles": 0,
+    "old_proof_replays": 0,
+    "original_log_requests": 1,
+    "decoder_invocations": 1,
+    "original_intake_closed": true,
+    "original_artifact_reads": 0,
+    "proof_acceptance_pending_independent_review": false,
+    "scope": "Ordered cache-sensitive prefix insertion and acceptance deltas under the same supplied DFA, Rc predicate, finite pool agreement, label, and numeric assignment. Actual Python allocation or cache traces, whole-encoder equality, invariant existence, and a solution to P196 are not established.",
+    "P196": "UNRESOLVED",
+    "full_status": "FULL_KERNEL_PASS_ONE_MODULE_FOUR_ENDPOINTS",
+    "full_kernel_acceptance": true,
+    "independent_review_commit": "e83486f5537be7e43a0f7ac74ffdb556731f6233",
+    "independent_review_git_blob": "093c347f3581425d7d0a070a5fc6ae938dc71ace",
+    "independent_review_sha256": "12349f4a99091b34aae20d29f935d50c37d603eba95321fbfbd86214f4703d34",
+    "independent_review_checks": 6128,
+    "root_adoption_checks": 43,
+    "primary_verification_commit": "5b50276318a0ad6e5af5cc3c2919d8438b78e9cd",
+    "primary_verification_sha256": "8f8161ae93622b2e48a5d70f8960b35eecfbced391e090323a78d4ac689bd4c4",
+    "custody_commit": "34be69c84bfde15ceb0e76bed613b175d6b7f0a4",
+    "evidence": {
+      "audit_log": {
+        "bytes": 564,
+        "git_blob": "855f3d4d907e144b8bc2bcd09342f3c96a82a753",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/imported_axiom_log.log",
+        "sha256": "e103bb70c703f458455138f1f8fb9a0d3efff395e17781a7f67b4aece758564a"
+      },
+      "audit_source": {
+        "bytes": 491,
+        "git_blob": "d3b29e2ff98af4d5f9464c6e21f928257a669ce7",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/imported_axiom_source.lean",
+        "sha256": "eaba96849bfd68b5e79081d97ae77a6a70d1499148971556a934d95c1c951b45"
+      },
+      "closed_binding": {
+        "bytes": 2503,
+        "git_blob": "d82d5974d63101a198f8d2dd063a5ca8de30e908",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/closed_original_binding.json",
+        "sha256": "d40b4a47a04fb1dacbe3e31014c4ca0d13f796ded460a0b33c3792d8a1446715"
+      },
+      "custody_manifest": {
+        "bytes": 22129,
+        "git_blob": "5b7375c4bcab2ddd869390a3980d20bc29fd0197",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/custody_manifest.json",
+        "sha256": "ec2c6fc1fc4cb91cd4ac6a797675540190ebeb4b484d91db0fe2b1ebe611ac03"
+      },
+      "invocation": {
+        "bytes": 300095,
+        "git_blob": "18427ada96398b6c7d3bbbeeae03c2ba1906ed32",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_invocation.json",
+        "sha256": "023f0a66cd2bb64f6906ebc392d91a50fad45f46bd432643c20fe2b8b9f96d0f"
+      },
+      "kernel_log": {
+        "bytes": 88,
+        "git_blob": "df4042af2adb544dd5519414a712c37c01f9472b",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_kernel_log.log",
+        "sha256": "dd956bdb2e72cf8f83075bf0739dfb587a0c8bd71fcaffcab0fde2d7c1e2c599"
+      },
+      "official_receipt": {
+        "bytes": 17264,
+        "git_blob": "2bb4c803124778a337a20fe7fdd335658e90ee21",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_stage_receipt.json",
+        "sha256": "b965b4e59c5b5d6ddb07c73ed5f00881ebbad2adfce1410fef9d3ecde346f27c"
+      },
+      "report": {
+        "bytes": 10438,
+        "git_blob": "55e733a203530c79e7d99f02f5c036c13bfba6da",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_execution_report.json",
+        "sha256": "0be48485dfc4bd4725705a67fde029c44984643832d97736ef75859b1c03b66a"
+      }
+    },
+    "strict_root_adoption_commit": "c1a27a8e3bc6937af67341c62af521bcd1f58982",
+    "reviewer_calls": {
+      "original_log_requests": 0,
+      "decoder_invocations": 0,
+      "artifact_reads": 0,
+      "compiler_calls": 0,
+      "proof_calls": 0
+    }
+  },
+  "prefix_full_text": "{\n  \"schema\": \"p196-root-prefix-acceptance-continuation-original-full-acceptance-v1\",\n  \"status\": \"PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_ORIGINAL_FULL_ACCEPTANCE\",\n  \"all_checks_pass\": true,\n  \"checks\": 1255,\n  \"source_commit\": \"d543a4c441b727e55a738ef662cb13905da013bf\",\n  \"run_id\": 51924947757,\n  \"job_id\": 160540692650,\n  \"attempt\": 1,\n  \"module\": \"P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation\",\n  \"source_sha256\": \"a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba\",\n  \"object_sha256\": \"674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c\",\n  \"object_bytes\": 920064,\n  \"compile_receipt_sha256\": \"9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7\",\n  \"official_receipt_sha256\": \"b965b4e59c5b5d6ddb07c73ed5f00881ebbad2adfce1410fef9d3ecde346f27c\",\n  \"invocation_receipt_sha256\": \"023f0a66cd2bb64f6906ebc392d91a50fad45f46bd432643c20fe2b8b9f96d0f\",\n  \"official_plan_sha256\": \"45ac56c04cf29f51ab826940100443296cd5da7602095278331beb64ae990f2c\",\n  \"accepted_dependencies\": 30,\n  \"total_closure\": 31,\n  \"original_protected_paths\": 71,\n  \"actual_compile_protections\": 72,\n  \"restoration_paths\": 548,\n  \"official_protection_keys\": 608,\n  \"consistent_import_aliases\": 60,\n  \"ordered_endpoints\": [\n    \"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_relabel\",\n    \"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_relabel\",\n    \"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_same_assignment\",\n    \"Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_preserves_same_assignment\"\n  ],\n  \"axioms\": [\n    [\n      \"propext\",\n      \"Quot.sound\"\n    ],\n    [\n      \"propext\",\n      \"Quot.sound\"\n    ],\n    [\n      \"propext\",\n      \"Classical.choice\",\n      \"Quot.sound\"\n    ],\n    [\n      \"propext\",\n      \"Classical.choice\",\n      \"Quot.sound\"\n    ]\n  ],\n  \"kernel_returncode\": 0,\n  \"kernel_seconds\": 0.3167748009999798,\n  \"audit_returncode\": 0,\n  \"audit_seconds\": 0.21658137800000077,\n  \"same_object_replays\": 1,\n  \"source_recompiles\": 0,\n  \"old_import_compiles\": 0,\n  \"old_proof_replays\": 0,\n  \"original_log_requests\": 1,\n  \"decoder_invocations\": 1,\n  \"original_intake_closed\": true,\n  \"original_artifact_reads\": 0,\n  \"proof_acceptance_pending_independent_review\": false,\n  \"scope\": \"Ordered cache-sensitive prefix insertion and acceptance deltas under the same supplied DFA, Rc predicate, finite pool agreement, label, and numeric assignment. Actual Python allocation or cache traces, whole-encoder equality, invariant existence, and a solution to P196 are not established.\",\n  \"P196\": \"UNRESOLVED\",\n  \"full_status\": \"FULL_KERNEL_PASS_ONE_MODULE_FOUR_ENDPOINTS\",\n  \"full_kernel_acceptance\": true,\n  \"independent_review_commit\": \"e83486f5537be7e43a0f7ac74ffdb556731f6233\",\n  \"independent_review_git_blob\": \"093c347f3581425d7d0a070a5fc6ae938dc71ace\",\n  \"independent_review_sha256\": \"12349f4a99091b34aae20d29f935d50c37d603eba95321fbfbd86214f4703d34\",\n  \"independent_review_checks\": 6128,\n  \"root_adoption_checks\": 43,\n  \"primary_verification_commit\": \"5b50276318a0ad6e5af5cc3c2919d8438b78e9cd\",\n  \"primary_verification_sha256\": \"8f8161ae93622b2e48a5d70f8960b35eecfbced391e090323a78d4ac689bd4c4\",\n  \"custody_commit\": \"34be69c84bfde15ceb0e76bed613b175d6b7f0a4\",\n  \"evidence\": {\n    \"audit_log\": {\n      \"bytes\": 564,\n      \"git_blob\": \"855f3d4d907e144b8bc2bcd09342f3c96a82a753\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/imported_axiom_log.log\",\n      \"sha256\": \"e103bb70c703f458455138f1f8fb9a0d3efff395e17781a7f67b4aece758564a\"\n    },\n    \"audit_source\": {\n      \"bytes\": 491,\n      \"git_blob\": \"d3b29e2ff98af4d5f9464c6e21f928257a669ce7\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/imported_axiom_source.lean\",\n      \"sha256\": \"eaba96849bfd68b5e79081d97ae77a6a70d1499148971556a934d95c1c951b45\"\n    },\n    \"closed_binding\": {\n      \"bytes\": 2503,\n      \"git_blob\": \"d82d5974d63101a198f8d2dd063a5ca8de30e908\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/closed_original_binding.json\",\n      \"sha256\": \"d40b4a47a04fb1dacbe3e31014c4ca0d13f796ded460a0b33c3792d8a1446715\"\n    },\n    \"custody_manifest\": {\n      \"bytes\": 22129,\n      \"git_blob\": \"5b7375c4bcab2ddd869390a3980d20bc29fd0197\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/custody_manifest.json\",\n      \"sha256\": \"ec2c6fc1fc4cb91cd4ac6a797675540190ebeb4b484d91db0fe2b1ebe611ac03\"\n    },\n    \"invocation\": {\n      \"bytes\": 300095,\n      \"git_blob\": \"18427ada96398b6c7d3bbbeeae03c2ba1906ed32\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_invocation.json\",\n      \"sha256\": \"023f0a66cd2bb64f6906ebc392d91a50fad45f46bd432643c20fe2b8b9f96d0f\"\n    },\n    \"kernel_log\": {\n      \"bytes\": 88,\n      \"git_blob\": \"df4042af2adb544dd5519414a712c37c01f9472b\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_kernel_log.log\",\n      \"sha256\": \"dd956bdb2e72cf8f83075bf0739dfb587a0c8bd71fcaffcab0fde2d7c1e2c599\"\n    },\n    \"official_receipt\": {\n      \"bytes\": 17264,\n      \"git_blob\": \"2bb4c803124778a337a20fe7fdd335658e90ee21\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_stage_receipt.json\",\n      \"sha256\": \"b965b4e59c5b5d6ddb07c73ed5f00881ebbad2adfce1410fef9d3ecde346f27c\"\n    },\n    \"report\": {\n      \"bytes\": 10438,\n      \"git_blob\": \"55e733a203530c79e7d99f02f5c036c13bfba6da\",\n      \"path\": \"reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_execution_report.json\",\n      \"sha256\": \"0be48485dfc4bd4725705a67fde029c44984643832d97736ef75859b1c03b66a\"\n    }\n  },\n  \"strict_root_adoption_commit\": \"c1a27a8e3bc6937af67341c62af521bcd1f58982\",\n  \"reviewer_calls\": {\n    \"original_log_requests\": 0,\n    \"decoder_invocations\": 0,\n    \"artifact_reads\": 0,\n    \"compiler_calls\": 0,\n    \"proof_calls\": 0\n  }\n}\n",
+  "record": {
+    "schema": "p196-native-edge-elaboration-repair1-source-record-v1",
+    "status": "SOURCE_ONLY_AWAITING_INDEPENDENT_REPAIR_REVIEW",
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation",
+    "source_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/EdgeAcceptanceContinuation.lean",
+    "source": {
+      "bytes": 14846,
+      "sha256": "e1aee1a846b632797a150ec52a7b2bfb8c79fbd5ad8e2c9cf1e89e14c3a2f362",
+      "git_blob": "17e854a55fd7ad39775aa824f93c9980d13399d6"
+    },
+    "original_source": {
+      "bytes": 14835,
+      "sha256": "9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3",
+      "git_blob": "6cf32ff68a0c1ab98bb44b930c4925d1d2b76153"
+    },
+    "original_source_commit": "fc8f99bc96a1a6dc33d28a928704ccaff48b881e",
+    "original_failure_binding": {
+      "bytes": 1693,
+      "sha256": "1cf2d9d5c1dcb8bc84ca81e902804212e9890847608e64a81495d51410dbf29b",
+      "git_blob": "829239c25b14ce16972c4b57d8d8e08c1264b09f"
+    },
+    "original_failure_commit": "9bf47ae2dbb53b93e4fb81a9b3605ebe3648cbbd",
+    "endpoint_count": 4,
+    "ordered_endpoints": [
+      "Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.acceptance_cache_reuse",
+      "Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.edge_delta_relabel",
+      "Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_preserves_same_assignment",
+      "Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_trace_preserves_same_assignment"
+    ],
+    "accepted_import_module_count": 31,
+    "target_closure_module_count": 32,
+    "source_only": true,
+    "target_compiled": false,
+    "actual_compile_receipt": null,
+    "actual_object": null,
+    "actual_official_receipt": null,
+    "actual_axiom_audits": null,
+    "independent_repair_review": null,
+    "execution_authorized": false,
+    "compiler_calls": 0,
+    "official_helper_calls": 0,
+    "original_intake_calls": 0,
+    "ref_mutations": 0,
+    "workflow_activation_calls": 0,
+    "native_enablement": null,
+    "P196": "UNRESOLVED"
+  }
+}

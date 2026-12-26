@@ -21,8 +21,8 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_native_edge_acceptance_continuation_first_compile_staging')
-PLAN_SHA = 'cae01bd9c6217f29b8cbbc749fd82b5831b1efc1deed6dc050d904d1c4600a8e'
-PROTECTED_COUNT = int('75')
+PLAN_SHA = '6e96f6b87d91081de2e94a089f1fe0b3607ce64bc955678f7f01d5b1ec9540c0'
+PROTECTED_COUNT = int('81')
 MODULE = 'P196.FoldedDFAMonitor.NativeEncodingCompleteness.EdgeAcceptanceContinuation'
 GROUP = 'EdgeAcceptanceContinuation'
 TARGET = BASE.joinpath(*MODULE.split('.')).with_suffix('.lean')
@@ -227,7 +227,8 @@ def context(package, plan, evidence):
                 'accepted_import_receipt_sha256': plan['accepted_import_receipt_sha256'],
                 'checkout_payload_index_sha256': plan['checkout_payload_index_sha256'],
                 'checkout_transport_contract_sha256': plan['checkout_transport_contract_sha256'],
-                'prefix_full_gate_sha256': plan['prefix_full_gate_sha256']}
+                'prefix_full_gate_sha256': plan['prefix_full_gate_sha256'],
+                'original_failure_contract_sha256': plan['original_failure_contract_sha256']}
     for key, value in bindings.items():
         need(review[key] == value and dispatch[key] == value, 'Exact reviewed dispatch field: ' + key)
     manifest = load_json(package / 'source_manifest.json')
@@ -238,8 +239,8 @@ def context(package, plan, evidence):
     parent_inventory = load_json(package / 'history/parent_source_inventory.json',
                                  plan['parent_source_inventory_sha256'])
     need(parent_inventory['commit'] == plan['compile_preparation_commit'] and
-         parent_inventory['prefix'] == plan['parent_source_prefix'] and len(parent_inventory['files']) == 49,
-         'All forty-nine reviewed Edge source-preparation files and retained history')
+         parent_inventory['prefix'] == plan['parent_source_prefix'] and len(parent_inventory['files']) == 76,
+         'All seventy-six reviewed repaired Edge source-preparation files and retained history')
     for row in parent_inventory['files']:
         checked(workspace / plan['parent_source_prefix'] / safe_relative(row['path']),
                 row['sha256'], row['bytes'])
@@ -317,8 +318,8 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
          all(cr['protected_inputs_before'].get(name) == pin for name, pin in old.items()),
          'Original full protected map and new source preserved in actual compile')
     need(old_snapshot(inputs) == old, 'Original protections after compile')
-    source_snapshot = checked(stage / 'source.lean.snapshot', plan['source_sha256'], 14835)
-    checked(TARGET, plan['source_sha256'], 14835)
+    source_snapshot = checked(stage / 'source.lean.snapshot', plan['source_sha256'], 14846)
+    checked(TARGET, plan['source_sha256'], 14846)
     obj = checked(stage / 'module.olean', cr['object_sha256'], cr['object_bytes'])
     need(type(cr['object_bytes']) is int and cr['object_bytes'] >= 64, 'Genuine new object size')
     with obj.open('rb') as stream:
@@ -467,9 +468,114 @@ def require_prefix_full(package, plan):
             'compile_receipt_sha256': known['compile_receipt_sha256'],
             'actual_evidence_sha256': pins, 'old_import_compiles': 0, 'old_proof_replays': 0}
 
+def require_original_failure(package, plan):
+    contract = load_json(package / 'original_failure_contract.json',
+                         plan['original_failure_contract_sha256'])
+    need(contract['schema'] == 'p196-native-edge-acceptance-continuation-original-compiler-failure-contract-v1' and
+         contract['status'] == 'BOUND_PUBLISHED_ORIGINAL_COMPILER_FAILURE_CHANGED_SOURCE_ONLY' and
+         contract['module'] == MODULE and contract['original_source_commit'] ==
+         '9e0a988359667afc1a2029124ea0b5c9a5d3552a' and
+         contract['original_mathematical_source_commit'] == 'fc8f99bc96a1a6dc33d28a928704ccaff48b881e' and
+         contract['original_custody_commit'] == '9bf47ae2dbb53b93e4fb81a9b3605ebe3648cbbd' and
+         contract['original_source_sha256'] == '9886a7186bdd4a244b9b13efc744ee78c71cdcb355635c0d0d752fbf286ca4a3' and
+         contract['original_source_bytes'] == 14835 and
+         contract['changed_source_commit'] == plan['compile_preparation_commit'] ==
+         '825242ca452427a92a66e5d53842f2c608ed6104' and
+         contract['changed_source_sha256'] == plan['source_sha256'] ==
+         'e1aee1a846b632797a150ec52a7b2bfb8c79fbd5ad8e2c9cf1e89e14c3a2f362' and
+         contract['changed_source_bytes'] == plan['source_bytes'] == 14846 and
+         contract['changed_source_sha256'] != contract['original_source_sha256'],
+         'Only the reviewed changed Edge continuation source follows the retained failure')
+    files = contract['files']
+    need(set(files) == {'failure', 'receipt', 'compiler_log', 'failed_source',
+                       'execution_inputs', 'requirements', 'import_inventory', 'plan'},
+         'Exact original failure evidence roles')
+    for row in files.values():
+        checked(package / safe_relative(row['path']), row['sha256'], row['bytes'])
+    failure = load_json(package / files['failure']['path'])
+    receipt = load_json(package / files['receipt']['path'])
+    prior_inputs = load_json(package / files['execution_inputs']['path'])
+    prior_requirements = load_json(package / files['requirements']['path'])
+    prior_inventory = load_json(package / files['import_inventory']['path'])
+    prior_plan = load_json(package / files['plan']['path'])
+    need(failure['schema'] == 'p196-root-edge-original-first-compile-failure-review-v1' and
+         failure['status'] == 'FAILED_STRICT_COMPILATION_NO_ACCEPTED_OBJECT' and
+         failure['source_commit'] == contract['original_source_commit'] and
+         failure['operations_source'] == contract['original_operations_source'] ==
+         '847e37becf9dc77e86ccfe235178e5f9752da343' and
+         failure['module'] == MODULE and
+         failure['source_sha256'] == contract['original_source_sha256'] and
+         failure['source_bytes'] == contract['original_source_bytes'] and
+         failure['run_id'] == contract['original_run'] == 51931481518 and
+         failure['job_id'] == contract['original_job'] == 160561302402 and
+         failure['attempt'] == contract['original_attempt'] == 1 and
+         failure['compiler_invocations'] == contract['original_compiler_helper_invocations'] == 1 and
+         failure['compiler_returncode'] == 1 and
+         failure['accepted_target_endpoints'] == contract['original_accepted_endpoints'] == 0 and
+         failure['official_replays'] == contract['original_official_replays'] == 0 and
+         failure['old_import_compiles'] == failure['old_proof_replays'] == 0 and
+         failure['actual_object'] is None and failure['compiled_only_report'] is None and
+         failure['full_kernel_acceptance'] is False and
+         failure['compiler_receipt_sha256'] == files['receipt']['sha256'] and
+         failure['compiler_log_sha256'] == files['compiler_log']['sha256'] and
+         contract['original_successful_object'] is False,
+         'Original compiler error never became an accepted object or proof')
+    need(failure['original_log_requests'] == failure['decoder_invocations'] == 1 and
+         failure['original_intake_closed'] is True and failure['original_artifact_reads'] == 0 and
+         contract['original_intake_closed'] is True and
+         contract['original_log_reads'] == contract['original_decoder_calls'] == 1 and
+         contract['original_artifact_reads'] == 0 and
+         contract['same_source_retry_authorized'] is False and
+         contract['new_source_compile_limit'] == plan['hosted_target_compile_limit'] == 1,
+         'Closed original intake and no same-source retry')
+    need(receipt['schema'] == 'p196-owned-new-module-local-compile-v2' and
+         receipt['module'] == MODULE and receipt['source_sha256'] == contract['original_source_sha256'] and
+         receipt['status'] == 'COMPILER_ERROR' and type(receipt['returncode']) is int and
+         receipt['returncode'] == 1 and 'object_sha256' not in receipt and 'object_bytes' not in receipt and
+         receipt['official_replay'] is False and receipt['old_import_build'] is False and
+         receipt['harness_sha256'] == contract['original_harness_sha256'] == prior_plan['harness_sha256'] and
+         receipt['compiler_sha256'] == contract['compiler_sha256'] == plan['runtime']['compiler_sha256'] and
+         receipt['compiler_log_sha256'] == files['compiler_log']['sha256'] and
+         receipt['command'] == contract['original_command'] and
+         receipt['timeout_seconds'] == contract['compiler_timeout_seconds'] == plan['first_timeout_seconds'] == 60 and
+         receipt['virtual_memory_limit_bytes'] == contract['address_space_limit_bytes'] ==
+         plan['address_space_limit_bytes'] == 8589934592 and
+         contract['lean_threads'] == plan['lean_threads'] == 1 and
+         contract['stack_kib'] == plan['stack_kib'] == 262144 and
+         files['failed_source']['sha256'] == receipt['source_sha256'] and
+         files['failed_source']['bytes'] == contract['original_source_bytes'],
+         'Exact original strict failure, source snapshot, log and unchanged limits')
+    rows = prior_inputs['protected_files']
+    need(len(rows) == len({row['path'] for row in rows}) ==
+         contract['original_protected_paths'] == prior_plan['protected_paths'] == 75 and
+         prior_inputs['source_sha256'] == prior_inventory['source_sha256'] ==
+         prior_plan['source_sha256'] == contract['original_source_sha256'] and
+         prior_inventory['accepted_dependency_modules'] == 31 and
+         prior_inventory['prospective_total_module_closure'] == 32 and
+         {row['path']: {key: row[key] for key in ('path', 'sha256', 'bytes')}
+          for row in prior_requirements['destinations']} ==
+         {row['path']: row for row in rows},
+         'Original complete input declarations remain exact')
+    expected = {row['path']: row['sha256'] for row in rows}
+    expected[str(TARGET)] = contract['original_source_sha256']
+    need(receipt['protected_inputs_before'] == receipt['protected_inputs_after'] == expected and
+         receipt['protected_inputs_unchanged'] is True and
+         failure['all_checks_pass'] is True and
+         len(expected) == contract['original_compile_protection_entries'] == failure['protected_inputs'] == 76 and
+         failure['all_protected_inputs_unchanged'] is True,
+         'All original 76 compile protections were unchanged')
+    return {'status': 'PASS_RETAINED_ORIGINAL_COMPILER_FAILURE_CHANGED_SOURCE_ONLY',
+            'original_source_commit': contract['original_source_commit'],
+            'original_run': contract['original_run'], 'original_job': contract['original_job'],
+            'original_failure_contract_sha256': plan['original_failure_contract_sha256'],
+            'original_compile_receipt_sha256': files['receipt']['sha256'],
+            'original_compiler_log_sha256': files['compiler_log']['sha256'],
+            'original_intake_closed': True, 'original_successful_object': False,
+            'current_compiler_calls': 0, 'current_original_intake_calls': 0}
+
 def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
-    need(plan['status'] == 'BOUND_PREFIX_FULL_FIRST_COMPILE_PENDING_ACTIVATION' and
+    need(plan['status'] == 'BOUND_REPAIR_SOURCE_API_FIRST_CHANGED_COMPILE_PENDING_ACTIVATION' and
          plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 4 and
          plan['endpoints'] == ['Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.acceptance_cache_reuse','Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.edge_delta_relabel','Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_preserves_same_assignment','Agent104.DFASafety.NativeCNF.EdgeAcceptanceContinuation.checked_edge_trace_preserves_same_assignment'] and
          plan['accepted_dependencies'] == 31 and
@@ -481,10 +587,12 @@ def execute(package, evidence, state):
          type(plan['source_api_review_sha256']) is str and
          re.fullmatch('[0-9a-f]{64}', plan['source_api_review_sha256']) is not None,
          'Genuine Root source/API review must be bound before provider context')
+    original_failure = require_original_failure(package, plan)
+    dump(evidence / 'original_failure_readback.json', original_failure)
     prefix_full = require_prefix_full(package, plan)
     dump(evidence / 'prefix_full_readback.json', prefix_full)
     workspace, parent_inventory, provenance = context(package, plan, evidence)
-    checked(package / 'compile_source/independent_source_API_review.json', plan['source_preparation_review_sha256'])
+    checked(package / 'compile_source/independent_repair_source_API_review.json', plan['source_preparation_review_sha256'])
     guard_source = checked(package / 'require_actual_dependencies.py', plan['dependency_guard_sha256'])
     spec = importlib.util.spec_from_file_location('p196_edge_acceptance_continuation_accepted_closure_guard', guard_source)
     guard = importlib.util.module_from_spec(spec)
@@ -521,7 +629,7 @@ def execute(package, evidence, state):
         copy_exact(workspace / plan['parent_source_prefix'] / row['path'], D / 'prepared_source' / row['path'],
                    row['sha256'], row['bytes'])
     files = plan['compile_source_files']
-    required = {'EdgeAcceptanceContinuation.lean.txt', 'independent_source_API_review.json',
+    required = {'EdgeAcceptanceContinuation.lean.txt', 'independent_repair_source_API_review.json',
                 'first_compile_contract.json', 'harness/compile_new_module.py',
                 'harness/execution_inputs.json', 'harness/import_inventory.json', 'harness/endpoint_plan.json'}
     need(len(files) == len({row['path'] for row in files}) == 7 and

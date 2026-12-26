@@ -34,12 +34,12 @@ def protected_snapshot(target):
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("changed import: "+str(p))
         checked[str(p)]=row["sha256"]
     extra_path=ROOT/"native_edge_acceptance_continuation/first_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="58d3597f3ece2aa8c0c684bea695af4a9a83d9969674cb12ac98439c55b62d6a":raise RuntimeError("edge execution input pin")
+    if sha(extra_path)!="bb29568c2d0932573ba60035ff0dad5b98a8e9c3adb44fc0e7189156c2316c4d":raise RuntimeError("edge execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_REQUIRED_IMPORT_BYTES_PREFIX_FULL_GATE_REQUIRED" or extra["dependency_count"]!=31 or extra["complete_closure_count"]!=32:raise RuntimeError("edge import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed edge source changed")
     rows=extra["protected_files"]
-    if len(rows)!=75 or len({row["path"] for row in rows})!=75:raise RuntimeError("edge protection count")
+    if len(rows)!=81 or len({row["path"] for row in rows})!=81:raise RuntimeError("edge protection count")
     for row in rows:
         p=pathlib.Path(row["path"])
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("edge required input changed: "+str(p))
