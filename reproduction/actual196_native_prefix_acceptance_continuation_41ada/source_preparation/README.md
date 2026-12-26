@@ -15,3 +15,7 @@ The finite final-pool agreement and the relation to the actual Python execution,
 Use `review_request.json` and the exact four endpoint statements. The source's recursive prefix specification keeps the initial cache throughout one descent because its checks occur before any insertion on unwind; this does not require a prefix-closed cache. Native optional centers retain None versus ordinary zero, using the original 0–10 terminal-slot map and the accepted doubled coefficient semantics.
 
 The exact raw encoder methods, accepted semantic APIs, finite import identities, bounded dedup evidence, and source-only preparation corrections are retained. Root owns every future execution boundary.
+
+## Pre-review correction from actual Constructor diagnostics
+
+The initial candidate is preserved in history. Three proof-body rewrites now use Function.comp_def to normalize unapplied composition. The final old-CNF append uses the explicit Std.Sat.CNF evaluator. The four statements, definitions, exact ordered deltas 和 all 30 accepted imports remain unchanged. This continuation has not been compiled or executed.

@@ -172,7 +172,7 @@ private theorem state_relabel {N : Nat} (pool : PhysicalKey → Nat)
       (stateRules N xs).map Rule.clause := by
   simp only [stateCNF, stateRules, Std.Sat.CNF.relabel,
     Std.Sat.CNF.Clause.relabel, List.map_cons, List.map_nil,
-    List.map_map, Function.comp_apply, Rule.clause, hs]
+    List.map_map, Function.comp_def, Rule.clause, hs]
 
 private theorem child_relabel {N : Nat} (pool : PhysicalKey → Nat)
     (label : Nat → Atom N) (parent : List (Fin 19)) (q : Fin 19)
@@ -187,7 +187,7 @@ private theorem child_relabel {N : Nat} (pool : PhysicalKey → Nat)
   simp only [childCNF, childRules, Std.Sat.CNF.relabel_append,
     List.map_append, state_relabel pool label (letters parent ++ [q.val]) ht]
   simp only [Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel, List.map_flatMap,
-    List.map_map, Function.comp_apply, List.map_cons, List.map_nil,
+    List.map_map, Function.comp_def, List.map_cons, List.map_nil,
     Rule.clause, hs, ht, hd]
 
 /-- Whole ordered prefix-delta coverage, including cache early returns,
@@ -223,7 +223,7 @@ private theorem acceptance_rows_relabel {N : Nat} (pool : PhysicalKey → Nat)
   have hs := prefix_current pool label rev h.prefix_keys
   simp only [acceptanceRows, acceptanceRowRules,
     Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,
-    List.map_flatMap, List.map_map, Function.comp_apply,
+    List.map_flatMap, List.map_map, Function.comp_def,
     List.map_cons, List.map_nil, Rule.clause, requestedSample,
     hs, h.acceptance, h.terminal]
 
@@ -365,11 +365,11 @@ theorem acceptance_delta_preserves_same_assignment {N : Nat} (M : DFA N)
     (acceptanceDelta N pool cachedPrefixes cachedWords rev slot)
     (acceptanceRules N cachedPrefixes cachedWords rev slot)
     (acceptance_delta_relabel pool label cachedPrefixes cachedWords rev slot h) hr
-  change old.eval (truthAssignment (Meaning M rc x) ∘ label) = true at hold
-  change (acceptanceDelta N pool cachedPrefixes cachedWords rev slot).eval
-    (truthAssignment (Meaning M rc x) ∘ label) = true at hnew
-  change (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot).eval
-    (truthAssignment (Meaning M rc x) ∘ label) = true
+  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label) old = true at hold
+  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)
+    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true at hnew
+  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)
+    (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true
   rw [Std.Sat.CNF.eval_append, hold, hnew]
 
 #print axioms prefix_delta_relabel
