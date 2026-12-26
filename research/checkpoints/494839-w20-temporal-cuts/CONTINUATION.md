@@ -1,19 +1,21 @@
-# P196 checkpoint 128
+# P196 checkpoint129
 
-P196, ordinary196, the whole W20 cap, and the original guarded N12 theorem remain unresolved.
+P196, ordinary196, the whole W20 cap and the original guarded N12 theorem remain unresolved.
 
-## New verified result
+## Complete independent source review
 
-The repaired original digit8 exclusion e821c20da6c394f4289320fbd4f18f055dbcc7be passed Lean4.19.0 in official run51920152352/job160525253534. All three printed declarations use only propext, Classical.choice, and Quot.sound. The original finite90d4 result was reused without recompilation. The theorem preserves all16 original inputs, including the phase27 and phase36 guards.
+The Six/shared packet now has independent coverage of all176 selected sources: Root reviewed171 Frontier finite/support files; Semantic reviewed the two actual-row adapters and the three Root-authored suppliers. The original Six endpoint retains its16 inputs; the shared endpoint has11 named inputs. All79 actual transports and whole Boolean guards passed. The new final manifest preserves the complete source/data history and corrects only API provenance: source77b is accepted OuterHead, not ExceptionalHead. No source/object/import graph was changed and no proof was rerun.
 
-## Preserved mathematical work
+Nine's54 owned sources plus3 pending suppliers passed8413 independent checks. The original N12 composition passed49 checks against all nine exact exclusion types and range/width suppliers. These are source-only results; actual Lean verification remains necessary.
 
-The complete176-source six/shared packet, data, generators, declaration identities, import graph and actual bindings are saved through PACKET_ALIASES.json. Root's independent83-tree/79-stage structural review passed9927 checks. Remaining semantic/API work is unfinished; interrupted declaration-check completion is not inferred. The three root-authored reused suppliers require semantic_review's independent review.
+## Existing compiled result
 
-The complete268-source One/Two packet now has independent16270-check source/math/API approval. The full53-source Four packet also passed independent review. Five's final verification metadata preserves all source bytes and historical pending evidence. These source reviews are not Lean runs.
+The repaired Eight actual theorem passed original run51920152352. Its complete evidence and original gzip object are published at6d85d6d898f6b7c9d9e198cd628cd17d8b8a874f. The458944-byte raw object must still be bounded-decoded and hash-checked before reuse. No original acquisition or proof replay is authorized by this checkpoint.
 
-The complete54-source Nine packet has its228-original plus57-subject import closure. The complete original N12 composition is inherited from checkpoint127. Neither is yet accepted as compiled.
+## New mathematical work
 
-## Execution continuity
+Frontier found a noncircular route to the missing phase27 guard. Existing compiled phase22–25 certificates reach a68-row phase26 list without h27. Every row begins[17,5,1,12,3,2,0]; the same actual next edge should force Q27[6]=2. Frontier is writing the exact projection and original adapter. This is preliminary source inspection, not a new accepted theorem. The phase36 condition remains explicit.
 
-Runtime_setup exclusively owns native21, completed8 result/object custody, and the provisional160-subject4/5/7 cohort. The host remains unavailable after one read-only probe. Do not reacquire original native logs/artifacts or duplicate successful proof runs. Do not silently add9 to a frozen cohort. Continue the actual proof review and Lean work recorded in CURRENT_STATE.json.
+## Active execution
+
+Runtime owns the existing21-source native run and next217-source preparation. The latter has449 total modules,232 originals and420 planned prints, with no duplicate selected source. The original restoration graph remains unchanged. Semantic reviews its controls when concrete and the new mathematical source when frozen. Follow CURRENT_STATE.json and PACKET_ALIASES.json; preserve all sources and original evidence.
