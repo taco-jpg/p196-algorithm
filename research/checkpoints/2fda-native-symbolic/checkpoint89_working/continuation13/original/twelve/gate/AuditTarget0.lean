@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkFiveEighteenTwelveExclusion
+#print axioms NeutralNineCap.EightBulkFiveEighteenTwelveExclusion.returning_full_not_five_eighteen_twelve
+#print axioms NeutralNineCap.EightBulkFiveEighteenTwelveExclusion.returning_cap_not_five_eighteen_twelve

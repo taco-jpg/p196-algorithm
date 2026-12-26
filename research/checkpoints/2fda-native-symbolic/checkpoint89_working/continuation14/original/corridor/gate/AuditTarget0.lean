@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkTwoNinesClosing
+#print axioms NeutralNineCap.EightBulkTwoNinesClosing.closing_zero_seven_two_nines_profile
+#print axioms NeutralNineCap.EightBulkTwoNinesClosing.returning_full_two_nines_closing_profile
+#print axioms NeutralNineCap.EightBulkTwoNinesClosing.returning_cap_two_nines_closing_profile
