@@ -1,0 +1,58 @@
+function verifyBoundaryRepair(inp) {
+ const {base,c,ctx,spec,source,audit,artifacts,gate,oldGate,wrapper,oldWrapper,workflow,config,sourceDelta,oldSource,full,closure}=inp;
+ const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),ck=(label,pass)=>checks.push({label,pass:!!pass});
+ ck("complete source forward and inverse",oldSource.replace(sourceDelta.change.before,sourceDelta.change.after)===source&&source.replace(sourceDelta.change.after,sourceDelta.change.before)===oldSource);
+ ck("input modules326",Object.keys(ctx.modules).length===326);ck("input files832",Object.keys(ctx.files).length===832);
+ for(const [m,row]of Object.entries(ctx.modules))ck("accepted module "+m,eq(c.modules[m],row)&&eq(base.modules[m],row));
+ for(const [p,pin]of Object.entries(ctx.files))ck("accepted file "+p,eq(c.files[p],pin)&&eq(base.files[p],pin));
+ ck("one new input",Object.keys(c.files).length===833);
+ for(const [p,pin]of Object.entries(base.public_files))ck("old public pin "+p,eq(c.public_files[p],pin));
+ for(const row of Object.values(artifacts))if(row.public_pin)ck("new public pin "+row.path,eq(c.public_files[row.path],{sha256:row.sha256,bytes:row.bytes}));
+ ck("4474 public pins",Object.keys(c.public_files).length===4474);
+ ck("context digest",c.accepted_context.sha256===inp.contextIdentity.sha256&&c.accepted_context.bytes===inp.contextIdentity.bytes);
+ ck("entire wrapper unchanged",wrapper===oldWrapper);
+ function defs(s){const starts=[...s.matchAll(/^def (\w+)\(/gm)];return Object.fromEntries(starts.map((m,i)=>[m[1],s.slice(m.index,starts[i+1]?.index??s.length)]));}
+ const a=defs(oldGate),b=defs(gate),proof=["sha","utc","atomic","query","imports","run","audit_axioms","download_pinned_artifact","verify_input_files","run_targets"];
+ for(const name of proof)ck("exact routine "+name,a[name]===b[name]);
+ ck("exact validate_plan",a.validate_plan===b.validate_plan);
+ ck("main only output prefix",a.main.replace("'d13-query22-fixed-depth-eight-boundary-'","'d13-query22-fixed-depth-eight-boundary-repair-'")===b.main);
+ ck("CPU1200 retained",gate.includes("1200")&&a.run===b.run);ck("wall1210 retained",gate.includes("wall=1210"));
+ ck("one thread retained",workflow.includes('LEAN_NUM_THREADS: "1"'));ck("8GiB retained",workflow.includes("ulimit -v 8388608"));
+ ck("strict warning policy retained",a.run_targets===b.run_targets&&b.run_targets.includes("-DwarningAsError=true"));
+ ck("first-attempt guard retained",b.main.includes("assert os.environ['GITHUB_RUN_ATTEMPT'] == '1'")&&b.main.includes("not (out / 'EXECUTION_GUARD.json').exists()"));
+ ck("exact current branch",c.branch===config.branch&&workflow.includes(config.branch));
+ ck("parent is original failure receipt",c.parent_commit===config.parent&&config.parent===full.receipt_commit);
+ ck("original ancestor retained",c.original_source_commit===base.original_source_commit);
+ ck("original zero accepted",full.accepted_target_count===0&&full.accepted_audit_count===0);
+ ck("failure same input326",full.input_counts.modules===326&&full.input_counts.accepted_files===832);
+ ck("dependency compilation disabled",c.dependency_compilation_permitted===false&&base.dependency_compilation_permitted===false);
+ ck("old replay disabled",c.dependency_replay_repeated===false&&base.dependency_replay_repeated===false);
+ ck("publication helper retained",eq(c.publication_helper,base.publication_helper));
+ ck("original preparation preserved",eq(c.original_boundary_source02_preparation,base.fixed_depth_eight_boundary_preparation));
+ ck("one exact target order",eq(c.target_order,base.target_order)&&c.target_order.length===1&&eq(c.target_order,spec.target_order));
+ const mod=c.target_order[0],target=c.targets[mod],oldTarget=base.targets[mod];
+ ck("new target not accepted",!ctx.modules[mod]&&Object.keys(c.targets).length===1);
+ for(const field of ["source","object","imports","endpoints","audit_namespace"])ck("retained target "+field,eq(target[field],oldTarget[field]));
+ ck("target spec matches",eq(target,spec.targets[mod]));
+ ck("source identity exact",target.source_blob===inp.sourceIdentity.blob&&target.source_sha256===inp.sourceIdentity.sha256&&target.source_bytes===inp.sourceIdentity.bytes);
+ ck("staged source identity",eq(c.files[target.source],{sha256:target.source_sha256,bytes:target.source_bytes}));
+ ck("direct import accepted",eq([...source.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),target.imports)&&target.imports.every(x=>ctx.modules[x]));
+ const selectors=[...source.matchAll(/^#print axioms (\S+)$/gm)].map(x=>x[1]);
+ ck("four source selectors",eq(selectors,target.endpoints)&&selectors.length===4);
+ ck("paired audit exact",audit===selectors.map(s=>"#print axioms "+s).join("\n")+"\n");
+ ck("fresh source path",target.public_source_path===config.package+"/"+target.source);
+ ck("fresh audit path",target.audit.path.startsWith(config.package+"/audits/"));
+ ck("failed original source remains public",!!c.public_files[oldTarget.public_source_path]&&c.public_files[oldTarget.public_source_path].sha256===oldTarget.source_sha256);
+ const reached=new Set();function visit(m){if(reached.has(m))return;if(!ctx.modules[m])throw Error("Missing accepted import "+m);reached.add(m);for(const d of ctx.modules[m].imports)if(d.startsWith("P196."))visit(d);}target.imports.filter(x=>x.startsWith("P196.")).forEach(visit);
+ ck("sorted145 import closure",eq([...reached].sort(),c.target_reachable_project_dependencies)&&reached.size===145&&c.target_reachable_project_dependency_count===145);
+ for(const m of reached){const expected=ctx.modules[m],row=closure.modules.find(x=>x.source===expected.source);ck("closure module "+m,!!row&&row.source_sha256===expected.source_sha256&&row.object_sha256===expected.object_sha256&&eq(row.imports,expected.imports)&&row.new_compilation===false);}
+ ck("inherited closure list exact",eq(c.target_reachable_project_dependencies,base.target_reachable_project_dependencies));
+ ck("gate source pin updated",gate.includes(target.source_sha256)&&!gate.includes(oldTarget.source_sha256));
+ for(const [name,id]of [["caller",inp.callerIdentity],["report",inp.reportIdentity],["publisher",inp.publisherIdentity],["delta",inp.controllerDeltaIdentity]])ck("workflow digest "+name,workflow.includes(id.sha256));
+ ck("workflow output root",workflow.includes("d13-query22-fixed-depth-eight-boundary-repair-$P196_LANE"));
+ ck("workflow artifact root",workflow.includes("d13-query22-fixed-depth-eight-boundary-repair-"+"$"+"{{ matrix.lane }}"));
+ ck("workflow package",workflow.includes(config.package+"/gate.py"));
+ ck("restore helper exact digest",c.restoration_helper.sha256===base.restoration_helper.sha256&&c.restoration_helper.bytes===base.restoration_helper.bytes);
+ ck("no accepted modules added",eq(c.modules,base.modules));
+ return {schema:"d13-boundary-source03-controls-static-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks_count:checks.length,checks,failures:checks.filter(x=>!x.pass),counts:{accepted:326,files:832,inputs:833,imports:145,targets:1,audits:4,old_public_pins:4451,current_public_pins:4474},activity:{native_calls:0,helper_calls:0,proof_calls:0,compiler_calls:0,query_calls:0,formatter_calls:0,object_calls:0,ref_actions:0}};
+}
