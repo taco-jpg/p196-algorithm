@@ -141,23 +141,23 @@ ACCEPTED = {
 }
 STATIC_INPUTS = {
     "path": "research/ci/e8_phase8_shifted_second_source_prepare01_v1/STATIC_FILES.json",
-    "sha256": "eddaa8a053e3df697430f3fa7faf8f8504c8bf5c295d8c9375f1aaa7a575440c",
-    "bytes": 9275
+    "sha256": "c32c44d6cdee1aded6e12643be54c7b828db4424bc7edf9d7953ef1e20b297f0",
+    "bytes": 9291
 }
-INPUT_CHECKPOINT = "research/checkpoints/e8-phase8-shifted-second-source-prepare01"
+INPUT_CHECKPOINT = "research/checkpoints/e8-phase8-shifted-second-source-prepare01-evidence-repair"
 STAGING = {
-    "input_checkpoint_prefix": "research/checkpoints/e8-phase8-shifted-second-source-prepare01",
+    "input_checkpoint_prefix": "research/checkpoints/e8-phase8-shifted-second-source-prepare01-evidence-repair",
     "static_inputs": {
         "path": "research/ci/e8_phase8_shifted_second_source_prepare01_v1/STATIC_FILES.json",
-        "sha256": "eddaa8a053e3df697430f3fa7faf8f8504c8bf5c295d8c9375f1aaa7a575440c",
-        "bytes": 9275
+        "sha256": "c32c44d6cdee1aded6e12643be54c7b828db4424bc7edf9d7953ef1e20b297f0",
+        "bytes": 9291
     },
     "source_branch": "e8-native-source/e8-phase8-shifted-second01",
     "source_plan_path": "research/ci/e8_prefix_certificate_recovery/phase8_shifted_second01_source_pins.json",
     "proof_plan": {
-        "path": "research/checkpoints/e8-phase8-shifted-second-source-prepare01/bundle/proof_plan.json",
-        "sha256": "a8bd0c3bf3654e6599685abae79ea0aa46fea1140e291aa7dea7d87959c710ad",
-        "bytes": 312182
+        "path": "research/checkpoints/e8-phase8-shifted-second-source-prepare01-evidence-repair/bundle/proof_plan.json",
+        "sha256": "9f2aa1177b9998e5634291058bde89c074711fcf867dfd2cba00618aa3ab4f9d",
+        "bytes": 314850
     },
     "evidence_copies": [
         {
@@ -1644,8 +1644,8 @@ BUNDLE_BINDINGS = [
     },
     {
         "path": "bundle/proof_plan.json",
-        "sha256": "a8bd0c3bf3654e6599685abae79ea0aa46fea1140e291aa7dea7d87959c710ad",
-        "bytes": 312182
+        "sha256": "9f2aa1177b9998e5634291058bde89c074711fcf867dfd2cba00618aa3ab4f9d",
+        "bytes": 314850
     },
     {
         "path": "bundle/source/P196/NeutralNineCap/EightBulkShiftedOuterPairObstruction.lean",
