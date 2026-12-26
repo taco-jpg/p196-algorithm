@@ -1,0 +1,11 @@
+# Actual phase30 column deductions and phase32 carry coupling
+
+This source-only proposal selects ten exact existing modules and twelve endpoint inventories. The corrected Phase38 exclusion and common phase35 carry restriction extend the superseded eight-source preparation. All eight prior target sources remain byte-identical; no new mathematical proof is authored by this union.
+
+The source graph contains 119 modules: 109 exact accepted imported contexts and ten uncompiled selected targets. The 106 prior accepted hashes match the original four-module report at commit `6bd959bc1bfcd8361ba59c171a45d868b4b8fdc4`. The additional latch, repaired Phase36 and OneCut sources are accepted by the original invocation at commit `f238525fa5d81fbb3cd07fc63a8e0cd86283ff3d`, run `51868242067`, with root and independent original-ZIP audits. The Phase36 context is explicitly rebound from the rejected c92 source to exact d429; every selected target source and every other context identity is unchanged.
+
+Individual source statements, assumptions, source peers and component histories are pinned in `SOURCE_CONTEXT.json`. The exact completed Phase38 and common E35 source reviews are bound separately; they confer no native acceptance. The earlier eight-source controller and its local metadata inverse-probe correction are retained as unexecuted preparation.
+
+No concrete candidate is released by this source/context packet. The proposed direct parent and canonical comparison baseline is the exact accepted f238 input. The later concrete candidate and fresh root-owned lifecycle guards remain separate required reviews. A later canonical invocation must select only these ten modules, perform ten fresh official kernel replays, check all twelve endpoint inventories, and bind every individual source, object, trace and replay key. Imported cache fills receive no new mathematical credit.
+
+The original one-CPU, 8 GiB address-space, 1200-second CPU and whole-invocation wall limits remain fixed. Canonical metadata, verifier, checker, axiom policy and immutable previous failures remain unchanged. This proposal does not alter the separate Phase30 three-target retry, accepted Future8 selection or publication selection.
