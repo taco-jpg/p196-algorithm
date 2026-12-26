@@ -162,6 +162,11 @@ private theorem eleven_second_column
     omega
   have hb34 : b34=4 := by
     clear h31 h32 h33
+    have zero34 : (b34+k34)/10=0 := by
+      clear h34
+      have upper34 : b34≤4 := b34bounds.2
+      omega
+    rw [zero34] at h34
     omega
   have hb33 : b33=11 := by
     clear h31 h32 h34

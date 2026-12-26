@@ -213,7 +213,9 @@ private theorem orbit_phase44_nine_impossible
   have bb : (B 44 : Nat)≤18 := Nat.le_of_lt_succ (B 44).isLt
   have q : ((B 44 : Nat)+k)/10≤1 := by omega
   change (A 45 : Nat)=9+(8+(9+((B 44 : Nat)+k)/10)/10)%10 at ha
-  have alo : 17≤(A 45 : Nat) := by omega
+  have alo : 17≤(A 45 : Nat) := by
+    rcases carry_cases (((B 44 : Nat)+k)/10) q with hq | hq <;>
+      simp only [hq,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at ha <;> omega
   have ahi : (A 45 : Nat)≤18 := Nat.le_of_lt_succ (A 45).isLt
   have edge45 := orbit (45 : Fin 228)
   change LocalEdge false true 16 (A 45) (B 45) (A 46) (B 46) at edge45
@@ -311,11 +313,11 @@ theorem right228_phase38_prefix4410_4411_impossible
   rw [q39] at h39pair
   have a40 : coeff (R 40) 0=5 := by
     have ha := congrArg Prod.fst h39pair
-    simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
       Nat.reduceMod,Nat.add_zero] using ha.symm
   have b40 : coeff (R 40) 1=17 := by
     have hb := congrArg Prod.snd h39pair
-    simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
       Nat.reduceMod,Nat.add_zero] using hb.symm
   have h39c := congrArg Prod.snd h39third
   change (C 39+(8+1)/10)%10+(C 39+K 39)%10=C 40 at h39c
@@ -368,7 +370,7 @@ theorem right228_phase38_prefix4410_4411_impossible
   have middle41 : (13+(C 41+K 41)/10)/10=1 := by omega
   have a42 : coeff (R 42) 0=2 := by
     have ha := congrArg Prod.fst h41pair
-    simpa only [lowJointValue,lowPairValue,middle41,Nat.reduceAdd,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,middle41,Nat.reduceAdd,
       Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] using ha.symm
   have b42eq : coeff (R 42) 1=7+(C 41+K 41)/10 := by
     have hb := congrArg Prod.snd h41pair
@@ -393,7 +395,7 @@ theorem right228_phase38_prefix4410_4411_impossible
   rw [c41nine,k41zero] at h41third
   have c42nine : C 42=9 := by
     have hc := congrArg Prod.snd h41third
-    simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
       Nat.reduceMod,Nat.add_zero] using hc.symm
 
   have row42 := split_three (R 42) (hw (42 : Fin 228))
@@ -440,7 +442,7 @@ theorem right228_phase38_prefix4410_4411_impossible
   rw [q43] at h43pair
   have a44 : coeff (R 44) 0=9 := by
     have ha := congrArg Prod.fst h43pair
-    simpa only [lowJointValue,lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
+    simpa only [lowJointValue,N76RightLowPairProjection.lowPairValue,Nat.reduceAdd,Nat.reduceDiv,
       Nat.reduceMod,Nat.add_zero] using ha.symm
   have a44' : (capA 0 R ret (44 : Fin 228) : Nat)=9 := by
     change (R 44).headD 0=9

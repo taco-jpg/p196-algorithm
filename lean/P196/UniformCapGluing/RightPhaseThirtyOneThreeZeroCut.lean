@@ -38,7 +38,7 @@ theorem aligned_zero_shifted_nine_impossible (A : List Nat) (L : Nat)
     False := by
   cases A with
   | nil =>
-    simp [aligned,window,digits,exitCarry] at hz
+    simp [N152CarrySeparation.NeutralRunInverse.aligned,window,digits,exitCarry] at hz
     omega
   | cons q A =>
     rw [N152CarrySeparation.TerminalPrefixProduct.high_cons] at ha
