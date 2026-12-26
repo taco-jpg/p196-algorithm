@@ -1,0 +1,1788 @@
+{
+  "schema": "R94_REMAINING11_NONPROOF_ORIGINAL_RECOVERY_AUTHOR_CONTRACT_V1",
+  "status": "AUTHOR_STATIC_CHECKS_PASS_INDEPENDENT_ACTIVATION_AND_TRANSPORT_PENDING",
+  "repository": "taco-jpg/p196-algorithm",
+  "purpose": "Recover the one exact already-completed original ZIP after original publication failed. Preserve complete original bytes using an explicit transport-only schema; do not manufacture original acceptance or a legacy PUBLICATION.",
+  "ownership": {
+    "author": "verification_route",
+    "independent_review_actual_candidate_and_ref_owner": "root",
+    "original_acquisition_owner": "the reviewed recovery workflow after root activation",
+    "author_original_zip_downloads": 0,
+    "author_original_job_log_downloads": 0,
+    "root_original_job_log_downloads": 1,
+    "author_ref_or_native_actions": 0
+  },
+  "original": {
+    "source_commit": "d12e1e48c710c2425fcd089d0576d8b343d2ac32",
+    "source_tree": "8485b02997a6005a9a7407127807753c2fa0dae4",
+    "source_parent": "e0fead061fe9dde8b78f64aece2e9976e9e4043c",
+    "run_id": 51887773514,
+    "job_id": 160421828320,
+    "attempt": 1,
+    "artifact_id": 17888189171,
+    "artifact_name": "p196-serotine94-c101-remaining11-targets-51887773514-1",
+    "archive_bytes": 8691172,
+    "archive_sha256": "9719472bc4c73378b9ab1bbf91fe349379d9d886b656c05967393675a3f0f789"
+  },
+  "original_publication": {
+    "exists": false,
+    "original_publication": null,
+    "original_evidence_commit": null,
+    "initial_reference_lookup_http_status": 403,
+    "blob_tree_publication_occurred": false,
+    "reason": "The original publisher failed at its first native-branch ref lookup before inventory, carrier, or PUBLICATION construction.",
+    "publisher_source": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py",
+      "blob": "56a7a6f0bf78024c5631e3cc29e629c888c52428",
+      "bytes": 11397,
+      "sha256": "45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369"
+    },
+    "publisher_order_root_verified": true,
+    "legacy_publication_envelope_must_not_be_synthesized": true,
+    "recovery_schema_adapter_required": true,
+    "adapter_status": "NOT_AUTHORED_OR_REVIEWED_BY_THIS_TRANSPORT"
+  },
+  "reported_original_result": {
+    "source": "Root's once-acquired completed job log; original archive receipts remain to be recovered and independently checked.",
+    "first_two_targets": [
+      "AZeroJ4ZeroFZeroFollower",
+      "AZeroJ4ElevenAZeroFZeroRetained"
+    ],
+    "first_two_compile_replay_audit_exit_codes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "first_failed_compile": "AZeroJ4ElevenAPOneContinuation",
+    "failed_compile_seconds": 8.842233899,
+    "pinned_first_failure": {
+      "member": "compile-AZeroJ4ElevenAPOneContinuation.log",
+      "bytes": 4134,
+      "sha256": "532b83bf4ec0181715214414b1e6a95f79d5cf36536b9d72f12c1e001c1c2a67"
+    },
+    "mathematical_acceptance": null,
+    "new_normalized_provider_rows": null
+  },
+  "complete_components": [
+    {
+      "role": "stage",
+      "pin": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py",
+        "blob": "039be0097b65bac86f1a967d8d5019fa5e72c394",
+        "bytes": 49810,
+        "sha256": "2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83"
+      },
+      "complete_text": "#!/usr/bin/env python3\n\"\"\"Recover one already-completed native artifact; never execute its contents.\"\"\"\nimport argparse\nimport base64\nimport datetime\nimport email.utils\nimport gzip\nimport hashlib\nimport io\nimport json\nimport os\nfrom pathlib import Path, PurePosixPath\nimport re\nimport resource\nimport signal\nimport stat\nimport sys\nimport tarfile\nimport time\nimport urllib.error\nimport urllib.parse\nimport urllib.request\nimport zipfile\n\nREPOSITORY = \"taco-jpg/p196-algorithm\"\nAPI = \"https://api.github.com/repos/\" + REPOSITORY\nMIB = 1024 * 1024\nCHUNK = 4 * MIB\nMAX_EXPANDED = 512 * MIB\nMAX_READABLES = 8 * MIB\nSTARTED = time.monotonic()\nDEADLINE = STARTED + 4500\nSTATE = {\"schema\": \"R94_ORIGINAL_ARCHIVE_RECOVERY_LOCAL_STATE_V1\",\n         \"phase\": \"initial\", \"requests\": 0, \"rate_wait_seconds\": 0.0,\n         \"successful_original_zip_downloads\": 0, \"cache_reused\": False,\n         \"published_blobs\": {}, \"redirects\": [], \"mathematical_acceptance\": None}\nWORK = None\nOPENER = None\n\ndef need(ok, message):\n    if not ok:\n        raise ValueError(message)\n\ndef sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n\ndef git_blob(raw):\n    return hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n\ndef digest(path):\n    h = hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(CHUNK), b\"\"):\n            h.update(block)\n    return h.hexdigest()\n\ndef json_bytes(value):\n    return (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + \"\\n\").encode()\n\ndef unique_pairs(items):\n    result = {}\n    for key, value in items:\n        need(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\n\ndef decode(raw):\n    return json.loads(raw, object_pairs_hook=unique_pairs)\n\ndef pin(raw):\n    return {\"blob\": git_blob(raw), \"bytes\": len(raw), \"sha256\": sha(raw)}\n\ndef exact(raw, expected, label):\n    need(len(raw) == expected[\"bytes\"] and sha(raw) == expected[\"sha256\"] and\n         git_blob(raw) == expected[\"blob\"], \"exact original bytes: \" + label)\n\ndef safe_name(name):\n    path = PurePosixPath(name)\n    need(name and not path.is_absolute() and path.as_posix() == name and\n         all(p not in (\"\", \".\", \"..\") for p in path.parts) and\n         re.fullmatch(r\"[A-Za-z0-9_./-]+\", name), \"confined member path\")\n    return name\n\ndef write_once(path, raw):\n    need(not path.exists() and not path.is_symlink(), \"output collision\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(0o444)\n\ndef no_processes(event, args):\n    if event in {\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                 \"os.posix_spawn\", \"os.spawn\", \"os.exec\", \"pty.spawn\"}:\n        raise RuntimeError(\"custody stage cannot launch any child process\")\n\n\ndef budget():\n    need(time.monotonic() < DEADLINE - 20, \"75-minute recovery budget exhausted\")\n\ndef utc_now():\n    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec=\"seconds\")\n\ndef save_state():\n    if WORK is None:\n        return\n    target = WORK / \"recovery-state.json\"\n    temp = WORK / \"recovery-state.tmp\"\n    with temp.open(\"wb\") as stream:\n        stream.write(json_bytes(STATE))\n    os.replace(temp, target)\n\ndef phase(name):\n    STATE[\"phase\"] = name\n    save_state()\n\ndef pause(seconds):\n    need(seconds >= 0, \"nonnegative bounded wait\")\n    until = time.monotonic() + seconds\n    need(until < DEADLINE - 60, \"rate reset exceeds remaining recovery budget\")\n    while time.monotonic() < until:\n        budget()\n        amount = min(50.0, until - time.monotonic())\n        if amount > 0:\n            time.sleep(amount)\n            STATE[\"rate_wait_seconds\"] += amount\n            save_state()\n\nclass RateLimited(RuntimeError):\n    def __init__(self, seconds, status):\n        super().__init__(\"GitHub rate limit; authenticated quota retained\")\n        self.seconds = seconds\n        self.status = status\n\nclass AmbiguousMutation(RuntimeError):\n    pass\n\ndef rate_delay(error, body):\n    retry = error.headers.get(\"Retry-After\")\n    remaining = error.headers.get(\"X-RateLimit-Remaining\")\n    reset = error.headers.get(\"X-RateLimit-Reset\")\n    message = body.decode(\"utf-8\", errors=\"replace\").lower()\n    is_rate = (error.code == 429 or remaining == \"0\" or retry is not None or\n               \"rate limit\" in message or \"secondary rate\" in message)\n    if error.code not in (403, 429) or not is_rate:\n        return None\n    delays = []\n    if retry is not None:\n        try:\n            delays.append(max(0.0, float(retry)))\n        except ValueError:\n            try:\n                delays.append(max(0.0, email.utils.parsedate_to_datetime(retry).timestamp() - time.time()))\n            except (ValueError, TypeError, OverflowError):\n                raise RuntimeError(\"Malformed Retry-After; no quota workaround\")\n    if reset and (remaining == \"0\" or \"rate limit\" in message):\n        try:\n            delays.append(max(0.0, float(reset) - time.time()))\n        except ValueError:\n            raise RuntimeError(\"Malformed rate-reset header\")\n    need(bool(delays), \"Rate limit without an authenticated reset/retry delay\")\n    return max(delays) + 2.0\n\nclass SafeRedirect(urllib.request.HTTPRedirectHandler):\n    max_redirections = 5\n    max_repeats = 4\n\n    def redirect_request(self, request, fp, code, message, headers, newurl):\n        old = urllib.parse.urlsplit(request.full_url)\n        new = urllib.parse.urlsplit(newurl)\n        need(request.get_method() == \"GET\", \"mutating API redirect forbidden\")\n        need(new.scheme == \"https\" and new.username is None and new.password is None,\n             \"HTTPS redirect without credentials required\")\n        host = (new.hostname or \"\").lower()\n        allowed = (host in (\"api.github.com\", \"github.com\") or\n                   host.endswith(\".githubusercontent.com\") or\n                   host.endswith(\".blob.core.windows.net\") or\n                   host.endswith(\".amazonaws.com\"))\n        need(allowed, \"unexpected artifact redirect host\")\n        result = super().redirect_request(request, fp, code, message, headers, newurl)\n        if result is not None and old.netloc.lower() != new.netloc.lower():\n            for header in (\"Authorization\", \"Cookie\", \"Proxy-Authorization\"):\n                result.remove_header(header)\n        STATE[\"redirects\"].append({\"from_host\": old.hostname, \"to_host\": new.hostname,\n                                   \"cross_host_auth_stripped\": old.netloc.lower() != new.netloc.lower()})\n        return result\n\ndef api_request(route, method=\"GET\", value=None):\n    need(route.startswith(\"/\") and not route.startswith(\"//\"), \"fixed repository route\")\n    token = os.environ.get(\"GITHUB_TOKEN\")\n    need(bool(token), \"single GITHUB_TOKEN required\")\n    body = None if value is None else json_bytes(value)\n    need(body is None or len(body) <= 12 * MIB, \"bounded API request\")\n    return urllib.request.Request(API + route, data=body, method=method, headers={\n        \"Authorization\": \"Bearer \" + token, \"Accept\": \"application/vnd.github+json\",\n        \"X-GitHub-Api-Version\": \"2022-11-28\", \"Content-Type\": \"application/json\"})\n\ndef open_response(route, method=\"GET\", value=None, rate_retry=True):\n    for attempt in range(96):\n        budget()\n        STATE[\"requests\"] += 1\n        need(STATE[\"requests\"] <= 2048, \"finite API request budget\")\n        try:\n            response = OPENER.open(api_request(route, method, value), timeout=45)\n            need(200 <= response.status < 300, \"successful API status required\")\n            return response\n        except urllib.error.HTTPError as error:\n            body = error.read(8192)\n            delay = rate_delay(error, body)\n            if delay is not None:\n                if not rate_retry:\n                    raise RateLimited(delay, error.code)\n                pause(delay)\n                continue\n            if method != \"GET\" and error.code >= 500:\n                raise AmbiguousMutation(\"ambiguous mutating HTTP response\")\n            if method == \"GET\" and error.code >= 500 and attempt < 5:\n                pause(min(50, 2 ** (attempt + 1)))\n                continue\n            raise RuntimeError(\"GitHub HTTP \" + str(error.code) + \" for \" + method + \" \" + route)\n        except (urllib.error.URLError, TimeoutError, OSError):\n            if method != \"GET\":\n                raise AmbiguousMutation(\"mutating connection outcome unknown\")\n            if attempt < 5:\n                pause(min(50, 2 ** (attempt + 1)))\n                continue\n            raise RuntimeError(\"bounded authenticated GET failed\")\n    raise RuntimeError(\"finite rate-retry limit exhausted\")\n\ndef api_json(route, method=\"GET\", value=None, rate_retry=True):\n    try:\n        with open_response(route, method, value, rate_retry) as response:\n            raw = response.read(16 * MIB + 1)\n        need(len(raw) <= 16 * MIB, \"bounded API response\")\n        return decode(raw)\n    except (TimeoutError, OSError, urllib.error.URLError):\n        if method != \"GET\":\n            raise AmbiguousMutation(\"mutating response body incomplete\")\n        raise RuntimeError(\"authenticated metadata response incomplete\")\n\ndef save_exact(path, raw):\n    if path.exists():\n        need(path.is_file() and not path.is_symlink() and path.read_bytes() == raw,\n             \"cached immutable output mismatch\")\n    else:\n        write_once(path, raw)\n    return pin(raw)\n\ndef local_file_pin(path):\n    need(path.is_file() and not path.is_symlink(), \"regular local file\")\n    raw = path.read_bytes()\n    return pin(raw)\n\ndef ref_sha(branch):\n    return api_json(\"/git/ref/heads/\" + urllib.parse.quote(branch, safe=\"\"))[\"object\"][\"sha\"]\n\nTREE_CACHE = {}\ndef git_tree(tree_sha):\n    if tree_sha not in TREE_CACHE:\n        result = api_json(\"/git/trees/\" + tree_sha)\n        need(result[\"sha\"] == tree_sha and result.get(\"truncated\") is False,\n             \"complete immutable Git tree\")\n        TREE_CACHE[tree_sha] = result\n    return TREE_CACHE[tree_sha]\n\ndef tree_member(tree_sha, path):\n    parts = safe_name(path).split(\"/\")\n    current = tree_sha\n    for index, part in enumerate(parts):\n        entries = git_tree(current)[\"tree\"]\n        matches = [entry for entry in entries if entry[\"path\"] == part]\n        need(len(matches) == 1, \"exact tree member \" + path)\n        item = matches[0]\n        if index + 1 < len(parts):\n            need(item[\"type\"] == \"tree\", \"ancestor is a tree\")\n            current = item[\"sha\"]\n        else:\n            return item\n\ndef protected_controls(manifest, root):\n    observed = []\n    for expected in manifest[\"protected_native_controls\"]:\n        path = root / safe_name(expected[\"path\"])\n        need(path.is_file() and not path.is_symlink(), \"protected control present\")\n        raw = path.read_bytes()\n        exact(raw, expected, expected[\"path\"])\n        observed.append(dict(pin(raw), path=expected[\"path\"]))\n    return observed\n\ndef no_external_process_claim():\n    return {\"compiler\": 0, \"Lean\": 0, \"official_checker\": 0,\n            \"original_validator\": 0, \"proof_replays\": 0, \"child_processes\": 0}\n\ndef bind_before_download(manifest, manifest_raw, root):\n    phase(\"bind_source_and_original_metadata\")\n    expected_branch = \"research/serotine94-remaining11-custody-20261224\"\n    expected_prefix = (\"research/checkpoints/serotine94-ten-seventeen-six-20261224/\"\n                       \"inputs/c103-remaining11-original-recovery/\")\n    need(manifest[\"repository\"] == REPOSITORY, \"fixed repository\")\n    need(manifest[\"recovery_branch\"] == expected_branch, \"fixed recovery branch\")\n    need(manifest[\"input_prefix\"] == expected_prefix, \"fixed recovery paths\")\n    need(manifest[\"publication_prefix\"] == expected_prefix + \"evidence/run-51887773514-1/\",\n         \"fixed transport-only output scope\")\n    need(manifest[\"manifest_path\"] == expected_prefix + \"transport-manifest.json\" and\n         manifest[\"script\"][\"path\"] == expected_prefix + \"recovery_stage.py\" and\n         manifest[\"workflow\"][\"path\"] == \".github/workflows/p196-r94-remaining11-custody.yml\",\n         \"exact three recovery source paths\")\n    need(manifest[\"original_publication\"][\"exists\"] is False and\n         manifest[\"original_publication\"][\"recovery_schema_adapter_required\"] is True,\n         \"original publication absent; transparent future adapter required\")\n    need(manifest[\"native_branch\"] == \"research/serotine94-ten-seventeen-one-verify-20261224\",\n         \"fixed native branch\")\n    need(manifest[\"original\"][\"source_commit\"] == \"d12e1e48c710c2425fcd089d0576d8b343d2ac32\",\n         \"fixed original source\")\n    need(manifest[\"original\"][\"run_id\"] == 51887773514 and\n         manifest[\"original\"][\"job_id\"] == 160421828320 and\n         manifest[\"original\"][\"attempt\"] == 1 and\n         manifest[\"original\"][\"artifact_id\"] == 17888189171, \"one exact completed original\")\n    need(manifest[\"original\"][\"archive_bytes\"] == 8691172 and\n         manifest[\"original\"][\"archive_sha256\"] ==\n         \"9719472bc4c73378b9ab1bbf91fe349379d9d886b656c05967393675a3f0f789\",\n         \"exact original ZIP identity\")\n    need(manifest[\"limits\"] == {\n        \"address_space_bytes\": 8 * 1024 ** 3, \"stack_bytes\": 64 * MIB, \"cpus\": 1,\n        \"expanded_bytes\": MAX_EXPANDED, \"readables_json_bytes\": MAX_READABLES,\n        \"chunk_bytes\": CHUNK, \"original_file_count\": 206,\n        \"script_wall_seconds\": 4500, \"rate_wait_increment_seconds\": 50,\n        \"max_api_requests\": 2048, \"max_published_blobs\": 300}, \"fixed limits\")\n    need(os.environ.get(\"GITHUB_REPOSITORY\") == REPOSITORY and\n         os.environ.get(\"GITHUB_REF\") == \"refs/heads/\" + expected_branch and\n         os.environ.get(\"GITHUB_EVENT_NAME\") == \"push\" and\n         os.environ.get(\"GITHUB_RUN_ATTEMPT\") == \"1\",\n         \"one first-attempt push on the recovery branch\")\n    source_sha = os.environ.get(\"GITHUB_SHA\", \"\")\n    need(bool(re.fullmatch(r\"[0-9a-f]{40}\", source_sha)), \"transport source SHA\")\n    need(sha(manifest_raw) == os.environ.get(\"RECOVERY_MANIFEST_SHA256\"),\n         \"workflow-pinned manifest digest\")\n    script_path = root / safe_name(manifest[\"script\"][\"path\"])\n    need(Path(__file__).resolve() == script_path.resolve(), \"exact invoked recovery script\")\n    exact(script_path.read_bytes(), manifest[\"script\"], \"recovery script\")\n    workflow_path = root / safe_name(manifest[\"workflow\"][\"path\"])\n    workflow_raw = workflow_path.read_bytes()\n    manifest_digest = sha(manifest_raw).encode()\n    need(workflow_raw.count(manifest_digest) == 1, \"single manifest digest binding\")\n    normalized = workflow_raw.replace(manifest_digest, b\"__MANIFEST_SHA256__\")\n    need(sha(normalized) == manifest[\"workflow\"][\"template_sha256\"],\n         \"exact reviewed workflow template\")\n    actual_inputs = [\n        dict(manifest[\"script\"]),\n        dict(pin(manifest_raw), path=manifest[\"manifest_path\"]),\n        dict(pin(workflow_raw), path=manifest[\"workflow\"][\"path\"])]\n    before_controls = protected_controls(manifest, root)\n    for expected in manifest[\"protected_extra_files\"]:\n        exact((root / safe_name(expected[\"path\"])).read_bytes(), expected, expected[\"path\"])\n    original = api_json(\"/git/commits/\" + manifest[\"original\"][\"source_commit\"])\n    need(original[\"sha\"] == manifest[\"original\"][\"source_commit\"] and\n         original[\"tree\"][\"sha\"] == manifest[\"original\"][\"source_tree\"] and\n         [p[\"sha\"] for p in original[\"parents\"]] == [manifest[\"original\"][\"source_parent\"]],\n         \"exact original source commit/tree/sole parent\")\n    transport = api_json(\"/git/commits/\" + source_sha)\n    need(transport[\"sha\"] == source_sha and\n         [p[\"sha\"] for p in transport[\"parents\"]] == [original[\"sha\"]],\n         \"transport has sole original-source parent\")\n    comparison = api_json(\"/compare/\" + original[\"sha\"] + \"...\" + source_sha)\n    expected_files = {p[\"path\"]: p[\"blob\"] for p in actual_inputs}\n    need(comparison[\"base_commit\"][\"sha\"] == original[\"sha\"] and\n         comparison[\"merge_base_commit\"][\"sha\"] == original[\"sha\"] and\n         comparison[\"total_commits\"] == 1 and comparison[\"ahead_by\"] == 1 and\n         comparison[\"behind_by\"] == 0 and len(comparison[\"files\"]) == 3,\n         \"bounded three-path transport source comparison\")\n    need({f[\"filename\"]: f[\"sha\"] for f in comparison[\"files\"]} == expected_files and\n         all(f[\"status\"] == \"added\" for f in comparison[\"files\"]),\n         \"only three new reviewed source files\")\n    for tree_sha in (original[\"tree\"][\"sha\"], transport[\"tree\"][\"sha\"]):\n        root_entries = {x[\"path\"]: x for x in git_tree(tree_sha)[\"tree\"]}\n        for name, expected in manifest[\"protected_root_trees\"].items():\n            need(root_entries[name][\"type\"] == \"tree\" and\n                 root_entries[name][\"sha\"] == expected, \"protected canonical tree \" + name)\n        for expected in manifest[\"protected_native_controls\"] + manifest[\"protected_extra_files\"]:\n            entry = tree_member(tree_sha, expected[\"path\"])\n            need(entry[\"type\"] == \"blob\" and entry[\"mode\"] == \"100644\" and\n                 entry[\"sha\"] == expected[\"blob\"] and entry[\"size\"] == expected[\"bytes\"],\n                 \"protected immutable file tree binding\")\n    for expected in actual_inputs:\n        entry = tree_member(transport[\"tree\"][\"sha\"], expected[\"path\"])\n        need(entry[\"type\"] == \"blob\" and entry[\"mode\"] == \"100644\" and\n             entry[\"sha\"] == expected[\"blob\"] and entry[\"size\"] == expected[\"bytes\"],\n             \"transport source/workflow/manifest actual tree binding\")\n    need(ref_sha(expected_branch) == source_sha, \"transport-source expected-head lease\")\n    need(ref_sha(manifest[\"native_branch\"]) == original[\"sha\"], \"native branch remains original\")\n    run = api_json(\"/actions/runs/\" + str(manifest[\"original\"][\"run_id\"]))\n    job = api_json(\"/actions/jobs/\" + str(manifest[\"original\"][\"job_id\"]))\n    artifact = api_json(\"/actions/artifacts/\" + str(manifest[\"original\"][\"artifact_id\"]))\n    need(run[\"id\"] == manifest[\"original\"][\"run_id\"] and run[\"head_sha\"] == original[\"sha\"] and\n         run[\"run_attempt\"] == 1 and run[\"head_branch\"] == manifest[\"native_branch\"] and\n         run[\"status\"] == \"completed\" and run[\"conclusion\"] == \"failure\",\n         \"completed original failed run identity\")\n    need(job[\"id\"] == manifest[\"original\"][\"job_id\"] and\n         job[\"run_id\"] == run[\"id\"] and job[\"head_sha\"] == original[\"sha\"] and\n         job[\"run_attempt\"] == 1 and job[\"status\"] == \"completed\" and\n         job[\"conclusion\"] == \"failure\", \"completed original job identity\")\n    need(artifact[\"id\"] == manifest[\"original\"][\"artifact_id\"] and\n         artifact[\"size_in_bytes\"] == manifest[\"original\"][\"archive_bytes\"] and\n         artifact[\"name\"] == manifest[\"original\"][\"artifact_name\"] and\n         artifact[\"expired\"] is False and artifact[\"workflow_run\"][\"id\"] == run[\"id\"] and\n         artifact[\"workflow_run\"][\"head_sha\"] == original[\"sha\"] and\n         artifact[\"workflow_run\"][\"head_branch\"] == manifest[\"native_branch\"],\n         \"authenticated exact original artifact metadata\")\n    need(artifact.get(\"digest\") in (None, \"sha256:\" + manifest[\"original\"][\"archive_sha256\"]),\n         \"artifact API digest must agree when provided\")\n    snapshots = {\"original-run-metadata.json\": run, \"original-job-metadata.json\": job,\n                 \"original-artifact-metadata.json\": artifact,\n                 \"transport-source-metadata.json\": {\n                     \"original_commit\": original, \"transport_commit\": transport,\n                     \"comparison\": comparison, \"three_source_pins\": actual_inputs,\n                     \"protected_controls\": before_controls,\n                     \"protected_root_trees\": manifest[\"protected_root_trees\"]}}\n    for name, value in snapshots.items():\n        save_exact(WORK / \"outputs\" / name, json_bytes(value))\n    STATE[\"source_sha\"] = source_sha\n    STATE[\"source_tree\"] = transport[\"tree\"][\"sha\"]\n    STATE[\"source_bindings\"] = actual_inputs\n    STATE[\"original_artifact_api_digest\"] = artifact.get(\"digest\")\n    save_state()\n    return transport, before_controls\n\ndef obtain_original_zip(manifest):\n    phase(\"obtain_one_original_zip\")\n    original = manifest[\"original\"]\n    cache = WORK / \"cache\" / \"original.zip\"\n    if cache.exists():\n        need(cache.is_file() and not cache.is_symlink() and\n             cache.stat().st_size == original[\"archive_bytes\"] and\n             digest(cache) == original[\"archive_sha256\"], \"exact cached successful original ZIP\")\n        STATE[\"cache_reused\"] = True\n        save_state()\n        return cache\n    need(STATE[\"successful_original_zip_downloads\"] == 0, \"no duplicate successful acquisition\")\n    route = \"/actions/artifacts/\" + str(original[\"artifact_id\"]) + \"/zip\"\n    temp = WORK / \"cache\" / \"original.zip.partial\"\n    for attempt in range(3):\n        budget()\n        try:\n            total, hasher = 0, hashlib.sha256()\n            with open_response(route) as response:\n                with temp.open(\"wb\") as out:\n                    while True:\n                        budget()\n                        block = response.read(MIB)\n                        if not block:\n                            break\n                        total += len(block)\n                        need(total <= original[\"archive_bytes\"], \"original ZIP exceeds exact length\")\n                        hasher.update(block)\n                        out.write(block)\n            need(total == original[\"archive_bytes\"] and\n                 hasher.hexdigest() == original[\"archive_sha256\"],\n                 \"complete original ZIP length and SHA256\")\n            os.replace(temp, cache)\n            cache.chmod(0o444)\n            STATE[\"successful_original_zip_downloads\"] = 1\n            STATE[\"original_zip\"] = {\"bytes\": total, \"sha256\": hasher.hexdigest()}\n            save_state()\n            return cache\n        except (urllib.error.URLError, TimeoutError, OSError):\n            if attempt == 2:\n                raise RuntimeError(\"bounded original download connection failure\")\n            if temp.exists():\n                temp.unlink()\n            pause(min(50, 2 ** (attempt + 1)))\n    raise RuntimeError(\"original ZIP not acquired\")\n\ndef extract_original(manifest, archive_path):\n    phase(\"validate_and_preserve_original_members\")\n    target = WORK / \"members\"\n    target.mkdir(exist_ok=True)\n    files, directories, used, total = [], [], set(), 0\n    with zipfile.ZipFile(archive_path, \"r\") as archive:\n        entries = archive.infolist()\n        need(len(entries) <= 1024, \"bounded ZIP central directory\")\n        selected = []\n        for item in entries:\n            is_dir = item.is_dir()\n            name = item.filename[:-1] if is_dir else item.filename\n            safe_name(name)\n            need(len(name.encode(\"utf-8\")) <= 1024 and name not in used,\n                 \"unique bounded original member name\")\n            used.add(name)\n            mode = (item.external_attr >> 16) & 0xFFFF\n            filetype = stat.S_IFMT(mode)\n            need(not (item.flag_bits & 1), \"encrypted original member forbidden\")\n            need(filetype in (0, stat.S_IFREG, stat.S_IFDIR) and\n                 (filetype != stat.S_IFDIR or is_dir) and\n                 (filetype != stat.S_IFREG or not is_dir), \"regular ZIP members only; no symlinks\")\n            need(item.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),\n                 \"reviewed ZIP compression methods\")\n            if is_dir:\n                need(item.file_size == 0, \"empty directory member\")\n                directories.append({\"name\": name, \"mode\": mode})\n            else:\n                need(item.file_size >= 0 and item.compress_size >= 0, \"member lengths\")\n                total += item.file_size\n                need(total <= MAX_EXPANDED, \"512 MiB expanded cap\")\n                selected.append((name, item, mode))\n        need(len(selected) == manifest[\"limits\"][\"original_file_count\"] == 206,\n             \"exact 206 original files\")\n        file_names = {name for name, _, _ in selected}\n        for name in file_names:\n            ancestors = list(PurePosixPath(name).parents)[:-1]\n            need(all(parent.as_posix() not in file_names for parent in ancestors),\n                 \"no file/directory member collision\")\n        for name, item, mode in sorted(selected):\n            budget()\n            path = target / safe_name(name)\n            path.parent.mkdir(parents=True, exist_ok=True)\n            need(not path.exists() and not path.is_symlink(), \"original extraction collision\")\n            count, hasher, blob_hasher = 0, hashlib.sha256(), hashlib.sha1()\n            blob_hasher.update(b\"blob \" + str(item.file_size).encode() + b\"\\0\")\n            with archive.open(item, \"r\") as src, path.open(\"xb\") as out:\n                while True:\n                    budget()\n                    block = src.read(MIB)\n                    if not block:\n                        break\n                    count += len(block)\n                    need(count <= item.file_size, \"member expansion exceeds original length\")\n                    hasher.update(block)\n                    blob_hasher.update(block)\n                    out.write(block)\n            need(count == item.file_size, \"complete original member length\")\n            path.chmod(0o444)\n            files.append({\"name\": name, \"bytes\": count, \"sha256\": hasher.hexdigest(),\n                          \"blob\": blob_hasher.hexdigest(), \"zip_compressed_bytes\": item.compress_size,\n                          \"zip_crc32\": \"%08x\" % item.CRC, \"zip_mode\": mode,\n                          \"zip_compression\": item.compress_type, \"zip_flags\": item.flag_bits,\n                          \"zip_date_time\": list(item.date_time)})\n    by_name = {item[\"name\"]: item for item in files}\n    need(\"PUBLICATION.json\" not in by_name, \"no original root PUBLICATION was emitted\")\n    for expected in manifest[\"required_original_members\"]:\n        observed = by_name.get(expected[\"member\"])\n        need(observed is not None and observed[\"bytes\"] == expected[\"bytes\"] and\n             observed[\"sha256\"] == expected[\"sha256\"] and\n             (expected.get(\"blob\") is None or observed[\"blob\"] == expected[\"blob\"]),\n             \"required original control/source/audit/diagnostic member \" + expected[\"member\"])\n    index = {\"schema\": \"R94_COMPLETE_ORIGINAL_MEMBER_METADATA_V1\", \"scope\": \"TRANSPORT_ONLY\",\n             \"original_artifact\": manifest[\"original\"], \"file_count\": len(files),\n             \"expanded_bytes\": total, \"directories\": directories, \"members\": files,\n             \"mathematical_acceptance\": None}\n    save_exact(WORK / \"outputs\" / \"original-member-metadata.json\", json_bytes(index))\n    return files\n\ndef preserve_readables(files):\n    phase(\"preserve_complete_utf8_originals\")\n    records, texts = [], {}\n    for item in files:\n        if PurePosixPath(item[\"name\"]).suffix.lower() not in (\".json\", \".log\", \".lean\", \".txt\", \".py\"):\n            continue\n        raw = (WORK / \"members\" / safe_name(item[\"name\"])).read_bytes()\n        need(len(raw) == item[\"bytes\"] and sha(raw) == item[\"sha256\"], \"original text member hash\")\n        text = raw.decode(\"utf-8\", errors=\"strict\")\n        need(text.encode(\"utf-8\") == raw, \"complete reversible UTF8\")\n        key = item[\"sha256\"]\n        if key in texts:\n            need(texts[key][\"text\"] == text and texts[key][\"bytes\"] == len(raw),\n                 \"exact duplicate text identity\")\n        else:\n            texts[key] = {\"bytes\": len(raw), \"blob\": item[\"blob\"], \"text\": text}\n        records.append({\"name\": item[\"name\"], \"bytes\": item[\"bytes\"],\n                        \"sha256\": key, \"blob\": item[\"blob\"], \"text_ref_sha256\": key})\n    value = {\"schema\": \"R94_COMPLETE_DEDUPLICATED_ORIGINAL_UTF8_V1\",\n             \"scope\": \"TRANSPORT_ONLY\", \"file_count\": len(records),\n             \"unique_text_count\": len(texts), \"records\": records, \"utf8_texts\": texts,\n             \"reconstruction\": \"For every record, UTF8-encode utf8_texts[text_ref_sha256].text; \"\n                               \"length, SHA256 and Git blob must equal that record.\",\n             \"mathematical_acceptance\": None}\n    raw = json_bytes(value)\n    need(len(raw) <= MAX_READABLES, \"complete readable-originals JSON exceeds 8 MiB; no truncation\")\n    save_exact(WORK / \"outputs\" / \"readable-originals.json\", raw)\n    return {\"bytes\": len(raw), \"sha256\": sha(raw), \"records\": len(records),\n            \"unique_texts\": len(texts), \"complete\": True}\n\ndef make_exact_member_tar(files):\n    phase(\"make_deterministic_exact_member_carrier\")\n    output = WORK / \"cache\" / \"original-members.tar.gz\"\n    need(not output.exists(), \"carrier output collision\")\n    with output.open(\"xb\") as raw:\n        with gzip.GzipFile(filename=\"\", fileobj=raw, mode=\"wb\", mtime=0, compresslevel=9) as gz:\n            with tarfile.open(fileobj=gz, mode=\"w\", format=tarfile.PAX_FORMAT) as archive:\n                for item in files:\n                    budget()\n                    info = tarfile.TarInfo(item[\"name\"])\n                    info.size, info.mode, info.mtime = item[\"bytes\"], 0o444, 0\n                    info.uid, info.gid, info.uname, info.gname = 0, 0, \"\", \"\"\n                    info.pax_headers = {}\n                    with (WORK / \"members\" / safe_name(item[\"name\"])).open(\"rb\") as stream:\n                        archive.addfile(info, stream)\n    need(output.stat().st_size <= MAX_EXPANDED + 4 * MIB, \"bounded deterministic carrier\")\n    observed = []\n    expected = {item[\"name\"]: item for item in files}\n    with tarfile.open(output, mode=\"r:gz\") as archive:\n        for item in archive:\n            budget()\n            need(item.isfile() and item.name in expected and item.name not in observed,\n                 \"exact regular carrier members\")\n            binding = expected[item.name]\n            need(item.size == binding[\"bytes\"] and item.mode == 0o444 and item.mtime == 0 and\n                 item.uid == 0 and item.gid == 0 and item.uname == \"\" and item.gname == \"\",\n                 \"normalized deterministic tar metadata\")\n            count, hasher = 0, hashlib.sha256()\n            with archive.extractfile(item) as stream:\n                for block in iter(lambda: stream.read(MIB), b\"\"):\n                    count += len(block)\n                    need(count <= binding[\"bytes\"], \"carrier member bound\")\n                    hasher.update(block)\n            need(count == binding[\"bytes\"] and hasher.hexdigest() == binding[\"sha256\"],\n                 \"carrier preserves each exact original member\")\n            observed.append(item.name)\n    need(observed == [item[\"name\"] for item in files], \"all 206 original members, sorted exact\")\n    output.chmod(0o444)\n    return output\n\ndef split_carrier(path, directory, manifest, format_name):\n    offset, parts = 0, []\n    with path.open(\"rb\") as stream:\n        while True:\n            budget()\n            raw = stream.read(CHUNK)\n            if not raw:\n                break\n            name = directory + \"/part-%03d.bin\" % len(parts)\n            save_exact(WORK / \"outputs\" / safe_name(name), raw)\n            parts.append(dict(pin(raw), index=len(parts), offset=offset, member=name,\n                              path=manifest[\"publication_prefix\"] + name))\n            offset += len(raw)\n    need(offset == path.stat().st_size and len(parts) <= 130, \"complete bounded carrier chunks\")\n    value = {\"schema\": \"R94_EXACT_ORIGINAL_CARRIER_PARTS_V1\", \"scope\": \"TRANSPORT_ONLY\",\n             \"format\": format_name, \"bytes\": offset, \"sha256\": digest(path),\n             \"chunk_bytes\": CHUNK, \"parts\": parts,\n             \"original_artifact_id\": manifest[\"original\"][\"artifact_id\"],\n             \"original_run_id\": manifest[\"original\"][\"run_id\"],\n             \"mathematical_acceptance\": None}\n    save_exact(WORK / \"outputs\" / (directory + \".json\"), json_bytes(value))\n    return value\n\ndef publish_blob(raw):\n    budget()\n    p = pin(raw)\n    need(len(raw) <= MAX_READABLES, \"bounded published Git blob\")\n    if p[\"blob\"] in STATE[\"published_blobs\"]:\n        need(STATE[\"published_blobs\"][p[\"blob\"]] == p, \"cached published blob identity\")\n        return p\n    need(len(STATE[\"published_blobs\"]) < 300, \"finite content-addressed mutation budget\")\n    payload = {\"encoding\": \"base64\", \"content\": base64.b64encode(raw).decode(\"ascii\")}\n    try:\n        result = api_json(\"/git/blobs\", \"POST\", payload)\n        need(result[\"sha\"] == p[\"blob\"], \"published content-addressed blob SHA\")\n    except AmbiguousMutation:\n        result = api_json(\"/git/blobs/\" + p[\"blob\"])\n        need(result[\"sha\"] == p[\"blob\"] and result[\"size\"] == p[\"bytes\"] and\n             result[\"encoding\"] == \"base64\", \"resolve only exact expected content-addressed blob\")\n        recovered = base64.b64decode(result[\"content\"])\n        exact(recovered, p, \"ambiguously published blob\")\n    STATE[\"published_blobs\"][p[\"blob\"]] = p\n    save_state()\n    return p\n\ndef collect_output_pins(manifest):\n    result = []\n    for path in sorted((WORK / \"outputs\").rglob(\"*\")):\n        if path.is_dir():\n            continue\n        need(path.is_file() and not path.is_symlink(), \"regular recovery output\")\n        member = path.relative_to(WORK / \"outputs\").as_posix()\n        safe_name(member)\n        result.append(dict(local_file_pin(path), path=manifest[\"publication_prefix\"] + member,\n                           output_member=member))\n    need(len(result) <= 300, \"finite output set\")\n    return result\n\ndef publish_outputs(manifest, source, before_controls, recovery):\n    phase(\"publish_content_addressed_recovery\")\n    need(ref_sha(manifest[\"recovery_branch\"]) == source[\"sha\"],\n         \"expected source lease before publication\")\n    need(ref_sha(manifest[\"native_branch\"]) == manifest[\"original\"][\"source_commit\"],\n         \"native branch unchanged before publication\")\n    need(protected_controls(manifest, Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()) ==\n         before_controls, \"local protected controls unchanged\")\n    original_output_pins = collect_output_pins(manifest)\n    report = {\"schema\": \"R94_REMAINING11_ORIGINAL_RECOVERY_REPORT_V1\",\n              \"status\": \"TRANSPORT_ONLY_ORIGINAL_BYTES_VERIFIED\",\n              \"repository\": REPOSITORY, \"transport_source\": source[\"sha\"],\n              \"transport_tree\": source[\"tree\"][\"sha\"], \"original\": manifest[\"original\"],\n              \"three_transport_source_pins\": STATE[\"source_bindings\"],\n              \"original_member_count\": 206, \"recovery\": recovery,\n              \"outputs\": original_output_pins,\n              \"protected_native_controls\": before_controls,\n              \"protected_root_trees\": manifest[\"protected_root_trees\"],\n              \"original_workflow_conclusion\": \"failure\",\n              \"original_publication\": manifest[\"original_publication\"],\n              \"later_native_consumer_requires_separate_recovery_schema_review\": True,\n              \"original_stage_semantics\": \"Unmodified receipts only; not evaluated by this transport.\",\n              \"proof_processes\": no_external_process_claim(),\n              \"mathematical_acceptance\": None, \"canonical_active_integration\": False,\n              \"original_native_branch_mutated\": False}\n    save_exact(WORK / \"outputs\" / \"transport-report.json\", json_bytes(report))\n    before_publication = collect_output_pins(manifest)\n    publication = {\"schema\": \"R94_REMAINING11_ORIGINAL_RECOVERY_PUBLICATION_V1\",\n                   \"status\": \"TRANSPORT_ONLY\",\n                   \"repository\": REPOSITORY, \"branch\": manifest[\"recovery_branch\"],\n                   \"transport_source\": source[\"sha\"], \"original\": manifest[\"original\"],\n                   \"original_publication\": manifest[\"original_publication\"],\n                   \"legacy_publication_envelope\": False,\n                   \"later_native_consumer_requires_separate_recovery_schema_review\": True,\n                   \"files\": before_publication,\n                   \"readables\": manifest[\"publication_prefix\"] + \"readable-originals.json\",\n                   \"member_metadata\": manifest[\"publication_prefix\"] + \"original-member-metadata.json\",\n                   \"zip_parts\": manifest[\"publication_prefix\"] + \"original-zip-parts.json\",\n                   \"tar_gz_parts\": manifest[\"publication_prefix\"] + \"original-carrier-parts.json\",\n                   \"first_failure_copy\": manifest[\"publication_prefix\"] + \"first-failure-original.log\",\n                   \"mathematical_acceptance\": None, \"native_acceptance\": None,\n                   \"canonical_active_integration\": False}\n    save_exact(WORK / \"outputs\" / \"TRANSPORT_PUBLICATION.json\", json_bytes(publication))\n    entries = collect_output_pins(manifest)\n    for item in entries:\n        raw = (WORK / \"outputs\" / safe_name(item[\"output_member\"])).read_bytes()\n        exact(raw, item, item[\"output_member\"])\n        actual = publish_blob(raw)\n        need(actual[\"blob\"] == item[\"blob\"], \"all recovery files published exactly\")\n    phase(\"publish_recovery_tree_and_commit\")\n    need(ref_sha(manifest[\"recovery_branch\"]) == source[\"sha\"], \"fresh transport source lease\")\n    tree = api_json(\"/git/trees\", \"POST\", {\n        \"base_tree\": source[\"tree\"][\"sha\"],\n        \"tree\": [{\"path\": p[\"path\"], \"mode\": \"100644\", \"type\": \"blob\", \"sha\": p[\"blob\"]}\n                 for p in entries]})\n    tree_sha = tree[\"sha\"]\n    actual_root = {x[\"path\"]: x for x in git_tree(tree_sha)[\"tree\"]}\n    source_root = {x[\"path\"]: x for x in git_tree(source[\"tree\"][\"sha\"])[\"tree\"]}\n    need(set(actual_root) == set(source_root), \"no new repository root path\")\n    for name, previous in source_root.items():\n        if name != \"research\":\n            need(actual_root[name] == previous, \"all other root entries unchanged\")\n    for name, expected in manifest[\"protected_root_trees\"].items():\n        need(actual_root[name][\"sha\"] == expected, \"protected canonical root after publication\")\n    for item in manifest[\"protected_native_controls\"] + manifest[\"protected_extra_files\"]:\n        observed = tree_member(tree_sha, item[\"path\"])\n        need(observed[\"sha\"] == item[\"blob\"] and observed[\"size\"] == item[\"bytes\"],\n             \"native control/publisher retained in recovery tree\")\n    for item in entries:\n        observed = tree_member(tree_sha, item[\"path\"])\n        need(observed[\"type\"] == \"blob\" and observed[\"mode\"] == \"100644\" and\n             observed[\"sha\"] == item[\"blob\"] and observed[\"size\"] == item[\"bytes\"],\n             \"complete published recovery file map\")\n    message = (\"[skip ci] R94 TRANSPORT_ONLY recover original remaining11 run \" +\n               str(manifest[\"original\"][\"run_id\"]) + \"-1\")\n    commit = api_json(\"/git/commits\", \"POST\",\n                      {\"message\": message, \"tree\": tree_sha, \"parents\": [source[\"sha\"]]})\n    need(commit[\"tree\"][\"sha\"] == tree_sha and\n         [p[\"sha\"] for p in commit[\"parents\"]] == [source[\"sha\"]],\n         \"recovery commit tree and sole transport-source parent\")\n    comparison = api_json(\"/compare/\" + source[\"sha\"] + \"...\" + commit[\"sha\"])\n    need(comparison[\"base_commit\"][\"sha\"] == source[\"sha\"] and\n         comparison[\"merge_base_commit\"][\"sha\"] == source[\"sha\"] and\n         comparison[\"ahead_by\"] == 1 and comparison[\"behind_by\"] == 0 and\n         comparison[\"total_commits\"] == 1 and len(comparison[\"files\"]) == len(entries),\n         \"complete one-commit recovery comparison\")\n    need({f[\"filename\"]: f[\"sha\"] for f in comparison[\"files\"]} ==\n         {p[\"path\"]: p[\"blob\"] for p in entries} and\n         all(f[\"status\"] == \"added\" for f in comparison[\"files\"]),\n         \"only declared new recovery paths; zero replacements\")\n    STATE[\"prepared_evidence_commit\"] = commit[\"sha\"]\n    STATE[\"prepared_evidence_tree\"] = tree_sha\n    STATE[\"publication_pin\"] = next(p for p in entries if p[\"output_member\"] == \"TRANSPORT_PUBLICATION.json\")\n    save_state()\n    route = \"/git/refs/heads/\" + urllib.parse.quote(manifest[\"recovery_branch\"], safe=\"\")\n    for _ in range(96):\n        need(ref_sha(manifest[\"native_branch\"]) == manifest[\"original\"][\"source_commit\"],\n             \"native branch retained before final transport ref\")\n        observed = ref_sha(manifest[\"recovery_branch\"])\n        need(observed == source[\"sha\"], \"nonforce expected transport-source lease\")\n        try:\n            response = api_json(route, \"PATCH\", {\"sha\": commit[\"sha\"], \"force\": False},\n                                rate_retry=False)\n            need(response[\"object\"][\"sha\"] == commit[\"sha\"], \"exact recovery ref response\")\n            break\n        except RateLimited as limit:\n            pause(limit.seconds)\n        except AmbiguousMutation:\n            need(ref_sha(manifest[\"recovery_branch\"]) == commit[\"sha\"],\n                 \"ambiguous ref mutation unresolved; no retry\")\n            break\n    else:\n        raise RuntimeError(\"finite ref rate-retry budget exhausted\")\n    need(ref_sha(manifest[\"recovery_branch\"]) == commit[\"sha\"], \"exact recovery post-ref\")\n    need(ref_sha(manifest[\"native_branch\"]) == manifest[\"original\"][\"source_commit\"],\n         \"original native branch still exact\")\n    STATE[\"publication_complete\"] = True\n    STATE[\"phase\"] = \"TRANSPORT_ONLY_COMPLETE\"\n    save_state()\n    outcome = {\"schema\": \"R94_ORIGINAL_RECOVERY_FINITE_REF_OUTCOME_V1\",\n               \"status\": \"TRANSPORT_ONLY_COMPLETE\", \"branch\": manifest[\"recovery_branch\"],\n               \"expected_old\": source[\"sha\"], \"force\": False,\n               \"commit\": commit[\"sha\"], \"tree\": tree_sha,\n               \"publication\": STATE[\"publication_pin\"], \"files\": len(entries),\n               \"native_branch_unchanged\": manifest[\"original\"][\"source_commit\"],\n               \"mathematical_acceptance\": None}\n    save_exact(WORK / \"publication-outcome.json\", json_bytes(outcome))\n    return outcome\n\n\ndef safety_self_checks():\n    \"\"\"Local fixtures only: no network, original archive or subprocess.\"\"\"\n    passed = []\n    for name in (\"plain.json\", \"a/b-c_1.lean\", \"targets/01_Test/proof.log\"):\n        need(safe_name(name) == name, \"positive safe-name fixture\")\n        passed.append(\"safe-name\")\n    for name in (\"\", \"../escape\", \"/absolute\", \"a//b\", \"a/./b\", \"a/../b\",\n                 \"a\\\\b\", \"a:b\", \"a/\", \"a\\x00b\"):\n        rejected = False\n        try:\n            safe_name(name)\n        except ValueError:\n            rejected = True\n        need(rejected, \"negative safe-name fixture\")\n        passed.append(\"unsafe-name-rejected\")\n    rejected = False\n    try:\n        decode(b'{\"same\":1,\"same\":2}')\n    except ValueError:\n        rejected = True\n    need(rejected, \"duplicate-JSON fixture\")\n    passed.append(\"duplicate-json-rejected\")\n    for event in (\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.exec\"):\n        rejected = False\n        try:\n            no_processes(event, ())\n        except RuntimeError:\n            rejected = True\n        need(rejected, \"process-audit fixture\")\n        passed.append(\"process-event-blocked\")\n    count = len(STATE[\"redirects\"])\n    redirect = SafeRedirect()\n    req = urllib.request.Request(API + \"/actions/artifacts/17888189171/zip\",\n                                 headers={\"Authorization\": \"Bearer SYNTHETIC_TEST_ONLY\"})\n    forwarded = redirect.redirect_request(req, None, 302, \"\", {},\n                                          \"https://example.blob.core.windows.net/archive\")\n    need(forwarded.get_header(\"Authorization\") is None, \"cross-host auth fixture\")\n    same = redirect.redirect_request(req, None, 302, \"\", {},\n                                    API + \"/actions/artifacts/17888189171/zip\")\n    need(same.get_header(\"Authorization\") == \"Bearer SYNTHETIC_TEST_ONLY\",\n         \"same-host auth fixture\")\n    for bad in (\"http://example.blob.core.windows.net/archive\", \"https://unrelated.invalid/archive\"):\n        rejected = False\n        try:\n            redirect.redirect_request(req, None, 302, \"\", {}, bad)\n        except ValueError:\n            rejected = True\n        need(rejected, \"redirect safety fixture\")\n    del STATE[\"redirects\"][count:]\n    passed.extend([\"cross-host-auth-stripped\", \"same-host-auth-kept\",\n                   \"HTTP-rejected\", \"foreign-host-rejected\"])\n    STATE[\"synthetic_safety_checks\"] = {\"count\": len(passed), \"passed\": passed,\n                                       \"network_requests\": 0, \"child_processes\": 0}\n    save_state()\n\ndef run_recovery(manifest, manifest_raw, root):\n    source, before = bind_before_download(manifest, manifest_raw, root)\n    original_zip = obtain_original_zip(manifest)\n    files = extract_original(manifest, original_zip)\n    failure = manifest[\"pinned_first_failure\"]\n    failure_raw = (WORK / \"members\" / safe_name(failure[\"member\"])).read_bytes()\n    need(len(failure_raw) == failure[\"bytes\"] and sha(failure_raw) == failure[\"sha256\"],\n         \"exact original first-failure diagnostic\")\n    save_exact(WORK / \"outputs\" / \"first-failure-original.log\", failure_raw)\n    readable = preserve_readables(files)\n    carrier = make_exact_member_tar(files)\n    zip_parts = split_carrier(original_zip, \"original-zip-parts\", manifest, \"zip\")\n    tar_parts = split_carrier(carrier, \"original-carrier-parts\", manifest, \"tar.gz\")\n    need(protected_controls(manifest, root) == before, \"protected controls after local transport\")\n    need(ref_sha(manifest[\"native_branch\"]) == manifest[\"original\"][\"source_commit\"],\n         \"native branch unchanged after byte recovery\")\n    recovery = {\"zip\": zip_parts, \"exact_member_tar_gz\": tar_parts,\n                \"readables\": readable, \"first_failure\": failure,\n                \"file_count\": len(files), \"member_bytes_total\": sum(x[\"bytes\"] for x in files),\n                \"successful_original_downloads\": STATE[\"successful_original_zip_downloads\"],\n                \"cached_success_used\": STATE[\"cache_reused\"]}\n    return publish_outputs(manifest, source, before, recovery)\n\ndef sanitized_error(error):\n    text = str(error)\n    token = os.environ.get(\"GITHUB_TOKEN\")\n    if token:\n        text = text.replace(token, \"[TOKEN]\")\n    text = re.sub(r\"https?://\\S+\", \"[URL]\", text)\n    return type(error).__name__ + \": \" + text[:1500]\n\ndef terminate(signum, frame):\n    raise RuntimeError(\"Recovery terminated; preserve local authenticated bytes\")\n\ndef main():\n    global WORK, OPENER\n    parser = argparse.ArgumentParser(description=\"Transport one completed original artifact only\")\n    parser.add_argument(\"--manifest\", required=True)\n    parser.add_argument(\"--work\", required=True)\n    args = parser.parse_args()\n    root = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n    temp_root = Path(os.environ[\"RUNNER_TEMP\"]).resolve()\n    work = Path(args.work).resolve()\n    need(work.is_relative_to(temp_root) and work != temp_root and\n         not work.is_relative_to(root), \"private runner-temp recovery workspace\")\n    need(not work.is_symlink(), \"no symlink recovery workspace\")\n    work.mkdir(mode=0o700, parents=True, exist_ok=True)\n    WORK = work\n    for directory in (\"cache\", \"outputs\"):\n        path = WORK / directory\n        need(not path.is_symlink(), \"no symlink output directory\")\n        path.mkdir(mode=0o700, exist_ok=True)\n    resource.setrlimit(resource.RLIMIT_AS, (8 * 1024 ** 3, 8 * 1024 ** 3))\n    resource.setrlimit(resource.RLIMIT_STACK, (64 * MIB, 64 * MIB))\n    affinity = sorted(os.sched_getaffinity(0))\n    need(bool(affinity), \"available CPU affinity\")\n    os.sched_setaffinity(0, {affinity[0]})\n    need(len(os.sched_getaffinity(0)) == 1, \"one CPU\")\n    sys.addaudithook(no_processes)\n    signal.signal(signal.SIGTERM, terminate)\n    OPENER = urllib.request.build_opener(SafeRedirect())\n    manifest_path = root / safe_name(args.manifest)\n    need(manifest_path.is_file() and not manifest_path.is_symlink(), \"manifest regular file\")\n    manifest_raw = manifest_path.read_bytes()\n    need(len(manifest_raw) <= 4 * MIB, \"bounded recovery manifest\")\n    manifest = decode(manifest_raw)\n    need(manifest_path == root / safe_name(manifest[\"manifest_path\"]), \"exact manifest path\")\n    STATE[\"manifest_pin\"] = pin(manifest_raw)\n    STATE[\"started_utc\"] = utc_now()\n    STATE[\"limits_applied\"] = {\"address_space_bytes\": 8 * 1024 ** 3,\n                              \"stack_bytes\": 64 * MIB, \"cpus\": 1, \"wall_seconds\": 4500}\n    save_state()\n    try:\n        safety_self_checks()\n        result = run_recovery(manifest, manifest_raw, root)\n        print(json.dumps({\"status\": result[\"status\"], \"commit\": result[\"commit\"],\n                          \"publication_blob\": result[\"publication\"][\"blob\"],\n                          \"mathematical_acceptance\": None}, sort_keys=True))\n        return 0\n    except BaseException as error:\n        STATE[\"failure\"] = sanitized_error(error)\n        STATE[\"failed_phase\"] = STATE[\"phase\"]\n        STATE[\"phase\"] = \"TRANSPORT_ONLY_INCOMPLETE\"\n        STATE[\"mathematical_acceptance\"] = None\n        save_state()\n        failure = {\"schema\": \"R94_ORIGINAL_RECOVERY_FAILURE_V1\",\n                   \"status\": \"TRANSPORT_ONLY_INCOMPLETE\", \"error\": STATE[\"failure\"],\n                   \"phase\": STATE[\"failed_phase\"], \"source_sha\": STATE.get(\"source_sha\"),\n                   \"prepared_evidence_commit\": STATE.get(\"prepared_evidence_commit\"),\n                   \"successful_original_zip_downloads\": STATE[\"successful_original_zip_downloads\"],\n                   \"cached_original\": STATE.get(\"original_zip\"),\n                   \"published_content_addressed_blobs\": STATE[\"published_blobs\"],\n                   \"proof_processes\": no_external_process_claim(),\n                   \"mathematical_acceptance\": None, \"native_acceptance\": None}\n        (WORK / \"recovery-failure.json\").write_bytes(json_bytes(failure))\n        print(json.dumps({\"status\": failure[\"status\"], \"phase\": failure[\"phase\"],\n                          \"error\": failure[\"error\"], \"mathematical_acceptance\": None},\n                         sort_keys=True), file=sys.stderr)\n        return 1\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+      "full_remote_readback_exact": true
+    },
+    {
+      "role": "manifest",
+      "pin": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json",
+        "blob": "eed448bb123ae060acac8841fd9f04f38cf1e93e",
+        "bytes": 34124,
+        "sha256": "4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8"
+      },
+      "complete_text": "{\n  \"schema\": \"R94_REMAINING11_ORIGINAL_RECOVERY_MANIFEST_V1\",\n  \"status\": \"SOURCE_CONTROL_REVIEW_PENDING_TRANSPORT_NOT_EXECUTED\",\n  \"repository\": \"taco-jpg/p196-algorithm\",\n  \"recovery_branch\": \"research/serotine94-remaining11-custody-20261224\",\n  \"native_branch\": \"research/serotine94-ten-seventeen-one-verify-20261224\",\n  \"input_prefix\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/\",\n  \"publication_prefix\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/evidence/run-51887773514-1/\",\n  \"manifest_path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json\",\n  \"script\": {\n    \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py\",\n    \"blob\": \"039be0097b65bac86f1a967d8d5019fa5e72c394\",\n    \"bytes\": 49810,\n    \"sha256\": \"2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83\"\n  },\n  \"workflow\": {\n    \"path\": \".github/workflows/p196-r94-remaining11-custody.yml\",\n    \"template_sha256\": \"5e3c84da86a7bbfd24e2b26c184015fe3789a2a1230e0c210639be9c182f1d22\",\n    \"normalization\": \"Replace the sole exact manifest SHA256 token with __MANIFEST_SHA256__ before hashing the reviewed workflow template.\"\n  },\n  \"original\": {\n    \"source_commit\": \"d12e1e48c710c2425fcd089d0576d8b343d2ac32\",\n    \"source_tree\": \"8485b02997a6005a9a7407127807753c2fa0dae4\",\n    \"source_parent\": \"e0fead061fe9dde8b78f64aece2e9976e9e4043c\",\n    \"run_id\": 51887773514,\n    \"job_id\": 160421828320,\n    \"attempt\": 1,\n    \"artifact_id\": 17888189171,\n    \"artifact_name\": \"p196-serotine94-c101-remaining11-targets-51887773514-1\",\n    \"archive_bytes\": 8691172,\n    \"archive_sha256\": \"9719472bc4c73378b9ab1bbf91fe349379d9d886b656c05967393675a3f0f789\"\n  },\n  \"original_publication\": {\n    \"exists\": false,\n    \"original_publication\": null,\n    \"original_evidence_commit\": null,\n    \"initial_reference_lookup_http_status\": 403,\n    \"blob_tree_publication_occurred\": false,\n    \"reason\": \"The original publisher failed at its first native-branch ref lookup before inventory, carrier, or PUBLICATION construction.\",\n    \"publisher_source\": {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py\",\n      \"blob\": \"56a7a6f0bf78024c5631e3cc29e629c888c52428\",\n      \"bytes\": 11397,\n      \"sha256\": \"45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369\"\n    },\n    \"publisher_order_root_verified\": true,\n    \"legacy_publication_envelope_must_not_be_synthesized\": true,\n    \"recovery_schema_adapter_required\": true,\n    \"adapter_status\": \"NOT_AUTHORED_OR_REVIEWED_BY_THIS_TRANSPORT\"\n  },\n  \"limits\": {\n    \"address_space_bytes\": 8589934592,\n    \"stack_bytes\": 67108864,\n    \"cpus\": 1,\n    \"expanded_bytes\": 536870912,\n    \"readables_json_bytes\": 8388608,\n    \"chunk_bytes\": 4194304,\n    \"original_file_count\": 206,\n    \"script_wall_seconds\": 4500,\n    \"rate_wait_increment_seconds\": 50,\n    \"max_api_requests\": 2048,\n    \"max_published_blobs\": 300\n  },\n  \"protected_native_controls\": [\n    {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py\",\n      \"blob\": \"da985049e266847c60c103d8dd9f156a28ad1fc6\",\n      \"bytes\": 52215,\n      \"sha256\": \"116f2223de8782e386949e4762ac2acbf159d4c13273f03cd3f600e00daf1b01\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json\",\n      \"blob\": \"7c52e05c8dd4db0cc9795909d51ac3e091909bca\",\n      \"bytes\": 522350,\n      \"sha256\": \"ecd0cadb917a84380fea6ca37db6fefdf5879d680c25b60f77067bef5cde9fca\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/target-registry.json\",\n      \"blob\": \"9595e66cb912ba5477bbd70ded9ac209ecdf6645\",\n      \"bytes\": 4582,\n      \"sha256\": \"2665ea0b7d3dda64b7c3fec73f89a60361abdd3ceab83d3934e6745a0280ce38\"\n    },\n    {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json\",\n      \"blob\": \"b0d1a668eb3bdc1a08c37f40644253b3ef3849fe\",\n      \"bytes\": 762374,\n      \"sha256\": \"5fad3e4b07cf085eb9c184cbf0992b39074a5556e1bd4614b38340dd308890f9\"\n    },\n    {\n      \"path\": \".github/workflows/serotine94-ten-seventeen-one.yml\",\n      \"blob\": \"3615a16a677087f7c426b1a07916435702597459\",\n      \"bytes\": 11731,\n      \"sha256\": \"378b66f698ead82ed9d45990f101d2341f5bccf31593a8bd414a81991a91f247\"\n    }\n  ],\n  \"protected_extra_files\": [\n    {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py\",\n      \"blob\": \"56a7a6f0bf78024c5631e3cc29e629c888c52428\",\n      \"bytes\": 11397,\n      \"sha256\": \"45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369\"\n    }\n  ],\n  \"protected_root_trees\": {\n    \"lean\": \"87d6282eea0e0377030aaeb6a85a838a96cd08e8\",\n    \"tools\": \"9a7c0be5465ab81734ad87ead375173aca882e93\"\n  },\n  \"required_original_members\": [\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py\",\n      \"blob\": \"da985049e266847c60c103d8dd9f156a28ad1fc6\",\n      \"bytes\": 52215,\n      \"sha256\": \"116f2223de8782e386949e4762ac2acbf159d4c13273f03cd3f600e00daf1b01\",\n      \"kind\": \"original_control\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json\",\n      \"blob\": \"7c52e05c8dd4db0cc9795909d51ac3e091909bca\",\n      \"bytes\": 522350,\n      \"sha256\": \"ecd0cadb917a84380fea6ca37db6fefdf5879d680c25b60f77067bef5cde9fca\",\n      \"kind\": \"original_control\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/target-registry.json\",\n      \"blob\": \"9595e66cb912ba5477bbd70ded9ac209ecdf6645\",\n      \"bytes\": 4582,\n      \"sha256\": \"2665ea0b7d3dda64b7c3fec73f89a60361abdd3ceab83d3934e6745a0280ce38\",\n      \"kind\": \"original_control\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json\",\n      \"blob\": \"b0d1a668eb3bdc1a08c37f40644253b3ef3849fe\",\n      \"bytes\": 762374,\n      \"sha256\": \"5fad3e4b07cf085eb9c184cbf0992b39074a5556e1bd4614b38340dd308890f9\",\n      \"kind\": \"original_control\"\n    },\n    {\n      \"member\": \"actual-controls/.github/workflows/serotine94-ten-seventeen-one.yml\",\n      \"blob\": \"3615a16a677087f7c426b1a07916435702597459\",\n      \"bytes\": 11731,\n      \"sha256\": \"378b66f698ead82ed9d45990f101d2341f5bccf31593a8bd414a81991a91f247\",\n      \"kind\": \"original_control\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py\",\n      \"blob\": \"56a7a6f0bf78024c5631e3cc29e629c888c52428\",\n      \"bytes\": 11397,\n      \"sha256\": \"45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369\",\n      \"kind\": \"original_control\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4ZeroFZeroFollower-ordered-mod-R3.lean.txt\",\n      \"blob\": \"d969476465775bfe43bfa94b46424878a37a1e27\",\n      \"bytes\": 15148,\n      \"sha256\": \"57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c91-AZeroJ4ZeroFZeroFollower-full6.lean.txt\",\n      \"blob\": \"f74f8e62b1b0e23cefa8f4a2697b03d0a027352f\",\n      \"bytes\": 713,\n      \"sha256\": \"f99d86aa6a123739777b3faaf3ccdf6db5703c984cb52398590973f35e77aa0d\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ZeroFZeroFollower.lean\",\n      \"blob\": \"d969476465775bfe43bfa94b46424878a37a1e27\",\n      \"bytes\": 15148,\n      \"sha256\": \"57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ZeroFZeroRetained.lean.txt\",\n      \"blob\": \"bbb4d80bde7651320d362a037823053fa679a562\",\n      \"bytes\": 1529,\n      \"sha256\": \"a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ZeroFZeroRetained-full8.lean.txt\",\n      \"blob\": \"dc7e98c94dd47602cbcf4345051a021afe648cd7\",\n      \"bytes\": 865,\n      \"sha256\": \"052ad5d24edc8fb9204de1b09b98b3d72b1bd5ed87b5f70b47c9c1937e603bc7\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ZeroFZeroRetained.lean\",\n      \"blob\": \"bbb4d80bde7651320d362a037823053fa679a562\",\n      \"bytes\": 1529,\n      \"sha256\": \"a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOneContinuation.lean.txt\",\n      \"blob\": \"50b4a7c43d78c8873cadc948c8ecea3b94faa770\",\n      \"bytes\": 33700,\n      \"sha256\": \"48f3b815715abdfb86302ceb9f8abdd466b6333c93d91dce2ad24143098a7c70\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOneContinuation-full6.lean.txt\",\n      \"blob\": \"881919633871410949a7096bc14664ff0c963464\",\n      \"bytes\": 719,\n      \"sha256\": \"459d925d6f9e722d46dad5fcf7275bb11191206a23d19f27c09b26d2decd94d1\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOneContinuation.lean\",\n      \"blob\": \"50b4a7c43d78c8873cadc948c8ecea3b94faa770\",\n      \"bytes\": 33700,\n      \"sha256\": \"48f3b815715abdfb86302ceb9f8abdd466b6333c93d91dce2ad24143098a7c70\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOnePhysical.lean.txt\",\n      \"blob\": \"42fb3f758c34960ecc27530570386e3ce527126d\",\n      \"bytes\": 4359,\n      \"sha256\": \"a05af625d3fff8d29ee8a9aab09c4579557536a23f06566a0ed1a94e25f7e729\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOnePhysical-full8.lean.txt\",\n      \"blob\": \"9fe68120cc52330aacb225739ff1f4525c9979d5\",\n      \"bytes\": 1912,\n      \"sha256\": \"b8b25251272b71cd824e151a740e34564976d377f11e5db24e73594540c2c865\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOnePhysical.lean\",\n      \"blob\": \"42fb3f758c34960ecc27530570386e3ce527126d\",\n      \"bytes\": 4359,\n      \"sha256\": \"a05af625d3fff8d29ee8a9aab09c4579557536a23f06566a0ed1a94e25f7e729\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4ElevenAPOneBoundaryContinuation.lean.txt\",\n      \"blob\": \"ed4d59550e541eb9490c583d00d804b170ed9881\",\n      \"bytes\": 15401,\n      \"sha256\": \"6ffd5425ffbc6e0ed5d5272553311428da006a0a5ecac52198cb72781a00efbe\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4ElevenAPOneBoundaryContinuation-full6.lean.txt\",\n      \"blob\": \"4500ebf4c59a8f364fa12ce75876a3c1f90d8ca5\",\n      \"bytes\": 773,\n      \"sha256\": \"62852349b0c63fe2af85acf5644617091fad8fdfab8268fd58dc2d7696ece730\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOneBoundaryContinuation.lean\",\n      \"blob\": \"ed4d59550e541eb9490c583d00d804b170ed9881\",\n      \"bytes\": 15401,\n      \"sha256\": \"6ffd5425ffbc6e0ed5d5272553311428da006a0a5ecac52198cb72781a00efbe\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineLowerContinuation.lean.txt\",\n      \"blob\": \"946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62\",\n      \"bytes\": 12563,\n      \"sha256\": \"05a8daf7a40e4e3ca539d2a47ced805d0225c83caa220319b686006e2551cc63\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4PNineLowerContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineLowerContinuation-full6.txt\",\n      \"blob\": \"6f10a6ea1cb236cf9543d98f2fe3b2f1fca90438\",\n      \"bytes\": 734,\n      \"sha256\": \"20d8f1073e7e3b33eb39786d9f85c135969c894d92a9b2e549d6311cc0c3a59e\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4PNineLowerContinuation\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4PNineLowerContinuation.lean\",\n      \"blob\": \"946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62\",\n      \"bytes\": 12563,\n      \"sha256\": \"05a8daf7a40e4e3ca539d2a47ced805d0225c83caa220319b686006e2551cc63\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4PNineLowerContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineZeroFollower.lean.txt\",\n      \"blob\": \"a288e3c8bb070fe52f114b7ec68b674013c59e84\",\n      \"bytes\": 16958,\n      \"sha256\": \"033e8477d14b40e574c0f3a279638056bcb415b2991ab23c2cedfc4b3ed7137b\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4PNineZeroFollower\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineZeroFollower-full6.txt\",\n      \"blob\": \"3a3c5eb2b3f92980f7bfaeecf796f8d25bfa6656\",\n      \"bytes\": 760,\n      \"sha256\": \"3b4c35cfd31435ef64ac794afe4cdc29193681afc34315a0c0630bea5a04e7c7\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4PNineZeroFollower\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4PNineZeroFollower.lean\",\n      \"blob\": \"a288e3c8bb070fe52f114b7ec68b674013c59e84\",\n      \"bytes\": 16958,\n      \"sha256\": \"033e8477d14b40e574c0f3a279638056bcb415b2991ab23c2cedfc4b3ed7137b\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4PNineZeroFollower\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAPOneBoundaryObstruction.lean.txt\",\n      \"blob\": \"324ec5e2ea80196acc65edfa6ed7345bef397aad\",\n      \"bytes\": 2356,\n      \"sha256\": \"645ca19d6673f874df2c54a1f77d03419063c52e986a06c975172ba8d8f0301c\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c94-AZeroJ4ElevenAPOneBoundaryObstruction-full16.txt\",\n      \"blob\": \"d8bab64fcfae783441bf2cf8695347fa908356b7\",\n      \"bytes\": 1286,\n      \"sha256\": \"63af7a01f1322e96d13d9151beacee2a6941b8e5839c80dc79e0df6f09d1a9ab\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOneBoundaryObstruction.lean\",\n      \"blob\": \"324ec5e2ea80196acc65edfa6ed7345bef397aad\",\n      \"bytes\": 2356,\n      \"sha256\": \"645ca19d6673f874df2c54a1f77d03419063c52e986a06c975172ba8d8f0301c\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAContinuation-simp-R2.lean.txt\",\n      \"blob\": \"064200082c8ddda21e751d0005718941734ad615\",\n      \"bytes\": 19076,\n      \"sha256\": \"c3631285f06f2a72a3c7e663512f4a65cbf846a418909797851b5487b0c22644\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroJ4ElevenAContinuation-full6.lean.txt\",\n      \"blob\": \"f49c37174ab03c90754fec68a2d762e2fb0d0196\",\n      \"bytes\": 705,\n      \"sha256\": \"a4d0c5a74bfab1ced8aad5c1c05934e3b823ab9e52fd22ab12e5d9cc096ef377\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAContinuation\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAContinuation.lean\",\n      \"blob\": \"064200082c8ddda21e751d0005718941734ad615\",\n      \"bytes\": 19076,\n      \"sha256\": \"c3631285f06f2a72a3c7e663512f4a65cbf846a418909797851b5487b0c22644\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroG9H5DZeroContinuation-R2.lean.txt\",\n      \"blob\": \"64900c5a2b408fd149f5f86f6f64642e8cf81a31\",\n      \"bytes\": 30541,\n      \"sha256\": \"e41fc532617edc953ec7f52fe05bc8f3cad495458f2af54a400fc1403e3416ea\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroContinuation-R1-full15.lean.txt\",\n      \"blob\": \"079756f7c8bd62af4b2bd390effaf0967d19ad38\",\n      \"bytes\": 1291,\n      \"sha256\": \"2a215fe1b03b656e6502107b9fd9f89a6f94b8a5f9c1bd076f85f02d4d3bd568\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroContinuation\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroG9H5DZeroContinuation.lean\",\n      \"blob\": \"64900c5a2b408fd149f5f86f6f64642e8cf81a31\",\n      \"bytes\": 30541,\n      \"sha256\": \"e41fc532617edc953ec7f52fe05bc8f3cad495458f2af54a400fc1403e3416ea\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroContinuation\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c89-AZeroG9H5DZeroPhysical.lean.txt\",\n      \"blob\": \"dc10a7cf8028eefc4a4b1618c50742de0bd55159\",\n      \"bytes\": 5562,\n      \"sha256\": \"70005ac6f2cf7725e27c15cbdc89d5588d978734fae649a112b671149f1114db\",\n      \"kind\": \"selected_original_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroPhysical\"\n    },\n    {\n      \"member\": \"actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroPhysical-full8.lean.txt\",\n      \"blob\": \"a602525e2d95d3fddd4dcc942cc27d59519a758d\",\n      \"bytes\": 1482,\n      \"sha256\": \"fce540fd0e530093e7d2615d1fe44a21a9f2be7ff94728b821c62f6d6cbaf605\",\n      \"kind\": \"selected_original_audit\",\n      \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroPhysical\"\n    },\n    {\n      \"member\": \"target-work/sources/P196/Direct196Overflow/AZeroG9H5DZeroPhysical.lean\",\n      \"blob\": \"dc10a7cf8028eefc4a4b1618c50742de0bd55159\",\n      \"bytes\": 5562,\n      \"sha256\": \"70005ac6f2cf7725e27c15cbdc89d5588d978734fae649a112b671149f1114db\",\n      \"kind\": \"actual_compilation_source\",\n      \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroPhysical\"\n    },\n    {\n      \"member\": \"compile-AZeroJ4ElevenAPOneContinuation.log\",\n      \"bytes\": 4134,\n      \"sha256\": \"532b83bf4ec0181715214414b1e6a95f79d5cf36536b9d72f12c1e001c1c2a67\",\n      \"kind\": \"first_failed_compile_log\"\n    }\n  ],\n  \"pinned_first_failure\": {\n    \"member\": \"compile-AZeroJ4ElevenAPOneContinuation.log\",\n    \"bytes\": 4134,\n    \"sha256\": \"532b83bf4ec0181715214414b1e6a95f79d5cf36536b9d72f12c1e001c1c2a67\"\n  },\n  \"original_source_inventory\": {\n    \"scope\": {\n      \"fresh_modules\": 11,\n      \"public_endpoints\": 13,\n      \"explicit_arguments\": 91,\n      \"original_provider_modules\": 11\n    },\n    \"targets\": [\n      {\n        \"name\": \"AZeroJ4ZeroFZeroFollower\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4ZeroFZeroFollower-ordered-mod-R3.lean.txt\",\n          \"blob\": \"d969476465775bfe43bfa94b46424878a37a1e27\",\n          \"bytes\": 15148,\n          \"sha256\": \"57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c91-AZeroJ4ZeroFZeroFollower-full6.lean.txt\",\n          \"blob\": \"f74f8e62b1b0e23cefa8f4a2697b03d0a027352f\",\n          \"bytes\": 713,\n          \"sha256\": \"f99d86aa6a123739777b3faaf3ccdf6db5703c984cb52398590973f35e77aa0d\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ZeroFZeroFollower.zero_f_zero_next_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4ZeroFZeroRetained\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ZeroFZeroRetained.lean.txt\",\n          \"blob\": \"bbb4d80bde7651320d362a037823053fa679a562\",\n          \"bytes\": 1529,\n          \"sha256\": \"a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ZeroFZeroRetained-full8.lean.txt\",\n          \"blob\": \"dc7e98c94dd47602cbcf4345051a021afe648cd7\",\n          \"bytes\": 865,\n          \"sha256\": \"052ad5d24edc8fb9204de1b09b98b3d72b1bd5ed87b5f70b47c9c1937e603bc7\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ZeroFZeroRetained.zero_f_zero_retained_follower\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4ElevenAPOneContinuation\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOneContinuation.lean.txt\",\n          \"blob\": \"50b4a7c43d78c8873cadc948c8ecea3b94faa770\",\n          \"bytes\": 33700,\n          \"sha256\": \"48f3b815715abdfb86302ceb9f8abdd466b6333c93d91dce2ad24143098a7c70\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOneContinuation-full6.lean.txt\",\n          \"blob\": \"881919633871410949a7096bc14664ff0c963464\",\n          \"bytes\": 719,\n          \"sha256\": \"459d925d6f9e722d46dad5fcf7275bb11191206a23d19f27c09b26d2decd94d1\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ElevenAPOneContinuation.j4_eleven_a_p_one_next_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4ElevenAPOnePhysical\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOnePhysical.lean.txt\",\n          \"blob\": \"42fb3f758c34960ecc27530570386e3ce527126d\",\n          \"bytes\": 4359,\n          \"sha256\": \"a05af625d3fff8d29ee8a9aab09c4579557536a23f06566a0ed1a94e25f7e729\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOnePhysical-full8.lean.txt\",\n          \"blob\": \"9fe68120cc52330aacb225739ff1f4525c9979d5\",\n          \"bytes\": 1912,\n          \"sha256\": \"b8b25251272b71cd824e151a740e34564976d377f11e5db24e73594540c2c865\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ElevenAPOnePhysical.physical_j4_eleven_a_p_one_four_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4ElevenAPOneBoundaryContinuation\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4ElevenAPOneBoundaryContinuation.lean.txt\",\n          \"blob\": \"ed4d59550e541eb9490c583d00d804b170ed9881\",\n          \"bytes\": 15401,\n          \"sha256\": \"6ffd5425ffbc6e0ed5d5272553311428da006a0a5ecac52198cb72781a00efbe\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4ElevenAPOneBoundaryContinuation-full6.lean.txt\",\n          \"blob\": \"4500ebf4c59a8f364fa12ce75876a3c1f90d8ca5\",\n          \"bytes\": 773,\n          \"sha256\": \"62852349b0c63fe2af85acf5644617091fad8fdfab8268fd58dc2d7696ece730\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation.j4_eleven_a_p_one_boundary_next_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4PNineLowerContinuation\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4PNineLowerContinuation\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineLowerContinuation.lean.txt\",\n          \"blob\": \"946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62\",\n          \"bytes\": 12563,\n          \"sha256\": \"05a8daf7a40e4e3ca539d2a47ced805d0225c83caa220319b686006e2551cc63\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineLowerContinuation-full6.txt\",\n          \"blob\": \"6f10a6ea1cb236cf9543d98f2fe3b2f1fca90438\",\n          \"bytes\": 734,\n          \"sha256\": \"20d8f1073e7e3b33eb39786d9f85c135969c894d92a9b2e549d6311cc0c3a59e\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4PNineLowerContinuation.p_nine_lower_next_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4PNineZeroFollower\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4PNineZeroFollower\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineZeroFollower.lean.txt\",\n          \"blob\": \"a288e3c8bb070fe52f114b7ec68b674013c59e84\",\n          \"bytes\": 16958,\n          \"sha256\": \"033e8477d14b40e574c0f3a279638056bcb415b2991ab23c2cedfc4b3ed7137b\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineZeroFollower-full6.txt\",\n          \"blob\": \"3a3c5eb2b3f92980f7bfaeecf796f8d25bfa6656\",\n          \"bytes\": 760,\n          \"sha256\": \"3b4c35cfd31435ef64ac794afe4cdc29193681afc34315a0c0630bea5a04e7c7\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4PNineZeroFollower.p_nine_zero_follower_next_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4ElevenAPOneBoundaryObstruction\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAPOneBoundaryObstruction.lean.txt\",\n          \"blob\": \"324ec5e2ea80196acc65edfa6ed7345bef397aad\",\n          \"bytes\": 2356,\n          \"sha256\": \"645ca19d6673f874df2c54a1f77d03419063c52e986a06c975172ba8d8f0301c\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c94-AZeroJ4ElevenAPOneBoundaryObstruction-full16.txt\",\n          \"blob\": \"d8bab64fcfae783441bf2cf8695347fa908356b7\",\n          \"bytes\": 1286,\n          \"sha256\": \"63af7a01f1322e96d13d9151beacee2a6941b8e5839c80dc79e0df6f09d1a9ab\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction.boundary_successor_no_next_column\",\n          \"Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction.p_one_boundary_no_two_columns\"\n        ]\n      },\n      {\n        \"name\": \"AZeroJ4ElevenAContinuation\",\n        \"module\": \"P196.Direct196Overflow.AZeroJ4ElevenAContinuation\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAContinuation-simp-R2.lean.txt\",\n          \"blob\": \"064200082c8ddda21e751d0005718941734ad615\",\n          \"bytes\": 19076,\n          \"sha256\": \"c3631285f06f2a72a3c7e663512f4a65cbf846a418909797851b5487b0c22644\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroJ4ElevenAContinuation-full6.lean.txt\",\n          \"blob\": \"f49c37174ab03c90754fec68a2d762e2fb0d0196\",\n          \"bytes\": 705,\n          \"sha256\": \"a4d0c5a74bfab1ced8aad5c1c05934e3b823ab9e52fd22ab12e5d9cc096ef377\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroJ4ElevenAContinuation.j4_eleven_a_next_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroG9H5DZeroContinuation\",\n        \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroContinuation\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroG9H5DZeroContinuation-R2.lean.txt\",\n          \"blob\": \"64900c5a2b408fd149f5f86f6f64642e8cf81a31\",\n          \"bytes\": 30541,\n          \"sha256\": \"e41fc532617edc953ec7f52fe05bc8f3cad495458f2af54a400fc1403e3416ea\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroContinuation-R1-full15.lean.txt\",\n          \"blob\": \"079756f7c8bd62af4b2bd390effaf0967d19ad38\",\n          \"bytes\": 1291,\n          \"sha256\": \"2a215fe1b03b656e6502107b9fd9f89a6f94b8a5f9c1bd076f85f02d4d3bd568\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroG9H5DZeroContinuation.g9_h5_d_zero_next_rows\",\n          \"Direct196Overflow.AZeroG9H5DZeroContinuation.g9_h5_d_zero_lower_rows\"\n        ]\n      },\n      {\n        \"name\": \"AZeroG9H5DZeroPhysical\",\n        \"module\": \"P196.Direct196Overflow.AZeroG9H5DZeroPhysical\",\n        \"source\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c89-AZeroG9H5DZeroPhysical.lean.txt\",\n          \"blob\": \"dc10a7cf8028eefc4a4b1618c50742de0bd55159\",\n          \"bytes\": 5562,\n          \"sha256\": \"70005ac6f2cf7725e27c15cbdc89d5588d978734fae649a112b671149f1114db\"\n        },\n        \"audit\": {\n          \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroPhysical-full8.lean.txt\",\n          \"blob\": \"a602525e2d95d3fddd4dcc942cc27d59519a758d\",\n          \"bytes\": 1482,\n          \"sha256\": \"fce540fd0e530093e7d2615d1fe44a21a9f2be7ff94728b821c62f6d6cbaf605\"\n        },\n        \"endpoints\": [\n          \"Direct196Overflow.AZeroG9H5DZeroPhysical.physical_g9_h5_d_zero_next_rows\"\n        ]\n      }\n    ],\n    \"source_inventory\": {\n      \"blob\": \"7642e348daac83e0a3803657c68f384f3f4d080d\",\n      \"bytes\": 1346102,\n      \"sha256\": \"f13f2ee3d46e594a5ee6d903026fbab74450e84ead1d2b08d51803b3fdbefd41\"\n    },\n    \"final_bindings\": {\n      \"blob\": \"a7670ab6aa1afdae2fd334feea7a2c200d790b89\",\n      \"bytes\": 2491198,\n      \"sha256\": \"1a6c7d839cfe6b670f07b79d477f5534d206ad06846bda426e785dbff9a298da\"\n    },\n    \"final_review\": {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c101-remaining-eleven-FINAL-independent52.json\",\n      \"blob\": \"2b86515231d24ab5039eef031c7c969f4d9865f7\",\n      \"bytes\": 148461,\n      \"sha256\": \"11f1994f32a075e473295a65e73f355fc0675c2f604ff2cf3b995ace1db83c86\"\n    },\n    \"actual_candidate_review\": {\n      \"path\": \"research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c101-remaining-eleven-actual-candidate-independent23.json\",\n      \"blob\": \"3799e4e394f2fdbad4af5542d229af491e96a75a\",\n      \"bytes\": 37271,\n      \"sha256\": \"55aa470dcd904bb592ffb06a481ff0228eb049f1d35f120edea36a93e18b0524\"\n    }\n  },\n  \"provenance\": {\n    \"source\": \"Root supplied completed original run/job/artifact pins and acquired the original completed job log once.\",\n    \"root_job_log_acquisitions\": 1,\n    \"author_original_zip_acquisitions\": 0,\n    \"author_original_job_log_acquisitions\": 0,\n    \"authenticated_live_original_metadata\": \"PENDING_TRANSPORT_PREFLIGHT\",\n    \"complete_archive_member_metadata\": \"PENDING_EXACT_ORIGINAL_ZIP_RECOVERY\",\n    \"semantic_acceptance_review\": \"DEFERRED_UNTIL_ORIGINAL_RECEIPTS_ARE_RECOVERED\"\n  },\n  \"transport_only\": {\n    \"copy_original_bytes\": true,\n    \"execute_original_receipts_or_validators\": false,\n    \"compile_or_replay_proofs\": false,\n    \"create_native_acceptance\": false,\n    \"mathematical_acceptance\": null,\n    \"raw_receipts_are_unchanged_original_members\": true,\n    \"tar_member_set_exact\": true,\n    \"readable_texts_content_addressed_without_truncation\": true,\n    \"native_branch_must_remain_at_original_source\": true\n  },\n  \"execution\": {\n    \"transport_candidate\": null,\n    \"transport_tree\": null,\n    \"transport_run\": null,\n    \"transport_job\": null,\n    \"recovery_publication\": null,\n    \"original_zip_successfully_acquired\": false,\n    \"proof_processes\": 0,\n    \"accepted_provider_replays\": 0,\n    \"native_acceptance\": null\n  }\n}\n",
+      "full_remote_readback_exact": true
+    },
+    {
+      "role": "workflow",
+      "pin": {
+        "path": ".github/workflows/p196-r94-remaining11-custody.yml",
+        "blob": "1b63bca93153e3e5090d12758756899c5e58f724",
+        "bytes": 3400,
+        "sha256": "c0eca096173f7a379961c0dc0ab25735a0d8894c9fb7e58eef8190fef8bfc226"
+      },
+      "complete_text": "name: P196 R94 remaining11 original evidence recovery\n'on':\n  push:\n    branches: [research/serotine94-remaining11-custody-20261224]\n    paths:\n      - '.github/workflows/p196-r94-remaining11-custody.yml'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-r94-remaining11-original-recovery\n  cancel-in-progress: false\njobs:\n  original-evidence-recovery:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 90\n    permissions:\n      contents: write\n      actions: read\n    env:\n      RECOVERY_STAGE: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py\n      RECOVERY_MANIFEST: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json\n      RECOVERY_STAGE_SHA256: '2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83'\n      RECOVERY_MANIFEST_SHA256: '4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8'\n      LEAN_NUM_THREADS: '1'\n      OMP_NUM_THREADS: '1'\n      OPENBLAS_NUM_THREADS: '1'\n    steps:\n      - name: Read exact recovery source\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        timeout-minutes: 3\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Check immutable recovery inputs\n        timeout-minutes: 2\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -B - <<'PY'\n          import hashlib, os\n          from pathlib import Path\n          for key in ('RECOVERY_STAGE', 'RECOVERY_MANIFEST'):\n              path = Path(os.environ[key])\n              assert path.is_file() and not path.is_symlink(), key\n              assert hashlib.sha256(path.read_bytes()).hexdigest() == os.environ[key + '_SHA256'], key\n          PY\n      - name: Recover completed original bytes without proof execution\n        timeout-minutes: 77\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=15s 4500s \\\n            python3 -B \"$RECOVERY_STAGE\" \\\n            --manifest \"$RECOVERY_MANIFEST\" \\\n            --work \"$RUNNER_TEMP/r94-remaining11-original-recovery\"\n      - name: Preserve recovery outputs on every outcome\n        if: always()\n        timeout-minutes: 8\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: r94-remaining11-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: warn\n          retention-days: 90\n          path: |\n            ${{ runner.temp }}/r94-remaining11-original-recovery/outputs/\n            ${{ runner.temp }}/r94-remaining11-original-recovery/cache/original.zip\n            ${{ runner.temp }}/r94-remaining11-original-recovery/cache/original-members.tar.gz\n            ${{ runner.temp }}/r94-remaining11-original-recovery/recovery-state.json\n            ${{ runner.temp }}/r94-remaining11-original-recovery/recovery-failure.json\n            ${{ runner.temp }}/r94-remaining11-original-recovery/publication-outcome.json\n",
+      "full_remote_readback_exact": true
+    }
+  ],
+  "exact_three_additions": [
+    {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py",
+      "blob": "039be0097b65bac86f1a967d8d5019fa5e72c394",
+      "bytes": 49810,
+      "sha256": "2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83"
+    },
+    {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json",
+      "blob": "eed448bb123ae060acac8841fd9f04f38cf1e93e",
+      "bytes": 34124,
+      "sha256": "4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8"
+    },
+    {
+      "path": ".github/workflows/p196-r94-remaining11-custody.yml",
+      "blob": "1b63bca93153e3e5090d12758756899c5e58f724",
+      "bytes": 3400,
+      "sha256": "c0eca096173f7a379961c0dc0ab25735a0d8894c9fb7e58eef8190fef8bfc226"
+    }
+  ],
+  "existing_path_modifications": [],
+  "existing_path_deletions": [],
+  "source_base": {
+    "commit": "d12e1e48c710c2425fcd089d0576d8b343d2ac32",
+    "tree": "8485b02997a6005a9a7407127807753c2fa0dae4",
+    "sole_parent": "e0fead061fe9dde8b78f64aece2e9976e9e4043c",
+    "native_branch": "research/serotine94-ten-seventeen-one-verify-20261224"
+  },
+  "workflow_binding": {
+    "complete_template": "name: P196 R94 remaining11 original evidence recovery\n'on':\n  push:\n    branches: [research/serotine94-remaining11-custody-20261224]\n    paths:\n      - '.github/workflows/p196-r94-remaining11-custody.yml'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py'\n      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json'\npermissions:\n  contents: read\n  actions: read\nconcurrency:\n  group: p196-r94-remaining11-original-recovery\n  cancel-in-progress: false\njobs:\n  original-evidence-recovery:\n    runs-on: ubuntu-24.04\n    timeout-minutes: 90\n    permissions:\n      contents: write\n      actions: read\n    env:\n      RECOVERY_STAGE: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py\n      RECOVERY_MANIFEST: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json\n      RECOVERY_STAGE_SHA256: '2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83'\n      RECOVERY_MANIFEST_SHA256: '__MANIFEST_SHA256__'\n      LEAN_NUM_THREADS: '1'\n      OMP_NUM_THREADS: '1'\n      OPENBLAS_NUM_THREADS: '1'\n    steps:\n      - name: Read exact recovery source\n        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        timeout-minutes: 3\n        with:\n          fetch-depth: 2\n          persist-credentials: false\n      - name: Check immutable recovery inputs\n        timeout-minutes: 2\n        shell: bash\n        run: |\n          set -euo pipefail\n          python3 -B - <<'PY'\n          import hashlib, os\n          from pathlib import Path\n          for key in ('RECOVERY_STAGE', 'RECOVERY_MANIFEST'):\n              path = Path(os.environ[key])\n              assert path.is_file() and not path.is_symlink(), key\n              assert hashlib.sha256(path.read_bytes()).hexdigest() == os.environ[key + '_SHA256'], key\n          PY\n      - name: Recover completed original bytes without proof execution\n        timeout-minutes: 77\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        shell: bash\n        run: |\n          set -euo pipefail\n          timeout --signal=TERM --kill-after=15s 4500s \\\n            python3 -B \"$RECOVERY_STAGE\" \\\n            --manifest \"$RECOVERY_MANIFEST\" \\\n            --work \"$RUNNER_TEMP/r94-remaining11-original-recovery\"\n      - name: Preserve recovery outputs on every outcome\n        if: always()\n        timeout-minutes: 8\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: r94-remaining11-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}\n          if-no-files-found: warn\n          retention-days: 90\n          path: |\n            ${{ runner.temp }}/r94-remaining11-original-recovery/outputs/\n            ${{ runner.temp }}/r94-remaining11-original-recovery/cache/original.zip\n            ${{ runner.temp }}/r94-remaining11-original-recovery/cache/original-members.tar.gz\n            ${{ runner.temp }}/r94-remaining11-original-recovery/recovery-state.json\n            ${{ runner.temp }}/r94-remaining11-original-recovery/recovery-failure.json\n            ${{ runner.temp }}/r94-remaining11-original-recovery/publication-outcome.json\n",
+    "template_sha256": "5e3c84da86a7bbfd24e2b26c184015fe3789a2a1230e0c210639be9c182f1d22",
+    "placeholder": "__MANIFEST_SHA256__",
+    "exact_substitution": "4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8",
+    "forward": "Replace the sole placeholder with exact manifest SHA256.",
+    "inverse": "Replace the sole exact manifest SHA256 with the placeholder.",
+    "script_pin": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py",
+      "blob": "039be0097b65bac86f1a967d8d5019fa5e72c394",
+      "bytes": 49810,
+      "sha256": "2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83"
+    },
+    "workflow_pin": {
+      "path": ".github/workflows/p196-r94-remaining11-custody.yml",
+      "blob": "1b63bca93153e3e5090d12758756899c5e58f724",
+      "bytes": 3400,
+      "sha256": "c0eca096173f7a379961c0dc0ab25735a0d8894c9fb7e58eef8190fef8bfc226"
+    },
+    "manifest_pin": {
+      "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json",
+      "blob": "eed448bb123ae060acac8841fd9f04f38cf1e93e",
+      "bytes": 34124,
+      "sha256": "4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8"
+    }
+  },
+  "original_helper_reuse": {
+    "prior_stage": {
+      "blob": "4225a7a38baa6ff7fc5028ba504d96ee12d6f7aa",
+      "bytes": 39037,
+      "sha256": "0c9312c77f8225d3039d78bd57a75dc4b1a1eb68e2c0506eca2a941ce2923f68"
+    },
+    "prior_workflow": {
+      "blob": "7fecec49fdb07c146c3205672cc4b2f4d6a54793",
+      "bytes": 3113,
+      "sha256": "e8a79c309c80e76bfcddaca3eaed684b1b3431c3a1b9ed2c2a29e0230e638dfa"
+    },
+    "original_provider_semantic_validator_reused_or_executed": false,
+    "complete_helpers": [
+      {
+        "name": "need",
+        "complete_selected_definition": "def need(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+        "complete_prior_definition": "def need(ok, message):\n    if not ok:\n        raise ValueError(message)\n",
+        "sha256": "bb3f7ff1e3116562b6f5df3a01682ea54e9a843aa823d6bf4b34b4ed04147281",
+        "literal_definition": true
+      },
+      {
+        "name": "sha",
+        "complete_selected_definition": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n",
+        "complete_prior_definition": "def sha(raw):\n    return hashlib.sha256(raw).hexdigest()\n",
+        "sha256": "2f1541faf4c4ebe2f74c17d4b666982327a0f1e144708a531c92f08669705d57",
+        "literal_definition": true
+      },
+      {
+        "name": "git_blob",
+        "complete_selected_definition": "def git_blob(raw):\n    return hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n",
+        "complete_prior_definition": "def git_blob(raw):\n    return hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()\n",
+        "sha256": "18dfeeb124939d377442835a9e02cc9da2d64b7dd441bd43f7014f386a31f259",
+        "literal_definition": true
+      },
+      {
+        "name": "digest",
+        "complete_selected_definition": "def digest(path):\n    h = hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(CHUNK), b\"\"):\n            h.update(block)\n    return h.hexdigest()\n",
+        "complete_prior_definition": "def digest(path):\n    h = hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(CHUNK), b\"\"):\n            h.update(block)\n    return h.hexdigest()\n",
+        "sha256": "732c9cec3d649808db1d1ac4a9ed1a5856d1e451a1e938b1d79363830c7778a9",
+        "literal_definition": true
+      },
+      {
+        "name": "json_bytes",
+        "complete_selected_definition": "def json_bytes(value):\n    return (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + \"\\n\").encode()\n",
+        "complete_prior_definition": "def json_bytes(value):\n    return (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + \"\\n\").encode()\n",
+        "sha256": "6cac068ec5873e792615126631302066d64164b5d584daafafa6b12e19e78fea",
+        "literal_definition": true
+      },
+      {
+        "name": "unique_pairs",
+        "complete_selected_definition": "def unique_pairs(items):\n    result = {}\n    for key, value in items:\n        need(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\n",
+        "complete_prior_definition": "def unique_pairs(items):\n    result = {}\n    for key, value in items:\n        need(key not in result, \"duplicate JSON key\")\n        result[key] = value\n    return result\n",
+        "sha256": "7af4e2fabbeae7969608297296b2887389c81d7c61a33fa64bacc146b2dc7bf5",
+        "literal_definition": true
+      },
+      {
+        "name": "decode",
+        "complete_selected_definition": "def decode(raw):\n    return json.loads(raw, object_pairs_hook=unique_pairs)\n",
+        "complete_prior_definition": "def decode(raw):\n    return json.loads(raw, object_pairs_hook=unique_pairs)\n",
+        "sha256": "600d856a6a9587f2c1052ec21524fba0256143d2128d49ef2a01eed18c6e0ed5",
+        "literal_definition": true
+      },
+      {
+        "name": "pin",
+        "complete_selected_definition": "def pin(raw):\n    return {\"blob\": git_blob(raw), \"bytes\": len(raw), \"sha256\": sha(raw)}\n",
+        "complete_prior_definition": "def pin(raw):\n    return {\"blob\": git_blob(raw), \"bytes\": len(raw), \"sha256\": sha(raw)}\n",
+        "sha256": "717f467aa12bef57e60da37329d007c10964c52802b3a1294536770ee7cc6f8e",
+        "literal_definition": true
+      },
+      {
+        "name": "exact",
+        "complete_selected_definition": "def exact(raw, expected, label):\n    need(len(raw) == expected[\"bytes\"] and sha(raw) == expected[\"sha256\"] and\n         git_blob(raw) == expected[\"blob\"], \"exact original bytes: \" + label)\n",
+        "complete_prior_definition": "def exact(raw, expected, label):\n    need(len(raw) == expected[\"bytes\"] and sha(raw) == expected[\"sha256\"] and\n         git_blob(raw) == expected[\"blob\"], \"exact original bytes: \" + label)\n",
+        "sha256": "5085d5d84520738f1379fc573d53b673e8ec34809f6a673535cdf48fe9dd71ca",
+        "literal_definition": true
+      },
+      {
+        "name": "safe_name",
+        "complete_selected_definition": "def safe_name(name):\n    path = PurePosixPath(name)\n    need(name and not path.is_absolute() and path.as_posix() == name and\n         all(p not in (\"\", \".\", \"..\") for p in path.parts) and\n         re.fullmatch(r\"[A-Za-z0-9_./-]+\", name), \"confined member path\")\n    return name\n",
+        "complete_prior_definition": "def safe_name(name):\n    path = PurePosixPath(name)\n    need(name and not path.is_absolute() and path.as_posix() == name and\n         all(p not in (\"\", \".\", \"..\") for p in path.parts) and\n         re.fullmatch(r\"[A-Za-z0-9_./-]+\", name), \"confined member path\")\n    return name\n",
+        "sha256": "2911be07a18b55386ec139c2b22f7994564658389333632abb751a75273ea394",
+        "literal_definition": true
+      },
+      {
+        "name": "write_once",
+        "complete_selected_definition": "def write_once(path, raw):\n    need(not path.exists() and not path.is_symlink(), \"output collision\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(0o444)\n",
+        "complete_prior_definition": "def write_once(path, raw):\n    need(not path.exists() and not path.is_symlink(), \"output collision\")\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(raw)\n    path.chmod(0o444)\n",
+        "sha256": "fdba2a5ab53f8ccd8aa21a435e065ec44b9bcfe70f9df03cfbc46f6d8533a3f4",
+        "literal_definition": true
+      },
+      {
+        "name": "no_processes",
+        "complete_selected_definition": "def no_processes(event, args):\n    if event in {\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                 \"os.posix_spawn\", \"os.spawn\", \"os.exec\", \"pty.spawn\"}:\n        raise RuntimeError(\"custody stage cannot launch any child process\")\n",
+        "complete_prior_definition": "def no_processes(event, args):\n    if event in {\"subprocess.Popen\", \"os.system\", \"os.fork\", \"os.forkpty\",\n                 \"os.posix_spawn\", \"os.spawn\", \"os.exec\", \"pty.spawn\"}:\n        raise RuntimeError(\"custody stage cannot launch any child process\")\n",
+        "sha256": "895438ea92ba2ac03063519ef97415085f24c7b03d039415f44c577e89063074",
+        "literal_definition": true
+      }
+    ],
+    "separator_note": "All 12 complete definitions are literal. no_processes has one additional separating LF outside its definition; the other 11 full definition-plus-separator spans are also literal."
+  },
+  "protected_context": {
+    "five_native_controls": [
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py",
+        "blob": "da985049e266847c60c103d8dd9f156a28ad1fc6",
+        "bytes": 52215,
+        "sha256": "116f2223de8782e386949e4762ac2acbf159d4c13273f03cd3f600e00daf1b01"
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json",
+        "blob": "7c52e05c8dd4db0cc9795909d51ac3e091909bca",
+        "bytes": 522350,
+        "sha256": "ecd0cadb917a84380fea6ca37db6fefdf5879d680c25b60f77067bef5cde9fca"
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/target-registry.json",
+        "blob": "9595e66cb912ba5477bbd70ded9ac209ecdf6645",
+        "bytes": 4582,
+        "sha256": "2665ea0b7d3dda64b7c3fec73f89a60361abdd3ceab83d3934e6745a0280ce38"
+      },
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json",
+        "blob": "b0d1a668eb3bdc1a08c37f40644253b3ef3849fe",
+        "bytes": 762374,
+        "sha256": "5fad3e4b07cf085eb9c184cbf0992b39074a5556e1bd4614b38340dd308890f9"
+      },
+      {
+        "path": ".github/workflows/serotine94-ten-seventeen-one.yml",
+        "blob": "3615a16a677087f7c426b1a07916435702597459",
+        "bytes": 11731,
+        "sha256": "378b66f698ead82ed9d45990f101d2341f5bccf31593a8bd414a81991a91f247"
+      }
+    ],
+    "publisher": [
+      {
+        "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py",
+        "blob": "56a7a6f0bf78024c5631e3cc29e629c888c52428",
+        "bytes": 11397,
+        "sha256": "45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369"
+      }
+    ],
+    "canonical_root_trees": {
+      "lean": "87d6282eea0e0377030aaeb6a85a838a96cd08e8",
+      "tools": "9a7c0be5465ab81734ad87ead375173aca882e93"
+    },
+    "original_source_inventory": {
+      "scope": {
+        "fresh_modules": 11,
+        "public_endpoints": 13,
+        "explicit_arguments": 91,
+        "original_provider_modules": 11
+      },
+      "targets": [
+        {
+          "name": "AZeroJ4ZeroFZeroFollower",
+          "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4ZeroFZeroFollower-ordered-mod-R3.lean.txt",
+            "blob": "d969476465775bfe43bfa94b46424878a37a1e27",
+            "bytes": 15148,
+            "sha256": "57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c91-AZeroJ4ZeroFZeroFollower-full6.lean.txt",
+            "blob": "f74f8e62b1b0e23cefa8f4a2697b03d0a027352f",
+            "bytes": 713,
+            "sha256": "f99d86aa6a123739777b3faaf3ccdf6db5703c984cb52398590973f35e77aa0d"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ZeroFZeroFollower.zero_f_zero_next_rows"
+          ]
+        },
+        {
+          "name": "AZeroJ4ZeroFZeroRetained",
+          "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ZeroFZeroRetained.lean.txt",
+            "blob": "bbb4d80bde7651320d362a037823053fa679a562",
+            "bytes": 1529,
+            "sha256": "a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ZeroFZeroRetained-full8.lean.txt",
+            "blob": "dc7e98c94dd47602cbcf4345051a021afe648cd7",
+            "bytes": 865,
+            "sha256": "052ad5d24edc8fb9204de1b09b98b3d72b1bd5ed87b5f70b47c9c1937e603bc7"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ZeroFZeroRetained.zero_f_zero_retained_follower"
+          ]
+        },
+        {
+          "name": "AZeroJ4ElevenAPOneContinuation",
+          "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOneContinuation.lean.txt",
+            "blob": "50b4a7c43d78c8873cadc948c8ecea3b94faa770",
+            "bytes": 33700,
+            "sha256": "48f3b815715abdfb86302ceb9f8abdd466b6333c93d91dce2ad24143098a7c70"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOneContinuation-full6.lean.txt",
+            "blob": "881919633871410949a7096bc14664ff0c963464",
+            "bytes": 719,
+            "sha256": "459d925d6f9e722d46dad5fcf7275bb11191206a23d19f27c09b26d2decd94d1"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ElevenAPOneContinuation.j4_eleven_a_p_one_next_rows"
+          ]
+        },
+        {
+          "name": "AZeroJ4ElevenAPOnePhysical",
+          "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOnePhysical.lean.txt",
+            "blob": "42fb3f758c34960ecc27530570386e3ce527126d",
+            "bytes": 4359,
+            "sha256": "a05af625d3fff8d29ee8a9aab09c4579557536a23f06566a0ed1a94e25f7e729"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOnePhysical-full8.lean.txt",
+            "blob": "9fe68120cc52330aacb225739ff1f4525c9979d5",
+            "bytes": 1912,
+            "sha256": "b8b25251272b71cd824e151a740e34564976d377f11e5db24e73594540c2c865"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ElevenAPOnePhysical.physical_j4_eleven_a_p_one_four_rows"
+          ]
+        },
+        {
+          "name": "AZeroJ4ElevenAPOneBoundaryContinuation",
+          "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4ElevenAPOneBoundaryContinuation.lean.txt",
+            "blob": "ed4d59550e541eb9490c583d00d804b170ed9881",
+            "bytes": 15401,
+            "sha256": "6ffd5425ffbc6e0ed5d5272553311428da006a0a5ecac52198cb72781a00efbe"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4ElevenAPOneBoundaryContinuation-full6.lean.txt",
+            "blob": "4500ebf4c59a8f364fa12ce75876a3c1f90d8ca5",
+            "bytes": 773,
+            "sha256": "62852349b0c63fe2af85acf5644617091fad8fdfab8268fd58dc2d7696ece730"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation.j4_eleven_a_p_one_boundary_next_rows"
+          ]
+        },
+        {
+          "name": "AZeroJ4PNineLowerContinuation",
+          "module": "P196.Direct196Overflow.AZeroJ4PNineLowerContinuation",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineLowerContinuation.lean.txt",
+            "blob": "946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62",
+            "bytes": 12563,
+            "sha256": "05a8daf7a40e4e3ca539d2a47ced805d0225c83caa220319b686006e2551cc63"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineLowerContinuation-full6.txt",
+            "blob": "6f10a6ea1cb236cf9543d98f2fe3b2f1fca90438",
+            "bytes": 734,
+            "sha256": "20d8f1073e7e3b33eb39786d9f85c135969c894d92a9b2e549d6311cc0c3a59e"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4PNineLowerContinuation.p_nine_lower_next_rows"
+          ]
+        },
+        {
+          "name": "AZeroJ4PNineZeroFollower",
+          "module": "P196.Direct196Overflow.AZeroJ4PNineZeroFollower",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineZeroFollower.lean.txt",
+            "blob": "a288e3c8bb070fe52f114b7ec68b674013c59e84",
+            "bytes": 16958,
+            "sha256": "033e8477d14b40e574c0f3a279638056bcb415b2991ab23c2cedfc4b3ed7137b"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineZeroFollower-full6.txt",
+            "blob": "3a3c5eb2b3f92980f7bfaeecf796f8d25bfa6656",
+            "bytes": 760,
+            "sha256": "3b4c35cfd31435ef64ac794afe4cdc29193681afc34315a0c0630bea5a04e7c7"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4PNineZeroFollower.p_nine_zero_follower_next_rows"
+          ]
+        },
+        {
+          "name": "AZeroJ4ElevenAPOneBoundaryObstruction",
+          "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAPOneBoundaryObstruction.lean.txt",
+            "blob": "324ec5e2ea80196acc65edfa6ed7345bef397aad",
+            "bytes": 2356,
+            "sha256": "645ca19d6673f874df2c54a1f77d03419063c52e986a06c975172ba8d8f0301c"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c94-AZeroJ4ElevenAPOneBoundaryObstruction-full16.txt",
+            "blob": "d8bab64fcfae783441bf2cf8695347fa908356b7",
+            "bytes": 1286,
+            "sha256": "63af7a01f1322e96d13d9151beacee2a6941b8e5839c80dc79e0df6f09d1a9ab"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction.boundary_successor_no_next_column",
+            "Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction.p_one_boundary_no_two_columns"
+          ]
+        },
+        {
+          "name": "AZeroJ4ElevenAContinuation",
+          "module": "P196.Direct196Overflow.AZeroJ4ElevenAContinuation",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAContinuation-simp-R2.lean.txt",
+            "blob": "064200082c8ddda21e751d0005718941734ad615",
+            "bytes": 19076,
+            "sha256": "c3631285f06f2a72a3c7e663512f4a65cbf846a418909797851b5487b0c22644"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroJ4ElevenAContinuation-full6.lean.txt",
+            "blob": "f49c37174ab03c90754fec68a2d762e2fb0d0196",
+            "bytes": 705,
+            "sha256": "a4d0c5a74bfab1ced8aad5c1c05934e3b823ab9e52fd22ab12e5d9cc096ef377"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroJ4ElevenAContinuation.j4_eleven_a_next_rows"
+          ]
+        },
+        {
+          "name": "AZeroG9H5DZeroContinuation",
+          "module": "P196.Direct196Overflow.AZeroG9H5DZeroContinuation",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroG9H5DZeroContinuation-R2.lean.txt",
+            "blob": "64900c5a2b408fd149f5f86f6f64642e8cf81a31",
+            "bytes": 30541,
+            "sha256": "e41fc532617edc953ec7f52fe05bc8f3cad495458f2af54a400fc1403e3416ea"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroContinuation-R1-full15.lean.txt",
+            "blob": "079756f7c8bd62af4b2bd390effaf0967d19ad38",
+            "bytes": 1291,
+            "sha256": "2a215fe1b03b656e6502107b9fd9f89a6f94b8a5f9c1bd076f85f02d4d3bd568"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroG9H5DZeroContinuation.g9_h5_d_zero_next_rows",
+            "Direct196Overflow.AZeroG9H5DZeroContinuation.g9_h5_d_zero_lower_rows"
+          ]
+        },
+        {
+          "name": "AZeroG9H5DZeroPhysical",
+          "module": "P196.Direct196Overflow.AZeroG9H5DZeroPhysical",
+          "source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c89-AZeroG9H5DZeroPhysical.lean.txt",
+            "blob": "dc10a7cf8028eefc4a4b1618c50742de0bd55159",
+            "bytes": 5562,
+            "sha256": "70005ac6f2cf7725e27c15cbdc89d5588d978734fae649a112b671149f1114db"
+          },
+          "audit": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroPhysical-full8.lean.txt",
+            "blob": "a602525e2d95d3fddd4dcc942cc27d59519a758d",
+            "bytes": 1482,
+            "sha256": "fce540fd0e530093e7d2615d1fe44a21a9f2be7ff94728b821c62f6d6cbaf605"
+          },
+          "endpoints": [
+            "Direct196Overflow.AZeroG9H5DZeroPhysical.physical_g9_h5_d_zero_next_rows"
+          ]
+        }
+      ],
+      "source_inventory": {
+        "blob": "7642e348daac83e0a3803657c68f384f3f4d080d",
+        "bytes": 1346102,
+        "sha256": "f13f2ee3d46e594a5ee6d903026fbab74450e84ead1d2b08d51803b3fdbefd41"
+      },
+      "final_bindings": {
+        "blob": "a7670ab6aa1afdae2fd334feea7a2c200d790b89",
+        "bytes": 2491198,
+        "sha256": "1a6c7d839cfe6b670f07b79d477f5534d206ad06846bda426e785dbff9a298da"
+      },
+      "final_review": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c101-remaining-eleven-FINAL-independent52.json",
+        "blob": "2b86515231d24ab5039eef031c7c969f4d9865f7",
+        "bytes": 148461,
+        "sha256": "11f1994f32a075e473295a65e73f355fc0675c2f604ff2cf3b995ace1db83c86"
+      },
+      "actual_candidate_review": {
+        "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/reviews/c101-remaining-eleven-actual-candidate-independent23.json",
+        "blob": "3799e4e394f2fdbad4af5542d229af491e96a75a",
+        "bytes": 37271,
+        "sha256": "55aa470dcd904bb592ffb06a481ff0228eb049f1d35f120edea36a93e18b0524"
+      }
+    },
+    "required_original_members": [
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py",
+        "blob": "da985049e266847c60c103d8dd9f156a28ad1fc6",
+        "bytes": 52215,
+        "sha256": "116f2223de8782e386949e4762ac2acbf159d4c13273f03cd3f600e00daf1b01",
+        "kind": "original_control"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json",
+        "blob": "7c52e05c8dd4db0cc9795909d51ac3e091909bca",
+        "bytes": 522350,
+        "sha256": "ecd0cadb917a84380fea6ca37db6fefdf5879d680c25b60f77067bef5cde9fca",
+        "kind": "original_control"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/target-registry.json",
+        "blob": "9595e66cb912ba5477bbd70ded9ac209ecdf6645",
+        "bytes": 4582,
+        "sha256": "2665ea0b7d3dda64b7c3fec73f89a60361abdd3ceab83d3934e6745a0280ce38",
+        "kind": "original_control"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json",
+        "blob": "b0d1a668eb3bdc1a08c37f40644253b3ef3849fe",
+        "bytes": 762374,
+        "sha256": "5fad3e4b07cf085eb9c184cbf0992b39074a5556e1bd4614b38340dd308890f9",
+        "kind": "original_control"
+      },
+      {
+        "member": "actual-controls/.github/workflows/serotine94-ten-seventeen-one.yml",
+        "blob": "3615a16a677087f7c426b1a07916435702597459",
+        "bytes": 11731,
+        "sha256": "378b66f698ead82ed9d45990f101d2341f5bccf31593a8bd414a81991a91f247",
+        "kind": "original_control"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py",
+        "blob": "56a7a6f0bf78024c5631e3cc29e629c888c52428",
+        "bytes": 11397,
+        "sha256": "45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369",
+        "kind": "original_control"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4ZeroFZeroFollower-ordered-mod-R3.lean.txt",
+        "blob": "d969476465775bfe43bfa94b46424878a37a1e27",
+        "bytes": 15148,
+        "sha256": "57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c91-AZeroJ4ZeroFZeroFollower-full6.lean.txt",
+        "blob": "f74f8e62b1b0e23cefa8f4a2697b03d0a027352f",
+        "bytes": 713,
+        "sha256": "f99d86aa6a123739777b3faaf3ccdf6db5703c984cb52398590973f35e77aa0d",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ZeroFZeroFollower.lean",
+        "blob": "d969476465775bfe43bfa94b46424878a37a1e27",
+        "bytes": 15148,
+        "sha256": "57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ZeroFZeroRetained.lean.txt",
+        "blob": "bbb4d80bde7651320d362a037823053fa679a562",
+        "bytes": 1529,
+        "sha256": "a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ZeroFZeroRetained-full8.lean.txt",
+        "blob": "dc7e98c94dd47602cbcf4345051a021afe648cd7",
+        "bytes": 865,
+        "sha256": "052ad5d24edc8fb9204de1b09b98b3d72b1bd5ed87b5f70b47c9c1937e603bc7",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ZeroFZeroRetained.lean",
+        "blob": "bbb4d80bde7651320d362a037823053fa679a562",
+        "bytes": 1529,
+        "sha256": "a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOneContinuation.lean.txt",
+        "blob": "50b4a7c43d78c8873cadc948c8ecea3b94faa770",
+        "bytes": 33700,
+        "sha256": "48f3b815715abdfb86302ceb9f8abdd466b6333c93d91dce2ad24143098a7c70",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOneContinuation-full6.lean.txt",
+        "blob": "881919633871410949a7096bc14664ff0c963464",
+        "bytes": 719,
+        "sha256": "459d925d6f9e722d46dad5fcf7275bb11191206a23d19f27c09b26d2decd94d1",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOneContinuation.lean",
+        "blob": "50b4a7c43d78c8873cadc948c8ecea3b94faa770",
+        "bytes": 33700,
+        "sha256": "48f3b815715abdfb86302ceb9f8abdd466b6333c93d91dce2ad24143098a7c70",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ElevenAPOnePhysical.lean.txt",
+        "blob": "42fb3f758c34960ecc27530570386e3ce527126d",
+        "bytes": 4359,
+        "sha256": "a05af625d3fff8d29ee8a9aab09c4579557536a23f06566a0ed1a94e25f7e729",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ElevenAPOnePhysical-full8.lean.txt",
+        "blob": "9fe68120cc52330aacb225739ff1f4525c9979d5",
+        "bytes": 1912,
+        "sha256": "b8b25251272b71cd824e151a740e34564976d377f11e5db24e73594540c2c865",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOnePhysical.lean",
+        "blob": "42fb3f758c34960ecc27530570386e3ce527126d",
+        "bytes": 4359,
+        "sha256": "a05af625d3fff8d29ee8a9aab09c4579557536a23f06566a0ed1a94e25f7e729",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4ElevenAPOneBoundaryContinuation.lean.txt",
+        "blob": "ed4d59550e541eb9490c583d00d804b170ed9881",
+        "bytes": 15401,
+        "sha256": "6ffd5425ffbc6e0ed5d5272553311428da006a0a5ecac52198cb72781a00efbe",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4ElevenAPOneBoundaryContinuation-full6.lean.txt",
+        "blob": "4500ebf4c59a8f364fa12ce75876a3c1f90d8ca5",
+        "bytes": 773,
+        "sha256": "62852349b0c63fe2af85acf5644617091fad8fdfab8268fd58dc2d7696ece730",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOneBoundaryContinuation.lean",
+        "blob": "ed4d59550e541eb9490c583d00d804b170ed9881",
+        "bytes": 15401,
+        "sha256": "6ffd5425ffbc6e0ed5d5272553311428da006a0a5ecac52198cb72781a00efbe",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineLowerContinuation.lean.txt",
+        "blob": "946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62",
+        "bytes": 12563,
+        "sha256": "05a8daf7a40e4e3ca539d2a47ced805d0225c83caa220319b686006e2551cc63",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4PNineLowerContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineLowerContinuation-full6.txt",
+        "blob": "6f10a6ea1cb236cf9543d98f2fe3b2f1fca90438",
+        "bytes": 734,
+        "sha256": "20d8f1073e7e3b33eb39786d9f85c135969c894d92a9b2e549d6311cc0c3a59e",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4PNineLowerContinuation"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4PNineLowerContinuation.lean",
+        "blob": "946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62",
+        "bytes": 12563,
+        "sha256": "05a8daf7a40e4e3ca539d2a47ced805d0225c83caa220319b686006e2551cc63",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4PNineLowerContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c93-AZeroJ4PNineZeroFollower.lean.txt",
+        "blob": "a288e3c8bb070fe52f114b7ec68b674013c59e84",
+        "bytes": 16958,
+        "sha256": "033e8477d14b40e574c0f3a279638056bcb415b2991ab23c2cedfc4b3ed7137b",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4PNineZeroFollower"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c93-AZeroJ4PNineZeroFollower-full6.txt",
+        "blob": "3a3c5eb2b3f92980f7bfaeecf796f8d25bfa6656",
+        "bytes": 760,
+        "sha256": "3b4c35cfd31435ef64ac794afe4cdc29193681afc34315a0c0630bea5a04e7c7",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4PNineZeroFollower"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4PNineZeroFollower.lean",
+        "blob": "a288e3c8bb070fe52f114b7ec68b674013c59e84",
+        "bytes": 16958,
+        "sha256": "033e8477d14b40e574c0f3a279638056bcb415b2991ab23c2cedfc4b3ed7137b",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4PNineZeroFollower"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAPOneBoundaryObstruction.lean.txt",
+        "blob": "324ec5e2ea80196acc65edfa6ed7345bef397aad",
+        "bytes": 2356,
+        "sha256": "645ca19d6673f874df2c54a1f77d03419063c52e986a06c975172ba8d8f0301c",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c94-AZeroJ4ElevenAPOneBoundaryObstruction-full16.txt",
+        "blob": "d8bab64fcfae783441bf2cf8695347fa908356b7",
+        "bytes": 1286,
+        "sha256": "63af7a01f1322e96d13d9151beacee2a6941b8e5839c80dc79e0df6f09d1a9ab",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAPOneBoundaryObstruction.lean",
+        "blob": "324ec5e2ea80196acc65edfa6ed7345bef397aad",
+        "bytes": 2356,
+        "sha256": "645ca19d6673f874df2c54a1f77d03419063c52e986a06c975172ba8d8f0301c",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c94-AZeroJ4ElevenAContinuation-simp-R2.lean.txt",
+        "blob": "064200082c8ddda21e751d0005718941734ad615",
+        "bytes": 19076,
+        "sha256": "c3631285f06f2a72a3c7e663512f4a65cbf846a418909797851b5487b0c22644",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroJ4ElevenAContinuation-full6.lean.txt",
+        "blob": "f49c37174ab03c90754fec68a2d762e2fb0d0196",
+        "bytes": 705,
+        "sha256": "a4d0c5a74bfab1ced8aad5c1c05934e3b823ab9e52fd22ab12e5d9cc096ef377",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAContinuation"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroJ4ElevenAContinuation.lean",
+        "blob": "064200082c8ddda21e751d0005718941734ad615",
+        "bytes": 19076,
+        "sha256": "c3631285f06f2a72a3c7e663512f4a65cbf846a418909797851b5487b0c22644",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroJ4ElevenAContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c90-AZeroG9H5DZeroContinuation-R2.lean.txt",
+        "blob": "64900c5a2b408fd149f5f86f6f64642e8cf81a31",
+        "bytes": 30541,
+        "sha256": "e41fc532617edc953ec7f52fe05bc8f3cad495458f2af54a400fc1403e3416ea",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroG9H5DZeroContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroContinuation-R1-full15.lean.txt",
+        "blob": "079756f7c8bd62af4b2bd390effaf0967d19ad38",
+        "bytes": 1291,
+        "sha256": "2a215fe1b03b656e6502107b9fd9f89a6f94b8a5f9c1bd076f85f02d4d3bd568",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroG9H5DZeroContinuation"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroG9H5DZeroContinuation.lean",
+        "blob": "64900c5a2b408fd149f5f86f6f64642e8cf81a31",
+        "bytes": 30541,
+        "sha256": "e41fc532617edc953ec7f52fe05bc8f3cad495458f2af54a400fc1403e3416ea",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroG9H5DZeroContinuation"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c89-AZeroG9H5DZeroPhysical.lean.txt",
+        "blob": "dc10a7cf8028eefc4a4b1618c50742de0bd55159",
+        "bytes": 5562,
+        "sha256": "70005ac6f2cf7725e27c15cbdc89d5588d978734fae649a112b671149f1114db",
+        "kind": "selected_original_source",
+        "module": "P196.Direct196Overflow.AZeroG9H5DZeroPhysical"
+      },
+      {
+        "member": "actual-controls/research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c89-AZeroG9H5DZeroPhysical-full8.lean.txt",
+        "blob": "a602525e2d95d3fddd4dcc942cc27d59519a758d",
+        "bytes": 1482,
+        "sha256": "fce540fd0e530093e7d2615d1fe44a21a9f2be7ff94728b821c62f6d6cbaf605",
+        "kind": "selected_original_audit",
+        "module": "P196.Direct196Overflow.AZeroG9H5DZeroPhysical"
+      },
+      {
+        "member": "target-work/sources/P196/Direct196Overflow/AZeroG9H5DZeroPhysical.lean",
+        "blob": "dc10a7cf8028eefc4a4b1618c50742de0bd55159",
+        "bytes": 5562,
+        "sha256": "70005ac6f2cf7725e27c15cbdc89d5588d978734fae649a112b671149f1114db",
+        "kind": "actual_compilation_source",
+        "module": "P196.Direct196Overflow.AZeroG9H5DZeroPhysical"
+      },
+      {
+        "member": "compile-AZeroJ4ElevenAPOneContinuation.log",
+        "bytes": 4134,
+        "sha256": "532b83bf4ec0181715214414b1e6a95f79d5cf36536b9d72f12c1e001c1c2a67",
+        "kind": "first_failed_compile_log"
+      }
+    ]
+  },
+  "acquisition": {
+    "whole_original_ZIP": {
+      "bytes": 8691172,
+      "sha256": "9719472bc4c73378b9ab1bbf91fe349379d9d886b656c05967393675a3f0f789",
+      "regular_member_count": 206
+    },
+    "exact_endpoint": "/repos/taco-jpg/p196-algorithm/actions/artifacts/17888189171/zip",
+    "authentication_before_first_acquisition": [
+      "actual original source/tree/parent",
+      "actual transport source sole parent and three added paths",
+      "all three source/workflow/manifest blobs and bytes",
+      "five native controls plus publisher and lean/tools roots",
+      "exact completed run/job/attempt/source",
+      "exact artifact id/name/size/run/source/unexpired status and API digest when present",
+      "native ref d12e and exact recovery-source ref lease"
+    ],
+    "successful_cache": "cache/original.zip; exact size/SHA checked and reused",
+    "retries": "Only bounded incomplete connection-transfer retries; a complete identity mismatch aborts. A successful verified ZIP is not acquired again.",
+    "original_job_log_or_artifact_recollection_by_author": false,
+    "cross_run_resume_claim": false,
+    "recovery_attempt_two": "Rejected; any subsequent recovery requires explicit coordination using retained successful bytes."
+  },
+  "network_and_rate_policy": {
+    "credential": "one job GITHUB_TOKEN",
+    "fixed_repository": "taco-jpg/p196-algorithm",
+    "no_identity_or_quota_switch": true,
+    "HTTPS_redirects_only": true,
+    "cross_host_auth_cookie_proxy_auth_stripped": true,
+    "rate_statuses": [
+      403,
+      429
+    ],
+    "honored_headers": [
+      "Retry-After",
+      "X-RateLimit-Reset",
+      "X-RateLimit-Remaining"
+    ],
+    "maximum_wait_increment_seconds": 50,
+    "total_script_wall_seconds": 4500,
+    "requests_at_most": 2048,
+    "no_authenticated_retry_delay": "Abort instead of guessing or substituting credentials.",
+    "ambiguous_mutations": "Abort without blind retry. Resolve an expected content-addressed blob only by its exact bytes/hash; resolve an uncertain ref PATCH only when observed head already equals the prepared exact commit.",
+    "ref_lease_refresh_after_each_rate_wait": true,
+    "original_log_endpoints": false
+  },
+  "archive_and_output_contract": {
+    "canonical_unique_relative_regular_files": 206,
+    "maximum_expanded_bytes": 536870912,
+    "reject": [
+      "unsafe paths",
+      "duplicate members",
+      "symlinks and nonregular entries",
+      "encrypted members",
+      "file/directory collisions",
+      "wrong original size/hash",
+      "unexpected root original PUBLICATION"
+    ],
+    "metadata": "Every original member retains name, length, SHA256, Git blob, ZIP compressed length/CRC/flags/type/timestamp.",
+    "original_ZIP": "Entire exact uploaded ZIP retained in 4MiB chunks with complete whole/part identities.",
+    "deterministic_tar_gz": "All206 original regular member bytes, sorted by name; gzip mtime0/empty filename; tar mode0444, mtime/uid/gid0, empty user/group names; reopen and rehash every member before splitting.",
+    "readables": "Every complete UTF8 .json/.log/.lean/.txt/.py member is represented by its original path and exact content-addressed full text. Reconstruct by UTF8 encoding the referenced text and checking original length/SHA256/Git blob. Serialized bundle <=8MiB; no truncation.",
+    "outputs": [
+      "original-member-metadata.json",
+      "readable-originals.json",
+      "original-zip-parts.json and all parts",
+      "original-carrier-parts.json and all parts",
+      "first-failure-original.log",
+      "original authenticated metadata snapshots",
+      "transport-report.json",
+      "TRANSPORT_PUBLICATION.json"
+    ],
+    "original_receipt_semantics": "Preserved byte-for-byte but not executed or accepted by this transport.",
+    "new_publication_schema": "R94_REMAINING11_ORIGINAL_RECOVERY_PUBLICATION_V1",
+    "legacy_publication_envelope": false,
+    "mathematical_acceptance": null,
+    "native_acceptance": null,
+    "recovery_consumer_adapter_required": true,
+    "recovery_consumer_adapter_in_this_package": false
+  },
+  "mutation_contract": {
+    "operations": [
+      "content-addressed recovery blobs",
+      "one recovery tree based on transport source",
+      "one skip-ci recovery commit with sole transport-source parent",
+      "finite nonforce update of the fixed recovery branch"
+    ],
+    "output_prefix": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/evidence/run-51887773514-1/",
+    "exact_recovery_branch": "research/serotine94-remaining11-custody-20261224",
+    "source_branch_native_remains": "research/serotine94-ten-seventeen-one-verify-20261224",
+    "native_head_must_remain": "d12e1e48c710c2425fcd089d0576d8b343d2ac32",
+    "five_native_controls_and_canonical_lean_tools_unchanged": true,
+    "compare": "Exactly one child commit; only declared new recovery-prefix files; no existing-path replacement.",
+    "expected_old_ref": "exact authenticated transport-source commit",
+    "force": false,
+    "post_ref_verification": true
+  },
+  "resource_limits": {
+    "address_space_bytes": 8589934592,
+    "stack_bytes": 67108864,
+    "cpus": 1,
+    "expanded_bytes": 536870912,
+    "readables_json_bytes": 8388608,
+    "chunk_bytes": 4194304,
+    "original_file_count": 206,
+    "script_wall_seconds": 4500,
+    "rate_wait_increment_seconds": 50,
+    "max_api_requests": 2048,
+    "max_published_blobs": 300
+  },
+  "workflow_limits": {
+    "job_minutes": 90,
+    "checkout_minutes": 3,
+    "preflight_minutes": 2,
+    "recovery_step_minutes": 77,
+    "script_seconds": 4500,
+    "kill_after_seconds": 15,
+    "upload_minutes": 8,
+    "upload_always": true,
+    "retention_days": 90,
+    "outputs_and_successful_ZIP_tar_caches_retained": true
+  },
+  "validation": {
+    "author_static_checks": [
+      {
+        "id": "complete-stage-readback",
+        "status": "PASS",
+        "evidence": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py",
+          "blob": "039be0097b65bac86f1a967d8d5019fa5e72c394",
+          "bytes": 49810,
+          "sha256": "2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83"
+        }
+      },
+      {
+        "id": "complete-manifest-readback",
+        "status": "PASS",
+        "evidence": {
+          "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json",
+          "blob": "eed448bb123ae060acac8841fd9f04f38cf1e93e",
+          "bytes": 34124,
+          "sha256": "4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8"
+        }
+      },
+      {
+        "id": "complete-workflow-readback",
+        "status": "PASS",
+        "evidence": {
+          "path": ".github/workflows/p196-r94-remaining11-custody.yml",
+          "blob": "1b63bca93153e3e5090d12758756899c5e58f724",
+          "bytes": 3400,
+          "sha256": "c0eca096173f7a379961c0dc0ab25735a0d8894c9fb7e58eef8190fef8bfc226"
+        }
+      },
+      {
+        "id": "exact-three-source-additions",
+        "status": "PASS",
+        "evidence": [
+          "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py",
+          "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json",
+          ".github/workflows/p196-r94-remaining11-custody.yml"
+        ]
+      },
+      {
+        "id": "workflow-template-one-token-inverse",
+        "status": "PASS",
+        "evidence": {
+          "placeholder": "__MANIFEST_SHA256__",
+          "template_sha256": "5e3c84da86a7bbfd24e2b26c184015fe3789a2a1230e0c210639be9c182f1d22"
+        }
+      },
+      {
+        "id": "branch-and-three-trigger-paths",
+        "status": "PASS",
+        "evidence": {
+          "branch": "research/serotine94-remaining11-custody-20261224",
+          "paths": [
+            "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py",
+            "research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json",
+            ".github/workflows/p196-r94-remaining11-custody.yml"
+          ]
+        }
+      },
+      {
+        "id": "ninety-minute-job-seventy-five-minute-script",
+        "status": "PASS",
+        "evidence": {
+          "job_minutes": 90,
+          "stage_step_minutes": 77,
+          "script_seconds": 4500,
+          "upload_step_minutes": 8
+        }
+      },
+      {
+        "id": "pinned-action-identities",
+        "status": "PASS",
+        "evidence": "Exact retained checkout/upload commits; no persisted checkout credentials."
+      },
+      {
+        "id": "upload-always-retains-original-caches",
+        "status": "PASS",
+        "evidence": "Both success and failure retain complete outputs plus successful original ZIP/tar caches."
+      },
+      {
+        "id": "preflight-hashes-inputs",
+        "status": "PASS",
+        "evidence": "Both immutable files are hashed before stage execution."
+      },
+      {
+        "id": "fixed-original-identity",
+        "status": "PASS",
+        "evidence": {
+          "source_commit": "d12e1e48c710c2425fcd089d0576d8b343d2ac32",
+          "source_tree": "8485b02997a6005a9a7407127807753c2fa0dae4",
+          "source_parent": "e0fead061fe9dde8b78f64aece2e9976e9e4043c",
+          "run_id": 51887773514,
+          "job_id": 160421828320,
+          "attempt": 1,
+          "artifact_id": 17888189171,
+          "artifact_name": "p196-serotine94-c101-remaining11-targets-51887773514-1",
+          "archive_bytes": 8691172,
+          "archive_sha256": "9719472bc4c73378b9ab1bbf91fe349379d9d886b656c05967393675a3f0f789"
+        }
+      },
+      {
+        "id": "exact-original-zip-count",
+        "status": "PASS",
+        "evidence": {
+          "bytes": 8691172,
+          "files": 206
+        }
+      },
+      {
+        "id": "artifact-name-from-selected-native-workflow",
+        "status": "PASS",
+        "evidence": "p196-serotine94-c101-remaining11-targets-51887773514-1"
+      },
+      {
+        "id": "literal-publisher-protection",
+        "status": "PASS",
+        "evidence": [
+          {
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py",
+            "blob": "56a7a6f0bf78024c5631e3cc29e629c888c52428",
+            "bytes": 11397,
+            "sha256": "45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369"
+          }
+        ]
+      },
+      {
+        "id": "absent-original-publication-not-relabelled",
+        "status": "PASS",
+        "evidence": {
+          "exists": false,
+          "original_publication": null,
+          "original_evidence_commit": null,
+          "initial_reference_lookup_http_status": 403,
+          "blob_tree_publication_occurred": false,
+          "reason": "The original publisher failed at its first native-branch ref lookup before inventory, carrier, or PUBLICATION construction.",
+          "publisher_source": {
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py",
+            "blob": "56a7a6f0bf78024c5631e3cc29e629c888c52428",
+            "bytes": 11397,
+            "sha256": "45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369"
+          },
+          "publisher_order_root_verified": true,
+          "legacy_publication_envelope_must_not_be_synthesized": true,
+          "recovery_schema_adapter_required": true,
+          "adapter_status": "NOT_AUTHORED_OR_REVIEWED_BY_THIS_TRANSPORT"
+        }
+      },
+      {
+        "id": "native-five-literal",
+        "status": "PASS",
+        "evidence": [
+          {
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py",
+            "blob": "da985049e266847c60c103d8dd9f156a28ad1fc6",
+            "bytes": 52215,
+            "sha256": "116f2223de8782e386949e4762ac2acbf159d4c13273f03cd3f600e00daf1b01"
+          },
+          {
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json",
+            "blob": "7c52e05c8dd4db0cc9795909d51ac3e091909bca",
+            "bytes": 522350,
+            "sha256": "ecd0cadb917a84380fea6ca37db6fefdf5879d680c25b60f77067bef5cde9fca"
+          },
+          {
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/target-registry.json",
+            "blob": "9595e66cb912ba5477bbd70ded9ac209ecdf6645",
+            "bytes": 4582,
+            "sha256": "2665ea0b7d3dda64b7c3fec73f89a60361abdd3ceab83d3934e6745a0280ce38"
+          },
+          {
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json",
+            "blob": "b0d1a668eb3bdc1a08c37f40644253b3ef3849fe",
+            "bytes": 762374,
+            "sha256": "5fad3e4b07cf085eb9c184cbf0992b39074a5556e1bd4614b38340dd308890f9"
+          },
+          {
+            "path": ".github/workflows/serotine94-ten-seventeen-one.yml",
+            "blob": "3615a16a677087f7c426b1a07916435702597459",
+            "bytes": 11731,
+            "sha256": "378b66f698ead82ed9d45990f101d2341f5bccf31593a8bd414a81991a91f247"
+          }
+        ]
+      },
+      {
+        "id": "canonical-two-roots-literal",
+        "status": "PASS",
+        "evidence": {
+          "lean": "87d6282eea0e0377030aaeb6a85a838a96cd08e8",
+          "tools": "9a7c0be5465ab81734ad87ead375173aca882e93"
+        }
+      },
+      {
+        "id": "original-descriptive-scope",
+        "status": "PASS",
+        "evidence": {
+          "fresh_modules": 11,
+          "public_endpoints": 13,
+          "explicit_arguments": 91,
+          "original_provider_modules": 11
+        }
+      },
+      {
+        "id": "all-eleven-target-records-literal",
+        "status": "PASS",
+        "evidence": "The source/audit/endpoint descriptors are copied literally from the reviewed original DATA."
+      },
+      {
+        "id": "all-twenty-two-complete-source-audit-hashes",
+        "status": "PASS",
+        "evidence": [
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower",
+            "source": "d969476465775bfe43bfa94b46424878a37a1e27",
+            "audit": "f74f8e62b1b0e23cefa8f4a2697b03d0a027352f"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained",
+            "source": "bbb4d80bde7651320d362a037823053fa679a562",
+            "audit": "dc7e98c94dd47602cbcf4345051a021afe648cd7"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation",
+            "source": "50b4a7c43d78c8873cadc948c8ecea3b94faa770",
+            "audit": "881919633871410949a7096bc14664ff0c963464"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical",
+            "source": "42fb3f758c34960ecc27530570386e3ce527126d",
+            "audit": "9fe68120cc52330aacb225739ff1f4525c9979d5"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation",
+            "source": "ed4d59550e541eb9490c583d00d804b170ed9881",
+            "audit": "4500ebf4c59a8f364fa12ce75876a3c1f90d8ca5"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4PNineLowerContinuation",
+            "source": "946f87d8505cd552bb0efd38b6dd8ef0ce6f1b62",
+            "audit": "6f10a6ea1cb236cf9543d98f2fe3b2f1fca90438"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4PNineZeroFollower",
+            "source": "a288e3c8bb070fe52f114b7ec68b674013c59e84",
+            "audit": "3a3c5eb2b3f92980f7bfaeecf796f8d25bfa6656"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction",
+            "source": "324ec5e2ea80196acc65edfa6ed7345bef397aad",
+            "audit": "d8bab64fcfae783441bf2cf8695347fa908356b7"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroJ4ElevenAContinuation",
+            "source": "064200082c8ddda21e751d0005718941734ad615",
+            "audit": "f49c37174ab03c90754fec68a2d762e2fb0d0196"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroG9H5DZeroContinuation",
+            "source": "64900c5a2b408fd149f5f86f6f64642e8cf81a31",
+            "audit": "079756f7c8bd62af4b2bd390effaf0967d19ad38"
+          },
+          {
+            "module": "P196.Direct196Overflow.AZeroG9H5DZeroPhysical",
+            "source": "dc10a7cf8028eefc4a4b1618c50742de0bd55159",
+            "audit": "a602525e2d95d3fddd4dcc942cc27d59519a758d"
+          }
+        ]
+      },
+      {
+        "id": "forty-unique-required-original-members",
+        "status": "PASS",
+        "evidence": {
+          "controls": 6,
+          "source_audit_copies": 22,
+          "compilation_sources": 11,
+          "first_diagnostic": 1
+        }
+      },
+      {
+        "id": "first-diagnostic-exact",
+        "status": "PASS",
+        "evidence": {
+          "member": "compile-AZeroJ4ElevenAPOneContinuation.log",
+          "bytes": 4134,
+          "sha256": "532b83bf4ec0181715214414b1e6a95f79d5cf36536b9d72f12c1e001c1c2a67"
+        }
+      },
+      {
+        "id": "exact-resources",
+        "status": "PASS",
+        "evidence": {
+          "address_space_bytes": 8589934592,
+          "stack_bytes": 67108864,
+          "cpus": 1,
+          "expanded_bytes": 536870912,
+          "readables_json_bytes": 8388608,
+          "chunk_bytes": 4194304,
+          "original_file_count": 206,
+          "script_wall_seconds": 4500,
+          "rate_wait_increment_seconds": 50,
+          "max_api_requests": 2048,
+          "max_published_blobs": 300
+        }
+      },
+      {
+        "id": "no-process-import-or-invocation",
+        "status": "PASS",
+        "evidence": "Source contains no subprocess/pty import or child invocation."
+      },
+      {
+        "id": "no-original-logs-endpoint",
+        "status": "PASS",
+        "evidence": "Only exact original run/job/artifact metadata and one exact artifact ZIP endpoint; no original log acquisition."
+      },
+      {
+        "id": "resource-and-audit-hook",
+        "status": "PASS",
+        "evidence": {
+          "function": "main",
+          "selected_function_sha256": "8865eec90c32011dd8a96bb965f99e314284dff053c197aed87eae6df941d872",
+          "required_source_features": [
+            "resource.RLIMIT_AS",
+            "resource.RLIMIT_STACK",
+            "os.sched_setaffinity",
+            "sys.addaudithook(no_processes)"
+          ]
+        }
+      },
+      {
+        "id": "one-token-fixed-repository",
+        "status": "PASS",
+        "evidence": {
+          "function": "api_request",
+          "selected_function_sha256": "b22a174c8cb1671a1e4f2e364a13ec75a72bc585ee07d547742e7f16238a055f",
+          "required_source_features": [
+            "os.environ.get(\"GITHUB_TOKEN\")",
+            "API + route",
+            "bounded API request"
+          ]
+        }
+      },
+      {
+        "id": "authenticated-rate-headers",
+        "status": "PASS",
+        "evidence": {
+          "function": "rate_delay",
+          "selected_function_sha256": "1cc6efa66c591dba40bab14b2069c882ce732f50ebcd945c5b46efea4558d8fc",
+          "required_source_features": [
+            "(403, 429)",
+            "get(\"Retry-After\")",
+            "get(\"X-RateLimit-Reset\")",
+            "no quota workaround"
+          ]
+        }
+      },
+      {
+        "id": "bounded-fifty-second-waits",
+        "status": "PASS",
+        "evidence": {
+          "function": "pause",
+          "selected_function_sha256": "e1679624fd182a5a3b14dd5187307b320c83ba7da1b3ef8a17aa4d097f4c63ad",
+          "required_source_features": [
+            "50",
+            "DEADLINE",
+            "save_state"
+          ]
+        }
+      },
+      {
+        "id": "finite-request-and-retry-budgets",
+        "status": "PASS",
+        "evidence": {
+          "function": "open_response",
+          "selected_function_sha256": "3cb4c75fa1326da03cb780cf5efa0d660b4b911ab04f17689b25df178bb025c0",
+          "required_source_features": [
+            "range(96)",
+            "STATE[\"requests\"] <= 2048",
+            "timeout=45"
+          ]
+        }
+      },
+      {
+        "id": "ambiguous-mutations-fail-closed",
+        "status": "PASS",
+        "evidence": {
+          "function": "open_response",
+          "selected_function_sha256": "3cb4c75fa1326da03cb780cf5efa0d660b4b911ab04f17689b25df178bb025c0",
+          "required_source_features": [
+            "method != \"GET\"",
+            "AmbiguousMutation"
+          ]
+        }
+      },
+      {
+        "id": "content-addressed-ambiguity-resolution",
+        "status": "PASS",
+        "evidence": {
+          "function": "publish_blob",
+          "selected_function_sha256": "89ad57e53613ee3eda13d3865669e0d21184369d959d9c900de988530773ac90",
+          "required_source_features": [
+            "\"/git/blobs/\" + p[\"blob\"]",
+            "resolve only exact expected content-addressed blob",
+            "exact(recovered"
+          ]
+        }
+      },
+      {
+        "id": "original-metadata-preflight",
+        "status": "PASS",
+        "evidence": {
+          "function": "bind_before_download",
+          "selected_function_sha256": "9ac27a73770b9f467481f7499d9e3f6c45ac8749b4aa9284c846721dbe9e0e68",
+          "required_source_features": [
+            "\"/actions/runs/\"",
+            "\"/actions/jobs/\"",
+            "\"/actions/artifacts/\"",
+            "artifact[\"expired\"] is False"
+          ]
+        }
+      },
+      {
+        "id": "three-path-real-source-preflight",
+        "status": "PASS",
+        "evidence": {
+          "function": "bind_before_download",
+          "selected_function_sha256": "9ac27a73770b9f467481f7499d9e3f6c45ac8749b4aa9284c846721dbe9e0e68",
+          "required_source_features": [
+            "len(comparison[\"files\"]) == 3",
+            "all(f[\"status\"] == \"added\"",
+            "comparison[\"total_commits\"] == 1"
+          ]
+        }
+      },
+      {
+        "id": "cached-original-success",
+        "status": "PASS",
+        "evidence": {
+          "function": "obtain_original_zip",
+          "selected_function_sha256": "5794798ffb488a92d20cadec38571ba7c059da6aabfc857ecee4c475103981fd",
+          "required_source_features": [
+            "STATE[\"successful_original_zip_downloads\"]",
+            "digest(cache)",
+            "original[\"archive_sha256\"]"
+          ]
+        }
+      },
+      {
+        "id": "safe-original-extraction",
+        "status": "PASS",
+        "evidence": {
+          "function": "extract_original",
+          "selected_function_sha256": "5e2ba9a12c75e5356b22da8f5f4ab6de517d3a18a1a2ae40567ef2f71f9206af",
+          "required_source_features": [
+            "== 206",
+            "safe_name(",
+            "no file/directory member collision",
+            "stat.S_IFREG",
+            "MAX_EXPANDED",
+            "flag_bits"
+          ]
+        }
+      },
+      {
+        "id": "no-fabricated-root-original-publication",
+        "status": "PASS",
+        "evidence": {
+          "function": "extract_original",
+          "selected_function_sha256": "5e2ba9a12c75e5356b22da8f5f4ab6de517d3a18a1a2ae40567ef2f71f9206af",
+          "required_source_features": [
+            "need(\"PUBLICATION.json\" not in by_name"
+          ]
+        }
+      },
+      {
+        "id": "complete-reversible-utf8",
+        "status": "PASS",
+        "evidence": {
+          "function": "preserve_readables",
+          "selected_function_sha256": "9056fc9800caadab7bdd1e28cef44f411a3912238b71afc2f447c887113a6558",
+          "required_source_features": [
+            "errors=\"strict\"",
+            "text.encode(\"utf-8\") == raw",
+            "no truncation"
+          ]
+        }
+      },
+      {
+        "id": "bounded-text-content-deduplication",
+        "status": "PASS",
+        "evidence": {
+          "function": "preserve_readables",
+          "selected_function_sha256": "9056fc9800caadab7bdd1e28cef44f411a3912238b71afc2f447c887113a6558",
+          "required_source_features": [
+            "\"text_ref_sha256\": key",
+            "\"utf8_texts\": texts",
+            "len(raw) <= MAX_READABLES"
+          ]
+        }
+      },
+      {
+        "id": "deterministic-tar-metadata",
+        "status": "PASS",
+        "evidence": {
+          "function": "make_exact_member_tar",
+          "selected_function_sha256": "c8f26023db035c2c0f8c942f8c04a17a5ce00489f3de6f198195e38d6166d1ff",
+          "required_source_features": [
+            "mtime=0",
+            "info.size, info.mode, info.mtime",
+            "0o444",
+            "PAX_FORMAT"
+          ]
+        }
+      },
+      {
+        "id": "exact-tar-reopen-hash",
+        "status": "PASS",
+        "evidence": {
+          "function": "make_exact_member_tar",
+          "selected_function_sha256": "c8f26023db035c2c0f8c942f8c04a17a5ce00489f3de6f198195e38d6166d1ff",
+          "required_source_features": [
+            "for item in archive:",
+            "extractfile",
+            "binding[\"sha256\"]",
+            "all 206 original members, sorted exact"
+          ]
+        }
+      },
+      {
+        "id": "complete-four-MiB-carrier-parts",
+        "status": "PASS",
+        "evidence": {
+          "function": "split_carrier",
+          "selected_function_sha256": "3202aaa6cbee278065b3135eb3011debdf5b49b6c5da22afae480102034fcebb",
+          "required_source_features": [
+            "stream.read(CHUNK)",
+            "offset == path.stat().st_size",
+            "\"sha256\": digest(path)",
+            "len(parts) <= 130"
+          ]
+        }
+      },
+      {
+        "id": "transport-only-publication",
+        "status": "PASS",
+        "evidence": {
+          "function": "publish_outputs",
+          "selected_function_sha256": "28da6584f8819c93497dfb1a40cb053a0fe2fc613aba298ade0be468b0ca2517",
+          "required_source_features": [
+            "TRANSPORT_PUBLICATION.json",
+            "TRANSPORT_ONLY_ORIGINAL_BYTES_VERIFIED",
+            "\"mathematical_acceptance\": None",
+            "\"native_acceptance\": None"
+          ]
+        }
+      },
+      {
+        "id": "finite-nonforce-recovery-ref",
+        "status": "PASS",
+        "evidence": {
+          "function": "publish_outputs",
+          "selected_function_sha256": "28da6584f8819c93497dfb1a40cb053a0fe2fc613aba298ade0be468b0ca2517",
+          "required_source_features": [
+            "\"/git/refs/heads/\" + urllib.parse.quote(manifest[\"recovery_branch\"]",
+            "\"force\": False",
+            "nonforce expected transport-source lease"
+          ]
+        }
+      },
+      {
+        "id": "skip-ci-exact-source-parent",
+        "status": "PASS",
+        "evidence": {
+          "function": "publish_outputs",
+          "selected_function_sha256": "28da6584f8819c93497dfb1a40cb053a0fe2fc613aba298ade0be468b0ca2517",
+          "required_source_features": [
+            "[skip ci]",
+            "\"parents\": [source[\"sha\"]]",
+            "only declared new recovery paths; zero replacements"
+          ]
+        }
+      },
+      {
+        "id": "no-next-native-consumer-invention",
+        "status": "PASS",
+        "evidence": {
+          "function": "publish_outputs",
+          "selected_function_sha256": "28da6584f8819c93497dfb1a40cb053a0fe2fc613aba298ade0be468b0ca2517",
+          "required_source_features": [
+            "\"later_native_consumer_requires_separate_recovery_schema_review\": True",
+            "\"legacy_publication_envelope\": False"
+          ]
+        }
+      },
+      {
+        "id": "synthetic-safety-fixtures-in-script",
+        "status": "PASS",
+        "evidence": {
+          "function": "safety_self_checks",
+          "selected_function_sha256": "ffacafffe5fb15d42650290a3bb84fdcaabadfd3985ef07100c47ca656fbfd90",
+          "required_source_features": [
+            "SYNTHETIC_TEST_ONLY",
+            "\"network_requests\": 0",
+            "\"child_processes\": 0",
+            "duplicate-json-rejected"
+          ]
+        }
+      },
+      {
+        "id": "binds-before-download",
+        "status": "PASS",
+        "evidence": "Authenticated source and original metadata precede acquisition."
+      },
+      {
+        "id": "native-ref-checked-before-and-after",
+        "status": "PASS",
+        "evidence": "The original native branch is never a mutation target and is checked repeatedly."
+      },
+      {
+        "id": "literal-original-helper-need",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "f84eba4fbe9c9f241b68c2185d67c80d4701cc83d491a1de62b87f2d3cb009df",
+          "full_span_literal": true,
+          "selected_span_bytes": 73,
+          "prior_span_bytes": 73
+        }
+      },
+      {
+        "id": "literal-original-helper-sha",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "cd3c8cfc66055850200a221aa85c87316a720df83acd24c761183a97206b3ead",
+          "full_span_literal": true,
+          "selected_span_bytes": 58,
+          "prior_span_bytes": 58
+        }
+      },
+      {
+        "id": "literal-original-helper-git_blob",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "292398c109c15b7e91c19d34d0c91550024e548ff9599d55f782550175f33eb1",
+          "full_span_literal": true,
+          "selected_span_bytes": 105,
+          "prior_span_bytes": 105
+        }
+      },
+      {
+        "id": "literal-original-helper-digest",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "7b4c55b6f8989a437c0018ffebc0c7330432ac17af9499fe7776aefc7e94fe7e",
+          "full_span_literal": true,
+          "selected_span_bytes": 193,
+          "prior_span_bytes": 193
+        }
+      },
+      {
+        "id": "literal-original-helper-json_bytes",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "4ebb5ce5a8b5f4007ae4da6e655e1b889d8430f7756a73983b343644c6e77f71",
+          "full_span_literal": true,
+          "selected_span_bytes": 116,
+          "prior_span_bytes": 116
+        }
+      },
+      {
+        "id": "literal-original-helper-unique_pairs",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "9c67e5ad7c8dd9248be4f5ff3c4f0cc802623f19b53a849e9f7b0d13b4fe3de2",
+          "full_span_literal": true,
+          "selected_span_bytes": 171,
+          "prior_span_bytes": 171
+        }
+      },
+      {
+        "id": "literal-original-helper-decode",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "d387e2f1885dc8af0db0de429f144238cf6ea68ae99c08149f9a05dc4b965c39",
+          "full_span_literal": true,
+          "selected_span_bytes": 77,
+          "prior_span_bytes": 77
+        }
+      },
+      {
+        "id": "literal-original-helper-pin",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "c6608328a538c3884b13ab17ddcb87fce4d223489af70a72b71017bf72d0faea",
+          "full_span_literal": true,
+          "selected_span_bytes": 89,
+          "prior_span_bytes": 89
+        }
+      },
+      {
+        "id": "literal-original-helper-exact",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "c11011f677acfb82928f092cc0bd31444f4766fb3f6db41e465b7c3bf8ce7b4f",
+          "full_span_literal": true,
+          "selected_span_bytes": 190,
+          "prior_span_bytes": 190
+        }
+      },
+      {
+        "id": "literal-original-helper-safe_name",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "6ac4755061b3a0cec0ffbf63748dbb24f669c62aa1d1fb676b3a7646d4fea082",
+          "full_span_literal": true,
+          "selected_span_bytes": 279,
+          "prior_span_bytes": 279
+        }
+      },
+      {
+        "id": "literal-original-helper-write_once",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "e13c7decf8d67bfa8f847232d70836623eee05d978c52357b4b24272d8945c79",
+          "full_span_literal": true,
+          "selected_span_bytes": 237,
+          "prior_span_bytes": 237
+        }
+      },
+      {
+        "id": "literal-original-helper-no_processes",
+        "status": "PASS",
+        "evidence": {
+          "definition_span_convention": "Exclude blank lines between declarations; keep all tokens/body lines literal.",
+          "selected_full_span_sha256": "0069e1bae1f2a180514136f782fc29b92b5a2eae43b03aee864f78cc843c9392",
+          "full_span_literal": false,
+          "selected_span_bytes": 256,
+          "prior_span_bytes": 255
+        }
+      }
+    ],
+    "passed": 61,
+    "failed": 0,
+    "actual_author_environment": "JavaScript orchestration with immutable Git blob reads/writes.",
+    "Python_execution": false,
+    "Python_syntax_or_runtime_validation_claimed": false,
+    "original_archive_acquisition": false,
+    "subprocess_or_proof_execution": false,
+    "runtime_synthetic_checks": {
+      "count": 22,
+      "scope": "3 valid paths; 10 invalid paths; duplicate JSON; 4 rejected process audit events; 4 redirect/auth tests.",
+      "network_requests": 0,
+      "child_processes": 0,
+      "status": "DEFINED_BUT_NOT_EXECUTED_BY_AUTHOR"
+    },
+    "complete_remote_component_readbacks": true,
+    "original_archive_member_authentication": "PENDING_REVIEWED_TRANSPORT_RUN",
+    "original_receipt_acceptance_review": "PENDING_AFTER_RECOVERY"
+  },
+  "precise_limits": {
+    "absent_original_PUBLICATION": "Grounded in the original publisher's initial-ref failure and exact source order. This package deliberately does not recreate its schema.",
+    "readable_capacity": "If complete deduplicated UTF8 serialization exceeds8MiB, abort without truncation; successful original caches remain available through always-upload.",
+    "reset_budget": "Honor authenticated reset/retry delays within75minutes; fail rather than bypass when insufficient budget remains.",
+    "uncertain_tree_or_commit": "Abort without retry or ref mutation. Orphan content-addressed objects do not establish publication.",
+    "future_native_integration": "Requires a separately reviewed transparent recovery-schema adapter retaining exact original receipt/object identity.",
+    "author_activity": "No branch creation, ref mutation, native launch, original log acquisition, ZIP acquisition, or accepted proof replay."
+  },
+  "reported_root_context": {
+    "independent_source_workflow_manifest_review": {
+      "blob": "2359d4fa206c2240df6105e0633784af6d81d514",
+      "bytes": 7386,
+      "sha256": "9e7e7df6991000f0e1023a7af33466db2204c05c5b3f37b03d3f25b5a035256b",
+      "checks": 51,
+      "provenance": "Reported by root; not re-audited by author."
+    },
+    "inert_candidate": {
+      "commit": "18fb7f209711e0553557f35d4029c0a9ffa8e7f1",
+      "tree": "15eb956aa5d106b5972c569e4c668c61dbb1d76e",
+      "sole_parent": "d12e1e48c710c2425fcd089d0576d8b343d2ac32",
+      "exact_additions": 3,
+      "activation": null,
+      "provenance": "Root preparation reported during author contract freeze; actual review remains root-owned."
+    }
+  },
+  "execution": {
+    "original_zip_acquisitions_by_author": 0,
+    "original_job_log_acquisitions_by_author": 0,
+    "proof_processes": 0,
+    "original_validator_processes": 0,
+    "branch_creations_by_author": 0,
+    "ref_mutations_by_author": 0,
+    "transport_run": null,
+    "transport_publication": null,
+    "native_acceptance": null
+  },
+  "result": "PASS_SOURCE_CONTROL_AUTHOR_STATIC_CHECKS_TRANSPORT_PENDING"
+}

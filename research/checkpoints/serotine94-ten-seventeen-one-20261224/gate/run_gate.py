@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Eleven-module/thirteen-endpoint gate; restore eleven exact original providers without proof reruns."""
+"""Ten-module/sixteen-endpoint gate; restore eleven exact original providers without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower","P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained","P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation","P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical","P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation","P196.Direct196Overflow.AZeroJ4PNineLowerContinuation","P196.Direct196Overflow.AZeroJ4PNineZeroFollower","P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction","P196.Direct196Overflow.AZeroJ4ElevenAContinuation","P196.Direct196Overflow.AZeroG9H5DZeroContinuation","P196.Direct196Overflow.AZeroG9H5DZeroPhysical"]
+TARGETS=["P196.Direct196Overflow.AZeroUpperBalanceConservation","P196.Direct196Overflow.AZeroJ4ElevenAPOneContinuation","P196.Direct196Overflow.AZeroJ4ElevenAPOnePhysical","P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryContinuation","P196.Direct196Overflow.AZeroJ4PNineLowerContinuation","P196.Direct196Overflow.AZeroJ4PNineZeroFollower","P196.Direct196Overflow.AZeroJ4ElevenAPOneBoundaryObstruction","P196.Direct196Overflow.AZeroJ4ElevenAContinuation","P196.Direct196Overflow.AZeroG9H5DZeroContinuation","P196.Direct196Overflow.AZeroG9H5DZeroPhysical"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="e0fead061fe9dde8b78f64aece2e9976e9e4043c"
+    assert base==os.environ["BASE_COMMIT"]=="d12e1e48c710c2425fcd089d0576d8b343d2ac32"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -60,7 +60,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==13
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==16
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -120,7 +120,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":13,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":16,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -221,18 +221,178 @@ def check_raw_runtime(pin,kind):
         assert data["lean_binary_sha256"]==MANIFEST["runtime"]["compiler_sha256"]
         assert data["checker_binary_sha256"]=="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
         assert data["local_runtime_identity_substituted"] is False
-    elif kind in {"pair94","partial94"}:
+    elif kind in {"pair94","partial94","recovery94"}:
         assert data["source_commit"]==CHECKER_COMMIT and data["toolchain"]==TOOLCHAIN
         assert re.fullmatch(r"[0-9a-f]{64}",data["executable_sha256"])
     else: raise AssertionError("Unknown original raw receipt kind")
     return data
+def original_recovery_intake(row,intake,intake_pin):
+    """Authenticate recovery94 without fabricating original PUBLICATION."""
+    raw=row["raw_provenance"];cfg=raw["recovery"];module=row["module"]
+    original={"source_commit":"d12e1e48c710c2425fcd089d0576d8b343d2ac32","source_tree":"8485b02997a6005a9a7407127807753c2fa0dae4","source_parent":"e0fead061fe9dde8b78f64aece2e9976e9e4043c","run_id":51887773514,"job_id":160421828320,"attempt":1,"artifact_id":17888189171,"artifact_name":"p196-serotine94-c101-remaining11-targets-51887773514-1","archive_bytes":8691172,"archive_sha256":"9719472bc4c73378b9ab1bbf91fe349379d9d886b656c05967393675a3f0f789"}
+    transport_source="18fb7f209711e0553557f35d4029c0a9ffa8e7f1"
+    transport_tree="15eb956aa5d106b5972c569e4c668c61dbb1d76e"
+    recovery_branch="research/serotine94-remaining11-custody-20261224"
+    prefix="research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/evidence/run-51887773514-1/"
+    source_pins=[{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py","blob":"039be0097b65bac86f1a967d8d5019fa5e72c394","bytes":49810,"sha256":"2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83"},{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json","blob":"eed448bb123ae060acac8841fd9f04f38cf1e93e","bytes":34124,"sha256":"4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8"},{"path":".github/workflows/p196-r94-remaining11-custody.yml","blob":"1b63bca93153e3e5090d12758756899c5e58f724","bytes":3400,"sha256":"c0eca096173f7a379961c0dc0ab25735a0d8894c9fb7e58eef8190fef8bfc226"}]
+    protected=[{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/run_gate.py","blob":"da985049e266847c60c103d8dd9f156a28ad1fc6","bytes":52215,"sha256":"116f2223de8782e386949e4762ac2acbf159d4c13273f03cd3f600e00daf1b01"},{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/dependency-carriers.json","blob":"7c52e05c8dd4db0cc9795909d51ac3e091909bca","bytes":522350,"sha256":"ecd0cadb917a84380fea6ca37db6fefdf5879d680c25b60f77067bef5cde9fca"},{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/target-registry.json","blob":"9595e66cb912ba5477bbd70ded9ac209ecdf6645","bytes":4582,"sha256":"2665ea0b7d3dda64b7c3fec73f89a60361abdd3ceab83d3934e6745a0280ce38"},{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/gate_manifest.json","blob":"b0d1a668eb3bdc1a08c37f40644253b3ef3849fe","bytes":762374,"sha256":"5fad3e4b07cf085eb9c184cbf0992b39074a5556e1bd4614b38340dd308890f9"},{"path":".github/workflows/serotine94-ten-seventeen-one.yml","blob":"3615a16a677087f7c426b1a07916435702597459","bytes":11731,"sha256":"378b66f698ead82ed9d45990f101d2341f5bccf31593a8bd414a81991a91f247"},{"path":"research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/persist.py","blob":"56a7a6f0bf78024c5631e3cc29e629c888c52428","bytes":11397,"sha256":"45e87f5c0fb007b756b98600a7a670235302e100e58c241ce9a0f67c8a2b1369"}]
+    targets={"P196.Direct196Overflow.AZeroJ4ZeroFZeroFollower":{"name":"AZeroJ4ZeroFZeroFollower","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c101-AZeroJ4ZeroFZeroFollower-ordered-mod-R3.lean.txt","blob":"d969476465775bfe43bfa94b46424878a37a1e27","bytes":15148,"sha256":"57f4a450b3ccf5febad2838deb5b92e007ac6cce77fdd32674ef161c0825fe6a"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c91-AZeroJ4ZeroFZeroFollower-full6.lean.txt","blob":"f74f8e62b1b0e23cefa8f4a2697b03d0a027352f","bytes":713,"sha256":"f99d86aa6a123739777b3faaf3ccdf6db5703c984cb52398590973f35e77aa0d"},"endpoints":["Direct196Overflow.AZeroJ4ZeroFZeroFollower.zero_f_zero_next_rows"]},"P196.Direct196Overflow.AZeroJ4ZeroFZeroRetained":{"name":"AZeroJ4ZeroFZeroRetained","source":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/sources/c92-AZeroJ4ZeroFZeroRetained.lean.txt","blob":"bbb4d80bde7651320d362a037823053fa679a562","bytes":1529,"sha256":"a1a59e378542f7be03683dfef1ef30b22b22149b21d09b4dce2d6e7472f7ee41"},"audit":{"path":"research/checkpoints/serotine94-ten-seventeen-six-20261224/audits/c92-AZeroJ4ZeroFZeroRetained-full8.lean.txt","blob":"dc7e98c94dd47602cbcf4345051a021afe648cd7","bytes":865,"sha256":"052ad5d24edc8fb9204de1b09b98b3d72b1bd5ed87b5f70b47c9c1937e603bc7"},"endpoints":["Direct196Overflow.AZeroJ4ZeroFZeroRetained.zero_f_zero_retained_follower"]}}
+    assert module in targets and row["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS"
+    assert raw["kind"]=="recovery94" and cfg["schema"]=="R94_ORIGINAL_RECOVERY94_CONTEXT_V1"
+    assert raw["source_commit"]==original["source_commit"] and str(raw["run_id"])==str(original["run_id"]) and str(raw["attempt"])=="1"
+    assert cfg["transport_source"]==transport_source and cfg["transport_tree"]==transport_tree
+    assert cfg["transport_run_id"]==51890710914 and cfg["transport_attempt"]==1
+    assert re.fullmatch(r"[0-9a-f]{40}",cfg["evidence_commit"]) and re.fullmatch(r"[0-9a-f]{40}",cfg["evidence_tree"])
+    assert raw["original_origin"]["publication"] is None and raw["original_origin"]["evidence_commit"] is None
+    assert raw["original_origin"]["job_id"]==original["job_id"] and raw["original_origin"]["recovery_evidence_commit"]==cfg["evidence_commit"]
+    assert intake_pin["path"]==prefix+"TRANSPORT_PUBLICATION.json"
+    assert intake["schema"]=="R94_REMAINING11_ORIGINAL_RECOVERY_PUBLICATION_V1" and intake["status"]=="TRANSPORT_ONLY"
+    assert intake["repository"]=="taco-jpg/p196-algorithm" and intake["branch"]==recovery_branch
+    assert intake["transport_source"]==transport_source and intake["original"]==original
+    assert intake["legacy_publication_envelope"] is False and intake["later_native_consumer_requires_separate_recovery_schema_review"] is True
+    assert intake["mathematical_acceptance"] is None and intake["native_acceptance"] is None and intake["canonical_active_integration"] is False
+    absence=intake["original_publication"]
+    assert absence["exists"] is False and absence["original_publication"] is None and absence["original_evidence_commit"] is None
+    assert absence["initial_reference_lookup_http_status"]==403 and absence["blob_tree_publication_occurred"] is False
+    assert absence["recovery_schema_adapter_required"] is True and absence["legacy_publication_envelope_must_not_be_synthesized"] is True
+    pin_keys=("path","blob","bytes","sha256")
+    def key(pin): return {k:pin[k] for k in pin_keys}
+    manifest_files={p["path"]:p for p in MANIFEST["files"]}
+    def local(pin):
+        assert pin["path"] in manifest_files and key(manifest_files[pin["path"]])==key(pin)
+        path=ROOT/relative(pin["path"]);assert path.is_file() and not path.is_symlink()
+        assert isinstance(pin["bytes"],int) and 0<=pin["bytes"]<=8*1024**2
+        data=path.read_bytes();match(data,pin,"recovery metadata "+pin["path"])
+        assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==pin["blob"]
+        return json.loads(data)
+    assert key(manifest_files[intake_pin["path"]])==key(intake_pin)
+    files={}
+    for pin in intake["files"]:
+        relative(pin["path"]);assert pin["path"].startswith(prefix) and pin["path"] not in files
+        assert pin["path"]==prefix+str(relative(pin["output_member"]))
+        assert isinstance(pin["bytes"],int) and 0<=pin["bytes"]<=8*1024**2
+        assert re.fullmatch(r"[0-9a-f]{40}",pin["blob"]) and re.fullmatch(r"[0-9a-f]{64}",pin["sha256"])
+        files[pin["path"]]=pin
+    def published(label,name):
+        pin=cfg["metadata"][label];assert pin["path"]==prefix+name and key(pin)==key(files[pin["path"]])
+        return local(pin)
+    report=published("report","transport-report.json")
+    members=published("member_inventory","original-member-metadata.json")
+    original_run=published("original_run","original-run-metadata.json")
+    original_job=published("original_job","original-job-metadata.json")
+    artifact=published("original_artifact","original-artifact-metadata.json")
+    source=published("transport_source","transport-source-metadata.json")
+    tar_parts=published("tar_parts","original-carrier-parts.json")
+    zip_parts=published("zip_parts","original-zip-parts.json")
+    assert report["schema"]=="R94_REMAINING11_ORIGINAL_RECOVERY_REPORT_V1" and report["status"]=="TRANSPORT_ONLY_ORIGINAL_BYTES_VERIFIED"
+    assert report["repository"]==intake["repository"] and report["transport_source"]==transport_source and report["transport_tree"]==transport_tree
+    assert report["original"]==original and report["original_publication"]==absence and report["original_member_count"]==206
+    assert report["mathematical_acceptance"] is None and report["canonical_active_integration"] is False and report["original_native_branch_mutated"] is False
+    assert report["original_workflow_conclusion"]=="failure" and report["later_native_consumer_requires_separate_recovery_schema_review"] is True
+    assert report["proof_processes"]=={"compiler":0,"Lean":0,"official_checker":0,"original_validator":0,"proof_replays":0,"child_processes":0}
+    assert {p["path"]:key(p) for p in report["three_transport_source_pins"]}=={p["path"]:key(p) for p in source_pins}
+    assert {p["path"]:key(p) for p in report["protected_native_controls"]}=={p["path"]:key(p) for p in protected[:5]}
+    assert report["protected_root_trees"]=={"lean":"87d6282eea0e0377030aaeb6a85a838a96cd08e8","tools":"9a7c0be5465ab81734ad87ead375173aca882e93"}
+    assert {p["path"]:p for p in report["outputs"]}=={p:q for p,q in files.items() if p!=prefix+"transport-report.json"}
+    assert original_run["id"]==original["run_id"] and original_run["head_sha"]==original["source_commit"]
+    assert original_run["run_attempt"]==1 and original_run["head_branch"]=="research/serotine94-ten-seventeen-one-verify-20261224"
+    assert original_run["status"]=="completed" and original_run["conclusion"]=="failure"
+    assert original_job["id"]==original["job_id"] and original_job["run_id"]==original["run_id"] and original_job["head_sha"]==original["source_commit"]
+    assert original_job["run_attempt"]==1 and original_job["status"]=="completed" and original_job["conclusion"]=="failure"
+    assert artifact["id"]==original["artifact_id"] and artifact["name"]==original["artifact_name"] and artifact["size_in_bytes"]==original["archive_bytes"] and artifact["expired"] is False
+    assert artifact["workflow_run"]["id"]==original["run_id"] and artifact["workflow_run"]["head_sha"]==original["source_commit"]
+    assert artifact["workflow_run"]["head_branch"]==original_run["head_branch"]
+    assert artifact.get("digest") in (None,"sha256:"+original["archive_sha256"])
+    assert source["original_commit"]["sha"]==original["source_commit"] and source["original_commit"]["tree"]["sha"]==original["source_tree"]
+    assert [p["sha"] for p in source["original_commit"]["parents"]]==[original["source_parent"]]
+    assert source["transport_commit"]["sha"]==transport_source and source["transport_commit"]["tree"]["sha"]==transport_tree
+    assert [p["sha"] for p in source["transport_commit"]["parents"]]==[original["source_commit"]]
+    assert {p["path"]:key(p) for p in source["three_source_pins"]}=={p["path"]:key(p) for p in source_pins}
+    compare=source["comparison"]
+    assert compare["base_commit"]["sha"]==compare["merge_base_commit"]["sha"]==original["source_commit"]
+    assert compare["ahead_by"]==compare["total_commits"]==1 and compare["behind_by"]==0
+    assert len(compare["files"])==3 and {p["filename"]:p["sha"] for p in compare["files"]}=={p["path"]:p["blob"] for p in source_pins}
+    assert all(p["status"]=="added" for p in compare["files"])
+    assert members["schema"]=="R94_COMPLETE_ORIGINAL_MEMBER_METADATA_V1" and members["scope"]=="TRANSPORT_ONLY"
+    assert members["original_artifact"]==original and members["file_count"]==len(members["members"])==206 and members["mathematical_acceptance"] is None
+    inventory={}
+    for item in members["members"]:
+        relative(item["name"]);assert item["name"] not in inventory
+        assert isinstance(item["bytes"],int) and 0<=item["bytes"]<64*1024**2
+        assert re.fullmatch(r"[0-9a-f]{64}",item["sha256"]) and re.fullmatch(r"[0-9a-f]{40}",item["blob"])
+        inventory[item["name"]]=item
+    assert members["expanded_bytes"]==sum(x["bytes"] for x in inventory.values())<=512*1024**2
+    assert "PUBLICATION.json" not in inventory and "acceptance.json" not in inventory
+    def original_member(pin):
+        assert pin["archive_id"]==cfg["archive_id"] and pin["member"] in inventory
+        entry=inventory[pin["member"]]
+        assert pin["bytes"]==entry["bytes"] and pin["sha256"]==entry["sha256"]
+        if "blob" in pin: assert pin["blob"]==entry["blob"]
+    for pin in protected:
+        entry=inventory["actual-controls/"+pin["path"]]
+        assert all(entry[k]==pin[k] for k in ("blob","bytes","sha256"))
+    selected=targets[module]
+    for label in ("source","audit"):
+        entry=inventory["actual-controls/"+selected[label]["path"]]
+        assert all(entry[k]==selected[label][k] for k in ("blob","bytes","sha256"))
+    assert raw["endpoints"]==selected["endpoints"] and raw["audit_kind"]=="IMPORTED_EXPECTED_TYPES_AND_AXIOMS"
+    assert row["source"]["member"]=="target-work/sources/"+module.replace(".","/")+".lean"
+    assert row["object"]["member"]=="target-work/objects/"+module.replace(".","/")+".olean"
+    assert raw["summary"]["member"]=="acceptance-"+selected["name"]+".json"
+    assert raw["audit_source"]["member"]=="target-work/audits/Audit_"+selected["name"]+".lean"
+    assert {k:row["source"][k] for k in ("bytes","sha256")}=={k:selected["source"][k] for k in ("bytes","sha256")}
+    assert {k:raw["audit_source"][k] for k in ("bytes","sha256")}=={k:selected["audit"][k] for k in ("bytes","sha256")}
+    pins=[row["source"],row["object"],raw["summary"],raw["runtime"],raw["compiler_runtime"],raw["postcheck"],raw["audit_source"]]+raw.get("supporting_files",[])
+    for name in ("compile","replay","audit"): pins.extend(raw["stages"][name].values())
+    for pin in pins: original_member(pin)
+    assert raw["runtime"]["member"]=="official-checker-identity.json" and raw["compiler_runtime"]["member"]=="runtime-identity.json" and raw["postcheck"]["member"]=="import-postcheck.json"
+    failure=inventory["compile-AZeroJ4ElevenAPOneContinuation.log"]
+    assert failure["bytes"]==4134 and failure["sha256"]=="532b83bf4ec0181715214414b1e6a95f79d5cf36536b9d72f12c1e001c1c2a67"
+    for parts,format_name in ((tar_parts,"tar.gz"),(zip_parts,"zip")):
+        assert parts["schema"]=="R94_EXACT_ORIGINAL_CARRIER_PARTS_V1" and parts["scope"]=="TRANSPORT_ONLY" and parts["format"]==format_name
+        assert parts["original_artifact_id"]==original["artifact_id"] and parts["original_run_id"]==original["run_id"] and parts["mathematical_acceptance"] is None
+        assert parts["chunk_bytes"]==4*1024**2 and 1<=len(parts["parts"])<=130
+        offset=0
+        for index,part in enumerate(parts["parts"]):
+            assert part["index"]==index and part["offset"]==offset and 0<part["bytes"]<=parts["chunk_bytes"]
+            assert key(part)==key(files[part["path"]]) and part["path"]==prefix+part["member"]
+            if index+1<len(parts["parts"]): assert part["bytes"]==parts["chunk_bytes"]
+            offset+=part["bytes"]
+        assert offset==parts["bytes"]
+    assert zip_parts["bytes"]==original["archive_bytes"] and zip_parts["sha256"]==original["archive_sha256"]
+    assert report["recovery"]["zip"]==zip_parts and report["recovery"]["exact_member_tar_gz"]==tar_parts
+    assert report["recovery"]["file_count"]==206 and report["recovery"]["member_bytes_total"]==members["expanded_bytes"]
+    assert report["recovery"]["successful_original_downloads"] in (0,1)
+    assert report["recovery"]["successful_original_downloads"]==1 or report["recovery"]["cached_success_used"] is True
+    archive=archive_index(cfg["archive_id"])
+    assert archive["row"]["format"]=="tar.gz" and archive["row"]["bytes"]==tar_parts["bytes"] and archive["row"]["sha256"]==tar_parts["sha256"]
+    assert [key(p) for p in archive["row"]["parts"]]==[key(p) for p in tar_parts["parts"]]
+    assert set(archive["index"])==set(inventory) and all(archive["index"][n].size==v["bytes"] for n,v in inventory.items())
+    evidence=local(cfg["metadata"]["evidence_commit"])
+    actual_compare=local(cfg["metadata"]["evidence_compare"])
+    transport_run=local(cfg["metadata"]["transport_run"])
+    assert evidence["sha"]==cfg["evidence_commit"] and evidence["tree"]["sha"]==cfg["evidence_tree"] and [p["sha"] for p in evidence["parents"]]==[transport_source]
+    assert transport_run["id"]==cfg["transport_run_id"] and transport_run["head_sha"]==transport_source and transport_run["run_attempt"]==1
+    assert transport_run["head_branch"]==recovery_branch and transport_run["status"]=="completed" and transport_run["conclusion"]=="success"
+    assert actual_compare["base_commit"]["sha"]==actual_compare["merge_base_commit"]["sha"]==transport_source
+    assert actual_compare["ahead_by"]==actual_compare["total_commits"]==1 and actual_compare["behind_by"]==0
+    output_map={p:q["blob"] for p,q in files.items()};output_map[intake_pin["path"]]=intake_pin["blob"]
+    assert len(actual_compare["files"])==len(output_map) and {p["filename"]:p["sha"] for p in actual_compare["files"]}==output_map
+    assert all(p["status"]=="added" for p in actual_compare["files"])
+    save("original-recovery-schema-"+selected["name"]+".json",{
+      "status":"RECOVERY94_ORIGINAL_BYTES_BOUND_COMMON_RECEIPT_CHECKS_FOLLOW","kind":"recovery94",
+      "original":original,"transport_source":transport_source,"transport_run_id":cfg["transport_run_id"],
+      "recovery_evidence_commit":cfg["evidence_commit"],"publication":intake_pin,"metadata":cfg["metadata"],
+      "module":module,"original_publication":None,"source_recompiled":False,"object_replayed":False,
+      "transport_does_not_confer_acceptance":True})
+
 def original_raw_binding(row,source,object_data):
     raw=row["raw_provenance"];kind=raw["kind"];module=row["module"]
     intake_pin=next(x for x in DEPS["raw_intakes"] if x["id"]==raw["intake_id"])
     intake_data=(ROOT/relative(intake_pin["path"])).read_bytes()
     match(intake_data,intake_pin,"original raw intake")
     intake=json.loads(intake_data)
-    assert kind in {"branch89","ancestry69","pair94","partial94"}
+    assert kind in {"branch89","ancestry69","pair94","partial94","recovery94"}
     summary=json.loads(original_bytes(raw["summary"]))
     assert summary["source_commit"]==raw["source_commit"]
     runtime_record=check_raw_runtime(raw["runtime"],kind)
@@ -256,6 +416,8 @@ def original_raw_binding(row,source,object_data):
         if kind=="pair94":
             assert intake["status"]=="passed" and intake["verification_scope"]=="TARGET_ONLY"
             assert [x for x in intake["modules"] if x["module"]==module]==[accepted]
+        elif kind=="recovery94":
+            original_recovery_intake(row,intake,intake_pin)
         else:
             assert intake["status"]=="EVIDENCE_PREPARED_FOR_SAME_FINITE_BRANCH"
             assert intake["mathematical_status"]=="incomplete_or_failed" and intake["mathematical_acceptance"] is None
@@ -298,7 +460,7 @@ def original_raw_binding(row,source,object_data):
         for name,record in records.items():
             assert record["object_sha256"]==sha(object_data) and record["object_bytes"]==len(object_data)
             if name!="compile": assert record["input_object_sha256"]==sha(object_data)
-    if kind in {"pair94","partial94"}:
+    if kind in {"pair94","partial94","recovery94"}:
         for stage in raw["stages"].values():
             for pin in stage.values():
                 name=pathlib.PurePosixPath(pin["member"]).name
@@ -680,10 +842,10 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==13
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==16
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":13,
-      "fresh_target_compilations":11,"fresh_target_official_replays":11,"explicit_imported_type_audits":13,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":16,
+      "fresh_target_compilations":10,"fresh_target_official_replays":10,"explicit_imported_type_audits":16,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():

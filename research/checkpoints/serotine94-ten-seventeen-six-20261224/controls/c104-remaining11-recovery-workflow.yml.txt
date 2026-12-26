@@ -1,0 +1,75 @@
+name: P196 R94 remaining11 original evidence recovery
+'on':
+  push:
+    branches: [research/serotine94-remaining11-custody-20261224]
+    paths:
+      - '.github/workflows/p196-r94-remaining11-custody.yml'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py'
+      - 'research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p196-r94-remaining11-original-recovery
+  cancel-in-progress: false
+jobs:
+  original-evidence-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
+    env:
+      RECOVERY_STAGE: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/recovery_stage.py
+      RECOVERY_MANIFEST: research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/transport-manifest.json
+      RECOVERY_STAGE_SHA256: '2137885b58c69e71dbacc76c58132b464e94e2e5936232b622363ad8c2a48f83'
+      RECOVERY_MANIFEST_SHA256: '4da2f6e04f61b7c8f87233350e8edcac1b0864d1ea19b9acaa5a6ff53fcd07c8'
+      LEAN_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - name: Read exact recovery source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        timeout-minutes: 3
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check immutable recovery inputs
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          for key in ('RECOVERY_STAGE', 'RECOVERY_MANIFEST'):
+              path = Path(os.environ[key])
+              assert path.is_file() and not path.is_symlink(), key
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == os.environ[key + '_SHA256'], key
+          PY
+      - name: Recover completed original bytes without proof execution
+        timeout-minutes: 77
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=15s 4500s \
+            python3 -B "$RECOVERY_STAGE" \
+            --manifest "$RECOVERY_MANIFEST" \
+            --work "$RUNNER_TEMP/r94-remaining11-original-recovery"
+      - name: Preserve recovery outputs on every outcome
+        if: always()
+        timeout-minutes: 8
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r94-remaining11-original-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 90
+          path: |
+            ${{ runner.temp }}/r94-remaining11-original-recovery/outputs/
+            ${{ runner.temp }}/r94-remaining11-original-recovery/cache/original.zip
+            ${{ runner.temp }}/r94-remaining11-original-recovery/cache/original-members.tar.gz
+            ${{ runner.temp }}/r94-remaining11-original-recovery/recovery-state.json
+            ${{ runner.temp }}/r94-remaining11-original-recovery/recovery-failure.json
+            ${{ runner.temp }}/r94-remaining11-original-recovery/publication-outcome.json

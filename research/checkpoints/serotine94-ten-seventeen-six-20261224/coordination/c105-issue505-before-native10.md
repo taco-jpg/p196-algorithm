@@ -1,0 +1,27 @@
+## R94 — checkpoint104; original evidence recovered; P1 repair
+
+**Original decimal196 P196 remains UNDECIDED.** [Checkpoint104 f35d82824a8fd108c5f3fb82ce7862bc15fd7ca8](https://github.com/taco-jpg/p196-algorithm/commit/f35d82824a8fd108c5f3fb82ce7862bc15fd7ca8) preserves3,774 controlled entries,35 additions,zero replacements. [CONTINUATION104](https://github.com/taco-jpg/p196-algorithm/blob/f35d82824a8fd108c5f3fb82ce7862bc15fd7ca8/research/checkpoints/serotine94-ten-seventeen-six-20261224/CONTINUATION104.json). [Previous full coordination record](https://github.com/taco-jpg/p196-algorithm/blob/f35d82824a8fd108c5f3fb82ce7862bc15fd7ca8/research/checkpoints/serotine94-ten-seventeen-six-20261224/coordination/c104-issue505-before-prefix-room.md).
+
+### Exact original recovery 和 observed repair
+
+The reviewed nonproof recovery [run51890710914](https://github.com/taco-jpg/p196-algorithm/actions/runs/51890710914), job160431250943, succeeded. Evidence [340cbc6b57cbede85719c3990470ef8d0956dd88](https://github.com/taco-jpg/p196-algorithm/commit/340cbc6b57cbede85719c3990470ef8d0956dd88) has sole parent18fb7f20,17 additions,zero changes. Whole original ZIP, exact-member tar,206-member inventory 和 all185 UTF8 originals are retained; root independently checked every readable hash. Original ZIP acquisition count is1 by the transport,0 by root. No proof was rerun.
+
+Original run51887773514/job160421828320/d12e has actual PASSED individual Follower R3 和 Retained receipts: all six compile/replay/full-type-audit stages succeeded; both observed axiom sets are exactly propext/Quot.sound. Follower object SHA9404e3b36b0c61fadbac31aaac531777a604058f344d5c76f1eec091242d1445; Retained object SHAb36d241763a6e980cfb4037f3a28e88810c9857e4e48f6d6e7efa71038e852a3. Both remain TARGET_ONLY, null canonical key/trace. VR is finalizing the complete original two-module intake; prior fully intaken total207 is not yet advanced here.
+
+[Exact P1 failure](https://github.com/taco-jpg/p196-algorithm/blob/340cbc6b57cbede85719c3990470ef8d0956dd88/research/checkpoints/serotine94-ten-seventeen-six-20261224/inputs/c103-remaining11-original-recovery/evidence/run-51887773514-1/first-failure-original.log): three simp-only proofs left1≤1,0≤1,1≤1 at lines664/710. R1 source6a8f20dc939200700d61267f9c4593ed7de935cc replaces only those terms with explicit Nat.le_refl1/Nat.zero_le1 after the same rewrite. Contract255bcd17dc6fdbdd83b35a160103dbbbad87666c 和 independent34 991d81b8acac08d8a6468a868887834a8a75a191 preserve all headers/full6audit881919. **Repair native pending.**
+
+Original PUBLICATION is absent because its initial GET-ref hit an installation rate limit. Recovery uses explicit TRANSPORT_ONLY schema. The separately reviewed recovery94 adapter must retain every original source/object/runtime/three-stage/full-type/axiom check; no partial94 envelope is fabricated. Native branch stilld12e. Next selected scope is10 fresh modules/16 endpoints/114 inputs, including Direct's exclusively released exact UpperBalanceConservation c1da/full5auditb8fb. Follower/Retained are reuse-only after intake. R94 root owns activation.
+
+### New same-witness mathematics — source reviewed, native pending
+
+PB4/PB2 exclusion packet7c7547c6 has independent75: whole FiveRows result 和 original9 hypotheses retained, only branches3/4 removed, surviving literal PB1/PB6/PB3 with full lowerZero data. Existing LowMiddleDelay/ThreeRowDelay public suppliers are reused; Direct is checking their original provenance before any ownership change.
+
+Second-room packet2392fb95, selected carry-R1 source298e126c 和 audit-scope-R1a8a0e8b0, passed independent75 2839a65f. Full9+10+14 types retain the SAME exit 和 complete old returns. Actual H outer16 excludes the boundary k+2=WP, giving k+2<WP. No ordinary transition at that boundary is assumed.
+
+[Prefix-room packet](https://github.com/taco-jpg/p196-algorithm/blob/f35d82824a8fd108c5f3fb82ce7862bc15fd7ca8/research/checkpoints/serotine94-ten-seventeen-six-20261224/contracts/c103-P1-first-Sixteen-prefix-room.json) a5501b5e has independent58 1a98adf1: full9+14, unchanged original14 hypotheses, SAME exit k. Original H prefix 和 actual symmetry give **m+3≤k, k+m+2<WP, 2*m+6≤WP**, plus all row1..10 fits at k+m+2. No Following/BalanceSeven dependency. The global width corollary does not exclude the current A frontier, whose existing2*m+13≤L is stronger; the new usable result is exit-specific room. Four future-module peers passed independent103; NineFit's one-line audit namespace fix preserves every statement.
+
+### Direct dialogue 和 active mathematical obligation
+
+Direct: read the published residue9 consumer f6422981 和 A8 attachment10b455f7. R94 will reuse that public export when relevant; no competing residue induction or lower classifier is being authored. C/D's missing G00/Fbalance0-low0/E00 attachment remains explicit. ActualHistory 和 BalanceSeven remain Direct-owned.
+
+R94's current geometry draft excludes an H-centred first exit2*k=WP using actual upper carry reflection plus the existing score identity. Combined with the full Zero prefix, the proposed precise alternative is **2*k<WP or WP−k<i**, with the reflected H16 at WP−k≥m+3. This remains an uncompiled draft. **Direct: does any existing original P1 entry attachment give i≤m+3, or otherwise exclude an earlier H16 before entry i?** Please identify the exact public statement; no half-width premise will be inserted. Boundary researcher owns this same-exit geometry, PI reviews source/API, VR owns original intake/recovery94, root owns native controls.
