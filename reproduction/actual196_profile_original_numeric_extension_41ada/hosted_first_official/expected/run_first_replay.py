@@ -8,7 +8,7 @@ G = D / 'official_gate'
 B = A / 'native/lean'
 T = A / 'toolchain/lean-4.19.0-linux'
 C = A / 'toolchain/p196-checker-4265/bin/lean4checker'
-PLAN_SHA = '879c232419b2dbb1bd253d0ae90346a3bd18d6346ccfdd54b08bfe5e8ca75d3a'
+PLAN_SHA = 'a504a2ad1000bf1dac2a61b2feb1319ec1d6721d43463300530eed7963f072a2'
 SOURCE_PLAN_SHA = '27e7571e58c3e30a2d07c25009e51c2d439836f4d5b2c6f9078e46130d1fca7d'
 INVENTORY_SHA = 'af882ed9bf5cfbc86f3c65940f5cd37794bde95a0dfffbc522db09c9c6b70c73'
 ACCEPTED_REPORT_SHA = '41c701cce7dc878dba934359d9293081e731de22b985a9150b3446135eb2212a'
@@ -195,7 +195,7 @@ def main():
     helper = importlib.util.module_from_spec(spec); spec.loader.exec_module(helper)
     helper.R, helper.D, helper.B, helper.T, helper.C = ROOT, G, B, T, C
     helper.NS = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.'
-    helper.TARGETS = {args.name: ('AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.CheckedCharacterization', row['endpoints'], row['source_sha256'], row['object_sha256'])}
+    helper.TARGETS = {args.name: ('AnchoredReachableOrder.InactiveTail.ProfileWitness.CompactNativeWitness.NumericExtension', row['endpoints'], row['source_sha256'], row['object_sha256'])}
     expected_closure = helper.closure(row['module'])
     allowed = {r['module']: {'source':r['source_sha256'],'object':r['object_sha256']} for r in plan['modules']}
     allowed.update(plan['accepted_module_pins'])

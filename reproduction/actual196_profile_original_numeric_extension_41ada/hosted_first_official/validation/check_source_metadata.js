@@ -72,6 +72,21 @@ function validateOfficialSource(raw, descriptors, H) {
   check("endpoint",p.endpoints.length===1&&eq(p.endpoints,ep.qualified_endpoints),"hosted qualified endpoints");
   check("endpoint",eq(s.modules[0].endpoints,ep.endpoints)&&s.modules[0].namespace===ep.namespace,"strict unqualified endpoints");
   check("endpoint",p.source_sha256===ep.source_sha256&&inv.source_bytes===6994&&ep.module===module,"exact source");
+  const targetBindings=[...raw["run_first_replay.py.template"].matchAll(/helper\.TARGETS = \{args\.name: \('([^']+)', row\['endpoints'\], row\['source_sha256'\], row\['object_sha256'\]\)\}/g)];
+  const namespaceBindings=[...raw["run_first_replay.py.template"].matchAll(/helper\.NS = '([^']+)'/g)];
+  check("helper_endpoint_construction",targetBindings.length===1&&namespaceBindings.length===1,"unique consumed helper namespace and TARGETS tuple");
+  const suffix=targetBindings[0][1], modulePrefix=namespaceBindings[0][1];
+  const helperNames=s.modules[0].endpoints.map(e=>"Agent104.DFASafety."+suffix+"."+e);
+  const helperModule=modulePrefix+s.modules[0].name;
+  check("helper_endpoint_construction",raw["replay_owned_module.py"].includes("space,eps,sp,op=TARGETS[name];m=NS+name;before=closure(m)"),"exact helper tuple and module expression");
+  check("helper_endpoint_construction",raw["replay_owned_module.py"].includes("names=['Agent104.DFASafety.'+space+'.'+e for e in eps]"),"exact helper endpoint expression");
+  check("helper_endpoint_construction",helperModule===ep.module&&helperModule===module,"helper imported module is the pinned target");
+  check("helper_endpoint_construction","Agent104.DFASafety."+suffix===ep.namespace,"helper namespace matches original inventory");
+  check("helper_endpoint_construction",eq(helperNames,ep.qualified_endpoints)&&eq(helperNames,p.endpoints),"helper ordered audit names match original and hosted endpoints");
+  const helperNameCheck=J("validation/helper_audit_name_check.json");
+  check("helper_endpoint_construction",eq(helperNameCheck.helper_constructed_endpoints,helperNames)&&helperNameCheck.helper_constructed_module===helperModule,"retained source-derived audit-name comparison");
+  check("helper_endpoint_construction",helperNameCheck.template.sha256===H(raw["run_first_replay.py.template"]).sha256&&helperNameCheck.helper_sha256===pin("replay_owned_module.py").sha256,"comparison binds current exact source bytes");
+  check("helper_endpoint_construction",raw["expected/run_first_replay.py"].includes("helper.TARGETS = {args.name: ('"+suffix+"', row['endpoints'], row['source_sha256'], row['object_sha256'])}"),"rendered wrapper retains the same exact consumed tuple");
   const fi=Object.fromEntries(f.files.map(x=>[x.path,{sha256:x.sha256,bytes:x.bytes}]));
   check("freeze",f.files.length===4316&&Object.keys(fi).length===4316,"frozen explicit rows");
   fi[d+"/official_gate/frozen_inputs.json"]=pin("frozen_inputs.json");
@@ -88,7 +103,7 @@ function validateOfficialSource(raw, descriptors, H) {
   for(const x of Object.values(r.contents)){if(x.kind==="git_blob")include(x);else if(["gzip_decode","zip_member","base64_zip_member"].includes(x.kind))include(x.carrier);}
   check("checkout",eq(actualCheckout,requiredCheckout)&&checkout.entries.length===2059&&Object.keys(actualCheckout).length===2059,"complete direct and nested checkout");
   for(const x of oldCheckout.entries)check("checkout_preservation",eq(x,actualCheckout[x.sha256]),x.sha256);
-  check("checkout",checkout.total_payload_bytes===187087402&&checkout.maximum_payload_bytes===8313348,"exact bounded payload sums");
+  check("checkout",checkout.total_payload_bytes===187087349&&checkout.maximum_payload_bytes===8313348,"exact bounded payload sums");
   check("checkout",checkout.entries.reduce((n,x)=>n+x.bytes,0)===checkout.total_payload_bytes&&Math.max(...checkout.entries.map(x=>x.bytes))===checkout.maximum_payload_bytes,"sum recomputation");
   check("checkout",checkout.origin_requirements.sha256===H(raw["requirements.json"]).sha256&&checkout.origin_requirements.bytes===H(raw["requirements.json"]).bytes,"actual new requirements identity");
   const named={"workflow_sha256":"workflow_draft.yml","requirements_sha256":"requirements.json","restorer_sha256":"restore_inputs.py","freezer_sha256":"freeze_actual_plan.py","official_plan_sha256":"expected/plan.json","wrapper_sha256":"expected/run_first_replay.py","helper_sha256":"replay_owned_module.py","template_sha256":"run_first_replay.py.template","source_scope_sha256":"source_scope.py.inc","plan_seed_sha256":"plan_seed.json","frozen_input_inventory_sha256":"frozen_inputs.json","actual_compile_binding_sha256":"actual_compile_acceptance.json","diagnostic_printer_sha256":"print_retained_diagnostics.py","parent_source_inventory_sha256":"history/parent_source_inventory.json","checkout_payload_index_sha256":"checkout_payload_index.json"};

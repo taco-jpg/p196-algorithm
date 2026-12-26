@@ -22,11 +22,11 @@ sys.dont_write_bytecode = True
 ROOT = Path('/workspace/scratch/41adaf5a294f')
 STATE = ROOT / 'profile_original_numeric_extension/checkout_repair1_compile/hosted_first_official'
 REPOSITORY = 'taco-jpg/p196-algorithm'
-REQUIREMENTS_SHA = '1895521ad7f17b4c5d39b36fed81a54814eb3a9f11d4d338264816d78b057350'
-CHECKOUT_INDEX_SHA = 'a479970b1bfd4a3e2707dba643a0534962a9fcf4de6bf7ac44aa268deb82614f'
+REQUIREMENTS_SHA = 'ba9ed164a16248ff29b6713e336bc35b8e1e110a55962bbdc5972de31ada677f'
+CHECKOUT_INDEX_SHA = 'd5f46c6af4f0b133a18708d4c77e07e42f4cb1f3381a0aba608a8096b8dded43'
 CHECKOUT_INDEX_BYTES = 370469
-CHECKOUT_TREE = '8b76f552b1df7ee6db6c7bb847bc886cdd83cd8a'
-ORIGINAL_REQUIREMENTS_SHA = '1895521ad7f17b4c5d39b36fed81a54814eb3a9f11d4d338264816d78b057350'
+CHECKOUT_TREE = '3117d371d513a3b0244b4574f8405bc1656917c3'
+ORIGINAL_REQUIREMENTS_SHA = 'ba9ed164a16248ff29b6713e336bc35b8e1e110a55962bbdc5972de31ada677f'
 DOWNLOADER_SHA = '849c5af056ea3109434e10fc860ef4ce307191a27b0fc57034136f3a75a3955a'
 RUNTIME_RESTORER_SHA = '2f981499b888b7aa2e7ba33260f1bd1dc626c5e4688132e196874bc72ee4377b'
 SDK = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux'
@@ -120,7 +120,7 @@ class Restorer:
                  'Unique canonical checkout payload descriptor')
             actual[row['sha256']] = row
         need(actual == expected and len(actual) == index['entry_count'] == 2059 and
-             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 187087402 and
+             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 187087349 and
              max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 8313348,
              'Checkout bundle equals every original Git payload and nested carrier')
         self.checkout_payloads = actual
