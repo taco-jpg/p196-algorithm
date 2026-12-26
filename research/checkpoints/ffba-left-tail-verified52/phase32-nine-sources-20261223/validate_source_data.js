@@ -1,0 +1,66 @@
+function validate(docs,H){
+  const checks=[]; const ck=(name,ok)=>checks.push({name,pass:!!ok});
+  const parse=p=>JSON.parse(docs[p]);const src=docs["RootEightPhaseThirtyTwoNineSources.lean"];
+  const ins=H.inspectLeanSource(src), reg=parse("registry.json"), heads=parse("complete_headers.json");
+  ck("exact_current_source_sha",H.sha256(src)==="080716d1e588ad46b552a4ae652f5c1652c681c135e9fd543c383ef2443716e2");
+  ck("exact_current_source_size",H.utf8(src).length===9783);
+  ck("two_exact_direct_imports",JSON.stringify(ins.imports)===JSON.stringify(["P196.UniformCapLeftTailDynamics.RootEightPhaseThirtyThreeSecondNineSources","P196.UniformCapAccounting.Charge"]));
+  ck("five_exact_audit_names",ins.audits.length===5&&JSON.stringify(ins.audits)===JSON.stringify(reg.endpoints));
+  ck("eight_complete_theorem_headers",Object.keys(ins.declarations).length===8&&JSON.stringify(ins.declarations)===JSON.stringify(heads));
+  ck("native_pending_registry",reg.status==="SOURCE_ONLY_NATIVE_PENDING");
+  ck("no_placeholder_proof_token",!/(?:^|\n)\s*(?:sorry|admit|axiom)\b/.test(src));
+  ck("no_external_eval_tactic",!/(native_decide|run_tac|unsafe|extern|IO\.)/.test(src));
+  ck("fixed_resource_options",src.includes("set_option maxHeartbeats 4000000")&&src.includes("set_option maxRecDepth 10000")&&src.includes("set_option Elab.async false"));
+  ck("uses_existing_generic_charge",src.includes("have hc := window_charge M"));
+  ck("uses_existing_private_digit_preimage",src.includes("phase30_digit_preimage u r 8"));
+  ck("retains_accepted_physical_supplier",src.includes("have hwhole := returning_phase12_two_second9_joined_words Q h P hrow12 h9"));
+  ck("whole_physical_trace_preserved",src.includes("have hkeep := hwhole")&&src.includes("SecondNineCompleteTrace Q ∧"));
+  ck("same_Q31_word",src.includes("Q 31=(4+4*s)::(5+10*s)::S"));
+  ck("same_Q32_word",src.includes("Q 32=(8+9*s)::10::M"));
+  ck("same_Q33_word",src.includes("Q 33=12::9::9::A"));
+  ck("source_complete_terminal16",src.includes("hmap : phase32AfterSecond M 10 1=(9::A)++[16]"));
+  ck("next_complete_terminal16",src.includes("phase32AfterSecond R u ((u+1)/10)=A++[16]"));
+  ck("actual_source_reverse_outlet",src.includes("hSr : exitCarry S.reverse 0=0"));
+  ck("actual_source_forward_outlet",src.includes("hSf : exitCarry S s=0"));
+  ck("literal_source_low_quotient",src.includes("(x+s)/10=0"));
+  ck("actual_tail_reverse_value",src.includes("NineSourceRows s x (exitCarry T.reverse 0) u"));
+  ck("equal_complete_suffix_lengths",src.includes("R.length=A.length"));
+  ck("no_added_tail_nonempty",!src.includes("hRne")&&!src.includes("hAne")&&!src.includes("hTne"));
+  ck("small_control_exact_word",src.includes("[9,12,16,16]++[16]"));
+  ck("terminal_control_exact_word",src.includes("[9,12,11,16,16]++[16]"));
+  const core=parse("authority/core580.json"), dep=parse("accepted_dependency_bindings.json");
+  const orig=parse("authority/accepted581_new_original_pass.json"), ar=parse("authority/accepted581_review.json");
+  ck("exact580_count",core.accepted_count===580&&core.pairs.length===580);
+  ck("original581_source_matches_current_support",orig.source_sha256===H.sha256(docs["support/RootEightPhaseThirtyThreeSecondNineSources.lean"]));
+  ck("original581_hash_matches_annex",H.sha256(docs["authority/accepted581_new_original_pass.json"])===ar.outputs["new_original_pass.json"].sha256);
+  ck("original581_accepted_count",ar.accepted_count===581&&ar.proof_calls===0&&ar.archive_calls===0);
+  ck("original_native580_context_bound",orig.accepted_context.count===580&&orig.accepted_context.accepted_core_sha256===H.sha256(docs["authority/core580.json"]));
+  ck("original_receipt_pin_retained",orig.receipt_sha256==="772a4968781b66e307b571f895aa0345aea6b86ef0809e74f6d477af5fd5240c");
+  ck("original_object_pin_retained",orig.object_sha256==="dbf288fea3f5ec89ff197a367516c420206f642f444f432200d0e44caa2d7eb5");
+  ck("fourteen_full_accepted_sources",dep.tuples.length===14);
+  for(const t of dep.tuples){
+    const s=docs[t.source_path], p=H.inspectLeanSource(s);
+    ck(t.module+":source_sha",H.sha256(s)===t.source_sha256);
+    ck(t.module+":source_bytes",H.utf8(s).length===t.source_bytes);
+    ck(t.module+":git_blob",H.gitBlobOfText(s,H.utf8)===t.git_blob);
+    ck(t.module+":imports",JSON.stringify(p.imports)===JSON.stringify(t.imports));
+    const row=core.pairs.find(x=>x.module===t.module);
+    ck(t.module+":accepted_authority",row?row.source_sha256===t.source_sha256&&row.object_sha256===t.object_sha256:orig.module===t.module&&orig.source_sha256===t.source_sha256&&orig.object_sha256===t.object_sha256);
+  }
+  const apis=parse("api_contracts.json");ck("ten_complete_supplier_headers",apis.length===10);
+  for(const a of apis){ck(a.name+":exact_header",H.inspectLeanSource(docs[a.path]).declarations[a.name]?.header===a.header);ck(a.name+":header_pin",H.sha256(a.header)===a.header_sha256);}
+  const defs=parse("complete_definitions.json");ck("twelve_complete_definitions",defs.length===12);
+  for(const d of defs)ck(d.name+":exact_definition",docs[d.path].includes(d.text)&&H.sha256(d.text)===d.sha256);
+  const m=parse("api_macro_contracts.json");
+  ck("reverse_macro_exact_source",docs[m.reverse_digits_macro.source_path].includes(m.reverse_digits_macro.text));
+  ck("digit_private_target_exact",m.digit_preimage_macro.text.includes("`UniformCapLeftTailDynamics.RootEightBackwardArithmetic.digit_preimage_pair"));
+  ck("digit_macro_original_tuple",core.pairs.find(x=>x.module===m.digit_preimage_macro.defining_module)?.source_sha256===m.digit_preimage_macro.defining_module_tuple.source_sha256);
+  ck("macro_snapshot_limit_honest",m.digit_preimage_macro.full_defining_source_serialized===false&&m.digit_preimage_macro.full_target_body_in_packet===true);
+  ck("small_control_source_unchanged",H.sha256(docs["controls/RootEightPhaseThirtyFiveZeroResidualControl.lean.txt"])==="a01a00191c7d3a65694cc65308f16eecd04c1f32c1590e42f82949bcf1df4789");
+  ck("terminal_control_source_unchanged",H.sha256(docs["controls/RootEightPhaseThirtyFiveZeroTerminalControl.lean.txt"])==="d7dbfa58e3096bb3bc8b79da4769bfdcf5d611e4d60c4be8cdf1d0a91fb97cd1");
+  const scope=parse("scope_and_claims.json");
+  ck("source_only_author_scope",scope.source_status==="NATIVE_PENDING"&&scope.compiler_calls===0&&scope.proof_replays===0&&scope.numerical_census_calls===0);
+  ck("no_whole_J0_claim",scope.whole_J0_exclusion_claimed===false);
+  ck("workspace_outage_disclosed",scope.local_materialization.result.includes("workspace"));
+  return {schema:"p196-phase32-nine-author-data-validation/v1",execution_context:"CLOUD_V8_TEXT_DATA_ONLY",checks,checks_passed:checks.filter(x=>x.pass).length,checks_total:checks.length,status:checks.every(x=>x.pass)?"PASS_SOURCE_TEXT_HASH_AND_API":"FAIL_METADATA",native_execution:false,proof_calls:0};
+}
