@@ -1,0 +1,10 @@
+"use strict";
+const fs=require("fs"),path=require("path"),read=n=>fs.readFileSync(path.join(__dirname,n),"utf8");
+const D=Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const I=JSON.parse(read("AUTHOR_INPUTS.json"));
+const result=Function(read("verify_source_packet.js")+";return verifySourcePacket;")()(I,H,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Author check mismatch");
+if(result.checks_failed)throw Error("Author static checks failed");
+process.stdout.write(JSON.stringify({static:result.checks_passed,failed:0,native:false,new_scalar_program_rerun:false})+"\n");
