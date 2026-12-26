@@ -1,0 +1,69 @@
+def validate_current_source_boundary(packet, pins, files, targets, helper):
+    bindings = read_json(packet/"SOURCE_CURRENT_BINDINGS.json")
+    need(bindings["candidate_commit"] == "82be700eac045dd95701d657bbb0c2463ad88db1"
+         and bindings["candidate_packet_tree"] == "1516be083e15c4417b47ff3750759c4f4156b562"
+         and bindings["review_commit"] == "88779732c1e0cfe8334961c7ffa4f8dec2fcc33a"
+         and bindings["review_packet_tree"] == "3a914b8486b5d7e6d1436b9b1b2e11ba7762ae46"
+         and bindings["complete_candidate_files"] == 34 and bindings["complete_review_additions"] == 8
+         and len(bindings["files"]) == 42 and len({r["path"] for r in bindings["files"]}) == 42
+         and bindings["historical_source_metadata_unchanged"] is True,
+         "Complete Fifteenth candidate and genuine source review differ")
+    source_root = packet/"source_current"
+    need({p.relative_to(source_root).as_posix() for p in source_root.rglob("*") if p.is_file()} ==
+              {r["path"] for r in bindings["files"]},
+         "Current source/review subtree has extra or missing bodies")
+    for spec in bindings["files"]:
+        need(spec["current_path"] == "source_current/"+spec["path"],"Current source path substitution differs")
+        path = packet/relative(spec["current_path"])
+        raw = path.read_bytes()
+        need(regular(path) and spec["mode"] == "100644" and len(raw) == spec["bytes"]
+             and digest(path) == spec["sha256"] == files[spec["current_path"]]
+             and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == spec["git_blob_sha1"],
+             "Exact current source or genuine review body differs: "+spec["path"])
+    for filename,delta_file,original in (("run_gate.py","CONTROLLER_DELTA.json","original51/run_gate.py"),
+                                        ("WORKFLOW.yml","WORKFLOW_DELTA.json","original51/WORKFLOW.yml")):
+        delta = read_json(packet/delta_file)
+        restored = (packet/filename).read_text()
+        for group in reversed(delta["groups"]):
+            need(restored.count(group["after"]) == group["occurrences"],"Exact inverse occurrence differs: "+filename)
+            restored = restored.replace(group["after"],group["before"])
+        need(restored.encode() == (packet/original).read_bytes(),"Whole actual51 inverse differs: "+filename)
+    endpoint_rows = read_json(packet/"ENDPOINTS.json")["endpoints"]
+    need(len(endpoint_rows) == len(targets) == 1,"Exactly one current complete endpoint required")
+    contract = read_json(packet/"CURRENT_ENDPOINT_CONTRACT.json")
+    frozen_contract = read_json(source_root/"SOURCE_CONTRACT.json")
+    old_endpoint = read_json(packet/"original51/ENDPOINTS.json")["endpoints"][0]
+    need(endpoint_rows[0] == contract
+         and contract["literal_support"] == old_endpoint["literal_support"]
+         and contract["tuple_coordinates"] == old_endpoint["tuple_coordinates"]
+         and contract["literal_type"] == frozen_contract["full_public_type"]
+         and contract["audit_literal_type"] == frozen_contract["full_literal_audit_type"]
+         and contract["module"] == frozen_contract["module"]
+         and contract["endpoint"] == frozen_contract["endpoint"]
+         and contract["additional_public_premises"] == 0 and contract["native_acceptance"] is None
+         and frozen_contract["entire_parent_conclusion_retained"] is True
+         and frozen_contract["no_new_universal_premise"] is True
+         and frozen_contract["original_support_rows_deleted"] == 0,
+         "Frozen full Fifteenth contract or retained original support changed")
+    source_freeze = read_json(source_root/"EXACT_SOURCE_CLOSURE.json")
+    closure = read_json(packet/"EXACT_SOURCE_CLOSURE.json")
+    resolution = read_json(packet/"DEPENDENCY_ADMISSION_RESOLUTION.json")
+    admission = read_json(packet/"admitted_fourth_pruning/ROOT_NATIVE_ACCEPTANCE.json")
+    old_graph = read_json(packet/"original51/EXACT_SOURCE_CLOSURE.json")["accepted_graph"]
+    need(source_freeze["graph"] == closure["graph"]
+         and source_freeze["accepted_graph"] == old_graph
+         and {**source_freeze["accepted_graph"],**source_freeze["pending_graph"]} == closure["accepted_graph"]
+         and source_freeze["target_graph"] == closure["target_graph"]
+         and source_freeze["accepted_inputs"] == 51 and source_freeze["pending_inputs"] == 2
+         and source_freeze["new_modules"] == source_freeze["endpoints"] == 1
+         and (source_freeze["total_nodes"],source_freeze["project_edges"],source_freeze["standard_edges"]) == (54,90,5)
+         and source_freeze["native_acceptance"] is None and source_freeze["new_object"] is None
+         and resolution["historical_fifteenth_source_closure"] == source_freeze
+         and resolution["current_source_authorities"] == EXACT_SOURCE_AUTHORITIES
+         and resolution["current_native_admission"]["commit"] == ADMISSION_COMMIT
+         and resolution["current_native_admission"]["sha256"] == digest(packet/"admitted_fourth_pruning/ROOT_NATIVE_ACCEPTANCE.json")
+         and [t["module"] for t in admission["targets"][:2]] == list(source_freeze["pending_graph"])
+         and resolution["Fifth_dependency"] is False,
+         "Historical source-only labels or explicit current pair admission join differ")
+
+
