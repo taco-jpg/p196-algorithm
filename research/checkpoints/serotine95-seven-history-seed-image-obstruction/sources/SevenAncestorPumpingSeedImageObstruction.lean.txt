@@ -1,0 +1,157 @@
+import P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily
+
+namespace P196.Actual196NongrowthAdjacency.SevenAncestorPumpingSeedImageObstruction
+
+open DecimalDigits FoldedDecimal Lychrel196
+open P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
+open P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness
+open P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! This excludes the concrete pumpingSeed numerals from the orbit of196.
+It does not exclude other canonical digit splits of the same folded columns,
+or establish an exclusion of the abstract seven-plus-nine window.
+Source only; native verification remains pending. -/
+
+private theorem canonical_units
+    (n : Nat) (d : Nat → Nat) (L : Nat) (hc : Canonical n d L) :
+    n % 10 = d 0 := by
+  rcases hc with ⟨hL, hd, _hlead, rfl⟩
+  obtain ⟨K, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : L ≠ 0)
+  rw [value_shift]
+  have hb := hd 0 (by omega)
+  omega
+
+/-- Use the public copy theorem only at horizon zero. -/
+private theorem copy_canonical_outer
+    (n : Nat) (d : Nat → Nat) (L M : Nat)
+    (hc : Canonical n d L) (hLM : L ≤ M) :
+    Canonical ((10 ^ M + 1) * n) (copiedDigits d L M) (M + L) ∧
+      copiedDigits d L M 0 = d 0 ∧
+      copiedDigits d L M (M + L - 1) = d (L - 1) := by
+  have hcan :
+      Canonical ((10 ^ M + 1) * n) (copiedDigits d L M) (M + L) := by
+    have hcopy :=
+      (finite_history_copy n M 0 (fun _ => d) (fun _ => L)
+        (by
+          intro t ht
+          have ht0 : t = 0 := by omega
+          subst t
+          exact hc)
+        (fun _ _ => hLM)).2.1 0 (by decide)
+    simpa only [orbit] using hcopy
+  have hL : 0 < L := hc.1
+  refine ⟨hcan, ?_, ?_⟩
+  · simp only [copiedDigits, if_pos hL]
+  · have hnL : ¬ M + L - 1 < L := by omega
+    have hnM : ¬ M + L - 1 < M := by omega
+    have hindex : M + L - 1 - M = L - 1 := by omega
+    simp only [copiedDigits, if_neg hnL, if_neg hnM, hindex]
+
+/-- Both exterior digits survive each fixed packet lift. -/
+private theorem packet_canonical_outer
+    (n M L : Nat) (d : Nat → Nat)
+    (hc : Canonical n d L) (hLM : L ≤ M) (k : Nat) :
+    ∃ e : Nat → Nat,
+      Canonical (packetFactor M k * n) e (packetOffset M k + L) ∧
+      e 0 = d 0 ∧ e (packetOffset M k + L - 1) = d (L - 1) := by
+  induction k with
+  | zero =>
+    refine ⟨d, ?_, rfl, ?_⟩
+    · simpa only [packetFactor, packetOffset, Nat.one_mul, Nat.zero_add] using hc
+    · simp only [packetOffset, Nat.zero_add]
+  | succ k ih =>
+    obtain ⟨e, hcan, hunit, hlead⟩ := ih
+    have hcopy := copy_canonical_outer (packetFactor M k * n) e
+      (packetOffset M k + L) (packetOffset M k + M) hcan
+      (Nat.add_le_add_left hLM (packetOffset M k))
+    refine ⟨copiedDigits e (packetOffset M k + L) (packetOffset M k + M),
+      ?_, hcopy.2.1.trans hunit, ?_⟩
+    · simpa only [packetFactor, packetOffset, Nat.mul_assoc, Nat.add_assoc] using hcopy.1
+    · simpa only [packetOffset, Nat.add_assoc] using hcopy.2.2.trans hlead
+
+/-- Five fixed lifts followed by the variable central separation. -/
+private theorem pumping_canonical_outer (B : Nat) :
+    ∃ d : Nat → Nat, ∃ L : Nat,
+      Canonical (pumpingSeed B) d L ∧ d 0 = 0 ∧ d (L - 1) = 3 := by
+  have hseed : Canonical 3049191999135602001740806000 initialDigits 28 :=
+    residue_zero_ancestor_numeral_realizes_columns.1
+  obtain ⟨d, hcan, hunit, hlead⟩ :=
+    packet_canonical_outer 3049191999135602001740806000 46 28
+      initialDigits hseed (by decide) 5
+  have hoffset : packetOffset 46 5 = 1426 := by rfl
+  have hsep : packetOffset 46 5 + 28 ≤ 1472 + B := by omega
+  have hcopy := copy_canonical_outer (packetFactor 46 5 * 3049191999135602001740806000)
+    d (packetOffset 46 5 + 28) (1472 + B) hcan hsep
+  refine ⟨copiedDigits d (packetOffset 46 5 + 28) (1472 + B),
+    (1472 + B) + (packetOffset 46 5 + 28), ?_, ?_, ?_⟩
+  · simpa only [pumpingSeed, pumpingFactor, Nat.mul_assoc] using hcopy.1
+  · exact hcopy.2.1.trans (hunit.trans (by rfl))
+  · exact hcopy.2.2.trans (hlead.trans (by rfl))
+
+private theorem outer_sum_ten
+    (a b : Nat) (ha : a ≤ 9) (hb : b ≤ 9) (hp : 0 < b)
+    (hz : (a + b) % 10 = 0) : a + b = 10 := by
+  omega
+
+/-- A positive reverse-add predecessor cannot produce leading3 and units0. -/
+private theorem canonical_three_zero_ne_step
+    (m n : Nat) (e : Nat → Nat) (W : Nat)
+    (hm : Canonical m e W) (hunit : e 0 = 0) (hlead : e (W - 1) = 3)
+    (hn : 0 < n) : m ≠ step n := by
+  intro heq
+  have hout : Canonical (step n) e W := by
+    simpa only [heq] using hm
+  have hz : step n % 10 = 0 :=
+    (canonical_units (step n) e W hout).trans hunit
+  obtain ⟨d, L, hc⟩ := canonical_exists n hn
+  have hu := canonical_units n d L hc
+  have hr := AstraModular.reverse10_mod10 n d L hc
+  rw [step, Nat.add_mod, hu, hr] at hz
+  have hL : 0 < L := hc.1
+  have hsum : d 0 + d (L - 1) = 10 :=
+    outer_sum_ten (d 0) (d (L - 1))
+      (hc.2.1 0 hL) (hc.2.1 (L - 1) (by omega)) hc.2.2.1 hz
+  have houter : columnSum d L 0 = 10 := by
+    simpa only [columnSum, reflected, Nat.sub_zero] using hsum
+  have hcarry : carry (columnSum d L) L = 1 :=
+    OverflowNormalizationNine.outer_large_overflow (columnSum d L) L
+      (NormalizationBridge.canonical_admissible n d L hc) (by omega)
+  have hnext := FoldedDecimal.canonical_next_overflow n d L hc hcarry
+  have hwidth : W = L + 1 :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical (step n) e W hout).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical (step n)
+        (extended (columnSum d L) L) (L + 1) hnext)
+  subst W
+  have hdigit := value_injective e (extended (columnSum d L) L) (L + 1)
+    hout.2.1 hnext.2.1 (hout.2.2.2.trans hnext.2.2.2.symm) L (by omega)
+  have hone : e L = 1 := by
+    simpa only [extended, if_neg (Nat.lt_irrefl L), hcarry] using hdigit
+  have hthree : e L = 3 := by
+    simpa only [Nat.add_sub_cancel] using hlead
+  omega
+
+/-- The concrete pumped seeds never occur on the original196 orbit. -/
+theorem pumping_seed_ne_orbit196 (B k : Nat) :
+    P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily.pumpingSeed B ≠
+      Lychrel196.orbit 196 k := by
+  obtain ⟨d, L, hc, hunit, hlead⟩ := pumping_canonical_outer B
+  have hz : pumpingSeed B % 10 = 0 :=
+    (canonical_units (pumpingSeed B) d L hc).trans hunit
+  cases k with
+  | zero =>
+    intro heq
+    have hmod := congrArg (fun n : Nat => n % 10) heq
+    change pumpingSeed B % 10 = 6 at hmod
+    omega
+  | succ k =>
+    exact canonical_three_zero_ne_step (pumpingSeed B) (orbit 196 k) d L
+      hc hunit hlead (DecimalDigits.orbit_positive 196 (by decide) k)
+
+#print axioms P196.Actual196NongrowthAdjacency.SevenAncestorPumpingSeedImageObstruction.pumping_seed_ne_orbit196
+
+end P196.Actual196NongrowthAdjacency.SevenAncestorPumpingSeedImageObstruction
