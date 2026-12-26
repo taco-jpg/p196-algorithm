@@ -1,0 +1,475 @@
+import P196.Actual196NongrowthAdjacency.NineAncestorNineteenResidueZeroWitness
+
+namespace P196.Actual196NongrowthAdjacency.TenAncestorTwentyResidueZeroWitness
+
+open DecimalDigits FoldedDecimal
+open OverflowCarryNormalization CarryHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! Ten SAME predecessors with the retained future window. The exact
+numerical join is new time4 = Nine time3. The public Nine full-row window
+and first-palindrome theorem supply the later tail. No original196 orbit
+attachment is asserted. Native verification remains pending. -/
+
+private def asColumns (xs : List Nat) : Nat → Nat :=
+  fun i => xs.getD i 0
+
+private def row0 : List Nat := [3, 2, 6, 1, 12, 7, 6, 2, 17, 1, 0, 5, 1, 16, 2, 4, 2, 16, 1, 5, 0, 1, 17, 2, 6, 7, 12, 1, 6, 2, 3]
+private def row1 : List Nat := [6, 4, 12, 3, 4, 15, 12, 5, 14, 3, 0, 10, 3, 12, 5, 8, 5, 12, 3, 10, 0, 3, 14, 5, 12, 15, 4, 3, 12, 4, 6]
+private def row2 : List Nat := [12, 9, 4, 7, 9, 11, 5, 12, 8, 7, 1, 0, 8, 4, 11, 16, 11, 4, 8, 0, 1, 7, 8, 12, 5, 11, 9, 7, 4, 9, 12]
+private def row3 : List Nat := [3, 2, 14, 11, 17, 1, 7, 8, 11, 15, 8, 1, 8, 12, 6, 9, 9, 6, 12, 8, 1, 8, 15, 11, 8, 7, 1, 17, 11, 14, 2, 3]
+
+def initialColumns : Nat → Nat := asColumns row0
+
+def initialDigits : Nat → Nat :=
+  asColumns [0, 0, 0, 0, 3, 0, 0, 0, 8, 0, 0, 0, 0, 7, 0, 2, 2, 9, 1, 5, 0, 1, 9, 2, 6, 7, 9, 1, 6, 2, 3]
+
+private abbrev oldColumns : Nat → Nat :=
+  P196.Actual196NongrowthAdjacency.NineAncestorNineteenResidueZeroWitness.initialColumns
+
+private theorem next_state_congr
+    (q r : Nat → Nat) (L : Nat)
+    (h : ∀ i, i < L → q i = r i) :
+    nextWidth q L = nextWidth r L ∧
+      (∀ i, i < nextWidth r L →
+        nextColumns q L i = nextColumns r L i) := by
+  have hc := carry_congr_upto q r L h L (Nat.le_refl L)
+  refine ⟨?_, ?_⟩
+  · unfold nextWidth
+    rw [hc]
+  · intro i hi
+    by_cases hz : carry r L = 0
+    · have hiL : i < L := by simpa only [nextWidth, hz, if_true] using hi
+      have hjL : L - 1 - i < L := by omega
+      simp only [nextColumns, hc, hz, if_true, columnSum, reflected]
+      rw [output_congr_upto q r L h i hiL,
+        output_congr_upto q r L h (L - 1 - i) hjL]
+    · simp only [nextColumns, hc, hz, if_false, columnSum, reflected]
+      rw [extended_congr_upto q r L h i,
+        extended_congr_upto q r L h (L + 1 - 1 - i)]
+
+private theorem advance
+    (s : Nat → Nat) (L k : Nat) (xs ys : List Nat)
+    (hstate : (iterPairs s L k).1 = xs.length ∧
+      (∀ i, i < xs.length → (iterPairs s L k).2 i = asColumns xs i))
+    (hstep : nextWidth (asColumns xs) xs.length = ys.length ∧
+      (∀ i : Fin ys.length,
+        nextColumns (asColumns xs) xs.length i.val = asColumns ys i.val)) :
+    (iterPairs s L (k + 1)).1 = ys.length ∧
+      (∀ i, i < ys.length → (iterPairs s L (k + 1)).2 i = asColumns ys i) := by
+  have hc := next_state_congr (iterPairs s L k).2
+    (asColumns xs) xs.length hstate.2
+  refine ⟨?_, ?_⟩
+  · change nextWidth (iterPairs s L k).2 (iterPairs s L k).1 = ys.length
+    rw [hstate.1]
+    exact hc.1.trans hstep.1
+  · intro i hi
+    change nextColumns (iterPairs s L k).2 (iterPairs s L k).1 i =
+      asColumns ys i
+    rw [hstate.1]
+    have hfit : i < nextWidth (asColumns xs) xs.length := by
+      rw [hstep.1]
+      exact hi
+    exact (hc.2 i hfit).trans (hstep.2 ⟨i, hi⟩)
+
+private theorem carry_of_state
+    (s : Nat → Nat) (L k : Nat) (xs : List Nat)
+    (hstate : (iterPairs s L k).1 = xs.length ∧
+      (∀ i, i < xs.length → (iterPairs s L k).2 i = asColumns xs i)) :
+    carry (iterPairs s L k).2 (iterPairs s L k).1 =
+      carry (asColumns xs) xs.length := by
+  rw [hstate.1]
+  exact carry_congr_upto (iterPairs s L k).2 (asColumns xs)
+    xs.length hstate.2 xs.length (Nat.le_refl xs.length)
+
+private theorem initial_admissible : Admissible 31 initialColumns := by
+  have hf : ∀ i : Fin 31,
+      initialColumns i.val ≤ 18 ∧
+      initialColumns i.val = initialColumns (30 - i.val) ∧
+      (i.val = 30 - i.val → initialColumns i.val % 2 = 0) := by decide
+  refine ⟨by decide, by decide, ?_, ?_, ?_⟩
+  · intro i hi
+    exact (hf ⟨i, hi⟩).1
+  · intro i hi
+    exact (hf ⟨i, hi⟩).2.1
+  · intro i hi he
+    exact (hf ⟨i, hi⟩).2.2 he
+
+theorem residue_zero_ancestor_numeral_realizes_columns :
+    Canonical 3261976291051922070000800030000 initialDigits 31 ∧
+      (∀ i : Fin 31, columnSum initialDigits 31 i.val = initialColumns i.val) ∧
+      3261976291051922070000800030000 % 11 = 0 ∧ 3261976291051922070000800030000 % 9 = 2 := by
+  have hb : ∀ i : Fin 31, initialDigits i.val ≤ 9 := by decide
+  refine ⟨⟨by decide, ?_, by decide, by decide⟩, ?_, by decide, by decide⟩
+  · intro i hi
+    exact hb ⟨i, hi⟩
+  · decide
+
+#print axioms P196.Actual196NongrowthAdjacency.TenAncestorTwentyResidueZeroWitness.residue_zero_ancestor_numeral_realizes_columns
+
+private theorem numeric_step0 :
+    Lychrel196.step 3261976291051922070000800030000 = 3262276371052624361502726821623 := by decide
+private theorem numeric_step1 :
+    Lychrel196.step 3262276371052624361502726821623 = 6523562643104258624004463544246 := by decide
+private theorem numeric_step2 :
+    Lychrel196.step 6523562643104258624004463544246 = 12948016287108527148017926197502 := by decide
+private theorem numeric_step3 :
+    Lychrel196.step 12948016287108527148017926197502 = 33527179258192699728196187282423 := by decide
+
+private theorem numeric_orbit0 : Lychrel196.orbit 3261976291051922070000800030000 0 = 3261976291051922070000800030000 := rfl
+
+private theorem numeric_orbit1 :
+    Lychrel196.orbit 3261976291051922070000800030000 1 = 3262276371052624361502726821623 := by
+  change Lychrel196.step (Lychrel196.orbit 3261976291051922070000800030000 0) = 3262276371052624361502726821623
+  rw [numeric_orbit0]
+  exact numeric_step0
+
+private theorem numeric_orbit2 :
+    Lychrel196.orbit 3261976291051922070000800030000 2 = 6523562643104258624004463544246 := by
+  change Lychrel196.step (Lychrel196.orbit 3261976291051922070000800030000 1) = 6523562643104258624004463544246
+  rw [numeric_orbit1]
+  exact numeric_step1
+
+private theorem numeric_orbit3 :
+    Lychrel196.orbit 3261976291051922070000800030000 3 = 12948016287108527148017926197502 := by
+  change Lychrel196.step (Lychrel196.orbit 3261976291051922070000800030000 2) = 12948016287108527148017926197502
+  rw [numeric_orbit2]
+  exact numeric_step2
+
+private theorem numeric_orbit4 :
+    Lychrel196.orbit 3261976291051922070000800030000 4 = 33527179258192699728196187282423 := by
+  change Lychrel196.step (Lychrel196.orbit 3261976291051922070000800030000 3) = 33527179258192699728196187282423
+  rw [numeric_orbit3]
+  exact numeric_step3
+
+private theorem old_numeric_join :
+    Lychrel196.orbit 6493499143999954074010003600300 3 = 33527179258192699728196187282423 := by decide
+
+private theorem numeric_tail (j : Nat) :
+    Lychrel196.orbit 3261976291051922070000800030000 (4 + j) =
+      Lychrel196.orbit 6493499143999954074010003600300 (3 + j) := by
+  rw [LychrelCertificates.orbit_add 3261976291051922070000800030000 4 j,
+    LychrelCertificates.orbit_add 6493499143999954074010003600300 3 j, numeric_orbit4, old_numeric_join]
+
+/-- Canonical uniqueness is used symbolically, without reducing decimalLength. -/
+private theorem canonical_folded_unique
+    (n : Nat) (d e : Nat → Nat) (L M : Nat)
+    (hd : Canonical n d L) (he : Canonical n e M) :
+    L = M ∧ ∀ i, i < M → columnSum d L i = columnSum e M i := by
+  have hL := DecimalQuantitativeMass.decimalLength_of_canonical n d L hd
+  have hM := DecimalQuantitativeMass.decimalLength_of_canonical n e M he
+  have hLM : L = M := hL.symm.trans hM
+  cases hLM
+  have hdigits := DecimalDigits.value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  refine ⟨rfl, ?_⟩
+  intro i hi
+  have hj : L - 1 - i < L := by omega
+  change d i + d (L - 1 - i) = e i + e (L - 1 - i)
+  rw [hdigits i hi, hdigits (L - 1 - i) hj]
+
+private theorem state_join :
+    (iterPairs initialColumns 31 4).1 = (iterPairs oldColumns 31 3).1 ∧
+      ∀ i, i < (iterPairs oldColumns 31 3).1 →
+        (iterPairs initialColumns 31 4).2 i = (iterPairs oldColumns 31 3).2 i := by
+  rcases residue_zero_ancestor_numeral_realizes_columns with
+    ⟨hnew, hnewColumns, _hnew11, _hnew9⟩
+  rcases P196.Actual196NongrowthAdjacency.NineAncestorNineteenResidueZeroWitness.residue_zero_ancestor_numeral_realizes_columns with
+    ⟨hold, holdColumns, _hold11, _hold9⟩
+  obtain ⟨d, hd, hdf⟩ := iterPairs_representation 3261976291051922070000800030000
+    initialDigits initialColumns 31 4 hnew (fun i hi => hnewColumns ⟨i, hi⟩)
+  obtain ⟨e, he, hef⟩ := iterPairs_representation 6493499143999954074010003600300
+    P196.Actual196NongrowthAdjacency.NineAncestorNineteenResidueZeroWitness.initialDigits oldColumns 31 3 hold
+      (fun i hi => holdColumns ⟨i, hi⟩)
+  have hj : Lychrel196.orbit 3261976291051922070000800030000 4 =
+      Lychrel196.orbit 6493499143999954074010003600300 3 := numeric_orbit4.trans old_numeric_join.symm
+  have hd' : Canonical (Lychrel196.orbit 6493499143999954074010003600300 3) d
+      (iterPairs initialColumns 31 4).1 := by rw [← hj]; exact hd
+  obtain ⟨hw, hcol⟩ := canonical_folded_unique
+    (Lychrel196.orbit 6493499143999954074010003600300 3) d e
+    (iterPairs initialColumns 31 4).1 (iterPairs oldColumns 31 3).1 hd' he
+  refine ⟨hw, ?_⟩
+  intro i hi
+  have hiNew : i < (iterPairs initialColumns 31 4).1 := by rw [hw]; exact hi
+  exact (hdf i hiNew).symm.trans ((hcol i hi).trans (hef i hi))
+
+private theorem tail_state (j : Nat) :
+    (iterPairs initialColumns 31 (4 + j)).1 =
+      (iterPairs oldColumns 31 (3 + j)).1 ∧
+    (∀ i, i < (iterPairs oldColumns 31 (3 + j)).1 →
+      (iterPairs initialColumns 31 (4 + j)).2 i =
+        (iterPairs oldColumns 31 (3 + j)).2 i) := by
+  induction j with
+  | zero => exact state_join
+  | succ j ih =>
+    have hc := next_state_congr (iterPairs initialColumns 31 (4 + j)).2
+      (iterPairs oldColumns 31 (3 + j)).2
+      (iterPairs oldColumns 31 (3 + j)).1 ih.2
+    refine ⟨?_, ?_⟩
+    · change nextWidth (iterPairs initialColumns 31 (4 + j)).2
+          (iterPairs initialColumns 31 (4 + j)).1 =
+        nextWidth (iterPairs oldColumns 31 (3 + j)).2
+          (iterPairs oldColumns 31 (3 + j)).1
+      rw [ih.1]
+      exact hc.1
+    · intro i hi
+      change nextColumns (iterPairs initialColumns 31 (4 + j)).2
+          (iterPairs initialColumns 31 (4 + j)).1 i =
+        nextColumns (iterPairs oldColumns 31 (3 + j)).2
+          (iterPairs oldColumns 31 (3 + j)).1 i
+      rw [ih.1]
+      exact hc.2 i hi
+
+private theorem tail_carry (j : Nat) :
+    carry (iterPairs initialColumns 31 (4 + j)).2
+      (iterPairs initialColumns 31 (4 + j)).1 =
+    carry (iterPairs oldColumns 31 (3 + j)).2
+      (iterPairs oldColumns 31 (3 + j)).1 := by
+  have hs := tail_state j
+  rw [hs.1]
+  exact carry_congr_upto (iterPairs initialColumns 31 (4 + j)).2
+    (iterPairs oldColumns 31 (3 + j)).2 (iterPairs oldColumns 31 (3 + j)).1
+    hs.2 (iterPairs oldColumns 31 (3 + j)).1 (Nat.le_refl _)
+
+private theorem width_at_least_thirty
+    (q : Nat → Nat) (k : Nat) (ha : Admissible 31 q) :
+    30 ≤ (iterPairs q 31 k).1 := by
+  have hw := DecimalWidthGrowth.width_lower_bound q 31 k ha
+  omega
+
+private theorem incoming_index_cases (k : Fin 10) :
+    k.val = 0 ∨ k.val = 1 ∨ k.val = 2 ∨ k.val = 3 ∨ k.val = 4 ∨ k.val = 5 ∨ k.val = 6 ∨ k.val = 7 ∨ k.val = 8 ∨ k.val = 9 := by
+  have hk := k.isLt
+  omega
+
+private theorem step0 :
+    nextWidth (asColumns row0) row0.length = row1.length ∧
+      (∀ i : Fin row1.length,
+        nextColumns (asColumns row0) row0.length i.val =
+          asColumns row1 i.val) := by decide
+
+private theorem step1 :
+    nextWidth (asColumns row1) row1.length = row2.length ∧
+      (∀ i : Fin row2.length,
+        nextColumns (asColumns row1) row1.length i.val =
+          asColumns row2 i.val) := by decide
+
+private theorem step2 :
+    nextWidth (asColumns row2) row2.length = row3.length ∧
+      (∀ i : Fin row3.length,
+        nextColumns (asColumns row2) row2.length i.val =
+          asColumns row3 i.val) := by decide
+
+theorem ten_predecessor_nine_step_window :
+    Admissible 31 initialColumns ∧
+    (∀ k : Fin 10,
+      carry (iterPairs initialColumns 31 k.val).2 (iterPairs initialColumns 31 k.val).1 =
+        ([0, 0, 1, 0, 0, 1, 0, 0, 1, 0] : List Nat).getD k.val 0) ∧
+    (iterPairs initialColumns 31 10).1 = 34 ∧
+    (∀ i : Fin 34,
+      (iterPairs initialColumns 31 10).2 i.val =
+        ([7, 4, 9, 9, 9, 1, 9, 9, 9, 17, 9, 8, 1, 10, 10, 12, 16, 16, 12, 10, 10, 1, 8, 9, 17, 9, 9, 9, 1, 9, 9, 9, 4, 7] : List Nat).getD i.val 0) ∧
+    (∀ i : Fin 11,
+      (iterPairs initialColumns 31 10).2 i.val = ([7, 4, 9, 9, 9, 1, 9, 9, 9, 17, 9] : List Nat).getD i.val 0) ∧
+    carry (iterPairs initialColumns 31 10).2 ((iterPairs initialColumns 31 10).1 - 6) = 1 ∧
+    (∀ k : Fin 9,
+      carry (iterPairs initialColumns 31 (10 + k.val)).2
+        (iterPairs initialColumns 31 (10 + k.val)).1 =
+          ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0) ∧
+    (∀ k : Fin 7,
+      (iterPairs initialColumns 31 (10 + k.val)).2 0 =
+        ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+      (iterPairs initialColumns 31 (10 + k.val)).2 1 =
+        ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0) ∧
+    (iterPairs initialColumns 31 19).1 = 37 ∧
+    (∀ i, i < (iterPairs initialColumns 31 19).1 →
+      (iterPairs initialColumns 31 19).2 i ≤ 9) := by
+  have h0 : (iterPairs initialColumns 31 0).1 = row0.length ∧
+      (∀ i, i < row0.length →
+        (iterPairs initialColumns 31 0).2 i = asColumns row0 i) :=
+    ⟨rfl, fun _ _ => rfl⟩
+  have h1 := advance initialColumns 31 0 row0 row1 h0 step0
+  have h2 := advance initialColumns 31 1 row1 row2 h1 step1
+  have h3 := advance initialColumns 31 2 row2 row3 h2 step2
+  have hc0 : carry (iterPairs initialColumns 31 0).2
+      (iterPairs initialColumns 31 0).1 = 0 :=
+    (carry_of_state initialColumns 31 0 row0 h0).trans (by decide)
+  have hc1 : carry (iterPairs initialColumns 31 1).2
+      (iterPairs initialColumns 31 1).1 = 0 :=
+    (carry_of_state initialColumns 31 1 row1 h1).trans (by decide)
+  have hc2 : carry (iterPairs initialColumns 31 2).2
+      (iterPairs initialColumns 31 2).1 = 1 :=
+    (carry_of_state initialColumns 31 2 row2 h2).trans (by decide)
+  have hc3 : carry (iterPairs initialColumns 31 3).2
+      (iterPairs initialColumns 31 3).1 = 0 :=
+    (carry_of_state initialColumns 31 3 row3 h3).trans (by decide)
+  rcases P196.Actual196NongrowthAdjacency.NineAncestorNineteenResidueZeroWitness.nine_predecessor_nine_step_window with
+    ⟨holdAdmissible, holdIncoming, holdWidth9, holdFullRow, holdPrefix, holdUpper,
+      holdClock, holdHeads, holdWidth18, holdTerminal⟩
+  have hc4 : carry (iterPairs initialColumns 31 4).2
+      (iterPairs initialColumns 31 4).1 = 0 :=
+    (tail_carry 0).trans (holdIncoming ⟨3, by decide⟩)
+  have hc5 : carry (iterPairs initialColumns 31 5).2
+      (iterPairs initialColumns 31 5).1 = 1 :=
+    (tail_carry 1).trans (holdIncoming ⟨4, by decide⟩)
+  have hc6 : carry (iterPairs initialColumns 31 6).2
+      (iterPairs initialColumns 31 6).1 = 0 :=
+    (tail_carry 2).trans (holdIncoming ⟨5, by decide⟩)
+  have hc7 : carry (iterPairs initialColumns 31 7).2
+      (iterPairs initialColumns 31 7).1 = 0 :=
+    (tail_carry 3).trans (holdIncoming ⟨6, by decide⟩)
+  have hc8 : carry (iterPairs initialColumns 31 8).2
+      (iterPairs initialColumns 31 8).1 = 1 :=
+    (tail_carry 4).trans (holdIncoming ⟨7, by decide⟩)
+  have hc9 : carry (iterPairs initialColumns 31 9).2
+      (iterPairs initialColumns 31 9).1 = 0 :=
+    (tail_carry 5).trans (holdIncoming ⟨8, by decide⟩)
+  have h10 := tail_state 6
+  have h19 := tail_state 15
+  have hwidth10 : (iterPairs initialColumns 31 10).1 = 34 := h10.1.trans holdWidth9
+  have hwidth19 : (iterPairs initialColumns 31 19).1 = 37 := h19.1.trans holdWidth18
+  refine ⟨initial_admissible, ?_, hwidth10, ?_, ?_, ?_, ?_, ?_, hwidth19, ?_⟩
+  · intro k
+    rcases incoming_index_cases k with hk0 | hk1 | hk2 | hk3 | hk4 | hk5 | hk6 | hk7 | hk8 | hk9
+    · rw [hk0]
+      exact hc0
+    · rw [hk1]
+      exact hc1
+    · rw [hk2]
+      exact hc2
+    · rw [hk3]
+      exact hc3
+    · rw [hk4]
+      exact hc4
+    · rw [hk5]
+      exact hc5
+    · rw [hk6]
+      exact hc6
+    · rw [hk7]
+      exact hc7
+    · rw [hk8]
+      exact hc8
+    · rw [hk9]
+      exact hc9
+  · intro i
+    have hfit : i.val < (iterPairs oldColumns 31 9).1 := by
+      rw [holdWidth9]
+      exact i.isLt
+    exact (h10.2 i.val hfit).trans (holdFullRow i)
+  · intro i
+    have hfit : i.val < (iterPairs oldColumns 31 9).1 := by
+      rw [holdWidth9]
+      exact Nat.lt_of_lt_of_le i.isLt (by decide : 11 ≤ 34)
+    exact (h10.2 i.val hfit).trans (holdPrefix i)
+  · rw [h10.1]
+    exact (carry_congr_upto (iterPairs initialColumns 31 10).2
+      (iterPairs oldColumns 31 9).2 (iterPairs oldColumns 31 9).1 h10.2
+      ((iterPairs oldColumns 31 9).1 - 6)
+      (Nat.sub_le (iterPairs oldColumns 31 9).1 6)).trans holdUpper
+  · intro k
+    have hc :
+        carry (iterPairs initialColumns 31 (10 + k.val)).2
+          (iterPairs initialColumns 31 (10 + k.val)).1 =
+        carry (iterPairs oldColumns 31 (9 + k.val)).2
+          (iterPairs oldColumns 31 (9 + k.val)).1 := by
+      simpa only [← Nat.add_assoc, Nat.reduceAdd] using tail_carry (6 + k.val)
+    exact hc.trans (holdClock k)
+  · intro k
+    have hs :
+        (iterPairs initialColumns 31 (10 + k.val)).1 =
+          (iterPairs oldColumns 31 (9 + k.val)).1 ∧
+        (∀ i, i < (iterPairs oldColumns 31 (9 + k.val)).1 →
+          (iterPairs initialColumns 31 (10 + k.val)).2 i =
+            (iterPairs oldColumns 31 (9 + k.val)).2 i) := by
+      simpa only [← Nat.add_assoc, Nat.reduceAdd] using tail_state (6 + k.val)
+    have hw := width_at_least_thirty oldColumns (9 + k.val) holdAdmissible
+    have hi0 : 0 < (iterPairs oldColumns 31 (9 + k.val)).1 :=
+      Nat.lt_of_lt_of_le (by decide : 0 < 30) hw
+    have hi1 : 1 < (iterPairs oldColumns 31 (9 + k.val)).1 :=
+      Nat.lt_of_lt_of_le (by decide : 1 < 30) hw
+    exact ⟨(hs.2 0 hi0).trans (holdHeads k).1,
+      (hs.2 1 hi1).trans (holdHeads k).2⟩
+  · intro i hi
+    have hfit : i < (iterPairs oldColumns 31 18).1 := by rw [← h19.1]; exact hi
+    calc
+      (iterPairs initialColumns 31 19).2 i = (iterPairs oldColumns 31 18).2 i :=
+        h19.2 i hfit
+      _ ≤ 9 := holdTerminal i hfit
+
+#print axioms P196.Actual196NongrowthAdjacency.TenAncestorTwentyResidueZeroWitness.ten_predecessor_nine_step_window
+
+private theorem early_index_cases (k : Nat) (hk : k < 4) :
+    k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+
+private theorem tail_index (k : Nat) (hk : 4 ≤ k) :
+    4 + (k - 4) = k ∧ 3 + (k - 4) = k - 1 := by omega
+
+private theorem old_index_fit (k : Fin 20) : k.val - 1 < 19 := by
+  have hk := k.isLt
+  omega
+
+theorem numeric_first_palindrome_at_twenty :
+    Lychrel196.orbit 3261976291051922070000800030000 20 = 8803990359319998968698999139530993088 ∧
+    Lychrel196.Palindrome (Lychrel196.orbit 3261976291051922070000800030000 20) ∧
+      (∀ k : Fin 20, ¬ Lychrel196.Palindrome
+        (Lychrel196.orbit 3261976291051922070000800030000 k.val)) := by
+  have hold := P196.Actual196NongrowthAdjacency.NineAncestorNineteenResidueZeroWitness.numeric_first_palindrome_at_nineteen
+  have hj : Lychrel196.orbit 3261976291051922070000800030000 20 =
+      Lychrel196.orbit 6493499143999954074010003600300 19 := numeric_tail 16
+  refine ⟨hj.trans hold.1, ?_, ?_⟩
+  · rw [hj]
+    exact hold.2.1
+  · intro k
+    by_cases hk : k.val < 4
+    · rcases early_index_cases k.val hk with hk0 | hk1 | hk2 | hk3
+      · rw [hk0, numeric_orbit0]
+        decide
+      · rw [hk1, numeric_orbit1]
+        decide
+      · rw [hk2, numeric_orbit2]
+        decide
+      · rw [hk3, numeric_orbit3]
+        decide
+    · have hk4 : 4 ≤ k.val := Nat.le_of_not_gt hk
+      have ht := tail_index k.val hk4
+      have htail := numeric_tail (k.val - 4)
+      rw [ht.1, ht.2] at htail
+      have hfit : k.val - 1 < 19 := old_index_fit k
+      rw [htail]
+      exact hold.2.2 ⟨k.val - 1, hfit⟩
+
+#print axioms P196.Actual196NongrowthAdjacency.TenAncestorTwentyResidueZeroWitness.numeric_first_palindrome_at_twenty
+
+theorem ten_predecessors_and_residues_do_not_exclude_forward_terminal :
+    ¬ (∀ (n : Nat) (d f : Nat → Nat) (L : Nat), Canonical n d L →
+      (∀ i : Fin L, columnSum d L i.val = f i.val) →
+      n % 11 = 0 → n % 9 = 2 → Admissible L f →
+      (∀ k : Fin 10,
+        carry (iterPairs f L k.val).2 (iterPairs f L k.val).1 =
+          ([0, 0, 1, 0, 0, 1, 0, 0, 1, 0] : List Nat).getD k.val 0) →
+      (∀ i : Fin 11,
+        (iterPairs f L 10).2 i.val = ([7, 4, 9, 9, 9, 1, 9, 9, 9, 17, 9] : List Nat).getD i.val 0) →
+      carry (iterPairs f L 10).2 ((iterPairs f L 10).1 - 6) = 1 →
+      (∀ k : Fin 9,
+        carry (iterPairs f L (10 + k.val)).2 (iterPairs f L (10 + k.val)).1 =
+          ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0) →
+      (∀ k : Fin 7,
+        (iterPairs f L (10 + k.val)).2 0 =
+          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+        (iterPairs f L (10 + k.val)).2 1 =
+          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0) →
+      ¬ (∀ i, i < (iterPairs f L 19).1 → (iterPairs f L 19).2 i ≤ 9)) := by
+  intro hall
+  rcases residue_zero_ancestor_numeral_realizes_columns with ⟨hcanonical, hfold, hmod11, hmod9⟩
+  rcases ten_predecessor_nine_step_window with
+    ⟨ha, hincoming, _hwidth10, _hfullrow10, hprefix, hupper, hclock, hheads, _hwidth19, hterminal⟩
+  exact hall 3261976291051922070000800030000 initialDigits initialColumns 31
+    hcanonical hfold hmod11 hmod9 ha hincoming hprefix hupper hclock hheads hterminal
+
+#print axioms P196.Actual196NongrowthAdjacency.TenAncestorTwentyResidueZeroWitness.ten_predecessors_and_residues_do_not_exclude_forward_terminal
+
+end P196.Actual196NongrowthAdjacency.TenAncestorTwentyResidueZeroWitness
