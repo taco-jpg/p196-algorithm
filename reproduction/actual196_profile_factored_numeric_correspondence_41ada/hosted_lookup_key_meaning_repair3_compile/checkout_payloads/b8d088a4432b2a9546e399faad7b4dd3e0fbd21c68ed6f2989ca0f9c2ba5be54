@@ -1,0 +1,155 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCollectorReverse
+import P196.FoldedDFAMonitor.TwentyOneStateLowerBound.MinimumStates
+
+/-! Restrict an original invariant to its reachable prefix before applying
+the accepted total-state lower bound. Only letters0..18 are transported;
+invalid Nat letters of the smaller total DFA are sent to its start state.
+No new invariant or complete numeric-CNF correspondence is asserted. -/
+namespace Agent104.DFASafety.AnchoredReachableOrder.ReachableCutoffLowerBound
+open DecimalDigits FoldedDecimal Agent107.FoldedDFA Agent107.FoldedTransducer
+open FinitePrefixCertificate InactiveTail InactiveTail.ProfileWitness
+open InactiveTail.ProfileWitness.CollectorReverse
+open NativeVendor NativeEncodingCompleteness
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+private def embedPrefix {N K : Nat} {M : DFA N}
+    (hn : ReachableNormal M K) (q : Fin K) : Fin N :=
+  ⟨q.val, Nat.lt_of_lt_of_le q.isLt hn.upper⟩
+
+/-- The reachable prefix is closed under all original pair letters. -/
+def restrictPrefix {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) : DFA K where
+  positive := by have hl := hn.lower; omega
+  step := fun q a =>
+    if ha : a < 19 then
+      ⟨(M.step (embedPrefix hn q) a).val,
+        hn.step_closed (embedPrefix hn q) q.isLt a ha⟩
+    else ⟨0, by have hl := hn.lower; omega⟩
+  final := fun q c => M.final (embedPrefix hn q) c
+
+private theorem embed_start {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) :
+    embedPrefix hn (restrictPrefix M hn).start = M.start := by
+  apply Fin.ext
+  rfl
+
+private theorem embed_step {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (q : Fin K) (a : Nat) (ha : a < 19) :
+    embedPrefix hn ((restrictPrefix M hn).step q a) =
+      M.step (embedPrefix hn q) a := by
+  apply Fin.ext
+  simp only [restrictPrefix, embedPrefix, dif_pos ha]
+
+theorem run_restrict_prefix_valid {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) :
+    ∀ xs : List Nat, (∀ a ∈ xs, a < 19) → ∀ q : Fin K,
+      embedPrefix hn ((restrictPrefix M hn).run q xs) =
+        M.run (embedPrefix hn q) xs := by
+  intro xs
+  induction xs with
+  | nil => intro _ q; rfl
+  | cons a xs ih =>
+      intro hx q
+      change embedPrefix hn
+        ((restrictPrefix M hn).run ((restrictPrefix M hn).step q a) xs) =
+          M.run (M.step (embedPrefix hn q) a) xs
+      rw [ih (fun b hb => hx b (List.mem_cons_of_mem a hb))]
+      rw [embed_step M hn q a (hx a List.mem_cons_self)]
+
+theorem accepts_restrict_prefix_valid {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (w : Word)
+    (hw : ∀ a ∈ w.pairs, a < 19) :
+    (restrictPrefix M hn).accepts w ↔ M.accepts w := by
+  change M.final (embedPrefix hn
+    ((restrictPrefix M hn).run (restrictPrefix M hn).start w.pairs))
+      w.center = true ↔ M.final (M.run M.start w.pairs) w.center = true
+  rw [run_restrict_prefix_valid M hn w.pairs hw, embed_start M hn]
+
+theorem accepts_restrict_prefix_foldPrefix {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (L : Nat) (q : Nat → Nat)
+    (ha : Admissible L q) :
+    (restrictPrefix M hn).accepts (foldPrefix L q) ↔
+      M.accepts (foldPrefix L q) :=
+  accepts_restrict_prefix_valid M hn _ (admissible_foldPrefix_letters L q ha)
+
+theorem closed_restrict_prefix_iff {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) : Closed (restrictPrefix M hn) ↔ Closed M := by
+  constructor
+  · intro hc L q ha hw
+    apply (accepts_restrict_prefix_foldPrefix M hn _ _
+      (NormalizationBridge.admissible_next q L ha)).1
+    exact hc L q ha ((accepts_restrict_prefix_foldPrefix M hn L q ha).2 hw)
+  · intro hc L q ha hw
+    apply (accepts_restrict_prefix_foldPrefix M hn _ _
+      (NormalizationBridge.admissible_next q L ha)).2
+    exact hc L q ha ((accepts_restrict_prefix_foldPrefix M hn L q ha).1 hw)
+
+theorem safe_restrict_prefix_iff {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) : Safe (restrictPrefix M hn) ↔ Safe M := by
+  constructor
+  · intro hs L q ha hw
+    exact hs L q ha ((accepts_restrict_prefix_foldPrefix M hn L q ha).2 hw)
+  · intro hs L q ha hw
+    exact hs L q ha ((accepts_restrict_prefix_foldPrefix M hn L q ha).1 hw)
+
+/-- The accepted bound is applied to a K-state original invariant, rather
+than to the original N-state machine. Thus the cutoff itself exceeds20. -/
+theorem twenty_one_reachable_states {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) : 21 ≤ K := by
+  have hletters : ∀ a ∈ ([7] : List Nat), a < 19 := by
+    intro a ha
+    simp only [List.mem_singleton] at ha
+    subst a
+    decide
+  exact TwentyOneStateLowerBound.twenty_one_states_for_actual196_folded_invariant
+    (restrictPrefix M hn) ((closed_restrict_prefix_iff M hn).2 hc)
+    ((safe_restrict_prefix_iff M hn).2 hs)
+    ((accepts_restrict_prefix_valid M hn ⟨[7], some 18⟩ hletters).2 hseed)
+
+/-- The first non-anchor native label must belong to the reachable prefix. -/
+theorem state20_active {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) (q : Fin N) (hq : q.val = 20) :
+    q.val < K := by
+  have hK := twenty_one_reachable_states M hn hc hs hseed
+  omega
+
+/-- Add the cutoff bound to the same accepted canonical collector witness.
+The unchanged Rc, Z, last and raw witnesses satisfy all preceding rows. -/
+theorem concrete_reverse_witness_above_twenty {N K : Nat} (M : DFA N)
+    (hn : ReachableNormal M K) (hc : Closed M) (hs : Safe M)
+    (hseed : M.accepts ⟨[7], some 18⟩) :
+    21 ≤ K ∧ CanonicalTail (resetTail M K) K ∧
+    ∃ rc : Nat → Fin N → Fin N → Prop,
+    ∃ z : List Nat → Nat → Fin N → Fin N → Prop,
+    ∃ last : Nat → Nat → Fin N → Prop,
+    ∃ raw : Fin N → MonitorState → Bool,
+      IncomingProfile.Quotient.Rows (resetTail M K)
+        IncomingProfile.Quotient.Table.rep rc (SourceUnion.groupFromRc rc)
+        z (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+        last ∧
+      ProfileSupport K rc (SourceUnion.groupFromRc rc) z
+        (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+        last ∧
+      checkSafetyRows (booleanOfDFA (resetTail M K)) raw = true ∧
+      ProfileGuards K rc (SourceUnion.groupFromRc rc) z
+        (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z)
+        last ∧
+      (∀ a m, CutoffGuard K a (raw a m = true)) ∧
+      ReverseCollectorRows rc (SourceUnion.groupFromRc rc) z
+        (IncomingProfile.Quotient.routesFromZ IncomingProfile.Quotient.Table.rep z) :=
+  ⟨twenty_one_reachable_states M hn hc hs hseed,
+    concrete_profile_reverse_witness M hn hc hs⟩
+
+#print axioms run_restrict_prefix_valid
+#print axioms accepts_restrict_prefix_valid
+#print axioms accepts_restrict_prefix_foldPrefix
+#print axioms closed_restrict_prefix_iff
+#print axioms safe_restrict_prefix_iff
+#print axioms twenty_one_reachable_states
+#print axioms state20_active
+#print axioms concrete_reverse_witness_above_twenty
+end Agent104.DFASafety.AnchoredReachableOrder.ReachableCutoffLowerBound
