@@ -1,0 +1,73 @@
+function preparePhase65RepairRemote(u,I,producerText){
+ const CP="research/checkpoints/d64b-closing-prefix86-phase65-earlier-sources",MOD="P196.N228ClosingPrefix86.Phase65EarlierSources",SP="lean/P196/N228ClosingPrefix86/Phase65EarlierSources.lean",WF=".github/workflows/research-d64b-closing-prefix86-phases7273.yml";
+ const BASE="9ad95eaa200e8d2a2cd44922c7ece488fbdf00ec",BASE_TREE="9a14524eaea921152c7d29d10e2f94fac6ea6b36",PARENT="875592ccbd1be0c47708d0e6383ad8c4f01bea9e",PARENT_TREE="d3f2cd9bcedf54d46a911eee6fa9ccd5cd4bc5b9";
+ const checks=[],payload={},ledger={},history={};const ck=(check,ok)=>{checks.push({check,pass:!!ok});if(!ok)throw Error(check);};
+ const pin=body=>({git_blob:u.gitBlob(body),...u.hash(body)}),dump=o=>JSON.stringify(o,null,2)+"\n",eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const bind=(name,r)=>{const a=pin(r.body);for(const k of ["git_blob","sha256","bytes"])ck(name+" "+k,a[k]===r.pin[k]);};
+ for(const [path,r]of Object.entries(I.old))bind(path,r);
+ for(const [n,r]of Object.entries({source:I.source,packet:I.packet,peer:I.peer,failure:I.failure,...I.evidence,...I.repair_history}))bind(n,r);
+ const old=I.old,om=JSON.parse(old[CP+"/manifest.json"].body),m=JSON.parse(old[CP+"/manifest.json"].body),cl=JSON.parse(old[CP+"/source_closure.json"].body),dep=JSON.parse(old[CP+"/accepted_dependency_binding.json"].body);
+ const packet=JSON.parse(I.packet.body),peer=JSON.parse(I.peer.body),fail=JSON.parse(I.failure.body);
+ ck("active source peer",peer.status==="PASS_SOURCE_REPAIR_ONLY_CANONICAL_REQUIRED"&&peer.canonical_acceptance_claimed===false);
+ ck("peer exact source",peer.source.git_blob===I.source.pin.git_blob&&peer.source.sha256===I.source.pin.sha256&&peer.source.bytes===I.source.pin.bytes);
+ ck("peer exact packet",peer.packet.git_blob===I.packet.pin.git_blob&&peer.packet.sha256===I.packet.pin.sha256);
+ ck("exact failed source",fail.source_commit===PARENT&&fail.status==="FAILED_NOT_ACCEPTED"&&fail.run_id===51887395081&&fail.job_id===160420644561);
+ ck("exact accepted changed base",fail.accepted_changed_base===BASE&&m.base_commit===BASE&&m.base_tree_sha===BASE_TREE);
+ ck("original parent base binding",m.expected_branch_parent===BASE&&cl.canonical_parent===BASE&&cl.canonical_base===BASE);
+ ck("120/119/1/3/2 scope",Object.keys(m.modules).length===120&&m.baseline_modules.length===119&&m.selected_modules===1&&m.endpoint_audits===3&&m.required_final_endpoints.length===2);
+ ck("one named fresh and zero reuse",eq(m.required_fresh_modules,[MOD])&&eq(m.new_modules,[MOD])&&m.minimum_fresh_replays===1&&m.accepted_unchanged_replays_maximum===0);
+ ck("exact closure module rows",eq(cl.modules,m.modules));
+ ck("exact direct source inputs",Object.entries(dep.direct_imports[MOD]).every(([n,r])=>eq(r,m.modules[n])));
+ let source=old[SP].body;
+ ck("two source binder edits",packet.edits.length===2);
+ for(const e of packet.edits){ck("source old occurrence",source.split(e.old).length===2);source=source.replace(e.old,e.new);}
+ ck("source forward exact",source===I.source.body);
+ let inverse=source;for(const e of [...packet.edits].reverse()){ck("source inverse occurrence",inverse.split(e.new).length===2);inverse=inverse.replace(e.new,e.old);}
+ ck("source inverse exact",inverse===old[SP].body);
+ ledger.source={template:old[SP].pin,result:I.source.pin,edits:packet.edits.map(e=>({before:e.old,after:e.new,count:1})),inverse_exact:true};
+ function put(path,body){ck("unique patch path "+path,!(path in payload));payload[path]=body;return pin(body);}
+ const H=CP+"/history/failed_attempt01";
+ for(const path of [SP,WF,CP+"/manifest.json",CP+"/preflight.py",CP+"/source_closure.json",CP+"/accepted_dependency_binding.json",CP+"/source_review/Phase65EarlierSources/source_preparation.json",CP+"/source_review/Phase65EarlierSources/independent_source_review.json"]){
+  const dest=H+"/original/"+path+(path.endsWith(".lean")?".txt":"");history[dest]=put(dest,old[path].body);
+ }
+ history[H+"/failure.json"]=put(H+"/failure.json",I.failure.body);
+ for(const [name,r]of Object.entries(I.evidence))history[H+"/"+name]=put(H+"/"+name,r.body);
+ for(const [name,r]of Object.entries(I.repair_history))history[CP+"/history/repair01_preparation/"+name]=put(CP+"/history/repair01_preparation/"+name,r.body);
+ const producerPath=CP+"/repair01_remote_metadata_preparer.js.txt";history[producerPath]=put(producerPath,producerText);
+ put(SP,I.source.body);
+ put(CP+"/source_review/Phase65EarlierSources/source_preparation.json",I.packet.body);
+ put(CP+"/source_review/Phase65EarlierSources/independent_source_review.json",I.peer.body);
+ const row=JSON.parse(JSON.stringify(om.modules[MOD]));Object.assign(row,I.source.pin);
+ row.origin={kind:"independently_reviewed_final_witness_binding_proof_repair",preparation:I.packet.pin,review:I.peer.pin,failed_source:old[SP].pin,failed_source_commit:PARENT,prior_origin:om.modules[MOD].origin};
+ cl.status="ACCEPTED_BASE_BOUND_FOCUSED_REPAIR_CANONICAL_PENDING";cl.canonical_parent=PARENT;cl.canonical_parent_tree=PARENT_TREE;cl.canonical_parent_is_accepted=false;cl.modules[MOD]=row;cl.failed_attempt=I.failure.pin;cl.source_repair=I.packet.pin;
+ const closurePin=put(CP+"/source_closure.json",dump(cl));
+ Object.assign(dep,{status:"ACCEPTED_DEPENDENCIES_BOUND_FOCUSED_REPAIR_CANONICAL_PENDING",sources:{[MOD]:row},source_reviews:{[MOD]:I.peer.pin},source_bytes_unchanged:false,immediate_parent:PARENT,immediate_parent_is_accepted:false,source_repair:I.packet.pin,failed_attempt:I.failure.pin});
+ const depPin=put(CP+"/accepted_dependency_binding.json",dump(dep));
+ function transform(name,original,edits){let result=original;for(const e of edits){ck(name+" old count "+e.before,result.split(e.before).length-1===e.count);result=result.split(e.before).join(e.after);}let inv=result;for(const e of [...edits].reverse()){ck(name+" inverse count "+e.after,inv.split(e.after).length-1===e.count);inv=inv.split(e.after).join(e.before);}ck(name+" exact inverse",inv===original);ledger[name]={template:pin(original),result:pin(result),edits,inverse_exact:true};return result;}
+ const wf=transform("workflow",old[WF].body,[{before:"fetch-depth: 2",after:"fetch-depth: 3",count:1},{before:"group: research-d64b-closing-prefix86-phase65-earlier-sources-2e44c6c0",after:"group: research-d64b-closing-prefix86-phase65-earlier-sources-3f17ea3f",count:1}]);
+ put(WF,wf);ck("accepted changed base unchanged in workflow",wf.split(BASE).length-1===2);
+ Object.assign(m,{status:"ACCEPTED_BASE_BOUND_FOCUSED_REPAIR_CANONICAL_PENDING",expected_branch_parent:PARENT,immediate_parent_is_accepted:false,source_closure_bundle_sha256:closurePin.sha256,workflow_sha256:pin(wf).sha256,failed_attempt:I.failure.pin,focused_source_repair:I.packet.pin,focused_source_peer:I.peer.pin,repair01_metadata_producer:history[producerPath],checkout_fetch_depth:3});
+ m.modules[MOD]=row;
+ for(const path of Object.keys(m.retained_evidence))if(path in payload)m.retained_evidence[path]=pin(payload[path]);
+ Object.assign(m.retained_evidence,history);
+ const manifestPin=put(CP+"/manifest.json",dump(m));
+ const pf=transform("preflight",old[CP+"/preflight.py"].body,[{before:old[CP+"/manifest.json"].pin.sha256,after:manifestPin.sha256,count:1}]);
+ put(CP+"/preflight.py",pf);
+ ledger.collector={template:old[CP+"/collect.py"].pin,result:old[CP+"/collect.py"].pin,edits:[],inverse_exact:true};
+ for(const [name,r]of Object.entries(m.modules)){
+  ck("source path retained "+name,r.path===om.modules[name].path);
+  if(name!==MOD)ck("unchanged source row "+name,eq(r,om.modules[name]));
+ }
+ ck("accepted role chains unchanged",eq(m.accepted_components,om.accepted_components));
+ ck("registry unchanged",eq(m.registry_fragments,om.registry_fragments));
+ ck("tools and toolchain unchanged",eq(m.unchanged_tools_git_blobs,om.unchanged_tools_git_blobs)&&eq(m.unchanged_lean_inputs_git_blobs,om.unchanged_lean_inputs_git_blobs)&&m.toolchain===om.toolchain);
+ ck("nine mirror controls unchanged",m.retained_diagnostic_paths.length===9&&eq(m.retained_diagnostic_paths,om.retained_diagnostic_paths)&&eq(m.retained_diagnostic_mirrors,om.retained_diagnostic_mirrors));
+ ck("resources unchanged",["ulimit -v 8388608","ulimit -t 1200","timeout-minutes: 140",'KERNEL_REPLAY_JOBS: "1"','KERNEL_REPLAY_BATCH_SIZE: "1"'].every(s=>wf.includes(s)));
+ const delta={};for(const [path,body]of Object.entries(payload)){const previous=old[path];ck("patch changes bytes "+path,!previous||previous.body!==body);delta[path]={status:previous?"M":"A",...pin(body)};}
+ ck("one Lean delta",eq(Object.keys(delta).filter(x=>x.endsWith(".lean")),[SP]));
+ ck("one owned workflow delta",eq(Object.keys(delta).filter(x=>x.startsWith(".github/workflows/")),[WF]));
+ ck("exact eight modified paths",Object.values(delta).filter(r=>r.status==="M").length===8);
+ const comparison={schema:"d64b.phase65earlier.repair01.remote-metadata-comparison.v1",status:"PASS_METADATA_ONLY",check_count:checks.length,checks,delta,source:I.source.pin,source_peer:I.peer.pin,source_packet:I.packet.pin,original_failure:I.failure.pin,accepted_base:BASE,failed_parent:PARENT,unchanged_source_count:119,compiler_invocations:0,validator_invocations:0,original_queries:0,ref_mutations:0};
+ const prepared={schema:"d64b.phase65earlier.repair01.remote-prepared.v1",status:"INERT_PATCH_NO_REF_NO_REPAIRED_CANONICAL_RUN",repository:"taco-jpg/p196-algorithm",expected_parent:PARENT,parent_tree:PARENT_TREE,accepted_base:BASE,accepted_base_tree:BASE_TREE,branch:m.branch,control_path:CP,manifest:manifestPin,source_closure:closurePin,accepted_dependency_binding:depPin,source:I.source.pin,source_packet:I.packet.pin,source_peer:I.peer.pin,original_failure:I.failure.pin,delta,closure_count:120,baseline_count:119,selected_count:1,required_fresh_modules:[MOD],required_fresh_replays:1,accepted_unchanged_replays:0,endpoint_audits:3,required_final_endpoints:m.required_final_endpoints,checkout_fetch_depth:3,metadata_preparation_kind:"functions.exec in-memory exact JSON/text transformation",local_preparer_invocations:0,local_binding_writer_outcome:"UNKNOWN_UNTIL_PHYSICAL_RECONCILIATION_NO_RETRY",final_independent_controls_required:true,ref_mutations:0,compiler_invocations:0,validator_invocations:0,original_queries:0,P196_status:"UNRESOLVED"};
+ return{payload,ledger,comparison,prepared};
+}

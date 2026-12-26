@@ -1,0 +1,155 @@
+"""Prepare the final witness-binding Phase65EarlierSources repair; no compiler, validator, or ref action."""
+from pathlib import Path
+import ast,copy,hashlib,json,os,shutil,time,traceback
+F=Path('/workspace/library-files/.scratch-d64b-entry-phase65-earlier-sources')
+D=F/'repair01';OLD=F/'ci/payload';OUT=D/'ci';P=OUT/'payload'
+CP='research/checkpoints/d64b-closing-prefix86-phase65-earlier-sources'
+MOD='P196.N228ClosingPrefix86.Phase65EarlierSources'
+SP='lean/P196/N228ClosingPrefix86/Phase65EarlierSources.lean'
+WF='.github/workflows/research-d64b-closing-prefix86-phases7273.yml'
+BASE='9ad95eaa200e8d2a2cd44922c7ece488fbdf00ec'
+BASE_TREE='9a14524eaea921152c7d29d10e2f94fac6ea6b36'
+PARENT='875592ccbd1be0c47708d0e6383ad8c4f01bea9e'
+PARENT_TREE='d3f2cd9bcedf54d46a911eee6fa9ccd5cd4bc5b9'
+OLD_M_SHA='3cad6d430094561e09c23e652217a672d467cded3caab9e28afdc9a006caa4cb'
+OLD_S_SHA='3fc1216bce3f3577e36b6e9aea7b1086e71ad9895a05d4d863194878e7193787'
+NEW_S_SHA='77f7f7ee92b782924e49e631cb58a7f664635c6974ab85182717a0e0750423b8'
+PACKET_SHA='818f989afb1ebc82d3773f41d2755dd88dac71e149e00ddf729b6abeb48eb28c'
+FAIL_SHA='c5f88da3551982814c746697c5e88bbf333e25807ad94e2673a40124ebc516af'
+checks=[]
+def ck(n,v):
+ checks.append({'name':n,'pass':bool(v)})
+ assert v,n
+def pin(b):
+ if isinstance(b,str):b=b.encode()
+ return {'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest(),'sha256':hashlib.sha256(b).hexdigest(),'bytes':len(b)}
+def read(p,r=None):
+ b=Path(p).read_bytes()
+ if r:
+  for k in ['git_blob','sha256','bytes']:ck(str(p)+' '+k,pin(b)[k]==r[k])
+ return b
+def jb(x):return (json.dumps(x,indent=2,ensure_ascii=False)+'\n').encode()
+def put(r,b):
+ if isinstance(b,str):b=b.encode()
+ p=P/r;p.parent.mkdir(parents=True,exist_ok=True)
+ if p.exists():p.unlink()
+ with p.open('xb') as f:f.write(b)
+ ck('write '+r,p.read_bytes()==b)
+ return pin(b)
+def transform(b,edits,label):
+ s=b
+ for e in edits:
+  ck(label+' count '+e['before'],s.count(e['before'])==e['count'])
+  s=s.replace(e['before'],e['after'])
+ inverse=s
+ for e in reversed(edits):
+  ck(label+' inverse count '+e['after'],inverse.count(e['after'])==e['count'])
+  inverse=inverse.replace(e['after'],e['before'])
+ ck(label+' exact inverse',inverse==b)
+ return s
+I=json.loads((D/'source_review_binding.json').read_text())
+peer_raw=read(D/'reviews/independent_source_review.json',I['peer']);peer=json.loads(peer_raw)
+ck('active peer status',peer['status']==I['expected_status'] and peer['status'].startswith('PASS'))
+role=peer[I['source_field']]
+ck('active peer source SHA',role['sha256']==NEW_S_SHA)
+ck('active peer source Git',role['git_blob']=='3f17ea3f82bcc748d73d7165e79e16e7af3fed7a')
+ck('no source acceptance claim',I['canonical_acceptance_claimed'] is False)
+ck('output absent',not OUT.exists())
+om_raw=read(OLD/CP/'manifest.json');om=json.loads(om_raw);m=copy.deepcopy(om)
+ck('old manifest',pin(om_raw)['sha256']==OLD_M_SHA)
+ck('accepted base',m['base_commit']==BASE and m['base_tree_sha']==BASE_TREE)
+ck('old parent',m['expected_branch_parent']==BASE)
+ck('120/119 closure',len(m['modules'])==120 and len(m['baseline_modules'])==119)
+ck('one selected fresh',m['new_modules']==[MOD] and m['required_fresh_modules']==[MOD])
+ck('3 audits 2 finals',m['endpoint_audits']==3 and len(m['required_final_endpoints'])==2)
+old_s=read(OLD/SP);new_s=read(D/'source'/SP)
+ck('old source',pin(old_s)['sha256']==OLD_S_SHA);ck('new source',pin(new_s)['sha256']==NEW_S_SHA)
+rp_raw=read(D/'source_review_packet.json');rp=json.loads(rp_raw)
+ck('repair packet',pin(rp_raw)['sha256']==PACKET_SHA)
+ck('two proof binder edits',len(rp['edits'])==2)
+forward=old_s.decode()
+for e in rp['edits']:
+ ck('source forward unique '+e['old'],forward.count(e['old'])==1)
+ forward=forward.replace(e['old'],e['new'])
+ck('source forward',forward==new_s.decode())
+inverse=new_s.decode()
+for e in reversed(rp['edits']):
+ ck('source inverse unique '+e['new'],inverse.count(e['new'])==1)
+ inverse=inverse.replace(e['new'],e['old'])
+ck('source inverse',inverse==old_s.decode())
+fail_raw=read(F/'completed/failure.json');fail=json.loads(fail_raw)
+ck('failure pin',pin(fail_raw)['sha256']==FAIL_SHA)
+ck('failed source and base',fail['source_commit']==PARENT and fail['accepted_changed_base']==BASE)
+ck('actual failure',fail['status']=='FAILED_NOT_ACCEPTED' and fail['build_status']=='failed' and fail['canonical_acceptance'] is False)
+ck('attempt1 and log1',fail['run_attempt']==1 and fail['run_id']==51887395081 and fail['operation_counts']['original_job_log_fetches']==1)
+for n,k in [('original_job.log','original_log'),('canonical_report.json','canonical_report'),('source_bound_receipt.json','source_bound_receipt')]:read(F/'completed'/n,fail[k])
+ck('failed report',json.loads((F/'completed/canonical_report.json').read_text())['status']=='failed')
+ck('failed receipt',json.loads((F/'completed/source_bound_receipt.json').read_text())['status']=='INCOMPLETE_OR_FAILED')
+for mod,row in m['modules'].items():read(OLD/row['path'],row)
+for p,row in m['retained_evidence'].items():read(OLD/p,row)
+cl=json.loads(read(OLD/CP/'source_closure.json'))
+ck('closure rows',cl['modules']==m['modules'])
+dep=json.loads(read(OLD/CP/'accepted_dependency_binding.json'))
+ck('direct APIs',all(r==m['modules'][n] for n,r in dep['direct_imports'][MOD].items()))
+wf=read(OLD/WF).decode();pf=read(OLD/CP/'preflight.py').decode();collector=read(OLD/CP/'collect.py')
+row=copy.deepcopy(m['modules'][MOD]);row.update(pin(new_s))
+row['origin']={'kind':'independently_reviewed_final_witness_binding_proof_repair','preparation':pin(rp_raw),'review':I['peer'],'failed_source':pin(old_s),'failed_source_commit':PARENT,'prior_origin':copy.deepcopy(om['modules'][MOD]['origin'])}
+wedits=[{'before':'fetch-depth: 2','after':'fetch-depth: 3','count':1},
+ {'before':'group: research-d64b-closing-prefix86-phase65-earlier-sources-2e44c6c0','after':'group: research-d64b-closing-prefix86-phase65-earlier-sources-3f17ea3f','count':1}]
+new_wf=transform(wf,wedits,'workflow')
+ck('literal accepted base retained',new_wf.count(BASE)==2)
+intent={'schema':'p196-phase65-earlier-repair01-metadata-intent-v1','status':'METADATA_ONLY','source_commit_parent':PARENT,'accepted_base':BASE,'source':pin(new_s),'source_peer':I['peer'],'original_failure':pin(fail_raw),'compiler_invocations':0,'validator_invocations':0,'ref_mutations':0,'original_queries':0,'attempt':1}
+with (D/'preparation_intent.json').open('xb') as f:f.write(jb(intent))
+started=time.monotonic()
+try:
+ OUT.mkdir();shutil.copytree(OLD,P,copy_function=os.link)
+ H=CP+'/history/failed_attempt01';history={}
+ old_paths=[SP,WF,CP+'/manifest.json',CP+'/preflight.py',CP+'/source_closure.json',CP+'/accepted_dependency_binding.json',CP+'/source_review/Phase65EarlierSources/source_preparation.json',CP+'/source_review/Phase65EarlierSources/independent_source_review.json']
+ for path in old_paths:
+  rel=H+'/original/'+path+('.txt' if path.endswith('.lean') else '')
+  history[rel]=put(rel,read(OLD/path))
+ hist=[('failure.json',F/'completed/failure.json'),('job.log',F/'completed/original_job.log'),('verification.json',F/'completed/canonical_report.json'),('source_bound_receipt.json',F/'completed/source_bound_receipt.json'),('build_diagnostic.log',F/'completed/build_diagnostic.log'),('log_fetch_intent.json',F/'completed/log_fetch_intent.json'),('activation_intent.json',F/'activation/intent.json'),('activation_receipt.json',F/'activation/receipt.json'),('run_binding.json',F/'activation/run_binding.json'),('final_controls_packet.json',F/'ci/final_controls_packet.json'),('independent_final_controls_review.json',F/'ci/reviews/independent_final_controls_review.json')]
+ for n,p in hist:history[H+'/'+n]=put(H+'/'+n,read(p))
+ for rel,local in [('history/repair01_metadata_authoring_failure01.json',D/'control_authoring_failure01.json'),('repair01_source_comparison.json',D/'source_repair_comparison.json'),('repair01_source_execution.json',D/'source_repair_execution.json'),('templates/repair01_metadata_derivation.json',D/'control_preparation_derivation.json'),('templates/repair01_metadata_preparer.py.txt',D/'template_prepare_canonical_repair.py.txt')]:history[CP+'/'+rel]=put(CP+'/'+rel,read(local))
+ put(SP,new_s);put(CP+'/source_review/Phase65EarlierSources/source_preparation.json',rp_raw);put(CP+'/source_review/Phase65EarlierSources/independent_source_review.json',peer_raw)
+ cl.update(status='ACCEPTED_BASE_BOUND_FOCUSED_REPAIR_CANONICAL_PENDING',canonical_parent=PARENT,canonical_parent_tree=PARENT_TREE,canonical_parent_is_accepted=False)
+ cl['modules'][MOD]=row;cl['failed_attempt']=pin(fail_raw);cl['source_repair']=pin(rp_raw)
+ cl_pin=put(CP+'/source_closure.json',jb(cl))
+ dep.update(status='ACCEPTED_DEPENDENCIES_BOUND_FOCUSED_REPAIR_CANONICAL_PENDING',sources={MOD:row},source_reviews={MOD:I['peer']},source_bytes_unchanged=False,immediate_parent=PARENT,immediate_parent_is_accepted=False,source_repair=pin(rp_raw),failed_attempt=pin(fail_raw))
+ dep_pin=put(CP+'/accepted_dependency_binding.json',jb(dep))
+ put(WF,new_wf);producer_pin=put(CP+'/repair01_preparation.py.txt',Path(__file__).read_bytes())
+ m.update(status='ACCEPTED_BASE_BOUND_FOCUSED_REPAIR_CANONICAL_PENDING',expected_branch_parent=PARENT,immediate_parent_is_accepted=False,source_closure_bundle_sha256=cl_pin['sha256'],workflow_sha256=pin(new_wf)['sha256'])
+ m['modules'][MOD]=row;m['failed_attempt']=pin(fail_raw);m['focused_source_repair']=pin(rp_raw);m['focused_source_peer']=I['peer'];m['repair01_metadata_producer']=producer_pin;m['checkout_fetch_depth']=3
+ for p in list(m['retained_evidence']):
+  if (P/p).is_file():m['retained_evidence'][p]=pin((P/p).read_bytes())
+ m['retained_evidence'].update(history);m['retained_evidence'][CP+'/repair01_preparation.py.txt']=producer_pin
+ manifest_pin=put(CP+'/manifest.json',jb(m))
+ pedits=[{'before':OLD_M_SHA,'after':manifest_pin['sha256'],'count':1}]
+ new_pf=transform(pf,pedits,'preflight');put(CP+'/preflight.py',new_pf);ast.parse(new_pf)
+ ck('collector unchanged',read(P/CP/'collect.py')==collector)
+ ck('registry unchanged',all(read(P/p)==read(OLD/p) for p in m['registry_fragments']))
+ for mod,r in m['modules'].items():
+  read(P/r['path'],r)
+  if mod!=MOD:ck('unchanged source '+mod,r==om['modules'][mod])
+ for p,r in m['retained_evidence'].items():read(P/p,r)
+ ck('accepted components unchanged',m['accepted_components']==om['accepted_components'])
+ ck('tools unchanged',m['unchanged_tools_git_blobs']==om['unchanged_tools_git_blobs'])
+ ck('resources unchanged',all(t in new_wf for t in ['ulimit -v 8388608','ulimit -t 1200','timeout-minutes: 140','KERNEL_REPLAY_JOBS: "1"','KERNEL_REPLAY_BATCH_SIZE: "1"']))
+ delta={}
+ for p in sorted(x for x in P.rglob('*') if x.is_file()):
+  rel=str(p.relative_to(P));old=OLD/rel
+  if not old.exists() or old.read_bytes()!=p.read_bytes():delta[rel]={'status':'M' if old.exists() else 'A',**pin(p.read_bytes())}
+ ck('only selected Lean delta',[p for p in delta if p.endswith('.lean')]==[SP])
+ ck('only owned workflow delta',[p for p in delta if p.startswith('.github/workflows/')]==[WF])
+ ledger={'workflow':wedits,'preflight':pedits,'collector':[],'source':[{'before':e['old'],'after':e['new'],'count':1} for e in rp['edits']],'all_forward_and_inverse_exact':True}
+ (OUT/'control_transform_ledger.json').write_bytes(jb(ledger))
+ comp={'schema':'p196-phase65-earlier-repair01-preparation-comparison-v1','status':'PASS','checks':checks,'check_count':len(checks),'delta':delta,'source':pin(new_s),'unchanged_source_count':119,'accepted_base':BASE,'failed_parent':PARENT,'compiler_invocations':0,'validator_invocations':0,'original_queries':0,'ref_mutations':0}
+ (OUT/'preparation_comparison.json').write_bytes(jb(comp))
+ prepared={'schema':'p196-phase65-earlier-repair01-prepared-v1','status':'INERT_NO_REF_NO_CANONICAL_RUN','repository':'taco-jpg/p196-algorithm','expected_parent':PARENT,'parent_tree':PARENT_TREE,'accepted_base':BASE,'accepted_base_tree':BASE_TREE,'branch':m['branch'],'control_path':CP,'manifest':manifest_pin,'source_closure':cl_pin,'accepted_dependency_binding':dep_pin,'source':pin(new_s),'source_packet':pin(rp_raw),'source_peer':I['peer'],'original_failure':pin(fail_raw),'delta':delta,'closure_count':120,'unchanged_source_count':119,'selected_count':1,'required_fresh_modules':[MOD],'required_fresh_replays':1,'accepted_unchanged_replays':0,'endpoint_audits':3,'required_final_endpoints':m['required_final_endpoints'],'checkout_fetch_depth':3,'control_transform_ledger':pin((OUT/'control_transform_ledger.json').read_bytes()),'preparation_comparison':pin((OUT/'preparation_comparison.json').read_bytes()),'final_independent_controls_required':True,'compiler_invocations':0,'validator_invocations':0,'original_queries':0,'ref_mutations':0,'P196_status':'UNRESOLVED'}
+ (OUT/'prepared_payload.json').write_bytes(jb(prepared))
+ execution={'schema':'p196-phase65-earlier-repair01-metadata-execution-v1','status':'PASS','exit_code':0,'producer':pin(Path(__file__).read_bytes()),'intent':pin((D/'preparation_intent.json').read_bytes()),'prepared_payload':pin((OUT/'prepared_payload.json').read_bytes()),'checks':len(checks),'seconds':time.monotonic()-started,'compiler_invocations':0,'validator_invocations':0,'original_queries':0,'ref_mutations':0}
+ (D/'preparation_execution.json').write_bytes(jb(execution))
+ print(json.dumps({'status':'PASS','checks':len(checks),'delta_count':len(delta),'additions':sum(r['status']=='A' for r in delta.values()),'modifications':sum(r['status']=='M' for r in delta.values()),'manifest':manifest_pin,'prepared_payload':execution['prepared_payload']}),flush=True)
+except BaseException:
+ (D/'preparation_failure.json').write_bytes(jb({'status':'FAILED_METADATA_ONLY','error':traceback.format_exc(),'checks':checks,'compiler_invocations':0,'validator_invocations':0,'ref_mutations':0,'original_queries':0}))
+ raise

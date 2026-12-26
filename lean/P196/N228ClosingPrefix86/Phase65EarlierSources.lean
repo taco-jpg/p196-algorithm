@@ -181,11 +181,11 @@ theorem first228_prefix86_phase65_earlier_sources
        (b65=10 ∧ c65=8 ∧ d65=14 ∧ e65=13 ∧ exitCarry F65.reverse 0=1)) := by
   obtain ⟨z,A,B,C,D,hLate,c,d,E,F,G,H,bE,bF,bG,bH,h67,hH,h68,h69,h70,e67,e68,e69,e70,hEarlier⟩ :=
     first228_prefix86_phase67_earlier_sources Q h k T hroot
-  obtain ⟨b65,c65,d65,e65,F65,F66,bF65,bF66,h65,h66,hcarry,h64cases,e64,e65,e66,hcases⟩ :=
+  obtain ⟨b65,c65,d65,e65,F65,F66,bF65,bF66,h65,h66,hcarry,h64cases,e64,edge65,e66,hcases⟩ :=
     first228_phase219_prefix1369_three_cases Q h k H h67
   exact ⟨z,A,B,C,D,c,d,E,F,G,H,b65,c65,d65,e65,F65,F66,
     hLate,bE,bF,bG,bH,h67,hH,h68,h69,h70,e67,e68,e69,e70,hEarlier,
-    bF65,bF66,h65,h66,hcarry,h64cases,e64,e65,e66,hcases⟩
+    bF65,bF66,h65,h66,hcarry,h64cases,e64,edge65,e66,hcases⟩
 
 #print axioms phases64_65_66_prefix1369_three_cases
 #print axioms first228_phase219_prefix1369_three_cases
