@@ -474,8 +474,10 @@ def validate_original_authority(packet, pins, helper, restore):
          and acceptance["schema"] == 1
          and acceptance["status"] == "GENUINE_ROOT_ORIGINAL_NATIVE_PREFIX_ADMISSION"
          and acceptance["root_owner"] == 64
-         and acceptance["accepted_modules"] == [name]
-         and acceptance["accepted_endpoints"] == [endpoint]
+         and acceptance["accepted_modules"] == 1
+         and acceptance["accepted_endpoints"] == 1
+         and [t["module"] for t in acceptance["targets"]] == [name]
+         and [e for t in acceptance["targets"] for e in t["endpoints"]] == [endpoint]
          and acceptance["accepted_inputs_before"] == 47
          and acceptance["branch_closure_count_after"] == 48
          and acceptance["global_union_count_claimed"] is False
@@ -776,7 +778,7 @@ def preflight(packet, pins):
     need(claim.get("taskId") == TASK and claim.get("agentNumber") == 64
          and claim.get("owner") == "bowen"
          and type(claim.get("fence")) is int and claim["fence"] > 0
-         and claim["fence"] == pins.get("native_task_fence") == 2
+         and claim["fence"] == pins.get("native_task_fence") == 3
          and claim.get("status") == "active" and claim.get("resultEventId") is None
          and type(claim.get("updatedAt")) is int and type(claim.get("expiresAt")) is int
          and claim["expiresAt"] - claim["updatedAt"] == 900000

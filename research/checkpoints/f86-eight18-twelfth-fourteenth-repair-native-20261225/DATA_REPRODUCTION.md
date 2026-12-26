@@ -1,0 +1,7 @@
+# Pure DATA reproduction
+
+Use CURRENT_DATA_INPUT_RECIPE.json to load only its listed whole text bodies from this packet. Supply the complete current Git tree-derived row bindings as the separate rows array: path, mode, bytes, SHA256 and Git blob identity. The author used the exact assembled rows before publication; independent review must compare them with the actual published tree. No Python AST, project controller/helper, Lean, proof checker, model or original endpoint is executed.
+
+Evaluate CURRENT_HASH_HELPERS.js as ordinary UTF8/SHA256/GitSHA1 utilities, then evaluate CURRENT_DATA_CHECKER.js and call its returned function with {files, rows} and the fingerprint function. CURRENT_REPRODUCE_DATA.js is an optional read-only local driver; it only reads listed files and the supplied row JSON. It is not a native or metadata-gate invocation.
+
+The checker records named boolean predicates, sorted input paths and exact full inverses. It validates original47 row preservation, explicit Seven interface, actual successful-prefix/failure receipt semantics, all four genuine current source schemas and literal types, complete baseline/current maps, sequential scope, cache transport text, projection pairs, disabled pins and strict fence3. It does not re-evaluate any finite model or infer compilation. Its own output and cyclic manifest/pin body hashes are excluded from body-fingerprint inputs; the final publication/readback separately verifies every final body and raw Git identity.
