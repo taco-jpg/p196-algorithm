@@ -2932,7 +2932,7 @@ Finite models whose limits are stated explicitly.
 
 ### Agent107FoldedTransducer
 
-原 46 状态 folded transducer 的精确 872 边/251 终止行、完整有限路径、四分支输出和普通正整数一步实现；不提供安全闭合语言或无限不回文结论。
+Exact 872 edges and 251 terminal rows of the original 46-state folded transducer, complete finite paths, four-branch output, and one-step realization for ordinary positive integers; does not provide a safe, closed language or an infinite nonpalindromic conclusion.
 
 - Root module(s): `P196.Agent107FoldedTransducer.Agent107TransducerGraph`, `P196.Agent107FoldedTransducer.Agent107TransducerBoundary`
 - 12 modules, 49 checked endpoints

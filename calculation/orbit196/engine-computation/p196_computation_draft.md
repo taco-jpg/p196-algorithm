@@ -258,12 +258,20 @@ cc -O2 tools/mod9.c -o mod9 && ./mod9 A.txt IT_A B.txt IT_B       # mod-9 chain 
 3. *To add before submission:* the earlier 196 computations and the ISF format description; literature on carry
    chains as integer additions and on SAT / CGP synthesis of small circuits.
 
-## 中文摘要
+## Computational abstract
 
-本文只讲计算。把 N → N + rev(N) 的状态写成“对位和” S_j = d_j + d_(n−1−j) 的五个比特平面；一步由两条进位链（每 32 对一次整数加法）
-和一个局部更新组成，位数增长位与回文检测都来自同样的进位。因为下一步的第 j 对只依赖第 j−1…j+1 对以及相邻的“和为 9”的连续段，GPU
-的一个线程块可以在不与邻块通信的情况下对一块区域连续做至多 256 步，并逐步跟踪“仍然精确已知”的区间；一旦区间不足以覆盖本块，就用慢速的
-逐步内核精确重放。v10 在 64 步窗口内用“BCD 位 + 进位生成位”保存对位和，其更新电路由 SAT 与遗传搜索得到。引擎在一块 6 GB 的 RTX 4050 笔记本
-GPU（约 35–43 W）上，从第 523,226,464 次迭代（216,579,568 位）算到第 6,040,000,000 次迭代（2,500,134,759 位），用时 27.6 天；
-本次运行中的每个迭代结果都做了回文检测，没有一个是回文。校验手段：精确认证 + 每个窗口的 mod 9 指纹 + 归档之间的 mod 9 链（到 6,025,000,000 为止 202/202 通过）
-+ 每周用另一套内核独立重算（4/4 通过）+ 与 2011 年公布的第 10⁹ 次迭代数值一致。计算只说明有限步内的情况，不说明任何关于“永远”的结论。
+This paper concerns computation only. The state of N → N + rev(N) is represented by five bit planes of
+the mirrored pair sums S_j = d_j + d_(n−1−j). One step consists of two carry chains (one integer addition
+per 32 pairs) and a local update; the digit-growth bit and palindrome detection use those same carries.
+Because the next j-th pair depends only on pairs j−1…j+1 and adjacent runs whose pair sums equal 9,
+a GPU thread block can advance a region by up to 256 consecutive steps without communicating with
+neighboring blocks, while tracking the interval whose values remain exactly known. When that interval
+no longer covers the block, the slower one-step kernel performs an exact replay. The v10 engine uses
+64-step windows and stores pair sums as BCD bits plus carry-generation bits; SAT and genetic search
+produced its update circuit. On a 6 GB RTX 4050 laptop GPU (approximately 35–43 W), the engine advanced
+from iteration 523,226,464 (216,579,568 digits) to iteration 6,040,000,000 (2,500,134,759 digits) in 27.6 days.
+Every iterate in this run was checked for palindromicity, and none was palindromic. Verification used
+exact certification, a mod 9 fingerprint for each window, mod 9 chains between archives (202/202 passed
+through iteration 6,025,000,000), weekly independent recomputation with a separate kernel (4/4 passed),
+and agreement with the value published in 2011 for iteration 10⁹. The computation establishes only a
+finite observation and makes no claim about the infinite orbit.
