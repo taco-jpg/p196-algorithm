@@ -29,13 +29,23 @@ def main():
     inputs=common.jread(out/"accepted_inputs.json")
     runtime=common.jread(out/"runtime.json")
     order=p["target_order"]
+    resumer=common.load(root,CONTROL+"/resume_four.py",p["program_sha256"][CONTROL+"/resume_four.py"],
+                        "finite8_original_four_accept")
+    utility=common.load(root,p["utility_path"],p["utility_sha256"],"finite8_accept_unchanged_utility")
+    descriptor=resumer.load_descriptor(root,common,p)
+    original_leaves,original_objects,original_origins=resumer.validate_restored(
+        root,out,common,p,descriptor,utility)
+    resumer.fixed_inputs(out,descriptor)
     fields(r,{"schema":"p196.finite8-isolated-execution.v1","status":"ISOLATED_ACCEPTANCE",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "run_attempt":1,"policy_sha256":os.environ["PINS_SHA256"],
         "completed_targets":order,"completed_full_type_audits":order,
-        "fresh_native_modules":order,"reused_native_modules":[],
-        "fresh_native_targets":8,"reused_native_targets":0,
-        "fresh_full_type_audit_count":8,"reused_full_type_audit_count":0,
+        "fresh_native_modules":order[4:],"reused_native_modules":order[:4],
+        "fresh_native_targets":4,"reused_native_targets":4,
+        "fresh_full_type_audit_count":4,"reused_full_type_audit_count":4,
+        "fresh_mathematical_module_count":4,"fresh_mathematical_endpoint_count":10,
+        "reused_mathematical_module_count":3,"reused_mathematical_endpoint_count":9,
+        "reused_definition_signature_check_count":2,
         "new_mathematical_targets":order[1:],"new_definition_targets":order[:1],
         "new_mathematical_module_count":7,"new_mathematical_endpoint_count":19,
         "new_definition_support_module_count":1,"definition_signature_check_count":2,
@@ -45,14 +55,17 @@ def main():
         "full_type_audit_count":8,"nonempty_full_type_audit_count":8,
         "zero_endpoint_support_import_audit_count":0,"definition_support_audit_count":1,
         "preserved_stage1":p["retained_stage1"],"stage1_target_objects_restored":0,
-        "original_completed_actions_reused":0,"original_actions_repeated":0,
-        "reused_contract_origins":{},"reused_mixed_phase_origins":{},
+        "original_completed_actions_reused":16,"original_actions_repeated":0,
+        "reused_contract_origins":original_origins,"reused_mixed_phase_origins":{},
+        "original_four_restoration_sha256":digest(out/"original_four/restoration.json"),
         "accepted_inputs":323,"accepted_provenance_counts":p["expected_provenance_counts"],
         "canonical_full_gate_pass":False,"p196_status":"UNDECIDED",
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,
-        "native_ledger_entries_created":False,"fresh_action_count":32},
+        "native_ledger_entries_created":False,"fresh_action_count":16},
         "complete finite scope, original boundaries and current native identity")
     need(set(r["targets"])==set(order) and len(r["targets"])==8,"exact eight target records")
+    need(all(common.exact_json(r["targets"][n],original_leaves[n]) for n in order[:4]),
+         "all four original complete leaves remain byte-bound to their original receipts")
     need(digest(out/"accepted_inputs.json")==ACCEPTED_INPUTS_SHA256 and len(inputs)==323 and
          all(b["new_compilation"] is False and b["new_replay"] is False
              for b in inputs.values()),"byte-exact original323 bindings without proof actions")
@@ -82,7 +95,7 @@ def main():
         node=out/"targets"/(str(index).zfill(2)+"_"+short)
         expected_receipt=(node/"execution.json").relative_to(out).as_posix()
         need(leaf["receipt"]==expected_receipt and
-             digest(node/"execution.json")==leaf["receipt_sha256"],"exact new execution receipt")
+             digest(node/"execution.json")==leaf["receipt_sha256"],"exact original or fresh execution receipt")
         local=common.jread(node/"execution.json")
         target=local["targets"][name]
         need(local["status"]=="ISOLATED_ACCEPTANCE" and local["completed_targets"]==[name] and
@@ -132,7 +145,7 @@ def main():
             actual_objects[path.relative_to(payload).as_posix()]=digest(path)
     need(actual_objects==expected_objects and len(actual_objects)==331,
          "complete original323 plus eight exact new objects")
-    need(actions_seen==32,"actual thirty-two successful proof actions")
+    need(actions_seen==32,"sixteen original and sixteen fresh successful proof actions")
     rules=common.jread(Path(args.rules).resolve())
     need(rules["phases"]["rules"]["status"]=="passed" and
          all(rules["phases"][k]["status"]=="not-run" for k in ("build","kernel_replay","axioms")),
@@ -142,7 +155,11 @@ def main():
     result={"schema":"p196.finite8-isolated-acceptance.v1","status":"ISOLATED_ACCEPTANCE",
         "source_commit":os.environ["GITHUB_SHA"],"run_id":os.environ["GITHUB_RUN_ID"],
         "policy_sha256":os.environ["PINS_SHA256"],"execution_sha256":digest(out/"execution.json"),
-        "accepted_inputs":323,"native_targets":8,"fresh_actions":32,
+        "accepted_inputs":323,"native_targets":8,"fresh_actions":16,"reused_actions":16,
+        "fresh_native_targets":4,"reused_native_targets":4,
+        "fresh_mathematical_modules":4,"fresh_mathematical_endpoints":10,
+        "reused_mathematical_modules":3,"reused_mathematical_endpoints":9,
+        "reused_definition_signature_checks":2,"reused_contract_origins":original_origins,
         "new_mathematical_modules":7,"new_mathematical_endpoints":19,
         "new_definition_support_modules":1,"definition_signature_checks":2,
         "full_type_audits":8,"canonical_full_gate_pass":False,"p196_status":"UNDECIDED",
