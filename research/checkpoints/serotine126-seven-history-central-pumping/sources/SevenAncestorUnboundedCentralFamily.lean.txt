@@ -1,0 +1,413 @@
+import P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
+import P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness
+
+namespace P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily
+
+open DecimalDigits FoldedDecimal Lychrel196
+open OverflowCarryNormalization
+open P196.Actual196NongrowthAdjacency.FiniteSeparatedCopy
+open P196.Actual196NongrowthAdjacency.SevenAncestorSeventeenResidueZeroWitness
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! A finite-horizon family from the accepted seven-ancestor witness.
+Five fixed copy lifts form a 32-packet half. A final variable separation
+joins two identical halves; only the central gap varies with B.
+All trajectory assertions concern the SAME actual numeric orbit.
+There is no original196 attachment. -/
+
+def packetOffset (M : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => (packetOffset M k + M) + packetOffset M k
+
+def packetFactor (M : Nat) : Nat → Nat
+  | 0 => 1
+  | k + 1 => (10 ^ (packetOffset M k + M) + 1) * packetFactor M k
+
+def pumpingFactor (B : Nat) : Nat :=
+  (10 ^ (1472 + B) + 1) * packetFactor 46 5
+
+def pumpingSeed (B : Nat) : Nat :=
+  pumpingFactor B * 3049191999135602001740806000
+
+private theorem packet_offset_five : packetOffset 46 5 = 1426 := by
+  rfl
+
+private theorem ten_power_mod_nine (a : Nat) : 10 ^ a % 9 = 1 := by
+  simp only [Nat.pow_mod, Nat.reduceMod, Nat.one_pow]
+
+private theorem packet_factor_mod_nine (M k : Nat) :
+    packetFactor M k % 9 = 2 ^ k % 9 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have hp : (10 ^ (packetOffset M k + M) + 1) % 9 = 2 := by
+      simp only [Nat.add_mod, ten_power_mod_nine, Nat.reduceMod, Nat.reduceAdd]
+    calc
+      packetFactor M (k + 1) % 9 =
+          ((10 ^ (packetOffset M k + M) + 1) % 9 * (packetFactor M k % 9)) % 9 :=
+        Nat.mul_mod _ _ _
+      _ = (2 * (2 ^ k % 9)) % 9 := by rw [hp, ih]
+      _ = (2 * 2 ^ k) % 9 := (Nat.mul_mod 2 (2 ^ k) 9).symm
+      _ = 2 ^ (k + 1) % 9 := by rw [Nat.pow_succ, Nat.mul_comm]
+
+private theorem pumping_factor_mod_nine (B : Nat) : pumpingFactor B % 9 = 1 := by
+  have hp : (10 ^ (1472 + B) + 1) % 9 = 2 := by
+    simp only [Nat.add_mod, ten_power_mod_nine, Nat.reduceMod, Nat.reduceAdd]
+  have hf : packetFactor 46 5 % 9 = 5 :=
+    (packet_factor_mod_nine 46 5).trans (by rfl)
+  calc
+    pumpingFactor B % 9 =
+        ((10 ^ (1472 + B) + 1) % 9 * (packetFactor 46 5 % 9)) % 9 :=
+      Nat.mul_mod _ _ _
+    _ = (2 * 5) % 9 := by rw [hp, hf]
+    _ = 1 := by rfl
+
+/-- A nonempty zero gap resets the carry before the high copy. -/
+private theorem copied_upper_carry
+    (d : Nat → Nat) (L M : Nat) (hgap : L < M)
+    (hbound : ∀ i, i < M + L → copiedDigits d L M i ≤ 9)
+    (hlow : ∀ i, i < L →
+      columnSum (copiedDigits d L M) (M + L) i = columnSum d L i)
+    (j : Nat) (hj : j ≤ L) :
+    carry (columnSum (copiedDigits d L M) (M + L)) (M + L - j) =
+      carry (columnSum d L) (L - j) := by
+  let F := columnSum (copiedDigits d L M) (M + L)
+  let G := columnSum d L
+  change carry F (M + L - j) = carry G (L - j)
+  have hgapIndex : ¬ M - 1 < L := by omega
+  have hgapFit : M - 1 < M := by omega
+  have hmirror : M + L - 1 - (M - 1) = L := by omega
+  have hz : F (M - 1) = 0 := by
+    simp only [F, columnSum, reflected, hmirror, copiedDigits,
+      if_neg hgapIndex, if_pos hgapFit, if_neg (Nat.lt_irrefl L),
+      if_pos hgap, Nat.add_zero]
+  have hb : carry F (M - 1) ≤ 1 :=
+    carry_bounded F (M + L)
+      (columnSum_bounded (copiedDigits d L M) (M + L) hbound)
+      (M - 1) (by omega)
+  have hreset : carry F M = 0 := by
+    calc
+      carry F M = carry F ((M - 1) + 1) :=
+        congrArg (carry F) (by omega)
+      _ = (F (M - 1) + carry F (M - 1)) / 10 := by rfl
+      _ = 0 := by
+        simp only [hz, Nat.zero_add]
+        exact Nat.div_eq_of_lt (by omega)
+  have hhigh : ∀ i, i < L → F (M + i) = G i := by
+    intro i hi
+    have hj' : L - 1 - i < L := by omega
+    have href : M + L - 1 - (M + i) = L - 1 - i := by omega
+    calc
+      F (M + i) = F (L - 1 - i) := by
+        simpa only [F, href] using
+          columnSum_symmetric (copiedDigits d L M) (M + L) (M + i) (by omega)
+      _ = G (L - 1 - i) := hlow (L - 1 - i) hj'
+      _ = G i := (columnSum_symmetric d L i hi).symm
+  have hprefix : ∀ i, i ≤ L → carry F (M + i) = carry G i := by
+    intro i
+    induction i with
+    | zero =>
+      intro _
+      exact hreset
+    | succ i ih =>
+      intro hi
+      have hidx : M + (i + 1) = M + i + 1 := by omega
+      rw [hidx]
+      change (F (M + i) + carry F (M + i)) / 10 =
+        (G i + carry G i) / 10
+      rw [hhigh i (by omega), ih (by omega)]
+  have hidx : M + L - j = M + (L - j) := by omega
+  rw [hidx]
+  exact hprefix (L - j) (Nat.sub_le _ _)
+
+/-- The established copy interface with every reflected carry cut retained. -/
+private theorem strict_finite_history_copy
+    (n M T : Nat) (d : Nat → Nat → Nat) (W : Nat → Nat)
+    (hcan : ∀ t, t ≤ T → Canonical (orbit n t) (d t) (W t))
+    (hwidth : ∀ t, t ≤ T → W t < M) :
+    (∀ t, t ≤ T → orbit ((10 ^ M + 1) * n) t = (10 ^ M + 1) * orbit n t) ∧
+    (∀ t, t ≤ T → Canonical (orbit ((10 ^ M + 1) * n) t)
+      (copiedDigits (d t) (W t) M) (M + W t)) ∧
+    (∀ t, t ≤ T → ∀ i, i < W t →
+      columnSum (copiedDigits (d t) (W t) M) (M + W t) i =
+        columnSum (d t) (W t) i) ∧
+    (∀ t, t ≤ T → ∀ j, j ≤ W t →
+      carry (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t - j) =
+        carry (columnSum (d t) (W t)) (W t - j)) ∧
+    (∀ t, t ≤ T →
+      (Palindrome (orbit ((10 ^ M + 1) * n) t) ↔ Palindrome (orbit n t))) ∧
+    (∀ t, t ≤ T →
+      (∀ i, i < W t → columnSum (d t) (W t) i ≤ 9) →
+      ∀ i, i < M + W t →
+        columnSum (copiedDigits (d t) (W t) M) (M + W t) i ≤ 9) := by
+  obtain ⟨ho, hc, hcol, _hclock, hpal, hlow⟩ :=
+    finite_history_copy n M T d W hcan
+      (fun t ht => Nat.le_of_lt (hwidth t ht))
+  refine ⟨ho, hc, hcol, ?_, hpal, hlow⟩
+  intro t ht j hj
+  exact copied_upper_carry (d t) (W t) M (hwidth t ht)
+    (hc t ht).2.1 (hcol t ht) j hj
+
+private theorem iterated_copy_history
+    (n M T : Nat) (d : Nat → Nat → Nat) (W : Nat → Nat)
+    (hcan : ∀ t, t ≤ T → Canonical (orbit n t) (d t) (W t))
+    (hwidth : ∀ t, t ≤ T → W t < M) (k : Nat) :
+    ∃ D : Nat → Nat → Nat,
+      (∀ t, t ≤ T →
+        orbit (packetFactor M k * n) t = packetFactor M k * orbit n t) ∧
+      (∀ t, t ≤ T →
+        Canonical (orbit (packetFactor M k * n) t) (D t) (packetOffset M k + W t)) ∧
+      (∀ t, t ≤ T → ∀ i, i < W t →
+        columnSum (D t) (packetOffset M k + W t) i = columnSum (d t) (W t) i) ∧
+      (∀ t, t ≤ T → ∀ j, j ≤ W t →
+        carry (columnSum (D t) (packetOffset M k + W t)) (packetOffset M k + W t - j) =
+          carry (columnSum (d t) (W t)) (W t - j)) ∧
+      (∀ t, t ≤ T →
+        (Palindrome (orbit (packetFactor M k * n) t) ↔ Palindrome (orbit n t))) ∧
+      (∀ t, t ≤ T →
+        (∀ i, i < W t → columnSum (d t) (W t) i ≤ 9) →
+        ∀ i, i < packetOffset M k + W t →
+          columnSum (D t) (packetOffset M k + W t) i ≤ 9) := by
+  induction k with
+  | zero =>
+    refine ⟨d, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro t _
+      simp only [packetFactor, Nat.one_mul]
+    · intro t ht
+      simpa only [packetFactor, packetOffset, Nat.one_mul, Nat.zero_add] using hcan t ht
+    · intro t _ i _
+      simp only [packetOffset, Nat.zero_add]
+    · intro t _ j _
+      simp only [packetOffset, Nat.zero_add]
+    · intro t _
+      simp only [packetFactor, Nat.one_mul]
+    · intro t _ hl
+      simpa only [packetOffset, Nat.zero_add] using hl
+  | succ k ih =>
+    obtain ⟨D, ho, hc, hcol, hupper, hpal, hlow⟩ := ih
+    have hb : ∀ t, t ≤ T → packetOffset M k + W t < packetOffset M k + M := by
+      intro t ht
+      exact Nat.add_lt_add_left (hwidth t ht) (packetOffset M k)
+    obtain ⟨hsOrbit, hsCan, hsColumns, hsUpper, hsPal, hsLow⟩ :=
+      strict_finite_history_copy (packetFactor M k * n) (packetOffset M k + M) T D
+        (fun t => packetOffset M k + W t) hc hb
+    let E : Nat → Nat → Nat := fun t =>
+      copiedDigits (D t) (packetOffset M k + W t) (packetOffset M k + M)
+    refine ⟨E, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro t ht
+      have hh := hsOrbit t ht
+      rw [ho t ht] at hh
+      simpa only [packetFactor, Nat.mul_assoc] using hh
+    · intro t ht
+      simpa only [packetFactor, packetOffset, Nat.mul_assoc, Nat.add_assoc, E] using
+        hsCan t ht
+    · intro t ht i hi
+      have hh := (hsColumns t ht i (by omega)).trans (hcol t ht i hi)
+      simpa only [packetOffset, Nat.add_assoc, E] using hh
+    · intro t ht j hj
+      have hh := (hsUpper t ht j (by omega)).trans (hupper t ht j hj)
+      simpa only [packetOffset, Nat.add_assoc, E] using hh
+    · intro t ht
+      have hh := (hsPal t ht).trans (hpal t ht)
+      simpa only [packetFactor, Nat.mul_assoc] using hh
+    · intro t ht hl
+      have hh := hsLow t ht (hlow t ht hl)
+      simpa only [packetOffset, Nat.add_assoc, E] using hh
+
+private theorem central_family_history
+    (n T B : Nat) (d : Nat → Nat → Nat) (W : Nat → Nat)
+    (hcan : ∀ t, t ≤ T → Canonical (orbit n t) (d t) (W t))
+    (hwidth : ∀ t, t ≤ T → W t < 46) :
+    ∃ D : Nat → Nat → Nat,
+      (∀ t, t ≤ T →
+        orbit (pumpingFactor B * n) t = pumpingFactor B * orbit n t) ∧
+      (∀ t, t ≤ T →
+        Canonical (orbit (pumpingFactor B * n) t) (D t) (B + 2898 + W t)) ∧
+      (∀ t, t ≤ T → ∀ i, i < W t →
+        columnSum (D t) (B + 2898 + W t) i = columnSum (d t) (W t) i) ∧
+      (∀ t, t ≤ T → ∀ j, j ≤ W t →
+        carry (columnSum (D t) (B + 2898 + W t)) (B + 2898 + W t - j) =
+          carry (columnSum (d t) (W t)) (W t - j)) ∧
+      (∀ t, t ≤ T →
+        (Palindrome (orbit (pumpingFactor B * n) t) ↔ Palindrome (orbit n t))) ∧
+      (∀ t, t ≤ T →
+        (∀ i, i < W t → columnSum (d t) (W t) i ≤ 9) →
+        ∀ i, i < B + 2898 + W t →
+          columnSum (D t) (B + 2898 + W t) i ≤ 9) := by
+  obtain ⟨D, ho, hc, hcol, hupper, hpal, hlow⟩ :=
+    iterated_copy_history n 46 T d W hcan hwidth 5
+  have hb : ∀ t, t ≤ T → packetOffset 46 5 + W t < 1472 + B := by
+    intro t ht
+    have hh := hwidth t ht
+    have he := packet_offset_five
+    omega
+  obtain ⟨hsOrbit, hsCan, hsColumns, hsUpper, hsPal, hsLow⟩ :=
+    strict_finite_history_copy (packetFactor 46 5 * n) (1472 + B) T D
+      (fun t => packetOffset 46 5 + W t) hc hb
+  have hw : ∀ t, (1472 + B) + (packetOffset 46 5 + W t) = B + 2898 + W t := by
+    intro t
+    have he := packet_offset_five
+    omega
+  let E : Nat → Nat → Nat := fun t =>
+    copiedDigits (D t) (packetOffset 46 5 + W t) (1472 + B)
+  refine ⟨E, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro t ht
+    have hh := hsOrbit t ht
+    rw [ho t ht] at hh
+    simpa only [pumpingFactor, Nat.mul_assoc] using hh
+  · intro t ht
+    have hh := hsCan t ht
+    rw [hw t] at hh
+    simpa only [pumpingFactor, Nat.mul_assoc, E] using hh
+  · intro t ht i hi
+    have hh := (hsColumns t ht i (by omega)).trans (hcol t ht i hi)
+    simpa only [hw t, E] using hh
+  · intro t ht j hj
+    have hh := (hsUpper t ht j (by omega)).trans (hupper t ht j hj)
+    simpa only [hw t, E] using hh
+  · intro t ht
+    have hh := (hsPal t ht).trans (hpal t ht)
+    simpa only [pumpingFactor, Nat.mul_assoc] using hh
+  · intro t ht hl
+    have hh := hsLow t ht (hlow t ht hl)
+    simpa only [hw t, E] using hh
+
+private theorem iterated_width_upper (q : Nat → Nat) (L t : Nat) :
+    (iterPairs q L t).1 ≤ L + t := by
+  have h := DecimalWidthGrowth.width_count_identity q L t
+  omega
+
+private theorem iterated_width_lower (q : Nat → Nat) (L t : Nat)
+    (ha : Admissible L q) : L - 1 ≤ (iterPairs q L t).1 := by
+  have h := DecimalWidthGrowth.width_lower_bound q L t ha
+  omega
+
+/-- An unbounded-width family with the complete SAME seven-plus-nine window.
+The sole caller is B; all row, time, carry and residue facts are conclusions. -/
+theorem seven_predecessor_nine_step_unbounded_central_family (B : Nat) :
+    ∃ D : Nat → Nat → Nat, ∃ K : Nat → Nat,
+      (∀ t, t ≤ 17 → Canonical (orbit (pumpingSeed B) t) (D t) (K t)) ∧
+      (∀ t, t ≤ 17 →
+        orbit (pumpingSeed B) t = pumpingFactor B * orbit 3049191999135602001740806000 t) ∧
+      (∀ t, t ≤ 17 →
+        K t = B + 2898 + (iterPairs initialColumns 28 t).1) ∧
+      K 0 = B + 2926 ∧
+      (pumpingSeed B % 11 = 0 ∧ pumpingSeed B % 9 = 7) ∧
+      (∀ k : Fin 7,
+        carry (columnSum (D k.val) (K k.val)) (K k.val) =
+          ([0, 0, 1, 0, 0, 1, 0] : List Nat).getD k.val 0) ∧
+      K 7 = B + 2928 ∧
+      (∀ i : Fin 11,
+        columnSum (D 7) (K 7) i.val =
+          ([7, 4, 9, 9, 9, 1, 9, 9, 9, 17, 9] : List Nat).getD i.val 0) ∧
+      carry (columnSum (D 7) (K 7)) (K 7 - 6) = 1 ∧
+      (∀ k : Fin 9,
+        carry (columnSum (D (7 + k.val)) (K (7 + k.val))) (K (7 + k.val)) =
+          ([0, 1, 0, 1, 0, 0, 1, 0, 0] : List Nat).getD k.val 0) ∧
+      (∀ k : Fin 7,
+        columnSum (D (7 + k.val)) (K (7 + k.val)) 0 =
+          ([7, 14, 5, 11, 2, 5, 11] : List Nat).getD k.val 0 ∧
+        columnSum (D (7 + k.val)) (K (7 + k.val)) 1 =
+          ([4, 8, 13, 7, 9, 9, 9] : List Nat).getD k.val 0) ∧
+      K 16 = B + 2931 ∧
+      (∀ i, i < K 16 → columnSum (D 16) (K 16) i ≤ 9) ∧
+      (Palindrome (orbit (pumpingSeed B) 17) ∧
+        ∀ k : Fin 17, ¬ Palindrome (orbit (pumpingSeed B) k.val)) := by
+  classical
+  obtain ⟨hseed, hseedColumns, hmod11, hmod9⟩ :=
+    residue_zero_ancestor_numeral_realizes_columns
+  obtain ⟨ha, hincoming, hW7, hprefix, hupper6, hfuture, hheads, hW16, hterminal⟩ :=
+    seven_predecessor_nine_step_window
+  obtain ⟨hfirst, hbefore⟩ := numeric_first_palindrome_at_seventeen
+  let W : Nat → Nat := fun t => (iterPairs initialColumns 28 t).1
+  have hrepresentation : ∀ t, ∃ e,
+      Canonical (orbit 3049191999135602001740806000 t) e (W t) ∧
+      (∀ i, i < W t → columnSum e (W t) i = (iterPairs initialColumns 28 t).2 i) := by
+    intro t
+    exact iterPairs_representation 3049191999135602001740806000
+      initialDigits initialColumns 28 t hseed
+      (fun i hi => hseedColumns ⟨i, hi⟩)
+  let d : Nat → Nat → Nat := fun t => Classical.choose (hrepresentation t)
+  have hc : ∀ t, Canonical (orbit 3049191999135602001740806000 t) (d t) (W t) :=
+    fun t => (Classical.choose_spec (hrepresentation t)).1
+  have hr : ∀ t, ∀ i, i < W t →
+      columnSum (d t) (W t) i = (iterPairs initialColumns 28 t).2 i :=
+    fun t => (Classical.choose_spec (hrepresentation t)).2
+  have hwidth : ∀ t, t ≤ 17 → W t < 46 := by
+    intro t ht
+    have h : W t ≤ 28 + t := iterated_width_upper initialColumns 28 t
+    omega
+  have hwide : ∀ t, 27 ≤ W t :=
+    fun t => iterated_width_lower initialColumns 28 t ha
+  obtain ⟨D, ho, hcan, hcol, hupper, hpal, hlow⟩ :=
+    central_family_history 3049191999135602001740806000 17 B d W
+      (fun t _ => hc t) hwidth
+  let K : Nat → Nat := fun t => B + 2898 + W t
+  have hcolumns : ∀ t, t ≤ 17 → ∀ i, i < W t →
+      columnSum (D t) (K t) i = (iterPairs initialColumns 28 t).2 i := by
+    intro t ht i hi
+    exact (hcol t ht i hi).trans (hr t i hi)
+  have hcuts : ∀ t, t ≤ 17 → ∀ j, j ≤ W t →
+      carry (columnSum (D t) (K t)) (K t - j) =
+        carry (iterPairs initialColumns 28 t).2 (W t - j) := by
+    intro t ht j hj
+    exact (hupper t ht j hj).trans
+      (carry_congr_upto (columnSum (d t) (W t)) (iterPairs initialColumns 28 t).2
+        (W t) (hr t) (W t - j) (Nat.sub_le _ _))
+  have hclock : ∀ t, t ≤ 17 →
+      carry (columnSum (D t) (K t)) (K t) =
+        carry (iterPairs initialColumns 28 t).2 (W t) := by
+    intro t ht
+    exact hcuts t ht 0 (Nat.zero_le _)
+  refine ⟨D, K, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro t ht
+    exact hcan t ht
+  · intro t ht
+    exact ho t ht
+  · intro t _
+    rfl
+  · change B + 2898 + 28 = B + 2926
+    omega
+  · constructor
+    · simp only [pumpingSeed, Nat.mul_mod, hmod11, Nat.mul_zero, Nat.zero_mod]
+    · simp only [pumpingSeed, Nat.mul_mod, pumping_factor_mod_nine, hmod9,
+        Nat.one_mul, Nat.reduceMod]
+  · intro k
+    exact (hclock k.val (by have hk := k.isLt; omega)).trans (hincoming k)
+  · calc
+      K 7 = B + 2898 + 30 :=
+        congrArg (fun w => B + 2898 + w) hW7
+      _ = B + 2928 := by omega
+  · intro i
+    have hi : i.val < W 7 := by
+      have h := hwide 7
+      have hi' := i.isLt
+      omega
+    exact (hcolumns 7 (by decide) i.val hi).trans (hprefix i)
+  · have hj : 6 ≤ W 7 := by have h := hwide 7; omega
+    exact (hcuts 7 (by decide) 6 hj).trans hupper6
+  · intro k
+    exact (hclock (7 + k.val) (by have hk := k.isLt; omega)).trans (hfuture k)
+  · intro k
+    have ht : 7 + k.val ≤ 17 := by have hk := k.isLt; omega
+    have hw := hwide (7 + k.val)
+    exact ⟨(hcolumns (7 + k.val) ht 0 (by omega)).trans (hheads k).1,
+      (hcolumns (7 + k.val) ht 1 (by omega)).trans (hheads k).2⟩
+  · calc
+      K 16 = B + 2898 + 33 :=
+        congrArg (fun w => B + 2898 + w) hW16
+      _ = B + 2931 := by omega
+  · apply hlow 16 (by decide)
+    intro i hi
+    rw [hr 16 i hi]
+    exact hterminal i hi
+  · exact ⟨(hpal 17 (by decide)).mpr hfirst, fun k hk =>
+      hbefore k ((hpal k.val (by have h := k.isLt; omega)).mp hk)⟩
+
+#print axioms seven_predecessor_nine_step_unbounded_central_family
+
+end P196.Actual196NongrowthAdjacency.SevenAncestorUnboundedCentralFamily
