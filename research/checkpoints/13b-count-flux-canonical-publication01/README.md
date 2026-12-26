@@ -1,7 +1,0 @@
-# CountFlux canonical data publication
-
-This package publishes the already accepted CountFlux source and original evidence from the exact successful f9617750bf53c86089abc7c95174bed7a3825464 tree. It runs no Lean build, kernel replay, mathematical query, cache restoration, original artifact transfer, or original archive extraction. The source closure, original report, objects, fresh replay records, endpoint inventories, and final independent proof are pinned before maintenance.
-
-The dedicated workflow permits only the first branch-creation push and run attempt 1. Preflight retains the complete original source tree and permits only the listed evidence and publication additions. It validates the expected main base, reviewed activation metadata, one effective job-level input digest, exact original gate evidence, and all six formal policy files. The helper then runs the five unchanged repository maintenance commands. Generated staging imports research_catalog.OUTPUTS. The only push targets the dedicated temporary branch without force. A separate fresh expected-SHA main update remains the publisher's responsibility.
-
-The original successful mathematical gate is not repeated. Complete original payloads use the explicit archived layout under reports/research/OriginalCompatibleCountFlux; the immutable source snapshot and content-addressed payload manifests retain every original member identity and byte.

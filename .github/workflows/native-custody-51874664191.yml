@@ -1,0 +1,109 @@
+name: Collect original failed native ZIP (DATA only)
+on:
+  push:
+    branches:
+      - maintenance/subject-migration-native-custody-51874664191
+    paths:
+      - .github/workflows/native-custody-51874664191.yml
+      - controls/collect_native_zip.py
+      - controls/request.json
+      - controls/source-manifest.json
+      - controls/independent-source-review.json
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: p196-original-native-zip-51874664191
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: ${{ github.event.created == true && github.event.deleted == false && github.event.forced == false && github.run_attempt == 1 && github.ref == 'refs/heads/maintenance/subject-migration-native-custody-51874664191' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out only the isolated control commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Check exact source, request and Python syntax before acquisition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ast, hashlib, json
+          from pathlib import Path
+          base = Path.cwd()
+          manifest = json.loads((base / "controls/source-manifest.json").read_bytes())
+          assert manifest["activation"] == "ROOT_BOUND_AFTER_INDEPENDENT_REVIEW"
+          expected = {".github/workflows/native-custody-51874664191.yml", "controls/collect_native_zip.py", "controls/request.json", "controls/independent-source-review.json"}
+          assert set(manifest["files"]) == expected
+          for name, pin in manifest["files"].items():
+              path = base / name
+              assert path.is_file() and not path.is_symlink()
+              data = path.read_bytes()
+              actual = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "git_blob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()}
+              assert actual == pin
+          request = json.loads((base / "controls/request.json").read_bytes())
+          assert request["enabled"] is True
+          assert request["authorization"]["current_executor"] == "275"
+          assert request["authorization"]["current_fence"] == 13
+          assert request["authorization"]["original_zip_prior_acquisitions"] == 0
+          assert request["authorization"]["maximum_original_zip_acquisitions"] == 1
+          ast.parse((base / "controls/collect_native_zip.py").read_text("utf-8"))
+          print("source/hash/AST/request preflight passed; original ZIP calls still zero")
+          PY
+      - name: Reserve and collect the single original ZIP
+        shell: bash
+        timeout-minutes: 12
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -m 0700 "$RUNNER_TEMP/p196-native-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 690s \
+            python3 -u controls/collect_native_zip.py \
+            --request "$GITHUB_WORKSPACE/controls/request.json" \
+            --manifest "$GITHUB_WORKSPACE/controls/source-manifest.json" \
+            --output "$RUNNER_TEMP/p196-native-custody-51874664191" \
+            >"$RUNNER_TEMP/p196-native-custody-streams/collector.stdout" \
+            2>"$RUNNER_TEMP/p196-native-custody-streams/collector.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-native-custody-streams/outer-exit.txt"
+          cat "$RUNNER_TEMP/p196-native-custody-streams/collector.stdout"
+          exit "$code"
+      - name: Prepare bounded backup of every local original and status
+        if: ${{ always() }}
+        shell: bash
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p196-native-custody-streams"
+          set +e
+          timeout --signal=TERM --kill-after=10s 170s \
+            python3 -u controls/collect_native_zip.py --backup-only \
+            >"$RUNNER_TEMP/p196-native-custody-streams/backup.stdout" \
+            2>"$RUNNER_TEMP/p196-native-custody-streams/backup.stderr"
+          code=$?
+          set -e
+          printf '%s\n' "$code" >"$RUNNER_TEMP/p196-native-custody-streams/backup-exit.txt"
+          exit "$code"
+      - name: Preserve original bytes and real outcomes even on failure
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-native-custody-51874664191-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-native-custody-backup
+            ${{ runner.temp }}/p196-native-custody-streams
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          include-hidden-files: false
