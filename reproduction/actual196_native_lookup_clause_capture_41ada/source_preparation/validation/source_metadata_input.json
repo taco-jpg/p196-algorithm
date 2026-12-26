@@ -1,0 +1,1235 @@
+{
+  "schema": "p196-native-lookup-clause-capture-validation-input-v1",
+  "source": "import P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation\n\n/-!\nFinite getter/append certificates for the saved Learner.prefix and\nLearner.acceptance methods. The expected tape specifies IDPool getter order;\nthe observed tape carries each returned identifier and each appended signed\nclause. Emission checks resolve literals through the ledger of earlier actual\ngetter returns. One-hot pair clauses therefore reuse the one recorded vector.\n\nThe same supplied final pool is checked at every getter. This is a certificate\ncondition, not a proof of the Python allocator or of authentic trace capture.\nThe old cache, canonical request, complete tape boundaries, final pool and\nRequestAgreement remain external. No other encoder family is covered here.\n-/\nnamespace Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen PrefixAcceptanceContinuation\n\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ninductive ExpectedEvent where\n  | get (key : PhysicalKey)\n  | emit (clause : Std.Sat.CNF.Clause PhysicalKey)\n  deriving DecidableEq, Repr\n\ninductive CapturedEvent where\n  | get (key : PhysicalKey) (value : Nat)\n  | emit (clause : List Int)\n  deriving DecidableEq, Repr\n\nabbrev Ledger := List (PhysicalKey × Nat)\n\ndef signedLiteral (literal : Nat × Bool) : Int :=\n  if literal.2 then Int.ofNat literal.1 else -Int.ofNat literal.1\n\ndef signedClause (clause : Std.Sat.CNF.Clause Nat) : List Int :=\n  clause.map signedLiteral\n\ndef signedCNF (cnf : Std.Sat.CNF Nat) : List (List Int) :=\n  cnf.map signedClause\n\n/-- Most recent observed return for this exact key. No identifier is allocated. -/\ndef lookup : Ledger → PhysicalKey → Option Nat\n  | [], _key => none\n  | row :: rest, key => if key = row.1 then some row.2 else lookup rest key\n\ndef resolveClause (ledger : Ledger) :\n    Std.Sat.CNF.Clause PhysicalKey → Option (Std.Sat.CNF.Clause Nat)\n  | [] => some []\n  | literal :: rest =>\n      match lookup ledger literal.1, resolveClause ledger rest with\n      | some value, some tail => some ((value, literal.2) :: tail)\n      | _, _ => none\n\ndef emitCheck (ledger : Ledger) (expected : Std.Sat.CNF.Clause PhysicalKey)\n    (observed : List Int) : Bool :=\n  match resolveClause ledger expected with\n  | none => false\n  | some clause => decide (observed = signedClause clause)\n\n/-- Exact event shape, count and order are checked. A getter return must be\npositive and equal the same final pool. Every emission uses earlier returns. -/\ndef checkFrom (pool : PhysicalKey → Nat) (ledger : Ledger) :\n    List ExpectedEvent → List CapturedEvent → Bool\n  | [], [] => true\n  | .get key :: todo, .get actual value :: rest =>\n      decide (actual = key ∧ 0 < value ∧ value = pool actual) &&\n        checkFrom pool ((actual, value) :: ledger) todo rest\n  | .emit clause :: todo, .emit observed :: rest =>\n      emitCheck ledger clause observed && checkFrom pool ledger todo rest\n  | _, _ => false\n\ndef checkCapture (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent) : Bool :=\n  checkFrom pool [] expected observed\n\ndef programClauses : List ExpectedEvent → Std.Sat.CNF PhysicalKey\n  | [] => []\n  | .get _ :: rest => programClauses rest\n  | .emit clause :: rest => clause :: programClauses rest\n\ndef emittedClauses : List CapturedEvent → List (List Int)\n  | [] => []\n  | .get _ _ :: rest => emittedClauses rest\n  | .emit clause :: rest => clause :: emittedClauses rest\n\ndef getterReturns : List CapturedEvent → Ledger\n  | [] => []\n  | .get key value :: rest => (key, value) :: getterReturns rest\n  | .emit _ :: rest => getterReturns rest\n\nprivate def LedgerValid (pool : PhysicalKey → Nat) (ledger : Ledger) : Prop :=\n  ∀ row ∈ ledger, 0 < row.2 ∧ row.2 = pool row.1\n\nprivate theorem lookup_mem (ledger : Ledger) (key : PhysicalKey) (value : Nat) :\n    lookup ledger key = some value → (key, value) ∈ ledger := by\n  induction ledger with\n  | nil =>\n      intro h\n      cases h\n  | cons row rest ih =>\n      rcases row with ⟨key', value'⟩\n      intro h\n      by_cases hk : key = key'\n      · have hs : some value' = some value := by\n          simpa only [lookup, hk, ite_true] using h\n        have hv : value' = value := Option.some.inj hs\n        subst key'\n        subst value'\n        exact List.mem_cons_self\n      · simp only [lookup, hk, ite_false] at h\n        exact List.mem_cons_of_mem _ (ih h)\n\nprivate theorem resolve_exact (pool : PhysicalKey → Nat) (ledger : Ledger)\n    (hledger : LedgerValid pool ledger) (clause : Std.Sat.CNF.Clause PhysicalKey)\n    (result : Std.Sat.CNF.Clause Nat)\n    (hresolve : resolveClause ledger clause = some result) :\n    result = Std.Sat.CNF.Clause.relabel pool clause := by\n  induction clause generalizing result with\n  | nil =>\n      exact (Option.some.inj hresolve).symm\n  | cons literal rest ih =>\n      cases hget : lookup ledger literal.1 with\n      | none =>\n          simp [resolveClause, hget] at hresolve\n      | some value =>\n          cases htail : resolveClause ledger rest with\n          | none =>\n              simp [resolveClause, hget, htail] at hresolve\n          | some values =>\n              have hs : some ((value, literal.2) :: values) = some result := by\n                simpa only [resolveClause, hget, htail] using hresolve\n              have hv := hledger (literal.1, value)\n                (lookup_mem ledger literal.1 value hget)\n              have hout : (value, literal.2) :: values = result :=\n                Option.some.inj hs\n              subst result\n              simp only [Std.Sat.CNF.Clause.relabel, List.map_cons,\n                hv.2, ih values htail]\n\nprivate theorem emit_exact (pool : PhysicalKey → Nat) (ledger : Ledger)\n    (hledger : LedgerValid pool ledger) (clause : Std.Sat.CNF.Clause PhysicalKey)\n    (observed : List Int) (hcheck : emitCheck ledger clause observed = true) :\n    observed = signedClause (Std.Sat.CNF.Clause.relabel pool clause) := by\n  cases hresolve : resolveClause ledger clause with\n  | none =>\n      simp [emitCheck, hresolve] at hcheck\n  | some result =>\n      have hd : decide (observed = signedClause result) = true := by\n        simpa only [emitCheck, hresolve] using hcheck\n      have heq : observed = signedClause result := of_decide_eq_true hd\n      rw [resolve_exact pool ledger hledger clause result hresolve] at heq\n      exact heq\n\nprivate theorem capture_from_exact (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent)\n    (ledger : Ledger) (hledger : LedgerValid pool ledger)\n    (hcheck : checkFrom pool ledger expected observed = true) :\n    LedgerValid pool (getterReturns observed) ∧\n    emittedClauses observed =\n      signedCNF (Std.Sat.CNF.relabel pool (programClauses expected)) := by\n  induction expected generalizing observed ledger with\n  | nil =>\n      cases observed with\n      | nil =>\n          refine ⟨?_, rfl⟩\n          intro row hm\n          cases hm\n      | cons event rest => cases hcheck\n  | cons event todo ih =>\n      cases observed with\n      | nil => cases hcheck\n      | cons actual rest =>\n          cases event with\n          | get key =>\n              cases actual with\n              | emit clause => cases hcheck\n              | get actualKey value =>\n                  have hp := Bool.and_eq_true.mp hcheck\n                  have hg : actualKey = key ∧ 0 < value ∧ value = pool actualKey :=\n                    of_decide_eq_true hp.1\n                  have hnext : LedgerValid pool ((actualKey, value) :: ledger) := by\n                    intro row hm\n                    rcases List.mem_cons.mp hm with heq | hm\n                    · cases heq\n                      exact hg.2\n                    · exact hledger row hm\n                  have ht := ih rest ((actualKey, value) :: ledger) hnext hp.2\n                  refine ⟨?_, ht.2⟩\n                  intro row hm\n                  rcases List.mem_cons.mp hm with heq | hm\n                  · cases heq\n                    exact hg.2\n                  · exact ht.1 row hm\n          | emit clause =>\n              cases actual with\n              | get key value => cases hcheck\n              | emit observedClause =>\n                  have hp := Bool.and_eq_true.mp hcheck\n                  have hemit := emit_exact pool ledger hledger clause observedClause hp.1\n                  have ht := ih rest ledger hledger hp.2\n                  refine ⟨ht.1, ?_⟩\n                  change observedClause :: emittedClauses rest =\n                    signedClause (Std.Sat.CNF.Clause.relabel pool clause) ::\n                      signedCNF (Std.Sat.CNF.relabel pool (programClauses todo))\n                  rw [hemit, ht.2]\n\n/-- A successful finite check preserves every observed positive getter return\nand derives the complete ordered signed emission list from the same pool. -/\nprivate theorem checked_capture_exact (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool expected observed = true) :\n    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed =\n      signedCNF (Std.Sat.CNF.relabel pool (programClauses expected)) := by\n  apply capture_from_exact pool expected observed []\n  · intro row hm\n    cases hm\n  · exact hcheck\n\nprivate def orderedPairs (N : Nat) : List (Fin N × Fin N) :=\n  (List.finRange N).flatMap fun a =>\n    ((List.finRange N).filter fun b => decide (a.val < b.val)).map fun b => (a, b)\n\nprivate def stateKeys (N : Nat) (xs : List Nat) : List PhysicalKey :=\n  (List.finRange N).map fun a => .s xs a.val\n\nprivate def stateBody (N : Nat) (xs : List Nat) : Std.Sat.CNF PhysicalKey :=\n  ((stateKeys N xs).map fun key => (key, true)) ::\n    (orderedPairs N).map fun p => [(.s xs p.1.val, false), (.s xs p.2.val, false)]\n\n/-- All N getter calls precede the one-hot block. Pair clauses contain no\nadditional getters: they use the earlier vector's exact recorded values. -/\ndef stateProgram (N : Nat) (xs : List Nat) : List ExpectedEvent :=\n  (stateKeys N xs).map ExpectedEvent.get ++\n    (stateBody N xs).map ExpectedEvent.emit\n\ndef transitionProgram (parent : List (Fin 19)) (q : Fin 19)\n    {N : Nat} (a b : Fin N) : List ExpectedEvent :=\n  [.get (.s (letters parent) a.val), .get (.d a.val q.val b.val),\n   .get (.s (letters parent ++ [q.val]) b.val),\n   .emit [(.s (letters parent) a.val, false), (.d a.val q.val b.val, false),\n     (.s (letters parent ++ [q.val]) b.val, true)]]\n\nprivate def childBody (N : Nat) (parent : List (Fin 19))\n    (q : Fin 19) : Std.Sat.CNF PhysicalKey :=\n  stateBody N (letters parent ++ [q.val]) ++\n    (List.finRange N).flatMap fun a =>\n      (List.finRange N).map fun b =>\n        [(.s (letters parent) a.val, false), (.d a.val q.val b.val, false),\n         (.s (letters parent ++ [q.val]) b.val, true)]\n\ndef childProgram (N : Nat) (parent : List (Fin 19))\n    (q : Fin 19) : List ExpectedEvent :=\n  stateProgram N (letters parent ++ [q.val]) ++\n    (List.finRange N).flatMap fun a =>\n      (List.finRange N).flatMap fun b => transitionProgram parent q a b\n\n/-- Cache-hit silence and parent-first recursion match the saved prefix call.\nNo initial-state unit is emitted by this method. -/\ndef prefixProgram (N : Nat) (cached : List (List Nat)) :\n    List (Fin 19) → List ExpectedEvent\n  | [] => if [] ∈ cached then [] else stateProgram N []\n  | q :: parent =>\n      if letters (q :: parent) ∈ cached then []\n      else prefixProgram N cached parent ++ childProgram N parent q\n\ndef acceptanceRowProgram (rev : List (Fin 19)) (slot : Fin 11)\n    {N : Nat} (a : Fin N) : List ExpectedEvent :=\n  [.get (.s (letters rev) a.val), .get (.e a.val slot.val),\n   .emit [(.s (letters rev) a.val, false),\n     (.accept (letters rev) (nativeCenter slot), false), (.e a.val slot.val, true)],\n   .get (.s (letters rev) a.val), .get (.e a.val slot.val),\n   .emit [(.s (letters rev) a.val, false),\n     (.accept (letters rev) (nativeCenter slot), true), (.e a.val slot.val, false)]]\n\nprivate def acceptanceBody (N : Nat) (rev : List (Fin 19))\n    (slot : Fin 11) : Std.Sat.CNF PhysicalKey :=\n  (List.finRange N).flatMap fun a =>\n    [[(.s (letters rev) a.val, false),\n      (.accept (letters rev) (nativeCenter slot), false), (.e a.val slot.val, true)],\n     [(.s (letters rev) a.val, false),\n      (.accept (letters rev) (nativeCenter slot), true), (.e a.val slot.val, false)]]\n\n/-- One acceptance-ID getter occurs after the prefix and before every row.\nEach state makes its own s/e calls for forward, then again for backward. -/\ndef acceptanceProgram (N : Nat) (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) : List ExpectedEvent :=\n  if wordKey rev slot ∈ cachedWords then []\n  else\n    (prefixProgram N cachedPrefixes rev ++\n      [.get (.accept (letters rev) (nativeCenter slot))]) ++\n      (List.finRange N).flatMap fun a => acceptanceRowProgram rev slot a\n\nprivate theorem programClauses_append (left right : List ExpectedEvent) :\n    programClauses (left ++ right) = programClauses left ++ programClauses right := by\n  induction left with\n  | nil => rfl\n  | cons event rest ih =>\n      cases event <;> simp only [List.cons_append, programClauses, ih]\n\nprivate theorem programClauses_gets (keys : List PhysicalKey) :\n    programClauses (keys.map ExpectedEvent.get) = [] := by\n  induction keys with\n  | nil => rfl\n  | cons key rest ih => simp only [List.map_cons, programClauses, ih]\n\nprivate theorem programClauses_emits (clauses : Std.Sat.CNF PhysicalKey) :\n    programClauses (clauses.map ExpectedEvent.emit) = clauses := by\n  induction clauses with\n  | nil => rfl\n  | cons clause rest ih => simp only [List.map_cons, programClauses, ih]\n\nprivate theorem programClauses_flatMap {α : Type} (xs : List α)\n    (f : α → List ExpectedEvent) :\n    programClauses (xs.flatMap f) = xs.flatMap fun a => programClauses (f a) := by\n  induction xs with\n  | nil => rfl\n  | cons a rest ih =>\n      simp only [List.flatMap_cons, programClauses_append, ih]\n\nprivate theorem erased_state (N : Nat) (xs : List Nat) :\n    programClauses (stateProgram N xs) = stateBody N xs := by\n  simp only [stateProgram, programClauses_append, programClauses_gets,\n    List.nil_append, programClauses_emits]\n\nprivate theorem erased_child (N : Nat) (parent : List (Fin 19)) (q : Fin 19) :\n    programClauses (childProgram N parent q) = childBody N parent q := by\n  simp only [childProgram, childBody, programClauses_append, erased_state,\n    programClauses_flatMap, transitionProgram, programClauses, ← List.map_eq_flatMap]\n\nprivate theorem state_numeric (N : Nat) (pool : PhysicalKey → Nat) (xs : List Nat) :\n    Std.Sat.CNF.relabel pool (stateBody N xs) =\n      ((List.finRange N).map fun a => (pool (.s xs a.val), true)) ::\n        (orderedPairs N).map fun p =>\n          [(pool (.s xs p.1.val), false), (pool (.s xs p.2.val), false)] := by\n  simp only [stateBody, stateKeys, Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_cons, List.map_nil, List.map_map, Function.comp_def]\n\nprivate theorem child_numeric (N : Nat) (pool : PhysicalKey → Nat)\n    (parent : List (Fin 19)) (q : Fin 19) :\n    Std.Sat.CNF.relabel pool (childBody N parent q) =\n      (((List.finRange N).map fun a =>\n        (pool (.s (letters parent ++ [q.val]) a.val), true)) ::\n        (orderedPairs N).map fun p =>\n          [(pool (.s (letters parent ++ [q.val]) p.1.val), false),\n           (pool (.s (letters parent ++ [q.val]) p.2.val), false)]) ++\n      (List.finRange N).flatMap fun a =>\n        (List.finRange N).map fun b =>\n          [(pool (.s (letters parent) a.val), false),\n           (pool (.d a.val q.val b.val), false),\n           (pool (.s (letters parent ++ [q.val]) b.val), true)] := by\n  simp only [childBody, Std.Sat.CNF.relabel_append, state_numeric,\n    Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel, List.map_flatMap,\n    List.map_map, List.map_cons, List.map_nil, Function.comp_def]\n\nprivate theorem erased_prefix (N : Nat) (pool : PhysicalKey → Nat)\n    (cached : List (List Nat)) (rev : List (Fin 19)) :\n    Std.Sat.CNF.relabel pool (programClauses (prefixProgram N cached rev)) =\n      prefixDelta N pool cached rev := by\n  induction rev with\n  | nil =>\n      by_cases h : [] ∈ cached\n      · simp only [prefixProgram, prefixDelta, h, ite_true, programClauses,\n          Std.Sat.CNF.relabel, List.map_nil]\n      · simp only [prefixProgram, prefixDelta, h, ite_false, erased_state]\n        exact state_numeric N pool []\n  | cons q parent ih =>\n      by_cases h : letters (q :: parent) ∈ cached\n      · simp only [prefixProgram, prefixDelta, h, ite_true, programClauses,\n          Std.Sat.CNF.relabel, List.map_nil]\n      · simp only [prefixProgram, prefixDelta, h, ite_false, programClauses_append,\n          Std.Sat.CNF.relabel_append, ih, erased_child]\n        exact congrArg (fun tail => prefixDelta N pool cached parent ++ tail)\n          (child_numeric N pool parent q)\n\nprivate theorem erased_acceptance_rows (N : Nat) (rev : List (Fin 19))\n    (slot : Fin 11) :\n    programClauses ((List.finRange N).flatMap fun a => acceptanceRowProgram rev slot a) =\n      acceptanceBody N rev slot := by\n  simp only [programClauses_flatMap, acceptanceRowProgram, programClauses, acceptanceBody]\n\nprivate theorem acceptance_numeric (N : Nat) (pool : PhysicalKey → Nat)\n    (rev : List (Fin 19)) (slot : Fin 11) :\n    Std.Sat.CNF.relabel pool (acceptanceBody N rev slot) =\n      (List.finRange N).flatMap fun a =>\n        [[(pool (.s (letters rev) a.val), false),\n          (pool (.accept (letters rev) (nativeCenter slot)), false),\n          (pool (.e a.val slot.val), true)],\n         [(pool (.s (letters rev) a.val), false),\n          (pool (.accept (letters rev) (nativeCenter slot)), true),\n          (pool (.e a.val slot.val), false)]] := by\n  simp only [acceptanceBody, Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_flatMap, List.map_cons, List.map_nil]\n\nprivate theorem erased_acceptance (N : Nat) (pool : PhysicalKey → Nat)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) :\n    Std.Sat.CNF.relabel pool\n      (programClauses (acceptanceProgram N cachedPrefixes cachedWords rev slot)) =\n      acceptanceDelta N pool cachedPrefixes cachedWords rev slot := by\n  by_cases h : wordKey rev slot ∈ cachedWords\n  · simp only [acceptanceProgram, acceptanceDelta, h, ite_true, programClauses,\n      Std.Sat.CNF.relabel, List.map_nil]\n  · simp only [acceptanceProgram, acceptanceDelta, h, ite_false,\n      programClauses_append, programClauses, List.append_nil,\n      erased_acceptance_rows, Std.Sat.CNF.relabel_append, erased_prefix]\n    exact congrArg (fun tail => prefixDelta N pool cachedPrefixes rev ++ tail)\n      (acceptance_numeric N pool rev slot)\n\n/-- Exact positive/negative integer literals, clause order and literal order\nfor one complete bounded prefix-call capture. -/\ntheorem checked_prefix_capture (N : Nat) (pool : PhysicalKey → Nat)\n    (cached : List (List Nat)) (rev : List (Fin 19))\n    (observed : List CapturedEvent)\n    (hcheck : checkCapture pool (prefixProgram N cached rev) observed = true) :\n    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed = signedCNF (prefixDelta N pool cached rev) := by\n  have h := checked_capture_exact pool (prefixProgram N cached rev) observed hcheck\n  rw [erased_prefix] at h\n  exact h\n\n/-- The complete acceptance-call capture includes the exact getter cadence\nand one-hot reuse; a word-cache hit permits no getter or appended clause. -/\ntheorem checked_acceptance_capture (N : Nat) (pool : PhysicalKey → Nat)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true) :\n    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have h := checked_capture_exact pool\n    (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed hcheck\n  rw [erased_acceptance] at h\n  exact h\n\n/-- The exact captured signed delta corresponds to the same numeric CNF already\nproved to preserve the caller's fixed assignment. RequestAgreement is retained;\nthere is no replacement witness or assertion about the other encoder families. -/\ntheorem checked_acceptance_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop) (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true)\n    (hkeys : AcceptanceAgreement pool label rev slot)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) ∧\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  exact ⟨(checked_acceptance_capture N pool cachedPrefixes cachedWords rev slot observed hcheck).2,\n    acceptance_delta_preserves_same_assignment M rc x pool label\n      cachedPrefixes cachedWords rev slot hkeys old hold⟩\n\n#print axioms checked_prefix_capture\n#print axioms checked_acceptance_capture\n#print axioms checked_acceptance_same_assignment\n\nend Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture\n",
+  "source_pin": {
+    "bytes": 22032,
+    "sha256": "2a979c57d94c2463bb9991a340207e2ad6ce2e4b30016b59396ca74a81fdd6a5",
+    "git_blob": "fa1b6bd7ddeb938c5ee153c22756b800ac027bdb"
+  },
+  "statements": {
+    "schema": "p196-native-lookup-clause-capture-endpoint-statements-v1",
+    "source": {
+      "bytes": 22032,
+      "sha256": "2a979c57d94c2463bb9991a340207e2ad6ce2e4b30016b59396ca74a81fdd6a5",
+      "git_blob": "fa1b6bd7ddeb938c5ee153c22756b800ac027bdb"
+    },
+    "statements": {
+      "checked_prefix_capture": {
+        "text": "theorem checked_prefix_capture (N : Nat) (pool : PhysicalKey → Nat)\n    (cached : List (List Nat)) (rev : List (Fin 19))\n    (observed : List CapturedEvent)\n    (hcheck : checkCapture pool (prefixProgram N cached rev) observed = true) :\n    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed = signedCNF (prefixDelta N pool cached rev)\n",
+        "bytes": 390,
+        "sha256": "ff0f6a9686c4948141ced12766c4d8d9a1fc4411cd1c6ec639400c2d5dc07154",
+        "git_blob": "d80c11763e60b107587d4b5508d398557abae0d4"
+      },
+      "checked_acceptance_capture": {
+        "text": "theorem checked_acceptance_capture (N : Nat) (pool : PhysicalKey → Nat)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true) :\n    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot)\n",
+        "bytes": 534,
+        "sha256": "91a4990bcc60d56442c6115879b1fdd719ef330f2562e697e50180aab6131e03",
+        "git_blob": "658e3eda8407058c2c37775d6aeb3b6b35cb66e8"
+      },
+      "checked_acceptance_same_assignment": {
+        "text": "theorem checked_acceptance_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop) (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true)\n    (hkeys : AcceptanceAgreement pool label rev slot)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) ∧\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot)\n",
+        "bytes": 898,
+        "sha256": "229b567d776fb90632c511302c183bd2b50463ae0e7e94f06d3e9d1cf11ace19",
+        "git_blob": "962f9ebbdc5d535cc47f13fee74d5cd1604c7adf"
+      }
+    }
+  },
+  "python": "#!/usr/bin/env python3\n\"\"\"Exact finite-state synthesis by necessary ICE constraints + full graph checks.\n\nNo width or period cutoff is used for a PASS or UNSAT statement. A wall-time\nbudget only produces UNDECIDED. Finite arithmetic chains are rejection proofs,\nnever evidence for nontermination.\n\"\"\"\nimport argparse\nimport itertools\nimport json\nimport os\nfrom pathlib import Path\nimport sys\nimport time\n\nROOT=Path(__file__).resolve().parent.parent\nsys.path.insert(0,'/tmp/pro-r07-deps')\nsys.path.insert(0,str(ROOT/'checker-work'))\nfrom pysat.solvers import Solver\nfrom pysat.formula import IDPool, CNF\nfrom folded_dfa import (DFA, fold_integer, realize_fold, reverse_add,\n    is_palindrome, successor_fold, safety_counterexample,\n    closure_counterexample, nonempty_witness)\n\n\ndef canon(w):\n    return tuple(w[0]),w[1]\n\n\ndef chain_to_pal(w,limit=100):\n    n=realize_fold(w)\n    chain=[n]\n    for _ in range(limit):\n        n=reverse_add(n)\n        chain.append(n)\n        if is_palindrome(n):\n            return chain\n    return None\n\n\nclass Learner:\n    def __init__(self,k,seed,solver_name='cadical195'):\n        self.k=k; self.seed=seed\n        self.ids=IDPool()\n        self.solver=Solver(name=solver_name)\n        self.cnf=[]; self.prefixes=set(); self.words={}\n        self.positive=set(); self.negative={}; self.implications=set()\n        self.iterations=[]\n        for q in range(k):\n            for p in range(19):\n                self.onehot([self.d(q,p,r) for r in range(k)])\n        self.prefix(())\n        self.clause([self.s((),0)])\n        if seed is not None:\n            self.add_positive(fold_integer(seed))\n        else:\n            self.add_nonempty()\n\n    def v(self,*key): return self.ids.id(key)\n    def d(self,q,p,r): return self.v('d',q,p,r)\n    def s(self,w,q): return self.v('s',tuple(w),q)\n    def e(self,q,c): return self.v('e',q,c)\n    def clause(self,c): self.solver.add_clause(c); self.cnf.append(c)\n    def onehot(self,vs):\n        self.clause(vs)\n        for a,b in itertools.combinations(vs,2):self.clause([-a,-b])\n\n    def and_var(self,vs,key):\n        v=self.v(*key)\n        for a in vs:self.clause([-v,a])\n        self.clause([v]+[-a for a in vs])\n        return v\n\n    def or_var(self,vs,key):\n        v=self.v(*key)\n        for a in vs:self.clause([v,-a])\n        self.clause([-v]+vs)\n        return v\n\n    def add_nonempty(self):\n        # Any nonempty canonical DFA language has a witness of <=k pairs:\n        # first use p>0, then a shortest path between k internal states.\n        reach=[self.or_var([self.d(0,p,q) for p in range(1,19)],('reach',1,q))\n               for q in range(self.k)]\n        for depth in range(2,self.k+1):\n            prev=reach; reach=[]\n            for q in range(self.k):\n                terms=[prev[q]]\n                for r in range(self.k):\n                    for p in range(19):\n                        terms.append(self.and_var([prev[r],self.d(r,p,q)],\n                            ('reach_edge',depth,r,p,q)))\n                reach.append(self.or_var(terms,('reach',depth,q)))\n        # Every positive invariant orbit is unbounded, with digit length\n        # increments in {0,1}; it therefore visits an even digit length.\n        # A nonempty even-terminal language is a necessary invariant condition.\n        terms=[]\n        for q in range(self.k):\n            for terminal in (0,):\n                terms.append(self.and_var([reach[q],self.e(q,terminal)],\n                    ('nonempty',q,terminal)))\n        self.clause(terms)\n\n    def prefix(self,w):\n        w=tuple(w)\n        if w in self.prefixes:return\n        if w:self.prefix(w[:-1])\n        self.prefixes.add(w)\n        self.onehot([self.s(w,q) for q in range(self.k)])\n        if w:\n            for q in range(self.k):\n                for r in range(self.k):\n                    self.clause([-self.s(w[:-1],q),-self.d(q,w[-1],r),self.s(w,r)])\n\n    def acceptance(self,w):\n        w=canon(w)\n        if w in self.words:return self.words[w]\n        self.prefix(w[0]); a=self.v('accept',w); self.words[w]=a\n        terminal=0 if w[1] is None else w[1]+1\n        for q in range(self.k):\n            self.clause([-self.s(w[0],q),-a,self.e(q,terminal)])\n            self.clause([-self.s(w[0],q),a,-self.e(q,terminal)])\n        return a\n\n    def add_positive(self,w):\n        w=canon(w)\n        if w in self.positive:return False\n        self.positive.add(w); self.clause([self.acceptance(w)]); return True\n\n    def add_negative(self,w,chain=None):\n        w=canon(w)\n        if w in self.negative:return False\n        if chain is None:chain=chain_to_pal(w,1)\n        if chain is None or not is_palindrome(chain[-1]):raise ValueError('unproved negative')\n        if fold_integer(chain[0])!=w:raise ValueError('negative realization mismatch')\n        for u,v in zip(chain,chain[1:]):\n            if reverse_add(u)!=v:raise ValueError('invalid negative arithmetic chain')\n        self.negative[w]=chain; self.clause([-self.acceptance(w)]); return True\n\n    def add_edge(self,u,v):\n        u,v=canon(u),canon(v)\n        if (u,v) in self.implications:return False\n        if successor_fold(u)!=v:raise ValueError('false folded edge')\n        self.implications.add((u,v)); self.clause([-self.acceptance(u),self.acceptance(v)]); return True\n\n    def automaton(self,model):\n        yes=set(x for x in model if x>0)\n        trans=[[next(r for r in range(self.k) if self.d(q,p,r) in yes)\n                for p in range(19)]for q in range(self.k)]\n        ends=[[self.e(q,t) in yes for t in range(11)]for q in range(self.k)]\n        return DFA(trans,ends)\n\n    def dataset(self):\n        return dict(states=self.k,base=10,seed=self.seed,\n            positives=list(sorted(self.positive,key=repr)),\n            negatives=list(sorted(self.negative,key=repr)),\n            negative_chains=[dict(fold=w,integers=chain) for w,chain in sorted(self.negative.items(),key=lambda z:repr(z[0]))],\n            implications=list(sorted(self.implications,key=repr)),\n            nonempty=self.seed is None,requires_even_witness=self.seed is None,\n            iterations=self.iterations,\n            variables=self.ids.top,clauses=len(self.cnf))\n\n    def save(self,path,status,**extra):\n        data=self.dataset();data.update(status=status,**extra)\n        Path(str(path)+'.json').write_text(json.dumps(data,indent=2)+'\\n')\n        if status=='UNSAT':\n            f=CNF(from_clauses=self.cnf);f.to_file(str(path)+'.cnf')\n\n    def warmup(self):\n        for p in range(1,19):\n            w=((p,),None); self.add_negative(w,chain_to_pal(w))\n        for r in range(19):\n            w=((1,r),None); self.add_negative(w,chain_to_pal(w))\n        for c in range(1,10):\n            w=((),c);self.add_negative(w,chain_to_pal(w))\n        for p in range(1,19):\n            for c in range(10):\n                w=((p,),c); chain=chain_to_pal(w,20)\n                if chain is not None:self.add_negative(w,chain)\n                self.add_edge(w,successor_fold(w))\n\n    def even_warmup(self):\n        for p in range(1,19):\n            for r in range(19):\n                w=((p,r),None);chain=chain_to_pal(w,100)\n                if chain is not None:self.add_negative(w,chain)\n                self.add_edge(w,successor_fold(w))\n        for r in range(19):\n            for s in range(19):\n                for a in (2,5):\n                    w=((a,r,s),None);chain=chain_to_pal(w,100)\n                    if chain is not None:\n                        self.add_negative(w,chain);break\n\n    def load_dataset(self,path):\n        data=json.loads(Path(path).read_text())\n        for w in data['positives']:self.add_positive(w)\n        for item in data['negative_chains']:self.add_negative(item['fold'],item['integers'])\n        for u,v in data['implications']:self.add_edge(u,v)\n\n    def run(self,budget,path,warmup=True,accelerate=True):\n        start=time.monotonic()\n        if warmup:self.warmup()\n        if self.seed is None:self.even_warmup()\n        iteration=0\n        while time.monotonic()-start<budget:\n            iteration+=1;tic=time.monotonic()\n            sat=self.solver.solve()\n            solve_time=time.monotonic()-tic\n            if not sat:\n                self.save(path,'UNSAT',elapsed=time.monotonic()-start)\n                print(json.dumps(dict(status='UNSAT',iteration=iteration,\n                    seconds=time.monotonic()-start,variables=self.ids.top,clauses=len(self.cnf))),flush=True)\n                return 'UNSAT'\n            a=self.automaton(self.solver.get_model())\n            if self.seed is None and nonempty_witness(a) is None:raise RuntimeError('nonempty CNF unsound')\n            if self.seed is not None and not a.accepts(fold_integer(self.seed)):raise RuntimeError('seed CNF unsound')\n            st={};bad=safety_counterexample(a,stats=st)\n            cl={};edge=closure_counterexample(a,stats=cl)\n            extra_negatives=[]\n            if accelerate:\n                # A finite actual palindrome hit proves exclusion, independently\n                # of the orbit horizon used to discover that rejection witness.\n                for witness in [nonempty_witness(a),edge]:\n                    if witness is None:continue\n                    src=canon(witness['source'])\n                    if src in self.negative:continue\n                    chain=chain_to_pal(src,120)\n                    if chain is not None:\n                        self.add_negative(src,chain)\n                        extra_negatives.append(src)\n            record=dict(iteration=iteration,solver_seconds=solve_time,\n                negative=None if bad is None else bad['source'],\n                implication=None if edge is None else [edge['source'],edge['target']],\n                safety_states=st['visited'],closure_states=cl['visited'],\n                elapsed=time.monotonic()-start,extra_negatives=extra_negatives)\n            self.iterations.append(record)\n            if bad is None and edge is None:\n                self.save(path,'CERTIFICATE',trans=a.trans,ends=a.ends,\n                    witness=nonempty_witness(a),elapsed=time.monotonic()-start)\n                print(json.dumps(dict(status='CERTIFICATE',iteration=iteration)),flush=True)\n                return 'CERTIFICATE'\n            if bad is not None:\n                if canon(bad['source']) not in extra_negatives:\n                    if not self.add_negative(bad['source']):raise RuntimeError('repeated safety counterexample')\n            if edge is not None:\n                if not self.add_edge(edge['source'],edge['target']):raise RuntimeError('repeated closure counterexample')\n            self.save(path,'UNDECIDED',last_trans=a.trans,last_ends=a.ends,elapsed=time.monotonic()-start)\n            print(json.dumps(record),flush=True)\n        self.save(path,'UNDECIDED',elapsed=time.monotonic()-start)\n        return 'UNDECIDED'\n\n\ndef main():\n    ap=argparse.ArgumentParser();ap.add_argument('--states',type=int,default=3)\n    ap.add_argument('--seed',type=int,default=196,help='0 requests any seed')\n    ap.add_argument('--budget',type=float,default=1200)\n    ap.add_argument('--solver',default='cadical195');ap.add_argument('--output',required=True)\n    ap.add_argument('--no-warmup',action='store_true')\n    ap.add_argument('--load',action='append',default=[]);ap.add_argument('--no-accelerate',action='store_true')\n    args=ap.parse_args()\n    l=Learner(args.states,args.seed or None,args.solver)\n    for path in args.load:l.load_dataset(path)\n    try:l.run(args.budget,Path(args.output),not args.no_warmup,not args.no_accelerate)\n    finally:l.solver.delete()\n\nif __name__=='__main__':main()\n",
+  "prefix_source": "import P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules\n\n/-!\nOrdered deltas of the retained Learner.prefix and Learner.acceptance methods.\n\nThe finite request is represented last-letter first, so removing its head\nis exactly the recursive parent call.  Every cache test occurs while\ndescending, before any prefix is inserted on the return path.  The original\ncache therefore suffices for this one-call emission specification, even if\nthat cache is not prefix closed.\n\nThe pool is a caller-supplied final lookup.  The theorem neither allocates\nidentifiers nor checks an actual Python trace.  Its agreement assumptions\nmention only the finite requested prefix chain and the requested acceptance\nkeys.  An old CNF is retained under exactly the same numeric assignment.\n-/\nnamespace Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\n\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ninductive PhysicalKey where\n  | d (source letter target : Nat)\n  | s (letters : List Nat) (state : Nat)\n  | e (state slot : Nat)\n  | accept (letters : List Nat) (center : Option Nat)\n  deriving DecidableEq, Repr\n\n/-- A request is last-letter first; its interpreted word keeps the original\nleft-to-right letter order. -/\ndef letters : List (Fin 19) → List Nat\n  | [] => []\n  | q :: parent => letters parent ++ [q.val]\n\n/-- Exact inverse of the original None/ordinary-center terminal-slot map. -/\ndef nativeCenter (slot : Fin 11) : Option Nat :=\n  if slot.val = 0 then none else some (slot.val - 1)\n\ndef requestedSample (rev : List (Fin 19)) (slot : Fin 11) : Sample :=\n  ⟨letters rev, slot⟩\n\ndef wordKey (rev : List (Fin 19)) (slot : Fin 11) :\n    List Nat × Option Nat :=\n  (letters rev, nativeCenter slot)\n\n/-- These equations are finite: only this request's prefixes and letters\nare mentioned.  A cached prefix still uses its existing state identifiers. -/\ndef PrefixAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) : List (Fin 19) → Prop\n  | [] => ∀ a : Fin N, label (pool (.s [] a.val)) = Atom.s [] a\n  | q :: parent =>\n      PrefixAgreement pool label parent ∧\n      (∀ a : Fin N,\n        label (pool (.s (letters (q :: parent)) a.val)) =\n          Atom.s (letters (q :: parent)) a) ∧\n      (∀ a b : Fin N,\n        label (pool (.d a.val q.val b.val)) = Atom.d a q b)\n\nstructure AcceptanceAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (rev : List (Fin 19)) (slot : Fin 11) : Prop where\n  prefix_keys : PrefixAgreement pool label rev\n  terminal : ∀ a : Fin N,\n    label (pool (.e a.val slot.val)) = Atom.e a slot\n  acceptance :\n    label (pool (.accept (letters rev) (nativeCenter slot))) =\n      Atom.accept (requestedSample rev slot)\n\n/-- Ascending first state, then ascending larger second state: the original\nitertools.combinations(range(N), 2) order. -/\nprivate def orderedPairs (N : Nat) : List (Fin N × Fin N) :=\n  (List.finRange N).flatMap fun a =>\n    ((List.finRange N).filter fun b => decide (a.val < b.val)).map fun b => (a, b)\n\nprivate def stateCNF (N : Nat) (pool : PhysicalKey → Nat)\n    (xs : List Nat) : Std.Sat.CNF Nat :=\n  ((List.finRange N).map fun a => (pool (.s xs a.val), true)) ::\n    (orderedPairs N).map fun p =>\n      [(pool (.s xs p.1.val), false), (pool (.s xs p.2.val), false)]\n\nprivate def stateRules (N : Nat) (xs : List Nat) : List (Rule N) :=\n  .sTotal xs :: (orderedPairs N).map fun p => .sDistinct xs p.1 p.2\n\n/-- The child one-hot block precedes the source-major/target-major rows. -/\nprivate def childCNF (N : Nat) (pool : PhysicalKey → Nat)\n    (parent : List (Fin 19)) (q : Fin 19) : Std.Sat.CNF Nat :=\n  stateCNF N pool (letters parent ++ [q.val]) ++\n  ((List.finRange N).flatMap fun a =>\n    (List.finRange N).map fun b =>\n      [(pool (.s (letters parent) a.val), false),\n       (pool (.d a.val q.val b.val), false),\n       (pool (.s (letters parent ++ [q.val]) b.val), true)])\n\nprivate def childRules (N : Nat) (parent : List (Fin 19))\n    (q : Fin 19) : List (Rule N) :=\n  stateRules N (letters parent ++ [q.val]) ++\n  ((List.finRange N).flatMap fun a =>\n    (List.finRange N).map fun b => .sTransition (letters parent) q a b)\n\n/-- The complete prefix-call delta.  A cached child returns immediately,\nwithout visiting its parent.  The empty-prefix call emits no initial unit. -/\ndef prefixDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cached : List (List Nat)) : List (Fin 19) → Std.Sat.CNF Nat\n  | [] => if [] ∈ cached then [] else stateCNF N pool []\n  | q :: parent =>\n      if letters (q :: parent) ∈ cached then []\n      else prefixDelta N pool cached parent ++ childCNF N pool parent q\n\ndef prefixRules (N : Nat) (cached : List (List Nat)) :\n    List (Fin 19) → List (Rule N)\n  | [] => if [] ∈ cached then [] else stateRules N []\n  | q :: parent =>\n      if letters (q :: parent) ∈ cached then []\n      else prefixRules N cached parent ++ childRules N parent q\n\n/-- For each state, forward is immediately followed by backward. -/\nprivate def acceptanceRows (N : Nat) (pool : PhysicalKey → Nat)\n    (rev : List (Fin 19)) (slot : Fin 11) : Std.Sat.CNF Nat :=\n  (List.finRange N).flatMap fun a =>\n    [[(pool (.s (letters rev) a.val), false),\n      (pool (.accept (letters rev) (nativeCenter slot)), false),\n      (pool (.e a.val slot.val), true)],\n     [(pool (.s (letters rev) a.val), false),\n      (pool (.accept (letters rev) (nativeCenter slot)), true),\n      (pool (.e a.val slot.val), false)]]\n\nprivate def acceptanceRowRules (N : Nat) (rev : List (Fin 19))\n    (slot : Fin 11) : List (Rule N) :=\n  (List.finRange N).flatMap fun a =>\n    [.acceptForward (requestedSample rev slot) a,\n     .acceptBackward (requestedSample rev slot) a]\n\n/-- The complete acceptance-call delta.  This operation introduces the\nacceptance equivalence, without adding a positive or negative sample unit. -/\ndef acceptanceDelta (N : Nat) (pool : PhysicalKey → Nat)\n    (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) : Std.Sat.CNF Nat :=\n  if wordKey rev slot ∈ cachedWords then []\n  else prefixDelta N pool cachedPrefixes rev ++ acceptanceRows N pool rev slot\n\ndef acceptanceRules (N : Nat) (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) : List (Rule N) :=\n  if wordKey rev slot ∈ cachedWords then []\n  else prefixRules N cachedPrefixes rev ++ acceptanceRowRules N rev slot\n\nprivate theorem orderedPairs_ne {N : Nat} (p : Fin N × Fin N)\n    (hp : p ∈ orderedPairs N) : p.1 ≠ p.2 := by\n  obtain ⟨a, _, ha⟩ := List.mem_flatMap.mp hp\n  obtain ⟨b, hb, rfl⟩ := List.mem_map.mp ha\n  have hlt : a.val < b.val :=\n    of_decide_eq_true (List.mem_filter.mp hb).2\n  intro hab\n  exact (Nat.ne_of_lt hlt) (congrArg Fin.val hab)\n\nprivate theorem prefix_current {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (rev : List (Fin 19))\n    (h : PrefixAgreement pool label rev) :\n    ∀ a : Fin N, label (pool (.s (letters rev) a.val)) =\n      Atom.s (letters rev) a := by\n  cases rev with\n  | nil => exact h\n  | cons q parent => exact h.2.1\n\nprivate theorem state_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (xs : List Nat)\n    (hs : ∀ a : Fin N, label (pool (.s xs a.val)) = Atom.s xs a) :\n    (stateCNF N pool xs).relabel label =\n      (stateRules N xs).map Rule.clause := by\n  simp only [stateCNF, stateRules, Std.Sat.CNF.relabel,\n    Std.Sat.CNF.Clause.relabel, List.map_cons, List.map_nil,\n    List.map_map, Function.comp_def, Rule.clause, hs]\n\nprivate theorem child_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (parent : List (Fin 19)) (q : Fin 19)\n    (h : PrefixAgreement pool label (q :: parent)) :\n    (childCNF N pool parent q).relabel label =\n      (childRules N parent q).map Rule.clause := by\n  have hs := prefix_current pool label parent h.1\n  have ht : ∀ a : Fin N,\n      label (pool (.s (letters parent ++ [q.val]) a.val)) =\n        Atom.s (letters parent ++ [q.val]) a := h.2.1\n  have hd := h.2.2\n  simp only [childCNF, childRules, Std.Sat.CNF.relabel_append,\n    List.map_append, state_relabel pool label (letters parent ++ [q.val]) ht]\n  simp only [Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel, List.map_flatMap,\n    List.map_map, Function.comp_def, List.map_cons, List.map_nil,\n    Rule.clause, hs, ht, hd]\n\n/-- Whole ordered prefix-delta coverage, including cache early returns,\nparent-before-child recursion, one-hot pair order, and literal polarity. -/\ntheorem prefix_delta_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cached : List (List Nat))\n    (rev : List (Fin 19)) (h : PrefixAgreement pool label rev) :\n    (prefixDelta N pool cached rev).relabel label =\n      (prefixRules N cached rev).map Rule.clause := by\n  revert h\n  induction rev with\n  | nil =>\n      intro h\n      by_cases hc : [] ∈ cached\n      · simp only [prefixDelta, prefixRules, hc, ite_true,\n          Std.Sat.CNF.relabel, List.map_nil]\n      · simp only [prefixDelta, prefixRules, hc, ite_false]\n        exact state_relabel pool label [] h\n  | cons q parent ih =>\n      intro h\n      by_cases hc : letters (q :: parent) ∈ cached\n      · simp only [prefixDelta, prefixRules, hc, ite_true,\n          Std.Sat.CNF.relabel, List.map_nil]\n      · simp only [prefixDelta, prefixRules, hc, ite_false,\n          Std.Sat.CNF.relabel_append, List.map_append]\n        rw [ih h.1, child_relabel pool label parent q h]\n\nprivate theorem acceptance_rows_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (rev : List (Fin 19)) (slot : Fin 11)\n    (h : AcceptanceAgreement pool label rev slot) :\n    (acceptanceRows N pool rev slot).relabel label =\n      (acceptanceRowRules N rev slot).map Rule.clause := by\n  have hs := prefix_current pool label rev h.prefix_keys\n  simp only [acceptanceRows, acceptanceRowRules,\n    Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_flatMap, List.map_map, Function.comp_def,\n    List.map_cons, List.map_nil, Rule.clause, requestedSample,\n    hs, h.acceptance, h.terminal]\n\n/-- Whole ordered acceptance-delta coverage.  A word-cache hit emits nothing;\notherwise the prefix delta precedes the per-state interleaved equivalence. -/\ntheorem acceptance_delta_relabel {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11)\n    (h : AcceptanceAgreement pool label rev slot) :\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot).relabel label =\n      (acceptanceRules N cachedPrefixes cachedWords rev slot).map Rule.clause := by\n  by_cases hc : wordKey rev slot ∈ cachedWords\n  · simp only [acceptanceDelta, acceptanceRules, hc, ite_true,\n      Std.Sat.CNF.relabel, List.map_nil]\n  · simp only [acceptanceDelta, acceptanceRules, hc, ite_false,\n      Std.Sat.CNF.relabel_append, List.map_append]\n    rw [prefix_delta_relabel pool label cachedPrefixes rev h.prefix_keys,\n      acceptance_rows_relabel pool label rev slot h]\n\nprivate theorem state_rules_hold {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop) (xs : List Nat) :\n    ∀ r ∈ stateRules N xs, Holds M rc x r.clause := by\n  intro r hr\n  rcases List.mem_cons.mp hr with h | h\n  · subst r\n    exact s_total M rc x xs\n  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp h\n    exact s_distinct M rc x xs p.1 p.2 (orderedPairs_ne p hp)\n\nprivate theorem child_rules_hold {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (parent : List (Fin 19)) (q : Fin 19) :\n    ∀ r ∈ childRules N parent q, Holds M rc x r.clause := by\n  intro r hr\n  rcases List.mem_append.mp hr with h | h\n  · exact state_rules_hold M rc x (letters parent ++ [q.val]) r h\n  · obtain ⟨a, _, ha⟩ := List.mem_flatMap.mp h\n    obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha\n    exact s_transition M rc x (letters parent) q a b\n\nprivate theorem prefix_rules_hold {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (cached : List (List Nat)) (rev : List (Fin 19)) :\n    ∀ r ∈ prefixRules N cached rev, Holds M rc x r.clause := by\n  induction rev with\n  | nil =>\n      intro r hr\n      by_cases hc : [] ∈ cached\n      · simp only [prefixRules, hc, ite_true] at hr\n        cases hr\n      · simp only [prefixRules, hc, ite_false] at hr\n        exact state_rules_hold M rc x [] r hr\n  | cons q parent ih =>\n      intro r hr\n      by_cases hc : letters (q :: parent) ∈ cached\n      · simp only [prefixRules, hc, ite_true] at hr\n        cases hr\n      · simp only [prefixRules, hc, ite_false] at hr\n        rcases List.mem_append.mp hr with h | h\n        · exact ih r h\n        · exact child_rules_hold M rc x parent q r h\n\nprivate theorem acceptance_rows_hold {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (rev : List (Fin 19)) (slot : Fin 11) :\n    ∀ r ∈ acceptanceRowRules N rev slot, Holds M rc x r.clause := by\n  intro r hr\n  obtain ⟨a, _, ha⟩ := List.mem_flatMap.mp hr\n  rcases List.mem_cons.mp ha with h | h\n  · subst r\n    exact accept_forward M rc x (requestedSample rev slot) a\n  · have heq : r = .acceptBackward (requestedSample rev slot) a :=\n      List.mem_singleton.mp h\n    rw [heq]\n    exact accept_backward M rc x (requestedSample rev slot) a\n\nprivate theorem transfer_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (label : Nat → Atom N) (cnf : Std.Sat.CNF Nat) (rules : List (Rule N))\n    (heq : cnf.relabel label = rules.map Rule.clause)\n    (hr : ∀ r ∈ rules, Holds M rc x r.clause) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) cnf := by\n  have ht : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x))\n      (rules.map Rule.clause) := by\n    apply cnfHolds_sat\n    intro c hc\n    obtain ⟨r, hm, rfl⟩ := List.mem_map.mp hc\n    exact hr r hm\n  change cnf.eval (truthAssignment (Meaning M rc x) ∘ label) = true\n  rw [← Std.Sat.CNF.eval_relabel label (truthAssignment (Meaning M rc x)) cnf, heq]\n  exact ht\n\n/-- Prefix insertion is satisfied by the original DFA interpretation,\nwith the caller's Rc and x relations left exactly as supplied. -/\ntheorem prefix_delta_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cached : List (List Nat)) (rev : List (Fin 19))\n    (h : PrefixAgreement pool label rev) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (prefixDelta N pool cached rev) :=\n  transfer_same_assignment M rc x label (prefixDelta N pool cached rev)\n    (prefixRules N cached rev)\n    (prefix_delta_relabel pool label cached rev h)\n    (prefix_rules_hold M rc x cached rev)\n\n/-- Appending one acceptance-call delta preserves the SAME assignment of\nevery old clause.  No replacement Rc witness, state renumbering, new label,\nsample-fact premise, or unproved full-CNF equality is introduced. -/\ntheorem acceptance_delta_preserves_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11)\n    (h : AcceptanceAgreement pool label rev slot) (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have hr : ∀ r ∈ acceptanceRules N cachedPrefixes cachedWords rev slot,\n      Holds M rc x r.clause := by\n    intro r hm\n    by_cases hc : wordKey rev slot ∈ cachedWords\n    · simp only [acceptanceRules, hc, ite_true] at hm\n      cases hm\n    · simp only [acceptanceRules, hc, ite_false] at hm\n      rcases List.mem_append.mp hm with hp | ha\n      · exact prefix_rules_hold M rc x cachedPrefixes rev r hp\n      · exact acceptance_rows_hold M rc x rev slot r ha\n  have hnew := transfer_same_assignment M rc x label\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot)\n    (acceptanceRules N cachedPrefixes cachedWords rev slot)\n    (acceptance_delta_relabel pool label cachedPrefixes cachedWords rev slot h) hr\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label) old = true at hold\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true at hnew\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true\n  rw [Std.Sat.CNF.eval_append, hold, hnew]\n  rfl\n\n#print axioms prefix_delta_relabel\n#print axioms acceptance_delta_relabel\n#print axioms prefix_delta_same_assignment\n#print axioms acceptance_delta_preserves_same_assignment\n\nend Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation\n",
+  "prefix_full": {
+    "schema": "p196-root-prefix-acceptance-continuation-original-full-acceptance-v1",
+    "status": "PASS_NATIVE_PREFIX_ACCEPTANCE_CONTINUATION_ORIGINAL_FULL_ACCEPTANCE",
+    "all_checks_pass": true,
+    "checks": 1255,
+    "source_commit": "d543a4c441b727e55a738ef662cb13905da013bf",
+    "run_id": 51924947757,
+    "job_id": 160540692650,
+    "attempt": 1,
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation",
+    "source_sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+    "object_sha256": "674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c",
+    "object_bytes": 920064,
+    "compile_receipt_sha256": "9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7",
+    "official_receipt_sha256": "b965b4e59c5b5d6ddb07c73ed5f00881ebbad2adfce1410fef9d3ecde346f27c",
+    "invocation_receipt_sha256": "023f0a66cd2bb64f6906ebc392d91a50fad45f46bd432643c20fe2b8b9f96d0f",
+    "official_plan_sha256": "45ac56c04cf29f51ab826940100443296cd5da7602095278331beb64ae990f2c",
+    "accepted_dependencies": 30,
+    "total_closure": 31,
+    "original_protected_paths": 71,
+    "actual_compile_protections": 72,
+    "restoration_paths": 548,
+    "official_protection_keys": 608,
+    "consistent_import_aliases": 60,
+    "ordered_endpoints": [
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_relabel",
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_relabel",
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_same_assignment",
+      "Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_preserves_same_assignment"
+    ],
+    "axioms": [
+      [
+        "propext",
+        "Quot.sound"
+      ],
+      [
+        "propext",
+        "Quot.sound"
+      ],
+      [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    ],
+    "kernel_returncode": 0,
+    "kernel_seconds": 0.3167748009999798,
+    "audit_returncode": 0,
+    "audit_seconds": 0.21658137800000077,
+    "same_object_replays": 1,
+    "source_recompiles": 0,
+    "old_import_compiles": 0,
+    "old_proof_replays": 0,
+    "original_log_requests": 1,
+    "decoder_invocations": 1,
+    "original_intake_closed": true,
+    "original_artifact_reads": 0,
+    "proof_acceptance_pending_independent_review": false,
+    "scope": "Ordered cache-sensitive prefix insertion and acceptance deltas under the same supplied DFA, Rc predicate, finite pool agreement, label, and numeric assignment. Actual Python allocation or cache traces, whole-encoder equality, invariant existence, and a solution to P196 are not established.",
+    "P196": "UNRESOLVED",
+    "full_status": "FULL_KERNEL_PASS_ONE_MODULE_FOUR_ENDPOINTS",
+    "full_kernel_acceptance": true,
+    "independent_review_commit": "e83486f5537be7e43a0f7ac74ffdb556731f6233",
+    "independent_review_git_blob": "093c347f3581425d7d0a070a5fc6ae938dc71ace",
+    "independent_review_sha256": "12349f4a99091b34aae20d29f935d50c37d603eba95321fbfbd86214f4703d34",
+    "independent_review_checks": 6128,
+    "root_adoption_checks": 43,
+    "primary_verification_commit": "5b50276318a0ad6e5af5cc3c2919d8438b78e9cd",
+    "primary_verification_sha256": "8f8161ae93622b2e48a5d70f8960b35eecfbced391e090323a78d4ac689bd4c4",
+    "custody_commit": "34be69c84bfde15ceb0e76bed613b175d6b7f0a4",
+    "evidence": {
+      "audit_log": {
+        "bytes": 564,
+        "git_blob": "855f3d4d907e144b8bc2bcd09342f3c96a82a753",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/imported_axiom_log.log",
+        "sha256": "e103bb70c703f458455138f1f8fb9a0d3efff395e17781a7f67b4aece758564a"
+      },
+      "audit_source": {
+        "bytes": 491,
+        "git_blob": "d3b29e2ff98af4d5f9464c6e21f928257a669ce7",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/imported_axiom_source.lean",
+        "sha256": "eaba96849bfd68b5e79081d97ae77a6a70d1499148971556a934d95c1c951b45"
+      },
+      "closed_binding": {
+        "bytes": 2503,
+        "git_blob": "d82d5974d63101a198f8d2dd063a5ca8de30e908",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/closed_original_binding.json",
+        "sha256": "d40b4a47a04fb1dacbe3e31014c4ca0d13f796ded460a0b33c3792d8a1446715"
+      },
+      "custody_manifest": {
+        "bytes": 22129,
+        "git_blob": "5b7375c4bcab2ddd869390a3980d20bc29fd0197",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/custody_manifest.json",
+        "sha256": "ec2c6fc1fc4cb91cd4ac6a797675540190ebeb4b484d91db0fe2b1ebe611ac03"
+      },
+      "invocation": {
+        "bytes": 300095,
+        "git_blob": "18427ada96398b6c7d3bbbeeae03c2ba1906ed32",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_invocation.json",
+        "sha256": "023f0a66cd2bb64f6906ebc392d91a50fad45f46bd432643c20fe2b8b9f96d0f"
+      },
+      "kernel_log": {
+        "bytes": 88,
+        "git_blob": "df4042af2adb544dd5519414a712c37c01f9472b",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_kernel_log.log",
+        "sha256": "dd956bdb2e72cf8f83075bf0739dfb587a0c8bd71fcaffcab0fde2d7c1e2c599"
+      },
+      "official_receipt": {
+        "bytes": 17264,
+        "git_blob": "2bb4c803124778a337a20fe7fdd335658e90ee21",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_stage_receipt.json",
+        "sha256": "b965b4e59c5b5d6ddb07c73ed5f00881ebbad2adfce1410fef9d3ecde346f27c"
+      },
+      "report": {
+        "bytes": 10438,
+        "git_blob": "55e733a203530c79e7d99f02f5c036c13bfba6da",
+        "path": "reproduction/actual196_native_prefix_acceptance_continuation_41ada/original_official_helper_repair1_result_51924947757/decoded/official_execution_report.json",
+        "sha256": "0be48485dfc4bd4725705a67fde029c44984643832d97736ef75859b1c03b66a"
+      }
+    },
+    "strict_root_adoption_commit": "c1a27a8e3bc6937af67341c62af521bcd1f58982",
+    "reviewer_calls": {
+      "original_log_requests": 0,
+      "decoder_invocations": 0,
+      "artifact_reads": 0,
+      "compiler_calls": 0,
+      "proof_calls": 0
+    }
+  },
+  "inventory": {
+    "schema": "p196-native-lookup-clause-capture-import-inventory-v1",
+    "status": "ALL_IMPORTS_ACCEPTED_NEW_TARGET_UNCOMPILED",
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeLookupClauseCapture",
+    "source": {
+      "bytes": 22032,
+      "sha256": "2a979c57d94c2463bb9991a340207e2ad6ce2e4b30016b59396ca74a81fdd6a5",
+      "git_blob": "fa1b6bd7ddeb938c5ee153c22756b800ac027bdb"
+    },
+    "direct_p196_imports": [
+      "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation"
+    ],
+    "accepted_import_module_count": 31,
+    "pending_import_module_count": 0,
+    "all_import_module_count": 31,
+    "target_closure_module_count": 32,
+    "modules": [
+      {
+        "direct_p196_imports": [],
+        "module": "P196.Foundations.LychrelDigitSums",
+        "object": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.olean",
+        "object_bytes": 13922984,
+        "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+        "source": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.lean",
+        "source_bytes": 218799,
+        "source_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+        "object_bytes": 360240,
+        "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+        "source_bytes": 3209,
+        "source_git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+        "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.olean",
+        "object_bytes": 2103728,
+        "object_sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.lean",
+        "source_bytes": 47385,
+        "source_git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+        "source_sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.olean",
+        "object_bytes": 540544,
+        "object_sha256": "c8d5f160cf60546253739a018157b388179f24cc3116a2d238b13a9290afdced",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.lean",
+        "source_bytes": 50002,
+        "source_git_blob": "f47861afdeb799f37ce11157d702b2640a9b2f52",
+        "source_sha256": "d613cffdb5a49607bbd14eca7ab234b689c788d34cb63f2b2f935d9d140d75b8"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerTables",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.olean",
+        "object_bytes": 4188240,
+        "object_sha256": "8df22238e5482a52b008e62ea0aab102a8ac52feae345175138762e847daa140",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.lean",
+        "source_bytes": 30132,
+        "source_git_blob": "1a3a7a8af29d4741470267f033d16af397d99d0d",
+        "source_sha256": "75af0da972bc18cf5ae594472dc65fc9a06ff688086cfd23ea06c4af2eb82eee"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.olean",
+        "object_bytes": 257112,
+        "object_sha256": "92ae7a8ffa7a8e5ccc41777a6696b4537a5b3ef60c4361d3873fd6464c027ad1",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean",
+        "source_bytes": 4586,
+        "source_git_blob": "1192689d84962e7de4a549481c73f4ac1a542860",
+        "source_sha256": "0592336716c96138efa9018730037dac1071241e9e11ca96564a4672acfd68b1"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+        "object_bytes": 505216,
+        "object_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+        "source_bytes": 7538,
+        "source_git_blob": "c7405852744dc641967344df5da46c808046bad2",
+        "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.olean",
+        "object_bytes": 415656,
+        "object_sha256": "a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.lean",
+        "source_bytes": 6323,
+        "source_git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+        "source_sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+        "object_bytes": 749376,
+        "object_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+        "source_bytes": 7671,
+        "source_git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+        "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.olean",
+        "object_bytes": 93608,
+        "object_sha256": "d4d99a1ff8324bfb93fd0ca5e4c74445292292039258f9e80ee5ec00dd0c2d59",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.lean",
+        "source_bytes": 3749,
+        "source_git_blob": "1d600f1c8a98df3133ba3043c742893eb12fffbc",
+        "source_sha256": "d5879b22288182fe96885e6bce5e8fde5f6c7a117d289beb1d94a859cfe48329"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerReachable",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.olean",
+        "object_bytes": 264288,
+        "object_sha256": "267c518c9c751671e5b20f58cdc9d3de2f7186274418b9663e4c6b1a30903437",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.lean",
+        "source_bytes": 8988,
+        "source_git_blob": "f0c6668333add46e607114624ee1453bb525e343",
+        "source_sha256": "93471efae1052ca36a411cd269952aa0258182905be45894c404902b99d1851e"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+          "P196.Agent107FoldedTransducer.Agent107TransducerReachable"
+        ],
+        "module": "P196.Agent107FoldedTransducer.Agent107TransducerGraph",
+        "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.olean",
+        "object_bytes": 305728,
+        "object_sha256": "8c05ce379ff083297e36e724a73c7ae9b9c8c9612462668fd6e204d98ac417a2",
+        "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean",
+        "source_bytes": 9546,
+        "source_git_blob": "dde71444fa7f541154deead4c8e3f6d2db904a24",
+        "source_sha256": "4cfd2a3a493a315292f58d7fce29e0d5441aa0079da01e3a4344e4c940bf4d27"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Agent107FoldedTransducer.Agent107TransducerGraph"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.olean",
+        "object_bytes": 107208,
+        "object_sha256": "ef160c59ab7ffd4ec27b5e78186189d5fef9cf4c411116d084bd78cdc316d3c9",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean",
+        "source_bytes": 2727,
+        "source_git_blob": "a5c788f968bbc0d3b77ac908a7276a69bf0a0727",
+        "source_sha256": "ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean",
+        "object_bytes": 280296,
+        "object_sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean",
+        "source_bytes": 8142,
+        "source_git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+        "source_sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+          "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+          "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.olean",
+        "object_bytes": 35456,
+        "object_sha256": "e9515962ba12c3a2e091e1fbff3a7406aaa6973af446f019731f4763f078a21a",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.lean",
+        "source_bytes": 1977,
+        "source_git_blob": "aba6fe97f74cb407ae843800c45d2f216d4bce30",
+        "source_sha256": "1de6ad7e6e44d27f60cdd851d76d177d1db996c9c71e268ff16fb3383cc0161c"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.olean",
+        "object_bytes": 92632,
+        "object_sha256": "f0b7ac514e0adc6a9329637745f1261b7cd3bb3fcdb8be3ef95a3814ebcdef9a",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean",
+        "source_bytes": 2337,
+        "source_git_blob": "505fe406521281e4c2a4a173798e6143d05763f1",
+        "source_sha256": "3fe22c47c9cb25573c479615bf7c79b034b5a4cbe0c49be218788f3b3ccac61a"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn"
+        ],
+        "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.olean",
+        "object_bytes": 42216,
+        "object_sha256": "4c5f22ba475b75feb832a2d2534b0666bbca0701a7b37911ee5a5c8329811763",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean",
+        "source_bytes": 1953,
+        "source_git_blob": "03e676ddcd283b7eff7faced193e09de8801cd0a",
+        "source_sha256": "2f73fe6bca08ea9bbdc7bf2e9d470dc91a86c8ae2a127f5ce2146fe2eb6f7799"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.olean",
+        "object_bytes": 178976,
+        "object_sha256": "37bb37df3a6f2743289c10245175018fac94f23d1ca7b4d33b2bdd24f2cfa9cd",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean",
+        "source_bytes": 4020,
+        "source_git_blob": "442536b309d0672ac2e5e0ba5aa52417ce0c7e01",
+        "source_sha256": "10eb71f5daf9a382a4121096a40cec1d081f72af55a0c645f54c3214037ba329"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+          "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.olean",
+        "object_bytes": 373512,
+        "object_sha256": "635243f0d6e7b862ee4625d08fa4cb78200234558cf6aa3f57220382e3005693",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean",
+        "source_bytes": 8951,
+        "source_git_blob": "36cad908a8f5b6ee299f81a8c52c4f7a2d1b574d",
+        "source_sha256": "910d043620babf29b8aae7c8865f1d03eca695e3116ff294627e9344d8aa9df0"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.olean",
+        "object_bytes": 155368,
+        "object_sha256": "41f321475486f5253d1c897c642d626d332ad7473080685a3c61b56dbc93f682",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.lean",
+        "source_bytes": 5391,
+        "source_git_blob": "bc3decc6adae2b502d8595373599c4b05b155271",
+        "source_sha256": "74d8033ac6ac7f737a8adb684d58ecf2d3a31ca376bb30a84b93b0365298572b"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.olean",
+        "object_bytes": 273296,
+        "object_sha256": "170bf9c0fdead31e4d72c17eb622e4eca7b5c4bb87acc25402ee6b772ab250ca",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean",
+        "source_bytes": 3592,
+        "source_git_blob": "f387b6de7c96e1e063246bf405faac7829018c2b",
+        "source_sha256": "40abf338c6899a15215a82cf096ff67b7ee7c3c0473b35cc9c0dd540283d5d76"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+        ],
+        "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.olean",
+        "object_bytes": 164504,
+        "object_sha256": "eee8909648885a2d8056f9675794ee553282496b69d4e128b84a6f3bba55269a",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean",
+        "source_bytes": 5497,
+        "source_git_blob": "20a7f938ca963764329075e48b6bf861a4539eda",
+        "source_sha256": "1158f425dca2930bd707369927fb677c65ccd5f7324a87184d49f98359d249d2"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.olean",
+        "object_bytes": 177256,
+        "object_sha256": "85b035bc75e8ad5300ea15ba021214566941eb198568349dfb28a0ecfede9b02",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.lean",
+        "source_bytes": 4363,
+        "source_git_blob": "a30dc9e1fb58f9a92b7213fb7b0a8aeea59d24ad",
+        "source_sha256": "9cb0166e368d8c06f780da53a99fbd1d03bfaa3bf5fa567928cceebbd7d9b27d"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.olean",
+        "object_bytes": 278728,
+        "object_sha256": "e41e886645a149fe25fc1ba5dab8a4204453b71a3c02f967cb9e7a655f8caf6b",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.lean",
+        "source_bytes": 3456,
+        "source_git_blob": "7304d28702245e3688f343404a581e30063e3786",
+        "source_sha256": "2389503d0f3177b392413f2e8eefe63955fc485bbe0e82f4171e1400e53b4c42"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+          "P196.Foundations.LychrelDigitSums"
+        ],
+        "module": "P196.Drafts.Misc.Agent104DFABadMonitor",
+        "object": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.olean",
+        "object_bytes": 266304,
+        "object_sha256": "3645e318c5ad4d8ce9861aea882ec30bff82ac527ac5fdaec300c80ea09a378d",
+        "source": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean",
+        "source_bytes": 7564,
+        "source_git_blob": "6db3cfa61f342b5f31863f1f968ac10511f77e0e",
+        "source_sha256": "42b866ddf29607b9c40211ba9e1fce038423c362ff8e3ca9f8f30d2541137825"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.Drafts.Misc.Agent104DFABadMonitor"
+        ],
+        "module": "P196.FoldedDFAMonitor.Correspondence",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.olean",
+        "object_bytes": 525960,
+        "object_sha256": "6cd9dbf975a7d0699ff358ef2df46a033dcdb913b4f932b697eac2e38fb002a8",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.lean",
+        "source_bytes": 8857,
+        "source_git_blob": "e3f3f400b18aba415a39aa0ce33404750d29a0f1",
+        "source_sha256": "9394f22fd36775ecf10e2797a2454433187b3e1a0a4fb16a50cb357feccdbb3a"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.Correspondence"
+        ],
+        "module": "P196.FoldedDFAMonitor.SafetyRows",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.olean",
+        "object_bytes": 251768,
+        "object_sha256": "b48b80e6e1863197025525ad076d2fa41eeb101107c9dc678fee5a0e349ec128",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.lean",
+        "source_bytes": 4507,
+        "source_git_blob": "f7c9dd3f7e7f3dd8298a6b67ac8c363a63d78d2d",
+        "source_sha256": "54cc6e5997e78842a6ec745000e390792dccd3650b9b3cfc0667b1523441906f"
+      },
+      {
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+          "P196.FoldedDFAMonitor.SafetyRows"
+        ],
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.olean",
+        "object_bytes": 293648,
+        "object_sha256": "b50f504d0a8f36066f955b3fb654dd0136873cf85e434ef1e4575168737646ec",
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean",
+        "source_bytes": 6507,
+        "source_git_blob": "d1a911a663a14b607e2f59467a7c56e44c133ad1",
+        "source_sha256": "6f2c50394eaa7098be5588324e24a72e9df6701421b4ec501f2e3719bf90a175"
+      },
+      {
+        "accepted_module_key": "4308f841d99bffb61877060f22f4bf95e3d36060f4451a769e4e523a8e82eccf",
+        "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness"
+        ],
+        "import_replay": false,
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics",
+        "object": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+        "object_bytes": 798424,
+        "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+        "object_git_blob": "6d2f7a4c0c056889779328b8b18729cb4f4b97c1",
+        "object_sha256": "79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da",
+        "published_carrier_git_blob": "34b4870eba0b36f5a2e437c5a1ac323c6d914d23",
+        "published_carrier_sha256": "545c7c4bcc90c78d591303142b3b1886ea4da34e84d32eaee63f2b94ae07b5a6",
+        "source": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+        "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+        "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+        "source_bytes": 11068,
+        "source_git_blob": "1d4bad7763af388e0aa94ba021fba070d6f39e1c",
+        "source_recompile": false,
+        "source_sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+        "trace_bytes": 5424,
+        "trace_git_blob": "ad4f3b7c164ea752f31bd2bbdb09a85f2ffdf29f",
+        "trace_sha256": "3ccde64da78b1c5e8490bafa836392b47c23ea5491e2492809694a97d6624437"
+      },
+      {
+        "accepted_key_recomputed_from_original_bytes": true,
+        "accepted_module_key": "5a6e5154712c5e92a260a803ac12eccd06a14c05ad40a7e8d82ffe1183c40de1",
+        "accepted_report_git_blob": "db6eae0d7fc7df03b256a9ad262725240d89c7b3",
+        "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+        "custody_receipt_git_blob": "3aa77b534e617198e3e0656c57bd4a9abfc2fdb8",
+        "custody_receipt_sha256": "8a14afb691f36de9500ca8a0806ba45ce845d65cd56aaa80ed01a2ee855a857b",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics"
+        ],
+        "import_replay": false,
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules",
+        "object": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+        "object_bytes": 3154488,
+        "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+        "object_git_blob": "a99425fc82104835bba76781e6e163d46d5005df",
+        "object_recompiled": false,
+        "object_replayed_in_this_recovery": false,
+        "object_sha256": "8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a",
+        "original_pool_inventory_git_blob": "c1acdb3b5416fc6b79857a22263356ea4c241630",
+        "original_pool_inventory_unchanged": true,
+        "published_container": {
+          "bytes": 1567596,
+          "git_blob": "c7ca14875a6dbd8e4516e46147c4e8180510f14f",
+          "path": "docs/audit/history/native_cnf_ce36d08_artifact.zip",
+          "sha256": "6e75a4f95ae76039c5ba65ba1be7a3047082c8631d2a498d2bb0b7797b1d4e30"
+        },
+        "source": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+        "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+        "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+        "source_bytes": 9233,
+        "source_git_blob": "9084694205a0edde1649dde85fe217e3d5437882",
+        "source_recompile": false,
+        "source_sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+        "trace_bytes": 1509,
+        "trace_git_blob": "492b370d52c40f45c42e3f9a203cebb53686ec36",
+        "trace_sha256": "62407d3cad9e1c4de8adbe5baccf877e1db84bfff78f62d03857b2af3081e64a"
+      },
+      {
+        "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation",
+        "direct_p196_imports": [
+          "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules"
+        ],
+        "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean",
+        "source_sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+        "source_bytes": 17533,
+        "source_git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd",
+        "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.olean",
+        "object_sha256": "674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c",
+        "object_bytes": 920064,
+        "object_git_blob": "518a84b4d38c25e9a961f4ebefddf06ac134deb4",
+        "strict_compile_receipt_sha256": "9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7",
+        "strict_acceptance_sha256": "8a16dc2c169c1aa4ae646b18795122dac853a38c32c1b8f8d9e4129ddc61980f",
+        "acceptance_at_source_freeze": "FULL_KERNEL_ACCEPTED",
+        "actual_full_acceptance": {
+          "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+          "bytes": 6484,
+          "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+          "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+        }
+      }
+    ],
+    "accepted_base_rows": 30,
+    "prefix_full_acceptance": {
+      "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+      "bytes": 6484,
+      "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+      "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+    },
+    "pending_modules": [],
+    "target_compiled": false,
+    "actual_object": null,
+    "actual_compile_receipt": null,
+    "actual_official_receipt": null,
+    "old_import_compiles": 0,
+    "old_proof_replays": 0
+  },
+  "previous_accepted_rows": [
+    {
+      "direct_p196_imports": [],
+      "module": "P196.Foundations.LychrelDigitSums",
+      "object": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.olean",
+      "object_bytes": 13922984,
+      "object_sha256": "a36f2fafd9f443e52f4a0fcc442f94d2c1d1c9ad2529c696a3682942791f84a4",
+      "source": "anchored_successor_normalization/native/lean/P196/Foundations/LychrelDigitSums.lean",
+      "source_bytes": 218799,
+      "source_git_blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "source_sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerDefs",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.olean",
+      "object_bytes": 360240,
+      "object_sha256": "b0f7c8a144ea417f0bd96fbd95446117e9a61844a6902e4396506fc61c7b8878",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerDefs.lean",
+      "source_bytes": 3209,
+      "source_git_blob": "7742b0b922e0e2de96fa9fba46253f11d211bac2",
+      "source_sha256": "2407ee442323da96f3fe9d6d6ebb317f7085058f57d2d71aedd87290b61f2014"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesData",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.olean",
+      "object_bytes": 2103728,
+      "object_sha256": "1b75111632baaf905d54461ee4eae86c5a74b07abc4dfdbf373452a258ddd6c8",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesData.lean",
+      "source_bytes": 47385,
+      "source_git_blob": "a6a89976186fb34f7082d3cf6e5549f718216f6e",
+      "source_sha256": "5b8809a97a6257d4eb692b40dd49927afb7483c1f7fcd87a3fbb2dffe3762b35"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesData"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.olean",
+      "object_bytes": 540544,
+      "object_sha256": "c8d5f160cf60546253739a018157b388179f24cc3116a2d238b13a9290afdced",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTablesChecks.lean",
+      "source_bytes": 50002,
+      "source_git_blob": "f47861afdeb799f37ce11157d702b2640a9b2f52",
+      "source_sha256": "d613cffdb5a49607bbd14eca7ab234b689c788d34cb63f2b2f935d9d140d75b8"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerTablesChecks"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerTables",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.olean",
+      "object_bytes": 4188240,
+      "object_sha256": "8df22238e5482a52b008e62ea0aab102a8ac52feae345175138762e847daa140",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerTables.lean",
+      "source_bytes": 30132,
+      "source_git_blob": "1a3a7a8af29d4741470267f033d16af397d99d0d",
+      "source_sha256": "75af0da972bc18cf5ae594472dc65fc9a06ff688086cfd23ea06c4af2eb82eee"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.olean",
+      "object_bytes": 257112,
+      "object_sha256": "92ae7a8ffa7a8e5ccc41777a6696b4537a5b3ef60c4361d3873fd6464c027ad1",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorRows.lean",
+      "source_bytes": 4586,
+      "source_git_blob": "1192689d84962e7de4a549481c73f4ac1a542860",
+      "source_sha256": "0592336716c96138efa9018730037dac1071241e9e11ca96564a4672acfd68b1"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerPath",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.olean",
+      "object_bytes": 505216,
+      "object_sha256": "677d5bafd442a9d3bcec311ab38a0bd2431a7e16c6f5054b9377ef28b233560d",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerPath.lean",
+      "source_bytes": 7538,
+      "source_git_blob": "c7405852744dc641967344df5da46c808046bad2",
+      "source_sha256": "9ac8ba4160445966507951b6f3d2d5b5c4bae6af12d4c87d2f6ecb8ac170614b"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.olean",
+      "object_bytes": 415656,
+      "object_sha256": "a58b2b08e7ba48f2c1a5440ec24a32060e177e64ffb94b0eb1fde539166d798b",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerInput.lean",
+      "source_bytes": 6323,
+      "source_git_blob": "3d8a1f4a7d7b6c28a82c800b622e1dfec2bbced2",
+      "source_sha256": "2f0b66f70930d2a8550bded0ff38ae0749d03e40d9a296d9ab2cc6d3a581d687"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerPath"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerOutput",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.olean",
+      "object_bytes": 749376,
+      "object_sha256": "e2194636324e16afcb7bf7c64c8381d9a771a2525b0dfdf4a1b387672569997b",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerOutput.lean",
+      "source_bytes": 7671,
+      "source_git_blob": "377db9fe9000bb12d373e543c10f0dbcbd52c2d7",
+      "source_sha256": "8edcf8ae2671d4c65a0835a2b9d3c7050e8e305161e6f755559a2b079ccaeb26"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.olean",
+      "object_bytes": 93608,
+      "object_sha256": "d4d99a1ff8324bfb93fd0ca5e4c74445292292039258f9e80ee5ec00dd0c2d59",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerNumeric.lean",
+      "source_bytes": 3749,
+      "source_git_blob": "1d600f1c8a98df3133ba3043c742893eb12fffbc",
+      "source_sha256": "d5879b22288182fe96885e6bce5e8fde5f6c7a117d289beb1d94a859cfe48329"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerTables"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerReachable",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.olean",
+      "object_bytes": 264288,
+      "object_sha256": "267c518c9c751671e5b20f58cdc9d3de2f7186274418b9663e4c6b1a30903437",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerReachable.lean",
+      "source_bytes": 8988,
+      "source_git_blob": "f0c6668333add46e607114624ee1453bb525e343",
+      "source_sha256": "93471efae1052ca36a411cd269952aa0258182905be45894c404902b99d1851e"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerNumeric",
+        "P196.Agent107FoldedTransducer.Agent107TransducerReachable"
+      ],
+      "module": "P196.Agent107FoldedTransducer.Agent107TransducerGraph",
+      "object": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.olean",
+      "object_bytes": 305728,
+      "object_sha256": "8c05ce379ff083297e36e724a73c7ae9b9c8c9612462668fd6e204d98ac417a2",
+      "source": "anchored_successor_normalization/native/lean/P196/Agent107FoldedTransducer/Agent107TransducerGraph.lean",
+      "source_bytes": 9546,
+      "source_git_blob": "dde71444fa7f541154deead4c8e3f6d2db904a24",
+      "source_sha256": "4cfd2a3a493a315292f58d7fce29e0d5441aa0079da01e3a4344e4c940bf4d27"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Agent107FoldedTransducer.Agent107TransducerGraph"
+      ],
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.olean",
+      "object_bytes": 107208,
+      "object_sha256": "ef160c59ab7ffd4ec27b5e78186189d5fef9cf4c411116d084bd78cdc316d3c9",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFA.lean",
+      "source_bytes": 2727,
+      "source_git_blob": "a5c788f968bbc0d3b77ac908a7276a69bf0a0727",
+      "source_sha256": "ac7c5cc82fdbcafb2229ca7408b187da16cb261debe3ef1c2d22ccd4e4c3c202"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ],
+      "module": "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.olean",
+      "object_bytes": 280296,
+      "object_sha256": "ef1b6bf39f119f41f6d870ebdfd48ff4f3f57b5cce51a339391ec04eb1708b63",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/FinitePrefixCertificate/Core.lean",
+      "source_bytes": 8142,
+      "source_git_blob": "e2f8778a589af0f6ff302d2490cbb5a00c8d3ade",
+      "source_sha256": "b0f93556db2b4dbf8674b9c9789b5052a537dc00f726cfe89db0f64a29148150"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.FinitePrefixCertificate.Core",
+        "P196.Agent107FoldedTransducer.Agent107TransducerInput",
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.olean",
+      "object_bytes": 35456,
+      "object_sha256": "e9515962ba12c3a2e091e1fbff3a7406aaa6973af446f019731f4763f078a21a",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClosedPaths.lean",
+      "source_bytes": 1977,
+      "source_git_blob": "aba6fe97f74cb407ae843800c45d2f216d4bce30",
+      "source_sha256": "1de6ad7e6e44d27f60cdd851d76d177d1db996c9c71e268ff16fb3383cc0161c"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ],
+      "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.olean",
+      "object_bytes": 92632,
+      "object_sha256": "f0b7ac514e0adc6a9329637745f1261b7cd3bb3fcdb8be3ef95a3814ebcdef9a",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAHorn.lean",
+      "source_bytes": 2337,
+      "source_git_blob": "505fe406521281e4c2a4a173798e6143d05763f1",
+      "source_sha256": "3fe22c47c9cb25573c479615bf7c79b034b5a4cbe0c49be218788f3b3ccac61a"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent107DfaHornClosure.Agent107DFAHorn"
+      ],
+      "module": "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.olean",
+      "object_bytes": 42216,
+      "object_sha256": "4c5f22ba475b75feb832a2d2534b0666bbca0701a7b37911ee5a5c8329811763",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent107DfaHornClosure/Agent107DFAArithmetic.lean",
+      "source_bytes": 1953,
+      "source_git_blob": "03e676ddcd283b7eff7faced193e09de8801cd0a",
+      "source_sha256": "2f73fe6bca08ea9bbdc7bf2e9d470dc91a86c8ae2a127f5ce2146fe2eb6f7799"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ],
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.olean",
+      "object_bytes": 178976,
+      "object_sha256": "37bb37df3a6f2743289c10245175018fac94f23d1ca7b4d33b2bdd24f2cfa9cd",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAChecker.lean",
+      "source_bytes": 4020,
+      "source_git_blob": "442536b309d0672ac2e5e0ba5aa52417ce0c7e01",
+      "source_sha256": "10eb71f5daf9a382a4121096a40cec1d081f72af55a0c645f54c3214037ba329"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClosedPaths",
+        "P196.Drafts.Agent107DfaHornClosure.Agent107DFAArithmetic",
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.olean",
+      "object_bytes": 373512,
+      "object_sha256": "635243f0d6e7b862ee4625d08fa4cb78200234558cf6aa3f57220382e3005693",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ProductWitness.lean",
+      "source_bytes": 8951,
+      "source_git_blob": "36cad908a8f5b6ee299f81a8c52c4f7a2d1b574d",
+      "source_sha256": "910d043620babf29b8aae7c8865f1d03eca695e3116ff294627e9344d8aa9df0"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorRows",
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.olean",
+      "object_bytes": 155368,
+      "object_sha256": "41f321475486f5253d1c897c642d626d332ad7473080685a3c61b56dbc93f682",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeVendorWitness.lean",
+      "source_bytes": 5391,
+      "source_git_blob": "bc3decc6adae2b502d8595373599c4b05b155271",
+      "source_sha256": "74d8033ac6ac7f737a8adb684d58ecf2d3a31ca376bb30a84b93b0365298572b"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFA"
+      ],
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.olean",
+      "object_bytes": 273296,
+      "object_sha256": "170bf9c0fdead31e4d72c17eb622e4eca7b5c4bb87acc25402ee6b772ab250ca",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFAAlphabet.lean",
+      "source_bytes": 3592,
+      "source_git_blob": "f387b6de7c96e1e063246bf405faac7829018c2b",
+      "source_sha256": "40abf338c6899a15215a82cf096ff67b7ee7c3c0473b35cc9c0dd540283d5d76"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet",
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAChecker"
+      ],
+      "module": "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.olean",
+      "object_bytes": 164504,
+      "object_sha256": "eee8909648885a2d8056f9675794ee553282496b69d4e128b84a6f3bba55269a",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Agent1Agent104MonitorVerification/Agent107DFABoolean.lean",
+      "source_bytes": 5497,
+      "source_git_blob": "20a7f938ca963764329075e48b6bf861a4539eda",
+      "source_sha256": "1158f425dca2930bd707369927fb677c65ccd5f7324a87184d49f98359d249d2"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.olean",
+      "object_bytes": 177256,
+      "object_sha256": "85b035bc75e8ad5300ea15ba021214566941eb198568349dfb28a0ecfede9b02",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/BooleanAssignment.lean",
+      "source_bytes": 4363,
+      "source_git_blob": "a30dc9e1fb58f9a92b7213fb7b0a8aeea59d24ad",
+      "source_sha256": "9cb0166e368d8c06f780da53a99fbd1d03bfaa3bf5fa567928cceebbd7d9b27d"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ProductWitness",
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFAAlphabet"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.olean",
+      "object_bytes": 278728,
+      "object_sha256": "e41e886645a149fe25fc1ba5dab8a4204453b71a3c02f967cb9e7a655f8caf6b",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/FoldCompletion.lean",
+      "source_bytes": 3456,
+      "source_git_blob": "7304d28702245e3688f343404a581e30063e3786",
+      "source_sha256": "2389503d0f3177b392413f2e8eefe63955fc485bbe0e82f4171e1400e53b4c42"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Agent1Agent104MonitorVerification.Agent107DFABoolean",
+        "P196.Foundations.LychrelDigitSums"
+      ],
+      "module": "P196.Drafts.Misc.Agent104DFABadMonitor",
+      "object": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.olean",
+      "object_bytes": 266304,
+      "object_sha256": "3645e318c5ad4d8ce9861aea882ec30bff82ac527ac5fdaec300c80ea09a378d",
+      "source": "anchored_successor_normalization/native/lean/P196/Drafts/Misc/Agent104DFABadMonitor.lean",
+      "source_bytes": 7564,
+      "source_git_blob": "6db3cfa61f342b5f31863f1f968ac10511f77e0e",
+      "source_sha256": "42b866ddf29607b9c40211ba9e1fce038423c362ff8e3ca9f8f30d2541137825"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.Drafts.Misc.Agent104DFABadMonitor"
+      ],
+      "module": "P196.FoldedDFAMonitor.Correspondence",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.olean",
+      "object_bytes": 525960,
+      "object_sha256": "6cd9dbf975a7d0699ff358ef2df46a033dcdb913b4f932b697eac2e38fb002a8",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/Correspondence.lean",
+      "source_bytes": 8857,
+      "source_git_blob": "e3f3f400b18aba415a39aa0ce33404750d29a0f1",
+      "source_sha256": "9394f22fd36775ecf10e2797a2454433187b3e1a0a4fb16a50cb357feccdbb3a"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.Correspondence"
+      ],
+      "module": "P196.FoldedDFAMonitor.SafetyRows",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.olean",
+      "object_bytes": 251768,
+      "object_sha256": "b48b80e6e1863197025525ad076d2fa41eeb101107c9dc678fee5a0e349ec128",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/SafetyRows.lean",
+      "source_bytes": 4507,
+      "source_git_blob": "f7c9dd3f7e7f3dd8298a6b67ac8c363a63d78d2d",
+      "source_sha256": "54cc6e5997e78842a6ec745000e390792dccd3650b9b3cfc0667b1523441906f"
+    },
+    {
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.BooleanAssignment",
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.FoldCompletion",
+        "P196.FoldedDFAMonitor.SafetyRows"
+      ],
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.olean",
+      "object_bytes": 293648,
+      "object_sha256": "b50f504d0a8f36066f955b3fb654dd0136873cf85e434ef1e4575168737646ec",
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/SafetyWitness.lean",
+      "source_bytes": 6507,
+      "source_git_blob": "d1a911a663a14b607e2f59467a7c56e44c133ad1",
+      "source_sha256": "6f2c50394eaa7098be5588324e24a72e9df6701421b4ec501f2e3719bf90a175"
+    },
+    {
+      "accepted_module_key": "4308f841d99bffb61877060f22f4bf95e3d36060f4451a769e4e523a8e82eccf",
+      "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeVendorWitness",
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.SafetyWitness"
+      ],
+      "import_replay": false,
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics",
+      "object": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.olean",
+      "object_bytes": 798424,
+      "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+      "object_git_blob": "6d2f7a4c0c056889779328b8b18729cb4f4b97c1",
+      "object_sha256": "79d95757ee1316823f43a850ddd97ac7b8ea1142f5e45f8576d33a46aa8ae2da",
+      "published_carrier_git_blob": "34b4870eba0b36f5a2e437c5a1ac323c6d914d23",
+      "published_carrier_sha256": "545c7c4bcc90c78d591303142b3b1886ea4da34e84d32eaee63f2b94ae07b5a6",
+      "source": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseSemantics.lean",
+      "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+      "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+      "source_bytes": 11068,
+      "source_git_blob": "1d4bad7763af388e0aa94ba021fba070d6f39e1c",
+      "source_recompile": false,
+      "source_sha256": "9fc55bc17dde7d6408b8acb52eae5860233b3ca069acfbdc599126c31b6024da",
+      "trace_bytes": 5424,
+      "trace_git_blob": "ad4f3b7c164ea752f31bd2bbdb09a85f2ffdf29f",
+      "trace_sha256": "3ccde64da78b1c5e8490bafa836392b47c23ea5491e2492809694a97d6624437"
+    },
+    {
+      "accepted_key_recomputed_from_original_bytes": true,
+      "accepted_module_key": "5a6e5154712c5e92a260a803ac12eccd06a14c05ad40a7e8d82ffe1183c40de1",
+      "accepted_report_git_blob": "db6eae0d7fc7df03b256a9ad262725240d89c7b3",
+      "accepted_report_path": "reports/research/NativeCNFClauseCompleteness/verification.json",
+      "custody_receipt_git_blob": "3aa77b534e617198e3e0656c57bd4a9abfc2fdb8",
+      "custody_receipt_sha256": "8a14afb691f36de9500ca8a0806ba45ce845d65cd56aaa80ed01a2ee855a857b",
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseSemantics"
+      ],
+      "import_replay": false,
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules",
+      "object": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.olean",
+      "object_bytes": 3154488,
+      "object_custody_status": "EXACT_ACCEPTED_PUBLISHED_OBJECT_RECOVERED",
+      "object_git_blob": "a99425fc82104835bba76781e6e163d46d5005df",
+      "object_recompiled": false,
+      "object_replayed_in_this_recovery": false,
+      "object_sha256": "8d9d197ab38462f5ae3b2f34456919192b54c8b5bf5c7fd12f79a7a18dfb004a",
+      "original_pool_inventory_git_blob": "c1acdb3b5416fc6b79857a22263356ea4c241630",
+      "original_pool_inventory_unchanged": true,
+      "published_container": {
+        "bytes": 1567596,
+        "git_blob": "c7ca14875a6dbd8e4516e46147c4e8180510f14f",
+        "path": "docs/audit/history/native_cnf_ce36d08_artifact.zip",
+        "sha256": "6e75a4f95ae76039c5ba65ba1be7a3047082c8631d2a498d2bb0b7797b1d4e30"
+      },
+      "source": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/ClauseRules.lean",
+      "source_bound_verification_commit": "9efee64bcc5b7ff22183df860cf2d1847d2c70f4",
+      "source_bound_verified_head": "ce36d081720e92d389cb1f49121bef011ff8c33f",
+      "source_bytes": 9233,
+      "source_git_blob": "9084694205a0edde1649dde85fe217e3d5437882",
+      "source_recompile": false,
+      "source_sha256": "6f44b2758bf4327c47a3905a84ea984732d97b53ff251bfa93819be3fb62baad",
+      "trace_bytes": 1509,
+      "trace_git_blob": "492b370d52c40f45c42e3f9a203cebb53686ec36",
+      "trace_sha256": "62407d3cad9e1c4de8adbe5baccf877e1db84bfff78f62d03857b2af3081e64a"
+    },
+    {
+      "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation",
+      "direct_p196_imports": [
+        "P196.FoldedDFAMonitor.NativeEncodingCompleteness.ClauseRules"
+      ],
+      "source": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.lean",
+      "source_sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba",
+      "source_bytes": 17533,
+      "source_git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd",
+      "object": "anchored_successor_normalization/native/lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/PrefixAcceptanceContinuation.olean",
+      "object_sha256": "674d2e99171821fc20501480760414cf398854d6a1185ec8ffcf8367918ab81c",
+      "object_bytes": 920064,
+      "object_git_blob": "518a84b4d38c25e9a961f4ebefddf06ac134deb4",
+      "strict_compile_receipt_sha256": "9d51395e2a4de5f06f710863ce898119173f76dcbba6d53023ec35cbf799cad7",
+      "strict_acceptance_sha256": "8a16dc2c169c1aa4ae646b18795122dac853a38c32c1b8f8d9e4129ddc61980f",
+      "acceptance_at_source_freeze": "FULL_KERNEL_ACCEPTED",
+      "actual_full_acceptance": {
+        "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+        "bytes": 6484,
+        "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+        "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+      }
+    }
+  ],
+  "initial_source": "import P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation\n\n/-!\nFinite getter/append certificates for the saved Learner.prefix and\nLearner.acceptance methods. The expected tape specifies IDPool getter order;\nthe observed tape carries each returned identifier and each appended signed\nclause. Emission checks resolve literals through the ledger of earlier actual\ngetter returns. One-hot pair clauses therefore reuse the one recorded vector.\n\nThe same supplied final pool is checked at every getter. This is a certificate\ncondition, not a proof of the Python allocator or of authentic trace capture.\nThe old cache, canonical request, complete tape boundaries, final pool and\nRequestAgreement remain external. No other encoder family is covered here.\n-/\nnamespace Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture\n\nopen Agent107.FoldedTransducer Agent107.FoldedDFA\nopen PrefixAcceptanceContinuation\n\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\ninductive ExpectedEvent where\n  | get (key : PhysicalKey)\n  | emit (clause : Std.Sat.CNF.Clause PhysicalKey)\n  deriving DecidableEq, Repr\n\ninductive CapturedEvent where\n  | get (key : PhysicalKey) (value : Nat)\n  | emit (clause : List Int)\n  deriving DecidableEq, Repr\n\nabbrev Ledger := List (PhysicalKey × Nat)\n\ndef signedLiteral (literal : Nat × Bool) : Int :=\n  if literal.2 then Int.ofNat literal.1 else -Int.ofNat literal.1\n\ndef signedClause (clause : Std.Sat.CNF.Clause Nat) : List Int :=\n  clause.map signedLiteral\n\ndef signedCNF (cnf : Std.Sat.CNF Nat) : List (List Int) :=\n  cnf.map signedClause\n\n/-- Most recent observed return for this exact key. No identifier is allocated. -/\ndef lookup : Ledger → PhysicalKey → Option Nat\n  | [], _key => none\n  | row :: rest, key => if key = row.1 then some row.2 else lookup rest key\n\ndef resolveClause (ledger : Ledger) :\n    Std.Sat.CNF.Clause PhysicalKey → Option (Std.Sat.CNF.Clause Nat)\n  | [] => some []\n  | literal :: rest =>\n      match lookup ledger literal.1, resolveClause ledger rest with\n      | some value, some tail => some ((value, literal.2) :: tail)\n      | _, _ => none\n\ndef emitCheck (ledger : Ledger) (expected : Std.Sat.CNF.Clause PhysicalKey)\n    (observed : List Int) : Bool :=\n  match resolveClause ledger expected with\n  | none => false\n  | some clause => decide (observed = signedClause clause)\n\n/-- Exact event shape, count and order are checked. A getter return must be\npositive and equal the same final pool. Every emission uses earlier returns. -/\ndef checkFrom (pool : PhysicalKey → Nat) (ledger : Ledger) :\n    List ExpectedEvent → List CapturedEvent → Bool\n  | [], [] => true\n  | .get key :: todo, .get actual value :: rest =>\n      decide (actual = key ∧ 0 < value ∧ value = pool actual) &&\n        checkFrom pool ((actual, value) :: ledger) todo rest\n  | .emit clause :: todo, .emit observed :: rest =>\n      emitCheck ledger clause observed && checkFrom pool ledger todo rest\n  | _, _ => false\n\ndef checkCapture (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent) : Bool :=\n  checkFrom pool [] expected observed\n\ndef programClauses : List ExpectedEvent → Std.Sat.CNF PhysicalKey\n  | [] => []\n  | .get _ :: rest => programClauses rest\n  | .emit clause :: rest => clause :: programClauses rest\n\ndef emittedClauses : List CapturedEvent → List (List Int)\n  | [] => []\n  | .get _ _ :: rest => emittedClauses rest\n  | .emit clause :: rest => clause :: emittedClauses rest\n\ndef getterReturns : List CapturedEvent → Ledger\n  | [] => []\n  | .get key value :: rest => (key, value) :: getterReturns rest\n  | .emit _ :: rest => getterReturns rest\n\nprivate def LedgerValid (pool : PhysicalKey → Nat) (ledger : Ledger) : Prop :=\n  ∀ row ∈ ledger, 0 < row.2 ∧ row.2 = pool row.1\n\nprivate theorem lookup_mem (ledger : Ledger) (key : PhysicalKey) (value : Nat) :\n    lookup ledger key = some value → (key, value) ∈ ledger := by\n  induction ledger with\n  | nil =>\n      intro h\n      cases h\n  | cons row rest ih =>\n      rcases row with ⟨key', value'⟩\n      intro h\n      by_cases hk : key = key'\n      · simp only [lookup, hk, ite_true] at h\n        have hv : value' = value := Option.some.inj h\n        subst key'\n        subst value'\n        exact List.mem_cons_self\n      · simp only [lookup, hk, ite_false] at h\n        exact List.mem_cons_of_mem _ (ih h)\n\nprivate theorem resolve_exact (pool : PhysicalKey → Nat) (ledger : Ledger)\n    (hledger : LedgerValid pool ledger) (clause : Std.Sat.CNF.Clause PhysicalKey)\n    (result : Std.Sat.CNF.Clause Nat)\n    (hresolve : resolveClause ledger clause = some result) :\n    result = Std.Sat.CNF.Clause.relabel pool clause := by\n  induction clause generalizing result with\n  | nil =>\n      exact (Option.some.inj hresolve).symm\n  | cons literal rest ih =>\n      cases hget : lookup ledger literal.1 with\n      | none =>\n          simp only [resolveClause, hget] at hresolve\n          cases hresolve\n      | some value =>\n          cases htail : resolveClause ledger rest with\n          | none =>\n              simp only [resolveClause, hget, htail] at hresolve\n              cases hresolve\n          | some values =>\n              simp only [resolveClause, hget, htail] at hresolve\n              have hv := hledger (literal.1, value)\n                (lookup_mem ledger literal.1 value hget)\n              have hout : (value, literal.2) :: values = result :=\n                Option.some.inj hresolve\n              subst result\n              simp only [Std.Sat.CNF.Clause.relabel, List.map_cons,\n                hv.2, ih values htail]\n\nprivate theorem emit_exact (pool : PhysicalKey → Nat) (ledger : Ledger)\n    (hledger : LedgerValid pool ledger) (clause : Std.Sat.CNF.Clause PhysicalKey)\n    (observed : List Int) (hcheck : emitCheck ledger clause observed = true) :\n    observed = signedClause (Std.Sat.CNF.Clause.relabel pool clause) := by\n  cases hresolve : resolveClause ledger clause with\n  | none =>\n      simp only [emitCheck, hresolve] at hcheck\n      cases hcheck\n  | some result =>\n      have heq : observed = signedClause result := by\n        exact of_decide_eq_true hcheck\n      rw [resolve_exact pool ledger hledger clause result hresolve] at heq\n      exact heq\n\nprivate theorem capture_from_exact (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent)\n    (ledger : Ledger) (hledger : LedgerValid pool ledger)\n    (hcheck : checkFrom pool ledger expected observed = true) :\n    LedgerValid pool (getterReturns observed) ∧\n    emittedClauses observed =\n      signedCNF (Std.Sat.CNF.relabel pool (programClauses expected)) := by\n  induction expected generalizing observed ledger with\n  | nil =>\n      cases observed with\n      | nil =>\n          refine ⟨?_, rfl⟩\n          intro row hm\n          cases hm\n      | cons event rest => cases hcheck\n  | cons event todo ih =>\n      cases observed with\n      | nil => cases hcheck\n      | cons actual rest =>\n          cases event with\n          | get key =>\n              cases actual with\n              | emit clause => cases hcheck\n              | get actualKey value =>\n                  have hp := Bool.and_eq_true.mp hcheck\n                  have hg : actualKey = key ∧ 0 < value ∧ value = pool actualKey :=\n                    of_decide_eq_true hp.1\n                  have hnext : LedgerValid pool ((actualKey, value) :: ledger) := by\n                    intro row hm\n                    rcases List.mem_cons.mp hm with heq | hm\n                    · cases heq\n                      exact hg.2\n                    · exact hledger row hm\n                  have ht := ih rest ((actualKey, value) :: ledger) hnext hp.2\n                  refine ⟨?_, ht.2⟩\n                  intro row hm\n                  rcases List.mem_cons.mp hm with heq | hm\n                  · cases heq\n                    exact hg.2\n                  · exact ht.1 row hm\n          | emit clause =>\n              cases actual with\n              | get key value => cases hcheck\n              | emit observedClause =>\n                  have hp := Bool.and_eq_true.mp hcheck\n                  have hemit := emit_exact pool ledger hledger clause observedClause hp.1\n                  have ht := ih rest ledger hledger hp.2\n                  refine ⟨ht.1, ?_⟩\n                  change observedClause :: emittedClauses rest =\n                    signedClause (Std.Sat.CNF.Clause.relabel pool clause) ::\n                      signedCNF (Std.Sat.CNF.relabel pool (programClauses todo))\n                  rw [hemit, ht.2]\n\n/-- A successful finite check preserves every observed positive getter return\nand derives the complete ordered signed emission list from the same pool. -/\ntheorem checked_capture_exact (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool expected observed = true) :\n    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed =\n      signedCNF (Std.Sat.CNF.relabel pool (programClauses expected)) := by\n  apply capture_from_exact pool expected observed []\n  · intro row hm\n    cases hm\n  · exact hcheck\n\nprivate def orderedPairs (N : Nat) : List (Fin N × Fin N) :=\n  (List.finRange N).flatMap fun a =>\n    ((List.finRange N).filter fun b => decide (a.val < b.val)).map fun b => (a, b)\n\nprivate def stateKeys (N : Nat) (xs : List Nat) : List PhysicalKey :=\n  (List.finRange N).map fun a => .s xs a.val\n\nprivate def stateBody (N : Nat) (xs : List Nat) : Std.Sat.CNF PhysicalKey :=\n  ((stateKeys N xs).map fun key => (key, true)) ::\n    (orderedPairs N).map fun p => [(.s xs p.1.val, false), (.s xs p.2.val, false)]\n\n/-- All N getter calls precede the one-hot block. Pair clauses contain no\nadditional getters: they use the earlier vector's exact recorded values. -/\ndef stateProgram (N : Nat) (xs : List Nat) : List ExpectedEvent :=\n  (stateKeys N xs).map ExpectedEvent.get ++\n    (stateBody N xs).map ExpectedEvent.emit\n\ndef transitionProgram (parent : List (Fin 19)) (q : Fin 19)\n    {N : Nat} (a b : Fin N) : List ExpectedEvent :=\n  [.get (.s (letters parent) a.val), .get (.d a.val q.val b.val),\n   .get (.s (letters parent ++ [q.val]) b.val),\n   .emit [(.s (letters parent) a.val, false), (.d a.val q.val b.val, false),\n     (.s (letters parent ++ [q.val]) b.val, true)]]\n\nprivate def childBody (N : Nat) (parent : List (Fin 19))\n    (q : Fin 19) : Std.Sat.CNF PhysicalKey :=\n  stateBody N (letters parent ++ [q.val]) ++\n    (List.finRange N).flatMap fun a =>\n      (List.finRange N).map fun b =>\n        [(.s (letters parent) a.val, false), (.d a.val q.val b.val, false),\n         (.s (letters parent ++ [q.val]) b.val, true)]\n\ndef childProgram (N : Nat) (parent : List (Fin 19))\n    (q : Fin 19) : List ExpectedEvent :=\n  stateProgram N (letters parent ++ [q.val]) ++\n    (List.finRange N).flatMap fun a =>\n      (List.finRange N).flatMap fun b => transitionProgram parent q a b\n\n/-- Cache-hit silence and parent-first recursion match the saved prefix call.\nNo initial-state unit is emitted by this method. -/\ndef prefixProgram (N : Nat) (cached : List (List Nat)) :\n    List (Fin 19) → List ExpectedEvent\n  | [] => if [] ∈ cached then [] else stateProgram N []\n  | q :: parent =>\n      if letters (q :: parent) ∈ cached then []\n      else prefixProgram N cached parent ++ childProgram N parent q\n\ndef acceptanceRowProgram (rev : List (Fin 19)) (slot : Fin 11)\n    {N : Nat} (a : Fin N) : List ExpectedEvent :=\n  [.get (.s (letters rev) a.val), .get (.e a.val slot.val),\n   .emit [(.s (letters rev) a.val, false),\n     (.accept (letters rev) (nativeCenter slot), false), (.e a.val slot.val, true)],\n   .get (.s (letters rev) a.val), .get (.e a.val slot.val),\n   .emit [(.s (letters rev) a.val, false),\n     (.accept (letters rev) (nativeCenter slot), true), (.e a.val slot.val, false)]]\n\nprivate def acceptanceBody (N : Nat) (rev : List (Fin 19))\n    (slot : Fin 11) : Std.Sat.CNF PhysicalKey :=\n  (List.finRange N).flatMap fun a =>\n    [[(.s (letters rev) a.val, false),\n      (.accept (letters rev) (nativeCenter slot), false), (.e a.val slot.val, true)],\n     [(.s (letters rev) a.val, false),\n      (.accept (letters rev) (nativeCenter slot), true), (.e a.val slot.val, false)]]\n\n/-- One acceptance-ID getter occurs after the prefix and before every row.\nEach state makes its own s/e calls for forward, then again for backward. -/\ndef acceptanceProgram (N : Nat) (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) : List ExpectedEvent :=\n  if wordKey rev slot ∈ cachedWords then []\n  else\n    (prefixProgram N cachedPrefixes rev ++\n      [.get (.accept (letters rev) (nativeCenter slot))]) ++\n      (List.finRange N).flatMap fun a => acceptanceRowProgram rev slot a\n\nprivate theorem programClauses_append (left right : List ExpectedEvent) :\n    programClauses (left ++ right) = programClauses left ++ programClauses right := by\n  induction left with\n  | nil => rfl\n  | cons event rest ih =>\n      cases event <;> simp only [List.cons_append, programClauses, ih]\n\nprivate theorem programClauses_gets (keys : List PhysicalKey) :\n    programClauses (keys.map ExpectedEvent.get) = [] := by\n  induction keys with\n  | nil => rfl\n  | cons key rest ih => simp only [List.map_cons, programClauses, ih]\n\nprivate theorem programClauses_emits (clauses : Std.Sat.CNF PhysicalKey) :\n    programClauses (clauses.map ExpectedEvent.emit) = clauses := by\n  induction clauses with\n  | nil => rfl\n  | cons clause rest ih => simp only [List.map_cons, programClauses, ih]\n\nprivate theorem programClauses_flatMap {α : Type} (xs : List α)\n    (f : α → List ExpectedEvent) :\n    programClauses (xs.flatMap f) = xs.flatMap fun a => programClauses (f a) := by\n  induction xs with\n  | nil => rfl\n  | cons a rest ih =>\n      simp only [List.flatMap_cons, programClauses_append, ih]\n\nprivate theorem erased_state (N : Nat) (xs : List Nat) :\n    programClauses (stateProgram N xs) = stateBody N xs := by\n  simp only [stateProgram, programClauses_append, programClauses_gets,\n    List.nil_append, programClauses_emits]\n\nprivate theorem erased_child (N : Nat) (parent : List (Fin 19)) (q : Fin 19) :\n    programClauses (childProgram N parent q) = childBody N parent q := by\n  simp only [childProgram, childBody, programClauses_append, erased_state,\n    programClauses_flatMap, transitionProgram, programClauses, ← List.map_eq_flatMap]\n\nprivate theorem state_numeric (N : Nat) (pool : PhysicalKey → Nat) (xs : List Nat) :\n    Std.Sat.CNF.relabel pool (stateBody N xs) =\n      ((List.finRange N).map fun a => (pool (.s xs a.val), true)) ::\n        (orderedPairs N).map fun p =>\n          [(pool (.s xs p.1.val), false), (pool (.s xs p.2.val), false)] := by\n  simp only [stateBody, stateKeys, Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_cons, List.map_nil, List.map_map, Function.comp_def]\n\nprivate theorem child_numeric (N : Nat) (pool : PhysicalKey → Nat)\n    (parent : List (Fin 19)) (q : Fin 19) :\n    Std.Sat.CNF.relabel pool (childBody N parent q) =\n      (((List.finRange N).map fun a =>\n        (pool (.s (letters parent ++ [q.val]) a.val), true)) ::\n        (orderedPairs N).map fun p =>\n          [(pool (.s (letters parent ++ [q.val]) p.1.val), false),\n           (pool (.s (letters parent ++ [q.val]) p.2.val), false)]) ++\n      (List.finRange N).flatMap fun a =>\n        (List.finRange N).map fun b =>\n          [(pool (.s (letters parent) a.val), false),\n           (pool (.d a.val q.val b.val), false),\n           (pool (.s (letters parent ++ [q.val]) b.val), true)] := by\n  simp only [childBody, Std.Sat.CNF.relabel_append, state_numeric,\n    Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel, List.map_flatMap,\n    List.map_map, List.map_cons, List.map_nil, Function.comp_def]\n\nprivate theorem erased_prefix (N : Nat) (pool : PhysicalKey → Nat)\n    (cached : List (List Nat)) (rev : List (Fin 19)) :\n    Std.Sat.CNF.relabel pool (programClauses (prefixProgram N cached rev)) =\n      prefixDelta N pool cached rev := by\n  induction rev with\n  | nil =>\n      by_cases h : [] ∈ cached\n      · simp only [prefixProgram, prefixDelta, h, ite_true, programClauses,\n          Std.Sat.CNF.relabel, List.map_nil]\n      · simp only [prefixProgram, prefixDelta, h, ite_false, erased_state]\n        exact state_numeric N pool []\n  | cons q parent ih =>\n      by_cases h : letters (q :: parent) ∈ cached\n      · simp only [prefixProgram, prefixDelta, h, ite_true, programClauses,\n          Std.Sat.CNF.relabel, List.map_nil]\n      · simp only [prefixProgram, prefixDelta, h, ite_false, programClauses_append,\n          Std.Sat.CNF.relabel_append, ih, erased_child]\n        exact congrArg (fun tail => prefixDelta N pool cached parent ++ tail)\n          (child_numeric N pool parent q)\n\nprivate theorem erased_acceptance_rows (N : Nat) (rev : List (Fin 19))\n    (slot : Fin 11) :\n    programClauses ((List.finRange N).flatMap fun a => acceptanceRowProgram rev slot a) =\n      acceptanceBody N rev slot := by\n  simp only [programClauses_flatMap, acceptanceRowProgram, programClauses, acceptanceBody]\n\nprivate theorem acceptance_numeric (N : Nat) (pool : PhysicalKey → Nat)\n    (rev : List (Fin 19)) (slot : Fin 11) :\n    Std.Sat.CNF.relabel pool (acceptanceBody N rev slot) =\n      (List.finRange N).flatMap fun a =>\n        [[(pool (.s (letters rev) a.val), false),\n          (pool (.accept (letters rev) (nativeCenter slot)), false),\n          (pool (.e a.val slot.val), true)],\n         [(pool (.s (letters rev) a.val), false),\n          (pool (.accept (letters rev) (nativeCenter slot)), true),\n          (pool (.e a.val slot.val), false)]] := by\n  simp only [acceptanceBody, Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel,\n    List.map_flatMap, List.map_cons, List.map_nil]\n\nprivate theorem erased_acceptance (N : Nat) (pool : PhysicalKey → Nat)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) :\n    Std.Sat.CNF.relabel pool\n      (programClauses (acceptanceProgram N cachedPrefixes cachedWords rev slot)) =\n      acceptanceDelta N pool cachedPrefixes cachedWords rev slot := by\n  by_cases h : wordKey rev slot ∈ cachedWords\n  · simp only [acceptanceProgram, acceptanceDelta, h, ite_true, programClauses,\n      Std.Sat.CNF.relabel, List.map_nil]\n  · simp only [acceptanceProgram, acceptanceDelta, h, ite_false,\n      programClauses_append, programClauses, List.append_nil,\n      erased_acceptance_rows, Std.Sat.CNF.relabel_append, erased_prefix]\n    exact congrArg (fun tail => prefixDelta N pool cachedPrefixes rev ++ tail)\n      (acceptance_numeric N pool rev slot)\n\n/-- Exact positive/negative integer literals, clause order and literal order\nfor one complete bounded prefix-call capture. -/\ntheorem checked_prefix_capture (N : Nat) (pool : PhysicalKey → Nat)\n    (cached : List (List Nat)) (rev : List (Fin 19))\n    (observed : List CapturedEvent)\n    (hcheck : checkCapture pool (prefixProgram N cached rev) observed = true) :\n    emittedClauses observed = signedCNF (prefixDelta N pool cached rev) := by\n  have h := (checked_capture_exact pool (prefixProgram N cached rev) observed hcheck).2\n  rw [erased_prefix] at h\n  exact h\n\n/-- The complete acceptance-call capture includes the exact getter cadence\nand one-hot reuse; a word-cache hit permits no getter or appended clause. -/\ntheorem checked_acceptance_capture (N : Nat) (pool : PhysicalKey → Nat)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true) :\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have h := (checked_capture_exact pool\n    (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed hcheck).2\n  rw [erased_acceptance] at h\n  exact h\n\n/-- The exact captured signed delta corresponds to the same numeric CNF already\nproved to preserve the caller's fixed assignment. RequestAgreement is retained;\nthere is no replacement witness or assertion about the other encoder families. -/\ntheorem checked_acceptance_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop) (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true)\n    (hkeys : AcceptanceAgreement pool label rev slot)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) ∧\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  exact ⟨checked_acceptance_capture N pool cachedPrefixes cachedWords rev slot observed hcheck,\n    acceptance_delta_preserves_same_assignment M rc x pool label\n      cachedPrefixes cachedWords rev slot hkeys old hold⟩\n\n#print axioms checked_capture_exact\n#print axioms checked_prefix_capture\n#print axioms checked_acceptance_capture\n#print axioms checked_acceptance_same_assignment\n\nend Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture\n",
+  "internal_edits": [
+    {
+      "index": 1,
+      "before": "  | some result =>\n      have heq : observed = signedClause result := by\n",
+      "after": "  | some result =>\n      simp only [emitCheck, hresolve] at hcheck\n      have heq : observed = signedClause result := by\n"
+    },
+    {
+      "index": 2,
+      "before": "      · simp only [lookup, hk, ite_true] at h\n        have hv : value' = value := Option.some.inj h\n",
+      "after": "      · have hs : some value' = some value := by\n          simpa only [lookup, hk, ite_true] using h\n        have hv : value' = value := Option.some.inj hs\n"
+    },
+    {
+      "index": 3,
+      "before": "      | none =>\n          simp only [resolveClause, hget] at hresolve\n          cases hresolve\n",
+      "after": "      | none =>\n          simp [resolveClause, hget] at hresolve\n"
+    },
+    {
+      "index": 4,
+      "before": "          | none =>\n              simp only [resolveClause, hget, htail] at hresolve\n              cases hresolve\n",
+      "after": "          | none =>\n              simp [resolveClause, hget, htail] at hresolve\n"
+    },
+    {
+      "index": 5,
+      "before": "          | some values =>\n              simp only [resolveClause, hget, htail] at hresolve\n              have hv := hledger (literal.1, value)\n                (lookup_mem ledger literal.1 value hget)\n              have hout : (value, literal.2) :: values = result :=\n                Option.some.inj hresolve\n",
+      "after": "          | some values =>\n              have hs : some ((value, literal.2) :: values) = some result := by\n                simpa only [resolveClause, hget, htail] using hresolve\n              have hv := hledger (literal.1, value)\n                (lookup_mem ledger literal.1 value hget)\n              have hout : (value, literal.2) :: values = result :=\n                Option.some.inj hs\n"
+    },
+    {
+      "index": 6,
+      "before": "  | none =>\n      simp only [emitCheck, hresolve] at hcheck\n      cases hcheck\n  | some result =>\n      simp only [emitCheck, hresolve] at hcheck\n      have heq : observed = signedClause result := by\n        exact of_decide_eq_true hcheck\n",
+      "after": "  | none =>\n      simp [emitCheck, hresolve] at hcheck\n  | some result =>\n      have hd : decide (observed = signedClause result) = true := by\n        simpa only [emitCheck, hresolve] using hcheck\n      have heq : observed = signedClause result := of_decide_eq_true hd\n"
+    },
+    {
+      "index": 7,
+      "before": "theorem checked_capture_exact (pool : PhysicalKey → Nat)\n",
+      "after": "private theorem checked_capture_exact (pool : PhysicalKey → Nat)\n"
+    },
+    {
+      "index": 8,
+      "before": "    emittedClauses observed = signedCNF (prefixDelta N pool cached rev) := by\n  have h := (checked_capture_exact pool (prefixProgram N cached rev) observed hcheck).2\n",
+      "after": "    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed = signedCNF (prefixDelta N pool cached rev) := by\n  have h := checked_capture_exact pool (prefixProgram N cached rev) observed hcheck\n"
+    },
+    {
+      "index": 9,
+      "before": "    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have h := (checked_capture_exact pool\n    (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed hcheck).2\n",
+      "after": "    (∀ row ∈ getterReturns observed, 0 < row.2 ∧ row.2 = pool row.1) ∧\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have h := checked_capture_exact pool\n    (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed hcheck\n"
+    },
+    {
+      "index": 10,
+      "before": "  exact ⟨checked_acceptance_capture N pool cachedPrefixes cachedWords rev slot observed hcheck,\n",
+      "after": "  exact ⟨(checked_acceptance_capture N pool cachedPrefixes cachedWords rev slot observed hcheck).2,\n"
+    },
+    {
+      "index": 11,
+      "before": "#print axioms checked_capture_exact\n#print axioms checked_prefix_capture\n",
+      "after": "#print axioms checked_prefix_capture\n"
+    }
+  ],
+  "record": {
+    "schema": "p196-native-lookup-clause-capture-source-record-v1",
+    "status": "UNCOMPILED_SOURCE_ONLY_REVIEW_PENDING",
+    "module": "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeLookupClauseCapture",
+    "source_path": "lean/P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeLookupClauseCapture.lean",
+    "source": {
+      "bytes": 22032,
+      "sha256": "2a979c57d94c2463bb9991a340207e2ad6ce2e4b30016b59396ca74a81fdd6a5",
+      "git_blob": "fa1b6bd7ddeb938c5ee153c22756b800ac027bdb"
+    },
+    "endpoint_count": 3,
+    "endpoints": [
+      "Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_prefix_capture",
+      "Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_acceptance_capture",
+      "Agent104.DFASafety.NativeCNF.NativeLookupClauseCapture.checked_acceptance_same_assignment"
+    ],
+    "accepted_import_module_count": 31,
+    "pending_import_module_count": 0,
+    "target_closure_module_count": 32,
+    "parent_module_full_acceptance": {
+      "commit": "6923f26d0206ec2591cb86dfa3833057727625f9",
+      "bytes": 6484,
+      "sha256": "640a2b1427f94c8a76186297e5eb0a1fd0a446bea7b2d8ea25451a90d5f4007f",
+      "git_blob": "764de63bd8414eb5426741a67e75e1c6fba1913c"
+    },
+    "target_compiled": false,
+    "actual_object": null,
+    "actual_compile_receipt": null,
+    "actual_official_receipt": null,
+    "actual_axiom_audits": null,
+    "source_api_review": null,
+    "actual_capture": null,
+    "actual_capture_check_result": null,
+    "actual_pool_snapshot": null,
+    "execution_authorized": false,
+    "subject_calls": 0,
+    "compiler_calls": 0,
+    "proof_calls": 0,
+    "fixture_calls": 0,
+    "original_intake_calls": 0,
+    "workflow_activation_calls": 0,
+    "ref_mutations": 0,
+    "native_enablement": null,
+    "P196": "UNRESOLVED"
+  }
+}
