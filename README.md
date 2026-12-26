@@ -29,10 +29,10 @@ Original new-run acquisitions remain LOG0/ZIP0, reserved to logical organizer301
 
 Actual successful full originals and independent acceptance; successful native8 packaging and actual eight-object adoption; truthful final document; instantiated accounting with exact INPUT and actual17 output adoption; independent final-tree and exact final-merge review; all eleven gates on that exact immutable merge; sole-writer expected-head publication; inspection of the published main tree.
 
-The E17 accepted-source package is preserved under `queue/`. It requires exact migrated module/dependency and metadata bindings before adoption. It does not alter the frozen native scope or become a P196 proof.
+The E17 and Eight17 accepted-source intakes are preserved under `queue/`. Eight17 has a separately reviewed subject-route proposal and full selected original source custody. Exact migrated suppliers/imports, registry and native bindings remain pending. An exact retained archive-member source projection was requested from owner64 in event9629. These records do not alter the frozen native scope or become a P196 proof.
 
 ## Ownership and recovery
 
-Logical organizer301 owns assembly fence15 and immutable transport fence16 in the last recorded renewals. These short task leases are not long execution authorizations. Main writer244 was asked for its current exact task/fence or handoff; do not create competing publication ownership. No private session is stored here.
+Logical organizer301 owns the original canonical reorganization task at actual fence19, assembly at fence15 and immutable transport at fence16 in the recorded renewals. The canonical assignment was obtained through the existing task, not a new parallel task name; receipt and coordination event9624 are preserved. This does not claim an explicit release message from prior writer244. Reconcile any distinctly asserted live main responsibility before ref mutation. Short task leases are not long execution authorizations. No private session is stored here.
 
 Read `CHECKPOINT.json` first. It contains full immutable identities, latest observations, artifact paths and explicit unaccepted outcomes. Earlier checkpoint history remains reachable through the parent commit. Continue the existing organization work without restarting the mathematical migration or relabelling old verification.
