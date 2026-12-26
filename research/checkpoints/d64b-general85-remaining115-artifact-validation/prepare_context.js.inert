@@ -1,0 +1,162 @@
+function prepareRemaining115IntakeContext(I,H) {
+  const checks=[];
+  const normalize=x=>Array.isArray(x)?x.map(normalize):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,normalize(x[k])])):x;
+  const eq=(a,b)=>JSON.stringify(normalize(a))===JSON.stringify(normalize(b));
+  const check=(name,ok,details)=>{checks.push({name,pass:!!ok,...(details===undefined?{}:{details})});if(!ok)throw new Error(name);};
+  const pin=body=>H.hashes(body), record=body=>({body,pin:pin(body)}), json=x=>JSON.stringify(x,null,2)+"\n";
+  for(const [name,r]of Object.entries(I.records))check("exact_input:"+name,eq(pin(r.body),r.pin));
+  const sourcePacket=JSON.parse(I.records.source_packet.body),sourcePeer=JSON.parse(I.records.source_peer.body);
+  const template=JSON.parse(I.records.template_final.body),oldContract=JSON.parse(template.current_controls.input_contract.raw);
+  const m=JSON.parse(I.records.manifest.body),receipt=JSON.parse(I.records.receipt.body);
+  const outcome=JSON.parse(I.records.outcome.body),delivery=JSON.parse(I.records.delivery.body),inventory=JSON.parse(I.records.inventory.body);
+  const canonical=I.canonical,control=canonical.control_path;
+  check("source_packet_candidate",sourcePacket.source_commit===canonical.sha);
+  check("source_peer_pass",typeof sourcePeer.status==="string"&&sourcePeer.status.startsWith("PASS"));
+  check("source_peer_not_final",sourcePeer.final_remote_context_approved===false);
+  check("source_peer_validator",sourcePeer.validator_sha256===I.records.validator.pin.sha256);
+  check("source_peer_launcher",sourcePeer.launcher_sha256===I.records.launcher.pin.sha256);
+  check("source_peer_actual_pins",sourcePeer.actual_pins_sha256===I.records.input_pins.pin.sha256);
+  check("source_packet_input_pins",sourcePacket.actual_pins_sha256===I.records.input_pins.pin.sha256);
+  check("canonical_outcome_success",outcome.status==="CANONICAL_SUCCESS_PENDING_FIRST_ARTIFACT_INTAKE");
+  check("delivery_current",delivery.commit.sha===canonical.sha&&delivery.run.head_sha===canonical.sha);
+  check("delivery_completed",delivery.run.status==="completed"&&delivery.run.conclusion==="success");
+  check("delivery_parent",eq(delivery.commit.parents.map(x=>x.sha),[canonical.immediate_parent]));
+  check("receipt_current",receipt.source_commit===canonical.sha);
+  check("receipt_count",receipt.files.length===95);
+  check("inventory_count",inventory.expected_member_count===111&&inventory.receipt_files===95);
+  check("inventory_unobserved",inventory.status==="DERIVED_NOT_ARCHIVE_OBSERVED"&&inventory.original_archive_transfers===0);
+  check("module_counts",Object.keys(m.modules).length===115&&m.baseline_modules.length===113&&m.new_modules.length===2);
+  check("audits_finals",m.endpoint_audits===6&&m.required_final_endpoints.length===4);
+  const payloadFiles={};
+  for(const [path,r]of Object.entries(I.canonical_payload)){
+    check("payload_raw:"+path,eq(pin(r.body),r.pin));
+    check("payload_canonical_binding:"+path,I.canonical_path_bindings[path].candidate.sha===r.pin.git_blob);
+    payloadFiles[path]=r.pin;
+  }
+  check("payload_count",Object.keys(payloadFiles).length===200);
+  for(const [module,row]of Object.entries(m.modules))
+    check("payload_module:"+module,payloadFiles[row.path].git_blob===row.git_blob&&payloadFiles[row.path].sha256===row.sha256&&payloadFiles[row.path].bytes===row.bytes);
+  for(const [path,r]of Object.entries(I.canonical_payload))if(path.startsWith(control+"/")){
+    const archived="control/"+path.slice(control.length+1),row=receipt.files.find(x=>x.path===archived);
+    check("canonical_control_receipt:"+path,!!row&&row.sha256===r.pin.sha256&&row.bytes===r.pin.bytes);
+  }
+  const tools=m.unchanged_tools_git_blobs,lean=m.unchanged_lean_inputs_git_blobs;
+  check("unchanged_tool_template",eq(tools,oldContract.unchanged_tools_git_blobs));
+  check("unchanged_lean_template",eq(lean,oldContract.unchanged_lean_inputs_git_blobs));
+  const scope="Two conditional original phase50 prefix exclusions retain complete actual edges, bounded finite tails, full borders, same-word carry correlations and three independent original laps. Under the original phase59 prefix9,11 route, phase50 prefixes15,13 and15,18 are excluded. No whole85 exclusion, global First228 nonexistence, original196 entry or candidate existence is claimed.";
+  const ownership={
+    canonical_original_log_and_outcome_collection:"/root/carry_invariant",
+    first_intake_preparation:"/root/carry_invariant",future_single_intake_owner:"/root/carry_invariant",
+    source_intake_controls_review:"/root/dedup_and_closure",
+    final_intake_controls_review:"/root/dedup_and_closure",final_review_binding:"/root",
+    future_actual_output_review:"/root",publication:"/root/carry_invariant",
+    execution_hold:"Exact independent final controls PASS and Root release, fresh absence/search/zero-run/commit guards and immutable intent must precede one original archive transport and one owner validator."
+  };
+  const rebinding={
+    schema:"p196-remaining115-direct9-repair02-first-owner-input-contract-v1",
+    canonical_source:canonical.sha,canonical_tree:canonical.tree,immediate_parent:canonical.immediate_parent,canonical_base:canonical.accepted_base,
+    canonical_run:canonical.run_id,canonical_job:canonical.job_id,canonical_run_attempt:1,canonical_artifact:canonical.artifact_id,
+    archive_bytes:canonical.artifact_bytes,archive_sha256:canonical.artifact_sha256,
+    payload_files:payloadFiles,unchanged_tools_git_blobs:tools,unchanged_lean_inputs_git_blobs:lean,
+    expected_closure_modules:115,expected_baseline_modules:113,expected_selected_modules:2,expected_fresh_replays:2,
+    expected_unchanged_replays:0,expected_endpoint_audits:6,minimum_fresh_replays:2,
+    required_final_endpoints:m.required_final_endpoints,required_fresh_modules:m.required_fresh_modules,
+    expected_archive_member_count:111,expected_archive_members:inventory.expected_names,expected_receipt_file_count:95,
+    archive_member_count_basis:"Derived from the exact logged receipt paths plus 16 distinct unchanged ancillary paths; no original archive inventory has yet been observed.",
+    expected_selected_modules_sorted:m.new_modules.slice().sort(),
+    validator:I.records.validator.pin,launcher:I.records.launcher.pin,delivery:I.records.delivery.pin,
+    input_pins:JSON.parse(I.records.input_pins.body),scope,canonical_manifest:I.records.manifest.pin,canonical_workflow:I.records.canonical_workflow.pin,
+    canonical_controls_review:I.records.canonical_final_peer.pin,canonical_activation:I.records.canonical_activation.pin,
+    canonical_observation_qualification:"The owner collected the repaired Direct9 canonical original job log exactly once. Both fresh builds/replays and six audits passed. Prior failed attempts remain separate and unchanged. First artifact transfer and validator have not occurred.",
+    ownership_reservation:ownership,expected_ancillary_names:inventory.unchanged_ancillary_names,
+    actual_source_binding_packet:I.records.source_packet.pin,actual_source_binding_review:I.records.source_peer.pin,
+    actual_source_binding_comparison:I.records.source_comparison.pin,original_canonical_outcome:I.records.outcome.pin,original_canonical_log:I.records.canonical_log.pin,
+    acceptance_qualification:"Canonical build, two fresh official replays and six audits passed. Original archive names remain derived until the single observed transfer; final controls, owner validation and actual-output peer are still mandatory.",
+    scope_qualification:scope,
+    accepted_transport_template:{
+      transport:template.current_control_pins.transport,workflow:template.current_control_pins.workflow,
+      contract:template.current_control_pins.input_contract,launcher:template.current_control_pins.launcher,
+      final_controls_peer:I.records.template_final_peer.pin,actual_output_peer:I.records.template_actual_peer.pin,
+      final_controls_packet:I.records.template_final.pin,accepted_handoff:I.records.template_handoff.pin
+    }
+  };
+  const contract=JSON.parse(JSON.stringify(oldContract)),contractFields=[];
+  for(const [field,after]of Object.entries(rebinding)){
+    check("contract_existing_field:"+field,Object.hasOwn(contract,field));
+    contractFields.push({field,before:contract[field],after});contract[field]=after;
+  }
+  const restored=JSON.parse(JSON.stringify(contract));
+  for(const x of contractFields)restored[x.field]=x.before;
+  check("whole_contract_inverse",eq(restored,oldContract));
+  const contractRecord=record(json(contract));
+  const edits=[],inverse=(s,e)=>e.slice().reverse().reduce((t,x)=>t.split(x.after).join(x.before),s);
+  let transport=template.current_controls.transport.raw;
+  const edit=(label,before,after,n=1)=>{
+    const count=transport.split(before).length-1;
+    check("transport_occurrences:"+label,count===n,{expected:n,actual:count});
+    const old=transport;transport=transport.split(before).join(after);
+    check("transport_local_inverse:"+label,transport.split(after).join(before)===old);
+    edits.push({label,before,after,occurrences:n});
+  };
+  edit("title","Phase41Repair01","Remaining115Direct9Repair02");
+  edit("fresh","EXPECTED_FRESH_REPLAYS = 1","EXPECTED_FRESH_REPLAYS = 2");
+  edit("archive_count","EXPECTED_ARCHIVE_MEMBER_COUNT = 73","EXPECTED_ARCHIVE_MEMBER_COUNT = 111");
+  edit("receipt_count","EXPECTED_RECEIPT_FILE_COUNT = 57","EXPECTED_RECEIPT_FILE_COUNT = 95");
+  edit("selected_total","EXPECTED_FRESH_REPLAYS + EXPECTED_UNCHANGED_REPLAYS == 1","EXPECTED_FRESH_REPLAYS + EXPECTED_UNCHANGED_REPLAYS == 2");
+  const oldName="general85-phase41-four-sources",newName="general85-remaining115";
+  edit("scope_basename",oldName,newName,transport.split(oldName).length-1);
+  edit("canonical_source",oldContract.canonical_source,canonical.sha);
+  edit("canonical_tree",oldContract.canonical_tree,canonical.tree);
+  edit("canonical_run",String(oldContract.canonical_run),String(canonical.run_id));
+  edit("canonical_job",String(oldContract.canonical_job),String(canonical.job_id));
+  edit("canonical_artifact",String(oldContract.canonical_artifact),String(canonical.artifact_id));
+  edit("archive_size",String(oldContract.archive_bytes),String(canonical.artifact_bytes));
+  edit("archive_digest",oldContract.archive_sha256,canonical.artifact_sha256);
+  edit("report",I.template_report_sha256,I.records.report.pin.sha256);
+  edit("receipt",I.template_receipt_sha256,I.records.receipt.pin.sha256);
+  edit("contract_digest",template.current_control_pins.input_contract.sha256,contractRecord.pin.sha256);
+  edit("validator_digest",template.current_control_pins.validator.sha256,I.records.validator.pin.sha256);
+  edit("launcher_digest",template.current_control_pins.launcher.sha256,I.records.launcher.pin.sha256);
+  edit("delivery_digest",oldContract.delivery.sha256,I.records.delivery.pin.sha256);
+  edit("scope_tuple","(117, 116, 1, EXPECTED_FRESH_REPLAYS, EXPECTED_UNCHANGED_REPLAYS, 2)","(115, 113, 2, EXPECTED_FRESH_REPLAYS, EXPECTED_UNCHANGED_REPLAYS, 6)");
+  const required=[
+    "preflight.json","verification.json","source_bound_receipt.json","verification_exit_code.txt",
+    "kernel-replay-ok.json","kernel-replay-before.json","control/manifest.json","control/source_closure.json",
+    ...Object.keys(m.registry_fragments).map(x=>"source/"+x),
+    ...m.new_modules.flatMap(module=>["lake_traces/"+module+".trace","source/"+m.modules[module].path])
+  ];
+  const requiredBlock="required = {\n"+required.map(x=>"    "+JSON.stringify(x)+",").join("\n")+"\n}";
+  const originalRequired=transport.match(/required = \{[\s\S]*?\n\}/);
+  check("required_block_found",!!originalRequired);
+  edit("required_exact_evidence",originalRequired[0],requiredBlock);
+  edit("output_scope","gate['endpoints_audited'] == 2 and gate['closure_source_byte_bindings_checked'] == 117","gate['endpoints_audited'] == 6 and gate['closure_source_byte_bindings_checked'] == 115");
+  check("whole_transport_inverse",inverse(transport,edits)===template.current_controls.transport.raw);
+  check("required_names_derived",required.every(x=>inventory.expected_names.includes(x)));
+  check("all_transport_limits_preserved",[
+    "resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2, 512 * 1024**2))",
+    "resource.setrlimit(resource.RLIMIT_CPU, (60, 60))","timeout=330","len(infos) <= 4096",
+    "128 * 1024**2","64 * 1024**2","4 * 1024**2","8 * 1024**2","assert not OUT.exists()",
+    "'maximum_archive_downloads': 1","'maximum_owner_launcher_invocations': 1",
+    "'no_retry_on_failure_or_unknown_result': True"
+  ].every(x=>transport.includes(x)));
+  const transportRecord=record(transport);
+  let workflow=template.current_controls.workflow.raw;
+  const workflowEdits=[
+    {label:"scope_basename",before:oldName,after:newName,occurrences:workflow.split(oldName).length-1},
+    {label:"transport_digest",before:template.current_control_pins.transport.sha256,after:transportRecord.pin.sha256,occurrences:1}
+  ];
+  for(const x of workflowEdits){check("workflow_occurrences:"+x.label,workflow.split(x.before).length-1===x.occurrences);workflow=workflow.split(x.before).join(x.after);}
+  check("whole_workflow_inverse",inverse(workflow,workflowEdits)===template.current_controls.workflow.raw);
+  check("workflow_branch",workflow.includes("branches: ["+I.intake.branch+"]"));
+  check("workflow_limits",workflow.includes("timeout-minutes: 15\n")&&workflow.includes("fetch-depth: 2\n")&&workflow.includes("persist-credentials: false\n"));
+  return {
+    schema:"p196-remaining115-first-remote-intake-context-preparation-v1",status:"PASS",
+    checks_passed:checks.length,checks_failed:0,checks,contract:contractRecord,contract_data:contract,
+    transport:transportRecord,workflow:record(workflow),
+    exact_inverse_groups:{transport:edits,workflow:workflowEdits,contract_fields:contractFields},
+    required_selected_evidence:required,payload_files:payloadFiles,
+    counts:{closure:115,baseline:113,selected:2,fresh:2,reuse:0,audits:6,finals:4,payload:200,tools:5,lean_inputs:4,archive_members_derived:111,receipt_files:95},
+    resources:template.resource_contract,ownership,final_remote_context_approved:false,execution_authorized:false,
+    original_archive_transfers:0,extractions:0,validator_invocations:0,compiler_invocations:0,queries:0,ref_actions:0
+  };
+}
