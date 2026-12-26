@@ -1,0 +1,562 @@
+#!/usr/bin/env python3
+"""Synthetic controller tests. No Lean, network, retained payload, or original archive."""
+import argparse
+import base64
+import copy
+import gzip
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import tarfile
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("cp114_controller", HERE / "controller.py")
+C = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(C)
+EXPECTED_TESTS = 32
+
+class ControllerTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="p196-cp114-synthetic-", dir=os.environ.get("RUNNER_TEMP"))
+        self.root = Path(self.temporary.name)
+        self.module = "P196.Test.Import"
+        self.data = b"synthetic original object\x00\x01\n"
+        self.source = C.pin_bytes(b"synthetic source\n")
+        self.object = C.pin_bytes(self.data)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def make_tar(self, entries):
+        path = self.root / ("synthetic-" + str(time.monotonic_ns()) + ".tar")
+        with tarfile.open(path, "w") as archive:
+            for name, kind, data in entries:
+                entry = tarfile.TarInfo(name)
+                if kind == "directory":
+                    entry.type = tarfile.DIRTYPE
+                    archive.addfile(entry)
+                elif kind == "link":
+                    entry.type = tarfile.SYMTYPE
+                    entry.linkname = "../../outside"
+                    archive.addfile(entry)
+                else:
+                    entry.size = len(data)
+                    archive.addfile(entry, io.BytesIO(data))
+        return path
+
+    def tar_records(self):
+        selected_path = ".lake/build/lib/lean/P196/Test/Import.olean"
+        ignored_path = ".lake/kernel-replay-ok.json"
+        ignored = b'{"synthetic":true}\n'
+        cache = {
+            selected_path: {"archive_type": "regular", **self.object},
+            ignored_path: {"archive_type": "regular", **C.pin_bytes(ignored)},
+        }
+        selected = [{"module": self.module, "inner_path": selected_path, "object": self.object}]
+        return selected_path, ignored_path, ignored, cache, selected
+
+    def activation(self):
+        stage, parent, active, tree = "c"*40, "b"*40, "a"*40, "d"*40
+        old = {"schema": "synthetic", "ready": False, "source_stage_commit": stage,
+               "source_stage_tree": tree, "preserved": [1, 2, 3]}
+        previous = (json.dumps(old, indent=2) + "\n").encode()
+        current = previous.replace(b'"ready": false', b'"ready": true')
+        cfg = C.strict_json(current)
+        old_hash = hashlib.sha256(previous).hexdigest()
+        new_hash = hashlib.sha256(current).hexdigest()
+        old_workflow = ("env:\n  P196_INPUTS_SHA256: " + old_hash + "\n").encode()
+        new_workflow = old_workflow.replace(old_hash.encode(), new_hash.encode())
+        workflow_path = self.root / C.WORKFLOW
+        workflow_path.parent.mkdir(parents=True)
+        workflow_path.write_bytes(new_workflow)
+        responses = {
+            ("rev-parse", "HEAD"): (active+"\n").encode(),
+            ("rev-list", "--parents", "-n", "1", "HEAD"): (active+" "+parent+"\n").encode(),
+            ("rev-list", "--parents", "-n", "1", parent): (parent+" "+stage+"\n").encode(),
+            ("rev-parse", stage+"^{tree}"): (tree+"\n").encode(),
+            ("show", parent+":"+C.GATE+"/gate/INPUTS.json"): previous,
+            ("show", parent+":"+C.WORKFLOW): old_workflow,
+            ("diff", "--name-status", parent, active):
+                ("M\t"+C.GATE+"/gate/INPUTS.json\nM\t"+C.WORKFLOW+"\n").encode(),
+        }
+        env = {"GITHUB_REPOSITORY": C.REPOSITORY, "GITHUB_EVENT_NAME": "push",
+               "GITHUB_REF": "refs/heads/"+C.BRANCH, "GITHUB_RUN_ATTEMPT": "1",
+               "GITHUB_WORKFLOW_REF": C.REPOSITORY+"/"+C.WORKFLOW+"@refs/heads/"+C.BRANCH,
+               "P196_INPUTS_SHA256": new_hash, "GITHUB_SHA": active, "GITHUB_RUN_ID": "123"}
+        return current, cfg, responses, env
+
+    def test_01_duplicate_json_rejected(self):
+        self.assertEqual(C.strict_json(b'{"a":1,"b":[2]}'), {"a": 1, "b": [2]})
+        for raw in (b'{"a":1,"a":2}', b'{"x":{"a":1,"a":2}}'):
+            with self.assertRaises(RuntimeError):
+                C.strict_json(raw)
+
+    def test_02_exact_pin_and_corruption(self):
+        expected = C.pin_bytes(b"abc")
+        self.assertEqual(expected["sha256"], "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        C.verify_bytes(b"abc", expected, "synthetic")
+        for key, value in (("bytes", 4), ("sha256", "0"*64), ("git_blob", "0"*40)):
+            changed = dict(expected, **{key: value})
+            with self.assertRaises(RuntimeError):
+                C.verify_bytes(b"abc", changed, "synthetic")
+
+    def test_03_archive_path_validation(self):
+        self.assertEqual(C.safe_name("./.lake/build/file"), ".lake/build/file")
+        for path in ("", ".", "./", "../file", "/file", "a/../file", "a//file", "a\\file", "a\0file"):
+            with self.subTest(path=path), self.assertRaises(RuntimeError):
+                C.safe_name(path)
+
+    def test_04_gzip_size_and_integrity(self):
+        packed = gzip.compress(self.data, mtime=0)
+        self.assertEqual(C.bounded_gzip(packed, self.object), self.data)
+        for expected in (dict(self.object, bytes=len(self.data)-1),
+                         dict(self.object, sha256="0"*64)):
+            with self.assertRaises(RuntimeError):
+                C.bounded_gzip(packed, expected)
+        with self.assertRaises((EOFError, OSError, RuntimeError)):
+            C.bounded_gzip(packed[:-4], self.object)
+
+    def test_05_raw_and_gzip_transports(self):
+        for kind, data in (("raw", self.data), ("gzip", gzip.compress(self.data, mtime=0))):
+            transport = {"kind": kind, "pin": C.pin_bytes(data)}
+            self.assertEqual(C.decode_object(transport, data, self.module, self.object, self.source), self.data)
+
+    def test_06_all_seven_envelope_schemas(self):
+        shapes = [
+            ("p196-qualified-new-forward-object-original-bytes-v1", "base64", "content", "object"),
+            ("p196-qualified-original-object-base64-v1", "base64", "content", "object"),
+            ("p196-original-lean-object-base64-v1", "base64", "content", "object"),
+            ("p196-qualified-original-object-lossless-v1", "gzip+base64", "data", "original_object"),
+            ("p196-original-lean-object-gzip-envelope-v1", "base64-gzip", "content", "original_object"),
+            ("p196-lossless-original-lean-object-envelope-v1", "gzip+base64", "payload", "original_object"),
+            ("p196-original-qualified-object-envelope-v1", "base64", "content", None),
+        ]
+        for schema, encoding, field, original_field in shapes:
+            with self.subTest(schema=schema):
+                payload = self.data if encoding == "base64" else gzip.compress(self.data, mtime=0)
+                envelope = {"schema": schema, "module": self.module, "encoding": encoding,
+                            field: base64.b64encode(payload).decode(), "source": self.source}
+                if original_field is None:
+                    envelope.update(self.object)
+                else:
+                    envelope[original_field] = self.object
+                raw = (json.dumps(envelope)+"\n").encode()
+                description = {"schema": schema, "encoding": encoding, "content_field": field,
+                               "original_field": original_field}
+                if encoding != "base64":
+                    description["compressed"] = C.pin_bytes(payload)
+                transport = {"kind": "envelope", "pin": C.pin_bytes(raw), "envelope": description}
+                self.assertEqual(C.decode_object(transport, raw, self.module, self.object, self.source), self.data)
+
+    def test_07_envelope_identity_failures(self):
+        original = {"schema": "synthetic-v1", "module": self.module, "encoding": "base64",
+                    "content": base64.b64encode(self.data).decode(), "object": self.object, "source": self.source}
+        spec = {"schema": "synthetic-v1", "encoding": "base64", "content_field": "content",
+                "original_field": "object"}
+        changes = [("module", "P196.Test.Other"), ("source", dict(self.source, sha256="0"*64)),
+                   ("object", dict(self.object, bytes=3)), ("content", "!invalid-base64!")]
+        for key, value in changes:
+            envelope = dict(original, **{key: value})
+            raw = json.dumps(envelope).encode()
+            transport = {"kind": "envelope", "pin": C.pin_bytes(raw), "envelope": spec}
+            with self.subTest(key=key), self.assertRaises((RuntimeError, ValueError)):
+                C.decode_object(transport, raw, self.module, self.object, self.source)
+
+    def test_08_graph_cycle_and_missing_import(self):
+        with self.assertRaises(RuntimeError):
+            C.graph_order({"P196.A": ["P196.B"], "P196.B": ["P196.A"]}, ["P196.A"])
+        with self.assertRaises(RuntimeError):
+            C.graph_order({"P196.A": ["P196.B"]}, ["P196.A"])
+        self.assertEqual(C.graph_order({"P196.A": ["Std", "Lean.Meta"]}, ["P196.A"]), {"P196.A"})
+
+    def test_09_subject_dependency_order(self):
+        graph = {"P196.A": ["Std"], "P196.B": ["P196.A"]}
+        self.assertEqual(C.graph_order(graph, ["P196.A", "P196.B"]), {"P196.A", "P196.B"})
+        with self.assertRaises(RuntimeError):
+            C.graph_order(graph, ["P196.B", "P196.A"])
+
+    def test_10_frozen_metadata_scope(self):
+        manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        self.assertEqual(len(C.validate_scope(manifest)), 221)
+        self.assertEqual(len(manifest["subjects"]), 4)
+        self.assertEqual(sum(len(x["axiom_commands"]) for x in manifest["subjects"]), 24)
+
+    def test_11_scope_changes_refused(self):
+        original = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        for field in ("source", "count", "missing_import"):
+            changed = copy.deepcopy(original)
+            if field == "source":
+                changed["subjects"][0]["source"]["git_blob"] = "0"*40
+            elif field == "count":
+                changed["scope"]["old_source_compiles"] = 1
+            else:
+                changed["imports"].pop(changed["original_objects"][0]["module"])
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                C.validate_scope(changed)
+
+    def test_12_one_selective_tar_stream(self):
+        path, ignored_path, ignored, cache, selected = self.tar_records()
+        archive = self.make_tar([(".", "directory", b""), (path, "file", self.data),
+                                 (ignored_path, "file", ignored)])
+        library = self.root / "lib"
+        original_extract = tarfile.TarFile.extractfile
+        seen = []
+        def extract(stream, member):
+            seen.append(member.name)
+            self.assertEqual(member.name, path)
+            return original_extract(stream, member)
+        with mock.patch.object(tarfile.TarFile, "extractfile", extract):
+            result = C.read_foundation_tar(archive, cache, selected, library, 10, 1024)
+        self.assertEqual(seen, [path])
+        self.assertEqual(result["all_regular_members"], 2)
+        self.assertEqual(result["unselected_payload_hashes_computed"], 0)
+        self.assertEqual((library / C.module_file(self.module, ".olean")).read_bytes(), self.data)
+
+    def test_13_tar_links_refused(self):
+        path, ignored_path, ignored, cache, selected = self.tar_records()
+        archive = self.make_tar([(path, "link", b"")])
+        with self.assertRaises(RuntimeError):
+            C.read_foundation_tar(archive, cache, selected, self.root / "lib", 10, 1024)
+
+    def test_14_tar_missing_and_duplicate_members(self):
+        path, ignored_path, ignored, cache, selected = self.tar_records()
+        for index, entries in enumerate([[(ignored_path, "file", ignored)],
+                                        [(path, "file", self.data), (path, "file", self.data)]]):
+            archive = self.make_tar(entries)
+            with self.subTest(index=index), self.assertRaises(RuntimeError):
+                C.read_foundation_tar(archive, cache, selected, self.root / str(index), 10, 1024)
+
+    def test_15_tar_sizes_hashes_and_member_bounds(self):
+        path, ignored_path, ignored, cache, selected = self.tar_records()
+        archive = self.make_tar([(path, "file", self.data), (ignored_path, "file", ignored)])
+        scenarios = [
+            (dict(cache, **{path: dict(cache[path], bytes=1)}), selected, 10, 1024),
+            (cache, [dict(selected[0], object=dict(self.object, sha256="0"*64))], 10, 1024),
+            (cache, selected, 0, 1024), (cache, selected, 10, 1)]
+        for index, (records, wanted, members, size) in enumerate(scenarios):
+            with self.subTest(index=index), self.assertRaises(RuntimeError):
+                C.read_foundation_tar(archive, records, wanted, self.root / str(index), members, size)
+
+    def test_16_tar_root_file_and_traversal_refused(self):
+        for index, name in enumerate((".", "../escape")):
+            archive = self.make_tar([(name, "file", self.data)])
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                C.read_foundation_tar(archive, {}, [], self.root / str(index), 10, 1024)
+
+    def test_17_process_success_records_stdout_stderr(self):
+        out, err = self.root / "out", self.root / "err"
+        record = C.run_process([os.sys.executable, "-c", "import sys;print('out');print('err',file=sys.stderr)"],
+                               self.root, dict(os.environ), out, err, 5, 536870912, 1048576)
+        self.assertEqual(record["returncode"], 0)
+        self.assertIsNone(record["termination"])
+        self.assertEqual(out.read_bytes(), b"out\n")
+        self.assertEqual(err.read_bytes(), b"err\n")
+        self.assertEqual(record["stdout"], C.pin_file(out))
+        self.assertGreaterEqual(record["peak_rss_kib"], 1)
+
+    def test_18_process_nonzero_is_preserved(self):
+        out, err = self.root / "out", self.root / "err"
+        record = C.run_process([os.sys.executable, "-c", "import sys;print('failed',file=sys.stderr);sys.exit(7)"],
+                               self.root, dict(os.environ), out, err, 5, 536870912, 1048576)
+        self.assertEqual(record["returncode"], 7)
+        self.assertEqual(err.read_bytes(), b"failed\n")
+        self.assertIsNone(record["termination"])
+
+    def test_19_process_wall_timeout(self):
+        record = C.run_process([os.sys.executable, "-c", "import time;time.sleep(30)"],
+                               self.root, dict(os.environ), self.root/"out", self.root/"err",
+                               0.15, 536870912, 1048576)
+        self.assertEqual(record["termination"], "WALL_TIMEOUT")
+        self.assertLess(record["returncode"], 0)
+        self.assertLess(record["elapsed_seconds"], 5)
+
+    def test_20_fast_log_limit_is_not_missed(self):
+        record = C.run_process([os.sys.executable, "-c", "import os;os.write(1,b'x'*65536)"],
+                               self.root, dict(os.environ), self.root/"out", self.root/"err",
+                               5, 536870912, 1048576, 1024)
+        self.assertEqual(record["termination"], "LOG_LIMIT")
+        self.assertGreater(record["stdout"]["bytes"], 1024)
+
+    def test_21_axiom_identity_and_private_names(self):
+        module = "P196.Example"
+        text = "'Example.first' depends on axioms: [propext, Quot.sound]\n" \
+               "'_private.P196.Example.0.Example.second' does not depend on any axioms\n"
+        records = C.audit_axioms(text, module, ["first", "second"])
+        self.assertEqual(records[1]["axioms"], [])
+
+    def test_22_axiom_rejections(self):
+        cases = ["'Example.first' depends on axioms: [sorryAx]\n",
+                 "'Other.first' depends on axioms: [propext]\n",
+                 "'Example.first' depends on axioms: [propext]\n'Example.first' depends on axioms: []\n",
+                 ""]
+        for text in cases:
+            with self.subTest(text=text), self.assertRaises(RuntimeError):
+                C.audit_axioms(text, "P196.Example", ["first"])
+
+    def test_23_exact_activation_inverse(self):
+        raw, cfg, responses, env = self.activation()
+        with mock.patch.dict(os.environ, env, clear=True), \
+             mock.patch.object(C, "git_read", side_effect=lambda args: responses[tuple(args)]):
+            result = C.validate_activation(raw, cfg, self.root)
+        self.assertTrue(result["ready_only_inverse"])
+        self.assertTrue(result["workflow_hash_only_inverse"])
+
+    def test_24_inert_wrong_branch_and_repeat_refused(self):
+        raw, cfg, responses, env = self.activation()
+        scenarios = [({"ready": False}, {}), ({}, {"GITHUB_RUN_ATTEMPT": "2"}),
+                     ({}, {"GITHUB_REF": "refs/heads/other"}), ({}, {"GITHUB_EVENT_NAME": "workflow_dispatch"})]
+        for config_change, env_change in scenarios:
+            with self.subTest(config=config_change, env=env_change), \
+                 mock.patch.dict(os.environ, dict(env, **env_change), clear=True), \
+                 mock.patch.object(C, "git_read", side_effect=lambda args: responses[tuple(args)]), \
+                 self.assertRaises(RuntimeError):
+                C.validate_activation(raw, dict(cfg, **config_change), self.root)
+
+    def test_25_extra_mutation_and_parent_refused(self):
+        raw, cfg, responses, env = self.activation()
+        parent, active = "b"*40, "a"*40
+        for kind in ("extra_path", "wrong_parent", "changed_config"):
+            changed = dict(responses)
+            current = raw
+            local_cfg = cfg
+            local_env = dict(env)
+            if kind == "extra_path":
+                changed[("diff", "--name-status", parent, active)] += b"M\tother\n"
+            elif kind == "wrong_parent":
+                changed[("rev-list", "--parents", "-n", "1", parent)] = (parent+" "+"e"*40+"\n").encode()
+            else:
+                current = raw.replace(b'"preserved": [', b'"changed": [')
+                local_cfg = C.strict_json(current)
+                local_env["P196_INPUTS_SHA256"] = hashlib.sha256(current).hexdigest()
+            with self.subTest(kind=kind), mock.patch.dict(os.environ, local_env, clear=True), \
+                 mock.patch.object(C, "git_read", side_effect=lambda args: changed[tuple(args)]), \
+                 self.assertRaises(RuntimeError):
+                C.validate_activation(current, local_cfg, self.root)
+
+    def test_26_atomic_replacement_preserves_stale_temporary(self):
+        path = self.root / "receipt.json"
+        stale = self.root / "receipt.json.tmp"
+        stale.write_bytes(b"prior incomplete bytes")
+        C.atomic_json(path, {"first": 1})
+        C.atomic_json(path, {"second": 2})
+        self.assertEqual(C.strict_json(path.read_bytes()), {"second": 2})
+        self.assertEqual(stale.read_bytes(), b"prior incomplete bytes")
+        self.assertEqual([x for x in self.root.iterdir() if ".tmp-" in x.name], [])
+
+    def test_27_original_object_envelope_is_lossless(self):
+        envelope = C.original_envelope(self.data, self.module, self.source, {"returncode": 0})
+        packed = base64.b64decode(envelope["data"], validate=True)
+        self.assertEqual(gzip.decompress(packed), self.data)
+        self.assertEqual(envelope["original_object"], self.object)
+        self.assertFalse(envelope["canonical_acceptance"])
+        self.assertFalse(envelope["old_object_recompiled"])
+
+    def test_28_restoration_deadline_before_inner_payload(self):
+        path, ignored_path, ignored, cache, selected = self.tar_records()
+        archive = self.make_tar([(path, "file", self.data), (ignored_path, "file", ignored)])
+        library = self.root / "lib"
+        with self.assertRaises(RuntimeError):
+            C.read_foundation_tar(archive, cache, selected, library, 10, 1024, time.monotonic()-1)
+        self.assertFalse(library.exists())
+
+    def test_29_invalid_git_pin_before_network(self):
+        with mock.patch.object(C, "api_json", side_effect=AssertionError("network must not be reached")):
+            for pin in (dict(self.object, git_blob="abc"), dict(self.object, bytes=-1),
+                        dict(self.object, bytes=True), dict(self.object, bytes=67108865)):
+                with self.subTest(pin=pin), self.assertRaises(RuntimeError):
+                    C.git_blob(pin, "synthetic-token")
+
+    def test_30_original_and_new_objects_resolve_in_one_import_root(self):
+        old = self.root / "original-lib"
+        new = self.root / "new-lib"
+        shared = self.root / "import-lib"
+        old.mkdir()
+        new.mkdir()
+        original = "P196.W20ScalarT240.Original"
+        subject = "P196.W20ScalarT240.New"
+        original_path = old / C.module_file(original, ".olean")
+        original_path.parent.mkdir(parents=True)
+        original_path.write_bytes(self.data)
+        original_path.chmod(0o444)
+        record = C.prepare_shared_import_root(old, new, shared, {original}, {subject})
+        original_import = shared / C.module_file(original, ".olean")
+        subject_import = shared / C.module_file(subject, ".olean")
+        subject_path = new / C.module_file(subject, ".olean")
+        self.assertEqual(record["original_imports"], 1)
+        self.assertEqual(record["new_subject_destinations"], 1)
+        self.assertEqual(record["original_payloads_read"], 0)
+        self.assertTrue(original_import.is_file())
+        self.assertEqual(original_import.resolve(strict=True), original_path.resolve(strict=True))
+        self.assertEqual(original_import.read_bytes(), self.data)
+        self.assertTrue(subject_import.is_symlink())
+        self.assertFalse(subject_import.exists())
+        subject_path.parent.mkdir(parents=True)
+        subject_path.write_bytes(b"synthetic new object")
+        self.assertEqual(subject_import.resolve(strict=True), subject_path.resolve(strict=True))
+        self.assertEqual(subject_import.read_bytes(), b"synthetic new object")
+        self.assertEqual(original_import.read_bytes(), self.data)
+        self.assertEqual(original_path.stat().st_mode & 0o222, 0)
+        self.assertEqual(list(new.rglob("*.olean")), [subject_path])
+        self.assertEqual({r["module"] for r in record["links"]}, {original, subject})
+        with self.assertRaises(RuntimeError):
+            C.prepare_shared_import_root(old, new, shared, {original}, {subject})
+        subject_path.unlink()
+        with self.assertRaises(RuntimeError):
+            C.prepare_shared_import_root(old, new, self.root / "overlap", {original}, {original})
+        self.assertFalse((self.root / "overlap").exists())
+        with self.assertRaises(RuntimeError):
+            C.prepare_shared_import_root(old, new, self.root / "missing", {"P196.Absent"}, {subject})
+        self.assertFalse((self.root / "missing").exists())
+
+    def prior_official_metadata(self, manifest):
+        prior = manifest["prior_official"]["second_run"]
+        original = {"schema": "p196-cp114-six-source-verification-result-v1",
+                    "status": "SUBJECT_FAILURES_PRESERVED",
+                    "activation": {"commit": prior["source_commit"], "run_id": str(prior["run_id"]),
+                                   "run_attempt": 1},
+                    "official_subjects": 6, "native_invocations": 5, "restored_original_count": 219,
+                    "original_labeled_local_outcome": "UNKNOWN",
+                    "canonical_acceptance": False, "ledger_changed": False,
+                    "old_source_compiles": 0, "old_proof_replays": 0,
+                    "old_kernel_object_keys_recomputed": 0, "original_actions_artifact_downloads": 0,
+                    "successful_subjects": prior["successful_subjects"],
+                    "subjects": copy.deepcopy(prior["subject_rows"])}
+        auth = {"schema": "p196-cp114-two-official-original-objects-intake-v1",
+                "status": "TWO_ORIGINAL_SUCCESSFUL_OBJECTS_PRESERVED_NOT_REPLAYED",
+                "run_id": 51898050315, "job_id": 160454741634,
+                "source_result": C.PRIOR_OFFICIAL_RESULT,
+                "original_labeled_local_outcome": "UNKNOWN",
+                "native_invocations_by_custodian": 0,
+                "old_foundation_payload_reads_by_custodian": 0,
+                "canonical_acceptance": False, "ledger_changed": False, "objects": []}
+        for row in manifest["original_objects"]:
+            if row["module"] in C.REUSED_OFFICIAL_OBJECTS:
+                auth["objects"].append({"module": row["module"], "source": row["source"],
+                    "object": row["object"], "original_execution": copy.deepcopy(row["original_execution"]),
+                    "printed_axioms": copy.deepcopy(row["printed_axioms"]),
+                    "lossless_envelope_checked": True, "duplicate_output_copy_exact": True,
+                    "new_compile_in_intake": False, "replayed": False,
+                    "envelope_pin": C.pin_bytes(b"synthetic envelope metadata")})
+        return original, auth
+
+    def test_31_two_original_successes_authenticated_without_replay(self):
+        manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        original, auth = self.prior_official_metadata(manifest)
+        receipt = C.authenticate_reused_official(manifest, original, auth)
+        original_rows = {r["module"]: r for r in original["subjects"]}
+        self.assertEqual([r["module"] for r in receipt["objects"]], list(C.REUSED_OFFICIAL_OBJECTS))
+        for row in receipt["objects"]:
+            self.assertEqual(row["original_execution"], original_rows[row["module"]]["execution"])
+        self.assertEqual(receipt["new_compile_count"], 0)
+        self.assertEqual(receipt["proof_replay_count"], 0)
+        changes = ("commit", "run", "count", "success_set", "cost", "returncode", "object",
+                   "axiom", "replay", "source", "transport", "custody_result", "duplicate")
+        for change in changes:
+            bad_manifest, bad_original, bad_auth = copy.deepcopy((manifest, original, auth))
+            retained = next(r for r in bad_manifest["original_objects"]
+                            if r["module"] == bad_auth["objects"][0]["module"])
+            if change == "commit":
+                bad_original["activation"]["commit"] = "0"*40
+            elif change == "run":
+                bad_original["activation"]["run_id"] = "0"
+            elif change == "count":
+                bad_original["native_invocations"] = 6
+            elif change == "success_set":
+                bad_original["successful_subjects"].append(C.SUBJECTS[0][0])
+            elif change == "cost":
+                bad_original["subjects"][0]["execution"]["elapsed_seconds"] += 1
+                bad_auth["objects"][0]["original_execution"]["elapsed_seconds"] += 1
+                retained["original_execution"]["elapsed_seconds"] += 1
+            elif change == "returncode":
+                bad_original["subjects"][0]["execution"]["returncode"] = 1
+                bad_auth["objects"][0]["original_execution"]["returncode"] = 1
+                retained["original_execution"]["returncode"] = 1
+            elif change == "object":
+                bad_original["subjects"][0]["object"] = dict(self.object)
+            elif change == "axiom":
+                bad_original["subjects"][0]["axioms"][0]["axioms"].append("sorryAx")
+                bad_auth["objects"][0]["printed_axioms"][0]["axioms"].append("sorryAx")
+                retained["printed_axioms"][0]["axioms"].append("sorryAx")
+            elif change == "replay":
+                bad_auth["objects"][0]["replayed"] = True
+            elif change == "source":
+                bad_auth["objects"][0]["source"] = dict(self.source)
+            elif change == "transport":
+                retained["transport"]["pin"] = dict(self.object)
+            elif change == "custody_result":
+                bad_auth["source_result"] = dict(self.source)
+            else:
+                bad_auth["objects"].append(copy.deepcopy(bad_auth["objects"][0]))
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                C.authenticate_reused_official(bad_manifest, bad_original, bad_auth)
+        with mock.patch.object(C, "SUBJECTS", C.SUBJECTS + ((next(iter(C.REUSED_OFFICIAL_OBJECTS)), "0"*40),)):
+            with self.assertRaises(RuntimeError):
+                C.authenticate_reused_official(manifest, original, auth)
+
+    def test_32_only_four_remaining_outputs_in_shared_225_module_root(self):
+        manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
+        restored, selected = set(C.validate_scope(manifest)), set(dict(C.SUBJECTS))
+        self.assertEqual(len(restored), 221)
+        self.assertEqual(len(selected), 4)
+        self.assertTrue(set(C.REUSED_OFFICIAL_OBJECTS) <= restored)
+        self.assertFalse(set(C.REUSED_OFFICIAL_OBJECTS) & selected)
+        old, new, shared = self.root / "old", self.root / "new", self.root / "shared"
+        old.mkdir()
+        new.mkdir()
+        for module in sorted(restored):
+            path = old / C.module_file(module, ".olean")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(self.data)
+            path.chmod(0o444)
+        receipt = C.prepare_shared_import_root(old, new, shared, restored, selected)
+        self.assertEqual(receipt["original_imports"], 221)
+        self.assertEqual(receipt["new_subject_destinations"], 4)
+        self.assertEqual(len(receipt["links"]), 225)
+        for module in C.REUSED_OFFICIAL_OBJECTS:
+            link = shared / C.module_file(module, ".olean")
+            self.assertEqual(link.resolve(strict=True), (old / C.module_file(module, ".olean")).resolve())
+            self.assertFalse((new / C.module_file(module, ".olean")).exists())
+        for module in selected:
+            link = shared / C.module_file(module, ".olean")
+            self.assertTrue(link.is_symlink())
+            self.assertFalse(link.exists())
+            target = new / C.module_file(module, ".olean")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"synthetic new remaining subject")
+            self.assertEqual(link.resolve(strict=True), target.resolve())
+        self.assertEqual({p.relative_to(new).as_posix() for p in new.rglob("*.olean")},
+                         {C.module_file(m, ".olean").as_posix() for m in selected})
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--report", required=True)
+    args = parser.parse_args()
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(ControllerTests)
+    if suite.countTestCases() != EXPECTED_TESTS:
+        raise RuntimeError("fixed synthetic test count")
+    begin = time.monotonic()
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    value = {"schema": "p196-cp114-synthetic-controller-fixtures-v1",
+             "status": "PASS" if result.wasSuccessful() else "FAIL",
+             "tests_run": result.testsRun, "required_tests": EXPECTED_TESTS,
+             "failures": [{"test": str(test), "traceback": trace} for test, trace in result.failures],
+             "errors": [{"test": str(test), "traceback": trace} for test, trace in result.errors],
+             "skipped": [{"test": str(test), "reason": reason} for test, reason in result.skipped],
+             "elapsed_seconds": time.monotonic()-begin,
+             "original_payloads_read": 0, "original_archives_opened": 0,
+             "network_requests": 0, "Lean_invocations": 0,
+             "controller": C.pin_bytes((HERE/"controller.py").read_bytes()),
+             "tests": C.pin_bytes(Path(__file__).read_bytes()),
+             "restoration": C.pin_bytes((HERE/"RESTORATION.json").read_bytes())}
+    C.atomic_json(Path(args.report), value)
+    return 0 if result.wasSuccessful() and result.testsRun == EXPECTED_TESTS and not result.skipped else 1
+
+if __name__ == "__main__":
+    raise SystemExit(main())

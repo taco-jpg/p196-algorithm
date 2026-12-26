@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Generate only the seventeen remaining exact row9 w sub-obligations."""
+from pathlib import Path
+import hashlib,json
+ROOT=Path("/workspace/scratch/494839441414/semantic_recovery/phase53_residual_two_pairs")
+def pin(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+rows=[]
+for w in range(2,19):
+ name=f"Terminal53ResidualHeavyCover{w}"
+ source=f"""import P196.W20ScalarT240.Terminal53ResidualHeavyCover1
+
+/-! Exact final conjunction for original coverB(53,10,4,9,{w}).
+No value is assumed for the sixteen-edge disjunct. -/
+namespace W20ScalarT240.Outer53ResidualCover
+open CyclicPrefixPhysical
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 100000
+
+theorem heavy_53_10_4_9_{w}_all_b :
+    (List.range 19).all
+      (fun v => !(cyclicPrefixChainB 20 53 [12,10,4,9,{w},v]))=true := by
+  decide +kernel
+
+theorem heavy_53_10_4_9_{w}_cover : coverB 53 10 4 9 {w}=true :=
+  cover_of_twenty_all 53 10 4 9 {w} heavy_53_10_4_9_{w}_all_b
+
+#print axioms heavy_53_10_4_9_{w}_all_b
+#print axioms heavy_53_10_4_9_{w}_cover
+end W20ScalarT240.Outer53ResidualCover
+"""
+ p=ROOT/"src/P196/W20ScalarT240"/(name+".lean");b=source.encode()
+ if p.exists(): assert p.read_bytes()==b
+ else:
+  with p.open("xb") as f:f.write(b)
+ rows.append({"name":name,"module":"P196.W20ScalarT240."+name,"phase":53,"y":10,"z":4,"x":9,"w":w,"source":pin(b),"source_path":str(p),"endpoint":f"heavy_53_10_4_9_{w}_cover"})
+plan={"schema":"p196-phase53-heavy-row9-source-plan-v1","status":"SEVENTEEN_SOURCES_NOT_INVOKED","original_author_source":"238990d8ac619d25cf8e1be7ff3a5a845d982a34","original_failed_row_source":"cf6c316d353f09285bee57045c21fe78492276c9","original_failed_row_execution":"ab71e26411bacb8c8274d0ddbe77d84ca5572dce","successful_w0_source":"213f0565c8716d935291fb8a8939685b73f15f04","successful_w0_object":"657a44068f453efb12fa47517cd4ed523352cc4e","successful_w1_source":"7082c5ab3b2b42a7fa5b024340ab40863274672d","successful_w1_object":"b080331ba3d47409a052423c637f66011cd53ce6","predicate_evaluations":0,"new_census_runs":0,"phases_allowed":[53],"generator":pin(Path(__file__).read_bytes()),"rows":rows}
+raw=(json.dumps(plan,indent=2)+"\n").encode();p=ROOT/"HEAVY_ROW9_SOURCE_PLAN.json"
+if p.exists():assert p.read_bytes()==raw
+else:p.write_bytes(raw)
+print(json.dumps({"plan":pin(raw),"rows":len(rows),"source_bytes":sum(r["source"]["bytes"] for r in rows)}))

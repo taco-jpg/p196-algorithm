@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Retain each first successful row9 submodule before the next invocation."""
+from pathlib import Path
+import base64,datetime,gzip,hashlib,json,os,subprocess,sys
+ROOT=Path("/workspace/scratch/494839441414/semantic_recovery/phase53_residual_two_pairs")
+OUT=Path("/dev/shm/p196_semantic_phase53_heavy_leaf_494839")
+PLAN_SHA="7a73d230ab47e9156e5c6cdf13bd51e8422669243e1fab1c555de33a00ed37fb"
+def pin(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def save(p,v):
+ q=p.with_suffix(p.suffix+".tmp");q.write_text(json.dumps(v,indent=2)+"\n");os.replace(q,p)
+raw=(ROOT/"HEAVY_ROW9_SOURCE_PLAN.json").read_bytes()
+assert hashlib.sha256(raw).hexdigest()==PLAN_SHA
+plan=json.loads(raw);assert [r["w"] for r in plan["rows"]]==list(range(2,19))
+work=OUT/"row9-w-series/attempt01";work.mkdir(parents=True,exist_ok=False)
+record={"schema":"p196-phase53-heavy-row9-series-v1","status":"RUNNING","plan":pin(raw),"started_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),"successful_w0_w1_reused":True,"successful_rows_repeated":0,"old_successful_dependency_compiles":0,"census_runs":0,"completed":[]}
+save(work/"SERIES.json",record)
+for row in plan["rows"]:
+ name=row["name"];d=OUT/name/"attempt01";d.parent.mkdir(parents=True,exist_ok=True)
+ print(json.dumps({"event":"SUBMODULE_STARTED","name":name,"w":row["w"]}),flush=True)
+ with (d.parent/"attempt01.runner-output.log").open("xb") as log:
+  r=subprocess.run([sys.executable,str(ROOT/"compile_heavy_row9.py"),name],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
+ if r.returncode:
+  record.update(status="PAUSED_AT_FAILED_MODULE",failed_module=name,runner_exit_code=r.returncode,ended_utc=datetime.datetime.now(datetime.timezone.utc).isoformat());save(work/"SERIES.json",record)
+  print(json.dumps({"event":"SUBMODULE_FAILED","name":name,"runner_exit_code":r.returncode}),flush=True);raise SystemExit(1)
+ er=(d/"EXECUTION.json").read_bytes();e=json.loads(er);assert e["status"]=="LOCAL_COMPILE_PASS_DISTRIBUTION_QUALIFIED" and e["source"]==row["source"]
+ obj=d/(name+".olean");data=obj.read_bytes();assert pin(data)==e["object"]
+ z=gzip.compress(data,compresslevel=9,mtime=0)
+ env={"schema":"p196-original-local-object-gzip-envelope-v1","module":row["module"],"status":e["status"],"canonical_accepted":False,"source":row["source"],"object":e["object"],"original_execution":pin(er),"encoding":"gzip+base64","gzip_bytes":len(z),"gzip_sha256":hashlib.sha256(z).hexdigest(),"data":base64.b64encode(z).decode()}
+ save(d/"ORIGINAL_OBJECT_ENVELOPE.json",env);obj.chmod(0o444);(d/"SOURCE.lean").chmod(0o444)
+ item={**row,"execution":pin(er),"log":pin((d/"stdout-stderr.log").read_bytes()),"object":e["object"],"object_envelope":pin((d/"ORIGINAL_OBJECT_ENVELOPE.json").read_bytes()),"elapsed_seconds":e["elapsed_seconds"],"max_rss_kib":e["max_rss_kib"],"directory":str(d)}
+ record["completed"].append(item);save(work/"SERIES.json",record)
+ print(json.dumps({"event":"SUBMODULE_RETAINED","name":name,"completed":len(record["completed"]),"elapsed_seconds":e["elapsed_seconds"],"peak_rss_kib":e["max_rss_kib"]}),flush=True)
+record.update(status="ALL_SEVENTEEN_SUBMODULES_PASSED",ended_utc=datetime.datetime.now(datetime.timezone.utc).isoformat());save(work/"SERIES.json",record)
+print(json.dumps({"event":"SERIES_COMPLETE","new_invocations":17}),flush=True)
