@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkShiftedOuterPairObstruction
+#print axioms NeutralNineCap.EightBulkShiftedOuterPairObstruction.returning_phase_one_shifted_pair_obstruction
