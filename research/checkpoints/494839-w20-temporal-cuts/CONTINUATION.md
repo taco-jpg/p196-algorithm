@@ -1,13 +1,17 @@
-# CP110 — N12 actual interface; exclusion in progress
+# P196 checkpoint111 — original N12 constraints; continuous work
 
-P196/original196 remain UNRESOLVED. Prior checkpoint 0526469d9da6e332ae08e31e2414582899cac374. Snapshot 2026-12-26 01:37:17 UTC.
+Snapshot: 2026-12-26 02:05:47 UTC. P196 和 original196 remain unresolved.
 
-CP109's guarded original N14 exclusion remains established in the qualified local build. New N12 source656f16c9 has two compiled actual-row endpoints 和 five axiom-free finite lemmas. It retains the SAME E/V/K values, including V16=>K0 和 V5=>K1.
+The original guarded LOW/N12 theorem now forces V∈{5,6,9,10,11,14,15,16}, K≤1, V16⇒K0, V5⇒K1. It retains SAME rows 和 carries. Its completed bad-V predecessor exclusion transports the exact finite certificate through all fifteen original transitions21→36. Full sources, original objects, complete successful/failed logs 和 independent finite-support review are saved here.
 
-The source20 depth11 computation has16 empty source cases, equivalently V in{7,8,12,13}. Eight phase21..28 certificates 和 isolated phases29..31 passed. Original combined29..35 和 isolated32 attempts ended with signal9. Exact finite-list partitioning repaired phase32; phase33 partitioning is still being repaired. The two actual wrappers in working/ remain SOURCE_ONLY. Do not replay completed objects. No failure cause is inferred from signal9.
+The separate V5 backward theorem uses no later guard. It retains the two phase18/19 coefficient pairs(14,4)/(9,9). Its compiled phase17 companion retains eight correlated profiles, including the genuine X9 arm. No V5 contradiction is asserted.
 
-A distinct phase22 depth11 computation leaves seven(V,K) labels: (5,1),(6,0),(9,1),(10,0),(10,1),(14,1),(15,0). All154 phase36 candidates have first six coefficients [13,17,3,1,15,S], S in{2,15}. This remains computational evidence. All three original probe logs, objects 和 full gzip-compressed data are saved. Do not rerun these computations.
+The extra-column seven-pair exclusion remains incomplete. Literal balanced trees, seed membership, phases22..28 和 aggregate aliases have compiled. Original phase29 failed with signal9 after111.621444767s, empty complete output 和 no object; the cause is unestablished. All remaining source templates are retained under n12-extra-column-late-working and working. Frontier owns the isolated continuation; root owns the actual-row composition; semantic owns earlier V5 correlations.
 
-The accepted phase36 supplier stops at its first5 coefficients; it does not close S2/S15. Semantic owns that supplier/parent audit. Frontier owns the final finite certificates. Root continues the prepared actual-row proofs 和 remaining N12 cases. Runtime owns metadata-only Fresh4 reference repair.
+Restore the original large tree object by decompressing objects/Terminal22N12BadElevenTrees.original.olean.gz. The decompressed bytes must equal24,047,984 with SHA256 cde2325e6dfb8bbe614f9125d5a5a8cf1f48793776817bab2391846e29e16ec1. This restores the exact original compiled object; do not rebuild it. Every other new original object is stored directly or in its packet's recoverable envelope.
 
-The exact reviewed Next8 custody subtree is retained in separate immutable staging candidate36edd1c0ffb9ea7d2560bb83a316340e956b1a00. Its ref update failed. CP110 now isolates the mathematical checkpoint; native-custody ref transport remains unresolved. No compilation, replay or acceptance was added. All failed ref operations remain preserved. All new local results remain QUALIFIED_LOCAL_PASS from an unauthenticated reportedLean4.19 distribution. Original196 entry, unrestricted LOW 和 original width/guard obligations remain open.
+Use MATH_RESULTS.json for complete claims, run identities, file hashes 和 open obligations. RUNTIME.json preserves the distinct Fresh4 reviewed metadata repair 和 unresolved Next8 evidence-ref transport. Canonical source, accepted ledgers 和 native receipts remain unchanged. The three original data probes must not be rerun.
+
+This checkpoint records intermediate work. Continue the active proof obligations immediately.
+
+Workspace interruption: the host became offline after the snapshot. All mathematical work in this checkpoint is remote. Two auxiliary independent-review programs, whose reports/comparisons are already remote, are deferred with exact pins in MATH_RESULTS.json. Continue through the available GitHub tools while restoring a compiler environment; no result is inferred for the interrupted import-only diagnostic.
