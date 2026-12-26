@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroFoldedPredecessorExperiment
+#print axioms Direct196Overflow.AZeroFoldedPredecessorExperiment.predecessorWords
+#print axioms Direct196Overflow.AZeroFoldedPredecessorExperiment.pCandidates
