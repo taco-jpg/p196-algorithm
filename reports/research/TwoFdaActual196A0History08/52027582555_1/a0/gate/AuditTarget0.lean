@@ -1,0 +1,3 @@
+import P196.Actual196AZeroSixClockGapBound
+#print axioms Actual196AZeroSixClockGapBound.six_earlier_no_tenth_nine_or_return
+#print axioms Actual196AZeroSixClockGapBound.actual_A0_gap_le_six
