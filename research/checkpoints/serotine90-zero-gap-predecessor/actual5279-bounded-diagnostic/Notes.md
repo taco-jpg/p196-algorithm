@@ -1,0 +1,13 @@
+# Bounded actual196 local5279 diagnostic
+
+The one permitted experiment used exact JavaScript BigInt decimal reverse-add, starting at196, for exactly2500 transitions. It retained all2501 complete integer values. Target times92 through2499 were inspected. There were zero rows with paired prefix[5,2,7,9], so the stronger requested forward profile had zero matches. No claim concerns time2500 as a target or any later target. All visited rows0..2500 were computationally nonpalindromic.
+
+The numerical claim is computational evidence. The accompanying Foundation-only Lean source is an uncompiled ordinary-kernel certificate request. It splits the same trace into100 adjacent25-step blocks and uses the existing LychrelCertificates.orbit_add theorem to attach them to orbit196; there is no native_decide, external proof oracle or accepted-proof replay. Its two public endpoints state the bounded prefix absence and the exact time2500 value. Resource fit is unmeasured; no workflow or native scope was changed.
+
+Held novelty check:19 source bodies and the retained141-comment issue505 snapshot contain no exact saved actual5279 occurrence in this range. The search was limited to those held records. Arbitrary-seed controls are not actual196 observations.
+
+The requested five-row local test would use v=orbit196(k-3),q=orbit196(k-2),p=orbit196(k-1),d=orbit196(k),r=orbit196(k+1). It would require prefix(d)=5279, width(r)=width(d)=W, paired r2=15 and carry(columnSum r W)(W-3)=1. These are local conditions only. A match would not by itself supply a future first palindrome.
+
+The exact global time distinction remains: the selected Source35 row is d at t-18, while the global final row is at t. Source35 b2801ba4938a44483750f231ac789c2c7dad72a7 theorem late_supplied_ten_four_four_twelve_ancestry requires a canonical row at t-13 with prefix[10,4,4,12], t>=110, and retains its four real joins down to a at t-17. Its local theorem does not assume firstness. The global first_hit_full_cases theorem in3a2a6b8b7cb60ae8e0d67324c0642404c1b7a595 separately requires every orbit row through t to be nonpalindromic and a palindrome at t+1. None of those future assumptions follows from the requested local5279 test. No time is relabelled to make r the global palindrome.
+
+No matching witness exists in the inspected bound, so no claimed14/silent/mirror episode is fabricated. The sealed3514 silent14 and1932 mirror-exit packets remain unchanged. The next symbolic source obligation is only the silent mirror4 successor: under the existing physical mirror departure and d_(j+1)=9, derive oldest9, transitional q14,p9 and the ordinary nine state at j+2.

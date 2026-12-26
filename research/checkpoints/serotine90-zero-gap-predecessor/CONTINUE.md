@@ -1,3 +1,25 @@
+# Root179 checkpoint274 continuation
+
+P196 UNRESOLVED; scoped accepted242/latest267 unchanged. Original273 sourceef611e2872c02e4f0a7676bc9c1a396a7e11adeb/run51982401479/job160721664950 failed stage8 before any new Lean. The only whole log9493300b36ee228696f3af8e3027bc85c9d349c1 is saved; allocation SPENT. Original267 archive was acquired exactly once and is closed.
+
+## Exact failure and continuation
+
+Source/import/activation/compiler gates and full original267/nested archive authentication passed. In authenticate_five_two, actual source, owner, seven products, derivedkey and membership in BOTH genuine239/current267 ledgers passed. Line743 then compared historical two-key ledger metadata directly to a three-key raw record. Complete real239 receiptf39eb381bcf1eb797dac5371f6213021b762a499 has identical ledger_before/after {bytes:10148,sha256:58b940bcd742fb434204e7056219ccaa1d7e52578c743601087868950c8e4dd3}. Existing immutable Foundation helper488fbe8c uses _identity_pin on both while retaining full before==after. Preserve that exact invariant in the narrow repair; do not change any genuine ledger or proof source.
+
+Root failurebfde4824e4bb291c8447a7792fc52d5fdaa45ab3, collectorc0ad38533bff2229753f58f75347fd7ddf0e9dae, provider58fecea58e4d0e9d788d94ed18122cb4bbe13a38. New carrier artifact17925770736,2323165684B/SHA8fa4b40cdc67a7ce0e6151d492cab932233dc42728c1166e0584730be2c21a5d, remains UNACQUIRED/Root179 reserved. It has122 payloads plus binding, retained full original267.zip. Binding34a24b78bab0c497944336b4514f8f42a9680e0c/49246B/SHA4199d2f1bb6f2681c96283cfd47c9d61d772209c27cb57e9386148a3fc8a294a is artifact-only. No canonical report/acceptance/currentintake/full-audits were produced; missing118 expected pre-Lean. Never fetch artifact-only hashes as Git objects, reconstruct raw metadata, reacquire original267 provider, or reread the original273 log. The continuation must acquire current273 once and extract retained267 locally. Same five new sources/full53, retain70/final105. Strip authors exact identity repair and carrier bridge; Zero independently reviews; Root binds and activates.
+
+This clean checkpoint removes only the seven unaccepted activation additions and restores the prior NULL manifest; original source commit and all frozen text sources remain preserved. Canonical accepted tree is unchanged from272.
+
+## Source work saved
+
+First18 author131 now passes: index3a888f52f9607918be4d97152166da3ae5168724, exact unchanged67cd/b698 sources. Draft independent113 remains preserved; no new author-peer reproduction claimed. Root independently reproduced earlier-firsthigh107, forward137, silent14 157, mirror168, first18 113 exactly, receiptc74723b81a1879101d674aed572b1080ba45b3f5. These are source/API checks only.
+
+The SAME source35/18 conjunction5ffe9e80dfaae7e43cf9c5964865ba9555856525 retains all77 parent tuple components and appends78th: oldest14 with d=r=9, or oldest18 with15<=d_i<=17 and10<=r_i<=15. Same supplied canonical r/forward15/high1, no fixed delta. Author103/full13, independent/native pending.
+
+The bounded5279 diagnostic2c4d92b638f8946d08b9420eeab0cd0dc60c6403 saves all2501 actual BigInt orbit values and all2500 transitions. No5279 target at92..2499, no global implication. Matching ordinary-Lean source is uncompiled; resource fit unmeasured. Do not treat a finite absence as a P196 theorem. Current_gaps continues the SAME mirror4 guarded ordinary-port return; Zero saves its forward mirror restriction before reviewing the urgent host repair.
+
+## Preserved272 context (superseded where stated above)
+
 # Root179 checkpoint272 continuation
 
 P196 remains UNRESOLVED. Scoped accepted endpoints242. The last actual native acceptance is original267, source33095983e81afc144fb31f8e02edbfb55d9c4154/run51973228699/job160692674355. Root101 and peer204 exact results are preserved. No original196 entry, First228 witness or physical return is established.
@@ -87,3 +109,9 @@ STATE now records the accepted original267 generic/actual/high-cut/fifth modules
 ## Source-peer addenda at publication
 
 Silent14 independent157 PASS index4911b6186866ab1f20f360aa597071789405b9de, author347 reproduced by peer. First18 independent113 PASS index2c14ec708771ea2e5b3745306c7ac341e1cc518b; author checker remains unfinished. Root read both indexes but has not executed these peers. Both packets remain SOURCE_ONLY/native-pending. Mirror peer and separate SAME source35/first18 conjunction assigned; frozen native host unchanged.
+
+## Addenda at274 publication
+
+Root-bound complete outer273 specbfdf00ad6faa9e1b91588f997f631de448797e18 is source-only and contains33 actual historical runtime/fresh-source records, literal old manifests, exact carrier and missing set. Narrow original267 reader repair8761b7459a2359a030798d0d3154e41edcfea74c/full one-span inverseb1a5efa2b5012a71ff0f181e8736631ef507c5c1 saved by Strip; Zero independently reviews. Bridge under construction.
+
+Complete mirror4 continuationb6891ec419076f50099aa2dd1a0bad1593e25145 author200/full20+9, source-only, preserves67/78 and adds68/79. Guarded same mirror4 plus next target9 returns oldest9/transitionalq14/p9/ordinary state atj+2 with actualroom derived. Mirror-forward draft9acf12da16852255bb79b1211f2adc99055ae90b has sources/full24+13 audits but API/inverse/author/peer remain unfinished. Current_gaps reviews combined5ffe then completes that draft with Zero. These do not alter current five/full53 scope.
