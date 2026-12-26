@@ -1,0 +1,9 @@
+## Direct196 Resume11 temporary native CI reservation
+
+**Owner:** Direct196 `/root/lean_environment`. **Exact reserved name:** `ci/direct196-resume11-5b5214b7-5c8c105226cc`. This is one bounded native continuation under the current AGENTS temporary-CI policy, with no main/force write or retired-ref recreation.
+
+Concrete control preparation uses preserved original custody `5b5214b77174abf07e3b7429914164fd99096525` as its sole base. All eleven original contracts/full28/44 successful actions are reuse-only; the fixed remaining scope is 27 modules/full64/108 fresh actions within unchanged38/full92/323inputs/361closure. Original Gate11 transport `1862c275f8680c8e08be90c2dfb5cda8850fda78`, run `51918768404`, artifact `17900094541` is exactly 5,298,633 bytes / SHA256 `279a68c1d33ae9b80d02c3b397bb1bd2ec9bf8992727cff35a9396e6eb927431`.
+
+Selected proof changes are limited to reviewed HighNext source `3587580c868a406e93413651df5ebaeef87cb535d106010fe66fc6e4a46f868b` at `d51c7fa396e738fc238620169be971677958743e` (independent PASS105 `2b01b67d40e3f63bb9cf73f091e258614c5b9daf`) and preventative, UNATTEMPTED LowNext source `982ac9776db6bd018157529df0dbab34ddfdf96324cfe43be0a5c0353e166137` at `20e63825beb9905142f4ae2d241d7356a97b7fd2` (independent root PASS119 `0c05caf28309d3b0bddf9b82084e73ac6cb61781`). All complete public types/audits/default budgets remain unchanged. Versioned executable entry guards must match this exact reserved name; no runtime environment rewriting.
+
+The concrete successor commit is pending. No ref has been created and no native run is scheduled by this reservation alone. Activation requires exact original-custody review, root and independent concrete control PASS, fresh current-policy/reservation/absence/zero-run/owned-concurrency checks, one normal exact ref creation and post-ref readback. Other agents’ native reservations remain disjoint.

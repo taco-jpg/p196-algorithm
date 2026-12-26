@@ -149,6 +149,10 @@ private theorem next_delay (s t : State) (q : Nat)
   change t.delay.toNat = (q+t.high)%10 at hx
   exact hx
 
+private theorem low_one_delay_bound (d lo hi : Nat)
+    (hbalance : d+lo = 1+hi) (hhi : hi ≤ 1) : d ≤ 2 := by
+  omega
+
 theorem fork_nine_low_two_columns :
     ∀ (s t u : Nat → State) (a b : Nat → Nat)
     (_ht0 : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -177,7 +181,7 @@ theorem fork_nine_low_two_columns :
   have hg9 : a 7 = 9 := by
     rcases forced with trapped | nine
     · have oldlow := h.2.1
-      have lowone := trapped.1
+      have lowone : (s 6).low = 1 := trapped.1
       omega
     · exact nine
   have tail := tail_cases (fun r => s (r+7)) (fun r => t (r+7))
@@ -191,8 +195,10 @@ theorem fork_nine_low_two_columns :
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have g4 : a 7 = 4 := four.1
+      omega
+    · have g6 : a 7 = 6 := six.1
+      omega
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : (a 2+1)%10+(a 2+(t 2).high)%10 = a 3 := by
@@ -316,9 +322,10 @@ theorem fork_nine_low_two_columns :
     by_cases hz : (s 6).high = 0
     · exact hz
     · have hone : (s 6).high = 1 := by omega
-      have bound : (t 1).delay.toNat ≤ 2 := by omega
-      have lhigh : (t 2).high = 1 := by omega
-      have ihigh : (t 5).high = 1 := by omega
+      have bound : (t 1).delay.toNat ≤ 2 :=
+        low_one_delay_bound (t 1).delay.toNat (t 1).low (t 1).high pnext bp
+      have lhigh : (t 2).high = 1 := bl.trans hone
+      have ihigh : (t 5).high = 1 := bi.trans hone
       exact (small_upper_ports_impossible
         (t 1) (t 2) (t 3) (t 4) (t 5) (u 1) (u 2) (u 3) (u 4) (u 5)
         (b 1) (b 2) (b 3) (b 4) (b 5)
@@ -328,10 +335,14 @@ theorem fork_nine_low_two_columns :
         (he1 3 (by decide) (by decide)) (he1 4 (by decide) (by decide))
         pg bound lg ll lhigh kg kl bk jg jl bj ihigh).elim
   refine ⟨etaZero,?_,?_⟩
-  · exact ⟨by omega,by omega,by omega,by omega,by omega,by omega,
+  · exact ⟨ap,al,
+      by simpa only [etaZero,Nat.add_zero] using ak,
+      by simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using aj,
+      by simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using ai,
+      by simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using ah,
       hg9,f9,e0,d0⟩
-  · exact ⟨⟨pg,pp,bp,by omega⟩,⟨lg,ll,by omega⟩,⟨kg,kl,bk⟩,
-      ⟨jg,jl,bj⟩,⟨ig,il,by omega⟩,⟨hg,by omega,bhi,hnext⟩,
+  · exact ⟨⟨pg,pp,bp,pnext⟩,⟨lg,ll,bl.trans etaZero⟩,⟨kg,kl,bk⟩,
+      ⟨jg,jl,bj⟩,⟨ig,il,bi.trans etaZero⟩,⟨hg,hl.trans etaZero,bhi,hnext⟩,
       ⟨gg,gl,bg0⟩,⟨fg,fl,bf1,fzero⟩,⟨eg,elow,be0⟩⟩
 
 theorem physical_fork_nine_low_two_columns :

@@ -40,7 +40,7 @@ def ForkNineLowFollower (s : Nat → State) : Prop :=
 
 private theorem high_nine_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (ak : k ≤ 18) (_aj : j ≤ 18) (ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 1) (qk : (k+bk)/10 = 0)
@@ -167,9 +167,11 @@ private theorem six_enters_high_trap
     g f e hb0
   have six : a 8 = 14 ∧ a 9 = 5 ∧ (t 7).high = 1 ∧ (t 9).high = 1 := by
     rcases tail with four | six | nine
-    · omega
+    · have fourAtSeven : a 7 = 4 := four.1
+      omega
     · exact six.2
-    · omega
+    · have nineAtSeven : a 7 = 9 := nine.1
+      omega
   obtain ⟨f14,e5,bg1,be1⟩ := six
   have eh : a 6%10+(s 6).delay.toNat = 6 := by
     simpa only [emit,h.1,Nat.one_ne_zero,if_false,h.2.1,Nat.add_zero,hg6]
@@ -233,6 +235,11 @@ private theorem six_enters_high_trap
           using he1 (r+6) (by omega) (by omega))
       hg hsmall ⟨gg,gl,bg1⟩ ⟨fg,fl,fdelay⟩ ⟨eg,el,be1⟩ hb1).elim
 
+private theorem six_balance_delay_bound
+    (d lo hi : Nat) (_balance : d+lo=6+hi) (_high : hi≤1) :
+    d≤8 := by
+  omega
+
 private theorem high_first_nine
     (s t u : Nat → State) (a b : Nat → Nat)
     (ht0 : ∀ r, 1 ≤ r → r < 10 → Transition (s r) (a r) (t r))
@@ -254,8 +261,10 @@ private theorem high_first_nine
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have fourAtSeven : a 7 = 4 := four.1
+      omega
+    · have sixAtSeven : a 7 = 6 := six.1
+      omega
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by
@@ -379,9 +388,10 @@ private theorem high_first_nine
     by_cases hz : (s 6).high = 0
     · exact hz
     · have hone : (s 6).high = 1 := by omega
-      have bound : (t 1).delay.toNat ≤ 8 := by omega
-      have lhigh : (t 2).high = 1 := by omega
-      have ihigh : (t 5).high = 1 := by omega
+      have bound : (t 1).delay.toNat ≤ 8 :=
+        six_balance_delay_bound (t 1).delay.toNat (t 1).low (t 1).high pnext bp
+      have lhigh : (t 2).high = 1 := bl.trans hone
+      have ihigh : (t 5).high = 1 := bi.trans hone
       exact (delay_eight_high_zero_chain_impossible
         (t 1) (t 2) (t 3) (t 4) (t 5) (u 1) (u 2) (u 3) (u 4) (u 5)
         (b 1) (b 2) (b 3) (b 4) (b 5)
@@ -391,10 +401,18 @@ private theorem high_first_nine
         (he1 1 (by decide) (by decide)) (he1 2 (by decide) (by decide))
         (he1 3 (by decide) (by decide)) (he1 4 (by decide) (by decide))
         pg lg ll lhigh kg kl bk jg jl bj ihigh bound).elim
+  have akZero : a 3 = 4 := by
+    simpa only [etaZero,Nat.add_zero] using ak
+  have ajZero : a 4 = 10 := by
+    simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using aj
+  have aiZero : a 5 = 2 := by
+    simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using ai
+  have ahZero : a 6 = 5 := by
+    simpa only [etaZero,Nat.mul_zero,Nat.add_zero] using ah
   refine ⟨etaZero,?_,?_⟩
-  · exact ⟨ap,al,by omega,by omega,by omega,by omega,hg9,f9,e0,d0⟩
-  · exact ⟨⟨pg,pp,bp,pnext⟩,⟨lg,ll,by omega⟩,⟨kg,kl,bk⟩,
-      ⟨jg,jl,bj⟩,⟨ig,il,by omega⟩,⟨hg,by omega,bhi,hnext⟩,
+  · exact ⟨ap,al,akZero,ajZero,aiZero,ahZero,hg9,f9,e0,d0⟩
+  · exact ⟨⟨pg,pp,bp,pnext⟩,⟨lg,ll,bl.trans etaZero⟩,⟨kg,kl,bk⟩,
+      ⟨jg,jl,bj⟩,⟨ig,il,bi.trans etaZero⟩,⟨hg,hl.trans etaZero,bhi,hnext⟩,
       ⟨gg,gl,bg0⟩,⟨fg,fl,bf1,fzero⟩,⟨eg,elow,be0⟩⟩
 
 theorem fork_nine_high_two_columns :
