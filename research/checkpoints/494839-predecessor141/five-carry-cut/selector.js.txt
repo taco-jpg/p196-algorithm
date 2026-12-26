@@ -1,0 +1,22 @@
+function selectFiveClockOneCuts(d, prior, leftRows, wanted) {
+ const expect=(v,m)=>{if(!v)throw Error(m);},key=p=>[p.V,p.K,p.x,p.y].join(","),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const lows=new Map(prior.low_carry_records.map(r=>[r.phase+"|"+r.row.join(","),r.low_exit])),extraLow=[];
+ const norm=(q,c)=>{for(const x of q)c=Math.floor((x+c)/10);return c;};
+ const left=t=>{const r=leftRows[t%8];return norm(r.slice(0,Math.floor((t+3)/4)%20),norm(r.concat(r),0));};
+ function compatible(t,q,c,n){if(t%2!==0||q.at(-1)!==9)return true;const k=t+"|"+q.join(",");let l=lows.get(k);if(l===undefined){l=norm(q,left(t));expect(l===0||l===1,"low bit");lows.set(k,l);extraLow.push({phase:t,row:q,left_low:left(t),low_exit:l});}return l===c||n!==c;}
+ const oldIndex=new Map(d.parameters.map((p,i)=>[key(p),i])),excluded=new Set(prior.excluded_original_survivors.map(key));
+ expect(wanted.length===5&&new Set(wanted.map(key)).size===5,"five distinct");
+ const start=new Map();wanted.forEach((p,j)=>{const i=oldIndex.get(key(p));expect(i!==undefined&&excluded.has(key(p)),"saved excluded root");expect(same(p.row,d.early_stages[0].states[i]),"same seed row");for(let c=0;c<2;c++)start.set(i+"|"+c,1<<j);});
+ function stage(g,j,map,edges){const nodes=[...map].map(([k,roots])=>{const[i,c]=k.split("|").map(Number);return{index:i,carry:c,roots,row:g[j].states[i]};}).sort((a,b)=>a.index-b.index||a.carry-b.carry);return{phase:g[j].phase,nodes,edges};}
+ function forward(g,initial,tag){let active=new Map(initial),levels=[stage(g,0,active,[])];for(let j=1;j<g.length;j++){const next=new Map(),edges=[];g[j].edges.forEach((e,ei)=>{const roots=active.get(e[0]+"|"+e[1]);if(!roots)return;for(let nc=0;nc<2;nc++){if(!compatible(g[j-1].phase,g[j-1].states[e[0]],e[1],nc))continue;const k=e[2]+"|"+nc;next.set(k,(next.get(k)||0)|roots);edges.push({source:e[0],carry:e[1],target:e[2],following:nc,original_edge:ei,roots});}});active=next;levels.push(stage(g,j,active,edges));}return{levels,last:active};}
+ const early=forward(d.early_stages,start,"early"),at36=new Map();
+ for(const[k,roots]of early.last){const[i,c]=k.split("|").map(Number),j=prior.join36[i];expect(j!==undefined&&same(d.early_stages.at(-1).states[i],d.common_stages[0].states[j]),"36 equality");const out=j+"|"+c;at36.set(out,(at36.get(out)||0)|roots);}
+ const common=forward(d.common_stages,at36,"common"),a45=new Map(),b45=new Map();
+ for(const[k,roots]of common.last){const[i,c]=k.split("|").map(Number),v=prior.join45[i];expect(v&&["A","B"].includes(v.branch),"45 partition");const m=v.branch==="A"?a45:b45,out=v.index+"|"+c;m.set(out,(m.get(out)||0)|roots);}
+ const A=forward(d.twelve_fourteen_branch,a45,"A"),B=forward(d.other45_branch,b45,"B");
+ expect(A.last.size===0&&B.last.size===0,"five cut union empty at53");
+ const all={early:early.levels,common:common.levels,A:A.levels,B:B.levels};
+ const rootMasks=new Map();for(const levels of Object.values(all))for(const l of levels){const mask=l.nodes.reduce((m,n)=>m|n.roots,0);rootMasks.set(l.phase,(rootMasks.get(l.phase)||0)|mask);}
+ const earliest=wanted.map((p,i)=>({parameter:p,first_empty_phase:[...rootMasks].sort((a,b)=>a[0]-b[0]).find(([phase,mask])=>!(mask&(1<<i)))?.[0]}));
+ return{schema:"p196-five-clock-one-carry-cut-selection-v1",status:"SAVED_DAG_SELECTION_NOT_LEAN_VERIFIED",parameters:wanted,initial_carry_states:10,stages:all,first_empty:earliest,counts:Object.fromEntries(Object.entries(all).map(([tag,levels])=>[tag,levels.map(l=>({phase:l.phase,nodes:l.nodes.length,rows:new Set(l.nodes.map(n=>n.index)).size,edges:l.edges.length}))])),total_nodes:Object.values(all).flat().reduce((n,l)=>n+l.nodes.length,0),total_edges:Object.values(all).flat().reduce((n,l)=>n+l.edges.length,0),reused_low_records:prior.low_carry_records.length,additional_low_records:extraLow,transition_model_calls:0,Lean_invocations:0};
+}

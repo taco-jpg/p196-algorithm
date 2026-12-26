@@ -1,23 +1,33 @@
-# P196 checkpoint140
+# P196 checkpoint141
 
-P196, ordinary196, the whole W20 cap and original N12 remain unresolved. New Lean sources remain NOT_INVOKED. No source peer is represented as native acceptance.
+P196, ordinary196, whole W20 cap and original N12 remain unresolved. All new mathematical sources in this checkpoint are NOT_INVOKED.
 
-## Mathematical progress and exact limit
+## New necessary condition and saved computation
 
-The actual31 chain is source-peer closed. Review d16955eeaf106ca36a3d10553d75a91233f91728 checked244 conditions across7 complete declarations,45 complete prior APIs and14 actual transports. The actual four-root cut and31-list theorem preserve the original15 hypotheses, width>=13 and phase36 fifth=13. No extra phase27 assumption was introduced. Existing finite30, finite40 and symbolic four-y peers are reused.
+Accepted StationaryNineTail0364 and the previously reviewed moving wrapper75e11 are combined in ClockOneBoundaryCompatibility1623. For an actual clock-one edge, retained source depth k, source-last9, and unequal actual low/high carries, the following actual inward carry at depth k-advance(t) must differ from the source inward carry. The physical low port is leftLow(t,cut(t)); both rows and both suffix carries remain the actual ones. Odd/clock-zero edges are unrestricted. The cyclic seam is outside the current wrapper's t+1<240 range.
 
-MovingBoundaryCompatibility source75e11efc3ab1102d3d7823abd3f115f642165611 packages the accepted moving-nine obstruction at the last retained coefficient using the same actual source and target carries. Independent peer c8331365ba0e85273629dcdbd3b99165dcc36c8f checked117 conditions, all3 declarations,2 complete public types,17 complete APIs and83 original imports. The sole preparation correction removes an invalid Tail namespace open; prior70bd and the whole inverse are preserved. The caps wrapper does not assert the cyclic seam.
+One new filter over the already saved DAG gives622→595 surviving quadruples and163→158 incoming-compatible quadruples, with all31 incoming triples still present. Program93045039, boundary2e37c6c5, complete resultc295090b565aeb9c63bb204f39ccd6de76b68f8c, receipt47e44ad7 are retained. The computation performs55,138 mask-subset comparisons against the earlier moving-only result, uses312 boundary-low records and makes zero transition-model calls. It preserves the original36 index join and conditional45 history. Do not rerun it.
 
-The saved future DAG filter executed once, without transition-model calls. Data272b38b766816cd992c20d7b2e38e6ffaec124d7 is4,810,499 bytes and has a complete exact remote readback. It saves all inlet masks/path pointers,143 low-carry calculations, the36 original-index join and conditional45 split. It rejects119 live edge/carry alternatives, but retains every one of the622 previous roots and all163 incoming-compatible roots over31 triples. No parameter theorem stronger than the current31-list follows from this computation. Do not rerun it.
+The five new incoming exclusions(V,K,x,y) are(10,0,13,11),(10,1,2,8),(10,1,2,9),(10,1,3,9),(14,1,4,2). The other22 computational exclusions have not been separately packaged as actual Lean cuts.
 
-The exact accepted StationaryNineTail source0364ed03dc367c9e412d96e45dea5b706295d650 was located. Its two obstructions apply at clock-one, advance-zero edges and use unchanged target depth. A combined necessary-condition source is in preparation; no stationary filter was executed before this snapshot.
+## Complete proposed Lean cut
 
-## Native and custody continuation
+The five-root forward selection98000f8757e4b77a5b3721d3b68540416f654926 is6,075,683 bytes, has a complete exact remote readback, and proves computationally that each root first empties at45. It contains11,112 carry nodes including the duplicated36 join,10,742 without that duplicate,15,993 edges and181 additional low-carry records. Program and pre-execution boundary are retained. No model was rerun.
 
-The exact missing139 original-artifact reader has full executable, fixture-history, parser and immutable-boundary peers. Candidate7e868b0c07307a25408af8bbfd6450a85ed9bfac, stageba7203befdf3517c3cd4536868c97137abe33eac, controller5d36405c1190883070642c699dbe45db73c25226: one original artifact acquisition,139 selected envelopes, one Phase27 raw object,158 data-only publication additions, no Lean invocation. Root authorized Runtime's exact gated activation. At this snapshot root has not received its activation receipt; the original artifact remains UNACQUIRED in the last observation.
+CarryTaggedPrefixTransport5da0940f25a398c0c9d00b4c2f81e154ffd9d467 binds both finite carry witnesses to the actual source/target rows. Its finite checker uses separate retained PrefixTrees for carry0 and carry1, and keeps the clock-one compatibility premise in each transition.
 
-Native103 remains RUNNING in the last received observation, with35 fixtures passed and original subject outcomes not received. No root original log/artifact action occurred. Native218's158 passed/5 failed/55 blocked and genuine Phase27 success remain unchanged. The five source repairs are independently closed but uninvoked. The exact remaining actual31 native inventory is assigned to semantic_review; do not infer its total by arithmetic alone.
+Finite source indexac82d364ea4e870ab54fcc23b5d41eeeff52f0d2 covers48 complete modules: Guards, Seeds, Tree23..45 and Step22..44. There are694 closed partitions of at most16 rows,25 axiom-print commands and879,465 source bytes. The target guard reuses the unchanged existing restrictionGuard70d3; both final45 trees are empty. Frontier owns the independent whole-source/data/API peer.
+
+Actual sourceb098dea769763e6a69298c821815effbfd73de02 and full assemblyccae0a85 are retained. The final theorem caps_phase20_low_twelve_thirteen_five_quadruples_excluded concludes nonmembership of the actual tuple in the five-element list. It preserves the original15 interface, uses width>=12, derives the phase27 prefix from the original accepted theorem, reuses the accepted phase45 global96 domain, and transports23 actual edges. It introduces no extra phase27 assumption and requires no later conditional45 branch. Semantic owns the independent generic and actual source peers. No new compile or axiom outcome is claimed.
+
+## Exact native continuation
+
+The actual31 remaining-native inventory is complete:210 remaining sources,155 print commands,452 repository modules,102 required fixed103 imports, one native218 Phase27 source and139 unchanged original imports. All prior132 records/order and all139 qualifications/transports are preserved;16 closed source-peer groups are bound. ActualPrefixLateForward is the only fixed103 source not needed by this cone. Handoff579670af262c5ed11f22ed411603bcb03e5cf39a and246-entry indexd50cf0b26b045827a18a5ca1cf2fc48dbce36456 are retained. New clock-one/carry-cut sources are outside this frozen210 cone.
+
+The missing139 original-artifact reader51954930196 succeeded after20 synthetic fixture passes. Independent Phase27 raw custody is CLOSED by receipt3bad1de4d2b40762d71bfb5b67a489d7676f6f66: exact original source, PASS/cost/four audits, bounded reader gzip, emitted raw bytes and an independent full committed binary readback agree. The original raw object72b44a63ada94d1a010504deac987aabcefda269 is268,816 bytes. Its permanent commit3fb25d2bca4dee0f74c32cf961834f419f4bff77/ref research/494839-z4579-phase27-objects-51930360004 is independently read back. Whole139 receipt comparison is still pending in the last received observation. No compiler was rerun and no object was installed.
+
+Native103 remains RUNNING in the last received observation after35 fixtures; subject outcomes are not yet received. Preserve original218's158 passes/5 failures/55 blocked records. Runtime owns all original evidence acquisitions and native actions. Never reacquire original218 or reader139 logs or their original archive.
 
 ## Recovery
 
-Use PACKET_ALIASES.json for all2269 logical references. Reuse the saved computation and exact source bytes. Never reacquire native218's original job log, restart native103, or retry a consumed artifact acquisition. Runtime owns native/custody actions. New incomplete sources remain outside the main build; main and the canonical ledger are unchanged. Continue mathematical work immediately after publishing this checkpoint.
+Use all2637 entries in PACKET_ALIASES.json. All actual source, generator, selected graph, carry masks and exact remaining native inventory are retained. Main and the canonical ledger are unchanged. Continue research and native verification after this checkpoint; publication is not an endpoint.

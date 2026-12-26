@@ -1,0 +1,50 @@
+function generateFiveCarryCut(selection) {
+ const ns="Terminal22FiveCarryCut",full="W20ScalarT240."+ns,expect=(v,m)=>{if(!v)throw Error(m);},lit=q=>"["+q.join(",")+"]",lists=qs=>"["+qs.map(lit).join(",\n  ")+"]",tuple=p=>"("+[p.V,p.K,p.x,p.y].join(",")+")";
+ const cmp=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return a.length-b.length;};
+ const levels=[...selection.stages.early,...selection.stages.common.slice(1)],rows={};
+ expect(levels.length===24&&levels[0].phase===22&&levels.at(-1).phase===45,"22..45 levels");
+ for(let j=0;j<levels.length;j++){const l=levels[j],s=l.phase;expect(s===22+j,"consecutive");rows[s]=[0,1].map(c=>l.nodes.filter(n=>n.carry===c).map(n=>n.row).sort(cmp));for(let c=0;c<2;c++)expect(new Set(rows[s][c].map(q=>q.join(","))).size===rows[s][c].length,"unique row-carry");}
+ for(let c=0;c<2;c++){const a=selection.stages.early.at(-1).nodes.filter(n=>n.carry===c).map(n=>n.row).sort(cmp),b=selection.stages.common[0].nodes.filter(n=>n.carry===c).map(n=>n.row).sort(cmp);expect(JSON.stringify(a)===JSON.stringify(b),"36 row-carry identity");}
+ expect(rows[45][0].length===0&&rows[45][1].length===0,"empty45");
+ const parameters=selection.parameters.slice().sort((a,b)=>cmp(a.row,b.row)),seedRows=parameters.map(p=>p.row);expect(JSON.stringify(seedRows)===JSON.stringify(rows[22][0])&&JSON.stringify(seedRows)===JSON.stringify(rows[22][1]),"both initial carry domains");
+ const files=[],meta=[];
+ function add(suffix,imports,body){const module="P196.W20ScalarT240."+ns+suffix,path="source/"+module.replaceAll(".","/")+".lean.txt",text=imports.map(x=>"import "+x).join("\n")+"\n\nnamespace "+full+"\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership CarryTaggedPrefixTransport\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n"+body+"\n\nend "+full+"\n";files.push({module,path,text});}
+ const guards="def targetGuard (s : Nat) (q : List Nat) : Bool :=\n  Terminal22N12OneCoefficientRestriction.restrictionGuard s q\n\n"+
+ "theorem members_selectTree (c : Nat) (zero one : PrefixTree) :\n    members (selectTree c zero one)=selectRows c (members zero) (members one) := by\n  by_cases h : c=0\n  · simp only [selectTree,selectRows,if_pos h]\n  · simp only [selectTree,selectRows,if_neg h]\n\n#print axioms members_selectTree";
+ add("Guards",["P196.W20ScalarT240.CarryTaggedPrefixTransport","P196.W20ScalarT240.Terminal22N12OneCoefficientRestrictionGuards"],guards);
+ const seeds="def badParameters : List (Nat × Nat × Nat × Nat) :=\n  ["+parameters.map(tuple).join(",")+"]\n\n"+
+ "def seed (V K x y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,5+(V+K)/10,(V+1)%10+(V+K)%10,x,y]\n\n"+
+ "def badSeeds : List (List Nat) :=\n  "+lists(seedRows)+"\n\n"+
+ "def pAt22_0 : List (List Nat) := badSeeds\n"+
+ "def pAt22_1 : List (List Nat) := badSeeds\n\n"+
+ "theorem seed_mem (V K x y : Nat) (h : (V,K,x,y)∈badParameters) :\n    seed V K x y∈badSeeds := by\n  have mapped : badSeeds=badParameters.map (fun p => seed p.1 p.2.1 p.2.2.1 p.2.2.2) := by rfl\n  rw [mapped]\n  exact List.mem_map.mpr ⟨(V,K,x,y),h,rfl⟩\n\n#print axioms seed_mem";
+ add("Seeds",["P196.W20ScalarT240."+ns+"Guards"],seeds);
+ function tree(qs){if(!qs.length)return ".empty";const m=Math.floor(qs.length/2);return "(.node "+tree(qs.slice(0,m))+" "+lit(qs[m])+" "+tree(qs.slice(m+1))+")";}
+ for(let s=23;s<=45;s++){let body="";for(let c=0;c<2;c++)body+="def pTree"+s+"_"+c+" : PrefixTree :=\n  "+tree(rows[s][c])+"\n\ndef pAt"+s+"_"+c+" : List (List Nat) := members pTree"+s+"_"+c+"\n\n";add("Tree"+s,["P196.W20ScalarT240."+ns+"Guards"],body.trim());}
+ function appendExpr(names){return names.reduceRight((a,n)=>a?n+" ++ ("+a+")":n,"");}
+ function andExpr(terms){return terms.reduceRight((a,n)=>a?"And.intro ("+n+") ("+a+")":n,"");}
+ let totalParts=0;
+ for(let s=22;s<45;s++){
+   let body="",parts=[[],[]];
+   for(let c=0;c<2;c++)for(let j=0;j<rows[s][c].length;j+=16){
+     const name="part"+s+"_"+c+"_"+String(j/16).padStart(3,"0");parts[c].push(name);totalParts++;
+     body+="private def "+name+" : List (List Nat) :=\n  "+lists(rows[s][c].slice(j,j+16))+"\n\n";
+     body+="private theorem "+name+"_step :\n    taggedStepClaim "+s+" "+(c===0?name:"[]")+" "+(c===1?name:"[]")+" pTree"+(s+1)+"_0 pTree"+(s+1)+"_1 (targetGuard "+(s+1)+") := by\n  unfold taggedStepClaim\n  decide +kernel\n\n";
+   }
+   body+="theorem step"+s+" :\n    taggedStepClaim "+s+" pAt"+s+"_0 pAt"+s+"_1 pTree"+(s+1)+"_0 pTree"+(s+1)+"_1 (targetGuard "+(s+1)+") := by\n  intro c d\n  by_cases hc : c.val=0\n";
+   for(let carry=0;carry<2;carry++){
+     const names=parts[carry],pos=carry===0?"if_pos":"if_neg";
+     if(names.length===0){body+="  · simp only [selectRows,"+pos+" hc,pAt"+s+"_"+carry+",members,List.all_nil]\n";continue;}
+     body+="  · have partition : pAt"+s+"_"+carry+"="+appendExpr(names)+" := by rfl\n"+
+       "    simp only [selectRows,"+pos+" hc,partition,List.all_append,Bool.and_eq_true]\n";
+     const terms=names.map(n=>"by simpa only [selectRows,"+pos+" hc] using ("+n+"_step c d)");
+     body+="    exact "+andExpr(terms)+"\n";
+   }
+   body+="\n#print axioms step"+s;
+   add("Step"+s,["P196.W20ScalarT240."+ns+(s===22?"Seeds":"Tree"+s),"P196.W20ScalarT240."+ns+"Tree"+(s+1)],body);
+   meta.push({source_phase:s,source_rows0:rows[s][0].length,source_rows1:rows[s][1].length,parts0:parts[0].length,parts1:parts[1].length,target_rows0:rows[s+1][0].length,target_rows1:rows[s+1][1].length});
+ }
+ expect(files.length===48,"48 sources");
+ expect(files.every(f=>!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(f.text.replace(/#print axioms/g,""))),"no proof shortcuts");
+ return {schema:"p196-five-carry-cut-generated-v1",status:"GENERATED_NOT_INVOKED",namespace:full,files,counts:{sources:files.length,steps:23,trees:23,closed_partitions:totalParts,axiom_prints:25,carry_nodes_without_duplicate36:levels.reduce((n,l)=>n+l.nodes.length,0),edges:selection.total_edges},partitions:meta,rows_by_phase_and_carry:rows};
+}

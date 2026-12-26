@@ -1,0 +1,88 @@
+{
+  "schema": "p196-clock-one-boundary-source-identity-v1",
+  "status": "SOURCE_COMPLETE_INDEPENDENT_REVIEW_PENDING_NOT_INVOKED",
+  "module": "P196.W20ScalarT240.ClockOneBoundaryCompatibility",
+  "source": {
+    "git_blob": "1623f471bdb4a3c439648503663422ddca1b034f",
+    "bytes": 4416,
+    "sha256": "88b2e8acfbf8e4858ca206afab27003c18e6f7a2e14748592d67d0b315fa9208"
+  },
+  "imports": [
+    "P196.W20ScalarT240.MovingBoundaryCompatibility",
+    "P196.W20ScalarT240.StationaryNineTail"
+  ],
+  "declarations": [
+    {
+      "name": "boundaryCompatible",
+      "kind": "def",
+      "full": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool :=\n  if clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+      "full_pin": {
+        "git_blob": "8a42109c129cb789a79b8d3c7f08d380edc7243a",
+        "bytes": 226,
+        "sha256": "490fd8e48fd4ab47f5d165c13229709486f475ecd6cb8a4ab46481eecd60151d"
+      },
+      "type": "def boundaryCompatible (t : Nat) (q : List Nat) (inward following : Nat) : Bool",
+      "type_pin": {
+        "git_blob": "41bea1c4433d90de21d5de1cdac5a15e01227eda",
+        "bytes": 79,
+        "sha256": "463cf8e8b92851224ceaa159ca3a7f9d5aabb300226e3e9358fd1f0896f75e01"
+      },
+      "body": "if clock t=1 then\n    decide (¬(q.getD (q.length-1) 0=9 ∧\n      (norm q (leftLow t (cut t))).2≠inward ∧ following=inward))\n  else true",
+      "body_pin": {
+        "git_blob": "2567855a21e880d1e6ac5482950a8f362fc73021",
+        "bytes": 141,
+        "sha256": "e6989ff7fbe0b00e7a3b32eee460dcad651d55511ab2cc1bedfe47d576db3d4c"
+      }
+    },
+    {
+      "name": "edge_boundary_compatible",
+      "kind": "theorem",
+      "full": "theorem edge_boundary_compatible\n    (width t u : Nat) (Q R : List Nat)\n    (he : edgeB width t Q R=true)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t (Q.take k)\n      (highCarry t Q k) (highCarry u R (k-advance t))=true := by\n  by_cases hclock : clock t=1\n  · by_cases hmove : advance t=1\n    · have prior := MovingBoundaryCompatibility.edge_boundary_compatible\n        width t u Q R he k hk0 hkw\n      have gate : advance t=1 ∧ clock t=1 := ⟨hmove,hclock⟩\n      rw [MovingBoundaryCompatibility.boundaryCompatible,if_pos gate] at prior\n      rw [boundaryCompatible,if_pos hclock]\n      simpa only [hmove] using prior\n    · have hdiv : t%4≠0 := by\n        intro hdiv\n        apply hmove\n        simp only [advance,if_pos hdiv]\n      have hmove0 : advance t=0 := by\n        simp only [advance,if_neg hdiv]\n      have payload := he\n      simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n      rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n      have hQ : ∀ x∈Q, x≤18 := by\n        simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ\n      have hkQ : k≤Q.length := by rw [hQlen]; exact hkw\n      have qlen : (Q.take k).length=k := by\n        rw [List.length_take,Nat.min_eq_left hkQ]\n      have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=\n        (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)\n      have lowBound : lowCarry t Q k≤1 :=\n        norm_carry_le_one (Q.take k) (leftLow t (cut t))\n          (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n      have highBound : highCarry t Q k≤1 :=\n        norm_carry_le_one (Q.drop k).reverse (scalarCarry t)\n          (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n          (scalarCarry_le_one t)\n      rw [boundaryCompatible,if_pos hclock,hmove0,Nat.sub_zero]\n      apply decide_eq_true\n      rintro ⟨lastNine,different,same⟩\n      rw [qlen,digit] at lastNine\n      change lowCarry t Q k≠highCarry t Q k at different\n      have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨\n          (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega\n      rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩\n      · exact StationaryNineTail.stationary_nine_tail_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowOne highZero (same.trans highZero)\n      · exact StationaryNineTail.stationary_nine_tail_dual_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowZero highOne (same.trans highOne)\n  · simp only [boundaryCompatible,if_neg hclock]",
+      "full_pin": {
+        "git_blob": "2274fcc3d923f669b37ff16ce2722f859e9f9dff",
+        "bytes": 2633,
+        "sha256": "e55f79a63c3fd943200a37df0b2e8427fad3a6c0d29e3b90bf0a23f758b99b05"
+      },
+      "type": "theorem edge_boundary_compatible\n    (width t u : Nat) (Q R : List Nat)\n    (he : edgeB width t Q R=true)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t (Q.take k)\n      (highCarry t Q k) (highCarry u R (k-advance t))=true",
+      "type_pin": {
+        "git_blob": "df5f77ecbcabcef8710dca61fe6793cb9627f44d",
+        "bytes": 246,
+        "sha256": "03a82790062021d341d4c5affcbc87ed088a9d5342af3979fd44c59cde13228b"
+      },
+      "body": "by\n  by_cases hclock : clock t=1\n  · by_cases hmove : advance t=1\n    · have prior := MovingBoundaryCompatibility.edge_boundary_compatible\n        width t u Q R he k hk0 hkw\n      have gate : advance t=1 ∧ clock t=1 := ⟨hmove,hclock⟩\n      rw [MovingBoundaryCompatibility.boundaryCompatible,if_pos gate] at prior\n      rw [boundaryCompatible,if_pos hclock]\n      simpa only [hmove] using prior\n    · have hdiv : t%4≠0 := by\n        intro hdiv\n        apply hmove\n        simp only [advance,if_pos hdiv]\n      have hmove0 : advance t=0 := by\n        simp only [advance,if_neg hdiv]\n      have payload := he\n      simp only [edgeB,Bool.and_eq_true,decide_eq_true_eq] at payload\n      rcases payload with ⟨⟨⟨⟨⟨⟨⟨_,hQlen⟩,_⟩,hbQ⟩,_⟩,_⟩,_⟩,_⟩\n      have hQ : ∀ x∈Q, x≤18 := by\n        simpa only [List.all_eq_true,decide_eq_true_eq] using hbQ\n      have hkQ : k≤Q.length := by rw [hQlen]; exact hkw\n      have qlen : (Q.take k).length=k := by\n        rw [List.length_take,Nat.min_eq_left hkQ]\n      have digit : (Q.take k).getD (k-1) 0=Q.getD (k-1) 0 :=\n        (retainedLowTenth% getD_take_before) Q k (k-1) hkQ (by omega)\n      have lowBound : lowCarry t Q k≤1 :=\n        norm_carry_le_one (Q.take k) (leftLow t (cut t))\n          (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n      have highBound : highCarry t Q k≤1 :=\n        norm_carry_le_one (Q.drop k).reverse (scalarCarry t)\n          (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n          (scalarCarry_le_one t)\n      rw [boundaryCompatible,if_pos hclock,hmove0,Nat.sub_zero]\n      apply decide_eq_true\n      rintro ⟨lastNine,different,same⟩\n      rw [qlen,digit] at lastNine\n      change lowCarry t Q k≠highCarry t Q k at different\n      have bits : (lowCarry t Q k=1 ∧ highCarry t Q k=0) ∨\n          (lowCarry t Q k=0 ∧ highCarry t Q k=1) := by omega\n      rcases bits with ⟨lowOne,highZero⟩ | ⟨lowZero,highOne⟩\n      · exact StationaryNineTail.stationary_nine_tail_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowOne highZero (same.trans highZero)\n      · exact StationaryNineTail.stationary_nine_tail_dual_impossible\n          width t u Q R k he hclock hmove0 hk0 hkw lastNine\n          lowZero highOne (same.trans highOne)\n  · simp only [boundaryCompatible,if_neg hclock]",
+      "body_pin": {
+        "git_blob": "dce653f86877531aa9bcdd6d5f5e9f7ea745bb2c",
+        "bytes": 2383,
+        "sha256": "78f33e1af7ee55abe8c05d105049a6af6200004e3c007af75ed61dcdfb1d4831"
+      }
+    },
+    {
+      "name": "caps_boundary_compatible",
+      "kind": "theorem",
+      "full": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+1<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true := by\n  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt ht] at edge\n  exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw",
+      "full_pin": {
+        "git_blob": "2c032ce9b184fe0f53c954048f658c417a1df330",
+        "bytes": 576,
+        "sha256": "ea4f39ecdc6582c5d64c6cfca8f33fae3672aba2b551289e0d61f8f5f7741bf4"
+      },
+      "type": "theorem caps_boundary_compatible\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (t : Nat) (ht : t+1<240)\n    (k : Nat) (hk0 : 0<k) (hkw : k≤width) :\n    boundaryCompatible t ((rows.getD t []).take k)\n      (highCarry t (rows.getD t []) k)\n      (highCarry (t+1) (rows.getD (t+1) []) (k-advance t))=true",
+      "type_pin": {
+        "git_blob": "f61d250aaba21201e2759c031e27a50fdc1062b8",
+        "bytes": 333,
+        "sha256": "9d1af74a27cd5bd267ff4a73dc9005b7f0a69d07daa629041e4aeffe6c2fc95d"
+      },
+      "body": "by\n  have edge := Terminal20ThreeFiveFourteenLowCoreSupport.caps_edge\n    width rows hc t (by omega)\n  rw [Nat.mod_eq_of_lt ht] at edge\n  exact edge_boundary_compatible width t (t+1)\n    (rows.getD t []) (rows.getD (t+1) []) edge k hk0 hkw",
+      "body_pin": {
+        "git_blob": "af00e6f5d3ad0d4a694124b5f1214dbc6e2ce97e",
+        "bytes": 239,
+        "sha256": "3f1d64b74305928b8585d3a6f8227b2195d51e95d142a35da47a1e92ea9e1360"
+      }
+    }
+  ],
+  "axiom_commands": [
+    "W20ScalarT240.ClockOneBoundaryCompatibility.edge_boundary_compatible",
+    "W20ScalarT240.ClockOneBoundaryCompatibility.caps_boundary_compatible"
+  ],
+  "source_invocations": 0,
+  "objects": []
+}

@@ -1,0 +1,44 @@
+function filterSavedClockOneBoundaryCarries(d,incoming,leftRows,moving){
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),rowKey=q=>q.join(","),key=p=>[p.V,p.K,p.x,p.y].join(","),expect=(v,m)=>{if(!v)throw Error(m);};
+ const initial=d.early_stages[0];expect(initial.phase===22&&initial.states.length===d.parameters.length,"initial parameters");
+ expect(d.parameters.every((p,i)=>same(p.row,initial.states[i])),"parameter row identities");
+ expect(new Set(d.parameters.map(key)).size===d.parameters.length,"unique parameters");
+ expect(leftRows.length===8&&leftRows.every(r=>r.length===20&&r.every(x=>Number.isInteger(x)&&x>=0&&x<=18)),"physical stock");
+ const normCarry=(q,c)=>{for(const x of q)c=Math.floor((x+c)/10);return c;};
+ const lowInitial=t=>{const r=leftRows[t%8],c=normCarry(r.concat(r),0);return normCarry(r.slice(0,Math.floor((t+3)/4)%20),c);};
+ const lowCache=new Map(),lowRecords=[];
+ function compatible(t,q,c,n){if(t%2!==0||q.at(-1)!==9)return true;const k=t+"|"+rowKey(q);let low=lowCache.get(k);if(low===undefined){low=normCarry(q,lowInitial(t));expect(low===0||low===1,"low carry bit");lowCache.set(k,low);lowRecords.push({phase:t,row:q,left_low:lowInitial(t),low_exit:low});}return low===c||n!==c;}
+ const allChains={early:d.early_stages,common:d.common_stages,A:d.twelve_fourteen_branch,B:d.other45_branch};
+ for(const[tag,g]of Object.entries(allChains)){for(let j=0;j<g.length;j++){expect(g[j].states.every(q=>q.length>0&&q.every(x=>Number.isInteger(x)&&x>=0&&x<=18)),"bounded rows "+tag+j);if(j===0)continue;expect(g[j].phase===g[j-1].phase+1,"consecutive "+tag+j);for(const e of g[j].edges){expect(e.length===3&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<g[j-1].states.length&&Number.isInteger(e[2])&&e[2]>=0&&e[2]<g[j].states.length&&(e[1]===0||e[1]===1),"edge bounds "+tag+j);expect(g[j].states[e[2]].length===g[j-1].states[e[0]].length-(g[j-1].phase%4===0?1:0),"edge width "+tag+j);}}}
+ const common36=d.common_stages[0],byOriginal=new Map(common36.original_indices.map((x,i)=>[x,i]));
+ expect(byOriginal.size===common36.states.length,"common original identities");
+ const join36=d.early_stages.at(-1).states.map((q,i)=>{const j=byOriginal.get(d.at36_mapping_to_saved[i]);expect(j!==undefined&&same(q,common36.states[j]),"same36 source row");return j;});
+ expect(new Set(join36).size===common36.states.length,"36 bijection");
+ const A0=d.twelve_fourteen_branch[0],B0=d.other45_branch[0],aMap=new Map(A0.states.map((q,i)=>[rowKey(q),i])),bMap=new Map(B0.states.map((q,i)=>[rowKey(q),i]));
+ expect(A0.phase===45&&B0.phase===45&&aMap.size===A0.states.length&&bMap.size===B0.states.length,"branch45 identities");
+ const isA=q=>same(q.slice(0,4),[4,5,12,14]);
+ expect(A0.states.every(isA)&&B0.states.every(q=>!isA(q)),"conditional branch domains");
+ const join45=d.common_stages.at(-1).states.map(q=>{const branch=isA(q)?"A":"B",index=(branch==="A"?aMap:bMap).get(rowKey(q));expect(index!==undefined,"45 branch coverage");return{branch,index};});
+ expect(join45.length===A0.states.length+B0.states.length,"45 disjoint full coverage");
+ function back(g,endMasks,filter,tag){
+  const n=g.length,out=new Array(n);expect(endMasks.length===g.at(-1).states.length&&endMasks.every(x=>Number.isInteger(x)&&x>=0&&x<=3),"end masks "+tag);
+  out[n-1]={phase:g[n-1].phase,masks:[...endMasks],choices:g[n-1].states.map(()=>[null,null]),rejected_live_pairs:0};
+  for(let j=n-2;j>=0;j--){const q=g[j],target=g[j+1],next=out[j+1],masks=q.states.map(()=>0),choices=q.states.map(()=>[null,null]);let rejected=0;
+   target.edges.forEach((e,edgeIndex)=>{for(let nc=0;nc<2;nc++){if(!(next.masks[e[2]]&(1<<nc)))continue;if(filter&&!compatible(q.phase,q.states[e[0]],e[1],nc)){rejected++;continue;}masks[e[0]]|=1<<e[1];if(choices[e[0]][e[1]]===null)choices[e[0]][e[1]]=[edgeIndex,nc];}});
+   out[j]={phase:q.phase,masks,choices,rejected_live_pairs:rejected};
+  }return out;
+ }
+ function run(filter){const A=back(d.twelve_fourteen_branch,d.twelve_fourteen_branch.at(-1).states.map(()=>3),filter,"A"),B=back(d.other45_branch,d.other45_branch.at(-1).states.map(()=>3),filter,"B");
+  const cmEnd=join45.map(x=>(x.branch==="A"?A:B)[0].masks[x.index]),common=back(d.common_stages,cmEnd,filter,"common"),early=back(d.early_stages,join36.map(j=>common[0].masks[j]),filter,"early");return{A,B,common,early};}
+ expect(moving.baseline.exact_saved622_keys===true&&moving.counts.new_roots===622,"prior moving result"); const baselineMasks=moving.baseline.initial_carry_masks; expect(baselineMasks.length===d.parameters.length,"retained baseline dimension"); const liveOld=d.parameters.filter((p,i)=>baselineMasks[i]!==0),savedKeys=d.surviving_parameters.map(key).sort(),baselineKeys=liveOld.map(key).sort();
+ expect(same(savedKeys,baselineKeys)&&savedKeys.length===622,"exact original622 positive control");
+ const filtered=run(true),live=d.parameters.filter((p,i)=>filtered.early[0].masks[i]!==0),liveKeys=new Set(live.map(key)),dead=d.surviving_parameters.filter(p=>!liveKeys.has(key(p)));
+ let monotoneChecks=0;for(const [name,levels] of Object.entries(filtered)){const prev=moving.filtered_carry_states[name];expect(levels.length===prev.length,"stage count "+name);levels.forEach((level,j)=>{expect(level.phase===prev[j].phase&&level.masks.length===prev[j].masks.length,"same stage "+name+j);level.masks.forEach((m,i)=>{expect((m&prev[j].masks[i])===m,"monotone masks "+name+j+"/"+i);monotoneChecks++;});});}
+ const incomingLive=incoming.surviving_parameters.filter(p=>liveKeys.has(key(p)));
+ const uniqueTriples=ps=>[...new Map(ps.map(p=>[[p.V,p.K,p.x].join(","),[p.V,p.K,p.x]])).values()];
+ const uniquePairs=ps=>[...new Map(ps.map(p=>[[p.V,p.K].join(","),[p.V,p.K]])).values()];
+ const allTriples=uniqueTriples(live),incomingTriples=uniqueTriples(incomingLive),ts=new Set(allTriples.map(x=>x.join(","))),its=new Set(incomingTriples.map(x=>x.join(",")));
+ const summaries=Object.fromEntries(Object.entries(filtered).map(([name,levels])=>[name,levels.map(l=>({phase:l.phase,live_rows:l.masks.filter(m=>m!==0).length,live_carry_states:l.masks.reduce((n,m)=>n+(m===3?2:m?1:0),0),rejected_live_pairs:l.rejected_live_pairs}))]));
+ return{schema:"p196-saved-future-clock-one-boundary-carry-filter-v1",status:"COMPUTATIONAL_ONLY_NOT_LEAN_VERIFIED",scope:"Same actual inlet on each saved edge, correlated with the next edge at moving and stationary clock-one nine prefix boundaries; no extra terminal condition.",formula:"clock=1 and source-last9 and lowExit!=inward imply following!=inward; next depth=k-advance(t)",baseline:{surviving_parameters:liveOld.length,exact_saved622_keys:true,initial_carry_masks:baselineMasks},counts:{old_roots:622,new_roots:live.length,new_dead_roots:dead.length,new_triples:allTriples.length,new_pairs:uniquePairs(live).length,old_incoming_roots:incoming.surviving_parameters.length,new_incoming_roots:incomingLive.length,new_incoming_triples:incomingTriples.length,new_incoming_pairs:uniquePairs(incomingLive).length,distinct_boundary_low_evaluations:lowRecords.length,monotonicity_checks:monotoneChecks},surviving_parameters:live,excluded_original_survivors:dead,incoming_surviving_parameters:incomingLive,surviving_triples:allTriples,incoming_surviving_triples:incomingTriples,removed_current31_without_local_y:incoming.surviving_triples.filter(x=>!ts.has(x.join(","))),removed_current31_with_local_y:incoming.surviving_triples.filter(x=>!its.has(x.join(","))),join36,join45,stage_summaries:summaries,filtered_carry_states:filtered,low_carry_records:lowRecords,transition_model_calls:0,Lean_invocations:0};
+}
+
