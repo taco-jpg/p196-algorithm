@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 PACKAGE=HERE.parent
-EXPECTED_INPUTS='43449b13447803eaf101bb938fc0635d4269a86517d2e6bb9499be0999ab0c8f'
+EXPECTED_INPUTS='50ca960de9b8a4f6e30e5e4326c36244ac108244b7ad53ba9d92c1ba82e07c46'
 raw=(HERE/'verification_inputs.json').read_bytes()
 assert hashlib.sha256(raw).hexdigest()==EXPECTED_INPUTS
 m=json.loads(raw)
@@ -26,7 +26,8 @@ assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
 header=git('cat-file','-p','HEAD').split('\n\n',1)[0]
 parents=[line.split()[1] for line in header.splitlines() if line.startswith('parent ')]
 assert parents==m['expected_parents']
-assert parents[0]==m['baseline_commit']
+assert parents[0]==m['immediate_failed_parent']
+assert m['immediate_failed_parent']!=m['baseline_commit']
 assert git('rev-parse',m['baseline_commit']+'^{tree}')==m['baseline_tree']
 assert os.environ['LEAN_NUM_THREADS']==os.environ['KERNEL_REPLAY_JOBS']=='1'
 assert os.environ['KERNEL_REPLAY_BATCH_SIZE']=='1'
