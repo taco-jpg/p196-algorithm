@@ -1,0 +1,264 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4P1CrossedUpperDefinitions
+import P196.Direct196Overflow.AZeroUpperBalanceConservation
+import P196.Direct196Overflow.AZeroUpperCarryChainObstruction
+import P196.Direct196Overflow.AZeroNongrowingHighMargin
+import P196.Direct196Overflow.AZeroJ4PNineLowerContinuation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The crossed P1 upper profile cannot have actual H input16. The next
+P fit is derived from the forced next L high carry. The contradiction
+uses only following P/L/K/J transitions and P/L/K emissions, through
+the shared upper carry-chain supplier. No binary-D or lower-Sixteen
+premise is used by the stronger physical endpoint. Existing public
+statements remain available with their complete original inputs.
+The accepted nongrowing conservation proof is reused as an exact term.
+-/
+namespace Direct196Overflow.AZeroJ4P1CrossedSixteenObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4P1ReflectedEntry
+open Direct196Overflow.AZeroUpperBalanceConservation
+open Direct196Overflow.AZeroUpperCarryChainObstruction
+open Direct196Overflow.AZeroNongrowingHighMargin
+set_option autoImplicit false
+set_option Elab.async false
+
+def CrossedSixteenUpper (t : Nat → State) : Prop :=
+  ZBalance (t 1) 6 ∧ ZNG (t 2) 0 1 ∧
+  ZNG (t 3) 1 1 ∧ ZNG (t 4) 1 1 ∧ ZNG (t 5) 0 1
+
+private theorem prior_nongrowing_conservation
+    (s t : State) (x y : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hg : s.overflow=0) :
+    2*x+s.low+t.high=y+10*(t.low+s.high) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroUpperBalanceConservation
+        `Direct196Overflow.AZeroUpperBalanceConservation.nongrowing_emit_conservation
+      let args ← #[`s, `t, `x, `y, `ht, `he, `hg].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem nongrowing_equations
+    (s t : State) (x y lo hi : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hc : ZNG s lo hi) :
+    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧
+      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by
+  have low : t.low=(x+s.low)/10 :=
+    congrArg State.low ht.2.2.2.2
+  have law := prior_nongrowing_conservation s t x y ht he hc.1
+  refine ⟨ht.1,ht.2.2.1,ht.2.2.2.1.trans hc.2.2,?_,?_⟩
+  · simpa only [hc.2.1] using low
+  · simpa only [hc.2.1,hc.2.2] using law
+
+theorem crossed_sixteen_upper_successor
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hcross : P1CrossedUpper s) (h16 : a 6=16) :
+    P1CrossedUpper s ∧ a 2=7 ∧ a 3=16 ∧ a 4=13 ∧ a 5=7 ∧
+      CrossedSixteenUpper t := by
+  have hp := hcross.1
+  have lCut : ZNG (s 2) 1 0 :=
+    ⟨congrArg State.overflow hcross.2.1,
+      congrArg State.low hcross.2.1,congrArg State.high hcross.2.1⟩
+  have kCut : ZNG (s 3) 0 1 :=
+    ⟨congrArg State.overflow hcross.2.2.1,
+      congrArg State.low hcross.2.2.1,congrArg State.high hcross.2.2.1⟩
+  have jCut : ZNG (s 4) 0 1 :=
+    ⟨congrArg State.overflow hcross.2.2.2.1,
+      congrArg State.low hcross.2.2.2.1,congrArg State.high hcross.2.2.2.1⟩
+  have iCut : ZNG (s 5) 1 0 :=
+    ⟨congrArg State.overflow hcross.2.2.2.2.1,
+      congrArg State.low hcross.2.2.2.2.1,
+      congrArg State.high hcross.2.2.2.2.1⟩
+  have iValues : a 5=7 ∧ (t 5).low=0 ∧ (t 5).high=1 := by
+    obtain ⟨iq,ib,iquot,ilow,ilaw⟩ := nongrowing_equations
+      (s 5) (t 5) (a 5) (a 6) 1 0
+      (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) iCut
+    omega
+  have jValues : a 4=13 ∧ (t 4).low=1 ∧ (t 4).high=1 := by
+    obtain ⟨jq,jb,jquot,jlow,jlaw⟩ := nongrowing_equations
+      (s 4) (t 4) (a 4) (a 5) 0 1
+      (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jCut
+    have output := iValues.1
+    omega
+  have kValues : a 3=16 ∧ (t 3).low=1 ∧ (t 3).high=1 := by
+    obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations
+      (s 3) (t 3) (a 3) (a 4) 0 1
+      (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut
+    have output := jValues.1
+    omega
+  have lValues : a 2=7 ∧ (t 2).low=0 ∧ (t 2).high=1 := by
+    obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations
+      (s 2) (t 2) (a 2) (a 3) 1 0
+      (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut
+    have output := kValues.1
+    omega
+  have pLow : (t 1).low=(a 1+(s 1).low)/10 :=
+    congrArg State.low (ht 1 (by decide) (by decide)).2.2.2.2
+  have pLowBound : (t 1).low≤1 := by
+    have inputBound := (ht 1 (by decide) (by decide)).1
+    have oldLow := hp.2.1
+    omega
+  have pHighBound := (ht 1 (by decide) (by decide)).2.2.1
+  have pDelay := congrArg (fun v : State => v.delay.toNat)
+    (ht 1 (by decide) (by decide)).2.2.2.2
+  change (t 1).delay.toNat=
+    (if (s 1).overflow=0 then (-1 : Int)
+     else Int.ofNat ((a 1+(t 1).high)%10)).toNat at pDelay
+  rw [hp.1] at pDelay
+  change (t 1).delay.toNat=(a 1+(t 1).high)%10 at pDelay
+  have pDelayBound : (t 1).delay.toNat≤9 := by
+    have cap := Nat.mod_lt (a 1+(t 1).high) (show 0<10 by decide)
+    omega
+  have shiftedBefore : ShiftedBalance (s 1)=2 := by
+    unfold ShiftedBalance
+    have balance := hp.2.2.2
+    omega
+  have conserved := growing_column_shifted_balance
+    (s 1) (t 1) (a 1) 7
+    (ht 1 (by decide) (by decide))
+    ((he 1 (by decide) (by decide)).trans lValues.1) hp.1
+  have pBalance : (t 1).delay.toNat+(t 1).low=6+(t 1).high := by
+    rw [shiftedBefore] at conserved
+    unfold ShiftedBalance at conserved
+    have oldHigh := hp.2.2.1
+    omega
+  have pNext : ZBalance (t 1) 6 :=
+    ⟨(congrArg State.overflow
+        (ht 1 (by decide) (by decide)).2.2.2.2).trans hp.1,
+      pLowBound,pHighBound,pBalance⟩
+  have lNext : ZNG (t 2) 0 1 :=
+    ⟨(congrArg State.overflow
+        (ht 2 (by decide) (by decide)).2.2.2.2).trans lCut.1,
+      lValues.2.1,lValues.2.2⟩
+  have kNext : ZNG (t 3) 1 1 :=
+    ⟨(congrArg State.overflow
+        (ht 3 (by decide) (by decide)).2.2.2.2).trans kCut.1,
+      kValues.2.1,kValues.2.2⟩
+  have jNext : ZNG (t 4) 1 1 :=
+    ⟨(congrArg State.overflow
+        (ht 4 (by decide) (by decide)).2.2.2.2).trans jCut.1,
+      jValues.2.1,jValues.2.2⟩
+  have iNext : ZNG (t 5) 0 1 :=
+    ⟨(congrArg State.overflow
+        (ht 5 (by decide) (by decide)).2.2.2.2).trans iCut.1,
+      iValues.2.1,iValues.2.2⟩
+  exact ⟨hcross,lValues.1,kValues.1,jValues.1,iValues.1,
+    pNext,lNext,kNext,jNext,iNext⟩
+
+private theorem crossed_sixteen_upper_has_no_successor
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<5 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<4 → emit (s r) (a r) (t r).high=a (r+1))
+    (shape : CrossedSixteenUpper s) : False := by
+  exact small_growing_balance_high_chain_impossible s t a 6 (by decide)
+    (show UpperGrowingBalance (s 1) 6 from shape.1)
+    (show UpperNongrowingCut (s 2) 0 1 from shape.2.1)
+    (show UpperNongrowingCut (s 3) 1 1 from shape.2.2.1)
+    shape.2.2.2.1.2.2 ht he
+
+theorem crossed_sixteen_successor_impossible
+    (s t u : Nat → State) (a b : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (htNext : ∀ r, 1≤r → r<10 → Transition (t r) (b r) (u r))
+    (heNext : ∀ r, 1≤r → r<10 → emit (t r) (b r) (u r).high=b (r+1))
+    (hcross : P1CrossedUpper s) (hSixteen : PNineLowerSixteen s t a)
+    (hbinary : b 10=0 ∨ b 10=11) : False := by
+  clear hbinary
+  have upper := crossed_sixteen_upper_successor s t a ht he hcross hSixteen.2.1
+  have shape : CrossedSixteenUpper t := upper.2.2.2.2.2
+  exact crossed_sixteen_upper_has_no_successor t u b
+    (by intro r hr h5; exact htNext r hr (by omega))
+    (by intro r hr h4; exact heNext r hr (by omega))
+    shape
+
+theorem physical_crossed_p_one_avoids_input_sixteen
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 2=W 1+1)
+    (hmin : ∀ r, 1≤r → r<11 → W 1≤W r)
+    (hfitP : i<W 1)
+    (hcross : P1CrossedUpper (fun r => actualState (W r) (q r) i)) :
+    P1CrossedUpper (fun r => actualState (W r) (q r) i) ∧ q 6 i≠16 := by
+  refine ⟨hcross,?_⟩
+  intro h16
+  have currentFit : ∀ r, 1≤r → r<11 → i<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le hfitP (hmin r hr h11)
+  have ht : ∀ r, 1≤r → r<6 →
+      Transition (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)) := by
+    intro r hr h6
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      i (currentFit r hr (by omega))
+  have he : ∀ r, 1≤r → r<6 →
+      emit (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)).high=q (r+1) i := by
+    intro r hr h6
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      i (currentFit r hr (by omega))).trans
+        (hcols r (by omega) i (currentFit (r+1) (by omega) (by omega))).symm
+  have upper := crossed_sixteen_upper_successor
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)
+    ht he hcross h16
+  have shape : CrossedSixteenUpper
+      (fun r => actualState (W r) (q r) (i+1)) := upper.2.2.2.2.2
+  have margin := nongrowing_high_margin (q 2) (W 2) (i+1)
+    (ha 2 (by decide)) shape.2.1.1 shape.2.1.2.2
+  have nextP : i+1<W 1 := by omega
+  have nextFit : ∀ r, 1≤r → r<11 → i+1<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le nextP (hmin r hr h11)
+  have htNext : ∀ r, 1≤r → r<5 →
+      Transition (actualState (W r) (q r) (i+1)) (q r (i+1))
+        (actualState (W r) (q r) (i+2)) := by
+    intro r hr h5
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      (i+1) (nextFit r hr (by omega))
+  have heNext : ∀ r, 1≤r → r<4 →
+      emit (actualState (W r) (q r) (i+1)) (q r (i+1))
+        (actualState (W r) (q r) (i+2)).high=q (r+1) (i+1) := by
+    intro r hr h4
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      (i+1) (nextFit r hr (by omega))).trans
+        (hcols r (by omega) (i+1)
+          (nextFit (r+1) (by omega) (by omega))).symm
+  exact crossed_sixteen_upper_has_no_successor
+    (fun r => actualState (W r) (q r) (i+1))
+    (fun r => actualState (W r) (q r) (i+2))
+    (fun r => q r (i+1)) htNext heNext shape
+
+theorem physical_crossed_p_one_avoids_sixteen
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ j, j<W (r+1) →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hgap : W 2=W 1+1)
+    (hmin : ∀ r, 1≤r → r<11 → W 1≤W r)
+    (hfitP : i<W 1)
+    (hbinary : ∀ j, j<W 10 → q 10 j=0 ∨ q 10 j=11)
+    (hcross : P1CrossedUpper (fun r => actualState (W r) (q r) i)) :
+    P1CrossedUpper (fun r => actualState (W r) (q r) i) ∧
+      ¬ PNineLowerSixteen (fun r => actualState (W r) (q r) i)
+        (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) := by
+  clear hbinary
+  have stronger := physical_crossed_p_one_avoids_input_sixteen
+    W q i ha hcols hgap hmin hfitP hcross
+  refine ⟨stronger.1,?_⟩
+  intro hSixteen
+  exact stronger.2 hSixteen.2.1
+
+end Direct196Overflow.AZeroJ4P1CrossedSixteenObstruction

@@ -1,0 +1,152 @@
+import P196.Direct196Overflow.AZeroJ4P1MixedSixNineContinuation
+import P196.Direct196Overflow.AZeroFullColumns
+import P196.Direct196Overflow.AZeroNongrowingHighMargin
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Physical attachment of the exact mixed P6/H9 and P4/H9 raw rows.
+Both H9 conditions remain explicit. The actual J.high1 at the first
+successor, then J.high1 or L.high1 at the second successor, supply the
+needed column fits through the existing nongrowing margin.
+The complete raw returns and lower Zero predicates are retained.
+No successor F.high0, supplied later fit, or global P6 exclusion is used.
+-/
+namespace Direct196Overflow.AZeroJ4P1MixedSixNinePhysical
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroNongrowingHighMargin
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4P1MixedSixNineContinuation
+set_option autoImplicit false
+set_option Elab.async false
+
+def MixedSixNinePhysicalRows
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat) : Prop :=
+  MixedSixNineRows
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧
+  PNineLowerZero
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i) ∧
+  MixedFourZeroProfile (fun r => actualState (W r) (q r) (i+1)) ∧
+  (∀ r, 1≤r → r<11 → i+1<W r) ∧
+  (q 6 (i+1)=9 →
+    MixedFourNineRows
+      (fun r => actualState (W r) (q r) (i+1))
+      (fun r => actualState (W r) (q r) (i+2)) (fun r => q r (i+1)) ∧
+    PNineLowerZero
+      (fun r => actualState (W r) (q r) (i+1))
+      (fun r => actualState (W r) (q r) (i+2)) (fun r => q r (i+1)) ∧
+    ZeroFLowerProfile (fun r => actualState (W r) (q r) (i+2)) ∧
+    (∀ r, 1≤r → r<11 → i+2<W r) ∧
+    MixedFourNineCase
+      (fun r => actualState (W r) (q r) (i+2))
+      (fun r => q r (i+1)) 8 17 14 0 1 0 1 1 0 1 1)
+
+theorem physical_mixed_six_nine_continuation
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (i : Nat)
+    (ha : ∀ r, r<11 → Admissible (W r) (q r))
+    (hcols : ∀ r, r<10 → ∀ v, v<W (r+1) →
+      q (r+1) v=nextColumns (q r) (W r) v)
+    (hLgap : W 2=W 1+1) (hJgap : W 4=W 1+1)
+    (hmin : ∀ r, 1≤r → r<11 → W 1≤W r)
+    (hbinary : ∀ v, v<W 10 → q 10 v=0 ∨ q 10 v=11)
+    (hfit : ∀ r, 1≤r → r<11 → i<W r)
+    (hprofile : MixedSixZeroProfile
+      (fun r => actualState (W r) (q r) i)) :
+    MixedSixZeroProfile (fun r => actualState (W r) (q r) i) ∧
+      (∀ r, 1≤r → r<11 → i<W r) ∧
+      (q 6 i=9 → MixedSixNinePhysicalRows W q i) := by
+  refine ⟨hprofile,hfit,?_⟩
+  intro h9
+  have ht : ∀ r, 1≤r → r<10 →
+      Transition (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)) := by
+    intro r hr h10
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      i (hfit r hr (by omega))
+  have he : ∀ r, 1≤r → r<10 →
+      emit (actualState (W r) (q r) i) (q r i)
+        (actualState (W r) (q r) (i+1)).high=q (r+1) i := by
+    intro r hr h10
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      i (hfit r hr (by omega))).trans
+        (hcols r (by omega) i (hfit (r+1) (by omega) (by omega))).symm
+  have raw := mixed_six_zero_nine_next_rows
+    (fun r => actualState (W r) (q r) i)
+    (fun r => actualState (W r) (q r) (i+1)) (fun r => q r i)
+    hprofile ht he h9
+  have lower := raw.2.2.2 (hbinary i (hfit 10 (by decide) (by decide)))
+  have jHigh : (actualState (W 4) (q 4) (i+1)).overflow=0 ∧
+      (actualState (W 4) (q 4) (i+1)).high=1 := by
+    obtain ⟨_lInput,_kInput,_jInput,_iInput,_pc,_lc,_kc,jc,_ic,_low,_input⟩ :=
+      raw.2.2.1
+    exact ⟨jc.1,jc.2.2⟩
+  have jMargin := nongrowing_high_margin (q 4) (W 4) (i+1)
+    (ha 4 (by decide)) jHigh.1 jHigh.2
+  have nextP : i+1<W 1 := by omega
+  have nextFit : ∀ r, 1≤r → r<11 → i+1<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le nextP (hmin r hr h11)
+  refine ⟨raw,lower.1,lower.2,nextFit,?_⟩
+  intro hnext9
+  have htNext : ∀ r, 1≤r → r<10 →
+      Transition (actualState (W r) (q r) (i+1)) (q r (i+1))
+        (actualState (W r) (q r) (i+2)) := by
+    intro r hr h10
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      (i+1) (nextFit r hr (by omega))
+  have heNext : ∀ r, 1≤r → r<10 →
+      emit (actualState (W r) (q r) (i+1)) (q r (i+1))
+        (actualState (W r) (q r) (i+2)).high=q (r+1) (i+1) := by
+    intro r hr h10
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      (i+1) (nextFit r hr (by omega))).trans
+        (hcols r (by omega) (i+1)
+          (nextFit (r+1) (by omega) (by omega))).symm
+  have nextRaw := mixed_four_zero_nine_next_rows
+    (fun r => actualState (W r) (q r) (i+1))
+    (fun r => actualState (W r) (q r) (i+2)) (fun r => q r (i+1))
+    lower.2 htNext heNext hnext9
+  have nextLower := nextRaw.2.2.2.2
+    (hbinary (i+1) (nextFit 10 (by decide) (by decide)))
+  have followingP : i+2<W 1 := by
+    rcases nextRaw.2.2.2.1 with first | second
+    · obtain ⟨_pInput,_lInput,_kInput,_jInput,_iInput,_pc,_lc,_kc,jc,_ic⟩ :=
+        first
+      have margin := nongrowing_high_margin (q 4) (W 4) (i+2)
+        (ha 4 (by decide)) jc.1 jc.2.2
+      omega
+    · obtain ⟨_pInput,_lInput,_kInput,_jInput,_iInput,_pc,lc,_kc,_jc,_ic⟩ :=
+        second
+      have margin := nongrowing_high_margin (q 2) (W 2) (i+2)
+        (ha 2 (by decide)) lc.1 lc.2.2
+      omega
+  have followingFit : ∀ r, 1≤r → r<11 → i+2<W r := by
+    intro r hr h11
+    exact Nat.lt_of_lt_of_le followingP (hmin r hr h11)
+  have htFollowing : ∀ r, 1≤r → r<4 →
+      Transition (actualState (W r) (q r) (i+2)) (q r (i+2))
+        (actualState (W r) (q r) (i+3)) := by
+    intro r hr h4
+    exact actual_transition_full (W r) (q r) (ha r (by omega))
+      (i+2) (followingFit r hr (by omega))
+  have heFollowing : ∀ r, 1≤r → r<3 →
+      emit (actualState (W r) (q r) (i+2)) (q r (i+2))
+        (actualState (W r) (q r) (i+3)).high=q (r+1) (i+2) := by
+    intro r hr h3
+    exact (actual_emit_full (W r) (q r) (ha r (by omega))
+      (i+2) (followingFit r hr (by omega))).trans
+        (hcols r (by omega) (i+2)
+          (followingFit (r+1) (by omega) (by omega))).symm
+  have restricted := mixed_four_nine_upper_following_restriction
+    (fun r => actualState (W r) (q r) (i+1))
+    (fun r => actualState (W r) (q r) (i+2))
+    (fun r => actualState (W r) (q r) (i+3))
+    (fun r => q r (i+1)) (fun r => q r (i+2))
+    nextRaw htFollowing heFollowing
+  exact ⟨restricted.1,nextLower.1,nextLower.2,followingFit,restricted.2⟩
+
+end Direct196Overflow.AZeroJ4P1MixedSixNinePhysical

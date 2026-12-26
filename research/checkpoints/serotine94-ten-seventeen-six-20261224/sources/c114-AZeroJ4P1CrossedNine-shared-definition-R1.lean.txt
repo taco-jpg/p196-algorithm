@@ -1,0 +1,238 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4P1CrossedUpperDefinitions
+import P196.Direct196Overflow.AZeroUpperBalanceConservation
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Complete mixed-cut H9 successor classification. All five raw upper
+vectors and next carry pairs are retained. Original conservation terms
+are applied directly; no physical realizability conclusion is asserted.
+-/
+namespace Direct196Overflow.AZeroJ4P1CrossedNine
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4P1ReflectedEntry
+open Direct196Overflow.AZeroUpperBalanceConservation
+set_option autoImplicit false
+set_option Elab.async false
+
+def CrossedNineCase (t : Nat → State) (a : Nat → Nat)
+    (l k j i B llo lhi klo khi jlo jhi ilo ihi : Nat) : Prop :=
+  a 2=l ∧ a 3=k ∧ a 4=j ∧ a 5=i ∧ ZBalance (t 1) B ∧
+    ZNG (t 2) llo lhi ∧ ZNG (t 3) klo khi ∧
+    ZNG (t 4) jlo jhi ∧ ZNG (t 5) ilo ihi
+
+def CrossedNineSuccessors (t : Nat → State) (a : Nat → Nat) : Prop :=
+  CrossedNineCase t a 9 9 9 9 8 1 0 0 1 0 1 1 0 ∨
+  CrossedNineCase t a 4 9 9 9 3 0 0 0 1 0 1 1 0 ∨
+  CrossedNineCase t a 6 14 9 9 5 0 1 1 1 0 1 1 0 ∨
+  CrossedNineCase t a 8 17 14 9 7 0 0 1 0 1 1 1 0 ∨
+  CrossedNineCase t a 7 16 12 4 6 0 1 1 0 1 0 0 0
+
+private theorem prior_nongrowing_conservation
+    (s t : State) (x y : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hg : s.overflow=0) :
+    2*x+s.low+t.high=y+10*(t.low+s.high) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroUpperBalanceConservation
+        `Direct196Overflow.AZeroUpperBalanceConservation.nongrowing_emit_conservation
+      let args ← #[`s, `t, `x, `y, `ht, `he, `hg].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem nongrowing_equations
+    (s t : State) (x y lo hi : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hc : ZNG s lo hi) :
+    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧
+      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by
+  have low : t.low=(x+s.low)/10 :=
+    congrArg State.low ht.2.2.2.2
+  have law := prior_nongrowing_conservation s t x y ht he hc.1
+  refine ⟨ht.1,ht.2.2.1,ht.2.2.2.1.trans hc.2.2,?_,?_⟩
+  · simpa only [hc.2.1] using low
+  · simpa only [hc.2.1,hc.2.2] using law
+
+private theorem p_one_balance_from_output
+    (s t : State) (x y B : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hp : ZBalance s 1) (hy : y=B+1) (hB : B≤8) :
+    ZBalance t B ∧ t.low=s.high ∧ x+1=y+9*s.high := by
+  have low : t.low=(x+s.low)/10 :=
+    congrArg State.low ht.2.2.2.2
+  have lowBound : t.low≤1 := by
+    have inputBound := ht.1
+    have currentLow := hp.2.1
+    omega
+  have highBound := ht.2.2.1
+  have delay := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat=
+    (if s.overflow=0 then (-1 : Int)
+     else Int.ofNat ((x+t.high)%10)).toNat at delay
+  rw [hp.1] at delay
+  change t.delay.toNat=(x+t.high)%10 at delay
+  have delayBound : t.delay.toNat≤9 := by
+    have cap := Nat.mod_lt (x+t.high) (show 0<10 by decide)
+    omega
+  have shifted : ShiftedBalance s=2 := by
+    unfold ShiftedBalance
+    have balance := hp.2.2.2
+    omega
+  have conserved := growing_column_shifted_balance s t x y ht he hp.1
+  rw [shifted] at conserved
+  unfold ShiftedBalance at conserved
+  have currentHigh := hp.2.2.1
+  have lowMatches : t.low=s.high := by omega
+  have nextBalance : t.delay.toNat+t.low=B+t.high := by omega
+  have nextProfile : ZBalance t B :=
+    ⟨(congrArg State.overflow ht.2.2.2.2).trans hp.1,
+      lowBound,highBound,nextBalance⟩
+  have emitted : (x+s.low)%10+s.delay.toNat=y := by
+    simpa only [emit,hp.1,Nat.one_ne_zero,if_false] using he
+  have column := Nat.mod_add_div (x+s.low) 10
+  rw [← low] at column
+  have currentBalance := hp.2.2.2
+  have input : x+1=y+9*s.high := by omega
+  exact ⟨nextProfile,lowMatches,input⟩
+
+private theorem next_cut
+    (s t : State) (x lo hi : Nat)
+    (ht : Transition s x t) (hg : s.overflow=0)
+    (hl : t.low=lo) (hh : t.high=hi) : ZNG t lo hi :=
+  ⟨(congrArg State.overflow ht.2.2.2.2).trans hg,hl,hh⟩
+
+theorem crossed_nine_upper_successors
+    (s t : Nat → State) (a : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hcross : P1CrossedUpper s) (h9 : a 6=9) :
+    P1CrossedUpper s ∧ CrossedNineSuccessors t a ∧
+      (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high := by
+  refine ⟨hcross,?_⟩
+  have hp := hcross.1
+  have lCut : ZNG (s 2) 1 0 :=
+    ⟨congrArg State.overflow hcross.2.1,
+      congrArg State.low hcross.2.1,congrArg State.high hcross.2.1⟩
+  have kCut : ZNG (s 3) 0 1 :=
+    ⟨congrArg State.overflow hcross.2.2.1,
+      congrArg State.low hcross.2.2.1,congrArg State.high hcross.2.2.1⟩
+  have jCut : ZNG (s 4) 0 1 :=
+    ⟨congrArg State.overflow hcross.2.2.2.1,
+      congrArg State.low hcross.2.2.2.1,congrArg State.high hcross.2.2.2.1⟩
+  have iCut : ZNG (s 5) 1 0 :=
+    ⟨congrArg State.overflow hcross.2.2.2.2.1,
+      congrArg State.low hcross.2.2.2.2.1,
+      congrArg State.high hcross.2.2.2.2.1⟩
+  have pack : ∀ (l k j i B llo lhi klo khi jlo jhi ilo ihi : Nat),
+      (a 2=l ∧ (t 2).low=llo ∧ (t 2).high=lhi) →
+      (a 3=k ∧ (t 3).low=klo ∧ (t 3).high=khi) →
+      (a 4=j ∧ (t 4).low=jlo ∧ (t 4).high=jhi) →
+      (a 5=i ∧ (t 5).low=ilo ∧ (t 5).high=ihi) →
+      l=B+1 → B≤8 →
+      CrossedNineCase t a l k j i B llo lhi klo khi jlo jhi ilo ihi ∧
+        (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high := by
+    intro l k j i B llo lhi klo khi jlo jhi ilo ihi lv kv jv iv hB hcap
+    have pg := p_one_balance_from_output
+      (s 1) (t 1) (a 1) (a 2) B
+      (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))
+      hp (lv.1.trans hB) hcap
+    have lc := next_cut (s 2) (t 2) (a 2) llo lhi
+      (ht 2 (by decide) (by decide)) lCut.1 lv.2.1 lv.2.2
+    have kc := next_cut (s 3) (t 3) (a 3) klo khi
+      (ht 3 (by decide) (by decide)) kCut.1 kv.2.1 kv.2.2
+    have jc := next_cut (s 4) (t 4) (a 4) jlo jhi
+      (ht 4 (by decide) (by decide)) jCut.1 jv.2.1 jv.2.2
+    have ic := next_cut (s 5) (t 5) (a 5) ilo ihi
+      (ht 5 (by decide) (by decide)) iCut.1 iv.2.1 iv.2.2
+    exact ⟨⟨lv.1,kv.1,jv.1,iv.1,pg.1,lc,kc,jc,ic⟩,pg.2⟩
+  have iValues :
+      (a 5=9 ∧ (t 5).low=1 ∧ (t 5).high=0) ∨
+      (a 5=4 ∧ (t 5).low=0 ∧ (t 5).high=0) := by
+    obtain ⟨iq,ib,iquot,ilow,ilaw⟩ := nongrowing_equations
+      (s 5) (t 5) (a 5) (a 6) 1 0
+      (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) iCut
+    omega
+  rcases iValues with i9 | i4
+  · have jValues :
+        (a 4=9 ∧ (t 4).low=0 ∧ (t 4).high=1) ∨
+        (a 4=14 ∧ (t 4).low=1 ∧ (t 4).high=1) := by
+      obtain ⟨jq,jb,jquot,jlow,jlaw⟩ := nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 0 1
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jCut
+      have output := i9.1
+      omega
+    rcases jValues with j9 | j14
+    · have kValues :
+          (a 3=9 ∧ (t 3).low=0 ∧ (t 3).high=1) ∨
+          (a 3=14 ∧ (t 3).low=1 ∧ (t 3).high=1) := by
+        obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations
+          (s 3) (t 3) (a 3) (a 4) 0 1
+          (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut
+        have output := j9.1
+        omega
+      rcases kValues with k9 | k14
+      · have lValues :
+            (a 2=9 ∧ (t 2).low=1 ∧ (t 2).high=0) ∨
+            (a 2=4 ∧ (t 2).low=0 ∧ (t 2).high=0) := by
+          obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations
+            (s 2) (t 2) (a 2) (a 3) 1 0
+            (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut
+          have output := k9.1
+          omega
+        rcases lValues with l9 | l4
+        · have result := pack 9 9 9 9 8 1 0 0 1 0 1 1 0
+            l9 k9 j9 i9 (by decide) (by decide)
+          exact ⟨Or.inl result.1,result.2⟩
+        · have result := pack 4 9 9 9 3 0 0 0 1 0 1 1 0
+            l4 k9 j9 i9 (by decide) (by decide)
+          exact ⟨Or.inr (Or.inl result.1),result.2⟩
+      · have lValues : a 2=6 ∧ (t 2).low=0 ∧ (t 2).high=1 := by
+          obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations
+            (s 2) (t 2) (a 2) (a 3) 1 0
+            (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut
+          have output := k14.1
+          omega
+        have result := pack 6 14 9 9 5 0 1 1 1 0 1 1 0
+          lValues k14 j9 i9 (by decide) (by decide)
+        exact ⟨Or.inr (Or.inr (Or.inl result.1)),result.2⟩
+    · have kValues : a 3=17 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+        obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations
+          (s 3) (t 3) (a 3) (a 4) 0 1
+          (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut
+        have output := j14.1
+        omega
+      have lValues : a 2=8 ∧ (t 2).low=0 ∧ (t 2).high=0 := by
+        obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations
+          (s 2) (t 2) (a 2) (a 3) 1 0
+          (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut
+        have output := kValues.1
+        omega
+      have result := pack 8 17 14 9 7 0 0 1 0 1 1 1 0
+        lValues kValues j14 i9 (by decide) (by decide)
+      exact ⟨Or.inr (Or.inr (Or.inr (Or.inl result.1))),result.2⟩
+  · have jValues : a 4=12 ∧ (t 4).low=1 ∧ (t 4).high=0 := by
+      obtain ⟨jq,jb,jquot,jlow,jlaw⟩ := nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 0 1
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jCut
+      have output := i4.1
+      omega
+    have kValues : a 3=16 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+      obtain ⟨kq,kb,kquot,klow,klaw⟩ := nongrowing_equations
+        (s 3) (t 3) (a 3) (a 4) 0 1
+        (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kCut
+      have output := jValues.1
+      omega
+    have lValues : a 2=7 ∧ (t 2).low=0 ∧ (t 2).high=1 := by
+      obtain ⟨lq,lb,lquot,llow,llaw⟩ := nongrowing_equations
+        (s 2) (t 2) (a 2) (a 3) 1 0
+        (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lCut
+      have output := kValues.1
+      omega
+    have result := pack 7 16 12 4 6 0 1 1 0 1 0 0 0
+      lValues kValues jValues i4 (by decide) (by decide)
+    exact ⟨Or.inr (Or.inr (Or.inr (Or.inr result.1))),result.2⟩
+
+end Direct196Overflow.AZeroJ4P1CrossedNine

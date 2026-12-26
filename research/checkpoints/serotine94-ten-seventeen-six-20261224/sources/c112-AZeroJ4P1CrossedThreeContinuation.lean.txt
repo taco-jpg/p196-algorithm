@@ -1,0 +1,373 @@
+import Lean
+import P196.Direct196Overflow.AZeroJ4P1CrossedNineContinuation
+import P196.Direct196Overflow.AZeroJ4ZeroFLowerTransport
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The exact balance3/L00/K01/J01/I10 successor of the mixed-H9 arm.
+A single following ordinary column has six complete upper/lower cases.
+The terminal D sample is conclusion-side. Both current P carry bits and
+the next P high bit remain free; no physical fit or width claim is made.
+Existing lower classification and accepted conservation are delegated.
+-/
+namespace Direct196Overflow.AZeroJ4P1CrossedThreeContinuation
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroJ4ZeroFZeroFollower
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4P1ReflectedEntry
+open Direct196Overflow.AZeroJ4P1CrossedNine
+open Direct196Overflow.AZeroJ4P1CrossedNineContinuation
+open Direct196Overflow.AZeroUpperBalanceConservation
+set_option autoImplicit false
+set_option Elab.async false
+
+def CrossedThreeZeroProfile (s : Nat → State) : Prop :=
+  ZBalance (s 1) 3 ∧ ZNG (s 2) 0 0 ∧ ZNG (s 3) 0 1 ∧
+    ZNG (s 4) 0 1 ∧ ZNG (s 5) 1 0 ∧ ZeroFLowerProfile s
+
+def CrossedThreeNineRows (t : Nat → State) (a : Nat → Nat) : Prop :=
+  CrossedNineCase t a 4 9 9 9 1 0 1 0 1 0 1 1 0 ∨
+  CrossedNineCase t a 7 14 9 9 4 0 0 1 1 0 1 1 0 ∨
+  CrossedNineCase t a 8 17 14 9 5 0 1 1 0 1 1 1 0 ∨
+  CrossedNineCase t a 8 16 12 4 5 0 0 1 0 1 0 0 0
+
+def CrossedThreeNextRows
+    (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (PNineLowerZero s t a ∧ CrossedThreeNineRows t a) ∨
+  (PNineLowerEleven s t a ∧
+    CrossedNineCase t a 8 16 12 5 5 0 0 1 0 1 1 0 0) ∨
+  (PNineLowerSixteen s t a ∧
+    CrossedNineCase t a 8 16 13 7 5 0 0 1 1 1 1 0 1)
+
+private theorem inherited_nongrowing_equations
+    (s t : State) (x y lo hi : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hc : ZNG s lo hi) :
+    x≤18 ∧ t.high≤1 ∧ (x+t.high)/10=hi ∧
+      t.low=(x+lo)/10 ∧ 2*x+lo+t.high=y+10*(t.low+hi) := by
+  run_tac
+    Lean.Elab.Tactic.closeMainGoalUsing `exact fun _ _ => do
+      let privateName := Lean.mkPrivateNameCore
+        `P196.Direct196Overflow.AZeroJ4P1CrossedNine
+        `Direct196Overflow.AZeroJ4P1CrossedNine.nongrowing_equations
+      let args ← #[`s, `t, `x, `y, `lo, `hi, `ht, `he, `hc].mapM fun n =>
+        Lean.Elab.Tactic.elabTerm (Lean.mkIdent n) none
+      return Lean.mkAppN (Lean.mkConst privateName) args
+
+private theorem p_three_balance_from_output
+    (s t : State) (x y B : Nat)
+    (ht : Transition s x t) (he : emit s x t.high=y)
+    (hp : ZBalance s 3) (hy : y=B+3) (hB : B≤8) :
+    ZBalance t B ∧ t.low=s.high ∧ x+3=y+9*s.high := by
+  have low : t.low=(x+s.low)/10 :=
+    congrArg State.low ht.2.2.2.2
+  have lowBound : t.low≤1 := by
+    have inputBound := ht.1
+    have currentLow := hp.2.1
+    omega
+  have highBound := ht.2.2.1
+  have delay := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat=
+    (if s.overflow=0 then (-1 : Int)
+     else Int.ofNat ((x+t.high)%10)).toNat at delay
+  rw [hp.1] at delay
+  change t.delay.toNat=(x+t.high)%10 at delay
+  have delayBound : t.delay.toNat≤9 := by
+    have cap := Nat.mod_lt (x+t.high) (show 0<10 by decide)
+    omega
+  have shifted : ShiftedBalance s=4 := by
+    unfold ShiftedBalance
+    have balance := hp.2.2.2
+    omega
+  have conserved := growing_column_shifted_balance s t x y ht he hp.1
+  rw [shifted] at conserved
+  unfold ShiftedBalance at conserved
+  have currentHigh := hp.2.2.1
+  have lowMatches : t.low=s.high := by omega
+  have nextBalance : t.delay.toNat+t.low=B+t.high := by omega
+  have nextProfile : ZBalance t B :=
+    ⟨(congrArg State.overflow ht.2.2.2.2).trans hp.1,
+      lowBound,highBound,nextBalance⟩
+  have emitted : (x+s.low)%10+s.delay.toNat=y := by
+    simpa only [emit,hp.1,Nat.one_ne_zero,if_false] using he
+  have column := Nat.mod_add_div (x+s.low) 10
+  rw [← low] at column
+  have currentBalance := hp.2.2.2
+  have input : x+3=y+9*s.high := by omega
+  exact ⟨nextProfile,lowMatches,input⟩
+
+private theorem next_cut
+    (s t : State) (x lo hi : Nat)
+    (ht : Transition s x t) (hg : s.overflow=0)
+    (hl : t.low=lo) (hh : t.high=hi) : ZNG t lo hi :=
+  ⟨(congrArg State.overflow ht.2.2.2.2).trans hg,hl,hh⟩
+
+private theorem pack_three
+    (s t : Nat → State) (a : Nat → Nat)
+    (hp : ZBalance (s 1) 3)
+    (lc : ZNG (s 2) 0 0) (kc : ZNG (s 3) 0 1)
+    (jc : ZNG (s 4) 0 1) (ic : ZNG (s 5) 1 0)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (l k j i B llo lhi klo khi jlo jhi ilo ihi : Nat)
+    (lv : a 2=l ∧ (t 2).low=llo ∧ (t 2).high=lhi)
+    (kv : a 3=k ∧ (t 3).low=klo ∧ (t 3).high=khi)
+    (jv : a 4=j ∧ (t 4).low=jlo ∧ (t 4).high=jhi)
+    (iv : a 5=i ∧ (t 5).low=ilo ∧ (t 5).high=ihi)
+    (hB : l=B+3) (hcap : B≤8) :
+    CrossedNineCase t a l k j i B llo lhi klo khi jlo jhi ilo ihi ∧
+      (t 1).low=(s 1).high ∧ a 1+3=a 2+9*(s 1).high := by
+  have pg := p_three_balance_from_output
+    (s 1) (t 1) (a 1) (a 2) B
+    (ht 1 (by decide) (by decide)) (he 1 (by decide) (by decide))
+    hp (lv.1.trans hB) hcap
+  have ln := next_cut (s 2) (t 2) (a 2) llo lhi
+    (ht 2 (by decide) (by decide)) lc.1 lv.2.1 lv.2.2
+  have kn := next_cut (s 3) (t 3) (a 3) klo khi
+    (ht 3 (by decide) (by decide)) kc.1 kv.2.1 kv.2.2
+  have jn := next_cut (s 4) (t 4) (a 4) jlo jhi
+    (ht 4 (by decide) (by decide)) jc.1 jv.2.1 jv.2.2
+  have inn := next_cut (s 5) (t 5) (a 5) ilo ihi
+    (ht 5 (by decide) (by decide)) ic.1 iv.2.1 iv.2.2
+  exact ⟨⟨lv.1,kv.1,jv.1,iv.1,pg.1,ln,kn,jn,inn⟩,pg.2⟩
+
+private theorem three_upper_nine
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : CrossedThreeZeroProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=9) :
+    CrossedThreeNineRows t a ∧
+      (t 1).low=(s 1).high ∧ a 1+3=a 2+9*(s 1).high := by
+  obtain ⟨hp,lc,kc,jc,ic,_lower⟩ := hprofile
+  have iValues :
+      (a 5=9 ∧ (t 5).low=1 ∧ (t 5).high=0) ∨
+      (a 5=4 ∧ (t 5).low=0 ∧ (t 5).high=0) := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 5) (t 5) (a 5) (a 6) 1 0
+      (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+    have output := hH
+    omega
+  rcases iValues with i9 | i4
+  · have jValues :
+        (a 4=9 ∧ (t 4).low=0 ∧ (t 4).high=1) ∨
+        (a 4=14 ∧ (t 4).low=1 ∧ (t 4).high=1) := by
+      obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 0 1
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+      have output := i9.1
+      omega
+    rcases jValues with j9 | j14
+    · have kValues :
+          (a 3=9 ∧ (t 3).low=0 ∧ (t 3).high=1) ∨
+          (a 3=14 ∧ (t 3).low=1 ∧ (t 3).high=1) := by
+        obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+          (s 3) (t 3) (a 3) (a 4) 0 1
+          (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+        have output := j9.1
+        omega
+      rcases kValues with k9 | k14
+      · have lValues : a 2=4 ∧ (t 2).low=0 ∧ (t 2).high=1 := by
+          obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+            (s 2) (t 2) (a 2) (a 3) 0 0
+            (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+          have output := k9.1
+          omega
+        have result := pack_three s t a hp lc kc jc ic ht he
+          4 9 9 9 1 0 1 0 1 0 1 1 0
+          lValues k9 j9 i9 (by decide) (by decide)
+        exact ⟨Or.inl result.1,result.2⟩
+      · have lValues : a 2=7 ∧ (t 2).low=0 ∧ (t 2).high=0 := by
+          obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+            (s 2) (t 2) (a 2) (a 3) 0 0
+            (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+          have output := k14.1
+          omega
+        have result := pack_three s t a hp lc kc jc ic ht he
+          7 14 9 9 4 0 0 1 1 0 1 1 0
+          lValues k14 j9 i9 (by decide) (by decide)
+        exact ⟨Or.inr (Or.inl result.1),result.2⟩
+    · have kValues : a 3=17 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+        obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+          (s 3) (t 3) (a 3) (a 4) 0 1
+          (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+        have output := j14.1
+        omega
+      have lValues : a 2=8 ∧ (t 2).low=0 ∧ (t 2).high=1 := by
+        obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+          (s 2) (t 2) (a 2) (a 3) 0 0
+          (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+        have output := kValues.1
+        omega
+      have result := pack_three s t a hp lc kc jc ic ht he
+        8 17 14 9 5 0 1 1 0 1 1 1 0
+        lValues kValues j14 i9 (by decide) (by decide)
+      exact ⟨Or.inr (Or.inr (Or.inl result.1)),result.2⟩
+  · have jValues : a 4=12 ∧ (t 4).low=1 ∧ (t 4).high=0 := by
+      obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+        (s 4) (t 4) (a 4) (a 5) 0 1
+        (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+      have output := i4.1
+      omega
+    have kValues : a 3=16 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+      obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+        (s 3) (t 3) (a 3) (a 4) 0 1
+        (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+      have output := jValues.1
+      omega
+    have lValues : a 2=8 ∧ (t 2).low=0 ∧ (t 2).high=0 := by
+      obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+        (s 2) (t 2) (a 2) (a 3) 0 0
+        (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+      have output := kValues.1
+      omega
+    have result := pack_three s t a hp lc kc jc ic ht he
+      8 16 12 4 5 0 0 1 0 1 0 0 0
+      lValues kValues jValues i4 (by decide) (by decide)
+    exact ⟨Or.inr (Or.inr (Or.inr result.1)),result.2⟩
+
+private theorem three_upper_eleven
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : CrossedThreeZeroProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=11) :
+    CrossedNineCase t a 8 16 12 5 5 0 0 1 0 1 1 0 0 ∧
+      (t 1).low=(s 1).high ∧ a 1+3=a 2+9*(s 1).high := by
+  obtain ⟨hp,lc,kc,jc,ic,_lower⟩ := hprofile
+  have iValues : a 5=5 ∧ (t 5).low=0 ∧ (t 5).high=0 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 5) (t 5) (a 5) (a 6) 1 0
+      (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+    have output := hH
+    omega
+  have jValues : a 4=12 ∧ (t 4).low=1 ∧ (t 4).high=1 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 4) (t 4) (a 4) (a 5) 0 1
+      (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+    have output := iValues.1
+    omega
+  have kValues : a 3=16 ∧ (t 3).low=1 ∧ (t 3).high=0 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 3) (t 3) (a 3) (a 4) 0 1
+      (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+    have output := jValues.1
+    omega
+  have lValues : a 2=8 ∧ (t 2).low=0 ∧ (t 2).high=0 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 2) (t 2) (a 2) (a 3) 0 0
+      (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+    have output := kValues.1
+    omega
+  exact pack_three s t a hp lc kc jc ic ht he
+    8 16 12 5 5 0 0 1 0 1 1 0 0
+    lValues kValues jValues iValues (by decide) (by decide)
+
+private theorem three_upper_sixteen
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : CrossedThreeZeroProfile s)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hH : a 6=16) :
+    CrossedNineCase t a 8 16 13 7 5 0 0 1 1 1 1 0 1 ∧
+      (t 1).low=(s 1).high ∧ a 1+3=a 2+9*(s 1).high := by
+  obtain ⟨hp,lc,kc,jc,ic,_lower⟩ := hprofile
+  have iValues : a 5=7 ∧ (t 5).low=0 ∧ (t 5).high=1 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 5) (t 5) (a 5) (a 6) 1 0
+      (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) ic
+    have output := hH
+    omega
+  have jValues : a 4=13 ∧ (t 4).low=1 ∧ (t 4).high=1 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 4) (t 4) (a 4) (a 5) 0 1
+      (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) jc
+    have output := iValues.1
+    omega
+  have kValues : a 3=16 ∧ (t 3).low=1 ∧ (t 3).high=1 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 3) (t 3) (a 3) (a 4) 0 1
+      (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) kc
+    have output := jValues.1
+    omega
+  have lValues : a 2=8 ∧ (t 2).low=0 ∧ (t 2).high=0 := by
+    obtain ⟨rq,rh,rquot,rlow,rlaw⟩ := inherited_nongrowing_equations
+      (s 2) (t 2) (a 2) (a 3) 0 0
+      (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) lc
+    have output := kValues.1
+    omega
+  exact pack_three s t a hp lc kc jc ic ht he
+    8 16 13 7 5 0 0 1 1 1 1 0 1
+    lValues kValues jValues iValues (by decide) (by decide)
+
+theorem crossed_three_zero_next_rows
+    (s t : Nat → State) (a : Nat → Nat)
+    (hprofile : CrossedThreeZeroProfile s)
+    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1)) :
+    CrossedThreeZeroProfile s ∧
+    ((a 10=0 ∨ a 10=11) →
+      CrossedThreeNextRows s t a ∧
+      (t 1).low=(s 1).high ∧ a 1+3=a 2+9*(s 1).high) := by
+  refine ⟨hprofile,?_⟩
+  intro hbinary
+  have lower := zero_f_lower_next_rows s t a hprofile.2.2.2.2.2
+    (by intro r lower upper; exact ht r (by omega) upper)
+    (by intro r lower upper; exact he r (by omega) upper)
+  have upperTransitions : ∀ r, 1≤r → r<6 →
+      Transition (s r) (a r) (t r) := by
+    intro r lower upper
+    exact ht r lower (by omega)
+  have upperEmissions : ∀ r, 1≤r → r<6 →
+      emit (s r) (a r) (t r).high=a (r+1) := by
+    intro r lower upper
+    exact he r lower (by omega)
+  rcases lower.2 hbinary with zero | eleven | sixteen
+  · have upper := three_upper_nine s t a hprofile
+      upperTransitions upperEmissions zero.2.1
+    exact ⟨Or.inl ⟨zero,upper.1⟩,upper.2⟩
+  · have upper := three_upper_eleven s t a hprofile
+      upperTransitions upperEmissions eleven.2.1
+    exact ⟨Or.inr (Or.inl ⟨eleven,upper.1⟩),upper.2⟩
+  · have upper := three_upper_sixteen s t a hprofile
+      upperTransitions upperEmissions sixteen.2.1
+    exact ⟨Or.inr (Or.inr ⟨sixteen,upper.1⟩),upper.2⟩
+
+theorem crossed_three_following_complete
+    (s t u : Nat → State) (a b : Nat → Nat)
+    (ht : ∀ r, 1≤r → r<6 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<6 → emit (s r) (a r) (t r).high=a (r+1))
+    (hcross : P1CrossedUpper s) (h9 : a 6=9)
+    (hthree : ZBalance (t 1) 3) (hlower : PNineLowerZero s t a)
+    (htnext : ∀ r, 1≤r → r<10 → Transition (t r) (b r) (u r))
+    (henext : ∀ r, 1≤r → r<10 → emit (t r) (b r) (u r).high=b (r+1)) :
+    (P1CrossedUpper s ∧ CrossedNineSuccessors t a ∧
+      (t 1).low=(s 1).high ∧ a 1+1=a 2+9*(s 1).high) ∧
+    CrossedNineContinuingSuccessors t a ∧
+    PNineLowerZero s t a ∧
+    CrossedNineCase t a 4 9 9 9 3 0 0 0 1 0 1 1 0 ∧
+    ((b 10=0 ∨ b 10=11) →
+      CrossedThreeNextRows t u b ∧
+      (u 1).low=(t 1).high ∧ b 1+3=b 2+9*(t 1).high) := by
+  have prior := crossed_nine_upper_following_restriction s t u a b ht he hcross h9
+    (by intro r lower upper; exact htnext r lower (by omega))
+    (by intro r lower upper; exact henext r lower (by omega))
+  have three : CrossedNineCase t a 4 9 9 9 3 0 0 0 1 0 1 1 0 := by
+    have balance := hthree.2.2.2
+    rcases prior.2 with neutral | three | six
+    · obtain ⟨_l,_k,_j,_i,hp,_lc,_kc,_jc,_ic⟩ := neutral
+      have otherBalance := hp.2.2.2
+      omega
+    · exact three
+    · obtain ⟨_l,_k,_j,_i,hp,_lc,_kc,_jc,_ic⟩ := six
+      have otherBalance := hp.2.2.2
+      omega
+  have profile : CrossedThreeZeroProfile t := by
+    obtain ⟨_l,_k,_j,_i,hp,lc,kc,jc,ic⟩ := three
+    obtain ⟨_fh,_h,_g,_f,_e,_d,hc,gc,fc,ec⟩ := hlower
+    exact ⟨hp,lc,kc,jc,ic,hc,gc,fc,ec⟩
+  have following := crossed_three_zero_next_rows t u b profile htnext henext
+  exact ⟨prior.1,prior.2,hlower,three,following.2⟩
+
+end Direct196Overflow.AZeroJ4P1CrossedThreeContinuation
