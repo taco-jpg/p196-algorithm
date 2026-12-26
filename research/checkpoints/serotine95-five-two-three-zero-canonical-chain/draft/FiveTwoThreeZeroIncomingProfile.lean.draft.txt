@@ -1,0 +1,249 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth
+import P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock
+import P196.Actual196NongrowthAdjacency.TenFourSixZeroDeeperIncomingProfile
+
+namespace P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile
+
+open DecimalDigits FoldedDecimal Lychrel196
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-! SOURCE_ONLY_NATIVE_PENDING.
+Canonical composition of the saved [5,2,3,0] first edge with accepted public
+FiveTwo/TwoEleven clocks and conditional deeper profiles. No clock or local
+scalar-profile proof is reconstructed. Original dependency object custody
+remains a separate requirement for a future native gate. -/
+
+private theorem same_canonical_columns
+    (n : Nat) (d e : Nat → Nat) (L : Nat)
+    (hd : Canonical n d L) (he : Canonical n e L) :
+    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by
+  have heq := value_injective d e L hd.2.1 he.2.1
+    (hd.2.2.2.trans he.2.2.2.symm)
+  intro i hi
+  have hm : L - 1 - i < L := by omega
+  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]
+
+private theorem actual_predecessor
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) :
+    ∃ a : Nat → Nat, ∃ L : Nat,
+      Canonical (orbit 196 (k-1)) a L ∧
+      Admissible L (columnSum a L) ∧
+      nextWidth (columnSum a L) L = W ∧
+      ∀ i : Nat, i < W →
+        nextColumns (columnSum a L) L i = columnSum d W i := by
+  cases k with
+  | zero => omega
+  | succ k =>
+    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)
+      (DecimalDigits.orbit_positive 196 (by decide) k)
+    have ha : Admissible L (columnSum a L) :=
+      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev
+    obtain ⟨f, hf, hcols⟩ :=
+      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)
+    have hcur : Canonical (step (orbit 196 k)) d W := hc
+    have hwidth : W = nextWidth (columnSum a L) L :=
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) d W hcur).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)
+    subst W
+    refine ⟨a, L, hprev, ha, rfl, ?_⟩
+    intro i hi
+    have heq := same_canonical_columns (step (orbit 196 k)) d f
+      (nextWidth (columnSum a L) L) hcur hf i hi
+    exact (hcols i hi).symm.trans heq.symm
+
+theorem actual196_five_two_three_zero_incoming_profile
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (h0 : columnSum d W 0 = 5) (h1 : columnSum d W 1 = 2)
+    (h2 : columnSum d W 2 = 3) (h3 : columnSum d W 3 = 0) :
+    ∃ a : Nat → Nat,
+      Canonical (orbit 196 (k-1)) a W ∧
+      Admissible W (columnSum a W) ∧
+      carry (columnSum a W) W = 0 ∧
+      nextWidth (columnSum a W) W = W ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum a W) W i = columnSum d W i) ∧
+      [(columnSum a W) 0, (columnSum a W) 1,
+        (columnSum a W) 2, (columnSum a W) 3] = [2, 11, 1, 0] ∧
+      [carry (columnSum a W) 0, carry (columnSum a W) 1,
+        carry (columnSum a W) 2, carry (columnSum a W) 3,
+        carry (columnSum a W) 4] = [0, 0, 1, 0, 0] ∧
+      [carry (columnSum a W) W, carry (columnSum a W) (W-1),
+        carry (columnSum a W) (W-2), carry (columnSum a W) (W-3),
+        carry (columnSum a W) (W-4)] = [0, 1, 0, 0, 0] := by
+  obtain ⟨a, L, hprev, ha, hstep, he⟩ :=
+    actual_predecessor k W d hk hc
+  have hmax : nextWidth (columnSum a L) L ≤ L+1 := by
+    unfold nextWidth
+    split <;> omega
+  have hL : 4 ≤ L := by omega
+  have ht0 : nextColumns (columnSum a L) L 0 = 5 :=
+    (he 0 (by omega)).trans h0
+  have ht1 : nextColumns (columnSum a L) L 1 = 2 :=
+    (he 1 (by omega)).trans h1
+  have ht2 : nextColumns (columnSum a L) L 2 = 3 :=
+    (he 2 (by omega)).trans h2
+  have ht3 : nextColumns (columnSum a L) L 3 = 0 :=
+    (he 3 (by omega)).trans h3
+  have hng : carry (columnSum a L) L = 0 := by
+    by_cases hz : carry (columnSum a L) L = 0
+    · exact hz
+    · have hb := carry_bounded (columnSum a L) L ha.2.2.1 L (Nat.le_refl L)
+      have hg : carry (columnSum a L) L = 1 := by omega
+      exact False.elim
+        (P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth.growing_five_two_impossible
+          (columnSum a L) L ha (by omega) hg ht0 ht1)
+  obtain ⟨hp0, hp1, hp2, hp3, hl1, hl2, hl3, hl4, hh1, hh2, hh3, hh4⟩ :=
+    P196.Actual196NongrowthAdjacency.TenFourSixZeroDeeperIncomingProfile.nongrowing_five_two_three_zero_profile
+      (columnSum a L) L ha hL hng ht0 ht1 ht2 ht3
+  have hwidth : L = W := by
+    simpa only [nextWidth, if_pos hng] using hstep
+  subst L
+  have hl0 : carry (columnSum a W) 0 = 0 := rfl
+  exact ⟨a, hprev, ha, hng, hstep, he,
+    by simp only [hp0, hp1, hp2, hp3],
+    by simp only [hl0, hl1, hl2, hl3, hl4],
+    by simp only [hng, hh1, hh2, hh3, hh4]⟩
+
+#check P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_incoming_profile
+
+/-- Three SAME canonical predecessors, with both clocks supplied by accepted public interfaces. -/
+theorem actual196_five_two_three_zero_three_predecessor_profile
+    (k W : Nat) (d : Nat → Nat)
+    (hk : 3 ≤ k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W)
+    (h0 : columnSum d W 0 = 5) (h1 : columnSum d W 1 = 2)
+    (h2 : columnSum d W 2 = 3) (h3 : columnSum d W 3 = 0) :
+    ∃ p q r : Nat → Nat,
+      Canonical (orbit 196 (k-1)) p W ∧
+      Canonical (orbit 196 (k-2)) q W ∧
+      Canonical (orbit 196 (k-3)) r (W-1) ∧
+      Admissible W (columnSum p W) ∧
+      Admissible W (columnSum q W) ∧
+      Admissible (W-1) (columnSum r (W-1)) ∧
+      4 ≤ W-1 ∧
+      carry (columnSum p W) W = 0 ∧
+      carry (columnSum q W) W = 0 ∧
+      carry (columnSum r (W-1)) (W-1) = 1 ∧
+      nextWidth (columnSum p W) W = W ∧
+      nextWidth (columnSum q W) W = W ∧
+      nextWidth (columnSum r (W-1)) (W-1) = W ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum p W) W i = columnSum d W i) ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum q W) W i = columnSum p W i) ∧
+      (∀ i : Nat, i < W →
+        nextColumns (columnSum r (W-1)) (W-1) i = columnSum q W i) ∧
+      [columnSum p W 0,columnSum p W 1,columnSum p W 2,columnSum p W 3] =
+        [2,11,1,0] ∧
+      [carry (columnSum p W) 0,carry (columnSum p W) 1,
+        carry (columnSum p W) 2,carry (columnSum p W) 3,carry (columnSum p W) 4] =
+        [0,0,1,0,0] ∧
+      [carry (columnSum p W) W,carry (columnSum p W) (W-1),
+        carry (columnSum p W) (W-2),carry (columnSum p W) (W-3),
+        carry (columnSum p W) (W-4)] = [0,1,0,0,0] ∧
+      [columnSum q W 0,columnSum q W 1,columnSum q W 2,columnSum q W 3] =
+        [1,5,10,9] ∧
+      [carry (columnSum q W) 0,carry (columnSum q W) 1,
+        carry (columnSum q W) 2,carry (columnSum q W) 3,carry (columnSum q W) 4] =
+        [0,0,0,1,1] ∧
+      [carry (columnSum q W) W,carry (columnSum q W) (W-1),
+        carry (columnSum q W) (W-2),carry (columnSum q W) (W-3),
+        carry (columnSum q W) (W-4)] = [0,0,1,1,1] ∧
+      ∃ a b c e : Nat,
+        a ≤ 1 ∧ b ≤ 1 ∧ c ≤ 1 ∧ e ≤ 1 ∧
+        a = carry (columnSum r (W-1)) (W-1-1) ∧
+        b = carry (columnSum r (W-1)) (W-1-2) ∧
+        c = carry (columnSum r (W-1)) (W-1-3) ∧
+        e = carry (columnSum r (W-1)) (W-1-4) ∧
+        [columnSum r (W-1) 0,columnSum r (W-1) 1,
+          columnSum r (W-1) 2,columnSum r (W-1) 3] =
+          [10,4+9*a,6+9*b,3+9*c] ∧
+        [carry (columnSum r (W-1)) 0,carry (columnSum r (W-1)) 1,
+          carry (columnSum r (W-1)) 2,carry (columnSum r (W-1)) 3,
+          carry (columnSum r (W-1)) 4] = [0,1,a,b,c] ∧
+        [carry (columnSum r (W-1)) (W-1),carry (columnSum r (W-1)) (W-1-1),
+          carry (columnSum r (W-1)) (W-1-2),carry (columnSum r (W-1)) (W-1-3),
+          carry (columnSum r (W-1)) (W-1-4)] = [1,a,b,c,e] := by
+  obtain ⟨p, hcp, hap, hpng, hpstep, hpd, hpcols, hpl, hph⟩ :=
+    actual196_five_two_three_zero_incoming_profile
+      k W d (by omega) hc hW h0 h1 h2 h3
+  have hp0 : columnSum p W 0 = 2 := (List.cons.inj hpcols).1
+  have hp1 : columnSum p W 1 = 11 :=
+    (List.cons.inj (List.cons.inj hpcols).2).1
+  have hp2 : columnSum p W 2 = 1 :=
+    (List.cons.inj (List.cons.inj (List.cons.inj hpcols).2).2).1
+  have hp3 : columnSum p W 3 = 0 :=
+    (List.cons.inj (List.cons.inj (List.cons.inj (List.cons.inj hpcols).2).2).2).1
+  obtain ⟨q, Q, hcq0, haq, hqpWidth, hqp⟩ :=
+    actual_predecessor (k-1) W p (by omega) hcp
+  have htimeQ : (k-1)-1 = k-2 := by omega
+  have hcq : Canonical (orbit 196 (k-2)) q Q := by
+    simpa only [htimeQ] using hcq0
+  obtain ⟨r, V, hcr0, har, hrqWidth, hrq⟩ :=
+    actual_predecessor (k-2) Q q (by omega) hcq
+  have htimeR : (k-2)-1 = k-3 := by omega
+  have hcr : Canonical (orbit 196 (k-3)) r V := by
+    simpa only [htimeR] using hcr0
+  have hqout0 : nextColumns (columnSum q Q) Q 0 = 2 :=
+    (hqp 0 (by omega)).trans hp0
+  have hqout1 : nextColumns (columnSum q Q) Q 1 = 11 :=
+    (hqp 1 (by omega)).trans hp1
+  have hqout2 : nextColumns (columnSum q Q) Q 2 = 1 :=
+    (hqp 2 (by omega)).trans hp2
+  have hqout3 : nextColumns (columnSum q Q) Q 3 = 0 :=
+    (hqp 3 (by omega)).trans hp3
+  have hclock :=
+    P196.Actual196NongrowthAdjacency.ZeroGapTwoElevenIncomingClock.two_incoming_two_eleven_clock
+      (columnSum r V) (columnSum q Q) V Q har haq hrqWidth hrq
+      (by rw [hqpWidth]; omega) hqout0 hqout1
+  obtain ⟨hV4, _, hVQ, hrg, hqng, _, _, _, _, _, _, _, _, _⟩ := hclock
+  have hQ : Q = W := by
+    simpa only [nextWidth, if_pos hqng] using hqpWidth
+  rw [hQ] at hcq haq hqpWidth hqp hqng hqout0 hqout1 hqout2 hqout3 hVQ hrqWidth hrq
+  have hVW : V = W-1 := by omega
+  rw [hVW] at hcr har hV4 hrg hrqWidth hrq
+  obtain ⟨hq0, hq1, hq2, hq3, hql1, hql2, hql3, hql4, hqh1, hqh2, hqh3, hqh4⟩ :=
+    P196.Actual196NongrowthAdjacency.TenFourSixZeroDeeperIncomingProfile.nongrowing_two_eleven_one_zero_profile
+      (columnSum q W) W haq (by omega) hqng hqout0 hqout1 hqout2 hqout3
+  have hrout0 : nextColumns (columnSum r (W-1)) (W-1) 0 = 1 :=
+    (hrq 0 (by omega)).trans hq0
+  have hrout1 : nextColumns (columnSum r (W-1)) (W-1) 1 = 5 :=
+    (hrq 1 (by omega)).trans hq1
+  have hrout2 : nextColumns (columnSum r (W-1)) (W-1) 2 = 10 :=
+    (hrq 2 (by omega)).trans hq2
+  have hrout3 : nextColumns (columnSum r (W-1)) (W-1) 3 = 9 :=
+    (hrq 3 (by omega)).trans hq3
+  obtain ⟨hr0, hrl1, hr1, hrl2, hr2, hrl3, hr3, hrl4, hha, hhb, hhc, hhe⟩ :=
+    P196.Actual196NongrowthAdjacency.TenFourSixZeroDeeperIncomingProfile.growing_one_five_ten_nine_profile
+      (columnSum r (W-1)) (W-1) har hV4 hrg hrout0 hrout1 hrout2 hrout3
+  have hql0 : carry (columnSum q W) 0 = 0 := rfl
+  have hrl0 : carry (columnSum r (W-1)) 0 = 0 := rfl
+  refine ⟨p, q, r, hcp, hcq, hcr, hap, haq, har, hV4, hpng, hqng, hrg,
+    hpstep, hqpWidth, hrqWidth, hpd, hqp, hrq, hpcols, hpl, hph,
+    ?_, ?_, ?_,
+    carry (columnSum r (W-1)) (W-1-1),
+    carry (columnSum r (W-1)) (W-1-2),
+    carry (columnSum r (W-1)) (W-1-3),
+    carry (columnSum r (W-1)) (W-1-4),
+    hha, hhb, hhc, hhe, rfl, rfl, rfl, rfl, ?_, ?_, ?_⟩
+  · simp only [hq0, hq1, hq2, hq3]
+  · simp only [hql0, hql1, hql2, hql3, hql4]
+  · simp only [hqng, hqh1, hqh2, hqh3, hqh4]
+  · simp only [hr0, hr1, hr2, hr3]
+  · simp only [hrl0, hrl1, hrl2, hrl3, hrl4]
+  · simp only [hrg]
+
+#check P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_incoming_profile
+#print axioms P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_incoming_profile
+#check P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_three_predecessor_profile
+#print axioms P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile.actual196_five_two_three_zero_three_predecessor_profile
+
+end P196.Actual196NongrowthAdjacency.FiveTwoThreeZeroIncomingProfile
