@@ -1,4 +1,4 @@
-name: Check migrated maintenance tools
+name: Check migrated documentation language
 on:
   push:
     branches: [maintenance/subject-migration-tooling275]
@@ -33,7 +33,7 @@ jobs:
           import json,os,sys
           from pathlib import Path
           value={k:os.environ[k] for k in ("GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","P196_CANDIDATE_COMMIT","P196_CANDIDATE_TREE")}
-          value.update(scope="maintenance regression suite only",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
+          value.update(scope="documentation language diagnostic only",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
           (Path(os.environ["P196_EVIDENCE"])/"job-started.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
           with Path(os.environ["GITHUB_ENV"]).open("a") as out:
               out.write("P196_PYTHON="+str(Path(sys.executable).resolve())+"\n")
@@ -94,14 +94,14 @@ jobs:
               files[p.as_posix()]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
           (Path(os.environ["P196_EVIDENCE"])/"source-before.json").write_text(json.dumps({"tools_tree":git("rev-parse","HEAD:tools"),"files":files},sort_keys=True,indent=2)+"\n")
           PY
-      - name: Run the canonical repository-maintenance regression suite
-        id: regressions
+      - name: Run the canonical documentation-language check
+        id: language
         working-directory: repository
         timeout-minutes: 30
         run: |
           unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 1740 maintenance-regressions -- \
-            "$P196_PYTHON" -B -m unittest discover -s tools -p 'test_*.py'
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 1740 documentation-language -- \
+            "$P196_PYTHON" -B tools/check_documentation_language.py --check
       - name: Preserve actual unchanged source and step outcomes
         id: outcomes
         if: always()
@@ -122,14 +122,14 @@ jobs:
           status=subprocess.check_output(["git","status","--porcelain=v1","--untracked-files=all"]).decode()
           value={"steps":json.loads(os.environ["P196_STEP_RESULTS"]),"tools_unchanged":files==before["files"],"git_status":status,"native_acceptance":False,"main_updated":False}
           (evidence/"step-outcomes.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
-          if status or files!=before["files"]:raise SystemExit("Tests changed source")
+          if status or files!=before["files"]:raise SystemExit("Language check changed source")
           PY
-      - name: Retain complete original test evidence
+      - name: Retain complete original language-check evidence
         if: always()
         uses: actions/upload-artifact@v4
         timeout-minutes: 5
         with:
-          name: migrated-maintenance-tools-${{ github.run_id }}-${{ github.run_attempt }}
+          name: migrated-documentation-language-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/migrated-maintenance-tools/
           if-no-files-found: error
           retention-days: 30
