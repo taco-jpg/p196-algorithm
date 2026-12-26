@@ -49,7 +49,7 @@ function decodeExtensionOriginalCompileRecovery(log, binding) {
   requireValue(job&&job.id===binding.recovery_job&&job.run_id===binding.recovery_run&&
     job.name==='export'&&job.status==='completed','Exact current recovery provider job');
   const logPin=sha256Bytes(utf8Bytes(log));
-  requireValue(logPin.sha256===binding.log_sha256&&logPin.bytes===binding.log_bytes,'Exact once-acquired recovery raw log');
+  requireValue(logPin.bytes<=33554432&&logPin.sha256===binding.log_sha256&&logPin.bytes===binding.log_bytes,'Exact once-acquired recovery raw log');
   function encode(bytes) {
     let s='';
     for(let i=0;i<bytes.length;i+=3) {
