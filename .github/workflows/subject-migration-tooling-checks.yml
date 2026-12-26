@@ -1,4 +1,4 @@
-name: Check migrated documentation language
+name: Check migrated source and references
 on:
   push:
     branches: [maintenance/subject-migration-tooling275]
@@ -33,7 +33,7 @@ jobs:
           import json,os,sys
           from pathlib import Path
           value={k:os.environ[k] for k in ("GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","P196_CANDIDATE_COMMIT","P196_CANDIDATE_TREE")}
-          value.update(scope="documentation language diagnostic only",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
+          value.update(scope="source rules, references and mathematical input census only",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
           (Path(os.environ["P196_EVIDENCE"])/"job-started.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
           with Path(os.environ["GITHUB_ENV"]).open("a") as out:
               out.write("P196_PYTHON="+str(Path(sys.executable).resolve())+"\n")
@@ -94,14 +94,47 @@ jobs:
               files[p.as_posix()]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
           (Path(os.environ["P196_EVIDENCE"])/"source-before.json").write_text(json.dumps({"tools_tree":git("rev-parse","HEAD:tools"),"files":files},sort_keys=True,indent=2)+"\n")
           PY
-      - name: Run the canonical documentation-language check
-        id: language
+      - name: Check the canonical source and registry rules
+        id: source_registry
         working-directory: repository
-        timeout-minutes: 30
+        timeout-minutes: 6
         run: |
           unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 1740 documentation-language -- \
-            "$P196_PYTHON" -B tools/check_documentation_language.py --check
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 300 source-registry-rules -- \
+            "$P196_PYTHON" -B tools/verify.py --rules-only --report-json "$P196_EVIDENCE/source-registry-rules-report.json"
+      - name: Check current references and reproduction paths
+        id: references
+        if: always() && steps.source_before.outcome == 'success'
+        working-directory: repository
+        timeout-minutes: 16
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 900 references -- \
+            "$P196_PYTHON" -B tools/check_references.py --root "$PWD" --check --json "$P196_EVIDENCE/references-report.json"
+      - name: Record the complete current mathematical input census
+        id: native_census
+        if: always() && steps.source_before.outcome == 'success'
+        working-directory: repository
+        timeout-minutes: 4
+        run: |
+          "$P196_PYTHON" -I -B - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          root=Path.cwd().resolve()
+          source=root/"tools/check_composed_evidence.py"
+          if hashlib.sha256(source.read_bytes()).hexdigest()!="ff04626770086766d1b6a38e9ee80f216851fbaa3654e4f06564e3b71ba184f2":
+              raise SystemExit("Canonical snapshot source differs")
+          sys.path.insert(0,str(root/"tools"))
+          import check_composed_evidence as canonical
+          snap=canonical.snapshot(root)
+          projects=snap["registry"]["projects"]
+          value={"schema":"p196.subject-migration.native-census.v1","source_commit":os.environ["P196_CANDIDATE_COMMIT"],"source_tree":os.environ["P196_CANDIDATE_TREE"],"native_execution":False,"snapshot":snap}
+          raw=(json.dumps(value,sort_keys=True,indent=2)+"\n").encode()
+          (Path(os.environ["P196_EVIDENCE"])/"native-inputs.json").write_bytes(raw)
+          summary={"scope":"Source identity only; no Lean compilation, kernel replay or axiom execution","active_modules":len(snap["source_modules_sha256"]),"mathematical_inputs":len(snap["input_git_blob_sha1"]),"registered_projects":len(projects),"endpoint_entries":sum(len(p["endpoints"]) for p in projects.values()),"projects_without_endpoints":sorted(n for n,p in projects.items() if not p["endpoints"]),"snapshot_bytes":len(raw),"snapshot_sha256":hashlib.sha256(raw).hexdigest()}
+          (Path(os.environ["P196_EVIDENCE"])/"native-census-summary.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
+          print(json.dumps(summary,sort_keys=True,indent=2))
+          PY
       - name: Preserve actual unchanged source and step outcomes
         id: outcomes
         if: always()
@@ -122,14 +155,14 @@ jobs:
           status=subprocess.check_output(["git","status","--porcelain=v1","--untracked-files=all"]).decode()
           value={"steps":json.loads(os.environ["P196_STEP_RESULTS"]),"tools_unchanged":files==before["files"],"git_status":status,"native_acceptance":False,"main_updated":False}
           (evidence/"step-outcomes.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
-          if status or files!=before["files"]:raise SystemExit("Language check changed source")
+          if status or files!=before["files"]:raise SystemExit("Read-only diagnostics changed source")
           PY
-      - name: Retain complete original language-check evidence
+      - name: Retain complete original diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
         timeout-minutes: 5
         with:
-          name: migrated-documentation-language-${{ github.run_id }}-${{ github.run_attempt }}
+          name: migrated-source-reference-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/migrated-maintenance-tools/
           if-no-files-found: error
           retention-days: 30
