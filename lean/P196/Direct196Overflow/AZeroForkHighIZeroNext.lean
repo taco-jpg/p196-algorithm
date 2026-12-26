@@ -40,7 +40,7 @@ def ForkHighIZeroFollower (s : Nat → State) : Prop :=
 
 private theorem high_i_zero_numbers
     (l k j i h bl bk bj bi bh eta d : Nat)
-    (ak : k ≤ 18) (aj : j ≤ 18) (ai : i ≤ 18)
+    (_ak : k ≤ 18) (_aj : j ≤ 18) (ai : i ≤ 18)
     (blb : bl ≤ 1) (bkb : bk ≤ 1) (bjb : bj ≤ 1)
     (bib : bi ≤ 1) (bhb : bh ≤ 1) (eb : eta ≤ 1)
     (ql : (l+bl)/10 = 1) (qk : (k+bk)/10 = 1)
@@ -166,7 +166,10 @@ private theorem six_enters_high_trap
       intro r hr
       simpa only [Nat.add_assoc,Nat.reduceAdd]
         using he0 (r+6) (by omega) (by omega))
-    h.1 (by have z := h.2.1; omega) h.2.2.2 g f e hb0 hg6
+    h.1 (by
+      change (s 6).low ≤ 1
+      have hlow : (s 6).low = 0 := h.2.1
+      omega) h.2.2.2 g f e hb0 hg6
   rcases z with ⟨hg,gg,ff,ee,hcases⟩
   rcases hcases with ⟨_eta,_input,hl,hd⟩ | ⟨_eta,_input,hsmall⟩
   · exact delay_two_column_forces_high_trap
@@ -209,8 +212,10 @@ private theorem high_first_nine
   have ninetail : a 8 = 9 ∧ a 9 = 0 ∧
       (t 7).high = 0 ∧ (t 8).high = 1 ∧ (t 9).high = 0 := by
     rcases tail with four | six | nine
-    · omega
-    · omega
+    · have hseven : a 7 = 4 := four.1
+      omega
+    · have hseven : a 7 = 6 := six.1
+      omega
     · exact nine.2
   rcases ninetail with ⟨f9,e0,bg0,bf1,be0⟩
   have el : a 2%10+(a 2+(t 2).high)%10 = a 3 := by

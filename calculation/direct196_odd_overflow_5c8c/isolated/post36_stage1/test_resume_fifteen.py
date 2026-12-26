@@ -33,7 +33,11 @@ def pinned_records(directory, pins):
 class FifteenContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        current_policy = json.loads((CONTROL / "policy.json").read_bytes())
+        next_spec = importlib.util.spec_from_file_location("current_sixteen_for_prior_fifteen", CONTROL / "resume_sixteen.py")
+        next_module = importlib.util.module_from_spec(next_spec)
+        next_spec.loader.exec_module(next_module)
+        cls.policy = next_module.predecessor_policy(ROOT, current_policy)
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
         cls.previous = resume.previous_helper(ROOT, cls.original_policy)
         cls.previous_policy = cls.previous.predecessor_policy(ROOT, cls.original_policy)
