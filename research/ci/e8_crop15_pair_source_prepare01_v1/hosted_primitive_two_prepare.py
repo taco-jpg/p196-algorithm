@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bound source-only preparation for Crop15Pair: one module and three endpoints over actual622.
+"""Bound source-only preparation for CropClock: one module and five endpoints over actual622.
 Restores the original accepted input; native-result dispatch is separately source-reviewed.
 No intake main, compiler/checker, predicate, query, data generation or accepted-source replay.
 """
@@ -141,23 +141,23 @@ ACCEPTED = {
 }
 STATIC_INPUTS = {
     "path": "research/ci/e8_crop15_pair_source_prepare01_v1/STATIC_FILES.json",
-    "sha256": "34ee1b3dbce2f105698dd32b0784850bd7aa3ef4e4a447a918a613814bb065d3",
-    "bytes": 5640
+    "sha256": "2d1e73891a042e78db27a07e70bdae5f37ac2a0317a4fcc9ae4064d44ffd5118",
+    "bytes": 6555
 }
 INPUT_CHECKPOINT = "research/checkpoints/e8-crop15-pair-source-prepare01-v1"
 STAGING = {
-    "input_checkpoint_prefix": "research/checkpoints/e8-crop15-pair-source-prepare01-v1",
+    "input_checkpoint_prefix": "research/checkpoints/e8-crop15-pair-source-prepare01-v2",
     "static_inputs": {
         "path": "research/ci/e8_crop15_pair_source_prepare01_v1/STATIC_FILES.json",
-        "sha256": "34ee1b3dbce2f105698dd32b0784850bd7aa3ef4e4a447a918a613814bb065d3",
-        "bytes": 5640
+        "sha256": "2d1e73891a042e78db27a07e70bdae5f37ac2a0317a4fcc9ae4064d44ffd5118",
+        "bytes": 6555
     },
     "source_branch": "e8-native-source/e8-crop15-pair01",
     "source_plan_path": "research/ci/e8_prefix_certificate_recovery/crop15_pair01_source_pins.json",
     "proof_plan": {
-        "path": "research/checkpoints/e8-crop15-pair-source-prepare01-v1/bundle/proof_plan.json",
-        "sha256": "b59411266fb8763d74894fbb475c010e703b49f48f2cede324a9fd08e8446008",
-        "bytes": 304730
+        "path": "research/checkpoints/e8-crop15-pair-source-prepare01-v2/bundle/proof_plan.json",
+        "sha256": "134571639ca3c42f8ef852a01ff12cef31ce1683f2b248ca98aef45393c943d8",
+        "bytes": 307429
     },
     "evidence_copies": [
         {
@@ -253,8 +253,8 @@ STAGING = {
         {
             "bundle_path": "specification/CROP15_PAIR_TARGET_DESCRIPTOR.json",
             "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/specification__CROP15_PAIR_TARGET_DESCRIPTOR.json",
-            "sha256": "c47b6fbbd42137744bafbd72e4e2574a2795f83e8fc3c3beb958282017032bda",
-            "bytes": 18887
+            "sha256": "f519eb3f4d397e546ed842097c1cb8b749ed15de358379903254f15f55c0318f",
+            "bytes": 38412
         },
         {
             "bundle_path": "references/LocalColumns.lean",
@@ -297,6 +297,36 @@ STAGING = {
             "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/references__PeriodicCapGluingCore.lean",
             "sha256": "bb347441cc0cb0b1da3cd1eb2bb14dafc20d2b03a726da10f7c73c51eccaf890",
             "bytes": 15104
+        },
+        {
+            "bundle_path": "packets/CropClockRange.SOURCE_PACKET.json",
+            "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/packets__CropClockRange.SOURCE_PACKET.json",
+            "sha256": "4f57a6a20ea71a8012d18c06262e79e97d60b54befa2b705de6d7f02a2eeb67e",
+            "bytes": 3859
+        },
+        {
+            "bundle_path": "references/CropClockRange.API.json",
+            "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/references__CropClockRange.API.json",
+            "sha256": "2e612d8a5600ce09443739387afd559833479059f1821fda5e696808f889b158",
+            "bytes": 36095
+        },
+        {
+            "bundle_path": "dependencies/CropClockRange.COMPLETE100.json",
+            "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/dependencies__CropClockRange.COMPLETE100.json",
+            "sha256": "19325983fd9422e927f26c7773941c16bc8467d1bb24acea1f4e9e2a597f83dd",
+            "bytes": 142407
+        },
+        {
+            "bundle_path": "reviews/CropClockRange.source_peer.json",
+            "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/reviews__CropClockRange.source_peer.json",
+            "sha256": "8398133beb9aebf8d42ebeef8f635fb8b8dabb240ab5c5e04110269dc689f982",
+            "bytes": 17501
+        },
+        {
+            "bundle_path": "reviews/CropClockRange.SOURCE_CHECKS.json",
+            "path": "research/checkpoints/e8-prefix-certificate-recovery/evidence/crop15_pair01_from_fixed622_v1/reviews__CropClockRange.SOURCE_CHECKS.json",
+            "sha256": "d150fd842f5eb371258d76ccb9fbdd1dcdc4311623cd0be927052fd672c44053",
+            "bytes": 58990
         }
     ],
     "actual_metadata": [
@@ -425,9 +455,9 @@ STAGING = {
     "accepted_parent_module": "P196.NeutralNineCap.EightBulkLocalColumns",
     "accepted_parent_source_sha256": "816b61c516702d15f199a9771259d2bad5e3a120194447ba65cb4237497cbc96",
     "target_count": 1,
-    "printed_endpoints": 3,
-    "original_bundle_members": 25,
-    "fresh_write_count": 35,
+    "printed_endpoints": 5,
+    "original_bundle_members": 30,
+    "fresh_write_count": 40,
     "original_intake_main_invocations": 0,
     "tools_tree": "7a2212e642c70d6c13ef32511f0817390b646618",
     "maintenance_tests": "REUSE_EXACT_ORIGINAL_104_PASS_WITH_UNCHANGED_TOOLS_TREE",
@@ -435,15 +465,17 @@ STAGING = {
         {
             "module": "P196.NeutralNineCap.EightBulkLeftBoundaryCropClock",
             "path": "research/checkpoints/e8-prefix-certificate-recovery/sources/P196/NeutralNineCap/EightBulkLeftBoundaryCropClock.lean",
-            "sha256": "f169024025c7ef8da88434ff2ba0a781851a5810bec1f6cfca14ba55e73efede",
-            "bytes": 16060,
+            "sha256": "0ca5b04d04eb1cf35f25a86008cbdbfc7bd8b503d4404d88ca3f807e61acfcec",
+            "bytes": 21939,
             "imports": [
                 "P196.NeutralNineCap.EightBulkLocalColumns"
             ],
             "endpoints": [
                 "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_first_cap_before_crop_profile",
                 "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eleven_leading_four_impossible",
-                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible"
+                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible",
+                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_first_cap_range",
+                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_forbidden_first_cap"
             ],
             "classification": "NEW_SOURCE_ONLY_PENDING_STRICT_KERNEL_GATE",
             "definition_only": False,
@@ -454,7 +486,7 @@ STAGING = {
                 "set_option maxRecDepth 1000"
             ],
             "new_mathematical_credit": True,
-            "git_blob": "7c538c2a90c609e1e7f2fd7e77d39ac0b4d5996c",
+            "git_blob": "39474ac5af305e283743e65bfc1edfbbbee84525",
             "actual_acceptance": False,
             "intended_types": [
                 {
@@ -468,6 +500,14 @@ STAGING = {
                 {
                     "endpoint": "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible",
                     "source_header": "theorem returning_phase_eight_ten_eighteen_prefix_impossible\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R) :\n    ¬∃ T : List Nat, R 8=10::18::T :="
+                },
+                {
+                    "endpoint": "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_first_cap_range",
+                    "source_header": "theorem returning_phase_eight_first_cap_range\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (hw : 1<=(R 0).length) :\n    (cell (fullRow k R 8) 8<=7 ∨\n      (10<=cell (fullRow k R 8) 8 ∧ cell (fullRow k R 8) 8<=16)) ∧\n    ((cell (fullRow k R 9) 8<=3 ∧\n        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=0) ∨\n      (4<=cell (fullRow k R 9) 8 ∧ cell (fullRow k R 9) 8<=7 ∧\n        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=1)) :="
+                },
+                {
+                    "endpoint": "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_forbidden_first_cap",
+                    "source_header": "theorem returning_phase_eight_forbidden_first_cap\n    (k : Nat) (R : Nat → List Nat) (hk : 0<k)\n    (h : EightBulkMass.ReturningRightCaps (304*k) R)\n    (a : Nat) (ha : a=8 ∨ a=9 ∨ a=17 ∨ a=18) :\n    ¬∃ T : List Nat, R 8=a::T :="
                 }
             ],
             "required_project_dependency_count": 100,
@@ -676,19 +716,21 @@ STAGING = {
                 "P196.NeutralNineCap.EightBulkLocalColumns"
             ],
             "source_packet": {
-                "git_blob": "ede8c363e8779f347444ebae82631bbb63c7f2fe",
-                "sha256": "2bd883bfc1ecdcbe5f5c40f59e6ca9bf0c72c6f2d64cd1517fe92e2c13e6c854",
-                "bytes": 10016
+                "git_blob": "ba79afddfdd1248606ec0ee08c777471d5fd2f2e",
+                "sha256": "4f57a6a20ea71a8012d18c06262e79e97d60b54befa2b705de6d7f02a2eeb67e",
+                "bytes": 3859
             },
             "declaration_endpoint_order": [
                 "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_first_cap_before_crop_profile",
                 "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eleven_leading_four_impossible",
-                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible"
+                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible",
+                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_first_cap_range",
+                "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_forbidden_first_cap"
             ],
             "source_review": {
-                "git_blob": "2bea6c6398cb9c84c6763d4aacafd06e02c8a2cb",
-                "sha256": "7aed3ecd603963facd91f5e1928c06126e09a058964933ab4a8e99ef1bc42076",
-                "bytes": 8514
+                "git_blob": "2732e5200b4293ebe63521e08a19afbdca3fb932",
+                "sha256": "8398133beb9aebf8d42ebeef8f635fb8b8dabb240ab5c5e04110269dc689f982",
+                "bytes": 17501
             }
         }
     ],
@@ -696,14 +738,14 @@ STAGING = {
         "P196.NeutralNineCap.EightBulkLeftBoundaryCropClock"
     ],
     "endpoint_counts": [
-        3
+        5
     ],
     "same_cohort_imports": [],
     "closed_source_descriptor": {
         "path": "specification/CROP15_PAIR_TARGET_DESCRIPTOR.json",
-        "git_blob": "95cfb9ab415cbae91cc6c92b3be770972c707d2f",
-        "sha256": "c47b6fbbd42137744bafbd72e4e2574a2795f83e8fc3c3beb958282017032bda",
-        "bytes": 18887
+        "git_blob": "b3dc8d72b59d6b4387ddd5df6b9d0597bdecef71",
+        "sha256": "f519eb3f4d397e546ed842097c1cb8b749ed15de358379903254f15f55c0318f",
+        "bytes": 38412
     },
     "actual_binding_contract": {
         "path": "actual_binding/ACTUAL_FIXED622_BINDING.json",
@@ -806,6 +848,30 @@ STAGING = {
                 "sha256": "6b82c301ee42c2ee808d1a093de2655447661b486072986970730bd74b3c307e",
                 "bytes": 6742
             }
+        },
+        "cropclock_range": {
+            "path": "reviews/CropClockRange.source_peer.json",
+            "git_blob": "2732e5200b4293ebe63521e08a19afbdca3fb932",
+            "sha256": "8398133beb9aebf8d42ebeef8f635fb8b8dabb240ab5c5e04110269dc689f982",
+            "bytes": 17501,
+            "schema": "e8-cropclock-phase8-first-cap-range-independent-source-review-v1",
+            "status": "PASS_SOURCE_MATHEMATICS_API_AND_CUSTODY_REVIEW_ONLY_UNCOMPILED",
+            "source": {
+                "git_blob": "39474ac5af305e283743e65bfc1edfbbbee84525",
+                "sha256": "0ca5b04d04eb1cf35f25a86008cbdbfc7bd8b503d4404d88ca3f807e61acfcec",
+                "bytes": 21939
+            },
+            "source_packet": {
+                "git_blob": "ba79afddfdd1248606ec0ee08c777471d5fd2f2e",
+                "sha256": "4f57a6a20ea71a8012d18c06262e79e97d60b54befa2b705de6d7f02a2eeb67e",
+                "bytes": 3859
+            },
+            "checks": {
+                "path": "reviews/CropClockRange.SOURCE_CHECKS.json",
+                "git_blob": "fd200bc11e1412355ea82a3a30d40e6ffa93b678",
+                "sha256": "d150fd842f5eb371258d76ccb9fbdd1dcdc4311623cd0be927052fd672c44053",
+                "bytes": 58990
+            }
         }
     },
     "complete100_binding": {
@@ -819,6 +885,24 @@ STAGING = {
         "git_blob": "60f0ce4a4581486f1bd0861d2b30cc1d0d68c43b",
         "sha256": "4305beaeba9a4a4c80f8a98116079cc1aee158aa4f7ed6fd2f5de34e832c9445",
         "bytes": 34113
+    },
+    "range_source_api": {
+        "path": "references/CropClockRange.API.json",
+        "git_blob": "71fe45812e633f086037003d65d285a78a2fdbc0",
+        "sha256": "2e612d8a5600ce09443739387afd559833479059f1821fda5e696808f889b158",
+        "bytes": 36095
+    },
+    "range_source_packet": {
+        "path": "packets/CropClockRange.SOURCE_PACKET.json",
+        "git_blob": "ba79afddfdd1248606ec0ee08c777471d5fd2f2e",
+        "sha256": "4f57a6a20ea71a8012d18c06262e79e97d60b54befa2b705de6d7f02a2eeb67e",
+        "bytes": 3859
+    },
+    "range_dependencies": {
+        "path": "dependencies/CropClockRange.COMPLETE100.json",
+        "git_blob": "c74c54b1bec6342b78e5ba16d1cf1e19d72ead9f",
+        "sha256": "19325983fd9422e927f26c7773941c16bc8467d1bb24acea1f4e9e2a597f83dd",
+        "bytes": 142407
     }
 }
 BUNDLE_BINDINGS = [
@@ -869,8 +953,8 @@ BUNDLE_BINDINGS = [
     },
     {
         "path": "bundle/source/P196/NeutralNineCap/EightBulkLeftBoundaryCropClock.lean",
-        "sha256": "f169024025c7ef8da88434ff2ba0a781851a5810bec1f6cfca14ba55e73efede",
-        "bytes": 16060
+        "sha256": "0ca5b04d04eb1cf35f25a86008cbdbfc7bd8b503d4404d88ca3f807e61acfcec",
+        "bytes": 21939
     },
     {
         "path": "bundle/packets/Crop15Pair.SOURCE_PACKET.json",
@@ -904,8 +988,8 @@ BUNDLE_BINDINGS = [
     },
     {
         "path": "bundle/specification/CROP15_PAIR_TARGET_DESCRIPTOR.json",
-        "sha256": "c47b6fbbd42137744bafbd72e4e2574a2795f83e8fc3c3beb958282017032bda",
-        "bytes": 18887
+        "sha256": "f519eb3f4d397e546ed842097c1cb8b749ed15de358379903254f15f55c0318f",
+        "bytes": 38412
     },
     {
         "path": "bundle/references/LocalColumns.lean",
@@ -944,8 +1028,33 @@ BUNDLE_BINDINGS = [
     },
     {
         "path": "bundle/proof_plan.json",
-        "sha256": "b59411266fb8763d74894fbb475c010e703b49f48f2cede324a9fd08e8446008",
-        "bytes": 304730
+        "sha256": "134571639ca3c42f8ef852a01ff12cef31ce1683f2b248ca98aef45393c943d8",
+        "bytes": 307429
+    },
+    {
+        "path": "bundle/packets/CropClockRange.SOURCE_PACKET.json",
+        "sha256": "4f57a6a20ea71a8012d18c06262e79e97d60b54befa2b705de6d7f02a2eeb67e",
+        "bytes": 3859
+    },
+    {
+        "path": "bundle/references/CropClockRange.API.json",
+        "sha256": "2e612d8a5600ce09443739387afd559833479059f1821fda5e696808f889b158",
+        "bytes": 36095
+    },
+    {
+        "path": "bundle/dependencies/CropClockRange.COMPLETE100.json",
+        "sha256": "19325983fd9422e927f26c7773941c16bc8467d1bb24acea1f4e9e2a597f83dd",
+        "bytes": 142407
+    },
+    {
+        "path": "bundle/reviews/CropClockRange.source_peer.json",
+        "sha256": "8398133beb9aebf8d42ebeef8f635fb8b8dabb240ab5c5e04110269dc689f982",
+        "bytes": 17501
+    },
+    {
+        "path": "bundle/reviews/CropClockRange.SOURCE_CHECKS.json",
+        "sha256": "d150fd842f5eb371258d76ccb9fbdd1dcdc4311623cd0be927052fd672c44053",
+        "bytes": 58990
     }
 ]
 NEW_GATE = "12a5326f29ee58194a72b9a645ca30c71a52eb0be90715d247b8e8db3ce41664"
@@ -968,15 +1077,17 @@ TARGET_BINDINGS = {
     "P196.NeutralNineCap.EightBulkLeftBoundaryCropClock": {
         "module": "P196.NeutralNineCap.EightBulkLeftBoundaryCropClock",
         "path": "research/checkpoints/e8-prefix-certificate-recovery/sources/P196/NeutralNineCap/EightBulkLeftBoundaryCropClock.lean",
-        "sha256": "f169024025c7ef8da88434ff2ba0a781851a5810bec1f6cfca14ba55e73efede",
-        "bytes": 16060,
+        "sha256": "0ca5b04d04eb1cf35f25a86008cbdbfc7bd8b503d4404d88ca3f807e61acfcec",
+        "bytes": 21939,
         "imports": [
             "P196.NeutralNineCap.EightBulkLocalColumns"
         ],
         "endpoints": [
             "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_first_cap_before_crop_profile",
             "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eleven_leading_four_impossible",
-            "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible"
+            "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_ten_eighteen_prefix_impossible",
+            "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_first_cap_range",
+            "NeutralNineCap.EightBulkLeftBoundaryCropClock.returning_phase_eight_forbidden_first_cap"
         ],
         "classification": "NEW_SOURCE_ONLY_PENDING_STRICT_KERNEL_GATE",
         "definition_only": False,
@@ -994,9 +1105,9 @@ EXPECTED_COUNTS = {
     "restoration_modules": 0,
     "new_proof_modules": 1,
     "literal_data_modules": 0,
-    "printed_endpoints": 3,
+    "printed_endpoints": 5,
     "restored_endpoints": 0,
-    "new_endpoints": 3
+    "new_endpoints": 5
 }
 EXPECTED_SCOPE = {
     "graph_query": False,
@@ -1009,9 +1120,9 @@ EXPECTED_SCOPE = {
     "mathematical_acceptance_claimed": False,
     "literal_modules": 0,
     "proof_modules": 1,
-    "printed_endpoints": 3,
+    "printed_endpoints": 5,
     "endpoint_counts": [
-        3
+        5
     ],
     "accepted_dependency_count": 100,
     "per_source_dependency_counts": {
@@ -1729,7 +1840,7 @@ def validate_static(controls):
          manifest["helper_invocations"] == manifest["proof_invocations"] == 0,
          "Static source inventory is not the fixed preparation")
     need(manifest["input_checkpoint_prefix"] == INPUT_CHECKPOINT and
-         manifest["bundle_file_count"] == len(manifest["bundle_files"]) == 25 and
+         manifest["bundle_file_count"] == len(manifest["bundle_files"]) == 30 and
          manifest["bundle_files"] == BUNDLE_BINDINGS and len(manifest["maintenance_files"]) == 4,
          "Fixed source input scope differs")
     files = {}
@@ -1878,7 +1989,7 @@ def validate_primitive_plan(c, bundle, new):
     need(new["target_order"] == TARGET_ORDER and new["modules"] == TARGET_BINDINGS and
          new["target_counts"] == EXPECTED_COUNTS and new["scope"] == EXPECTED_SCOPE and
          new["scope"]["actual622_bound"] is True and new["scope"]["native_consumer_dispatch_closed"] is True,
-         "Only the fixed single-source, three-endpoint bound scope is allowed")
+         "Only the fixed single-source, five-endpoint bound scope is allowed")
     need(new["runner_sha256"] == old["runner_sha256"] == NEW_GATE and
          new["runner_path"] == old["runner_path"] == NEW_GATE_PATH and
          old["intake_sha256"] == B00 and new["intake_sha256"] == INPUT_VALIDATOR_SHA and
@@ -1913,7 +2024,7 @@ def validate_primitive_plan(c, bundle, new):
          stage["actual_metadata"] == STAGING["actual_metadata"] and
          stage["pending_external_source_dependencies"] == [] and
          stage["same_cohort_imports"] == STAGING["same_cohort_imports"] == [] and
-         stage["endpoint_counts"] == [3] and
+         stage["endpoint_counts"] == [5] and
          stage["source_control_installations"] == SOURCE_CONTROL_BINDINGS and
          stage["all100_required_imports_must_equal_actual_restored_map"] is True,
          "Current exact dependency binding differs")
@@ -1923,12 +2034,12 @@ def validate_primitive_plan(c, bundle, new):
          specification["status"] == "EXACT_SOURCES_AND_GENUINE_REVIEWS_CLOSED_UNCOMPILED" and
          specification["target_order"] == TARGET_ORDER and len(specification["targets"]) == 1 and
          specification["scope"]["target_count"] == 1 and
-         specification["scope"]["endpoint_count"] == 3 and
-         specification["scope"]["endpoint_counts"] == [3] and
+         specification["scope"]["endpoint_count"] == 5 and
+         specification["scope"]["endpoint_counts"] == [5] and
          specification["scope"]["same_cohort_imports"] == [] and
          specification["scope"]["union_dependency_count"] == 100 and
          specification["scope"]["pending_mathematical_imports"] == [],
-         "Closed Crop15Pair three-endpoint descriptor differs")
+         "Closed CropClock five-endpoint descriptor differs")
     pair_item = STAGING["current_mathematical_reviews"]["crop15_pair"]
     need(isinstance(pair_item, dict), "Genuine Crop15Pair root peer remains unbound")
     pair_report = read_json(pinned(bundle, {key: pair_item[key] for key in ("path", "sha256", "bytes")}))
@@ -1937,7 +2048,7 @@ def validate_primitive_plan(c, bundle, new):
     pair_packet = read_json(regular(bundle, "packets/Crop15Pair.SOURCE_PACKET.json"))
     pair_api = read_json(regular(bundle, "references/Crop15Pair.API.json"))
     pair_deps = read_json(regular(bundle, "dependencies/Crop15Pair.COMPLETE100.json"))
-    pair = specification["targets"][0]
+    pair = specification["prior_targets"][0]
     pair_pin = {key: pair[key] for key in ("git_blob", "sha256", "bytes")}
     need(specification["current_source_reviews"] == STAGING["current_mathematical_reviews"] and
          pair["module"] == TARGET_ORDER[0] and len(TARGET_ORDER) == 1 and
@@ -2040,6 +2151,117 @@ def validate_primitive_plan(c, bundle, new):
          type(pair_checks["new_mathematical_acceptance"]) is int and
          pair_checks["new_mathematical_acceptance"] == 0,
          "Crop15Pair exact public types or genuine completed source-check body differs")
+    range_item = STAGING["current_mathematical_reviews"]["cropclock_range"]
+    need(isinstance(range_item, dict), "Genuine additive CropClock peer remains unbound")
+    range_report = read_json(pinned(bundle, {key: range_item[key] for key in ("path", "sha256", "bytes")}))
+    range_checks = read_json(pinned(bundle, {key: range_item["checks"][key]
+                                          for key in ("path", "sha256", "bytes")}))
+    range_packet = read_json(pinned(bundle, {key: STAGING["range_source_packet"][key]
+                                          for key in ("path", "sha256", "bytes")}))
+    range_api = read_json(pinned(bundle, {key: STAGING["range_source_api"][key]
+                                       for key in ("path", "sha256", "bytes")}))
+    range_deps = read_json(pinned(bundle, {key: STAGING["range_dependencies"][key]
+                                        for key in ("path", "sha256", "bytes")}))
+    range_target = specification["targets"][0]
+    range_pin = {key: range_target[key] for key in ("git_blob", "sha256", "bytes")}
+    need(len(specification["prior_targets"]) == 1 and
+         range_packet["schema"] == "e8-phase8-head-range-source-packet-v1" and
+         range_packet["status"] == "SOURCE_ONLY_UNCOMPILED" and
+         range_packet["module"] == range_target["module"] == pair["module"] and
+         range_packet["source"] == range_pin and range_packet["base_source"] == pair_pin and
+         range_packet["endpoints"] == range_target["endpoints"] and
+         range_packet["endpoints"][:3] == pair["endpoints"] and
+         range_packet["new_endpoints"] == range_packet["endpoints"][3:] and
+         range_packet["endpoint_count"] == len(range_packet["endpoints"]) == 5 and
+         range_packet["unchanged_endpoints"] == 3 and
+         range_packet["project_dependencies"] == 100 and range_packet["pending_imports"] == [] and
+         all(type(range_packet[key]) is int and range_packet[key] == 0 for key in
+             ("compiler_invocations", "proof_replays", "new_mathematical_acceptance")) and
+         all(range_packet[key] is None for key in
+             ("independent_peer", "source_preparation", "native_result")),
+         "Additive CropClock five-endpoint packet differs")
+    need(range_api["schema"] == "e8-left-boundary-crop-clock-entry-pair-source-api-v1" and
+         range_api["source"] == range_pin and
+         [item["endpoint"] for item in range_api["public_types"]] == range_target["endpoints"] and
+         range_api["public_types"][:3] == pair_api["public_types"] and
+         range_api["accepted_spans"] == pair_api["accepted_spans"] and
+         range_api["frame_table_rows"] == pair_api["frame_table_rows"] and
+         range_api["pending_api_symbols"] == [] and range_api["runtime_invoked"] is False and
+         range_api["phase8_head_range_extension"]["same_return_required"] is True and
+         range_api["phase8_head_range_extension"]["exact_even8_even10_bulk7"] == 0 and
+         range_api["phase8_head_range_extension"]["physical_width_requirement"] == 1 and
+         range_deps["schema"] == "e8-phase8-first-cap-range-accepted-only-dependencies-v1" and
+         range_deps["status"] == "UNCHANGED100_ACCEPTED_RECORDS_SOURCE_ONLY_UNCOMPILED" and
+         range_deps["source"] == range_pin and
+         range_deps["original_accepted_input"] == pair_deps["original_accepted_input"] and
+         range_deps["complete_original_records"] == pair_deps["complete_original_records"] and
+         range_deps["required_project_names"] == STAGING["required_project_dependency_names"] and
+         range_deps["required_project_count"] == len(range_deps["complete_original_records"]) == 100 and
+         range_deps["standard_imports"] == pair_deps["standard_imports"] and
+         range_deps["pending_source_edges"] == [] and
+         type(range_deps["pending_provider_count"]) is int and range_deps["pending_provider_count"] == 0 and
+         range_deps["preserved_required_records_exact"] is True and
+         range_deps["separately_accepted_phase8_required"] is False and
+         all(range_deps[key] is None for key in ("source_preparation", "actual_source_freeze", "native_result")) and
+         all(type(range_deps[key]) is int and range_deps[key] == 0 for key in
+             ("new_mathematical_acceptance", "object_bodies_read", "accepted_targets_recompiled")),
+         "Additive CropClock API or exact original100 closure differs")
+    need(range_report["schema"] == range_item["schema"] ==
+         "e8-cropclock-phase8-first-cap-range-independent-source-review-v1" and
+         range_report["status"] == range_item["status"] ==
+         "PASS_SOURCE_MATHEMATICS_API_AND_CUSTODY_REVIEW_ONLY_UNCOMPILED" and
+         range_report["candidate"]["commit"] == "2d75950e5f7a04c4c4c4c9380fbdadf18f7098d9" and
+         range_report["candidate"]["tree"] == "9e9f6fc2299efeee0527b46f15b313347bca6ea9" and
+         range_report["candidate"]["parent"] ==
+         {"commit": range_packet["parent_commit"], "tree": range_packet["parent_tree"]} and
+         range_report["source"] == range_item["source"] == range_pin and
+         range_report["base_source"] == pair_pin and
+         range_report["source_packet"] == range_item["source_packet"] == range_target["source_packet"] ==
+         {key: STAGING["range_source_packet"][key] for key in ("git_blob", "sha256", "bytes")} and
+         range_report["public_types"] == range_api["public_types"] and
+         len(range_report["source_files"]) == 1 and
+         range_report["source_files"][0]["module"] == range_target["module"] and
+         {key: range_report["source_files"][0][key] for key in ("git_blob", "sha256", "bytes")} == range_pin and
+         range_report["source_files"][0]["endpoints"] == range_target["endpoints"] and
+         range_report["exact_additive_inverse"]["base"] == pair_pin and
+         range_report["exact_additive_inverse"]["source"] == range_pin and
+         range_report["exact_additive_inverse"]["insertion"]["bytes"] == 5879 and
+         range_report["exact_additive_inverse"]["old_bytes_preserved_exact"] is True and
+         range_report["exact_additive_inverse"]["old_three_endpoints_unchanged"] is True and
+         range_report["exact_additive_inverse"]["new_endpoints"] == range_packet["new_endpoints"] and
+         range_report["scope"]["modules"] == 1 and range_report["scope"]["endpoints"] == 5 and
+         range_report["scope"]["new_public_endpoints"] == 2 and
+         range_report["scope"]["unchanged_public_endpoints"] == 3 and
+         range_report["scope"]["original_accepted_context_pairs"] == 622 and
+         range_report["scope"]["required_project_records"] == 100 and
+         range_report["scope"]["direct_imports"] == range_target["imports"] and
+         range_report["scope"]["pending_source_imports"] == [] and
+         range_report["scope"]["first_13_preparation_invoked"] is False and
+         type(range_report["new_mathematical_acceptance"]) is int and range_report["new_mathematical_acceptance"] == 0 and
+         all(type(value) is int and value == 0 for value in range_report["actions"].values()),
+         "Genuine independent CropClock peer or uncompiled scope differs")
+    prior_reviews = range_report["reused_source_reviews"]
+    need(len(prior_reviews) == 2 and
+         {key: prior_reviews[0][key] for key in ("git_blob", "sha256", "bytes")} ==
+         {key: pair_item[key] for key in ("git_blob", "sha256", "bytes")} and
+         prior_reviews[0]["schema"] == pair_report["schema"] and prior_reviews[0]["status"] == pair_report["status"] and
+         {key: prior_reviews[1][key] for key in ("git_blob", "sha256", "bytes")} ==
+         {key: pair_item["core_peer"][key] for key in ("git_blob", "sha256", "bytes")} and
+         prior_reviews[1]["schema"] == core_report["schema"] and prior_reviews[1]["status"] == core_report["status"] and
+         range_report["checks"] == {key: range_item["checks"][key] for key in ("git_blob", "sha256", "bytes")} and
+         range_checks["schema"] == "e8-cropclock-phase8-first-cap-range-independent-checks-v1" and
+         range_checks["status"] == "ALL_PASS_SOURCE_ONLY_UNCOMPILED" and
+         range_checks["candidate"] == range_report["candidate"]["commit"] and
+         range_checks["source"] == range_pin and
+         range_checks["total"] == range_checks["passed"] == len(range_checks["checks"]) ==
+         range_report["check_count"] == 452 and
+         all(item["pass"] is True for item in range_checks["checks"]) and
+         len(range_target["intended_types"]) == len(range_api["public_types"]) == 5 and
+         all(item["source_header"] == original["statement"] + " :="
+             for item, original in zip(range_target["intended_types"], range_api["public_types"])) and
+         specification["current_source_reviews"] == stage["current_source_reviews"] ==
+         STAGING["current_mathematical_reviews"],
+         "Additive source review lineage, exact five public types or completed checks differ")
     dispatch = read_json(pinned(bundle, {key: STAGING["native_consumer_dispatch"][key]
                                        for key in ("path", "sha256", "bytes")}))
     need(dispatch["schema"] == "e8-outer-shifted-second-fixed622-native-dispatch-binding-v1" and
@@ -2155,7 +2377,7 @@ def prepare(c):
     for path, source in prepared:
         binding = copy_file(source, c["source_repo"] / relative(path))
         writes.append({"path": path, **binding, "replaced_original_sha256": None})
-    need(len(writes) == len({item["path"] for item in writes}) == STAGING["fresh_write_count"] == 35,
+    need(len(writes) == len({item["path"] for item in writes}) == STAGING["fresh_write_count"] == 40,
          "Exact complete control/source write scope differs")
     need(git_status(c, "exact-staged-inputs") == {item["path"]: "??" for item in writes},
          "Unexpected source changes")
@@ -2173,7 +2395,7 @@ def prepare(c):
         "initial_git_status": {item["path"]: "??" for item in SOURCE_CONTROL_BINDINGS},
         "source_input_plan_sha256": STAGING["proof_plan"]["sha256"],
         "source_plan_outputs": {COHORT_ID: output}, "writes": writes,
-        "selected_target_count": 1, "selected_endpoint_count": 3,
+        "selected_target_count": 1, "selected_endpoint_count": 5,
         "accepted_dependency_count": len(dependencies),
         "accepted_dependency_bindings": dependencies, "all_accepted_source_files_preserved": True,
         "all_new_targets_uncompiled": True, "compiler_invoked": False, "checker_invoked": False,
@@ -2187,7 +2409,7 @@ def prepare(c):
     return {"status": "CROP15_PAIR_STAGED_SOURCE_ONLY_NOT_COMPILED", "accepted_input": ACCEPTED,
         "source_plan": output, "source_input_plan_sha256": STAGING["proof_plan"]["sha256"],
         "staging_review_sha256": sha(review_dir / "STAGING_REVIEW.json"),
-        "target_count": 1, "printed_endpoints": 3, "required_project_dependencies": 100,
+        "target_count": 1, "printed_endpoints": 5, "required_project_dependencies": 100,
         "acceptance_claimed": False}
 
 def git_status(c, label):
@@ -2210,12 +2432,12 @@ def checked_staging(c, label, catalog_paths=()):
          record["helper_sha256"] == sha(Path(__file__)) and
          record["base_head"] == SOURCE and record["base_tree"] == SOURCE_TREE and
          record["base_plan_sha256"] == SOURCE_PLAN_SHA and record["native_input"] == ACCEPTED,
-         "Source staging has not produced the fixed single-source, three-endpoint scope")
+         "Source staging has not produced the fixed single-source, five-endpoint scope")
     need(record["all_accepted_source_files_preserved"] is True and
          record["all_new_targets_uncompiled"] is True and
          record["initial_git_status_before_validator_overlay"] == [] and
          record["initial_git_status"] == {item["path"]: "??" for item in SOURCE_CONTROL_BINDINGS} and
-         record["selected_target_count"] == 1 and record["selected_endpoint_count"] == 3 and
+         record["selected_target_count"] == 1 and record["selected_endpoint_count"] == 5 and
          record["accepted_dependency_count"] == 100, "Source preservation or scope differs")
     for key in ("compiler_invoked", "checker_invoked", "intake_main_invoked", "predicate_evaluated",
                 "catalog_invoked", "git_mutation", "source_commit_or_context_created", "new_acceptance_claimed"):
@@ -2395,7 +2617,7 @@ def freeze(c):
         "changed_files_sha256": sha(out / "CHANGED_FILES.json"), "new_acceptance_claimed": False})
     git(c, "commit", ["-c", "user.name=E8 source preparation", "-c", "user.email=e8-source@invalid.example",
         "-c", "commit.gpgsign=false", "commit", "--no-gpg-sign", "-m",
-        "Freeze reviewed Crop15Pair three endpoints over original fixed622"])
+        "Freeze reviewed CropClock five endpoints over original fixed622"])
     commit = digest(git(c, "new-head", ["rev-parse", "HEAD"]).strip(), 40)
     tree = digest(git(c, "new-tree", ["rev-parse", "HEAD^{tree}"]).strip(), 40)
     need(tree == candidate_tree and git(c, "new-parent", ["rev-parse", "HEAD^"]).strip() == SOURCE,
@@ -2438,7 +2660,7 @@ def freeze(c):
         "source_validation_sha256": sha(c["evidence"] / "SOURCE_VALIDATION.json"),
         "changed_files_sha256": sha(out / "CHANGED_FILES.json"),
         "source_delta_sha256": sha(out / "SOURCE_DELTA.patch"),
-        "target_count": 1, "printed_endpoints": 3, "literal_modules": 0, "proof_modules": 1,
+        "target_count": 1, "printed_endpoints": 5, "literal_modules": 0, "proof_modules": 1,
         "required_project_dependencies": 100, "accepted_parent_module": STAGING["accepted_parent_module"],
         "all_preexisting_sources_preserved": True,
         "all_new_targets_uncompiled": True, "compiler_invocations": 0, "checker_invocations": 0,

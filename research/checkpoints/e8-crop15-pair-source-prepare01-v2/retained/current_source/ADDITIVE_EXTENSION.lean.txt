@@ -1,0 +1,134 @@
+
+/-- Scalar backward transport from the crop15 profile through even10
+and odd9. The reverse inlet is retained in the alternatives. -/
+private theorem phase9_first_from_crop_scalar
+    (a r b s c : Nat)
+    (hr : r<=1) (hcut : a+r<=9) (hb : b<=18) (hs : s<=1)
+    (heq9 : b=(a+1)%10+(a+r)%10)
+    (heq10 : c=b%10+(b+s)/10)
+    (hout : c=1 ∨ c=3 ∨ c=5 ∨ c=7) :
+    (a<=3 ∧ r=0) ∨ (4<=a ∧ a<=7 ∧ r=1) := by
+  have hr0 : r=0 ∨ r=1 := by omega
+  rcases hr0 with r0 | r1 <;>
+    rcases hout with c1 | c3 | c5 | c7 <;> omega
+
+private theorem phase8_first_from_crop_scalar
+    (a r b : Nat) (ha : a<=18) (hr : r<=1)
+    (hb : b<=7) (heq : b=a%10+(a+r)/10) :
+    a<=7 ∨ (10<=a ∧ a<=16) := by omega
+
+/-- A necessary first-cell restriction on one SAME physical return.
+The associated phase9 reverse inlet is the actual scan at index9.
+No second cap coefficient, projected path, or spatial repetition is
+assumed. This additive endpoint is source-only until strict checking. -/
+theorem returning_phase_eight_first_cap_range
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 1<=(R 0).length) :
+    (cell (fullRow k R 8) 8<=7 ∨
+      (10<=cell (fullRow k R 8) 8 ∧ cell (fullRow k R 8) 8<=16)) ∧
+    ((cell (fullRow k R 9) 8<=3 ∧
+        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=0) ∨
+      (4<=cell (fullRow k R 9) 8 ∧ cell (fullRow k R 9) 8<=7 ∧
+        highAt (fullRow k R 9) (rightFrameAt 9).highIn 9=1)) := by
+  let Q := fun u => fullRow k R u
+  let A := fun u => cell (Q u) 8
+  let H := fun u => highAt (Q u) (rightFrameAt u).highIn 9
+  let G := fun u => highAt (Q u) (rightFrameAt u).highIn 8
+  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+    existingLocalColumnEdge k R hk h u
+  have hlen (u : Nat) : (Q u).length=8+(R 0).length := by
+    have hp := (existingCropClockPorts u).1
+    have hr := existingCropClockWidth k R hk h u
+    simp only [Q,fullRow,List.length_append,hp,hr]
+  have hA (u : Nat) : A u<=18 :=
+    existingCropClockCellBound (Q u) (hedge u).1 8
+  have hH (u : Nat) : H u<=1 :=
+    existingCropClockHighBound (Q u) (hedge u).1
+      (rightFrameAt u).highIn 9
+      ((table_shape (u%76) (Nat.mod_lt _ (by decide))).highIn)
+  have hG (u : Nat) : G u<=1 :=
+    existingCropClockHighBound (Q u) (hedge u).1
+      (rightFrameAt u).highIn 8
+      ((table_shape (u%76) (Nat.mod_lt _ (by decide))).highIn)
+  have hhigh (u : Nat) : G u=(A u+H u)/10 :=
+    existingCropClockHighSucc (Q u) (rightFrameAt u).highIn 8
+      (by rw [hlen]; omega)
+  have hcut9 : A 9+H 9<=9 := by
+    have hz : G 9=0 := fixed_odd_high_zero k R hk h 9 (Or.inl rfl)
+    have hh := hhigh 9
+    rw [hz] at hh
+    omega
+  have heven (u : Nat) (hu : u=8 ∨ u=10) :
+      A (u+1)=A u%10+G u := by
+    have hc : (rightFrameAt u).targetLeft.length=0 := by
+      rcases hu with rfl | rfl <;> rfl
+    have hp : u%2=0 := by rcases hu with rfl | rfl <;> decide
+    have hl : lowAt (Q u) (rightFrameAt u).lowIn 8=0 := by
+      rcases hu with rfl | rfl <;> rfl
+    have hb : cell (Q u) 7=0 := by
+      rcases hu with rfl | rfl <;> rfl
+    have hs := right_cap_interior_step u 8 (Q u) (Q (u+1))
+      (hedge u) (by decide) (by rw [hlen]; omega)
+      (by rw [hc]; omega)
+      (by rw [hc,Nat.sub_zero,hlen]; omega)
+    have gg : G u<10 := by have ht := hG u; omega
+    simpa only [A,G,cell,hc,Nat.sub_zero,hp,ite_true,hl,hb,
+      Nat.add_zero,Nat.zero_add,Nat.mod_eq_of_lt gg] using hs
+  have crop9 : (rightFrameAt 9).targetLeft.length=0 := rfl
+  have odd9 : ¬9%2=0 := by decide
+  have low9 : lowAt (Q 9) (rightFrameAt 9).lowIn 8=1 := rfl
+  have edge9 := right_cap_interior_step 9 8 (Q 9) (Q 10)
+    (hedge 9) (by decide) (by rw [hlen]; omega)
+    (by rw [crop9]; omega)
+    (by rw [crop9,Nat.sub_zero,hlen]; omega)
+  have eq9 : A 10=(A 9+1)%10+(A 9+H 9)%10 := by
+    simpa only [A,H,cell,crop9,Nat.sub_zero,odd9,ite_false,low9] using edge9
+  have eq10 := heven 10 (Or.inr rfl)
+  have eq10scan : A 11=A 10%10+(A 10+H 10)/10 := by
+    rw [hhigh 10] at eq10
+    exact eq10
+  have cropProfile :=
+    (returning_first_cap_before_crop_profile k R hk h hw).2.2.2.2.2
+  have out11 : A 11=1 ∨ A 11=3 ∨ A 11=5 ∨ A 11=7 := by
+    rcases cropProfile with h1 | h3 | h5 | h7
+    · exact Or.inl h1.1
+    · exact Or.inr (Or.inl h3.1)
+    · exact Or.inr (Or.inr (Or.inl h5.1))
+    · exact Or.inr (Or.inr (Or.inr h7.1))
+  have profile9 := phase9_first_from_crop_scalar
+    (A 9) (H 9) (A 10) (H 10) (A 11)
+    (hH 9) hcut9 (hA 10) (hH 10) eq9 eq10scan out11
+  have bound9 : A 9<=7 := by
+    rcases profile9 with h0 | h1 <;> omega
+  have eq8 := heven 8 (Or.inl rfl)
+  have eq8scan : A 9=A 8%10+(A 8+H 8)/10 := by
+    rw [hhigh 8] at eq8
+    exact eq8
+  have range8 := phase8_first_from_crop_scalar
+    (A 8) (H 8) (A 9) (hA 8) (hH 8) bound9 eq8scan
+  exact ⟨range8,profile9⟩
+
+/-- The four excluded initial coefficients need no second cap cell. -/
+theorem returning_phase_eight_forbidden_first_cap
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (a : Nat) (ha : a=8 ∨ a=9 ∨ a=17 ∨ a=18) :
+    ¬∃ T : List Nat, R 8=a::T := by
+  rintro ⟨T,hprefix⟩
+  have htime : 8<304*k := by omega
+  have hp : periodicRow (304*k) R 8=a::T := by
+    simpa only [periodicRow,Nat.mod_eq_of_lt htime] using hprefix
+  have hwidth := existingCropClockWidth k R hk h 8
+  rw [hp] at hwidth
+  simp only [List.length_cons] at hwidth
+  have hw : 1<=(R 0).length := by omega
+  have hcell : cell (fullRow k R 8) 8=a := by
+    change (word 8++periodicRow (304*k) R 8).getD 8 0=a
+    rw [hp] <;> rfl
+  have hpossible := (returning_phase_eight_first_cap_range k R hk h hw).1
+  rw [hcell] at hpossible
+  rcases ha with rfl | rfl | rfl | rfl <;> omega
+
+#print axioms returning_phase_eight_first_cap_range
+#print axioms returning_phase_eight_forbidden_first_cap
