@@ -1,13 +1,13 @@
-# CP119 continuation
+# CP120 continuation
 
-P196 and original decimal196 remain unresolved. Parent CP118: 0b2e7219c1439dcd7d03e3b5c0897a0af0b53f1c.
+P196 and ordinary decimal196 remain unresolved. Parent CP119:624171417becf9ce6a5df8e73b7c38d2789cccf3. CP119's11 new original objects have full committed-byte checks; publication receipt3538e17f is preserved here.
 
-Generic port transport compiled and passed full independent source/API review. Its exact predicates reuse phase53 at133/213 without identifying unknown actual rows. This retires76 planned finite row invocations. Source8ba1002a,executiond2293265,objecta51803c9,reviewc7a932a5 are preserved here.
+Original hosted run51901969723 passed WidthTwelve(cd119) and TwelveFourteenCut(f9bcc), failed labeled(a05e), and did not invoke Survivor. Previous successes were restored without rerun. Result/log are preserved. Data-only reader2f528dcb is active on ci/494839-cp114-data-intake-51901969723; runtime owns sole result intake. It performs no Lean invocation. Interrupted partial member rows are not durable before a complete pass.
 
-Two-pair proof remains incomplete. CP118 has9 fixed-x rows; this delta addsx9/w0..8 and one reused20-edge literal. w9's combined-conjunction attempt was SIGKILLed without a Lean diagnostic. Only uncompletedw9..18 are split into19 constants; no successful object is repeated.
+Fifth45 repaired sourcec35f has a full narrow peer, unchanged public types. Actuale39/c35 remain uninvoked pending Survivor; f21e also needs the unfinished two-pair proof. The33-file original two-pair source continuation uses compiled port transport to retire76 repeated phase rows. HeavyCover9attempt02 remains UNKNOWN; successful rows are reuse-only.
 
-Native6 custody is published ata72ef951 with78 exact additions. Its2 successes are installed as original imports. Remaining4 controller has full source/inverse peer; final configuration binding is pending at this snapshot. No activation is claimed. All repaired public source types remain exact; original local labeled attempt staysUNKNOWN separately.
+V5 twelfth8fec/faa2 has full source/API peer78213136, no native result. New z8 computation: Q21.take11=[9,5,13,6,8,7,9,13,12,5,18], actual head guards and Q27[6]!=10 imply only Q36[4] in{0,9,13}; original N12 requires15. Complete407-state/648-edge data and model are saved. Semantic is formalizing the finite certificate and actual adapter; this is not yet established.
 
-Actuale39c/ec6e/f21e consumers are prepared with a bounded runner and remain uninvoked. Frontier's12th-column argument is preliminary, with Lean adapter in progress. It is not an established result.
+The complete fixed-nine forward source packet is saved here: supportc8f1,actuale6f6,original59fcd7ee. It proposes Q31.take8=[8,10,10,9,13,1,9,8] and Q36[6]=4H31(8)+2H33(7)+H35(7). All three sources are uninvoked; source peer pending. No uniform-cap result is claimed.
 
-The host went OFFLINE after this frozen baseline. Collected original objects/results are remotely preserved. Any later uncollected local outcome staysUNKNOWN. Continue GitHub publication and remaining4 hosted gate; no new permission is required.
+Host OFFLINE. Cloud publication and hosted execution continue; missing local receipts never imply successful or failed outcomes.
