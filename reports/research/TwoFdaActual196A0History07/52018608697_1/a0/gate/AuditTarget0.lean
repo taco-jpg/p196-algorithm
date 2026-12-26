@@ -1,0 +1,2 @@
+import P196.Actual196AZeroTagTwoFourteenClock
+#print axioms Actual196AZeroTagTwoFourteenClock.no_seventh_return

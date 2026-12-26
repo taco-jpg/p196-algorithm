@@ -1,0 +1,4 @@
+import P196.Actual196AZeroTagTwoFirstReturnFinite
+#print axioms Actual196AZeroTagTwoFirstReturnFinite.Original.three_nines_forces_last_leaf
+#print axioms Actual196AZeroTagTwoFirstReturnFinite.BaseOther.no_three_nines
+#print axioms Actual196AZeroTagTwoFirstReturnFinite.Extended.no_third_nine_return

@@ -1,0 +1,3 @@
+import P196.Actual196AZeroEarlierClock
+#print axioms Actual196AZeroEarlierClock.actual_six_earlier
+#print axioms Actual196AZeroEarlierClock.actual_A0_earlier_clock
