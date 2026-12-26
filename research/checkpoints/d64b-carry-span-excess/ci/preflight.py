@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 PACKAGE=HERE.parent
-EXPECTED_INPUTS='785886f5d23f816e49e40d35c4f48fb049e725d914edfee71a060d3472e7bfc9'
+EXPECTED_INPUTS='4ad59399b3de383e039f8fc6f93ec14de451cf53fe54f34339d40ecd22f4ec48'
 raw=(HERE/'verification_inputs.json').read_bytes()
 assert hashlib.sha256(raw).hexdigest()==EXPECTED_INPUTS
 m=json.loads(raw)
@@ -30,8 +30,10 @@ assert git('rev-parse',m['immediate_parent_commit']+'^{tree}')==m['immediate_par
 parent_header=git('cat-file','-p',m['immediate_parent_commit']).split('\n\n',1)[0]
 parent_parents=[line.split()[1] for line in parent_header.splitlines() if line.startswith('parent ')]
 assert parent_parents==m['immediate_parent_parents']
-assert m['immediate_parent_commit']==m['baseline_commit']
-assert m['immediate_parent_tree']==m['baseline_tree']
+assert m['immediate_parent_commit']==m['failed_attempt']['source_commit']
+assert m['immediate_parent_tree']==m['failed_attempt']['source_tree']
+assert m['immediate_parent_parents']==[m['baseline_commit']]
+assert m['failed_attempt']['status']=='FAILED_BEFORE_LEAN'
 assert git('rev-parse',m['baseline_commit']+'^{tree}')==m['baseline_tree']
 assert os.environ['LEAN_NUM_THREADS']==os.environ['KERNEL_REPLAY_JOBS']=='1'
 assert os.environ['KERNEL_REPLAY_BATCH_SIZE']=='1'
@@ -112,6 +114,8 @@ package_prefix=PACKAGE.relative_to(ROOT).as_posix()+'/'
 for line in delta:
     status,path=line.split('\t',1)
     if path==m['workflow']['path']:
+        assert status=='M',(status,path)
+    elif path in m['provenance_inputs']:
         assert status=='M',(status,path)
     elif path in allowed_new or path.startswith(package_prefix):
         assert status=='A',(status,path)
