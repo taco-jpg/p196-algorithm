@@ -1,0 +1,98 @@
+const {sha256,utf8,inspectLeanSource}=H;
+const checks=[];
+function check(name,pass,detail=null){checks.push({name,pass:!!pass,detail});}
+function read(path){if(!(path in files))throw new Error("missing exact input "+path);return files[path];}
+const source=read("RootEightPhaseFortyThreeThreeLater.lean");
+const ctx=JSON.parse(read("author_context.json"));
+const deps=JSON.parse(read("dependency_bindings.json"));
+const core=JSON.parse(read("accepted_context/core601.json"));
+const api=JSON.parse(read("api_contracts.json"));
+const macros=JSON.parse(read("private_macro_contracts.json"));
+const headers=JSON.parse(read("complete_headers.json"));
+const defs=JSON.parse(read("complete_definitions.json"));
+const reg=JSON.parse(read("endpoint_registry.json"));
+const preserved=JSON.parse(read("prior_result_preservation.json"));
+const parsed=inspectLeanSource(source);
+check("source SHA256",sha256(source)===ctx.source.sha256);
+check("source UTF8 bytes",utf8(source).length===ctx.source.bytes);
+check("subject registry exact",reg.source_sha256===ctx.source.sha256&&reg.source_bytes===ctx.source.bytes);
+check("source-only status",ctx.status==="SOURCE_ONLY_NATIVE_PENDING"&&reg.status===ctx.status);
+check("one exact direct import",JSON.stringify(parsed.imports)===JSON.stringify(["P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeThreeRefinement"]));
+check("two public audits",parsed.audits.length===2&&JSON.stringify(parsed.audits)===JSON.stringify(reg.public_endpoints.map(x=>x.name)));
+check("eight proof bodies",Object.keys(parsed.declarations).length===8);
+check("six private proofs",Object.values(parsed.declarations).filter(x=>x.header.startsWith("private ")).length===6);
+check("no admission",!/\b(sorry|admit|unsafe|native_decide)\b/.test(source));
+check("resource options retained",source.includes("set_option maxRecDepth 10000")&&source.includes("set_option maxHeartbeats 4000000")&&source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false"));
+for(const [name,data] of Object.entries(headers))check("complete own header "+name,parsed.declarations[name]?.header===data.header);
+check("five complete definitions",defs.length===5);
+for(const d of defs)check("own complete definition "+d.name,source.includes(d.full_text));
+check("accepted601 core size",core.accepted_count===601&&core.pairs.length===601);
+check("exact601 core pin",sha256(read("accepted_context/core601.json"))===deps.author_context.core_sha256);
+check("22 full source suppliers",deps.full_support_sources.length===22);
+for(const row of deps.full_support_sources){
+ const text=read(row.path),actual=core.pairs[row.ordered_index];
+ check("supplier SHA "+row.module,sha256(text)===row.sha256);
+ check("supplier UTF8 "+row.module,utf8(text).length===row.bytes);
+ check("actual601 tuple "+row.module,JSON.stringify(actual)===JSON.stringify(row.accepted_tuple));
+ check("tuple source "+row.module,actual.source_sha256===sha256(text));
+}
+check("25 complete API contracts",api.length===25);
+for(const x of api){
+ const row=deps.full_support_sources.find(s=>s.module===x.module);
+ check("API complete literal "+x.name,!!row&&read(row.path).includes(x.full_text));
+ check("API exact supplier "+x.name,!!row&&x.source_sha256===row.sha256&&x.source_git_blob===row.git_blob);
+}
+check("one inherited macro",macros.length===1);
+for(const m of macros){
+ const a=deps.full_support_sources.find(s=>s.module===m.declaring_module);
+ const b=deps.full_support_sources.find(s=>s.module===m.target_module);
+ check("macro exact "+m.macro,!!a&&read(a.path).includes(m.full_text));
+ check("private target exact "+m.target_name,!!b&&read(b.path).includes(m.target_full_declaration));
+ check("declaring source exact "+m.macro,a?.sha256===m.source_sha256);
+}
+const old=read("history/unexecuted_182071.lean.txt"),delta=JSON.parse(read("history/namespace_preflight.json"));
+check("unexecuted predecessor SHA",sha256(old)===delta.old_sha256&&utf8(old).length===delta.old_bytes);
+check("namespace forward exact",old.replace(delta.before,delta.after)===source);
+check("namespace inverse exact",source.replace(delta.after,delta.before)===old);
+check("no observed draft compiler failure",delta.observed_compiler_failure===false);
+check("all old/new headers exact",JSON.stringify(Object.fromEntries(Object.entries(inspectLeanSource(old).declarations).map(([k,v])=>[k,v.header])))===JSON.stringify(Object.fromEntries(Object.entries(parsed.declarations).map(([k,v])=>[k,v.header]))));
+const physical=parsed.declarations["UniformCapLeftTailDynamics.PhaseFortyThreeThreeLater.returning_phase43_three_later"].header;
+check("complete seven-field prefix",physical.includes(preserved.parent_result_literal+" ∧ ThreeLaterTrace Q"));
+check("same seven-field constructor",source.includes(preserved.physical_constructor));
+check("accepted supplier used once",(source.match(/have hprior := returning_phase43_three_refinement/g)||[]).length===1);
+check("same-U physical transport",source.includes("⟨U,W,h45,hUword,hThreeActual,hnewRaw⟩"));
+check("same six actual later words",source.includes("(Q 46) (Q 47) (Q 48) (Q 49) (Q 50) (Q 51)"));
+const raw=defs.find(x=>x.name==="NineDownstreamWords").full_text;
+check("44 raw conjunction fields",(raw.match(/∧/g)||[]).length+1===44);
+check("12 literal existential witnesses",raw.includes("∃ (w n v z s : Nat) (P E F Y R X J : List Nat)"));
+check("actual source quotient",raw.includes("(w+exitCarry P.reverse 1)/10=0"));
+check("complete terminal14",raw.includes("V=(18::n::E)++[14]"));
+check("complete terminal4",raw.includes("phase48NineResidual Y v=R++[4]"));
+check("complete terminal16",raw.includes("phase50SevenResidual X (15+s)=J++[16]"));
+check("actual variable forward inlet",raw.includes("exitCarry R (z/10)=0"));
+check("actual phase50 reverse carry",raw.includes("s=exitCarry (z::R).reverse 0"));
+check("no J nonempty invention",!raw.includes("J≠[]")&&!raw.includes("J ≠ []"));
+check("P genuine port nonempty",source.includes("have hPne : P≠[]")&&source.includes("using hPf"));
+check("short two-head output boundaries",source.includes("private theorem peel_two_before_terminal")&&source.includes("have hh := congrArg List.length hword"));
+check("Q51 nil handled by head",source.includes("have hbad : 7+s=16"));
+check("new residuals each use actual inlet1",defs.filter(x=>/^phase(?:46|48|50)/.test(x.name)).every(x=>x.full_text.includes("digits ")&&x.full_text.includes(" 1++[")));
+const receipt=JSON.parse(read("accepted_context/parent601/receipt.json"));
+const review=JSON.parse(read("accepted_context/parent601/acceptance_review.json"));
+const original=JSON.parse(read("accepted_context/parent601/original_result.json"));
+const annex=JSON.parse(read("accepted_context/parent601/new_original_pass.json"));
+const peer=JSON.parse(read("adopted_parent/root_full_peer.json"));
+const parent=deps.direct_imports[0];
+check("genuine parent receipt pin",sha256(read("accepted_context/parent601/receipt.json"))===deps.author_context.receipt_sha256);
+check("genuine parent review pin",sha256(read("accepted_context/parent601/acceptance_review.json"))===deps.author_context.review_sha256);
+check("parent passed original",receipt.passed===true&&receipt.source_unchanged===true&&receipt.axiom_audit_passed===true);
+check("parent compile and same-object checker",receipt.steps.length===2&&receipt.steps.every(s=>s.exit_code===0)&&receipt.steps[1].name==="official_kernel_replay");
+check("parent actual source/object pair",receipt.source_sha256===parent.source_sha256&&receipt.olean_sha256===parent.object_sha256);
+check("parent accepted601 actual600",review.accepted_count===601&&review.actual_execution_accepted_count===600&&review.prior_assessment_rerun===false);
+check("parent original raw receipt bound",original.receipt_sha256===deps.author_context.receipt_sha256&&original.source_sha256===parent.source_sha256&&original.object_sha256===parent.object_sha256);
+check("parent annex distinct exact serialization",sha256(read("accepted_context/parent601/new_original_pass.json"))===review.outputs["new_original_pass.json"].sha256);
+check("parent annex source/object pair",annex.source_sha256===parent.source_sha256&&annex.object_sha256===parent.object_sha256);
+check("full Root7276 peer pin",sha256(read("adopted_parent/root_full_peer.json"))===deps.full_parent_peer.sha256);
+check("Root peer actual subject",peer.subject.source_sha256===parent.source_sha256&&peer.source_correction_requested===false);
+check("old peer pending separate from genuine later pass",peer.native_status==="PENDING_ROOT_OWNED_FIRST_NATIVE"&&receipt.passed===true);
+check("zero author proof/object calls",Object.values(ctx.calls).every(x=>x===0));
+return {schema:"p196-k3-later-author-static-checks/v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks_passed:checks.filter(x=>x.pass).length,checks_total:checks.length,checks,not_claimed:["native compilation","kernel replay","fresh accepted proof audit","numeric scalar census"],source_sha256:ctx.source.sha256};
