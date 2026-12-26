@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.SavedFourHistoryTables
+#print axioms UniformSixRelaxationProbe.SavedFourHistoryTables.D
+#print axioms UniformSixRelaxationProbe.SavedFourHistoryTables.fourIndex
+#print axioms UniformSixRelaxationProbe.SavedFourHistoryTables.caseIndex
