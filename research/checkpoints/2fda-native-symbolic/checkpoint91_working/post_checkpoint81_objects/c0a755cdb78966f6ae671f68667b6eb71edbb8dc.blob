@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkPhaseNineFiveSixOneProfile
+#print axioms NeutralNineCap.EightBulkPhaseNineFiveSixOneProfile.phase9_five_six_one_profile
+#print axioms NeutralNineCap.EightBulkPhaseNineFiveSixOneProfile.phase9_five_six_one_nine_boundary

@@ -1,0 +1,634 @@
+{
+  "schema": "p196.actual196-twelve-onset.cap-independent-repair.helpers.v1",
+  "scope": "Pure text/JSON/hash/scalar verification. This is not a Lean parser, project helper invocation or proof execution.",
+  "codec_authority": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407
+  },
+  "codec_functions": {
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataUtf8DecodeFunction": "function(a){let s=\"\";for(let i=0;i<a.length;){let b=a[i++],cp;if(b<128)cp=b;else if(b<224){cp=((b&31)<<6)|(a[i++]&63);}else if(b<240){cp=((b&15)<<12)|((a[i++]&63)<<6)|(a[i++]&63);}else{cp=((b&7)<<18)|((a[i++]&63)<<12)|((a[i++]&63)<<6)|(a[i++]&63);}s+=String.fromCodePoint(cp);}return s;}",
+    "DataBase64DecodeFunction": "function(s){const tab=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\";s=s.replace(/\\s/g,\"\");if(!/^[A-Za-z0-9+/]*={0,2}$/.test(s)||s.length%4)throw Error(\"base64\");const a=[];let acc=0,n=0;for(const c of s){if(c===\"=\")break;acc=(acc<<6)|tab.indexOf(c);n+=6;if(n>=8){n-=8;a.push((acc>>>n)&255);}}return Uint8Array.from(a);}",
+    "DataInflateZlibFunction": "function(a,expected){if(a.length<6||(a[0]&15)!==8||((a[0]*256+a[1])%31)||a[1]&32)throw Error(\"zlib header\");let bp=16,op=0;const out=new Uint8Array(expected);function bits(n){let v=0;for(let i=0;i<n;i++){if(bp>=8*(a.length-4))throw Error(\"read overflow\");v|=((a[bp>>3]>>(bp&7))&1)<<i;bp++;}return v;}function ht(lengths){const counts=new Array(16).fill(0),next=new Array(16).fill(0),maps=Array.from({length:16},()=>new Map());for(const l of lengths){if(l<0||l>15)throw Error(\"length\");counts[l]++;}let c=0;counts[0]=0;for(let l=1;l<=15;l++){c=(c+counts[l-1])<<1;next[l]=c;}for(let sym=0;sym<lengths.length;sym++){const l=lengths[sym];if(!l)continue;let x=next[l]++,rev=0;for(let j=0;j<l;j++)rev=(rev<<1)|((x>>j)&1);maps[l].set(rev,sym);}return maps;}function sym(h){let v=0;for(let l=1;l<=15;l++){v|=bits(1)<<(l-1);if(h[l].has(v))return h[l].get(v);}throw Error(\"huffman\");}function put(b){if(op>=expected)throw Error(\"output overflow\");out[op++]=b;}const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];let final=0;while(!final){final=bits(1);const typ=bits(2);if(typ===0){bp=(bp+7)&~7;const n=bits(16),nn=bits(16);if((n^nn)!==65535)throw Error(\"stored size\");for(let i=0;i<n;i++)put(bits(8));continue;}let h,d;if(typ===1){h=ht(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));d=ht(new Array(32).fill(5));}else if(typ===2){const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],cl=new Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=bits(3);const ch=ht(cl),ls=[];while(ls.length<nl+nd){const v=sym(ch);if(v<16)ls.push(v);else{let count,val=0;if(v===16){if(!ls.length)throw Error(\"repeat\");count=bits(2)+3;val=ls[ls.length-1];}else if(v===17)count=bits(3)+3;else if(v===18)count=bits(7)+11;else throw Error(\"repeat symbol\");while(count--)ls.push(val);if(ls.length>nl+nd)throw Error(\"repeat overflow\");}}h=ht(ls.slice(0,nl));d=ht(ls.slice(nl));}else throw Error(\"reserved\");while(true){const v=sym(h);if(v<256)put(v);else if(v===256)break;else{const j=v-257;if(j<0||j>=lb.length)throw Error(\"length symbol\");const n=lb[j]+bits(le[j]),di=sym(d);if(di>=db.length)throw Error(\"distance symbol\");const dist=db[di]+bits(de[di]);if(dist>op)throw Error(\"distance\");for(let i=0;i<n;i++)put(out[op-dist]);}}}if(op!==expected||Math.ceil(bp/8)!==a.length-4)throw Error(\"size/trailing\");let s1=1,s2=0;for(let i=0;i<out.length;i++){s1=(s1+out[i])%65521;s2=(s2+s1)%65521;}const ad=((a[a.length-4]<<24)|(a[a.length-3]<<16)|(a[a.length-2]<<8)|a[a.length-1])>>>0;if((((s2<<16)|s1)>>>0)!==ad)throw Error(\"adler\");return out;}",
+    "DataSha256BytesFunction": "function sha256(s){const a=Array.from(s),n=a.length;const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a.push(128);while(a.length%64!==56)a.push(0);const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a.push((hi>>>(8*i))&255);for(let i=3;i>=0;i--)a.push((lo>>>(8*i))&255);const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "Gate10GitTextPinFunction": "function(raw){const F=k=>Function(\"return (\"+load(k)+\")\")(),utf8=F(\"DataUtf8Function\"),b=utf8(raw),h=utf8(\"blob \"+b.length+\"\\0\"),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(all),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length,mode:292};}",
+    "DataBase64EncodeFunction": "function(a){const tab=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",parts=[];let s=\"\";for(let i=0;i<a.length;i+=3){const x=(a[i]<<16)|((a[i+1]||0)<<8)|(a[i+2]||0);s+=tab[(x>>>18)&63]+tab[(x>>>12)&63]+(i+1<a.length?tab[(x>>>6)&63]:\"=\")+(i+2<a.length?tab[x&63]:\"=\");if(s.length>=8192){parts.push(s);s=\"\";}}parts.push(s);return parts.join(\"\");}",
+    "DataZlibStoredEncodeFunction": "function(a){const n=a.length,k=Math.max(1,Math.ceil(n/65535)),out=new Uint8Array(2+n+5*k+4);out[0]=120;out[1]=1;let p=2,s1=1,s2=0;for(let j=0;j<k;j++){const start=j*65535,len=Math.min(65535,n-start);out[p++]=j===k-1?1:0;out[p++]=len&255;out[p++]=len>>>8;out[p++]=(~len)&255;out[p++]=((~len)>>>8)&255;out.set(a.slice(start,start+len),p);p+=len;}for(const b of a){s1=(s1+b)%65521;s2=(s2+s1)%65521;}const sum=((s2<<16)|s1)>>>0;out[p++]=sum>>>24;out[p++]=(sum>>>16)&255;out[p++]=(sum>>>8)&255;out[p++]=sum&255;if(p!==out.length)throw Error(\"length\");return out;}"
+  },
+  "helpers_factory": "function History01InnerHelpers(F) {\n  const utf8 = eval(\"(\"+F.DataUtf8Function+\")\");\n  const utf8decode = eval(\"(\"+F.DataUtf8DecodeFunction+\")\");\n  const base64decode = eval(\"(\"+F.DataBase64DecodeFunction+\")\");\n  const inflate = eval(\"(\"+F.DataInflateZlibFunction+\")\");\n  const sha256 = eval(\"(\"+F.DataSha256BytesFastFunction+\")\");\n  function sha1(a) {\n    const n=a.length, size=Math.ceil((n+9)/64)*64, b=new Uint8Array(size);b.set(a);b[n]=128;\n    const bit=n*8;for(let i=0;i<8;i++)b[size-1-i]=Math.floor(bit/2**(i*8))&255;\n    let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;\n    const w=new Int32Array(80),rol=(x,k)=>(x<<k)|(x>>>(32-k));\n    for(let p=0;p<size;p+=64){for(let j=0;j<16;j++)w[j]=(b[p+4*j]<<24)|(b[p+4*j+1]<<16)|(b[p+4*j+2]<<8)|b[p+4*j+3];for(let j=16;j<80;j++)w[j]=rol(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);\n      let a0=h0,b0=h1,c0=h2,d0=h3,e0=h4;\n      for(let j=0;j<80;j++){const f=j<20?((b0&c0)|(~b0&d0)):j<40?(b0^c0^d0):j<60?((b0&c0)|(b0&d0)|(c0&d0)):(b0^c0^d0);const k=j<20?0x5a827999:j<40?0x6ed9eba1:j<60?0x8f1bbcdc:0xca62c1d6;const t=(rol(a0,5)+f+e0+k+w[j])|0;e0=d0;d0=c0;c0=rol(b0,30);b0=a0;a0=t;}\n      h0=(h0+a0)|0;h1=(h1+b0)|0;h2=(h2+c0)|0;h3=(h3+d0)|0;h4=(h4+e0)|0;\n    }return [h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  }\n  function git(a){const hdr=utf8(\"blob \"+a.length+\"\\0\"),b=new Uint8Array(hdr.length+a.length);b.set(hdr);b.set(a,hdr.length);return sha1(b);}\n  function pin(body){const a=typeof body===\"string\"?utf8(body):body;return {blob:git(a),sha256:sha256(a),bytes:a.length};}\n  function stable(x){if(Array.isArray(x))return \"[\"+x.map(stable).join(\",\")+\"]\";if(x&&typeof x===\"object\")return \"{\"+Object.keys(x).sort().map(k=>JSON.stringify(k)+\":\"+stable(x[k])).join(\",\")+\"}\";return JSON.stringify(x);}\n  function equal(a,b){return stable(a)===stable(b);}\n  function assert(checks,id,passed,detail={}){checks.push({id,passed:!!passed,...detail});if(!passed)throw Error(\"A0 review failed: \"+id+\" \"+JSON.stringify(detail));}\n  function matchPin(checks,id,body,p){const got=pin(body);for(const k of [\"blob\",\"sha256\",\"bytes\"])assert(checks,id+\".\"+k,got[k]===p[k],{expected:p[k],actual:got[k]});return got;}\n  function decode(rec){if(rec.encoding!==\"zlib+base64\")throw Error(\"encoding\");const a=inflate(base64decode(rec.data),rec.bytes);const body=utf8decode(a);if(utf8(body).length!==a.length||sha256(utf8(body))!==sha256(a))throw Error(\"UTF-8 roundtrip\");return {body,pin:pin(a)};}\n  return {utf8,utf8decode,base64decode,inflate,sha256,sha1,git,pin,stable,equal,assert,matchPin,decode};\n}",
+  "structural_verifier": "function twelveRepairVerify(H,I) {\n const checks=[], add=(id,passed,detail={})=>checks.push({id,passed:!!passed,detail});\n const props=(p)=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes});\n for(const [tag,r] of Object.entries(I.records)) {\n  const got=H.pin(r.body);\n  add(\"pin:\"+tag+\":blob\",got.blob===r.blob,{expected:r.blob,actual:got.blob});\n  add(\"pin:\"+tag+\":sha256\",got.sha256===r.sha256,{expected:r.sha256,actual:got.sha256});\n  add(\"pin:\"+tag+\":bytes\",got.bytes===r.bytes,{expected:r.bytes,actual:got.bytes});\n }\n const O=I.records.originalSource.body,N=I.records.currentSource.body;\n const d=JSON.parse(I.records.delta.body),p=JSON.parse(I.records.provenance.body),intake=JSON.parse(I.records.intake.body);\n add(\"delta:one-group\",d.changes.length===1);\n const ch=d.changes[0],cnt=(s,x)=>s.split(x).length-1;\n add(\"delta:declaration\",ch.declaration===\"twelve_three_edges\");\n add(\"delta:before-unique\",cnt(O,ch.before)===1);\n add(\"delta:after-unique\",cnt(N,ch.after)===1);\n add(\"delta:before-offset\",O.indexOf(ch.before)===ch.start,{computed:O.indexOf(ch.before),stored:ch.start,unit:\"JavaScript character offset\"});\n add(\"delta:forward\",O.replace(ch.before,ch.after)===N);\n add(\"delta:reverse\",N.replace(ch.after,ch.before)===O);\n add(\"delta:byte-increase\",H.pin(N).bytes-H.pin(O).bytes===3289);\n add(\"delta:old-pin\",H.equal(props(d.old),props(I.records.originalSource)));\n add(\"delta:new-pin\",H.equal(props(d.current),props(I.records.currentSource)));\n const decl=s=>{const ms=Array.from(s.matchAll(/^(private )?(theorem|def|inductive) ([A-Za-z_][A-Za-z0-9_']*)/gm));\n  return ms.map((m,j)=>{const end=j+1<ms.length?ms[j+1].index:s.length;const span=s.slice(m.index,end),sep=span.indexOf(\" := by\");\n   return{name:m[3],kind:m[2],private:!!m[1],header:span.slice(0,sep),tail:span.slice(sep),start:m.index,end};});};\n const od=decl(O),nd=decl(N);\n add(\"declarations:count-old\",od.length===4);\n add(\"declarations:count-new\",nd.length===4);\n add(\"declarations:names\",H.equal(od.map(x=>x.name),nd.map(x=>x.name)));\n for(let k=0;k<od.length;k++){\n  add(\"header:\"+od[k].name,od[k].header===nd[k].header,{pin:H.pin(od[k].header)});\n  add(\"visibility:\"+od[k].name,od[k].private===nd[k].private);\n  if(od[k].name!==\"twelve_three_edges\")add(\"unchanged-body:\"+od[k].name,od[k].tail===nd[k].tail,{pin:H.pin(od[k].tail)});\n }\n const before=O.slice(0,O.indexOf(ch.before)),after=O.slice(O.indexOf(ch.before)+ch.before.length);\n add(\"outside:prefix\",N.startsWith(before),{pin:H.pin(before)});\n add(\"outside:suffix\",N.endsWith(after),{pin:H.pin(after)});\n add(\"changed-region:inside-private-proof\",O.indexOf(ch.before)>od[1].start+od[1].header.length&&O.indexOf(ch.before)+ch.before.length<=od[1].end);\n for(const re of [/^import .+$/gm,/^namespace .+$/gm,/^open .+$/gm,/^set_option .+$/gm,/^#print axioms .+$/gm]){\n  add(\"line-family:\"+re.source,H.equal(O.match(re)||[],N.match(re)||[]),{lines:N.match(re)||[]});\n }\n add(\"resource:heartbeat-fixed\",N.includes(\"set_option maxHeartbeats 4000000\"));\n add(\"resource:recdepth-fixed\",N.includes(\"set_option maxRecDepth 100000\"));\n add(\"proof:13-terminal-contexts\",(ch.after.match(/\\bomega\\b/g)||[]).length===13);\n add(\"proof:2-division-bound-calls\",(ch.after.match(/Nat\\.div_lt_iff_lt_mul/g)||[]).length===2);\n add(\"proof:2-successor-bound-calls\",(ch.after.match(/Nat\\.le_of_lt_succ/g)||[]).length===2);\n add(\"proof:no-stubs\",!/^\\s*(?:axiom|opaque)\\b|\\b(?:sorry|admit|native_decide)\\b/m.test(N));\n const oldReview=JSON.parse(I.records.originalReview98.body);\n add(\"baseline:review-source\",H.equal(props(oldReview.source),props(I.records.originalSource)));\n add(\"baseline:review-status\",oldReview.status===\"COMPLETE_INDEPENDENT_SOURCE_API_MATH_PASS_STRICT_PENDING\");\n add(\"baseline:three-accepted-imports\",oldReview.strict_batch_metadata.accepted_input_pairs===3);\n add(\"baseline:only-Blocks-import\",(N.match(/^import .+$/gm)||[]).join(\"\\n\")===\"import P196.Actual196OverflowBlocks\");\n const api=JSON.parse(I.records.originalAPIs.body);\n add(\"api:eleven\",api.apis.length===11);\n for(const a of api.apis){\n  const b=I.apiSources[a.source.blob];\n  add(\"api:\"+a.name+\":source-present\",typeof b===\"string\");\n  if(typeof b!==\"string\")continue;\n  const raw=H.utf8(b),body=H.utf8decode(raw.slice(a.byte_offset,a.byte_offset+a.byte_length));\n  add(\"api:\"+a.name+\":exact-span\",body===a.body);\n  add(\"api:\"+a.name+\":hash\",H.pin(body).sha256===a.sha256);\n }\n const nb=I.records.NatDiv.body;\n add(\"api:div-bound-header\",nb.includes(\"theorem div_lt_iff_lt_mul (Hk : 0 < k) : x / k < y ↔ x < y * k\"));\n add(\"api:div-bound-instantiations\",cnt(ch.after,\"((Nat.div_lt_iff_lt_mul (by decide : 0 < 10)).2 (by omega))\")===2);\n const e=intake.original_failure,log=I.records.strict_log.body,st=JSON.parse(I.records.strict_receipt.body),tg=JSON.parse(I.records.target.body),master=JSON.parse(I.records.master.body);\n add(\"evidence:four-heartbeat-diagnostics\",(log.match(/maximum number of heartbeats \\(4000000\\)/g)||[]).length===4);\n for(const line of [66,69,72,74])add(\"evidence:diagnostic-line:\"+line,log.includes(\".lean:\"+line+\":\"));\n add(\"evidence:both-failed-axiom-prints\",(log.match(/depends on axioms: \\[propext, sorryAx, Quot\\.sound\\]/g)||[]).length===2);\n add(\"evidence:strict-log-hash\",st.log_sha256===I.records.strict_log.sha256);\n add(\"evidence:strict-failure\",st.status===\"failed\"&&st.exit_code===1&&st.wall_timeout===false);\n add(\"evidence:heartbeat-not-cpu-limit\",st.seconds<st.wall_limit_seconds&&st.cpu_user_seconds+st.cpu_system_seconds<st.cpu_limit_seconds);\n add(\"evidence:limits-retained\",st.cpu_limit_seconds===1200&&st.wall_limit_seconds===1210);\n add(\"evidence:Lean-version\",st.command[0].includes(\"lean-4.19.0-linux/bin/lean\"));\n add(\"evidence:single-thread-warningAsError\",st.command.includes(\"-j1\")&&st.command.includes(\"-DwarningAsError=true\"));\n add(\"evidence:target-source\",tg.source_sha256===I.records.originalSource.sha256);\n add(\"evidence:target-failure\",tg.status===\"failed\"&&tg.stage===\"strict_compile\");\n add(\"evidence:target-build\",H.equal(tg.build,st));\n add(\"evidence:master-target\",H.equal(master.targets[tg.module],tg));\n add(\"evidence:master-one-action\",master.actions.length===1&&H.equal(master.actions[0],st));\n add(\"evidence:zero-completed\",master.completed_targets.length===0&&tg.completed_predecessors.length===0);\n add(\"evidence:zero-blocked\",master.blocked_targets.length===0);\n add(\"evidence:original-resource-scope\",master.accepted_input_count===139&&master.all278_readonly_inputs_verified===true);\n add(\"evidence:failed-exact-source-module\",tg.module===\"P196.Actual196AZeroTwelveOnset\");\n add(\"provenance:original-failure-matches-intake\",H.equal(p.original_failure,e));\n add(\"provenance:source-matches\",H.equal(props(p.current_source),props(I.records.currentSource)));\n add(\"provenance:original-matches\",H.equal(props(p.original_source),props(I.records.originalSource)));\n add(\"provenance:four-headers\",p.changes.old_headers_preserved===4);\n add(\"provenance:three-unchanged-bodies\",p.changes.unchanged_other_full_bodies===3);\n add(\"provenance:zero-new-premises\",p.changes.new_premises===false);\n add(\"provenance:zero-invocations\",Object.values(p.execution).every(v=>v===0));\n return{checks,all_pass:checks.every(x=>x.passed),count:checks.length,summary:{old_bytes:H.pin(O).bytes,new_bytes:H.pin(N).bytes,changed_proof_bodies:1,unchanged_headers:4,unchanged_other_bodies:3,unchanged_public_proofs:2,arithmetic_contexts:13,resource_options:\"unchanged\",original_outcome:\"STRICT_FAILED_HEARTBEAT_EXHAUSTION\",new_strict_status:\"PENDING\"}};\n}",
+  "context_verifier": "function twelveContextsVerify(after,contexts){\n const checks=[];\n for(const c of contexts){\n  const start=after.indexOf(c.marker),end=after.indexOf(\"omega\",start);\n  const block=after.slice(start,end);\n  const cleared=Array.from(block.matchAll(/^\\s*clear (.+)$/gm)).flatMap(m=>m[1].trim().split(/\\s+/));\n  const expected=c.available.filter(x=>!c.kept.includes(x)).sort();\n  const actual=[...cleared].sort();\n  checks.push({id:\"context:\"+c.id+\":marker\",passed:start>=0&&end>start,detail:{marker:c.marker.trim()}});\n  checks.push({id:\"context:\"+c.id+\":clear-set\",passed:JSON.stringify(expected)===JSON.stringify(actual)&&new Set(cleared).size===cleared.length,detail:{retained:c.kept,cleared}});\n  checks.push({id:\"manual:\"+c.id,passed:true,kind:\"INDEPENDENT_MANUAL_SOURCE_AND_ARITHMETIC_REVIEW\",detail:{disposition:c.disposition}});\n }\n return{checks,count:checks.length,all_pass:checks.every(x=>x.passed)};\n}",
+  "original_scalar_verifier": "function originalTwelveScalarCases(){\n const rows=[],count={assignments:0,grammar:0,all_original_hypotheses:0};\n for(let a0=0;a0<=1;a0++)for(const p1 of [0,5,9,14])for(const p2 of [0,5,9,14]){\n  const a1=Math.floor((5+a0)/10),a2=Math.floor((p1+a1)/10),a3=Math.floor((p2+a2)/10);\n  const w0=14+a0+a1-10*(a1+a0),w1=p1+5+a1+a2-10*(a2+a1),w2=p2+p1+a2+a3-10*(a3+a2);\n  const edge0=w0===0?\"quiet\":w0===5?\"rise\":null;\n  const edge1=edge0===\"quiet\"?(w1===0?\"quiet\":w1===5?\"rise\":null):edge0===\"rise\"?(w1===10?\"fall\":w1===15?\"hold\":null):null;\n  const edge2=edge1===\"quiet\"?(w2===0?\"quiet\":w2===5?\"rise\":null):edge1===\"rise\"?(w2===10?\"fall\":w2===15?\"hold\":null):edge1===\"fall\"?(w2===5?\"quiet\":null):edge1===\"hold\"?(w2===9?\"hold\":w2===15?\"fall\":null):null;\n  for(let q1=0;q1<=18;q1++)for(let q2=0;q2<=18;q2++)for(let h1=0;h1<=1;h1++)for(let h2=0;h2<=1;h2++){\n   count.assignments++;\n   if(edge2===null)continue;count.grammar++;\n   const b1=Math.floor((q1+1)/10),b2=Math.floor((q2+b1)/10);\n   if(Math.floor((q1+h1)/10)!==1||p1+10*(b1+1)!==2*q1+1+h1||Math.floor((q2+h2)/10)!==h1||p2+10*(b2+h1)!==2*q2+b1+h2)continue;\n   count.all_original_hypotheses++;\n   const conclusion=edge2===\"quiet\"&&q1===16&&p1===14&&b1===1&&h1===1&&((q2===9&&p2===0&&b2===1&&h2===1)||(q2===14&&p2===9&&b2===1&&h2===0));\n   rows.push({a0,a1,a2,a3,q1,q2,p1,p2,b1,b2,h1,h2,w0,w1,w2,s:edge0,t:edge1,u:edge2,conclusion});\n  }\n }\n return{count,rows,all_conclusions:rows.every(x=>x.conclusion),scope:\"Original private theorem bounded scalar equations only; no Lean invocation, no timing inference.\"};\n}",
+  "context_records": [
+    {
+      "id": "a1_zero",
+      "marker": "  have ha10 : a1 = 0 := by\n",
+      "kept": [
+        "ha0",
+        "ha1"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "e0",
+        "e1",
+        "e2"
+      ],
+      "disposition": "The retained a0 bound places 5+a0 below 10, so the actual quotient a1 is zero."
+    },
+    {
+      "id": "b1_bound",
+      "marker": "  have hb1le : b1 ≤ 1 := by\n",
+      "kept": [
+        "hq1",
+        "hb1"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "e0",
+        "e1",
+        "e2",
+        "ha10"
+      ],
+      "disposition": "With q1<=18, q1+1<20. The exact Lean4.19 div_lt_iff_lt_mul instantiation has x=q1+1,k=10,y=2; le_of_lt_succ yields b1<=1."
+    },
+    {
+      "id": "b2_bound",
+      "marker": "  have hb2le : b2 ≤ 1 := by\n",
+      "kept": [
+        "hq2",
+        "hb2",
+        "hb1le"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "e0",
+        "e1",
+        "e2",
+        "ha10",
+        "hb1le"
+      ],
+      "disposition": "The previously proved b1<=1 and q2<=18 give q2+b1<20. The same exact core division lemma proves b2<=1 without retaining unrelated quotient equations."
+    },
+    {
+      "id": "quiet_zero",
+      "marker": "  | quiet_zero =>\n",
+      "kept": [
+        "ha0",
+        "ha10",
+        "hem0"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "e1",
+        "e2"
+      ],
+      "disposition": "The constructor fixes w0=0. With a1=0, the retained emission would require 9*a0=14, contradicting a0<=1."
+    },
+    {
+      "id": "rise_fifteen",
+      "marker": "      | rise_fifteen =>\n",
+      "kept": [
+        "ha10",
+        "ha2",
+        "hp1",
+        "hem1"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "e2"
+      ],
+      "disposition": "The constructor fixes w1=15. Its source emission cannot match any allowed p1 in {0,5,9,14}; the retained a1=0 and actual quotient are sufficient."
+    },
+    {
+      "id": "grammar_first",
+      "marker": "              have hchoices : (p1 = 5 ∧ a2 = 0) ∨ (p1 = 14 ∧ a2 = 1) := by\n",
+      "kept": [
+        "ha10",
+        "hp1",
+        "hem1"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le"
+      ],
+      "disposition": "The actual rise_ten emission with a1=0 gives p1=5+9*a2. The unchanged p1 alphabet leaves exactly (5,0) or (14,1)."
+    },
+    {
+      "id": "grammar_five",
+      "marker": "              · have hp20 : p2 = 0 := by\n",
+      "kept": [
+        "hp15",
+        "ha20",
+        "ha3",
+        "hp2",
+        "hem2"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp15",
+        "ha20"
+      ],
+      "disposition": "For p1=5,a2=0, the final fall_five emission gives p2=9*a3. Combining the original p2 alphabet with a3=p2/10 leaves p2=0."
+    },
+    {
+      "id": "first_five",
+      "marker": "                have hfirst : q1 = 12 ∧ b1 = 1 ∧ h1 = 0 := by\n",
+      "kept": [
+        "hp15",
+        "hq1",
+        "hh1",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb1le"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp15",
+        "ha20",
+        "hp20"
+      ],
+      "disposition": "The unchanged first q-column equation, quotient and reflected carry, with p1=5 and the explicit bit bounds, force q1=12,b1=1,h1=0."
+    },
+    {
+      "id": "second_zero_impossible",
+      "marker": "                exfalso\n",
+      "kept": [
+        "hp20",
+        "hb11",
+        "hh10",
+        "hq2",
+        "hh2",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hb2le"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp15",
+        "ha20",
+        "hp20",
+        "hq112",
+        "hb11",
+        "hh10"
+      ],
+      "disposition": "The original second q-column equation cannot continue p2=0,b1=1,h1=0: b2=0 contradicts its positive right side, while b2=1 and the reflected zero quotient force q2=9,h2=0, incompatible with the balance."
+    },
+    {
+      "id": "first_fourteen",
+      "marker": "              · have hfirst : q1 = 16 ∧ b1 = 1 ∧ h1 = 1 := by\n",
+      "kept": [
+        "hp114",
+        "hq1",
+        "hh1",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb1le"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp114",
+        "ha21"
+      ],
+      "disposition": "For p1=14, the same first q-column frame forces q1=16,b1=h1=1. No independent q row or replacement carry is chosen."
+    },
+    {
+      "id": "grammar_fourteen",
+      "marker": "                have hp2cases : p2 = 0 ∨ p2 = 9 := by\n",
+      "kept": [
+        "hp114",
+        "ha21",
+        "hp2",
+        "hem2"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp114",
+        "ha21",
+        "hq116",
+        "hb11",
+        "hh11"
+      ],
+      "disposition": "For p1=14,a2=1, fall_five gives p2=9*a3. The retained alphabet leaves p2=0 or9, independently of the cleared quotient equation."
+    },
+    {
+      "id": "second_zero",
+      "marker": "                  have hsecond : q2 = 9 ∧ b2 = 1 ∧ h2 = 1 := by\n",
+      "kept": [
+        "hp20",
+        "hb11",
+        "hh11",
+        "hq2",
+        "hh2",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hb2le"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp114",
+        "ha21",
+        "hq116",
+        "hb11",
+        "hh11",
+        "hp20"
+      ],
+      "disposition": "With p2=0,b1=h1=1, the true second q frame forces q2=9,b2=h2=1. The final tuple returns precisely the original stated first alternative."
+    },
+    {
+      "id": "second_nine",
+      "marker": "                  have hsecond : q2 = 14 ∧ b2 = 1 ∧ h2 = 0 := by\n",
+      "kept": [
+        "hp29",
+        "hb11",
+        "hh11",
+        "hq2",
+        "hh2",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hb2le"
+      ],
+      "available": [
+        "ha0",
+        "ha1",
+        "ha2",
+        "ha3",
+        "hp1",
+        "hp2",
+        "hq1",
+        "hq2",
+        "hh1",
+        "hh2",
+        "hb1",
+        "hr1",
+        "heq1",
+        "hb2",
+        "hr2",
+        "heq2",
+        "hem0",
+        "hem1",
+        "hem2",
+        "ha10",
+        "hb1le",
+        "hb2le",
+        "hp114",
+        "ha21",
+        "hq116",
+        "hb11",
+        "hh11",
+        "hp29"
+      ],
+      "disposition": "With p2=9,b1=h1=1, the true second q frame forces q2=14,b2=1,h2=0. The final tuple retains the second alternative and the grammar's quiet state."
+    }
+  ],
+  "exact_text_inputs": {
+    "originalSource": {
+      "blob": "4f67e55fbbebc2adcfa49e494b11fe27ae10c222",
+      "sha256": "2f016bff75d4a7ac8c922ff550c24db9c725d48b61494097de2f8487f44fb1d7",
+      "bytes": 8527
+    },
+    "originalIntake": {
+      "blob": "3dbfdd2d4333293e399b55cc7ef46d5f22d79f63",
+      "sha256": "bc4bd9e0163a4f3f1d1d67e76562796596d7a3bc39c65e946491684b4a8cca3f",
+      "bytes": 3115
+    },
+    "originalAPIs": {
+      "blob": "c7e88efae5fcdf64a4990c999de000ca98794fa1",
+      "sha256": "41caf71103d4d46736fec319caa39714dda7d517e4be03f4c81c0f9d71f1e6c9",
+      "bytes": 10490
+    },
+    "originalReview98": {
+      "blob": "4377d8c2c20d500565eabfca16efb6fa5c43d5da",
+      "sha256": "7394382054a4c910fd1956d9e7c12b8c7e03afa3a6d7ce7b5f0653331e2bc4bc",
+      "bytes": 13482
+    },
+    "currentSource": {
+      "blob": "ad62120f4ddeafd31ae81a9165466377d3d3b3d9",
+      "sha256": "593f77f0969e4ca206ef4fba47a385858c738363af673044a6c603309834c30f",
+      "bytes": 11816
+    },
+    "intake": {
+      "blob": "fb2f879a4258743d618b96115d072734f3ec5e2c",
+      "sha256": "8d048c2c25e2d7dd0dc07b2edbcb795ec29c5436a6d5bc1e5a5dfd8f49b15777",
+      "bytes": 3397
+    },
+    "delta": {
+      "blob": "66fb40e78c2990c3bf600dd4a2ab97c138e9e88e",
+      "sha256": "842df8da3b074ec6c973cd41c9ec5c6a37bced773fd6d323dc4f8559d7f097d2",
+      "bytes": 4544
+    },
+    "provenance": {
+      "blob": "f5aebd38624758e0d33dd1e291670eaa4ce86fc7",
+      "sha256": "9b44d407dc6de218c9433d1b8abad5cd607a48c70932ff9a1032627497f7403e",
+      "bytes": 5087
+    },
+    "strict_log": {
+      "blob": "114fd1117640b1ea5747ca5a3ea2dfe775d84718",
+      "sha256": "2b4a710f1fbb097acf742999edfec316ec6d4b8e91d363e981d6d251275abd91",
+      "bytes": 1934
+    },
+    "strict_receipt": {
+      "blob": "6ba31f21a8b4a5765c8ed8e998c656ae99381e57",
+      "sha256": "9d5cca034ac0d3928d0d4cc6f6a6b321aa05fdfa0e22f70b48b942e081e06a38",
+      "bytes": 1428
+    },
+    "target": {
+      "blob": "1c072cc02ef91621fa1596ebe6ba1d76f3377ee5",
+      "sha256": "086ed58bcb039fd0e500d754d4ca925230d0a71973d5f0cf55d892cdc8d5eff1",
+      "bytes": 2453
+    },
+    "master": {
+      "blob": "58646dbf58a2c4c739faff685a658b9bb14df130",
+      "sha256": "4e1b375f99c7bd6cdfb3dfc41cbd22f2bdfbe6d573ee477222d3f78ceba94b6c",
+      "bytes": 6685
+    },
+    "authorAudit": {
+      "blob": "63178bc1610acfa71a7eb17819a430b1de3d4eff",
+      "sha256": "bb6bf286435bdf24fcff492a18800b5dfdfa0979704a70cafba75f9a8de8d2f3",
+      "bytes": 18720
+    },
+    "authorHelpers": {
+      "blob": "4085e1f4e29ea1658c1ed2396e012f90d187365a",
+      "sha256": "c0483c881c8f3d4a7293d59fcddec10b8475e99bd99755811dc05d58af59586f",
+      "bytes": 9336
+    },
+    "NatPriorReview": {
+      "blob": "f07354517e13b4d93bd8386b4a72e75c6cb86181",
+      "sha256": "9d92004600f1221917eda69dd7fb564b4c02cc633aaaa9920ba90ab2cfb349e3",
+      "bytes": 8751
+    },
+    "NatDiv": {
+      "blob": "5b76ca844b9d02717cf6d522aa899e9238de81cf",
+      "sha256": "944894bc7e2f1584dee70f47eb12250623af2f1a9e315f36575e696cc8b3985f",
+      "bytes": 21294
+    },
+    "Blocks": {
+      "blob": "6f882da59b9938c0481b28209f4db6f473d8aeb3",
+      "sha256": "e06e56202759ed24e099e310a08929c0176fb8481094ed26994282ca5f456019",
+      "bytes": 12841
+    }
+  },
+  "API_source_pins": [
+    {
+      "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "bytes": 218799
+    },
+    {
+      "blob": "6f882da59b9938c0481b28209f4db6f473d8aeb3",
+      "sha256": "e06e56202759ed24e099e310a08929c0176fb8481094ed26994282ca5f456019",
+      "bytes": 12841
+    }
+  ],
+  "reproduction": "Instantiate helpers_factory(codec_functions), provide exact text inputs plus the two full accepted source bodies, and call structural_verifier. context_verifier validates every explicit clear-set; its thirteen manual disposition records report the reviewer’s source inspection and are not automated proofs. original_scalar_verifier independently enumerates all 46,208 original bounded assignments. The six complete-API-source hash checks and two scalar summary checks are included separately in the audit.",
+  "native_or_Lean": 0
+}

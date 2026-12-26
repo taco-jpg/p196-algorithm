@@ -1,0 +1,166 @@
+name: research-2fda-hosted-registry-continuation28-fix01
+"on":
+  push:
+    branches: [research/2fda-hosted-registry-continuation28-fix01]
+    paths:
+      - 'research/ci/2fda_hosted_registry_continuation28_fix01/**'
+      - '.github/workflows/2fda-hosted-registry-continuation28-fix01.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-hosted-registry-continuation28-fix01
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        group: [five_five]
+    env:
+      LEAN_NUM_THREADS: "1"
+      ELAN_TOOLCHAIN: leanprover/lean4:v4.19.0
+      EXPECTED_BRANCH: research/2fda-hosted-registry-continuation28-fix01
+      GROUP: ${{ matrix.group }}
+      HOSTED_PINS_SHA256: 62dbe46eca75bb5978102d7d3937327a0116076363fed0252994bc372d8e35ad
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify frozen wrapper and source controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import ast, hashlib, json, os, re
+          if not __debug__:
+              raise RuntimeError("Assertions must remain enabled")
+          root=Path("research/ci/2fda_hosted_registry_continuation28_fix01")
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pp=root/"hosted_pins.json"
+          assert sha(pp)==os.environ["HOSTED_PINS_SHA256"]
+          p=json.loads(pp.read_bytes())
+          assert p["branch"]==os.environ["GITHUB_REF_NAME"]
+          assert p["accepted_pairs"]==373 and p["new_targets"]==7 and p["endpoint_symbols"]==22
+          assert len(p["groups"])==1 and os.environ["GROUP"] in p["groups"]
+          for file,key in [("bootstrap.py","bootstrap_sha256"),
+                           ("hydrate_accepted299.py","hydrator_sha256"),
+                           ("control_payload/hydrate_delta11.py","delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta2.py","second_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta4_312_316.py","third_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta2_316_318.py","fourth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta4_318_322.py","fifth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta5_322_327.py","sixth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta4_327_331.py","seventh_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta3_331_334.py","eighth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta1_334_335.py","ninth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta4_335_339.py","tenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta4_339_343.py","eleventh_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta2_343_345.py","twelfth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta12_345_357.py","thirteenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta3_357_360.py","fourteenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta1_360_361.py","fifteenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta3_361_364.py","sixteenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta5_364_369.py","seventeenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta3_369_372.py","eighteenth_delta_hydrator_sha256"),
+                           ("control_payload/hydrate_delta1_372_373.py","nineteenth_delta_hydrator_sha256"),
+                           ("collect.py","collector_sha256")]:
+              assert sha(root/file)==p[key]
+              ast.parse((root/file).read_text())
+          actual={x.relative_to(root/"control_payload").as_posix()
+                  for x in (root/"control_payload").rglob("*") if x.is_file()}
+          assert actual==set(p["controls"])
+          for rel,b in p["controls"].items():
+              q=root/"control_payload"/rel
+              assert not q.is_symlink() and q.stat().st_size==b["bytes"] and sha(q)==b["sha256"]
+          group=os.environ["GROUP"]
+          assert sha(root/"control_payload"/p["plans"][group]["path"])==p["plans"][group]["sha256"]
+          assert re.fullmatch(r"reports/research/[A-Za-z0-9_.-]+",p["report_prefix"])
+          assert os.environ["GITHUB_RUN_ID"].isdigit() and os.environ["GITHUB_RUN_ATTEMPT"]=="1"
+          report_relative=p["report_prefix"]+"/"+os.environ["GITHUB_RUN_ID"]+"_"+os.environ["GITHUB_RUN_ATTEMPT"]+"/"+group
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write("PINS_SHA256="+p["plans"][group]["sha256"]+"\n")
+              f.write("COLLECTOR_SHA256="+p["collector_sha256"]+"\n")
+              f.write("REPORT_RELATIVE_PATH="+report_relative+"\n")
+          PY
+      - name: Install pinned Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore optional official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: p196-official-lean4checker-v4.19.0-e11f65c-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.group }}
+          restore-keys: |
+            p196-official-lean4checker-v4.19.0-e11f65c-
+      - name: Restore all373 exact pairs and invoke one fresh group
+        timeout-minutes: 150
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/2fda_hosted_registry_continuation28_fix01/bootstrap.py "$GROUP" 2>&1 | tee "$RUNNER_TEMP/p196-registry-continuation28-fix01-bootstrap-$GROUP.log"
+      - name: Collect exact original terminal or partial evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 research/ci/2fda_hosted_registry_continuation28_fix01/collect.py "$GROUP"
+      - name: Preserve exact sources objects logs and actual outcomes
+        if: ${{ always() && env.REPORT_RELATIVE_PATH != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: 2fda-hosted-registry-continuation28-fix01-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-hosted-registry-continuation28-fix01/outputs/
+            ${{ runner.temp }}/p196-hosted-registry-continuation28-fix01/controls/
+            ${{ runner.temp }}/p196-hosted-registry-continuation28-fix01/*.json
+            ${{ runner.temp }}/p196-hosted-registry-continuation28-fix01/*.log
+            ${{ runner.temp }}/p196-registry-continuation28-fix01-bootstrap-${{ matrix.group }}.log
+            ${{ env.REPORT_RELATIVE_PATH }}/
+          if-no-files-found: warn
+          retention-days: 30
+          include-hidden-files: true
+      - name: Publish original receipts on the isolated branch
+        if: ${{ always() && env.REPORT_RELATIVE_PATH != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          report="$REPORT_RELATIVE_PATH"
+          if [ ! -d "$report" ]; then
+            exit 0
+          fi
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci/2fda_hosted_registry_continuation28_fix01
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$report"
+          if ! git diff --cached --quiet; then
+            git commit -m "Preserve original hosted registry continuation28 fix01 $GROUP evidence"
+            git fetch origin "$EXPECTED_BRANCH"
+            git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+            git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- lean tools .github research/ci/2fda_hosted_registry_continuation28_fix01
+            git rebase FETCH_HEAD
+            git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"
+          fi
+      - name: Save only the official checker runtime cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake/lean4checker
+          key: p196-official-lean4checker-v4.19.0-e11f65c-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.group }}

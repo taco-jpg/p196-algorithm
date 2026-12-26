@@ -1,0 +1,592 @@
+{
+  "schema": "B-sixth-alternatives-author-helpers-v1",
+  "scope": "Pure data/source checker text, not a project runtime or Lean invocation.",
+  "functions": {
+    "binding_checker": "function alternativesChecks(api,closure,baseClosure,baseAPI,scalar,metadata,reviewRaw,pin,dec,parseW3,pred2,direct) {\n const checks=[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const add=(name,passed,detail=null)=>{checks.push({name,passed:!!passed,detail});if(!passed)throw Error(name);};\n const src=new Map(api.sources.map(s=>[s.key,s])),all=new Map(baseAPI.sources.concat(api.sources).map(s=>[s.module,s]));\n for(const s of api.sources){\n  add(\"source:\"+s.key,same(pin(s.raw),s.pin),s.pin);\n  if(s.status===\"ACCEPTED_SOURCE_IDENTITY_FROM_CURRENT141\"){\n   const m=metadata.modules[s.module],p=pin(s.raw);\n   add(\"accepted:\"+s.key,!!m&&m.source_sha256===p.sha256&&m.source_bytes===p.bytes&&m.object_sha256===s.object_identity);\n   add(\"accepted-imports:\"+s.key,same([...s.raw.matchAll(/^import ([\\w.]+)$/gm)].map(x=>x[1]),m.imports));\n  }\n }\n for(const a of api.defining_apis){\n  const s=api.sources.find(s=>s.pin.blob===a.source.blob);\n  add(\"API:\"+a.key,!!s&&s.raw.slice(a.start,a.end)===a.body&&pin(a.body).sha256===a.span_pin.sha256);\n }\n const body=src.get(\"Alternatives\").raw,decls=dec(body);\n for(const d of api.candidate_declarations)add(\"declaration:\"+d.name,decls.some(x=>x.name===d.name&&x.text===d.body&&x.header===d.header&&x.start===d.start&&x.end===d.end)&&same(pin(d.body),d.span_pin));\n for(const c of api.verbatim_copies)add(\"copy:\"+c.name,c.identical&&dec(src.get(\"Predecessor\").raw).find(x=>x.name===c.name).text===dec(body).find(x=>x.name===c.name).text&&same(pin(c.body),c.span_pin));\n for(const a of api.standard_library_declarations)add(\"Std:\"+a.name,a.matched&&src.get(\"Lean419ListLemmas\").raw.includes(a.body)&&same(pin(a.body),a.span_pin));\n add(\"single-import\",same([...body.matchAll(/^import ([\\w.]+)$/gm)].map(x=>x[1]),[\"P196.Actual196BNongrowthSixth\"]));\n add(\"declaration-inventory\",decls.length===15&&decls.filter(d=>!d.text.startsWith(\"private \")).length===3);\n add(\"print-inventory\",same([...body.matchAll(/^#print axioms (\\w+)$/gm)].map(x=>x[1]),[\"previous_four_eighteen_ten\",\"previous_two_nine_five\",\"actual_B11_sixth_alternatives\"]));\n add(\"no-escape\",!/^\\s*(?:axiom|constant)\\s|\\bsorry\\b|\\badmit\\b|\\bnative_decide\\b|\\bunsafe\\b/m.test(body));\n add(\"forall-syntax\",!/∀[^\\n]*→[^\\n]*,\\s*\\n/.test(body));\n add(\"explicit-options\",body.includes(\"set_option autoImplicit false\")&&body.includes(\"set_option Elab.async false\"));\n add(\"same-original-sixth\",body.includes(\"⟨e,f,g,h,j,k,K,hist,hed,hk,hkj,hnot⟩\")&&body.includes(\"t L m d ht hm hwide hd hp\"));\n add(\"old91-exact\",same(closure.records.slice(0,-1),baseClosure.records));\n add(\"old158-edges-exact\",same(closure.edges.slice(0,-1),baseClosure.edges));\n const cm=new Map(closure.records.map(r=>[r.module,r]));\n add(\"unique-modules\",cm.size===closure.records.length);\n for(const r of closure.records){\n  if(r.status===\"ACCEPTED_INPUT_ONLY\")add(\"closure-accepted:\"+r.module,same(r.metadata,metadata.modules[r.module]));\n  else add(\"closure-pending:\"+r.module,all.has(r.module)&&same(r.source,all.get(r.module).pin)&&same(r.imports,[...all.get(r.module).raw.matchAll(/^import ([\\w.]+)$/gm)].map(x=>x[1])));\n }\n for(const [a,b]of closure.edges)add(\"edge:\"+a+\"->\"+b,cm.has(a)&&cm.has(b)&&(cm.get(a).imports??cm.get(a).metadata.imports).includes(b));\n for(const [a,b]of closure.external)add(\"external:\"+a+\"->\"+b,b===\"Std\"&&(cm.get(a).imports??cm.get(a).metadata.imports).includes(b));\n const seen=new Set(),active=new Set();function visit(m){if(active.has(m))throw Error(\"cycle\");if(seen.has(m))return;active.add(m);for(const i of cm.get(m).imports??cm.get(m).metadata.imports)if(i!==\"Std\")visit(i);active.delete(m);seen.add(m);}visit(closure.root);\n add(\"root-closure-complete\",seen.size===closure.records.length);\n add(\"closure-counts\",same(closure.counts,{nodes:92,accepted:85,pending:7,project_edges:159,external_edges:4}));\n const norm=a=>[...new Set(a.map(x=>JSON.stringify(x)))].sort();\n for(const r of scalar.scalar_checks){\n  add(\"scalar-literal:\"+r.target,same(pred2(r.target),r.literal));\n  add(\"scalar-exhaustive:\"+r.target,same(direct(r.target),r.direct));\n  add(\"scalar-exact:\"+r.target,r.passed&&same(norm(r.literal),norm(r.expected))&&same(norm(r.direct.map(x=>x.source)),norm(r.expected)));\n }\n const w=parseW3([\"W3Tree\",\"W3Data000\",\"W3Data001\"].map(k=>src.get(k).raw));\n add(\"W3-tree\",w.definitions===17&&w.keys.length===4194&&w.keys.every((x,i)=>!i||w.keys[i-1]<x));\n for(const r of scalar.W3.misses)add(\"W3-miss:\"+r.word,same(w.lookup(r.word),r)&&r.value===null&&r.path.length>0);\n add(\"prior7098-review\",same(pin(reviewRaw),api.reused_independent_authority.review)&&JSON.parse(reviewRaw).findings.length===0);\n add(\"threshold108\",body.includes(\"(ht : 108 ≤ t)\"));\n add(\"width-nonfull\",body.includes(\"(hwide : 2*m+8 ≤ L)\"));\n add(\"nongrowth-correlation\",body.includes(\"wordPrefix (columnSum j (L-2)) 3 = [9,17,1]\"));\n add(\"growth-correlation\",body.includes(\"wordPrefix (columnSum j (L-2)) 3 = [9,17,10]\"));\n add(\"preserved-links\",body.includes(\"ImageLink (columnSum r (L-2)) (L-2) (columnSum k K) K\")&&body.includes(\"ImageLink (columnSum s (L-2)) (L-2) (columnSum r (L-2)) (L-2)\"));\n return checks;\n}",
+    "declaration_extractor": "function earlierClockDeclarations(s){\n const starts=[...s.matchAll(/^(?:(?:private|protected)\\s+)?(?:theorem|def|abbrev|structure|instance|lemma)\\s+([A-Za-z][A-Za-z0-9_']*)[^\\n]*/gm)];\n return starts.map((m,i)=>{let end=i+1<starts.length?starts[i+1].index:s.length;const raw=s.slice(m.index,end),text=raw.split(/\\n(?:\\/--|\\/-!|#print|end |namespace )/)[0].trimEnd();return{name:m[1],start:m.index,end:m.index+text.length,text,header:text.split(\":=\")[0].trimEnd(),body:text.includes(\":=\")?text.slice(text.indexOf(\":=\")+2):null};});\n}",
+    "pred2_literal": "function pred2Literal(p){\nconst div=x=>Math.floor(x/10),sub=(a,b)=>Math.max(0,a-b),pairs=[[0,0],[0,1],[1,0],[1,1]];\nfunction no(xs,x,y){if(!xs.length)return[[]];const[v,...tail]=xs,out=[];for(const[b,z]of pairs){const a=Math.floor(sub(sub(v+10*(b+y),x),z)/2);if(a<19&&div(a+x)===b&&div(a+z)===y&&v===(a+x)%10+(a+z)%10)for(const s of no(tail,b,z))out.push([a,...s]);}return out;}\nfunction ov(xs,prev,x,y){if(!xs.length)return div(prev)===y||div(prev+1)===y?[[]]:[];const[v,...tail]=xs,out=[];for(const[b,z]of pairs){const a=sub(sub(sub(v+10*y,prev),z)+10*b,x);if(a<19&&div(a+x)===b&&div(prev+z)===y&&v===(a+x)%10+(prev+z)%10)for(const s of ov(tail,a,b,z))out.push([a,...s]);}return out;}\nconst out=no(p,0,0).filter(s=>s[0]>0);if(p.length&&p[0]>0&&p[0]<=10){const a=p[0]===10?9:p[0]+9;for(const s of ov(p.slice(1),a,div(a),1))out.push([a,...s]);}return out;\n}",
+    "independent_three_column_balance": "function threeColumnPredecessors(target){\n const results=[];\n for(let a=1;a<=18;a++)for(let b=0;b<=18;b++)for(let c=0;c<=18;c++)for(let inner=0;inner<=1;inner++){\n  const h2=Math.floor((c+inner)/10),h1=Math.floor((b+h2)/10),g=Math.floor((a+h1)/10);\n  const l1=Math.floor(a/10),l2=Math.floor((b+l1)/10),l3=Math.floor((c+l2)/10);\n  const out=g===0?[a%10+(a+h1)%10,(b+l1)%10+(b+h2)%10,(c+l2)%10+(c+inner)%10]:[a%10+1,(b+l1)%10+(a+h1)%10,(c+l2)%10+(b+h2)%10];\n  if(out.every((v,i)=>v===target[i]))results.push({target,source:[a,b,c],growth:g,low:[0,l1,l2,l3],high:[g,h1,h2,inner]});\n }\n return results;\n}",
+    "literal_W3_parser": "function parseW3Sources(raws){\n const definitions=new Map();\n for(const raw of raws)for(const m of raw.matchAll(/^def (\\w+) : CodeTree := (.+)$/gm)){\n  const text=m[2],tokens=text.match(/\\(|\\)|\\.node|\\.empty|\\d+|[A-Za-z]\\w*/g)||[];let i=0;\n  function term(){const t=tokens[i++];if(t===\"(\"){const n=term();if(tokens[i++]!==\")\")throw Error(\"paren\");return n;}if(t===\".empty\")return null;if(t===\".node\"){const key=Number(tokens[i++]),value=Number(tokens[i++]);if(!Number.isInteger(key)||!Number.isInteger(value))throw Error(\"numeric\");return {key,value,left:term(),right:term()};}if(/^leaf\\d+$/.test(t))return {ref:t};throw Error(\"token \"+t);}\n  const tree=term();if(i!==tokens.length)throw Error(\"suffix \"+m[1]);definitions.set(m[1],tree);\n }\n function expand(t,seen=new Set()){if(!t)return null;if(t.ref){if(seen.has(t.ref))throw Error(\"cycle\");return expand(definitions.get(t.ref),new Set([...seen,t.ref]));}return {key:t.key,value:t.value,left:expand(t.left,seen),right:expand(t.right,seen)};}\n const tree=expand(definitions.get(\"fset\"));const keys=[];function visit(t,lo,hi){if(!t)return;if(!(lo<t.key&&t.key<hi))throw Error(\"order\");visit(t.left,lo,t.key);keys.push(t.key);visit(t.right,t.key,hi);}visit(tree,-Infinity,Infinity);\n function lookup(word){const code=word.reduce((a,b)=>a*19+b,1);let t=tree;const path=[];while(t){path.push(t.key);if(code===t.key)return {word,code,value:t.value,path};t=code<t.key?t.left:t.right;}return{word,code,value:null,path};}\n return {definitions:definitions.size,keys,tree,lookup};\n}"
+  },
+  "codec": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407
+  },
+  "inputs": {
+    "API": {
+      "blob": "93df148618ec16b01dcd370c888fc16bf8544d1d",
+      "sha256": "e5253d6d6341137b324053bbe5035d1865a0959536f187b524589ac9328e34c6",
+      "bytes": 695632,
+      "mode": 292
+    },
+    "closure": {
+      "blob": "4e2bcec25ee0773195725a78181cdfa47f070a31",
+      "sha256": "fbfeff7b9fdab1fb66d79ffa678bd1b17aa0ad721f922aa47a43db38daa7de42",
+      "bytes": 205301,
+      "mode": 292
+    },
+    "prior_API": {
+      "blob": "8f83e391629a32e3644be756ed852dd99f759270",
+      "sha256": "1016f52f34058e398dfea46a12a8acbd07e963e8abd4f27e5889f68c89243dab",
+      "bytes": 976384,
+      "mode": 292
+    },
+    "prior_closure": {
+      "blob": "a109259fb950ccebe4f992e94bdb41b0fbf5f82e",
+      "sha256": "16e10875cc7d704a04ab8c2aa875597bf0c5eaf2a20b985990cc141d5e6a73ed",
+      "bytes": 204719,
+      "mode": 292
+    },
+    "prior_review": {
+      "blob": "e3c9b67d6962b5ab033b805505181c62f13a10f7",
+      "sha256": "22beddfc7fe81e29461bdbd71fab8e3bbdeb1a15e4aa01dfbc7d7f86849306e5",
+      "bytes": 8174,
+      "mode": 292
+    },
+    "accepted_basis": {
+      "blob": "89150035873cdac5b198581c4fcdcfd472044438",
+      "sha256": "4a00da756580bf72dabfc87c01a7c664c1ceb696dd91d85e2b5a2b16e5cc60ca",
+      "bytes": 307113
+    }
+  },
+  "scalar_data": {
+    "schema": "B-sixth-retained-scalar-data-v1",
+    "source": {
+      "blob": "eb70ec7391db47218c5d11b4e1b79c88efc0d6b9",
+      "sha256": "0103ad0b87ff7aa9407f632ddc77bcaaf9a879e82ae7ba4aaa45dfd23aff2b67",
+      "bytes": 12011,
+      "mode": 292
+    },
+    "scalar_checks": [
+      {
+        "target": [
+          9,
+          17,
+          1
+        ],
+        "literal": [
+          [
+            4,
+            18,
+            10
+          ]
+        ],
+        "direct": [
+          {
+            "target": [
+              9,
+              17,
+              1
+            ],
+            "source": [
+              4,
+              18,
+              10
+            ],
+            "growth": 0,
+            "low": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "high": [
+              0,
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "expected": [
+          [
+            4,
+            18,
+            10
+          ]
+        ],
+        "assignments": 12996,
+        "passed": true
+      },
+      {
+        "target": [
+          9,
+          17,
+          10
+        ],
+        "literal": [
+          [
+            4,
+            18,
+            14
+          ],
+          [
+            18,
+            8,
+            2
+          ],
+          [
+            18,
+            8,
+            11
+          ],
+          [
+            18,
+            17,
+            2
+          ],
+          [
+            18,
+            17,
+            11
+          ]
+        ],
+        "direct": [
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              4,
+              18,
+              14
+            ],
+            "growth": 0,
+            "low": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "high": [
+              0,
+              1,
+              1,
+              1
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              8,
+              2
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              0,
+              0
+            ],
+            "high": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              8,
+              2
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              0,
+              0
+            ],
+            "high": [
+              1,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              8,
+              11
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              0,
+              1
+            ],
+            "high": [
+              1,
+              0,
+              1,
+              0
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              8,
+              11
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              0,
+              1
+            ],
+            "high": [
+              1,
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              17,
+              2
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "high": [
+              1,
+              1,
+              0,
+              0
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              17,
+              2
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              1,
+              0
+            ],
+            "high": [
+              1,
+              1,
+              0,
+              1
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              17,
+              11
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              1,
+              1
+            ],
+            "high": [
+              1,
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "target": [
+              9,
+              17,
+              10
+            ],
+            "source": [
+              18,
+              17,
+              11
+            ],
+            "growth": 1,
+            "low": [
+              0,
+              1,
+              1,
+              1
+            ],
+            "high": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ],
+        "expected": [
+          [
+            4,
+            18,
+            14
+          ],
+          [
+            18,
+            8,
+            2
+          ],
+          [
+            18,
+            8,
+            11
+          ],
+          [
+            18,
+            17,
+            2
+          ],
+          [
+            18,
+            17,
+            11
+          ]
+        ],
+        "assignments": 12996,
+        "passed": true
+      },
+      {
+        "target": [
+          4,
+          18,
+          10
+        ],
+        "literal": [
+          [
+            2,
+            9,
+            5
+          ]
+        ],
+        "direct": [
+          {
+            "target": [
+              4,
+              18,
+              10
+            ],
+            "source": [
+              2,
+              9,
+              5
+            ],
+            "growth": 0,
+            "low": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "high": [
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        ],
+        "expected": [
+          [
+            2,
+            9,
+            5
+          ]
+        ],
+        "assignments": 12996,
+        "passed": true
+      },
+      {
+        "target": [
+          2,
+          9,
+          5
+        ],
+        "literal": [
+          [
+            1,
+            4,
+            12
+          ]
+        ],
+        "direct": [
+          {
+            "target": [
+              2,
+              9,
+              5
+            ],
+            "source": [
+              1,
+              4,
+              12
+            ],
+            "growth": 0,
+            "low": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "high": [
+              0,
+              0,
+              1,
+              1
+            ]
+          }
+        ],
+        "expected": [
+          [
+            1,
+            4,
+            12
+          ]
+        ],
+        "assignments": 12996,
+        "passed": true
+      }
+    ],
+    "total_assignments": 51984,
+    "W3": {
+      "sources": [
+        {
+          "key": "W3Tree",
+          "pin": {
+            "blob": "46db660016cf59b08212b170d08a1fcf6f1dd273",
+            "sha256": "c6c129d427e2b87fa3a17ed5951d3918ec5c33def5e8bac2599a3f8f7c81d0a6",
+            "bytes": 774,
+            "mode": 292
+          }
+        },
+        {
+          "key": "W3Data000",
+          "pin": {
+            "blob": "e67df34f67fd8800f7549e0733b242be34324fb2",
+            "sha256": "a187a2ca29a66df8b9c0946d13723c4afa374835651cd46b790932296718a7d6",
+            "bytes": 47093,
+            "mode": 292
+          }
+        },
+        {
+          "key": "W3Data001",
+          "pin": {
+            "blob": "e8fc3151f65252daa0b29411f66444c55aeef128",
+            "sha256": "4cfd2e35e2983b66b6671ca070975994ed5022237fbcd29dd9316b75ec73aeae",
+            "bytes": 48686,
+            "mode": 292
+          }
+        }
+      ],
+      "definitions": 17,
+      "keys": 4194,
+      "ordered": true,
+      "misses": [
+        {
+          "word": [
+            18,
+            8,
+            2
+          ],
+          "code": 13511,
+          "value": null,
+          "path": [
+            10527,
+            12190,
+            13121,
+            13416,
+            13575,
+            13486,
+            13542,
+            13503,
+            13534,
+            13530,
+            13528,
+            13527
+          ]
+        },
+        {
+          "word": [
+            18,
+            8,
+            11
+          ],
+          "code": 13520,
+          "value": null,
+          "path": [
+            10527,
+            12190,
+            13121,
+            13416,
+            13575,
+            13486,
+            13542,
+            13503,
+            13534,
+            13530,
+            13528,
+            13527
+          ]
+        }
+      ]
+    },
+    "scope": "Finite source-data checks only; no Lean or project invocation."
+  },
+  "results": {
+    "checks": 393,
+    "passed": true
+  }
+}
