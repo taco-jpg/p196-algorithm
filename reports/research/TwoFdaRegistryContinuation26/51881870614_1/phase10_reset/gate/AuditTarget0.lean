@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkPhaseTenSeventeenResetObstruction
+#print axioms NeutralNineCap.EightBulkPhaseTenSeventeenResetObstruction.phase10_seventeen_two_resets_impossible
