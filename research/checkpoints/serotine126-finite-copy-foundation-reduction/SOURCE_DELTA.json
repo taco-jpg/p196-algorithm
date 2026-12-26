@@ -1,0 +1,53 @@
+{
+  "schema": "p196-source-exact-delta-v1",
+  "status": "SOURCE_ONLY_NATIVE_PENDING",
+  "native_acceptance": false,
+  "baseline": {
+    "commit": "c24d51df21ceb479f32c5eec0db80c887173d7ff",
+    "path": "research/checkpoints/serotine126-finite-separated-copy-lift/sources/FiniteSeparatedCopy.lean.txt",
+    "bytes": 8997,
+    "sha256": "9574e24c50890ba5b9aa7f312cf170c7626fb3024e7591e1e3915d231171197b",
+    "git_blob_sha1": "25b991ff001bfc77bf2dbb84fd6b0a9392e09be0"
+  },
+  "revised": {
+    "commit": "90c07af04949d1f9283fc5f08260e393c5472244",
+    "path": "research/checkpoints/serotine126-finite-copy-foundation-reduction/sources/FiniteSeparatedCopy.lean.txt",
+    "bytes": 12152,
+    "sha256": "836a05a121c347de08b695ed62a3d56c8271038216384b355eca20eb0bb92606",
+    "git_blob_sha1": "cb06a1907d53e3d18e85a0c2488b268090851c93"
+  },
+  "patches": [
+    {
+      "name": "Foundation-only import",
+      "before": "import P196.X07GuardBridge.Digits\nimport P196.Agent105InverseBoundaries.Agent105WidthSupport9df76b\n",
+      "after": "import P196.Foundations.LychrelDigitSums\n"
+    },
+    {
+      "name": "Exact Foundation namespaces",
+      "before": "open DecimalDigits Lychrel196 X07GuardBridge\n",
+      "after": "open DecimalDigits Lychrel196 FoldedDecimal OverflowCarryNormalization\n"
+    },
+    {
+      "name": "Copy-specific value and reflected-value proofs",
+      "before": "private theorem copied_as_join (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :\n    copiedDigits d L M =\n      joinDigits d L (joinDigits (fun _ => 0) (M - L) d) := by\n  funext i\n  by_cases hi : i < L\n  · simp only [copiedDigits, joinDigits, if_pos hi]\n  · by_cases hj : i < M\n    · have hj' : i - L < M - L := by omega\n      simp only [copiedDigits, joinDigits, if_neg hi, if_pos hj, if_pos hj']\n    · have hj' : ¬ i - L < M - L := by omega\n      have he : i - L - (M - L) = i - M := by omega\n      simp only [copiedDigits, joinDigits, if_neg hi, if_neg hj, if_neg hj', he]\n\nprivate theorem copied_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :\n    value (copiedDigits d L M) (M + L) = (10 ^ M + 1) * value d L := by\n  have hp : 10 ^ L * 10 ^ (M - L) = 10 ^ M := by\n    rw [← Nat.pow_add, Nat.add_sub_of_le hLM]\n  rw [copied_as_join d L M hLM, show M + L = L + ((M - L) + L) by omega,\n    value_joinDigits, value_joinDigits, ExactLengthResidues.value_zero]\n  simp only [Nat.zero_add]\n  rw [← Nat.mul_assoc, hp]\n  simp only [Nat.add_mul, Nat.one_mul]\n  exact Nat.add_comm _ _\n\nprivate theorem copied_reflected_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :\n    value (reflected (copiedDigits d L M) (M + L)) (M + L) =\n      (10 ^ M + 1) * value (reflected d L) L := by\n  have hz : value (reflected (fun _ => 0) (M - L)) (M - L) = 0 :=\n    ExactLengthResidues.value_zero (M - L)\n  rw [copied_as_join d L M hLM, show M + L = L + ((M - L) + L) by omega,\n    reflected_joinDigits, reflected_joinDigits, hz]\n  simp only [Nat.mul_zero, Nat.add_zero, show M - L + L = M by omega,\n    Nat.add_mul, Nat.one_mul]\n  exact Nat.add_comm _ _\n\n",
+      "after": "private theorem copied_initial_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :\n    value (copiedDigits d L M) M = value d L := by\n  have hbase : value (copiedDigits d L M) L = value d L := by\n    apply value_congr\n    intro i hi\n    simp only [copiedDigits, if_pos hi]\n  have hpadding : ∀ k, k ≤ M - L →\n      value (copiedDigits d L M) (L + k) = value d L := by\n    intro k\n    induction k with\n    | zero =>\n      intro _\n      exact hbase\n    | succ k ih =>\n      intro hk\n      have hnot : ¬ L + k < L := by omega\n      have hlt : L + k < M := by omega\n      change value (copiedDigits d L M) (L + k) +\n        copiedDigits d L M (L + k) * 10 ^ (L + k) = value d L\n      rw [ih (by omega)]\n      simp only [copiedDigits, if_neg hnot, if_pos hlt, Nat.zero_mul, Nat.add_zero]\n  simpa only [Nat.add_sub_of_le hLM] using hpadding (M - L) (Nat.le_refl _)\n\nprivate theorem copied_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :\n    value (copiedDigits d L M) (M + L) = (10 ^ M + 1) * value d L := by\n  have hhigh : ∀ k, k ≤ L →\n      value (copiedDigits d L M) (M + k) = value d L + 10 ^ M * value d k := by\n    intro k\n    induction k with\n    | zero =>\n      intro _\n      exact copied_initial_value d L M hLM\n    | succ k ih =>\n      intro hk\n      have hnotL : ¬ M + k < L := by omega\n      have hnotM : ¬ M + k < M := by omega\n      have hidx : M + k - M = k := by omega\n      have hd : copiedDigits d L M (M + k) = d k := by\n        simp only [copiedDigits, if_neg hnotL, if_neg hnotM, hidx]\n      change value (copiedDigits d L M) (M + k) +\n          copiedDigits d L M (M + k) * 10 ^ (M + k) =\n        value d L + 10 ^ M * (value d k + d k * 10 ^ k)\n      rw [ih (by omega), hd, Nat.pow_add, Nat.mul_add]\n      rw [Nat.mul_left_comm (d k) (10 ^ M) (10 ^ k)]\n      exact Nat.add_assoc _ _ _\n  calc\n    value (copiedDigits d L M) (M + L) = value d L + 10 ^ M * value d L :=\n      hhigh L (Nat.le_refl _)\n    _ = (10 ^ M + 1) * value d L := by\n      rw [Nat.add_mul, Nat.one_mul]\n      exact Nat.add_comm _ _\n\nprivate theorem copied_reflected_value (d : Nat → Nat) (L M : Nat) (hLM : L ≤ M) :\n    value (reflected (copiedDigits d L M) (M + L)) (M + L) =\n      (10 ^ M + 1) * value (reflected d L) L := by\n  have hpoint : ∀ i, i < M + L →\n      reflected (copiedDigits d L M) (M + L) i =\n        copiedDigits (reflected d L) L M i := by\n    intro i hi\n    by_cases hlo : i < L\n    · have h₁ : ¬ M + L - 1 - i < L := by omega\n      have h₂ : ¬ M + L - 1 - i < M := by omega\n      have h₃ : M + L - 1 - i - M = L - 1 - i := by omega\n      simp only [reflected, copiedDigits, if_pos hlo, if_neg h₁, if_neg h₂]\n      exact congrArg d h₃\n    · by_cases hgap : i < M\n      · have h₁ : ¬ M + L - 1 - i < L := by omega\n        have h₂ : M + L - 1 - i < M := by omega\n        simp only [reflected, copiedDigits, if_neg hlo, if_pos hgap,\n          if_neg h₁, if_pos h₂]\n      · have h₁ : M + L - 1 - i < L := by omega\n        have h₂ : M + L - 1 - i = L - 1 - (i - M) := by omega\n        simp only [reflected, copiedDigits, if_neg hlo, if_neg hgap, if_pos h₁]\n        exact congrArg d h₂\n  calc\n    value (reflected (copiedDigits d L M) (M + L)) (M + L) =\n        value (copiedDigits (reflected d L) L M) (M + L) :=\n      value_congr _ _ _ hpoint\n    _ = (10 ^ M + 1) * value (reflected d L) L :=\n      copied_value (reflected d L) L M hLM\n\n"
+    },
+    {
+      "name": "Clock via accepted canonical normalization and length uniqueness",
+      "before": "  · intro t ht\n    have h₀ := Agent105WidthSupport9df76b.canonical_step_width\n      (hcan t (by omega)) (hcan (t + 1) (by omega))\n    have h₁ := Agent105WidthSupport9df76b.canonical_step_width\n      (hcopy t (by omega)) (hcopy (t + 1) (by omega))\n    omega\n",
+      "after": "  · intro t ht\n    obtain ⟨e₀, he₀, _⟩ := representation_next (orbit n t) (d t)\n      (columnSum (d t) (W t)) (W t) (hcan t (by omega)) (fun _ _ => rfl)\n    obtain ⟨e₁, he₁, _⟩ := representation_next\n      (orbit ((10 ^ M + 1) * n) t) (copiedDigits (d t) (W t) M)\n      (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t)\n      (hcopy t (by omega)) (fun _ _ => rfl)\n    have hw₀ : W (t + 1) = nextWidth (columnSum (d t) (W t)) (W t) :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (orbit n (t + 1)) (d (t + 1)) (W (t + 1)) (hcan (t + 1) (by omega))).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit n t)) e₀ (nextWidth (columnSum (d t) (W t)) (W t)) he₀)\n    have hw₁ : M + W (t + 1) =\n        nextWidth (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t) :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (orbit ((10 ^ M + 1) * n) (t + 1))\n        (copiedDigits (d (t + 1)) (W (t + 1)) M) (M + W (t + 1))\n        (hcopy (t + 1) (by omega))).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit ((10 ^ M + 1) * n) t)) e₁\n        (nextWidth (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t)) he₁)\n    have hb₀ : carry (columnSum (d t) (W t)) (W t) ≤ 1 :=\n      carry_bounded _ _ (columnSum_bounded _ _ (hcan t (by omega)).2.1) _ (Nat.le_refl _)\n    have hb₁ : carry (columnSum (copiedDigits (d t) (W t) M) (M + W t)) (M + W t) ≤ 1 :=\n      carry_bounded _ _ (columnSum_bounded _ _ (hcopy t (by omega)).2.1) _ (Nat.le_refl _)\n    simp only [nextWidth] at hw₀ hw₁\n    split at hw₀ <;> split at hw₁ <;> omega\n"
+    }
+  ],
+  "patch_application": "Sequential-current exact unique before/after strings; inverse applies the reversed list.",
+  "whole_forward_equal": true,
+  "whole_inverse_equal": true,
+  "preserved": {
+    "copiedDigits": true,
+    "public_type": true,
+    "whole_audit": true,
+    "other_private_proofs": 9,
+    "options": true,
+    "all_other_public_proof_bytes": true
+  },
+  "change_scope": "Foundation-only dependency reduction of an unaccepted theorem; not an accepted provider rebuild."
+}
