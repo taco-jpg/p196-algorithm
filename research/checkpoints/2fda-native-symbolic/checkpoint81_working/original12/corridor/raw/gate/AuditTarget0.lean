@@ -1,0 +1,4 @@
+import P196.NeutralNineCap.EightBulkTwoNinesEntry
+#print axioms NeutralNineCap.EightBulkTwoNinesEntry.returning_full_two_nines_entry
+#print axioms NeutralNineCap.EightBulkTwoNinesEntry.returning_full_two_nines_preceded_by_zero_seven
+#print axioms NeutralNineCap.EightBulkTwoNinesEntry.returning_cap_two_nines_preceded_by_zero_seven

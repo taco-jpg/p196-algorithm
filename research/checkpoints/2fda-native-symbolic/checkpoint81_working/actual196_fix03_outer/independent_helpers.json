@@ -1,0 +1,200 @@
+{
+  "schema": "p196.actual196-fix03-independent-outer-reproducible-helpers.v1",
+  "purpose": "Data-only UTF8/Git-SHA1/SHA256 identities, complete reversible text/JSON delta, scoped tree/plan/report/workflow checks. Never imports project sources or invokes runtime code.",
+  "hash_and_equal_factory": "function A0InnerReviewHelpers() {\n  const utf8 = eval(\"(\"+load(\"cap_analysis_utf8_function\")+\")\");\n  const utf8decode = eval(\"(\"+load(\"cap_analysis_utf8decode_function\")+\")\");\n  const base64decode = eval(\"(\"+load(\"cap_analysis_base64decode_function\")+\")\");\n  const inflate = eval(\"(\"+load(\"cap_analysis_inflateZlib_function\")+\")\");\n  const sha256 = eval(\"(\"+load(\"cap_analysis_sha256_bytes_function\")+\")\");\n  function sha1(a) {\n    const n=a.length, size=Math.ceil((n+9)/64)*64, b=new Uint8Array(size);b.set(a);b[n]=128;\n    const bit=n*8;for(let i=0;i<8;i++)b[size-1-i]=Math.floor(bit/2**(i*8))&255;\n    let h0=0x67452301,h1=0xefcdab89,h2=0x98badcfe,h3=0x10325476,h4=0xc3d2e1f0;\n    const w=new Int32Array(80),rol=(x,k)=>(x<<k)|(x>>>(32-k));\n    for(let p=0;p<size;p+=64){for(let j=0;j<16;j++)w[j]=(b[p+4*j]<<24)|(b[p+4*j+1]<<16)|(b[p+4*j+2]<<8)|b[p+4*j+3];for(let j=16;j<80;j++)w[j]=rol(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);\n      let a0=h0,b0=h1,c0=h2,d0=h3,e0=h4;\n      for(let j=0;j<80;j++){const f=j<20?((b0&c0)|(~b0&d0)):j<40?(b0^c0^d0):j<60?((b0&c0)|(b0&d0)|(c0&d0)):(b0^c0^d0);const k=j<20?0x5a827999:j<40?0x6ed9eba1:j<60?0x8f1bbcdc:0xca62c1d6;const t=(rol(a0,5)+f+e0+k+w[j])|0;e0=d0;d0=c0;c0=rol(b0,30);b0=a0;a0=t;}\n      h0=(h0+a0)|0;h1=(h1+b0)|0;h2=(h2+c0)|0;h3=(h3+d0)|0;h4=(h4+e0)|0;\n    }return [h0,h1,h2,h3,h4].map(x=>(x>>>0).toString(16).padStart(8,\"0\")).join(\"\");\n  }\n  function git(a){const hdr=utf8(\"blob \"+a.length+\"\\0\"),b=new Uint8Array(hdr.length+a.length);b.set(hdr);b.set(a,hdr.length);return sha1(b);}\n  function pin(body){const a=typeof body===\"string\"?utf8(body):body;return {blob:git(a),sha256:sha256(a),bytes:a.length};}\n  function stable(x){if(Array.isArray(x))return \"[\"+x.map(stable).join(\",\")+\"]\";if(x&&typeof x===\"object\")return \"{\"+Object.keys(x).sort().map(k=>JSON.stringify(k)+\":\"+stable(x[k])).join(\",\")+\"}\";return JSON.stringify(x);}\n  function equal(a,b){return stable(a)===stable(b);}\n  function assert(checks,id,passed,detail={}){checks.push({id,passed:!!passed,...detail});if(!passed)throw Error(\"A0 review failed: \"+id+\" \"+JSON.stringify(detail));}\n  function matchPin(checks,id,body,p){const got=pin(body);for(const k of [\"blob\",\"sha256\",\"bytes\"])assert(checks,id+\".\"+k,got[k]===p[k],{expected:p[k],actual:got[k]});return got;}\n  function decode(rec){if(rec.encoding!==\"zlib+base64\")throw Error(\"encoding\");const a=inflate(base64decode(rec.data),rec.bytes);const body=utf8decode(a);if(utf8(body).length!==a.length||sha256(utf8(body))!==sha256(a))throw Error(\"UTF-8 roundtrip\");return {body,pin:pin(a)};}\n  return {utf8,utf8decode,base64decode,inflate,sha256,sha1,git,pin,stable,equal,assert,matchPin,decode};\n}",
+  "review_function": "function reviewFix03Outer(X,H){\n const out=[],ck=(name,pass,detail)=>{out.push({name,passed:!!pass,...(detail===undefined?{}:{detail})});if(!pass)throw Error(name);};\n const eq=H.equal, own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);\n const pinEq=(a,b)=>!!a&&!!b&&[\"blob\",\"sha256\",\"bytes\"].every(k=>a[k]===b[k]);\n const norm=e=>({path:e.path,mode:e.mode,type:e.type,sha:e.sha});\n const sorted=a=>a.map(norm).sort((a,b)=>a.path.localeCompare(b.path));\n const i=X.intake.json,r=X.records,p=r[\"hosted_pins.json\"].json,w=r[\"workflow.yml\"].body;\n const m=r[\"support/control_manifest.json\"].json,root=r[\"support/complete_root_inner_review.json\"].json;\n const ind=r[\"support/complete_independent_inner522.json\"].json,rr=r[\"support/current_independent282.json\"].json,rest=r[\"support/unchanged_restoration299.json\"].json;\n const dp=r[\"support/pins_delta.json\"].json,dw=r[\"support/workflow_delta.json\"].json;\n const deploy=r[\"support/deployment_exact_maps.json\"].json,parents=r[\"support/parent_direct_maps.json\"].json;\n const plan=X.plan.json,tree=X.trees[\"app-recursive\"].json.tree;\n ck(\"outer intake exact immutable identity\",pinEq(H.pin(X.intake.body),X.intake.pin));\n ck(\"outer transport exact immutable identity\",pinEq(H.pin(X.transport.body),i.outer_packet_transport));\n ck(\"two separately parsed section count\",X.sections.length===2&&X.transport.json.section_count===2);\n let bytes=0,paths=[];\n for(let n=0;n<X.sections.length;n++){\n  const s=X.sections[n],decl=i.outer_packet_sections[n];\n  ck(\"section \"+n+\" exact triple\",pinEq(H.pin(s.body),decl));\n  ck(\"section \"+n+\" parent and scope\",eq(s.json.parent,i.parent)&&eq(s.json.scope,i.scope)&&s.json.branch===i.branch);\n  ck(\"section \"+n+\" record identities\",eq(Object.keys(s.json.records).sort(),decl.paths.slice().sort()));\n  let raw=0;\n  for(const [path,rec]of Object.entries(s.json.records)){\n   ck(path+\" unique\",!paths.includes(path));paths.push(path);\n   const recpin=H.pin(r[path].body);\n   ck(path+\" decoded triple\",pinEq(recpin,rec));\n   ck(path+\" readonly metadata\",rec.mode===292&&r[path].mode===292);\n   raw+=recpin.bytes;\n  }\n  ck(\"section \"+n+\" raw count\",raw===decl.decoded_bytes&&Object.keys(s.json.records).length===decl.record_count);\n  bytes+=raw;\n }\n ck(\"28 text records and620906 decoded bytes\",paths.length===28&&bytes===620906&&i.outer_record_count===28&&i.outer_decoded_bytes===620906);\n ck(\"transport count and section total\",X.transport.json.total_record_count===28&&X.transport.json.total_decoded_bytes===620906&&X.transport.json.total_encoded_section_bytes===X.sections.reduce((a,x)=>a+x.pin.bytes,0));\n for(const [path,pin]of Object.entries(i.runtime_files))ck(\"runtime exact \"+path,pinEq(r[path].pin,pin));\n ck(\"five final runtime wrapper files\",Object.keys(i.runtime_files).length===5);\n for(const [path,pin]of Object.entries(i.support_records))ck(\"support exact \"+path,pinEq(r[path].pin,pin));\n ck(\"Root73 current exact authority\",pinEq(r[\"support/complete_root_inner_review.json\"].pin,i.current_complete_inner_review)&&root.checks===73&&root.all_checks_pass===true&&root.findings.length===0);\n ck(\"independent522 exact authority\",pinEq(r[\"support/complete_independent_inner522.json\"].pin,root.independent_inner_review)&&ind.checks===522&&ind.all_checks_pass===true&&ind.findings.length===0);\n ck(\"runtime282 exact authority\",pinEq(r[\"support/current_independent282.json\"].pin,root.independent_runtime_review)&&rr.checks===282&&rr.all_checks_pass===true&&rr.findings.length===0);\n ck(\"restoration299 exact authority\",pinEq(r[\"support/unchanged_restoration299.json\"].pin,root.restoration_review)&&root.restoration_review.checks===299);\n for(const [key,path]of [[\"bootstrap\",\"bootstrap.py\"],[\"collector\",\"collect.py\"]])ck(\"unchanged reviewed \"+key,pinEq(r[path].pin,root.current_runtime[key])&&pinEq(r[path].pin,rr.runtime[key]));\n ck(\"unchanged reviewed four-argument hydrator\",pinEq(r[\"hydrate_actual196_foundation_image2.py\"].pin,root.unchanged_restoration.helper)&&pinEq(r[\"hydrate_actual196_foundation_image2.py\"].pin,rr.unchanged_restoration.helper));\n ck(\"sole current repaired source unchanged\",pinEq(root.current_source,rr.source)&&root.current_source.bytes===12841);\n ck(\"exact original terminal parent\",eq(root.parent,i.parent)&&eq(p.frozen_checkpoint_parent,i.parent)&&i.parent.commit===\"927f529711462c63e91e4db0314d063c120f36cd\");\n ck(\"current controls and inner authority\",pinEq(r[\"support/control_manifest.json\"].pin,root.manifest)&&pinEq(p.control_manifest,root.manifest)&&pinEq(p.complete_inner_review,r[\"support/complete_root_inner_review.json\"].pin));\n ck(\"39 controls pinned without redecoding\",Object.keys(m.files).length===39&&eq(m.files,p.controls)&&root.controls.count===39&&root.controls.tree===p.frozen_control_tree);\n ck(\"no inherited163 control claim\",m.old_control_set_inherited_count===0);\n ck(\"2pairs4files1target3prints source scope\",p.dependency_pairs===2&&p.dependency_input_member_count===4&&p.dependency_input_raw_bytes===15291919&&p.new_targets===1&&p.endpoint_symbols===3&&p.target_source_bytes===12841&&eq(p.groups,{actual_overflow:[1,3]}));\n ck(\"reviewed restoration API/counts\",root.unchanged_restoration.api===\"hydrate(manifest_path, registry_path, destination, receipt_path)\"&&root.unchanged_restoration.dependency_pairs===2&&root.unchanged_restoration.member_count===4&&root.unchanged_restoration.raw_member_bytes===15291919);\n ck(\"sole plan triple\",pinEq(X.plan.pin,p.plans.actual_overflow)&&pinEq(X.plan.pin,root.plan));\n ck(\"sole plan order and target\",eq(plan.target_order,[\"P196.Actual196OverflowBlocks\"])&&Object.keys(plan.targets).length===1&&eq(Object.keys(plan.targets),plan.target_order));\n ck(\"sole plan endpoints\",Object.values(plan.targets).reduce((a,t)=>a+t.endpoints.length,0)===3);\n ck(\"unchanged two input modules\",eq(Object.keys(plan.modules).sort(),[\"P196.Actual196OverflowImage\",\"P196.Foundations.LychrelDigitSums\"])&&plan.input_pair_count===2&&plan.input_member_count===4&&plan.input_raw_bytes===15291919);\n ck(\"Earlier121 not consumed\",!Object.keys(plan.modules).includes(\"P196.Actual196OverflowEarlier121\")&&!plan.target_order.includes(\"P196.Actual196OverflowEarlier121\")&&p.Earlier121_accepted_but_not_consumed===true);\n ck(\"plan target source exact\",Object.values(plan.targets)[0].source_sha256===root.current_source.sha256);\n const planKeys=Object.keys(plan.control_hashes);\n ck(\"38 nonplan hashes\",planKeys.length===38&&eq(planKeys.sort(),Object.keys(m.files).filter(k=>k!==\"plans/actual_overflow.json\").sort()));\n for(const path of planKeys)ck(\"plan control hash \"+path,plan.control_hashes[path]===m.files[path].sha256);\n ck(\"30 provenance hashes\",Object.keys(plan.provenance_hashes).length===30);\n for(const[path,sha]of Object.entries(plan.provenance_hashes))ck(\"plan provenance hash \"+path,m.files[path]?.sha256===sha);\n for(const[key,path]of[[\"bootstrap_sha256\",\"bootstrap.py\"],[\"collector_sha256\",\"collect.py\"],[\"hydrator_sha256\",\"hydrate_actual196_foundation_image2.py\"]])ck(\"wrapper runtime SHA \"+key,p[key]===r[path].pin.sha256);\n for(const[key,rc]of[[\"controller_sha256\",\"controller\"],[\"utility_sha256\",\"utility\"]])ck(\"reviewed \"+key,p[key]===root.current_runtime[rc].sha256&&plan[key]===p[key]);\n ck(\"registry identity\",p.registry_sha256===root.unchanged_restoration.registry.sha256&&plan.registry_sha256===p.registry_sha256);\n ck(\"strict limits exact\",eq(p.strict_limits,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864})&&eq(plan.strict_limits,p.strict_limits));\n for(const k of[\"compiler_sha256\",\"checker_sha256\",\"checker_commit\"])ck(\"compiler/checker \"+k,p[k]===plan[k]);\n ck(\"transport keeps classified same-endpoint budget\",p.transport_contract.policy===\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\"&&p.transport_contract.maximum_shared_retries===3&&p.transport_contract.retry_scheduling_window_seconds===300&&p.transport_contract.maximum_diagnostic_events===4&&p.transport_contract.unidentified403_is_not_retryable===true);\n ck(\"old outcomes and no acceptance\",root.original_history.original_run_modified_or_rerun===false&&p.original_failed_gate_reinvoked===false&&p.new_mathematical_admissions===0&&p.accepted_proofs_rebuilt===false&&p.actual196_resolved===false);\n const before=X.baselinePins.json,after=p;\n ck(\"pins baseline and current triples\",pinEq(H.pin(X.baselinePins.body),dp.baseline)&&pinEq(r[\"hosted_pins.json\"].pin,dp.current));\n const union=[...new Set([...Object.keys(before),...Object.keys(after)])],changed=union.filter(k=>own(before,k)!==own(after,k)||!eq(before[k],after[k])),same=union.filter(k=>own(before,k)&&own(after,k)&&eq(before[k],after[k]));\n ck(\"pins exhaustive68 changes48 invariants\",changed.length===68&&same.length===48&&dp.changes.length===68&&eq(changed.slice().sort(),dp.changes.map(x=>x.key).sort())&&eq(same.slice().sort(),dp.unchanged_fields.slice().sort()));\n for(const c of dp.changes)ck(\"pins change \"+c.key,own(before,c.key)===c.before_present&&own(after,c.key)===c.after_present&&(!c.before_present||eq(before[c.key],c.before))&&(!c.after_present||eq(after[c.key],c.after)));\n for(const k of same)ck(\"pins invariant \"+k,eq(before[k],after[k]));\n const f={...before},b={...after};\n for(const c of dp.changes){if(c.after_present)f[c.key]=c.after;else delete f[c.key];if(c.before_present)b[c.key]=c.before;else delete b[c.key];}\n const order=(o,keys)=>Object.fromEntries(keys.map(k=>[k,o[k]]));\n ck(\"pins full forward exact\",JSON.stringify(order(f,dp.after_key_order),null,2)+\"\\n\"===r[\"hosted_pins.json\"].body);\n ck(\"pins full reverse exact\",JSON.stringify(order(b,dp.before_key_order),null,2)+\"\\n\"===X.baselinePins.body);\n ck(\"workflow baseline and current triples\",pinEq(H.pin(X.baselineWorkflow.body),dw.baseline)&&pinEq(r[\"workflow.yml\"].pin,dw.current));\n let wf=X.baselineWorkflow.body;\n const positions=(s,t)=>{let a=[],p=0;while((p=s.indexOf(t,p))!==-1){a.push(p);p+=t.length;}return a;};\n for(const g of dw.groups){const pos=positions(wf,g.before);ck(\"workflow group \"+g.label+\" occurrence count\",pos.length===g.count&&eq(pos,g.before_positions));wf=wf.split(g.before).join(g.after);ck(\"workflow group \"+g.label+\" new positions\",eq(positions(wf,g.after),g.after_positions));}\n ck(\"workflow raw forward exact\",wf===w&&dw.groups.length===5&&dw.groups.reduce((a,x)=>a+x.count,0)===21);\n let wb=w;\n for(const g of dw.groups.slice().reverse()){for(const at of g.after_positions.slice().reverse()){ck(\"workflow positional reverse \"+g.label+\" \"+at,wb.slice(at,at+g.after.length)===g.after);wb=wb.slice(0,at)+g.before+wb.slice(at+g.after.length);}}\n ck(\"workflow raw reverse exact\",wb===X.baselineWorkflow.body);\n ck(\"sole exact branch trigger\",w.includes(\"branches: [\"+i.branch+\"]\")&&w.includes(\"EXPECTED_BRANCH: \"+i.branch)&&!w.includes(\"workflow_dispatch\"));\n ck(\"single group serialized\",w.includes(\"group: [actual_overflow]\")&&w.includes(\"max-parallel: 1\")&&w.includes(\"fail-fast: false\")&&w.includes(\"cancel-in-progress: false\"));\n ck(\"attempt1 guards\",w.split('test \"$GITHUB_RUN_ATTEMPT\" = \"1\"').length-1===3);\n ck(\"depth2 unchanged\",w.includes(\"fetch-depth: 2\")&&p.checkout_depth===2);\n ck(\"hosted pins digest in workflow\",w.includes(\"HOSTED_PINS_SHA256: \"+r[\"hosted_pins.json\"].pin.sha256));\n ck(\"workflow counts and source control checks\",w.includes('p[\"dependency_pairs\"]==2 and p[\"new_targets\"]==1 and p[\"endpoint_symbols\"]==3')&&w.includes('p[\"dependency_input_member_count\"]==4 and p[\"dependency_input_raw_bytes\"]==15291919')&&w.includes('actual==set(p[\"controls\"])'));\n ck(\"full wrapper top-level app paths\",w.split(i.application_path).length-1===6);\n ck(\"one bootstrap invocation and one collector invocation\",w.split('/bootstrap.py \"$GROUP\"').length-1===1&&w.split('/collect.py \"$GROUP\"').length-1===1);\n ck(\"report environment derived only from pinned prefix\",w.includes('report_relative=p[\"report_prefix\"]+\"/\"+os.environ[\"GITHUB_RUN_ID\"]+\"_\"+os.environ[\"GITHUB_RUN_ATTEMPT\"]+\"/\"+group')&&w.includes('f.write(\"REPORT_RELATIVE_PATH=\"+report_relative+\"\\\\n\")'));\n ck(\"report upload publication shared and nonempty\",w.includes('${{ env.REPORT_RELATIVE_PATH }}/')&&w.includes('report=\"$REPORT_RELATIVE_PATH\"')&&w.split(\"if: ${{ always() && env.REPORT_RELATIVE_PATH != '' }}\").length-1===2);\n ck(\"isolated publication guards\",w.includes('git add -- \"$report\"')&&w.includes('git merge-base --is-ancestor \"$GITHUB_SHA\" FETCH_HEAD')&&w.includes('git diff --exit-code \"$GITHUB_SHA\" FETCH_HEAD -- lean tools .github '+i.application_path));\n ck(\"original partial evidence collection\",w.includes(\"Collect exact original terminal or partial evidence\")&&w.includes(\"if: always()\"));\n ck(\"checker-only cache scope\",w.split(\"path: lean/.lake/lean4checker\").length-1===2&&!w.includes(\"path: lean/.lake/build\"));\n const bs=r[\"bootstrap.py\"].body,co=r[\"collect.py\"].body;\n ck(\"bootstrap shared report equality\",bs.includes('assert os.environ[\"REPORT_RELATIVE_PATH\"]==report_relative')&&bs.includes('report_prefix=safe(pins[\"report_prefix\"])'));\n ck(\"collector shared report equality\",co.includes('assert os.environ[\"REPORT_RELATIVE_PATH\"] == report_relative')&&co.includes('prefix = safe(wrapper[\"report_prefix\"])')&&co.includes('destination = repo / safe(report_relative)'));\n ck(\"bootstrap before-runtime restoration and full count\",bs.indexOf(\"result=hydrator.hydrate(\")<bs.indexOf('utility=import_pinned(')&&bs.includes('assert len(result[\"members\"])==result[\"member_count\"]==4')&&bs.includes('assert result[\"raw_member_bytes\"]==15291919'));\n ck(\"single exclusive invocation intent\",bs.includes('with intent.open(\"x\") as f:')&&bs.split('process=subprocess.run(command').length-1===1&&bs.includes('assert len(names)==1'));\n ck(\"readonly control restoration\",bs.includes('target.chmod(0o444)')&&bs.includes('target.stat().st_nlink==1')&&bs.includes('with target.open(\"xb\") as f:f.write(data)'));\n for(const[k,decl]of Object.entries(deploy.new_maps)){\n  const actual=X.trees[\"new:\"+k].json;\n  ck(\"new map \"+k+\" exact\",actual.sha===decl.sha&&!actual.truncated&&eq(sorted(actual.tree),sorted(decl.entries)));\n }\n for(const[k,decl]of Object.entries(parents.maps)){\n  const actual=X.trees[\"old:\"+k].json;\n  ck(\"parent map \"+k+\" exact\",actual.sha===decl.sha&&!actual.truncated&&eq(sorted(actual.tree),sorted(decl.entries)));\n }\n const scopes=[[\"root\",\"Root\",[\"research\",\".github\"]],[\"github\",\"Github\",[\"workflows\"]],[\"workflows\",\"Workflows\",[i.workflow_path.split(\"/\").at(-1)]],[\"research\",\"Research\",[\"ci\"]],[\"ci\",\"CI\",[i.application_path.split(\"/\").at(-1)]]];\n for(const[n,o,allowed]of scopes){\n  const a=X.trees[\"new:\"+n].json.tree,b=X.trees[\"old:\"+o].json.tree;\n  for(const e of b.filter(e=>!allowed.includes(e.path)))ck(\"preserved \"+n+\"/\"+e.path,eq(norm(e),norm(a.find(x=>x.path===e.path)||{})));\n  const extra=a.filter(e=>!b.some(x=>x.path===e.path));ck(\"only authorized additions \"+n,extra.every(e=>allowed.includes(e.path)));\n  if([\"ci\",\"workflows\"].includes(n))ck(\"fresh path absent from parent \"+n,!b.some(e=>allowed.includes(e.path))&&extra.length===1);\n }\n const find=(key,path)=>X.trees[\"new:\"+key].json.tree.find(e=>e.path===path);\n for(const[k,path,next]of[[\"root\",\".github\",\"github\"],[\"github\",\"workflows\",\"workflows\"],[\"root\",\"research\",\"research\"],[\"research\",\"ci\",\"ci\"],[\"ci\",i.application_path.split(\"/\").at(-1),\"application\"]])ck(\"deployment link \"+k+\"/\"+path,find(k,path)?.sha===deploy.new_maps[next].sha);\n ck(\"workflow deployed exact leaf\",find(\"workflows\",i.workflow_path.split(\"/\").at(-1))?.sha===r[\"workflow.yml\"].pin.blob&&find(\"workflows\",i.workflow_path.split(\"/\").at(-1))?.size===r[\"workflow.yml\"].pin.bytes);\n ck(\"final root tree exact\",deploy.new_maps.root.sha===i.deployment_root&&X.trees[\"new:root\"].json.sha===i.deployment_root);\n ck(\"43 application leaves and7 directories including root\",tree.filter(x=>x.type===\"blob\").length===43&&tree.filter(x=>x.type===\"tree\").length+1===7&&!X.trees[\"app-recursive\"].json.truncated);\n const expected={};for(const[path,decl]of Object.entries(m.files))expected[\"control_payload/\"+path]=decl;\n for(const path of[\"bootstrap.py\",\"collect.py\",\"hydrate_actual196_foundation_image2.py\",\"hosted_pins.json\"])expected[path]=r[path].pin;\n ck(\"exact43 leaf pathset\",eq(Object.keys(expected).sort(),tree.filter(x=>x.type===\"blob\").map(x=>x.path).sort()));\n for(const[path,decl]of Object.entries(expected)){const e=tree.find(x=>x.path===path);ck(\"deployed blob \"+path,e&&e.sha===decl.blob&&e.size===decl.bytes&&e.mode===\"100644\"&&e.type===\"blob\");}\n for(const d of m.directories){const path=\"control_payload\"+(d.path?\"/\"+d.path:\"\"),e=tree.find(x=>x.path===path);ck(\"inner directory \"+path,e&&e.sha===d.sha&&e.mode===\"040000\");}\n const wbnd=r[\"support/parent_workflow_binding.json\"].json,oldTree=X.trees[\"old:Workflows\"].json.tree,prior=X.prior32.json;\n ck(\"33 old workflow exact bijection\",wbnd.rows.length===33&&eq(wbnd.rows.map(x=>x.path).sort(),oldTree.map(x=>x.path).sort()));\n ck(\"prior32 immutable authority\",pinEq(X.prior32.pin,wbnd.prior32_binding)&&prior.rows.length===32);\n for(const row of wbnd.rows){\n  const leaf=oldTree.find(x=>x.path===row.path);\n  ck(\"old workflow exact source leaf \"+row.path,leaf?.sha===row.source_pin.blob&&leaf?.size===row.source_pin.bytes&&leaf?.mode===\"100644\");\n  const bmatch=row.trigger_source.match(/branches:\\s*\\[([^\\]]*)\\]/);\n  const branches=bmatch?bmatch[1].split(\",\").map(x=>x.trim().replace(/^['\"]|['\"]$/g,\"\")):[];\n  ck(\"old workflow literal branch exclusion \"+row.path,branches.length>0&&eq(branches,row.branches)&&branches.every(x=>!/[!*?[\\]{}]/.test(x)&&x!==i.branch));\n  const pr=prior.rows.find(x=>x.path===row.path);\n  if(pr)ck(\"reused exact32 source/trigger authority \"+row.path,pinEq(pr.source_pin,row.source_pin)&&pr.trigger_source===row.trigger_source);\n  else ck(\"only added originalFix02 workflow body authority\",pinEq(row.source_pin,X.baselineWorkflow.pin)&&X.baselineWorkflow.body.includes(row.trigger_source));\n }\n ck(\"Root only activation no current execution\",i.source_commit_created===false&&i.ref_created===false&&i.acceptance_delta===0&&i.actual196_resolved===false&&p.activation_owner===\"/root\");\n return{schema:\"p196.actual196-fix03-independent-outer-audit.v1\",checks:out,check_count:out.length,all_passed:out.every(x=>x.passed),scope:{records:28,decoded_bytes:620906,controls:39,application_blobs:43,application_directories_including_root:7,workflow_additional:1,new_direct_maps:6,parent_direct_maps:5,existing_workflows:33,dependency_pairs:2,input_files:4,raw_input_bytes:15291919,targets:1,prints:3},qualification:\"28 new wrapper text records decoded and hashed. The complete39-control Root73/independent522 authority is reused; only current final placements, pins, plan and workflow are newly checked. The32 prior workflow bodies use their preserved exact source/trigger authority; all33 current parent identities and the full Fix02 workflow are freshly bound. No accepted binary/source-mathematics re-audit or runtime execution.\"};\n}",
+  "decoder_bundle": {
+    "blob": "533f4fb9ee8b700602bafc46eb50441d1dd8cfd6",
+    "sha256": "3bb80fb5778f63e685375a3062eaa1d1fcfde25c540212b8acaed2a592323a9e",
+    "bytes": 8002
+  },
+  "decode_operation": "for each of the two separately JSON-parsed sections: for each [path, record] in Object.entries(section.records), body = utf8decode(inflateZlib(base64decode(record.data), record.bytes)); compare H.pin(body) to record.blob/sha256/bytes; require mode292 and unique path; parse only JSON texts by suffix. No binary records are decoded.",
+  "inputs": {
+    "intake": {
+      "blob": "8279e9843846d9384d3efbabf46b555bdae5eaf3",
+      "sha256": "264ae16ee8829c44c74ee28109cb89bb52ae92bf68ae283e95709b99013f451d",
+      "bytes": 22032
+    },
+    "transport": {
+      "blob": "8751f7f3d0933450b4f5e37ad817bd7d1f757f65",
+      "sha256": "a0d5dc129e7cd5fce1fcd5db0e2ed4f730320d91df378a0ccd91494be9f56ec6",
+      "bytes": 20971
+    },
+    "sections": [
+      {
+        "blob": "322bbb5652a491bbd7d1a8641231be6435b733ab",
+        "sha256": "463ec09f73ecb29cc7e70864e0a3e92f29e714d2882f67f5bc9e269d62875376",
+        "bytes": 589883
+      },
+      {
+        "blob": "94dab80404abae009be7a464b7a7ebe03ad5171d",
+        "sha256": "1a8b32ae0baf131dee85886d13d7e0af56261da04f6883ecc236a2fec53a1c05",
+        "bytes": 249628
+      }
+    ],
+    "baseline_workflow": {
+      "blob": "eb6ac45cd2bb008b9a7914e1b099524e3214dc05",
+      "sha256": "fcb0b9abc62c02fc6694194c036534853323dbf0c749c04122d6ba82ae3630d3",
+      "bytes": 7258
+    },
+    "baseline_pins": {
+      "blob": "1b70532a2182bb844598885535f10c8911f5cdda",
+      "sha256": "fcb8b22e0a9833d7c461020ebfc16ac7b18dd95e3be4e6aede49cf791e7f5f3f",
+      "bytes": 75764
+    },
+    "prior32_source_binding": {
+      "blob": "94a00e6644843e4af3e3c0a8a5abc1832097ae83",
+      "sha256": "4fb74a359a8efa06f96daf8e677b76b36dfdd14e0e2194300241e5c74a5f3a8b",
+      "bytes": 51185
+    },
+    "plan": {
+      "blob": "96b659030ca489430fd0fb4b3d525d3e91cb231d",
+      "sha256": "c036dc3b0f3520ef24a224772601e4b8f9f213be01ef3274a05b6230aef9804b",
+      "bytes": 35720
+    },
+    "trees": {
+      "new:application": {
+        "tree": "3b4c4a2a578c6bdbbaa6b2da6de0838cc4cb0f45",
+        "response": {
+          "blob": "ba21ae38ab24105330b37cf2a23775a8af5b8c89",
+          "sha256": "a72a7b26c18a9ba817da663667e2ca8fcef6a811ee431b1c194a653ebe8afa20",
+          "bytes": 1347
+        },
+        "entries": 5,
+        "fresh": true,
+        "truncated": false
+      },
+      "new:ci": {
+        "tree": "883e370ea4d12f537aeac686d1810b81462dcf21",
+        "response": {
+          "blob": "a5e6bb06d1bd11beebad470535b25ec6fb01fabf",
+          "sha256": "77a0383645290cff072c83d37d682584a7495516b3f76d99021c1c9357ad5e96",
+          "bytes": 3897
+        },
+        "entries": 16,
+        "fresh": true,
+        "truncated": false
+      },
+      "new:research": {
+        "tree": "385950abc439900f4bac748507ee85d5f49a20e9",
+        "response": {
+          "blob": "400920ef781125b29326adb07c51fc50658f3315",
+          "sha256": "b51bfc307bafd39ea32c8905da58cc86599c3b2242c098df8593a1120254e68a",
+          "bytes": 834
+        },
+        "entries": 3,
+        "fresh": true,
+        "truncated": false
+      },
+      "new:workflows": {
+        "tree": "7eb9090a96b4f8cc535dcd34b4a7048ca47f94da",
+        "response": {
+          "blob": "c3e5d3e80f83f26c6e5001023aa754097e3befe2",
+          "sha256": "3f7c426ff4ffb457672f83606fe54a3a00a12572acd0316d7bf7a3a1e6f4256f",
+          "bytes": 8705
+        },
+        "entries": 34,
+        "fresh": true,
+        "truncated": false
+      },
+      "new:github": {
+        "tree": "861a8b84c3be3b5852fe5e44a42d070695f33966",
+        "response": {
+          "blob": "a91d88e7a2a04e6375147657196feb5e6fac8d07",
+          "sha256": "60f514766753b4608f000b51007d25fa99e0d260694851ee063d203755b2c4c7",
+          "bytes": 611
+        },
+        "entries": 2,
+        "fresh": true,
+        "truncated": false
+      },
+      "new:root": {
+        "tree": "c4c73df4d9fa06933d98430766a86b582defd183",
+        "response": {
+          "blob": "1cb62287c6f461ac681cc56efd62b413928b1356",
+          "sha256": "76957564b43fcf6ac6057577f839dfedb1b2ddb5b9b38dbf65d388c873ff9252",
+          "bytes": 3659
+        },
+        "entries": 16,
+        "fresh": true,
+        "truncated": false
+      },
+      "old:Root": {
+        "tree": "bbb95c2b27c93efab9618c2e60c496fcd5ddd3e4",
+        "response": {
+          "blob": "1f4de3f4aec12c8f0a865b3076345f24a9b4c01e",
+          "sha256": "fa7168aa84e026076d79a1221e4c4089faf88b212174b15e7bafd5526f60799e",
+          "bytes": 3659
+        },
+        "entries": 16,
+        "fresh": true,
+        "truncated": false
+      },
+      "old:Github": {
+        "tree": "3ca7954b4b5504505307d70dfcf91d7d82cfc7e9",
+        "response": {
+          "blob": "3d82f8dcb0fd1c234490cf3a40ddefd970760e04",
+          "sha256": "32dd3e6be0cf001841cf7afde10fef293aabc4611103a0dac1e6ccffdd4efad0",
+          "bytes": 611
+        },
+        "entries": 2,
+        "fresh": true,
+        "truncated": false
+      },
+      "old:Workflows": {
+        "tree": "a43ed0cd9f4523e56da79392b585ed2726c04594",
+        "response": {
+          "blob": "d68c6fef921c3286c4fe53aca55e8adef068224b",
+          "sha256": "6aa1469037e6864f85d33ebe434ecb050b3a7237c565ca9e5c5b65c37659f60e",
+          "bytes": 8439
+        },
+        "entries": 33,
+        "fresh": true,
+        "truncated": false
+      },
+      "old:Research": {
+        "tree": "67ba2bf92eeea07dabea51d920c0d045d5ae8312",
+        "response": {
+          "blob": "79087c4f4ba17010fcb45945436b0b16751bf02a",
+          "sha256": "2d048a8c466f87f22a955bdba9c52e61f3c01d6ae13d5277fbd1776b19d2a751",
+          "bytes": 834
+        },
+        "entries": 3,
+        "fresh": true,
+        "truncated": false
+      },
+      "old:CI": {
+        "tree": "59c012b6b6cd9fe80249d1c789fcae047d10eb2c",
+        "response": {
+          "blob": "73fc4b773986260325082b3ab87c9959789b69d1",
+          "sha256": "a4b5aceca7abd696e5a134eb07ce8a3963e9843e46546063140b59a41354e4bd",
+          "bytes": 3656
+        },
+        "entries": 15,
+        "fresh": true,
+        "truncated": false
+      },
+      "app-recursive": {
+        "tree": "3b4c4a2a578c6bdbbaa6b2da6de0838cc4cb0f45",
+        "response": {
+          "blob": "7cd6416175a8a9a1cd12de8e952e2665b2f0656c",
+          "sha256": "9b0c58dec18bb13a9e49bebb3a04d794409e921993c986877a62d92a23d0794b",
+          "bytes": 13099
+        },
+        "entries": 49,
+        "fresh": true,
+        "truncated": false
+      }
+    }
+  },
+  "executed_checks": 643,
+  "execution": {
+    "pure_V8": true,
+    "native": false,
+    "project_code": false,
+    "AST": false,
+    "Lean": false,
+    "accepted_binary": false,
+    "activation": false
+  }
+}
