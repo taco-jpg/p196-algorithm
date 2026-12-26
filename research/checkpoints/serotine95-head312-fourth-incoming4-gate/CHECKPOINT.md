@@ -1,11 +1,13 @@
-# Inactive incoming20, width21 classification/composition, and width23/25 witnesses
+# Inactive final six-module cohort
 
-Exactly five new modules, 31 full endpoints and 15 strict native stages are selected. All fifteen earlier modules remain accepted original dependencies; none is scheduled for compilation or replay.
+Exactly six new modules, 39 full endpoints and 18 strict native stages are selected. All fifteen earlier modules remain accepted originals and are restored without recompilation or replay.
 
-The completed four-module preparation at 6e8e09f43ff92e237970d122a2aafef7dc45f603 is superseded before freeze, not a failed native run. Incoming3c341 retains all earlier eighteen public APIs and adds two. Width25b897 is an independent Foundation-only forward counterexample; it is not an actual196 or six-predecessor supplier.
+The selected modules are Incoming20, Width21 Classification, Width21 Composition, Width23, Width25, and the final eight-endpoint SixAncestorSeventeenTerminatingWitness. The final sixth pair is c0d49cbc03ec2d7f093e3c38be4bc1643436d937, with genuine independent review8535e07f2bb8ead17fbeb3a3b697225e93469c1f. Its original four APIs remain intact; four residue-zero history endpoints are added before any native attempt.
 
-The genuine incoming review ef09 is copied verbatim. Its separate attributed adapter changes only the schema alias and endpoint command order. The genuine Width25 status successor17ad is copied verbatim. Every full source/audit/review type is checked by the existing parser, including all declaration colons.
+The five-module complete packet9b10e72b and the six-module/35-endpoint draft6682bbda are preserved as superseded unfrozen preparations, not failed native runs. The witness statements concern explicit terminating histories; no original196 attachment is asserted.
 
-The additional original reader remains byte-identical to the four-module preparation. Cuts385c is already natively accepted; only its genuine original-byte descriptor, report and chunk placements remain pending. The scope is UNFROZEN, with activation base and current root/peer approvals null. Root owns eventual integration, freeze and activation.
+The current controller changes only the exact target slot, endpoint lists, count guards, required metadata pins and review-file inventory. The strict stage, official replay, original-object restoration, full type parser, one CPU, 8GiB and 1200-second limits remain unchanged.
 
-No Lean, checker, native replay, original artifact request, original terminal-log request, binary body read or original intake validator was invoked in this preparation.
+The source reviews are genuine. Only the Cuts385c original-byte descriptor remains pending under the sole intake owner. The scope is UNFROZEN, with activation base and current root/peer approvals null. Root owns integration, freeze and activation.
+
+No original artifact/log request, binary body read, original intake-validator invocation, Lean/checker command or accepted-proof replay was performed.
