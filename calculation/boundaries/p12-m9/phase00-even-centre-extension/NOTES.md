@@ -1,8 +1,0 @@
-# X11 running notes
-
-- 2026-10-29: Read AGENTS.md, OPEN_PROBLEMS.md, docs/FOCUS_SWARM.md, the requested 2026-10-28 audit notes, the lattice format note, and current #475 coordination. Read the latest #475 FEED lines and read-only #474 FEED/COMBINE history before claiming.
-- Claim #475 comment 6491708797: phase 0, U=(9,10,8), |J|=3..4, even C lengths 14..24. Both independent full-domain engines enumerated all 137,180 J words at q=14,k=100,C=0^14; zero restore the B/W prefix, and the T12 cone/insertion proof lifts this to all q>=14,k>=100. Commit 22edb0b15e292edf9219c6561c008e2655859bdb.
-- Claim #475 comment 6492563194: next adjacent cell, phase 0, U=(9,12,6), |J|=3..4, even C lengths 14..24, adjacent to W33's C=2..12 even slice.
-- T12 cone check for U=(9,12,6): 120-step U3 cycle closes after 30 distinct states; reset cones are 152 coefficients from the junction side and 121 from the centre side, leaving 27 coefficients in U^100 between the cones.
-- Second exact reference-width census: pairword and independent ordinary digit-array engines enumerate all 137,180 J words at q=14,k=100,C=0^14. Both have exact (1000)^30 clock and zero W9-prefix restorations. Histogram: 135:1490, 136:3276, 137:64369, 138:54506, 139:6308, 140:6241, 141:423, 142:507, 144:29, 145:26, 146:5. R30 symbolic controls and 96 Python bigint controls pass; repository R30 C++ agrees on 32 scaled-width controls.
-- Redirect this U=(9,12,6) short-seam cell too; next focus should be a longer seam or a physical moving/phase-changing architecture rather than more centre lengths.
