@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22PositiveRightCarryExcluded
+#print axioms UniformSixRelaxationProbe.Query22PositiveRightCarryExcluded.observed_right_carry_one_excluded
+#print axioms UniformSixRelaxationProbe.Query22PositiveRightCarryExcluded.observed_right_carry_zero

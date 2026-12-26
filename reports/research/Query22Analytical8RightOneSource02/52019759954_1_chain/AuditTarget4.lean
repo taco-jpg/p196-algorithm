@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C1LeftEleventhBoundary
+#print axioms UniformSixRelaxationProbe.Query22C1LeftEleventhBoundary.c1_left_eleventh_boundary_core
+#print axioms UniformSixRelaxationProbe.Query22C1LeftEleventhBoundary.observed_c1_left_eleventh_boundary
