@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22FifthPatternTenExclusion
+#print axioms UniformSixRelaxationProbe.Query22FifthPatternTenExclusion.fifth_pattern_10_forbidden_at
