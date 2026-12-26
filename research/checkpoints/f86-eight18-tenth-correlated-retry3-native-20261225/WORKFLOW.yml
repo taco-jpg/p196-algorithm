@@ -1,0 +1,449 @@
+name: f86-eight18-tenth-correlated-retry3-native
+on:
+  push:
+    branches: [research/f86-eight18-tenth-correlated-retry3-native-20261225]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: f86-eight18-tenth-correlated-retry3-native
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'taco-jpg/p196-algorithm' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      P196_TEN_CONTINUATIONS_PACKET: research/checkpoints/f86-eight18-tenth-correlated-retry3-native-20261225
+      P196_R71_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime
+      P196_GLOBAL39_RUNTIME_ROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime
+      LEAN_SYSROOT: /workspace/scratch/ffba608bf883/native_runtime/runtime/toolchain
+      P196_GLOBAL39_CHECKER: /workspace/scratch/ffba608bf883/native_runtime/runtime/checker/.lake/build/bin/lean4checker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            research/checkpoints/f86-eight18-tenth-correlated-retry3-native-20261225
+            .github/workflows
+      - name: Preserve and verify exact forty-four-input bootstrap
+        shell: bash
+        run: |
+          exec > "$RUNNER_TEMP/r64-eight18-tenth-bootstrap.log" 2>&1
+          cp -a "$P196_TEN_CONTINUATIONS_PACKET" "$RUNNER_TEMP/r64-eight18-tenth-bootstrap"
+          python3 - <<'PY'
+          import ast,hashlib,json,os,re
+          from pathlib import Path
+          packet=Path(os.environ['P196_TEN_CONTINUATIONS_PACKET'])
+          pins=json.loads((packet/'gate_pins.json').read_text())
+          if (os.environ.get('GITHUB_EVENT_NAME')!='push' or os.environ.get('GITHUB_RUN_ATTEMPT')!='1'
+                  or os.environ.get('GITHUB_REPOSITORY')!='taco-jpg/p196-algorithm'
+                  or os.environ.get('GITHUB_REF')!='refs/heads/research/f86-eight18-tenth-correlated-retry3-native-20261225'):
+              raise SystemExit('Exact first-attempt owned push route required')
+          if pins.get('enabled') is not True or pins.get('schema')!='p196-r64-eight18-tenth-native-v1':
+              raise SystemExit('Disabled or mismatched Eight18 tenth-correlated gate')
+          for name,expected in pins['files'].items():
+              rel=Path(name)
+              if rel.is_absolute() or '..' in rel.parts or rel.as_posix()!=name or not re.fullmatch('[0-9a-f]{64}',expected):
+                  raise SystemExit('Invalid frozen input pin: '+name)
+              path=packet/rel
+              if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+                  raise SystemExit('Exact input mismatch: '+name)
+          live=Path('.github/workflows/research-f86-eight18-tenth-correlated-retry3-native-20261225.yml')
+          if live.is_symlink() or live.read_bytes()!=(packet/'WORKFLOW.yml').read_bytes():
+              raise SystemExit('Active workflow differs from exact reviewed source')
+          for name in ('run_gate.py','runtime_helpers.py','restore_imports.py','consumer_runtime_hydrate.py'):
+              ast.parse((packet/name).read_text(),filename=str(packet/name))
+          PY
+          python3 "$P196_TEN_CONTINUATIONS_PACKET/run_gate.py" "$P196_TEN_CONTINUATIONS_PACKET" "$RUNNER_TEMP/r64-eight18-tenth-native" --check
+          mkdir "$RUNNER_TEMP/r64-eight18-tenth-native-cache"
+          python3 - <<'PY'
+          import hashlib, json, os, stat
+          from pathlib import Path
+          
+          packet = Path(os.environ['P196_TEN_CONTINUATIONS_PACKET'])
+          cache_root = Path(os.environ['RUNNER_TEMP']) / 'r64-eight18-tenth-native-cache'
+          source_relative = "current_source/reference/accepted_sources/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean.txt"
+          module = "P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext"
+          expected = json.loads(r'''{"kind":"repository_file","repository":"taco-jpg/p196-algorithm","commit":"d7493b9d9a69416f562034db819e02e266ce8e36","path":"research/checkpoints/f86-eight-four-nine-next-native-20261225/actual_51867739175_1/original/r64-eight-four-nine-next-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean","bytes":51474,"sha256":"3958670674a0c3f9eaa7baebaed5c886ff5e1d3f4843d21acdee75f3c739021c","git_blob":"cfff4b3829f52c193e4c6aa75afda36370579381","original_mode":null}''')
+          manifest = json.loads((packet / 'accepted_imports.json').read_text())
+          matches = [(i, row['source']) for i, row in enumerate(manifest['imports']) if row['module'] == module]
+          if len(matches) != 1 or matches[0][1] != expected:
+              raise SystemExit('Pinned Eight49 source descriptor differs')
+          source = packet / source_relative
+          if packet.is_symlink() or not packet.is_dir() or source.is_symlink() or not source.is_file():
+              raise SystemExit('Pinned Eight49 packet source is absent or linked')
+          for ancestor in Path(source_relative).parents:
+              if (packet / ancestor).is_symlink():
+                  raise SystemExit('Linked Eight49 packet-source ancestor')
+          raw = source.read_bytes()
+          git_identity = lambda data: hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
+          if (len(raw) != expected['bytes'] or hashlib.sha256(raw).hexdigest() != expected['sha256']
+                  or git_identity(raw) != expected['git_blob']):
+              raise SystemExit('Exact retained Eight49 source identity differs')
+          if cache_root.is_symlink() or not cache_root.is_dir() or any(cache_root.iterdir()):
+              raise SystemExit('Fresh empty provider cache required before source preseed')
+          payloads = cache_root / 'payloads'
+          payloads.mkdir(exist_ok=False)
+          target = payloads / expected['sha256']
+          with target.open('xb') as output:
+              output.write(raw)
+          target.chmod(0o444)
+          actual = target.read_bytes()
+          if (target.is_symlink() or stat.S_IMODE(target.stat().st_mode) != 0o444 or actual != raw
+                  or hashlib.sha256(actual).hexdigest() != expected['sha256']
+                  or git_identity(actual) != expected['git_blob']):
+              raise SystemExit('Eight49 source-cache preseed readback differs')
+          print(json.dumps({'schema': 'p196-exact-accepted-source-cache-preseed-v1', 'status': 'passed',
+              'module': module, 'manifest_pointer': '/imports/' + str(matches[0][0]) + '/source',
+              'original_provider': expected, 'transport': 'authenticated_packet_copy',
+              'packet_source': source_relative, 'cache_relative': 'payloads/' + expected['sha256'],
+              'bytes': len(actual), 'sha256': hashlib.sha256(actual).hexdigest(),
+              'git_blob': git_identity(actual), 'current_cache_mode': stat.S_IMODE(target.stat().st_mode),
+              'original_source_mode': expected['original_mode'], 'new_provider_requests': 0,
+              'native_processes_started': 0}, sort_keys=True))
+          
+          import base64, hashlib, json, os, stat
+          from pathlib import Path, PurePosixPath
+          
+          OBJECT_MODULE = "P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext"
+          OBJECT_EXPECTED = json.loads(r'''{"kind":"repository_file","repository":"taco-jpg/p196-algorithm","commit":"d7493b9d9a69416f562034db819e02e266ce8e36","path":"research/checkpoints/f86-eight-four-nine-next-native-20261225/actual_51867739175_1/original/r64-eight-four-nine-next-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.olean","bytes":4210040,"sha256":"e00861e2983e20180a1b5fdfeda0c30d0a79fe349cb013051f68c5179e234a3c","git_blob":"6edffc249ee3dcc08c22ceae32cd0acc81fff5e7","original_mode":420}''')
+          SOURCE_EXPECTED = json.loads(r'''{"kind":"repository_file","repository":"taco-jpg/p196-algorithm","commit":"d7493b9d9a69416f562034db819e02e266ce8e36","path":"research/checkpoints/f86-eight-four-nine-next-native-20261225/actual_51867739175_1/original/r64-eight-four-nine-next-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean","bytes":51474,"sha256":"3958670674a0c3f9eaa7baebaed5c886ff5e1d3f4843d21acdee75f3c739021c","git_blob":"cfff4b3829f52c193e4c6aa75afda36370579381","original_mode":null}''')
+          CARRIER_EXPECTED = {"bytes": 29719, "sha256": "42cd817b060698bdeacd9f384a5e6a22082bd8c77ae9c91ee95d2a5463a6a4e1", "git_blob_sha1": "1d09692018a93c84bd2eb91bb5779e4c098f3514"}
+          CARRIER_ORIGIN = {"commit": "1ae9e87507af9c2180e21e3d8c84ce2ede5d1077", "root": "research/checkpoints/f86-eight49-original-object-base64-carrier-20261225"}
+          CANONICAL_EXPECTED = {"bytes": 5613389, "sha256": "3fda5b70fceb126c7990a007d8512734fa9492aee40ef6e902a60f69f428a712", "git_blob_sha1": "a967d28656c0cd8a7c2a0f258a103d6a9ca30de6"}
+          CARRIER_RELATIVE = "object_cache_carrier"
+          CACHE_BASENAME = "r64-eight18-tenth-native-cache"
+          
+          def object_need(condition, message):
+              if not condition:
+                  raise RuntimeError(message)
+          
+          
+          def object_json_pairs(pairs):
+              result = {}
+              for key, value in pairs:
+                  object_need(key not in result, "Duplicate JSON key")
+                  result[key] = value
+              return result
+          
+          
+          def object_git_blob(data):
+              return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+          
+          
+          def object_identity(data, spec):
+              object_need(len(data) == spec["bytes"], "Exact byte count differs")
+              object_need(hashlib.sha256(data).hexdigest() == spec["sha256"], "SHA256 differs")
+              wanted = spec.get("git_blob_sha1", spec.get("git_blob"))
+              object_need(isinstance(wanted, str) and object_git_blob(data) == wanted, "Git blob identity differs")
+          
+          
+          def object_unlinked(path):
+              for item in [*reversed(path.parents), path]:
+                  object_need(not item.is_symlink(), "Linked path component")
+          
+          
+          def object_read(path, maximum, exact=None):
+              object_unlinked(path)
+              info = path.lstat()
+              object_need(stat.S_ISREG(info.st_mode), "Regular carrier/input file required")
+              object_need(0 <= info.st_size <= maximum, "Input file exceeds fixed bound")
+              if exact is not None:
+                  object_need(info.st_size == exact, "Declared input byte count differs")
+              with path.open("rb") as stream:
+                  data = stream.read(maximum + 1)
+              object_need(len(data) == info.st_size and len(data) <= maximum, "Whole bounded read differs")
+              return data
+          
+          
+          def object_preseed():
+              packet = Path(os.environ["P196_TEN_CONTINUATIONS_PACKET"]).absolute()
+              cache_root = (Path(os.environ["RUNNER_TEMP"]) / CACHE_BASENAME).absolute()
+              object_unlinked(packet)
+              object_unlinked(cache_root)
+              object_need(packet.is_dir() and cache_root.is_dir(), "Existing packet and source-preseed cache required")
+          
+              manifest_raw = object_read(packet / "accepted_imports.json", 8388608)
+              manifest = json.loads(manifest_raw.decode("utf-8"), object_pairs_hook=object_json_pairs)
+              matches = [(index, row) for index, row in enumerate(manifest["imports"]) if row["module"] == OBJECT_MODULE]
+              object_need(len(matches) == 1 and matches[0][0] == 42, "Exact original Eight49 row42 required")
+              index, row = matches[0]
+              object_need(row["object"] == OBJECT_EXPECTED and row["source"] == SOURCE_EXPECTED,
+                          "Original accepted source/object descriptors differ")
+          
+              payloads = cache_root / "payloads"
+              object_unlinked(payloads)
+              object_need(payloads.is_dir() and {p.name for p in cache_root.iterdir()} == {"payloads"},
+                          "Exact existing source-preseed cache structure required")
+              object_need({p.name for p in payloads.iterdir()} == {SOURCE_EXPECTED["sha256"]},
+                          "Only the unchanged source-preseed payload may precede the object")
+              source_cache = payloads / SOURCE_EXPECTED["sha256"]
+              source_before = object_read(source_cache, SOURCE_EXPECTED["bytes"], SOURCE_EXPECTED["bytes"])
+              object_identity(source_before, SOURCE_EXPECTED)
+              object_need(stat.S_IMODE(source_cache.lstat().st_mode) == 0o444, "Existing source-cache mode must be0444")
+          
+              carrier_dir = packet / CARRIER_RELATIVE
+              carrier_raw = object_read(carrier_dir / "MANIFEST.json", CARRIER_EXPECTED["bytes"], CARRIER_EXPECTED["bytes"])
+              object_identity(carrier_raw, CARRIER_EXPECTED)
+              carrier = json.loads(carrier_raw.decode("utf-8"), object_pairs_hook=object_json_pairs)
+              object_need(carrier["schema"] == 1 and carrier["status"] == "EXACT_ACCEPTED_OBJECT_TRANSPORT_DATA_ONLY"
+                          and carrier["repository"] == "taco-jpg/p196-algorithm" and carrier["module"] == OBJECT_MODULE,
+                          "Exact saved carrier schema/module differs")
+              object_need(carrier["original_provider"] == OBJECT_EXPECTED
+                          and carrier["original_acceptance"] == row["original_acceptance"],
+                          "Carrier changes original provider or acceptance authority")
+              object_need(carrier["decoded_object"] == {"bytes": OBJECT_EXPECTED["bytes"],
+                          "sha256": OBJECT_EXPECTED["sha256"], "git_blob_sha1": OBJECT_EXPECTED["git_blob"]},
+                          "Carrier decoded-object binding differs")
+              object_need(carrier["canonical_single_line_base64_with_LF"] == {**CANONICAL_EXPECTED, "mode": "100644"}
+                          and carrier["chunk_size_base64_characters"] == 262144
+                          and len(carrier["chunks"]) == 22, "Exact bounded carrier layout differs")
+          
+              encoded_parts = []
+              encoded_count = 0
+              for part_index, part in enumerate(carrier["chunks"]):
+                  expected_path = "parts/object.part%03d.base64" % part_index
+                  object_need(part["index"] == part_index and part["path"] == expected_path
+                              and part["mode"] == "100644", "Exact ordered carrier part identity differs")
+                  rel = PurePosixPath(part["path"])
+                  object_need(not rel.is_absolute() and rel.as_posix() == part["path"]
+                              and all(p not in ("", ".", "..") for p in part["path"].split("/")),
+                              "Unsafe carrier-relative part")
+                  expected_characters = min(262144, CANONICAL_EXPECTED["bytes"] - 1 - encoded_count)
+                  object_need(part["base64_characters"] == expected_characters
+                              and part["bytes"] == expected_characters + 1, "Fixed carrier part extent differs")
+                  part_raw = object_read(carrier_dir / part["path"], 262145, part["bytes"])
+                  object_identity(part_raw, part)
+                  object_need(part_raw.endswith(b"\n") and part_raw.count(b"\n") == 1 and b"\r" not in part_raw,
+                              "Exactly one terminal LF per carrier part required")
+                  encoded_parts.append(part_raw[:-1])
+                  encoded_count += expected_characters
+          
+              object_need(encoded_count == CANONICAL_EXPECTED["bytes"] - 1, "Complete encoded coverage differs")
+              encoded = b"".join(encoded_parts)
+              object_identity(encoded + b"\n", CANONICAL_EXPECTED)
+              raw = base64.b64decode(encoded, validate=True)
+              object_need(base64.b64encode(raw) == encoded, "Noncanonical base64 representation")
+              object_identity(raw, OBJECT_EXPECTED)
+          
+              target = payloads / OBJECT_EXPECTED["sha256"]
+              object_need(not target.exists() and not target.is_symlink(), "Object cache target must be absent")
+              flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+              fd = os.open(target, flags, 0o444)
+              with os.fdopen(fd, "wb") as output:
+                  os.fchmod(output.fileno(), 0o444)
+                  object_need(output.write(raw) == len(raw), "Incomplete exclusive cache write")
+                  output.flush()
+                  os.fsync(output.fileno())
+              actual = object_read(target, OBJECT_EXPECTED["bytes"], OBJECT_EXPECTED["bytes"])
+              object_identity(actual, OBJECT_EXPECTED)
+              object_need(actual == raw and stat.S_IMODE(target.lstat().st_mode) == 0o444,
+                          "Object cache full readback or mode differs")
+              source_after = object_read(source_cache, SOURCE_EXPECTED["bytes"], SOURCE_EXPECTED["bytes"])
+              object_need(source_after == source_before and stat.S_IMODE(source_cache.lstat().st_mode) == 0o444,
+                          "Existing source-preseed bytes or mode changed")
+              object_need({p.name for p in payloads.iterdir()} == {SOURCE_EXPECTED["sha256"], OBJECT_EXPECTED["sha256"]},
+                          "Unexpected provider-cache entry after object preseed")
+              print(json.dumps({
+                  "schema": "p196-exact-accepted-object-cache-preseed-v1", "status": "passed",
+                  "module": OBJECT_MODULE, "manifest_pointer": "/imports/%d/object" % index,
+                  "original_provider": OBJECT_EXPECTED, "carrier_origin": CARRIER_ORIGIN,
+                  "carrier_manifest": CARRIER_EXPECTED, "canonical_carrier": CANONICAL_EXPECTED,
+                  "packet_carrier": CARRIER_RELATIVE, "carrier_parts": 22,
+                  "transport": "authenticated_canonical_base64_packet_copy",
+                  "cache_relative": "payloads/" + OBJECT_EXPECTED["sha256"],
+                  "bytes": len(actual), "sha256": hashlib.sha256(actual).hexdigest(),
+                  "git_blob": object_git_blob(actual), "current_cache_mode": stat.S_IMODE(target.lstat().st_mode),
+                  "original_object_mode": OBJECT_EXPECTED["original_mode"],
+                  "original_source_mode": SOURCE_EXPECTED["original_mode"],
+                  "source_cache_unchanged": True, "new_provider_requests": 0,
+                  "native_processes_started": 0, "new_object_admission": False
+              }, sort_keys=True))
+          
+          
+          if __name__ == "__main__":
+              try:
+                  object_preseed()
+              except Exception as error:
+                  print(json.dumps({
+                      "schema": "p196-exact-accepted-object-cache-preseed-v1", "status": "failed",
+                      "module": OBJECT_MODULE, "error_type": type(error).__name__, "error": str(error),
+                      "new_provider_requests": 0, "native_processes_started": 0,
+                      "new_object_admission": False,
+                      "partial_cache_file": "If created before failure, retained without overwrite, unlink or retry."
+                  }, sort_keys=True))
+                  raise SystemExit(1)
+          PY
+      - name: Restore the exact previously exported runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          sudo mkdir -p /workspace/scratch/ffba608bf883 > "$RUNNER_TEMP/r64-eight18-tenth-runtime-parent.log" 2>&1
+          export P196_R71_PARENT_STATUS=$?
+          if [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            sudo chown "$(id -u):$(id -g)" /workspace/scratch/ffba608bf883 >> "$RUNNER_TEMP/r64-eight18-tenth-runtime-parent.log" 2>&1
+            export P196_R71_PARENT_STATUS=$?
+          fi
+          gh api repos/taco-jpg/p196-algorithm/actions/artifacts/17786433755/zip > "$RUNNER_TEMP/r64-eight18-tenth-runtime-original.zip" 2> "$RUNNER_TEMP/r64-eight18-tenth-runtime-download.log"
+          export P196_R71_DOWNLOAD_STATUS=$?
+          export P196_R71_HYDRATION_STATUS=125
+          if [ "$P196_R71_DOWNLOAD_STATUS" -eq 0 ] && [ "$P196_R71_PARENT_STATUS" -eq 0 ]; then
+            python3 "$P196_TEN_CONTINUATIONS_PACKET/consumer_runtime_hydrate.py" --artifact-zip "$RUNNER_TEMP/r64-eight18-tenth-runtime-original.zip" --receipt "$RUNNER_TEMP/r64-eight18-tenth-runtime-hydration.json" > "$RUNNER_TEMP/r64-eight18-tenth-runtime-hydration.log" 2>&1
+            export P196_R71_HYDRATION_STATUS=$?
+          fi
+          python3 - <<'PY'
+          import hashlib,json,os,sys
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          row={'parent_exit':int(os.environ['P196_R71_PARENT_STATUS']),'download_exit':int(os.environ['P196_R71_DOWNLOAD_STATUS']),'hydration_exit':int(os.environ['P196_R71_HYDRATION_STATUS']),'native_processes_started':0}
+          row['status']='passed' if row['parent_exit']==row['download_exit']==row['hydration_exit']==0 else 'failed'
+          row['files']={}
+          for name in ('r64-eight18-tenth-runtime-original.zip','r64-eight18-tenth-runtime-parent.log','r64-eight18-tenth-runtime-download.log','r64-eight18-tenth-runtime-hydration.log'):
+              path=root/name
+              if path.is_file():
+                  with path.open('rb') as f: value=hashlib.file_digest(f,'sha256').hexdigest()
+                  row['files'][name]={'bytes':path.stat().st_size,'sha256':value}
+          (root/'r64-eight18-tenth-runtime-bootstrap-status.json').write_text(json.dumps(row,indent=2)+'\n')
+          sys.exit(0 if row['status']=='passed' else 1)
+          PY
+          P196_R71_BOOTSTRAP_STATUS=$?
+          if [ "$P196_R71_BOOTSTRAP_STATUS" -ne 0 ]; then exit "$P196_R71_BOOTSTRAP_STATUS"; fi
+          set -e
+          echo "P196_GLOBAL39_IMPORT_ROOT=$RUNNER_TEMP/r64-eight18-tenth-native-imports" >> "$GITHUB_ENV"
+          echo "P196_GLOBAL39_CACHE_ROOT=$RUNNER_TEMP/r64-eight18-tenth-native-cache" >> "$GITHUB_ENV"
+          echo "$LEAN_SYSROOT/bin" >> "$GITHUB_PATH"
+      - name: Verify exactly one new Eight18 tenth-correlated module and one complete endpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          python3 "$P196_TEN_CONTINUATIONS_PACKET/run_gate.py" "$P196_TEN_CONTINUATIONS_PACKET" "$RUNNER_TEMP/r64-eight18-tenth-native" > "$RUNNER_TEMP/r64-eight18-tenth-native-controller.log" 2>&1
+          P196_GLOBAL39_CONTROLLER_STATUS=$?
+          cat "$RUNNER_TEMP/r64-eight18-tenth-native-controller.log"
+          exit "$P196_GLOBAL39_CONTROLLER_STATUS"
+      - name: Preserve every actual input and diagnostic
+        if: always()
+        env:
+          P196_R71_JOB_STATUS: ${{ job.status }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,zipfile
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          allowed_objects={"r64-eight18-tenth-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenEightEighteenTenthSupport.olean"}
+          paths={}
+          omitted=[]
+          def add(path,name):
+              if path.is_symlink() or not path.is_file():
+                  return
+              if '__pycache__' in path.parts or path.suffix in ('.pyc','.pyo'):
+                  omitted.append({'path':name,'reason':'python_cache'})
+                  return
+              if path.suffix=='.olean' and name not in allowed_objects:
+                  omitted.append({'path':name,'reason':'not_the_new_object'})
+                  return
+              if name in paths:
+                  raise RuntimeError('Duplicate evidence member: '+name)
+              paths[name]=path
+          for name in ('r64-eight18-tenth-bootstrap','r64-eight18-tenth-native'):
+              base=root/name
+              if base.is_dir() and not base.is_symlink():
+                  for path in base.rglob('*'):
+                      add(path,path.relative_to(root).as_posix())
+          for name in ('r64-eight18-tenth-bootstrap.log','r64-eight18-tenth-native-controller.log','r64-eight18-tenth-runtime-hydration.json','r64-eight18-tenth-runtime-bootstrap-status.json','r64-eight18-tenth-runtime-parent.log','r64-eight18-tenth-runtime-download.log','r64-eight18-tenth-runtime-hydration.log'):
+              add(root/name,name)
+          runtime=Path(os.environ['P196_R71_RUNTIME_ROOT'])/'export_evidence'
+          for name in ('runtime_manifest.json','export_receipt.json','job_outcomes.json'):
+              add(runtime/name,'runtime-evidence/'+name)
+          manifest={'schema':'p196-r64-eight18-tenth-evidence-export-v1','job_status':os.environ['P196_R71_JOB_STATUS'],
+          'old_import_roots_exported':False,'provider_cache_exported':False,'runtime_binary_archive_exported':False,
+          'allowed_new_objects':sorted(allowed_objects),'omitted_regular_files':omitted,'members':{}}
+          for name,path in sorted(paths.items()):
+              with path.open('rb') as stream:
+                  digest=hashlib.file_digest(stream,'sha256').hexdigest()
+              manifest['members'][name]={'bytes':path.stat().st_size,'sha256':digest}
+          export_manifest=root/'r64-eight18-tenth-native-export-manifest.json'
+          export_manifest.write_text(json.dumps(manifest,indent=2)+'\n')
+          with export_manifest.open('rb') as stream:
+              export_manifest_sha=hashlib.file_digest(stream,'sha256').hexdigest()
+          export_manifest_spec={'bytes':export_manifest.stat().st_size,'sha256':export_manifest_sha}
+          paths[export_manifest.name]=export_manifest
+          out=root/'r64-eight18-tenth-native-evidence.zip'
+          with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
+              for name,path in sorted(paths.items()):
+                  archive.write(path,name)
+          with out.open('rb') as stream:
+              digest=hashlib.file_digest(stream,'sha256').hexdigest()
+          print('R64_TEN_CONTINUATIONS_EVIDENCE_SHA256='+digest)
+          print('R64_TEN_CONTINUATIONS_EVIDENCE_BYTES='+str(out.stat().st_size))
+          # Read-only byte projection after the original archive has been sealed.
+          import base64,stat,zlib
+          text_targets={
+              "r64-eight18-tenth-bootstrap.log":None,
+              "r64-eight18-tenth-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenEightEighteenTenthSupport.olean":None,
+              "r64-eight18-tenth-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightEighteenTenthSupport.lean":{"bytes":30956,"sha256":"90df13a6de2a0190e8cff95acaef0c49ccae284e26ae318b1ae7b115e6e07c7d"},
+              "r64-eight18-tenth-native/lean/Audits/OuterElevenTenEightEighteenTenthSupport.lean":{"bytes":2432,"sha256":"c6b889bb36ffe82e1c16823c37cdf30dfa5f021b1f51c971940841930330c7ea"},
+              "r64-eight18-tenth-native/evidence/OuterElevenTenEightEighteenTenthSupport.compile.log":None,
+              "r64-eight18-tenth-native/evidence/OuterElevenTenEightEighteenTenthSupport.official_replay.log":None,
+              "r64-eight18-tenth-native/evidence/OuterElevenTenEightEighteenTenthSupport.imported_audit.log":None,
+              "r64-eight18-tenth-native/evidence/run.json":None,
+              "r64-eight18-tenth-native-export-manifest.json":None,
+          }
+          try:
+              texts={}
+              member_info={}
+              missing=[]
+              total=0
+              with zipfile.ZipFile(out,'r') as saved:
+                  for name,expected in sorted(text_targets.items()):
+                      meta=export_manifest_spec if name==export_manifest.name else manifest['members'].get(name)
+                      if meta is None:
+                          missing.append({'path':name,'reason':'absent_from_preserved_original'})
+                          continue
+                      if type(meta['bytes']) is not int or not 0<=meta['bytes']<=16*1024*1024:
+                          raise RuntimeError('Per-file byte projection bound: '+name)
+                      total+=meta['bytes']
+                      if total>16*1024*1024:
+                          raise RuntimeError('Total byte projection bound')
+                      if expected is not None and meta!=expected:
+                          raise RuntimeError('Accepted source identity mismatch: '+name)
+                      info=saved.getinfo(name)
+                      if (info.is_dir() or info.file_size!=meta['bytes']
+                              or stat.S_IFMT(info.external_attr>>16) not in (0,stat.S_IFREG)):
+                          raise RuntimeError('Preserved member metadata mismatch: '+name)
+                      raw=saved.read(info)
+                      if zlib.crc32(raw)&0xffffffff!=info.CRC:
+                          raise RuntimeError('Preserved member CRC mismatch: '+name)
+                      if {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}!=meta:
+                          raise RuntimeError('Preserved member content mismatch: '+name)
+                      texts[name]=raw
+                      member_info[name]={'crc32':format(info.CRC,'08x'),'original_zip_mode':stat.S_IMODE(info.external_attr>>16)}
+              index=[]
+              for name,raw in sorted(texts.items()):
+                  count=max(1,(len(raw)+24575)//24576)
+                  rec={'path':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'chunks':count,**member_info[name]}
+                  index.append(rec)
+                  print('P196_EVIDENCE_JSON '+json.dumps({'kind':'file',**rec},separators=(',',':')),flush=True)
+                  for i in range(count):
+                      chunk=raw[i*24576:(i+1)*24576]
+                      print('P196_EVIDENCE_JSON '+json.dumps({'kind':'chunk','path':name,'index':i,'offset':i*24576,'bytes':len(chunk),'sha256':hashlib.sha256(chunk).hexdigest(),'base64':base64.b64encode(chunk).decode('ascii')},separators=(',',':')),flush=True)
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'complete','scope':'POST_PRESERVATION_BYTE_PROJECTION','files':index,'expected_paths':sorted(text_targets),'missing_files':missing,'transport_complete':True,'all_expected_members_present':not missing,'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'recorded_job_status':os.environ['P196_R71_JOB_STATUS'],'native_acceptance_claimed':False,'projected_partial_objects_are_not_accepted':True,'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
+          except Exception as exc:
+              # Projection failure never changes the sealed artifact or native acceptance.
+              print('P196_EVIDENCE_JSON '+json.dumps({'kind':'projection_error','scope':'POST_PRESERVATION_BYTE_PROJECTION','transport_complete':False,'error_type':type(exc).__name__,'message':str(exc),'original_inner_archive':{'bytes':out.stat().st_size,'sha256':digest},'native_proof_processes':0,'extractor_network_requests':0,'hosted_same_artifact_downloads':0,'original_provider_acquisition_requests':0},separators=(',',':')),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f86-eight18-tenth-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r64-eight18-tenth-native-evidence.zip
+          if-no-files-found: error
+          retention-days: 30
