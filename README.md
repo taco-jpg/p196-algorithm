@@ -1,35 +1,33 @@
-# Physical P196 repository reorganization: recovery checkpoint
+# P196 physical reorganization: recoverable checkpoint
 
-This checkpoint is incomplete. It preserves exact completed work and live ownership; it does not claim publication of the reorganization to main or a resolution of P196.
+**Incomplete. Main has not received the completed reorganization. P196 remains unresolved.**
 
-## Physical assembly and research status
+## Completed physical and verification work
 
-The actual assembly branch maintenance/subject-layout-assembly275 points to badc7a32f1e20860b3ca2c35be668d8f91749ce8, tree351689419f45d064a5f1949cdfd8d71e0a2d10e4. Its physical subject layout contains21,403 files,7,249 active Lean modules,652 registry projects,13,252 endpoints and7,905 mathematical inputs. The component30 actual tree and whole-repository structural reviews are retained. The R30 wrapper path was physically corrected. P196 remains UNRESOLVED; conditional theorems do not supply their unresolved construction hypotheses.
+The assembly is badc7a32f1e20860b3ca2c35be668d8f91749ce8, tree351689419f45d064a5f1949cdfd8d71e0a2d10e4:21,403 files,7,249 active Lean modules,652 projects,13,252 endpoints and7,905 mathematical inputs. Its actual subject layout, component30 preservation and independent structural reviews are retained. The R30 reproduction wrapper was physically corrected.
 
-Fresh46 producer52004372980/a1/job160791837828 passed. Independent acceptance2ff70e2c42c8af9c2120aaa532deb612b229850c and Root acceptance35e24bf63e5fbe05dd99a0378cf8b0fe44757d10 bind46 freshly replayed modules,143 endpoint audits and three complete literal type audits. All39 original members and nine DATA trees were checked. The full7202-module baseline0103 is still unaccepted.
+Fresh46 run52004372980 passed. Independent2ff70e2 and Root35e24bf accept exactly46 fresh official kernel replays,143 endpoint audits and three literal full-type audits. All39 complete original members were checked. Its original producer LOG1, ZIP1 and collector LOG1 are closed. This does not accept the old full baseline or prove P196.
 
-Current main is7d6c4993e168d4385ea9f97f7239c93756dbda66, treef5e19a34b0f8189438647c8d01f0f430c5c099aa, sole parent6b8. Its59 archival additions and six generated catalog changes contain no active Lean change. They are assigned for incremental mathematical routing; they have not yet been applied to badc. Accepted upstream OneLowTwoBack89380800 is separately queued for exact source/dependency binding.
+## Current verification route
 
-## Concrete verification obstacle and current repair
+Both retained progress caches are unavailable. Probe52006838593 failed exact519888 restoration before any compiler. Its complete three-member failure archive is retained in DATA2b98fcb0; all original endpoints are closed.
 
-The first two-arm probe52006838593 stopped at the exact519888 cache restore. Its original producer LOG1, ZIP1 and collector LOG1 are CLOSED; complete retained failure custody isdc0fb011cc1f26c4a2066f1340fa2bcd810fcbe3, DATA2b98fcb0f0136fd430bf609ff808560695a4fc6e. No compiler ran.
+The reviewed successorf3ae ran52009950597/job160809736682. One metadata GET returnedHTTP200, complete response and EXACT_KEY_REF_CACHE_NOT_PRESENT for519971. Restoration and both compiler arms were skipped. Original producer LOG1 is closed atce1114ee. Original artifact17935797961 remains ZIP0, reserved to Root301; the finite5f8b7c collector source is ready for Root binding.
 
-The reviewed cache-preflight successor is actual controllerf3ae1b5a8a6f31db0f62b701610d396e73da6a89/tree03b938c315f9e80ae3c8a4f283172ff99611dfed. Its nonforce activation and branch readback succeeded. Run52009950597/a1/job160809736682 then stopped before restoration or either compiler arm: the one metadata GET returnedHTTP200 with a complete response and EXACT_KEY_REF_CACHE_NOT_PRESENT for the exact519971 key/ref. Original LOG1 is CLOSED atce1114ee96761936bb3e7bdf3da9aea9fb5677f5. Original artifact17935797961,3,780 bytes,SHA2569d5fe6fc8686829378b6ddc5e21b4fa1c396ff8a0394cfd3c3dee8fa1820b9e1 remains ZIP0 and is reserved to Root301 for one intake. Terminal journal4cf2abfc019c3788c1d5830aae5ca8af4102665e preserves the actual provider records.
+The next native run will build and officially replay the COMPLETE CURRENT mathematical assembly from fresh pinned source after pending intake. It will use an explicitly bound compiler-only single-worker policy, unchanged official checker and unchanged8GiB/64MiB/1200-second wrapper limits. All bound current modules and registry endpoints must be checked; no old ledger acceptance is transferred. Final source/counts/fingerprint, authority and run remain unbound. Historical0103 and delta records keep their original scope.
 
-Neither probe supplies a compiler result. The next executable repair is an explicitly fresh pinned-source native build with the compiler single-worker policy bound into runtime/replay/control/cache identities. It must retain the original8GiB/64MiB/1200-second limits, exact official checker and unchanged mathematical verification. No absent donor cache or old replay ledger may be represented as accepted progress. All7202 baseline modules require fresh official kernel replay under the new policy. The conditional source design and complete original binding recovered through44 exact bounded Git windows are retained.
+## Incremental source intake and accounting
 
-## Accounting and assigned work
+Main7d6c4993 adds59 archival files and six generated catalog changes, without changing active Lean. The complete49ae6a26 carrier and7c3bb884 normalized mapping preserve every byte and all three relative package manifests, routed by scalar diagnostics, closing-prefix coordination and full-chain intake. Root review and physical adoption are pending.
 
-Plan29 is sealed and independently reviewed:29 parts,30 components,110 aliases,2,845 records over2,828 paths;2,517 additions and328 replacement operations,311 net modified paths. The actual17 accounting/render outputs have not been produced. Native component31 and truthful-document component32 remain reserved. The new59 archival rows should extend the latest cumulative component30 while preserving its existing55 rows.
+OneLowTwoBack at89380800 has a separate exact route/status note0e2506b1. Its original module is unchanged, but the canonical path and the foundation dependency identity differ. Its canonical fragment is being prepared for fresh whole-current verification; original acceptance is not transferred.
 
-- Root301 owns assembly fence15, transport fence17 and canonical reorganization fence21. The latest actual renewals are in CHECKPOINT.json. The private Serotine session is not serialized.
-- /root/prior_migration_review prepares the explicitly fresh single-worker full-baseline executable source; no runtime result is implied.
-- /root/portable_final_gate_context prepares the incremental59-file archive routing and exact cumulative preservation component.
-- /root/union_lean_inputs prepares the bounded17-output worker and the finite original-intake port for the last failed probe.
-- Existing organization automation remains in place; do not create a duplicate organization service.
+Plan29 is sealed:29 parts,30 components,110 aliases,2,845 records over2,828 paths. No final accounting worker has run and none of the17 final outputs has been adopted. Extend the cumulative component30 with59 archive rows and the forthcoming OneLow fragment, preserving the existing55 rows. Native31 and truthful-document32 remain reserved. The hosted17 worker SOURCE53c5ff is ready for independent Root review and final actual DATA binding.
 
-## Completion boundary
+## Ownership and completion
 
-Finish the genuine full native baseline and incoming source binding, compose accepted evidence, adopt truthful documents and all17 actual preservation/catalog outputs, then run all11 final gates with968 maintenance and92 tooling tests on the exact final merge candidate. Include import/registry/reference/reproduction checks and the R30 wrapper smoke test. Obtain independent actual-tree review, reconcile fresh main content, perform the authorized nonforce main update, and inspect the published main tree. The user has already authorized the reorganization and publication.
+Root301 owns assembly15, transport17 and canonical reorganization21; actual renewals are recorded. Private Serotine session data is excluded. Prior prepares fresh whole-current native SOURCE; Portable prepares OneLow; Union prepares cumulative accounting and reviews native SOURCE. Root owns original intake, physical adoption and publication. Existing organization automation remains unchanged.
 
-All276 previous artifact paths remain byte-exact. This checkpoint adds63 artifact paths, preserves the former metadata separately, and retains the original producer/collector DATA commits in its ancestry. Read CHECKPOINT.json for exact pins, statuses, scopes and remaining obligations. Never reacquire closed original endpoints.
+Complete the incoming physical moves, exact whole-current native verification, truthful documents and all17 preservation/catalog outputs. Run all11 final gates,968 maintenance tests and92 tooling tests on the exact final merge, including registry/import/reference/reproduction checks. Obtain independent actual-tree review, reconcile fresh main, perform the authorized nonforce main update and inspect the published tree.
+
+All276 prior artifacts remain exact; this checkpoint contains345 artifacts plus its two metadata files. Original fresh46 DATA, first failed-probe DATA and the corrected probe controller are retained in the verified ancestry. Repository transport failures and actual alternatives are preserved. Do not reacquire closed original endpoints. CHECKPOINT.json is authoritative for complete identities and remaining obligations.
