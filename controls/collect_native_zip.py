@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DATA-only, one-original-ZIP custody. No mathematical tool is invoked."""
+"""DATA-only, Root-bound single-original-ZIP custody. No target tool is invoked."""
 import argparse
 import ast
 import base64
@@ -24,40 +24,28 @@ import zlib
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REPOSITORY_ID = 1417407400
-BRANCH = "maintenance/subject-migration-native-custody-51874664191"
-PARENT = "9079073ac330bc76dc79140a37cd63226303410a"
-RUN_ID, ATTEMPT, JOB_ID = 51874664191, 1, 160382963418
-CONTROLLER = "33144a968913f7000505cae5d498e979ebd9acea"
-SOURCE_CANDIDATE = "0103aef8bfa7f5d153a4650076caad8e4dd0421c"
-NATIVE_BRANCH = "maintenance/subject-migration-final-current244-20261225"
-ARTIFACT_ID = 17895678819
-ARTIFACT_NAME = "final-integrated-migration-51874664191-1"
-ZIP_BYTES = 415546
-ZIP_SHA256 = "560dc08f70b751874ff8b99260284864fea33a05f2ff53559d629171e6049f01"
-ARTIFACT_CREATED = "2026-12-26T06:20:28Z"
-METADATA_GIT = "61f9424bf982c7d1a148868235dadb95c2f7b573"
-METADATA_SHA256 = "279366901326367b5f419c4321f1815ebfc19739a3c50dc6b90c448d684baccb"
+PARENT = "08ee038e6c82a07ab4bebbbb7c021fc31e729d20"
+CURRENT_EXECUTOR, CURRENT_FENCE = "275", 15
+BRANCH = RUN_ID = ATTEMPT = JOB_ID = CONTROLLER = SOURCE_CANDIDATE = None
+NATIVE_BRANCH = ARTIFACT_ID = ARTIFACT_NAME = ZIP_BYTES = ZIP_SHA256 = ARTIFACT_CREATED = None
+INPUT = None
 WORK_SECONDS, TOTAL_SECONDS = 480, 660
 MAX_EXPANDED, MAX_MEMBER, MAX_ENTRIES = 32 * 1024**2, 8 * 1024**2, 128
-EXPECTED_REGULAR = 34
+EXPECTED_REGULAR = None  # Observed at intake; no predecessor member count is reused.
 MAX_JSON, MAX_COMMAND, CHUNK = 2 * 1024**2, 1024**2, 64 * 1024
 MIN_FREE = 256 * 1024**2
-WORKFLOW = ".github/workflows/native-custody-51874664191.yml"
+WORKFLOW = ".github/workflows/original-evidence-custody.yml"
 SOURCE = "controls/collect_native_zip.py"
 REQUEST = "controls/request.json"
 MANIFEST = "controls/source-manifest.json"
 REVIEW = "controls/independent-source-review.json"
 CONTROL_PATHS = {WORKFLOW, SOURCE, REQUEST, MANIFEST, REVIEW}
 API_ROOT = "https://api.github.com/repos/" + REPOSITORY
-ZIP_ENDPOINT = API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID) + "/zip"
-METADATA_ENDPOINTS = (
-    API_ROOT + "/actions/runs/" + str(RUN_ID) + "/attempts/1",
-    API_ROOT + "/actions/jobs/" + str(JOB_ID),
-    API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID),
-)
+ZIP_ENDPOINT = None
+METADATA_ENDPOINTS = ()
 SECRET_PATTERN = re.compile(rb"(?:\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|[?&](?:sig|X-Amz-Signature)=[^&\s\"'<>]+)", re.I)
 ALLOWED_DOWNLOAD_SUFFIXES = (".blob.core.windows.net", ".actions.githubusercontent.com")
-ALLOWED_REVIEWERS = ("/root", "/root/prior_migration_review")
+ALLOWED_REVIEWERS = ("/root",)
 
 class Stop(Exception):
     pass
@@ -72,6 +60,70 @@ def identity(data):
 
 def encode(value):
     return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
+
+def bind_input(request):
+    """Validate bounded DATA before deriving endpoints; independent review binds its exact bytes."""
+    global INPUT, BRANCH, RUN_ID, ATTEMPT, JOB_ID, CONTROLLER, SOURCE_CANDIDATE
+    global NATIVE_BRANCH, ARTIFACT_ID, ARTIFACT_NAME, ZIP_BYTES, ZIP_SHA256, ARTIFACT_CREATED
+    global ZIP_ENDPOINT, METADATA_ENDPOINTS
+    value = request.get("input")
+    required = {"evidence_kind", "source_candidate", "source_tree", "run_id", "attempt",
+                "job_id", "job_name", "controller", "head_branch", "run_conclusion",
+                "job_conclusion", "expected_steps", "artifact", "prior_evidence"}
+    require(isinstance(value, dict) and set(value) == required, "INPUT_EXACT_FIELDS")
+    for key in ("run_id", "job_id", "attempt"):
+        require(type(value[key]) is int and 0 < value[key] < 10**20, "INPUT_NUMERIC_ID")
+    require(value["attempt"] == 1, "INPUT_FIRST_ATTEMPT")
+    for key in ("source_candidate", "source_tree", "controller"):
+        require(isinstance(value[key], str) and re.fullmatch("[0-9a-f]{40}", value[key]), "INPUT_GIT_ID")
+    require(value["evidence_kind"] in ("native-delta", "documentation-language", "maintenance-regressions", "source-reference-diagnostics", "native-full"), "INPUT_KIND")
+    require(isinstance(value["job_name"], str)
+            and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]{0,79}", value["job_name"]), "INPUT_JOB_NAME")
+    branch = value["head_branch"]
+    require(isinstance(branch, str) and re.fullmatch("[A-Za-z0-9][A-Za-z0-9._/-]{0,199}", branch)
+            and ".." not in branch and "//" not in branch and not branch.endswith(("/", ".")), "INPUT_PRODUCER_BRANCH")
+    require(value["run_conclusion"] in ("success", "failure")
+            and value["job_conclusion"] in ("success", "failure"), "INPUT_CONCLUSIONS")
+    steps = value["expected_steps"]
+    require(isinstance(steps, list) and 0 < len(steps) <= 32, "INPUT_STEP_BOUND")
+    names = set()
+    for step in steps:
+        require(isinstance(step, dict) and set(step) == {"name", "conclusion"}, "INPUT_STEP_FIELDS")
+        name = step["name"]
+        require(isinstance(name, str) and 0 < len(name) <= 200
+                and all(32 <= ord(c) <= 126 for c in name) and name not in names, "INPUT_STEP_NAME")
+        names.add(name)
+        require(step["conclusion"] in ("success", "failure", "skipped", "cancelled", "timed_out"), "INPUT_STEP_CONCLUSION")
+    artifact = value["artifact"]
+    require(isinstance(artifact, dict) and set(artifact) == {"id", "name", "bytes", "sha256", "created_at"}, "INPUT_ARTIFACT_FIELDS")
+    require(type(artifact["id"]) is int and 0 < artifact["id"] < 10**20
+            and type(artifact["bytes"]) is int and 0 < artifact["bytes"] <= MAX_MEMBER, "INPUT_ARTIFACT_BOUND")
+    require(isinstance(artifact["name"], str)
+            and re.fullmatch("[A-Za-z0-9][A-Za-z0-9._-]{0,199}", artifact["name"]), "INPUT_ARTIFACT_NAME")
+    require(isinstance(artifact["sha256"], str) and re.fullmatch("[0-9a-f]{64}", artifact["sha256"]), "INPUT_ARTIFACT_SHA")
+    require(isinstance(artifact["created_at"], str)
+            and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", artifact["created_at"]), "INPUT_ARTIFACT_CREATED")
+    evidence = value["prior_evidence"]
+    require(isinstance(evidence, list) and 0 < len(evidence) <= 4, "INPUT_PRIOR_EVIDENCE")
+    for descriptor in evidence:
+        require(isinstance(descriptor, dict) and set(descriptor) == {"role", "bytes", "sha256", "git_blob"}, "INPUT_PRIOR_FIELDS")
+        require(isinstance(descriptor["role"], str) and re.fullmatch("[a-z][a-z0-9_-]{0,79}", descriptor["role"])
+                and type(descriptor["bytes"]) is int and 0 < descriptor["bytes"] <= MAX_JSON
+                and isinstance(descriptor["sha256"], str) and re.fullmatch("[0-9a-f]{64}", descriptor["sha256"])
+                and isinstance(descriptor["git_blob"], str) and re.fullmatch("[0-9a-f]{40}", descriptor["git_blob"]), "INPUT_PRIOR_IDENTITY")
+    INPUT = value
+    RUN_ID, ATTEMPT, JOB_ID = value["run_id"], value["attempt"], value["job_id"]
+    CONTROLLER, SOURCE_CANDIDATE = value["controller"], value["source_candidate"]
+    NATIVE_BRANCH = value["head_branch"]
+    ARTIFACT_ID, ARTIFACT_NAME = artifact["id"], artifact["name"]
+    ZIP_BYTES, ZIP_SHA256, ARTIFACT_CREATED = artifact["bytes"], artifact["sha256"], artifact["created_at"]
+    BRANCH = "maintenance/subject-migration-evidence-custody-" + str(RUN_ID) + "-" + str(ARTIFACT_ID)
+    ZIP_ENDPOINT = API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID) + "/zip"
+    METADATA_ENDPOINTS = (
+        API_ROOT + "/actions/runs/" + str(RUN_ID) + "/attempts/" + str(ATTEMPT),
+        API_ROOT + "/actions/jobs/" + str(JOB_ID),
+        API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID),
+    )
 
 def stable(st):
     return (st.st_dev, st.st_ino, st.st_mode, st.st_uid, st.st_gid,
@@ -152,7 +204,7 @@ class Collector:
         self.workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
         runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
         require(output.is_absolute() and output.parent.resolve(strict=True) == runner_temp, "OUTPUT_LOCATION")
-        require(output.name == "p196-native-custody-51874664191", "OUTPUT_NAME")
+        require(output.name == "p196-original-evidence-custody", "OUTPUT_NAME")
         require(not output.exists() and not output.is_symlink(), "OUTPUT_NOT_ABSENT")
         output.mkdir(mode=0o700)
         self.output = output
@@ -163,6 +215,7 @@ class Collector:
         self.request_raw = read_regular(request_path, MAX_JSON)
         self.manifest_raw = read_regular(manifest_path, MAX_JSON)
         self.request, self.manifest = json.loads(self.request_raw), json.loads(self.manifest_raw)
+        bind_input(self.request)
         self.context = ssl.create_default_context()
         require(self.context.check_hostname and self.context.verify_mode == ssl.CERT_REQUIRED, "TLS_UNVERIFIED")
         self.context.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -278,9 +331,9 @@ class Collector:
             path = raw_path.decode("utf-8")
             require(mode == "100644" and kind == "blob"
                     and (path in CONTROL_PATHS or path.startswith("retained/")), "COMMITTED_TREE_SCOPE")
-            require(not path.endswith("original-17895678819.zip.prefix")
+            require(not path.endswith(f"original-{ARTIFACT_ID}.zip.prefix")
                     and not path.endswith("failed-original-prefix.bin"), "PRIVATE_PREFIX_IN_COMMIT")
-            if path.endswith("original-17895678819.zip"):
+            if path.endswith(f"original-{ARTIFACT_ID}.zip"):
                 require(self.completed_zip_privacy_check, "ZIP_PRIVACY_NOT_COMPLETE")
             data = read_regular(self.workspace / path, MAX_MEMBER)
             no_secrets(data, self.token)
@@ -301,19 +354,14 @@ class Collector:
 
     def validate_inputs(self):
         r, m = self.request, self.manifest
-        require(r.get("schema") == "p196.native-original-zip-custody.request.v1"
+        require(r.get("schema") == "p196.native-original-zip-custody.request.v2"
                 and r.get("enabled") is True, "REQUEST_DISABLED_OR_SCHEMA")
         expected = {"repository": REPOSITORY, "branch": BRANCH, "control_parent": PARENT,
-            "source_candidate": SOURCE_CANDIDATE,
-            "native": {"run_id": RUN_ID, "attempt": ATTEMPT, "job_id": JOB_ID,
-                       "controller": CONTROLLER, "head_branch": NATIVE_BRANCH,
-                       "run_conclusion": "failure", "job_conclusion": "failure"},
-            "artifact": {"id": ARTIFACT_ID, "name": ARTIFACT_NAME, "bytes": ZIP_BYTES,
-                         "sha256": ZIP_SHA256, "created_at": ARTIFACT_CREATED},
             "limits": {"expanded_bytes": MAX_EXPANDED, "member_bytes": MAX_MEMBER,
                        "entries": MAX_ENTRIES, "regular_members": EXPECTED_REGULAR,
-                       "work_seconds": WORK_SECONDS, "total_seconds": TOTAL_SECONDS},
-            "terminal_metadata": {"git_blob": METADATA_GIT, "bytes": 19884, "sha256": METADATA_SHA256}}
+                       "work_seconds": WORK_SECONDS, "total_seconds": TOTAL_SECONDS}}
+        require(set(r) == {"schema", "enabled", "repository", "branch", "control_parent",
+                           "input", "limits", "authorization", "independent_source_review"}, "REQUEST_EXACT_FIELDS")
         for key, value in expected.items():
             require(r.get(key) == value, "REQUEST_PIN_" + key.upper())
         authorization = r.get("authorization")
@@ -322,8 +370,8 @@ class Collector:
                 and authorization.get("action") == "COLLECT_SINGLE_ORIGINAL_ZIP_DATA_ONLY"
                 and authorization.get("original_zip_prior_acquisitions") == 0
                 and authorization.get("maximum_original_zip_acquisitions") == 1
-                and authorization.get("current_executor") == "275"
-                and authorization.get("current_fence") == 13
+                and authorization.get("current_executor") == CURRENT_EXECUTOR
+                and authorization.get("current_fence") == CURRENT_FENCE
                 and isinstance(authorization.get("reference"), str)
                 and bool(authorization["reference"].strip()), "ROOT_AUTHORIZATION")
         require(m.get("schema") == "p196.native-original-zip-custody.control-manifest.v1"
@@ -340,14 +388,15 @@ class Collector:
         review_raw = read_regular(self.workspace / REVIEW, MAX_JSON)
         require(r.get("independent_source_review") == identity(review_raw), "REVIEW_DESCRIPTOR")
         review = json.loads(review_raw)
-        require(review.get("schema") == "p196.native-original-zip-custody.independent-source-review.v1"
+        require(review.get("schema") == "p196.native-original-zip-custody.independent-source-review.v2"
                 and review.get("status") == "PASS" and review.get("purpose") == "SOURCE_CONTROL"
                 and review.get("reviewer_task") in ALLOWED_REVIEWERS
                 and review.get("actual_source_read") is True
                 and review.get("native_acceptance_claimed") is False
                 and bool(review.get("evidence")), "INDEPENDENT_REVIEW")
         require(review.get("subject") == {"source": self.control_identities[SOURCE],
-                "workflow": self.control_identities[WORKFLOW]}, "REVIEW_SOURCE_SUBJECT")
+                "workflow": self.control_identities[WORKFLOW],
+                "input": identity(encode(INPUT))}, "REVIEW_SOURCE_AND_INPUT_SUBJECT")
         ast.parse(read_regular(self.workspace / SOURCE, MAX_JSON).decode("utf-8"), filename=SOURCE)
         require(os.environ.get("GITHUB_REPOSITORY") == REPOSITORY
                 and os.environ.get("GITHUB_EVENT_NAME") == "push"
@@ -404,11 +453,11 @@ class Collector:
             "request": identity(self.request_raw), "manifest": identity(self.manifest_raw),
             "source": self.control_identities[SOURCE], "native_run": RUN_ID, "attempt": ATTEMPT,
             "job": JOB_ID, "controller": CONTROLLER, "source_candidate": SOURCE_CANDIDATE,
-            "artifact": self.request["artifact"], "original_zip_gets": 0,
+            "artifact": INPUT["artifact"], "input": identity(encode(INPUT)), "original_zip_gets": 0,
             "maximum_original_zip_gets": 1, "native_acceptance_claimed": False,
             "collector_run_id": os.environ["GITHUB_RUN_ID"], "collector_attempt": 1}
         write_json(self.retained, self.retained / "request-1" / "intent.json", intent)
-        self.claim = self.publish_commit(self.head, "Reserve one original final-verifier ZIP acquisition", claim_only=True)
+        self.claim = self.publish_commit(self.head, "Reserve one Root-bound original evidence ZIP acquisition", claim_only=True)
         self.checkpoint("durable-claim.json", {"claim_commit": self.claim, "parent": self.head,
             "branch": BRANCH, "remote_readback": "EXACT", "original_zip_gets": 0})
         print("durable_claim_commit=" + self.claim, flush=True)
@@ -455,16 +504,17 @@ class Collector:
         run, job, artifact = values
         require(run.get("id") == RUN_ID and run.get("run_attempt") == ATTEMPT
                 and run.get("head_sha") == CONTROLLER and run.get("head_branch") == NATIVE_BRANCH
-                and run.get("status") == "completed" and run.get("conclusion") == "failure"
+                and run.get("status") == "completed" and run.get("conclusion") == INPUT["run_conclusion"]
                 and run.get("repository", {}).get("full_name") == REPOSITORY, "FRESH_RUN_BINDING")
         require(job.get("id") == JOB_ID and job.get("run_id") == RUN_ID
-                and job.get("name") == "native" and job.get("head_sha") == CONTROLLER
-                and job.get("status") == "completed" and job.get("conclusion") == "failure", "FRESH_JOB_BINDING")
-        steps = {step.get("number"): step for step in job.get("steps", [])}
-        for number, expected in {11: "failure", 12: "skipped", 13: "success",
-                                 14: "success", 15: "success", 16: "success"}.items():
-            require(steps.get(number, {}).get("status") == "completed"
-                    and steps[number].get("conclusion") == expected, "FRESH_STEP_BINDING")
+                and job.get("name") == INPUT["job_name"] and job.get("head_sha") == CONTROLLER
+                and job.get("status") == "completed" and job.get("conclusion") == INPUT["job_conclusion"], "FRESH_JOB_BINDING")
+        steps = job.get("steps")
+        require(isinstance(steps, list) and len(steps) <= 64, "FRESH_STEP_LIST")
+        for expected in INPUT["expected_steps"]:
+            matching = [step for step in steps if step.get("name") == expected["name"]]
+            require(len(matching) == 1 and matching[0].get("status") == "completed"
+                    and matching[0].get("conclusion") == expected["conclusion"], "FRESH_STEP_BINDING")
         require(artifact.get("id") == ARTIFACT_ID and artifact.get("name") == ARTIFACT_NAME
                 and artifact.get("size_in_bytes") == ZIP_BYTES and artifact.get("expired") is False
                 and artifact.get("digest") == "sha256:" + ZIP_SHA256
@@ -474,7 +524,7 @@ class Collector:
                 and workflow_run.get("head_branch") == NATIVE_BRANCH
                 and workflow_run.get("repository_id") == REPOSITORY_ID
                 and workflow_run.get("head_repository_id") == REPOSITORY_ID, "FRESH_ARTIFACT_RUN")
-        self.checkpoint("fresh-metadata-binding.json", {"status": "EXACT_FAILED_NATIVE_RUN_ARTIFACT",
+        self.checkpoint("fresh-metadata-binding.json", {"status": "EXACT_ROOT_BOUND_COMPLETED_RUN_ARTIFACT",
             "metadata_gets": self.metadata_gets, "claim_commit": self.claim,
             "original_zip_gets": 0, "native_acceptance_claimed": False})
 
@@ -495,7 +545,7 @@ class Collector:
         self.delivery_gets = 1
         response = self.open_once(location, False)
         location = None
-        self.raw_path = self.output / "original-17895678819.zip.prefix"
+        self.raw_path = self.output / f"original-{ARTIFACT_ID}.zip.prefix"
         try:
             self.checkpoint("delivery-http.json", {"http_status": response.code, "delivery_number": 1, "private_url_retained": False})
             require(response.code == 200, "DELIVERY_HTTP_STATUS")
@@ -574,7 +624,7 @@ class Collector:
                     "header_offset": info.header_offset, "flags": info.flag_bits,
                     "extra_base64": base64.b64encode(info.extra).decode("ascii"),
                     "comment_base64": base64.b64encode(info.comment).decode("ascii")})
-            require(len(regular_names) == EXPECTED_REGULAR, "ZIP_EXPECTED34_REGULAR_MEMBERS")
+            require(0 < len(regular_names) <= MAX_ENTRIES, "ZIP_OBSERVED_REGULAR_MEMBER_BOUND")
             for path in names:
                 pieces = path.split("/")
                 require(not any("/".join(pieces[:i]) in regular_names for i in range(1, len(pieces))), "ZIP_FILE_PARENT_COLLISION")
@@ -612,20 +662,23 @@ class Collector:
                 self.member_rows.append({**row, "member_read_status": "COMPLETE_SIZE_CRC_HASH_READBACK",
                     "complete_body": saved, "text_encoding": text_encoding,
                     "original_member_metadata_preserved": True, "new_storage_mode": "0644"})
-            require(len([r for r in self.member_rows if not r["directory"]]) == EXPECTED_REGULAR, "MEMBER_CENSUS")
+            require(len(self.member_rows) == len(infos)
+                    and {r["canonical_path"] for r in self.member_rows} == names
+                    and {r["canonical_path"] for r in self.member_rows if not r["directory"]} == regular_names,
+                    "COMPLETE_OBSERVED_MEMBER_CENSUS")
         no_secrets(raw, self.token)
         self.completed_zip_privacy_check = True
-        write_new(self.retained, self.retained / "request-1" / "original-17895678819.zip", raw)
+        write_new(self.retained, self.retained / "request-1" / f"original-{ARTIFACT_ID}.zip", raw)
         write_json(self.retained, self.retained / "request-1" / "member-inventory.json",
             {"schema": "p196.native-original-zip-custody.member-inventory.v1",
-             "status": "COMPLETE_ORIGINAL_ZIP_AND34_REGULAR_MEMBERS_DATA_ONLY",
+             "status": "COMPLETE_ORIGINAL_ZIP_AND_ALL_OBSERVED_MEMBERS_DATA_ONLY",
              "raw_zip": self.zip_identity, "members": self.member_rows,
-             "regular_members": EXPECTED_REGULAR, "actual_expanded_bytes": sum(r["declared_bytes"] for r in self.member_rows),
+             "regular_members": len(regular_names), "actual_expanded_bytes": sum(r["declared_bytes"] for r in self.member_rows),
              "original_modes_metadata_only": True, "native_acceptance_claimed": False})
         self.capture_passed = True
 
     def finish(self):
-        prefix = self.output / "original-17895678819.zip.prefix"
+        prefix = self.output / f"original-{ARTIFACT_ID}.zip.prefix"
         private_prefix = None
         if prefix.exists():
             data = read_regular(prefix, ZIP_BYTES)
@@ -641,9 +694,11 @@ class Collector:
             "maximum_original_zip_request_initiations": 1, "automatic_retry": False,
             "original_zip_identity": self.zip_identity, "members_completed": self.member_rows,
             "request": identity(self.request_raw), "source_manifest": identity(self.manifest_raw),
-            "original_native_run": {"id": RUN_ID, "attempt": ATTEMPT, "job": JOB_ID,
-                "controller": CONTROLLER, "conclusion": "failure", "source_candidate": SOURCE_CANDIDATE},
-            "current_executor": "275", "current_fence": 13,
+            "original_run": {"id": RUN_ID, "attempt": ATTEMPT, "job": JOB_ID,
+                "controller": CONTROLLER, "expected_provider_conclusion": INPUT["run_conclusion"],
+                "source_candidate": SOURCE_CANDIDATE, "source_tree": INPUT["source_tree"],
+                "evidence_kind": INPUT["evidence_kind"], "input": identity(encode(INPUT))},
+            "current_executor": CURRENT_EXECUTOR, "current_fence": CURRENT_FENCE,
             "historical234_identity_reused": False, "native_acceptance_claimed": False,
             "mathematical_tools_invoked": 0, "job_log_endpoints_called": 0,
             "claim_and_data_branch_only": BRANCH, "elapsed_seconds": time.monotonic() - self.started,
@@ -669,7 +724,7 @@ class Collector:
                     no_secrets(data, self.token)
                     write_new(self.retained, self.retained / "request-1" / "commands" / entry.name, data)
             self.final_commit = self.publish_commit(self.claim,
-                "Retain original failed native verifier evidence; no acceptance claim", final=True)
+                "Retain complete original evidence ZIP and members; no acceptance claim", final=True)
         self.checkpoint("git-delivery.json", {"claim_commit": self.claim,
             "final_commit": self.final_commit, "git_push_attempts": self.git_push_attempts,
             "native_acceptance_claimed": False,
@@ -679,7 +734,7 @@ class Collector:
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as stream:
-                stream.write("## Original failed native-run evidence custody\n\n")
+                stream.write("## Original artifact evidence custody\n\n")
                 stream.write("Claim commit: " + (self.claim or "NONE") + "\n\n")
                 stream.write("Final custody commit: " + (self.final_commit or "NONE") + "\n\n")
                 stream.write("Native acceptance: false. Original ZIP request initiations: " + str(self.original_zip_gets) + ".\n")
@@ -697,10 +752,11 @@ def backup_only():
     """Local bounded copies only. No HTTP, Git, mathematical tool or original acquisition."""
     runner = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
+    bind_input(json.loads(read_regular(workspace / REQUEST, MAX_JSON)))
     destination = runner / "p196-native-custody-backup"
     require(not destination.exists() and not destination.is_symlink(), "BACKUP_NOT_FRESH")
     destination.mkdir(mode=0o700)
-    roots = [("collector", runner / "p196-native-custody-51874664191"),
+    roots = [("collector", runner / "p196-original-evidence-custody"),
              ("streams", runner / "p196-native-custody-streams"),
              ("retained", workspace / "retained")]
     token = os.environ.get("GITHUB_TOKEN", "")
@@ -735,7 +791,7 @@ def backup_only():
                             total += st.st_size
                             require(total <= 64 * 1024**2, "BACKUP_AGGREGATE")
                             data = read_regular(path, MAX_MEMBER)
-                            raw_zip_name = path.name in ("original-17895678819.zip", "original-17895678819.zip.prefix", "failed-original-prefix.bin")
+                            raw_zip_name = path.name in (f"original-{ARTIFACT_ID}.zip", f"original-{ARTIFACT_ID}.zip.prefix", "failed-original-prefix.bin")
                             if raw_zip_name and not (len(data) == ZIP_BYTES and hashlib.sha256(data).hexdigest() == ZIP_SHA256):
                                 withheld_originals.append({"path": str(path), **identity(data),
                                     "mode": format(stat.S_IMODE(st.st_mode), "04o"),
