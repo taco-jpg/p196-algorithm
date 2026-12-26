@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.DepthChainProduction.Depth4.Split32V1.Source029792Count000032
+#print axioms NeutralNineCap.DepthChainProduction.Depth4.Split32V1.Source029792Count000032.valid
