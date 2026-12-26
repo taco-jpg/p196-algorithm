@@ -1,5 +1,5 @@
 import P196.UniformSixRelaxationProbe.OriginalSeedQuery12Tuple.Definitions
-import P196.UniformSixRelaxationProbe.SavedSixSuccessorTables
+import P196.UniformSixRelaxationProbe.SavedSixSuccessorCertificate
 import P196.UniformSixRelaxationProbe.FiniteLinkedMaskProjection
 
 /-! Concrete Query12 parent successor contract on the original saved-six
@@ -51,6 +51,29 @@ def RowComplete (project : Parent → Original) (p : Parent) : Prop :=
       project v=t ∧
       parentState v=FiniteInheritedEightAdmission.step (parentState p) (incoming t)
 
+/-- The finite certificate may classify each ORIGINAL outgoing arrow without
+performing an existential support decision. A linked rejection must carry
+a proof of the exact recorded unsupported tuple, not merely its old mask. -/
+def EdgeDisposition (project : Parent → Original) (p : Parent) (t : Original) : Prop :=
+  (∃ k : Column, EvenStart (project p) ∧ SixteenHit (edgePorts (project p) t k)) ∨
+  (∃ k : Column, EvenStart (project p) ∧ ¬ LinkedOK (edgePorts (project p) t k)) ∨
+  (¬ FiniteInheritedEightAdmission.Allowed (parentState p) (incoming t)) ∨
+  (∃ v : Parent, v ∈ SavedQuery13ProductCoverage.parentOutgoing p ∧
+    project v=t ∧
+    parentState v=FiniteInheritedEightAdmission.step (parentState p) (incoming t))
+
+theorem row_complete_of_dispositions (project : Parent → Original) (p : Parent)
+    (cases : ∀ t : Original, t ∈ SavedSixSuccessorTables.S.outgoing (project p) →
+      EdgeDisposition project p t) : RowComplete project p := by
+  intro t ht h16 hlink ha
+  rcases cases t ht with hbad | hbad | hbad | hgood
+  · obtain ⟨k,he,hh⟩ := hbad
+    exact False.elim (h16 he k hh)
+  · obtain ⟨k,he,hh⟩ := hbad
+    exact False.elim (hh (hlink he k))
+  · exact False.elim (hbad ha)
+  · exact hgood
+
 /-- All retained parents, including the noncanonical transient copies,
 must have a named original seed. History equality is not a projection
 identity between unrelated seed IDs with equal visible words. -/
@@ -82,5 +105,6 @@ theorem exact_parent_successor (project : Parent → Original)
   · simp only [parentMonitor,FiniteInheritedEightEncoding.delta,
       FiniteInheritedEightEncoding.decode_encode,hstep]
 
+#print axioms row_complete_of_dispositions
 #print axioms exact_parent_successor
 end UniformSixRelaxationProbe.OriginalSeedQuery12Successor
