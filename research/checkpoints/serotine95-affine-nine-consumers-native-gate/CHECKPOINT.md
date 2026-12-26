@@ -1,13 +1,9 @@
-# Inactive three-module incoming-profile cohort
+# Minimal THREE retry after measured redundant tactics
 
-The exact engine baseline is FIVE core86d5/finalee2a with genuine Root and Incoming controls. The saved original result at e1e3077818765642cfe56595e5450296efcdcf20 confirms run52008764955/job160805931608/attempt1 at e85:531 checks passed, zero failed, all five modules/nine full endpoints/fifteen stages accepted. All39 confirmed accepted modules are excluded.
+The fixed order remains TenFourFive, NineFourteenZero, then the direct nonzero-growing consumer: three modules, three complete public endpoints, nine native stages. Only TenFourFive's exact paired source/audit origin and genuine source-review binding change. Its repair removes four redundant `decide` lines; the full public interface and audit are unchanged. The other two complete source/audit/review triples are unchanged.
 
-The new ordered cohort is corrected TenFourFive full1/13 callers, NineFourteenZero full1/9 callers, and their direct NonzeroGrowing consumer full1/13 callers. It has three new modules, three complete endpoints and nine stages. The first two source modules import Foundation only. The third imports exactly those two preceding new modules; the unchanged engine requires their completed expanded audits before consuming their exact produced objects.
+The saved original run 52015548580 failed only the first strict compile. It accepted no module; the other two targets were unattempted. All 39 previously accepted modules remain excluded. The actual inactive evidence base is `02c98ee1433b3b14993dd53c6ea7f1fab827209b`.
 
-All source/audit bytes and genuine source reports are copied exactly. The old 53d296/05d101 TenFour pairing and two-module staging remain historical after the measured unmatched delimiter. Current ba06/e188 has the paired closing-parenthesis correction; no proof body or scalar is changed by this preparation. New preparation-only checks retain balanced full headers and exact caller counts, without claiming Lean parsing.
+The controller differs from executed core `280f4a527161fb41d599ad8e437e87901a23a3e4` only in the descriptor checksum. The workflow, all 35 regions, all 32 whole callables, both nested closures and all six existing import restorations / 111 members are exact. This preparation runs no compiler, replay, parser, binary reader, original request, production intake or ref operation.
 
-The original-six/111 closure, strict parser, fixed resource limits, compile/replay/audit primitive and restoration code remain exact. Nineteen controller literal substitutions and three workflow labels have complete forward/inverse frames. Twenty-seven of32 whole callables and both nested closures are byte-identical.
-
-All three current source-review finals are required actual additional core ancestors. Eventual activation must descend from both current Root and independent control finals; their approval fields remain null until genuine review. This preserves the measured earlier unadvertised-report ancestry repair without changing runtime primitives.
-
-The packet is UNFROZEN and cannot activate itself. Root owns native execution, original endpoints, production intake and ref actions. This preparation performs none of those operations and reruns no accepted proof or scalar census.
+The packet is UNFROZEN. Root and Incoming must publish genuine current control reviews; both finals and all selected source reports must be reachable from eventual activation. The repair review final is an explicit planned additional parent; the existing provider/report ancestry is authenticated through the actual retired native head.
