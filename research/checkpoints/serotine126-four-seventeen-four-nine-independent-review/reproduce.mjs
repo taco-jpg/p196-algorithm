@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const U=new Function("return "+read("CONTENT_DIGESTS.js"))();
+const H=s=>{const x=U.pin(s);return {bytes:x.bytes,sha256:x.sha256,git_blob:x.git_blob_sha1};};
+const manifest=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));
+const inputText=manifest.parts.map(p=>{const s=read(p.name);if(JSON.stringify(H(s))!==JSON.stringify(p.pin))throw Error("Input part pin differs: "+p.name);return s;}).join("");
+if(JSON.stringify(H(inputText))!==JSON.stringify(manifest.complete_input_pin))throw Error("Whole input pin differs");
+const I=JSON.parse(inputText),check=new Function("return "+read("check_source.js"))(),build=new Function("return "+read("build_report.js"))(),checkReport=new Function("return "+read("check_report_contract.js"))();
+const R=check(I,H);
+if(JSON.stringify(R)!==JSON.stringify(JSON.parse(read("SOURCE_CHECKS.json"))))throw Error("Source checks differ");
+const report=build(I,R,JSON.parse(read("MATHEMATICAL_FINDINGS.json")),JSON.parse(read("INDEPENDENCE_AND_PROVENANCE.json")),H);
+const contract=checkReport(report,I,R,H);report.report_contract_checks=contract;
+if(JSON.stringify(report)!==JSON.stringify(JSON.parse(read("COMBINED_REVIEW.json"))))throw Error("Combined report differs");
+if(R.checks_failed||contract.checks_failed)throw Error("Static checks failed");
+process.stdout.write(JSON.stringify({checks:R.checks_passed,contract:contract.checks_passed,failed:0,report_exact:true})+"\n");
