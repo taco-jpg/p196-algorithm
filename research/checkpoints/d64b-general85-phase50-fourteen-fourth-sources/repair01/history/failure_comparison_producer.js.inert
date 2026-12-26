@@ -1,0 +1,22 @@
+function inspectFailedSource17(I,H){
+ const checks=[],check=(label,pass)=>checks.push({label,pass:!!pass}),r=I.report,s=I.receipt,m=I.manifest,run=I.run,job=I.jobs.jobs[0],artifact=I.artifacts.artifacts[0],sha=I.candidate;
+ check("exact failed run",run.id===51992610500&&run.head_sha===sha&&run.run_attempt===1&&run.status==="completed"&&run.conclusion==="failure");
+ check("one completed failed job",I.jobs.jobs.length===1&&job.id===160754106174&&job.head_sha===sha&&job.status==="completed"&&job.conclusion==="failure");
+ check("one bound unexpired artifact",I.artifacts.artifacts.length===1&&artifact.id===17929449735&&artifact.workflow_run.id===run.id&&artifact.workflow_run.head_sha===sha&&artifact.expired===false);
+ check("artifact bytes and digest",artifact.size_in_bytes===8689269&&artifact.digest==="sha256:0ab03c662d1caffb93776643f64ce95261bf4f5ba864a99d410ba332f9b84565");
+ check("report failed build",r.status==="failed"&&r.source_commit===sha&&r.phases.build.status==="failed"&&r.phases.build.returncode===1);
+ check("rules passed",r.phases.rules.status==="passed"&&r.phases.rules.errors.length===0);
+ check("official replay and audit phases not reached",!Object.keys(r.phases).some(k=>/replay|audit/.test(k)));
+ check("pinned Lean4.19",r.toolchain==="leanprover/lean4:v4.19.0"&&r.compiler_version.includes("commit 6caaee842e94"));
+ check("receipt failed qualification",s.status==="INCOMPLETE_OR_FAILED"&&s.source_commit===sha&&s.verification_outcome==="failure");
+ check("receipt run identifiers",String(s.run_id)===String(run.id)&&String(s.run_attempt)==="1");
+ check("catalog and preflight passed",s.catalog_outcome==="success"&&s.preflight_outcome==="success");
+ check("new source object absent",Object.keys(s.module_objects[I.module]||{}).length===0);
+ check("located heartbeat diagnostic",r.phases.build.diagnostic_tail.includes("Phase50FourteenFourthSources.lean:323:46: (deterministic) timeout at `whnf`, maximum number of heartbeats (8000000) has been reached"));
+ check("dependent identifier diagnostic",r.phases.build.diagnostic_tail.includes("Phase50FourteenFourthSources.lean:503:25: unknown identifier 'fourteen_fourth_full_chain'"));
+ check("failed audits retain sorryAx",r.phases.build.diagnostic_tail.includes("sorryAx"));
+ for(const [name,row]of Object.entries(m.modules))check("source hash "+name,r.source_modules_sha256[name]===row.sha256);
+ const src=s.files.find(x=>x.path==="source/"+m.modules[I.module].path);
+ check("new source receipt pin",src&&src.sha256===I.source_pin.sha256&&src.bytes===I.source_pin.bytes);
+ return {schema:"p196-source17-failed-canonical-saved-record-comparison-v1",status:checks.every(x=>x.pass)?"PASS_EXACT_FAILED_OUTCOME":"FAILED_METADATA_COMPARISON",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass),checks,source_identities:Object.keys(m.modules).length,report_source_hash_universe:Object.keys(r.source_modules_sha256).length,receipt_file_rows:s.files.length,canonical_acceptance:false,artifact_acceptance:false,original_log_requests:1,original_archive_requests:0,validator_invocations:0,replay_invocations_by_comparator:0};
+}

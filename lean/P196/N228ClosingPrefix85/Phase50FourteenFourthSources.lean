@@ -339,22 +339,32 @@ private theorem fourteen_fourth_full_chain
     exit_bound _ 0 (by decide) (fun x hx => bE x (List.mem_reverse.mp hx))
   have qB : (b+exitCarry B.reverse 0)/10=0 := by
     simpa only [high_cons] using hB
-  have smallB : b+exitCarry B.reverse 0<10 := by omega
+  have smallB : b+exitCarry B.reverse 0<10 :=
+    Nat.lt_of_div_eq_zero (by decide) qB
   have qD : (d+exitCarry D.reverse 0)/10=0 := by
     simpa only [high_cons] using hD
-  have smallD : d+exitCarry D.reverse 0<10 := by omega
+  have smallD : d+exitCarry D.reverse 0<10 :=
+    Nat.lt_of_div_eq_zero (by decide) qD
   have qC : (c+exitCarry C.reverse 1)/10=0 ∨
-      (c+exitCarry C.reverse 1)/10=1 := by omega
+      (c+exitCarry C.reverse 1)/10=1 := by
+    clear hbMin bF hB hD hF hJ e49 e50 e51 e52 e54 bb bd be
+      bB bC bD bE kB kD kE qB smallB qD smallD
+    omega
   have qE : (e+exitCarry E.reverse 0)/10=0 ∨
-      (e+exitCarry E.reverse 0)/10=1 := by omega
+      (e+exitCarry E.reverse 0)/10=1 := by
+    clear hbMin bF hB hD hF hJ e49 e50 e51 e52 e54 bb bc bd
+      bB bC bD bE kB kC kD qB smallB qD smallD qC
+    omega
   have hp49 := fourteen_prefix_four closing49
     5 6 7 b 11 12 14 c B C rfl e49
   have hd49 := congrArg (List.drop 3) hp49
   have he49raw : b%10+(b+exitCarry B.reverse 0)%10=c := by
     simpa [prefixFrame,closing49,f5,digits,exitCarry,qB] using hd49
-  have smallb : b<10 := by omega
+  have smallb : b<10 :=
+    Nat.lt_of_le_of_lt (Nat.le_add_right b (exitCarry B.reverse 0)) smallB
   rw [Nat.mod_eq_of_lt smallb,Nat.mod_eq_of_lt smallB] at he49raw
-  have he49 : c=2*b+exitCarry B.reverse 0 := by omega
+  have he49 : c=2*b+exitCarry B.reverse 0 := by
+    simpa only [Nat.two_mul,Nat.add_assoc] using he49raw.symm
   have hp50 := fourteen_prefix_four closing50
     11 12 14 c 3 5 8 d C D rfl e50
   have hd50 := congrArg (List.drop 3) hp50
@@ -375,6 +385,10 @@ private theorem fourteen_fourth_full_chain
     all_goals
       simpa [prefixFrame,closing52,digits,exitCarry,qE,Nat.add_assoc] using hd52
   have hf : f≤16 := by
+    clear hbMin bF hB hD hF hJ e49 e50 e51 e52 e54 bb bc bd
+      bB bC bD bE kB kC kD qB smallB qD smallD qC qE
+      hp49 hd49 he49raw smallb he49 hp50 hd50 he50
+      hp51 hd51 he51 hp52 hd52
     have hm : (e+1)%10<10 := Nat.mod_lt _ (by decide)
     have hq : (e+exitCarry E.reverse 0)/10≤1 := by omega
     omega
@@ -384,7 +398,10 @@ private theorem fourteen_fourth_full_chain
     (exitCarry B.reverse 0) (exitCarry C.reverse 1)
     (exitCarry D.reverse 0) (exitCarry E.reverse 0)
     hbMin smallB be kB kC kD kE he49 he50.symm smallD he51.symm he52.symm hfcases
-  omega
+  rcases result with ⟨hb,hk⟩|⟨hb,hk⟩|⟨hb,hk⟩
+  · exact Or.inl ⟨hb,hk,by simpa only [hb,hk] using he49⟩
+  · exact Or.inr (Or.inl ⟨hb,hk,by simpa only [hb,hk] using he49⟩)
+  · exact Or.inr (Or.inr ⟨hb,hk,by simpa only [hb,hk] using he49⟩)
 
 /-- The actual phase59 route with phase50 third coefficient14 forces a
 nonempty fourth cell. Its phase49 value, reverse carry and phase50 image
