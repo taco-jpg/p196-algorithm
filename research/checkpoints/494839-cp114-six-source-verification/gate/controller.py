@@ -104,6 +104,52 @@ def module_file(module, suffix):
     require(MODULE_RE.fullmatch(module) is not None, "invalid module name")
     return Path(*module.split(".")).with_suffix(suffix)
 
+def prepare_shared_import_root(original_library, new_library, shared_library, original_modules, subject_modules):
+    original_library = original_library.resolve()
+    new_library = new_library.resolve()
+    shared_library = shared_library.resolve()
+    require(original_library != new_library and shared_library not in (original_library, new_library),
+            "distinct import and output directories")
+    require(original_library.is_dir() and new_library.is_dir(), "import directory prerequisites")
+    require(not shared_library.exists() and not shared_library.is_symlink(), "existing shared import root")
+    original_modules = set(original_modules)
+    subject_modules = set(subject_modules)
+    require(not original_modules.intersection(subject_modules), "original and subject module overlap")
+    originals = []
+    subjects = []
+    for module in sorted(original_modules):
+        source = original_library / module_file(module, ".olean")
+        require(source.is_file() and not source.is_symlink(), "original import file missing")
+        require(source.stat().st_mode & 0o222 == 0, "original import must be read-only")
+        originals.append((module, source.resolve(strict=True)))
+    for module in sorted(subject_modules):
+        source = new_library / module_file(module, ".olean")
+        require(not source.exists() and not source.is_symlink(), "subject output already exists")
+        subjects.append((module, source.resolve()))
+    shared_library.mkdir()
+    rows = []
+    for kind, entries in (("retained-original", originals), ("new-subject-output", subjects)):
+        for module, source in entries:
+            destination = shared_library / module_file(module, ".olean")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.symlink_to(source)
+            require(destination.is_symlink() and destination.resolve() == source,
+                    "shared import resolution")
+            require(destination.is_file() == (kind == "retained-original"),
+                    "original present and new output absent")
+            rows.append({"module": module, "kind": kind, "import_path": str(destination),
+                         "resolved_path": str(source)})
+    actual = {p.relative_to(shared_library).as_posix() for p in shared_library.rglob("*")
+              if p.is_symlink()}
+    require(actual == {module_file(m, ".olean").as_posix()
+                       for m in original_modules | subject_modules},
+            "exact shared import links")
+    return {"schema": "p196-cp114-shared-import-root-v1",
+            "shared_root": str(shared_library), "original_imports": len(originals),
+            "new_subject_destinations": len(subjects), "links": rows,
+            "original_payloads_read": 0, "original_payloads_modified": 0,
+            "old_source_compiles": 0, "old_proof_replays": 0}
+
 def bounded_gzip(data, expected):
     with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as stream:
         raw = stream.read(expected["bytes"] + 1)
@@ -664,6 +710,10 @@ def main():
                     {"status": "EXACT_111_ORIGINALS_RESTORED", "restored": original_records,
                      "source_compiles": 0, "proof_replays": 0, "canonical_acceptance": False})
         result["restored_original_count"] = 219
+        import_library = work / "import-lib"
+        result["shared_import_root"] = prepare_shared_import_root(
+            old_library, new_library, import_library, restored_modules, set(dict(SUBJECTS)))
+        atomic_json(output / "IMPORT_ROOT.json", result["shared_import_root"])
         lean, toolchain = download_toolchain(cfg["toolchain"], work, output, token)
         result["toolchain"] = toolchain
         result["status"] = "VERIFYING_SIX_NEW_SUBJECTS"
@@ -671,7 +721,7 @@ def main():
         env = dict(os.environ)
         env.pop("GH_TOKEN", None)
         env.pop("GITHUB_TOKEN", None)
-        env["LEAN_PATH"] = str(new_library) + os.pathsep + str(old_library)
+        env["LEAN_PATH"] = str(import_library)
         passed = set()
         subject_names = set(dict(SUBJECTS))
         for index, subject in enumerate(manifest["subjects"]):

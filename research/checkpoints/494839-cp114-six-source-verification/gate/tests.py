@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("cp114_controller", HERE / "controller.py")
 C = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(C)
-EXPECTED_TESTS = 29
+EXPECTED_TESTS = 30
 
 class ControllerTests(unittest.TestCase):
     def setUp(self):
@@ -372,6 +372,48 @@ class ControllerTests(unittest.TestCase):
                         dict(self.object, bytes=True), dict(self.object, bytes=67108865)):
                 with self.subTest(pin=pin), self.assertRaises(RuntimeError):
                     C.git_blob(pin, "synthetic-token")
+
+    def test_30_original_and_new_objects_resolve_in_one_import_root(self):
+        old = self.root / "original-lib"
+        new = self.root / "new-lib"
+        shared = self.root / "import-lib"
+        old.mkdir()
+        new.mkdir()
+        original = "P196.W20ScalarT240.Original"
+        subject = "P196.W20ScalarT240.New"
+        original_path = old / C.module_file(original, ".olean")
+        original_path.parent.mkdir(parents=True)
+        original_path.write_bytes(self.data)
+        original_path.chmod(0o444)
+        record = C.prepare_shared_import_root(old, new, shared, {original}, {subject})
+        original_import = shared / C.module_file(original, ".olean")
+        subject_import = shared / C.module_file(subject, ".olean")
+        subject_path = new / C.module_file(subject, ".olean")
+        self.assertEqual(record["original_imports"], 1)
+        self.assertEqual(record["new_subject_destinations"], 1)
+        self.assertEqual(record["original_payloads_read"], 0)
+        self.assertTrue(original_import.is_file())
+        self.assertEqual(original_import.resolve(strict=True), original_path.resolve(strict=True))
+        self.assertEqual(original_import.read_bytes(), self.data)
+        self.assertTrue(subject_import.is_symlink())
+        self.assertFalse(subject_import.exists())
+        subject_path.parent.mkdir(parents=True)
+        subject_path.write_bytes(b"synthetic new object")
+        self.assertEqual(subject_import.resolve(strict=True), subject_path.resolve(strict=True))
+        self.assertEqual(subject_import.read_bytes(), b"synthetic new object")
+        self.assertEqual(original_import.read_bytes(), self.data)
+        self.assertEqual(original_path.stat().st_mode & 0o222, 0)
+        self.assertEqual(list(new.rglob("*.olean")), [subject_path])
+        self.assertEqual({r["module"] for r in record["links"]}, {original, subject})
+        with self.assertRaises(RuntimeError):
+            C.prepare_shared_import_root(old, new, shared, {original}, {subject})
+        subject_path.unlink()
+        with self.assertRaises(RuntimeError):
+            C.prepare_shared_import_root(old, new, self.root / "overlap", {original}, {original})
+        self.assertFalse((self.root / "overlap").exists())
+        with self.assertRaises(RuntimeError):
+            C.prepare_shared_import_root(old, new, self.root / "missing", {"P196.Absent"}, {subject})
+        self.assertFalse((self.root / "missing").exists())
 
 def main():
     parser = argparse.ArgumentParser()
