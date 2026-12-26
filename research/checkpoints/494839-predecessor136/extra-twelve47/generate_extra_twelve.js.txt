@@ -1,0 +1,48 @@
+function generateExtraTwelve(data){
+ const root="Terminal22ThirteenExtraTwelve",ns="W20ScalarT240."+root,old="Terminal22N12ElevenZeroCut",files=[],parts=[],stages=[];
+ const labels=[[5,1,6],[5,1,7],[5,1,15],[5,1,16],[9,1,4],[9,1,13],[10,1,7],[10,1,16],[15,0,7],[15,0,16],[15,1,5],[15,1,14]];
+ const literal=q=>JSON.stringify(q),tuple=t=>"("+t.join(",")+")";
+ const tree=xs=>{if(!xs.length)return "(.empty)";const m=Math.floor(xs.length/2);return "(.node "+tree(xs.slice(0,m))+" "+literal(xs[m])+" "+tree(xs.slice(m+1))+")";};
+ function add(name,imports,body){
+  const text=imports.map(m=>"import P196.W20ScalarT240."+m).join("\n")+"\n\n/-! Literal certificates from the retained additional-twelve selection.\nThe existing V11 guard and final phase45-to46 proof are reused unchanged.\nNo transition model or Lean proof was invoked during source generation. -/\nnamespace "+ns+"\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 12000000\nset_option maxRecDepth 100000\n\n"+body+"\nend "+ns+"\n";
+  files.push({module:"P196.W20ScalarT240."+name,path:"source/P196/W20ScalarT240/"+name+".lean.txt",text,imports:imports.map(m=>"P196.W20ScalarT240."+m),prior_status:"NOT_INVOKED"});
+ }
+ if(data.stages.length!==24||data.stages.some((s,i)=>s.phase!==22+i)||data.stages[0].states.length!==228||data.stages.at(-1).states.length!==11)throw new Error("source stage contract");
+ add(root+"Reuse",[old+"Guards",old+"Tree45"],
+  "abbrev cutGuard (s : Nat) (q : List Nat) : Bool := "+old+".cutGuard s q\n\n"+
+  "abbrev pTree45 : PrefixTree := "+old+".pTree45\n\n"+
+  "abbrev pAt45 : List (List Nat) := "+old+".pAt45\n");
+
+ let seed="def seed (V K x y : Nat) : List Nat :=\n  [18,11,6,13,16,15,9,7,5+(V+K)/10,(V+1)%10+(V+K)%10,x,y]\n\n";
+ seed+="def badLabels : List (Nat × Nat × Nat) := ["+labels.map(tuple).join(",")+"]\n\n";
+ seed+="def badSeeds : List (List Nat) := "+literal(data.stages[0].states)+"\n\n";
+ for(let i=0;i<labels.length;i++){const[v,k,x]=labels[i];seed+="private theorem seedLabel"+i+" : ∀ y : Fin 19,\n    seed "+v+" "+k+" "+x+" y.val ∈ badSeeds := by\n  decide +kernel\n\n";}
+ seed+="theorem seedCover (V K x y : Nat)\n    (hp : (V,K,x) ∈ badLabels) (hy : y ≤ 18) :\n    seed V K x y ∈ badSeeds := by\n  have hy19 : y < 19 := by omega\n  simp only [badLabels, List.mem_cons, List.not_mem_nil, or_false] at hp\n  rcases hp with "+labels.map(()=>"h").join(" | ")+"\n";
+ for(let i=0;i<labels.length;i++){const[v,k,x]=labels[i];seed+="  · have hv : V = "+v+" := congrArg Prod.fst h\n    have hk : K = "+k+" := congrArg (fun p : Nat × Nat × Nat => p.2.1) h\n    have hx : x = "+x+" := congrArg (fun p : Nat × Nat × Nat => p.2.2) h\n    subst V\n    subst K\n    subst x\n    exact seedLabel"+i+" ⟨y,hy19⟩\n";}
+ seed+="\n#print axioms seedCover\n";
+ add(root+"Seeds",[root+"Reuse"],seed);
+ for(const st of data.stages.filter(s=>23<=s.phase&&s.phase<=44)){
+  add(root+"Tree"+st.phase,[root+"Reuse"],"def pTree"+st.phase+" : PrefixTree := "+tree(st.states)+"\n\ndef pAt"+st.phase+" : List (List Nat) := members pTree"+st.phase+"\n");
+ }
+
+ for(const st of data.stages.filter(s=>s.phase<=44)){
+  const s=st.phase,next=s+1,partNames=[],sourceName=s===22?"badSeeds":"pAt"+s;
+  let body="";
+  for(let start=0;start<st.states.length;start+=8){
+   const n="part"+String(start/8).padStart(3,"0"),rows=st.states.slice(start,start+8);
+   partNames.push(n);
+   body+="private def "+n+" : List (List Nat) := "+literal(rows)+"\n";
+   body+="private theorem "+n+"_step :\n    treeStepClaim "+s+" "+n+" pTree"+next+" (cutGuard "+next+") := by\n  unfold treeStepClaim\n  decide +kernel\n\n";
+   parts.push({phase:s,name:n,start,end:start+rows.length,row_count:rows.length,rows});
+  }
+  const concat=names=>names.length===1?names[0]:names[0]+" ++ ("+concat(names.slice(1))+")";
+  const proof=names=>names.length===1?names[0]+"_step c":"⟨"+names[0]+"_step c, "+proof(names.slice(1))+"⟩";
+  body+="theorem step"+s+" : treeStepClaim "+s+" "+sourceName+" pTree"+next+" (cutGuard "+next+") := by\n";
+  body+="  have partition : "+sourceName+" = "+concat(partNames)+" := by rfl\n  rw [partition]\n  intro c\n  simp only [List.all_append, Bool.and_eq_true]\n  exact "+proof(partNames)+"\n\n#print axioms step"+s+"\n";
+  const srcModule=s===22?root+"Seeds":root+"Tree"+s;
+  const dstModule=next===45?root+"Reuse":root+"Tree"+next;
+  add(root+"Step"+s,[srcModule,dstModule],body);
+  stages.push({phase:s,next_phase:next,source_name:sourceName,target_tree:"pTree"+next,guard:"cutGuard "+next,row_count:st.states.length,target_row_count:data.stages.find(q=>q.phase===next).states.length,part_count:partNames.length});
+ }
+ return {schema:"p196.extra-twelve-generated-source-v1",namespace:ns,files,labels,parts,stages,reused_modules:[old+"Guards",old+"Tree45",old+"Tree46",old+"Step45"],source_status:"NOT_INVOKED",original_model_calls:0,Lean_invocations:0};
+}
