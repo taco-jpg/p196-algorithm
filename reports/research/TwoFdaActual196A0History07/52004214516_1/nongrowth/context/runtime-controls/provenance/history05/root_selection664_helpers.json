@@ -1,0 +1,54 @@
+{
+  "schema": "p196-history05-root-source-selection-helpers-v1",
+  "review_helper": "function(input){\n const {cut,registry,metadata,priorRegistry,priorMetadata,priorCut,delta,texts,checkpointArtifacts,interior,cutPin,priorPin}=input;\n const hash=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),checks=[];\n const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const check=(name,ok,detail)=>checks.push({name,pass:!!ok,...(detail===undefined?{}:{detail})});\n const pinSame=(a,b)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>a?.[k]===b?.[k]);\n const refs=new Map(checkpointArtifacts.map(r=>[r.blob,r]));\n check(\"source_cut_exact_pin\",pinSame(hash(JSON.stringify(cut,null,2)+\"\\n\"),cutPin));\n check(\"prior_cut_exact_pin\",pinSame(hash(JSON.stringify(priorCut,null,2)+\"\\n\"),priorPin));\n check(\"input_count_141\",registry.count===141&&registry.pairs.length===141&&Object.keys(metadata.modules).length===141);\n check(\"first_140_registry_records_unchanged\",equal(registry.pairs.slice(0,140),priorRegistry.pairs));\n check(\"first_140_metadata_order_unchanged\",equal(Object.keys(metadata.modules).slice(0,140),Object.keys(priorMetadata.modules)));\n for(const [m,r] of Object.entries(priorMetadata.modules))check(\"unchanged_input_metadata:\"+m,equal(metadata.modules[m],r));\n const ir=metadata.modules[\"P196.Actual196AZeroInterior\"];\n check(\"only_added_input_interior\",equal(Object.keys(metadata.modules).filter(m=>!(m in priorMetadata.modules)),[\"P196.Actual196AZeroInterior\"]));\n check(\"interior_source_admission\",pinSame(ir.source_record,interior.source));\n check(\"interior_object_admission\",pinSame(ir.object_record,interior.object));\n check(\"interior_endpoints_admission\",equal(ir.endpoints,interior.endpoints));\n check(\"interior_original_binding\",ir.original_run===51953122505&&ir.original_attempt===1&&ir.original_report_commit===cut.parent.commit);\n let raw=0;\n for(const r of registry.pairs){const d=metadata.modules[r.module];check(\"registry_metadata_pair:\"+r.module,!!d&&r.source_sha256===d.source_sha256&&r.object_sha256===d.object_sha256);raw+=(d?.source_bytes||0)+(d?.object_bytes||0);}\n check(\"input_total_bytes\",raw===76662134,{actual:raw});\n const es=(a)=>a.map(e=>e.from+\"->\"+e.to).sort();\n const acceptedEdges=Object.entries(metadata.modules).flatMap(([m,r])=>r.imports.filter(n=>n.startsWith(\"P196.\")).map(n=>({from:m,to:n})));\n check(\"accepted_edges_exact\",equal(es(acceptedEdges),es(metadata.accepted_project_edges))&&acceptedEdges.length===233);\n const targets=Object.values(cut.targets),groupOrders=Object.values(cut.groups).flatMap(g=>g.target_order);\n check(\"35_targets_unique\",targets.length===35&&new Set(groupOrders).size===35&&equal(groupOrders,targets.map(t=>t.module)));\n check(\"no_accepted_input_recompiled\",targets.every(t=>!(t.module in metadata.modules)));\n check(\"duplicate_residual_omitted\",!cut.targets[\"P196.Actual196LateOverflowFirstHitFrontier\"]);\n check(\"sole_new_admission_input_only\",cut.added_original_input.input_only===true&&cut.added_original_input.rebuild_or_replay===false);\n let nbytes=0,nprints=0,direct=[];\n for(const t of targets){\n   const b=texts[t.source.blob];const p=b&&hash(b);\n   check(\"source_identity:\"+t.module,!!b&&pinSame(p,t.source));\n   check(\"source_previously_saved:\"+t.module,pinSame(refs.get(t.source.blob),t.source));\n   check(\"review_previously_saved:\"+t.module,t.source_reviews.length>0&&t.source_reviews.every(r=>pinSame(refs.get(r.blob),r)));\n   check(\"primary_review_bound:\"+t.module,t.source_reviews.some(r=>pinSame(r,t.review))&&t.accepted===false);\n   if(typeof b!==\"string\")continue;\n   const imp=[...b.matchAll(/^import\\s+([A-Za-z0-9_.]+)\\s*$/gm)].map(x=>x[1]);\n   const ns=[...b.matchAll(/^namespace\\s+([A-Za-z_][A-Za-z0-9_.]*)\\s*$/gm)].map(x=>x[1]);\n   const rawPrint=[...b.matchAll(/^#print axioms\\s+([A-Za-z_][A-Za-z0-9_.]*)\\s*$/gm)].map(x=>x[1]);\n   const prints=rawPrint.map(x=>x.startsWith(t.namespace+\".\")?x:t.namespace+\".\"+x);\n   const options=[...b.matchAll(/^set_option[^\\r\\n]*$/gm)].map(x=>x[0]);\n   check(\"imports_bound:\"+t.module,equal(imp,t.imports));\n   check(\"ordered_namespace_bound:\"+t.module,ns.length>0&&equal(ns,t.namespace_declarations)&&ns[0]===t.namespace);\n   check(\"endpoints_bound:\"+t.module,equal(prints,t.endpoints));\n   check(\"options_bound:\"+t.module,equal(options,t.resource_options));\n   check(\"imports_resolve:\"+t.module,imp.every(m=>m===\"Std\"||m in metadata.modules||m in cut.targets));\n   direct.push(...imp.filter(m=>m.startsWith(\"P196.\")).map(m=>({from:t.module,to:m})));\n   nbytes+=p.bytes;nprints+=prints.length;\n }\n check(\"direct_target_edges_exact\",equal(es(direct),es(cut.target_project_edges))&&direct.length===60);\n check(\"aggregate_source_and_print_counts\",nbytes===979022&&nprints===78&&cut.counts.source_bytes===nbytes&&cut.counts.prints===nprints);\n for(const [name,g] of Object.entries(cut.groups)){\n   const seen=new Set(),accepted=new Set(),pending=new Set(),edges=[],external=[];\n   function visit(m){if(seen.has(m))return;seen.add(m);const r=metadata.modules[m]||cut.targets[m];if(!r)throw Error(\"Unresolved closure \"+m);(metadata.modules[m]?accepted:pending).add(m);for(const n of r.imports){if(n===\"Std\")external.push({from:m,to:n});else{edges.push({from:m,to:n});visit(n);}}}\n   for(const m of g.target_order)visit(m);\n   check(\"group_closure_accepted:\"+name,equal([...accepted].sort(),[...g.closure.accepted_modules].sort()));\n   check(\"group_closure_pending:\"+name,equal([...pending].sort(),[...g.target_order].sort()));\n   check(\"group_closure_project_edges:\"+name,equal(es(edges),es(g.closure.project_edges)));\n   check(\"group_closure_external_edges:\"+name,equal(es(external),es(g.closure.external_edges)));\n   check(\"group_topological_order:\"+name,g.target_order.every((m,i)=>cut.targets[m].imports.every(n=>n===\"Std\"||n in metadata.modules||g.target_order.indexOf(n)<i&&g.target_order.indexOf(n)>=0)));\n   check(\"group_counts:\"+name,g.target_count===g.target_order.length&&g.endpoint_symbols===g.target_order.reduce((s,m)=>s+cut.targets[m].endpoints.length,0)&&g.source_bytes===g.target_order.reduce((s,m)=>s+cut.targets[m].source.bytes,0));\n }\n for(const [m,r] of Object.entries(cut.source_changes.current_repairs)){const t=cut.targets[m];check(\"reviewed_repair_overlay:\"+m,pinSame(t.source,r.source)&&pinSame(t.review,r.review)&&pinSame(refs.get(r.review.blob),r.review));}\n const forward=JSON.parse(JSON.stringify(priorCut)),reverse=JSON.parse(JSON.stringify(cut));\n for(const d of delta.changes){check(\"delta_exact_fields:\"+d.key,equal(priorCut[d.key],d.old)&&equal(cut[d.key],d.new));if(d.new_exists)forward[d.key]=d.new;else delete forward[d.key];if(d.old_exists)reverse[d.key]=d.old;else delete reverse[d.key];}\n const reorder=(a,keys)=>Object.fromEntries(keys.map(k=>[k,a[k]]));\n check(\"full_forward_cut_delta\",equal(reorder(forward,delta.after_key_order),cut));\n check(\"full_reverse_cut_delta\",equal(reorder(reverse,delta.before_key_order),priorCut));\n check(\"delta_29_fields_only\",delta.changes.length===29&&new Set(delta.changes.map(x=>x.key)).size===29);\n check(\"source_selection_not_activation\",cut.execution.activation===false&&cut.execution.proof_invocations===0&&cut.new_admissions===0&&cut.actual196_resolved===false);\n check(\"parent_original_terminal\",cut.parent.commit===interior.original.final_report&&cut.parent.root_tree===interior.original.final_tree);\n return {schema:\"p196-history05-root-source-selection-data-audit-v1\",checks,passed:checks.filter(x=>x.pass).length,total:checks.length,failures:checks.filter(x=>!x.pass),counts:{targets:targets.length,prints:nprints,source_bytes:nbytes,input_pairs:registry.pairs.length,input_raw_bytes:raw,direct_edges:direct.length},execution:\"DATA_ONLY_NO_PROOF_NO_BINARY_DECODE\"};\n}",
+  "pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "inputs": {
+    "source_cut": {
+      "blob": "19b46d0ef99bf94f8bbcb61190e8ccd2c7d32152",
+      "sha256": "e62da3a620ac171f9ee630821e2d85557d524fc7d7a56a29beccbddb60478566",
+      "bytes": 244534
+    },
+    "registry": {
+      "blob": "0e967f81e49a92206d350a69e0faf6a81dd1203d",
+      "sha256": "6dc9f50e75a62f1c1cdad3d1364b1305709af65fe33364d6de8c51dd7d139043",
+      "bytes": 51239
+    },
+    "metadata": {
+      "blob": "89150035873cdac5b198581c4fcdcfd472044438",
+      "sha256": "4a00da756580bf72dabfc87c01a7c664c1ceb696dd91d85e2b5a2b16e5cc60ca",
+      "bytes": 307113
+    },
+    "prior_registry": {
+      "blob": "70a8a7228bcce7531a02c83767dac3f5ec1b4139",
+      "sha256": "91615b0ab876edb4eed70a728594f5eec083eaa599ee8ce4558e4dadcefb974d",
+      "bytes": 51444
+    },
+    "prior_metadata": {
+      "blob": "b48179b2ef3441b8f618491ca98796ad920f4af6",
+      "sha256": "ca2e624cd706e6d8fd2326079edfcfccedc0dacbf5fbf1f555a6a46c6f691cf1",
+      "bytes": 304378
+    },
+    "prior_cut": {
+      "blob": "d253c5fa693dea285f48c27453e0c268a31a891e",
+      "sha256": "892b7591d94ae01f270621eb363622db595065ce08fe3f36403cb36784a3e25c",
+      "bytes": 166490
+    },
+    "complete_delta": {
+      "blob": "937ee8e7543820c8148a1c160beec1322f329efd",
+      "sha256": "51622c2f889529432850fcb5f6c63a3d406e2c7d5c5f9946671a19c26c927879",
+      "bytes": 456561
+    },
+    "checkpoint88_manifest": {
+      "blob": "6d70c5933947a1ad9c3e1145cf5a942866358cf3",
+      "sha256": "49ca8d0de0fab01774b416b2870ff0f60c43f75c33a0bc737fca29a92c59fcbc",
+      "bytes": 1725516
+    },
+    "root_interior_admission": {
+      "blob": "adb0347558e4fbba9dddea429925c4c4743c9224",
+      "sha256": "8054549ccb0d710ee8bf0a9d2ab904c5b5b9800099cb897c09250094579f6e80",
+      "bytes": 3747
+    },
+    "sources": "All35 whole source bodies are identified by each target.source in the source cut; texts are keyed by Git blob. No binary inputs needed."
+  },
+  "scope": "Exact data/reference comparison; already completed mathematical source reviews are reused."
+}

@@ -1,0 +1,3 @@
+import P196.Actual196NongrowthTwoSevenRestriction
+#print axioms Actual196NongrowthTwoSevenRestriction.eleven_fourteen_nine_chain_impossible
+#print axioms Actual196NongrowthTwoSevenRestriction.actual_two_seven_before_fifteen
