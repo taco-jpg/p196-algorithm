@@ -1,0 +1,40 @@
+function reviewSixFinal(I,H){
+const checks=[],C=(id,ok)=>checks.push({id,status:ok?"PASS":"FAIL"}),sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x,eq=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b)),pin=(s,p)=>["bytes","sha256","git_blob"].every(k=>H(s)[k]===p[k]);
+const X=I.identity,F=I.core_files,A=I.binding_files,D=JSON.parse(A["FINAL_BINDING_DELTA.json"]),R=JSON.parse(A["PUBLICATION_READBACK.json"]),K=JSON.parse(A["CONTROL_REVIEW_CONTRACT.json"]);
+function leaf(root,path){let sha=root;const parts=path.split("/");for(let i=0;i<parts.length;i++){const tree=I.trees[sha],e=tree?.tree.find(x=>x.path===parts[i]);if(!e)return null;if(i===parts.length-1)return e;if(e.type!=="tree")return null;sha=e.sha;}return null;}
+C("actual core metadata and immutable tree",I.core_metadata.sha===X.core&&I.core_metadata.tree.sha===X.core_tree);
+C("actual binding sole parent is reviewed core",I.binding_metadata.sha===X.binding&&I.binding_metadata.tree.sha===X.binding_tree&&eq(I.binding_metadata.parents.map(x=>x.sha),[X.core]));
+C("actual final ordered parents core plus binding",I.final_metadata.sha===X.final&&I.final_metadata.tree.sha===X.final_tree&&eq(I.final_metadata.parents.map(x=>x.sha),[X.core,X.binding]));
+C("original sole-parent final plan explicitly unfulfilled",R.final_publication_plan.parent===X.binding&&R.final_publication_plan.final_commit===null&&I.amendment.planned_sole_parent_fulfilled===false&&eq(I.amendment.actual_ordered_final_parents,[X.core,X.binding]));
+C("actual final is sole receipt tree addition from binding",I.final_delta.length===1&&I.final_delta[0].status==="added"&&I.final_delta[0].path===X.gate+"/PUBLICATION_READBACK.json");
+C("actual six documentary path changes and no others",I.binding_delta.length===6&&I.binding_delta.filter(x=>x.status==="modified").length===4&&I.binding_delta.filter(x=>x.status==="added").length===2&&eq(I.binding_delta.map(x=>x.path.slice(X.gate.length+1)).sort(),D.expected_changed_paths.slice().sort()));
+C("four full raw final binding frames and six semantic leaves",D.frame_count===4&&D.frames.length===4&&D.changed_json_leaves===6&&D.frames.reduce((n,x)=>n+x.changes.length,0)===6);
+function diff(x,y,path=[]){if(eq(x,y))return [];if(x&&y&&typeof x==="object"&&typeof y==="object"&&!Array.isArray(x)&&!Array.isArray(y))return [...new Set([...Object.keys(x),...Object.keys(y)])].flatMap(k=>diff(x[k],y[k],path.concat(k)));return[{path,before:x,after:y}];}
+for(const frame of D.frames){
+ C("complete exact raw binding frame "+frame.path,frame.complete_before===F[frame.path]&&frame.complete_after===A[frame.path]&&pin(frame.complete_before,frame.before)&&pin(frame.complete_after,frame.after));
+ C("exact null-to-core leaves "+frame.path,eq(diff(JSON.parse(frame.complete_before),JSON.parse(frame.complete_after)),frame.changes)&&frame.changes.every(x=>x.before===null&&x.after===X.core));
+ C("explicit complete inverse "+frame.path,frame.inverse.recovers_exact_core_bytes===true&&frame.source_commit===X.core);
+}
+C("final standard role contract binds actual current core",K.required_schema==="p196-r95-affine-nine-consumers-control-review-v1"&&K.required_status==="CONTROL_SOURCE_PASS_NATIVE_PENDING"&&K.reviewed_commit===X.core&&K.source_snapshot===X.core&&K.new_module_count===6&&K.new_endpoint_count===7&&K.new_native_stages===18&&K.old_module_count===6);
+C("all eight runtime roles unchanged after executable core",eq(K.roles,JSON.parse(F["CONTROL_REVIEW_CONTRACT.json"]).roles)&&Object.keys(K.roles).length===8);
+const scope=JSON.parse(A["scope.json"]),readiness=JSON.parse(A["READINESS.json"]),manifest=JSON.parse(A["PREPARATION_MANIFEST.json"]);
+C("final scope stays unfrozen with both current approvals null",scope.status==="UNFROZEN"&&scope.source_commit===X.core&&scope.activation_base===null&&scope.root_control_review===null&&scope.independent_control_review===null);
+C("final readiness preserves 42 exclusions and blocked activation",readiness.measured_accepted_targets_excluded===42&&readiness.activation_allowed===false&&readiness.activation_base===null&&readiness.root_control_review===null&&readiness.independent_control_review===null);
+C("final manifest binds core and unchanged current source reviews",manifest.source_commit===X.core&&manifest.reviewed_commit===X.core&&eq(manifest.genuine_source_reports,JSON.parse(F["PREPARATION_MANIFEST.json"]).genuine_source_reports)&&manifest.activation_allowed===false);
+C("96 complete independent current core text reads",I.core_reads.length===96&&new Set(I.core_reads.map(x=>x.path)).size===96);
+for(const read of I.core_reads){const relative=read.path.slice(X.gate.length+1),e=leaf(X.core_tree,read.path);C("actual complete core path "+relative,e?.type==="blob"&&e.sha===read.git_blob&&e.size===read.bytes&&pin(F[relative],read));}
+const versionReads=I.binding_reads.filter(x=>!x.kind);
+C("seven complete documentary and receipt versions",versionReads.length===7);
+for(const read of versionReads){const relative=read.path.slice(X.gate.length+1),tree=read.commit===X.final?X.final_tree:X.binding_tree,e=leaf(tree,read.path);C("complete actual documentary path "+relative,e?.type==="blob"&&e.sha===read.git_blob&&e.size===read.bytes&&pin(A[relative],read));}
+C("author 96 complete core read records independently corroborated",R.complete_core_readbacks.length===96&&R.complete_core_readbacks.every(x=>I.core_reads.some(y=>x.path===y.path&&x.commit===y.commit&&x.bytes===y.bytes&&x.sha256===y.sha256&&x.git_blob===y.git_blob)));
+C("author six binding reads independently corroborated",R.complete_binding_readbacks.length===6&&R.complete_binding_readbacks.every(x=>versionReads.some(y=>x.path===y.path&&x.commit===y.commit&&x.bytes===y.bytes&&x.sha256===y.sha256&&x.git_blob===y.git_blob)));
+const retire=JSON.parse(F["RETIRED_PREPARATION_PATHS.json"]),removed=I.core_delta.filter(x=>x.status==="removed");
+C("actual core delta is 59 additions 27 modifications 188 retirements",I.core_delta.length===274&&I.core_delta.filter(x=>x.status==="added").length===59&&I.core_delta.filter(x=>x.status==="modified").length===27&&removed.length===188);
+C("all changes confined to this gate preparation",I.core_delta.every(x=>x.path.startsWith(X.gate+"/")));
+C("all retired current cache paths bound by exact original blob metadata",retire.removed_file_count===188&&retire.removed_files.length===188&&removed.every(x=>retire.removed_files.some(y=>X.gate+"/"+y.path===x.path&&y.git_blob===x.before.sha&&y.bytes===x.before.size&&y.mode===x.before.mode)));
+C("all unrelated preserved subtrees are identical in actual parent and core",retire.preserved_unrelated_subtrees.every(x=>{const a=I.inactive_gate.tree.find(y=>y.path===x.path),b=I.core_gate.tree.find(y=>y.path===x.path);return a?.sha===x.tree&&b?.sha===x.tree;}));
+C("exact old original-member subtree preserved in all three snapshots",["core_gate","binding_gate","final_gate"].every(k=>I[k].tree.find(x=>x.path==="original-members")?.sha==="62b1b5611cee8407d8cb129424e0f6cb4cfefdfc"));
+C("final receipt has no current native or activation claim",R.activation_allowed===false&&R.scope_status==="UNFROZEN"&&R.activation_base===null&&R.current_root_control_review===null&&R.current_independent_control_review===null&&R.original_result_parser_not_reexecuted===true);
+C("final actual ancestry amendment changes no current executable authority",I.amendment.current_runtime_contract_core_unchanged===true&&I.amendment.source_controller_workflow_and_report_bytes_changed===false&&I.amendment.binding_is_actual_parent===true);
+return{schema:"p196-r126-six-later-incoming-final-review-v1",status:checks.every(x=>x.status==="PASS")?"FINAL_BINDING_AND_PUBLICATION_PASS":"FINAL_REVIEW_FAILED",checks_passed:checks.filter(x=>x.status==="PASS").length,checks_failed:checks.filter(x=>x.status==="FAIL").length,checks,failed_checks:checks.filter(x=>x.status==="FAIL"),original_final_sole_parent_plan_fulfilled:false,actual_final_parents:I.final_metadata.parents.map(x=>x.sha),native_acceptance:false};
+}
