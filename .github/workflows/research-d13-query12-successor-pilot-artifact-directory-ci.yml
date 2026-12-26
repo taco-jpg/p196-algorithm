@@ -1,0 +1,71 @@
+name: research-d13-query12-successor-pilot-artifact-directory-ci
+on:
+  push:
+    branches: [research/d13-query12-successor-pilot-artifact-directory-ci]
+    paths:
+      - 'research/recovery/d13_query12_successor_pilot_artifact_directory/**'
+      - '.github/workflows/research-d13-query12-successor-pilot-artifact-directory-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research/d13-query12-successor-pilot-artifact-directory-ci
+  cancel-in-progress: false
+jobs:
+  directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query12-successor-pilot-artifact-directory-ci
+      P196_LANE: directory
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/recovery/d13_query12_successor_pilot_artifact_directory/
+            /.github/workflows/research-d13-query12-successor-pilot-artifact-directory-ci.yml
+      - name: Verify frozen directory-only transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          root=Path('research/recovery/d13_query12_successor_pilot_artifact_directory')
+          pins={"driver.py":{"blob":"f15728a22578fbce2daa713643e066045cf90b61","sha256":"a1414b4bb5f22becf683781a469cb9f238389673d0634f3b599f919b143fe5a2","bytes":4832},"selective_reader.py":{"blob":"52523531eb2aac971d5a69e915e419f23dd2ba9c","sha256":"ef51233aa72f4649cb9cbbeb2e511c79e274b4a33662f41537aa10710ebe3f3c","bytes":21189},"PLAN.json":{"blob":"808d0e9c6b74f899e86a04263b3b5ca140598baf","sha256":"724ea1bef09329aa0a89a64828449daab85b5bf67d504ddf5a0dd69b8d372df7","bytes":12945},"publish_lane.py":{"blob":"485b4ea2cc34ff1956f1ba78df2441aa8568c1fe","sha256":"ef1bfaf8e5f5c7742288de14ab0c290ae6448688beba0e12975d716acf89ad42","bytes":3519}}
+          for name,pin in pins.items():
+              path=root/name
+              assert path.is_file() and not path.is_symlink()
+              raw=path.read_bytes()
+              assert len(raw)==pin['bytes'] and hashlib.sha256(raw).hexdigest()==pin['sha256']
+          PY
+      - name: Read only original ZIP directory metadata
+        timeout-minutes: 21
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/recovery/d13_query12_successor_pilot_artifact_directory/driver.py
+      - name: Publish original directory metadata and any failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/recovery/d13_query12_successor_pilot_artifact_directory/publish_lane.py
+      - name: Preserve directory metadata only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query12-pilot-original-directory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/research/Query12SuccessorPilotArtifactDirectory/${{ github.run_id }}_${{ github.run_attempt }}_directory/
+            ${{ runner.temp }}/d13-query12-successor-pilot-artifact-directory-directory/
+          if-no-files-found: warn
+          retention-days: 30

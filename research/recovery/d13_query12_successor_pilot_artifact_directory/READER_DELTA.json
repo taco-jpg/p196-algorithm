@@ -1,0 +1,54 @@
+{
+  "schema": "p196-exact-string-replacement-delta-v1",
+  "status": "UNINVOKED_METADATA_PRESERVATION_ONLY",
+  "before": {
+    "blob": "45dac66c23238b34d31f0166cbbdc6072bc6eb57",
+    "sha256": "d33d134286748cc5288a8a5d561637911b34600b1336dc01118ef6c6692a0694",
+    "bytes": 19763
+  },
+  "after": {
+    "blob": "52523531eb2aac971d5a69e915e419f23dd2ba9c",
+    "sha256": "ef51233aa72f4649cb9cbbeb2e511c79e274b4a33662f41537aa10710ebe3f3c",
+    "bytes": 21189
+  },
+  "groups": [
+    {
+      "label": "Preserve exact first metadata body before any directory validation",
+      "before": "            raw = response.read(length + 1)\n            need(len(raw) == length, \"Truncated or oversized range; no automatic retry\")\n",
+      "after": "            raw = response.read(length + 1)\n            if kind in (\"EOCD_METADATA\", \"ZIP64_LOCATOR_METADATA\", \"ZIP64_EOCD_METADATA\", \"CENTRAL_DIRECTORY_METADATA_ONLY\"):\n                # Preserve the first metadata response before length checks or directory parsing.\n                need(len(raw) <= TEXT_LIMIT + 1, \"Returned metadata exceeds bounded first-response storage\")\n                chunks = []\n                for part, offset in enumerate(range(0, len(raw), 4 * 1024 * 1024)):\n                    chunk = raw[offset:offset + 4 * 1024 * 1024]\n                    name = \"RANGE_\" + str(row[\"ordinal\"]).zfill(2) + \"_PART_\" + str(part).zfill(2) + \".json\"\n                    identity = write_json(self.output / name, {\n                        \"schema\": \"p196-original-directory-first-range-chunk-v1\",\n                        \"range_ordinal\": row[\"ordinal\"], \"kind\": kind, \"archive_start\": start + offset,\n                        \"part\": part, \"raw_sha256\": sha(chunk), \"raw_bytes\": len(chunk),\n                        \"encoding\": \"base64\", \"data\": base64.b64encode(chunk).decode(\"ascii\")})\n                    chunks.append({\"path\": name, **identity, \"raw_sha256\": sha(chunk), \"raw_bytes\": len(chunk)})\n                row.update(status=\"BODY_RETURNED_PRESERVED_BEFORE_DIRECTORY_VALIDATION\",\n                           returned_sha256=sha(raw), returned_bytes=len(raw), metadata_chunks=chunks)\n                write_json(self.output / \"RANGE_LEDGER.json\", self.requests)\n            need(len(raw) == length, \"Truncated or oversized range; no automatic retry\")\n",
+      "positions": [
+        6030
+      ]
+    },
+    {
+      "label": "Bind already preserved directory chunks in successful receipt",
+      "before": "                   \"central_directory_offset\": offset, \"entry_count\": count, \"selected\": selected,\n",
+      "after": "                   \"central_directory_offset\": offset, \"central_directory_chunks\": self.requests[-1][\"metadata_chunks\"],\n                   \"entry_count\": count, \"selected\": selected,\n",
+      "positions": [
+        12741
+      ]
+    },
+    {
+      "label": "Remove redundant post-validation unchunked carrier",
+      "before": "        (self.output / \"CENTRAL_DIRECTORY.bin.b64\").write_bytes(base64.b64encode(cd) + b\"\\n\")\n",
+      "after": "",
+      "positions": [
+        13025
+      ]
+    }
+  ],
+  "forward_exact": true,
+  "inverse_exact": true,
+  "unchanged": [
+    "strict HTTP206 and Content-Range checks",
+    "zero-object directory phase",
+    "original artifact/run/head and SHA bindings",
+    "32MiB object and 8MiB text limits",
+    "1200CPU/1210wall/8GiB/single CPU limits",
+    "all ZIP structure validation",
+    "all future object-body code"
+  ],
+  "metadata_chunks": "At most4MiB raw bytes per JSON/base64 chunk, each under unchanged8MiB text bound. Written and fsynced before size or directory parser checks.",
+  "range_requests": 0,
+  "body_invocations": 0
+}
