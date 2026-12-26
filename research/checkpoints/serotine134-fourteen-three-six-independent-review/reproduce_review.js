@@ -1,0 +1,10 @@
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const read = name => fs.readFileSync(path.join(__dirname, name), "utf8");
+const hashText = Function(read("digest_utils.js") + "; return hashText;")();
+const review = Function(read("review_fourteen_three_six.js") + "; return reviewFourteenThreeSix;")();
+const actual = review(JSON.parse(read("REVIEW_INPUTS.json")), hashText);
+const expected = JSON.parse(read("CHECK_RESULT.json"));
+if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error("Review result differs from the preserved result");
+console.log(JSON.stringify({checks_passed: actual.checks.filter(c => c.pass).length, checks_failed: actual.checks.filter(c => !c.pass).length, native_executions: 0, scalar_enumerations: 0}));
