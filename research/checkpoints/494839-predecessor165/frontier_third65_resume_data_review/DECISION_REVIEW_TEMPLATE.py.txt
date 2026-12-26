@@ -1,0 +1,134 @@
+third_input = data["thirdBase"]
+old_decisions = {(d["preimage"],d["future"]):d for d in third_input["future_decisions"]}
+resumed_decisions = {(d["preimage"],d["future"]):d for d in prior_result["future_decisions"]}
+new_decisions = {(d["preimage"],d["future"]):d for d in result["future_decisions"]}
+check("unique441_cumulative_decisions", len(new_decisions)==len(result["future_decisions"])==441)
+check("all218_prior_decisions_exact",len(resumed_decisions)==218 and all(new_decisions.get(k)==v for k,v in resumed_decisions.items()))
+contexts={c["id"]:c for c in third_input["incoming_contexts"]}
+preimages={p["preimage"]:p for p in third_input["incoming_preimages"]}
+projection={(d["preimage"],d["future"]):d for d in data["projection"]["decisions"]}
+prior_cursor=prior_result["stopped"]["active_decision"]
+prior_cursor_key=(prior_cursor["preimage"],prior_cursor["future"])
+coverage=[];reopened_order=[];candidate_checks=0;fresh_positive_decisions=0
+for d in result["future_decisions"]:
+    key=(d["preimage"],d["future"]);old=old_decisions[key]
+    for field in ("parameter","old_index","c21","carries"):
+        check("same_decision_history",d[field]==old[field],(key,field))
+    if key in resumed_decisions:
+        check("whole_prior_completed_decision_reused",d==resumed_decisions[key])
+        continue
+    check("fresh_failed_chosen_decision_only",d.get("reopened_after_failed_chosen_witness") is True and old["feasible"] is True and projection[key]["status"]=="CHOSEN_WITNESS_FAILS_PARENT_UNRESOLVED")
+    reopened_order.append(key)
+    p=preimages[d["preimage"]];context=contexts[p["context"]]
+    code=sum(c<<n for n,c in enumerate(d["carries"]));witness=d["witness"]
+    start=prior_cursor["candidate_position"] if key==prior_cursor_key else 0
+    if witness is None:
+        check("new_negative_decision_flag",d["feasible"] is False)
+        last=len(p["candidate_indices"])
+    else:
+        check("new_positive_decision_flag",d["feasible"] is True)
+        fresh_positive_decisions+=1
+        chosen=witness["incoming_context_index"]
+        check("same_incoming_context",witness["incoming_context"]==p["context"] and chosen in p["candidate_indices"])
+        q=context["triples"][chosen]
+        for field,value in q.items():check("same_saved_incoming_values",witness[field]==value,(key,field))
+        last=p["candidate_indices"].index(chosen)
+    check("no_candidate_cursor_rewind",start<=last)
+    reasons=collections.Counter();digest=hashlib.sha256()
+    for n in p["candidate_indices"][start:last]:
+        q=context["triples"][n]
+        value,reason=lookup_forced(22,p["old_index"],q["x22"],q["y22"],q["z22"],code)
+        check("every_fresh_completed_negative_candidate",value is False,(key,n,reason))
+        reasons[reason]+=1;candidate_checks+=1
+        digest.update(json.dumps([n,q["x22"],q["y22"],q["z22"],code,reason],separators=(",",":")).encode()+b"\n")
+    coverage.append({"preimage":key[0],"future":key[1],"parameter":d["parameter"],"feasible":d["feasible"],
+        "candidate_count":len(p["candidate_indices"]),"prior_negative_prefix_reused":start,
+        "fresh_completed_negative_candidates":last-start,"negative_origins":dict(reasons),
+        "ordered_fresh_negative_lookup_sha256":digest.hexdigest()})
+    if witness is not None:
+        path=witness["path22_to65"]
+        check("fresh_positive_full44_phase_path",len(path)==44 and [q["phase"] for q in path]==list(range(22,66)))
+        check("positive_initial_same_values",path[0]["state"]==[p["old_index"],witness["x22"],witness["y22"],witness["z22"]])
+        remaining=code
+        for position,point in enumerate(path):
+            t=point["phase"];i,x,y,z=point["state"]
+            value,origin=lookup_forced(t,i,x,y,z,remaining) if t<25 else lookup_future(t,i,x,y,z)
+            check("recorded_witness_positive_classification",value is True,(key,t,origin))
+            if t==65:
+                check("terminal_witness_eta_null",point["eta"] is None);continue
+            eta=point["eta"];check("witness_carry_bit",eta in (0,1))
+            j,q,h0=recorded_successor(t,i,x,y,z,eta)
+            check("recorded_positive_successor_identity",path[position+1]["state"]==[j,*q],(key,t))
+            if t<25:
+                check("same_forced_carry_history",h0==remaining%2);remaining//=2
+check("223_new_decisions",len(reopened_order)==counts["reopened_positive_decisions"]==223)
+check("exact_prior_cursor_prefix_reuse",sum(r["prior_negative_prefix_reused"] for r in coverage)==965)
+active=result["stopped"]["active_decision"]
+active_key=(active["preimage"],active["future"])
+check("exact_new_cursor",active==boundary["expected"]["cursor"])
+check("active_decision_not_exported",active_key not in new_decisions and old_decisions[active_key]["feasible"] is True)
+p=preimages[active["preimage"]];context=contexts[p["context"]]
+code=sum(c<<n for n,c in enumerate(old_decisions[active_key]["carries"]))
+for n in p["candidate_indices"][:active["completed_candidates"]]:
+    q=context["triples"][n]
+    value,reason=lookup_forced(22,p["old_index"],q["x22"],q["y22"],q["z22"],code)
+    check("active_prefix_only_completed_negative",value is False,(n,reason));candidate_checks+=1
+n=p["candidate_indices"][active["candidate_position"]];q=context["triples"][n]
+value,reason=lookup_forced(22,p["old_index"],q["x22"],q["y22"],q["z22"],code)
+check("interrupted_candidate_unrecorded",n==active["last_candidate_index"]==4049 and value is None,reason)
+check("exact_fresh_candidate_counter",candidate_checks+fresh_positive_decisions+1==counts["candidate_indices_examined"])
+unresolved=[k for k,d in old_decisions.items() if d["feasible"] and k not in new_decisions]
+check("108_unresolved_retained",len(unresolved)==counts["unresolved_old_positive_decisions"]==108)
+ordered_remaining=[(d["preimage"],d["future"]) for d in third_input["future_decisions"] if d["feasible"] and (d["preimage"],d["future"]) not in resumed_decisions]
+check("fresh_completed_prefix_before_stop",set(reopened_order)==set(ordered_remaining[:223]) and active_key==ordered_remaining[223])
+expected_records=[];dropped=[]
+for old in prior_result["records"]:
+    retained=[]
+    for w in old["retained_future"]:
+        d=new_decisions.get((old["preimage"],w))
+        if d is not None and d["feasible"] is False:
+            dropped.append({"phase16_record":old["phase16_record"],"preimage":old["preimage"],"future":w})
+        else:retained.append(w)
+    if retained:expected_records.append(dict(old,before_phase65_resume=old["retained_future"][:],retained_future=retained))
+check("356_exact_retained_records",result["records"]==expected_records and len(expected_records)==356)
+check("522_exact_new_dropped_choices",result["dropped_future_choices"]==dropped and len(dropped)==522)
+livekeys={tuple(preimages[r["preimage"]]["parameter"]) for r in expected_records}
+surviving=[p for p in prior_result["surviving_parameters"] if pkey(p) in livekeys]
+excluded=[p for p in prior_result["surviving_parameters"] if pkey(p) not in livekeys]
+cumulative=[p for p in third_input["surviving_parameters"] if pkey(p) not in livekeys]
+check("84_exact_surviving_roots",result["surviving_parameters"]==surviving and len(surviving)==84)
+check("27_exact_fresh_exclusions",result["new_excluded_parameters"]==excluded and len(excluded)==27)
+check("52_exact_cumulative_exclusions",result["cumulative_excluded_parameters"]==cumulative and len(cumulative)==52)
+check("previous25_unchanged",set(map(pkey,prior_result["new_excluded_parameters"]))|set(map(pkey,excluded))==set(map(pkey,cumulative)))
+claim_coverage=[]
+for root in excluded:
+    label=pkey(root)
+    records=[r for r in third_input["records"] if tuple(preimages[r["preimage"]]["parameter"])==label]
+    keys=sorted({(r["preimage"],w) for r in records for w in r["retained_future"]})
+    check("new_excluded_root_all_original_decisions_negative",all(k in new_decisions and new_decisions[k]["feasible"] is False for k in keys),label)
+    claim_coverage.append({"parameter":list(label),"phase16_records":[r["phase16_record"] for r in records],
+        "preimages":sorted({r["preimage"] for r in records}),"complete_negative_decision_keys":[list(k) for k in keys],
+        "prior_completed_keys":[list(k) for k in keys if k in resumed_decisions],
+        "fresh_completed_keys":[list(k) for k in keys if k not in resumed_decisions]})
+check("execution_root_projection_exact",execution["new_excluded_parameters"]==[list(pkey(p)) for p in excluded] and execution["surviving_parameters"]==[list(pkey(p)) for p in surviving])
+for field in ("old_one_column_query_replays","old_two_column_query_replays","old_third_column_query_replays","old_sparse_query_replays","old_terminal_query_replays","incoming_image_enumerations","old_transition_model_invocations","old_census_replays","Lean_invocations"):
+    check("original_no_replay_fields",result[field]==0,field)
+summary={"schema":"p196-third65-resume-independent-saved-data-comparison-v1",
+ "status":"PASS_FRESH_SAVED_DATA_AND_EXACT_PARTIAL_CUSTODY",
+ "result":boundary["result"],"source_peer":boundary["source_peer"],"control_peer":boundary["control_peer"],
+ "prior_data_review":boundary["prior_data_review"],"prior_result":boundary["prior_result"],
+ "check_count":sum(checks.values()),"checks_by_category":dict(checks),"comparison_statistics":dict(statistics),
+ "original_files":original_files,"input_bindings":bindings,"phase_counts":phase_counts,"forced_counts":forced_counts,
+ "counts":counts,"complete":False,"algorithm_stop":result["stopped"],
+ "host_outcome":host["outcome"],"host_kill_reason":host["kill_reason"],"worker_exit_code":host["exit_code"],
+ "host_peak_observed_bytes":host["rss_observation"]["peak_observed_bytes"],
+ "prior_host_outcome":prior_host["outcome"],"prior_host_kill_reason":prior_host["kill_reason"],
+ "review_elapsed_seconds":time.monotonic()-started,
+ "fresh_negative_decision_coverage":coverage,"complete27_root_coverage":claim_coverage,
+ "unresolved_decisions":[list(k) for k in unresolved],
+ "review_actions":{"query_invocations":0,"source_function_invocations":0,"recursive_search_calls":0,
+ "new_feasibility_states":0,"incoming_enumerations":0,"native_invocations":0,"original_acquisitions":0,
+ "prior_complete_successor_equations_repeated":0,"single_pass_fresh_saved_state_equation_check":True},
+ "qualification":"27 fresh completed computational exclusions under the exact original width15 incoming contexts;52 cumulative. All108 unresolved decisions retain prior alternatives. No Lean or whole-cap claim. Prior RSS_UNOBSERVABLE remains unchanged; this distinct invocation retained a host-qualified partial result."}
+result_pin=emit("COMPARISON.json",summary)
+print(json.dumps({"status":summary["status"],"checks":summary["check_count"],"statistics":dict(statistics),"comparison":result_pin,"elapsed_seconds":summary["review_elapsed_seconds"]}))
