@@ -1,0 +1,4 @@
+import P196.Direct196Overflow.AZeroOlderRPrefixObstruction
+#print axioms Direct196Overflow.AZeroOlderRPrefixObstruction.actual_pairPaths_member
+#print axioms Direct196Overflow.AZeroOlderRPrefixObstruction.prefix_nine_nine_eleven_forces_no_growth
+#print axioms Direct196Overflow.AZeroOlderRPrefixObstruction.counterpath_R_has_no_admissible_predecessor

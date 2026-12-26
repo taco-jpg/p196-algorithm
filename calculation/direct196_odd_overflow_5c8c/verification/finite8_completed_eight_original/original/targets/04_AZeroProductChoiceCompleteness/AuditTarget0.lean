@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroProductChoiceCompleteness
+#print axioms Direct196Overflow.AZeroProductChoiceCompleteness.stepChoices_complete
+#print axioms Direct196Overflow.AZeroProductChoiceCompleteness.productStep_complete
