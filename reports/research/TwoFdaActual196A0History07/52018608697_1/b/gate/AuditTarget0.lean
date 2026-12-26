@@ -1,0 +1,3 @@
+import P196.Actual196BSecondNongrowingNineInverse
+#print axioms Actual196BSecondNongrowingNineInverse.actual_bad_nine_impossible
+#print axioms Actual196BSecondNongrowingNineInverse.late_oldest_bad_nine_impossible
