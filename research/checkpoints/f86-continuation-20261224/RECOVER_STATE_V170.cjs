@@ -1,0 +1,12 @@
+const fs=require('fs'),crypto=require('crypto'),path=require('path');const d=process.argv[2]||__dirname;
+const j=n=>JSON.parse(fs.readFileSync(path.join(d,n),'utf8')),p=j('STATE.json'),b=fs.readFileSync(path.join(d,p.current_file));
+const sha=crypto.createHash('sha256').update(b).digest('hex'),git=crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex');
+if(b.length!==p.bytes||sha!==p.sha256||git!==p.git_blob_sha1)throw Error('Whole state identity differs');
+const s=JSON.parse(b),v=s.latest_v170;
+if(s.current_checkpoint_version!==170||s.P196_status!=='UNDECIDED'||Object.keys(v.claims).length!==7)throw Error('Scope differs');
+if(v.new_native_activations!==2||v.new_formal_admissions!==1||v.main_owner!==301||!v.no_main_mutation)throw Error('Current outcome scope differs');
+if(v.current_publications.twelfth_zero_admission.commit!=='2ce58e951367a85a4e502c1ff9096873ae1da20c'||v.alias_original.admission.accepted_modules!==1||v.alias_original.admission.branch_closure_count_after!==49||v.alias_original.original_run.aggregate!=='failure')throw Error('Original successful prefix or failed aggregate differs');
+if(v.fifteenth_original.status!=='ACTUAL_COMPILE_REPLAY_FULL_AUDIT_SUCCESS_ROOT_ADMISSION_PENDING'||v.fifteenth_original.original_closed_slots.ART.count!==1||v.fifteenth_original.original_closed_slots.LOG.count!==0)throw Error('Fifteenth original status differs');
+if(v.three_zero54.candidate!=='99c06bca8c72283cadc982b73c02356ff4798689'||v.three_zero54.native_acceptance||v.three_zero54.generic_first_native_owner!==64||v.three_zero54.delegation_event!==9935)throw Error('Generic current inactive scope differs');
+if(v.claims['p196-r64-eight18-alias-repair-native-48-4-4']||v.claims['p196-r64-eight18-thirteenth-reflexivity-native-49-3-3'].fence!==1||v.remaining49.source.commit!=='fc1cffbc22dd89ac12d6555258fbcdabf0d01dcb')throw Error('Remaining work ownership differs');
+console.log(JSON.stringify({status:'PASS_V170_RECOVERY_DATA',bytes:b.length,sha256:sha,git_blob_sha1:git,new_native_activations:2,new_formal_admissions:1,P196:'UNDECIDED'}));
