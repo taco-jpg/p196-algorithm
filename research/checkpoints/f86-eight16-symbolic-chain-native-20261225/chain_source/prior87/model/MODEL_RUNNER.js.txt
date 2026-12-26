@@ -1,0 +1,123 @@
+"use strict";
+// NEW necessary-condition model. Frozen before its single execution.
+// No Lean, providers, original artifacts, or prior finite models are invoked.
+function runEight16EleventhModel(record) {
+  record.status = "RUNNING";
+  const started = Date.now(), wallBudgetMs = 10000;
+  const currentPairs = [[9,10],[9,11],[11,14],[12,14],[13,14],[14,14],
+    [14,15],[15,15],[16,15],[16,16],[17,16],[18,16]];
+  const maxAssignments = 32072;
+  let assignments = 0;
+  const div = x => Math.floor(x / 10), mod = x => x % 10;
+  function tick() {
+    assignments++;
+    record.assignments = assignments;
+    if (assignments > maxAssignments) throw new Error("assignment budget exceeded");
+    if ((assignments & 255) === 0 && Date.now() - started > wallBudgetMs)
+      throw new Error("wall budget exceeded");
+  }
+  function labelClass(x) {
+    if (x === 2 || x === 7) return 1;
+    if (x === 9) return 2;
+    if ([10,11,14,15,16].includes(x)) return 3;
+    if (x === 12 || x === 17) return 4;
+    return 0;
+  }
+  function compatible(x,y) {
+    if (!(x < 19 && y < 19 && x % 5 !== 3 && y % 5 !== 3)) return false;
+    const a = labelClass(x), b = labelClass(y);
+    return a === 0 || (a === 1 ? b === 0 || b === 1 :
+      a === 2 ? b !== 1 : a === 3 ? b === 0 || b === 2 || b === 3 :
+      b === 0 || b === 2);
+  }
+  const incomingColumns = ["A9","A10","A11","cutA12","cutP12",
+    "lowA10","lowA11","cutA11","cutA10","P10","P11",
+    "lowP11","cutP11","cutP10","U10","U11"];
+  const incomingRows = [], incomingIndex = {};
+  record.incoming = {columns:incomingColumns,rows:incomingRows,index:incomingIndex};
+  for (const a9 of [2,11]) for (let a10=0;a10<19;a10++)
+    for (let a11=0;a11<19;a11++) for (let ca12=0;ca12<2;ca12++)
+      for (let cp12=0;cp12<2;cp12++) {
+        tick();
+        const la10=div(a9), la11=div(a10+la10);
+        const ca11=div(a11+ca12), ca10=div(a10+ca11);
+        const p10=mod(a10+la10)+mod(a9+ca10);
+        const p11=mod(a11+la11)+mod(a10+ca11);
+        const lp11=div(p10), cp11=div(p11+cp12), cp10=div(p10+cp11);
+        const w=mod(p10)+8+cp10, z=mod(p11+lp11)+mod(p10+cp11);
+        const idx=incomingRows.length;
+        incomingRows.push([a9,a10,a11,ca12,cp12,la10,la11,ca11,ca10,p10,p11,
+          lp11,cp11,cp10,w,z]);
+        (incomingIndex[w+","+z] ||= []).push(idx);
+      }
+  const futureColumns = ["pairIndex","U10","Q9","U11","cutU11","cutT11","cutR11",
+    "cutU12","cutT12","cutR12","cutQ12","T10","R10","Q10",
+    "cutU10","cutT10","cutR10","derivedQ9","lowU11","lowT11","lowR11",
+    "T11","R11","Q11","derivedCutU11","derivedCutT11","derivedCutR11",
+    "cutQ11","cutQ10","lowQ11","B9","B10","B11","status"];
+  // status0: currentQ9 mismatch;1: shared carry mismatch;2: no incoming assignment;
+  // 3: B9/B10 incompatible;4: B10/B11 incompatible;5: necessary survivor.
+  const futureRows=[], statusCounts=[0,0,0,0,0,0], survivorRows=[];
+  const jointMap={}, carryMap={};
+  record.future = {columns:futureColumns,rows:futureRows,status_counts:statusCounts,
+    survivor_rows:survivorRows,joint_map:jointMap,carry_map:carryMap};
+  for (let pairIndex=0;pairIndex<currentPairs.length;pairIndex++) {
+    const [w,q9]=currentPairs[pairIndex];
+    for (let z=0;z<19;z++) for (let mask=0;mask<128;mask++) {
+      tick();
+      const u=(mask>>0)&1, v=(mask>>1)&1, r=(mask>>2)&1;
+      const a=(mask>>3)&1, b=(mask>>4)&1, c=(mask>>5)&1, d=(mask>>6)&1;
+      const t10=mod(w+1)+mod(w+u);
+      const r10=mod(t10+1)+mod(t10+v);
+      const q10=mod(r10)+mod(r10+r);
+      const cu10=div(w+u), ct10=div(t10+v), cr10=div(r10+r);
+      const dq9=9+4*cu10+2*ct10+cr10;
+      const lu11=div(w+1), lt11=div(t10+1), lr11=div(r10);
+      const t11=mod(z+lu11)+mod(z+a);
+      const r11=mod(t11+lt11)+mod(t11+b);
+      const q11=mod(r11+lr11)+mod(r11+c);
+      const du11=div(z+a), dt11=div(t11+b), dr11=div(r11+c);
+      const cq11=div(q11+d), cq10=div(q10+cq11), lq11=div(q10+1);
+      const b9=mod(q9), b10=mod(q10+1)+mod(q9+cq10);
+      const b11=mod(q11+lq11)+mod(q10+cq11);
+      let status=5;
+      if (dq9!==q9) status=0;
+      else if (du11!==u || dt11!==v || dr11!==r) status=1;
+      else if (!incomingIndex[w+","+z]) status=2;
+      else if (!compatible(b9,b10)) status=3;
+      else if (!compatible(b10,b11)) status=4;
+      futureRows.push([pairIndex,w,q9,z,u,v,r,a,b,c,d,t10,r10,q10,
+        cu10,ct10,cr10,dq9,lu11,lt11,lr11,t11,r11,q11,
+        du11,dt11,dr11,cq11,cq10,lq11,b9,b10,b11,status]);
+      statusCounts[status]++;
+      if(status===5) {
+        const idx=futureRows.length-1; survivorRows.push(idx);
+        (jointMap[[w,q9,z,q10].join(",")] ||= []).push(idx);
+        (carryMap[[w,q9,z,q10,u,v,r,a,b,c,cq11,cq10].join(",")] ||= []).push(idx);
+      }
+    }
+  }
+  if (incomingRows.length!==2888 || futureRows.length!==29184 || assignments!==32072)
+    throw new Error("frozen domain count mismatch");
+  return {
+    schema:1,status:"COMPUTATION_ONLY_NECESSARY_CONDITIONS",
+    scope:"Pending Eight16 SAME history, new zero-based U11 and Q10 continuation",
+    no_actual_word_existence_claim:true,
+    current_pending_source_sha256:"7e958092e5a53bf91066f0d70b22ebb2bc071ce8d5d9254b4549da758147889f",
+    actual_incoming_witnesses_not_existentially_reidentified:true,
+    pair_order:currentPairs,assignment_budget:maxAssignments,wall_budget_ms:wallBudgetMs,
+    assignments,elapsed_ms:Date.now()-started,
+    incoming:{columns:incomingColumns,rows:incomingRows,index:incomingIndex},
+    future:{columns:futureColumns,rows:futureRows,status_counts:statusCounts,
+      status_meaning:["current Q9 mismatch","same-row carry mismatch","no incoming necessary assignment",
+        "B9/B10 incompatible","B10/B11 incompatible","retained necessary assignment"],
+      survivor_rows:survivorRows,joint_map:jointMap,carry_map:carryMap},
+    restrictions:[
+      "Incoming support is a necessary projection of the SAME two actual growing edges.",
+      "The join uses the actual U10/U11 coordinates, never actual-word existence.",
+      "Only local necessary Compatible consequences of the final palindrome are checked.",
+      "No full suffix, center, reachability or converse implication is asserted.",
+      "The pending Eight16 theorem is not treated as natively accepted."
+    ]
+  };
+}

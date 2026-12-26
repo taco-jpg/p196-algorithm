@@ -1,0 +1,176 @@
+    need(pins["source_authorities"] == EXACT_SOURCE_AUTHORITIES,
+         "Genuine current source review locator differs")
+    for target, endpoint in zip(targets, endpoints):
+        authority = EXACT_SOURCE_AUTHORITIES[target["module"]]
+        review_path = packet / authority["file"]
+        source_review = read_json(review_path)
+        current_review = packet / "current_source_review/INDEPENDENT_SOURCE_REVIEW.json"
+        current_bindings = packet / "current_source_review/INDEPENDENT_BINDINGS.json"
+        need(authority["sha256"] == files[authority["file"]]
+             and review_path.stat().st_size == authority["bytes"]
+             and current_review.read_bytes() == review_path.read_bytes()
+             and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+             and source_review["candidate"]["commit"] == authority["candidate_commit"]
+             and source_review["source"]["sha256"] == target["source_sha256"]
+             and source_review["source"]["bytes"] == (packet / target["source_file"]).stat().st_size
+             and source_review["audit"]["sha256"] == target["audit_sha256"]
+             and source_review["audit"]["bytes"] == (packet / target["audit_file"]).stat().st_size
+             and source_review["module"] == target["module"]
+             and source_review["endpoint"] == target["endpoints"][0]
+             and source_review["exact_source_scope"] == {"new_modules": 1, "endpoints": 1}
+             and source_review["original_binders"] == 17 and source_review["original_premises"] == 14
+             and source_review["complete_source_scope"] ==
+                 {"accepted_inputs": 43, "pending_inputs": 0, "new_modules": 1, "endpoints": 1,
+                  "prospective_native_stages": 3, "original_binders": 17, "original_premises": 14,
+                  "conclusion_branch_implications": 5}
+             and source_review["static_verification"]["status"] == "PASS"
+             and source_review["static_verification"]["check_count"] == 1268
+             and source_review["static_verification"]["passed"] == 1268
+             and source_review["static_verification"]["failed"] == 0
+             and source_review["static_verification"]["whole_candidate_files"] == 74
+             and source_review["static_verification"]["whole_candidate_bytes"] == 1810409
+             and source_review["approval_limits"]["source_only"] is True
+             and all(source_review["approval_limits"][k] is False for k in
+                     ("current_module_compiled", "current_module_officially_replayed",
+                      "current_full_type_audit_executed", "control_approval", "native_activation"))
+             and source_review["approval_limits"]["mathematical_source_blockers_found"] == 0,
+             "Genuine Eight16 complete source-review schema or scope differs")
+        input_authority = source_review["input_authority"]
+        need(input_authority["manifest"]["sha256"] ==
+                 digest(packet / "current_source/authority/ACCEPTED_INPUTS43.json") ==
+                 digest(packet / "eight18_source/ACCEPTED_INPUTS43.json") ==
+                 "ae17b59b597f33fd3b6c8612dad93eceafd4cd0746c62a0aa5f39b0f8df00df1"
+             and input_authority["exact_current_input_count"] == 43
+             and input_authority["pending_input_count"] == 0
+             and all(input_authority[k] is True for k in
+                     ("original42_plus_accepted_Eight49", "all_original_authority_fields_preserved",
+                      "original_null_trace_and_key_fields_preserved", "unknown_original_source_modes_preserved"))
+             and input_authority["new_old_object_revalidation_claimed"] is False
+             and input_authority["accepted49_custody"]["commit"] ==
+                 "d7493b9d9a69416f562034db819e02e266ce8e36",
+             "Exact43 original input authority differs")
+        need(current_bindings.stat().st_size == 926065
+             and digest(current_bindings) == "77067518cd44cce6d6d3ce6f51eb20ce9568874fda8feacb45f7c00ec958e0c2",
+             "Genuine complete source-review companion bytes differ")
+        binding = read_json(current_bindings)
+        need(binding["schema"] == 1
+             and binding["status"] == "COMPLETE_INDEPENDENT_SOURCE_BINDINGS_UNCOMPILED"
+             and binding["candidate"] == source_review["candidate"]
+             and binding["total_files"] == 74 and binding["total_bytes"] == 1810409
+             and binding["independent_check_count"] == 1268
+             and len(binding["independent_checks"]) == 1268
+             and all(row["passed"] is True for row in binding["independent_checks"])
+             and all(value == 0 for value in binding["no_evaluation"].values())
+             and binding["current_source_and_audit"] ==
+                 {"source": source_review["source"], "audit": source_review["audit"]},
+             "Genuine source-review companion schema differs")
+        rows = binding["current_packet_files"]
+        need(len(rows) == len({row["path"] for row in rows}) == 74
+             and sum(row["bytes"] for row in rows) == 1810409,
+             "Complete source packet map differs")
+        for row in rows:
+            name = "current_source/" + relative(row["path"]).as_posix()
+            path = packet / name
+            raw = path.read_bytes()
+            need(name in files and files[name] == row["sha256"]
+                 and len(raw) == row["bytes"] and digest(path) == row["sha256"]
+                 and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() ==
+                     row["git_blob_sha1"] and row["mode"] == "100644",
+                 "Current exact source/reuse packet body differs: " + name)
+        source_text = (packet / target["source_file"]).read_text()
+        audit_text = (packet / target["audit_file"]).read_text()
+        need((packet / "current_source/draft/OuterElevenTenEightFourNineSixteen.lean.txt").read_text() ==
+                 source_text
+             and (packet / "current_source/draft/FullTypeAudit.lean.txt").read_text() == audit_text,
+             "Selected source/audit differs from reviewed original packet")
+        marker = "theorem " + target["endpoints"][0].rsplit(".", 1)[1]
+        need(source_text.count(marker) == 1 and audit_text.count("\nexample\n") == 1,
+             "Full literal endpoint/audit is ambiguous")
+        literal = source_text.split(marker, 1)[1].split(" := by", 1)[0]
+        audit_literal = audit_text.split("\nexample", 1)[1].split(" :=", 1)[0]
+        public = read_json(packet / "current_source/PUBLIC_TYPES.json")
+        predicate_marker = "def SixteenTenthSupport (w q : Nat) : Prop :=\n"
+        predicate_use = "SixteenTenthSupport (columnSum d L 10) (Q (columnSum d L) L 9)"
+        need(source_text.count(predicate_marker) == 1 and literal.count(predicate_use) == 1,
+             "Reviewed support predicate is ambiguous")
+        predicate = source_text.split(predicate_marker, 1)[1].split("\n\n", 1)[0].strip()
+        expanded_predicate = re.sub(r"\bw\b", "columnSum d L 10", predicate)
+        expanded_predicate = re.sub(r"\bq\b", "Q (columnSum d L) L 9", expanded_predicate)
+        expanded = literal.replace(predicate_use, "(" + expanded_predicate + ")")
+        type_hash = hashlib.sha256(literal.encode()).hexdigest()
+        audit_hash = hashlib.sha256(audit_literal.encode()).hexdigest()
+        expected_pairs = [[9, 10], [9, 11], [11, 14], [12, 14], [13, 14], [14, 14],
+                          [14, 15], [15, 15], [16, 15], [16, 16], [17, 16], [18, 16]]
+        need(endpoint["literal_type"] == literal == "\n" + public["full_type"] ==
+                 source_review["source_public_type"] == source_review["full_type"] ==
+                 source_review["complete_source_type"]
+             and endpoint["audit_literal_type"] == audit_literal == expanded ==
+                 "\n" + public["full_literal_type"] == source_review["full_literal_type"] ==
+                 source_review["expanded_literal_audit_type"] == source_review["complete_literal_audit_type"]
+             and endpoint["literal_type_sha256"] == type_hash
+             and endpoint["audit_literal_type_sha256"] == audit_hash
+             and source_review["public_telescope"] == "\n" + public["public_telescope"] ==
+                 literal.split(" :\n", 1)[0] + " :\n"
+             and source_review["full_audit_text"] == audit_text
+             and endpoint["original_binders"] == public["original_binders"] == 17
+             and endpoint["original_premises"] == public["original_premises"] == 14
+             and public["new_premises"] == [] and public["native_acceptance"] is False
+             and public["branch_conditions_as_conclusion_implications"] == 5
+             and source_review["literal_pairs"] == public["support_pairs"] == expected_pairs
+             and endpoint["predicate_expansion"] ==
+                 {"name": "SixteenTenthSupport", "pairs": expected_pairs,
+                  "source_type_is_predicate_form": True, "audit_type_is_full_expansion": True}
+             and public["module"] == target["module"] and public["endpoint"] == target["endpoints"][0],
+             "Exact reviewed17/14 source type or expanded12-pair audit differs")
+        source_closure = read_json(packet / "current_source/EXACT_SOURCE_CLOSURE.json")
+        closure = read_json(packet / "EXACT_SOURCE_CLOSURE.json")
+        need(source_closure["new_root"] == target["module"] and source_closure["accepted_inputs"] == 43
+             and source_closure["pending_inputs"] == 0 and source_closure["new_modules"] == 1
+             and source_closure["new_endpoints"] == 1 and source_closure["source_nodes"] == 44
+             and source_closure["project_edges"] == 80 and source_closure["standard_edges"] == 5
+             and closure["source_candidate_commit"] == authority["candidate_commit"]
+             and closure["source_graph_sha256"] == digest(packet / "current_source/EXACT_SOURCE_CLOSURE.json"),
+             "Current reviewed source closure differs")
+    cache_review = read_json(packet / "transport/review/INDEPENDENT_SOURCE_CACHE_REVIEW.json")
+    cache_review_path = packet / "transport/review/INDEPENDENT_SOURCE_CACHE_REVIEW.json"
+    original_preseed = (packet / "transport/proposal/PROPOSED_PRESEED.py.txt").read_text()
+    adapted_preseed = (packet / "transport/CACHE_PRESEED.py.txt").read_text()
+    need(cache_review_path.stat().st_size == 12608
+         and digest(cache_review_path) == "96b6948b8c582fa8bf3be560051fa613403716d45041130739560a51e74a5656"
+         and cache_review["schema"] == 1
+         and cache_review["status"] == "PASS_AUTHENTICATED_CACHE_TRANSPORT_UNIT_REVIEW_UNEXECUTED"
+         and cache_review["candidate"]["commit"] == "a76bd59ccb99dc546f8ffcd75d4392ff63b0a797"
+         and cache_review["independent_data_checks"]["count"] == 101
+         and cache_review["independent_data_checks"]["all_passed"] is True
+         and cache_review["complete_preseed_source"] == original_preseed
+         and cache_review["preseed_identity"]["sha256"] ==
+             digest(packet / "transport/proposal/PROPOSED_PRESEED.py.txt") ==
+             "aaf23d626100af993597e98d5c073408a420356eb5eb8cb19b9505f509fb6e34"
+         and original_preseed.count("'r64-eight18-tenth-native-cache'") == 1
+         and adapted_preseed == original_preseed.replace("'r64-eight18-tenth-native-cache'",
+                                                         "'r64-eight16-native-cache'")
+         and cache_review["approval_limits"]["unit_review_only"] is True
+         and cache_review["approval_limits"]["complete_R1_control_gate_approval"] is False
+         and cache_review["approval_limits"]["later_provider_availability"] == "UNKNOWN",
+         "Exact genuine cache-unit review or permitted adaptation differs")
+    manifest_for_cache = read_json(packet / "accepted_imports.json")
+    source_rows = [row["source"] for row in manifest_for_cache["imports"] if row["module"] ==
+                   "P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext"]
+    retained_source = packet / "current_source/reference/accepted_sources/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean.txt"
+    raw = retained_source.read_bytes()
+    need(len(source_rows) == 1 and source_rows[0] == cache_review["selected_original_descriptor"]
+         and source_rows[0]["original_mode"] is None and len(raw) == 51474
+         and hashlib.sha256(raw).hexdigest() == source_rows[0]["sha256"] ==
+             "3958670674a0c3f9eaa7baebaed5c886ff5e1d3f4843d21acdee75f3c739021c"
+         and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() ==
+             source_rows[0]["git_blob"] == "cfff4b3829f52c193e4c6aa75afda36370579381",
+         "Original provider descriptor or retained cache-source bytes differ")
+    workflow_text = (packet / "WORKFLOW.yml").read_text()
+    preseed_block = ("          python3 - <<'P196_EIGHT49_CACHE_PRESEED'\n" +
+                    "".join("          " + line + "\n" for line in adapted_preseed.splitlines()) +
+                    "          P196_EIGHT49_CACHE_PRESEED\n")
+    need(workflow_text.count(preseed_block) == 1
+         and workflow_text.index(preseed_block) > workflow_text.index(" --check\n")
+         and workflow_text.index(preseed_block) <
+             workflow_text.index("      - name: Restore the exact previously exported runtime"),
+         "Reviewed DATA preseed is absent or follows runtime/provider restoration")
