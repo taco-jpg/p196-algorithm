@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.Query20MiddleDepthFour
+
+#print axioms UniformSixRelaxationProbe.Query20PrefixDepthFour.prefix_data
+#print axioms UniformSixRelaxationProbe.Query20PrefixDepthFour.forced_prefix_depth_four
+#print axioms UniformSixRelaxationProbe.Query20MiddleDepthFour.forced_middle_depth_four
