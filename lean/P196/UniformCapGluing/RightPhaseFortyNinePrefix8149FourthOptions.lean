@@ -428,8 +428,7 @@ theorem right228_phase49_prefix8149_fourth_options
   let T := fun t : Nat => (R t).drop 4
   let K := fun t : Nat => exitCarry (S t).reverse (tableFrame t).highIn
   let E := fun t : Nat => exitCarry (T t).reverse (tableFrame t).highIn
-  rcases N76RightPhaseFortyNinePrefix8149One51One53.
-      right228_phase49_prefix8149_actual_carry_strip R h hw a49 b49 c49 with
+  rcases N76RightPhaseFortyNinePrefix8149One51One53.right228_phase49_prefix8149_actual_carry_strip R h hw a49 b49 c49 with
     ⟨⟨_zero49,_zero50,_one51,one53⟩,
       ⟨_a50,_b50,_c50⟩,⟨a51,b51,c51⟩,⟨a52,b52,c52⟩,
       ⟨a53,b53,c53⟩,⟨a54,b54⟩,

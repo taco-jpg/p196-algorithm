@@ -49,7 +49,9 @@ theorem right228_phase49_prefix8149_forces_zero50
     (a49 : coeff (R 49) 0=8) (b49 : coeff (R 49) 1=14)
     (c49 : coeff (R 49) 2=9) :
     exitCarry ((R 50).drop 3).reverse (tableFrame 50).highIn=0 := by
-  have binary := actual_suffix_bound R h (50 : Fin 228) 3
+  have binary :
+      exitCarry ((R 50).drop 3).reverse (tableFrame 50).highIn≤1 :=
+    actual_suffix_bound R h (50 : Fin 228) 3
   have choices :
       exitCarry ((R 50).drop 3).reverse (tableFrame 50).highIn=0 ∨
       exitCarry ((R 50).drop 3).reverse (tableFrame 50).highIn=1 := by omega

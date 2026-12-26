@@ -13,3 +13,13 @@ The exact accepted carrier is0f1419a0a4eb3ee6c8d97a89bcfaf7262e6e6b60. Its compl
 The original run51978469617 failed with native exit1 at Pair814Carry75:4. Its complete retained diagnostic, original streams and independent failure review are preserved. Exactly one85-byte `simpa only` normalization transports the existing first conjunct to the observed modular goal; all theorem statements, imports, options and five other selected sources are unchanged. Root35 and independent79+8 source reviews passed. All six targets remain unaccepted.
 
 This distinct input is a child of failed29344e9ea8e9ee0ebdcf1fd106de4b5b0307aeb4, still compared canonically against accepted0f1419a0a4eb3ee6c8d97a89bcfaf7262e6e6b60. Checkout depth3 retains that comparison ancestor. The unchanged helper, registry, six-target/eight-endpoint selection,107 accepted imports, resource bounds and official fresh-replay contract remain binding. Root owns any fresh expected-head branch activation; no identical rerun is requested.
+
+## Retry03: observed Zero50 index normalization
+
+Original retry02 run51983681137 failed with native exit1 at Zero50:55:71. The complete original diagnostic distinguishes Fin50 and Nat50 suffix-exit atoms. Exactly one73-byte local type ascription gives the existing bound proof its required Nat50 proposition. Its RHS, all three theorem statements, the other two complete declarations and five other selected source identities remain unchanged. Root26 and independent52+6 source reviews passed. Partial exports remain unaccepted.
+
+This distinct input is one child of failede7d8805969089f24538e49f6fa7af52d6c55b2ef, retaining accepted0f1419a0a4eb3ee6c8d97a89bcfaf7262e6e6b60 as the exact canonical comparison. Checkout depth4 retains that ancestor behind both failed inputs. The helper, registry, resource limits,107 accepted imports and six-fresh-replay/eight-inventory contract are unchanged. The original retry02 archive was acquired once and independently audited; no repeated original acquisition or identical proof rerun is requested.
+
+## Unactivated retry03 lexical successor
+
+The reviewed c0f633 candidate was never activated. Following original Phase57's qualified-name lexer diagnostic, one identical namespace-dot/newline in the selected FourthOptions source was joined. This preventive edit removes seven whitespace bytes and preserves all twenty theorem headers and every other source byte. The Zero50 repair, six selected modules, eight endpoints, 107 accepted imports, helper, registry, comparison baseline, checkout depth4 and all canonical acceptance gates remain exact. The superseded inactive candidate and its review are retained. No native acceptance is claimed.
