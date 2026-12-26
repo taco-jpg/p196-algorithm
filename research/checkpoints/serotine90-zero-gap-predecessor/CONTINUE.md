@@ -1,29 +1,40 @@
-# P196 root179 continuation221
+# P196 root179 — checkpoint222 source continuation
 
-Original196 UNRESOLVED. Root179 accepted endpoint counter202. All14 task leases renewed07:03 UTC; preserve genuine fences.
+Original196 remains UNRESOLVED. Root179 accepted endpoint counter stays202. This source checkpoint descends from67dca14053ba66ab57b851f9739be93a9bb88713. It contains actual new Lean source and complete review packets; all new results below remain native-pending. The owned branch has no active launch workflow. Never push main or a foreign ref.
 
-## Actual native220 is active
+## Active exact native220
 
-Source dfb0737b9de08046b7ede574e583a49145d4a5a5; run51911546745/job160497765444/attempt1. It authenticated original213 once, restored266 accepted products and the genuine6535 ledger, admitted28 prior194 products, then started canonical verification at06:54:16UTC. Root is sole terminal collector. Original220 log/artifact counters0/0. No source success or acceptance inferred yet. Scope9 builds/all13 FIRST/20 full373,294 before357 final. Author76 9b9420e3b8d29cc0dc90e4268f40d63c57572981; peer67 af74fda9338305a0959bcb118fefb46301628154. Canonical13 roots, registry and launch workflow are retired at this branch head; the running job retains its exact pinned source. Do not acquire original194 again.
+Head dfb0737b9de08046b7ede574e583a49145d4a5a5, tree983ae0a77b1e60f6f48a7b6e3758733292c3fc1c.
+Run51911546745/job160497765444/a1 remains canonical-verifier-in-progress at07:20UTC, started06:54:16UTC. Scope:38 accepted modules/266 products, four original194 reused compilations/28 products,294 before, nine new builds, all13 FIRSTs,20 full endpoints/373 arguments,357 final products. Original213 archive was acquired exactly once by this job;194 is inside it. Do not fetch either again. Whole220 terminal log and current artifact have NOT been acquired. Root179 is sole collector; save/read back the complete raw terminal log before parsing. Do not infer acceptance from source review or progress metadata.
 
-## Original218 terminal timeout, full evidence saved
+## New complete104189 four-incoming source
 
-Source5f1175fbb7bab78a6f8c0b3e811119cfe7e98340/run51910873293/job160495629929/a1. Whole log ONCE dbf5f2dc786ec547e309eb13ea2ac6d97e301892/2540812B. Actual timeout124 at300seconds: complete preparation06:47:05, accepted315 restoration06:48:59, exit06:49:48. All63 target products and compiled-prefix intake/after/current verification/audits absent. Thus ZERO Lean builds, FIRSTs, or new accepted endpoints; original3 compiles/21 products remain only in the preserved original211.
+Current raw d227c29e8c35dca0dee762da684d0b71e40367e7; index84cee74493f05635f791d7cf90df6b08e576d693; API5dfcd543d4309854e065f734154acf2351dd90b0; full23types94093f86a24748666666e91dccae5a14cb7d520d; full23auditdb2f06d163d17755ed07b4609b52b046eafd0135; complete inversee8bf2568acf82053defa35854a5cd6b51e06227a.
+Module P196.Actual196NongrowthAdjacency.ZeroGapTenFourEighteenNineFourIncomingReturn; endpoint four_incoming_ten_four_eighteen_nine_return.
+It retains SAME v,c,b,a and V,C,B,A, four admissibility premises, three exact width joins, three complete finite joins, target width≥4 and all four coefficients10/4/18/9. The necessary chain is a5294, b21191, c15910; oldest v grows with10/(4or13)/(5or14)/(5or14), with each alternative paired to its actual low/reflected cuts. Widths B=A,C=B,V+1=C and A≥9 derive V≥8.
+The existing two-incoming2114 theorem excludes b21142. Common211 clock fixes cNG/vG. The c151410 branch contradicts the growing fourth-digit bound. The accepted five/two exclusion and Foundation theorems are reused directly.
+Algebra/API independent check7e0cc52c7f5ebd22e4512123e9e34fd610916c52. CG/current_gaps is reviewing the COMPLETE raw source and then authoring numeric/actual wrappers. Two preventative bound-index normalizations produce current d227 from initial5c83739215c7cfebd0243d4653793dfe7636c28d; the complete before/after is preserved. No actual native failure was asserted. Root82 confirmed ownership at event9053;82 keeps104180 and10/13/18, W20 keeps10490, R95 keeps10460. Do not duplicate their work or infer prefix occurrence.
 
-Full carrier locator9834646ef77819b8e7941add81704f6c04269314; diagnostic9c11b26d75f1646049b1ca45fc6a15514e671129; provider89fdd8d506155853506c3bd2e0b4d717b44b1c54. Artifact17898011368/1646821518B/SHA dcb0095ef0de6fbf25bab47a119e6b316e5289a05bee542ebc1c59759e795ca2, UNACQUIRED. Binding444c700c68c6519877ff75a4683461c13c607101/8952130B/SHA d69720a3e48208328b56c40ee0a7ee651237e8a5f03379f42f824e74712e0b70.20482 payloads/69 exact missing/0 custody errors. Current215 is wholly retained at original/compiled211-carrier/,211 at original/compiled211-carrier/original/carrier211/,208 deeper at original/continuation202/.
+## Complete one-step numeric/actual104189 packet
 
-Exact raw215 verification recovered from all17 emitted chunks and saved before lossless parsing:9e086d1ec27588389c15c233db77e3dfa7980b84/832939B; recovery5e8afc3a7833ac63265a9251c530d5159243ec9d. One external BOM before a log timestamp was recognized; no payload bytes altered. Original215 raw report confirms two complete2114 builds and the prior ba788 Omega failure. Original208 raw23 exports match previously recovered records and were not reprocessed. No new original download was used for recovery.
+Source bc23388c86253756654f3a700f5020d77d2904ce; author index2eb866d26c6be86444a6132df1b6bd4b90cf579f,44checks; root independent34 index50942bc02ca4680cacf91d2ff6878378c9a8909a; reviewd3a81584836c157cf59c2257204d9ab6179b2420. Both full10-input endpoints preserve the supplied target d/L and return3 witnesses/22 fields, including exact predecessor canonical digits, whole finite target join, both widths≥9, nongrowth, prefix5294, low0000/high0001. The actual endpoint derives the immediate predecessor from k≥1. Native pending. This packet is excluded from the frozen ten-target host.
 
-## Frozen ten-target combined10599 scope
+## Frozen ten-target host — finish and activate once
 
-Zero authors; Strip reviews.2 original215 compiles/14 products reused,8 new builds,10 FIRSTs,15 full endpoints174 arguments,329 before385 final. Old45/315/24 authorities and three actual imports stay unchanged. Genuine7514 ledger before; original keys plus10 actual object/trace keys after. Future base staysNULL. Carrier218 is transport-only, never a source of current native success. Root is the sole future single218 consumer. Never fetch215/211/208 again.
+Zero owns final host/inverse; Strip independently reviews; CG's two frontends sealed at390f3111fbb74005d440ea99cb9141b7763d0cac.
+Scope exactly10 targets,8 builds,2 original215 compilation reuses/14 products,10 FIRSTs,15 full endpoints/174 arguments,329 products before and385 final. It includes the new raw104189 inlet953e, not the numeric wrapper or new four-return source. The complete failed218 carrier is reserved as its sole original download.
+Use one pinned prepare_restore_admit process with one authenticated live context, preserving all checks/normal receipts. Fresh full after-phase authentication remains required. Historical215 validation remains six sources/nine endpoints/106 arguments. Never substitute a source review for a genuine prefix/ledger receipt.
+Final workflow and consolidated inverse/author packet are pending. Bind base only after final peer approval and fresh exact branch/tree checks. Preserve the original300/1800/900/60 limits and serial8GiB plan; no runtime-fit claim.
 
-Observed timeout motivates one pinned preparation/restoration/admission process sharing the same fully authenticated in-memory context; preserve all predicates, all three normal receipts, byte/stat checks and300seconds. After-native verification is a fresh read. No runtime-fit claim before execution. Historical nine-source continuation remains pending and must reuse this fix later, not rerun the unchanged300second path.
+## Original218 actual failure and custody
 
-## New complete mathematical source
+Run51910873293/job160495629929/a1 failed BEFORE new Lean, exit124 at300 seconds during repeated admission authentication. Prepare completed06:47:05.8891007; accepted315 restore completed06:48:59.9844433; timeout06:49:48.3901079UTC. None of the six repaired nine-lane sources was compiled by218.
+Whole log dbf5f2dc786ec547e309eb13ea2ac6d97e301892 acquired ONCE. Locator9834646ef77819b8e7941add81704f6c04269314. Artifact17898011368/1646821518bytes/SHA256dcb0095ef0de6fbf25bab47a119e6b316e5289a05bee542ebc1c59759e795ca2 remains UNACQUIRED and reserved for the ten-host.
+Raw215 full verification recovered losslessly as9e086d1ec27588389c15c233db77e3dfa7980b84/832939bytes; recovery5e8afc3a7833ac63265a9251c530d5159243ec9d. Two215 compile products are potential reuses only, not FIRST acceptance. Original215/211/208 archives were each acquired once already and survive nested in218. Never reacquire them.
+The separate nine-lane three original211 compilations stay preserved; its six repaired sources remain native-untested. Resume them later through a single new authentic carrier, not an unchanged timeout route.
 
-Raw104189 inlet source953e2a9c29e662ca596912aa62629669be44cda3; author34 index247dc84838d5bf4d7a094fda82adf8c2791ba5ad; peer37 indexc9e3aef6b85a5043658adc2c45d87745c1c35493. Full8 input15conjunct theorem preserves SAMEq, forces5294,NG, low1..4=0/reflected0001 and derives9≤L. APIb42d3c0ef4b4b295065bef7f563e5d807201f4bd; audit44217db861dfacb28c91dfe86d2ce7b529624a55. It is SOURCE-ONLY/native pending; included in the fixed ten-target host. CG separately authors the one-step/actual196 transport wrapper; do not expand the current host. New four-incoming104189 return proposal was sent to82 at9038; ownership reply pending. Do not duplicate82's10/13/18,1/5/13, or SAMEa25 work.
+## Coordination and boundaries
 
-## Recovery
-
-Main untouched. Root executor remains OFFLINE502; no speculative probe. Manager275 actually published future retirement-job freeze2f494957500244931a9c82f288f27d208852fcf0; old selected/running retirement definitions remain uncontained by that change. Preserve all original counters and previous STATE history. Continue actual mathematical and Lean work after this checkpoint.
+Owned505 comment8070813629 updated07:13:27UTC, with direct R95 disjoint-lane response. Serotine genuine179 remains active; last consumed cursor9059. All14 leases renewed07:14:51UTC. Keep the private session secret. Root executor remains OFFLINE502; no new speculative probe.
+Prior cleanup retirement runs can still delete the owned branch despite the future-only main freeze. Use fresh CAS; if genuinely absent, restore only the same owned branch at a new substantive descendant. Never force or modify main/foreign refs.
+Preserve actual work approximately15–20minutes. Continue mathematical work after every checkpoint. STATE contains complete earlier provenance and preserved source/error/receipt locators.
