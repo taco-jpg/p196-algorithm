@@ -1043,6 +1043,9 @@ theorem actual196_q_sixteen_five_nine_swapped_r_five_four_paired_exit
   have hInletCopy := hInlet
   obtain ⟨_hUNine,_hTNine,_hRNine,_hQNine,hUB,hTB,hRB,hUL,hTL,hRL,
     hEValue,_hEL,hEB,hELNext,_hAncestorRest⟩ := hInletCopy
+  change columnSum e E k=8 at hEValue
+  change carry (columnSum e E) (E-k)=0 at hEB
+  change carry (columnSum e E) (k+1)=0 at hELNext
   have hMatched : columnSum e E k=8+9*carry (columnSum e E) (E-k) := by
     simpa only [hEB,Nat.mul_zero,Nat.add_zero] using hEValue
   have hCarry : carry (columnSum e E) (k+1)=carry (columnSum e E) (E-k) :=
@@ -1051,7 +1054,7 @@ theorem actual196_q_sixteen_five_nine_swapped_r_five_four_paired_exit
     ⟨hMatched,hCarry,hUL,hUB,hTL,hTB,hRL,hRB⟩
   have hPairExit := mirrored_paired_first_non_nine
     (columnSum e E) u E L k k selected heAdm hu hLE heg heu hcU hcT hcR
-      hTTwo hPairFrame (Nat.le_succ k) (Nat.succ_le_iff.mpr hStrict) hSelected
+      hTTwo hPairFrame (Nat.le_succ k) (Nat.succ_le_of_lt hStrict) hSelected
   exact ⟨hStrict,hPairExit.2⟩
 
 #print axioms actual196_q_sixteen_five_nine_swapped_r_five_four_paired_exit
