@@ -1,0 +1,163 @@
+"""Independent static preparation review. Never imports generated controls."""
+from pathlib import Path
+import ast, hashlib, json
+W=Path('/workspace/scratch/ab208c869d0b')
+H=Path(__file__).resolve().parent
+D=W/'research_cache/frozen17_r3_controller'
+
+def pin(s):
+ b=s.encode() if isinstance(s,str) else s
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+
+checks=[]
+def ck(n,x,detail=None):
+ row={'name':n,'passed':bool(x)}
+ if detail is not None:row['evidence']=detail
+ checks.append(row)
+ assert x,n
+
+def funcs(s):
+ return {n.name:ast.get_source_segment(s,n) for n in ast.parse(s).body if isinstance(n,ast.FunctionDef)}
+
+def value(s,name):
+ n=next(n for n in ast.parse(s).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in n.targets))
+ return ast.literal_eval(n.value)
+
+def read(p,sha,count):
+ b=p.read_bytes();ck('whole exact input '+str(p),len(b)==count and pin(b)['sha256']==sha,pin(b));return json.loads(b),pin(b)
+
+p,pp=read(D/'PREPARATION_PROGRESS_PACKET.json','6f6a5a95a6a2adc22fa426cc15cd1ec5ecd023f791f1cc11f59428b761e8d735',707717)
+b,bp=read(W/'research_cache/frozen18_r2_controller/READY_PACKET.json','49e3ad1ca33cb310ff346c0681b7ace47016e8da5b73e2581f1699944abffac6',24763359)
+m,mp=read(W/'research_cache/universal_core_controller/READY_PACKET.json','18e0ee44715ff0b0d700ae26acf707600ccac362f50c54cac795d92037f5921a',3970855)
+l,lp=read(D/'recovery/ORIGINAL_R2_LEDGER.json','5f320d7cc685767665a41f4f72020701537e51d66fbaacd0348834700874f2a5',127731)
+ck('immutable preparation Git object',pp['git_blob']=='a1df565f458f3b09e7e62d87aeb726491d97a559')
+ck('accepted universal model Git object',mp['git_blob']=='ff68229e84b557a26ea9d665ff92dcd578471b2a')
+for n,s in p['files'].items():ck('local matches immutable preparation '+n,(D/n).read_text()==s,pin(s))
+f=p['files'];old=b['files'];plan=json.loads(f['BASELINE_RESTORATION_PLAN.json']);recipes=json.loads(f['CONTROL_TEXT_RECIPES.json']);ar=json.loads(f['adapters/INCOMING_PREFIX_ADAPTER_RECIPE.json'])
+spec=json.loads(old['input.json']);rows=spec['modules'];order=[r['module'] for r in rows];counts=[len(r['endpoints']) for r in rows];a=l['accepted_imports'][0];name=a['module'];expected=plan['exact_expected_prepared_dependencies']
+ck('actual failed primary',p['primary_failure_parent']==plan['expected_primary_failure_parent']==l['actual_acceptance']['carrier']=='e9c3d7d9fa189165a308da7ac338a78fbd10252c')
+ck('baseline candidate',p['baseline_candidate']==l['original_candidate']=='379327613bf0bbda4755a0a59c64dfb415cddb8d')
+ck('same retry branch',plan['branch']==b['branch']=='research/serotine91-q16-reviewed-closure-verify-20261224')
+ck('actual failure remains failure',l['actual_gate_status']=='FAILED' and l['actual_workflow_outcome']=='failure')
+ck('sole accepted full3 prefix',l['verified_accepted_module_count']==len(l['accepted_imports'])==1 and l['verified_accepted_endpoint_count']==3)
+ck('original four processes and zero old native',l['original_native_processes']==4 and l['old_native_processes']==0)
+ck('failed original successor and unrun16',l['failed_target']['module']==order[1] and len(l['unrun_modules'])==16)
+ck('original full18 full26 scope exact',plan['original18_context_preserved']==spec['scope']==l['scope'])
+ck('original ordered context exact',a['original_module_order']==order and counts==[3,2,1,2,1,3,1,2,1,1,1,1,1,1,1,1,2,1])
+ck('accepted descriptor verbatim',plan['accepted_prefix_verbatim']==a)
+ck('accepted original index zero',a['original_batch_index']==0 and a['original_expected_module_count']==18 and a['accepted_original_prefix_count']==1)
+ck('original batch context mode',a['required_restoration_mode']=='ORIGINAL_BATCH_CONTEXT_WITH_ACCEPTED_PREFIX')
+ck('original empty prior target prefix',a['expected_prior_targets']==[] and a['prior_target_module_indices']==[])
+ck('exact remaining ordered suffix',plan['remaining_module_order']==order[1:] and plan['remaining_endpoint_counts']==counts[1:])
+ck('17 targets 23 types 51 stages',len(order[1:])==17 and sum(counts[1:])==23 and p['scope']['new_native_processes']==51)
+ck('original35 dependencies match sole intake',a['original_dependencies']==l['frozen_input_and_manifest']['original_dependencies'] and len(a['original_dependencies'])==35)
+ck('expected old35 key set',set(a['expected_dependencies'])==set(a['original_dependencies']))
+ck('old36 exact union',set(expected)==set(a['original_dependencies'])|{name} and len(expected)==36)
+for n,v in a['original_dependencies'].items():ck('unchanged old identity '+n,expected[n]==v)
+new=expected[name];v=l['verified_accepted_modules'][0]
+for k,r in [('source',v['source']),('object',v['object'])]:ck('new old '+k+' identity',new[k+'_sha256']==a[k]['sha256']==r['sha256'])
+ck('new old result identity',new['acceptance_result_sha256']==a['module_files']['result.json']['sha256']==v['result']['sha256'])
+ck('new old publication identity',new['acceptance_publication_sha256']==a['files']['publication-manifest.json']['sha256'])
+ck('new old audit identity',new['acceptance_audit_sha256']==a['expected_audit_sha256']==v['audit']['sha256'])
+ck('new old source and run origin',new['acceptance_source_commit']==a['source_commit'] and new['acceptance_workflow_run']==a['workflow_run'])
+ck('new old native0',new['dependency_compilations']==new['dependency_replays']==0)
+for k,ak in [('endpoints','expected_endpoints'),('type_examples','expected_type_examples'),('audit_header','expected_audit_header'),('imports','expected_imports')]:ck('original exact '+k,rows[0][k]==a[ak])
+ck('source and audit frozen row hashes',rows[0]['source']['sha256']==a['expected_source_sha256'] and rows[0]['audit']['sha256']==a['expected_audit_sha256'])
+descs=list(a['files'].items())+list(a['module_files'].items())+[(k,a[k]) for k in ['source','object','original_root_result']]
+ck('full16 descriptor custody',len(descs)==16)
+for n,x in descs:ck('original carrier and path '+n,x['commit']==a['carrier_commit']==l['actual_acceptance']['carrier'] and x['encoding']=='raw' and x['path'].startswith(a['publication_root']+'/'))
+model=m['files']['adapters/restore_center_batch_acceptances.py.txt'];adapter=f['adapters/restore_incoming_eleventh_batch_acceptance.py.txt']
+ck('exact accepted adapter model',model==f['adapters/accepted_center_batch_model.py.txt'])
+ck('adapter model pin',pin(model)=={k:ar['model'][k] for k in ['bytes','sha256','git_blob']})
+ck('adapter output pin',pin(adapter)==ar['output'])
+ck('19 adapter substitutions',len(ar['edits'])==19)
+cur=model
+for i,e in enumerate(ar['edits']):
+ ck('adapter forward '+str(i),cur.count(e['before'])==e['occurrences']);cur=cur.replace(e['before'],e['after'])
+ck('adapter complete reconstruction',cur==adapter)
+for i,e in reversed(list(enumerate(ar['edits']))):
+ ck('adapter inverse '+str(i),cur.count(e['after'])==e['occurrences']);cur=cur.replace(e['after'],e['before'])
+ck('adapter exact inverse',cur==model)
+ck('sole added adapter function',list(funcs(adapter))==['restore_incoming_eleventh_batch_acceptance'])
+ck('no adapter native API call',not any(x in adapter for x in ['run_stage(','subprocess.','os.system(','Popen(','exec(','eval(']))
+ck('native counter checked before and after',adapter.count('helper.NATIVE_PROCESSES == 0')==2)
+tokens=[
+ 'publication["status"] == pin["expected_original_publication_status"] == "FAILED"',
+ 'publication["gate_status"] == "FAILED"','publication["module_statuses"] == [',
+ '[len(row["endpoints"]) for row in old_control["modules"]] == original_endpoint_counts',
+ 'sum(original_endpoint_counts) == 26','["toolchain", "checker_commit", "runtime"]',
+ 'pin["original_dependencies"] == original_dependencies','runtime["native_processes_launched"] == 0',
+ 'root_result["failed_module"] == original_modules[1]','root_result["native_processes"] == 4',
+ 'len(result["endpoints"]) == 3','result["explicit_type_examples"] == old_row["type_examples"]',
+ 'root_result["accepted_modules"][original_index] == root_entry','record["input_object_sha256"] == result["object_sha256"]',
+ 'record["command"] == commands[stage_index]','record["limits"] == helper.LIMITS','record["LEAN_NUM_THREADS"] == "1"',
+ 'record["log_sha256"] == digest(raws["evidence/" + stage + ".log"])',
+ 'helper.parse_axioms(raws["evidence/audit.log"].decode(), result["endpoints"])',
+ 'len(restored) == len(accepted_prefix) == 1','with dest.open("xb") as handle:',
+ 'publication["files"][original_path] ==','reuse["accepted_prior_targets"] == expected_prior']
+for t in tokens:ck('retained adapter guard '+t,t in adapter)
+controls={};function_checks=[]
+for recipe in recipes['recipes']:
+ n=recipe['path'];oldtext=old[n];newtext=f['draft-controls/'+n];cur=oldtext
+ ck('baseline control pin '+n,pin(oldtext)==recipe['baseline']);ck('draft control pin '+n,pin(newtext)==recipe['result'])
+ for i,e in enumerate(recipe['steps']):
+  ck('forward control '+n+' '+str(i),cur.count(e['before'])==e['occurrences']);cur=cur.replace(e['before'],e['after'])
+ ck('complete reconstruction '+n,cur==newtext)
+ for i,e in reversed(list(enumerate(recipe['steps']))):
+  ck('inverse control '+n+' '+str(i),cur.count(e['after'])==e['occurrences']);cur=cur.replace(e['after'],e['before'])
+ ck('exact inverse '+n,cur==oldtext);controls[n]=newtext
+ if n.endswith('.py'):
+  of,nf=funcs(oldtext),funcs(newtext);changed='prepare' if n=='prepare_packet.py' else 'main'
+  for fn,body in of.items():
+   if fn!=changed:ck('unchanged function '+n+':'+fn,nf[fn]==body)
+  added=sorted(set(nf)-set(of));ck('only allowed function addition '+n,added==(['restore_incoming_eleventh_batch_acceptance'] if n=='prepare_packet.py' else []))
+  function_checks.append({'path':n,'baseline_functions':len(of),'unchanged':len(of)-1,'changed':[changed],'added':added})
+ck('independent function accounting',function_checks==p['function_identity_checks'])
+ck('inserted adapter exact',funcs(controls['prepare_packet.py'])['restore_incoming_eleventh_batch_acceptance']==funcs(adapter)['restore_incoming_eleventh_batch_acceptance'])
+for n in ['prepare_packet.py','q16_reviewed_closure_gate.py','publish_evidence.py']:ck('new target order '+n,value(controls[n],'MODULES')==order[1:])
+for n in ['prepare_packet.py','q16_reviewed_closure_gate.py']:ck('copied prefix only in old batch '+n,value(controls[n],'ADDED_BATCH')==value(old[n],'ADDED_BATCH')+[name])
+driver=controls['q16_reviewed_closure_gate.py'];old_driver=old['q16_reviewed_closure_gate.py']
+ck('new counts exact',value(driver,'COUNTS')==counts[1:])
+for n in ['GROUPS','SCOPES']:ck('original metadata suffix '+n,value(driver,n)==value(old_driver,n)[1:])
+ns,ne='            before = h.NATIVE_PROCESSES','            result = {'
+native=driver[driver.index(ns):driver.index(ne,driver.index(ns))];old_native=old_driver[old_driver.index(ns):old_driver.index(ne,old_driver.index(ns))]
+ck('exact native call block1015',native==old_native and pin(native)['bytes']==1015,pin(native))
+helper=old['successor_gate.py'];runstage=funcs(helper)['run_stage']+'\n'
+ck('whole helper29007',len(helper.encode())==29007,pin(helper));ck('actual run_stage2118',len(runstage.encode())==2118,pin(runstage))
+ck('accepted runtime constants intact','MEMORY = 8 * 1024**3' in helper and 'SECONDS = 1200' in helper and 'LEAN_NUM_THREADS="1"' in driver)
+ck('three standard axioms only',"ALLOWED = {'propext', 'Classical.choice', 'Quot.sound'}" in helper)
+ck('restorer follows all35 old imports',controls['prepare_packet.py'].index('("mirrored_acceptances", restore_mirrored_acceptance),')<controls['prepare_packet.py'].index('("incoming_eleventh_acceptances", restore_incoming_eleventh_batch_acceptance),'))
+ck('exact old36 closure53 guards','and len(control["dependencies"]) == 36' in driver and 'and len(closure) == 53' in driver)
+ck('accepted original target not compiled again',name not in value(driver,'MODULES'))
+ck('new target object required absent','h.require(not obj.exists(), "New target object must be absent")' in driver)
+ck('ordered new accepted prefix retained','"accepted_prior_targets": [' in driver and 'for item in accepted' in driver and '"accepted_modules": accepted' in driver)
+ck('failure stops later targets','except Exception as error:' in driver and '        raise\n' in driver and 'continue' not in driver[driver.index('for index, row in enumerate(rows):'):])
+ck('three new stages for17 only','h.NATIVE_PROCESSES == 51' in driver and '"native_processes": 51' in driver)
+ck('publisher17 full23 guard','len(accepted) == 17 and sum(len(row["endpoints"]) for row in accepted) == 23' in controls['publish_evidence.py'])
+ck('workflow only two titles',len(recipes['recipes'][-1]['steps'])==2 and all(e['purpose'].endswith('title') for e in recipes['recipes'][-1]['steps']))
+ck('preparation honestly not final',p['prepared_packet'] is False and p['final_source_rows_bound'] is False and p['status']=='SOURCE_FREEZE_HELD_NOT_A_CANDIDATE')
+ck('no author execution or mutation',p['controller_executions']==p['native_executions']==p['ref_mutations']==0)
+ast.parse(Path(__file__).read_text());ck('independent program AST valid',True)
+findings=[
+ 'The reviewed object is preparation only; final source-owner and complete gate bytes remain a separate review obligation.',
+ 'The exact original failed18/full26 context, original35 dependencies, original four-process result and sole accepted index0 remain mandatory.',
+ 'All16 original selected metadata, receipt, source and object descriptors are preserved from the prior sole intake ledger.',
+ 'The expected old36 map is the identical old35 map plus the genuine accepted IncomingEleventh identity.',
+ 'The copy-only adapter is exactly19 reversible changes from the accepted universal batch-context model.',
+ 'Its full3 type, source, object, same-object commands, caps, runtime, logs, root entry and axiom checks remain intact.',
+ 'All48 unaffected inherited top-level functions are byte-identical; changes are confined to prepare/main and one added restorer.',
+ 'The remaining17 are the exact original ordered suffix, with23 full types,51 new stages and total closure53.',
+ 'The actual1015 driver call span,29007 helper and2118 run_stage remain the accepted originals.',
+ 'Failed new stages preserve completed prefixes and stop the ordered loop; accepted IncomingEleventh is never a new job.',
+ 'Workflow preparation changes only two titles; final manifest/workflow/tree/candidate are not certified here.'
+]
+report={'schema':'p196-r91-independent-remaining17-preparation-review-v1','status':'PASS_PREPARATION_RESTORATION_AND_CONTROL_DELTA_ONLY_FINAL_GATE_HELD',
+ 'reviewer':'verification_route','author':'support_witness_lean','preparation':pp,'baseline':bp,'adapter_model':mp,'original_intake':lp,
+ 'scope':p['scope'],'check_count':len(checks),'checks':checks,'findings':findings,'finding_count':len(findings),'function_identity_checks':function_checks,
+ 'control_pins':{n:pin(s) for n,s in controls.items()},'adapter_pin':pin(adapter),'native_call_block':pin(native),'whole_helper':pin(helper),'run_stage':pin(runstage),
+ 'final_gate_certified':False,'activation_ready':False,'final_source_rows_bound':False,
+ 'remaining_obligations':['All17 final immutable source/audit/review bindings','Final input/manifest/dependency union/tree/workflow reconstruction','Actual candidate ordered parents and whole delta','Root alone fresh activation guards'],
+ 'controller_executions':0,'adapter_executions':0,'native_executions':0,'old_native_executions':0,'original_receipt_reintakes':0,'ref_mutations':0,
+ 'program':pin(Path(__file__).read_bytes())}
+H.mkdir(parents=True,exist_ok=True);out=H/'verification_preparation_review.json';out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+print(json.dumps({'status':report['status'],'checks':len(checks),'findings':len(findings),'report':pin(out.read_bytes()),'program':report['program']},indent=2))
