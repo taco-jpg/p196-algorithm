@@ -1,10 +1,10 @@
 # Branch consolidation — 2026-12-24
 
-The receipt retains **2521 observed branch names**, including `main`, and **44 live refs** at this observation.
+The receipt retains **2522 observed branch names**, including `main`, and **45 live refs** at this observation.
 
 All recorded branch tips remain reachable through Git history. The active source tree comes from main; historical candidate acceptance is not inferred.
 
-Snapshot main: `ad458dc078a0e35c95bbd60445ff2280bf84bc4d`.
+Snapshot main: `4462f8557bad95abdeab530bddbe143c0f2dd9ee`.
 
 The exact receipt is [branch-consolidation-2026-12-24.json](branch-consolidation-2026-12-24.json). It retains earlier observed tips, including retired and moved refs. Reviewed workflow exceptions are unchanged.
 
@@ -61,6 +61,7 @@ Recover a preserved snapshot with `git worktree add --detach <directory> <commit
 | branch `ci/494839-z8-source-verification` | [710fd725b84b](https://github.com/taco-jpg/p196-algorithm/tree/710fd725b84babfe77044d5fc4509f10ac078de2) | no |
 | branch `ci/direct196-gate10-51a974-5c8c105226cc` | [fea9990e6247](https://github.com/taco-jpg/p196-algorithm/tree/fea9990e62476c4088ea53f2ea05adc8d008bab3) | no |
 | branch `ci/direct196-gate11-315382-5c8c105226cc` | [1862c275f868](https://github.com/taco-jpg/p196-algorithm/tree/1862c275f8680c8e08be90c2dfb5cda8850fda78) | yes |
+| branch `ci/direct196-resume11-5b5214b7-5c8c105226cc` | [103531fcf216](https://github.com/taco-jpg/p196-algorithm/tree/103531fcf2165dd383a0101c7eeb9a4468ed2ea2) | yes |
 | branch `ci/direct196-resume9-f93be386-5c8c105226cc` | [315382adeb85](https://github.com/taco-jpg/p196-algorithm/tree/315382adeb85b12138973b471a10064ab5c2f50f) | no |
 | branch `ci/pr502-pr503-publication-20261225-268` | [3f6de54ad2f9](https://github.com/taco-jpg/p196-algorithm/tree/3f6de54ad2f9cdaef8163607abc098aa29273193) | no |
 | branch `ci/serotine125-middle-zero-transport` | [99ceba5166db](https://github.com/taco-jpg/p196-algorithm/tree/99ceba5166dbeef9d48572bf92f245daf3091265) | no |
