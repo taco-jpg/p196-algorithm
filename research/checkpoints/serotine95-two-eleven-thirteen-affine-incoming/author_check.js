@@ -1,0 +1,54 @@
+function checkTwoElevenThirteenAuthor(i,U,G) {
+ const checks=[],c=(name,ok)=>checks.push({name,pass:!!ok});
+ const pin=s=>({bytes:U.utf8encode(s).length,sha256:U.sha256(U.utf8encode(s)),git_blob:G(U.utf8encode(s),U)});
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const decl=(s,n)=>{const m=[...s.matchAll(/^(?:private )?(?:theorem|def) ([A-Za-z0-9_]+)\b/gm)];const k=m.findIndex(x=>x[1]===n);return k<0?null:s.slice(m[k].index,m[k+1]?.index??s.indexOf("#print axioms",m[k].index)).trimEnd();};
+ const source=i.source,audit=i.audit,endpoint="actual196_two_eleven_thirteen_affine_incoming_profile";
+ const d=decl(source,endpoint),raw=d.slice(("theorem "+endpoint).length,d.indexOf(":="));
+ const ar=audit.slice(audit.indexOf("example")+"example".length,audit.indexOf(":="));
+ c("actual current R1 source identity",eq(pin(source),i.pins.source));
+ c("actual audit identity",eq(pin(audit),i.pins.audit));
+ c("full imported audit type equals complete public raw interval",ar===raw&&raw===i.publicType);
+ c("raw interval exactly 952 bytes",eq(pin(raw),i.pins.raw_type)&&pin(raw).bytes===952);
+ c("trimmed interval exactly 946 bytes",eq(pin(raw.trim()),i.pins.trimmed_type)&&pin(raw.trim()).bytes===946);
+ c("one full public endpoint",(source.match(/^theorem /gm)||[]).length===1);
+ c("thirteen complete declarations",(source.match(/^(?:private )?(?:theorem|def) /gm)||[]).length===13);
+ c("Foundation only import",eq([...source.matchAll(/^import (.+)$/gm)].map(x=>x[1]),["P196.Foundations.LychrelDigitSums"]));
+ c("no proof placeholders or new axioms",!/\b(?:sorry|admit|native_decide)\b|^axiom\s|^constant\s/m.test(source+"\n"+audit));
+ c("explicit nonautomatic elaboration",source.includes("set_option autoImplicit false")&&source.includes("set_option Elab.async false"));
+ c("source and audit axiom commands",source.includes("#print axioms "+endpoint)&&audit.includes("#print axioms "+i.module+"."+endpoint));
+ c("complete imported application",audit.includes("."+endpoint+" k W a c d hk hcanon hW hab hcb h0 h1 h2"));
+ c("canonical actual orbit and time premise",raw.includes("(hk : 0 < k)")&&raw.includes("Canonical (orbit 196 k) d W"));
+ c("all three original current columns",raw.includes("columnSum d W 0 = 2")&&raw.includes("columnSum d W 1 = 11+2*a")&&raw.includes("columnSum d W 2 = 5*a+3*c"));
+ c("both parameter bit premises",raw.includes("(hab : a ≤ 1) (hcb : c ≤ 1)"));
+ c("width4 caller retained and width5 proved",raw.includes("(hW : 4 ≤ W)")&&raw.includes("5 ≤ W ∧"));
+ c("both small-width restrictions",raw.includes("(W = 5 → a = c)")&&raw.includes("(W = 6 → a+c = 1)"));
+ c("same canonical predecessor time and width",raw.includes("∃ r : Nat → Nat")&&raw.includes("Canonical (orbit 196 (k-1)) r W"));
+ c("full all-column join",raw.includes("(∀ i : Nat, i < W →")&&raw.includes("nextColumns (columnSum r W) W i = columnSum d W i"));
+ c("nongrowth mode and exact predecessor prefix",raw.includes("carry (columnSum r W) W = 0")&&raw.includes("[1,5+a,10+(5*a+3*c)/2]"));
+ c("both complete low and reflected cuts",raw.includes("= [0,0,0,1]")&&raw.includes("= [0,0,1,(a+c)%2]"));
+ c("no First228 or selected clock caller",!/\b(?:First228|Entry|phase|prior119)\b/.test(raw));
+ c("width4 exclusion precedes predecessor extraction",d.indexOf("have hW5 :")<d.indexOf("actual_predecessor k W d hk hcanon hW5"));
+ for(let j=0;j<2;j++){
+   const donor=i.donors[j],record=i.acceptedRecords[j];
+   c("complete accepted donor identity "+j,eq(pin(donor.text),donor.pin));
+   c("saved acceptance matches whole donor "+j,record.status==="STANDALONE_ACCEPTED_MODULE"&&record.module===donor.module&&record.source_sha256===donor.pin.sha256&&record.source_bytes===donor.pin.bytes);
+   c("saved donor three-stage acceptance "+j,record.stage_receipts.length===3&&record.stage_receipts.every(x=>x.status==="PASS")&&record.old_module_builds===0&&record.old_module_replays===0);
+ }
+ for(const h of i.helpers)c("literal accepted private declaration "+h.name,decl(source,h.name)===h.text&&decl(i.donors[0].text,h.name)===h.text);
+ c("bound extension old complete declaration",decl(i.donors[1].text,"ng_zero_one_small")===i.bound.old);
+ c("bound extension exact two-frame text",i.bound.old.replace("ng_zero_one_small","ng_zero_one_up_to_eight").replace("u ≤ 7","u ≤ 8")===i.bound.current&&decl(source,"ng_zero_one_up_to_eight")===i.bound.current);
+ c("bound extension explicitly new native obligation",i.bound.new_obligation.includes("requires native verification"));
+ c("growth keeps both reflected carry bounds",decl(source,"growing_two_eleven_thirteen_impossible").includes("hh1bound")&&decl(source,"growing_two_eleven_thirteen_impossible").includes("hh2bound"));
+ c("growth derives first parameter and second column",source.includes("have ha0 : a = 0 := by omega")&&source.includes("have hp1 : p 1 = 18 := by omega"));
+ c("growth contradiction includes delayed term lower bound",source.includes("have hdelay2 : 8 ≤ (18+carry p (L-2))%10 := by omega"));
+ c("actual source origin parent",eq(i.originalPair.parents.map(p=>p.sha),["269f6335d8bfa84601764aaad04db2c762bb20d9"]));
+ c("actual R1 parent",eq(i.currentPair.parents.map(p=>p.sha),[i.originalPair.sha]));
+ c("R1 only one source tree replacement",i.r1Delta.length===1&&i.r1Delta[0].path===i.prefix+"/sources/TwoElevenThirteenAffineIncomingProfile.lean.txt");
+ c("preventive private binder replacement is byte exact",i.originalSource.split(i.lint.before).length===2&&i.originalSource.replace(i.lint.before,i.lint.after)===source);
+ c("public declaration and proof unchanged by R1",decl(i.originalSource,endpoint)===d);
+ c("private growth proof body unchanged by R1",decl(i.originalSource,"growing_two_eleven_thirteen_impossible").split(":= by")[1]===decl(source,"growing_two_eleven_thirteen_impossible").split(":= by")[1]);
+ c("lint qualification is not measured native failure",i.lint.kind==="preventive source-review lint qualification, not a measured Lean failure");
+ c("no new census or native or accepted replay",i.scalar_census===0&&i.native_runs===0&&i.accepted_proof_replays===0);
+ return {schema:"p196-author-source-check-v1",status:checks.every(x=>x.pass)?"AUTHOR_SOURCE_PASS_NATIVE_PENDING":"AUTHOR_SOURCE_BLOCKED",source_commit:i.currentPair.sha,module:i.module,full_type_count:1,declarations:13,checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,source:pin(source),audit:pin(audit),public_raw_type:pin(raw),public_trimmed_type:pin(raw.trim()),native_runs:0,accepted_proof_replays:0,scalar_census:0,original196_status:"UNDECIDED"};
+}

@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const base=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(base,n),'utf8');
+const U=new Function(read('evidence_utilities.js')+';return makeEvidenceUtilities;')()();
+const G=new Function(read('evidence_utilities.js')+';return defsGitBlob;')();
+const f=new Function(read('author_check.js')+';return checkTwoElevenThirteenAuthor;')();
+const actual=f(JSON.parse(read('AUTHOR_INPUTS.json')),U,G);
+const expected=JSON.parse(read('AUTHOR_CHECKS.json'));
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Author result differs');
+if(actual.checks_failed)throw new Error('Author checks fail');
+process.stdout.write(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native_runs:0})+'\n');
