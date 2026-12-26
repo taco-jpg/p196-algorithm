@@ -1,0 +1,8 @@
+function checkSource(I,U,G,decl){
+const S=I.source,A=I.audit,M=I.module,ds=decl(S),pub=ds.filter(x=>!x.private),ex=[...A.matchAll(/^example\b/gm)],checks=[],ck=(name,pass)=>checks.push({name,pass:!!pass});
+ck("20 declarations",ds.length===20);ck("two complete public endpoints",pub.length===2&&ex.length===2);ck("Foundation only",JSON.stringify([...S.matchAll(/^import (\S+)$/gm)].map(x=>x[1]))===JSON.stringify(["P196.Foundations.LychrelDigitSums"]));ck("audit imports current module only",A.startsWith("import "+M+"\n"));
+for(const d of I.donors)ck("literal helper "+d.name,ds.find(x=>x.name===d.name)?.text===d.text);
+for(let n=0;n<pub.length;n++){const p=pub[n],f=M+"."+p.name,at=ex[n].index+ex[n][0].length,raw=A.slice(at,A.indexOf(":=",at));ck("raw complete audit "+p.name,raw===p.raw_type);ck("exact nine caller application "+p.name,A.includes("exact "+f+" k W d hk hcanon hW h0 h1 h2"));ck("inside source axiom print "+p.name,S.includes("#print axioms "+f+"\n")&&S.indexOf("#print axioms "+f)<S.indexOf("\nend "+M));ck("inside audit axiom print "+p.name,A.includes("#print axioms "+f+"\n")&&A.indexOf("#print axioms "+f)<A.indexOf("\nend "+M+".ImportedAudit"));}
+for(const[name,s]of[["source",S],["audit",A]]){ck(name+" no proof escape",!/\b(sorry|admit|axiom|native_decide|unsafe)\b/.test(s));for(const op of["autoImplicit false","Elab.async false","maxRecDepth 100000","maxHeartbeats 4000000"])ck(name+" option "+op,s.includes("set_option "+op+"\n"));}
+return{schema:"p196-five-nine-small-author-source-check-v1",checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length,checks,native_acceptance:false,independent_review:"PENDING",scalar_census_invocations:0};
+}
