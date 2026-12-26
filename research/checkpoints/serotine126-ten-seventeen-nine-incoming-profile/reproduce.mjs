@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
+const I = JSON.parse(read("AUTHOR_INPUTS.json"));
+const H = new Function(read("pin_factory.js"))();
+const parse = new Function("return (" + read("lean_declaration_parser.js") + ")")();
+const check = new Function("return (" + read("check_source_factory.js") + ")")();
+const actual = check(I, H, parse);
+const recorded = JSON.parse(read("AUTHOR_CHECKS.json"));
+if (JSON.stringify(actual) !== JSON.stringify(recorded)) throw new Error("Recorded checks differ");
+if (actual.checks_failed !== 0) throw new Error("Author source check failed");
+console.log(JSON.stringify({ checks_passed: actual.checks_passed, checks_failed: actual.checks_failed, native_acceptance: false }));
