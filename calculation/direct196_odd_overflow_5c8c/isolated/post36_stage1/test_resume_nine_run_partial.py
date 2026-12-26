@@ -14,7 +14,7 @@ spec.loader.exec_module(resume)
 class PartialContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.policy = json.loads((CONTROL / "policy.json").read_bytes())
+        cls.policy = json.loads((ROOT / "calculation/direct196_odd_overflow_5c8c/verification/post36_stage1_gate5/policy.original.json").read_bytes())
         cls.original_policy = resume.predecessor_policy(ROOT, cls.policy)
         cls.old = resume.old_helper(ROOT, cls.policy)
         cls.records = {}
