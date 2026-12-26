@@ -1,0 +1,5 @@
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.PrefixAcceptanceContinuation
+#print axioms Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_relabel
+#print axioms Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_relabel
+#print axioms Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.prefix_delta_same_assignment
+#print axioms Agent104.DFASafety.NativeCNF.PrefixAcceptanceContinuation.acceptance_delta_preserves_same_assignment
