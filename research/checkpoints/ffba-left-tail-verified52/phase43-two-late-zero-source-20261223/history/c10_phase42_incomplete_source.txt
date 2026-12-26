@@ -1,0 +1,118 @@
+import P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeTwoUniformFiltered
+
+/-! The actual C-head10 K2 row retains a zero-inlet phase42 residual.
+Its complete terminal4 constrains the last cell of the SAME P/D words.
+The local control is explicitly separate from the full physical trace. -/
+namespace UniformCapLeftTailDynamics
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76UniformCapAccounting
+open PhaseFortyThreeTwoSources PhaseFortyThreeTwoOpeningRefinement
+open PhaseFortyThreeTwoSevenOpening PhaseFortyThreeTwoUniformFiltered
+open PhaseTwelveTwoSecondNineContinuation
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 10000
+set_option maxHeartbeats 4000000
+
+namespace PhaseFortyThreeTwoTenTerminal
+
+def phase42ZeroResidual (D : List Nat) : List Nat :=
+  List.zipWith (·+·) (digits D 0++[2+exitCarry D 0])
+    (exitCarry D.reverse 0::(digits D.reverse 0).reverse)
+
+private theorem phase42_zero_factor
+    (D : List Nat) (hD : bounded D) :
+    phase42AfterTen (0::D)=1::phase42ZeroResidual D := by
+  have hc : exitCarry D.reverse 0≤1 := exit_bound D.reverse 0 (by decide)
+    (fun x hx => hD x (List.mem_reverse.mp hx))
+  have hm : (exitCarry D.reverse 0)%10=exitCarry D.reverse 0 :=
+    Nat.mod_eq_of_lt (by omega)
+  have hp : exitCarry (0::D).reverse 0=0 := by
+    rw [List.reverse_cons,exit_append]
+    change (0+exitCarry D.reverse 0)/10=0
+    omega
+  have hrev : (digits (0::D).reverse 0).reverse=
+      exitCarry D.reverse 0::(digits D.reverse 0).reverse := by
+    rw [List.reverse_cons,digits_append]
+    simp only [digits,Nat.zero_add,hm,List.reverse_append,List.reverse_cons,
+      List.reverse_nil,List.nil_append]
+  unfold phase42AfterTen phase42ZeroResidual
+  rw [hp,hrev]
+  simp only [digits,exitCarry,List.cons_append,List.zipWith_cons_cons,
+    Nat.zero_add,Nat.add_zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]
+
+/-- The last coefficient is extracted only after retaining the complete
+zipWith factor and the literal target terminal4. R may be empty here. -/
+private theorem phase42_zero_last_cell
+    (E R : List Nat) (d : Nat)
+    (hcut : phase42ZeroResidual (E++[d])=R++[4]) :
+    2+exitCarry (E++[d]) 0+d%10=4 := by
+  let T := List.zipWith (fun a b : Nat => a+b)
+    (digits E 0++[(d+exitCarry E 0)%10])
+    (exitCarry (E++[d]).reverse 0::(digits E.reverse (d/10)).reverse)
+  have hlo : digits (E++[d]) 0=
+      digits E 0++[(d+exitCarry E 0)%10] :=
+    digits_append E [d] 0
+  have hhi : (digits (E++[d]).reverse 0).reverse=
+      (digits E.reverse (d/10)).reverse++[d%10] := by
+    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.cons_append,digits,Nat.add_zero]
+  have hlen : (digits E 0++[(d+exitCarry E 0)%10]).length=
+      (exitCarry (E++[d]).reverse 0::
+        (digits E.reverse (d/10)).reverse).length := by
+    simp [digits_length]
+  have hfactor : phase42ZeroResidual (E++[d])=
+      T++[2+exitCarry (E++[d]) 0+d%10] := by
+    unfold phase42ZeroResidual
+    rw [hlo,hhi]
+    have hz := List.zipWith_append (f := fun a b : Nat => a+b)
+      (l₁' := [2+exitCarry (E++[d]) 0]) (l₂' := [d%10]) hlen
+    simpa only [T,List.cons_append] using hz
+  have hh := congrArg (fun A : List Nat => A.reverse.headD 0)
+    (hfactor.symm.trans hcut)
+  simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,
+    List.nil_append,List.cons_append,List.headD_cons] using hh
+
+abbrev TenTerminalRows (x c d f : Nat) : Prop :=
+  (x=10 ∧ c=1 ∧ d=2 ∧ f=0) ∨
+  (x=15 ∧ c=0 ∧ d=11 ∧ f=1)
+
+private theorem ten_terminal_scalar
+    (x c d e f : Nat)
+    (hx : x≤18) (hc : c≤1) (hd : d≤18) (he : e≤1)
+    (hout : (x+c)/10=1)
+    (hdigit : d=(x+c)%10+(x+1)%10)
+    (hf : f=(d+e)/10)
+    (hterminal : 2+f+d%10=4) :
+    TenTerminalRows x c d f := by
+  have hx9 : 9≤x := by omega
+  have hf1 : f≤1 := by omega
+  have hxnot9 : x≠9 := by
+    intro h9
+    have hc1 : c=1 := by omega
+    have hd0 : d=0 := by
+      simpa only [h9,hc1,Nat.reduceAdd,Nat.reduceMod] using hdigit
+    omega
+  have hx10 : 10≤x := by omega
+  have hxc : (x+c)%10=x+c-10 := by omega
+  have hxp : (x+1)%10=x-9 := by omega
+  have hdlinear : d+19=2*x+c := by
+    rw [hxc,hxp] at hdigit
+    omega
+  by_cases hf0 : f=0
+  · have hd9 : d≤9 := by omega
+    have hdm : d%10=d := Nat.mod_eq_of_lt (by omega)
+    have hd2 : d=2 := by omega
+    have hx10' : x=10 := by omega
+    have hc1 : c=1 := by omega
+    exact Or.inl ⟨hx10',hc1,hd2,hf0⟩
+  · have hfone : f=1 := by omega
+    have hd10 : 10≤d := by
+      have hdm1 : d%10=1 := by omega
+      omega
+    have hdm : d%10=d-10 := by omega
+    have hd11 : d=11 := by omega
+    have hx15 : x=15 := by omega
+    have hc0 : c=0 := by omega
+    exact Or.inr ⟨hx15,hc0,hd11,hfone⟩

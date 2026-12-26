@@ -1,0 +1,46 @@
+{
+  "status": "INCOMPLETE_SOURCE_ONLY_NEVER_EXECUTED",
+  "direction": "phase42-only C10 local control and last-cell restriction",
+  "source_part": "import P196.UniformCapLeftTailDynamics.RootEightPhaseFortyThreeTwoUniformFiltered\n\n/-! The actual C-head10 K2 row retains a zero-inlet phase42 residual.\nIts complete terminal4 constrains the last cell of the SAME P/D words.\nThe local control is explicitly separate from the full physical trace. -/\nnamespace UniformCapLeftTailDynamics\nopen N152CarrySeparation N152CarrySeparation.NeutralRunInverse\nopen N152CarrySeparation.TerminalPrefixProduct.LiteralBridge\nopen N76UniformCapAccounting\nopen PhaseFortyThreeTwoSources PhaseFortyThreeTwoOpeningRefinement\nopen PhaseFortyThreeTwoSevenOpening PhaseFortyThreeTwoUniformFiltered\nopen PhaseTwelveTwoSecondNineContinuation\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 10000\nset_option maxHeartbeats 4000000\n\nnamespace PhaseFortyThreeTwoTenTerminal\n\ndef phase42ZeroResidual (D : List Nat) : List Nat :=\n  List.zipWith (·+·) (digits D 0++[2+exitCarry D 0])\n    (exitCarry D.reverse 0::(digits D.reverse 0).reverse)\n\nprivate theorem phase42_zero_factor\n    (D : List Nat) (hD : bounded D) :\n    phase42AfterTen (0::D)=1::phase42ZeroResidual D := by\n  have hc : exitCarry D.reverse 0≤1 := exit_bound D.reverse 0 (by decide)\n    (fun x hx => hD x (List.mem_reverse.mp hx))\n  have hm : (exitCarry D.reverse 0)%10=exitCarry D.reverse 0 :=\n    Nat.mod_eq_of_lt (by omega)\n  have hp : exitCarry (0::D).reverse 0=0 := by\n    rw [List.reverse_cons,exit_append]\n    change (0+exitCarry D.reverse 0)/10=0\n    omega\n  have hrev : (digits (0::D).reverse 0).reverse=\n      exitCarry D.reverse 0::(digits D.reverse 0).reverse := by\n    rw [List.reverse_cons,digits_append]\n    simp only [digits,Nat.zero_add,hm,List.reverse_append,List.reverse_cons,\n      List.reverse_nil,List.nil_append]\n  unfold phase42AfterTen phase42ZeroResidual\n  rw [hp,hrev]\n  simp only [digits,exitCarry,List.cons_append,List.zipWith_cons_cons,\n    Nat.zero_add,Nat.add_zero,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod]\n\n/-- The last coefficient is extracted only after retaining the complete\nzipWith factor and the literal target terminal4. R may be empty here. -/\nprivate theorem phase42_zero_last_cell\n    (E R : List Nat) (d : Nat)\n    (hcut : phase42ZeroResidual (E++[d])=R++[4]) :\n    2+exitCarry (E++[d]) 0+d%10=4 := by\n  let T := List.zipWith (fun a b : Nat => a+b)\n    (digits E 0++[(d+exitCarry E 0)%10])\n    (exitCarry (E++[d]).reverse 0::(digits E.reverse (d/10)).reverse)\n  have hlo : digits (E++[d]) 0=\n      digits E 0++[(d+exitCarry E 0)%10] :=\n    digits_append E [d] 0\n  have hhi : (digits (E++[d]).reverse 0).reverse=\n      (digits E.reverse (d/10)).reverse++[d%10] := by\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n      List.nil_append,List.cons_append,digits,Nat.add_zero]\n  have hlen : (digits E 0++[(d+exitCarry E 0)%10]).length=\n      (exitCarry (E++[d]).reverse 0::\n        (digits E.reverse (d/10)).reverse).length := by\n    simp [digits_length]\n  have hfactor : phase42ZeroResidual (E++[d])=\n      T++[2+exitCarry (E++[d]) 0+d%10] := by\n    unfold phase42ZeroResidual\n    rw [hlo,hhi]\n    have hz := List.zipWith_append (f := fun a b : Nat => a+b)\n      (l₁' := [2+exitCarry (E++[d]) 0]) (l₂' := [d%10]) hlen\n    simpa only [T,List.cons_append] using hz\n  have hh := congrArg (fun A : List Nat => A.reverse.headD 0)\n    (hfactor.symm.trans hcut)\n  simpa only [List.reverse_append,List.reverse_cons,List.reverse_nil,\n    List.nil_append,List.cons_append,List.headD_cons] using hh\n\nabbrev TenTerminalRows (x c d f : Nat) : Prop :=\n  (x=10 ∧ c=1 ∧ d=2 ∧ f=0) ∨\n  (x=15 ∧ c=0 ∧ d=11 ∧ f=1)\n\nprivate theorem ten_terminal_scalar\n    (x c d e f : Nat)\n    (hx : x≤18) (hc : c≤1) (hd : d≤18) (he : e≤1)\n    (hout : (x+c)/10=1)\n    (hdigit : d=(x+c)%10+(x+1)%10)\n    (hf : f=(d+e)/10)\n    (hterminal : 2+f+d%10=4) :\n    TenTerminalRows x c d f := by\n  have hx9 : 9≤x := by omega\n  have hf1 : f≤1 := by omega\n  have hxnot9 : x≠9 := by\n    intro h9\n    have hc1 : c=1 := by omega\n    have hd0 : d=0 := by\n      simpa only [h9,hc1,Nat.reduceAdd,Nat.reduceMod] using hdigit\n    omega\n  have hx10 : 10≤x := by omega\n  have hxc : (x+c)%10=x+c-10 := by omega\n  have hxp : (x+1)%10=x-9 := by omega\n  have hdlinear : d+19=2*x+c := by\n    rw [hxc,hxp] at hdigit\n    omega\n  by_cases hf0 : f=0\n  · have hd9 : d≤9 := by omega\n    have hdm : d%10=d := Nat.mod_eq_of_lt (by omega)\n    have hd2 : d=2 := by omega\n    have hx10' : x=10 := by omega\n    have hc1 : c=1 := by omega\n    exact Or.inl ⟨hx10',hc1,hd2,hf0⟩\n  · have hfone : f=1 := by omega\n    have hd10 : 10≤d := by\n      have hdm1 : d%10=1 := by omega\n      omega\n    have hdm : d%10=d-10 := by omega\n    have hd11 : d=11 := by omega\n    have hx15 : x=15 := by omega\n    have hc0 : c=0 := by omega\n    exact Or.inr ⟨hx15,hc0,hd11,hfone⟩\n",
+  "local_control": {
+    "P": [
+      0,
+      15
+    ],
+    "C": [
+      10,
+      0,
+      15
+    ],
+    "D": [
+      2,
+      11
+    ],
+    "N": [
+      0,
+      2,
+      11
+    ],
+    "L": [
+      1,
+      2,
+      4
+    ],
+    "R": [
+      2,
+      4
+    ],
+    "M": [
+      2,
+      4,
+      8
+    ],
+    "W": [
+      6,
+      6,
+      12
+    ]
+  },
+  "limitation": "The control satisfies only the stated local phase42/44 equations and ports; it is not a complete physical cycle. No exclusion is claimed.",
+  "ownership_successor": "Complete actual W/Z/Y/H phase46/48 join assigned by Root."
+}
