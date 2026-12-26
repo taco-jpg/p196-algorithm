@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Thirteen-module/twenty-endpoint gate; restore sixteen exact original providers without proof reruns."""
+"""Four-module/seven-endpoint gate; restore nineteen exact original providers without proof reruns."""
 import argparse, hashlib, importlib.util, io, json, os, pathlib, re, resource, shutil, signal, stat, subprocess, tarfile, time, zipfile
 ROOT=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 HERE=pathlib.Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ AUDITS=WORK/"audits"
 OUT.mkdir(parents=True,exist_ok=True)
 MANIFEST=json.loads((HERE/"gate_manifest.json").read_text())
 DEPS=json.loads((HERE/"dependency-carriers.json").read_text())
-TARGETS=["P196.Direct196Overflow.AZeroJ4ElevenAPOneElevenZeroFPhysical","P196.Direct196Overflow.AZeroJ4ElevenAPOneNineSuccessor","P196.Direct196Overflow.AZeroJ4ElevenAPOneNeutralCycle","P196.Direct196Overflow.AZeroNongrowingHighMargin","P196.Direct196Overflow.AZeroLowPositiveTailHighTrap","P196.Direct196Overflow.AZeroJ4ElevenAPOneNineFit","P196.Direct196Overflow.AZeroJ4ElevenAPOneNinePhysical","P196.Direct196Overflow.AZeroJ4ZeroFLowerPhysical","P196.Direct196Overflow.AZeroJ4ZeroFLowerRun","P196.Direct196Overflow.AZeroJ4UpperModEleven","P196.Direct196Overflow.AZeroJ4FirstSixteenUpper","P196.Direct196Overflow.AZeroJ4UpperReflection","P196.Direct196Overflow.AZeroJ4FirstSixteenReflectedRun"]
+TARGETS=["P196.Direct196Overflow.AZeroJ4UpperModEleven","P196.Direct196Overflow.AZeroJ4FirstSixteenUpper","P196.Direct196Overflow.AZeroJ4UpperReflection","P196.Direct196Overflow.AZeroJ4FirstSixteenReflectedRun"]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 TOOLCHAIN="leanprover/lean4:v4.19.0"
 CHECKER_COMMIT="e11f65c651edd58d68ba260015d2bfde5102cd7f"
@@ -44,7 +44,7 @@ def source_parser():
     return module
 def active_tree_unchanged():
     base=MANIFEST["base_commit"]
-    assert base==os.environ["BASE_COMMIT"]=="842f05cd09acf1dfda8c48864211798ef5df7549"
+    assert base==os.environ["BASE_COMMIT"]=="bb947104e15fd854c188c0195cd399110571e861"
     changed=subprocess.check_output(["git","diff","--name-only","--no-renames",base,"--","lean"],cwd=ROOT,text=True)
     assert not changed.strip(),"TARGET_ONLY gate cannot change the active Lean tree"
     assert not subprocess.check_output(["git","ls-files","--others","--exclude-standard","--","lean"],cwd=ROOT,text=True).strip()
@@ -60,7 +60,7 @@ def preflight():
     assert subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()==os.environ["GITHUB_SHA"]
     assert MANIFEST["verification_scope"]=="TARGET_ONLY"
     assert [r["module"] for r in MANIFEST["targets"]]==TARGETS
-    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==20
+    assert sum(len(r["endpoints"]) for r in MANIFEST["targets"])==7
     registry=json.loads((HERE/"target-registry.json").read_text())
     assert registry["verification_scope"]=="TARGET_ONLY" and registry["active_registry_modified"] is False
     assert registry["modules"]==TARGETS and registry["roots"]==TARGETS
@@ -74,10 +74,10 @@ def preflight():
     active_tree_unchanged()
     assert DEPS["status"]=="READY_EXACT_ORIGINAL_INPUTS" and DEPS["modules"] and DEPS["archives"] and DEPS["reports"],"LAUNCH_BLOCKED: accepted import bindings are incomplete"
     modules={r["module"]:r for r in DEPS["modules"]}
-    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==16 and not set(TARGETS)&set(modules)
+    assert len(modules)==len(DEPS["modules"])==DEPS["selected_module_count"]==19 and not set(TARGETS)&set(modules)
     assert DEPS["requested_roots"]==sorted({m for r in MANIFEST["targets"] for m in r["imports"] if m not in TARGETS and m not in {"Std","Lean"}})
     assert sum(r["acceptance_kind"]=="ORIGINAL_CANONICAL_REPORT" for r in modules.values())==0
-    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==9
+    assert sum(r["acceptance_kind"]=="RAW_OFFICIAL_CHECKER_RECEIPTS" for r in modules.values())==12
     assert sum(r["acceptance_kind"]=="ORIGINAL_COMPILED_IMPORT_CACHE" for r in modules.values())==0
     assert sum(r["acceptance_kind"]=="original_history_native_ledger" for r in modules.values())==4
     assert sum(r["acceptance_kind"]=="ISOLATED_ACCEPTANCE" for r in modules.values())==3
@@ -120,7 +120,7 @@ def preflight():
     assert not WORK.exists(),"Fresh isolated object overlay required"
     assert "LEAN4CHECKER" not in os.environ
     save("preflight.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":20,"canonical_active_tree_changed":False,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"endpoint_count":7,"canonical_active_tree_changed":False,
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def archive_index(ident):
     if ident in ARCHIVES: return ARCHIVES[ident]
@@ -842,10 +842,10 @@ def verify():
           "canonical_accepted_module_key":None,"accepted_dependency_rebuilds":0,"accepted_dependency_replays":0}
         save("acceptance-"+name+".json",result);accepted.append(result)
     active_tree_unchanged();check_dependencies()
-    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==20
+    assert [r["module"] for r in accepted]==TARGETS and sum(len(r["endpoints"]) for r in accepted)==7
     save("acceptance.json",{"status":"passed","verification_scope":"TARGET_ONLY","source_commit":os.environ["GITHUB_SHA"],
-      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":20,
-      "fresh_target_compilations":13,"fresh_target_official_replays":13,"explicit_imported_type_audits":20,
+      "base":MANIFEST["base_commit"],"targets":TARGETS,"modules":accepted,"endpoint_count":7,
+      "fresh_target_compilations":4,"fresh_target_official_replays":4,"explicit_imported_type_audits":7,
       "canonical_verifier_invoked":False,"canonical_active_integration":"BLOCKED_SEPARATE_GATE_REQUIRED",
       "accepted_dependency_rebuilds":0,"accepted_dependency_replays":0,"p196":"UNRESOLVED"})
 def collect():
