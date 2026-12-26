@@ -41,20 +41,24 @@ private theorem nongrowing_impossible
   exact nongrowing_outer_scalar (p 0) (carry p (L - 1)) ha.2.1 hback' hout
 
 
+private theorem tail_scalar_certificate :
+    ∀ x : Fin 19, ∀ b c : Fin 2, ∀ r : Fin 10,
+      (x.val + c.val) / 10 = b.val →
+      AllowedTail ((x.val + 1) % 10 + b.val)
+        (r.val + (x.val + c.val) % 10) := by
+  unfold AllowedTail
+  decide
+
 private theorem tail_scalar
     (x y b c : Nat) (hx : x ≤ 18)
     (hb : b ≤ 1) (hc : c ≤ 1)
     (hback1 : (x + c) / 10 = b) :
     AllowedTail ((x + 1) % 10 + b)
       ((y + (x + 1) / 10) % 10 + (x + c) % 10) := by
-  unfold AllowedTail
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · omega
-  · omega
-  · intro hz
-    omega
-  · intro hpos
-    constructor <;> omega
+  have hr : (y + (x + 1) / 10) % 10 < 10 :=
+    Nat.mod_lt _ (by decide)
+  exact tail_scalar_certificate ⟨x, by omega⟩ ⟨b, by omega⟩
+    ⟨c, by omega⟩ ⟨(y + (x + 1) / 10) % 10, hr⟩ hback1
 
 private theorem growing_tail_constraints
     (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
@@ -129,12 +133,13 @@ private theorem witness_certificate :
       nextColumns (witnessColumns j.val k.val) 8 0 = 1 ∧
       nextColumns (witnessColumns j.val k.val) 8 1 = j.val ∧
       nextColumns (witnessColumns j.val k.val) 8 2 = k.val := by
+  unfold AllowedTail
   decide
 
 /-- Every permitted tail has a positive canonical numeric predecessor of width eight. -/
 theorem allowed_tail_numeric_realization (j k : Nat) (hr : j ≤ 10 ∧ k ≤ 18 ∧ (j = 0 → 9 ≤ k) ∧
       (0 < j → j ≤ k + 2 ∧ k ≤ j + 9)) :
-    ∃ n (d e : Nat → Nat),
+    ∃ n : Nat, ∃ d e : Nat → Nat,
       0 < n ∧ Canonical n d 8 ∧ Canonical (step n) e 9 ∧
       columnSum e 9 0 = 1 ∧ columnSum e 9 1 = j ∧ columnSum e 9 2 = k := by
   have hj : j < 19 := by have := hr.1; omega
