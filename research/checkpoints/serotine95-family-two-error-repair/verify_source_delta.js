@@ -78,7 +78,7 @@ function verifyFamilySourceRepair(input, digestText) {
     added);
   check("no_new_public_definitions", newDecls.filter(x => x.kind === "def").length === 4, "packetOffset, packetFactor, pumpingFactor, pumpingSeed.");
   check("modulo_proof_uses_induction",
-    input.patches[0].after.includes("induction a with\n  | zero => rfl\n  | succ a ih =>\n    rw [Nat.pow_succ, Nat.mul_mod, ih]\n    rfl"),
+    input.patches[0].after.includes("induction a with\n  | zero => rfl\n  | succ a ih =>\n    rewrite [Nat.pow_succ, Nat.mul_mod, ih]\n    rfl"),
     "The base and inductive arithmetic use existing APIs.");
   check("unavailable_pow_mod_removed", !current.includes("Nat.pow_mod"), "No unavailable constant remains.");
   check("pow_succ_and_mul_mod_already_used", old.includes("Nat.pow_succ") && old.includes("Nat.mul_mod"), "Both identifiers already occur in the original private source.");
@@ -150,13 +150,13 @@ function verifyFamilySourceRepair(input, digestText) {
   check("published_pair_full_readbacks",
     input.pair_readbacks.length === 2 &&
     input.pair_readbacks.every(x => x.full_content_equal && x.reported_git_blob_equal &&
-      x.commit === "bcae93d434509484a84aa0436c3ffd211d89adf1"),
+      x.commit === "4de6c89fa4d430bde6b928f5674e8028eb4710b5"),
     input.pair_readbacks);
   const failed = checks.filter(x => !x.pass);
   return {
     schema: "p196-family-two-error-author-source-checks-v1",
     status: failed.length ? "AUTHOR_STATIC_CHECKS_FAILED" : "AUTHOR_STATIC_CHECKS_PASS_NATIVE_PENDING",
-    source_commit: "bcae93d434509484a84aa0436c3ffd211d89adf1",
+    source_commit: "4de6c89fa4d430bde6b928f5674e8028eb4710b5",
     checks, passed: checks.length - failed.length, failed: failed.length,
     independent_review: null, compilation: null, official_same_object_replay: null,
     full_imported_audit_execution: null, measured_recursion_improvement: null,
