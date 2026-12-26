@@ -1,0 +1,149 @@
+name: research-d13-query12-historical-definitions-source02-ci
+on:
+  push:
+    branches: [research/d13-query12-historical-definitions-source02-ci]
+    paths:
+      - 'research/ci/d13_query12_historical_definitions_source02/**'
+      - 'research/checkpoints/d13-query12-historical-definitions-source02/**'
+      - '.github/workflows/research-d13-query12-historical-definitions-source02-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-query12-historical-definitions-source02-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - lane: definitions
+            pins: '5d257ac35905a8a8fc7e945a23b97c2df74dd53a54b9926699a64d5c59435b98'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-query12-historical-definitions-source02-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+      P196_CALLER_TRANSPORT_SHA256: "f22a9acedc74afaef2e84a0d5618c2aa1402a6946ef3804e9cdb3cd8971f5e75"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-query12-historical-definitions-source02-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_query12_historical_definitions_source02")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="66370b6aead4f5dc1af418ffe957212c12bb1851c76af214073ebcfdd44e45a0"
+          assert digest(root/"publish_lane.py")=="46008233706858dd590a8634e1483d4f5bc3dafec6847f74557d0d41217323b9"
+          assert digest(root/"CONTROLLER_DELTA.json")=="0d253366dd4535ad0504638f500f8ade73bf8b8a92b2d823f390219e0cce30a8"
+          transport_root=root/"caller-transport"/os.environ["P196_LANE"]
+          assert transport_root.is_dir() and not transport_root.is_symlink()
+          def exact_text(path,expected,size,cap):
+              assert path.is_file() and not path.is_symlink()
+              assert type(size) is int and 0 < size <= cap
+              assert path.stat().st_size == size
+              raw=path.read_bytes()
+              assert len(raw)==size and hashlib.sha256(raw).hexdigest()==expected
+              return raw
+          binding_path=transport_root/"BINDING.json"
+          assert binding_path.is_file() and not binding_path.is_symlink()
+          binding_raw=exact_text(binding_path,os.environ["P196_CALLER_TRANSPORT_SHA256"],binding_path.stat().st_size,8*1024**2)
+          binding=json.loads(binding_raw.decode("utf-8"))
+          assert set(binding)=={"schema","manifest_path","manifest_sha256","manifest_bytes","caller_sha256","caller_bytes","chunk_bytes","chunk_count"}
+          assert binding["schema"]=="p196.exact-caller-transport-binding.v1"
+          assert binding["caller_sha256"]==os.environ["PINS_SHA256"]
+          assert type(binding["caller_bytes"]) is int and binding["caller_bytes"]==pinfile.stat().st_size and binding["caller_bytes"]>8*1024**2
+          assert binding["manifest_path"]=="source_pins.chunks/MANIFEST.json"
+          assert binding["chunk_bytes"]==1024*1024 and type(binding["chunk_count"]) is int
+          assert (binding["caller_bytes"]+binding["chunk_bytes"]-1)//binding["chunk_bytes"]<=binding["chunk_count"]
+          assert binding["chunk_count"]<=(binding["caller_bytes"]+binding["chunk_bytes"]-4)//(binding["chunk_bytes"]-3)
+          manifest_raw=exact_text(transport_root/"MANIFEST.json",binding["manifest_sha256"],binding["manifest_bytes"],8*1024**2)
+          transport=json.loads(manifest_raw.decode("utf-8"))
+          assert set(transport)=={"schema","original_name","encoding","sha256","bytes","chunks"}
+          assert transport["schema"]=="p196.exact-caller-text-chunks.v1"
+          assert transport["original_name"]=="source_pins.json" and transport["encoding"]=="utf8-concatenation"
+          assert transport["sha256"]==os.environ["PINS_SHA256"] and transport["bytes"]==binding["caller_bytes"]
+          assert isinstance(transport["chunks"],list) and len(transport["chunks"])==binding["chunk_count"]
+          whole,total=hashlib.sha256(),0
+          for index,part in enumerate(transport["chunks"]):
+              name="part-"+str(index).zfill(3)+".raw"
+              assert set(part)=={"path","offset","sha256","bytes"}
+              assert part["path"]=="source_pins.chunks/"+name and part["offset"]==total
+              assert type(part["bytes"]) is int and 0<part["bytes"]<=1024*1024
+              assert index==binding["chunk_count"]-1 or 1024*1024-3<=part["bytes"]
+              raw=exact_text(transport_root/name,part["sha256"],part["bytes"],1024*1024)
+              raw.decode("utf-8")
+              whole.update(raw);total+=len(raw)
+              assert total<=binding["caller_bytes"]
+          assert total==binding["caller_bytes"] and whole.hexdigest()==os.environ["PINS_SHA256"]
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-query12-historical-definitions-source02-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify the reviewed Definitions SOURCE02 target
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_query12_historical_definitions_source02/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-query12-historical-definitions-source02-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-query12-historical-definitions-source02-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_query12_historical_definitions_source02/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_query12_historical_definitions_source02/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-query12-historical-definitions-source02-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-query12-historical-definitions-source02-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
