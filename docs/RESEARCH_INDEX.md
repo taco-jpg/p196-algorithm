@@ -1644,7 +1644,7 @@ Source-preserved publication of previously private literal carry calculus and sy
 
 **Result documentation:** [results/N152CarrySeparation.md](<../results/N152CarrySeparation.md>).
 
-**Sources named by the registry scope:** [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md>). The scope still determines the covered subset.
+**Sources named by the registry scope:** [research/checkpoints/d64b-c14-backward40to43-checked03/publication.md](<../research/checkpoints/d64b-c14-backward40to43-checked03/publication.md>), [research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/whole5/publication.md>). The scope still determines the covered subset.
 
 ## N152CycleLift
 

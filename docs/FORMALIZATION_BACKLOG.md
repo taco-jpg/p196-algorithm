@@ -8,7 +8,7 @@
 
 The detailed [paper coverage](../reports/PaperProofCoverage.md), [legacy](../reports/PaperProofLegacyAudit.md), [recent](../reports/PaperProofRecentAudit.md) and [automaton](../reports/PaperProofAutomatonAudit.md) assessments are reused here. Candidate Lean groups are navigation aids, not evidence that every sentence has been formalized.
 
-**Coverage:** 2,127 research/guide documents and 2,037 plain-text records; 3,789 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
+**Coverage:** 2,130 research/guide documents and 2,046 plain-text records; 3,801 records in this queue. Plain-text data and job lists are kept in their own section and are not additional theorem counts.
 
 Frozen packages contain 36,757 Lean members outside the active build. See [archive contents](ARCHIVE_CONTENTS.md) and [archive verification](ARCHIVE_VERIFICATION.md). Other data formats and program sources are present in the [file inventory](FILE_INDEX.md); numerical output is not itself a proof.
 
@@ -20,7 +20,7 @@ Review flags such as “remaining” are not semantic judgments. Explicit source
 
 ## Queue overview
 
-Each of the **3,789 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
+Each of the **3,801 source records** appears in exactly one section below. These counts describe documents, not distinct unproved theorems or individual remaining obligations. Exact scope passages, corrections and remaining clauses are retained in sources.json and audits.json.
 
 | Review area | Source documents |
 | --- | ---: |
@@ -29,16 +29,16 @@ Each of the **3,789 source records** appears in exactly one section below. These
 | [Documented formalized subsets](#coverage-documented-formalized-subset) | 168 |
 | [Statements with an audited Lean scope](#coverage-audited-statement-scope) | 47 |
 | [Registered results with additional claims](#coverage-registered-result-with-separate-claims) | 16 |
-| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 206 |
+| [Sources with Lean links that still need review](#coverage-linked-lean-coverage-needs-review) | 207 |
 | [Computations without a Lean mapping](#coverage-computation-without-lean-mapping) | 448 |
 | [Open problems](#coverage-open-problems) | 1 |
 | [Open or mixed research](#coverage-open-or-mixed-research) | 134 |
 | [Corrected or refuted original claims](#coverage-corrected-source-do-not-formalize-original) | 10 |
-| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 133 |
+| [Sources needing an initial review of their claims](#coverage-unclassified-research-needs-review) | 135 |
 | [Cross-reference notes](#coverage-source-cross-reference) | 40 |
 | [Historical research records](#coverage-historical-research-record) | 8 |
-| [Plain-text data and historical records](#coverage-plain-text-records) | 1,985 |
-| **[Total](#source-queue)** | **3,789** |
+| [Plain-text data and historical records](#coverage-plain-text-records) | 1,994 |
+| **[Total](#source-queue)** | **3,801** |
 
 ## Status meanings
 
@@ -947,7 +947,7 @@ Each of the **3,789 source records** appears in exactly one section below. These
 
 ### Sources with Lean links that still need review
 
-**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 206.
+**Coverage status:** `linked-lean-coverage-needs-review`. **Source documents:** 207.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1136,6 +1136,7 @@ Each of the **3,789 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-temporal-cuts/special/README.md](<../research/checkpoints/494839-w20-temporal-cuts/special/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-temporal-cuts/temporal/README.md](<../research/checkpoints/494839-w20-temporal-cuts/temporal/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
 | [research/checkpoints/494839-w20-temporal-cuts/three/README.md](<../research/checkpoints/494839-w20-temporal-cuts/three/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | [W20ScalarT240](RESEARCH_INDEX.md#w20scalart240) |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/publication.md](<../research/checkpoints/d64b-c14-backward40to43-checked03/publication.md>) | Scope/open passages at source lines 5, 6, 877, 959. Failure/correction mentions at source lines 18. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation) |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/COMPLETED.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/COMPLETED.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 31. | [N228ClosingPrefix856TwelveEdges](RESEARCH_INDEX.md#n228closingprefix856twelveedges), [N228RootPrefix174135](RESEARCH_INDEX.md#n228rootprefix174135) |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/README.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/README.md>) | Scope/open passages at source lines 3. Failure/correction mentions at source lines 17. | [N228ClosingPrefix856TwelveEdges](RESEARCH_INDEX.md#n228closingprefix856twelveedges), [N228RootPrefix174135](RESEARCH_INDEX.md#n228rootprefix174135) |
 | [research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_publication_body.en.md](<../research/checkpoints/d64b-whole5-twelve856-main-20261223/twelve_edges856/original_publication_body.en.md>) | Scope/open passages at source lines 824. Failure/correction mentions at source lines 1, 39, 816. | [Core](RESEARCH_INDEX.md#core), [MovingWall](RESEARCH_INDEX.md#movingwall), [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N228ClosingPrefix856EightEdges](RESEARCH_INDEX.md#n228closingprefix856eightedges), [N228ClosingPrefix856FourEdges](RESEARCH_INDEX.md#n228closingprefix856fouredges), [N228ClosingPrefix856SixEdges](RESEARCH_INDEX.md#n228closingprefix856sixedges), [N228ClosingPrefix856TenEdges](RESEARCH_INDEX.md#n228closingprefix856tenedges), [N228ClosingPrefix856TwelveEdges](RESEARCH_INDEX.md#n228closingprefix856twelveedges), [N76CycleLift](RESEARCH_INDEX.md#n76cyclelift), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
@@ -1801,7 +1802,7 @@ Each of the **3,789 source records** appears in exactly one section below. These
 
 ### Sources needing an initial review of their claims
 
-**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 133.
+**Coverage status:** `unclassified-research-needs-review`. **Source documents:** 135.
 
 | Source | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- |
@@ -1900,9 +1901,11 @@ Each of the **3,789 source records** appears in exactly one section below. These
 | [research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md](<../research/checkpoints/494839-w20-temporal-cuts/CONTINUATION.md>) | Scope/open passages at source lines 3, 5. Failure/correction mentions at source lines 7. | No candidate located |
 | [research/checkpoints/d64b-accepted85-86-main-20261223/README.md](<../research/checkpoints/d64b-accepted85-86-main-20261223/README.md>) | Scope/open passages at source lines 32. Failure/correction mentions at source lines 43. | No candidate located |
 | [research/checkpoints/d64b-c14-backward-to45-checked01/README.md](<../research/checkpoints/d64b-c14-backward-to45-checked01/README.md>) | Scope/open passages at source lines 11, 27. Failure/correction mentions at source lines 17, 27. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/README.md](<../research/checkpoints/d64b-c14-backward40to43-checked03/README.md>) | Scope/open passages at source lines 7, 9, 13. Failure/correction mentions at source lines 9. | No candidate located |
 | [research/checkpoints/d64b-c14-fourth-scalar-diagnostic01/README.md](<../research/checkpoints/d64b-c14-fourth-scalar-diagnostic01/README.md>) | Scope/open passages at source lines 3. | No candidate located |
 | [research/checkpoints/d64b-c14-last-fourth-scalar01/README.md](<../research/checkpoints/d64b-c14-last-fourth-scalar01/README.md>) | Scope/open passages at source lines 26. Failure/correction mentions at source lines 24. | No candidate located |
 | [research/checkpoints/d64b-root-continuation117/README.md](<../research/checkpoints/d64b-root-continuation117/README.md>) | Scope/open passages at source lines 7. Failure/correction mentions at source lines 5. | No candidate located |
+| [research/checkpoints/d64b-root-continuation119/README.md](<../research/checkpoints/d64b-root-continuation119/README.md>) | Failure/correction mentions at source lines 9. | No candidate located |
 | [research/checkpoints/d64b-source17-full-chain-repair01/README.md](<../research/checkpoints/d64b-source17-full-chain-repair01/README.md>) | Scope/open passages at source lines 17. Failure/correction mentions at source lines 5, 7, 11. | No candidate located |
 | [research/checkpoints/d64b-source17-success-intake-source01/README.md](<../research/checkpoints/d64b-source17-success-intake-source01/README.md>) | Review exact claims and candidate endpoints; source correspondence remains unresolved. | No candidate located |
 | [research/checkpoints/d64b-source40-quotient-failure01/README.md](<../research/checkpoints/d64b-source40-quotient-failure01/README.md>) | Failure/correction mentions at source lines 5. | No candidate located |
@@ -2015,7 +2018,7 @@ Each of the **3,789 source records** appears in exactly one section below. These
 
 ### Plain-text data and historical records
 
-**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,985.
+**Record collection:** plain-text-records. Individual statuses remain below. **Records:** 1,994.
 
 | Source | Coverage status | Assessment / scope evidence | Candidate Lean groups |
 | --- | --- | --- | --- |
@@ -3518,8 +3521,17 @@ Each of the **3,789 source records** appears in exactly one section below. These
 | [research/checkpoints/d64b-c14-backward-to45-checked01/sources/C14PreviousAligned03.lean.txt](<../research/checkpoints/d64b-c14-backward-to45-checked01/sources/C14PreviousAligned03.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/d64b-c14-backward-to45-checked01/sources/C14PreviousAligned04.lean.txt](<../research/checkpoints/d64b-c14-backward-to45-checked01/sources/C14PreviousAligned04.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/d64b-c14-backward-to45-checked01/sources/C14PreviousFifth01.lean.txt](<../research/checkpoints/d64b-c14-backward-to45-checked01/sources/C14PreviousFifth01.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/phase40_41/producer.py.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/phase40_41/producer.py.txt>) | plain-text-record-needs-review | Scope/open passages at source lines 3. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/phase42_43_source02/producer.py.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/phase42_43_source02/producer.py.txt>) | plain-text-record-needs-review | Scope/open passages at source lines 3, 4. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/phase42_43_source03/producer.py.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/phase42_43_source03/producer.py.txt>) | plain-text-record-needs-review | Scope/open passages at source lines 3, 4, 5. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier40And41.lean.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier40And41.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier42And43_source01.unknown.lean.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier42And43_source01.unknown.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier42And43_source02.failed.lean.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier42And43_source02.failed.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier42And43_source03.lean.txt](<../research/checkpoints/d64b-c14-backward40to43-checked03/sources/C14Earlier42And43_source03.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/d64b-c14-fourth-scalar-diagnostic01/FourteenFourthScalarDiagnosticV2.lean.txt](<../research/checkpoints/d64b-c14-fourth-scalar-diagnostic01/FourteenFourthScalarDiagnosticV2.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
 | [research/checkpoints/d64b-c14-last-fourth-scalar01/C14LastFourthScalarDiagnostic01.lean.txt](<../research/checkpoints/d64b-c14-last-fourth-scalar01/C14LastFourthScalarDiagnostic01.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
+| [research/checkpoints/d64b-root-continuation119/full_q_drafts/Phase42No1091.source_only.lean.txt](<../research/checkpoints/d64b-root-continuation119/full_q_drafts/Phase42No1091.source_only.lean.txt>) | linked-lean-coverage-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
+| [research/checkpoints/d64b-root-continuation119/full_q_drafts/Phase45No843910.source_only.lean.txt](<../research/checkpoints/d64b-root-continuation119/full_q_drafts/Phase45No843910.source_only.lean.txt>) | linked-lean-coverage-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
 | [research/checkpoints/d64b-source17-full-chain-repair01/failed.lean.txt](<../research/checkpoints/d64b-source17-full-chain-repair01/failed.lean.txt>) | linked-lean-coverage-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
 | [research/checkpoints/d64b-source17-full-chain-repair01/repair01.lean.txt](<../research/checkpoints/d64b-source17-full-chain-repair01/repair01.lean.txt>) | linked-lean-coverage-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | [N152CarrySeparation](RESEARCH_INDEX.md#n152carryseparation), [N76LiteralBridge](RESEARCH_INDEX.md#n76literalbridge) |
 | [research/checkpoints/d64b-source40-quotient-failure01/D64bSource40ScalarQuotientDiagnostic.lean.txt](<../research/checkpoints/d64b-source40-quotient-failure01/D64bSource40ScalarQuotientDiagnostic.lean.txt>) | plain-text-record-needs-review | Preserved Lean source snapshot; code-comment excerpts are omitted. Existing source status and evidence are retained. Raw record: bound, experiment and report need review. | No candidate located |
