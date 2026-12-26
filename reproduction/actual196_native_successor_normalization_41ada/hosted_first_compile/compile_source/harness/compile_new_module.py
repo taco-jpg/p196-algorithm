@@ -34,12 +34,12 @@ def protected_snapshot(target):
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("changed import: "+str(p))
         checked[str(p)]=row["sha256"]
     extra_path=ROOT/"native_successor_normalization/first_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="f6d8a9ff70d03259bbc31e7c5c303cdddce3fb10d28d8d3526e21d2720ea9cd2":raise RuntimeError("normalization execution input pin")
+    if sha(extra_path)!="5e3ab75eece32ee84ea188e4b070f08709f3e8749bcf5cc3b8fc5f9e6324e5d1":raise RuntimeError("normalization execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_ACCEPTED_IMPORTS_ONLY" or extra["dependency_count"]!=13 or extra["complete_closure_count"]!=14:raise RuntimeError("normalization import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed normalization source changed")
     rows=extra["protected_files"]
-    if len(rows)!=33 or len({row["path"] for row in rows})!=33:raise RuntimeError("normalization protection count")
+    if len(rows)!=39 or len({row["path"] for row in rows})!=39:raise RuntimeError("normalization protection count")
     for row in rows:
         p=pathlib.Path(row["path"])
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("normalization accepted input changed: "+str(p))

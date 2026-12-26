@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Exact unbounded-word-length folded reverse-add DFA checks.
+
+Independent implementation for PRO-R07-b-f3d4.  No repository imports.
+
+Fold = (tuple(outer-to-inner pair coefficients), ordinary centre digit or None).
+The terminal acceptance layout is E at column 0 and O(2*c) at column c+1.
+An automaton language is intersected with the canonical positive-fold grammar:
+first pair coefficient > 0; no empty even word; a singleton centre must be > 0.
+
+Public API:
+    a = DFA(trans, ends, start=0, base=10)
+    nonempty_witness(a)        -> witness dictionary or None
+    safety_counterexample(a)  -> witness dictionary or None  # exact PrePal
+    closure_counterexample(a) -> witness dictionary or None
+    check(a)                  -> complete results and explored-state counts
+
+Each counterexample dictionary has source, source_integer, successor_integer,
+target, and visited.  Functions terminate by exhausting finite product graphs;
+there is no spatial-width, time-period, depth or orbit-horizon cutoff.
+"""
+
+from collections import deque
+from dataclasses import dataclass
+from typing import Optional
+
+Fold = tuple[tuple[int, ...], Optional[int]]
+
+
+@dataclass
+class DFA:
+    trans: list
+    ends: list
+    start: int = 0
+    base: int = 10
+
+    def __post_init__(self):
+        n = len(self.trans)
+        if self.base < 2 or n == 0 or not 0 <= self.start < n:
+            raise ValueError("invalid DFA size, base or start")
+        if len(self.ends) != n:
+            raise ValueError("one terminal row is required per state")
+        for row in self.trans:
+            if len(row) != 2*self.base-1 or any(type(q) is not int or not 0 <= q < n for q in row):
+                raise ValueError("transitions must be a total table on 0..2*base-2")
+        for row in self.ends:
+            if len(row) != self.base+1 or any(v not in (0,1,False,True) for v in row):
+                raise ValueError("ends must have E and all base centre-digit bits")
+        self.trans = tuple(tuple(r) for r in self.trans)
+        self.ends = tuple(tuple(bool(x) for x in r) for r in self.ends)
+
+    def accepts(self, fold: Fold) -> bool:
+        if not valid_fold(fold, self.base):
+            return False
+        pairs, centre = fold
+        q = self.start
+        for p in pairs:
+            q = self.trans[q][p]
+        return self.ends[q][terminal_index(centre)]
+
+
+def terminal_index(centre):
+    return 0 if centre is None else centre+1
+
+
+def valid_fold(fold: Fold, base=10) -> bool:
+    pairs, centre = fold
+    if base < 2 or any(type(p) is not int or not 0 <= p <= 2*base-2 for p in pairs):
+        return False
+    if centre is not None and (type(centre) is not int or not 0 <= centre < base):
+        return False
+    if pairs:
+        return pairs[0] > 0
+    return centre is not None and centre > 0
+
+
+def integer_digits(value, base=10):
+    if type(value) is not int or value < 0 or base < 2:
+        raise ValueError("nonnegative integer and base >= 2 required")
+    if value == 0:
+        return [0]
+    out = []
+    while value:
+        value, d = divmod(value, base)
+        out.append(d)
+    return out
+
+
+def digits_value(digits, base=10):
+    result = 0
+    for d in reversed(digits):
+        result = base*result+d
+    return result
+
+
+def fold_integer(value, base=10):
+    if value <= 0:
+        raise ValueError("fold_integer requires a positive integer")
+    d = integer_digits(value, base)
+    k = len(d)//2
+    return tuple(d[i]+d[-1-i] for i in range(k)), d[k] if len(d)%2 else None
+
+
+def realize_fold(fold: Fold, base=10):
+    if not valid_fold(fold, base):
+        raise ValueError("invalid canonical positive folded word")
+    p, c = fold
+    low = [max(x-(base-1), 0) for x in p]
+    high = [min(x, base-1) for x in p]
+    d = low+([] if c is None else [c])+high[::-1]
+    return digits_value(d, base)
+
+
+def reverse_add(value, base=10):
+    reverse = 0
+    for digit in integer_digits(value, base):
+        reverse = base*reverse+digit
+    return value+reverse
+
+
+def is_palindrome(value, base=10):
+    d = integer_digits(value, base)
+    return d == d[::-1]
+
+
+def successor_fold(fold: Fold, base=10):
+    """Deterministic schoolbook normalization, independent of the inward NFA."""
+    if not valid_fold(fold, base):
+        raise ValueError("invalid canonical positive folded word")
+    half, centre = fold
+    full = half+(() if centre is None else (2*centre,))+half[::-1]
+    digits, carry = [], 0
+    for p in full:
+        carry, d = divmod(p+carry, base)
+        digits.append(d)
+    if carry:
+        digits.append(carry)
+    k = len(digits)//2
+    return tuple(digits[i]+digits[-1-i] for i in range(k)), digits[k] if len(digits)%2 else None
+
+
+def _pair_edges(base, gamma, lower, upper, previous, seen, p):
+    """Yield (output pair, new lower, new upper, new previous, mirror_equal)."""
+    new_lower, low_digit = divmod(p+lower, base)
+    for inward in (0,1):
+        outward, high_digit = divmod(p+inward, base)
+        if outward != upper:
+            continue
+        partner = high_digit if gamma == 0 else (previous if seen else 1)
+        yield low_digit+partner, new_lower, inward, high_digit, low_digit == partner
+
+
+def _terminals(base, gamma, lower, upper, previous, seen):
+    """Yield (source centre, final emitted pair or None, target centre, equality)."""
+    if seen and lower == upper:
+        yield None, None, None if gamma == 0 else previous, True
+    for centre in range(0 if seen else 1, base):
+        middle_carry, middle_digit = divmod(2*centre+lower, base)
+        if middle_carry != upper:
+            continue
+        if gamma == 0:
+            yield centre, None, middle_digit, True
+        else:
+            partner = previous if seen else 1
+            yield centre, middle_digit+partner, None, middle_digit == partner
+
+
+def _word_at(predecessors, state):
+    out = []
+    while predecessors[state] is not None:
+        state, symbol = predecessors[state]
+        out.append(symbol)
+    out.reverse()
+    return tuple(out)
+
+
+def _witness(pairs, centre, base, visited):
+    source = tuple(pairs), centre
+    integer = realize_fold(source, base)
+    successor = reverse_add(integer, base)
+    target = fold_integer(successor, base)
+    return dict(source=source, source_integer=integer, successor_integer=successor,
+                target=target, visited=visited)
+
+
+def nonempty_witness(a, *, stats=None):
+    """A shortest accepted canonical folded word (counting outer pairs)."""
+    root = (a.start,False)
+    previous = {root:None}
+    queue = deque([root])
+    popped = 0
+    while queue:
+        q, seen = cur = queue.popleft()
+        popped += 1
+        for centre in ([None]+list(range(a.base)) if seen else range(1,a.base)):
+            if a.ends[q][terminal_index(centre)]:
+                if stats is not None:
+                    stats.update(visited=len(previous), popped=popped)
+                return _witness(_word_at(previous,cur), centre, a.base, len(previous))
+        for p in range(0 if seen else 1,2*a.base-1):
+            nxt = (a.trans[q][p],True)
+            if nxt not in previous:
+                previous[nxt]=(cur,p)
+                queue.append(nxt)
+    if stats is not None:
+        stats.update(visited=len(previous), popped=popped)
+    return None
+
+
+def safety_counterexample(a, *, stats=None):
+    """Shortest accepted fold whose true successor is palindromic, or None.
+
+    Only carry branches maintaining exact mirrored output-digit equality are
+    retained.  Final centre/carry consistency makes these precisely PrePal.
+    """
+    roots = [(a.start,gamma,0,gamma,1,False) for gamma in (0,1)]
+    previous = {root:None for root in roots}
+    queue = deque(roots)
+    popped = 0
+    while queue:
+        q,gamma,lower,upper,z,seen = cur = queue.popleft()
+        popped += 1
+        for centre, extra, target_centre, equal in _terminals(a.base,gamma,lower,upper,z,seen):
+            if equal and a.ends[q][terminal_index(centre)]:
+                out = _witness(_word_at(previous,cur),centre,a.base,len(previous))
+                if not is_palindrome(out['successor_integer'],a.base):
+                    raise RuntimeError("safety witness arithmetic disagreement")
+                if stats is not None:
+                    stats.update(visited=len(previous),popped=popped)
+                return out
+        for p in range(0 if seen else 1,2*a.base-1):
+            for _,lower2,upper2,z2,equal in _pair_edges(a.base,gamma,lower,upper,z,seen,p):
+                if not equal:
+                    continue
+                nxt=(a.trans[q][p],gamma,lower2,upper2,z2,True)
+                if nxt not in previous:
+                    previous[nxt]=(cur,p)
+                    queue.append(nxt)
+    if stats is not None:
+        stats.update(visited=len(previous),popped=popped)
+    return None
+
+
+def closure_counterexample(a, *, stats=None):
+    """Shortest accepted source fold with a rejected true successor, or None."""
+    roots=[(a.start,a.start,gamma,0,gamma,1,False) for gamma in (0,1)]
+    previous={root:None for root in roots}
+    queue=deque(roots)
+    popped=0
+    while queue:
+        q,qo,gamma,lower,upper,z,seen=cur=queue.popleft()
+        popped += 1
+        for centre,extra,target_centre,_ in _terminals(a.base,gamma,lower,upper,z,seen):
+            if not a.ends[q][terminal_index(centre)]:
+                continue
+            qt=qo if extra is None else a.trans[qo][extra]
+            if not a.ends[qt][terminal_index(target_centre)]:
+                out=_witness(_word_at(previous,cur),centre,a.base,len(previous))
+                if not a.accepts(out['source']) or a.accepts(out['target']):
+                    raise RuntimeError("closure witness arithmetic disagreement")
+                if stats is not None:
+                    stats.update(visited=len(previous),popped=popped)
+                return out
+        for p in range(0 if seen else 1,2*a.base-1):
+            for y,lower2,upper2,z2,_ in _pair_edges(a.base,gamma,lower,upper,z,seen,p):
+                nxt=(a.trans[q][p],a.trans[qo][y],gamma,lower2,upper2,z2,True)
+                if nxt not in previous:
+                    previous[nxt]=(cur,p)
+                    queue.append(nxt)
+    if stats is not None:
+        stats.update(visited=len(previous),popped=popped)
+    return None
+
+
+def transduce_fold(fold,base=10):
+    """Enumerate all accepting carry branches on one fixed fold.
+
+    Useful as an independent arithmetic control: an admissible input must have
+    exactly one accepting branch.  Unlike successor_fold, this uses the same
+    two-ended carry equations as the product checker.
+    """
+    if not valid_fold(fold,base):
+        raise ValueError("invalid canonical positive folded word")
+    half,centre=fold
+    branches=[(g,0,g,1,False,()) for g in (0,1)]
+    for p in half:
+        next_branches=[]
+        for g,l,u,z,seen,out in branches:
+            for y,l2,u2,z2,_ in _pair_edges(base,g,l,u,z,seen,p):
+                next_branches.append((g,l2,u2,z2,True,out+(y,)))
+        branches=next_branches
+    result=[]
+    for g,l,u,z,seen,out in branches:
+        for c,extra,c2,_ in _terminals(base,g,l,u,z,seen):
+            if c==centre:
+                result.append((out+(() if extra is None else (extra,)),c2))
+    return result
+
+
+def check(a):
+    stats={name:{} for name in ('nonempty','safety','closure')}
+    seed=nonempty_witness(a,stats=stats['nonempty'])
+    bad=safety_counterexample(a,stats=stats['safety'])
+    edge=closure_counterexample(a,stats=stats['closure'])
+    return dict(nonempty=seed is not None,safe=bad is None,closed=edge is None,
+                seed=seed,safety_counterexample=bad,closure_counterexample=edge,
+                stats=stats)
+
+
+if __name__=='__main__':
+    import json
+    a=DFA([[0]*19],[[True]*11])
+    print(json.dumps(check(a),indent=2))

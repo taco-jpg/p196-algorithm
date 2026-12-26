@@ -3,11 +3,11 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'native_successor_normalization/first_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeSuccessorNormalization.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='b52f286c1692d6140cd7b45b13341cd782fd50c151d5d8bb73b85618ae2ea030';contract=json.loads(contract_raw)
-assert contract['schema']=='p196-native-successor-normalization-new-compile-contract-v1' and contract['status']=='BOUND_SOURCE_API_FIRST_COMPILE_PENDING_ACTIVATION' and contract['source_boundary_commit']=='8511a88e4aed5000bd89f6c436922a2d66d89238'
-assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_SUCCESSOR_NORMALIZATION_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==33
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='5489e8f33e19c8534dc1ac3fc93d78ed788ddc81d37d84b9e913aa2c8ef642ec';contract=json.loads(contract_raw)
+assert contract['schema']=='p196-native-successor-normalization-new-compile-contract-v1' and contract['status']=='BOUND_SOURCE_API_FIRST_COMPILE_PENDING_ACTIVATION' and contract['source_boundary_commit']=='204404de6e05cca25057cacf0d21c8fb62a09a8b'
+assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_SUCCESSOR_NORMALIZATION_ELABORATION_REPAIR_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==39
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]
-assert sha(P/'NativeSuccessorNormalization.lean.txt')==contract['source_sha256']=='ff20e9d7af5dc52a7bc8ab576633f34dd31b796188cce6fa795892318bd80e4a'
+assert sha(P/'NativeSuccessorNormalization.lean.txt')==contract['source_sha256']=='d3152b390823732daa0df3232eaea02072d2ce31205e9f79b8aa0ab6a7865c77'
 assert sha(P/'independent_source_API_review.json')==contract['source_review_sha256']
 assert not target.exists() and not target.with_suffix('.olean').exists() and not (D/'compile_history').exists() and not (D/'harness').exists()
 inputs=json.loads((P/'harness/execution_inputs.json').read_bytes());before={row['path']:sha(Path(row['path'])) for row in inputs['protected_files']};assert len(before)==contract['protected_paths'] and all(before[row['path']]==row['sha256'] for row in inputs['protected_files'])
@@ -18,11 +18,11 @@ for proc in Path('/proc').iterdir():
   except (FileNotFoundError,PermissionError,ProcessLookupError):continue
   if args and args[0].decode(errors='replace') in [str(lean),str(checker)]:live.append(int(proc.name))
 assert not live,live
-copies=[(P/'NativeSuccessorNormalization.lean.txt',target)]+[(P/'harness'/name,D/'harness'/name) for name in ['compile_new_module.py','execution_inputs.json','endpoint_plan.json','import_inventory.json']]+[(contract_path,D/'first_compile_contract.json'),(P/'independent_source_API_review.json',D/'source_api_review.json')]
+copies=[(P/'NativeSuccessorNormalization.lean.txt',target)]+[(P/'harness'/name,D/'harness'/name) for name in ['compile_new_module.py','execution_inputs.json','endpoint_plan.json','import_inventory.json']]+[(contract_path,D/'first_compile_contract.json'),(P/'independent_source_API_review.json',D/'repair1/source_api_review.json')]
 installed=[]
 for src,dst in copies:
  raw=src.read_bytes();dst.parent.mkdir(parents=True,exist_ok=True)
- if dst==D/'source_api_review.json':
+ if dst==D/'repair1/source_api_review.json':
   assert dst.is_file() and not dst.is_symlink() and dst.read_bytes()==raw
  else:
   with dst.open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())
