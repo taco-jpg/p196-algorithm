@@ -2,7 +2,7 @@
 
 # Frozen archive contents
 
-The repository contains **227 compressed files** with **49,211 entries**, of which **49,097 are regular file members**, including **36,632 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
+The repository contains **234 compressed files** with **49,864 entries**, of which **49,750 are regular file members**, including **36,757 Lean sources**. All members are indexed in [archives.csv.gz](catalog/archives.csv.gz), with container hashes, content hashes for regular files, parsed Lean imports and exact matches to active files. Directory/link metadata is retained. Nested archives are inspected recursively; each repeated member name has an occurrence number and unique member identity. The catalog does not extract, execute or rewrite archives.
 
 **Verification boundary:** frozen historical releases are not imports of the current Lake project. Their original verification claims are provenance, not a fresh compilation result. Promotion to an active result requires registered modules, restored dependencies and the current verifier. An active-source build must not be described as checking every archived source.
 
@@ -123,6 +123,13 @@ Pre-consolidation tags and obsolete/failed drafts are described in [ARCHIVE.md](
 | [reports/research/AAECCanonicalRightRestoration/history/restoration_attempt01/artifact.zip](<../reports/research/AAECCanonicalRightRestoration/history/restoration_attempt01/artifact.zip>) | 9 | 0 | 33,872 |
 | [reports/research/AAECCanonicalRightRestoration/history/restoration_attempt02/artifact.zip](<../reports/research/AAECCanonicalRightRestoration/history/restoration_attempt02/artifact.zip>) | 8 | 0 | 33,639 |
 | [reports/research/AAECCombinedLowNineTerminal/model02/model.cnf.gz](<../reports/research/AAECCombinedLowNineTerminal/model02/model.cnf.gz>) | 1 | 0 | 50,061,596 |
+| [reports/research/AAECForwardCover125/evidence/accepted125-part01.zip](<../reports/research/AAECForwardCover125/evidence/accepted125-part01.zip>) | 128 | 0 | 5,698,721 |
+| [reports/research/AAECForwardCover125/evidence/accepted125-part02.zip](<../reports/research/AAECForwardCover125/evidence/accepted125-part02.zip>) | 128 | 119 | 506,573 |
+| [reports/research/AAECForwardCover125/evidence/accepted125-part03.zip](<../reports/research/AAECForwardCover125/evidence/accepted125-part03.zip>) | 128 | 6 | 116,184 |
+| [reports/research/AAECForwardCover125/evidence/accepted125-part04.zip](<../reports/research/AAECForwardCover125/evidence/accepted125-part04.zip>) | 128 | 0 | 107,447 |
+| [reports/research/AAECForwardCover125/evidence/accepted125-part05.zip](<../reports/research/AAECForwardCover125/evidence/accepted125-part05.zip>) | 125 | 0 | 107,547 |
+| [reports/research/AAECForwardCover125/history/packaging_recovery02.zip](<../reports/research/AAECForwardCover125/history/packaging_recovery02.zip>) | 5 | 0 | 20,605 |
+| [reports/research/AAECForwardCover125Publication/ASSEMBLY_RECORDS.zip](<../reports/research/AAECForwardCover125Publication/ASSEMBLY_RECORDS.zip>) | 11 | 0 | 492,049 |
 | [reports/research/AAECLocalFourAcceptedLeaves/evidence/gate30_attempt01_failed_part01.zip](<../reports/research/AAECLocalFourAcceptedLeaves/evidence/gate30_attempt01_failed_part01.zip>) | 8 | 2 | 145,008 |
 | [reports/research/AAECLocalFourAcceptedLeaves/evidence/gate30_part01.zip](<../reports/research/AAECLocalFourAcceptedLeaves/evidence/gate30_part01.zip>) | 30 | 12 | 1,722,999 |
 | [reports/research/AAECLocalFourAcceptedLeaves/evidence/gate33_part01.zip](<../reports/research/AAECLocalFourAcceptedLeaves/evidence/gate33_part01.zip>) | 128 | 0 | 4,940,902 |

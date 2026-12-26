@@ -93,8 +93,11 @@ in the actual input archive and Git blob
 `97f8c7a6e6d31f0245669e26c316a029466b533b`.
 
 This publication preserves the exact accepted source and registry bytes.
-The native environment subsequently went offline. Repository catalog,
-reference, checkpoint and preservation gates for this publication have
-not yet completed, so this change remains a draft pending those gates.
-No new proof invocation or additional mathematical result is attributed
-to creating this publication.
+The original draft's offline metadata gate is retained in Git history.
+Fresh publication gates ran in [GitHub Actions](https://github.com/taco-jpg/p196-algorithm/actions/runs/51902227119).
+The [publication receipt](../reports/research/PR502503PublicationRepair20261225/receipt.json)
+and [canonical verification report](../reports/research/PR502503PublicationRepair20261225/verification.json)
+record the current checks. The final candidate is committed only after
+catalog, reference, checkpoint, preservation and language checks pass
+again on the final generated tree; its exact tree is bound in the run artifact.
+The fresh publication gate adds no mathematical credit to the accepted proof.

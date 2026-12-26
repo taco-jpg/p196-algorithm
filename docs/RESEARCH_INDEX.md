@@ -4,7 +4,7 @@
 
 [Start here](RESEARCH_GUIDE.md) · [Current state](CURRENT_STATE.md) · [Formalization backlog](FORMALIZATION_BACKLOG.md) · [Every file](FILE_INDEX.md) · [Verification](VERIFICATION.md)
 
-647 registered groups; 7,202 distinct active Lean modules; 13,105 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
+648 registered groups; 7,203 distinct active Lean modules; 13,109 endpoint registrations, including shared endpoints. 139 groups are explicitly marked as drafts. These are different units, not counts of distinct theorems.
 
 Each group appears once. The registry scope and exact endpoints define its formalized result. Mention in a paper does not establish coverage of the whole paper. Build evidence is recorded separately in [VERIFICATION.md](VERIFICATION.md).
 
@@ -4779,6 +4779,18 @@ Using the canonical N76UniformCapGluing definitions, actual right-cap normalizat
 **Root modules:** [P196.UniformCapGluing.HeadRelation](<../lean/P196/UniformCapGluing/HeadRelation.lean>).
 
 **Result documentation:** [results/UniformCapRightHeadRelation.md](<../results/UniformCapRightHeadRelation.md>).
+
+## UniformCapRightWidthThree
+
+**registered-result** — Original rotation-zero uniform-six right caps: minimum width four
+
+For every R : Nat -> List Nat satisfying the original N76UniformCapGluing.Right228 R 0 predicate, the root row has length at least four; every row R t for t : Fin 228 has the same lower bound. The registered endpoints also state the explicit root/phase exclusion of length three. The argument retains all 228 original edges, including 227-to-0, reuses automatic width equality, parity-sensitive root charge and terminal suffix constraints, and checks the three remaining width-three literal root windows. Rotation is fixed to zero; there is no additional constant-width, left-cap or First228 premise.
+
+**Endpoint registry:** [lean/registry.d/UniformCapRightWidthThree.json](<../lean/registry.d/UniformCapRightWidthThree.json>). **Modules:** 1. **Endpoint registrations:** 4.
+
+**Root modules:** [P196.UniformCapGluing.RightWidthThree](<../lean/P196/UniformCapGluing/RightWidthThree.lean>).
+
+**Result documentation:** [results/UniformCapRightWidthThree.md](<../results/UniformCapRightWidthThree.md>).
 
 ## UniformCapSymmetry
 
