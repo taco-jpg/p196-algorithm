@@ -789,7 +789,10 @@ theorem physical_seven_four_nine_ten_links
       have hSE := one_back_room_from_first u E L s hEL hSL hFirst hUBS
       refine Or.inr ⟨hStrict,hFields,hSE,hSLe,rank_after_successor m selected hStrict,?_⟩
       by_cases hSEqual : s=selected
-      · exact Or.inl ⟨hSEqual,by simpa only [hSEqual] using hExit⟩
+      · have hExitAtS : Q s=10 ∨ Q s=11 ∨ Q s=14 := by
+          rw [hSEqual]
+          exact hExit
+        exact Or.inl ⟨hSEqual,hExitAtS⟩
       · have hSStrict : s<selected := strict_of_le_not_equal s selected hSLe hSEqual
         have hQS : Q s=9 := hPrefix s hSStart hSStrict
         have hPoint := actual_strict_one_zero_zero_fifteen u L s hu hSL hU0 hT0 hR0
