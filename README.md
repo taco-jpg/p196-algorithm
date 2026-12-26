@@ -1,27 +1,27 @@
 # P196 physical reorganization recovery
 
-P196 remains UNRESOLVED. The full requested reorganization is not yet accepted or published to main.
+P196 remains UNRESOLVED. The requested reorganization is not yet accepted or published to main.
 
-## Actual physical state
+## Physical state
 
-The assembly branch `maintenance/subject-layout-assembly275` is actually at `ff71bcc358f7fbc2b5c3f919087772fdf06b2534`, tree `7c55f84c9c79d5e044999748db8ae230cf74caef`, after a nonforce expected-head update and literal readback. Its ordered parents are the prior assembly b1fb and current main b707. The tree contains21,349 files,7,247 active Lean modules,650 registry projects,13,250 endpoints and7,901 protected inputs. These counts do not assert full native acceptance.
+The actual assembly is ff71bcc358f7fbc2b5c3f919087772fdf06b2534, tree7c55f84c9c79d5e044999748db8ae230cf74caef, on maintenance/subject-layout-assembly275. Its21,349 files include7,247 active Lean modules,650 registry projects,13,250 endpoint entries and7,901 protected inputs. The completed19-file component physically added seven C14 diagnostic artifacts and twelve V77 history versions under mathematical subjects. Independent actual-tree review passed257 checks. Main remains b707188cfa0b16bee62519e5aa04708d18ec2ced.
 
-The latest component physically adds seven C14 scalar-diagnostic artifacts under `research/digit-carry/scalar-diagnostics/fourteen-fourth-cell/` and twelve V77 history versions under the C3 mathematical subject. All earlier subject migration and the original V76 state remain preserved. The independent actual-tree review passed257 checks over13 complete provider records,12 raw trees and19 exact additions. Active Lean, registry, tools and workflow trees are unchanged from b1fb. Raw tree identities were reconstructed; a raw commit serialization is not claimed.
+## Active compiler diagnosis
 
-## Actual verification boundary
+The exact18 diagnostic is actual run51997108897, attempt1, job160768437566, controllerd91e47ad631b425e69de8e445274848ffab5e8f9. It passed source, cache and runtime preflight and was in its selected build phase at the recorded checkpoint cut. Independent source/controller review passed133 checks. Original diagnostic LOG/ZIP acquisitions remain0/0 at this cut. Observe terminal metadata before acquiring each original once. Selected-target success would still not establish full compilation, official kernel replay or endpoint axiom acceptance.
 
-Full run51988809668, attempt1, job160742019723, controller fefcd13, tested unchanged source0103. Lake build returned1 after1735.896681 seconds, without interruption or the18480-second whole-phase timeout. Its report lists18 failed modules; existing output-tail capture discarded earlier individual compiler errors. No kernel replay or axiom phase was reached. No cause is inferred from the thread-count sample.
+Predecessor full51988809668 failed Lake build with return1 after1735.896681 seconds and18 listed targets; no kernel or axiom phase started. Its original LOG1/ZIP1 and36-member DATA custodyd0a24c86409964ec9739b120e4954528f11cfd38 have now passed independent228-check failure/custody review. Never reacquire those originals. The older519501 failure and accepted44/single-module deltas retain their exact historical scopes.
 
-Original producer LOG1 and ZIP1 are retained. Collector51994026067/job160758613164 passed all18 actual synthetic regressions before its sole original ZIP request and retained36 members in DATA commit `d0a24c86409964ec9739b120e4954528f11cfd38`. The complete original archive and same-access opaque backup are preserved. Never reacquire these originals. The saved progress marker is11,501,458 bytes with SHA256 `3a8639445d3d22b73cb6fbfc82e5fc29ec0de9dbe0a71a98849006339d8ea589`; any restore must authenticate source and runtime exactly. Portable is preparing a bounded18-target diagnostic with complete separate output streams and unchanged runtime bounds. It is not activated at this checkpoint.
+## Current source and preservation work
 
-The prior full519501 failure remains failed; its original LOG1/ZIP1 remain retained. The exact44-module migrated delta and earlier single-module delta retain their own accepted scopes and do not supply a successful full baseline.
+Plan28 for actualff71 is sealed and independently reviewed:28 parts,29 components,107 aliases,2,790 records,2,773 distinct paths. It has no actual accounting runtime or17-file export result. Final accounting is held until the native evidence, new source intake and truthful final documentation are ready.
 
-## Remaining controlled work
+Accepted original Twelve and Fourteen have agreed canonical destinations under P196.Orbit196.NongrowthWindows.OuterEleven.EightSeventeen. Fourteen's original namespace includes FourteenPlateauSupport; preserve it exactly under canonical FourteenSupport. Existing original source, literal audits and acceptance receipts are being mechanically integrated. A genuinely new fresh46 delta from100896 is the selected producer route; do not relabel or reuse old44 objects as new acceptance. Its proposed job extension covers only the two added audit steps, while existing per-phase limits remain unchanged. Actual new source adoption and runtime remain pending.
 
-Plan27 is independently source-reviewed for b1fb with27 parts and104 aliases. Plan28 for actualff71 is being sealed from the genuine adoption receipt:28 parts,29 components,107 aliases and21,349 files. No accounting worker result or17 exported outputs is claimed. Native9 continuation source was independently reviewed, but its selected full519888 evidence failed and cannot satisfy successful INPUT. Final documentation and all11 final gates remain pending actual outcomes. Newly accepted original Twelve/Fourteen sources require exact canonical dependency bindings and new identity verification; they are not covered by the44-module acceptance.
+Native packaging and Final11 must be rebound to a genuine successful full result and the new delta. The independently reviewed failed519888 selection cannot satisfy successful INPUT. Complete path-level structural review, final documentation, preservation exports, all11 final gates, required968 maintenance/92 tooling tests, final independent review, current publication ownership, nonforce main publication and published-tree inspection remain outstanding.
 
-## Ownership and preservation
+## Ownership and recovery
 
-At this checkpoint, actual logical organizer301 holds assembly fence15, transport17 and canonical reorganization21. Renew or honestly recover current assignments; a short renewable lease is not a finite native execution grant. Existing organization automation remains enabled, non-self-owned and unmodified. Main remains b707; final nonforce publication requires completed checks and reconciliation of any distinct live publication responsibility.
+Logical organizer301 holds assembly fence15, transport17 and canonical reorganization21 at this cut; renew or honestly recover service ownership. The separate diagnostic-only finite grant expires2026-12-27T02:21:32Z. Existing organization automation remains enabled, non-self-owned and unmodified. No private session is stored here.
 
-`CHECKPOINT.json` is authoritative for exact descriptors, owners and unresolved obligations. This commit preserves its prior checkpoint ancestry, actual ff71 assembly and original DATA custody. Historical records remain unchanged. Two checkpoint metadata errors are explicitly corrected: the stale ownership prose and the old519501 report descriptor that had repeated its phase descriptor. All mathematical and original failure evidence is preserved.
+CHECKPOINT.json carries exact descriptors and current ownership. This checkpoint preserves the previous recovery commit, all original failure custody and the actual diagnostic controller. Historical source and original evidence remain unchanged.
