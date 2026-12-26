@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const H=(new Function("return "+read("evidence_utilities.js")))();
+const check=(new Function("return "+read("check_repair.js")))();
+const input=JSON.parse(read("REVIEW_INPUTS.json"));
+const result=check(input,H),saved=JSON.parse(read("EXECUTED_CHECKS.json"));
+if(JSON.stringify(result.checks)!==JSON.stringify(saved.checks)||result.checks_passed!==saved.checks_passed||result.checks_failed!==0)throw Error("Current review reproduction mismatch");
+console.log(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,native_actions:0,original_endpoint_actions:0,accepted_proof_reexecutions:0}));
