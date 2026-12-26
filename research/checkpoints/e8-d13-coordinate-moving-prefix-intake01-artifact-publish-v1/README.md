@@ -1,0 +1,7 @@
+# D13 CoordinateMoving original joint618 output collector
+
+This source-only candidate preserves both original artifacts from successful metadata producer run 51889337947, job 160426828301. The original producer reused the accepted Local616 input and both accepted CoordinateTransport/MovingObservation native targets (eight endpoints). The expected successor contains 618 pairs; its actual map, receipt, delta and root acceptance remain unbound until original collection.
+
+The complete executed compatible617 collector is retained under `history/`. Fifteen source identity groups and six workflow groups reconstruct that baseline exactly. The derivative binds the original canonical b875 packer, actual result-plan hash and expected count 618. Ordinary member limit 64 MiB, total expanded limit 512 MiB and the single receipt-bound packed-delta exception are unchanged. Both whole original ZIPs are preserved before member expansion. Opaque parts remain 4 MiB.
+
+The candidate is additive over the producer's original-log custody publication. Original execution head f339632d8fa83423fe3f31072d05536b1456a489 is distinct from custody parent 8cc452642cd4643b3e6f592b254ac8c5212add2f. Original logs are referenced by identity only. No source helper, parser, compiler, proof replay, intake, original Actions API, opaque payload, job or ref action occurred during authoring. Root owns independent review, activation and original collection.
