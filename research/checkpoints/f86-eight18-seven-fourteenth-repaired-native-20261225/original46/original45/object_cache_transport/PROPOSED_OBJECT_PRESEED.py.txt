@@ -1,0 +1,171 @@
+import base64, hashlib, json, os, stat
+from pathlib import Path, PurePosixPath
+
+OBJECT_MODULE = "P196.Actual196NongrowthAdjacency.OuterElevenTenEightFourNineNext"
+OBJECT_EXPECTED = json.loads(r'''{"kind":"repository_file","repository":"taco-jpg/p196-algorithm","commit":"d7493b9d9a69416f562034db819e02e266ce8e36","path":"research/checkpoints/f86-eight-four-nine-next-native-20261225/actual_51867739175_1/original/r64-eight-four-nine-next-native/objects/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.olean","bytes":4210040,"sha256":"e00861e2983e20180a1b5fdfeda0c30d0a79fe349cb013051f68c5179e234a3c","git_blob":"6edffc249ee3dcc08c22ceae32cd0acc81fff5e7","original_mode":420}''')
+SOURCE_EXPECTED = json.loads(r'''{"kind":"repository_file","repository":"taco-jpg/p196-algorithm","commit":"d7493b9d9a69416f562034db819e02e266ce8e36","path":"research/checkpoints/f86-eight-four-nine-next-native-20261225/actual_51867739175_1/original/r64-eight-four-nine-next-native/lean/P196/Actual196NongrowthAdjacency/OuterElevenTenEightFourNineNext.lean","bytes":51474,"sha256":"3958670674a0c3f9eaa7baebaed5c886ff5e1d3f4843d21acdee75f3c739021c","git_blob":"cfff4b3829f52c193e4c6aa75afda36370579381","original_mode":null}''')
+CARRIER_EXPECTED = {"bytes": 29719, "sha256": "42cd817b060698bdeacd9f384a5e6a22082bd8c77ae9c91ee95d2a5463a6a4e1", "git_blob_sha1": "1d09692018a93c84bd2eb91bb5779e4c098f3514"}
+CARRIER_ORIGIN = {"commit": "1ae9e87507af9c2180e21e3d8c84ce2ede5d1077", "root": "research/checkpoints/f86-eight49-original-object-base64-carrier-20261225"}
+CANONICAL_EXPECTED = {"bytes": 5613389, "sha256": "3fda5b70fceb126c7990a007d8512734fa9492aee40ef6e902a60f69f428a712", "git_blob_sha1": "a967d28656c0cd8a7c2a0f258a103d6a9ca30de6"}
+CARRIER_RELATIVE = "object_cache_carrier"
+CACHE_BASENAME = "r64-eight18-tenth-native-cache"
+
+def object_need(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def object_json_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        object_need(key not in result, "Duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def object_git_blob(data):
+    return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+
+
+def object_identity(data, spec):
+    object_need(len(data) == spec["bytes"], "Exact byte count differs")
+    object_need(hashlib.sha256(data).hexdigest() == spec["sha256"], "SHA256 differs")
+    wanted = spec.get("git_blob_sha1", spec.get("git_blob"))
+    object_need(isinstance(wanted, str) and object_git_blob(data) == wanted, "Git blob identity differs")
+
+
+def object_unlinked(path):
+    for item in [*reversed(path.parents), path]:
+        object_need(not item.is_symlink(), "Linked path component")
+
+
+def object_read(path, maximum, exact=None):
+    object_unlinked(path)
+    info = path.lstat()
+    object_need(stat.S_ISREG(info.st_mode), "Regular carrier/input file required")
+    object_need(0 <= info.st_size <= maximum, "Input file exceeds fixed bound")
+    if exact is not None:
+        object_need(info.st_size == exact, "Declared input byte count differs")
+    with path.open("rb") as stream:
+        data = stream.read(maximum + 1)
+    object_need(len(data) == info.st_size and len(data) <= maximum, "Whole bounded read differs")
+    return data
+
+
+def object_preseed():
+    packet = Path(os.environ["P196_TEN_CONTINUATIONS_PACKET"]).absolute()
+    cache_root = (Path(os.environ["RUNNER_TEMP"]) / CACHE_BASENAME).absolute()
+    object_unlinked(packet)
+    object_unlinked(cache_root)
+    object_need(packet.is_dir() and cache_root.is_dir(), "Existing packet and source-preseed cache required")
+
+    manifest_raw = object_read(packet / "accepted_imports.json", 8388608)
+    manifest = json.loads(manifest_raw.decode("utf-8"), object_pairs_hook=object_json_pairs)
+    matches = [(index, row) for index, row in enumerate(manifest["imports"]) if row["module"] == OBJECT_MODULE]
+    object_need(len(matches) == 1 and matches[0][0] == 42, "Exact original Eight49 row42 required")
+    index, row = matches[0]
+    object_need(row["object"] == OBJECT_EXPECTED and row["source"] == SOURCE_EXPECTED,
+                "Original accepted source/object descriptors differ")
+
+    payloads = cache_root / "payloads"
+    object_unlinked(payloads)
+    object_need(payloads.is_dir() and {p.name for p in cache_root.iterdir()} == {"payloads"},
+                "Exact existing source-preseed cache structure required")
+    object_need({p.name for p in payloads.iterdir()} == {SOURCE_EXPECTED["sha256"]},
+                "Only the unchanged source-preseed payload may precede the object")
+    source_cache = payloads / SOURCE_EXPECTED["sha256"]
+    source_before = object_read(source_cache, SOURCE_EXPECTED["bytes"], SOURCE_EXPECTED["bytes"])
+    object_identity(source_before, SOURCE_EXPECTED)
+    object_need(stat.S_IMODE(source_cache.lstat().st_mode) == 0o444, "Existing source-cache mode must be0444")
+
+    carrier_dir = packet / CARRIER_RELATIVE
+    carrier_raw = object_read(carrier_dir / "MANIFEST.json", CARRIER_EXPECTED["bytes"], CARRIER_EXPECTED["bytes"])
+    object_identity(carrier_raw, CARRIER_EXPECTED)
+    carrier = json.loads(carrier_raw.decode("utf-8"), object_pairs_hook=object_json_pairs)
+    object_need(carrier["schema"] == 1 and carrier["status"] == "EXACT_ACCEPTED_OBJECT_TRANSPORT_DATA_ONLY"
+                and carrier["repository"] == "taco-jpg/p196-algorithm" and carrier["module"] == OBJECT_MODULE,
+                "Exact saved carrier schema/module differs")
+    object_need(carrier["original_provider"] == OBJECT_EXPECTED
+                and carrier["original_acceptance"] == row["original_acceptance"],
+                "Carrier changes original provider or acceptance authority")
+    object_need(carrier["decoded_object"] == {"bytes": OBJECT_EXPECTED["bytes"],
+                "sha256": OBJECT_EXPECTED["sha256"], "git_blob_sha1": OBJECT_EXPECTED["git_blob"]},
+                "Carrier decoded-object binding differs")
+    object_need(carrier["canonical_single_line_base64_with_LF"] == {**CANONICAL_EXPECTED, "mode": "100644"}
+                and carrier["chunk_size_base64_characters"] == 262144
+                and len(carrier["chunks"]) == 22, "Exact bounded carrier layout differs")
+
+    encoded_parts = []
+    encoded_count = 0
+    for part_index, part in enumerate(carrier["chunks"]):
+        expected_path = "parts/object.part%03d.base64" % part_index
+        object_need(part["index"] == part_index and part["path"] == expected_path
+                    and part["mode"] == "100644", "Exact ordered carrier part identity differs")
+        rel = PurePosixPath(part["path"])
+        object_need(not rel.is_absolute() and rel.as_posix() == part["path"]
+                    and all(p not in ("", ".", "..") for p in part["path"].split("/")),
+                    "Unsafe carrier-relative part")
+        expected_characters = min(262144, CANONICAL_EXPECTED["bytes"] - 1 - encoded_count)
+        object_need(part["base64_characters"] == expected_characters
+                    and part["bytes"] == expected_characters + 1, "Fixed carrier part extent differs")
+        part_raw = object_read(carrier_dir / part["path"], 262145, part["bytes"])
+        object_identity(part_raw, part)
+        object_need(part_raw.endswith(b"\n") and part_raw.count(b"\n") == 1 and b"\r" not in part_raw,
+                    "Exactly one terminal LF per carrier part required")
+        encoded_parts.append(part_raw[:-1])
+        encoded_count += expected_characters
+
+    object_need(encoded_count == CANONICAL_EXPECTED["bytes"] - 1, "Complete encoded coverage differs")
+    encoded = b"".join(encoded_parts)
+    object_identity(encoded + b"\n", CANONICAL_EXPECTED)
+    raw = base64.b64decode(encoded, validate=True)
+    object_need(base64.b64encode(raw) == encoded, "Noncanonical base64 representation")
+    object_identity(raw, OBJECT_EXPECTED)
+
+    target = payloads / OBJECT_EXPECTED["sha256"]
+    object_need(not target.exists() and not target.is_symlink(), "Object cache target must be absent")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    fd = os.open(target, flags, 0o444)
+    with os.fdopen(fd, "wb") as output:
+        os.fchmod(output.fileno(), 0o444)
+        object_need(output.write(raw) == len(raw), "Incomplete exclusive cache write")
+        output.flush()
+        os.fsync(output.fileno())
+    actual = object_read(target, OBJECT_EXPECTED["bytes"], OBJECT_EXPECTED["bytes"])
+    object_identity(actual, OBJECT_EXPECTED)
+    object_need(actual == raw and stat.S_IMODE(target.lstat().st_mode) == 0o444,
+                "Object cache full readback or mode differs")
+    source_after = object_read(source_cache, SOURCE_EXPECTED["bytes"], SOURCE_EXPECTED["bytes"])
+    object_need(source_after == source_before and stat.S_IMODE(source_cache.lstat().st_mode) == 0o444,
+                "Existing source-preseed bytes or mode changed")
+    object_need({p.name for p in payloads.iterdir()} == {SOURCE_EXPECTED["sha256"], OBJECT_EXPECTED["sha256"]},
+                "Unexpected provider-cache entry after object preseed")
+    print(json.dumps({
+        "schema": "p196-exact-accepted-object-cache-preseed-v1", "status": "passed",
+        "module": OBJECT_MODULE, "manifest_pointer": "/imports/%d/object" % index,
+        "original_provider": OBJECT_EXPECTED, "carrier_origin": CARRIER_ORIGIN,
+        "carrier_manifest": CARRIER_EXPECTED, "canonical_carrier": CANONICAL_EXPECTED,
+        "packet_carrier": CARRIER_RELATIVE, "carrier_parts": 22,
+        "transport": "authenticated_canonical_base64_packet_copy",
+        "cache_relative": "payloads/" + OBJECT_EXPECTED["sha256"],
+        "bytes": len(actual), "sha256": hashlib.sha256(actual).hexdigest(),
+        "git_blob": object_git_blob(actual), "current_cache_mode": stat.S_IMODE(target.lstat().st_mode),
+        "original_object_mode": OBJECT_EXPECTED["original_mode"],
+        "original_source_mode": SOURCE_EXPECTED["original_mode"],
+        "source_cache_unchanged": True, "new_provider_requests": 0,
+        "native_processes_started": 0, "new_object_admission": False
+    }, sort_keys=True))
+
+
+if __name__ == "__main__":
+    try:
+        object_preseed()
+    except Exception as error:
+        print(json.dumps({
+            "schema": "p196-exact-accepted-object-cache-preseed-v1", "status": "failed",
+            "module": OBJECT_MODULE, "error_type": type(error).__name__, "error": str(error),
+            "new_provider_requests": 0, "native_processes_started": 0,
+            "new_object_admission": False,
+            "partial_cache_file": "If created before failure, retained without overwrite, unlink or retry."
+        }, sort_keys=True))
+        raise SystemExit(1)
