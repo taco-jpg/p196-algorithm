@@ -1,0 +1,1028 @@
+import P196.NeutralNineCap.EightBulkLocalColumns
+import P196.NeutralNineCap.EightBulkEvenTerminalBoundary
+import P196.NeutralNineCap.EightBulkWidthTwoScalarObstruction
+
+/-! Actual-column restrictions for the SAME complete positive 304*k return.
+
+The first endpoint uses actual zero-crop edges 1..6: equal phase-one
+reference cells at the fourth-last and third-last positions force one
+of the necessary suffixes [10,10,6,5] or [14,14,16,0]. Neither suffix
+is asserted to occur or to be excluded by that endpoint.
+
+The second endpoint excludes four equal reference cells at phase-one
+positions length-6 through length-3. It follows the actual seventh-edge
+crop, its complete terminal output, and the subsequent actual edges
+through phase11. This is a fixed-position obstruction; it does not
+assert propagation to arbitrary interior windows or rebuild the older
+small-width exclusion.
+
+SOURCE ONLY: this module and both endpoints have not been compiled.
+-/
+namespace NeutralNineCap.EightBulkSecondShiftPairRestriction
+
+open N152CarrySeparation N152CarrySeparation.NeutralRunInverse
+open N152CarrySeparation.TerminalPrefixProduct.LiteralBridge
+open N76LiteralBridge N76UniformCapGluing
+open NeutralNineCap.EightBulkRotation
+open NeutralNineCap.EightBulkPrefixReturn
+open NeutralNineCap.EightBulkLocalColumns
+open NeutralNineCap.EightBulkEvenTerminalBoundary
+open NeutralNineCap.EightBulkWidthTwoScalarObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 1000
+
+macro "existingSecondShiftPorts" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkRotation
+    `NeutralNineCap.EightBulkRotation.port_facts))
+macro "existingSecondShiftWidth" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkPrefixReturn
+    `NeutralNineCap.EightBulkPrefixReturn.periodic_width))
+macro "existingSecondShiftCellBound" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.cell_bound))
+macro "existingSecondShiftLowBound" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.low_bound))
+macro "existingSecondShiftLowSucc" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.low_succ))
+macro "existingSecondShiftHighSucc" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.high_succ))
+macro "existingSecondShiftAppendGet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.append_get_right))
+macro "existingSecondShiftZipTerminal" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkEvenTerminalBoundary
+    `NeutralNineCap.EightBulkEvenTerminalBoundary.zip_prefix_terminal))
+
+private theorem reverse_head_at_last (Q : List Nat) (j : Nat)
+    (hlen : Q.length=j+1) :
+    Q.reverse.headD 0=cell Q j := by
+  cases hr : Q.reverse with
+  | nil =>
+    have hn : Q=[] := by
+      have hh := congrArg List.reverse hr
+      simpa only [List.reverse_reverse,List.reverse_nil] using hh
+    have hz : Q.length=0 := congrArg List.length hn
+    omega
+  | cons a P =>
+    have hs : Q=P.reverse++[a] := by
+      have hh := congrArg List.reverse hr
+      simpa only [List.reverse_reverse,List.reverse_cons] using hh
+    have hp : P.reverse.length=j := by
+      have hh := congrArg List.length hs
+      simp only [List.length_append,List.length_cons,List.length_nil] at hh
+      omega
+    change a=cell Q j
+    rw [hs,←hp]
+    have hg := existingSecondShiftAppendGet P.reverse [a] 0
+    simpa only [cell,Nat.add_zero] using hg.symm
+
+/-- The odd raw terminal is at the complete source length. It is not an
+application of the interior theorem outside that theorem's range. -/
+private theorem odd_terminal_exit_zero
+    (F : PeriodicCapGluing.CapFrame) (Q Z : List Nat) (b : Nat)
+    (hli : F.lowIn≤1) (h : Accept F Q Z) (hlen : Q.length=Z.length)
+    (hf : F.lowHead0=[b] ∧ F.lowHead1=[b+1] ∧
+      F.highLeft0=[] ∧ F.highLeft1=[] ∧
+      F.highRight0=[b] ∧ F.highRight1=[b] ∧
+      F.targetLeft=[] ∧ F.targetRight=[b+b]) :
+    exitCarry Q F.lowIn=0 := by
+  have he : exitCarry Q F.lowIn≤1 := exit_bound Q F.lowIn hli h.1
+  have hpad : (if exitCarry Q F.lowIn=0 then F.lowHead0 else F.lowHead1)=
+      [b+exitCarry Q F.lowIn] := by
+    have hb : exitCarry Q F.lowIn=0 ∨ exitCarry Q F.lowIn=1 := by omega
+    rcases hb with hb | hb
+    · simpa only [hb,ite_true,Nat.add_zero] using hf.1
+    · simpa only [hb,Nat.one_ne_zero,ite_false] using hf.2.1
+  have hwin : frameWindow F Q=
+      window Q F.lowIn F.highIn [b+exitCarry Q F.lowIn] [] [b] := by
+    simp only [frameWindow,hpad,hf.2.2.1,hf.2.2.2.1,
+      hf.2.2.2.2.1,hf.2.2.2.2.2.1,ite_self]
+  have hout : window Q F.lowIn F.highIn [b+exitCarry Q F.lowIn] [] [b]=
+      Z++[b+b] := by
+    have hh := h.2.2.1
+    rw [hwin,hf.2.2.2.2.2.2.1,hf.2.2.2.2.2.2.2,List.nil_append] at hh
+    exact hh
+  have hdigits : (digits Q F.lowIn).length=
+      (digits Q.reverse F.highIn).reverse.length := by
+    simp only [digits_length,List.length_reverse]
+  have hz := existingSecondShiftZipTerminal (digits Q F.lowIn)
+    (digits Q.reverse F.highIn).reverse (b+exitCarry Q F.lowIn) b [] [] hdigits
+  change ((window Q F.lowIn F.highIn [b+exitCarry Q F.lowIn] [] [b]).drop
+    (digits Q F.lowIn).length).headD 0=(b+exitCarry Q F.lowIn)+b at hz
+  simp only [digits_length] at hz
+  rw [hout,hlen,List.drop_left] at hz
+  change b+b=(b+exitCarry Q F.lowIn)+b at hz
+  omega
+
+private theorem reference_cases (rotation : Nat) :
+    sixValue rotation 1=2 ∨ sixValue rotation 1=4 ∨
+    sixValue rotation 1=8 ∨ sixValue rotation 1=10 ∨
+    sixValue rotation 1=14 ∨ sixValue rotation 1=16 := by
+  have hb : (1+rotation)%6<6 := Nat.mod_lt _ (by omega)
+  have hc : (1+rotation)%6=0 ∨ (1+rotation)%6=1 ∨
+      (1+rotation)%6=2 ∨ (1+rotation)%6=3 ∨
+      (1+rotation)%6=4 ∨ (1+rotation)%6=5 := by omega
+  rcases hc with hc | hc | hc | hc | hc | hc <;>
+    simp [sixValue,sixCycle,hc]
+
+/-- Six actual terminal edges constrain the pair one further position
+inward. The forward inlet into A 1 0 is supplied by the immediately
+preceding equal reference cell in the physical application below. -/
+private theorem six_edge_second_shift_restriction
+    (A L H : Nat → Nat → Nat) (v : Nat)
+    (hv : v=2 ∨ v=4 ∨ v=8 ∨ v=10 ∨ v=14 ∨ v=16)
+    (ha : A 1 0=v) (hinlet : L 1 0=v/10)
+    (hA : ∀ u i, A u i≤18)
+    (hL : ∀ u i, L u i≤1)
+    (hlow : ∀ u i, i≤2 → L u (i+1)=(A u i+L u i)/10)
+    (hhigh : ∀ u i, i≤2 → H u i=(A u i+H u (i+1))/10)
+    (hh1 : H 1 3=0) (hh2 : H 2 3=1)
+    (hh3 : H 3 3=0) (hh4 : H 4 3=0) (hh5 : H 5 3=0)
+    (hodd : ∀ u, u=1 ∨ u=3 ∨ u=5 → ∀ i, i≤2 →
+      A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10)
+    (heven : ∀ u, u=2 ∨ u=4 → ∀ i, 1≤i → i≤2 →
+      A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10)
+    (he1 : L 1 3=0) (he3 : L 3 3=0) (he5 : L 5 3=0)
+    (ht2 : 2=L 2 3+(A 2 2+1)%10)
+    (ht4 : 1=L 4 3+A 4 2%10)
+    (ht6 : 5=L 6 3+(A 6 2+1)%10) :
+    (v=10 ∧ A 1 1=6 ∧ A 1 2=5) ∨
+      (v=14 ∧ A 1 1=16 ∧ A 1 2=0) := by
+  have lo12 : L 1 3=(A 1 2+L 1 2)/10 := hlow 1 2 (by omega)
+  have lo22 : L 2 3=(A 2 2+L 2 2)/10 := hlow 2 2 (by omega)
+  have lo32 : L 3 3=(A 3 2+L 3 2)/10 := hlow 3 2 (by omega)
+  have lo42 : L 4 3=(A 4 2+L 4 2)/10 := hlow 4 2 (by omega)
+  have lo52 : L 5 3=(A 5 2+L 5 2)/10 := hlow 5 2 (by omega)
+  have lo62 : L 6 3=(A 6 2+L 6 2)/10 := hlow 6 2 (by omega)
+  have f2 := (terminal_fiber 2 1 (A 2 2) (L 2 2)
+    (by omega) (hA 2 2) (hL 2 2) (by omega)).2
+  have f4 := (terminal_fiber 1 0 (A 4 2) (L 4 2)
+    (by omega) (hA 4 2) (hL 4 2)
+    (by simpa only [Nat.add_zero,lo42] using ht4)).2
+  have f6 := (terminal_fiber 5 1 (A 6 2) (L 6 2)
+    (by omega) (hA 6 2) (hL 6 2) (by omega)).2
+  change A 2 2=1 ∨ A 2 2=10 at f2
+  change A 4 2=1 ∨ A 4 2=10 at f4
+  change A 6 2=4 ∨ A 6 2=13 at f6
+  have od12 : A 2 2=(A 1 2+L 1 2)%10+(A 1 2+H 1 3)%10 :=
+    hodd 1 (Or.inl rfl) 2 (by omega)
+  have od32 : A 4 2=(A 3 2+L 3 2)%10+(A 3 2+H 3 3)%10 :=
+    hodd 3 (Or.inr (Or.inl rfl)) 2 (by omega)
+  have od52 : A 6 2=(A 5 2+L 5 2)%10+(A 5 2+H 5 3)%10 :=
+    hodd 5 (Or.inr (Or.inr rfl)) 2 (by omega)
+  rw [hh1,Nat.add_zero] at od12
+  rw [hh3,Nat.add_zero] at od32
+  rw [hh5,Nat.add_zero] at od52
+  have bit12 := hL 1 2
+  have bit32 := hL 3 2
+  have bit52 := hL 5 2
+  have small1 : A 1 2+L 1 2<10 := by omega
+  have small3 : A 3 2+L 3 2<10 := by omega
+  have small5 : A 5 2+L 5 2<10 := by omega
+  have pair1 :
+      (A 1 2=0 ∧ L 1 2=1 ∧ A 2 2=1) ∨
+      (A 1 2=5 ∧ L 1 2=0 ∧ A 2 2=10) := by omega
+  have pair3 :
+      (A 3 2=0 ∧ L 3 2=1 ∧ A 4 2=1) ∨
+      (A 3 2=5 ∧ L 3 2=0 ∧ A 4 2=10) := by omega
+  have last5 : A 5 2=2 ∨ A 5 2=6 := by omega
+  have lo11 : L 1 2=(A 1 1+L 1 1)/10 := hlow 1 1 (by omega)
+  have lo21 : L 2 2=(A 2 1+L 2 1)/10 := hlow 2 1 (by omega)
+  have hi12 : H 1 2=(A 1 2+H 1 3)/10 := hhigh 1 2 (by omega)
+  have hi22 : H 2 2=(A 2 2+H 2 3)/10 := hhigh 2 2 (by omega)
+  rw [hh1,Nat.add_zero] at hi12
+  rw [hh2] at hi22
+  have od11 : A 2 1=(A 1 1+L 1 1)%10+(A 1 1+H 1 2)%10 :=
+    hodd 1 (Or.inl rfl) 1 (by omega)
+  have ev22 : A 3 2=(A 2 2+L 2 2)%10+(A 2 1+H 2 2)%10 :=
+    heven 2 (Or.inl rfl) 2 (by omega) (by omega)
+  have bound11 := hA 1 1
+  have bound21 := hA 2 1
+  have bit11 := hL 1 1
+  have bit21 := hL 2 1
+  have bit22 := hL 2 2
+  have penult1 :
+      (A 1 1=12 ∧ A 1 2=0 ∧ L 1 1=0 ∧ A 2 1=4 ∧ A 3 2=5) ∨
+      (A 1 1=16 ∧ A 1 2=0 ∧ L 1 1=1 ∧ A 2 1=13 ∧ A 3 2=5) ∨
+      (A 1 1=2 ∧ A 1 2=5 ∧ L 1 1=0 ∧ A 2 1=4 ∧ A 3 2=5) ∨
+      (A 1 1=4 ∧ A 1 2=5 ∧ L 1 1=1 ∧ A 2 1=9 ∧ A 3 2=0) ∨
+      (A 1 1=6 ∧ A 1 2=5 ∧ L 1 1=1 ∧ A 2 1=13 ∧ A 3 2=5) := by
+    rcases pair1 with hp | hp <;> rcases pair3 with hq | hq <;> omega
+  have lo31 : L 3 2=(A 3 1+L 3 1)/10 := hlow 3 1 (by omega)
+  have lo41 : L 4 2=(A 4 1+L 4 1)/10 := hlow 4 1 (by omega)
+  have hi32 : H 3 2=(A 3 2+H 3 3)/10 := hhigh 3 2 (by omega)
+  have hi42 : H 4 2=(A 4 2+H 4 3)/10 := hhigh 4 2 (by omega)
+  rw [hh3,Nat.add_zero] at hi32
+  rw [hh4,Nat.add_zero] at hi42
+  have od31 : A 4 1=(A 3 1+L 3 1)%10+(A 3 1+H 3 2)%10 :=
+    hodd 3 (Or.inr (Or.inl rfl)) 1 (by omega)
+  have ev42 : A 5 2=(A 4 2+L 4 2)%10+(A 4 1+H 4 2)%10 :=
+    heven 4 (Or.inr rfl) 2 (by omega) (by omega)
+  have bound31 := hA 3 1
+  have bound41 := hA 4 1
+  have bit31 := hL 3 1
+  have bit41 := hL 4 1
+  have bit42 := hL 4 2
+  have penult3 :
+      (A 3 2=0 ∧ (A 3 1=10 ∨ A 3 1=12 ∨ A 3 1=15 ∨ A 3 1=17)) ∨
+      (A 3 2=5 ∧ (A 3 1=0 ∨ A 3 1=2 ∨ A 3 1=5 ∨ A 3 1=7)) := by
+    rcases pair3 with hp | hp <;> omega
+  have lo10 : L 1 1=(A 1 0+L 1 0)/10 := hlow 1 0 (by omega)
+  have lo20 : L 2 1=(A 2 0+L 2 0)/10 := hlow 2 0 (by omega)
+  have hi11 : H 1 1=(A 1 1+H 1 2)/10 := hhigh 1 1 (by omega)
+  have hi21 : H 2 1=(A 2 1+H 2 2)/10 := hhigh 2 1 (by omega)
+  have od10 : A 2 0=(A 1 0+L 1 0)%10+(A 1 0+H 1 1)%10 :=
+    hodd 1 (Or.inl rfl) 0 (by omega)
+  have ev21 : A 3 1=(A 2 1+L 2 1)%10+(A 2 0+H 2 1)%10 :=
+    heven 2 (Or.inl rfl) 1 (by omega) (by omega)
+  have bound20 := hA 2 0
+  have bit10 := hL 1 0
+  have bit20 := hL 2 0
+  rcases hv with hv | hv | hv | hv | hv | hv <;>
+    rcases penult1 with hp | hp | hp | hp | hp <;>
+    rcases penult3 with hq | hq <;> omega
+
+/-- One further inward reference pair has only two possible actual
+four-cell suffixes. Width four places all four indices inside the cap.
+The SAME full return hypothesis supplies every edge and every carry.
+Neither exceptional suffix is asserted to extend to a complete return. -/
+theorem returning_phase_one_second_shift_pair_restriction
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 4≤(R 0).length) (rotation : Nat)
+    (hleft : cell (fullRow k R 1) ((fullRow k R 1).length-4)=sixValue rotation 1)
+    (hright : cell (fullRow k R 1) ((fullRow k R 1).length-3)=sixValue rotation 1) :
+    (cell (fullRow k R 1) ((fullRow k R 1).length-4)=10 ∧
+      cell (fullRow k R 1) ((fullRow k R 1).length-3)=10 ∧
+      cell (fullRow k R 1) ((fullRow k R 1).length-2)=6 ∧
+      cell (fullRow k R 1) ((fullRow k R 1).length-1)=5) ∨
+    (cell (fullRow k R 1) ((fullRow k R 1).length-4)=14 ∧
+      cell (fullRow k R 1) ((fullRow k R 1).length-3)=14 ∧
+      cell (fullRow k R 1) ((fullRow k R 1).length-2)=16 ∧
+      cell (fullRow k R 1) ((fullRow k R 1).length-1)=0) := by
+  let Q := fun u => fullRow k R u
+  let j := 5+(R 0).length
+  let A := fun u i => cell (Q u) (j+i)
+  let L := fun u i => lowAt (Q u) (rightFrameAt u).lowIn (j+i)
+  let H := fun u i => highAt (Q u) (rightFrameAt u).highIn (j+i)
+  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+    existingLocalColumnEdge k R hk h u
+  have hlen (u : Nat) : (Q u).length=j+3 := by
+    have hb := (existingSecondShiftPorts u).1
+    have hr := existingSecondShiftWidth k R hk h u
+    simp only [Q,fullRow,List.length_append,hb,hr,j] <;> omega
+  have hcrop (u : Nat) (hu : 1≤u ∧ u≤6) :
+      (rightFrameAt u).targetLeft.length=0 := by
+    have hc : u=1 ∨ u=2 ∨ u=3 ∨ u=4 ∨ u=5 ∨ u=6 := by omega
+    rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  have hA (u i : Nat) : A u i≤18 :=
+    existingSecondShiftCellBound (Q u) (hedge u).1 (j+i)
+  have hL (u i : Nat) : L u i≤1 :=
+    existingSecondShiftLowBound (Q u) (hedge u).1 (rightFrameAt u).lowIn
+      (j+i) (low_in_le u)
+  have hlow (u i : Nat) (hi : i≤2) :
+      L u (i+1)=(A u i+L u i)/10 := by
+    have hh := existingSecondShiftLowSucc (Q u) (rightFrameAt u).lowIn (j+i)
+      (by rw [hlen]; omega)
+    simpa only [A,L,Nat.add_assoc] using hh
+  have hhigh (u i : Nat) (hi : i≤2) :
+      H u i=(A u i+H u (i+1))/10 := by
+    have hh := existingSecondShiftHighSucc (Q u) (rightFrameAt u).highIn (j+i)
+      (by rw [hlen]; omega)
+    simpa only [A,H,Nat.add_assoc] using hh
+  have hhighEnd (u : Nat) : H u 3=(rightFrameAt u).highIn := by
+    change exitCarry ((Q u).drop (j+3)).reverse (rightFrameAt u).highIn=_
+    rw [←hlen u,List.drop_length]
+    rfl
+  have hlowEnd (u : Nat) : L u 3=exitCarry (Q u) (rightFrameAt u).lowIn := by
+    change exitCarry ((Q u).take (j+3)) (rightFrameAt u).lowIn=_
+    rw [←hlen u,List.take_length]
+  have hodd (u : Nat) (hu : u=1 ∨ u=3 ∨ u=5)
+      (i : Nat) (hi : i≤2) :
+      A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10 := by
+    have hb : 1≤u ∧ u≤6 := by rcases hu with rfl | rfl | rfl <;> omega
+    have hp : ¬u%2=0 := by rcases hu with rfl | rfl | rfl <;> omega
+    have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+      (hedge u) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hcrop u hb]; omega) (by rw [hcrop u hb,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,cell,hcrop u hb,Nat.sub_zero,hp,ite_false,Nat.add_assoc] using hs
+  have heven (u : Nat) (hu : u=2 ∨ u=4)
+      (i : Nat) (hi : 1≤i) (hi2 : i≤2) :
+      A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10 := by
+    have hb : 1≤u ∧ u≤6 := by rcases hu with rfl | rfl <;> omega
+    have hp : u%2=0 := by rcases hu with rfl | rfl <;> omega
+    have hj : j+i-1=j+(i-1) := by omega
+    have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+      (hedge u) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hcrop u hb]; omega) (by rw [hcrop u hb,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,cell,hcrop u hb,Nat.sub_zero,hp,ite_true,hj] using hs
+  have oddExit (u : Nat) (hu : u=1 ∨ u=3 ∨ u=5) : L u 3=0 := by
+    rw [hlowEnd]
+    rcases hu with rfl | rfl | rfl
+    · exact odd_terminal_exit_zero (rightFrameAt 1) (Q 1) (Q 2) 5
+        (low_in_le 1) (hedge 1) (by rw [hlen,hlen])
+        ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+    · exact odd_terminal_exit_zero (rightFrameAt 3) (Q 3) (Q 4) 2
+        (low_in_le 3) (hedge 3) (by rw [hlen,hlen])
+        ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+    · exact odd_terminal_exit_zero (rightFrameAt 5) (Q 5) (Q 6) 5
+        (low_in_le 5) (hedge 5) (by rw [hlen,hlen])
+        ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  have hlast (u : Nat) : (Q u).reverse.headD 0=A u 2 :=
+    reverse_head_at_last (Q u) (j+2) (by rw [hlen]; omega)
+  have term2 : 2=L 2 3+(A 2 2+1)%10 := by
+    have ht := even_edge_last_output 2 (periodicRow (304*k) R 2) (Q 3)
+      (by rw [existingSecondShiftWidth k R hk h 2]; omega) (hedge 2)
+      (by rfl) (by rfl) (by change (Q 2).length=(Q 3).length; rw [hlen,hlen])
+    change 2=0+exitCarry (Q 2) (rightFrameAt 2).lowIn+
+      ((Q 2).reverse.headD 0+1)%10 at ht
+    simpa only [Nat.zero_add,←hlowEnd 2,hlast 2] using ht
+  have term4 : 1=L 4 3+A 4 2%10 := by
+    have ht := even_edge_last_output 4 (periodicRow (304*k) R 4) (Q 5)
+      (by rw [existingSecondShiftWidth k R hk h 4]; omega) (hedge 4)
+      (by rfl) (by rfl) (by change (Q 4).length=(Q 5).length; rw [hlen,hlen])
+    change 5=4+exitCarry (Q 4) (rightFrameAt 4).lowIn+
+      ((Q 4).reverse.headD 0+0)%10 at ht
+    simp only [Nat.add_zero,←hlowEnd 4,hlast 4] at ht
+    omega
+  have term6 : 5=L 6 3+(A 6 2+1)%10 := by
+    have ht := even_edge_last_output 6 (periodicRow (304*k) R 6) (Q 7)
+      (by rw [existingSecondShiftWidth k R hk h 6]; omega) (hedge 6)
+      (by rfl) (by rfl) (by change (Q 6).length=(Q 7).length; rw [hlen,hlen])
+    change 5=0+exitCarry (Q 6) (rightFrameAt 6).lowIn+
+      ((Q 6).reverse.headD 0+1)%10 at ht
+    simpa only [Nat.zero_add,←hlowEnd 6,hlast 6] using ht
+  have hindexLeft : (Q 1).length-4=j-1 := by rw [hlen]; omega
+  have hindex0 : (Q 1).length-3=j := by rw [hlen]; omega
+  have hindex1 : (Q 1).length-2=j+1 := by rw [hlen]; omega
+  have hindex2 : (Q 1).length-1=j+2 := by rw [hlen]; omega
+  have hleft' : cell (Q 1) (j-1)=sixValue rotation 1 := by
+    have hh : cell (Q 1) ((Q 1).length-4)=sixValue rotation 1 := hleft
+    rw [hindexLeft] at hh
+    exact hh
+  have ha : A 1 0=sixValue rotation 1 := by
+    change cell (Q 1) j=sixValue rotation 1
+    have hh : cell (Q 1) ((Q 1).length-3)=sixValue rotation 1 := hright
+    rw [hindex0] at hh
+    exact hh
+  have hpred : j-1+1=j := by dsimp [j]; omega
+  have hcarry : L 1 0=
+      (sixValue rotation 1+lowAt (Q 1) (rightFrameAt 1).lowIn (j-1))/10 := by
+    have hh := existingSecondShiftLowSucc (Q 1) (rightFrameAt 1).lowIn (j-1)
+      (by rw [hlen]; dsimp [j]; omega)
+    rw [hpred,hleft'] at hh
+    simpa only [L,Nat.add_zero] using hh
+  have hbit := existingSecondShiftLowBound (Q 1) (hedge 1).1
+    (rightFrameAt 1).lowIn (j-1) (low_in_le 1)
+  have hinlet : L 1 0=sixValue rotation 1/10 := by
+    rcases reference_cases rotation with hv | hv | hv | hv | hv | hv <;> omega
+  have result := six_edge_second_shift_restriction A L H (sixValue rotation 1)
+    (reference_cases rotation) ha hinlet hA hL hlow hhigh
+    (by rw [hhighEnd] <;> rfl) (by rw [hhighEnd] <;> rfl)
+    (by rw [hhighEnd] <;> rfl) (by rw [hhighEnd] <;> rfl)
+    (by rw [hhighEnd] <;> rfl) hodd heven
+    (oddExit 1 (Or.inl rfl)) (oddExit 3 (Or.inr (Or.inl rfl)))
+    (oddExit 5 (Or.inr (Or.inr rfl))) term2 term4 term6
+  change
+    (cell (Q 1) ((Q 1).length-4)=10 ∧
+      cell (Q 1) ((Q 1).length-3)=10 ∧
+      cell (Q 1) ((Q 1).length-2)=6 ∧
+      cell (Q 1) ((Q 1).length-1)=5) ∨
+    (cell (Q 1) ((Q 1).length-4)=14 ∧
+      cell (Q 1) ((Q 1).length-3)=14 ∧
+      cell (Q 1) ((Q 1).length-2)=16 ∧
+      cell (Q 1) ((Q 1).length-1)=0)
+  rw [hindexLeft,hindex0,hindex1,hindex2,hleft']
+  have hright' : cell (Q 1) j=sixValue rotation 1 := by
+    simpa only [A,Nat.add_zero] using ha
+  rw [hright']
+  rcases result with ⟨hv,hc,hd⟩ | ⟨hv,hc,hd⟩
+  · exact Or.inl ⟨hv,hv,hc,hd⟩
+  · exact Or.inr ⟨hv,hv,hc,hd⟩
+
+macro "existingSecondShiftZipGet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.zip_get))
+macro "existingSecondShiftMiddleGet" : term =>
+  pure (Lean.mkIdent (Lean.mkPrivateNameCore
+    `P196.NeutralNineCap.EightBulkLocalColumns
+    `NeutralNineCap.EightBulkLocalColumns.middle_get))
+
+/-- A raw odd terminal coordinate is read by the complete zip. -/
+private theorem odd_raw_terminal_cell (Q : List Nat) (li hi a b : Nat) :
+    (window Q li hi [a] [] [b]).getD Q.length 0=a+b := by
+  have ha : Q.length<(digits Q li++[a]).length := by
+    simp only [List.length_append,digits_length,List.length_cons,List.length_nil]
+    omega
+  have hb : Q.length<((digits Q.reverse hi).reverse++[b]).length := by
+    simp only [List.length_append,digits_length,List.length_reverse,
+      List.length_cons,List.length_nil]
+    omega
+  have hz := existingSecondShiftZipGet (digits Q li++[a])
+    ((digits Q.reverse hi).reverse++[b]) Q.length ha hb
+  have hl : (digits Q li++[a]).getD Q.length 0=a := by
+    have hh := existingSecondShiftAppendGet (digits Q li) [a] 0
+    simpa only [digits_length,Nat.add_zero] using hh
+  have hr : ((digits Q.reverse hi).reverse++[b]).getD Q.length 0=b := by
+    have hh := existingSecondShiftAppendGet (digits Q.reverse hi).reverse [b] 0
+    simpa only [digits_length,List.length_reverse,Nat.add_zero] using hh
+  change (List.zipWith Nat.add (digits Q li++[a])
+    ((digits Q.reverse hi).reverse++[b])).getD Q.length 0=a+b
+  rw [hz,hl,hr]
+
+/-- The two exceptional suffixes cannot support the indicated longer
+reference block. The seventh step is sheared by its actual crop; its
+last target value is supplied separately by the complete window. -/
+private theorem eleven_edge_longer_block_impossible
+    (A L H : Nat → Nat → Nat)
+    (hinitial :
+      (A 1 1=10 ∧ A 1 2=10 ∧ A 1 3=10 ∧ A 1 4=6 ∧ A 1 5=5) ∨
+      (A 1 0=14 ∧ A 1 1=14 ∧ A 1 2=14 ∧ A 1 3=14 ∧ A 1 4=16 ∧ A 1 5=0))
+    (hL : ∀ u i, L u i≤1)
+    (hlow : ∀ u i, i≤5 → L u (i+1)=(A u i+L u i)/10)
+    (hhigh : ∀ u i, i≤5 → H u i=(A u i+H u (i+1))/10)
+    (houtside : ∀ u, 1≤u → u≤10 →
+      H u 6=if u%4=2 then 1 else 0)
+    (hodd : ∀ u, u=1 ∨ u=3 ∨ u=5 ∨ u=9 → ∀ i, i≤5 →
+      A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10)
+    (heven : ∀ u, u=2 ∨ u=4 ∨ u=6 ∨ u=8 ∨ u=10 →
+      ∀ i, 1≤i → i≤5 →
+      A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10)
+    (hshear : ∀ i, i≤4 →
+      A 8 i=(A 7 (i+1)+L 7 (i+1))%10+
+        (A 7 (i+1)+H 7 (i+2))%10)
+    (hlast8 : A 8 5=10)
+    (he7 : L 7 6=0) (he11 : L 11 6=0)
+    (ht10 : 5=L 10 6+(A 10 5+1)%10) : False := by
+  rcases hinitial with h10 | h14
+  · rcases h10 with ⟨a11,a12,a13,a14,a15⟩
+    have bit1_1 := hL 1 1
+    have out1 : H 1 6=0 := houtside 1 (by omega) (by omega)
+    have lo1_1 : L 1 2=(A 1 1+L 1 1)/10 :=
+      hlow 1 1 (by omega)
+    have lo1_2 : L 1 3=(A 1 2+L 1 2)/10 :=
+      hlow 1 2 (by omega)
+    have lo1_3 : L 1 4=(A 1 3+L 1 3)/10 :=
+      hlow 1 3 (by omega)
+    have lo1_4 : L 1 5=(A 1 4+L 1 4)/10 :=
+      hlow 1 4 (by omega)
+    have hi1_5 : H 1 5=(A 1 5+H 1 6)/10 :=
+      hhigh 1 5 (by omega)
+    have hi1_4 : H 1 4=(A 1 4+H 1 5)/10 :=
+      hhigh 1 4 (by omega)
+    have hi1_3 : H 1 3=(A 1 3+H 1 4)/10 :=
+      hhigh 1 3 (by omega)
+    have hi1_2 : H 1 2=(A 1 2+H 1 3)/10 :=
+      hhigh 1 2 (by omega)
+    have od1_1 : A 2 1=(A 1 1+L 1 1)%10+
+        (A 1 1+H 1 2)%10 := hodd 1 (by omega) 1 (by omega)
+    have od1_2 : A 2 2=(A 1 2+L 1 2)%10+
+        (A 1 2+H 1 3)%10 := hodd 1 (by omega) 2 (by omega)
+    have od1_3 : A 2 3=(A 1 3+L 1 3)%10+
+        (A 1 3+H 1 4)%10 := hodd 1 (by omega) 3 (by omega)
+    have od1_4 : A 2 4=(A 1 4+L 1 4)%10+
+        (A 1 4+H 1 5)%10 := hodd 1 (by omega) 4 (by omega)
+    have od1_5 : A 2 5=(A 1 5+L 1 5)%10+
+        (A 1 5+H 1 6)%10 := hodd 1 (by omega) 5 (by omega)
+    have row2 : (A 2 1=1 ∨ A 2 1=2) ∧ A 2 2=2 ∧ A 2 3=1 ∧
+        A 2 4=13 ∧ A 2 5=10 := by omega
+    have bit2_1 := hL 2 1
+    have out2 : H 2 6=1 := houtside 2 (by omega) (by omega)
+    have lo2_1 : L 2 2=(A 2 1+L 2 1)/10 :=
+      hlow 2 1 (by omega)
+    have lo2_2 : L 2 3=(A 2 2+L 2 2)/10 :=
+      hlow 2 2 (by omega)
+    have lo2_3 : L 2 4=(A 2 3+L 2 3)/10 :=
+      hlow 2 3 (by omega)
+    have lo2_4 : L 2 5=(A 2 4+L 2 4)/10 :=
+      hlow 2 4 (by omega)
+    have hi2_5 : H 2 5=(A 2 5+H 2 6)/10 :=
+      hhigh 2 5 (by omega)
+    have hi2_4 : H 2 4=(A 2 4+H 2 5)/10 :=
+      hhigh 2 4 (by omega)
+    have hi2_3 : H 2 3=(A 2 3+H 2 4)/10 :=
+      hhigh 2 3 (by omega)
+    have hi2_2 : H 2 2=(A 2 2+H 2 3)/10 :=
+      hhigh 2 2 (by omega)
+    have ev2_2 : A 3 2=(A 2 2+L 2 2)%10+
+        (A 2 1+H 2 2)%10 := heven 2 (by omega) 2 (by omega) (by omega)
+    have ev2_3 : A 3 3=(A 2 3+L 2 3)%10+
+        (A 2 2+H 2 3)%10 := heven 2 (by omega) 3 (by omega) (by omega)
+    have ev2_4 : A 3 4=(A 2 4+L 2 4)%10+
+        (A 2 3+H 2 4)%10 := heven 2 (by omega) 4 (by omega) (by omega)
+    have ev2_5 : A 3 5=(A 2 5+L 2 5)%10+
+        (A 2 4+H 2 5)%10 := heven 2 (by omega) 5 (by omega) (by omega)
+    have row3 : (A 3 2=3 ∨ A 3 2=4) ∧ A 3 3=3 ∧ A 3 4=5 ∧ A 3 5=5 := by
+      rcases row2.1 with hr | hr <;> omega
+    have bit3_2 := hL 3 2
+    have out3 : H 3 6=0 := houtside 3 (by omega) (by omega)
+    have lo3_2 : L 3 3=(A 3 2+L 3 2)/10 :=
+      hlow 3 2 (by omega)
+    have lo3_3 : L 3 4=(A 3 3+L 3 3)/10 :=
+      hlow 3 3 (by omega)
+    have lo3_4 : L 3 5=(A 3 4+L 3 4)/10 :=
+      hlow 3 4 (by omega)
+    have hi3_5 : H 3 5=(A 3 5+H 3 6)/10 :=
+      hhigh 3 5 (by omega)
+    have hi3_4 : H 3 4=(A 3 4+H 3 5)/10 :=
+      hhigh 3 4 (by omega)
+    have hi3_3 : H 3 3=(A 3 3+H 3 4)/10 :=
+      hhigh 3 3 (by omega)
+    have od3_2 : A 4 2=(A 3 2+L 3 2)%10+
+        (A 3 2+H 3 3)%10 := hodd 3 (by omega) 2 (by omega)
+    have od3_3 : A 4 3=(A 3 3+L 3 3)%10+
+        (A 3 3+H 3 4)%10 := hodd 3 (by omega) 3 (by omega)
+    have od3_4 : A 4 4=(A 3 4+L 3 4)%10+
+        (A 3 4+H 3 5)%10 := hodd 3 (by omega) 4 (by omega)
+    have od3_5 : A 4 5=(A 3 5+L 3 5)%10+
+        (A 3 5+H 3 6)%10 := hodd 3 (by omega) 5 (by omega)
+    have row4 : 6≤A 4 2 ∧ A 4 2≤9 ∧ A 4 3=6 ∧ A 4 4=10 ∧ A 4 5=10 := by
+      rcases row3.1 with hr | hr <;> omega
+    have bit4_2 := hL 4 2
+    have out4 : H 4 6=0 := houtside 4 (by omega) (by omega)
+    have lo4_2 : L 4 3=(A 4 2+L 4 2)/10 :=
+      hlow 4 2 (by omega)
+    have lo4_3 : L 4 4=(A 4 3+L 4 3)/10 :=
+      hlow 4 3 (by omega)
+    have lo4_4 : L 4 5=(A 4 4+L 4 4)/10 :=
+      hlow 4 4 (by omega)
+    have hi4_5 : H 4 5=(A 4 5+H 4 6)/10 :=
+      hhigh 4 5 (by omega)
+    have hi4_4 : H 4 4=(A 4 4+H 4 5)/10 :=
+      hhigh 4 4 (by omega)
+    have hi4_3 : H 4 3=(A 4 3+H 4 4)/10 :=
+      hhigh 4 3 (by omega)
+    have ev4_3 : A 5 3=(A 4 3+L 4 3)%10+
+        (A 4 2+H 4 3)%10 := heven 4 (by omega) 3 (by omega) (by omega)
+    have ev4_4 : A 5 4=(A 4 4+L 4 4)%10+
+        (A 4 3+H 4 4)%10 := heven 4 (by omega) 4 (by omega) (by omega)
+    have ev4_5 : A 5 5=(A 4 5+L 4 5)%10+
+        (A 4 4+H 4 5)%10 := heven 4 (by omega) 5 (by omega) (by omega)
+    have row5 : 12≤A 5 3 ∧ A 5 3≤16 ∧ A 5 4=7 ∧ A 5 5=2 := by omega
+    have bit5_3 := hL 5 3
+    have out5 : H 5 6=0 := houtside 5 (by omega) (by omega)
+    have lo5_3 : L 5 4=(A 5 3+L 5 3)/10 :=
+      hlow 5 3 (by omega)
+    have lo5_4 : L 5 5=(A 5 4+L 5 4)/10 :=
+      hlow 5 4 (by omega)
+    have hi5_5 : H 5 5=(A 5 5+H 5 6)/10 :=
+      hhigh 5 5 (by omega)
+    have hi5_4 : H 5 4=(A 5 4+H 5 5)/10 :=
+      hhigh 5 4 (by omega)
+    have od5_4 : A 6 4=(A 5 4+L 5 4)%10+
+        (A 5 4+H 5 5)%10 := hodd 5 (by omega) 4 (by omega)
+    have od5_5 : A 6 5=(A 5 5+L 5 5)%10+
+        (A 5 5+H 5 6)%10 := hodd 5 (by omega) 5 (by omega)
+    have row6 : A 6 4=15 ∧ A 6 5=4 := by omega
+    have bit6_4 := hL 6 4
+    have out6 : H 6 6=1 := houtside 6 (by omega) (by omega)
+    have lo6_4 : L 6 5=(A 6 4+L 6 4)/10 :=
+      hlow 6 4 (by omega)
+    have hi6_5 : H 6 5=(A 6 5+H 6 6)/10 :=
+      hhigh 6 5 (by omega)
+    have ev6_5 : A 7 5=(A 6 5+L 6 5)%10+
+        (A 6 4+H 6 5)%10 := heven 6 (by omega) 5 (by omega) (by omega)
+    have row7 : A 7 5=10 := by omega
+    have bit7_5 := hL 7 5
+    have lo7_5 : L 7 6=(A 7 5+L 7 5)/10 :=
+      hlow 7 5 (by omega)
+    omega
+  · rcases h14 with ⟨a10,a11,a12,a13,a14,a15⟩
+    have bit1_0 := hL 1 0
+    have out1 : H 1 6=0 := houtside 1 (by omega) (by omega)
+    have lo1_0 : L 1 1=(A 1 0+L 1 0)/10 :=
+      hlow 1 0 (by omega)
+    have lo1_1 : L 1 2=(A 1 1+L 1 1)/10 :=
+      hlow 1 1 (by omega)
+    have lo1_2 : L 1 3=(A 1 2+L 1 2)/10 :=
+      hlow 1 2 (by omega)
+    have lo1_3 : L 1 4=(A 1 3+L 1 3)/10 :=
+      hlow 1 3 (by omega)
+    have lo1_4 : L 1 5=(A 1 4+L 1 4)/10 :=
+      hlow 1 4 (by omega)
+    have hi1_5 : H 1 5=(A 1 5+H 1 6)/10 :=
+      hhigh 1 5 (by omega)
+    have hi1_4 : H 1 4=(A 1 4+H 1 5)/10 :=
+      hhigh 1 4 (by omega)
+    have hi1_3 : H 1 3=(A 1 3+H 1 4)/10 :=
+      hhigh 1 3 (by omega)
+    have hi1_2 : H 1 2=(A 1 2+H 1 3)/10 :=
+      hhigh 1 2 (by omega)
+    have hi1_1 : H 1 1=(A 1 1+H 1 2)/10 :=
+      hhigh 1 1 (by omega)
+    have od1_0 : A 2 0=(A 1 0+L 1 0)%10+
+        (A 1 0+H 1 1)%10 := hodd 1 (by omega) 0 (by omega)
+    have od1_1 : A 2 1=(A 1 1+L 1 1)%10+
+        (A 1 1+H 1 2)%10 := hodd 1 (by omega) 1 (by omega)
+    have od1_2 : A 2 2=(A 1 2+L 1 2)%10+
+        (A 1 2+H 1 3)%10 := hodd 1 (by omega) 2 (by omega)
+    have od1_3 : A 2 3=(A 1 3+L 1 3)%10+
+        (A 1 3+H 1 4)%10 := hodd 1 (by omega) 3 (by omega)
+    have od1_4 : A 2 4=(A 1 4+L 1 4)%10+
+        (A 1 4+H 1 5)%10 := hodd 1 (by omega) 4 (by omega)
+    have od1_5 : A 2 5=(A 1 5+L 1 5)%10+
+        (A 1 5+H 1 6)%10 := hodd 1 (by omega) 5 (by omega)
+    have row2 : (A 2 0=9 ∨ A 2 0=10) ∧ A 2 1=10 ∧ A 2 2=10 ∧
+        A 2 3=10 ∧ A 2 4=13 ∧ A 2 5=1 := by omega
+    have bit2_0 := hL 2 0
+    have out2 : H 2 6=1 := houtside 2 (by omega) (by omega)
+    have lo2_0 : L 2 1=(A 2 0+L 2 0)/10 :=
+      hlow 2 0 (by omega)
+    have lo2_1 : L 2 2=(A 2 1+L 2 1)/10 :=
+      hlow 2 1 (by omega)
+    have lo2_2 : L 2 3=(A 2 2+L 2 2)/10 :=
+      hlow 2 2 (by omega)
+    have lo2_3 : L 2 4=(A 2 3+L 2 3)/10 :=
+      hlow 2 3 (by omega)
+    have lo2_4 : L 2 5=(A 2 4+L 2 4)/10 :=
+      hlow 2 4 (by omega)
+    have hi2_5 : H 2 5=(A 2 5+H 2 6)/10 :=
+      hhigh 2 5 (by omega)
+    have hi2_4 : H 2 4=(A 2 4+H 2 5)/10 :=
+      hhigh 2 4 (by omega)
+    have hi2_3 : H 2 3=(A 2 3+H 2 4)/10 :=
+      hhigh 2 3 (by omega)
+    have hi2_2 : H 2 2=(A 2 2+H 2 3)/10 :=
+      hhigh 2 2 (by omega)
+    have hi2_1 : H 2 1=(A 2 1+H 2 2)/10 :=
+      hhigh 2 1 (by omega)
+    have ev2_1 : A 3 1=(A 2 1+L 2 1)%10+
+        (A 2 0+H 2 1)%10 := heven 2 (by omega) 1 (by omega) (by omega)
+    have ev2_2 : A 3 2=(A 2 2+L 2 2)%10+
+        (A 2 1+H 2 2)%10 := heven 2 (by omega) 2 (by omega) (by omega)
+    have ev2_3 : A 3 3=(A 2 3+L 2 3)%10+
+        (A 2 2+H 2 3)%10 := heven 2 (by omega) 3 (by omega) (by omega)
+    have ev2_4 : A 3 4=(A 2 4+L 2 4)%10+
+        (A 2 3+H 2 4)%10 := heven 2 (by omega) 4 (by omega) (by omega)
+    have ev2_5 : A 3 5=(A 2 5+L 2 5)%10+
+        (A 2 4+H 2 5)%10 := heven 2 (by omega) 5 (by omega) (by omega)
+    have row3 : A 3 1≤2 ∧ A 3 2=2 ∧ A 3 3=2 ∧ A 3 4=5 ∧ A 3 5=5 := by
+      rcases row2.1 with hr | hr <;> omega
+    have bit3_1 := hL 3 1
+    have out3 : H 3 6=0 := houtside 3 (by omega) (by omega)
+    have lo3_1 : L 3 2=(A 3 1+L 3 1)/10 :=
+      hlow 3 1 (by omega)
+    have lo3_2 : L 3 3=(A 3 2+L 3 2)/10 :=
+      hlow 3 2 (by omega)
+    have lo3_3 : L 3 4=(A 3 3+L 3 3)/10 :=
+      hlow 3 3 (by omega)
+    have lo3_4 : L 3 5=(A 3 4+L 3 4)/10 :=
+      hlow 3 4 (by omega)
+    have hi3_5 : H 3 5=(A 3 5+H 3 6)/10 :=
+      hhigh 3 5 (by omega)
+    have hi3_4 : H 3 4=(A 3 4+H 3 5)/10 :=
+      hhigh 3 4 (by omega)
+    have hi3_3 : H 3 3=(A 3 3+H 3 4)/10 :=
+      hhigh 3 3 (by omega)
+    have hi3_2 : H 3 2=(A 3 2+H 3 3)/10 :=
+      hhigh 3 2 (by omega)
+    have od3_1 : A 4 1=(A 3 1+L 3 1)%10+
+        (A 3 1+H 3 2)%10 := hodd 3 (by omega) 1 (by omega)
+    have od3_2 : A 4 2=(A 3 2+L 3 2)%10+
+        (A 3 2+H 3 3)%10 := hodd 3 (by omega) 2 (by omega)
+    have od3_3 : A 4 3=(A 3 3+L 3 3)%10+
+        (A 3 3+H 3 4)%10 := hodd 3 (by omega) 3 (by omega)
+    have od3_4 : A 4 4=(A 3 4+L 3 4)%10+
+        (A 3 4+H 3 5)%10 := hodd 3 (by omega) 4 (by omega)
+    have od3_5 : A 4 5=(A 3 5+L 3 5)%10+
+        (A 3 5+H 3 6)%10 := hodd 3 (by omega) 5 (by omega)
+    have row4 : A 4 1≤5 ∧ A 4 2=4 ∧ A 4 3=4 ∧ A 4 4=10 ∧ A 4 5=10 := by omega
+    have bit4_1 := hL 4 1
+    have out4 : H 4 6=0 := houtside 4 (by omega) (by omega)
+    have lo4_1 : L 4 2=(A 4 1+L 4 1)/10 :=
+      hlow 4 1 (by omega)
+    have lo4_2 : L 4 3=(A 4 2+L 4 2)/10 :=
+      hlow 4 2 (by omega)
+    have lo4_3 : L 4 4=(A 4 3+L 4 3)/10 :=
+      hlow 4 3 (by omega)
+    have lo4_4 : L 4 5=(A 4 4+L 4 4)/10 :=
+      hlow 4 4 (by omega)
+    have hi4_5 : H 4 5=(A 4 5+H 4 6)/10 :=
+      hhigh 4 5 (by omega)
+    have hi4_4 : H 4 4=(A 4 4+H 4 5)/10 :=
+      hhigh 4 4 (by omega)
+    have hi4_3 : H 4 3=(A 4 3+H 4 4)/10 :=
+      hhigh 4 3 (by omega)
+    have hi4_2 : H 4 2=(A 4 2+H 4 3)/10 :=
+      hhigh 4 2 (by omega)
+    have ev4_2 : A 5 2=(A 4 2+L 4 2)%10+
+        (A 4 1+H 4 2)%10 := heven 4 (by omega) 2 (by omega) (by omega)
+    have ev4_3 : A 5 3=(A 4 3+L 4 3)%10+
+        (A 4 2+H 4 3)%10 := heven 4 (by omega) 3 (by omega) (by omega)
+    have ev4_4 : A 5 4=(A 4 4+L 4 4)%10+
+        (A 4 3+H 4 4)%10 := heven 4 (by omega) 4 (by omega) (by omega)
+    have ev4_5 : A 5 5=(A 4 5+L 4 5)%10+
+        (A 4 4+H 4 5)%10 := heven 4 (by omega) 5 (by omega) (by omega)
+    have row5 : 4≤A 5 2 ∧ A 5 2≤9 ∧ A 5 3=8 ∧ A 5 4=5 ∧ A 5 5=2 := by omega
+    have bit5_2 := hL 5 2
+    have out5 : H 5 6=0 := houtside 5 (by omega) (by omega)
+    have lo5_2 : L 5 3=(A 5 2+L 5 2)/10 :=
+      hlow 5 2 (by omega)
+    have lo5_3 : L 5 4=(A 5 3+L 5 3)/10 :=
+      hlow 5 3 (by omega)
+    have lo5_4 : L 5 5=(A 5 4+L 5 4)/10 :=
+      hlow 5 4 (by omega)
+    have hi5_5 : H 5 5=(A 5 5+H 5 6)/10 :=
+      hhigh 5 5 (by omega)
+    have hi5_4 : H 5 4=(A 5 4+H 5 5)/10 :=
+      hhigh 5 4 (by omega)
+    have hi5_3 : H 5 3=(A 5 3+H 5 4)/10 :=
+      hhigh 5 3 (by omega)
+    have od5_3 : A 6 3=(A 5 3+L 5 3)%10+
+        (A 5 3+H 5 4)%10 := hodd 5 (by omega) 3 (by omega)
+    have od5_4 : A 6 4=(A 5 4+L 5 4)%10+
+        (A 5 4+H 5 5)%10 := hodd 5 (by omega) 4 (by omega)
+    have od5_5 : A 6 5=(A 5 5+L 5 5)%10+
+        (A 5 5+H 5 6)%10 := hodd 5 (by omega) 5 (by omega)
+    have row6 : A 6 3=16+L 5 3 ∧ A 6 4=10 ∧ A 6 5=4 := by omega
+    have bit5_3 := hL 5 3
+    have bit6_3 := hL 6 3
+    have out6 : H 6 6=1 := houtside 6 (by omega) (by omega)
+    have lo6_3 : L 6 4=(A 6 3+L 6 3)/10 :=
+      hlow 6 3 (by omega)
+    have lo6_4 : L 6 5=(A 6 4+L 6 4)/10 :=
+      hlow 6 4 (by omega)
+    have hi6_5 : H 6 5=(A 6 5+H 6 6)/10 :=
+      hhigh 6 5 (by omega)
+    have hi6_4 : H 6 4=(A 6 4+H 6 5)/10 :=
+      hhigh 6 4 (by omega)
+    have ev6_4 : A 7 4=(A 6 4+L 6 4)%10+
+        (A 6 3+H 6 4)%10 := heven 6 (by omega) 4 (by omega) (by omega)
+    have ev6_5 : A 7 5=(A 6 5+L 6 5)%10+
+        (A 6 4+H 6 5)%10 := heven 6 (by omega) 5 (by omega) (by omega)
+    have row7 : A 7 4=8+L 5 3 ∧ A 7 5=5 := by omega
+    have bit7_4 := hL 7 4
+    have bit7_5 := hL 7 5
+    have out7 : H 7 6=0 := houtside 7 (by omega) (by omega)
+    have lo7_4 : L 7 5=(A 7 4+L 7 4)/10 :=
+      hlow 7 4 (by omega)
+    have hi7_5 : H 7 5=(A 7 5+H 7 6)/10 :=
+      hhigh 7 5 (by omega)
+    have sh7_4 : A 8 4=(A 7 5+L 7 5)%10+(A 7 5+H 7 6)%10 :=
+      hshear 4 (by omega)
+    have sh7_3 : A 8 3=(A 7 4+L 7 4)%10+(A 7 4+H 7 5)%10 :=
+      hshear 3 (by omega)
+    have penult8 : A 8 4=10+L 7 5 := by omega
+    have bit8_4 := hL 8 4
+    have out8 : H 8 6=0 := houtside 8 (by omega) (by omega)
+    have lo8_4 : L 8 5=(A 8 4+L 8 4)/10 :=
+      hlow 8 4 (by omega)
+    have hi8_5 : H 8 5=(A 8 5+H 8 6)/10 :=
+      hhigh 8 5 (by omega)
+    have ev8_5 : A 9 5=(A 8 5+L 8 5)%10+
+        (A 8 4+H 8 5)%10 := heven 8 (by omega) 5 (by omega) (by omega)
+    have last9 : A 9 5=2+L 7 5 := by omega
+    have bit9_5 := hL 9 5
+    have out9 : H 9 6=0 := houtside 9 (by omega) (by omega)
+    have od9_5 : A 10 5=(A 9 5+L 9 5)%10+
+        (A 9 5+H 9 6)%10 := hodd 9 (by omega) 5 (by omega)
+    have bit10_5 := hL 10 5
+    have lo10_5 : L 10 6=(A 10 5+L 10 5)/10 :=
+      hlow 10 5 (by omega)
+    have last10 : A 10 5=4 ∧ L 7 5=0 ∧ L 9 5=0 := by omega
+    have third8 : 16≤A 8 3 ∧ A 8 3≤18 := by omega
+    have bit8_3 := hL 8 3
+    have lo8_3 : L 8 4=(A 8 3+L 8 3)/10 :=
+      hlow 8 3 (by omega)
+    have hi8_4 : H 8 4=(A 8 4+H 8 5)/10 :=
+      hhigh 8 4 (by omega)
+    have ev8_4 : A 9 4=(A 8 4+L 8 4)%10+
+        (A 8 3+H 8 4)%10 := heven 8 (by omega) 4 (by omega) (by omega)
+    have penult9 : 8≤A 9 4 ∧ A 9 4≤10 := by omega
+    have bit9_4 := hL 9 4
+    have lo9_4 : L 9 5=(A 9 4+L 9 4)/10 :=
+      hlow 9 4 (by omega)
+    have hi9_5 : H 9 5=(A 9 5+H 9 6)/10 :=
+      hhigh 9 5 (by omega)
+    have od9_4 : A 10 4=(A 9 4+L 9 4)%10+
+        (A 9 4+H 9 5)%10 := hodd 9 (by omega) 4 (by omega)
+    have penult10 : 16≤A 10 4 ∧ A 10 4≤18 := by omega
+    have bit10_4 := hL 10 4
+    have out10 : H 10 6=1 := houtside 10 (by omega) (by omega)
+    have lo10_4 : L 10 5=(A 10 4+L 10 4)/10 :=
+      hlow 10 4 (by omega)
+    have hi10_5 : H 10 5=(A 10 5+H 10 6)/10 :=
+      hhigh 10 5 (by omega)
+    have ev10_5 : A 11 5=(A 10 5+L 10 5)%10+
+        (A 10 4+H 10 5)%10 := heven 10 (by omega) 5 (by omega) (by omega)
+    have last11 : 11≤A 11 5 := by omega
+    have bit11_5 := hL 11 5
+    have lo11_5 : L 11 6=(A 11 5+L 11 5)/10 :=
+      hlow 11 5 (by omega)
+    omega
+
+/-- Four equal reference cells ending at the third-last cap coordinate
+cannot occur at phase one of the SAME complete positive return. The actual
+phase-seven crop is retained; this is a fixed-position obstruction, not
+an arbitrary-interior propagation claim. -/
+theorem returning_phase_one_four_cell_second_shift_exclusion
+    (k : Nat) (R : Nat → List Nat) (hk : 0<k)
+    (h : EightBulkMass.ReturningRightCaps (304*k) R)
+    (hw : 6≤(R 0).length) (rotation : Nat) :
+    ¬ (∀ i : Nat, i<4 →
+      cell (fullRow k R 1) ((fullRow k R 1).length-6+i)=sixValue rotation 1) := by
+  intro hblock
+  let Q := fun u => fullRow k R u
+  let j := 2+(R 0).length
+  let A := fun u i => cell (Q u) (j+i)
+  let L := fun u i => lowAt (Q u) (rightFrameAt u).lowIn (j+i)
+  let H := fun u i => highAt (Q u) (rightFrameAt u).highIn (j+i)
+  have hedge (u : Nat) : Accept (rightFrameAt u) (Q u) (Q (u+1)) :=
+    existingLocalColumnEdge k R hk h u
+  have hlen (u : Nat) : (Q u).length=j+6 := by
+    have hb := (existingSecondShiftPorts u).1
+    have hr := existingSecondShiftWidth k R hk h u
+    simp only [Q,fullRow,List.length_append,hb,hr,j] <;> omega
+  have hL (u i : Nat) : L u i≤1 :=
+    existingSecondShiftLowBound (Q u) (hedge u).1 (rightFrameAt u).lowIn
+      (j+i) (low_in_le u)
+  have hlow (u i : Nat) (hi : i≤5) :
+      L u (i+1)=(A u i+L u i)/10 := by
+    have hh := existingSecondShiftLowSucc (Q u) (rightFrameAt u).lowIn (j+i)
+      (by rw [hlen]; omega)
+    simpa only [A,L,Nat.add_assoc] using hh
+  have hhigh (u i : Nat) (hi : i≤5) :
+      H u i=(A u i+H u (i+1))/10 := by
+    have hh := existingSecondShiftHighSucc (Q u) (rightFrameAt u).highIn (j+i)
+      (by rw [hlen]; omega)
+    simpa only [A,H,Nat.add_assoc] using hh
+  have hhighEnd (u : Nat) : H u 6=(rightFrameAt u).highIn := by
+    change exitCarry ((Q u).drop (j+6)).reverse (rightFrameAt u).highIn=_
+    rw [←hlen u,List.drop_length]
+    rfl
+  have hlowEnd (u : Nat) : L u 6=exitCarry (Q u) (rightFrameAt u).lowIn := by
+    change exitCarry ((Q u).take (j+6)) (rightFrameAt u).lowIn=_
+    rw [←hlen u,List.take_length]
+  have houtside (u : Nat) (hlo : 1≤u) (hhi : u≤10) :
+      H u 6=if u%4=2 then 1 else 0 := by
+    rw [hhighEnd]
+    have hc : u=1 ∨ u=2 ∨ u=3 ∨ u=4 ∨ u=5 ∨
+        u=6 ∨ u=7 ∨ u=8 ∨ u=9 ∨ u=10 := by omega
+    rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  have hcrop (u : Nat) (hlo : 1≤u) (hhi : u≤11) (hne : u≠7) :
+      (rightFrameAt u).targetLeft.length=0 := by
+    have hc : u=1 ∨ u=2 ∨ u=3 ∨ u=4 ∨ u=5 ∨
+        u=6 ∨ u=8 ∨ u=9 ∨ u=10 ∨ u=11 := by omega
+    rcases hc with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+  have hodd (u : Nat) (hu : u=1 ∨ u=3 ∨ u=5 ∨ u=9)
+      (i : Nat) (hi : i≤5) :
+      A (u+1) i=(A u i+L u i)%10+(A u i+H u (i+1))%10 := by
+    have hlo : 1≤u := by rcases hu with rfl | rfl | rfl | rfl <;> omega
+    have hhi : u≤11 := by rcases hu with rfl | rfl | rfl | rfl <;> omega
+    have hne : u≠7 := by rcases hu with rfl | rfl | rfl | rfl <;> omega
+    have hp : ¬u%2=0 := by rcases hu with rfl | rfl | rfl | rfl <;> omega
+    have hc := hcrop u hlo hhi hne
+    have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+      (hedge u) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,cell,hc,Nat.sub_zero,hp,ite_false,Nat.add_assoc] using hs
+  have heven (u : Nat) (hu : u=2 ∨ u=4 ∨ u=6 ∨ u=8 ∨ u=10)
+      (i : Nat) (hi : 1≤i) (hi2 : i≤5) :
+      A (u+1) i=(A u i+L u i)%10+(A u (i-1)+H u i)%10 := by
+    have hlo : 1≤u := by rcases hu with rfl | rfl | rfl | rfl | rfl <;> omega
+    have hhi : u≤11 := by rcases hu with rfl | rfl | rfl | rfl | rfl <;> omega
+    have hne : u≠7 := by rcases hu with rfl | rfl | rfl | rfl | rfl <;> omega
+    have hp : u%2=0 := by rcases hu with rfl | rfl | rfl | rfl | rfl <;> omega
+    have hc := hcrop u hlo hhi hne
+    have hj : j+i-1=j+(i-1) := by omega
+    have hs := right_cap_interior_step u (j+i) (Q u) (Q (u+1))
+      (hedge u) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,Nat.sub_zero,hlen]; omega)
+    simpa only [A,L,H,cell,hc,Nat.sub_zero,hp,ite_true,hj] using hs
+  have hshear (i : Nat) (hi : i≤4) :
+      A 8 i=(A 7 (i+1)+L 7 (i+1))%10+
+        (A 7 (i+1)+H 7 (i+2))%10 := by
+    have hc : (rightFrameAt 7).targetLeft.length=1 := rfl
+    have hp : ¬(7:Nat)%2=0 := by omega
+    have hj : j+i+1-1=j+i := by omega
+    have hs := right_cap_interior_step 7 (j+i+1) (Q 7) (Q 8)
+      (hedge 7) (by dsimp [j]; omega) (by rw [hlen]; omega)
+      (by rw [hc]; omega) (by rw [hc,hj,hlen]; omega)
+    simpa only [A,L,H,cell,hc,hj,hp,ite_false,Nat.add_assoc] using hs
+  have rawLast8 : A 8 5=10+exitCarry (Q 7) (rightFrameAt 7).lowIn := by
+    have he : exitCarry (Q 7) (rightFrameAt 7).lowIn≤1 :=
+      exit_bound (Q 7) (rightFrameAt 7).lowIn (low_in_le 7) (hedge 7).1
+    have fl0 : (rightFrameAt 7).lowHead0=[5] := rfl
+    have fl1 : (rightFrameAt 7).lowHead1=[6] := rfl
+    have fh0 : (rightFrameAt 7).highLeft0=[] := rfl
+    have fh1 : (rightFrameAt 7).highLeft1=[] := rfl
+    have fr0 : (rightFrameAt 7).highRight0=[5] := rfl
+    have fr1 : (rightFrameAt 7).highRight1=[5] := rfl
+    have hpad : (if exitCarry (Q 7) (rightFrameAt 7).lowIn=0
+        then (rightFrameAt 7).lowHead0 else (rightFrameAt 7).lowHead1)=
+        [5+exitCarry (Q 7) (rightFrameAt 7).lowIn] := by
+      have hb : exitCarry (Q 7) (rightFrameAt 7).lowIn=0 ∨
+          exitCarry (Q 7) (rightFrameAt 7).lowIn=1 := by omega
+      rcases hb with hb | hb
+      · simpa only [hb,ite_true,Nat.add_zero] using fl0
+      · simpa only [hb,Nat.one_ne_zero,ite_false] using fl1
+    have hwin : frameWindow (rightFrameAt 7) (Q 7)=
+        window (Q 7) (rightFrameAt 7).lowIn 0
+          [5+exitCarry (Q 7) (rightFrameAt 7).lowIn] [] [5] := by
+      simp only [frameWindow,hpad,fh0,fh1,fr0,fr1,ite_self]
+    have hraw : (frameWindow (rightFrameAt 7) (Q 7)).getD (Q 7).length 0=
+        10+exitCarry (Q 7) (rightFrameAt 7).lowIn := by
+      rw [hwin]
+      have hh := odd_raw_terminal_cell (Q 7) (rightFrameAt 7).lowIn 0
+        (5+exitCarry (Q 7) (rightFrameAt 7).lowIn) 5
+      omega
+    have hout := (hedge 7).2.2.1
+    change frameWindow (rightFrameAt 7) (Q 7)=
+      (rightFrameAt 7).targetLeft++Q 8++[] at hout
+    have hc : (rightFrameAt 7).targetLeft.length=1 := rfl
+    have hj : (rightFrameAt 7).targetLeft.length+(j+5)=(Q 7).length := by
+      rw [hc,hlen]
+      omega
+    have hm := existingSecondShiftMiddleGet (rightFrameAt 7).targetLeft (Q 8) []
+      (j+5) (by rw [hlen]; omega)
+    rw [hj] at hm
+    have hh := congrArg (fun W : List Nat => W.getD (Q 7).length 0) hout
+    have ht : (frameWindow (rightFrameAt 7) (Q 7)).getD (Q 7).length 0=A 8 5 :=
+      hh.trans hm
+    exact ht.symm.trans hraw
+  have low7 : exitCarry (Q 7) (rightFrameAt 7).lowIn=0 := by
+    have ht := even_edge_last_output 8 (periodicRow (304*k) R 8) (Q 9)
+      (by rw [existingSecondShiftWidth k R hk h 8]; omega) (hedge 8)
+      (by rfl) (by rfl) (by change (Q 8).length=(Q 9).length; rw [hlen,hlen])
+    have hl : (Q 8).reverse.headD 0=A 8 5 :=
+      reverse_head_at_last (Q 8) (j+5) (by rw [hlen]; omega)
+    change 5=4+exitCarry (Q 8) (rightFrameAt 8).lowIn+
+      ((Q 8).reverse.headD 0+0)%10 at ht
+    simp only [Nat.add_zero,←hlowEnd 8,hl] at ht
+    have hb7 := hL 7 6
+    have hb8 := hL 8 5
+    have he7 := hlowEnd 7
+    have he8 : L 8 6=(A 8 5+L 8 5)/10 := hlow 8 5 (by omega)
+    omega
+  have he7 : L 7 6=0 := (hlowEnd 7).trans low7
+  have hlast8 : A 8 5=10 := by
+    simpa only [low7,Nat.add_zero] using rawLast8
+  have he11 : L 11 6=0 := by
+    rw [hlowEnd]
+    exact odd_terminal_exit_zero (rightFrameAt 11) (Q 11) (Q 12) 5
+      (low_in_le 11) (hedge 11) (by rw [hlen,hlen])
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+  have ht10 : 5=L 10 6+(A 10 5+1)%10 := by
+    have ht := even_edge_last_output 10 (periodicRow (304*k) R 10) (Q 11)
+      (by rw [existingSecondShiftWidth k R hk h 10]; omega) (hedge 10)
+      (by rfl) (by rfl) (by change (Q 10).length=(Q 11).length; rw [hlen,hlen])
+    have hl : (Q 10).reverse.headD 0=A 10 5 :=
+      reverse_head_at_last (Q 10) (j+5) (by rw [hlen]; omega)
+    change 5=0+exitCarry (Q 10) (rightFrameAt 10).lowIn+
+      ((Q 10).reverse.headD 0+1)%10 at ht
+    simpa only [Nat.zero_add,←hlowEnd 10,hl] using ht
+  have hb (i : Nat) (hi : i<4) : A 1 i=sixValue rotation 1 := by
+    have hh : cell (Q 1) ((Q 1).length-6+i)=sixValue rotation 1 := hblock i hi
+    have hj : (Q 1).length-6+i=j+i := by rw [hlen]; omega
+    rw [hj] at hh
+    exact hh
+  have index2 : (Q 1).length-4=j+2 := by rw [hlen]; omega
+  have index3 : (Q 1).length-3=j+3 := by rw [hlen]; omega
+  have index4 : (Q 1).length-2=j+4 := by rw [hlen]; omega
+  have index5 : (Q 1).length-1=j+5 := by rw [hlen]; omega
+  have hp2 : cell (fullRow k R 1) ((fullRow k R 1).length-4)=sixValue rotation 1 := by
+    change cell (Q 1) ((Q 1).length-4)=_
+    rw [index2]
+    exact hb 2 (by omega)
+  have hp3 : cell (fullRow k R 1) ((fullRow k R 1).length-3)=sixValue rotation 1 := by
+    change cell (Q 1) ((Q 1).length-3)=_
+    rw [index3]
+    exact hb 3 (by omega)
+  have hs := returning_phase_one_second_shift_pair_restriction k R hk h
+    (by omega) rotation hp2 hp3
+  change
+    (cell (Q 1) ((Q 1).length-4)=10 ∧ cell (Q 1) ((Q 1).length-3)=10 ∧
+      cell (Q 1) ((Q 1).length-2)=6 ∧ cell (Q 1) ((Q 1).length-1)=5) ∨
+    (cell (Q 1) ((Q 1).length-4)=14 ∧ cell (Q 1) ((Q 1).length-3)=14 ∧
+      cell (Q 1) ((Q 1).length-2)=16 ∧ cell (Q 1) ((Q 1).length-1)=0) at hs
+  rw [index2,index3,index4,index5] at hs
+  have hinitial :
+      (A 1 1=10 ∧ A 1 2=10 ∧ A 1 3=10 ∧ A 1 4=6 ∧ A 1 5=5) ∨
+      (A 1 0=14 ∧ A 1 1=14 ∧ A 1 2=14 ∧ A 1 3=14 ∧ A 1 4=16 ∧ A 1 5=0) := by
+    rcases hs with ⟨h2,h3,h4,h5⟩ | ⟨h2,h3,h4,h5⟩
+    · have hv : sixValue rotation 1=10 := (hb 2 (by omega)).symm.trans h2
+      exact Or.inl ⟨(hb 1 (by omega)).trans hv,h2,h3,h4,h5⟩
+    · have hv : sixValue rotation 1=14 := (hb 2 (by omega)).symm.trans h2
+      exact Or.inr ⟨(hb 0 (by omega)).trans hv,(hb 1 (by omega)).trans hv,h2,h3,h4,h5⟩
+  exact eleven_edge_longer_block_impossible A L H hinitial hL hlow hhigh
+    houtside hodd heven hshear hlast8 he7 he11 ht10
+
+#print axioms returning_phase_one_four_cell_second_shift_exclusion
+
+#print axioms returning_phase_one_second_shift_pair_restriction
+end NeutralNineCap.EightBulkSecondShiftPairRestriction
