@@ -1,0 +1,39 @@
+{
+  "schema": "p196-earlier-clock-root-repair-review-reproduction-v1",
+  "source_helper": "function(input,pin) {\n const {old,current,pkg,delta,foundation,originalLog,originalGate}=input;\n const checks=[];\n const ck=(name,pass)=>checks.push({name,pass:!!pass});\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);\n const samePin=(s,p)=>[\"blob\",\"sha256\",\"bytes\"].every(k=>pin(s)[k]===p[k]);\n ck(\"current exact author source\",samePin(current,pkg.source));\n ck(\"baseline exact failed original\",samePin(old,pkg.baseline));\n ck(\"source 378 byte delta\",pin(current).bytes-pin(old).bytes===378);\n let forward=old;\n for(const block of [...delta.blocks].reverse()) {\n  ck(block.theorem+\" original offset\",old.slice(block.offset,block.offset+block.before.length)===block.before);\n  forward=forward.slice(0,block.offset)+block.after+forward.slice(block.offset+block.before.length);\n }\n ck(\"complete forward reconstruction\",forward===current);\n let reverse=current;\n for(const block of delta.blocks) {\n  const at=reverse.indexOf(block.after);\n  ck(block.theorem+\" new block unique\",at>=0&&at===reverse.lastIndexOf(block.after));\n  reverse=reverse.slice(0,at)+block.before+reverse.slice(at+block.after.length);\n }\n ck(\"complete reverse reconstruction\",reverse===old);\n const declarations=function(src) {\n  const matches=[...src.matchAll(/^(?:private )?(?:def|theorem|abbrev|structure)\\s+(\\w+)/gm)];\n  return matches.map((entry,index)=>{\n   const end=index+1<matches.length?matches[index+1].index:(src.indexOf(\"\\n#print\",entry.index)>=0?src.indexOf(\"\\n#print\",entry.index):src.length);\n   const text=src.slice(entry.index,end);\n   return {name:entry[1],text,header:text.includes(\":=\")?text.slice(0,text.indexOf(\":=\")).trim():text.trim()};\n  });\n };\n const previous=declarations(old), present=declarations(current);\n ck(\"20 declarations retained\",previous.length===20&&present.length===20&&eq(previous.map(x=>x.name),present.map(x=>x.name)));\n for(let i=0;i<previous.length;i++) {\n  ck(previous[i].name+\" exact header\",previous[i].header===present[i].header);\n  if(!delta.changed_declarations.includes(previous[i].name))ck(previous[i].name+\" exact complete body\",previous[i].text===present[i].text);\n }\n ck(\"two changed private proofs only\",eq(previous.filter((x,i)=>x.text!==present[i].text).map(x=>x.name),delta.changed_declarations));\n for(const prefix of [\"import \",\"set_option \",\"open \",\"#print \"])ck(prefix.trim()+\" exact\",eq(old.split(\"\\n\").filter(l=>l.startsWith(prefix)),current.split(\"\\n\").filter(l=>l.startsWith(prefix))));\n ck(\"no proof escapes\",!/\\b(sorry|admit|axiom|unsafe)\\b|native_decide/.test(current.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\")));\n for(const api of pkg.defining_APIs) {\n  const src=api.source.blob===pkg.baseline.blob?old:foundation;\n  ck(api.name+\" exact defining source\",samePin(src,api.source));\n  ck(api.name+\" complete declared span\",src.slice(api.span.start,api.span.end)===api.span.text&&samePin(api.span.text,api.span.pin));\n }\n ck(\"9 defining APIs retained\",pkg.defining_APIs.length===9);\n for(const key of [\"log\",\"build\",\"target\",\"gate_tree_response\"]) {\n  const rec=pkg.original_evidence[key];\n  ck(key+\" embedded original content hash\",samePin(rec.raw,rec.pin));\n }\n ck(\"original log equals independent read\",pkg.original_evidence.log.raw===originalLog);\n const authorTree=JSON.parse(pkg.original_evidence.gate_tree_response.raw);\n ck(\"original tree matches independent read\",authorTree.sha===originalGate.sha&&eq(authorTree.tree,originalGate.tree));\n const target=JSON.parse(pkg.original_evidence.target.raw),build=JSON.parse(pkg.original_evidence.build.raw);\n ck(\"failed original status remains\",target.status===\"failed\"&&target.stage===\"strict_compile\"&&build.exit_code===1&&build.status===\"failed\"&&target.source_sha256===pkg.baseline.sha256);\n ck(\"two observed omega failures retained\",(originalLog.match(/error: omega/g)||[]).length===2&&originalLog.includes(\":184:6:\")&&originalLog.includes(\":215:6:\"));\n ck(\"failed axiom output remains diagnostic\",(originalLog.match(/sorryAx/g)||[]).length===2);\n return {schema:\"p196-earlier-clock-history04-root-independent-two-proof-source-v1\",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,pass:checks.every(x=>x.pass)};\n}",
+  "arithmetic_helper": "function(){const checks=[],rows=[],portRows=[];const ck=(name,pass)=>checks.push({name,pass:!!pass});const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);let candidates=0,overflow=0;\nfor(let q0=1;q0<=18;q0++)for(let q1=0;q1<=18;q1++)for(let q2=0;q2<=18;q2++)for(let r3=0;r3<=1;r3++){\ncandidates++;const l1=Math.floor(q0/10),l2=Math.floor((q1+l1)/10),l3=Math.floor((q2+l2)/10),r2=Math.floor((q2+r3)/10),r1=Math.floor((q1+r2)/10),r0=Math.floor((q0+r1)/10);if(r0!==1)continue;overflow++;const out=[q0+1-10*l1,q1+q0+l1+r1-10*(l2+1),q2+q1+l2+r2-10*(l3+r1)];if(eq(out,[1,0,11])||eq(out,[10,9,1]))rows.push({q0,q1,q2,l1,l2,l3,r1,r2,r3,output:out});}\nfor(const out of [[1,0,11],[10,9,1]])for(let mask=0;mask<64;mask++){\nconst [l1,l2,l3,r1,r2,r3]=Array.from({length:6},(_,i)=>(mask>>i)&1);const q0=out[0]+10*l1-1,q1=out[1]+10*(l2+1)-q0-l1-r1,q2=out[2]+10*(l3+r1)-q1-l2-r2;const quotient=(x,k)=>10*k<=x&&x<10*(k+1);if(!(1<=q0&&q0<=18&&0<=q1&&q1<=18&&0<=q2&&q2<=18))continue;if(!quotient(q0,l1)||!quotient(q1+l1,l2)||!quotient(q2+l2,l3)||!quotient(q0+r1,1)||!quotient(q1+r2,r1)||!quotient(q2+r3,r2))continue;portRows.push({q0,q1,q2,l1,l2,l3,r1,r2,r3,output:out});}\nconst norm=rs=>rs.map(r=>JSON.stringify(r)).sort();ck(\"independent quotient and inequality models agree\",eq(norm(rows),norm(portRows)));ck(\"12996 scalar assignments and four target assignments\",candidates===12996&&rows.length===4&&overflow===6859);\nfor(const [i,row]of rows.entries()){const fifth=row.output[0]===1;ck(\"model \"+i+\" front carries\",row.q0===(fifth?10:9)&&row.l1===(fifth?1:0)&&row.l2===(fifth?1:0));ck(\"model \"+i+\" reflected carries\",row.q1===9&&row.r1===(fifth?0:1)&&row.r2===(fifth?0:1));ck(\"model \"+i+\" coefficient bound\",fifth?row.q2<10:9<=row.q2);ck(\"model \"+i+\" conclusion\",row.q2===(fifth?1:11));}\nreturn{schema:\"p196-earlier-clock-root-independent-local-arithmetic-v1\",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,pass:checks.every(x=>x.pass),candidates,overflow,models:rows,second_model_candidates:128,scope:\"Finite isolated local arithmetic only; no Lean execution or orbit reachability claim.\"};}",
+  "input_pins": {
+    "baseline": {
+      "blob": "25d5d5e79611d8c976c4ed6429c1de966c419e00",
+      "sha256": "caa2ea87484531df722221af59812923f635f0a7cb82fc82110015df5c84e5ea",
+      "bytes": 20849
+    },
+    "current": {
+      "blob": "bd85a9cf68a1d2a609931d60cc4b6b4701291bf9",
+      "sha256": "ddb5bfb5e652f4f8173e38a0146cb9a48422562c33512b73b97d297a401a7647",
+      "bytes": 21227
+    },
+    "package": {
+      "blob": "0a1dd25526472827231d7ad3b9345fe3244776b0",
+      "sha256": "132cd2c9e1d5972ab87b8c3062cfc29e9fb5b81e17169fa2958d82320f656db6",
+      "bytes": 90776
+    },
+    "delta": {
+      "blob": "47f6498cccd634c52e54855356141dec57c29b20",
+      "sha256": "b2a3f1c017c0a1c9f0e34a2c469a68b7386a236747ac97d6c49f71e4ceb1adbc",
+      "bytes": 2435
+    },
+    "foundation": {
+      "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+      "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+      "bytes": 218799
+    },
+    "original_log": {
+      "blob": "47819e097f1bbbdc30e3a347b29361c7abd2cc11",
+      "sha256": "7ed3641ce714b8e60f5a93ea51f0c63f43e6f951bb2b4edbae65f67df68e11c0",
+      "bytes": 1565
+    }
+  },
+  "original_gate_tree": "567f39ae3c84cac842ab3e659fe91c9c5274d811",
+  "input_contract": "Use exact pinned UTF8 texts and the original gate tree. pin returns Git blob/SHA256/UTF8 length. This helper performs data checks only."
+}
