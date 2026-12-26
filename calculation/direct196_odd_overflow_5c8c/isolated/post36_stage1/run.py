@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reuse thirteen complete original contracts and verify only 25 remaining source modules."""
+"""Reuse fifteen complete original contracts and verify only 23 remaining source modules."""
 import argparse, hashlib, importlib.util, json, os, subprocess, sys, traceback, zipfile
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -45,23 +45,23 @@ def main():
     require(intake["status"] == "EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN" and
             intake["source_commit"] == os.environ["GITHUB_SHA"] and
             intake["policy_sha256"] == os.environ["PINS_SHA256"], "successful exact intake")
-    prepare_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/prepare_resume13.py"
+    prepare_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/prepare_resume15.py"
     require(digest(prepare_path) == policy["program_sha256"][prepare_path.relative_to(root).as_posix()],
             "pinned original-input provenance validator")
     provenance_spec = importlib.util.spec_from_file_location("pinned_post36_provenance", prepare_path)
     provenance = importlib.util.module_from_spec(provenance_spec)
     provenance_spec.loader.exec_module(provenance)
     accepted, provenance_counts = provenance.validate_prepared_inputs(root, out, policy)
-    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_thirteen.py"
+    resume_path = root / "calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/resume_fifteen.py"
     require(digest(resume_path) == policy["program_sha256"][resume_path.relative_to(root).as_posix()],
-            "pinned thirteen-contract original validator")
-    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_thirteen", resume_path)
+            "pinned fifteen-contract original validator")
+    resume_spec = importlib.util.spec_from_file_location("pinned_post36_original_fifteen", resume_path)
     resume = importlib.util.module_from_spec(resume_spec)
     resume_spec.loader.exec_module(resume)
     reused = list(resume.MODULES)
     reused_leaves = resume.validate_staged(root, out, policy)
-    require(reused == policy["target_order"][:13] and list(reused_leaves) == reused,
-            "exact first thirteen complete original contracts")
+    require(reused == policy["target_order"][:15] and list(reused_leaves) == reused,
+            "exact first fifteen complete original contracts")
     compiler, checker = Path(args.compiler).resolve(), Path(args.checker).resolve()
     runtime = policy["runtime"]
     require(digest(compiler) == runtime["compiler_sha256"] and
@@ -114,7 +114,7 @@ def main():
         "targets":{},"canonical_full_gate_pass":False,"native_ledger_entries_created":False,
         "accepted_dependency_compilation":False,"accepted_dependency_replay":False,"p196_status":"UNDECIDED",
         "utility_sha256":policy["utility_sha256"]}
-    record["original_completed_actions_reused"] = 52
+    record["original_completed_actions_reused"] = 60
     record["original_actions_repeated"] = 0
     record["reused_contract_origins"] = {}
     for name in reused:
@@ -128,7 +128,8 @@ def main():
                   policy["resume_nine"]["original"] if name == reused[8] else
                   policy["resume_eleven"]["original"] if name in reused[9:11] else
                   policy["resume_twelve"]["original"] if name == reused[11] else
-                  policy["resume_thirteen"]["original"])
+                  policy["resume_thirteen"]["original"] if name == reused[12] else
+                  policy["resume_fifteen"]["original"])
         record["reused_contract_origins"][name] = {
             "source_commit":origin["source_commit"], "run_id":origin["run_id"],
             "receipt":leaf["receipt"],"receipt_sha256":leaf["receipt_sha256"]}
@@ -229,13 +230,13 @@ def main():
         require(record["completed_targets"] == order and
                 record["completed_full_type_audits"] == order and
                 record["reused_native_modules"] == reused and
-                record["fresh_native_modules"] == order[13:], "all thirty-eight original or fresh complete source contracts")
+                record["fresh_native_modules"] == order[15:], "all thirty-eight original or fresh complete source contracts")
         record["status"] = "ISOLATED_ACCEPTANCE"
-        record["fresh_native_targets"] = 25
-        record["fresh_action_count"] = 100
-        record["reused_native_targets"] = 13
-        record["fresh_full_type_audit_count"] = 25
-        record["reused_full_type_audit_count"] = 13
+        record["fresh_native_targets"] = 23
+        record["fresh_action_count"] = 92
+        record["reused_native_targets"] = 15
+        record["fresh_full_type_audit_count"] = 23
+        record["reused_full_type_audit_count"] = 15
         record["new_mathematical_module_count"] = 38
         record["cumulative_source_successor_count"] = 0
         record["retained_previous_endpoint_count"] = 0
