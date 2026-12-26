@@ -1,4 +1,4 @@
-name: Check migrated source and references
+name: Observe exact original migration-map owners
 on:
   push:
     branches: [maintenance/subject-migration-tooling275]
@@ -15,8 +15,9 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   PYTHONOPTIMIZE: "0"
   GIT_OPTIONAL_LOCKS: "0"
-  P196_CANDIDATE_COMMIT: d457dc1b523427da422f8a91040cd305c3219586
-  P196_CANDIDATE_TREE: 17aba87cec2cc13a6a4b293eabd25ef5c3fd4977
+  P196_CANDIDATE_COMMIT: 532cc506c15db84d33ce633994598b79d393df81
+  P196_CANDIDATE_TREE: 4b042bcafb846ef7fc907b76b10669a2db6752e5
+  P196_OBSERVER: ${{ github.workspace }}/observer-control/controls/original-map-owners
   P196_CONTROL: ${{ github.workspace }}/control/docs/audit/migrations/final-full-gate
 jobs:
   maintenance:
@@ -33,7 +34,7 @@ jobs:
           import json,os,sys
           from pathlib import Path
           value={k:os.environ[k] for k in ("GITHUB_SHA","GITHUB_RUN_ID","GITHUB_RUN_ATTEMPT","P196_CANDIDATE_COMMIT","P196_CANDIDATE_TREE")}
-          value.update(scope="source rules, references and mathematical input census only",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
+          value.update(scope="original migration-map rows and exact selected source identities only; no current-union classification",native_acceptance=False,main_updated=False,owner_agent=275,launch_fence=14)
           (Path(os.environ["P196_EVIDENCE"])/"job-started.json").write_text(json.dumps(value,sort_keys=True,indent=2)+"\n")
           with Path(os.environ["GITHUB_ENV"]).open("a") as out:
               out.write("P196_PYTHON="+str(Path(sys.executable).resolve())+"\n")
@@ -94,47 +95,44 @@ jobs:
               files[p.as_posix()]={"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}
           (Path(os.environ["P196_EVIDENCE"])/"source-before.json").write_text(json.dumps({"tools_tree":git("rev-parse","HEAD:tools"),"files":files},sort_keys=True,indent=2)+"\n")
           PY
-      - name: Check the canonical source and registry rules
-        id: source_registry
-        working-directory: repository
-        timeout-minutes: 6
-        run: |
-          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 300 source-registry-rules -- \
-            "$P196_PYTHON" -B tools/verify.py --rules-only --report-json "$P196_EVIDENCE/source-registry-rules-report.json"
-      - name: Check current references and reproduction paths
-        id: references
-        if: always() && steps.source_before.outcome == 'success'
-        working-directory: repository
-        timeout-minutes: 16
-        run: |
-          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 900 references -- \
-            "$P196_PYTHON" -B tools/check_references.py --root "$PWD" --check --json "$P196_EVIDENCE/references-report.json"
-      - name: Record the complete current mathematical input census
-        id: native_census
-        if: always() && steps.source_before.outcome == 'success'
-        working-directory: repository
-        timeout-minutes: 4
+      - name: Obtain the reviewed read-only owner observer
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        with:
+          ref: ${{ github.sha }}
+          path: observer-control
+          sparse-checkout: controls/original-map-owners
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Authenticate the observer and exact finite selector
+        timeout-minutes: 1
         run: |
           "$P196_PYTHON" -I -B - <<'PY'
-          import hashlib,json,os,sys
+          import hashlib,os
           from pathlib import Path
-          root=Path.cwd().resolve()
-          source=root/"tools/check_composed_evidence.py"
-          if hashlib.sha256(source.read_bytes()).hexdigest()!="ff04626770086766d1b6a38e9ee80f216851fbaa3654e4f06564e3b71ba184f2":
-              raise SystemExit("Canonical snapshot source differs")
-          sys.path.insert(0,str(root/"tools"))
-          import check_composed_evidence as canonical
-          snap=canonical.snapshot(root)
-          projects=snap["registry"]["projects"]
-          value={"schema":"p196.subject-migration.native-census.v1","source_commit":os.environ["P196_CANDIDATE_COMMIT"],"source_tree":os.environ["P196_CANDIDATE_TREE"],"native_execution":False,"snapshot":snap}
-          raw=(json.dumps(value,sort_keys=True,indent=2)+"\n").encode()
-          (Path(os.environ["P196_EVIDENCE"])/"native-inputs.json").write_bytes(raw)
-          summary={"scope":"Source identity only; no Lean compilation, kernel replay or axiom execution","active_modules":len(snap["source_modules_sha256"]),"mathematical_inputs":len(snap["input_git_blob_sha1"]),"registered_projects":len(projects),"endpoint_entries":sum(len(p["endpoints"]) for p in projects.values()),"projects_without_endpoints":sorted(n for n,p in projects.items() if not p["endpoints"]),"snapshot_bytes":len(raw),"snapshot_sha256":hashlib.sha256(raw).hexdigest()}
-          (Path(os.environ["P196_EVIDENCE"])/"native-census-summary.json").write_text(json.dumps(summary,sort_keys=True,indent=2)+"\n")
-          print(json.dumps(summary,sort_keys=True,indent=2))
+          root=Path(os.environ["P196_OBSERVER"])
+          pins={
+            "observe_original_map_owners.py":(10313,"a7cb8b3d638f7f1ef1a8eaac53ddc946df50d6366d08bca46b9107b37e11a891"),
+            "selector.json":(29214,"0b6d73468b6d9f624247cffd776af48e966bdd19d5ccc5979de4d346fc78c833"),
+            "original_map_helper.py":(8467,"eee502c4cb51ce88b97e87c781d936eab0509e9acd3e02f0a195603589678c09")}
+          for name,(size,sha) in pins.items():
+              path=root/name
+              if path.is_symlink() or not path.is_file():raise SystemExit("Observer input type differs")
+              raw=path.read_bytes()
+              if len(raw)!=size or hashlib.sha256(raw).hexdigest()!=sha:raise SystemExit("Observer input identity differs")
+              if name.endswith(".py"):compile(raw,str(path),"exec")
           PY
+      - name: Observe exact original migration-map owner rows
+        id: original_owners
+        working-directory: repository
+        timeout-minutes: 12
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 600 original-map-owners -- \
+            "$P196_PYTHON" -B "$P196_OBSERVER/observe_original_map_owners.py" \
+            --root "$PWD" --selector "$P196_OBSERVER/selector.json" \
+            --map-helper "$P196_OBSERVER/original_map_helper.py" \
+            --output "$P196_EVIDENCE/owner-observation"
       - name: Preserve actual unchanged source and step outcomes
         id: outcomes
         if: always()
@@ -162,7 +160,7 @@ jobs:
         uses: actions/upload-artifact@v4
         timeout-minutes: 5
         with:
-          name: migrated-source-reference-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          name: migration-original-map-owners-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/migrated-maintenance-tools/
           if-no-files-found: error
           retention-days: 30
