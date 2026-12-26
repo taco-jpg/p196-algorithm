@@ -1,0 +1,26 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const parse=n=>JSON.parse(read(n));
+const loadFunction=n=>(0,eval)("("+read(n).trim()+")");
+const U=loadFunction("evidence_utilities.js");
+const H=s=>{const p=U.pin(s);return {bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob_sha1};};
+const M=parse("REVIEW_INPUTS_MANIFEST.json");
+let raw="";
+for(const p of M.parts){const t=read(p.path);assert.deepEqual(H(t),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob});raw+=t;}
+assert.deepEqual(H(raw),M.whole);
+const I=JSON.parse(raw);
+const S=loadFunction("check_source_repair.js")(I.source_inputs,U);
+const D=loadFunction("check_evidence.js")(I,U);
+const R=loadFunction("build_report.js")(I,S,D,U);
+const Q=loadFunction("check_report_contract.js")(I,R,S,D,U);
+R.report_contract_checks=Q;
+assert.deepEqual(S,parse("SOURCE_CHECKS.json"));
+assert.deepEqual(D,parse("DOCUMENTARY_CHECKS.json"));
+assert.deepEqual(Q,parse("REPORT_CONTRACT_CHECKS.json"));
+assert.deepEqual(R,parse("COMBINED_REVIEW.json"));
+assert.equal(S.checks_failed+D.checks_failed+Q.checks_failed,0);
+console.log(JSON.stringify({status:"PASS",static_checks:S.checks_passed+D.checks_passed,contract_checks:Q.checks_passed,native_actions:0,original_actions:0,accepted_proof_reexecutions:0}));
