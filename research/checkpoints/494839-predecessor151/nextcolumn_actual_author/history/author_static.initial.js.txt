@@ -1,0 +1,98 @@
+function verifyNextColumnAuthor(I,H) {
+  const checks=[];
+  function check(id,ok,evidence) { checks.push({id,pass:!!ok,evidence}); }
+  const pinEqual=(a,b)=>a&&b&&a.git_blob===b.git_blob&&a.bytes===b.bytes&&a.sha256===b.sha256;
+  const normPin=t=>H.pin(t);
+  const s=I.source, prior=I.priorSource;
+  check("source.current",pinEqual(normPin(s),I.sourcePin),I.sourcePin);
+  check("source.prior",pinEqual(normPin(prior),I.delta.before),I.delta.before);
+  const op=I.delta.operations[0];
+  check("repair.unique-before",prior.split(op.before).length===2,op);
+  check("repair.whole-forward",prior.replace(op.before,op.after)===s,I.delta.after);
+  check("repair.whole-inverse",s.replace(op.after,op.before)===prior,I.delta.before);
+  check("source.no-proof-escape",!/(?:^|\s)(?:sorry|admit|native_decide|axiom)(?:\s|$)/m.test(s),"Text only: no Lean invocation");
+  check("source.imports-six",(s.match(/^import /gm)||[]).length===6,s.match(/^import .*$/gm));
+  check("source.imports-preserved",JSON.stringify(s.match(/^import .*$/gm))===JSON.stringify(prior.match(/^import .*$/gm)),null);
+  const printLines=s.match(/^#print axioms .*$/gm)||[];
+  check("source.prints-two",printLines.length===2,printLines);
+  check("source.prints-preserved",JSON.stringify(printLines)===JSON.stringify(prior.match(/^#print axioms .*$/gm)),null);
+  check("source.explicit-carry-namespace",s.includes("open ExceptionalPrefix PrefixWindow45 PrefixTreeMembership JointChargeSupport"),null);
+  check("source.no-Tail-open",!/^open .*\bTail\b/m.test(s),null);
+  check("declarations.count",I.declarations.records.length===4,I.declarations.counts);
+  for(const r of I.declarations.records) {
+    check("decl."+r.name+".full",s.includes(r.full)&&pinEqual(normPin(r.full),r.full_pin),r.full_pin);
+    check("decl."+r.name+".type",pinEqual(normPin(r.type),r.type_pin),r.type_pin);
+    check("decl."+r.name+".body",pinEqual(normPin(r.body),r.body_pin),r.body_pin);
+    check("decl."+r.name+".join",r.type+r.body===r.full,null);
+  }
+  const actual=I.declarations.records.find(r=>r.name==="caps_phase20_low_twelve_ten_one_eight_eighteen_excluded");
+  const start=actual.type.indexOf("\n    (width : Nat)"),end=actual.type.indexOf(" :\n    ((rows.getD");
+  check("original15.exact",actual.type.slice(start,end)===I.original15,I.original15);
+  check("original15.parent-copy",I.parentSource.includes(I.original15),I.parentPin);
+  check("original15.no-added-h27",!actual.type.includes("(h27"),null);
+  check("original15.width12-retained",actual.type.includes("(hw12 : 12≤width)"),null);
+  check("original15.phase36-thirteen-retained",actual.type.includes("(h36 : (rows.getD (b+36) []).getD 4 0=13)"),null);
+  check("original15.exact-tuple",actual.type.endsWith("(rows.getD (b+22) []).getD 11 0)≠(10,1,8,18)"),null);
+  check("original15.genuine-phase27",actual.body.includes("Terminal20TwelvePhase27Guard.caps_phase20_low_twelve_phase27_prefix"),null);
+  check("original15.actual-twelve-extension",actual.body.includes("Terminal22ThirteenPrefixScaffold.caps_extend_actual_prefix"),null);
+  check("assembly.ten-sections",I.assembly.sections.length===10,null);
+  check("assembly.whole",I.assembly.sections.map(r=>r.text).join("")===s,I.assembly.source);
+  for(const r of I.assembly.sections) {
+    check("assembly."+r.name+".pin",pinEqual(normPin(r.text),r.pin),r.pin);
+    check("assembly."+r.name+".range",s.slice(r.start_utf16,r.end_utf16)===r.text,{start:r.start_utf16,end:r.end_utf16});
+  }
+  const reused=I.assembly.reused_regions;
+  check("reuse.helpers",I.parentSource.includes(reused.helpers.text)&&s.includes(reused.helpers.text),reused.helpers.pin);
+  const g=reused.guards24_45;
+  const transformed=g.parent_text.replaceAll("targetGuard ","Terminal22TenOneTwoSevenCut.targetGuard ").replace(/^  have guard(\d+) :/gm,"  have baseGuard$1 :");
+  check("reuse.guard-parent",I.parentSource.includes(g.parent_text),g.parent_pin);
+  check("reuse.guard-forward",transformed===g.current_text&&s.includes(transformed),g.current_pin);
+  check("reuse.guard-inverse",g.current_text.replaceAll("Terminal22TenOneTwoSevenCut.targetGuard ","targetGuard ").replace(/^  have baseGuard(\d+) :/gm,"  have guard$1 :")===g.parent_text,null);
+  check("api.59-records",I.api.records.length===59,null);
+  for(const r of I.api.records) {
+    const key="api."+r.module+"."+r.name,t=I.texts[r.source.git_blob];
+    check(key+".source",typeof t==="string"&&pinEqual(normPin(t),r.source),r.source);
+    check(key+".complete",typeof t==="string"&&t.includes(r.full),r.full_pin);
+    check(key+".full-pin",pinEqual(normPin(r.full),r.full_pin),r.full_pin);
+    check(key+".type-pin",pinEqual(normPin(r.type),r.type_pin),r.type_pin);
+    check(key+".body-pin",r.body===null?r.body_pin===null:pinEqual(normPin(r.body),r.body_pin),r.body_pin);
+  }
+  const macro=I.api.retained_macro,mt=I.texts[macro.source.git_blob];
+  check("macro.full-source",typeof mt==="string"&&pinEqual(normPin(mt),macro.source)&&mt.includes(macro.full),macro.source);
+  check("macro.full-pin",pinEqual(normPin(macro.full),macro.pin),macro.pin);
+  check("macro.only-getD-target",(s.match(/retainedLowTenth% /g)||[]).length===1&&s.includes("retainedLowTenth% getD_take_before"),null);
+  check("finite.index-count",I.finiteIndex.files.length===100,I.finiteIndex.metrics);
+  const called=new Map(I.finiteCalled.map(f=>[f.module,f]));
+  check("finite.called27",called.size===27,null);
+  for(const f of I.finiteCalled) {
+    const r=I.finiteIndex.files.find(x=>x.module===f.module);
+    check("finite-called."+f.module,!!r&&pinEqual(f,r)&&pinEqual(normPin(I.texts[f.git_blob]),f),f);
+  }
+  const d=I.data;
+  check("saved.source22",d.source_phase===22,d.source_phase);
+  check("saved.first-empty45",d.first_empty_phase===45&&d.levels.length===24,d.first_empty_phase);
+  check("saved.seed-exact",JSON.stringify(d.seed)==="[18,11,6,13,16,15,9,7,6,2,8,18]",d.seed);
+  check("saved.initial19",d.levels[0].nodes.length===19,null);
+  check("saved.initial-full-extensions",d.levels[0].nodes.every((n,x)=>JSON.stringify(n.row)===JSON.stringify(d.seed.concat([x]))),null);
+  let inspectedNodes=0;
+  for(const level of d.levels) {
+    const k=I.depths[level.phase]; inspectedNodes+=level.nodes.length;
+    check("depth.saved."+level.phase,level.nodes.every(n=>n.row.length===k),{phase:level.phase,length:k,nodes:level.nodes.length});
+  }
+  check("saved.node-total",inspectedNodes===8898,inspectedNodes);
+  check("saved.final-empty",d.levels[23].nodes.length===0,d.levels[23].phase);
+  check("transport.call-count",(s.match(/exact caps_tree_forward_mem width rows hc b hb /g)||[]).length===23,null);
+  check("guards.count",(s.match(/^  have guard\d+ : extendedGuard /gm)||[]).length===23,null);
+  for(let phase=22;phase<=44;phase++) {
+    const k=I.depths[phase],next=I.depths[phase+1];
+    const exact="  have at"+(phase+1)+" : (Q "+(phase+1)+").take "+next+"∈pAt"+(phase+1)+" := by\n    exact caps_tree_forward_mem width rows hc b hb "+phase+" (by decide)\n      "+k+" (by decide) (by omega) pAt"+phase+" pTree"+(phase+1)+" (extendedGuard "+(phase+1)+")\n      at"+phase+" guard"+(phase+1)+" step"+phase;
+    check("transport."+phase+".actual",s.includes(exact),{source_phase:phase,source_depth:k,target_phase:phase+1,target_depth:next,finite:"step"+phase});
+    const r=I.api.records.find(x=>x.name==="step"+phase);
+    check("transport."+phase+".finite-type",!!r&&r.type==="theorem step"+phase+" : treeStepClaim "+phase+" pAt"+phase+" pTree"+(phase+1)+" (extendedGuard "+(phase+1)+")",r&&r.type);
+    check("guard."+ (phase+1)+".actual-depth",s.includes("  have guard"+(phase+1)+" : extendedGuard "+(phase+1)+" ((Q "+(phase+1)+").take "+next+")=true"),null);
+  }
+  check("actual.seed-supplier",s.includes("exact seed_extension_mem ⟨(Q 22).getD 12 0,Nat.lt_succ_of_le extension.1⟩"),null);
+  check("actual.final-empty",s.includes("rw [empty45] at at45\n  exact List.not_mem_nil at45"),null);
+  check("status.no-native-model",I.Lean_invocations===0&&I.model_evaluations===0,null);
+  return {schema:"p196-next-column-actual-author-static-comparison-v1",source:I.sourcePin,status:checks.every(r=>r.pass)?"AUTHOR_STATIC_CHECKS_PASS_NOT_INVOKED":"AUTHOR_STATIC_CHECKS_FAIL",counts:{checks:checks.length,passed:checks.filter(r=>r.pass).length,failed:checks.filter(r=>!r.pass).length,full_actual_declarations:4,full_called_api_records:59,finite_interface_sources:27,actual_transports:23,actual_guard_proofs:23,source_sections:10,saved_rows_length_checked:inspectedNodes},checks,qualification:"Author static source/metadata checks only. No finite checker, Lean, model, transition, selector, payload, or native invocation. This report is not an independent peer review.",Lean_invocations:0,model_evaluations:0};
+}

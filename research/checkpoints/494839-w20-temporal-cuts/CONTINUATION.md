@@ -1,24 +1,28 @@
-# P196 continuation150
+# P196 continuation151
 
-P196, ordinary196, the whole W20 cap and originalN12 remain unresolved.
+P196,ordinary196,whole W20 cap and originalN12 remain unresolved.
 
-## New mathematical work
-Seven-row saved-DAG propagation executed once, followed only by the changed-pair intersection. The previous joined151 incoming combinations reduce to150. The sole new combination is(10,1,8,18). This remains computational evidence. Complete local support witnesses, exhausted cases, temporal choices and exact incoming records are retained.
+## Current mathematical frontier
+The prior seven-row query and selected persistent-column lift remain completed exactly once. Incoming candidates are150; the new combination(10,1,8,18) has a computational closure at phase45. Do not replay either query.
 
-A persistent next-column lift for its Q22prefix [18,11,6,13,16,15,9,7,6,2,8,18] also executed once. Every87045 saved edge through53 obeys the natural depth schedule. The lift has19 initial coefficient extensions,8898 states,13470 edges,17796 attempts and first empty phase45. Root is generating a complete finite guarded-tree certificate; Semantic is authoring the actual original15-premise wrapper. Existing caps_extend_actual_prefix and caps_tree_forward_mem are reused. No new generic transport theorem is needed. Width13 follows internally from phase22 tail18. Finite Lean successor-completeness must be proved before the missing saved successors become an established exclusion.
+Its complete finite100 packet now has100 exact Lean sources,24 trees,288 finite partitions,23 steps and336 print commands. Frontier's source/math/API/data peer closes303765 checks over all8898 nodes,13470 links and17796 carry alternatives. All4326 missing alternatives occur at44→45. The finite treeStepClaim theorems quantify every actual carry and use actual partialEdgeB plus extendedGuard; omitted saved edges are not premises.
 
-## Verification
-All prior five-root proof sources now have complete source/math/API peers, including finite81 and the fifth-seed supplier. They are not collectively native-accepted yet.
+The actual wrappera83abc19 has root's independent484-check peer. It preserves the original15 inputs, derives width13 internally from tail18, supplies phase27 internally and transports the SAME actual prefixes through23 steps. Both the finite and actual proof assembly remain native-pending.
 
-Native7's sole original RESULT is authenticated:7 official passes,16 axiom records,87 originals reused,0 old source recompiles. Runtime owns original byte custody; root must not request the original log. Std58 has started once locally in session5501 under its completed155-check source peer. Hosted58 remains inert. Do not rerun it.
+## Actual compilation completed
+Native7: all7 official passes,16 prints, original raw objects decoded and custody published at98443b5b under research/494839-clock-boundary-seven-evidence-51974188577.
+Std58: all58 sources and59 printed axiom records passed once locally,727.810s, local distribution qualification retained. Runtime owns original custody.
+Six/Seven: corrected definitions141d6f11/34a13e50 each compiled locally. All4 named theorems are axiom-free. An initial Six import-path failure was preserved; the repair copied the exact already-compiled FiveDefs object into one import root. No accepted source was recompiled. Original logs and both compressed object envelopes are retained here.
 
-The six/seven previous_closed scripts were minimally repaired from rw to rewrite before the existing rfl; original source bytes and inverse are preserved. Both definitions remain uninvoked.
+## Next verification cohort
+The frozen combined source graphee58d766 contains404 modules,189 selected new subjects,63 relevant newly accepted source overrides,144 inherited original records and8 necessary unaccepted dependencies. Runtime owns the planned197-source execution, subject to validating each inherited record. It is not activated at this snapshot. Its189 selected sources combine the earlier five-root88 with the next-column101, avoiding duplicate restoration and accepted-proof recompilation.
 
-## Active ownership
-Root: finite next-column certificate, integration and checkpoint publication.
-Semantic: exact actual original15 wrapper, same rows/base/guards.
-Frontier: existing phase53 Outer53ResidualCover supplier scope and independent source review.
-Runtime: Native7 original object custody and sole Std58 local execution.
+## Phase53 coordination
+Through batch014 the309 baseline six-prefixes split78 excluded,126 tested-positive and105 untested. No four-prefix fiber is exhausted. The older corrected Outer53ResidualCover238990 has sufficient hypotheses under original15, but its owner confirms it remains uncompiled and no accepted replacement is known. Do not treat it as established. Frontier owns one separate native check of the current Std-only negative projection source9d81; no census replay.
 
-## Resume exactly
-Use the saved next-column DATA and frozen extendedGuard. Do not repeat the seven query, the incoming intersection, the selected lift, earlier censuses/selectors, or any native run. Complete finite certificates against actual partialEdgeB, rather than assume the saved edge table is exhaustive. The planned finite API has pTree22..45, pAtS=members pTreeS, stepS:treeStepClaim S pAtS pTree(S+1)(extendedGuard(S+1)), seed_extension_mem and empty45. After certificate generation, inspect the exact next proof obligations and continue immediately.
+## Resume without duplication
+Root: publish this checkpoint, continue the broader persistent-column search only after saving its new direction and boundary, reuse the existing selected dead subgraph, and preserve width13 qualifications.
+Runtime: finish Std58 custody and activate the exact frozen combined native cohort after required source/restoration gates.
+Semantic: resolve any precise actual-source/API issue in that cohort; current actual sourcea83 is frozen.
+Frontier: compile the current projection source once, then review the broader persistent-column source and boundary.
+Do not rerun any completed model, census, selector, lift or native proof. Preserve failed attempts and actual source corrections; continue mathematical work after every checkpoint.
