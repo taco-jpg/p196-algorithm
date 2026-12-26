@@ -1,25 +1,24 @@
-# P196 continuation149
+# P196 continuation150
 
 P196, ordinary196, the whole W20 cap and originalN12 remain unresolved.
 
-## New actual proof source
+## New mathematical work
+Seven-row saved-DAG propagation executed once, followed only by the changed-pair intersection. The previous joined151 incoming combinations reduce to150. The sole new combination is(10,1,8,18). This remains computational evidence. Complete local support witnesses, exhausted cases, temporal choices and exact incoming records are retained.
 
-Terminal22FiveRowJointCut now has the actual five-parameter exclusion under the unchanged original15 guarded LOW/N12 binders. It derives strict width13 from the phase22 scalar tail, obtains the phase27 prefix internally, and supplies the full actual H23=1 OR H24=1 disjunction for the fifth candidate. The exact old guard blocks24..53 are retained. One initial actual step and fourteen generic transports reach the empty51 family.
+A persistent next-column lift for its Q22prefix [18,11,6,13,16,15,9,7,6,2,8,18] also executed once. Every87045 saved edge through53 obeys the natural depth schedule. The lift has19 initial coefficient extensions,8898 states,13470 edges,17796 attempts and first empty phase45. Root is generating a complete finite guarded-tree certificate; Semantic is authoring the actual original15-premise wrapper. Existing caps_extend_actual_prefix and caps_tree_forward_mem are reused. No new generic transport theorem is needed. Width13 follows internally from phase22 tail18. Finite Lean successor-completeness must be proved before the missing saved successors become an established exclusion.
 
-Independent root reviews closed actual46e (138 checks), generic e20e (215), and wrapper8df5 (401). Frontier closed the17-case delta peer. These are source reviews only; every new theorem remains native-pending. The finite81 peer continues. The303-node wrapper import metadata is not a blanket native acceptance or final execution inventory.
+## Verification
+All prior five-root proof sources now have complete source/math/API peers, including finite81 and the fifth-seed supplier. They are not collectively native-accepted yet.
 
-## Six-row extension: complete negative frontier result
+Native7's sole original RESULT is authenticated:7 official passes,16 axiom records,87 originals reused,0 old source recompiles. Runtime owns original byte custody; root must not request the original log. Std58 has started once locally in session5501 under its completed155-check source peer. Hosted58 remains inert. Do not rerun it.
 
-The local six-row extension was enumerated once:3,891,200 assignments,204800 boundary states,86380 zero-outdegree states,29876 new relative to the five-cell projection. All102400 projection sums matched twice the saved five-cell outdegree. Lean definitions and the inherited-closure proof source are saved.
+The six/seven previous_closed scripts were minimally repaired from rw to rewrite before the existing rfl; original source bytes and inverse are preserved. Both definitions remain uninvoked.
 
-A new four-carry temporal join ran once on the saved22..65 DAG. It leaves566 future-compatible roots,153 incoming candidates and all395 phase23 pair masks unchanged. Therefore the previous earlier-incoming intersection has identical inputs and was not rerun. No further frontier exclusion is claimed. Full positive witnesses, masks, choices, failed approach, code and data are retained.
+## Active ownership
+Root: finite next-column certificate, integration and checkpoint publication.
+Semantic: exact actual original15 wrapper, same rows/base/guards.
+Frontier: existing phase53 Outer53ResidualCover supplier scope and independent source review.
+Runtime: Native7 original object custody and sole Std58 local execution.
 
-## Runtime and recovery
-
-The requested working directory had disappeared. An explicit root-directory shell probe succeeded; the directory was recreated. An existing read-only Lean4.19.0 runtime was located. Runtime retains its distribution qualification and owns the separate local Std58 launcher; the hosted route stays inert. All20 exact synthetic controller cases passed, and the full source-controls peer closed859 checks. No Std58 theorem had been invoked at this snapshot.
-
-Native7 run51974188577/job160695694164 was still in progress at runtime's16:46UTC metadata observation, with36 fixtures passed and unknown subject outcomes. Runtime alone owns its original log/artifact acquisition.
-
-A shared functions reset at approximately16:43UTC cleared temporary stores after the six-cell census, before the new temporal query. Completed work was recovered from immutable Git blobs. Neither completed query was repeated.
-
-Current aliases:4507. Every new source remains in excluded checkpoint paths. Continue verification and integration; publication is not an endpoint.
+## Resume exactly
+Use the saved next-column DATA and frozen extendedGuard. Do not repeat the seven query, the incoming intersection, the selected lift, earlier censuses/selectors, or any native run. Complete finite certificates against actual partialEdgeB, rather than assume the saved edge table is exhaustive. The planned finite API has pTree22..45, pAtS=members pTreeS, stepS:treeStepClaim S pAtS pTree(S+1)(extendedGuard(S+1)), seed_extension_mem and empty45. After certificate generation, inspect the exact next proof obligations and continue immediately.

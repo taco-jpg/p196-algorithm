@@ -1,0 +1,588 @@
+{
+  "schema": "p196-seven-row-source-peer-v1",
+  "status": "FULL_SOURCE_MATH_API_PASS_NOT_EXECUTED",
+  "reviewer": "frontier_audit",
+  "sources": {
+    "seven_row_support.js": {
+      "text": "function makeSevenRowSupport(sixOutdegree) {\n const cache=new Map();let examined=0,positive=0,negative=0,inherited=0;\n function lookup(code) {\n  if(cache.has(code))return cache.get(code).supported;\n  if(!Number.isInteger(code)||code<0||code>=8192000)throw Error(\"seven code range\");\n  const b=Math.floor(code/1000),digits=code%1000,d=Math.floor(digits/100),e=Math.floor(digits/10)%10,f=digits%10;\n  const projection=100*(2*(b>>3)+((b>>1)&1))+10*d+e;\n  if(!sixOutdegree[projection]){cache.set(code,{code,projection6:projection,supported:false,reason:\"previous_six_zero\",examined:0});negative++;inherited++;return false;}\n  const L=(b>>12)&1,H=(b>>11)&1,l=(b>>10)&1,h=(b>>9)&1,a=(b>>8)&1,B=(b>>7)&1,j=(b>>6)&1,G=(b>>5)&1,uLow=(b>>4)&1,K=(b>>3)&1,vLow=(b>>2)&1,P=(b>>1)&1,X=b&1;\n  let tested=0;\n  for(let q=0;q<19;q++)for(let hm=0;hm<64;hm++){\n   tested++;examined++;const Hn=hm>>5,hn=(hm>>4)&1,bn=(hm>>3)&1,gn=(hm>>2)&1,kn=(hm>>1)&1,pn=hm&1;\n   if(Math.floor((q+Hn)/10)!==H)continue;\n   const R=(q+L)%10+(q+Hn)%10;if(Math.floor((R+hn)/10)!==h)continue;\n   const S=(R+l)%10+d;if(Math.floor((S+bn)/10)!==B)continue;\n   const T=(S+a)%10+(S+bn)%10;if(Math.floor((T+gn)/10)!==G)continue;\n   const U=(T+j)%10+e;if(Math.floor((U+kn)/10)!==K)continue;\n   const V=(U+uLow)%10+(U+kn)%10;if(Math.floor((V+pn)/10)!==P)continue;\n   const W=(V+vLow)%10+f;\n   for(let wn=0;wn<2;wn++)if(Math.floor((W+wn)/10)===X){\n    cache.set(code,{code,projection6:projection,supported:true,witness:{q,high_next_mask:2*hm+wn,values:[R,S,T,U,V,W]},examined:tested});positive++;return true;\n   }\n  }\n  if(tested!==1216)throw Error(\"negative completeness\");\n  cache.set(code,{code,projection6:projection,supported:false,reason:\"exhaustive_seven_zero\",examined:tested});negative++;return false;\n }\n return {lookup,report:()=>({schema:\"P196.seven-row-on-demand-support.v1\",status:\"COMPUTATIONAL_ONLY_NOT_LEAN_VERIFIED\",state_encoding:\"1000*(4096LQ+2048HQ+1024LR+512HR+256LS+128HS+64LT+32HT+16LU+8HU+4LV+2HV+HW)+100*dR+10*dT+dV\",high_next_mask:\"Q..W bits6..0\",records:[...cache.values()].sort((a,b)=>a.code-b.code),counts:{queries:cache.size,positive,negative,inherited_six_zero:inherited,new_seven_zero:negative-inherited,examined_six_bit_assignments:examined},scope:\"Only requested seven-row interior boundary states. Supported states retain one exact witness; new negative states check all19*64 six-bit assignments and both final carry choices.\",Lean_invocations:0})};\n}\n",
+      "pin": {
+        "git_blob": "1fb199de4875d249b936f720a79ee36cf1fd1992",
+        "bytes": 2437,
+        "sha256": "33d16c4c03b294d2669677df5c3622f4c59d75a25c325408409534b6f87504b0"
+      }
+    },
+    "seven_row_temporal_join.js": {
+      "text": "function sevenRowSavedTemporalJoin(flat,five,six,localLookup,oldFour,priorLate,leftRows,parameters,fiveOutdegree) {\n const ok=(v,m)=>{if(!v)throw Error(m);};\n const stage=new Map(flat.map(s=>[s.phase,s])),out=new Map(),old=new Map(five.odd_levels.map(s=>[s.phase,s]));\n for(const s of flat.slice(1)){const map=new Map();for(let j=0;j<s.edges.length;j++){const e=s.edges[j],key=e[0]+\"/\"+e[1];ok(!map.has(key),\"deterministic\");map.set(key,{target:e[2],index:j});}out.set(s.phase-1,map);}\n const edge=(s,i,c)=>out.get(s)?.get(i+\"/\"+c),lowCache=new Map(),newLow=[];\n for(const r of [...oldFour.low_carry_records,...priorLate.new_low_carry_records,...five.new_low_carry_records,...six.new_low_carry_records])lowCache.set(r.phase+\"|\"+r.row.join(\",\"),r.low_exit);\n const norm=(q,c)=>{for(const x of q)c=Math.floor((x+c)/10);return c;};\n const inlet=t=>{const r=leftRows[t%8];return norm(r.slice(0,Math.floor((t+3)/4)%20),norm(r.concat(r),0));};\n function low(t,q){const key=t+\"|\"+q.join(\",\");if(!lowCache.has(key)){const v=norm(q,inlet(t));ok(v<2,\"low bit\");lowCache.set(key,v);newLow.push({phase:t,row:q,left_low:inlet(t),low_exit:v});}return lowCache.get(key);}\n const code5=(s,q,r,z,t,u,c,n,e,f,g)=>100*(512*low(s,q)+256*c+128*low(s+1,r)+64*n+32*low(s+2,z)+16*e+8*low(s+3,t)+4*f+2*low(s+4,u)+g)+10*((r.at(-1)+n)%10)+(t.at(-1)+f)%10;\n\n const sixOld=new Map(six.odd_levels.map(x=>[x.phase,x])),byPhase=new Map(),levels=[],used=new Set();\n const base={phase:61,masks:stage.get(61).states.map(()=>0),choices:stage.get(61).states.map(()=>Array(32).fill(null))};\n for(let i=0;i<base.masks.length;i++)for(let k=0;k<16;k++)if(sixOld.get(61).masks[i]&(1<<k)){\n  const c=k>>3,n=(k>>2)&1,e=(k>>1)&1,f=k&1,a=edge(61,i,c),b=a&&edge(62,a.target,n),ce=b&&edge(63,b.target,e),de=ce&&edge(64,ce.target,f);if(!de)continue;\n  for(let g=0;g<2;g++){\n   if(!(old.get(63).masks[b.target]&(1<<(4*e+2*f+g))))continue;\n   const code=code5(61,stage.get(61).states[i],stage.get(62).states[a.target],stage.get(63).states[b.target],stage.get(64).states[ce.target],stage.get(65).states[de.target],c,n,e,f,g);\n   if(!fiveOutdegree[code])continue;\n   const tag=2*k+g;base.masks[i]=(base.masks[i]|(1<<tag))>>>0;base.choices[i][tag]=[a.index,b.index,ce.index,de.index,code];\n  }\n }\n levels.unshift(base);byPhase.set(61,base);\n for(let s=59;s>=23;s-=2){\n  const Q=stage.get(s),R=stage.get(s+1),S=stage.get(s+2),T=stage.get(s+3),U=stage.get(s+4),V=stage.get(s+5),next=byPhase.get(s+2);\n  const masks=Q.states.map(()=>0),choices=Q.states.map(()=>Array(32).fill(null));let rejected=0;\n  for(let i=0;i<Q.states.length;i++)for(let k=0;k<16;k++)if(sixOld.get(s).masks[i]&(1<<k)){\n   const c=k>>3,n=(k>>2)&1,e=(k>>1)&1,f=k&1,a=edge(s,i,c),b=a&&edge(s+1,a.target,n),ce=b&&edge(s+2,b.target,e),de=ce&&edge(s+3,ce.target,f);if(!de)continue;\n   const q=Q.states[i],r=R.states[a.target],z=S.states[b.target],t=T.states[ce.target],u=U.states[de.target];\n   for(let g=0;g<2;g++){const ee=edge(s+4,de.target,g);if(!ee)continue;const v=V.states[ee.target],oldCode=code5(s,q,r,z,t,u,c,n,e,f,g);\n    for(let h=0;h<2;h++){const fe=edge(s+5,ee.target,h);if(!fe)continue;\n     for(let x=0;x<2;x++){const nextTag=16*e+8*f+4*g+2*h+x;if(!(next.masks[b.target]&(1<<nextTag)))continue;\n      const code=1000*(8*Math.floor(oldCode/100)+4*low(s+5,v)+2*h+x)+10*(oldCode%100)+(v.at(-1)+h)%10;\n      if(!localLookup(code)){rejected++;used.add(code);continue;}\n      const tag=2*k+g;masks[i]=(masks[i]|(1<<tag))>>>0;if(choices[i][tag]===null)choices[i][tag]=[h,x,a.index,b.index,ce.index,de.index,ee.index,fe.index,code];\n     }\n    }\n   }\n  }\n  const level={phase:s,masks,choices,rejected};levels.unshift(level);byPhase.set(s,level);\n }\n const pairProjection=m=>{let p=0;for(let k=0;k<32;k++)if(m&(1<<k))p|=1<<(k>>3);return p;};\n const quadProjection=m=>{let p=0;for(let k=0;k<32;k++)if(m&(1<<k))p|=1<<(k>>1);return p;};\n for(const l of levels)l.masks.forEach((m,i)=>ok((quadProjection(m)&sixOld.get(l.phase).masks[i])===quadProjection(m),\"old quad monotone\"));\n const start=stage.get(22),next=byPhase.get(23),masks=start.states.map(()=>0),choices=start.states.map(()=>[null,null]);\n for(let i=0;i<start.states.length;i++)for(let c=0;c<2;c++){\n  if(!(six.initial.masks[i]&(1<<c)))continue;const a=edge(22,i,c);if(!a)continue;\n  for(let k=0;k<32;k++)if(next.masks[a.target]&(1<<k)){const n=k>>4;if(start.states[i].at(-1)===9&&low(22,start.states[i])!==c&&n===c)continue;masks[i]|=1<<c;if(choices[i][c]===null)choices[i][c]=[a.index,k];}\n }\n const key=p=>[p.V,p.K,p.x,p.y].join(\",\"),live=parameters.filter((_,i)=>masks[i]),keys=new Set(live.map(key)),incoming=six.incoming_surviving_parameters.filter(p=>keys.has(key(p)));\n return{schema:\"P196.seven-row-saved-temporal-join.v1\",status:\"COMPUTATIONAL_ONLY_NOT_LEAN_VERIFIED\",initial:{phase:22,masks,choices},odd_levels:levels,pair_masks23:next.masks.map(pairProjection),surviving_parameters:live,incoming_surviving_parameters:incoming,excluded_previous_roots:six.surviving_parameters.filter(p=>!keys.has(key(p))),excluded_previous_incoming:six.incoming_surviving_parameters.filter(p=>!keys.has(key(p))),zero_codes_used:[...used].sort((a,b)=>a-b),new_low_carry_records:newLow,counts:{roots:live.length,incoming:incoming.length,triples:new Set(incoming.map(p=>[p.V,p.K,p.x].join(\",\"))).size,zero_codes_used:used.size,seven_rejections:levels.reduce((a,l)=>a+(l.rejected||0),0)},scope:\"Five retained carry bits; sources23..59 use seven rows through65 at most. Terminal61 lifts the saved five-cell relation. Exact old six/five masks are necessary filters. All saved DAG guard qualifications remain inherited.\",old_model_or_selector_replays:0,Lean_invocations:0};\n}\n",
+      "pin": {
+        "git_blob": "2406d4d27281db05c189d515a6b601b10c52ece2",
+        "bytes": 5636,
+        "sha256": "9038f813ca88db40c37b7c6ecfbf8695c1f362bca1be1ea8ffc00ef268967e10"
+      }
+    },
+    "six_row_support_encoder.js": {
+      "text": "function sixRowLocalCellCensus(five) {\n if(five.state_count!==102400||five.outdegree.length!==102400)throw Error(\"prior schema\");\n const count=new Uint32Array(204800),witness=new Int32Array(204800);witness.fill(-1);let cells=0;\n for(let q=0;q<19;q++)for(let lm=0;lm<32;lm++)for(let hm=0;hm<64;hm++){\n  const L=lm>>4,l=(lm>>3)&1,a=(lm>>2)&1,f=(lm>>1)&1,j=lm&1;\n  const Hn=hm>>5,hn=(hm>>4)&1,bn=(hm>>3)&1,gn=(hm>>2)&1,kn=(hm>>1)&1,pn=hm&1;\n  const H=Math.floor((q+Hn)/10),R=(q+L)%10+(q+Hn)%10,h=Math.floor((R+hn)/10);\n  for(let d=0;d<10;d++){\n   const S=(R+l)%10+d,b=Math.floor((S+bn)/10),T=(S+a)%10+(S+bn)%10,g=Math.floor((T+gn)/10);\n   for(let e=0;e<10;e++){\n    const U=(T+f)%10+e,k=Math.floor((U+kn)/10),V=(U+j)%10+(U+kn)%10,p=Math.floor((V+pn)/10);\n    const code=100*(1024*L+512*H+256*l+128*h+64*a+32*b+16*f+8*g+4*j+2*k+p)+10*d+e;\n    if(code<0||code>=204800)throw Error(\"range\");count[code]++;if(witness[code]===-1)witness[code]=2048*q+64*lm+hm;cells++;\n   }\n  }\n }\n const oldInherited=new Set(five.inherited),rejected=[],novelOverFive=[],novelBeyondPrior=[],inheritedPositive=[];\n for(let v=0;v<204800;v++){\n  const base=100*(Math.floor(v/100)>>1)+v%100,inherited=!five.outdegree[base]||oldInherited.has(base);\n  if(!count[v]){rejected.push(v);if(five.outdegree[base])novelOverFive.push(v);if(!inherited)novelBeyondPrior.push(v);}\n  if(inherited&&count[v])inheritedPositive.push(v);\n }\n for(let v=0;v<102400;v++){const w=200*Math.floor(v/100)+v%100;if(count[w]+count[w+100]!==2*five.outdegree[v])throw Error(\"projection \"+v);}\n return {schema:\"P196.clockzero-six-row-cell-support.v1\",status:\"COMPUTATIONAL_ONLY_NOT_LEAN_VERIFIED\",state_count:204800,cell_count:cells,state_encoding:\"100*(1024LQ+512HQ+256LR+128HR+64LS+32HS+16LT+8HT+4LU+2HU+HV)+10*dR+dT\",witness_encoding:\"2048*q+64*low_mask+high_next_mask; low Q..U,high Q..V\",row_clocks:[0,1,0,1,0,1],outdegree:Array.from(count),witness:Array.from(witness),rejected,novel_over_five:novelOverFive,novel_beyond_prior:novelBeyondPrior,inherited_positive:inheritedPositive,counts:{supported:204800-rejected.length,rejected:rejected.length,novel_over_five:novelOverFive.length,novel_beyond_prior:novelBeyondPrior.length,inherited_positive:inheritedPositive.length},projection_checks:102400,projection_statement:\"Sum over HV equals twice the saved five-cell outdegree for every retained five-state; no five-cell enumeration replay.\",scope:\"One common physical interior column, with U/V at k-1. No scalar endpoint, temporal exclusion, or complete cap asserted.\",Lean_invocations:0,prior_model_replays:0};\n}",
+      "pin": {
+        "git_blob": "8292f0756fb5ecc260f4f5e108cfe92f5366dca4",
+        "bytes": 2555,
+        "sha256": "727a9a64ba533950336d38985945ab35762cd41cb9fcccc8ac5a5492b1b240ca"
+      }
+    },
+    "ClockZeroSixRowCellFiniteDefs.lean.txt": {
+      "text": "import P196.W20ScalarT240.ClockZeroFiveRowCellFiniteDefs\n\nnamespace W20ScalarT240.ClockZeroSixRowCellFinite\nset_option autoImplicit false\nset_option Elab.async false\n\nstructure Boundary where\n  previous : ClockZeroFiveRowCellFinite.Boundary\n  uLow : Nat\n  vHigh : Nat\n  deriving DecidableEq, Repr\n\ndef uValue (z : Boundary) (q Hn bn : Nat) : Nat :=\n  let r := (q+z.previous.qLow)%10+(q+Hn)%10\n  let s := (r+z.previous.rLow)%10+z.previous.rPreviousHighDigit\n  let t := (s+z.previous.sLow)%10+(s+bn)%10\n  (t+z.previous.tLow)%10+z.previous.tPreviousHighDigit\n\ndef cellB (z : Boundary) (q Hn hn bn gn kn pn : Nat) : Bool :=\n  ClockZeroFiveRowCellFinite.cellB z.previous q Hn hn bn gn kn &&\n    (((uValue z q Hn bn+z.uLow)%10+\n       (uValue z q Hn bn+kn)%10+pn)/10 == z.vHigh)\n\ndef CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn pn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=false\n\ntheorem previous_closed (z : Boundary)\n    (h : ClockZeroFiveRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z := by\n  intro q Hn hn bn gn kn pn\n  unfold cellB\n  rewrite [h q Hn hn bn gn kn]\n  rfl\n\ntheorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=true) :\n    False := by\n  have h := hc q Hn hn bn gn kn pn\n  rw [hcell] at h\n  cases h\n\n#print axioms previous_closed\n#print axioms closed_impossible\nend W20ScalarT240.ClockZeroSixRowCellFinite\n",
+      "pin": {
+        "git_blob": "141d6f11f2aa8a5ed49798fb06e323fc4ff281b0",
+        "bytes": 1503,
+        "sha256": "d88bf4b427cd24e98e209f63f7c218a3a5796f1627d71838eabc43167b70c69e"
+      },
+      "declarations": [
+        {
+          "name": "Boundary",
+          "kind": "structure",
+          "full": "structure Boundary where\n  previous : ClockZeroFiveRowCellFinite.Boundary\n  uLow : Nat\n  vHigh : Nat\n  deriving DecidableEq, Repr",
+          "type": "structure Boundary where\n  previous : ClockZeroFiveRowCellFinite.Boundary\n  uLow : Nat\n  vHigh : Nat\n  deriving DecidableEq, Repr",
+          "body": null,
+          "full_pin": {
+            "git_blob": "fd758224da73457ab570cc9fc6698c46aa3d73a5",
+            "bytes": 129,
+            "sha256": "52ea356ed8b0c040570f1093fac4a7922bf0423c4ba95352e4229c8d015ced60"
+          },
+          "type_pin": {
+            "git_blob": "fd758224da73457ab570cc9fc6698c46aa3d73a5",
+            "bytes": 129,
+            "sha256": "52ea356ed8b0c040570f1093fac4a7922bf0423c4ba95352e4229c8d015ced60"
+          },
+          "body_pin": null
+        },
+        {
+          "name": "uValue",
+          "kind": "def",
+          "full": "def uValue (z : Boundary) (q Hn bn : Nat) : Nat :=\n  let r := (q+z.previous.qLow)%10+(q+Hn)%10\n  let s := (r+z.previous.rLow)%10+z.previous.rPreviousHighDigit\n  let t := (s+z.previous.sLow)%10+(s+bn)%10\n  (t+z.previous.tLow)%10+z.previous.tPreviousHighDigit",
+          "type": "def uValue (z : Boundary) (q Hn bn : Nat) : Nat",
+          "body": "let r := (q+z.previous.qLow)%10+(q+Hn)%10\n  let s := (r+z.previous.rLow)%10+z.previous.rPreviousHighDigit\n  let t := (s+z.previous.sLow)%10+(s+bn)%10\n  (t+z.previous.tLow)%10+z.previous.tPreviousHighDigit",
+          "full_pin": {
+            "git_blob": "4981293598124b8e146816c503f48d2238ee7322",
+            "bytes": 257,
+            "sha256": "5e6423ad3fe458e33110a6888d86c7f5ea11b7fdebc6afd04627f35c60d89132"
+          },
+          "type_pin": {
+            "git_blob": "2f5147eda0fd641d4a7c9c6c07d7a9e8c2c05652",
+            "bytes": 47,
+            "sha256": "3cfe603105881a3185aa82b4ec70375df1eacf4f928d23c7306fe84e7065e262"
+          },
+          "body_pin": {
+            "git_blob": "d19596b453338f9ed2ca4cb34a419d87db5aa89a",
+            "bytes": 204,
+            "sha256": "90f59955a9e47417bc4ed3cc2749653a3dd1093b4cfc41caf08c7221582fb6f2"
+          }
+        },
+        {
+          "name": "cellB",
+          "kind": "def",
+          "full": "def cellB (z : Boundary) (q Hn hn bn gn kn pn : Nat) : Bool :=\n  ClockZeroFiveRowCellFinite.cellB z.previous q Hn hn bn gn kn &&\n    (((uValue z q Hn bn+z.uLow)%10+\n       (uValue z q Hn bn+kn)%10+pn)/10 == z.vHigh)",
+          "type": "def cellB (z : Boundary) (q Hn hn bn gn kn pn : Nat) : Bool",
+          "body": "ClockZeroFiveRowCellFinite.cellB z.previous q Hn hn bn gn kn &&\n    (((uValue z q Hn bn+z.uLow)%10+\n       (uValue z q Hn bn+kn)%10+pn)/10 == z.vHigh)",
+          "full_pin": {
+            "git_blob": "30e97004f34d29686dda3846cc6dd9acd7913641",
+            "bytes": 215,
+            "sha256": "c3924f1e2fbf81ff599d831df533e642546e239bb4abafb8660e26b5bb9f7640"
+          },
+          "type_pin": {
+            "git_blob": "25213eacd7ac78ac17706627cdb303fe1aac563f",
+            "bytes": 59,
+            "sha256": "e831364483e566c09f78285c21ba8855000a26806130b9f65b2f86b3c3370123"
+          },
+          "body_pin": {
+            "git_blob": "d9dc6239be567446f9f4780989256adf9ca8dc69",
+            "bytes": 150,
+            "sha256": "4b329f2ac608d2453967bdd3203e7ca6e98cdae1e112228ced0ddc6c654fbb58"
+          }
+        },
+        {
+          "name": "CaseClosed",
+          "kind": "def",
+          "full": "def CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn pn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=false",
+          "type": "def CaseClosed (z : Boundary) : Prop",
+          "body": "∀ q : Fin 19, ∀ Hn hn bn gn kn pn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=false",
+          "full_pin": {
+            "git_blob": "41b95f10f394b43f6116147f9b9944570a5985fb",
+            "bytes": 154,
+            "sha256": "1b744b503781262140ef824a4600c164c394674b180bf7acb22f4239cf781375"
+          },
+          "type_pin": {
+            "git_blob": "752bfa353779aeffd79c43c0cf7cb1099f90d790",
+            "bytes": 36,
+            "sha256": "d1eda471de064c5853f9ebaa315296a6fdafc230f2c099fa09a106d9cc26bb5f"
+          },
+          "body_pin": {
+            "git_blob": "d83e32b4cbd357356bfeb7116a1f2835a92bdeef",
+            "bytes": 112,
+            "sha256": "a0484918d2d1d22e8a1380cac59cbaf4e1aa939c1c7cb360034a29814dca5820"
+          }
+        },
+        {
+          "name": "previous_closed",
+          "kind": "theorem",
+          "full": "theorem previous_closed (z : Boundary)\n    (h : ClockZeroFiveRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z := by\n  intro q Hn hn bn gn kn pn\n  unfold cellB\n  rewrite [h q Hn hn bn gn kn]\n  rfl",
+          "type": "theorem previous_closed (z : Boundary)\n    (h : ClockZeroFiveRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z",
+          "body": "by\n  intro q Hn hn bn gn kn pn\n  unfold cellB\n  rewrite [h q Hn hn bn gn kn]\n  rfl",
+          "full_pin": {
+            "git_blob": "9e0ae1a332d49e78370f15a8bc7b81b2654f0b0a",
+            "bytes": 202,
+            "sha256": "f5d40eb47ac9aaa9132e2c8443df5d9c18a3375996cfaec6eedc9ea1c6b96939"
+          },
+          "type_pin": {
+            "git_blob": "c07d894b36898a1da5185e84f3e536e83cbb8bbb",
+            "bytes": 116,
+            "sha256": "5dcfd3fb782707472b7fa2d2da432392554078ddbd7359a812575373ccaaaf7e"
+          },
+          "body_pin": {
+            "git_blob": "20055f86ed7c7e0ea5d1b72e96f4cc2fa0326d6d",
+            "bytes": 82,
+            "sha256": "15aea8fbe37b7921d1c361d296d21f121d29c465419de6542d7613e728b1c0a5"
+          }
+        },
+        {
+          "name": "closed_impossible",
+          "kind": "theorem",
+          "full": "theorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=true) :\n    False := by\n  have h := hc q Hn hn bn gn kn pn\n  rw [hcell] at h\n  cases h",
+          "type": "theorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=true) :\n    False",
+          "body": "by\n  have h := hc q Hn hn bn gn kn pn\n  rw [hcell] at h\n  cases h",
+          "full_pin": {
+            "git_blob": "8320db4b4248f784ab8ef1290a7d869c14ee963a",
+            "bytes": 261,
+            "sha256": "2659a42b9a44dfb4c2c91abea4b43d5c7a3003709d94c2cd2c7ad5d58540738e"
+          },
+          "type_pin": {
+            "git_blob": "ce134eae0d862ee02d3ef94820be8c9617710749",
+            "bytes": 192,
+            "sha256": "aca25efb256c695672544242f96af6a6a8f993328874127eac7b6a8b65f713ab"
+          },
+          "body_pin": {
+            "git_blob": "0a227ab77a506bcd0f67f021778071a036b00be0",
+            "bytes": 65,
+            "sha256": "4559a286fff75cb420ca31213087e405ea29b0c24cdcc0acbe8ec0c70b7a47c9"
+          }
+        }
+      ]
+    },
+    "history/ClockZeroSixRowCellFiniteDefs.lean.txt": {
+      "text": "import P196.W20ScalarT240.ClockZeroFiveRowCellFiniteDefs\n\nnamespace W20ScalarT240.ClockZeroSixRowCellFinite\nset_option autoImplicit false\nset_option Elab.async false\n\nstructure Boundary where\n  previous : ClockZeroFiveRowCellFinite.Boundary\n  uLow : Nat\n  vHigh : Nat\n  deriving DecidableEq, Repr\n\ndef uValue (z : Boundary) (q Hn bn : Nat) : Nat :=\n  let r := (q+z.previous.qLow)%10+(q+Hn)%10\n  let s := (r+z.previous.rLow)%10+z.previous.rPreviousHighDigit\n  let t := (s+z.previous.sLow)%10+(s+bn)%10\n  (t+z.previous.tLow)%10+z.previous.tPreviousHighDigit\n\ndef cellB (z : Boundary) (q Hn hn bn gn kn pn : Nat) : Bool :=\n  ClockZeroFiveRowCellFinite.cellB z.previous q Hn hn bn gn kn &&\n    (((uValue z q Hn bn+z.uLow)%10+\n       (uValue z q Hn bn+kn)%10+pn)/10 == z.vHigh)\n\ndef CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn pn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=false\n\ntheorem previous_closed (z : Boundary)\n    (h : ClockZeroFiveRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z := by\n  intro q Hn hn bn gn kn pn\n  unfold cellB\n  rw [h q Hn hn bn gn kn]\n  rfl\n\ntheorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val=true) :\n    False := by\n  have h := hc q Hn hn bn gn kn pn\n  rw [hcell] at h\n  cases h\n\n#print axioms previous_closed\n#print axioms closed_impossible\nend W20ScalarT240.ClockZeroSixRowCellFinite\n",
+      "pin": {
+        "git_blob": "e490e47d483b0983bd9bb12d907dfdba99e1815c",
+        "bytes": 1498,
+        "sha256": "67789b1ccffad3ad005e4e736daad6e7b38d3af9aedc026b72a4c87b61cb33ab"
+      }
+    },
+    "ClockZeroSevenRowCellFiniteDefs.lean.txt": {
+      "text": "import P196.W20ScalarT240.ClockZeroSixRowCellFiniteDefs\n\nnamespace W20ScalarT240.ClockZeroSevenRowCellFinite\nset_option autoImplicit false\nset_option Elab.async false\n\nstructure Boundary where\n  previous : ClockZeroSixRowCellFinite.Boundary\n  vLow : Nat\n  wHigh : Nat\n  vPreviousHighDigit : Nat\n  deriving DecidableEq, Repr\n\ndef vValue (z : Boundary) (q Hn bn kn : Nat) : Nat :=\n  let u := ClockZeroSixRowCellFinite.uValue z.previous q Hn bn\n  (u+z.previous.uLow)%10+(u+kn)%10\n\ndef cellB (z : Boundary) (q Hn hn bn gn kn pn wn : Nat) : Bool :=\n  ClockZeroSixRowCellFinite.cellB z.previous q Hn hn bn gn kn pn &&\n    (((vValue z q Hn bn kn+z.vLow)%10+z.vPreviousHighDigit+wn)/10 == z.wHigh)\n\ndef CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn pn wn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=false\n\ntheorem previous_closed (z : Boundary)\n    (h : ClockZeroSixRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z := by\n  intro q Hn hn bn gn kn pn wn\n  unfold cellB\n  rewrite [h q Hn hn bn gn kn pn]\n  rfl\n\ntheorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn wn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=true) :\n    False := by\n  have h := hc q Hn hn bn gn kn pn wn\n  rw [hcell] at h\n  cases h\n\n#print axioms previous_closed\n#print axioms closed_impossible\nend W20ScalarT240.ClockZeroSevenRowCellFinite\n",
+      "pin": {
+        "git_blob": "34a13e501324e5871866988fa78918c90b163e95",
+        "bytes": 1450,
+        "sha256": "b79c109c6d9ef7ce54bb2780b1bdd7f396700534782cec14fa964e2bbd8b5270"
+      },
+      "declarations": [
+        {
+          "name": "Boundary",
+          "kind": "structure",
+          "full": "structure Boundary where\n  previous : ClockZeroSixRowCellFinite.Boundary\n  vLow : Nat\n  wHigh : Nat\n  vPreviousHighDigit : Nat\n  deriving DecidableEq, Repr",
+          "type": "structure Boundary where\n  previous : ClockZeroSixRowCellFinite.Boundary\n  vLow : Nat\n  wHigh : Nat\n  vPreviousHighDigit : Nat\n  deriving DecidableEq, Repr",
+          "body": null,
+          "full_pin": {
+            "git_blob": "a6091bf861b416cfe09f346ba5715aaec3d73e1a",
+            "bytes": 155,
+            "sha256": "9849fc12b6d0cfc53225199fe11462a25b23556c7fce93c8d55fd54dc10505ed"
+          },
+          "type_pin": {
+            "git_blob": "a6091bf861b416cfe09f346ba5715aaec3d73e1a",
+            "bytes": 155,
+            "sha256": "9849fc12b6d0cfc53225199fe11462a25b23556c7fce93c8d55fd54dc10505ed"
+          },
+          "body_pin": null
+        },
+        {
+          "name": "vValue",
+          "kind": "def",
+          "full": "def vValue (z : Boundary) (q Hn bn kn : Nat) : Nat :=\n  let u := ClockZeroSixRowCellFinite.uValue z.previous q Hn bn\n  (u+z.previous.uLow)%10+(u+kn)%10",
+          "type": "def vValue (z : Boundary) (q Hn bn kn : Nat) : Nat",
+          "body": "let u := ClockZeroSixRowCellFinite.uValue z.previous q Hn bn\n  (u+z.previous.uLow)%10+(u+kn)%10",
+          "full_pin": {
+            "git_blob": "d7436ab6b1a4a543be20c3b7c3e9eec050b645a9",
+            "bytes": 151,
+            "sha256": "3aefe33082254b930421f6b25a81bc8f5a73d5bc5e2ec2ea235256db4f80bd7c"
+          },
+          "type_pin": {
+            "git_blob": "c94236dd4519b308ee1c02ab254946389ffea050",
+            "bytes": 50,
+            "sha256": "9ee6a710b9cc584d1a79a8ad4299b7813911033de4275a66fe207d1dce227b20"
+          },
+          "body_pin": {
+            "git_blob": "c2940253c2ecfeb3c4623bed2589ea5716cbe26c",
+            "bytes": 95,
+            "sha256": "6b4977febb72c6ef531108d086618388ad5f72d9427851d705cc094043a6459e"
+          }
+        },
+        {
+          "name": "cellB",
+          "kind": "def",
+          "full": "def cellB (z : Boundary) (q Hn hn bn gn kn pn wn : Nat) : Bool :=\n  ClockZeroSixRowCellFinite.cellB z.previous q Hn hn bn gn kn pn &&\n    (((vValue z q Hn bn kn+z.vLow)%10+z.vPreviousHighDigit+wn)/10 == z.wHigh)",
+          "type": "def cellB (z : Boundary) (q Hn hn bn gn kn pn wn : Nat) : Bool",
+          "body": "ClockZeroSixRowCellFinite.cellB z.previous q Hn hn bn gn kn pn &&\n    (((vValue z q Hn bn kn+z.vLow)%10+z.vPreviousHighDigit+wn)/10 == z.wHigh)",
+          "full_pin": {
+            "git_blob": "266c7def0848eeb008b80c157faee7ec8fcae273",
+            "bytes": 211,
+            "sha256": "75cd48402271adeabc8c157c26b68c43bbe7175b69cfd5a87cdf217b1cfce839"
+          },
+          "type_pin": {
+            "git_blob": "2022441c6b3f94e692ce6abdf4e89085b0b56315",
+            "bytes": 62,
+            "sha256": "1660da9d9af4a9ab800ac82cdf7a1b608bea8105f54c05e53d359cd08db67ba3"
+          },
+          "body_pin": {
+            "git_blob": "3ff2e3c4f8e8e026632632cfcf209c04e6bc8ef6",
+            "bytes": 143,
+            "sha256": "c4b214fe64e32406f363a0711aa3a7ea81a4a69b03b79bcc96e92cb1c3763768"
+          }
+        },
+        {
+          "name": "CaseClosed",
+          "kind": "def",
+          "full": "def CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn pn wn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=false",
+          "type": "def CaseClosed (z : Boundary) : Prop",
+          "body": "∀ q : Fin 19, ∀ Hn hn bn gn kn pn wn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=false",
+          "full_pin": {
+            "git_blob": "283646561fad9a60d911397a46ff0599e4609237",
+            "bytes": 164,
+            "sha256": "117156bd94715775cd61c47d932bf46f89abf59bc5c06a0b5acf0d09f357a1f0"
+          },
+          "type_pin": {
+            "git_blob": "752bfa353779aeffd79c43c0cf7cb1099f90d790",
+            "bytes": 36,
+            "sha256": "d1eda471de064c5853f9ebaa315296a6fdafc230f2c099fa09a106d9cc26bb5f"
+          },
+          "body_pin": {
+            "git_blob": "6099e9000cb4595ed4a4422d4e8cc53615fefa48",
+            "bytes": 122,
+            "sha256": "4dd97330509964f6e54b707ddd0615332dfae0ea609ff39d7bf936027ad6b462"
+          }
+        },
+        {
+          "name": "previous_closed",
+          "kind": "theorem",
+          "full": "theorem previous_closed (z : Boundary)\n    (h : ClockZeroSixRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z := by\n  intro q Hn hn bn gn kn pn wn\n  unfold cellB\n  rewrite [h q Hn hn bn gn kn pn]\n  rfl",
+          "type": "theorem previous_closed (z : Boundary)\n    (h : ClockZeroSixRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z",
+          "body": "by\n  intro q Hn hn bn gn kn pn wn\n  unfold cellB\n  rewrite [h q Hn hn bn gn kn pn]\n  rfl",
+          "full_pin": {
+            "git_blob": "fda47a94a900062d45f6aa2a0a3b8328e8145098",
+            "bytes": 207,
+            "sha256": "e337295c95c15e59a1f9b552a5cb0f08692b60fc188ab1396de75f5254e87b78"
+          },
+          "type_pin": {
+            "git_blob": "b5b391fc8554a0d2a1b7173b6de2699228fcce3c",
+            "bytes": 115,
+            "sha256": "911090f70205a153b162ffc031ebc4281465c3ea78b7e95aedba29e353a54c6d"
+          },
+          "body_pin": {
+            "git_blob": "12bfc8860485b91698d9d731ae72d1024e8f714f",
+            "bytes": 88,
+            "sha256": "a3efafc54756fde1bb34ec3a3b57859cd0ec41b2c786a0d0bd14f42ecc8891da"
+          }
+        },
+        {
+          "name": "closed_impossible",
+          "kind": "theorem",
+          "full": "theorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn wn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=true) :\n    False := by\n  have h := hc q Hn hn bn gn kn pn wn\n  rw [hcell] at h\n  cases h",
+          "type": "theorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn wn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=true) :\n    False",
+          "body": "by\n  have h := hc q Hn hn bn gn kn pn wn\n  rw [hcell] at h\n  cases h",
+          "full_pin": {
+            "git_blob": "6434ab238eb2d20a9b03ec1ac34084a1677c01cb",
+            "bytes": 274,
+            "sha256": "eb8f085d117a9353d70b83dd0aeb5e8ab90dcf7017c8ecf883eed626488419ed"
+          },
+          "type_pin": {
+            "git_blob": "303c545263748d60f43374647f7c9307747e0408",
+            "bytes": 202,
+            "sha256": "896ed15631fa2d2c892469c7a6bfc3df0be0b7836f2b27dd611a3496a97a0e64"
+          },
+          "body_pin": {
+            "git_blob": "5100ef4e0d3cb17694e95f89fc2b4c86524b81e0",
+            "bytes": 68,
+            "sha256": "fe83452c4d0d8601350de8e51fe260191aae7a336e976e1b433f6241e596fd01"
+          }
+        }
+      ]
+    },
+    "history/ClockZeroSevenRowCellFiniteDefs.lean.txt": {
+      "text": "import P196.W20ScalarT240.ClockZeroSixRowCellFiniteDefs\n\nnamespace W20ScalarT240.ClockZeroSevenRowCellFinite\nset_option autoImplicit false\nset_option Elab.async false\n\nstructure Boundary where\n  previous : ClockZeroSixRowCellFinite.Boundary\n  vLow : Nat\n  wHigh : Nat\n  vPreviousHighDigit : Nat\n  deriving DecidableEq, Repr\n\ndef vValue (z : Boundary) (q Hn bn kn : Nat) : Nat :=\n  let u := ClockZeroSixRowCellFinite.uValue z.previous q Hn bn\n  (u+z.previous.uLow)%10+(u+kn)%10\n\ndef cellB (z : Boundary) (q Hn hn bn gn kn pn wn : Nat) : Bool :=\n  ClockZeroSixRowCellFinite.cellB z.previous q Hn hn bn gn kn pn &&\n    (((vValue z q Hn bn kn+z.vLow)%10+z.vPreviousHighDigit+wn)/10 == z.wHigh)\n\ndef CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn pn wn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=false\n\ntheorem previous_closed (z : Boundary)\n    (h : ClockZeroSixRowCellFinite.CaseClosed z.previous) :\n    CaseClosed z := by\n  intro q Hn hn bn gn kn pn wn\n  unfold cellB\n  rw [h q Hn hn bn gn kn pn]\n  rfl\n\ntheorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn pn wn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val pn.val wn.val=true) :\n    False := by\n  have h := hc q Hn hn bn gn kn pn wn\n  rw [hcell] at h\n  cases h\n\n#print axioms previous_closed\n#print axioms closed_impossible\nend W20ScalarT240.ClockZeroSevenRowCellFinite\n",
+      "pin": {
+        "git_blob": "2e15e0e84bc3299890cfde6fb9d659980e236738",
+        "bytes": 1445,
+        "sha256": "e73c630713a42e2eee20cdd71f7055bab431ef7666362e3686579142f1244e45"
+      }
+    }
+  },
+  "fiveDefinitions": {
+    "text": "import Std\n\nnamespace W20ScalarT240.ClockZeroFiveRowCellFinite\nset_option autoImplicit false\nset_option Elab.async false\n\n/-- Boundary data at one common interior physical column.\nThe fifth row's low carry is irrelevant to this local relation. -/\nstructure Boundary where\n  qLow : Nat\n  qHigh : Nat\n  rLow : Nat\n  rHigh : Nat\n  sLow : Nat\n  sHigh : Nat\n  tLow : Nat\n  tHigh : Nat\n  uHigh : Nat\n  rPreviousHighDigit : Nat\n  tPreviousHighDigit : Nat\n  deriving DecidableEq, Repr\n\ndef cellB (z : Boundary) (q Hn hn bn gn kn : Nat) : Bool :=\n  let r := (q + z.qLow) % 10 + (q + Hn) % 10\n  let s := (r + z.rLow) % 10 + z.rPreviousHighDigit\n  let t := (s + z.sLow) % 10 + (s + bn) % 10\n  let u := (t + z.tLow) % 10 + z.tPreviousHighDigit\n  ((q + Hn) / 10 == z.qHigh) &&\n  ((r + hn) / 10 == z.rHigh) &&\n  ((s + bn) / 10 == z.sHigh) &&\n  ((t + gn) / 10 == z.tHigh) &&\n  ((u + kn) / 10 == z.uHigh)\n\ndef CaseClosed (z : Boundary) : Prop :=\n  ∀ q : Fin 19, ∀ Hn hn bn gn kn : Fin 2,\n    cellB z q.val Hn.val hn.val bn.val gn.val kn.val = false\n\ntheorem closed_impossible (z : Boundary) (hc : CaseClosed z)\n    (q : Fin 19) (Hn hn bn gn kn : Fin 2)\n    (hcell : cellB z q.val Hn.val hn.val bn.val gn.val kn.val = true) :\n    False := by\n  have h := hc q Hn hn bn gn kn\n  rw [hcell] at h\n  cases h\n\n#print axioms closed_impossible\nend W20ScalarT240.ClockZeroFiveRowCellFinite\n",
+    "pin": {
+      "git_blob": "c416d86a5afe87d0039bbc913cb738dd92f6370f",
+      "bytes": 1367,
+      "sha256": "f806684ca4156acae9523abe043e21347e93fed79885d60fbad00ef7e059b6ad"
+    }
+  },
+  "scalarSpec": {
+    "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+    "bytes": 4236,
+    "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+  },
+  "checks": [
+    {
+      "check": "ClockZeroSixRowCellFiniteDefs.lean.txt exact successor pin",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSixRowCellFiniteDefs.lean.txt exact whole inverse",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSixRowCellFiniteDefs.lean.txt every declaration type unchanged",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSixRowCellFiniteDefs.lean.txt five other declarations exact",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSevenRowCellFiniteDefs.lean.txt exact successor pin",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSevenRowCellFiniteDefs.lean.txt exact whole inverse",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSevenRowCellFiniteDefs.lean.txt every declaration type unchanged",
+      "pass": true
+    },
+    {
+      "check": "ClockZeroSevenRowCellFiniteDefs.lean.txt five other declarations exact",
+      "pass": true
+    },
+    {
+      "check": "prior six encoder exact",
+      "pass": true
+    },
+    {
+      "check": "repair exact remote pin",
+      "pass": true
+    },
+    {
+      "check": "seven 13-bit range",
+      "pass": true
+    },
+    {
+      "check": "old-six projection",
+      "pass": true
+    },
+    {
+      "check": "on-demand exhaustive outer assignments",
+      "pass": true
+    },
+    {
+      "check": "last high bit both choices",
+      "pass": true
+    },
+    {
+      "check": "witness bit order",
+      "pass": true
+    },
+    {
+      "check": "all seven high equations",
+      "pass": true
+    },
+    {
+      "check": "source phases23 through59",
+      "pass": true
+    },
+    {
+      "check": "terminal61",
+      "pass": true
+    },
+    {
+      "check": "next quint tag",
+      "pass": true
+    },
+    {
+      "check": "source quint tag",
+      "pass": true
+    },
+    {
+      "check": "unsigned base writes",
+      "pass": true
+    },
+    {
+      "check": "unsigned recursive writes",
+      "pass": true
+    },
+    {
+      "check": "pair projection",
+      "pass": true
+    },
+    {
+      "check": "quad projection",
+      "pass": true
+    },
+    {
+      "check": "monotonic old-six masks",
+      "pass": true
+    },
+    {
+      "check": "initial first target bit",
+      "pass": true
+    },
+    {
+      "check": "terminal old-five gate",
+      "pass": true
+    },
+    {
+      "check": "terminal old63 triple",
+      "pass": true
+    },
+    {
+      "check": "bit31 unsigned",
+      "pass": true
+    },
+    {
+      "check": "bit31 membership truthy",
+      "pass": true
+    }
+  ],
+  "checksPassed": 30,
+  "cellCoordinates": [
+    {
+      "row": "Q",
+      "low": "L",
+      "high": "H",
+      "nextHigh": "Hn",
+      "value": "q",
+      "highEquation": "H=(q+Hn)/10"
+    },
+    {
+      "row": "R",
+      "low": "l",
+      "high": "h",
+      "nextHigh": "hn",
+      "value": "(q+L)%10+(q+Hn)%10",
+      "highEquation": "h=((q+L)%10+(q+Hn)%10+hn)/10"
+    },
+    {
+      "row": "S",
+      "low": "a",
+      "high": "B",
+      "nextHigh": "bn",
+      "value": "(R+l)%10+dR",
+      "highEquation": "B=((R+l)%10+dR+bn)/10"
+    },
+    {
+      "row": "T",
+      "low": "j",
+      "high": "G",
+      "nextHigh": "gn",
+      "value": "(S+a)%10+(S+bn)%10",
+      "highEquation": "G=((S+a)%10+(S+bn)%10+gn)/10"
+    },
+    {
+      "row": "U",
+      "low": "uLow",
+      "high": "K",
+      "nextHigh": "kn",
+      "value": "(T+j)%10+dT",
+      "highEquation": "K=((T+j)%10+dT+kn)/10"
+    },
+    {
+      "row": "V",
+      "low": "vLow",
+      "high": "P",
+      "nextHigh": "pn",
+      "value": "(U+uLow)%10+(U+kn)%10",
+      "highEquation": "P=((U+uLow)%10+(U+kn)%10+pn)/10"
+    },
+    {
+      "row": "W",
+      "low": "irrelevant",
+      "high": "X",
+      "nextHigh": "wn",
+      "value": "(V+vLow)%10+dV",
+      "highEquation": "X=((V+vLow)%10+dV+wn)/10"
+    }
+  ],
+  "sixInputContract": {
+    "text": "{\n  \"source_pin\": {\n    \"git_blob\": \"8292f0756fb5ecc260f4f5e108cfe92f5366dca4\",\n    \"bytes\": 2555,\n    \"sha256\": \"727a9a64ba533950336d38985945ab35762cd41cb9fcccc8ac5a5492b1b240ca\"\n  },\n  \"data_pin\": {\n    \"git_blob\": \"488b38c2f12260311fe95a82a71a827ca3b9176c\",\n    \"bytes\": 2373207,\n    \"sha256\": \"8ba751a273646ec5d0d9a9ea79f2e7a55e3cd334c73f3cab71c01b6b2ef79b76\"\n  },\n  \"array\": true,\n  \"length\": 204800,\n  \"expected_length\": 204800,\n  \"all_finite_nonnegative_integers\": true,\n  \"maximum\": 80,\n  \"projection_range\": \"0..204799 for seven code0..8191999\",\n  \"status\": \"SAVED_TABLE_SHAPE_CHECK_ONLY_NO_CENSUS_REPLAY\"\n}\n",
+    "value": {
+      "source_pin": {
+        "git_blob": "8292f0756fb5ecc260f4f5e108cfe92f5366dca4",
+        "bytes": 2555,
+        "sha256": "727a9a64ba533950336d38985945ab35762cd41cb9fcccc8ac5a5492b1b240ca"
+      },
+      "data_pin": {
+        "git_blob": "488b38c2f12260311fe95a82a71a827ca3b9176c",
+        "bytes": 2373207,
+        "sha256": "8ba751a273646ec5d0d9a9ea79f2e7a55e3cd334c73f3cab71c01b6b2ef79b76"
+      },
+      "array": true,
+      "length": 204800,
+      "expected_length": 204800,
+      "all_finite_nonnegative_integers": true,
+      "maximum": 80,
+      "projection_range": "0..204799 for seven code0..8191999",
+      "status": "SAVED_TABLE_SHAPE_CHECK_ONLY_NO_CENSUS_REPLAY"
+    },
+    "pin": {
+      "git_blob": "425305c02ae1ba9d24d18e2be693263e0525bdb9",
+      "bytes": 617,
+      "sha256": "0d6ac92eb11a0d3a4e02fbb3a0bbc87a989d5219d28d998210e75e4d4d8e6558"
+    }
+  },
+  "repair": {
+    "text": "{\n  \"schema\": \"P196.six-seven-previous-closed-source-repair.v1\",\n  \"reviewer\": \"frontier_audit\",\n  \"status\": \"SOURCE_ONLY_NOT_COMPILED\",\n  \"reason\": \"rw may close the false&&_=false goal by reflexivity, leaving an invalid following rfl. rewrite preserves the explicit reflexivity step.\",\n  \"changes\": [\n    {\n      \"before\": {\n        \"git_blob\": \"e490e47d483b0983bd9bb12d907dfdba99e1815c\",\n        \"bytes\": 1498,\n        \"sha256\": \"67789b1ccffad3ad005e4e736daad6e7b38d3af9aedc026b72a4c87b61cb33ab\"\n      },\n      \"after\": {\n        \"git_blob\": \"141d6f11f2aa8a5ed49798fb06e323fc4ff281b0\",\n        \"bytes\": 1503,\n        \"sha256\": \"d88bf4b427cd24e98e209f63f7c218a3a5796f1627d71838eabc43167b70c69e\"\n      },\n      \"exact_old\": \"rw [h q Hn hn bn gn kn]\",\n      \"exact_new\": \"rewrite [h q Hn hn bn gn kn]\"\n    },\n    {\n      \"before\": {\n        \"git_blob\": \"2e15e0e84bc3299890cfde6fb9d659980e236738\",\n        \"bytes\": 1445,\n        \"sha256\": \"e73c630713a42e2eee20cdd71f7055bab431ef7666362e3686579142f1244e45\"\n      },\n      \"after\": {\n        \"git_blob\": \"34a13e501324e5871866988fa78918c90b163e95\",\n        \"bytes\": 1450,\n        \"sha256\": \"b79c109c6d9ef7ce54bb2780b1bdd7f396700534782cec14fa964e2bbd8b5270\"\n      },\n      \"exact_old\": \"rw [h q Hn hn bn gn kn pn]\",\n      \"exact_new\": \"rewrite [h q Hn hn bn gn kn pn]\"\n    }\n  ],\n  \"all_statements_and_definitions_unchanged\": true,\n  \"compiler_invocations\": 0,\n  \"model_queries\": 0\n}\n",
+    "pin": {
+      "git_blob": "52a90d3fe563787a2892e82068849de9d47ced1d",
+      "bytes": 1429,
+      "sha256": "fc8e3b14541408c6e4e06d79f1ef1a72afbc118808da0d963a7b1cd669fb5935"
+    }
+  },
+  "preQueryBoundary": {
+    "text": "{\n  \"schema\": \"P196.seven-row-temporal-query-boundary.v1\",\n  \"created_utc\": \"2026-12-26 17:05:34 UTC\",\n  \"execution_status\": \"NOT_INVOKED\",\n  \"coordination_status\": \"EXACT_CODE_AND_OPEN_ISSUE_DUPLICATION_SEARCHES_EMPTY;CLAIM_QUEUED_DURING_SHARED_GITHUB_403_RATE_LIMIT\",\n  \"coordination_issue\": 505,\n  \"local_support_program\": {\n    \"git_blob\": \"1fb199de4875d249b936f720a79ee36cf1fd1992\",\n    \"bytes\": 2437,\n    \"sha256\": \"33d16c4c03b294d2669677df5c3622f4c59d75a25c325408409534b6f87504b0\"\n  },\n  \"temporal_program\": {\n    \"git_blob\": \"2406d4d27281db05c189d515a6b601b10c52ece2\",\n    \"bytes\": 5636,\n    \"sha256\": \"9038f813ca88db40c37b7c6ecfbf8695c1f362bca1be1ea8ffc00ef268967e10\"\n  },\n  \"Lean_definitions\": {\n    \"six\": {\n      \"git_blob\": \"e490e47d483b0983bd9bb12d907dfdba99e1815c\",\n      \"bytes\": 1498,\n      \"sha256\": \"67789b1ccffad3ad005e4e736daad6e7b38d3af9aedc026b72a4c87b61cb33ab\"\n    },\n    \"seven\": {\n      \"git_blob\": \"2e15e0e84bc3299890cfde6fb9d659980e236738\",\n      \"bytes\": 1445,\n      \"sha256\": \"e73c630713a42e2eee20cdd71f7055bab431ef7666362e3686579142f1244e45\"\n    },\n    \"status\": \"NOT_INVOKED\"\n  },\n  \"inputs\": {\n    \"flat_source_stages\": {\n      \"git_blob\": \"d28845cb5f2c91f06c0fdbfc08d9fdc8d7f2c5ee\",\n      \"bytes\": 2976278,\n      \"sha256\": \"a0fd3a8adf36bf07c884c64c9a7c5f0562887cccd6066e3e958b9cd89dca4826\"\n    },\n    \"saved_five_temporal\": {\n      \"git_blob\": \"548d1a0b8ae9fd0337b807407999bd9273e95b3e\",\n      \"bytes\": 1200857,\n      \"sha256\": \"85a4fc07b65a4bdd758a7192cd99110b472384d12ae848dc179a4e2565bedd18\"\n    },\n    \"saved_six_temporal\": {\n      \"git_blob\": \"06d6518d4bb78565a4c2edeb78f80c7b4c3f13ec\",\n      \"bytes\": 2071811,\n      \"sha256\": \"e2d92f86d08a07e09d4751d2ca63df2a13f2aa39fb8fe844f4ab8df2b9581e39\"\n    },\n    \"saved_six_local\": {\n      \"git_blob\": \"488b38c2f12260311fe95a82a71a827ca3b9176c\",\n      \"bytes\": 2373207,\n      \"sha256\": \"8ba751a273646ec5d0d9a9ea79f2e7a55e3cd334c73f3cab71c01b6b2ef79b76\"\n    },\n    \"saved_five_local\": {\n      \"git_blob\": \"8b1729e1a1014ee3a9c604d1626f88dff1f87343\",\n      \"bytes\": 1102322,\n      \"sha256\": \"7f0d4742b06aebfb61ec0f74621e15cb65230644e969487a7abdf35a9e9866bc\"\n    },\n    \"old_four\": {\n      \"git_blob\": \"fca548b0e89aed6fd9988611796cde3d774d00b4\",\n      \"bytes\": 1827713,\n      \"sha256\": \"ff5c12d60d1d9dcfdf52d8d40c5ff02c392a6079f3229035f464754f9f46440f\"\n    },\n    \"prior_late\": {\n      \"git_blob\": \"a0a0ab452a83300ca8b87904e245c1a67584c830\",\n      \"bytes\": 1175292,\n      \"sha256\": \"af525f24c95d45f8003aef8a93d5a9839e394ccd64b4d8b6b2cd9e1eb2ea0a65\"\n    },\n    \"original22_parameters\": {\n      \"git_blob\": \"6c3bf6563c2f32710f108417dcf8a6a85ad826f3\",\n      \"bytes\": 2681691,\n      \"sha256\": \"a4946e0cca5ffffe02ad52c24db3717b52357502b04d2817d5582cf0197c9ca8\"\n    },\n    \"scalar_specification\": {\n      \"git_blob\": \"de7351243e4138128234e625253cd72c0a45e6e8\",\n      \"bytes\": 4236,\n      \"sha256\": \"5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424\"\n    }\n  },\n  \"scope\": \"One saved-DAG temporal join on sources23..59 through65 with five retained carry bits. Terminal61 lifts saved five-cell relation. Local support is computed only for requested seven-row boundary codes; no old model, census, selector or incoming join replay.\",\n  \"independent_source_peer\": \"Frontier reviewing exact local files; no query execution\",\n  \"old_masks_required\": \"Every seven state projects into the saved six quad mask; initial22 is a subset of the saved six initial mask.\",\n  \"counted_query_limit\": 1,\n  \"on_demand_local_assignment_bound\": 98719744,\n  \"maximum_local_lookup_calls\": 81184,\n  \"all_new_negatives_must_record_examined\": 1216,\n  \"source_guard_qualification\": \"Inherits all qualifications of d28845/548d/06d65. This is computational evidence only until actual semantic transport and selected finite Lean proof dependencies are compiled.\",\n  \"query_execution_latch\": \"cp150_seven_query_consumed\",\n  \"incoming_followup_rule\": \"Run the existing earlier-incoming intersection only if saved395 phase23 pair masks differ; exact correct phase20 inverse7681c911865804e94d84947f7608d16b4f3e5937.\",\n  \"old_queries_reexecuted\": 0,\n  \"final_claims\": {\n    \"p196_decided\": false,\n    \"ordinary196_decided\": false,\n    \"whole_w20_cap_decided\": false,\n    \"original_n12_decided\": false\n  }\n}\n",
+    "pin": {
+      "git_blob": "ad5cd15e6dfef0ec9a510c941466a987b40a764c",
+      "bytes": 4257,
+      "sha256": "81409053a93494fe1fecf9d5ce7988755671ad4455b050a9e1da2c6abd17cad7"
+    }
+  },
+  "mathematicalChecks": {
+    "oldSix": "Seven bit word b has bits L,H,l,h,a,B,j,G,uLow,K,vLow,P,X. 2*(b>>3)+((b>>1)&1) drops only vLow and X, preserving old-six bits L,H,l,h,a,B,j,G,uLow,K,P in the exact prior encoder order. Decimal digits dR,dT remain exact.",
+    "extraLastDigit": "Seven code=1000*b+100*dR+10*dT+dV. In temporal code, 10*(oldCode%100)+dV performs exactly this extension.",
+    "sameHighBits": "The same bn determines S high and the high summand in T; the same kn determines U high and the high summand in V. No independent carry is substituted.",
+    "negativeCompleteness": "Each new negative scans all19*64 assignments of q and Hn..pn; both wn values are checked whenever preceding conjuncts hold. Thus the excluded finite relation has19*128 complete tuples. Earlier short-circuits are failures of required conjuncts.",
+    "oldZeroQualification": "Inherited zero is valid only for the authenticated complete204800-entry nonnegative integer table, whose owner-provided shape contract is retained. A missing array entry must never stand for zero; parent commits to entry validation before invocation.",
+    "overlap": "At phase s source tag is16*c+8*n+4*e+2*f+g. At phase s+2 next tag is16*e+8*f+4*g+2*h+x. Exact saved edge joins enforce identical S,T,U,V,W rows and carries.",
+    "masks": "Unsigned writes use >>>0. For bit31, signed bitwise intersections remain nonzero/truthy. Pair projection k>>3 and quadruple projection k>>1 preserve leading bits, each result below16 and65536 respectively.",
+    "start": "Initial22 follows its actual saved edge to row23, uses first next bit k>>4, retains the old-six initial mask, and applies the existing clock-one nine-boundary gate.",
+    "horizon": "Odd sources23..59 use exactly six edges, with source59 ending65. Terminal61 only uses existing six/five masks plus the five-cell relation through65; no seven-row claim past65.",
+    "lowCarry": "The local norm fold and inlet match exact Spec.norm/leftLow(t,cut t); saved low-carry records use exact phase/row keys.",
+    "lean": "Current141d/34a have identical predicates and theorem types to e490/2e15. Only previous_closed changes rw to rewrite before rfl; both inverses are exact. previous_closed supplies inherited CaseClosed; closed_impossible applies the same finite tuple."
+  },
+  "qualifications": [
+    "This peer is of source and exact intended APIs, not the prospective result data.",
+    "Pure coordinate relations do not establish actual cap witnesses or endpoint compatibility.",
+    "Later actual binding must preserve interior-width premises and actual normalized carry names.",
+    "PRE_QUERY_BOUNDARY retains prior definition pins as history; repair binds the current definitions.",
+    "No assertion is made that the pending source compiles."
+  ],
+  "operations": {
+    "sourceFunctionInvocations": 0,
+    "modelCalls": 0,
+    "selectorCalls": 0,
+    "oldCensusReplays": 0,
+    "LeanInvocations": 0,
+    "originalArtifactAccesses": 0
+  }
+}
