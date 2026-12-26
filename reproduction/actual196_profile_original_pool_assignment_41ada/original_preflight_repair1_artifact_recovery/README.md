@@ -1,0 +1,13 @@
+# OriginalPool original artifact custody recovery
+
+This inert source packet derives the accepted OriginalNumericExtension read-only recovery from d548b49b2fb1c0bfa851f39ab11ce3bc54bf148e and peer bc2804ac9d6a1a13dc9299d59a1da52a76ae6ff4.
+
+The original source is 86a38b1aeb1c601dcf3558f6fa46fdf205fed8c6, run 51920499791, job 160526351542, attempt 1. Its sole log request returned Transport closed with no bytes. The cause is UNKNOWN. The original log request is closed and must never be repeated. Provider success does not establish compiler or theorem acceptance.
+
+A separately reviewed Root activation may perform one acquisition of artifact 17900593497, exactly 40844369 bytes with SHA256 f583a38fac473cf99b662c5be5095ca85e0f7c9eae2f3c2798a6822120df912e. The whole original ZIP is hash-checked before ZIP access and preserved in the always-uploaded recovery artifact. One bounded central-directory read verifies safety and resolves seven exact owned paths. Only the original receipt, object, source snapshot, compiler log, compiled-only report, installation receipt and installed import inventory may have their bodies read. No suffix search, mirrored body, extraction-all, compiler, kernel checker, endpoint audit, source restoration, original job-log read, query or Git write is permitted.
+
+The original receipt remains verbatim, so its complete protection map can later be checked against the expected 2,854 entries (2,853 inputs plus the unchanged 7,758-byte source). The expected import/closure counts are 89/90. Actual receipt/object identities, original file count and compiler result remain null until the one original custody completes.
+
+The fixed stdout protocol has 13 ordered bodies: four provider records, one selected-directory record, seven exact original bodies, and the new recovery execution receipt. It uses 3072-byte base64 chunks, at most 4 MiB per body, 8 MiB total selected original bytes, 10 MiB total exported raw bytes, and a 32 MiB complete UTF8 recovery-log limit before hashing or parsing. Invalid surrogates are rejected. Provider runner overhead is not predicted. The decoder only preserves byte custody; it does not accept proof evidence.
+
+Root activation adds exactly the final independent_review.json, exact dispatch.json and the new workflow at .github/workflows/research-41ada-original-pool-assignment-original-artifact-recovery1.yml. The workflow draft remains inert here. The actual recovery source/run/job/attempt and raw log identity must be bound before any decoder invocation. No original artifact, original log or subject program was accessed during this source preparation.
