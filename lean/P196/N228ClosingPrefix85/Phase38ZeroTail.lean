@@ -129,17 +129,40 @@ private theorem second_third38_six_zero (a b c k : Nat)
     b=10 ∧ c=9 ∧ k=0 := by
   have hq : (c+k)/10=0 ∨ (c+k)/10=1 := by omega
   have hp : (b+(c+k)/10)/10=0 ∨ (b+(c+k)/10)/10=1 := by omega
-  have hb0 := Nat.mod_add_div b 10
-  have hb1 := Nat.mod_add_div (b+1) 10
-  have hc0 := Nat.mod_add_div c 10
-  have hc1 := Nat.mod_add_div (c+1) 10
-  have hck := Nat.mod_add_div (c+k) 10
-  rcases ha with rfl|rfl
-  all_goals rcases hq with hq|hq
-  all_goals rcases hp with hp|hp
-  all_goals
-    simp only [hq,hp,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,Nat.add_zero] at h1 h2
-    omega
+  have hbzero : (b+(c+k)/10)%10=0 := by omega
+  have hbdec := Nat.mod_add_div (b+(c+k)/10) 10
+  rw [hbzero] at hbdec
+  have hb_cases : b=0 ∨ b=9 ∨ b=10 := by
+    rcases hq with hq|hq
+    all_goals rcases hp with hp|hp
+    all_goals rw [hp,hq] at hbdec
+    all_goals omega
+  have hbten : b=10 := by
+    rcases hb_cases with hb0|hb9|hb10
+    · subst b
+      rcases ha with rfl|rfl
+      all_goals rcases hq with hq|hq
+      all_goals simp [hq] at h1
+    · subst b
+      rcases ha with rfl|rfl
+      all_goals rcases hq with hq|hq
+      all_goals simp [hq] at h1
+    · exact hb10
+  subst b
+  have hqzero : (c+k)/10=0 := by
+    rcases hq with hq|hq
+    · exact hq
+    · simp [hq] at hbzero
+  have hsmall : c+k<10 := by omega
+  have hcmod : (c+1)%10=0 := by
+    rcases ha with rfl|rfl
+    all_goals simpa [hqzero] using h2
+  have hcq : (c+1)/10=0 ∨ (c+1)/10=1 := by omega
+  have hcdec := Nat.mod_add_div (c+1) 10
+  rw [hcmod] at hcdec
+  rcases hcq with hcq|hcq
+  all_goals rw [hcq] at hcdec
+  all_goals omega
 
 /-- An actual phase38 output13,6,0 has nonzero high carry on its remaining tail. -/
 theorem phase38_prefix1360_tail_nonzero (P T : List Nat)
@@ -168,9 +191,10 @@ theorem phase38_prefix1360_tail_nonzero (P T : List Nat)
       (by decide) h38
     simpa using hh
   have hw := ((closing38_exact (a::10::9::A) (13::6::0::T)).mp h38).2
+  have hdrop := congrArg (List.drop 3) hw
   have hw' : window A 1 1 [exitCarry A 1] [9] []=T++[5] := by
     rcases haa with rfl|rfl
-    all_goals simpa [window_cons,high_cons,hk0,exitCarry] using hw
+    all_goals simpa [window_cons,high_cons,hk0,exitCarry] using hdrop
   exact shifted_nine_zero_tail A T (exitCarry A 1) 5 hlen hk0 hw'
 
 private theorem phase39_prefix6130_data (P T : List Nat)
