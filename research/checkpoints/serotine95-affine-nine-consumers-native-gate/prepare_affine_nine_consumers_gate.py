@@ -20,20 +20,20 @@ WORKFLOW=".github/workflows/research-serotine95-affine-nine-consumers.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile",
  "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint",
+ "P196.Actual196NongrowthAdjacency.TwoFourSevenAffineIncomingProfile",
  "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile",
- "P196.Actual196NongrowthAdjacency.TwoFourSevenAffineIncomingProfile"
+ "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile.actual196_four_eleven_thirteen_affine_incoming_profile",
  "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint.three_nongrowing_fifth_columns",
  "P196.Actual196NongrowthAdjacency.Source35FifthColumnConstraint.growing_parent_fifth_column",
+ "P196.Actual196NongrowthAdjacency.TwoFourSevenAffineIncomingProfile.actual196_two_four_seven_affine_incoming_profile",
  "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_first_incoming_profile",
  "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_two_predecessor_profile",
  "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_selected_two_predecessor_profile",
  "P196.Actual196NongrowthAdjacency.TenTwelveElevenNineIncomingProfile.actual196_ten_twelve_eleven_nine_fifth_predecessor_profile",
- "P196.Actual196NongrowthAdjacency.TwoFourSevenAffineIncomingProfile.actual196_two_four_seven_affine_incoming_profile"
+ "P196.Actual196NongrowthAdjacency.FourElevenThirteenAffineIncomingProfile.actual196_four_eleven_thirteen_affine_incoming_profile"
 ]
 EXPECTED_OLD_MODULES=[
  "P196.Foundations.LychrelDigitSums",
@@ -49,15 +49,15 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="f7b3f067dbca581d005543c9c67422015c13cc6f9a11330ef1f6afb02e04543f"
+TARGET_DESCRIPTOR_SHA="50e85f77ad73f8b8f6e9df193412ce27395eb6afacd8a5eea8b297add230ce94"
 INPUT_PINS={
  "PROJECT_CLOSURE.json": {
   "bytes": 11079,
-  "sha256": "fd4c4a140a22098b8a0a6600b5dd23dd13018e65a91ac344165f7997aee27015"
+  "sha256": "50ffdd7d895c0066c82a3f7c8f3fc95f901e749824f6a6b607dd8d5bf86c6b19"
  },
  "FULL_TYPE_INVENTORY.json": {
   "bytes": 54004,
-  "sha256": "ae4d861199c4d5ceaa1e97752df857707a66ebe22c31f81eb8ec429aaa10014e"
+  "sha256": "83ee3eddd5e0e109e2a88bd9cb69949acf99e785f715f306c02f2606491d190d"
  },
  "ORIGINAL_GIT_BINDINGS.json": {
   "bytes": 44526,
@@ -92,10 +92,10 @@ CONTROL_FILES=[
  "original_provider.py",
  "prepare_affine_nine_consumers_gate.py",
  "research-serotine95-affine-nine-consumers.yml.txt",
- "reviews/FourElevenThirteenAffineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/Source35FifthColumnConstraint.COMBINED_REVIEW.json",
- "reviews/TenTwelveElevenNineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/TwoFourSevenAffineIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/TenTwelveElevenNineIncomingProfile.COMBINED_REVIEW.json",
+ "reviews/FourElevenThirteenAffineIncomingProfile.COMBINED_REVIEW.json",
  "CONTROL_DELTA.json",
  "FUNCTION_BINDINGS.json",
  "AUTHOR_CHECKS.json",
@@ -118,10 +118,10 @@ EXECUTABLE_INPUT_FILES=[
  "original_provider.py",
  "prepare_affine_nine_consumers_gate.py",
  "research-serotine95-affine-nine-consumers.yml.txt",
- "reviews/FourElevenThirteenAffineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/Source35FifthColumnConstraint.COMBINED_REVIEW.json",
+ "reviews/TwoFourSevenAffineIncomingProfile.COMBINED_REVIEW.json",
  "reviews/TenTwelveElevenNineIncomingProfile.COMBINED_REVIEW.json",
- "reviews/TwoFourSevenAffineIncomingProfile.COMBINED_REVIEW.json"
+ "reviews/FourElevenThirteenAffineIncomingProfile.COMBINED_REVIEW.json"
 ]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
