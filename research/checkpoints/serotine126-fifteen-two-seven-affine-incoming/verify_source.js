@@ -1,0 +1,51 @@
+(I,H) => {
+ const checks=[]; const check=(name,pass,detail=null)=>checks.push({name,pass:Boolean(pass),detail});
+ const s=I.source,a=I.audit,m=I.module,ns=I.names;
+ const positions=[...s.matchAll(/^(?:private )?(?:def|theorem|lemma)\s+([A-Za-z0-9_]+)/gm)].map(x=>({name:x[1],index:x.index}));
+ const blocks={};for(let i=0;i<positions.length;i++)blocks[positions[i].name]=s.slice(positions[i].index,i+1<positions.length?positions[i+1].index:s.indexOf("#print axioms",positions[i].index)).trimEnd();
+ check("source_pin",JSON.stringify(H.pin(s))===JSON.stringify(I.source_pin));
+ check("audit_pin",JSON.stringify(H.pin(a))===JSON.stringify(I.audit_pin));
+ for(const n of I.donor_names)check("exact_donor_"+n,blocks[n]===I.donor_blocks[n]);
+ check("exact_two_imports",JSON.stringify(s.match(/^import .+$/gm))===JSON.stringify(["import P196.Foundations.LychrelDigitSums","import P196.Actual196NongrowthAdjacency.Actual196OuterOneGlobal"]));
+ check("exact_namespace",s.includes("namespace "+m+"\n")&&s.endsWith("end "+m+"\n"));
+ check("public_endpoint_count",[...s.matchAll(/^theorem /gm)].length===2);
+ check("declaration_count",positions.length===30);
+ check("no_proof_placeholders",! /\b(sorry|admit|axiom|unsafe|native_decide)\b/.test(s));
+ check("no_pending_module_import",!s.includes("import P196.Actual196NongrowthAdjacency.ThreeFourFour"));
+ check("audit_import",a.startsWith("import "+m+"\n"));
+ check("audit_two_examples",(a.match(/^example$/gm)||[]).length===2);
+ check("autoImplicit_false",s.includes("set_option autoImplicit false"));
+ check("async_false",s.includes("set_option Elab.async false"));
+ check("fixed_heartbeats",s.includes("set_option maxHeartbeats 4000000"));
+ check("fixed_recursion",s.includes("set_option maxRecDepth 100000"));
+ for(const n of ns){
+   const f=m+"."+n;
+   const start=s.indexOf("theorem "+n)+"theorem ".length+n.length;
+   const end=s.indexOf(":= by",start),rp=s.slice(start,end);
+   const app=":=\n  "+f+" "+I.args.join(" "),ai=a.indexOf(app),as=a.lastIndexOf("example",ai)+"example".length,ra=a.slice(as,ai);
+   check(n+"_public_raw",rp===I.raw_public[f]);
+   check(n+"_audit_raw",ra===I.raw_audit[f]);
+   check(n+"_literal_types_equal",rp===ra);
+   check(n+"_full_types_equal",rp.trim()===ra.trim());
+   check(n+"_full_map",rp.trim()===I.full_types[f]);
+   check(n+"_thirteen_callers",I.args.length===13&&ai>=0);
+   check(n+"_source_print_inside",s.indexOf("#print axioms "+f)<s.lastIndexOf("end "+m)&&s.includes("#print axioms "+f));
+   check(n+"_audit_print",a.includes("#print axioms "+f));
+ }
+ check("first_positive_time",I.raw_public[m+"."+ns[0]].includes("(hk : 0 < k)"));
+ check("second_three_steps",I.raw_public[m+"."+ns[1]].includes("(hk : 3 ≤ k)"));
+ check("width_five_callers",ns.every(n=>I.raw_public[m+"."+n].includes("(hW : 5 ≤ W)")));
+ check("same_time_minus_one",I.raw_public[m+"."+ns[1]].includes("Canonical (orbit 196 (k-1)) t W"));
+ check("same_time_minus_two",I.raw_public[m+"."+ns[1]].includes("Canonical (orbit 196 (k-2)) u L"));
+ check("input_own_cuts_retained",I.raw_public[m+"."+ns[1]].includes("= [0,1,a,c]")&&I.raw_public[m+"."+ns[1]].includes("= [1,a,c,s]"));
+ check("first_cuts_retained",I.raw_public[m+"."+ns[1]].includes("= [0,0,1,a]")&&I.raw_public[m+"."+ns[1]].includes("= [0,1,a,c]"));
+ check("second_cuts_retained",I.raw_public[m+"."+ns[1]].includes("= [0,1,b,l]")&&I.raw_public[m+"."+ns[1]].includes("= [1,b,e,h]"));
+ check("second_width_exact",I.raw_public[m+"."+ns[1]].includes("4 ≤ L")&&I.raw_public[m+"."+ns[1]].includes("L+1 = W"));
+ check("both_full_column_joins",I.raw_public[m+"."+ns[1]].includes("nextColumns (columnSum t W) W i = columnSum d W i")&&I.raw_public[m+"."+ns[1]].includes("nextColumns (columnSum u L) L i = columnSum t W i"));
+ check("ordinary_decide_corner",blocks.growing_seven_third_nine_corner.endsWith("  decide"));
+ check("global_same_actual_row",blocks.actual_three_large_second_impossible.includes("(k-1) u L hprev hp0")&&blocks.actual_three_large_second_impossible.includes("have hcap := hglobal.1"));
+ check("correct_explicit_carry_bound",blocks.growing_outer_at_most_ten.includes("have ht : carry p 1 = p 0 / 10"));
+ check("new_scalar_diagnostic_zero_failures",I.scalar.failed===0&&I.scalar.checks===2888&&I.scalar.antecedents===48);
+ check("retained_nine_corner",I.scalar.growing_third_solutions.some(x=>x.a===0&&x.c===0&&x.b===1&&x.d===1&&x.e===0&&x.h===0&&x.x===9));
+ return {schema:"p196-author-source-checks-v1",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,native_acceptance:false};
+}
