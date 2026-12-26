@@ -1,0 +1,338 @@
+"""New metadata-only review of Root's actual Cache repair1 tuple. No subject calls."""
+from pathlib import Path
+import json
+import hashlib
+
+BASE = Path('/workspace/scratch/41adaf5a294f/cache_trace_elaboration_repair1_primary')
+HERE = BASE / 'actual_preintake_52017423015'
+INPUT = HERE / 'input'
+OUT = HERE / 'packet'
+OUT.mkdir(exist_ok=False)
+OPS = BASE.parent / 'cache_trace_elaboration_repair1_ops/status_selector_correction_0001'
+PEER = BASE.parent / 'cache_trace_elaboration_repair1_status_independent'
+FROZEN = BASE / 'authored_source_0001'
+PREFIX = 'reproduction/actual196_native_acceptance_cache_trace_41ada/original_repair1_compile_52017423015/independent_preintake'
+CURRENT = 'accfad6114d8be9a43625bec13a38f6fdfc7e993'
+CURRENT_TREE = 'ea12d5e9b7192ff9434f516c1b8e33263f336a87'
+PARENT = '022f3ef99025d686f0f875babef55d13db4a9619'
+RESERVATION = '2bc9859eecfa322b11815c7c441070eb3ab6d6f2'
+RESERVATION_TREE = 'da174789c610810544eda887cff8cc8ee5046753'
+ADOPTION = 'ff98b62caf0823dfb2db8687f6b21d825b9e78fb'
+checks = []
+
+def pin(raw):
+    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(),
+            'git_blob': hashlib.sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest()}
+
+def need(name, value, detail=None):
+    checks.append({'id': name, 'pass': value is True, 'detail': detail})
+
+def raw(name):
+    return (INPUT / name).read_bytes()
+
+def obj(name):
+    return json.loads(raw(name))
+
+def write(name, value, exact=False):
+    data = value if exact else (json.dumps(value, indent=2) + '\n').encode()
+    path = OUT / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(data)
+    return pin(data)
+
+def ref(path, name):
+    return write('reference/' + name, path.read_bytes(), True)
+
+def tree_rows(value):
+    return {row['path']: {'mode': row['mode'], 'type': row['type'], 'sha': row['sha'],
+                         **({'size': row['size']} if 'size' in row else {})} for row in value['tree']}
+
+fixed = json.loads((FROZEN / 'fixed_inputs.json').read_bytes())
+contract = json.loads((FROZEN / 'reference/current_decoder_contract.json').read_bytes())
+plan = json.loads((FROZEN / 'reference/plan.json').read_bytes())
+metadata = obj('actual_provider_metadata.json')
+guard = obj('original_intake_guard.json')
+dispatch = obj('actual_dispatch.json')
+adoption = obj('root_source_adoption.json')
+ops_peer_raw = (PEER / 'independent_operations_review.json').read_bytes()
+decoder_peer_raw = (PEER / 'independent_decoder_current_binding.json').read_bytes()
+ops_peer, decoder_peer = json.loads(ops_peer_raw), json.loads(decoder_peer_raw)
+
+expected_pins = {
+    'actual_provider_metadata.json': (19998, '6b67eb0e1614a67888a3f0402df10962a7aab766afa038916bea647216a68cd9', 'a800e4a3dc9310c96a2c995870c297650621d4e7'),
+    'original_intake_guard.json': (1638, '786728d7db70019132016e5c8c2af27a161f6cc0797ebc6363141b9410ca9793', '17059cc6ba93f5b39393073b125190a5a938a5b4'),
+    'actual_dispatch.json': (2194, '4a245b501d2d95e6fd93f598cf7dcf8601ce187ee52bdf3c297e522a041dfd0b', 'f3d8b567625568fde8051852cf657efb851052a9'),
+}
+for name, expected in expected_pins.items():
+    need('Exact Root raw metadata pin: ' + name,
+         pin(raw(name)) == dict(zip(['bytes', 'sha256', 'git_blob'], expected)))
+need('Exact independently accepted operations peer', pin(ops_peer_raw) == {
+    'bytes': 16901, 'sha256': 'b90fbb18a7bad6743e3ad875ae597a5083f7926acea64a9f972a432ba99739ff',
+    'git_blob': 'a41f06c06ce38160c29e73abe463e1e650ff9ffb'})
+need('Exact independently accepted decoder peer', pin(decoder_peer_raw) == {
+    'bytes': 11362, 'sha256': '9534a41cc64a697b5815f8f7f7bb1bfa9f78626ee7c7be97303891fd69211331',
+    'git_blob': '52e3470b74e3297548edc746d2c6c79a8ab040ec'})
+
+candidate = obj('candidate_commit.json')
+need('Actual candidate commit/tree/sole parent', candidate['sha'] == CURRENT and
+     candidate['tree']['sha'] == CURRENT_TREE and [row['sha'] for row in candidate['parents']] == [PARENT])
+reservation = obj('reservation_commit.json')
+need('Actual metadata reservation commit/tree/parent', reservation['sha'] == RESERVATION and
+     reservation['tree']['sha'] == RESERVATION_TREE and [row['sha'] for row in reservation['parents']] == [CURRENT])
+adoption_commit = obj('root_source_adoption_commit.json')
+need('Actual separate Root source adoption commit', adoption_commit['sha'] == ADOPTION and
+     adoption_commit['tree']['sha'] == 'a7d90e3f1067b520bed3afea6d9c8fee4c0b5401' and
+     [row['sha'] for row in adoption_commit['parents']] == [PARENT])
+
+chains = [
+    ('candidate_root_tree.json', CURRENT_TREE, 'reproduction', 'candidate_reproduction_tree.json'),
+    ('candidate_reproduction_tree.json', '2554eb01264c9348652b3d104b11fb3f82efdee2', 'actual196_native_acceptance_cache_trace_41ada', 'candidate_lane_tree.json'),
+    ('candidate_lane_tree.json', '585a672f959d90f172803389f8d5841a7edbb529', 'elaboration_repair1_compile', 'candidate_package_tree.json'),
+    ('reservation_root_tree.json', RESERVATION_TREE, 'reproduction', 'reservation_reproduction_tree.json'),
+    ('reservation_reproduction_tree.json', '05bcdc5fce1e8827632f5b407cd983000cb1a546', 'actual196_native_acceptance_cache_trace_41ada', 'reservation_lane_tree.json'),
+    ('reservation_lane_tree.json', '05a805f66b8d58c1131a19a2e466dced1afba520', 'original_repair1_compile_52017423015', 'reservation_original_tree.json'),
+    ('root_source_adoption_root_tree.json', 'a7d90e3f1067b520bed3afea6d9c8fee4c0b5401', 'reproduction', 'root_source_adoption_reproduction_tree.json'),
+    ('root_source_adoption_reproduction_tree.json', 'dfee58646ae84fce3297b61fa5fdac4397e40891', 'actual196_native_acceptance_cache_trace_41ada', 'root_source_adoption_lane_tree.json'),
+    ('root_source_adoption_lane_tree.json', '788f6f22898a6126a8ccb4e7a4cc511687f2d1e3', 'root_corrected_repair1_source_adoption_0001', 'root_source_adoption_tree.json'),
+]
+for name, sha, path, child in chains:
+    parent, value = obj(name), obj(child)
+    selected = [row for row in parent['tree'] if row['path'] == path]
+    need('Actual immutable tree chain: ' + name, parent['sha'] == sha and parent['truncated'] is False and
+         len(selected) == 1 and selected[0]['sha'] == value['sha'] and value['truncated'] is False)
+
+base_raw = json.loads((OPS / 'publication/readback/source.json').read_bytes())['value']['structuredContent']['content']
+base_tree = json.loads(base_raw)
+retained = {name: row for name, row in tree_rows(base_tree).items() if row['type'] == 'blob'}
+current = {name: row for name, row in tree_rows(obj('candidate_package_tree.json')).items() if row['type'] == 'blob'}
+need('Retained source tree identity without old semantic replay', base_tree['sha'] == 'ad82a878113782c77bb042f0718a557954c7fb12' and
+     base_tree['truncated'] is False and len(retained) == 203)
+need('Exactly 205 current package blobs', len(current) == 205 and set(current) == set(retained) | {'dispatch.json', 'independent_hosted_review.json'})
+need('All 203 accepted source path identities retained in actual candidate',
+     all(current.get(name) == row for name, row in retained.items()), {'exact_path_count': 203, 'semantic_replays': 0})
+need('Actual current dispatch object', current['dispatch.json']['sha'] == expected_pins['actual_dispatch.json'][2] and
+     current['dispatch.json']['size'] == 2194)
+need('Actual current operations peer object', current['independent_hosted_review.json']['sha'] == pin(ops_peer_raw)['git_blob'] and
+     current['independent_hosted_review.json']['size'] == 16901)
+github = obj('candidate_github_tree.json')
+need('Actual workflow tree chain', tree_rows(obj('candidate_root_tree.json'))['.github']['sha'] == github['sha'] and github['truncated'] is False)
+workflow = tree_rows(github)['workflows/' + fixed['workflow_path'].split('/')[-1]]
+workflow_raw = (OPS / 'packet/workflow.yml.draft').read_bytes()
+need('Actual exact reviewed workflow bytes', workflow['sha'] == pin(workflow_raw)['git_blob'] == 'a592e8a70f566c879e7b09c5cc18ce937666206d' and
+     workflow['size'] == len(workflow_raw) == 4283 and pin(workflow_raw)['sha256'] == plan['workflow_sha256'])
+
+adoption_tree = tree_rows(obj('root_source_adoption_tree.json'))
+need('Root adoption carries the exact two accepted current peers',
+     adoption_tree['independent/independent_operations_review.json']['sha'] == pin(ops_peer_raw)['git_blob'] and
+     adoption_tree['independent/independent_decoder_current_binding.json']['sha'] == pin(decoder_peer_raw)['git_blob'])
+need('Root adoption raw record is actually anchored', adoption_tree['root_source_adoption.json']['sha'] == pin(raw('root_source_adoption.json'))['git_blob'])
+need('Root accepts current corrected source only', adoption['status'] == 'ACCEPTED_CURRENT_CORRECTED_OPERATIONS_AND_MATCHING_DECODER_SOURCE' and
+     adoption['source_commit'] == PARENT and adoption['source_tree'] == fixed['reviewed_operations_root_tree'] and
+     adoption['source_owned_tree'] == base_tree['sha'] and adoption['old_checks_replayed'] is False)
+for name, peer_raw in [('ops_peer', ops_peer_raw), ('decoder_peer', decoder_peer_raw)]:
+    p = pin(peer_raw)
+    need('Root exact peer adoption: ' + name, adoption[name]['blob'] == p['git_blob'] and adoption[name]['sha'] == p['sha256'] and adoption[name]['bytes'] == p['bytes'])
+need('Retained peer scopes name corrected source', ops_peer['reviewed_commit'] == decoder_peer['reviewed_commit'] == PARENT and
+     ops_peer['status'] == plan['required_review_status'] and
+     decoder_peer['status'] == 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_OWNED_COMPILE_STDOUT_DECODER_SOURCE')
+need('Actual dispatch consumes current review and parent', dispatch['schema'] == plan['dispatch_schema'] and
+     dispatch['mode'] == 'FIRST_NEW_TARGET_COMPILE_ONLY' and dispatch['expected_parent'] == PARENT and
+     dispatch['independent_review_sha256'] == pin(ops_peer_raw)['sha256'])
+bindings = {'plan_sha256': fixed['plan']['sha256'], 'coordinator_sha256': fixed['coordinator']['sha256'],
+            'source_manifest_sha256': fixed['source_manifest']['sha256']}
+bindings.update({key: plan[key] for key in dispatch if key.endswith('_sha256') and key not in bindings and key != 'independent_review_sha256'})
+for key, value in bindings.items():
+    need('Current actual dispatch and peer consumer: ' + key, dispatch[key] == ops_peer[key] == value)
+
+run, job = metadata['run'], metadata['job']
+need('Root metadata bundle schema', metadata['schema'] == 'p196.root.cache_repair1.actual_provider_metadata.v1')
+need('Actual run tuple', run['id'] == 52017423015 and run['head_sha'] == CURRENT and run['run_attempt'] == 1 and
+     run['head_commit']['id'] == CURRENT and run['head_commit']['tree_id'] == CURRENT_TREE)
+need('Actual run repository branch workflow event', run['repository']['full_name'] == fixed['repository'] and
+     run['head_repository']['full_name'] == fixed['repository'] and run['head_branch'] == fixed['branch'] and
+     run['path'] == fixed['workflow_path'] and run['event'] == 'push')
+need('Terminal failure metadata only', run['status'] == job['status'] == 'completed' and run['conclusion'] == job['conclusion'] == 'failure')
+need('Exact first original job', job['id'] == 160833604167 and job['run_id'] == run['id'] and
+     job['head_sha'] == CURRENT and job['run_attempt'] == 1 and job['head_branch'] == fixed['branch'] and
+     job['name'] == 'first-compile' and metadata['run_jobs_total_count'] == 1)
+need('Actual run times and first-attempt metadata', run['run_number'] == 1 and run['previous_attempt_url'] is None and
+     run['created_at'] == '2026-12-26T22:21:42Z' and run['updated_at'] == '2026-12-26T22:21:55Z' and
+     job['started_at'] == '2026-12-26T22:21:48Z' and job['completed_at'] == '2026-12-26T22:21:55Z')
+steps = {row['number']: row for row in job['steps']}
+need('Restore/compile step failed and diagnostics plus preservation steps completed',
+     steps[3]['status'] == steps[4]['status'] == steps[5]['status'] == 'completed' and
+     steps[3]['conclusion'] == 'failure' and steps[4]['conclusion'] == steps[5]['conclusion'] == 'success')
+need('Exact branch reference after single Root activation', metadata['branch']['ref'] == 'refs/heads/' + fixed['branch'] and
+     metadata['branch']['object']['type'] == 'commit' and metadata['branch']['object']['sha'] == CURRENT)
+listing = metadata['source_run_listing']['workflow_runs']
+need('Provided normalized source listing contains this single run', len(listing) == 1 and listing[0]['id'] == run['id'] and
+     listing[0]['workflow_id'] == run['workflow_id'] and listing[0]['conclusion'] == 'failure',
+     'The connector-normalized listing omits total_count/head_sha/path/attempt. No complete-list or universal no-other-run claim is inferred from it.')
+need('Metadata candidate is exact', metadata['source_candidate']['commit'] == CURRENT and metadata['source_candidate']['tree'] == CURRENT_TREE and
+     metadata['root_source_adoption'] == ADOPTION)
+for row in metadata['source_candidate']['rows']:
+    observed = workflow if row['path'] == fixed['workflow_path'] else current[row['path'].split(fixed['reviewed_operations_prefix'] + '/')[1]]
+    need('Metadata row bound to actual candidate: ' + row['path'], observed['sha'] == row['git_blob'] and observed['size'] == row['bytes'])
+
+need('Guard schema and unread reservation scope', guard['schema'] == 'p196.root.cache_trace_elaboration_repair1.original_intake_guard.v1' and
+     guard['status'] == 'RESERVED_METADATA_BOUND_ORIGINAL_UNREAD_PREINTAKE_REVIEW_REQUIRED' and guard['owner'] == 'Root41ada')
+need('Guard exact current tuple', guard['source_commit'] == CURRENT and guard['tree'] == CURRENT_TREE and guard['operations_parent'] == PARENT and
+     guard['run_id'] == run['id'] and guard['job_id'] == job['id'] and guard['attempt'] == 1 and guard['event'] == 'push' and
+     guard['branch'] == fixed['branch'] and guard['workflow_path'] == fixed['workflow_path'])
+need('Guard records metadata failure without proof acceptance', guard['provider_conclusion'] == 'failure' and guard['metadata_bound'] is True and
+     guard['proof_acceptance'] is False and guard['P196'] == 'UNRESOLVED')
+need('Original and decoder counts still zero', guard['original_log_requests'] == metadata['original_log_requests'] == 0 and
+     guard['decoder_invocations'] == metadata['decoder_invocations'] == 0 and guard['original_artifact_reads'] == metadata['artifact_reads'] == 0)
+need('One-request permanent-close contract with no archive fallback', guard['maximum_log_requests'] == guard['maximum_decoder_invocations'] == 1 and
+     guard['permanently_close_on_request'] is True and guard['closed'] is False and guard['archive_fallback_authorized'] is False)
+need('Raw custody precedes protocol parsing', guard['raw_hash_before_protocol_parse'] is True and guard['raw_publication_before_decoder'] is True and
+     guard['actual_log_sha256'] is None and guard['actual_log_bytes'] is None)
+need('Workspace is expected only, not observed', guard['expected_workspace'] == contract['expected_future_workspace'] == '/home/runner/work/p196-algorithm/p196-algorithm' and
+     guard['actual_workspace_observation'] is None)
+need('Exact frozen decoder and no parse', guard['decoder_source']['blob'] == fixed['decoder_source']['git_blob'] and
+     guard['decoder_source']['sha'] == fixed['decoder_source']['sha256'] == decoder_peer['decoder_sha256'] and
+     guard['decoder_source']['bytes'] == fixed['decoder_source']['bytes'] == decoder_peer['decoder_bytes'] == 11971 and guard['decoder_source']['parse'] is False)
+need('Same accepted producer and contract', decoder_peer['producer_sha256'] == contract['producer']['sha256'] and
+     decoder_peer['contract_sha256'] == fixed['decoder_contract']['sha256'] and decoder_peer['fixed_roles'] == 23)
+need('Unchanged whole-log and export bounds', decoder_peer['maximum_original_log_utf8_bytes'] == contract['maximum_original_log_utf8_bytes'] == 67108864 and
+     decoder_peer['maximum_file_bytes'] == contract['maximum_file_bytes'] == 2097152 and
+     decoder_peer['maximum_total_bytes'] == contract['maximum_total_bytes'] == 8388608 and decoder_peer['chunk_bytes'] == contract['chunk_bytes'] == 3072)
+need('All old original identifiers remain distinct and closed', CURRENT != fixed['forbidden_prior_tuple']['source_commit'] and
+     run['id'] != fixed['forbidden_prior_tuple']['run_id'] and job['id'] != fixed['forbidden_prior_tuple']['job_id'] and guard['old_originals_remain_closed'] is True)
+need('Current mathematical source, imports and protections remain exact', ops_peer['source_sha256'] == fixed['source']['sha256'] and
+     ops_peer['source_bytes'] == 19540 and ops_peer['accepted_dependencies'] == 34 and ops_peer['target_closure'] == 35 and
+     ops_peer['protected_paths'] == 90 and ops_peer['prospective_compile_protection_entries'] == 91)
+need('Strict original compiler limits remain unchanged', ops_peer['first_compile_timeout_seconds'] == 60 and ops_peer['address_space_limit_bytes'] == 8589934592 and
+     ops_peer['lean_threads'] == 1 and ops_peer['stack_kib'] == 262144 and ops_peer['warnings_fatal'] is True)
+need('Activation response incident preserves no retry', obj('activation_response_shape_incident.json')['activation_retried'] is False)
+need('Candidate creation rejection recovered only after exact visibility', obj('candidate_visibility_recovery.json')['guard']['tree'] == CURRENT_TREE and
+     obj('candidate_visibility_recovery.json')['guard']['commit'] == CURRENT and obj('candidate_visibility_recovery.json')['guard']['tree_recreations'] == 0 and
+     obj('candidate_visibility_recovery.json')['guard']['fresh_outcome'] == 'CREATED_AFTER_EXACT_VISIBILITY')
+
+reservation_rows = tree_rows(obj('reservation_original_tree.json'))
+for name in ['actual_provider_metadata.json', 'original_intake_guard.json', 'activation_response_shape_incident.json', 'candidate_visibility_recovery.json']:
+    need('Exact Root reservation body anchored: ' + name, reservation_rows['preintake_reservation/' + name]['sha'] == pin(raw(name))['git_blob'])
+
+passed = sum(row['pass'] for row in checks)
+comparison_pin = write('new_actual_preintake_comparisons.json', {
+    'schema': 'p196-cache-repair1-actual-preintake-new-metadata-comparisons-v1',
+    'total': len(checks), 'passed': passed, 'failed': len(checks) - passed, 'checks': checks,
+    'old_source_checks_replayed': 0, 'subject_calls': 0, 'original_calls': 0, 'decoder_invocations': 0,
+    'primary_invocations': 0, 'method': 'New actual tuple, immutable source-object and Root reservation metadata comparisons only.'})
+if passed != len(checks):
+    raise SystemExit('Actual pre-intake comparison failed; exact results preserved.')
+
+evidence = []
+for path in sorted(INPUT.glob('*.json')):
+    if path.name.endswith('.tool.json'):
+        continue
+    value = write('evidence/' + path.name, path.read_bytes(), True)
+    evidence.append({'path': 'evidence/' + path.name, **value})
+references = [
+    (PEER / 'independent_operations_review.json', 'current_independent_operations_review.json'),
+    (PEER / 'independent_decoder_current_binding.json', 'current_independent_decoder_binding.json'),
+    (FROZEN / 'fixed_inputs.json', 'uninvoked_primary_fixed_inputs.json'),
+    (FROZEN / 'reference/plan.json', 'plan.json'),
+    (FROZEN / 'reference/current_decoder_contract.json', 'decoder_contract.json'),
+    (FROZEN / 'reference/current_owned_decoder.js.txt', 'decoder_source.js.txt'),
+    (OPS / 'packet/print_retained_diagnostics.py', 'producer_source.py.txt'),
+    (OPS / 'packet/workflow.yml.draft', 'workflow.yml.txt'),
+]
+for path, name in references:
+    evidence.append({'path': 'reference/' + name, **ref(path, name)})
+write('review_actual_preintake.py.txt', Path(__file__).read_bytes(), True)
+
+binding = {
+    'schema': 'p196-cache-trace-repair1-current-original-preintake-binding-v1',
+    'status': 'EXACT_CURRENT_SOURCE_AND_ACTUAL_TUPLE_BOUND_ORIGINAL_UNREAD',
+    'hosted_source_commit': CURRENT, 'source_tree': CURRENT_TREE, 'operations_parent': PARENT,
+    'run_id': run['id'], 'job_id': job['id'], 'attempt': 1, 'event': 'push',
+    'branch': fixed['branch'], 'workflow_path': fixed['workflow_path'],
+    'provider_status': 'completed', 'provider_conclusion': 'failure',
+    'root_reservation_commit': RESERVATION, 'root_source_adoption_commit': ADOPTION,
+    'decoder': fixed['decoder_source'], 'decoder_function': fixed['decoder_function'],
+    'decoder_contract': fixed['decoder_contract'], 'producer': contract['producer'],
+    'current_operations_peer': pin(ops_peer_raw), 'current_decoder_peer': pin(decoder_peer_raw),
+    'actual_provider_metadata': pin(raw('actual_provider_metadata.json')), 'original_intake_guard': pin(raw('original_intake_guard.json')),
+    'expected_workspace': contract['expected_future_workspace'], 'actual_workspace_observation': None,
+    'original_log_sha256': None, 'original_log_bytes': None, 'actual_artifact_id': None,
+    'actual_artifact_sha256': None, 'decoded_output': None, 'compiler_status': None,
+    'compiler_invocations_observed': None, 'compile_receipt': None, 'object': None,
+    'original_log_requests': 0, 'decoder_invocations': 0, 'original_artifact_reads': 0,
+    'primary_invocations': 0, 'root_only_log_request_limit': 1, 'decoder_invocation_limit': 1,
+    'permanently_close_on_request': True, 'archive_fallback_authorized': False,
+    'source_tuple_preintake_review_complete': True, 'raw_hash_and_header_review_complete': False,
+    'decoder_invocation_ready': False, 'success_primary_eligible_from_metadata': False,
+    'proof_acceptance': False, 'P196': 'UNRESOLVED'
+}
+binding_pin = write('current_original_binding.json', binding)
+future_pin = write('post_custody_boundary.json', {
+    'schema': 'p196-cache-trace-repair1-next-custody-boundary-v1',
+    'status': 'INERT_EXPECTATIONS_NO_ORIGINAL_READ',
+    'source_commit': CURRENT, 'run_id': run['id'], 'job_id': job['id'], 'attempt': 1,
+    'input_owner': 'Root', 'raw_input': None, 'raw_sha256': None, 'raw_bytes': None,
+    'maximum_original_log_utf8_bytes': 67108864,
+    'required_order': ['Root single original job-log request with guard closure', 'raw whole-input hash and exact publication before protocol parsing',
+        'independent raw identity and bounded two-header binding from Root saved raw only', 'Root sole reviewed decoder invocation'],
+    'header_kinds': ['OWNED_DIAGNOSTIC_BEGIN', 'OWNED_DIAGNOSTIC_END'],
+    'protocol': contract['protocol'], 'expected_fixed_roles': contract['fixed_roles'],
+    'expected_workspace': contract['expected_future_workspace'], 'actual_workspace_observation': None,
+    'maximum_file_bytes': 2097152, 'maximum_total_bytes': 8388608, 'chunk_bytes': 3072,
+    'no_decoding_file_chunks_at_header_stage': True, 'no_file_or_compiler_status_inference_at_header_stage': True,
+    'new_original_requests_by_peer': 0, 'decoder_invocations_by_peer': 0, 'primary_invocations': 0,
+    'execution_authorized': False, 'P196': 'UNRESOLVED'
+})
+review = {
+    'schema': 'p196-cache-trace-repair1-independent-actual-preintake-review-v1',
+    'status': 'PASS_CURRENT_SOURCE_ACTUAL_TUPLE_PREINTAKE_BINDING_ONLY',
+    'reviewer': 'cache_publication_preparation',
+    'independence_scope': 'Independent examination of Root-owned activation and actual metadata. Prior operations/decoder source acceptance is adopted from frontier_audit and Root; this is not an independent review of the separately authored new success primary.',
+    'source_commit': CURRENT, 'source_tree': CURRENT_TREE, 'operations_parent': PARENT,
+    'run_id': run['id'], 'job_id': job['id'], 'attempt': 1, 'event': 'push',
+    'branch': fixed['branch'], 'workflow_path': fixed['workflow_path'],
+    'actual_provider_conclusion': 'failure', 'failure_is_not_a_Lean_diagnosis': True,
+    'root_reservation_commit': RESERVATION, 'root_reservation_tree': RESERVATION_TREE,
+    'root_source_adoption_commit': ADOPTION,
+    'source_path_identity_binding': {'candidate_package_paths': 205, 'retained_corrected_source_paths': 203,
+        'new_actual_dispatch_and_peer_paths': 2, 'workflow_exact': True, 'source_semantics_replayed': 0},
+    'current_source': fixed['source'], 'current_decoder': fixed['decoder_source'],
+    'current_binding': binding_pin, 'new_comparison_evidence': comparison_pin, 'new_comparisons': len(checks),
+    'all_new_comparisons_pass': True, 'post_custody_boundary': future_pin,
+    'historical_comparisons_adopted_without_replay': {'baseline': 1773, 'selector_peer': 164, 'peer_consumer_projection': 78, 'root_consumer': 93},
+    'permitted_next_owner': 'Root', 'preintake_source_tuple_gate_satisfied': True,
+    'root_single_log_request_already_authorized_by_parent_task': True,
+    'decoder_gate_still_pending_raw_identity_and_header_binding': True,
+    'expected_workspace': contract['expected_future_workspace'], 'actual_workspace_observation': None,
+    'original_log_sha256': None, 'original_log_bytes': None, 'object': None, 'compiler_diagnosis': None,
+    'source_listing_limitation': 'The saved connector-normalized source listing omits total_count/head_sha/path/attempt. This review binds the full run and job objects, actual branch ref and candidate commit; it makes no universal no-other-run claim from that listing.',
+    'new_metadata_persistence_incident': 'One local argv limit prevented receipt saving after four immutable metadata reads. The first response was retained and saved in chunks; only the three lost metadata responses were reread. No original, decoder or source execution was repeated.',
+    'root_publication_incidents_preserved': ['candidate initial definitive commit422 and exact-visibility recovery', 'activation response shape mismatch followed by exact-ref confirmation without retry'],
+    'original_log_requests': 0, 'original_artifact_reads': 0, 'decoder_invocations': 0, 'primary_invocations': 0,
+    'subject_calls': 0, 'compiler_calls': 0, 'old_validator_calls': 0, 'old_comparison_replays': 0,
+    'activation_calls': 0, 'ref_mutations': 0, 'workflow_calls': 0,
+    'primary_source_commit_retained_uninvoked': '4b7f121e8b35ce6b27f8ba6f293cccda5caf468e',
+    'proof_acceptance': False, 'full_kernel_acceptance': False, 'P196': 'UNRESOLVED'
+}
+review_pin = write('independent_preintake_review.json', review)
+all_rows = [{'path': str(path.relative_to(OUT)), **pin(path.read_bytes())} for path in sorted(OUT.rglob('*')) if path.is_file()]
+manifest_pin = write('evidence_manifest.json', {'schema': 'p196-cache-repair1-actual-preintake-evidence-manifest-v1',
+    'files': all_rows, 'count': len(all_rows), 'review': review_pin,
+    'baseline_source_tree': base_tree['sha'], 'baseline_source_semantics_adopted_without_replay': True,
+    'complete_raw_metadata_used_in_review': True, 'original_raw_log_present': False, 'P196': 'UNRESOLVED'})
+known = {r['git_blob'] for r in evidence if r['path'].startswith('reference/')}
+known.update(pin(raw(name))['git_blob'] for name in ['actual_provider_metadata.json', 'original_intake_guard.json',
+    'actual_dispatch.json', 'root_source_adoption.json', 'activation_response_shape_incident.json', 'candidate_visibility_recovery.json'])
+rows = [{'path': str(path.relative_to(OUT)), **pin(path.read_bytes())} for path in sorted(OUT.rglob('*')) if path.is_file()]
+publication = {'schema': 'p196-cache-repair1-actual-preintake-publication-plan-v1', 'parent_commit': RESERVATION,
+    'base_tree_sha': RESERVATION_TREE, 'prefix': PREFIX, 'files': rows, 'review': review_pin, 'manifest': manifest_pin,
+    'existing_git_blobs': sorted(known), 'paths': len(rows), 'new_unique_blobs': len({r['git_blob'] for r in rows} - known),
+    'existing_unique_blobs': len({r['git_blob'] for r in rows} & known),
+    'new_unique_bytes': sum({r['git_blob']:r['bytes'] for r in rows if r['git_blob'] not in known}.values()),
+    'source_only': True, 'original_reads': 0, 'decoder_invocations': 0, 'primary_invocations': 0, 'P196': 'UNRESOLVED'}
+with (HERE / 'publication_plan.json').open('x') as stream:
+    json.dump(publication, stream, indent=2);stream.write('\n')
+print(json.dumps({'new_comparisons': len(checks), 'passed': passed, 'review': review_pin, 'binding': binding_pin,
+    'manifest': manifest_pin, 'paths': len(rows), 'existing': publication['existing_unique_blobs'],
+    'new': publication['new_unique_blobs'], 'new_bytes': publication['new_unique_bytes'],
+    'original_reads': 0, 'decoder_invocations': 0, 'primary_invocations': 0}, indent=2))
