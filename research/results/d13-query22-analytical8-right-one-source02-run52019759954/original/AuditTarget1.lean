@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22TenthRightCarryOneLowTen
+#print axioms UniformSixRelaxationProbe.Query22TenthRightCarryOneLowTen.right_carry_one_with_low_ten
+#print axioms UniformSixRelaxationProbe.Query22TenthRightCarryOneLowTen.observed_right_carry_one_with_low_ten

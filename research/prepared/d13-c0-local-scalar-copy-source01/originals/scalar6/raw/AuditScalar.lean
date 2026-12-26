@@ -1,0 +1,7 @@
+import Query22C0HighPairScalar
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairScalar.post_zero
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairScalar.post_one
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairScalar.high_five
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairScalar.high_six
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairScalar.high_seven
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairScalar.high_eight

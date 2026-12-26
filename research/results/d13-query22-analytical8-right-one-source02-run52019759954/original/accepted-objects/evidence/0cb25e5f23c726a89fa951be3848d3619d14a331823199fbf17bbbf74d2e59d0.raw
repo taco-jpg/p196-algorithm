@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22RightCarryFourteenExcluded
+#print axioms UniformSixRelaxationProbe.Query22RightCarryFourteenExcluded.right_carry_two_modes_core
+#print axioms UniformSixRelaxationProbe.Query22RightCarryFourteenExcluded.observed_right_carry_two_modes
