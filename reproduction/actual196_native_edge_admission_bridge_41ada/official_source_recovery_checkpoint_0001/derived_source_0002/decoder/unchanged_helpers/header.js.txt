@@ -1,0 +1,1 @@
+  function header(v) {const result={...v};delete result.kind;delete result.chunks;return result;}
