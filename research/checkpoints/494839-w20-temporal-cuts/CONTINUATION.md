@@ -1,17 +1,21 @@
-# P196 checkpoint121
+# P196 checkpoint 122
 
-Snapshot: 2026-12-26 06:02:16 UTC.
+Snapshot: 2026-12-26 06:31:53 UTC.
 
-P196, ordinary decimal196, W20 Construction 和 whole guarded N12 remain unresolved.
+P196, ordinary decimal196, the whole W20 cap, and the original guarded N12 branch remain unresolved.
 
-The original native4 data reader completed. Both successful objects, exact failed Labeled stdout, all55-member metadata 和 all7 opaque archive parts are published at b3d327e42af68c6d64936a71d58790780e730047, branch research/494839-cp114-six-source-evidence-51901969723. The two list-index goals are repaired in source d4f11f35805f505eff29998dc6bd99bd647a1bff; its complete independent source peer passed. Current source is NOT_INVOKED.
+## Newly verified foundation
 
-The z8 actual-row obstruction has complete finite 和 actual Lean source plus a625-check independent review. Its original16 N12 premise blocks remain exact. Native verification is pending; no new theorem acceptance is claimed.
+Official run51908448145 / job160487920245 invoked exactly corrected labeled source d4f11f35805f505eff29998dc6bd99bd647a1bff and survivor34180b8aa783fff2fb5da28904b0f15c3354c04c. Both passed Lean4.19.0 and all15 printed axiom checks. All33 fixtures passed;223 original dependencies restored;4 previous successes reused. The survivor links actual phases36/37/45/49/53 of the same row history. Original RESULT35701685a94a851614390e3a68f329f42fa2ad83 and outcome handoff are included verbatim. Raw-object custody remains owned by runtime_setup; no successful source is to be rerun for bytes.
 
-The z9 SAME-row continuation has complete source 和 full independent review. The weighted actual-carry relation is retained; zero is an equivalence, not a forced value. Its Twelfth provider remains source-only.
+## New source and mathematical work
 
-New depth13 data excludes z3 in the finite relaxation. All2111 pre-final rows, transitions,740 unfiltered terminal rows, generator 和 surviving low branches are retained. The public wrapper can recover width13 inside the z3 contradiction using the existing scalar-tail theorem. Frontier is writing the finite 和 actual Lean source. Depth14 exploration retains all six other low values under its recorded guards; no exclusion is claimed.
+The complete19-source z3 packet passed independent full review:613 declarations,271 pieces,13 APIs,1740 checks. Its original-width endpoint excludes twelfth3 subject to actual Lean invocation, still pending. All75 authored paths are preserved through exact aliases.
 
-PACKET_PATH_ALIASES.json preserves every authored logical path while storing identical bodies once. Unchanged CP120 bodies are referenced directly; original package indices remain exact. Restoration requires only byte-for-byte copying, with no mathematical reconstruction.
+The z7 obstruction is reduced to two same-history covers. The first has1605 rows/2628 edges and forces phase21 twelfth8 by phase36. Scalar-tail arguments then recover width14 within the contrary z7 branch. The second has2539 rows/4045 edges and empties by phase45 using the newly verified survivor. Actual114 scalar cases, three proposed closed Lean support theorems, both complete covers, larger join data and exact generators are included. Frontier is completing finite and actual modules; none is reported compiled.
 
-Runtime owns the remaining2 native stage, reusing all4 official successes, then prioritizes z8 verification. Its source packet943fca is prepared; activation 和 current fixture execution remain pending. Legacy local Labeled 和 heavy w9 outcomes remain UNKNOWN. No canonical ledger or verified source tree changes; no P196 verdict.
+The full-reviewed z8 pair is next for a separate native gate with171 restored originals and21 axiom commands. It is not activated at snapshot. Semantic review is preparing z3 restoration inventory afterwards.
+
+## Preservation and continuation
+
+Prior checkpoint1186985b708fc76b685347cf07a4a068cb8b7e9e is confirmed reachable from main; its former research ref is absent. This checkpoint uses a distinct temporary research ref and preserves pending source outside the verified tree. CURRENT_STATE.json, MATH_RESULTS.json and PACKET_PATH_ALIASES.json bind actual source/data. Old failures and UNKNOWN outcomes remain in immutable prior checkpoints. The canonical ledger is unchanged.
