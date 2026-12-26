@@ -1,0 +1,590 @@
+#!/usr/bin/env python3
+"""First-native five-module adapter over one completed original202 continuation.
+
+Usage: restore_inputs.py CONTINUATION_DONOR RECEIPT
+The immutable original202 helper is read-only authority. No old main, source
+compilation, official replay, guessed provider identity or ledger union is allowed.
+"""
+import copy
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+
+sys.dont_write_bytecode = True
+_PACKET_DIR = Path(__file__).resolve(strict=True).parent
+_CHECKOUT = Path.cwd().resolve(strict=True)
+PARENT_PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions"
+PARENT_HELPER = PARENT_PACKET + "/continue_original202.py"
+PARENT_HELPER_BLOB = "a98c4482e1e198ae16debbeccdb4aefd1d226fc7"
+TARGET_CONSTANTS_BLOB = "7756000b8b1d6f4081af800791db399f3900852e"
+REGISTRY_BLOB = "615365a7bc934b78c81648478ac6c5ce30f6fd09"
+CONTINUATION_PRODUCER = json.loads(r'''{
+  "status": "FUTURE_COMPLETED_ORIGINAL202_CONTINUATION_UNBOUND",
+  "source_commit": null,
+  "base_commit": null,
+  "run_id": null,
+  "job_id": null,
+  "run_attempt": null,
+  "artifact": {
+    "id": null,
+    "name": null,
+    "bytes": null,
+    "sha256": null
+  },
+  "expected_bound_payloads": null,
+  "packet": "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions",
+  "runtime": "serotine90-actual-incoming-prefix-exclusions-original202-continuation",
+  "manifest": "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-inputs.json",
+  "intake": "serotine90-actual-incoming-prefix-exclusions-original202-continuation-intake.json",
+  "imported": "serotine90-actual-incoming-prefix-exclusions-original202-continuation-full-imported-audits.json",
+  "acceptance": "serotine90-actual-incoming-prefix-exclusions-original202-continuation-acceptance.json",
+  "raw_receipt_pins": {
+    "artifact-bindings.json": {
+      "bytes": null,
+      "sha256": null,
+      "computed_git_blob": null
+    },
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-inputs.json": {
+      "bytes": null,
+      "sha256": null,
+      "computed_git_blob": null
+    },
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-intake.json": {
+      "bytes": null,
+      "sha256": null,
+      "computed_git_blob": null
+    },
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-full-imported-audits.json": {
+      "bytes": null,
+      "sha256": null,
+      "computed_git_blob": null
+    },
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-acceptance.json": {
+      "bytes": null,
+      "sha256": null,
+      "computed_git_blob": null
+    }
+  },
+  "original_first_replay_keys": {
+    "P196.Actual196NongrowthAdjacency.ZeroGapOuterTenIncomingPrefixes": null,
+    "P196.Actual196NongrowthAdjacency.ZeroGapOuterTenFourteenNineEighteenNumeric": null,
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveZeroTwoIncomingNongrowth": null,
+    "P196.Actual196NongrowthAdjacency.ZeroGapFiveTwoIncomingGrowth": null,
+    "P196.Actual196NongrowthAdjacency.ZeroGapFiveColumnIncomingComposition": null,
+    "P196.Actual196NongrowthAdjacency.ZeroGapFiveColumnIncomingNumeric": null,
+    "P196.Actual196NongrowthAdjacency.ZeroGapTenFiveNineEighteenTwoIncoming": null
+  },
+  "original202_source_commit": "0f076d732ed86cbfed47ad161256fac0dbdc4fbe",
+  "original202_run_id": 51890937196,
+  "original202_artifact_id": 17889833128,
+  "original202_view": "original/original205/original/original202/",
+  "ledger_pin": {
+    "bytes": 7514,
+    "computed_git_blob": "32788c91bf6b1744dcfbd3671b64cac0702b2ddc",
+    "sha256": "1e840d022c12606d2ba7515f13d3f4f4abe9a69bca5002c7c2928525933f88ca"
+  },
+  "compiled_source_modules": 7,
+  "original_first_official_replays": 7,
+  "source_axiom_endpoints": 20,
+  "original_imported_examples": 5,
+  "continuation_imported_examples": 15,
+  "complete_imported_examples": 20,
+  "explicit_arguments": 188,
+  "current_continuation_source_compilations": 0,
+  "current_continuation_official_replays": 0,
+  "protected_products": 315,
+  "fixed_source_files": {
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_original202.py": "a98c4482e1e198ae16debbeccdb4aefd1d226fc7",
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py": "0f22befed682b47c3c3d02d3bf097646db5ab331",
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-workflow.yml": "65da3c4c10d4d46503d64a36a8910d5aa7ca6afb",
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-audits/Audit2.lean.txt": "06c14a43c24dc0eadcfb570f81f43b7620c46ad8"
+  },
+  "recovery_carrier205_source_commit": "9d908cba568326b4c3e2d90ac2be5fc074889db4",
+  "recovery_carrier205_artifact_id": 17891790786
+}''')
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def _git(raw):
+    return hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+
+
+def _import_exact(path, expected, label):
+    path = Path(path)
+    require(path.is_file() and not path.is_symlink(), "Missing immutable helper: " + label)
+    require(_git(path.read_bytes()) == expected, "Immutable helper changed: " + label)
+    spec = importlib.util.spec_from_file_location("actual_four_incoming_immutable_" + label, path)
+    require(spec is not None and spec.loader is not None, "Immutable loader unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    require(module.__name__ != "__main__", "A historical main must not run")
+    return module
+
+
+_c = _import_exact(_CHECKOUT / PARENT_HELPER, PARENT_HELPER_BLOB, "continuation202")
+_t = _c.import_authority(_CHECKOUT)
+_targets = _import_exact(_PACKET_DIR / "target_constants.py", TARGET_CONSTANTS_BLOB, "targets")
+
+for _name in ("sha", "record", "git_blob", "source_path", "object_stem", "build_paths",
+              "safe_path", "regular_bytes", "check_record", "parse_json", "replay_key",
+              "validate_report", "write_receipt", "install_exact", "installed_file_fingerprint",
+              "declared_audits", "load_pinned_parser"):
+    globals()[_name] = getattr(_t, _name)
+for _name in ("TOOLCHAIN", "CONTROLS", "CONTROL_PINS", "LEDGER", "FOUNDATION", "AXIOMS"):
+    globals()[_name] = copy.deepcopy(getattr(_t, _name))
+for _name in vars(_targets):
+    if _name.startswith("APPLICATION_"):
+        globals()[_name] = copy.deepcopy(getattr(_targets, _name))
+
+PRODUCER_TAGS = ["continuation202"]
+APPLICATION_ACCEPTED_MODULES = [*_t.APPLICATION_ACCEPTED_MODULES, *_t.APPLICATION_MODULES]
+APPLICATION_ACCEPTED_KEYS = {
+    **_t.APPLICATION_ACCEPTED_KEYS, **CONTINUATION_PRODUCER["original_first_replay_keys"]}
+APPLICATION_ACCEPTED_SOURCE_BLOBS = {
+    **_t.APPLICATION_ACCEPTED_SOURCE_BLOBS, **_t.APPLICATION_BLOBS}
+APPLICATION_ACCEPTED_IMPORTS = copy.deepcopy({
+    **_t.APPLICATION_ACCEPTED_IMPORTS, **_t.APPLICATION_IMPORTS})
+APPLICATION_IMPORTED_KEYS = {m: APPLICATION_ACCEPTED_KEYS[m] for m in APPLICATION_IMPORTED_MODULES}
+APPLICATION_MODULE_DONORS = {m: "continuation202" for m in APPLICATION_ACCEPTED_MODULES}
+APPLICATION_RETAINED_NOT_IMPORTED_MODULES = [
+    m for m in APPLICATION_ACCEPTED_MODULES if m not in APPLICATION_IMPORTED_MODULES]
+APPLICATION_OWNER_PINS = {
+    **_t.APPLICATION_OWNER_PINS,
+    "lean/registry.d/" + _t.APPLICATION_PROJECT + ".json": "70433433d7f306f38dd5ef7f7725d09cbdb7dee2"}
+APPLICATION_OWNER_DONORS = {name: "continuation202" for name in APPLICATION_OWNER_PINS}
+APPLICATION_SUPPORT_FILES = copy.deepcopy(_t.APPLICATION_SUPPORT_FILES)
+APPLICATION_KNOWN_ABSENT_KEYS = copy.deepcopy(_t.APPLICATION_KNOWN_ABSENT_KEYS)
+APPLICATION_PROVENANCE_ONLY_MODULES = list(dict.fromkeys([
+    *[m for m in _t.APPLICATION_PROVENANCE_ONLY_MODULES if m not in APPLICATION_IMPORTED_MODULES],
+    *APPLICATION_RETAINED_NOT_IMPORTED_MODULES]))
+APPLICATION_AUTHORITY_HELPERS = {
+    **copy.deepcopy(_t.APPLICATION_AUTHORITY_HELPERS),
+    "original_seven_target_wrapper": {
+        "path": PARENT_PACKET + "/restore_inputs.py",
+        "git_blob": "6ddc03aa51c748ae7499374e3d367738414245b9"},
+    "completed_original202_continuation": {"path": PARENT_HELPER, "git_blob": PARENT_HELPER_BLOB},
+    "five_target_constants": {"path": APPLICATION_PACKET + "/target_constants.py",
+                              "git_blob": TARGET_CONSTANTS_BLOB},
+}
+
+identity = _c.identity
+check_pin = _c.check_pin
+
+
+def producer_metadata(tag="continuation202"):
+    require(tag == "continuation202", "Only the completed continuation is a live producer")
+    return copy.deepcopy(CONTINUATION_PRODUCER)
+
+
+def producer_receipt(tag="continuation202"):
+    row = producer_metadata(tag)
+    return {"source_commit": row["source_commit"], "base_commit": row["base_commit"],
+            "run_id": row["run_id"], "job_id": row["job_id"],
+            "run_attempt": row["run_attempt"], "artifact": row["artifact"],
+            "raw_receipt_pins": row["raw_receipt_pins"],
+            "original_first_replay_keys": row["original_first_replay_keys"],
+            "original202_source_commit": row["original202_source_commit"],
+            "original202_run_id": row["original202_run_id"],
+            "source_compilations_in_continuation": 0,
+            "official_replays_in_continuation": 0,
+            "complete_imported_examples": 20, "explicit_arguments": 188}
+
+
+def require_continuation_producer_pins():
+    p = CONTINUATION_PRODUCER
+    def no_null(value):
+        if isinstance(value, dict):
+            return all(no_null(v) for v in value.values())
+        if isinstance(value, list):
+            return all(no_null(v) for v in value)
+        return value is not None
+    require(no_null(p), "Successful continuation provider identities remain unbound")
+    require(re.fullmatch(r"[0-9a-f]{40}", p["source_commit"])
+            and re.fullmatch(r"[0-9a-f]{40}", p["base_commit"])
+            and p["source_commit"] != _c.SPEC["source_commit"],
+            "A distinct completed-continuation source is required")
+    require(all(type(p[k]) is int and p[k] > 0 for k in ("run_id", "job_id", "run_attempt"))
+            and p["run_attempt"] == 1
+            and type(p["artifact"]["id"]) is int and p["artifact"]["id"] > 0
+            and type(p["artifact"]["bytes"]) is int and p["artifact"]["bytes"] > 0
+            and isinstance(p["artifact"]["name"], str) and p["artifact"]["name"]
+            and re.fullmatch(r"[0-9a-f]{64}", p["artifact"]["sha256"])
+            and type(p["expected_bound_payloads"]) is int and p["expected_bound_payloads"] > 18268,
+            "Original continuation provider metadata is incomplete")
+    for name, pin in p["raw_receipt_pins"].items():
+        require(set(pin) == {"bytes", "sha256", "computed_git_blob"}
+                and type(pin["bytes"]) is int and pin["bytes"] > 0
+                and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+                and re.fullmatch(r"[0-9a-f]{40}", pin["computed_git_blob"]),
+                "A complete raw continuation receipt pin is required: " + name)
+    require(set(p["original_first_replay_keys"]) == set(_t.APPLICATION_MODULES)
+            and all(isinstance(key, str) and re.fullmatch(r"[0-9a-f]{64}", key)
+                    for key in p["original_first_replay_keys"].values()),
+            "The seven original FIRST keys must be actual bound values")
+    require(p["ledger_pin"] == _c.SPEC["raw_receipt_pins"][LEDGER]
+            and p["ledger_pin"]["bytes"] == 7514,
+            "The completed continuation must retain the genuine7514 ledger")
+
+
+def require_application_target_pins():
+    require(APPLICATION_PACKET == "research/checkpoints/serotine90-zero-gap-predecessor/actual-four-incoming-prefix-exclusions",
+            "Wrong fixed five-module packet")
+    require(len(APPLICATION_MODULES) == len(set(APPLICATION_MODULES)) == 5
+            and len(APPLICATION_AUDITS) == len(set(APPLICATION_AUDITS)) == 7
+            and list(APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == [23, 10, 10, 23, 10, 10, 10]
+            and sum(APPLICATION_EXPLICIT_ARGUMENT_COUNTS.values()) == 96,
+            "Exact five-module/full-seven audit scope is required")
+    require(len(APPLICATION_ACCEPTED_MODULES) == len(set(APPLICATION_ACCEPTED_MODULES)) == 45
+            and len(APPLICATION_OWNER_PINS) == 24
+            and len(APPLICATION_AUTHORITY_HELPERS) == 12
+            and len(APPLICATION_IMPORTED_MODULES) == 8
+            and len(APPLICATION_RETAINED_NOT_IMPORTED_MODULES) == 37,
+            "Exact45/315/24 restored scope and8 imports are required")
+    require(APPLICATION_ACCEPTED_MODULES == [
+                *_t.APPLICATION_ACCEPTED_MODULES, *_t.APPLICATION_MODULES]
+            and APPLICATION_IMPORTED_MODULES == [FOUNDATION, *_t.APPLICATION_MODULES],
+            "Original source ordering or actual imported closure changed")
+    require(not (set(APPLICATION_MODULES) & set(APPLICATION_ACCEPTED_MODULES)),
+            "A fresh module overlaps an accepted original")
+    require(APPLICATION_OWNER_PINS == {
+                **_t.APPLICATION_OWNER_PINS,
+                "lean/registry.d/" + _t.APPLICATION_PROJECT + ".json":
+                    "70433433d7f306f38dd5ef7f7725d09cbdb7dee2"},
+            "Actual24 ownership-file map differs")
+    require(APPLICATION_KNOWN_ABSENT_KEYS == _t.APPLICATION_KNOWN_ABSENT_KEYS,
+            "Historical absence authority must remain unchanged")
+    declared = []
+    for module in APPLICATION_MODULES:
+        require(re.fullmatch(r"[0-9a-f]{40}", APPLICATION_BLOBS[module])
+                and APPLICATION_SOURCE_AUDITS[module] == APPLICATION_ENDPOINTS[module]
+                and APPLICATION_FRESH_DEPENDENCIES[module] == [
+                    dep for dep in APPLICATION_IMPORTS[module] if dep in APPLICATION_MODULES],
+                "Fresh literal source/audit/dependency identity differs")
+        for dep in APPLICATION_IMPORTS[module]:
+            require(dep in APPLICATION_ACCEPTED_MODULES or dep in APPLICATION_MODULES,
+                    "Unbound project dependency")
+            if dep in APPLICATION_MODULES:
+                require(APPLICATION_MODULES.index(dep) < APPLICATION_MODULES.index(module),
+                        "Fresh source order is not topological")
+        declared.extend(APPLICATION_ENDPOINTS[module])
+    require(declared == APPLICATION_AUDITS and APPLICATION_STANDARD_IMPORTS == [],
+            "Full selected audit order or standard-import allowance differs")
+    require(set(APPLICATION_PUBLIC_TYPES) == set(APPLICATION_RESULT_TYPES)
+            == set(APPLICATION_EXPLICIT_ARGUMENT_COUNTS) == set(APPLICATION_AUDITS),
+            "Full public type/result maps differ")
+
+
+def require_application_audit_contract(manifest, module, source):
+    text = source.decode("utf-8")
+    require(manifest["audit_public_types"] == APPLICATION_PUBLIC_TYPES
+            and manifest["audit_result_types"] == APPLICATION_RESULT_TYPES
+            and manifest["audit_explicit_argument_counts"] == APPLICATION_EXPLICIT_ARGUMENT_COUNTS,
+            "Candidate public interface differs")
+    for endpoint in APPLICATION_ENDPOINTS[module]:
+        header = APPLICATION_PUBLIC_TYPES[endpoint]
+        require(text.count(header + " := by") == 1
+                and header.rstrip().endswith(APPLICATION_RESULT_TYPES[endpoint].rstrip()),
+                "Complete unspecialized source type/result differs: " + endpoint)
+
+
+def read_completed_continuation(directory, checkout):
+    require_continuation_producer_pins()
+    directory = Path(directory)
+    require(directory.is_dir() and not directory.is_symlink(),
+            "Only the completed continuation's extracted archive is admitted")
+    directory = directory.resolve(strict=True)
+    binding_raw = regular_bytes(directory, "artifact-bindings.json")
+    check_pin(binding_raw, CONTINUATION_PRODUCER["raw_receipt_pins"]["artifact-bindings.json"],
+              "Completed continuation binding")
+    binding = parse_json(binding_raw, "Completed continuation complete binding")
+    p = CONTINUATION_PRODUCER
+    require(binding["schema"] == "p196-original202-continuation-artifact-binding-v1"
+            and binding["source_commit"] == p["source_commit"]
+            and str(binding["run_id"]) == str(p["run_id"])
+            and str(binding["run_attempt"]) == str(p["run_attempt"])
+            and binding["missing"] == [] and binding["custody_errors"] == []
+            and binding["original_source_commit"] == _c.SPEC["source_commit"]
+            and binding["original_run_id"] == _c.SPEC["run_id"]
+            and binding["original_artifact"] == _c.SPEC["artifact"]
+            and binding["original_view_prefix"] == "original/original205/original/original202/"
+            and binding["recovery_carrier205"] == _c.RECOVERY205
+            and binding["recovery_carrier_prefix"] == "original/original205/"
+            and binding["historical_instruction_archive_omissions"] == ["AGENTS.md"],
+            "Completed continuation identity or final custody differs")
+    files = binding["files"]
+    require(isinstance(files, dict) and len(files) == p["expected_bound_payloads"]
+            and "artifact-bindings.json" not in files, "Wrong complete parent inventory")
+    disk = set()
+    for path in directory.rglob("*"):
+        require(not path.is_symlink(), "Symlink in completed continuation artifact")
+        if path.is_file():
+            disk.add(path.relative_to(directory).as_posix())
+        else:
+            require(path.is_dir(), "Special parent archive member")
+    require(disk == set(files) | {"artifact-bindings.json"},
+            "Unbound, missing or extra parent member")
+    for name, pin in files.items():
+        require(isinstance(name, str) and name == Path(name).as_posix()
+                and not Path(name).is_absolute() and ".." not in Path(name).parts
+                and isinstance(pin, dict) and set(pin) == {"bytes", "sha256"},
+                "Noncanonical parent member record")
+        require(_c.stream_record(safe_path(directory, name)) == pin,
+                "Completed parent member bytes differ: " + name)
+    for name, pin in p["raw_receipt_pins"].items():
+        check_pin(regular_bytes(directory, name), pin, "Actual completed parent receipt: " + name)
+    check_pin(regular_bytes(directory, LEDGER), p["ledger_pin"],
+              "Completed parent's real unchanged ledger")
+    for name, blob in p["fixed_source_files"].items():
+        require(git_blob(regular_bytes(directory, name)) == blob
+                and regular_bytes(checkout, name) == regular_bytes(directory, name),
+                "Pinned continuation source differs: " + name)
+    require(regular_bytes(directory, _c.SPEC["workflow"]) ==
+            regular_bytes(directory, PARENT_PACKET + "/continuation-workflow.yml"),
+            "Actual active/archive parent workflow bytes differ")
+    return directory, binding
+
+
+def validate_completed_continuation(checkout, directory, binding):
+    """Authenticate the full successful parent and both untouched historical archives."""
+    t, p = _t, CONTINUATION_PRODUCER
+    SPEC, RUNTIME, PACKET = _c.SPEC, _c.RUNTIME, _c.PACKET
+    MANIFEST_NAME, RECOVERY205 = _c.MANIFEST_NAME, _c.RECOVERY205
+    root, tmp = directory, directory
+    manifest = parse_json(regular_bytes(directory, p["manifest"]), "Actual parent continuation manifest")
+    require(manifest == _c.expected_manifest(t, PARENT_HELPER_BLOB, p["base_commit"]),
+            "Exact completed parent manifest differs")
+    completed_imported = parse_json(regular_bytes(directory, p["imported"]),
+                                    "Actual completed parent imported receipt")
+    prepared_input = parse_json(regular_bytes(directory, p["intake"]),
+                                "Actual completed parent restoration receipt")
+    historical_carrier = Path(prepared_input["carrier_directory"])
+    historical_directory = Path(prepared_input["original_directory"])
+    parent_tmp = historical_carrier.parent
+    require(historical_carrier.is_absolute()
+            and str(parent_tmp).startswith("/home/runner/work/")
+            and historical_carrier.name == RUNTIME + "-original205-donor"
+            and historical_directory == historical_carrier / "original" / "original202",
+            "Original parent's recorded carrier and nested paths differ")
+    receipt = t.parse_json(t.regular_bytes(tmp, RUNTIME + "-intake.json"),
+                           "Current continuation intake")
+    require(receipt["schema"] == "p196-original202-continuation-intake-v1"
+            and receipt["status"] == "EXACT_ORIGINAL202_PRODUCTS_READY_FOR_REMAINING_IMPORTED_EXAMPLES"
+            and receipt["source_commit"] == p["source_commit"]
+            and receipt["base_commit"] == manifest["base_commit"]
+            and receipt["manifest"] == identity(t.regular_bytes(root / PACKET, MANIFEST_NAME))
+            and receipt["carrier_directory"] == str(parent_tmp / (RUNTIME + "-original205-donor"))
+            and receipt["original_directory"] == str(parent_tmp / (RUNTIME + "-original205-donor") / "original" / "original202")
+            and receipt["source_module_compilations"] == receipt["kernel_replay_invocations"]
+                == receipt["ledger_entries_synthesized"] == 0,
+            "Current continuation preparation identity differs")
+    require(receipt["original"]["source_commit"] == SPEC["source_commit"]
+            and receipt["original"]["run_id"] == SPEC["run_id"]
+            and receipt["original"]["raw_receipt_pins"] == SPEC["raw_receipt_pins"]
+            and receipt["original"]["original_imported_status"] == "FAILED_CLOSED"
+            and receipt["original"]["original_after315_record_present"] is False
+            and receipt["original"]["original_final_acceptance_present"] is False,
+            "Historical incomplete status changed")
+    require(receipt["recovery_carrier"]["source_commit"] == RECOVERY205["source_commit"]
+            and receipt["recovery_carrier"]["run_id"] == RECOVERY205["run_id"]
+            and receipt["recovery_carrier"]["raw_receipt_pins"] == RECOVERY205["raw_receipt_pins"]
+            and receipt["recovery_carrier"]["source_module_compilations"]
+                == receipt["recovery_carrier"]["kernel_replay_invocations"]
+                == receipt["recovery_carrier"]["imported_examples_executed"] == 0,
+            "Original205 failed-carrier context changed")
+    products = _c.all_product_names(t)
+    require(set(receipt["installed315_fingerprints"]) == set(products)
+            and set(receipt["validated_install_plan"]) == set(products) | {t.LEDGER},
+            "Current315 preservation coverage differs")
+    for name in products:
+        require(completed_imported["all315_product_fingerprints_after"][name] == receipt["installed315_fingerprints"][name],
+                "A restored product changed or was regenerated: " + name)
+        t.check_record(t.regular_bytes(root, name), receipt["validated_install_plan"][name], name)
+    check_pin(t.regular_bytes(root, t.LEDGER), SPEC["raw_receipt_pins"][t.LEDGER],
+              "Unchanged original202 real ledger")
+    require(receipt["ledger"] == SPEC["raw_receipt_pins"][t.LEDGER],
+            "Prepared ledger identity differs")
+    for name, pin in receipt["protected_checkout_files"].items():
+        t.check_record(t.regular_bytes(root, name), pin, "Protected continuation checkout: " + name)
+    for name in receipt["protected_absent_agents_files"]:
+        require(not t.safe_path(root, name).exists(), "Instruction file appeared during continuation: " + name)
+
+    prepared = receipt
+    carrier, carrier_binding, failure = _c.authenticate_recovery_carrier(
+        directory / "original" / "original205", checkout, t)
+    require(prepared["recovery_carrier"] == _c.recovery_carrier_context(
+                carrier, carrier_binding, failure, t),
+            "Completed parent preserves a different original205 failure context")
+    original_directory, original_binding = _c.authenticate_archive(
+        carrier / "original" / "original202", checkout, t)
+    validated = _c.validate_original202_content(checkout, original_directory, t, original_binding)
+    require(prepared["original"] == _c.original_context(validated, original_directory, t),
+            "Completed parent preserves a different original202 context")
+    require(validated["new_keys"] == p["original_first_replay_keys"],
+            "Actual bound parent keys differ from original202 SAME-object keys")
+    for name in _c.all_product_names(t):
+        raw = regular_bytes(directory, name)
+        _c.check_fingerprint(t, raw, prepared["installed315_fingerprints"][name], name)
+        require(raw == regular_bytes(original_directory, name),
+                "Parent315 bytes differ from the original202 objects")
+    current_raw = t.regular_bytes(tmp, RUNTIME + "-full-imported-audits.json")
+    current = t.parse_json(current_raw, "Completed imported continuation")
+    expected_inputs = _c.current_audit_inputs(t)
+    require(current["schema"] == "p196-original202-imported-continuation-v1"
+            and current["status"] == "ALL_TWENTY_FULL_IMPORTED_EXAMPLES_COMPLETED_ACROSS_ORIGINAL202_AND_CONTINUATION"
+            and current["source_commit"] == p["source_commit"]
+            and current["original_source_commit"] == SPEC["source_commit"]
+            and current["original_run_id"] == SPEC["run_id"]
+            and current["inputs"] == expected_inputs
+            and current["original_partial_receipt"] == SPEC["raw_receipt_pins"][SPEC["original_imported_receipt"]]
+            and current["original_failed_audit2"] == SPEC["original_error"]
+            and current["retained_original_ordinals"] == [0, 1]
+            and current["current_ordinals"] == [2, 3, 4, 5, 6]
+            and current["source_module_compilations"] == current["kernel_replay_invocations"] == 0
+            and current["retained_original_imported_examples"] == 5
+            and current["new_imported_example_file_invocations"] == 5
+            and current["current_full_example_count"] == 15
+            and current["full_example_count"] == 20
+            and len(current["new_results"]) == 5 and len(current["results"]) == 7,
+            "Complete current/imported-original scope differs")
+    original_results = validated["partial_imported"]["results"][:2]
+    require(current["retained_original_results"] == original_results
+            and current["results"][:2] == original_results
+            and [row["ordinal"] for row in current["new_results"]] == [2, 3, 4, 5, 6]
+            and current["results"][2:] == [row["outcome"] for row in current["new_results"]],
+            "Successful original audits were changed or a current audit was omitted")
+    work = directory / "full-imported-audits"
+    require(work.is_dir() and not work.is_symlink(), "Current imported work directory absent")
+    expected_names = {"Audit" + str(i) + ext for i in range(7) for ext in (".lean", ".log")}
+    require({p.name for p in work.iterdir()} == expected_names
+            and all(p.is_file() and not p.is_symlink() for p in work.iterdir()),
+            "Imported examples produced unexpected files or output objects")
+    for i, (row, outcome) in enumerate(zip(expected_inputs, current["results"])):
+        raw = t.regular_bytes(root, row["path"])
+        _c.validate_audit_source(t, row, raw)
+        local_name, log_name = "Audit" + str(i) + ".lean", "Audit" + str(i) + ".log"
+        require(t.regular_bytes(work, local_name) == raw
+                and outcome["module"] == row["module"]
+                and outcome["source_git_blob"] == row["git_blob"]
+                and outcome["source"] == record(raw)
+                and outcome["endpoints"] == row["endpoints"]
+                and outcome["explicit_arguments"] == row["explicit_arguments"]
+                and outcome["returncode"] == 0
+                and outcome["log"] == record(t.regular_bytes(work, log_name)),
+                "Complete imported outcome/source/log differs: " + str(i))
+        if i < 2:
+            require(outcome == original_results[i]
+                    and t.regular_bytes(work, log_name) == t.regular_bytes(original_directory / "full-imported-audits", log_name),
+                    "Original successful imported evidence was rewritten")
+        else:
+            require(outcome["command"] == ["lake", "env", "lean", str(parent_tmp / (RUNTIME + "-full-imported-audits") / local_name)]
+                    and outcome["timed_out"] is False
+                    and type(outcome["elapsed_seconds"]) in (int, float)
+                    and 0 <= outcome["elapsed_seconds"] <= 61,
+                    "Current command/elapsed scope differs")
+    products = _c.all_product_names(t)
+    after = copy.deepcopy(current["all315_product_fingerprints_after"])
+    require(after == prepared["installed315_fingerprints"]
+            == current["all315_product_fingerprints_before"]
+            == current["all315_product_fingerprints_after"],
+            "A reused product changed or was regenerated")
+    ledger_raw = t.regular_bytes(root, t.LEDGER)
+    require(current["ledger_before"] == current["ledger_after"] == identity(ledger_raw)
+            == SPEC["raw_receipt_pins"][t.LEDGER]
+            and ledger_raw == t.regular_bytes(original_directory, t.LEDGER),
+            "Original202 real ledger changed or was supplemented")
+    for name in products:
+        require(t.regular_bytes(root, name) == t.regular_bytes(original_directory, name),
+                "A continued product differs from the original archive")
+    for module, key in validated["new_keys"].items():
+        stem = t.object_stem(module)
+        require(t.replay_key(t.regular_bytes(root, stem + ".olean"),
+                             t.regular_bytes(root, stem + ".trace")) == key,
+                "Current SAME-object original replay key differs")
+    error_copy = t.regular_bytes(tmp, RUNTIME + "-original-Audit2.log")
+    require(error_copy == t.regular_bytes(original_directory, SPEC["original_error"]["path"]),
+            "Original935-byte diagnostic was not retained exactly")
+    result = {
+        "schema": "p196-original202-completed-imported-continuation-acceptance-v1",
+        "status": "EXACT_ORIGINAL202_SOURCE_REPLAYS_AND_TWENTY_FULL_IMPORTED_EXAMPLES_ACCEPTED",
+        "source_commit": p["source_commit"], "base_commit": manifest["base_commit"],
+        "original_source_commit": SPEC["source_commit"], "original_run_id": SPEC["run_id"],
+        "original_job_id": SPEC["job_id"], "original_run_attempt": 1,
+        "original_artifact": copy.deepcopy(SPEC["artifact"]),
+        "recovery_carrier205": copy.deepcopy(prepared["recovery_carrier"]),
+        "original_instruction_omissions": copy.deepcopy(validated["instruction_omissions"]),
+        "source_modules": list(t.APPLICATION_MODULES),
+        "original_first_replay_keys": dict(validated["new_keys"]),
+        "original_source_module_compilations": 7,
+        "original_first_official_replays": 7, "original_source_axiom_endpoints": 20,
+        "current_source_module_compilations": 0, "current_kernel_replay_invocations": 0,
+        "preserved_original_imported_examples": 5, "current_imported_example_files": 5,
+        "current_imported_examples": 15, "complete_imported_examples": 20,
+        "audited_endpoints": list(t.APPLICATION_AUDITS),
+        "explicit_endpoint_argument_counts": dict(t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS),
+        "complete_source_public_types": dict(t.APPLICATION_PUBLIC_TYPES),
+        "public_result_types": dict(t.APPLICATION_RESULT_TYPES),
+        "observed_source_axioms": copy.deepcopy(validated["source_axioms"]),
+        "original_raw_receipt_pins": copy.deepcopy(SPEC["raw_receipt_pins"]),
+        "original_intake_authority_path": "original/original205/original/original202/" + SPEC["original_intake"],
+        "original_intake_authority": copy.deepcopy(SPEC["raw_receipt_pins"][SPEC["original_intake"]]),
+        "original_older38_authorities_validated": True,
+        "original_dependency_identities": copy.deepcopy(validated["dependency_records"]),
+        "original_incomplete_imported_receipt": copy.deepcopy(SPEC["raw_receipt_pins"][SPEC["original_imported_receipt"]]),
+        "original_imported_after315_existed": False,
+        "original_final_acceptance_existed": False,
+        "original_before315_fingerprints": copy.deepcopy(validated["partial_imported"]["all315_product_fingerprints_before"]),
+        "continuation_intake": identity(t.regular_bytes(tmp, RUNTIME + "-intake.json")),
+        "continuation_imported_receipt": identity(current_raw),
+        "all315_product_fingerprints_before": copy.deepcopy(prepared["installed315_fingerprints"]),
+        "all315_product_fingerprints_after": after,
+        "all315_original_bytes_and_continuation_stats_unchanged": True,
+        "live_ledger": identity(ledger_raw), "ledger_entries_synthesized": 0,
+        "known_absent_accepted_keys": dict(t.APPLICATION_KNOWN_ABSENT_KEYS),
+        "observed_older_ledger_membership": copy.deepcopy(validated["original_membership"]),
+        "original_error": {**copy.deepcopy(SPEC["original_error"]), "preserved_exact": True},
+        "evidence_limit": "The seven source compilations, FIRST official SAME-object replays and20 source-axiom endpoints occurred only in original202. This continuation compiles only15 previously incomplete imported examples in files2..6, retains five successful original examples, and preserves315 reused product bytes/current stat identities plus the authentic7514-byte ledger. The original failed imported status and absent original final acceptance/after315 are never rewritten.",
+    }
+    acceptance = parse_json(regular_bytes(directory, p["acceptance"]),
+                            "Actual completed-continuation acceptance")
+    require(acceptance == result,
+            "The complete actual parent acceptance differs from its unchanged validator")
+    require(acceptance["all315_original_bytes_and_continuation_stats_unchanged"] is True
+            and acceptance["current_source_module_compilations"] == 0
+            and acceptance["current_kernel_replay_invocations"] == 0
+            and acceptance["complete_imported_examples"] == 20
+            and acceptance["explicit_endpoint_argument_counts"] == t.APPLICATION_EXPLICIT_ARGUMENT_COUNTS,
+            "Parent source/replay/imported scopes differ")
+    keys = {**t.APPLICATION_ACCEPTED_KEYS, **validated["new_keys"]}
+    ledger_raw = regular_bytes(directory, LEDGER)
+    ledger = parse_json(ledger_raw, "Completed parent real ledger")
+    check_pin(ledger_raw, p["ledger_pin"], "Selected genuine parent ledger")
+    require(ledger == validated["ledger"] and FOUNDATION not in ledger,
+            "The real parent ledger was changed or merged")
+    for module in APPLICATION_ACCEPTED_MODULES:
+        source = regular_bytes(directory, source_path(module))
+        require(git_blob(source) == APPLICATION_ACCEPTED_SOURCE_BLOBS[module],
+                "Parent source identity differs")
+        stem = object_stem(module)
+        require(replay_key(regular_bytes(directory, stem + ".olean"),
+                           regular_bytes(directory, stem + ".trace")) == keys[module],
+                "Parent SAME-object accepted key differs")
+    for name, blob in APPLICATION_OWNER_PINS.items():
+        require(git_blob(regular_bytes(directory, name)) == blob,
+                "Parent original24 owner map differs: " + name)
+    return {"directory": directory, "binding": binding,
+            "manifest": manifest, "intake": prepared,
+            "imported": current, "acceptance": acceptance,
+            "original202": validated, "original202_directory": original_directory,
+            "accepted_keys": keys, "ledger": ledger, "ledger_raw": ledger_raw,
+            "original315_fingerprints": prepared["installed315_fingerprints"],
+            "raw_receipt_pins": copy.deepcopy(p["raw_receipt_pins"])}
+

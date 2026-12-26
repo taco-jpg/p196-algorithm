@@ -263,6 +263,69 @@ WORKFLOW_NAME = "continuation-workflow.yml"
 RUNNER_GIT_BLOB = "0f22befed682b47c3c3d02d3bf097646db5ab331"
 
 
+RECOVERY205 = json.loads(r'''{
+  "schema": "p196-original205-failed-carrier-authority-v1",
+  "source_commit": "9d908cba568326b4c3e2d90ac2be5fc074889db4",
+  "base_commit": "a7abfe0104273473b31460ffcb638e0719fb7001",
+  "run_id": 51895353563,
+  "job_id": 160446137801,
+  "run_attempt": 1,
+  "artifact": {
+    "id": 17891790786,
+    "name": "serotine90-actual-incoming-prefix-exclusions-original202-continuation-evidence-51895353563-1",
+    "bytes": 1526397752,
+    "sha256": "a0882ce3e7b2edd15af08e0d6f40983628f00d8cbb74c5ac7a89b2e33bece734"
+  },
+  "expected_bound_payloads": 18439,
+  "expected_missing_count": 319,
+  "expected_missing_nonproducts": [
+    "lean/.lake/kernel-replay-ok.json",
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-acceptance.json",
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-full-imported-audits.json",
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-original-Audit2.log"
+  ],
+  "raw_receipt_pins": {
+    "artifact-bindings.json": {
+      "bytes": 6696931,
+      "computed_git_blob": "3019ab3430219a5d5f886c3808fbc38b7318e373",
+      "sha256": "07756dc8bbe876f507bb59a5f7fc0096226929c34c5857ac342935aaedd24d5e"
+    },
+    "serotine90-actual-incoming-prefix-exclusions-original202-continuation-intake.json": {
+      "bytes": 781,
+      "computed_git_blob": "72cc06e240fecca0941442e51ecd301d929ac4ae",
+      "sha256": "7b588884dc3fbe2f2b049752e49d84e6cb627ca7f07d3d8c4791c5356485e536"
+    }
+  },
+  "manifest_path": "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-inputs.json",
+  "manifest_git_blob": "00fd81f083765205e7356dc4206291dec92c41f2",
+  "fixed_source_files": {
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_original202.py": "823f2884fc17961265048c7e495c955dfe137f15",
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continue_imported_audits.py": "0f22befed682b47c3c3d02d3bf097646db5ab331",
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-workflow.yml": "860c4a66b45f25a46ed8cdafeef0e9eac0c060fe",
+    "research/checkpoints/serotine90-zero-gap-predecessor/actual-incoming-prefix-exclusions/continuation-audits/Audit2.lean.txt": "06c14a43c24dc0eadcfb570f81f43b7620c46ad8"
+  },
+  "original202_view": "original/original202/",
+  "status": "FAILED_BEFORE_RESTORATION_AND_BEFORE_ANY_NEW_LEAN",
+  "failure": {
+    "type": "RuntimeError",
+    "message": "Missing regular file: AGENTS.md"
+  },
+  "source_module_compilations": 0,
+  "kernel_replay_invocations": 0,
+  "current_imported_examples": 0,
+  "historical_instruction": {
+    "path": "AGENTS.md",
+    "source_commit": "0f076d732ed86cbfed47ad161256fac0dbdc4fbe",
+    "computed_git_blob": "08af4a0f492127612e865341a43a1f9a8dc9037f",
+    "bytes": 4678,
+    "required_omitted_protected_paths": [
+      "AGENTS.md"
+    ],
+    "provenance": "Exact original202 Git source plus unchanged current bytes and original authenticated intake bytes/SHA256; never represented as an archived member"
+  }
+}''')
+
+
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -344,6 +407,40 @@ def stream_record(path):
     return {"bytes": count, "sha256": digest.hexdigest()}
 
 
+def validate_archived_protected_files(checkout, directory, t, binding, intake):
+    """Authenticate the sole archived instruction omission without filling it."""
+    protected = intake["protected_checkout_files"]
+    omitted = set(protected) - set(binding["files"])
+    historical = RECOVERY205["historical_instruction"]
+    require(omitted == set(historical["required_omitted_protected_paths"]) == {"AGENTS.md"},
+            "Original202 protected-file omission set differs")
+    evidence = {}
+    for name, pin in protected.items():
+        if name == "AGENTS.md":
+            require(name not in binding["files"]
+                    and not t.safe_path(directory, name).exists()
+                    and not t.safe_path(directory, name).is_symlink(),
+                    "The historical instruction omission was filled or rewritten")
+            raw = t.regular_bytes(checkout, name)
+            require(git_blob(raw) == historical["computed_git_blob"]
+                    and len(raw) == historical["bytes"]
+                    and historical["source_commit"] == SPEC["source_commit"],
+                    "Historical/current immutable AGENTS source differs")
+            t.check_record(raw, pin, "Original202 authenticated instruction identity")
+            evidence[name] = {
+                "archive_member_present": False,
+                "historical_source_commit": historical["source_commit"],
+                "historical_source_git_blob": historical["computed_git_blob"],
+                "original_intake_identity": copy.deepcopy(pin),
+                "current_unchanged_identity": identity(raw),
+                "resolution": "EXACT_HISTORICAL_SOURCE_AND_AUTHENTICATED_INTAKE_IDENTITY",
+            }
+        else:
+            t.check_record(t.regular_bytes(directory, name), pin,
+                           "Protected original archive member: " + name)
+    return evidence
+
+
 def authenticate_archive(directory, checkout, t):
     directory = Path(directory)
     require(directory.is_dir() and not directory.is_symlink(),
@@ -388,6 +485,112 @@ def authenticate_archive(directory, checkout, t):
         require(t.regular_bytes(directory, name) == t.regular_bytes(checkout, name),
                 "Current canonical control differs: " + name)
     return directory, binding
+
+
+def authenticate_recovery_carrier(directory, checkout, t):
+    """Authenticate original205 completely and select its untouched original202 view."""
+    directory = Path(directory)
+    require(directory.is_dir() and not directory.is_symlink(),
+            "Exactly one extracted original205 carrier is required")
+    directory = directory.resolve(strict=True)
+    raw = t.regular_bytes(directory, "artifact-bindings.json")
+    check_pin(raw, RECOVERY205["raw_receipt_pins"]["artifact-bindings.json"],
+              "Complete original205 carrier binding")
+    binding = t.parse_json(raw, "Original205 complete carrier binding")
+    expected_missing = sorted(all_product_names(t) + RECOVERY205["expected_missing_nonproducts"])
+    files = binding["files"]
+    require(len(expected_missing) == RECOVERY205["expected_missing_count"] == 319
+            and binding["schema"] == "p196-original202-continuation-artifact-binding-v1"
+            and binding["source_commit"] == RECOVERY205["source_commit"]
+            and str(binding["run_id"]) == str(RECOVERY205["run_id"])
+            and str(binding["run_attempt"]) == "1"
+            and binding["missing"] == expected_missing and binding["custody_errors"] == []
+            and binding["original_source_commit"] == SPEC["source_commit"]
+            and binding["original_run_id"] == SPEC["run_id"]
+            and binding["original_artifact"] == SPEC["artifact"]
+            and binding["original_view_prefix"] == RECOVERY205["original202_view"]
+            and isinstance(files, dict) and len(files) == 18439
+            and "artifact-bindings.json" not in files
+            and not (set(expected_missing) & set(files)),
+            "Original205 identity/inventory/exact stopped stage differs")
+    disk = set()
+    for path in directory.rglob("*"):
+        require(not path.is_symlink(), "Symlink in original205 carrier")
+        if path.is_file():
+            disk.add(path.relative_to(directory).as_posix())
+        else:
+            require(path.is_dir(), "Special original205 carrier member")
+    require(disk == set(files) | {"artifact-bindings.json"},
+            "Unbound, missing or extra original205 carrier member")
+    for name, pin in sorted(files.items()):
+        require(isinstance(name, str) and name == Path(name).as_posix()
+                and not Path(name).is_absolute() and ".." not in Path(name).parts
+                and isinstance(pin, dict) and set(pin) == {"bytes", "sha256"},
+                "Noncanonical original205 member record")
+        require(stream_record(t.safe_path(directory, name)) == pin,
+                "Original205 member bytes differ: " + name)
+    for name, pin in RECOVERY205["raw_receipt_pins"].items():
+        check_pin(t.regular_bytes(directory, name), pin, "Original205 pinned raw receipt: " + name)
+    manifest_raw = t.regular_bytes(directory, RECOVERY205["manifest_path"])
+    require(git_blob(manifest_raw) == RECOVERY205["manifest_git_blob"],
+            "Original205 bound manifest source differs")
+    original_manifest = t.parse_json(manifest_raw, "Original205 manifest")
+    historical_expected = expected_manifest(t, "823f2884fc17961265048c7e495c955dfe137f15",
+                                           RECOVERY205["base_commit"])
+    del historical_expected["recovery_carrier205"]
+    del historical_expected["protected_instruction_omission"]
+    require(original_manifest == historical_expected, "Original205 complete manifest differs")
+    for name, blob in RECOVERY205["fixed_source_files"].items():
+        require(git_blob(t.regular_bytes(directory, name)) == blob,
+                "Original205 continuation source differs: " + name)
+    require(t.regular_bytes(directory, SPEC["workflow"]) ==
+            t.regular_bytes(directory, PACKET + "/" + WORKFLOW_NAME),
+            "Original205 active/archive workflow differs")
+    failure_name = RUNTIME + "-intake.json"
+    failure = t.parse_json(t.regular_bytes(directory, failure_name), "Original205 actual failure intake")
+    recorded_directory = Path(failure["original_directory"])
+    require(recorded_directory.is_absolute()
+            and str(recorded_directory.parent).startswith("/home/runner/work/")
+            and recorded_directory.name == RUNTIME + "-original202-donor",
+            "Original205 historical download path differs")
+    require(failure == {
+        "schema": "p196-original202-continuation-intake-v1",
+        "status": "FAILED_CLOSED", "source_commit": RECOVERY205["source_commit"],
+        "manifest": identity(manifest_raw), "base_commit": RECOVERY205["base_commit"],
+        "original_directory": str(recorded_directory),
+        "source_module_compilations": 0, "kernel_replay_invocations": 0,
+        "ledger_entries_synthesized": 0, "failed_at": "VALIDATING_ORIGINAL202",
+        "error": copy.deepcopy(RECOVERY205["failure"])},
+        "Original205 was not the exact pre-restoration/pre-import failure")
+    prefix = RECOVERY205["original202_view"]
+    nested = directory / "original" / "original202"
+    nested_raw = t.regular_bytes(nested, "artifact-bindings.json")
+    check_pin(nested_raw, SPEC["raw_receipt_pins"]["artifact-bindings.json"],
+              "Unchanged nested original202 binding")
+    nested_binding = t.parse_json(nested_raw, "Unchanged nested original202 binding")
+    expected_names = set(nested_binding["files"]) | {"artifact-bindings.json"}
+    require({name[len(prefix):] for name in files if name.startswith(prefix)} == expected_names,
+            "Original205 does not retain original202 exactly once and in full")
+    for name, pin in nested_binding["files"].items():
+        require(files[prefix + name] == pin, "Nested original202 binding differs: " + name)
+    require(files[prefix + "artifact-bindings.json"] == record(nested_raw),
+            "Nested original202 binding bytes differ")
+    return directory, binding, failure
+
+
+def recovery_carrier_context(directory, binding, failure, t):
+    return {
+        "source_commit": RECOVERY205["source_commit"],
+        "run_id": RECOVERY205["run_id"], "job_id": RECOVERY205["job_id"], "run_attempt": 1,
+        "artifact": copy.deepcopy(RECOVERY205["artifact"]),
+        "raw_receipt_pins": copy.deepcopy(RECOVERY205["raw_receipt_pins"]),
+        "actual_failure": copy.deepcopy(failure),
+        "status": RECOVERY205["status"],
+        "copied_payloads": len(binding["files"]), "missing_count": len(binding["missing"]),
+        "source_module_compilations": 0, "kernel_replay_invocations": 0,
+        "imported_examples_executed": 0,
+        "original202_view": RECOVERY205["original202_view"],
+    }
 
 
 def validate_original_imported_receipt(directory, t):
@@ -617,8 +820,7 @@ def validate_original202_content(checkout, directory, t, binding):
             "A restored original product changed or was regenerated", name)
         t.check_record(t.regular_bytes(root, name), intake["installed_original_files"][name],
                        "Original restored product: " + name)
-    for name, identity in intake["protected_checkout_files"].items():
-        t.check_record(t.regular_bytes(root, name), identity, "Protected checkout: " + name)
+    instruction_omissions = validate_archived_protected_files(checkout, directory, t, binding, intake)
     for name in intake["protected_absent_agents_files"]:
         assert not t.safe_path(root, name).exists(), ("Unexpected instruction file", name)
 
@@ -739,7 +941,8 @@ def validate_original202_content(checkout, directory, t, binding):
             "partial_imported": full_audits, "ledger": ledger, "new_keys": new_keys,
             "new_products": new_products, "dependency_records": records,
             "original_membership": membership, "source_axioms": audit["observed_axioms"],
-            "all_products": all_products, "binding": binding, "directory": directory}
+            "all_products": all_products, "binding": binding, "directory": directory,
+            "instruction_omissions": instruction_omissions}
 
 
 def current_audit_inputs(t):
@@ -772,6 +975,8 @@ def validate_audit_source(t, row, raw):
 def expected_manifest(t, helper_blob, base):
     return {
         "schema": "p196-original202-imported-continuation-manifest-v1",
+        "recovery_carrier205": copy.deepcopy(RECOVERY205),
+        "protected_instruction_omission": copy.deepcopy(RECOVERY205["historical_instruction"]),
         "base_commit": base,
         "packet": PACKET, "runtime": RUNTIME, "workflow_path": SPEC["workflow"],
         "continuation_source_git_blob": helper_blob,
@@ -857,6 +1062,10 @@ def preflight(root):
     for name in all_product_names(t) + [t.LEDGER]:
         require(not t.safe_path(root, name).exists() and not t.safe_path(root, name).is_symlink(),
                 "Continuation requires original315 objects/ledger to be materialized only from the pinned donor")
+    instruction_raw = t.regular_bytes(root, "AGENTS.md")
+    require(git_blob(instruction_raw) == RECOVERY205["historical_instruction"]["computed_git_blob"]
+            and len(instruction_raw) == RECOVERY205["historical_instruction"]["bytes"],
+            "Historical instruction source changed in current checkout")
     require(os.environ.get("LEAN_NUM_THREADS") == "1", "Serial Lean execution is required")
     print(json.dumps({"status": "ORIGINAL202_CONTINUATION_PREFLIGHT_PASSED",
                       "original_source_modules": 7, "original_first_replays": 7,
@@ -881,14 +1090,16 @@ def original_context(validated, directory, t):
         "original_completed_imported_results": copy.deepcopy(validated["partial_imported"]["results"][:2]),
         "original_failed_imported_result": copy.deepcopy(validated["partial_imported"]["results"][2]),
         "original_error": copy.deepcopy(SPEC["original_error"]),
+        "original_protected_instruction_omissions": copy.deepcopy(validated["instruction_omissions"]),
     }
 
 
 def prepare(root, directory, tmp):
     t, manifest = checked_context(root)
-    expected_directory = tmp / (RUNTIME + "-original202-donor")
-    require(Path(directory).absolute() == expected_directory,
-            "Continuation donor path must be the fixed single-download directory")
+    expected_carrier = tmp / (RUNTIME + "-original205-donor")
+    expected_directory = expected_carrier / "original" / "original202"
+    require(Path(directory).absolute() == expected_carrier,
+            "Continuation downloads only the fixed original205 carrier")
     receipt_path = tmp / (RUNTIME + "-intake.json")
     require(not receipt_path.exists() and not receipt_path.is_symlink(),
             "Continuation intake already exists")
@@ -897,12 +1108,15 @@ def prepare(root, directory, tmp):
              "manifest": identity(t.regular_bytes(root / PACKET, MANIFEST_NAME)),
              "base_commit": manifest["base_commit"],
              "original_directory": str(expected_directory),
+             "carrier_directory": str(expected_carrier),
              "source_module_compilations": 0, "kernel_replay_invocations": 0,
              "ledger_entries_synthesized": 0}
     t.write_receipt(receipt_path, state)
     try:
-        directory, binding = authenticate_archive(directory, root, t)
+        carrier, carrier_binding, failure = authenticate_recovery_carrier(directory, root, t)
+        directory, binding = authenticate_archive(carrier / "original" / "original202", root, t)
         validated = validate_original202_content(root, directory, t, binding)
+        state["recovery_carrier"] = recovery_carrier_context(carrier, carrier_binding, failure, t)
         protected = protected_current_files(root, t)
         for name, pin in validated["intake"]["protected_checkout_files"].items():
             if Path(name).name == "AGENTS.md":
@@ -971,7 +1185,8 @@ def read_prepared(root, tmp, t, manifest):
             and receipt["source_commit"] == os.environ["GITHUB_SHA"]
             and receipt["base_commit"] == manifest["base_commit"]
             and receipt["manifest"] == identity(t.regular_bytes(root / PACKET, MANIFEST_NAME))
-            and receipt["original_directory"] == str(tmp / (RUNTIME + "-original202-donor"))
+            and receipt["carrier_directory"] == str(tmp / (RUNTIME + "-original205-donor"))
+            and receipt["original_directory"] == str(tmp / (RUNTIME + "-original205-donor") / "original" / "original202")
             and receipt["source_module_compilations"] == receipt["kernel_replay_invocations"]
                 == receipt["ledger_entries_synthesized"] == 0,
             "Current continuation preparation identity differs")
@@ -982,6 +1197,13 @@ def read_prepared(root, tmp, t, manifest):
             and receipt["original"]["original_after315_record_present"] is False
             and receipt["original"]["original_final_acceptance_present"] is False,
             "Historical incomplete status changed")
+    require(receipt["recovery_carrier"]["source_commit"] == RECOVERY205["source_commit"]
+            and receipt["recovery_carrier"]["run_id"] == RECOVERY205["run_id"]
+            and receipt["recovery_carrier"]["raw_receipt_pins"] == RECOVERY205["raw_receipt_pins"]
+            and receipt["recovery_carrier"]["source_module_compilations"]
+                == receipt["recovery_carrier"]["kernel_replay_invocations"]
+                == receipt["recovery_carrier"]["imported_examples_executed"] == 0,
+            "Original205 failed-carrier context changed")
     products = all_product_names(t)
     require(set(receipt["installed315_fingerprints"]) == set(products)
             and set(receipt["validated_install_plan"]) == set(products) | {t.LEDGER},
@@ -1004,6 +1226,11 @@ def read_prepared(root, tmp, t, manifest):
 def check_completion(root, tmp):
     t, manifest = checked_context(root)
     prepared = read_prepared(root, tmp, t, manifest)
+    carrier, carrier_binding, failure = authenticate_recovery_carrier(Path(prepared["carrier_directory"]), root, t)
+    require(prepared["recovery_carrier"] == recovery_carrier_context(carrier, carrier_binding, failure, t),
+            "Original205 failed-carrier identity changed after preparation")
+    require(Path(prepared["original_directory"]) == carrier / "original" / "original202",
+            "Original202 must remain the exact nested carrier view")
     directory, binding = authenticate_archive(Path(prepared["original_directory"]), root, t)
     validated = validate_original202_content(root, directory, t, binding)
     require(prepared["original"] == original_context(validated, directory, t),
@@ -1092,6 +1319,8 @@ def check_completion(root, tmp):
         "original_source_commit": SPEC["source_commit"], "original_run_id": SPEC["run_id"],
         "original_job_id": SPEC["job_id"], "original_run_attempt": 1,
         "original_artifact": copy.deepcopy(SPEC["artifact"]),
+        "recovery_carrier205": copy.deepcopy(prepared["recovery_carrier"]),
+        "original_instruction_omissions": copy.deepcopy(validated["instruction_omissions"]),
         "source_modules": list(t.APPLICATION_MODULES),
         "original_first_replay_keys": dict(validated["new_keys"]),
         "original_source_module_compilations": 7,
@@ -1105,7 +1334,7 @@ def check_completion(root, tmp):
         "public_result_types": dict(t.APPLICATION_RESULT_TYPES),
         "observed_source_axioms": copy.deepcopy(validated["source_axioms"]),
         "original_raw_receipt_pins": copy.deepcopy(SPEC["raw_receipt_pins"]),
-        "original_intake_authority_path": "original/original202/" + SPEC["original_intake"],
+        "original_intake_authority_path": "original/original205/original/original202/" + SPEC["original_intake"],
         "original_intake_authority": copy.deepcopy(SPEC["raw_receipt_pins"][SPEC["original_intake"]]),
         "original_older38_authorities_validated": True,
         "original_dependency_identities": copy.deepcopy(validated["dependency_records"]),
@@ -1167,7 +1396,7 @@ def collect_evidence(root, tmp):
         else:
             shutil.copyfile(source, destination)
         copied[name] = stream_record(destination)
-    names = set(all_product_names(t)) | {t.LEDGER} | set(t.CONTROLS)
+    names = set(all_product_names(t)) | {t.LEDGER, "AGENTS.md"} | set(t.CONTROLS)
     names.update(t.source_path(m) for m in t.APPLICATION_ACCEPTED_MODULES + t.APPLICATION_MODULES)
     names.update(t.APPLICATION_OWNER_PINS)
     names.update(t.APPLICATION_SUPPORT_FILES)
@@ -1187,31 +1416,31 @@ def collect_evidence(root, tmp):
         for path in sorted(work.iterdir()):
             if path.is_file() and not path.is_symlink():
                 copy_file(path, "full-imported-audits/" + path.name)
-    directory = tmp / (RUNTIME + "-original202-donor")
+    directory = tmp / (RUNTIME + "-original205-donor")
     original_binding = None
     if directory.is_dir() and not directory.is_symlink():
         for path in sorted(directory.rglob("*")):
             require(not path.is_symlink(), "Symlink in original donor during collection")
             if path.is_file():
                 name = path.relative_to(directory).as_posix()
-                copy_file(path, "original/original202/" + name, original=True)
+                copy_file(path, "original/original205/" + name, original=True)
             else:
                 require(path.is_dir(), "Special original member during collection")
         original_binding_raw = t.regular_bytes(directory, "artifact-bindings.json")
-        check_pin(original_binding_raw, SPEC["raw_receipt_pins"]["artifact-bindings.json"],
-                  "Original202 binding during collection")
-        original_binding = t.parse_json(original_binding_raw, "Original202 collection binding")
+        check_pin(original_binding_raw, RECOVERY205["raw_receipt_pins"]["artifact-bindings.json"],
+                  "Original205 binding during collection")
+        original_binding = t.parse_json(original_binding_raw, "Original205 collection binding")
         for name, pin in original_binding["files"].items():
-            if copied.get("original/original202/" + name) != pin:
+            if copied.get("original/original205/" + name) != pin:
                 custody_errors.append({"path": name, "expected": pin,
-                                       "actual": copied.get("original/original202/" + name)})
+                                       "actual": copied.get("original/original205/" + name)})
         expected_original = set(original_binding["files"]) | {"artifact-bindings.json"}
-        actual_original = {name[len("original/original202/"):] for name in copied
-                           if name.startswith("original/original202/")}
+        actual_original = {name[len("original/original205/"):] for name in copied
+                           if name.startswith("original/original205/")}
         if expected_original != actual_original:
-            custody_errors.append({"error": "original202_complete_inventory_differs"})
+            custody_errors.append({"error": "original205_complete_inventory_differs"})
     else:
-        missing.append("original/original202/artifact-bindings.json")
+        missing.append("original/original205/artifact-bindings.json")
     binding = {
         "schema": "p196-original202-continuation-artifact-binding-v1",
         "source_commit": os.environ["GITHUB_SHA"], "run_id": os.environ["GITHUB_RUN_ID"],
@@ -1219,8 +1448,11 @@ def collect_evidence(root, tmp):
         "files": copied, "missing": sorted(set(missing)), "custody_errors": custody_errors,
         "original_source_commit": SPEC["source_commit"], "original_run_id": SPEC["run_id"],
         "original_artifact": copy.deepcopy(SPEC["artifact"]),
-        "original_view_prefix": "original/original202/",
-        "scope": "One exact failed original202 archive is preserved once. Its seven compiled/FIRST-replayed source objects and completed imported0/1 are reused without source compilation or replay. Only corrected imported2 plus3..6 execute. Original missing final acceptance/after315 remain historical absences; current315 byte/stat before+after and genuine7514 ledger remain separately explicit.",
+        "original_view_prefix": "original/original205/original/original202/",
+        "recovery_carrier205": copy.deepcopy(RECOVERY205),
+        "recovery_carrier_prefix": "original/original205/",
+        "historical_instruction_archive_omissions": ["AGENTS.md"],
+        "scope": "One exact failed original205 carrier is preserved once, including its untouched nested original202 archive. Original205 stopped before restoration or any new Lean; original202 supplies seven compiled/FIRST-replayed objects and completed imported0/1. Only corrected imported2 plus3..6 execute now. Historical AGENTS archive omission is explicit, checked against original Git source and authenticated intake without filling that archive. Original missing final acceptance/after315 remain historical; current315 byte/stat before+after and genuine7514 ledger remain distinct.",
     }
     (output / "artifact-bindings.json").write_text(json.dumps(binding, indent=2) + "\n")
     pins = {}
