@@ -8,6 +8,7 @@ on:
       - docs/audit/migrations/final-full-gate/**
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: p196-physical-subject-migration
   cancel-in-progress: false
@@ -24,7 +25,7 @@ env:
   PYTHONOPTIMIZE: "0"
   GIT_OPTIONAL_LOCKS: "0"
   GIT_NO_LAZY_FETCH: "1"
-  P196_DIAGNOSTIC_AUTHORIZATION_SHA256: 4e644ae6ba2cc4a1168711c9f6b6ec1f82a8d05362ad96852f98853d5416f650
+  P196_DIAGNOSTIC_AUTHORIZATION_SHA256: ba53ab6950d40463cf50272c610918673a322fbac85c52258029a3b287eff52d
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -99,8 +100,9 @@ jobs:
               raise SystemExit('Unexpected controller bytecode')
           import ast, re
           extra = {
-              'probe_shortboundary_resources.py': {"bytes":48599,"sha256":"7e8aea0b72a2cd3c2a89b36f4a79312cb6ee856b1c37939623978818079c16b1","git_blob":"dc174d0d22e81afc3adcd3f13fe7bafa4a351752"},
-              'shortboundary-resource-plan.json': {"bytes":7283,"sha256":"9fc8da327d559cd08211270cac42952018ed76d25392c0678202a1b030b45523","git_blob":"fc53b528d7b0c5b1c3d8b77c9c82f745e8413702"},
+              'probe_shortboundary_resources.py': {"bytes":48600,"sha256":"3960d15176395a52833676c832ddad3709e9806839320480a7f714e487ef4570","git_blob":"331be4efed96822b4e14191abfda740f55ce0d05"},
+              'shortboundary-resource-plan.json': {"bytes":11392,"sha256":"46742a625e5a4756a6e455ade104e89f4da67a3cd19b234e4e66e1ddc90cf0a7","git_blob":"f068f992ab984d96e330e42ddb8143b640af8f06"},
+              'cache_metadata_preflight.py': {"bytes":10308,"sha256":"a020f88d92e58f7eaf3ddc4bd7cbb5a119c207d7044365e9f0aea1ae7a348bd2","git_blob":"39eae97bfee7a05d02c99b0a748d94779eb9680e"},
           }
           for name, expected in extra.items():
               path = root / name
@@ -111,9 +113,10 @@ jobs:
                         'git_blob': hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
               if actual != expected:
                   raise SystemExit('Diagnostic source differs: ' + name)
-          helper_body = (root / 'probe_shortboundary_resources.py').read_bytes()
-          ast.parse(helper_body, filename='probe_shortboundary_resources.py')
-          compile(helper_body, 'probe_shortboundary_resources.py', 'exec', dont_inherit=True, optimize=0)
+          for helper_name in ('probe_shortboundary_resources.py', 'cache_metadata_preflight.py'):
+              helper_body = (root / helper_name).read_bytes()
+              ast.parse(helper_body, filename=helper_name)
+              compile(helper_body, helper_name, 'exec', dont_inherit=True, optimize=0)
           authorization = os.environ['P196_DIAGNOSTIC_AUTHORIZATION_SHA256']
           if not re.fullmatch(r'[0-9a-f]{64}', authorization):
               raise SystemExit('Root diagnostic authorization remains unbound')
@@ -141,6 +144,15 @@ jobs:
           path: repository
           fetch-depth: 1
           persist-credentials: false
+      - name: Read exact retained cache metadata before restoration
+        id: cache_metadata
+        timeout-minutes: 1
+        env:
+          P196_CACHE_READ_TOKEN: ${{ github.token }}
+        run: |
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          timeout --signal=TERM --kill-after=5s 45s \
+            "$P196_PYTHON" -I -B "$P196_CONTROL/cache_metadata_preflight.py"
       - name: Restore only identically sealed final progress
         id: cache_restore
         uses: actions/cache/restore@v4
@@ -151,7 +163,7 @@ jobs:
             repository/lean/.lake/kernel-replay-ok.json
             repository/lean/.lake/p196-runtime-binding.json
             repository/lean/.lake/p196-final-source-cache.json
-          key: p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51988809668-1
+          key: p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51997108897-1
           fail-on-cache-miss: true
       - name: Check all source bytes and restored cache identity
         id: cache_guard
@@ -163,7 +175,7 @@ jobs:
           P196_ORIGINAL_CACHE_MARKER_SHA256: "3a8639445d3d22b73cb6fbfc82e5fc29ec0de9dbe0a71a98849006339d8ea589"
           P196_ORIGINAL_CACHE_MARKER_BYTES: "11501458"
         run: |
-          if [[ "$P196_CONTINUATION_CACHE_HIT" != "true" || "$P196_CONTINUATION_CACHE_MATCHED_KEY" != "p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51988809668-1" ]]; then
+          if [[ "$P196_CONTINUATION_CACHE_HIT" != "true" || "$P196_CONTINUATION_CACHE_MATCHED_KEY" != "p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51997108897-1" ]]; then
             printf '%s\n' 'The exact original progress cache must be restored successfully' >&2
             exit 1
           fi
@@ -258,7 +270,7 @@ jobs:
                   and source.get('candidate_commit') == os.environ['P196_CANDIDATE_COMMIT']
                   and source.get('candidate_tree') == os.environ['P196_CANDIDATE_TREE'],
                   'Resume receipt is not bound to this unchanged final candidate')
-          restore_key = 'p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51988809668-1'
+          restore_key = 'p196-final-d1e543b00e1e429b3d2b2eb44e2c737e5db58bd915f5378aca8b41f5a58d6bd9-51997108897-1'
           save_key = 'p196-final-' + os.environ['P196_FINAL_BINDING_SHA256'] + '-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
           require(save_key != restore_key, 'Continuation must preserve progress under a distinct new-run key')
           require(os.environ['GITHUB_REF'] == 'refs/heads/maintenance/subject-migration-final-current244-20261225',
@@ -267,8 +279,9 @@ jobs:
               'schema': 'p196.strict-original-final-cache-continuation.v1',
               'status': 'EXACT_ORIGINAL_CACHE_AND_RESUME_ACTION_CONFIRMED',
               'authorized_continuation_executor': '301', 'authorized_continuation_fence': 15,
-              'original_controller': 'fefcd13c0b5034138a09f9b73afa3c53fe6d6c46',
-              'original_native_run': 51988809668, 'original_attempt': 1,
+              'original_controller': 'd91e47ad631b425e69de8e445274848ffab5e8f9',
+              'original_native_run': 51997108897, 'original_attempt': 1,
+              'original_producer_scope': 'EXACT18_DIAGNOSTIC_NOT_FULL_NATIVE_VERIFICATION',
               'original_native_outcome': 'failure', 'native_acceptance': False,
               'restore_key': restore_key, 'future_save_key': save_key,
               'cache_hit': os.environ['P196_CONTINUATION_CACHE_HIT'],

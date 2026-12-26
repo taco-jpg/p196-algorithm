@@ -22,7 +22,7 @@ import time
 SELF = Path(__file__).resolve()
 CONTROL = SELF.parent
 PLAN_NAME = "shortboundary-resource-plan.json"
-PLAN_PIN = {"bytes":7283,"sha256":"9fc8da327d559cd08211270cac42952018ed76d25392c0678202a1b030b45523","git_blob":"fc53b528d7b0c5b1c3d8b77c9c82f745e8413702"}
+PLAN_PIN = {"bytes":11392,"sha256":"46742a625e5a4756a6e455ade104e89f4da67a3cd19b234e4e66e1ddc90cf0a7","git_blob":"f068f992ab984d96e330e42ddb8143b640af8f06"}
 GATE_PIN = {"bytes":26477,"sha256":"a95f2fd3292b414c44422cf83fdd090d47ca8ac6b021ee720bb47397152095b2","git_blob":"ced5ebd19608f7d88fca3786277ec43f341b9235"}
 PHASE_PIN = {"bytes":15646,"sha256":"f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429","git_blob":"97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4"}
 PHASE = "resource-probe"
