@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22LeftBoundaryRigidity
+#print axioms UniformSixRelaxationProbe.Query22LeftBoundaryRigidity.left_boundary_profile

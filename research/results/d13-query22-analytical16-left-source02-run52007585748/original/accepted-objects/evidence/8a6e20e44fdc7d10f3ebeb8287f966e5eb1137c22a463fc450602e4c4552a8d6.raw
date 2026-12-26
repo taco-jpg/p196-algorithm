@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22NinthDepthSeamIntersection
+#print axioms UniformSixRelaxationProbe.Query22NinthDepthSeamIntersection.seam_three_branches
+#print axioms UniformSixRelaxationProbe.Query22NinthDepthSeamIntersection.ninth_boundary_seam_profile
