@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Preserve actual compiled-only evidence; no compiler or checker invocation."""
+from pathlib import Path
+import ast, gzip, hashlib, json, re
+
+W = Path('/workspace/scratch/41adaf5a294f')
+D = W / 'reachable_cutoff_lower_bound'
+P = D / 'source_packet'
+B = W / 'anchored_successor_normalization/native/lean'
+MOD = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ReachableCutoffLowerBound'
+NS = 'Agent104.DFASafety.AnchoredReachableOrder.ReachableCutoffLowerBound'
+SOURCE = 'b8d088a4432b2a9546e399faad7b4dd3e0fbd21c68ed6f2989ca0f9c2ba5be54'
+OBJECT = '128c0f02bc9e0874234a42ed7bd76306c76d1a5d0a5245d9b6014ed7d6ef03e8'
+COMPILE = '0e90538ccde95903dfad2e253d737e34d01617e267039becee007d53c17b0d1a'
+HARNESS = 'a7cf91d15da8977954a51d1a479099e95bdf5dfe0bccc69c4f205e15c940a057'
+INVENTORY = 'ddcd1ddc62a6a5839556a87159686a47aa5ec5f71e26f1b8d6bc029c60724c37'
+ENDPOINTS = ['run_restrict_prefix_valid', 'accepts_restrict_prefix_valid',
+ 'accepts_restrict_prefix_foldPrefix', 'closed_restrict_prefix_iff',
+ 'safe_restrict_prefix_iff', 'twenty_one_reachable_states', 'state20_active',
+ 'concrete_reverse_witness_above_twenty']
+
+def sha(b): return hashlib.sha256(b).hexdigest()
+def raw(p, expected=None):
+    b = p.read_bytes()
+    if expected is not None: assert sha(b) == expected, str(p)
+    return b
+def dumped(v): return (json.dumps(v, indent=2) + '\n').encode()
+def identity(b):
+    return {'bytes':len(b), 'sha256':sha(b),
+      'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+
+def main():
+    assert not P.exists(), 'Compiled-only packet already exists'
+    sp = B.joinpath(*MOD.split('.')).with_suffix('.lean')
+    op = sp.with_suffix('.olean')
+    source, obj = raw(sp, SOURCE), raw(op, OBJECT)
+    assert len(source)==7211 and len(obj)==143904 and obj[:5]==b'olean'
+    assert not sp.is_symlink() and not op.is_symlink()
+    assert source == raw(D/'source/ReachableCutoffLowerBound.lean')
+    assert re.findall(r'^theorem (\w+)', source.decode(), re.M)==ENDPOINTS
+    assert re.findall(r'^#print axioms (\w+)', source.decode(), re.M)==ENDPOINTS
+    cp = D/'compile_history/ReachableCutoffLowerBound/attempt_0001'
+    cr = json.loads(raw(cp/'receipt.json', COMPILE))
+    assert cr['status']=='COMPILER_SUCCESS' and cr['returncode']==0
+    assert cr['module']==MOD and cr['source_sha256']==SOURCE
+    assert cr['object_sha256']==OBJECT and cr['object_bytes']==len(obj)
+    assert cr['harness_sha256']==HARNESS
+    assert cr['official_replay'] is False and cr['old_import_build'] is False
+    assert cr['protected_inputs_unchanged'] is True
+    assert cr['protected_inputs_before']==cr['protected_inputs_after']
+    for path, pin in cr['protected_inputs_before'].items(): raw(Path(path),pin)
+    assert raw(cp/'module.olean',OBJECT)==obj
+    assert raw(cp/'source.lean.snapshot',SOURCE)==source
+    raw(cp/'compiler.log',cr['compiler_log_sha256'])
+    raw(D/'harness/compile_new_module.py',HARNESS)
+    inv = json.loads(raw(D/'harness/import_inventory.json',INVENTORY))
+    assert inv['accepted_dependency_modules']==78
+    assert inv['prospective_total_module_closure']==79
+    assert inv['old_import_compiles']==inv['old_import_replays']==0
+    old = json.loads(raw(W/'collector_reverse_correspondence/verification.json',
+      '7a3e06edd01f9f77114beb782e1e7776dacd6e0eb22d37903cd90a6eac968e8b'))
+    accepted = dict(old['accepted_module_pins'])
+    for row in old['modules']:
+        assert row['module'] not in accepted
+        accepted[row['module']]={'source':row['source_sha256'],'object':row['object_sha256']}
+    assert len(accepted)==78 and MOD not in accepted
+    assert {r['module']:{'source':r['source_sha256'],'object':r['object_sha256']} for r in inv['modules']}==accepted
+    for r in inv['modules']:
+        raw(W/r['source'],r['source_sha256'])
+        b=raw(W/r['object'],r['object_sha256'])
+        assert len(b)==r['object_bytes'] and b[:5]==b'olean'
+    assert not (D/'official_gate/invocations').exists()
+    assert not (D/'official_gate/transport_kernel_verification').exists()
+    endpoint_plan = {'schema':'p196-reachable-cutoff-lower-bound-endpoint-plan-v1',
+      'status':'COMPILED_ONLY_PENDING_FIRST_OFFICIAL_REPLAY', 'module':MOD, 'namespace':NS,
+      'module_count':1, 'endpoint_count':8, 'endpoints':[NS+'.'+e for e in ENDPOINTS],
+      'source':{'path':'ReachableCutoffLowerBound.lean.txt',**identity(source)},
+      'direct_imports':inv['direct_imports'], 'accepted_dependency_modules':78,
+      'prospective_total_module_closure':79, 'compile_harness_sha256':HARNESS,
+      'import_inventory_sha256':INVENTORY, 'compile_receipt_sha256':COMPILE,
+      'object_sha256':OBJECT,'object_bytes':len(obj),'original_strict_compile_count':1,
+      'compiler_sha256':cr['compiler_sha256'],
+      'semantic_source_review_sha256':'c411b8cb751ce9d648d6801036088eec487e96625208b33602fa1f30fabc6190',
+      'compile_boundary_review_sha256':'9686af6e2fd6f1dd1d8b4f6b4f08d2fc1f1e7640bf52946b9dd5f8c4ec902875',
+      'allowed_axioms':['propext','Classical.choice','Quot.sound'],
+      'old_proof_replays':0,'official_replays':0,'new_finite_table_checks':0,
+      'invariant_existence_asserted':False,'all_raw_words_equivalence_claimed':False,
+      'full_native_cnf_equivalence_claimed':False,'P196':'UNRESOLVED'}
+    payloads = {'ReachableCutoffLowerBound.lean.txt':source,
+      'endpoint_plan.json':dumped(endpoint_plan),
+      'compiled/module.olean.gz':gzip.compress(obj,compresslevel=9,mtime=0)}
+    assert gzip.decompress(payloads['compiled/module.olean.gz'])==obj
+    for folder in ['harness','compile_execution']:
+        for f in sorted((D/folder).rglob('*')):
+            if f.is_file():payloads[f.relative_to(D).as_posix()]=f.read_bytes()
+    for f in sorted(cp.iterdir()):
+        if f.is_file() and f.name!='module.olean':
+            payloads['compile_history/ReachableCutoffLowerBound/attempt_0001/'+f.name]=f.read_bytes()
+    for name in ['frontier_review.py','independent_source_review.json',
+                 'independent_compile_boundary_review.json','review_readback.json']:
+        payloads['review/'+name]=(D/'review'/name).read_bytes()
+    payloads['prepare_compiled_packet.py']=Path(__file__).read_bytes()
+    payloads['README.md']=(
+      '# Reachable cutoff lower bound — compiled-only checkpoint\n\n'
+      'The exact new source compiled once successfully. First official same-object replay '
+      'and eight fresh imported endpoint audits remain pending. This checkpoint does not '
+      'claim full acceptance. No imported module was rebuilt or replayed.\n\n'
+      'The compressed object restores exactly the successful 143904-byte object recorded '
+      'in the original compile receipt. All original source, compiler log, receipt, staging '
+      'metadata and first-compile execution records are retained.\n').encode()
+    manifest={'schema':'p196-reachable-cutoff-compiled-only-export-v1',
+      'status':'COMPILED_ONLY_PENDING_FIRST_OFFICIAL_REPLAY','module':MOD,
+      'source_sha256':SOURCE,'object_sha256':OBJECT,'object_bytes':len(obj),
+      'compile_receipt_sha256':COMPILE,'module_count':1,'endpoint_count':8,
+      'accepted_import_count':78,'logical_module_count':79,
+      'original_strict_compiles':1,'packet_compiler_calls':0,'packet_checker_calls':0,
+      'official_replays':0,'old_proof_replays':0,'native_queries':0,
+      'files':{p:identity(b) for p,b in sorted(payloads.items())}}
+    payloads['compiled_manifest.json']=dumped(manifest)
+    for path,b in payloads.items():
+        dest=P/path;dest.parent.mkdir(parents=True,exist_ok=True)
+        with dest.open('xb') as f:f.write(b)
+    with (D/'harness/endpoint_plan.json').open('xb') as f:f.write(payloads['endpoint_plan.json'])
+    readback={'status':'PASS_COMPILED_ONLY_PACKET_READBACK','module':MOD,
+      'file_count':len(payloads),'bytes':sum(map(len,payloads.values())),
+      'files':{p:identity(raw(P/p)) for p in sorted(payloads)},
+      'compiler_calls':0,'checker_calls':0,'proof_replays':0,'controls':0,'native_queries':0}
+    assert all(raw(P/p)==b for p,b in payloads.items())
+    with (D/'compiled_packet_readback.json').open('xb') as f:f.write(dumped(readback))
+    print(json.dumps({k:v for k,v in readback.items() if k!='files'}))
+
+if __name__=='__main__':main()
