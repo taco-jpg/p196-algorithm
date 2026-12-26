@@ -1,0 +1,216 @@
+import P196.Direct196Overflow.AZeroJ4ElevenAPOneNineSuccessor
+
+/-! SOURCE_ONLY_UNCOMPILED.
+Neutral-column PB1/PB8 recurrence; the entire current profile is retained.
+Binary D and neutral L=9 remain conclusion-side. All six nonneutral escapes
+of the existing full Nine classification are retained separately. -/
+namespace Direct196Overflow.AZeroJ4ElevenAPOneNeutralCycle
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroJ4ElevenAPOneContinuation
+open Direct196Overflow.AZeroJ4PNineLowerContinuation
+open Direct196Overflow.AZeroJ4ZeroFLowerTransport
+open Direct196Overflow.AZeroJ4ElevenAPOneNineSuccessor
+set_option autoImplicit false
+set_option Elab.async false
+
+def NeutralProfile (s : Nat → State) (B : Nat) : Prop :=
+  POneBalance (s 1) B ∧ POneNongrowthCut (s 2) 0 1 ∧
+  POneNongrowthCut (s 3) 1 0 ∧ POneNongrowthCut (s 4) 1 0 ∧
+  POneNongrowthCut (s 5) 0 1 ∧ ZeroFLowerProfile s
+
+def NeutralStep (s t : Nat → State) (a : Nat → Nat) (B : Nat) : Prop :=
+  NeutralProfile t (9-B) ∧ NinePShift (s 1) (t 1) (a 1) (9-B) ∧
+  a 2=9 ∧ a 3=9 ∧ a 4=9 ∧ a 5=9 ∧ PNineLowerZero s t a
+
+def NineSuccessorEscapes (s t : Nat → State) (a : Nat → Nat) : Prop :=
+  (NineSuccessorUpper s t a 14 9 9 9 6 1 1 1 0 1 0 0 1 ∧
+    PNineLowerZero s t a) ∨
+  (NineSuccessorUpper s t a 12 4 9 9 4 1 0 0 0 1 0 0 1 ∧
+    PNineLowerZero s t a) ∨
+  (NineSuccessorUpper s t a 10 1 4 9 2 1 1 0 1 0 0 0 1 ∧
+    PNineLowerZero s t a) ∨
+  (NineSuccessorUpper s t a 11 2 6 14 3 1 0 0 1 0 1 1 1 ∧
+    PNineLowerZero s t a) ∨
+  (NineSuccessorUpper s t a 11 3 7 15 3 1 1 0 0 0 0 1 1 ∧
+    PNineLowerEleven s t a) ∨
+  (NineSuccessorUpper s t a 11 3 8 18 3 1 1 0 1 0 1 1 0 ∧
+    PNineLowerSixteen s t a)
+
+private theorem emit_nongrowth
+    (s t : State) (q z lo : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 0) (_hl : s.low = lo) :
+    (q+lo)%10+(q+t.high)%10 = z := by
+  simpa only [emit,_hg,if_true,_hl] using _he
+
+private theorem emit_growing
+    (s t : State) (q z lo d : Nat) (_he : emit s q t.high = z)
+    (_hg : s.overflow = 1) (_hl : s.low = lo) (_hd : s.delay.toNat = d) :
+    (q+lo)%10+d = z := by
+  simpa only [emit,_hg,Nat.one_ne_zero,if_false,_hl,_hd] using _he
+
+private theorem next_low (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.low = (q+s.low)/10 := by
+  have hx := congrArg State.low ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_growth (s t : State) (q : Nat) (ht : Transition s q t) :
+    t.overflow = s.overflow := by
+  have hx := congrArg State.overflow ht.2.2.2.2
+  simpa only [nextState] using hx
+
+private theorem next_delay (s t : State) (q : Nat)
+    (ht : Transition s q t) (hg : s.overflow = 1) :
+    t.delay.toNat = (q+t.high)%10 := by
+  have hx := congrArg (fun v : State => v.delay.toNat) ht.2.2.2.2
+  change t.delay.toNat =
+    (if s.overflow = 0 then (-1 : Int) else Int.ofNat ((q+t.high)%10)).toNat at hx
+  rw [hg] at hx
+  change t.delay.toNat = (q+t.high)%10 at hx
+  exact hx
+
+private theorem bit_cases (h : Nat) (_hh : h≤1) : h=0 ∨ h=1 := by omega
+
+private theorem next_balance_from_values
+    (s t : State) (q B lo : Nat) (ht : Transition s q t)
+    (hg : s.overflow=1) (hlo : lo≤1)
+    (hv : (q+s.low)/10=lo ∧ (q+t.high)%10+lo=B+t.high) :
+    POneBalance t B ∧ t.low=lo := by
+  have hl := (next_low s t q ht).trans hv.1
+  have hd : t.delay.toNat+t.low=B+t.high := by
+    rw [next_delay s t q ht hg,hl]
+    exact hv.2
+  exact ⟨⟨(next_growth s t q ht).trans hg,
+    by simpa only [hl] using hlo,ht.2.2.1,hd⟩,hl⟩
+
+private theorem lower_at_nine
+    (s t : Nat → State) (a : Nat → Nat)
+    (rows : PNineLowerRows s t a) (h : a 6=9) :
+    PNineLowerZero s t a := by
+  rcases rows with zero | eleven | sixteen
+  · exact zero
+  · have bad := eleven.2.1
+    omega
+  · have bad := sixteen.2.1
+    omega
+
+private theorem lower_zero_profile
+    (s t : Nat → State) (a : Nat → Nat) (h : PNineLowerZero s t a) :
+    ZeroFLowerProfile t := by
+  rcases h with ⟨_hF,_hH,_hG,_haF,_hE,_hD,hc,gc,fc,ec⟩
+  exact ⟨hc,gc,fc,ec⟩
+
+private theorem ng01_at_nine
+    (s t : State) (q z : Nat) (hs : POneNongrowthCut s 0 1)
+    (ht : Transition s q t) (he : emit s q t.high=z) (hq : q=9) :
+    POneNongrowthCut t 0 1 ∧ z=9 := by
+  have hc : (q+t.high)/10=1 := ht.2.2.2.1.trans hs.2.2
+  have hbit := ht.2.2.1
+  have hb : t.high=1 := by omega
+  have hlo : (q+s.low)/10=0 := by
+    simp only [hq,hs.2.1,Nat.reduceAdd,Nat.reduceDiv]
+  have ep := emit_nongrowth s t q z 0 he hs.1 hs.2.1
+  have hz : z=9 := by
+    simpa only [hq,hb,Nat.reduceAdd,Nat.reduceMod] using ep.symm
+  exact ⟨⟨(next_growth s t q ht).trans hs.1,
+    (next_low s t q ht).trans hlo,hb⟩,hz⟩
+
+private theorem ng10_at_nine
+    (s t : State) (q z : Nat) (hs : POneNongrowthCut s 1 0)
+    (ht : Transition s q t) (he : emit s q t.high=z) (hq : q=9) :
+    POneNongrowthCut t 1 0 ∧ z=9 := by
+  have hc : (q+t.high)/10=0 := ht.2.2.2.1.trans hs.2.2
+  have hb : t.high=0 := by omega
+  have hlo : (q+s.low)/10=1 := by
+    simp only [hq,hs.2.1,Nat.reduceAdd,Nat.reduceDiv]
+  have ep := emit_nongrowth s t q z 1 he hs.1 hs.2.1
+  have hz : z=9 := by
+    simpa only [hq,hb,Nat.reduceAdd,Nat.reduceMod] using ep.symm
+  exact ⟨⟨(next_growth s t q ht).trans hs.1,
+    (next_low s t q ht).trans hlo,hb⟩,hz⟩
+
+private theorem neutral_balance_shift
+    (q lo h b d B : Nat) (_hq : q≤18) (_hlo : lo≤1)
+    (hh : h≤1) (_hb : b≤1) (hB : B=1 ∨ B=8)
+    (_hc : (q+b)/10=h) (_hd : d+lo=B+h)
+    (_he : (q+lo)%10+d=9) :
+    q=(9-B)+9*h ∧ (q+lo)/10=h ∧
+      (q+b)%10+(q+lo)/10=(9-B)+b := by
+  rcases hB with rfl | rfl
+  · rcases bit_cases h hh with rfl | rfl
+    · exact ⟨by omega,by omega,by omega⟩
+    · exact ⟨by omega,by omega,by omega⟩
+  · rcases bit_cases h hh with rfl | rfl
+    · exact ⟨by omega,by omega,by omega⟩
+    · exact ⟨by omega,by omega,by omega⟩
+
+private theorem first_nine_row_profile
+    (s t : Nat → State) (a : Nat → Nat)
+    (hupper : NineSuccessorUpper s t a 9 9 9 9 1 0 1 1 0 1 0 0 1)
+    (hlower : PNineLowerZero s t a) :
+    NeutralProfile t 1 := by
+  rcases hupper with ⟨pc,_hL,_hK,_hJ,_hI,lc,kc,jc,ic⟩
+  exact ⟨pc.2.1,lc,kc,jc,ic,lower_zero_profile s t a hlower⟩
+
+theorem neutral_column_flips_balance
+    (s t : Nat → State) (a : Nat → Nat) (B : Nat)
+    (hB : B=1 ∨ B=8) (hprofile : NeutralProfile s B)
+    (ht : ∀ r, 1≤r → r<10 → Transition (s r) (a r) (t r))
+    (he : ∀ r, 1≤r → r<10 → emit (s r) (a r) (t r).high=a (r+1)) :
+    NeutralProfile s B ∧
+      ((a 10=0 ∨ a 10=11) → a 2=9 → NeutralStep s t a B) := by
+  refine ⟨hprofile,?_⟩
+  intro hbinary hL
+  rcases hprofile with ⟨pc,lc,kc,jc,ic,hLower⟩
+  have lnext := ng01_at_nine (s 2) (t 2) (a 2) (a 3) lc
+    (ht 2 (by decide) (by decide)) (he 2 (by decide) (by decide)) hL
+  have knext := ng10_at_nine (s 3) (t 3) (a 3) (a 4) kc
+    (ht 3 (by decide) (by decide)) (he 3 (by decide) (by decide)) lnext.2
+  have jnext := ng10_at_nine (s 4) (t 4) (a 4) (a 5) jc
+    (ht 4 (by decide) (by decide)) (he 4 (by decide) (by decide)) knext.2
+  have inext := ng01_at_nine (s 5) (t 5) (a 5) (a 6) ic
+    (ht 5 (by decide) (by decide)) (he 5 (by decide) (by decide)) jnext.2
+  have lower := (zero_f_lower_next_rows s t a hLower
+    (fun r hr hlast => ht r (by omega) hlast)
+    (fun r hr hlast => he r (by omega) hlast)).2 hbinary
+  have lzero := lower_at_nine s t a lower inext.2
+  have tp := ht 1 (by decide) (by decide)
+  have ep := emit_growing (s 1) (t 1) (a 1) (a 2)
+    (s 1).low (s 1).delay.toNat (he 1 (by decide) (by decide)) pc.1 rfl rfl
+  have pv := neutral_balance_shift (a 1) (s 1).low (s 1).high
+    (t 1).high (s 1).delay.toNat B tp.1 pc.2.1 pc.2.2.1 tp.2.2.1 hB
+    tp.2.2.2.1 pc.2.2.2 (ep.trans hL)
+  have pbal : POneBalance (t 1) (9-B) ∧ (t 1).low=(s 1).high :=
+    next_balance_from_values (s 1) (t 1) (a 1) (9-B) (s 1).high tp
+      pc.1 pc.2.2.1 ⟨pv.2.1,by simpa only [pv.2.1] using pv.2.2⟩
+  have pshift : NinePShift (s 1) (t 1) (a 1) (9-B) :=
+    ⟨pv.1,pbal.1,pbal.2⟩
+  have hnext : NeutralProfile t (9-B) :=
+    ⟨pbal.1,lnext.1,knext.1,jnext.1,inext.1,lower_zero_profile s t a lzero⟩
+  exact ⟨hnext,pshift,hL,lnext.2,knext.2,jnext.2,lzero⟩
+
+theorem nine_rows_neutral_or_escape
+    (s t u : Nat → State) (a b : Nat → Nat)
+    (hrow : POneNextNine s t a)
+    (ht : ∀ r, 1≤r → r<10 → Transition (t r) (b r) (u r))
+    (he : ∀ r, 1≤r → r<10 → emit (t r) (b r) (u r).high=b (r+1)) :
+    POneNextNine s t a ∧
+      ((b 10=0 ∨ b 10=11) →
+        POneNineSuccessorRows t u b ∧
+          ((NineSuccessorUpper t u b 9 9 9 9 1 0 1 1 0 1 0 0 1 ∧
+            PNineLowerZero t u b ∧ NeutralProfile u 1) ∨
+            NineSuccessorEscapes t u b)) := by
+  have previous := p_one_next_nine_upper_rows s t u a b hrow ht he
+  refine ⟨previous.1,?_⟩
+  intro hbinary
+  have rows := previous.2 hbinary
+  refine ⟨rows,?_⟩
+  rcases rows with r1 | r2 | r3 | r4 | r5 | r6 | r7
+  · exact Or.inl ⟨r1.1,r1.2,first_nine_row_profile t u b r1.1 r1.2⟩
+  · exact Or.inr (Or.inl r2)
+  · exact Or.inr (Or.inr (Or.inl r3))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl r4)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl r5))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl r6)))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr r7)))))
+
+end Direct196Overflow.AZeroJ4ElevenAPOneNeutralCycle
