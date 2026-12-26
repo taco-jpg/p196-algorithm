@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.FiniteBinaryLastIntervalCodec
+#print axioms UniformSixRelaxationProbe.FiniteBinaryLastIntervalCodec.decode_reset
+#print axioms UniformSixRelaxationProbe.FiniteBinaryLastIntervalCodec.decode_step
+#print axioms UniformSixRelaxationProbe.FiniteBinaryLastIntervalCodec.monitorOK_iff
+#print axioms UniformSixRelaxationProbe.FiniteBinaryLastIntervalCodec.scan_noWord_monitorOK
