@@ -1,0 +1,86 @@
+{
+  "schema": "p196.cap-independent-two-seven-repair-helpers.v1",
+  "reviewer": "cap_analysis",
+  "functions": {
+    "independent_repair_review": "function(input, pin) {\n const checks=[]; const ok=(name,passed,detail)=>{checks.push({name,passed:!!passed,...(detail===undefined?{}:{detail})});if(!passed)throw Error(name);};\n const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const bindings=input.bindings;\n for(const [name,x]of Object.entries(bindings)){const p=pin(x.raw);for(const k of [\"blob\",\"sha256\",\"bytes\"])ok(\"artifact.\"+name+\".\"+k,p[k]===x.pin[k]);}\n const before=input.before,after=input.after,delta=input.delta,api=input.api;\n ok(\"three_reversible_edits\",delta.edits.length===3);ok(\"net_92_bytes\",pin(after).bytes-pin(before).bytes===92);\n let forward=before;\n for(const e of delta.edits){\n  ok(e.name+\".unique_original\",before.split(e.before).length===2);\n  ok(e.name+\".original_offset\",before.indexOf(e.before)===e.original_character_offset);\n  ok(e.name+\".original_line\",before.slice(0,e.original_character_offset).split(\"\\n\").length===e.original_line);\n  ok(e.name+\".unique_sequential\",forward.split(e.before).length===2);\n  forward=forward.replace(e.before,e.after);\n }\n ok(\"complete_forward\",forward===after);\n let reverse=after;\n for(const e of [...delta.edits].reverse()){ok(e.name+\".unique_reverse\",reverse.split(e.after).length===2);reverse=reverse.replace(e.after,e.before);}\n ok(\"complete_reverse\",reverse===before);\n const decl=s=>{const m=[...s.matchAll(/^(?:private )?theorem\\s+([A-Za-z_][A-Za-z0-9_]*)/gm)];return m.map((x,i)=>{const stop=m[i+1]?.index??s.indexOf(\"#print axioms\",x.index),raw=s.slice(x.index,stop);return{name:x[1],raw,header:raw.slice(0,raw.indexOf(\":=\"))};});};\n const bs=decl(before),as=decl(after);ok(\"nine_theorems\",bs.length===9&&as.length===9);\n ok(\"same_declaration_order\",eq(bs.map(x=>x.name),as.map(x=>x.name)));\n const changed=new Set([\"guarded_third_nine\",\"two_seven_next_fifteen_third\",\"actual_two_seven_before_fifteen\"]);\n for(let i=0;i<bs.length;i++){ok(\"header.\"+bs[i].name,bs[i].header===as[i].header);if(!changed.has(bs[i].name))ok(\"whole_unchanged.\"+bs[i].name,bs[i].raw===as[i].raw);}\n for(const prefix of [\"import \",\"namespace \",\"open \",\"set_option \",\"#print axioms \",\"end \"]){\n  const lines=s=>s.split(\"\\n\").filter(x=>x.startsWith(prefix));ok(\"same_lines.\"+prefix,eq(lines(before),lines(after)));\n }\n ok(\"exact_two_imports\",after.split(\"\\n\").filter(x=>x.startsWith(\"import \")).length===2);\n ok(\"exact_two_prints\",after.split(\"\\n\").filter(x=>x.startsWith(\"#print axioms \")).length===2);\n ok(\"no_by_contra_remaining\",!after.includes(\"by_contra\"));\n ok(\"no_proof_escape\",!/\\b(sorry|admit|native_decide)\\b|^\\s*(axiom|unsafe)\\s/m.test(after));\n ok(\"finite_certificate_byte_exact\",bs[2].raw===as[2].raw);\n ok(\"all_six_unchanged_theorems\",bs.filter(x=>!changed.has(x.name)).length===6);\n ok(\"API_four_full_sources\",api.sources.length===4);\n for(const s of api.sources){const p=pin(s.raw);for(const k of [\"blob\",\"sha256\",\"bytes\"])ok(\"api_source.\"+s.module+\".\"+k,p[k]===s.source[k]);}\n ok(\"API_six_definitions\",api.APIs.length===6);\n for(const x of api.APIs){\n  const s=api.sources.find(y=>y.module===x.module);ok(\"api.\"+x.name+\".source_exists\",!!s);\n  ok(\"api.\"+x.name+\".source_pin\",[\"blob\",\"sha256\",\"bytes\"].every(k=>s.source[k]===x.source[k]));\n  ok(\"api.\"+x.name+\".exact_location\",s.raw.slice(x.start,x.end)===x.body);\n  const p=pin(x.body);for(const k of [\"blob\",\"sha256\",\"bytes\"])ok(\"api.\"+x.name+\".span_\"+k,p[k]===x.span[k]);\n }\n ok(\"not_mem_nil_implicit_element\",api.APIs.find(x=>x.name===\"List.not_mem_nil\").body===\"@[simp] theorem not_mem_nil {a : α} : ¬ a ∈ [] := nofun\");\n ok(\"or_false_prop_reduction\",api.APIs.find(x=>x.name===\"or_false\").body.includes(\"(p ∨ False) = p\"));\n ok(\"choices_10_exact\",api.APIs.find(x=>x.name.endsWith(\".choices\")).body.includes(\"| 10 => [⟨0,[1,3]⟩,⟨1,[11,5]⟩,⟨1,[11,14]⟩]\"));\n ok(\"mem_boolean_def\",api.APIs.find(x=>x.name===\"Agent124.Forward.Mem\").body.includes(\"(lookupC t (wordCode w)).isSome = true\"));\n const log=input.log,target=input.target,master=input.master;\n ok(\"original_two_unknown_tactics\",(log.match(/error: unknown tactic/g)||[]).length===2);\n ok(\"original_bad_lines_41_72\",log.includes(\".lean:41:3:\")&&log.includes(\".lean:72:3:\"));\n ok(\"original_disjunction_residual\",log.includes(\".lean:157:62:\")&&log.includes(\"} ∈ [] : Prop\")&&log.includes(\"congrArg Spec.grow h1114\"));\n ok(\"original_failed_prints_not_admitted\",(log.match(/sorryAx/g)||[]).length===2);\n ok(\"original_target_source\",target.source_sha256===pin(before).sha256);\n ok(\"original_target_failed\",target.status===\"failed\"&&target.stage===\"strict_compile\"&&target.build.exit_code===1);\n ok(\"original_target_log\",target.build.log_sha256===pin(log).sha256);\n ok(\"original_not_resource_timeout\",target.build.wall_timeout===false);\n ok(\"original_strict_warning_guard\",target.build.command.includes(\"-DwarningAsError=true\"));\n ok(\"original_single_Lean_thread\",target.build.command.includes(\"-j1\"));\n ok(\"original_no_predecessor_success\",target.completed_predecessors.length===0);\n ok(\"master_target_identity\",eq(master.targets[target.module],target));\n ok(\"master_zero_completed\",master.completed_targets.length===0);\n ok(\"master_no_accepted_rebuild\",master.existing_modules_recompiled===false&&master.existing_modules_replayed===false);\n ok(\"master_145_inputs\",master.accepted_input_count===145);\n ok(\"prior_review_exact_source\",input.prior.source.blob===pin(before).blob);\n ok(\"prior_review_scope\",input.prior.status===\"PASS_COMPLETE_SOURCE_API_MATHEMATICS_STRICT_PENDING\");\n ok(\"public_actual_scope_preserved\",as[8].header===bs[8].header&&as[8].header.includes(\"101≤t\")&&as[8].header.includes(\"28≤R\"));\n ok(\"same_older_witness_selection\",after.split(\"Actual196SmallPairPredecessors.actual_pair_before 10\").length===2);\n ok(\"same_actual_W3_age\",after.includes(\"ForwardPrefix.late_prefix_mem (t-1) R r hr (by omega)\"));\n ok(\"same_middle_column_contradiction\",after.includes(\"rw [hcols 2 (by omega)] at hhi\"));\n ok(\"same_complete_column_link\",as[8].header.includes(\"∀ i, i<K → nextColumns (columnSum r R) R i=columnSum q K i\"));\n ok(\"author_edits_match_API\",eq(delta.edits,api.source_changes));\n return {checks,declarations:as.map(x=>({name:x.name,header:x.header,pin:pin(x.raw),changed:changed.has(x.name)})),data_count:checks.length};\n}",
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "Gate10GitTextPinFunction": "function(raw){const F=k=>Function(\"return (\"+load(k)+\")\")(),utf8=F(\"DataUtf8Function\"),b=utf8(raw),h=utf8(\"blob \"+b.length+\"\\0\"),all=new Uint8Array(h.length+b.length);all.set(h);all.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(all),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length,mode:292};}"
+  },
+  "hash_bootstrap": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407,
+    "mode": 292
+  },
+  "inputs": {
+    "Input": {
+      "blob": "6f5bf3779b982f3b77479697f571a666fca30aca",
+      "sha256": "c86e905eab5d1e22d6d428b9976c4206a9832e208c930e13a6e613df6da4bcdf",
+      "bytes": 4009,
+      "mode": 292
+    },
+    "Before": {
+      "blob": "19ca1a3ccb3c7f6759b659ca418a4987d8a2e81d",
+      "sha256": "8591404509e569367fceb70d4a6b58bd311afc25105e07e8d1803b4c7db88e25",
+      "bytes": 7351,
+      "mode": 292
+    },
+    "After": {
+      "blob": "bf2deaa2ab33c084b77ee223dff2f56afe2101c1",
+      "sha256": "d4184584c91c9a0c789b7e25275ea0c9562690cfcd4628d1c51aad95a26b8fe2",
+      "bytes": 7443,
+      "mode": 292
+    },
+    "API": {
+      "blob": "1a33a2f2660d360d86d0777d8c3f07db6e849d6b",
+      "sha256": "2999151d998f153a566afd2524d4ae8becb0e7090359dbda2bc31d47defd7457",
+      "bytes": 198717,
+      "mode": 292
+    },
+    "Delta": {
+      "blob": "edfa3af0a2fef59f5bdc581c5c14b07ff31c4cae",
+      "sha256": "c5c8a903cb208a306fdefb86b6e1658dbf26f46724ee248f25a07b58e03c0dbf",
+      "bytes": 1914,
+      "mode": 292
+    },
+    "Log": {
+      "blob": "f4e76923f92f10b709f20d30d80fc97c787b3b4a",
+      "sha256": "8894153bf3edb24956dcb28d3d3f05c4e5c4cfa00c7501418c91b35d49d547f6",
+      "bytes": 2189,
+      "mode": 292
+    },
+    "Target": {
+      "blob": "fc6833b7203297021d49afaa175fc430c49b37a9",
+      "sha256": "a7514dcf4825b5de17dbbad508fb28cbe3d0c8ec02381d915127c66b4ed3d483",
+      "bytes": 2582,
+      "mode": 292
+    },
+    "Master": {
+      "blob": "fe77c6b27222ef83f27e86c68482629de569ee14",
+      "sha256": "a437d6feaccb5f451888954289d8f86320f7ac6c3578ef5add38450a5f1c252b",
+      "bytes": 6924,
+      "mode": 292
+    },
+    "PriorReview": {
+      "blob": "8b4984d9303f864b3775e38acebf9e57e7676978",
+      "sha256": "11cfe3b87b718cc460bf1eda8b701f2ba772308b37d90f374bbd79052394c8cb",
+      "bytes": 4510,
+      "mode": 292
+    },
+    "AuthorAudit": {
+      "blob": "1e5e22554df715b35f7f9efeb064e83f548cb0ea",
+      "sha256": "7dbf88e1a102f571e78cc135346338597bfdc14ba568549b65f87f9d2be53e22",
+      "bytes": 5798,
+      "mode": 292
+    },
+    "AuthorHelpers": {
+      "blob": "bec8507e261fbb9b3361cc32882b83f049db77f5",
+      "sha256": "28ec13391ea37cfb296c6250733001f0710e433ceaf3d39cc8ab650baa2bac96",
+      "bytes": 2021,
+      "mode": 292
+    }
+  },
+  "execution_scope": "Pure text/JSON identity checks only; no project or proof code execution."
+}

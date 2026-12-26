@@ -1,0 +1,32 @@
+import P196.Actual196ThirteenSeventeenOccurrence.At1316
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 4000000
+set_option maxRecDepth 100000
+
+namespace Actual196OneThreeOccurrence
+
+/-- Exact decimal value at absolute age 1353. -/
+def n1353 : Nat := 1692653011653727999267110752288373767821153905209620684479312759050382150161098481879367410299423180834059694438144236852609810872897806829485695867425507073062250705158191382265641323733646365792633013071275700693374340020922207100131266404479869730688991643763753774555013936079889816294105554772582584460898871270789743936621420007122191199443742870965830713103253085526474263232455622940917624971522602707155148684865958187078091691080052586324429244870593390823239030147628792739011501611741499573128853771259016083621277772638822581106728998273472103561861
+
+/-- Closed 37-step certificate from the preceding exact boundary. -/
+theorem local_1316_1353 :
+    Lychrel196.orbit Actual196ThirteenSeventeenOccurrence.n1316 37 = n1353 := by
+  decide +kernel
+
+/-- The actual orbit from 196, with its absolute age retained. -/
+theorem orbit196_1353 :
+    Lychrel196.orbit 196 1353 = n1353 := by
+  calc
+    Lychrel196.orbit 196 1353 =
+        Lychrel196.orbit (Lychrel196.orbit 196 1316) 37 :=
+      LychrelCertificates.orbit_add 196 1316 37
+    _ = n1353 := by
+      rw [Actual196ThirteenSeventeenOccurrence.orbit196_1316]
+      exact local_1316_1353
+
+end Actual196OneThreeOccurrence
+
+#print axioms Actual196OneThreeOccurrence.local_1316_1353
+#print axioms Actual196OneThreeOccurrence.orbit196_1353
