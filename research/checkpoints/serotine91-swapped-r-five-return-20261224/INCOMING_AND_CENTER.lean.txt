@@ -1,0 +1,102 @@
+private theorem same_rows_return_state
+    (a e u : Nat → Nat) (A E L j : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ m, m<E → nextColumns a A m=e m)
+    (heu : ∀ m, m<L → nextColumns e E m=u m)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hRoom : j+1<A)
+    (hA14 : a j=14) (hAB : carry a (A-j)=1) (hALNext : carry a (j+1)=1)
+    (hE4 : e j=4) (hEB : carry e (E-j)=0) (hELNext : carry e (j+1)=0)
+    (hUL : carry u (j+1)=1) (hUB : carry u (L-(j+1))=1)
+    (hTL : carry (nextColumns u L) (j+1)=0)
+    (hTB : carry (nextColumns u L) (L-(j+1))=1)
+    (hRL : carry (nextColumns (nextColumns u L) L) (j+1)=0)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-(j+1))=1) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    u (j+1)=14 ∧ T (j+1)=9 ∧ R (j+1)=9 ∧ Q (j+1)=9 ∧
+    NineRunState a e u A E L (j+1) 4 := by
+  have hRoomE : j+1<E := by omega
+  have hRoomL : j+1<L := by omega
+  have hPrevious : (j+1)-1=j := by omega
+  have hEGrowth := growth_identity e E (j+1) he heg (by omega) hRoomE
+  rw [hPrevious,heu (j+1) hRoomL,hE4,hEB] at hEGrowth
+  have hEBit := carry_bounded e E he.2.2.1 (E-(j+1)) (Nat.sub_le E (j+1))
+  have hEOutput := output_bounded e (j+1)
+  have hUBound : u (j+1)≤14 := by omega
+  obtain ⟨hU14,hT9,hR9,hQ9,hULN,hUBN,hTLN,hTBN,hRLN,hRBN⟩ :=
+    physical_three_back_one_return u L (j+1) hu hRoomL hU0 hT0 hR0
+      hUL hUB hTL hTB hRL hRB hUBound
+  have hEOutEq : output e (j+1)=e (j+1)%10 := by
+    simp only [output,hELNext,Nat.add_zero]
+  have hEBound := he.2.2.1 (j+1) hRoomE
+  have hENine : e (j+1)=9 := by omega
+  have hEBOne : carry e (E-(j+1))=1 := by omega
+  have hEBackEq := back_equation e E (j+1) he hRoomE
+  have hENextBit := carry_bounded e E he.2.2.1 (E-((j+1)+1)) (Nat.sub_le E ((j+1)+1))
+  have hEBNextOne : carry e (E-((j+1)+1))=1 := by omega
+  have hELN : carry e ((j+1)+1)=0 := by
+    change (e (j+1)+carry e (j+1))/10=0
+    rw [hENine,hELNext]
+  have hAGrowth := growth_identity a A (j+1) ha hag (by omega) hRoom
+  rw [hPrevious,hae (j+1) hRoomE,hA14,hAB,hENine] at hAGrowth
+  have hAColumn := column_equation a (j+1)
+  rw [hALNext] at hAColumn
+  have hABit := carry_bounded a A ha.2.2.1 (A-(j+1)) (Nat.sub_le A (j+1))
+  have hANextBit := carry_bounded a A ha.2.2.1 (A-((j+1)+1)) (Nat.sub_le A ((j+1)+1))
+  have hABackEq := back_equation a A (j+1) ha hRoom
+  have hABalance : a (j+1)+carry a (A-(j+1))=4+10*carry a ((j+1)+1) := by omega
+  obtain ⟨hALN,hAState⟩ := middle_phase_of_nine
+    (a (j+1)) 5 (carry a ((j+1)+1)) (carry a (A-(j+1)))
+    (carry a (A-((j+1)+1))) (Or.inr rfl) hABit hANextBit hABackEq hABalance
+  refine ⟨hU14,hT9,hR9,hQ9,?_⟩
+  exact ⟨Or.inl rfl,hAState,hALN,hENine,hELN,hEBOne,hEBNextOne,
+    hULN,hUBN,hTLN,hTBN,hRLN,hRBN⟩
+
+private theorem return_room
+    (A i : Nat) (hBefore : i+1<A/2) :
+    ((i+1)+1)+1<A ∧ (i+1)+1≤A/2 := by omega
+
+private theorem following_index_before_center
+    (a e : Nat → Nat) (A E j : Nat)
+    (he : Admissible E e) (hAE : E=A+1)
+    (hAtMost : j≤A/2)
+    (hAL : carry a j=0) (hAB : carry a (A-j)=1)
+    (hE4 : e j=4) (hENine : e (j+1)=9) :
+    j<A/2 := by
+  by_cases hBefore : j<A/2
+  · exact hBefore
+  · have hAt : j=A/2 := by omega
+    have hParity : A=2*j ∨ A=2*j+1 := by omega
+    rcases hParity with hEven | hOdd
+    · have hIndex : A-j=j := by omega
+      rw [hIndex] at hAB
+      omega
+    · have hjE : j<E := by omega
+      have hReflect := he.2.2.2.1 j hjE
+      have hIndex : E-1-j=j+1 := by omega
+      rw [hIndex,hE4,hENine] at hReflect
+      omega
+
+private theorem original_state_not_at_center
+    (a e u : Nat → Nat) (A E L m k : Nat)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hState : NineRunState a e u A E L m k) :
+    m≠A/2 := by
+  intro hAt
+  obtain ⟨_hk,_ha,_hAL,_he,hELow,_hEBack,hEBackNext,
+    _hUL,_hUB,_hTL,_hTB,hRL,hRB⟩ := hState
+  have hParity : A=2*m ∨ A=2*m+1 := by omega
+  rcases hParity with hEven | hOdd
+  · have hIndex : L-(m+1)=m+1 := by omega
+    rw [hIndex] at hRB
+    omega
+  · have hIndex : E-(m+1)=m+1 := by omega
+    rw [hIndex] at hEBackNext
+    omega
+

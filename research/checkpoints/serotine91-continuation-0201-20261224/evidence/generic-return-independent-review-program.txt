@@ -1,0 +1,333 @@
+"""Independent static source/API review; no Lean, checker, controller, or network execution."""
+from pathlib import Path
+import json,hashlib,re,ast
+ROOT=Path('/workspace/scratch/ab208c869d0b')
+BASE=ROOT/'research_cache/swapped_r_five_return'
+OUT=ROOT/'research_cache/verification_route/swapped_r_five_return_review'
+OUT.mkdir(parents=True,exist_ok=True)
+checks=[];findings=[]
+def pin(x):
+ b=x.encode() if isinstance(x,str) else x
+ return {'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'git_blob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()}
+def check(name,value,detail=None):
+ r={'name':name,'passed':bool(value)}
+ if detail is not None:r['detail']=detail
+ checks.append(r)
+ if not value:raise AssertionError(json.dumps(r,ensure_ascii=False))
+def eq(name,a,b):
+ check(name,a==b,None if a==b else {'actual':str(a)[:400],'expected':str(b)[:400]})
+def pinned(name,raw,expected):
+ p=pin(raw)
+ for k,v in expected.items():
+  if k in p:eq(name+'.'+k,p[k],v)
+ return p
+def dump(name,value):
+ raw=json.dumps(value,indent=2,ensure_ascii=False)+'\n';(OUT/name).write_text(raw);return pin(raw)
+def decl(src,name,kind):
+ m=re.search(r'^(?:private )?'+kind+r' '+re.escape(name)+r'\b',src,re.M)
+ assert m,name
+ nxt=re.search(r'^(?:private theorem|theorem|def|#print|end)\b',src[m.end():],re.M)
+ end=m.end()+nxt.start() if nxt else len(src)
+ return src[m.start():end].rstrip()
+def compact(s):return re.sub(r'\s+','',s)
+packet_raw=(BASE/'SOURCE_PACKET.json').read_bytes()
+pinned('exact_assigned_packet',packet_raw,{'bytes':226447,'sha256':'992c1290bb0c3346c540d1efec6e1936642eebc8a37aac11524f764894dbb185','git_blob':'4e469d3573aacf27cc63099df2b7fa5ce5c99b3a'})
+packet=json.loads(packet_raw);files=packet['files']
+eq('packet_file_count',len(files),20)
+eq('packet_recorded_file_count',packet['file_count'],20)
+eq('pin_and_file_membership',set(packet['pins']),set(files))
+for name,raw in files.items():
+ pinned('payload.'+name,raw,packet['pins'][name])
+ eq('local_payload_exact.'+name,(BASE/name).read_text(),raw)
+source=files['ElevenSixFourteenSwappedRFiveNineReturn.lean.txt']
+audit=files['ImportedAudit.lean.txt'];meta=json.loads(files['ENDPOINTS.json'])
+prov=json.loads(files['PROVENANCE.json']);exp=json.loads(files['TYPE_EXPANSIONS.json'])
+construction=json.loads(files['CONSTRUCTION.json']);author=json.loads(files['AUTHOR_CHECKS.json'])
+generic=files['context/SwappedRNineRun.lean.txt'];uniform=files['context/UniformNineRun.lean.txt']
+ordinary_path=ROOT/'research_cache/original_ordinary_prefix_r1_5509/actual_source.lean.txt'
+ordinary=ordinary_path.read_text()
+ordinary_ledger_path=ordinary_path.parent/'original_intake_ledger.json'
+ordinary_ledger=json.loads(ordinary_ledger_path.read_text())
+foundation_path=ROOT/'research_cache/verification_route/accepted_foundation_api.lean.txt'
+foundation=foundation_path.read_text()
+mod='P196.Direct196Nongrowth.ElevenSixFourteenSwappedRFiveNineReturn'
+name='same_rows_five_nine_returns_original_state';endpoint=mod+'.'+name
+pinned('source',source,{'bytes':14688,'sha256':'17be3672c9378a93d601f2fd9d4c3d5d274d320a420cc5c32edc238ca86c1fbb'})
+pinned('audit',audit,{'bytes':6234,'sha256':'334984cbff81cce275a9f3a734e2d975530e59adc3f96b0c3f173d9a34c6ec04'})
+pinned('generic_context',generic,prov['dependencies'][0]['source'])
+pinned('uniform_context',uniform,prov['dependencies'][1]['source'])
+pinned('ordinary_original_source',ordinary,ordinary_ledger['accepted_import']['source'])
+pinned('foundation_api_source',foundation,{'bytes':218799,'sha256':'ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57'})
+eq('source_context_imports',re.findall(r'^import (\S+)',source,re.M),meta['imports'])
+eq('imports_exact_two',meta['imports'],['P196.Direct196Nongrowth.ElevenSixFourteenSwappedRNineRun','P196.Direct196Nongrowth.ElevenSixFourteenUniformNineRun'])
+eq('sole_public_theorem',re.findall(r'^theorem (\w+)',source,re.M),[name])
+eq('sole_new_profile',re.findall(r'^def (\w+)',source,re.M),['FiveNineReturnProfile'])
+eq('endpoint_metadata',meta['endpoints'],[endpoint])
+eq('module_metadata',meta['module'],mod)
+eq('source_composition_exact',''.join(construction['source_sections']),source)
+for fname in ['COPIED_HELPERS.lean.txt','SCALAR_AND_OUTGOING.lean.txt','INCOMING_AND_CENTER.lean.txt','PROFILE_DEFINITION.lean.txt','PUBLIC_ENDPOINT.lean.txt']:
+ check('source_contains_exact_fragment.'+fname,files[fname] in source)
+for helper in ['back_equation','growth_identity','middle_phase_of_nine']:
+ h=decl(source,helper,'theorem')
+ check('copied_helper_exact_generic.'+helper,h in generic)
+ if helper=='middle_phase_of_nine':check('copied_helper_exact_uniform.'+helper,h in uniform)
+ eq('copied_helper_unique.'+helper,source.count('private theorem '+helper),1)
+eq('generic_pending_status_retained',prov['dependencies'][0]['canonical_status'],'PENDING')
+eq('uniform_pending_status_retained',prov['dependencies'][1]['canonical_status'],'PENDING')
+eq('generic_review_locator',prov['dependencies'][0]['independent_review']['blob'],'f1b256cec5cccd3e68c1e92d774cee9341adde21')
+api_names=['carry','output','column_equation','folded_carry_transition','folded_emission_no_overflow','next_column_overflow_interior','admissible_next','output_bounded']
+api={}
+for n in api_names:
+ api[n]=decl(foundation,n,'def' if n in ['carry','output'] else 'theorem')
+ check('foundation_api_exists.'+n,bool(api[n]))
+check('actual_reflected_successor_api','carry q (L - i) = (q i + carry q (L - 1 - i)) / 10' in api['folded_carry_transition'])
+check('actual_nongrowth_api','(q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10' in api['folded_emission_no_overflow'])
+check('actual_overflow_interior_api','10 * (carry q (i + 1) + carry q (L - i + 1))' in api['next_column_overflow_interior'])
+check('actual_column_balance','output q i + 10 * carry q (i + 1) = q i + carry q i' in api['column_equation'])
+check('actual_admissibility_width_transport','Admissible (nextWidth q L) (nextColumns q L)' in api['admissible_next'])
+for fragment in ['set_option autoImplicit false','set_option Elab.async false','set_option maxRecDepth 100000','set_option maxHeartbeats 4000000']:
+ check('source_option.'+fragment,fragment in source)
+ check('audit_option.'+fragment,fragment in audit)
+for label,text in [('source',source),('audit',audit)]:
+ check(label+'.no_proof_escape',not re.search(r'\b(?:sorry|admit|native_decide|unsafe|run_cmd|run_elab|run_meta|addDecl|modifyEnv|setEnv)\b|^\s*axiom\b|#eval',text,re.M))
+ eq(label+'.balanced_parentheses',text.count('('),text.count(')'))
+ check(label+'.no_exhaustive_assignment_tactic',not re.search(r'\binterval_cases\b|List\.range|Finset\.univ',text))
+ast.parse(files['build_source.py']);check('builder_syntax_only_parsed_not_executed',True)
+eq('author_checks_are_reported_static',author['status'],'PASS_STATIC_ONLY_NATIVE_PENDING')
+for key in ['compiler_processes','checker_processes','old_native_executions','assignment_searches','inverse_orbit_queries','ref_mutations']:
+ eq('activity.'+key,packet[key],0)
+eq('no_canonical_acceptance_claim',packet['canonical_acceptance_claim'],False)
+
+owners={'FiveFollowingProfile':generic,'NineRunState':uniform,
+        'OrdinaryNinePorts':ordinary,'OrdinaryNineStepProfile':ordinary,
+        'FiveNineReturnProfile':source}
+defs={}
+for n,owner in owners.items():
+ start=owner.index('def '+n+' ')
+ actual=owner[start:].split('\n\n',1)[0].rstrip()
+ record=exp['definitions'][n]
+ eq('complete_definition_exact.'+n,record['declaration'].rstrip(),actual)
+ head,body=actual.split(' : Prop :=\n',1)
+ params=[]
+ for group in re.findall(r'\(([^()]*)\)',head):
+  params.extend(group.split(':',1)[0].split())
+ eq('definition_parameter_order.'+n,record['parameters'],params)
+ eq('definition_complete_body.'+n,record['body'].rstrip(),body.rstrip())
+ defs[n]={'parameters':params,'body':body.rstrip(),'declaration':actual}
+pstart=source.index('theorem '+name+'\n')+len('theorem '+name+'\n')
+pend=source.index(' := by\n',pstart)
+original_type=source[pstart:pend]
+eq('full_compact_type_construction',construction['original_type'],original_type)
+eq('full_compact_type_expansion_metadata',exp['original_type'],original_type)
+def atom(text,pos):
+ while text[pos].isspace():pos+=1
+ start=pos
+ if text[pos]=='(':
+  depth=0
+  while pos<len(text):
+   if text[pos]=='(':depth+=1
+   if text[pos]==')':depth-=1
+   pos+=1
+   if depth==0:return text[start:pos],pos
+  raise AssertionError('Unbalanced atom')
+ m=re.match(r"[A-Za-z_][A-Za-z_0-9']*|[0-9]+",text[pos:])
+ if not m:raise AssertionError('Unrecognized atom '+text[pos:pos+40])
+ return m.group(),pos+len(m.group())
+premises=original_type.split(' :\n',1)[0]
+args=[];pos=0
+while pos<len(premises):
+ while pos<len(premises) and premises[pos].isspace():pos+=1
+ if pos==len(premises):break
+ group,pos=atom(premises,pos)
+ check('public_binder_group.'+str(len(args)),group.startswith('(') and ':' in group)
+ args.extend(group[1:-1].split(':',1)[0].split())
+expected_args=['a','e','u','A','E','L','i','ha','he','hu','hAE','hEL','hag','heg','hae','heu','hU0','hT0','hR0','hQg','hS0','hZ0','hSmall','hBefore','hProfile']
+eq('exact_public_binders',args,expected_args)
+eq('metadata_call_arguments',exp['arguments'],args)
+expanded=original_type;replacements=[]
+rx=re.compile(r'\b('+'|'.join(sorted(defs,key=len,reverse=True))+r')\b')
+while m:=rx.search(expanded):
+ check('bounded_definition_expansion_step.'+str(len(replacements)),len(replacements)<30)
+ definition=defs[m.group()];params=definition['parameters'];end=m.end();values=[]
+ for p in params:
+  value,end=atom(expanded,end);values.append(value)
+ lines=[]
+ for line in definition['body'].splitlines():
+  lines.append(line+';' if line.lstrip().startswith('let ') else line)
+ wrapped='(\n'+''.join('let '+p+' := '+v+';\n' for p,v in zip(params,values))+'\n'.join(lines)+'\n)'
+ replacements.append({'name':m.group(),'arguments':values})
+ expanded=expanded[:m.start()]+wrapped+expanded[end:]
+eq('exact_ten_definition_expansions',len(replacements),10)
+eq('expanded_type_exact',expanded,exp['expanded_type'])
+eq('construction_expanded_type_exact',expanded,construction['expanded_type'])
+eq('replacement_trace_exact',replacements,exp['replacements'])
+check('all_used_prop_abbreviations_expanded',not rx.search(expanded))
+expected_example='example\n'+expanded+' := by\n  exact '+endpoint+' '+' '.join(args)+'\n'
+eq('full1_example_exact',meta['type_examples'],[expected_example])
+eq('literal_batched_audit',meta['audit_header']+'\n'.join(meta['type_examples'])+'\n#print axioms '+endpoint+'\n',audit)
+eq('trimmed_batched_audit',meta['audit_header']+expected_example.rstrip()+'\n\n#print axioms '+endpoint+'\n',audit)
+eq('audit_layout',meta['audit_layout'],'batched')
+eq('one_explicit_example',len(re.findall(r'^example$',audit,re.M)),1)
+eq('one_axiom_print',re.findall(r'^#print axioms (\S+)',audit,re.M),[endpoint])
+eq('retained_complete_profile_occurrences',original_type.count('FiveFollowingProfile a e u A E L i'),2)
+check('conditional_exact_Q_j_nine','L ((i+1)+1)=9 →\n      FiveNineReturnProfile' in original_type)
+for term in ['(hBound','eta :','theta :','phi :','m<A/2','Canonical','orbit 196','GrowingBoundary']:
+ check('no_new_public_substitute_premise.'+term,term not in premises)
+eq('return_profile_same_index',defs['FiveNineReturnProfile']['body'].count('let m := ((i+1)+1)+1'),1)
+eq('original_state_field_count',defs['NineRunState']['body'].count('∧')+1,13)
+eq('full_following_profile_field_count',defs['FiveFollowingProfile']['body'].split('((eta=0',1)[0].count('∧'),14)
+
+theorems={n:decl(source,n,'theorem') for n in re.findall(r'^(?:private )?theorem (\w+)',source,re.M)}
+eq('full_declaration_inventory',list(theorems),[
+ 'back_equation','growth_identity','middle_phase_of_nine','three_back_one_scalar',
+ 'physical_three_back_one_return','same_rows_return_state','return_room',
+ 'following_index_before_center','original_state_not_at_center',name])
+def contains(label,part,fragments):
+ for i,frag in enumerate(fragments):check(label+'.'+str(i),frag in part,frag)
+scalar=theorems['three_back_one_scalar']
+contains('scalar_actual_constraints',scalar,[
+ '(hx : x≤14)','(he : eta≤1)','(ht : theta≤1)','(hp : phi≤1)',
+ '(hxBack : 1=(x+eta)/10)','(htBack : 1=(t+theta)/10)','(hrBack : 1=(r+phi)/10)',
+ '(hT : t=(x+1)%10+(x+eta)%10)','(hR : r=t%10+(t+theta)%10)',
+ '(hQ : q=r%10+(r+phi)%10)',
+ 'x=14 ∧ eta=0 ∧ t=9 ∧ theta=1 ∧ r=9 ∧ phi=1 ∧ q=9',
+ 'have hTBalance : t+20=2*x+1+eta := by omega',
+ 'have hxFourteen : x=14 := by omega','have hrSmall : r≤1 := by omega'])
+physical=theorems['physical_three_back_one_return']
+contains('physical_actual_cuts',physical,[
+ 'carry u (L-m)=1','carry (nextColumns u L) (L-m)=1',
+ 'carry (nextColumns (nextColumns u L) L) (L-m)=1',
+ 'carry u m=1','carry (nextColumns u L) m=0',
+ 'carry (nextColumns (nextColumns u L) L) m=0',
+ 'back_equation u L m hu hm','back_equation T L m hT hm','back_equation R L m hR hm',
+ 'L-1-m=L-(m+1)','folded_emission_no_overflow u L m hm hu.2.2.2.1 hU0',
+ 'folded_emission_no_overflow T L m hm hT.2.2.2.1 hT0',
+ 'folded_emission_no_overflow R L m hm hR.2.2.2.1 hR0',
+ 'hBound hEta hTheta hPhi hUBack hTBack hRBack hEmitU hEmitT hEmitR',
+ 'hU14,hT9,hR9,hQ9,hULNext,hEtaZero,hTLNext,hThetaOne,hRLNext,hPhiOne'])
+for r in ['u','T','R']:
+ check('actual_next_reflected_bit_bound.'+r,'carry_bounded '+r+' L ' in physical)
+eq('three_actual_binary_bounds',physical.count('carry_bounded'),3)
+eq('three_actual_emission_uses',physical.count('folded_emission_no_overflow'),3)
+eq('two_admissibility_transports',physical.count('NormalizationBridge.admissible_next'),2)
+incoming=theorems['same_rows_return_state']
+contains('incoming_same_row_equations',incoming,[
+ '(hAE : E=A+1) (hEL : L=E+1)','(hag : carry a A=1) (heg : carry e E=1)',
+ '(hae : ∀ m, m<E → nextColumns a A m=e m)',
+ '(heu : ∀ m, m<L → nextColumns e E m=u m)',
+ 'growth_identity e E (j+1) he heg (by omega) hRoomE',
+ 'rw [hPrevious,heu (j+1) hRoomL,hE4,hEB] at hEGrowth',
+ 'have hUBound : u (j+1)≤14 := by omega',
+ 'have hEOutEq : output e (j+1)=e (j+1)%10',
+ 'have hENine : e (j+1)=9 := by omega',
+ 'have hEBOne : carry e (E-(j+1))=1 := by omega',
+ 'back_equation e E (j+1) he hRoomE',
+ 'have hEBNextOne : carry e (E-((j+1)+1))=1 := by omega',
+ 'growth_identity a A (j+1) ha hag (by omega) hRoom',
+ 'rw [hPrevious,hae (j+1) hRoomE,hA14,hAB,hENine] at hAGrowth',
+ 'column_equation a (j+1)','rw [hALNext] at hAColumn',
+ 'have hABalance : a (j+1)+carry a (A-(j+1))=4+10*carry a ((j+1)+1) := by omega',
+ 'middle_phase_of_nine\n    (a (j+1)) 5',
+ 'Or.inl rfl,hAState,hALN,hENine,hELN,hEBOne,hEBNextOne,\n    hULN,hUBN,hTLN,hTBN,hRLN,hRBN'])
+contains('center_previous_index',theorems['following_index_before_center'],[
+ '(hAtMost : j≤A/2)','(hAL : carry a j=0) (hAB : carry a (A-j)=1)',
+ '(hE4 : e j=4) (hENine : e (j+1)=9)',
+ 'A=2*j ∨ A=2*j+1','A-j=j','rw [hIndex] at hAB',
+ 'he.2.2.2.1 j hjE','E-1-j=j+1','rw [hIndex,hE4,hENine] at hReflect'])
+contains('center_return_index',theorems['original_state_not_at_center'],[
+ '(hState : NineRunState a e u A E L m k)','m≠A/2','A=2*m ∨ A=2*m+1',
+ 'L-(m+1)=m+1','rw [hIndex] at hRB','E-(m+1)=m+1','rw [hIndex] at hEBackNext'])
+contains('public_argument_chain',theorems[name],[
+ 'refine ⟨hProfile,?_⟩','intro hQNine','change Q j=9 at hQNine',
+ 'change Q j=2 ∨ Q j=4 at hBad','exact ⟨hEta,hTheta,hPhi⟩',
+ 'return_room A i hBefore','same_rows_return_state a e u A E L j',
+ 'hA14 hAB hALNext hE4 hEB hELNext hUL hBacks.1 hTL hBacks.2.1 hRL hBacks.2.2',
+ 'e (j+1)=9 := hState.2.2.2.1','following_index_before_center a e A E j he hAE',
+ 'original_state_not_at_center a e u A E L (j+1) 4 hAE hEL hState',
+ 'have hMBefore : j+1<A/2 := by omega',
+ 'ordinary_nine_prefix_boundary Q L j hQAdm hj0 hQg hS0 hZ0',
+ 'hSmall hPorts 1 hML','have hEq : n=j := by omega',
+ 'hMBefore,hU14,hT9,hR9,hQ9,hState,hNext.1,hNext.2'])
+ordinary_api=decl(ordinary,'ordinary_nine_prefix_boundary','theorem')
+contains('accepted_ordinary_prefix_API',ordinary_api,[
+ '(q : Nat → Nat) (L i : Nat)','(hq : Admissible L q) (hi0 : 1≤i)',
+ '(hstart : OrdinaryNinePorts q L i)',
+ '∀ n, i+n<L → (∀ j, i≤j → j<i+n → q j=9) →',
+ 'OrdinaryNinePorts q L (i+n) ∧ OrdinaryNineStepProfile q L (i+n)'])
+
+arithmetic=[
+ ('x13_max_emission_below_required',2*13+1+1<9+20),
+ ('x14_zero_bit_emits_nine',(14+1)%10+(14+0)%10==9),
+ ('t10_binary_theta_upper',10%10+(10+1)%10<=1),
+ ('nine_next_bit_one',(9+1)//10==1),
+ ('nine_zero_low_next',9//10==0),
+ ('u14_one_low_next',(14+1)//10==1),
+ ('growth_e_upper_from_output',9+4+1==14),
+ ('e9_zero_low_next',(9+0)//10==0),
+ ('phase5_complement_is4',9-5==4),
+ ('a4_zero_phase_balance',4+0==4+10*0),
+ ('a13_one_phase_balance',13+1==4+10*1)
+]
+for n,ok in arithmetic:check('symbolic_numeric_boundary.'+n,ok)
+findings=[
+ {'id':'scope','finding':'The single public theorem retains the entire FiveFollowingProfile as its first conclusion and adds only a conditional Q_j=9 implication. The Q2/Q4 arms and separate odd U4/Q1 family are not eliminated.'},
+ {'id':'index_map','finding':'The supplied five-exit profile uses j=(i+1)+1. The returned state uses m=j+1=((i+1)+1)+1; every incoming, outgoing, low and reflected carry index uses that same convention.'},
+ {'id':'same_rows','finding':'The public rows a,e,u and widths A,E,L pass unchanged through both growth agreements and the resulting NineRunState. No fresh canonical witness or predecessor row replaces them.'},
+ {'id':'public_hypotheses','finding':'The public premises require admissible actual rows, E=A+1, L=E+1, exact growth/non-growth clocks, actual row agreements, W-small and the earlier i+1<A/2 bound. They do not assume the returned m<A/2, a free-bit return profile, or u_m<=14.'},
+ {'id':'helper_copy','finding':'The private back_equation, growth_identity and middle_phase_of_nine are literal copied helpers from the pinned parent source. They are local declarations, not calls to inaccessible private declarations in another namespace.'},
+ {'id':'back_helper','finding':'The reflected helper uses the second folded_carry_transition equation and the valid identity N-1-i=N-(i+1). Its carry q(N-i) is the actual reflected port.'},
+ {'id':'growth_helper','finding':'The overflow helper combines next_column_overflow_interior with column_equation and N-i+1=N-(i-1), under 0<i<N. It preserves a nontruncating natural-number balance.'},
+ {'id':'profile_projection','finding':'The fifteen supplied profile fields are destructured in definition order. Under Q_j=9, only its Q2/Q4 disjunct is contradictory; the retained nine arm gives the three actual reflected carries at L-(j+1), all equal to1.'},
+ {'id':'incoming_upper','finding':'At m=j+1, the E-to-U growth balance reduces to u_m=output(e,m)+4+carry e(E-m), using e_j=4 and carry e(E-j)=0. Decimal output<=9 and the actual binary carry imply u_m<=14.'},
+ {'id':'admissibility','finding':'The U/T/R non-growth clocks transport admissibility at the unchanged widthL before reflected equations and carry bounds are applied. Q admissibility is likewise derived before ordinary-prefix transport.'},
+ {'id':'scalar_bindings','finding':'The scalar eta,theta,phi arguments are specifically carry U/T/R at L-(m+1). All three bounds and all three floor equations come from the same actual rows; no independent free-bit assignment replaces a carry.'},
+ {'id':'scalar_x9','finding':'The U reflected floor equation implies x>=9. If x=9 then eta=1 and the U emission is0, contradicting the T reflected equation requiring T_m>=9.'},
+ {'id':'scalar_x14','finding':'For10<=x<=14, the exact U emission gives T_m+20=2x+1+eta. Since T_m>=9 and eta<=1, x<=13 is impossible, hence x=14.'},
+ {'id':'scalar_eta','finding':'If eta=1 then T_m=10, whose subsequent nongrowth emission makes R_m<=1; the R reflected equation requires R_m>=9. Thus eta=0 and T_m=9.'},
+ {'id':'scalar_return','finding':'The T reflected floor equation now forces theta=1, giving R_m=9. The R reflected equation forces phi=1, giving Q_m=9. The exact outgoing return is U/T/R/Q=(14,9,9,9).'},
+ {'id':'outgoing_ports','finding':'The forward recurrence gives the next low cuts(1,0,0). The derived next reflected cuts are(0,1,1), which restore the original R convention rather than the modified-R convention.'},
+ {'id':'same_e9','finding':'The earlier E low cut at m is0, so14=e_m%10+4+E.back(m). With e_m<=18 and a binary actual carry, this forces e_m=9 and E.back(m)=1.'},
+ {'id':'same_e_ports','finding':'The exact E reflected recurrence at m, with e_m=9, forces E.back(m+1)=1. Its forward recurrence with low cut0 gives E.low(m+1)=0.'},
+ {'id':'same_a_balance','finding':'The A-to-E growth balance uses a_j=14, A.back(j)=1 and e_m=9. Combined with column_equation and A.low(m)=1, it yields a_m+A.back(m)=4+10*A.low(m+1).'},
+ {'id':'original_phase4','finding':'The copied middle_phase_of_nine helper is applied at k=5. Its complementary4 yields a_m=4+9*A.back(m) and A.low(m+1)=A.back(m), completing the phase4 part of the original state.'},
+ {'id':'thirteen_fields','finding':'All thirteen NineRunState fields are supplied in their original order, including both E reflected ports and the original U/T/R six low/reflected ports. The public source type and audit use the exact pinned original definition.'},
+ {'id':'first_room','finding':'The earlier inequality i+1<floor(A/2) implies j<=floor(A/2) and m<A. Thus both incoming growth equations and their reflected ports are used strictly inside their widths.'},
+ {'id':'j_even_center','finding':'If j=floor(A/2) with even A=2j, the reflected A index A-j equalsj. The supplied A.low(j)=0 contradicts A.back(j)=1.'},
+ {'id':'j_odd_center','finding':'If j=floor(A/2) with odd A=2j+1, then E=2j+2 and E-1-j=j+1. Admissible E reflection identifies e_j=4 with e_(j+1)=9, a contradiction.'},
+ {'id':'m_even_center','finding':'After j<floor(A/2), m<=floor(A/2). At even equality A=2m, L=2m+2 makes L-(m+1)=m+1; the original R low0 and reflected1 ports contradict each other.'},
+ {'id':'m_odd_center','finding':'At odd equality A=2m+1, E=2m+2 makes E-(m+1)=m+1; the original E low0 and reflected1 ports contradict each other. Therefore m<floor(A/2) is derived internally.'},
+ {'id':'ordinary_transport','finding':'The accepted ordinary_nine_prefix_boundary is applied to the same Q at startj with n=1. Its interval contains onlyj, so the conditional Q_j=9 supplies the entire required interval hypothesis.'},
+ {'id':'ordinary_full_profile','finding':'The ordinary-prefix call uses the existing full clocks, W-small, admissible Q, positive startj and m<L. Both complete OrdinaryNinePorts and OrdinaryNineStepProfile at m are retained in the result.'},
+ {'id':'expanded_type','finding':'The audit independently expands all five used Prop definitions through ten exact replacements. It repeats the complete preceding profile in the hypothesis and first conclusion, then the full original state and both ordinary profiles in the conditional conclusion.'},
+ {'id':'audit_envelope','finding':'The complete full1 example passes all twenty-five public arguments in order and both literal batched renderers reproduce the frozen6234-byte audit exactly.'},
+ {'id':'provenance_limit','finding':'The generic swapped-R and UniformNineRun dependencies remain honestly canonical-pending in the packet. The ordinary-prefix API is bound to its existing genuine accepted source ledger. This review does not assign acceptance to any pending source.'},
+ {'id':'execution_scope','finding':'This review used source reading, exact hashing, lexical/AST syntax inspection and symbolic mathematics only. It executed no compiler, checker, generated controller, native census, inverse-orbit query or ref mutation.'}
+]
+report={
+ 'schema':'INDEPENDENT_SOURCE_API_FULL1_REVIEW_V1',
+ 'status':'PASS_INDEPENDENT_STATIC_SOURCE_API_SYMBOLIC_FULL1_REVIEW_NATIVE_PENDING',
+ 'reviewer':'verification_route','source_author':'direct196_frontier','module':mod,
+ 'packet':pin(packet_raw),'source':pin(source),'audit':pin(audit),'endpoints':[endpoint],
+ 'public_type':original_type,'fully_expanded_type':expanded,'full_audit':audit,
+ 'definition_expansions':replacements,
+ 'exact_contexts':{'generic':pin(generic),'uniform':pin(uniform),
+   'ordinary_source':{'path':str(ordinary_path),**pin(ordinary),'accepted_source':ordinary_ledger['accepted_import']['source']},
+   'ordinary_ledger':{'path':str(ordinary_ledger_path),**pin(ordinary_ledger_path.read_bytes())},
+   'foundation_api':{'path':str(foundation_path),**pin(foundation)}},
+ 'checked_foundation_apis':{n:pin(v) for n,v in api.items()},
+ 'copied_helpers':{n:pin(theorems[n]) for n in ['back_equation','growth_identity','middle_phase_of_nine']},
+ 'full_profile_definitions':defs,'ordinary_prefix_api':ordinary_api.split(':= by',1)[0],
+ 'static_check_count':len(checks),'static_checks':checks,
+ 'symbolic_finding_count':len(findings),'symbolic_findings':findings,
+ 'all_static_checks_pass':all(x['passed'] for x in checks),
+ 'compiler_processes':0,'checker_processes':0,'old_native_executions':0,
+ 'assignment_searches':0,'inverse_orbit_queries':0,'ref_mutations':0,
+ 'canonical_acceptance_claim':False,'native_status':'UNCOMPILED_BY_REVIEWER',
+ 'program':pin(Path(__file__).read_bytes())
+}
+rp=dump('verification_source_review.json',report)
+summary={'status':report['status'],'source':pin(source),'audit':pin(audit),
+ 'packet':pin(packet_raw),'review':rp,'program':report['program'],
+ 'static_checks':len(checks),'symbolic_findings':len(findings),'no_native_or_ref':True}
+dump('SUMMARY.json',summary)
+print(json.dumps(summary,indent=2))

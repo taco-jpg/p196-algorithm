@@ -1,0 +1,73 @@
+theorem same_rows_five_nine_returns_original_state
+    (a e u : Nat → Nat) (A E L i : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hAE : E=A+1) (hEL : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ m, m<E → nextColumns a A m=e m)
+    (heu : ∀ m, m<L → nextColumns e E m=u m)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hQg : carry (nextColumns (nextColumns (nextColumns u L) L) L) L=1)
+    (hS0 : carry (nextColumns (nextColumns (nextColumns (nextColumns u L) L) L) L) (L+1)=0)
+    (hZ0 : carry (nextColumns (nextColumns (nextColumns (nextColumns (nextColumns u L) L) L) L) (L+1)) (L+1)=0)
+    (hSmall : let Q := nextColumns (nextColumns (nextColumns u L) L) L
+      ∀ m, m<L+1 → nextColumns (nextColumns (nextColumns Q L) (L+1)) (L+1) m≤9)
+    (hBefore : i+1<A/2)
+    (hProfile : FiveFollowingProfile a e u A E L i) :
+    FiveFollowingProfile a e u A E L i ∧
+    (nextColumns (nextColumns (nextColumns u L) L) L ((i+1)+1)=9 →
+      FiveNineReturnProfile a e u A E L i) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let j := (i+1)+1
+  change carry T L=0 at hT0
+  change carry R L=0 at hR0
+  change carry Q L=1 at hQg
+  change carry (nextColumns Q L) (L+1)=0 at hS0
+  change carry (nextColumns (nextColumns Q L) (L+1)) (L+1)=0 at hZ0
+  change (∀ m, m<L+1 → nextColumns (nextColumns (nextColumns Q L) (L+1)) (L+1) m≤9) at hSmall
+  refine ⟨hProfile,?_⟩
+  intro hQNine
+  change Q j=9 at hQNine
+  obtain ⟨hA14,hE4,_hU10,hAL,hAB,hALNext,hELNext,hEB,
+    hPorts,_hOrdinary,_hCover,hUL,hTL,hRL,hOutputs⟩ := hProfile
+  have hBacks : carry u (L-(j+1))=1 ∧ carry T (L-(j+1))=1 ∧
+      carry R (L-(j+1))=1 := by
+    rcases hOutputs with hSmallArm | hNineArm
+    · obtain ⟨_heta,_hT,_hphi,_hR,_hBalance,hBad⟩ := hSmallArm
+      change Q j=2 ∨ Q j=4 at hBad
+      omega
+    · obtain ⟨hEta,hTheta,hPhi,_hT,_hR,_hQ⟩ := hNineArm
+      exact ⟨hEta,hTheta,hPhi⟩
+  obtain ⟨hRoom,hAtMost⟩ := return_room A i hBefore
+  have hRoomAt : j+1<A := hRoom
+  obtain ⟨hU14,hT9,hR9,hQ9,hState⟩ := same_rows_return_state a e u A E L j
+    ha he hu hAE hEL hag heg hae heu hU0 hT0 hR0 hRoomAt
+    hA14 hAB hALNext hE4 hEB hELNext hUL hBacks.1 hTL hBacks.2.1 hRL hBacks.2.2
+  have hENine : e (j+1)=9 := hState.2.2.2.1
+  have hJBefore : j<A/2 := following_index_before_center a e A E j he hAE
+    hAtMost hAL hAB hE4 hENine
+  have hMAtMost : j+1≤A/2 := by omega
+  have hMNot := original_state_not_at_center a e u A E L (j+1) 4 hAE hEL hState
+  have hMBefore : j+1<A/2 := by omega
+  have wU : nextWidth u L=L := by simp [nextWidth,hU0]
+  have wT : nextWidth T L=L := by simp [nextWidth,hT0]
+  have wR : nextWidth R L=L := by simp [nextWidth,hR0]
+  have hTAdm : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hTAdm
+  have hQAdm : Admissible L Q := by
+    simpa only [wR] using NormalizationBridge.admissible_next R L hRAdm
+  have hj0 : 1≤j := by dsimp [j]; omega
+  have hML : j+1<L := by omega
+  have hNext := ordinary_nine_prefix_boundary Q L j hQAdm hj0 hQg hS0 hZ0
+    hSmall hPorts 1 hML (by
+      intro n hLow hHigh
+      have hEq : n=j := by omega
+      subst n
+      exact hQNine)
+  exact ⟨hMBefore,hU14,hT9,hR9,hQ9,hState,hNext.1,hNext.2⟩
+

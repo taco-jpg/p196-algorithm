@@ -1,0 +1,108 @@
+private theorem three_back_one_scalar
+    (x t r q eta theta phi : Nat)
+    (hx : x≤14) (he : eta≤1) (ht : theta≤1) (hp : phi≤1)
+    (hxBack : 1=(x+eta)/10)
+    (htBack : 1=(t+theta)/10)
+    (hrBack : 1=(r+phi)/10)
+    (hT : t=(x+1)%10+(x+eta)%10)
+    (hR : r=t%10+(t+theta)%10)
+    (hQ : q=r%10+(r+phi)%10) :
+    x=14 ∧ eta=0 ∧ t=9 ∧ theta=1 ∧ r=9 ∧ phi=1 ∧ q=9 := by
+  have hxNine : 9≤x := by omega
+  have htNine : 9≤t := by omega
+  have hrNine : 9≤r := by omega
+  have hxTen : 10≤x := by
+    by_cases h9 : x=9
+    · have heOne : eta=1 := by omega
+      rw [h9,heOne] at hT
+      omega
+    · omega
+  have hTBalance : t+20=2*x+1+eta := by omega
+  have hxFourteen : x=14 := by omega
+  have heZero : eta=0 := by
+    by_cases hz : eta=0
+    · exact hz
+    · have heOne : eta=1 := by omega
+      have htTen : t=10 := by omega
+      rw [htTen] at hR
+      have hrSmall : r≤1 := by omega
+      omega
+  have htNineEq : t=9 := by omega
+  have htOne : theta=1 := by omega
+  have hrNineEq : r=9 := by
+    rw [htNineEq,htOne] at hR
+    exact hR
+  have hpOne : phi=1 := by omega
+  have hqNine : q=9 := by
+    rw [hrNineEq,hpOne] at hQ
+    exact hQ
+  exact ⟨hxFourteen,heZero,htNineEq,htOne,hrNineEq,hpOne,hqNine⟩
+
+private theorem physical_three_back_one_return
+    (u : Nat → Nat) (L m : Nat) (hu : Admissible L u) (hm : m<L)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u m=1) (hUB : carry u (L-m)=1)
+    (hTL : carry (nextColumns u L) m=0)
+    (hTB : carry (nextColumns u L) (L-m)=1)
+    (hRL : carry (nextColumns (nextColumns u L) L) m=0)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-m)=1)
+    (hBound : u m≤14) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    u m=14 ∧ T m=9 ∧ R m=9 ∧ Q m=9 ∧
+    carry u (m+1)=1 ∧ carry u (L-(m+1))=0 ∧
+    carry T (m+1)=0 ∧ carry T (L-(m+1))=1 ∧
+    carry R (m+1)=0 ∧ carry R (L-(m+1))=1 := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hT0
+  change carry R L=0 at hR0
+  change carry T m=0 at hTL
+  change carry T (L-m)=1 at hTB
+  change carry R m=0 at hRL
+  change carry R (L-m)=1 at hRB
+  have wU : nextWidth u L=L := by simp [nextWidth,hU0]
+  have wT : nextWidth T L=L := by simp [nextWidth,hT0]
+  have hT : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hR : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hT
+  have hEta := carry_bounded u L hu.2.2.1 (L-(m+1)) (Nat.sub_le L (m+1))
+  have hTheta := carry_bounded T L hT.2.2.1 (L-(m+1)) (Nat.sub_le L (m+1))
+  have hPhi := carry_bounded R L hR.2.2.1 (L-(m+1)) (Nat.sub_le L (m+1))
+  have hUBack := back_equation u L m hu hm
+  have hTBack := back_equation T L m hT hm
+  have hRBack := back_equation R L m hR hm
+  rw [hUB] at hUBack
+  rw [hTB] at hTBack
+  rw [hRB] at hRBack
+  have hIndex : L-1-m=L-(m+1) := by omega
+  have hEmitU := folded_emission_no_overflow u L m hm hu.2.2.2.1 hU0
+  have hEmitT := folded_emission_no_overflow T L m hm hT.2.2.2.1 hT0
+  have hEmitR := folded_emission_no_overflow R L m hm hR.2.2.2.1 hR0
+  rw [hIndex] at hEmitU hEmitT hEmitR
+  change T m=(u m+carry u m)%10+(u m+carry u (L-(m+1)))%10 at hEmitU
+  change R m=(T m+carry T m)%10+(T m+carry T (L-(m+1)))%10 at hEmitT
+  change Q m=(R m+carry R m)%10+(R m+carry R (L-(m+1)))%10 at hEmitR
+  rw [hUL] at hEmitU
+  simp only [hTL,Nat.add_zero] at hEmitT
+  simp only [hRL,Nat.add_zero] at hEmitR
+  obtain ⟨hU14,hEtaZero,hT9,hThetaOne,hR9,hPhiOne,hQ9⟩ :=
+    three_back_one_scalar (u m) (T m) (R m) (Q m)
+      (carry u (L-(m+1))) (carry T (L-(m+1))) (carry R (L-(m+1)))
+      hBound hEta hTheta hPhi hUBack hTBack hRBack hEmitU hEmitT hEmitR
+  have hULNext : carry u (m+1)=1 := by
+    change (u m+carry u m)/10=1
+    rw [hU14,hUL]
+  have hTLNext : carry T (m+1)=0 := by
+    change (T m+carry T m)/10=0
+    rw [hT9,hTL]
+  have hRLNext : carry R (m+1)=0 := by
+    change (R m+carry R m)/10=0
+    rw [hR9,hRL]
+  exact ⟨hU14,hT9,hR9,hQ9,hULNext,hEtaZero,hTLNext,hThetaOne,hRLNext,hPhiOne⟩
+
