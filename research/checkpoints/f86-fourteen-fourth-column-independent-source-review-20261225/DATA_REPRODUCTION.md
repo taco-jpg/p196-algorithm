@@ -1,0 +1,5 @@
+# FourthColumn independent DATA reproduction
+
+Read the exact131 source-packet strings at candidate 363357c48db1515fbefd12f348633f98bf5a5e4d under research/checkpoints/f86-fourteen-fourth-column-same-history-source-20261225. Use the actual input order and complete raw Git/API/read evidence in INDEPENDENT_DATA_INPUTS.json. Evaluate only DATA_HASH_HELPERS.js and INDEPENDENT_DATA_CHECKER.js, then call verifyFourthIndependent(files, A, H), where A is that parsed evidence and H exposes utf8, sha1bytes, sha256bytes, fingerprint, hashEntries and buildGitTree. The exact result is INDEPENDENT_DATA_CHECKS.json:960 records, failed[]. This operation must not import or execute the Lean source, a controller, runtime helper, model, provider request or native process.
+
+The author's separate23-file ordered recipe is retained at the candidate AUTHOR_DATA_INPUT_RECIPE.json. Its verifyFourteenFourth(files,{fingerprint}) result reproduces all256 original records exactly, as recorded in AUTHOR_REPRODUCTION.json. Complete mathematical/API reading is documented separately; DATA checks do not establish Lean elaboration.
