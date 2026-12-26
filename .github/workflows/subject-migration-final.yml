@@ -1,5 +1,5 @@
-# Diagnose only the 18 genuine failed build targets on unchanged source. No native acceptance.
-name: Diagnose exact failed native build targets
+# Two isolated ShortBoundary resource observations. No native acceptance or cache writes.
+name: Probe exact ShortBoundary compiler resources
 on:
   push:
     branches: [maintenance/subject-migration-final-current244-20261225]
@@ -24,7 +24,7 @@ env:
   PYTHONOPTIMIZE: "0"
   GIT_OPTIONAL_LOCKS: "0"
   GIT_NO_LAZY_FETCH: "1"
-  P196_DIAGNOSTIC_AUTHORIZATION_SHA256: 88a4de7f5c1823692c0a340de882e0a6d677a9477a571bf89de61c373109458b
+  P196_DIAGNOSTIC_AUTHORIZATION_SHA256: 4e644ae6ba2cc4a1168711c9f6b6ec1f82a8d05362ad96852f98853d5416f650
 jobs:
   native:
     runs-on: ubuntu-latest
@@ -99,8 +99,8 @@ jobs:
               raise SystemExit('Unexpected controller bytecode')
           import ast, re
           extra = {
-              'diagnose_failed_build.py': {"bytes":21098,"sha256":"ffa02c313780cc1bfd2554a9f2fcf7f8670e636931227ed6e4f7ae694cbdc47a","git_blob":"fbcb0ffb11bbb4343e9106b893b695060d037130"},
-              'failed-build-diagnostic-plan.json': {"bytes":13477,"sha256":"8c1e4887b9b9936f3355daa913291090f3dec3de85cbaf627d598dcc54269b33","git_blob":"6574107b50e9bc47d5cb77ca24f4b16b0bee3b1d"},
+              'probe_shortboundary_resources.py': {"bytes":48599,"sha256":"7e8aea0b72a2cd3c2a89b36f4a79312cb6ee856b1c37939623978818079c16b1","git_blob":"dc174d0d22e81afc3adcd3f13fe7bafa4a351752"},
+              'shortboundary-resource-plan.json': {"bytes":7283,"sha256":"9fc8da327d559cd08211270cac42952018ed76d25392c0678202a1b030b45523","git_blob":"fc53b528d7b0c5b1c3d8b77c9c82f745e8413702"},
           }
           for name, expected in extra.items():
               path = root / name
@@ -111,9 +111,9 @@ jobs:
                         'git_blob': hashlib.sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
               if actual != expected:
                   raise SystemExit('Diagnostic source differs: ' + name)
-          helper_body = (root / 'diagnose_failed_build.py').read_bytes()
-          ast.parse(helper_body, filename='diagnose_failed_build.py')
-          compile(helper_body, 'diagnose_failed_build.py', 'exec', dont_inherit=True, optimize=0)
+          helper_body = (root / 'probe_shortboundary_resources.py').read_bytes()
+          ast.parse(helper_body, filename='probe_shortboundary_resources.py')
+          compile(helper_body, 'probe_shortboundary_resources.py', 'exec', dont_inherit=True, optimize=0)
           authorization = os.environ['P196_DIAGNOSTIC_AUTHORIZATION_SHA256']
           if not re.fullmatch(r'[0-9a-f]{64}', authorization):
               raise SystemExit('Root diagnostic authorization remains unbound')
@@ -122,11 +122,11 @@ jobs:
               raise SystemExit('Root authorization is not a regular file')
           if hashlib.sha256(auth_path.read_bytes()).hexdigest() != authorization:
               raise SystemExit('Root authorization differs')
-          source_receipt = {'schema': 'p196.failed18-diagnostic.source-preflight.v1',
+          source_receipt = {'schema': 'p196.shortboundary-resource-probe.source-preflight.v1',
                             'source_files': extra, 'authorization_sha256': authorization,
                             'syntax_compile': 'completed-without-executing-helper',
                             'native_acceptance': False, 'main_updated': False}
-          with (Path(os.environ['P196_EVIDENCE']) / 'diagnostic-source-preflight.json').open('x') as stream:
+          with (Path(os.environ['P196_EVIDENCE']) / 'probe-source-preflight.json').open('x') as stream:
               json.dump(source_receipt, stream, indent=2, sort_keys=True)
               stream.write('\n')
               stream.flush()
@@ -318,7 +318,7 @@ jobs:
           "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 source-before-phase -- \
             "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" before \
               --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
-      - name: Capture one build of exactly the 18 original failed targets
+      - name: Observe two isolated ShortBoundary compiler invocations
         id: diagnostic
         working-directory: repository
         timeout-minutes: 310
@@ -328,10 +328,10 @@ jobs:
           ulimit -v 8388608
           ulimit -s 65536
           ulimit -t 1200
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 18480 diagnostic-build -- \
-            "$P196_PYTHON" -B "$P196_CONTROL/diagnose_failed_build.py" run \
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 18480 resource-probe -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/probe_shortboundary_resources.py" run \
               --root "$GITHUB_WORKSPACE/repository" --evidence "$P196_EVIDENCE"
-      - name: Retain actual diagnostic outcome and full raw streams
+      - name: Recheck source and cache and preserve both actual command outcomes
         id: diagnostic_finalization
         if: ${{ always() && steps.source_before.outcome == 'success' }}
         working-directory: repository
@@ -339,32 +339,9 @@ jobs:
         run: |
           unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH KERNEL_REPLAY_BUDGET_MIN
           unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 diagnostic-finalization-phase -- \
-            "$P196_PYTHON" -B "$P196_CONTROL/diagnose_failed_build.py" finalize \
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 resource-probe-finalization-phase -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/probe_shortboundary_resources.py" finalize \
               --root "$GITHUB_WORKSPACE/repository" --evidence "$P196_EVIDENCE"
-      - name: Guard progress preservation after success or failure
-        id: cache_save_guard
-        if: ${{ always() && steps.source_before.outcome == 'success' }}
-        working-directory: repository
-        timeout-minutes: 4
-        run: |
-          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH KERNEL_REPLAY_BUDGET_MIN
-          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
-          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-save-phase -- \
-            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" cache-save \
-              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
-      - name: Save source-and-runtime-bound final progress
-        id: cache_save
-        if: ${{ always() && steps.cache_save_guard.outcome == 'success' }}
-        uses: actions/cache/save@v4
-        timeout-minutes: 2
-        with:
-          path: |
-            repository/lean/.lake/build
-            repository/lean/.lake/kernel-replay-ok.json
-            repository/lean/.lake/p196-runtime-binding.json
-            repository/lean/.lake/p196-final-source-cache.json
-          key: p196-final-${{ env.P196_FINAL_BINDING_SHA256 }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Preserve actual step outcomes
         id: outcomes
         if: always()
@@ -381,20 +358,20 @@ jobs:
           value = {key: os.environ[key] for key in ('GITHUB_SHA', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT',
               'P196_CANDIDATE_COMMIT', 'P196_CANDIDATE_TREE', 'P196_FINAL_BINDING_SHA256')}
           value.update(schema_version=1, steps=json.loads(os.environ['P196_STEP_RESULTS']), main_updated=False,
-                       native_verification='DIAGNOSTIC ONLY; no full report or native acceptance is produced')
+                       native_verification='REPRESENTATIVE RESOURCE DIAGNOSIS ONLY; actual command outcomes are separate; no native acceptance or cache save')
           with (directory / 'job-outcomes.json').open('x') as stream:
               json.dump(value, stream, indent=2, sort_keys=True)
               stream.write('\n')
               stream.flush()
               os.fsync(stream.fileno())
           PY
-      - name: Preserve original diagnostic receipts and complete raw streams
+      - name: Preserve original resource observations, streams and isolated compiler outputs
         id: evidence_upload
         if: always()
         uses: actions/upload-artifact@v4
         timeout-minutes: 3
         with:
-          name: failed18-build-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          name: shortboundary-resource-probe-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/final-integrated-migration/
           if-no-files-found: error
           retention-days: 30
