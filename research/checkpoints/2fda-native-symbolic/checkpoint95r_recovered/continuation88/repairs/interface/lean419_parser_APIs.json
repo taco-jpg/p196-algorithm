@@ -1,0 +1,103 @@
+{
+  "schema": "actual196-history04-interface-field-syntax-api-authority-v1",
+  "lean_version": "v4.19.0",
+  "source_kind": "Fresh exact official tagged Lean source text; no parser or compiler invoked",
+  "bodies": [
+    {
+      "module": "Init.Meta",
+      "source": {
+        "blob": "3a3819b3ef5c8ffcbb416b69375c12c7a21b690b",
+        "sha256": "f2b075e8ebdf9b6fdb07f85aa2a120aa1d368dcf7d426db60713c630569ce705",
+        "bytes": 58354
+      },
+      "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Meta.lean",
+      "published_copy_exact": true
+    },
+    {
+      "module": "Lean.Parser.Basic",
+      "source": {
+        "blob": "ad2760c879a4e3c235e041e6c9aa368b80b4c8c0",
+        "sha256": "9d5a01f7b5603c5d1a283c1a3b43ef9144af917d29ce385c3ef18ad216d5b54c",
+        "bytes": 79935
+      },
+      "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Lean/Parser/Basic.lean",
+      "published_copy_exact": true
+    },
+    {
+      "module": "Lean.Parser.Types",
+      "source": {
+        "blob": "2f778c36a59865b9cac46b6157089d19709ba6a3",
+        "sha256": "21d45161c1edbd22522379db43fcfe287f5c06708ba4bcd9bad72f407ce08b42",
+        "bytes": 17095
+      },
+      "official_url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Lean/Parser/Types.lean",
+      "published_copy_exact": true
+    }
+  ],
+  "excerpts": [
+    {
+      "name": "idBeginEscape/idEndEscape/isIdBeginEscape/isIdEndEscape",
+      "defining_source": {
+        "blob": "3a3819b3ef5c8ffcbb416b69375c12c7a21b690b",
+        "sha256": "f2b075e8ebdf9b6fdb07f85aa2a120aa1d368dcf7d426db60713c630569ce705",
+        "bytes": 58354
+      },
+      "start_character": 3567,
+      "end_character": 3751,
+      "start_utf8_byte": 3617,
+      "end_utf8_byte": 3803,
+      "text": "def idBeginEscape := '«'\ndef idEndEscape   := '»'\n@[inline] def isIdBeginEscape (c : Char) : Bool := c = idBeginEscape\n@[inline] def isIdEndEscape (c : Char) : Bool := c = idEndEscape\n",
+      "text_sha256": "f09919faab18b468c60c3f62f91259963cf64aa6b3de7e0e881945232c611d4f"
+    },
+    {
+      "name": "mkIdResult",
+      "defining_source": {
+        "blob": "ad2760c879a4e3c235e041e6c9aa368b80b4c8c0",
+        "sha256": "9d5a01f7b5603c5d1a283c1a3b43ef9144af917d29ce385c3ef18ad216d5b54c",
+        "bytes": 79935
+      },
+      "start_character": 36960,
+      "end_character": 37702,
+      "start_utf8_byte": 37056,
+      "end_utf8_byte": 37798,
+      "text": "def mkIdResult (startPos : String.Pos) (tk : Option Token) (val : Name) : ParserFn := fun c s =>\n  let stopPos           := s.pos\n  if isToken startPos stopPos tk then\n    mkTokenAndFixPos startPos tk c s\n  else\n    let input           := c.input\n    let rawVal          := { str := input, startPos := startPos, stopPos := stopPos  : Substring }\n    let s               := whitespace c s\n    let trailingStopPos := s.pos\n    let leading         := mkEmptySubstringAt input startPos\n    let trailing        := { str := input, startPos := stopPos, stopPos := trailingStopPos : Substring }\n    let info            := SourceInfo.original leading startPos trailing stopPos\n    let atom            := mkIdent info rawVal val\n    s.pushSyntax atom\n\n",
+      "text_sha256": "d26c02adc72803ce8815edb547d2f6a8b85986aff03aca4097006a5c4470e9ac"
+    },
+    {
+      "name": "identFnAux",
+      "defining_source": {
+        "blob": "ad2760c879a4e3c235e041e6c9aa368b80b4c8c0",
+        "sha256": "9d5a01f7b5603c5d1a283c1a3b43ef9144af917d29ce385c3ef18ad216d5b54c",
+        "bytes": 79935
+      },
+      "start_character": 37702,
+      "end_character": 38969,
+      "start_utf8_byte": 37798,
+      "end_utf8_byte": 39065,
+      "text": "partial def identFnAux (startPos : String.Pos) (tk : Option Token) (r : Name) : ParserFn :=\n  let rec parse (r : Name) (c s) :=\n    let input := c.input\n    let i     := s.pos\n    if h : input.atEnd i then\n      s.mkEOIError\n    else\n      let curr := input.get' i h\n      if isIdBeginEscape curr then\n        let startPart := input.next' i h\n        let s         := takeUntilFn isIdEndEscape c (s.setPos startPart)\n        if h : input.atEnd s.pos then\n          s.mkUnexpectedErrorAt \"unterminated identifier escape\" startPart\n        else\n          let stopPart  := s.pos\n          let s         := s.next' c.input s.pos h\n          let r := .str r (input.extract startPart stopPart)\n          if isIdCont input s then\n            let s := s.next input s.pos\n            parse r c s\n          else\n            mkIdResult startPos tk r c s\n      else if isIdFirst curr then\n        let startPart := i\n        let s         := takeWhileFn isIdRest c (s.next input i)\n        let stopPart  := s.pos\n        let r := .str r (input.extract startPart stopPart)\n        if isIdCont input s then\n          let s := s.next input s.pos\n          parse r c s\n        else\n          mkIdResult startPos tk r c s\n      else\n        mkTokenAndFixPos startPos tk c s\n  parse r\n\n",
+      "text_sha256": "4c4e50f713f1bfeed65bbe3a49b08854ec5469271c9398020c2d27c9f83f2cac"
+    },
+    {
+      "name": "mkIdent",
+      "defining_source": {
+        "blob": "2f778c36a59865b9cac46b6157089d19709ba6a3",
+        "sha256": "21d45161c1edbd22522379db43fcfe287f5c06708ba4bcd9bad72f407ce08b42",
+        "bytes": 17095
+      },
+      "start_character": 393,
+      "end_character": 509,
+      "start_utf8_byte": 393,
+      "end_utf8_byte": 509,
+      "text": "abbrev mkIdent (info : SourceInfo) (rawVal : Substring) (val : Name) : Syntax :=\n  Syntax.ident info rawVal val []\n\n",
+      "text_sha256": "fcd61b4a4b77e0b088dabdfc3ff8ce3da95228f44fe4b7ab33b418e25de6c490"
+    }
+  ],
+  "disposition": [
+    "Init.Meta fixes the opening and closing identifier escape characters to U+00AB and U+00BB.",
+    "identFnAux extracts only the characters between those delimiters into Name.str; the escaped identifier therefore has the same internal string prefix.",
+    "mkIdResult and mkIdent carry that Name into Syntax.ident. The source-level escape does not rename Spec.prefix.",
+    "The unchanged projection syntax already parsed in the original compiler log and failed only because the structure declaration did not create its field.",
+    "The two directly affected frozen consumers use positional Spec values and contain no literal prefix field spelling. All their source bytes remain unchanged."
+  ],
+  "claim_limit": "This is a source/parser/API justification for the minimal successor. Actual Lean elaboration and strict object verification are still pending."
+}

@@ -1,0 +1,1210 @@
+{
+  "schema": "P196_NONGROWTH_ONE_THREE_PORTS_API_V1",
+  "status": "AUTHOR_EXACT_SOURCE_API_BINDING_STRICT_PENDING",
+  "full_defining_source_packet": {
+    "blob": "1e93582947bdf06ac0d7fd8a200892045f8dbb47",
+    "sha256": "82a928e4fc026c8134ff5ef95ea4ce64b9688e4bca95a51dc9512e6f974d091f",
+    "bytes": 796915,
+    "mode": 292
+  },
+  "full_standard_source_packet": {
+    "blob": "4808f9285c4b3a292301f6e225c0c1ed05d43b19",
+    "sha256": "71a15f9b0ff657da0b4dc54e1324cdaffb6b6c97e6c039c6c4dc45beb31a7a2c",
+    "bytes": 847976,
+    "mode": 292
+  },
+  "source": {
+    "module": "P196.Actual196NongrowthOneThreePorts",
+    "pin": {
+      "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+      "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+      "bytes": 11911,
+      "mode": 292
+    },
+    "raw": "import P196.Actual196NongrowthFourSixteenHistory\nimport P196.Direct196Overflow.ForwardPrefix\nimport P196.Agent117P2641.Agent124FastPred\n\n/-!\nCorrelated predecessor ports for the retained actual [1,3] branch.\nThe public doubled-second bound is reused from FourSixteenHistory. Every\nolder row below is the actual canonical predecessor of the same named row.\nThe result is a necessary restriction, not a nongrowth first-hit exclusion.\nStrict compilation and dependency verification remain pending.\n-/\nnamespace Actual196NongrowthOneThreePorts\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth\nopen CarryHistory NormalizationBridge SevenColumnProjection Direct196Overflow\nopen SevenColumn Agent124.FastPred\nopen Actual196NongrowthFourSixteenHistory\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 3000000\n\nprivate theorem prefix_three (q : Nat → Nat) :\n    wordPrefix q 3=[q 0,q 1,q 2] := by\n  rw [wordPrefix_eq_range_map]\n  rfl\n\nprivate theorem prefix_two (q : Nat → Nat) :\n    wordPrefix q 2=[q 0,q 1] := by\n  rw [wordPrefix_eq_range_map]\n  rfl\n\nprivate theorem two_values (q : Nat → Nat) (a b : Nat)\n    (hp : wordPrefix q 2=[a,b]) : q 0=a ∧ q 1=b := by\n  have h := (prefix_two q).symm.trans hp\n  simpa using h\n\nprivate theorem three_values (q : Nat → Nat) (a b c : Nat)\n    (hp : wordPrefix q 3=[a,b,c]) : q 0=a ∧ q 1=b ∧ q 2=c := by\n  have h := (prefix_three q).symm.trans hp\n  simpa using h\n\nprivate theorem previous_three (t L A B C : Nat) (d : Nat → Nat)\n    (ht : 100≤t) (hcan : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 3=[A,B,C]) :\n    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n      28≤K ∧ wordPrefix (columnSum e K) 3 ∈ pred2 [A,B,C] ∧\n      K+carry (columnSum e K) K=L ∧\n      ∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i := by\n  obtain ⟨e,K,he,hwidth,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d (by omega) hcan\n  have hL := Actual196SmallPairPredecessors.canonical_late_width t L d (by omega) hcan\n  have hK := Actual196SmallPairPredecessors.canonical_late_width (t-1) K e (by omega) he\n  have ha := canonical_admissible _ _ _ he\n  obtain ⟨h0,h1,h2⟩ := three_values (columnSum d L) A B C hp\n  have hactual := actual_longCompatible (columnSum e K) K 3 ha (by decide) (by omega)\n  have himage : wordPrefix (nextColumns (columnSum e K) K) 3=[A,B,C] := by\n    rw [prefix_three,hcols 0 (by omega),hcols 1 (by omega),hcols 2 (by omega),h0,h1,h2]\n  rw [himage] at hactual\n  have hmem := longCompatible_mem_pred2 hactual\n  have hb := carry_bounded (columnSum e K) K ha.2.2.1 K (Nat.le_refl K)\n  have hsum : K+carry (columnSum e K) K=L := by\n    by_cases hz : carry (columnSum e K) K=0\n    · simpa only [nextWidth,hz,if_true,Nat.add_zero] using hwidth\n    · have ho : carry (columnSum e K) K=1 := by omega\n      simpa only [nextWidth,ho,Nat.one_ne_zero,if_false] using hwidth\n  exact ⟨e,K,he,hK,hmem,hsum,hcols⟩\n\nprivate theorem large_head_carry (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hq : 10≤q 0) : carry q K=1 := by\n  have he := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at he\n  have hb := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hq0 := ha.2.2.1 0 ha.1\n  omega\n\nstructure OneThreeTail (W : Nat) (w s z k : Nat → Nat) : Prop where\n  admissible_w : Admissible W w\n  admissible_s : Admissible W s\n  admissible_z : Admissible W z\n  admissible_k : Admissible W k\n  width_w : 3≤W\n  exit_w : carry w W=0\n  exit_s : carry s W=0\n  exit_z : carry z W=0\n  exit_k : carry k W=0\n  prefix_w : wordPrefix w 2=[1,3]\n  prefix_s : wordPrefix s 2=[2,6]\n  prefix_z : wordPrefix z 2=[4,12]\n  prefix_k : wordPrefix k 2=[9,5]\n  columns_ws : ∀ i, i<W → nextColumns w W i=s i\n  columns_sz : ∀ i, i<W → nextColumns s W i=z i\n  columns_zk : ∀ i, i<W → nextColumns z W i=k i\n  next_second : nextColumns k W 1=10\n\nprivate theorem doubled_second_third_exact (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hK : 3≤K)\n    (hc : carry q K=0) (h0 : q 0≤9) (h1 : q 1≤9)\n    (hn : nextColumns q K 1=2*q 1) :\n    q 2≤9 ∧ nextColumns q K 2=2*q 2+carry q (K-3) := by\n  have hsmall := small_second_double q K ha hK hc h0 h1 hn\n  have hq2 : q 2≤9 := hsmall.1\n  have hl1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    exact Nat.div_eq_of_lt (by omega)\n  have hl2 : carry q 2=0 := by\n    change (q 1+carry q 1)/10=0\n    rw [hl1]\n    exact Nat.div_eq_of_lt (by omega)\n  have hb2 := carry_bounded q K ha.2.2.1 (K-2) (by omega)\n  have he1 := next_column_no_overflow q K 1 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he1\n  rw [hn,hl1,hl2,show K-1-1=K-2 by omega] at he1\n  have hr2 : carry q (K-2)=0 := by omega\n  have hl3 : carry q 3=0 := by\n    change (q 2+carry q 2)/10=0\n    rw [hl2]\n    exact Nat.div_eq_of_lt (by omega)\n  have he2 := next_column_no_overflow q K 2 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he2\n  rw [hl2,hl3,hr2,show K-1-2=K-3 by omega] at he2\n  exact ⟨hsmall.1,by omega⟩\n\n/-- Three following rows constrain the third coefficient of the same [1,3] row. -/\ntheorem one_three_correlated_third (W : Nat) (w s z k : Nat → Nat)\n    (htail : OneThreeTail W w s z k) : w 2=2 ∨ w 2=3 := by\n  have hW := htail.width_w\n  obtain ⟨hw0,hw1⟩ := two_values w 1 3 htail.prefix_w\n  obtain ⟨hs0,hs1⟩ := two_values s 2 6 htail.prefix_s\n  obtain ⟨hz0,hz1⟩ := two_values z 4 12 htail.prefix_z\n  obtain ⟨hk0,hk1⟩ := two_values k 9 5 htail.prefix_k\n  have hwn : nextColumns w W 1=2*w 1 := by\n    rw [htail.columns_ws 1 (by omega),hw1,hs1]\n  have hsn : nextColumns s W 1=2*s 1 := by\n    rw [htail.columns_sz 1 (by omega),hs1,hz1]\n  have hkn : nextColumns k W 1=2*k 1 := by\n    rw [htail.next_second,hk1]\n  have hwthird := doubled_second_third_exact w W htail.admissible_w hW\n    htail.exit_w (by omega) (by omega) hwn\n  have hsthird := doubled_second_third_exact s W htail.admissible_s hW\n    htail.exit_s (by omega) (by omega) hsn\n  have hkthird := small_second_double k W htail.admissible_k hW\n    htail.exit_k (by omega) (by omega) hkn\n  rw [htail.columns_ws 2 (by omega)] at hwthird\n  rw [htail.columns_sz 2 (by omega)] at hsthird\n  have hweq := hwthird.2\n  have hseq := hsthird.2\n  have hkbound := hkthird.1\n  have hbw := carry_bounded w W htail.admissible_w.2.2.1 (W-3) (by omega)\n  have hbs := carry_bounded s W htail.admissible_s.2.2.1 (W-3) (by omega)\n  have hl1 : carry z 1=0 := by\n    change (z 0+0)/10=0\n    rw [hz0]\n  have hl2 : carry z 2=1 := by\n    change (z 1+carry z 1)/10=1\n    rw [hz1,hl1]\n  have hb1 := carry_bounded z W htail.admissible_z.2.2.1 (W-1) (by omega)\n  have hb2 := carry_bounded z W htail.admissible_z.2.2.1 (W-2) (by omega)\n  have he1 := next_column_no_overflow z W 1 (by omega)\n    htail.admissible_z.2.2.2.1 htail.exit_z\n  simp only [Nat.reduceAdd] at he1\n  rw [htail.columns_zk 1 (by omega),hk1,hz1,hl1,hl2,\n    show W-1-1=W-2 by omega] at he1\n  have hr2 : carry z (W-2)=1 := by omega\n  have hb3 := carry_bounded z W htail.admissible_z.2.2.1 (W-3) (by omega)\n  have hd := (folded_carry_transition z W 2 (by omega)\n    htail.admissible_z.2.2.2.1).2\n  rw [hr2,show W-1-2=W-3 by omega] at hd\n  have hzlo : 9≤z 2 := by omega\n  have hl3 := carry_bounded z W htail.admissible_z.2.2.1 3 (by omega)\n  have he2 := next_column_no_overflow z W 2 (by omega)\n    htail.admissible_z.2.2.2.1 htail.exit_z\n  simp only [Nat.reduceAdd] at he2\n  rw [htail.columns_zk 2 (by omega),hl2,hr2,\n    show W-1-2=W-3 by omega] at he2\n  have hzhi : z 2≤14 := by omega\n  omega\n\ndef previousTriples : List (List Nat) :=\n  [[10,2,0],[10,2,1],[10,2,10],\n   [10,11,0],[10,11,1],[10,11,9],[10,11,10]]\n\ndef OlderPorts (v r : List Nat) : Prop :=\n  (v=[10,2,0] ∧ r=[5,1,0]) ∨\n  (v=[10,2,1] ∧ r=[5,1,0]) ∨\n  (v=[10,2,10] ∧ r=[5,1,5]) ∨\n  (v=[10,2,10] ∧ r=[9,12,7]) ∨\n  (v=[10,11,0] ∧ r=[5,5,10]) ∨\n  (v=[10,11,1] ∧ r=[5,5,10]) ∨\n  (v=[10,11,9] ∧ r=[5,5,9]) ∨\n  (v=[10,11,9] ∧ r=[5,5,14]) ∨\n  (v=[10,11,10] ∧ r=[5,5,15])\n\nlocal instance olderPortsDecidable (v r : List Nat) :\n    Decidable (OlderPorts v r) := by\n  unfold OlderPorts\n  infer_instance\n\nprivate theorem checked_one_three_two :\n    (pred2 [1,3,2]).all (fun w => decide (w∈previousTriples))=true := by\n  decide +kernel\n\nprivate theorem checked_one_three_three :\n    (pred2 [1,3,3]).all (fun w => decide (w∈previousTriples))=true := by\n  decide +kernel\n\nprivate theorem checked_older :\n    previousTriples.all (fun v =>\n      (pred2 v).all (fun r => decide (OlderPorts v r ∨ r=[9,12,16])))=true := by\n  decide +kernel\n\nprivate theorem missing_nine_twelve_sixteen :\n    Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n      (SevenColumn.Certificate.wordCode [9,12,16])=none := by\n  decide +kernel\n\n/-- Two earlier witnesses retain all nine correlated prefix alternatives. -/\ntheorem actual_one_three_previous_ports\n    (t W : Nat) (d s z k : Nat → Nat)\n    (ht : 102≤t) (hcan : Canonical (orbit 196 t) d W)\n    (htail : OneThreeTail W (columnSum d W) s z k) :\n    ∃ (v r : Nat → Nat) (V R : Nat),\n      Canonical (orbit 196 (t-1)) v V ∧\n      Canonical (orbit 196 (t-2)) r R ∧\n      28≤V ∧ 28≤R ∧\n      carry (columnSum v V) V=1 ∧ V+1=W ∧\n      R+carry (columnSum r R) R=V ∧\n      OlderPorts (wordPrefix (columnSum v V) 3) (wordPrefix (columnSum r R) 3) ∧\n      (∀ i, i<W → nextColumns (columnSum v V) V i=columnSum d W i) ∧\n      ∀ i, i<V → nextColumns (columnSum r R) R i=columnSum v V i := by\n  have hthird := one_three_correlated_third W (columnSum d W) s z k htail\n  obtain ⟨hd0,hd1⟩ := two_values (columnSum d W) 1 3 htail.prefix_w\n  have hp : wordPrefix (columnSum d W) 3=[1,3,columnSum d W 2] := by\n    rw [prefix_three,hd0,hd1]\n  obtain ⟨v,V,hv,hV,hmemv,hwidthv,hvd⟩ :=\n    previous_three t W 1 3 (columnSum d W 2) d (by omega) hcan hp\n  have hchecked :\n      (pred2 [1,3,columnSum d W 2]).all\n        (fun w => decide (w∈previousTriples))=true := by\n    rcases hthird with h2 | h3\n    · rw [h2]\n      exact checked_one_three_two\n    · rw [h3]\n      exact checked_one_three_three\n  have hvmem := of_decide_eq_true ((List.all_eq_true.mp hchecked) _ hmemv)\n  have hv0 : columnSum v V 0=10 := by\n    simp only [previousTriples,List.mem_cons,List.mem_singleton] at hvmem\n    rcases hvmem with hv0 | hv1 | hv10 | hv11 | hv12 | hv19 | hv110\n    · exact (three_values _ 10 2 0 hv0).1\n    · exact (three_values _ 10 2 1 hv1).1\n    · exact (three_values _ 10 2 10 hv10).1\n    · exact (three_values _ 10 11 0 hv11).1\n    · exact (three_values _ 10 11 1 hv12).1\n    · exact (three_values _ 10 11 9 hv19).1\n    · exact (three_values _ 10 11 10 hv110).1\n  have hav := canonical_admissible _ _ _ hv\n  have hcv := large_head_carry (columnSum v V) V hav (by omega)\n  have hVW : V+1=W := by simpa only [hcv] using hwidthv\n  obtain ⟨r,R,hr,hR,hmemr0,hwidthr,hrv⟩ :=\n    previous_three (t-1) V (columnSum v V 0) (columnSum v V 1)\n      (columnSum v V 2) v (by omega) hv (prefix_three (columnSum v V))\n  rw [show (t-1)-1=t-2 by omega] at hr\n  have hmemr : wordPrefix (columnSum r R) 3∈pred2 (wordPrefix (columnSum v V) 3) := by\n    rw [prefix_three (columnSum v V)]\n    exact hmemr0\n  have hall := (List.all_eq_true.mp checked_older) _ hvmem\n  have hports := of_decide_eq_true ((List.all_eq_true.mp hall) _ hmemr)\n  have hgood : OlderPorts (wordPrefix (columnSum v V) 3)\n      (wordPrefix (columnSum r R) 3) := by\n    rcases hports with hgood | hbad\n    · exact hgood\n    · obtain ⟨_hw,hm⟩ := ForwardPrefix.late_prefix_mem (t-2) R r hr (by omega)\n      unfold Agent124.Forward.Mem at hm\n      rw [hbad,missing_nine_twelve_sixteen] at hm\n      exact False.elim (Bool.false_ne_true hm)\n  exact ⟨v,r,V,R,hv,hr,hV,hR,hcv,hVW,hwidthr,hgood,hvd,hrv⟩\n\n#print axioms one_three_correlated_third\n#print axioms actual_one_three_previous_ports\nend Actual196NongrowthOneThreePorts\n"
+  },
+  "copy_donor": {
+    "module": "P196.Actual196NongrowthThirteenEightHistory",
+    "pin": {
+      "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+      "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+      "bytes": 15656,
+      "mode": 292
+    },
+    "raw": "import P196.Actual196SmallPairPredecessors\nimport P196.Direct196Overflow.ForwardPrefix\nimport P196.Agent117P2641.Agent124FastPred\n\n/-!\nReconstructed source for the preserved [13,8] actual predecessor result.\nThe earlier computed-only text was lost in a runtime reset. This replacement\nhas its own identity. The same q -> u -> k rows and every ordinary column\nlink are retained. W3 is used only on canonical orbit196 predecessors at\nabsolute times at least100. Strict verification remains pending.\n-/\nnamespace Actual196NongrowthThirteenEightHistory\nopen Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth\nopen CarryHistory NormalizationBridge SevenColumnProjection Direct196Overflow\nopen SevenColumn Agent124.FastPred\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 3000000\n\nprivate theorem prefix_three (q : Nat → Nat) :\n    wordPrefix q 3=[q 0,q 1,q 2] := by\n  rw [wordPrefix_eq_range_map]\n  rfl\n\nprivate theorem small_head_carry (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hq : q 0≤8) : carry q K=0 := by\n  have he := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at he\n  have hb := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hz : (q 0+carry q (K-1))/10=0 := Nat.div_eq_of_lt (by omega)\n  exact he.trans hz\n\nprivate theorem large_head_carry (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hq : 10≤q 0) : carry q K=1 := by\n  have he := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at he\n  have hb := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hq0 := ha.2.2.1 0 ha.1\n  omega\n\nprivate theorem small_second_double\n    (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hK : 3≤K) (hc : carry q K=0)\n    (h0 : q 0≤9) (h1 : q 1≤8)\n    (hn : nextColumns q K 1=2*q 1) :\n    q 2≤9 ∧ 2*q 2≤nextColumns q K 2 := by\n  have hl1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    exact Nat.div_eq_of_lt (by omega)\n  have hl2 : carry q 2=0 := by\n    change (q 1+carry q 1)/10=0\n    rw [hl1]\n    exact Nat.div_eq_of_lt (by omega)\n  have hb := carry_bounded q K ha.2.2.1 (K-2) (by omega)\n  have hd1 := (folded_carry_transition q K 1 (by omega) ha.2.2.2.1).2\n  rw [show K-1-1=K-2 by omega] at hd1\n  have hz : (q 1+carry q (K-2))/10=0 := Nat.div_eq_of_lt (by omega)\n  have hr1 : carry q (K-1)=0 := hd1.trans hz\n  have he1 := next_column_no_overflow q K 1 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he1\n  rw [hn,hl1,hl2,hr1,show K-1-1=K-2 by omega] at he1\n  have hr2 : carry q (K-2)=0 := by omega\n  have hd2 := (folded_carry_transition q K 2 (by omega) ha.2.2.2.1).2\n  rw [hr2,show K-1-2=K-3 by omega] at hd2\n  have hq2 : q 2≤9 := by omega\n  have hl3 : carry q 3=0 := by\n    change (q 2+carry q 2)/10=0\n    rw [hl2]\n    exact Nat.div_eq_of_lt (by omega)\n  have he2 := next_column_no_overflow q K 2 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he2\n  rw [hl2,hl3,hr2,show K-1-2=K-3 by omega] at he2\n  exact ⟨hq2,by omega⟩\n\nprivate theorem prefix_two (q : Nat → Nat) :\n    wordPrefix q 2=[q 0,q 1] := by\n  rw [wordPrefix_eq_range_map]\n  rfl\n\nprivate theorem two_values (q : Nat → Nat) (a b : Nat)\n    (hp : wordPrefix q 2=[a,b]) : q 0=a ∧ q 1=b := by\n  have h := (prefix_two q).symm.trans hp\n  simpa using h\n\nprivate theorem three_values (q : Nat → Nat) (a b c : Nat)\n    (hp : wordPrefix q 3=[a,b,c]) : q 0=a ∧ q 1=b ∧ q 2=c := by\n  have h := (prefix_three q).symm.trans hp\n  simpa using h\n\nprivate theorem previous_three (t L A B C : Nat) (d : Nat → Nat)\n    (ht : 100≤t) (hcan : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 3=[A,B,C]) :\n    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n      28≤K ∧ wordPrefix (columnSum e K) 3 ∈ pred2 [A,B,C] ∧\n      K+carry (columnSum e K) K=L ∧\n      ∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i := by\n  obtain ⟨e,K,he,hwidth,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d (by omega) hcan\n  have hL := Actual196SmallPairPredecessors.canonical_late_width t L d (by omega) hcan\n  have hK := Actual196SmallPairPredecessors.canonical_late_width (t-1) K e (by omega) he\n  have ha := canonical_admissible _ _ _ he\n  obtain ⟨h0,h1,h2⟩ := three_values (columnSum d L) A B C hp\n  have hactual := actual_longCompatible (columnSum e K) K 3 ha (by decide) (by omega)\n  have himage : wordPrefix (nextColumns (columnSum e K) K) 3=[A,B,C] := by\n    rw [prefix_three,hcols 0 (by omega),hcols 1 (by omega),hcols 2 (by omega),h0,h1,h2]\n  rw [himage] at hactual\n  have hmem := longCompatible_mem_pred2 hactual\n  have hb := carry_bounded (columnSum e K) K ha.2.2.1 K (Nat.le_refl K)\n  have hsum : K+carry (columnSum e K) K=L := by\n    by_cases hz : carry (columnSum e K) K=0\n    · simpa only [nextWidth,hz,if_true,Nat.add_zero] using hwidth\n    · have ho : carry (columnSum e K) K=1 := by omega\n      simpa only [nextWidth,ho,Nat.one_ne_zero,if_false] using hwidth\n  exact ⟨e,K,he,hK,hmem,hsum,hcols⟩\n\nprivate theorem missing_thirteen_eight_outside :\n    ∀ c : Fin 19, (c.val≠9 ∧ c.val<13) →\n      Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n        (SevenColumn.Certificate.wordCode [13,8,c.val])=none := by\n  decide +kernel\n\nprivate theorem guarded_thirteen_eight (q : Nat → Nat)\n    (h0 : q 0=13) (h1 : q 1=8) (h2 : q 2≤18)\n    (hm : Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix q 3)) :\n    q 2=9 ∨ 13≤q 2 := by\n  by_contra h\n  have hout : q 2≠9 ∧ q 2<13 := by omega\n  have hx := missing_thirteen_eight_outside ⟨q 2,by omega⟩ hout\n  unfold Agent124.Forward.Mem at hm\n  rw [prefix_three,h0,h1,hx] at hm\n  exact Bool.false_ne_true hm\n\nprivate theorem four_twelve_third_bounds (u k : Nat → Nat) (K : Nat)\n    (hu : Admissible K u) (hk : Admissible K k) (hK : 3≤K)\n    (huc : carry u K=0) (hkc : carry k K=0)\n    (hu0 : u 0=4) (hu1 : u 1=12) (hk0 : k 0=9) (hk1 : k 1=5)\n    (huk : ∀ i, i<K → nextColumns u K i=k i)\n    (hn : nextColumns k K 1=10) : 9≤u 2 ∧ u 2≤14 := by\n  have hkn : nextColumns k K 1=2*k 1 := by rw [hn,hk1]\n  have hsmall := small_second_double k K hk hK hkc (by omega) (by omega) hkn\n  have hl1 : carry u 1=0 := by\n    change (u 0+0)/10=0\n    rw [hu0]\n  have hl2 : carry u 2=1 := by\n    change (u 1+carry u 1)/10=1\n    rw [hu1,hl1]\n  have hb1 := carry_bounded u K hu.2.2.1 (K-1) (by omega)\n  have hb2 := carry_bounded u K hu.2.2.1 (K-2) (by omega)\n  have he1 := next_column_no_overflow u K 1 (by omega) hu.2.2.2.1 huc\n  simp only [Nat.reduceAdd] at he1\n  rw [huk 1 (by omega),hk1,hu1,hl1,hl2,show K-1-1=K-2 by omega] at he1\n  have hr2 : carry u (K-2)=1 := by omega\n  have hb3 := carry_bounded u K hu.2.2.1 (K-3) (by omega)\n  have hd := (folded_carry_transition u K 2 (by omega) hu.2.2.2.1).2\n  rw [hr2,show K-1-2=K-3 by omega] at hd\n  have hlo : 9≤u 2 := by omega\n  have hl3 := carry_bounded u K hu.2.2.1 3 (by omega)\n  have he2 := next_column_no_overflow u K 2 (by omega) hu.2.2.2.1 huc\n  simp only [Nat.reduceAdd] at he2\n  rw [huk 2 (by omega),hl2,hr2,show K-1-2=K-3 by omega] at he2\n  exact ⟨hlo,by omega⟩\n\n/-- The W3 row is the same growth source of the two following physical rows. -/\ntheorem thirteen_eight_correlated_third\n    (q u k : Nat → Nat) (R K : Nat)\n    (hq : Admissible R q) (hu : Admissible K u) (hk : Admissible K k)\n    (hR : 3≤R) (hK : 3≤K)\n    (hqc : carry q R=1) (huc : carry u K=0) (hkc : carry k K=0)\n    (hq0 : q 0=13) (hq1 : q 1=8)\n    (hu0 : u 0=4) (hu1 : u 1=12) (hk0 : k 0=9) (hk1 : k 1=5)\n    (hqu : ∀ i, i<K → nextColumns q R i=u i)\n    (huk : ∀ i, i<K → nextColumns u K i=k i)\n    (hn : nextColumns k K 1=10)\n    (hm : Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix q 3)) :\n    q 2=13 ∨ q 2=14 ∨ q 2=15 := by\n  have hub := four_twelve_third_bounds u k K hu hk hK huc hkc hu0 hu1 hk0 hk1 huk hn\n  have hbound := hq.2.2.1 2 (by omega)\n  have hchoices := guarded_thirteen_eight q hq0 hq1 hbound hm\n  have hl1 : carry q 1=1 := by\n    change (q 0+0)/10=1\n    rw [hq0]\n  have hl2 : carry q 2=0 := by\n    change (q 1+carry q 1)/10=0\n    rw [hq1,hl1]\n  have he1 := next_column_overflow_interior q R 1 (by decide) (by omega) hq.2.2.2.1 hqc\n  simp only [Nat.reduceAdd,Nat.sub_self,Nat.sub_zero] at he1\n  rw [show R-1+1=R by omega,hqu 1 (by omega),hu1,hq0,hq1,hl1,hl2,hqc] at he1\n  have hr1 : carry q (R-1)=0 := by omega\n  have hb2 := carry_bounded q R hq.2.2.1 (R-2) (by omega)\n  have he2 := next_column_overflow_interior q R 2 (by decide) (by omega) hq.2.2.2.1 hqc\n  simp only [Nat.reduceAdd] at he2\n  rw [show R-2+1=R-1 by omega,hqu 2 (by omega),hq1,hl2,hr1] at he2\n  rcases hchoices with hnine | hlarge\n  · have hl3 : carry q 3=0 := by\n      change (q 2+carry q 2)/10=0\n      rw [hnine,hl2]\n    rw [hnine,hl3] at he2\n    omega\n  · have hl3 : carry q 3=1 := by\n      change (q 2+carry q 2)/10=1\n      rw [hl2]\n      omega\n    have hb3 := carry_bounded q R hq.2.2.1 (R-3) (by omega)\n    have hd := (folded_carry_transition q R 2 (by omega) hq.2.2.2.1).2\n    rw [show R-1-2=R-3 by omega] at hd\n    have hr2 : carry q (R-2)=1 := by omega\n    rw [hl3,hr2] at he2\n    omega\n\nprivate theorem checked_thirteen_thirteen :\n    (pred2 [13,8,13]).all (fun w => decide (w=[6,14,6] ∨ w=[6,14,7]))=true := by\n  decide +kernel\nprivate theorem checked_thirteen_fourteen :\n    (pred2 [13,8,14]).all (fun w => decide (w=[6,14,6] ∨ w=[6,14,7]))=true := by\n  decide +kernel\nprivate theorem checked_thirteen_fifteen :\n    (pred2 [13,8,15]).all (fun w => decide (w=[6,14,6] ∨ w=[6,14,7]))=true := by\n  decide +kernel\nprivate theorem checked_six_six :\n    (pred2 [6,14,6]).all (fun w => decide (w=[3,7,3] ∨ w=[15,17,9]))=true := by\n  decide +kernel\nprivate theorem checked_six_seven :\n    (pred2 [6,14,7]).all (fun w => decide (w=[3,7,3] ∨ w=[15,17,9]))=true := by\n  decide +kernel\nprivate theorem checked_three :\n    (pred2 [3,7,3]).all (fun w => decide (w=[1,13,11] ∨ w=[12,13,9]))=true := by\n  decide +kernel\nprivate theorem missing_fifteen_seventeen_nine :\n    Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n      (SevenColumn.Certificate.wordCode [15,17,9])=none := by\n  decide +kernel\nprivate theorem missing_one_thirteen_eleven :\n    Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n      (SevenColumn.Certificate.wordCode [1,13,11])=none := by\n  decide +kernel\n\n/-- Three genuine older canonical rows retain every next-column equality. -/\ntheorem actual_thirteen_eight_older_history\n    (t R K : Nat) (d : Nat → Nat) (u k : Nat → Nat)\n    (ht : 103≤t) (hcan : Canonical (orbit 196 t) d R)\n    (hu : Admissible K u) (hk : Admissible K k) (hRK : R+1=K)\n    (hqc : carry (columnSum d R) R=1)\n    (huc : carry u K=0) (hkc : carry k K=0)\n    (hp : wordPrefix (columnSum d R) 2=[13,8])\n    (hu0 : u 0=4) (hu1 : u 1=12) (hk0 : k 0=9) (hk1 : k 1=5)\n    (hqu : ∀ i, i<K → nextColumns (columnSum d R) R i=u i)\n    (huk : ∀ i, i<K → nextColumns u K i=k i)\n    (hn : nextColumns k K 1=10) :\n    ∃ e6 e3 e12 : Nat → Nat,\n      Canonical (orbit 196 (t-1)) e6 R ∧\n      Canonical (orbit 196 (t-2)) e3 R ∧\n      Canonical (orbit 196 (t-3)) e12 (R-1) ∧ 28≤R-1 ∧\n      carry (columnSum e6 R) R=0 ∧ carry (columnSum e3 R) R=0 ∧\n      carry (columnSum e12 (R-1)) (R-1)=1 ∧\n      (wordPrefix (columnSum e6 R) 3=[6,14,6] ∨\n       wordPrefix (columnSum e6 R) 3=[6,14,7]) ∧\n      wordPrefix (columnSum e3 R) 3=[3,7,3] ∧\n      wordPrefix (columnSum e12 (R-1)) 3=[12,13,9] ∧\n      (∀ i, i<R → nextColumns (columnSum e6 R) R i=columnSum d R i) ∧\n      (∀ i, i<R → nextColumns (columnSum e3 R) R i=columnSum e6 R i) ∧\n      ∀ i, i<R → nextColumns (columnSum e12 (R-1)) (R-1) i=columnSum e3 R i := by\n  have hR := Actual196SmallPairPredecessors.canonical_late_width t R d (by omega) hcan\n  have hqa := canonical_admissible _ _ _ hcan\n  obtain ⟨hq0,hq1⟩ := two_values (columnSum d R) 13 8 hp\n  obtain ⟨_hw,hm⟩ := ForwardPrefix.late_prefix_mem t R d hcan (by omega)\n  have hthird := thirteen_eight_correlated_third (columnSum d R) u k R K\n    hqa hu hk (by omega) (by omega) hqc huc hkc hq0 hq1 hu0 hu1 hk0 hk1 hqu huk hn hm\n  have hp3 : wordPrefix (columnSum d R) 3=[13,8,columnSum d R 2] := by\n    rw [prefix_three,hq0,hq1]\n  obtain ⟨e6,R6,h6,hR6,hmem6,hwidth6,h6q⟩ :=\n    previous_three t R 13 8 (columnSum d R 2) d (by omega) hcan hp3\n  have hcheck6 :\n      (pred2 [13,8,columnSum d R 2]).all\n        (fun w => decide (w=[6,14,6] ∨ w=[6,14,7]))=true := by\n    rcases hthird with h13 | h14 | h15\n    · rw [h13]\n      exact checked_thirteen_thirteen\n    · rw [h14]\n      exact checked_thirteen_fourteen\n    · rw [h15]\n      exact checked_thirteen_fifteen\n  have hp6 := of_decide_eq_true ((List.all_eq_true.mp hcheck6) _ hmem6)\n  have h60 : columnSum e6 R6 0=6 := by\n    rcases hp6 with hs | hs\n    · exact (three_values _ 6 14 6 hs).1\n    · exact (three_values _ 6 14 7 hs).1\n  have ha6 := canonical_admissible _ _ _ h6\n  have hc6 := small_head_carry (columnSum e6 R6) R6 ha6 (by omega)\n  have heq6 : R6=R := by simpa only [hc6,Nat.add_zero] using hwidth6\n  subst R6\n  have h61 : columnSum e6 R 1=14 := by\n    rcases hp6 with hs | hs\n    · exact (three_values _ 6 14 6 hs).2.1\n    · exact (three_values _ 6 14 7 hs).2.1\n  have h62 : columnSum e6 R 2=6 ∨ columnSum e6 R 2=7 := by\n    rcases hp6 with hs | hs\n    · exact Or.inl (three_values _ 6 14 6 hs).2.2\n    · exact Or.inr (three_values _ 6 14 7 hs).2.2\n  have hp6full : wordPrefix (columnSum e6 R) 3=[6,14,columnSum e6 R 2] := by\n    rw [prefix_three,h60,h61]\n  obtain ⟨e3,R3,h3,hR3,hmem3,hwidth3,h36⟩ :=\n    previous_three (t-1) R 6 14 (columnSum e6 R 2) e6 (by omega) h6 hp6full\n  rw [show (t-1)-1=t-2 by omega] at h3\n  have hcheck3 :\n      (pred2 [6,14,columnSum e6 R 2]).all\n        (fun w => decide (w=[3,7,3] ∨ w=[15,17,9]))=true := by\n    rcases h62 with h66 | h67\n    · rw [h66]\n      exact checked_six_six\n    · rw [h67]\n      exact checked_six_seven\n  have hchoices3 := of_decide_eq_true ((List.all_eq_true.mp hcheck3) _ hmem3)\n  have hp3old : wordPrefix (columnSum e3 R3) 3=[3,7,3] := by\n    rcases hchoices3 with hgood | hbad\n    · exact hgood\n    · obtain ⟨_hw3,hm3⟩ := ForwardPrefix.late_prefix_mem (t-2) R3 e3 h3 (by omega)\n      unfold Agent124.Forward.Mem at hm3\n      rw [hbad,missing_fifteen_seventeen_nine] at hm3\n      exact False.elim (Bool.false_ne_true hm3)\n  have h30 := (three_values _ 3 7 3 hp3old).1\n  have ha3 := canonical_admissible _ _ _ h3\n  have hc3 := small_head_carry (columnSum e3 R3) R3 ha3 (by omega)\n  have heq3 : R3=R := by simpa only [hc3,Nat.add_zero] using hwidth3\n  subst R3\n  obtain ⟨e12,R12,h12,hR12,hmem12,hwidth12,h123⟩ :=\n    previous_three (t-2) R 3 7 3 e3 (by omega) h3 hp3old\n  rw [show (t-2)-1=t-3 by omega] at h12\n  have hchoices12 := of_decide_eq_true ((List.all_eq_true.mp checked_three) _ hmem12)\n  have hp12 : wordPrefix (columnSum e12 R12) 3=[12,13,9] := by\n    rcases hchoices12 with hbad | hgood\n    · obtain ⟨_hw12,hm12⟩ := ForwardPrefix.late_prefix_mem (t-3) R12 e12 h12 (by omega)\n      unfold Agent124.Forward.Mem at hm12\n      rw [hbad,missing_one_thirteen_eleven] at hm12\n      exact False.elim (Bool.false_ne_true hm12)\n    · exact hgood\n  have h120 := (three_values _ 12 13 9 hp12).1\n  have ha12 := canonical_admissible _ _ _ h12\n  have hc12 := large_head_carry (columnSum e12 R12) R12 ha12 (by omega)\n  have hRplus : R12+1=R := by simpa only [hc12] using hwidth12\n  have heq12 : R12=R-1 := by omega\n  subst R12\n  exact ⟨e6,e3,e12,h6,h3,h12,hR12,hc6,hc3,hc12,hp6,hp3old,hp12,h6q,h36,h123⟩\n\n#print axioms thirteen_eight_correlated_third\n#print axioms actual_thirteen_eight_older_history\nend Actual196NongrowthThirteenEightHistory\n",
+    "qualification": "Used only as an exact text-copy donor; no import or acceptance is inferred from its pending reconstructed source."
+  },
+  "defining_APIs": [
+    {
+      "key": "FoundationSource:orbit",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "orbit",
+      "start": 5540,
+      "end": 5612,
+      "body": "def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)",
+      "span_pin": {
+        "blob": "657c9760efa496eb19b3069b4ee7175e4ce4525b",
+        "sha256": "b1da6b6f2893c687eddbcae5e90a607866374ff5554e3d2df478c116e8f62ee8",
+        "bytes": 74,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:reflected",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "reflected",
+      "start": 18650,
+      "end": 18724,
+      "body": "def reflected (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d (L - 1 - i)",
+      "span_pin": {
+        "blob": "846b673d306c7cf41ee98980582b7e14ad801223",
+        "sha256": "ec2cb3c2ffbad9d02de7f57aa52822daa6166ab28e3815e5beb35c843921c02f",
+        "bytes": 76,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:columnSum",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "columnSum",
+      "start": 18785,
+      "end": 18867,
+      "body": "def columnSum (d : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  d i + reflected d L i",
+      "span_pin": {
+        "blob": "21da88d7d212917acb2992847203d1b3cc8c6038",
+        "sha256": "a2598e356205cd8361d51ff893a350f6071f4b19a01c913d4341ab469a581f59",
+        "bytes": 84,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:carry",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "carry",
+      "start": 18949,
+      "end": 19033,
+      "body": "def carry (q : Nat → Nat) : Nat → Nat\n  | 0 => 0\n  | i + 1 => (q i + carry q i) / 10",
+      "span_pin": {
+        "blob": "79b61aacd4bc1e72097f7b275b462e2c080798f9",
+        "sha256": "e9fe66a0d122d0d399626b367d4d0f66b32b4619488351b915f8661934abbf73",
+        "bytes": 88,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:carry_bounded",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "carry_bounded",
+      "start": 19791,
+      "end": 20096,
+      "body": "theorem carry_bounded (q : Nat → Nat) (L : Nat)\n    (hq : ∀ i, i < L → q i ≤ 18) :\n    ∀ i, i ≤ L → carry q i ≤ 1 := by\n  intro i\n  induction i with\n  | zero => intro _; simp [carry]\n  | succ i ih =>\n    intro hi\n    have hc := ih (by omega)\n    have hqi := hq i (by omega)\n    simp only [carry]\n    omega",
+      "span_pin": {
+        "blob": "0b5e60d22043a50ba0390c4b968de78c09038459",
+        "sha256": "a1a3c10b1a49eafb9d5c7cde743f30dff4710bd32a96ffc098f2ecfe729d53d0",
+        "bytes": 321,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:Canonical",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "Canonical",
+      "start": 33488,
+      "end": 33612,
+      "body": "def Canonical (n : Nat) (d : Nat → Nat) (L : Nat) : Prop :=\n  0 < L ∧ (∀ i, i < L → d i ≤ 9) ∧ 0 < d (L - 1) ∧ value d L = n",
+      "span_pin": {
+        "blob": "9cb3e5954ce6ad3ef4fa9084a5c07e6ad92e5f59",
+        "sha256": "cc04182c070eda50c62529bbf7eca0ce52b35cdcd086929ea52c030d37fd4fba",
+        "bytes": 138,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:nextWidth",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "nextWidth",
+      "start": 57804,
+      "end": 57889,
+      "body": "def nextWidth (q : Nat → Nat) (L : Nat) : Nat :=\n  if carry q L = 0 then L else L + 1",
+      "span_pin": {
+        "blob": "b76530540cc26738f19f144b6595375813c37ed0",
+        "sha256": "b43f94029d0dda27bcc4551097a4df56445c5e1a2580ac3dcabeaec0263f1e86",
+        "bytes": 87,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:nextColumns",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "nextColumns",
+      "start": 42857,
+      "end": 43008,
+      "body": "def nextColumns (q : Nat → Nat) (L : Nat) (i : Nat) : Nat :=\n  if carry q L = 0 then columnSum (output q) L i\n  else columnSum (extended q L) (L + 1) i",
+      "span_pin": {
+        "blob": "552c68d6c383953b0d03c9d0623ae95312afd96a",
+        "sha256": "8b16f5902ee8a3fb3e66066da482b5be654317ffa6c8a281d1fa818969522be6",
+        "bytes": 153,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:Admissible",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "Admissible",
+      "start": 58023,
+      "end": 58203,
+      "body": "def Admissible (L : Nat) (q : Nat → Nat) : Prop :=\n  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧\n  (∀ i, i < L → q i = q (L - 1 - i)) ∧\n  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)",
+      "span_pin": {
+        "blob": "81d0a2911e8b1b55812c42e662c10943684a6be7",
+        "sha256": "ebdf3054c4b516ca7ae3586743e7b35f978d76074b1acba4aefb0c669644feca",
+        "bytes": 206,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:canonical_admissible",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "canonical_admissible",
+      "start": 95503,
+      "end": 95868,
+      "body": "theorem canonical_admissible (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : Admissible L (columnSum d L) := by\n  refine ⟨hc.1, ?_, columnSum_bounded d L hc.2.1, columnSum_symmetric d L, ?_⟩\n  · have hl := hc.2.2.1\n    simp only [columnSum, reflected, Nat.sub_zero]\n    omega\n  · intro i hi heq\n    simp only [columnSum, reflected, ← heq]\n    omega",
+      "span_pin": {
+        "blob": "a587dbe536bf19ba005a7e64e519bde396fb5123",
+        "sha256": "a77b8db3d2e0436cb5d857f1e9838cf526ac11ba294050cfa18b67b128ccfa7b",
+        "bytes": 375,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:folded_carry_transition",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "folded_carry_transition",
+      "start": 46751,
+      "end": 47083,
+      "body": "theorem folded_carry_transition (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j)) :\n    carry q (i + 1) = (q i + carry q i) / 10 ∧\n    carry q (L - i) = (q i + carry q (L - 1 - i)) / 10 := by\n  constructor\n  · rfl\n  · have hind : L - i = (L - 1 - i) + 1 := by omega\n    rw [hind, carry, ← hs i hi]",
+      "span_pin": {
+        "blob": "3e4961d29e3c3905ab7a9acdbfadee0018872fbd",
+        "sha256": "f2a3b52f8fa2282d7023391ee56d6df27b170722fdec0e6c63ad8a7ca6ee9819",
+        "bytes": 344,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FoundationSource:next_column_no_overflow",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "next_column_no_overflow",
+      "start": 44622,
+      "end": 45117,
+      "body": "theorem next_column_no_overflow (q : Nat → Nat) (L i : Nat)\n    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 0) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i)) =\n      2 * q i + carry q i + carry q (L - 1 - i) := by\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - 1 - i)\n  have hind : L - 1 - i + 1 = L - i := by omega\n  rw [hind, ← hs i hi] at hhigh\n  simp only [nextColumns, hc, ite_true, columnSum, reflected]\n  omega",
+      "span_pin": {
+        "blob": "e891ef69647eb213c045dfd3e90f8a9db65cc63f",
+        "sha256": "9f6c95895ca127be04a97cdeb6c4b916e677a3f80b6c9207d5e7899d102c5a78",
+        "bytes": 503,
+        "mode": 292
+      }
+    },
+    {
+      "key": "ZeroGapASecondActual:previous_columns",
+      "module": "P196.Direct196Overflow.ZeroGapASecondActual",
+      "source": {
+        "blob": "0627fd8413ed702cf77112898a4be969d1be6e7b",
+        "sha256": "277ae593045686ad29a01f10736e467911c521d7a5b4be7d9e6f7fa8e12d42d8",
+        "bytes": 6941,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "previous_columns",
+      "start": 1240,
+      "end": 2105,
+      "body": "theorem previous_columns (t L : Nat) (d : Nat → Nat)\n    (ht : 0 < t) (hcan : Canonical (orbit 196 t) d L) :\n    ∃ e K, Canonical (orbit 196 (t - 1)) e K ∧\n      nextWidth (columnSum e K) K = L ∧\n      ∀ i, i < L → nextColumns (columnSum e K) K i = columnSum d L i := by\n  obtain ⟨e,K,hprev,_,_⟩ := numeric196_width_bounds (t - 1)\n  obtain ⟨f,hnext,hrep⟩ :=\n    representation_next (orbit 196 (t - 1)) e (columnSum e K) K\n      hprev (fun _ _ => rfl)\n  have htime : (t - 1) + 1 = t := by omega\n  change Canonical (orbit 196 ((t - 1) + 1)) f (nextWidth (columnSum e K) K) at hnext\n  rw [htime] at hnext\n  obtain ⟨hW,hdigits⟩ :=\n    SevenColumnKernel.PalindromeBridge.canonical_unique hnext hcan\n  rw [hW] at hrep hdigits\n  refine ⟨e,K,hprev,hW,?_⟩\n  intro i hi\n  rw [← hrep i hi]\n  simp only [columnSum, reflected]\n  rw [hdigits i hi, hdigits (L - 1 - i) (by omega)]",
+      "span_pin": {
+        "blob": "712e95576963350cd7eeff2b30fb53b73ee53c7d",
+        "sha256": "70d9313201d8843a1b81db77fb52c3084348b54e11ebfd735ddae6ef87508d16",
+        "bytes": 895,
+        "mode": 292
+      }
+    },
+    {
+      "key": "ForwardPrefix:late_prefix_mem",
+      "module": "P196.Direct196Overflow.ForwardPrefix",
+      "source": {
+        "blob": "184ab69243849aff1ccc1cf83d5f2e69abb19f5d",
+        "sha256": "8bcda9bd08518591b79c05323dac515eed865c9fded8334851c2eedf855d8271",
+        "bytes": 5027,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "late_prefix_mem",
+      "start": 1584,
+      "end": 3183,
+      "body": "theorem late_prefix_mem (t L : Nat) (d : Nat → Nat)\n    (hcan : Canonical (orbit 196 t) d L) (ht : 100 ≤ t) :\n    3 ≤ L ∧\n      Mem Agent124.FwdW3.fset (wordPrefix (columnSum d L) 3) := by\n  obtain ⟨s, rfl⟩ : ∃ s, t = 100 + s := ⟨t - 100, by omega⟩\n  have hcan' : Canonical (orbit N100 s) d L := by\n    simpa only [LychrelCertificates.orbit_add, orbit196_100] using hcan\n  have hadm : Admissible 47 q100 :=\n    canonical_admissible N100 d100 47 canonical100\n  obtain ⟨e, he, hrep⟩ :=\n    iterPairs_representation N100 d100 q100 47 s canonical100\n      (fun _ _ => rfl)\n  obtain ⟨hwidth, hdigit⟩ := canonical_unique hcan' he\n  have hL : 3 ≤ L := by\n    have hge := iterPairs_width_ge q100 47 s\n    omega\n  have hcolumns : ∀ i, i < L →\n      columnSum d L i = (iterPairs q100 47 s).2 i := by\n    intro i hi\n    have him : L - 1 - i < L := by omega\n    calc\n      columnSum d L i = columnSum e L i := by\n        simp only [columnSum, reflected]\n        rw [hdigit i hi, hdigit (L - 1 - i) him]\n      _ = (iterPairs q100 47 s).2 i := by\n        have hri := hrep i (by omega)\n        simpa only [← hwidth] using hri\n  have hprefix : wordPrefix (columnSum d L) 3 =\n      wordPrefix (iterPairs q100 47 s).2 3 := by\n    simp only [wordPrefix_eq_range_map]\n    apply List.map_congr_left\n    intro i hi\n    apply hcolumns\n    have hir := List.mem_range.mp hi\n    omega\n  have hm : Mem Agent124.FwdW3.fset\n      (wordPrefix (iterPairs q100 47 s).2 3) :=\n    invariant (by decide) (by decide) Agent124.FwdW3.closed\n      q100 47 hadm (by decide) Agent124.FwdW3.init s\n  refine ⟨hL, ?_⟩\n  rw [hprefix]\n  exact hm",
+      "span_pin": {
+        "blob": "ed4eb437a92fc5ade19f3d6a88f3c5e3c1dba376",
+        "sha256": "adc543cad489036dc6af67b9f31fce1a698f3e0135e1021eb99764ab5b9bd221",
+        "bytes": 1637,
+        "mode": 292
+      }
+    },
+    {
+      "key": "ActualPrefix:wordPrefix",
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "bytes": 12661,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "wordPrefix",
+      "start": 604,
+      "end": 672,
+      "body": "def wordPrefix (q : Nat → Nat) (k : Nat) : List Nat := segment q 0 k",
+      "span_pin": {
+        "blob": "8ad9e2a87c78ecbfbd2fe247216609d88b1a90ad",
+        "sha256": "3bfe2e2563cbba78efcef65a8e6cacdf781e7fa1fb1adb592ddf22fe597a5d25",
+        "bytes": 70,
+        "mode": 292
+      }
+    },
+    {
+      "key": "ActualPrefix:wordPrefix_eq_range_map",
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "bytes": 12661,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "wordPrefix_eq_range_map",
+      "start": 924,
+      "end": 1093,
+      "body": "theorem wordPrefix_eq_range_map (q : Nat → Nat) (k : Nat) :\n    wordPrefix q k = (List.range k).map q := by\n  rw [wordPrefix, segment_eq_range_map, List.range_eq_range']",
+      "span_pin": {
+        "blob": "d8633957c3178cf9e99a43b1fc6b702846ada476",
+        "sha256": "29c4a6659255c007cc859071ca260ca8c9ffdda6d4d2c48e376c4f3448742ce5",
+        "bytes": 171,
+        "mode": 292
+      }
+    },
+    {
+      "key": "ActualPrefix:actual_longCompatible",
+      "module": "P196.Agent104P620Witness.ActualPrefix",
+      "source": {
+        "blob": "bcdcd5c2d41de5dc14e9edb7ae10ab5f63494647",
+        "sha256": "12ab93f4075277e7ea53eb989d44d28450755d4533a6a071bed87926ca552df5",
+        "bytes": 12661,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "actual_longCompatible",
+      "start": 10677,
+      "end": 11802,
+      "body": "theorem actual_longCompatible (q : Nat → Nat) (L k : Nat)\n    (ha : Admissible L q) (hk0 : 0 < k) (hk : k ≤ L) :\n    SevenColumn.LongCompatible (wordPrefix (nextColumns q L) k) (wordPrefix q k) := by\n  cases k with\n  | zero => omega\n  | succ k =>\n      by_cases ho : DecimalDigits.carry q L = 0\n      · apply SevenColumn.LongCompatible.noOverflow ha.2.1\n        have hh := actual_noOverflow q L 0 (k + 1) ha (by omega) ho\n        simpa only [Nat.sub_zero, DecimalDigits.carry, ho] using hh\n      · have hb := DecimalDigits.carry_bounded q L ha.2.2.1 L (Nat.le_refl L)\n        have ho1 : DecimalDigits.carry q L = 1 := by omega\n        apply SevenColumn.LongCompatible.overflow ha.2.1\n        · have := ha.2.2.1 0 ha.1; omega\n        · have he := folded_emission_overflow q L 0 ha.1 ho1\n          simpa only [Nat.sub_zero, extended, Nat.lt_irrefl, if_false, ho1,\n            DecimalDigits.carry, SevenColumn.lowDigit, Nat.add_comm] using he\n        · have hh := actual_overflowTail q L 1 k ha (by omega) (by omega) ho1\n          have hi : L - 1 + 1 = L := by omega\n          rw [Nat.sub_self, hi, ho1] at hh\n          exact hh",
+      "span_pin": {
+        "blob": "7804901ee7249cc71e5806b356b8b64fbf18f05b",
+        "sha256": "c5042106a1f85bb9ae83b3646456e66a7afe4d2bead4633ae372b1a9b65284cf",
+        "bytes": 1134,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:noOK",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "noOK",
+      "start": 983,
+      "end": 1139,
+      "body": "def noOK (v x y a b z : Nat) : Bool :=\n  Nat.blt a 19 && Nat.beq ((a + x) / 10) b && Nat.beq ((a + z) / 10) y &&\n    Nat.beq v ((a + x) % 10 + (a + z) % 10)",
+      "span_pin": {
+        "blob": "ea13cefd9f3bbeda2a385f1280b795fe57d484b2",
+        "sha256": "ee538090631f96d775250fcfe4b3f8895e1506a8c88783df4ec884cee14964e3",
+        "bytes": 156,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:ovOK",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "ovOK",
+      "start": 1222,
+      "end": 1389,
+      "body": "def ovOK (v prev x y a b z : Nat) : Bool :=\n  Nat.blt a 19 && Nat.beq ((a + x) / 10) b && Nat.beq ((prev + z) / 10) y &&\n    Nat.beq v ((a + x) % 10 + (prev + z) % 10)",
+      "span_pin": {
+        "blob": "244fb84d6c202a26735db1d680fe0b460594f4b6",
+        "sha256": "be90051a9dfe40761e2964e7a1ead5bb9b93c5531c040a9820a94ba0d29bed05",
+        "bytes": 167,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:noPred2",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "noPred2",
+      "start": 1391,
+      "end": 1957,
+      "body": "def noPred2 : List Nat → Nat → Nat → List (List Nat)\n  | [], _, _ => [[]]\n  | v :: p, x, y =>\n      (cond (noOK v x y (noCandidate v x y 0 0) 0 0)\n        ((noPred2 p 0 0).map (noCandidate v x y 0 0 :: ·)) []) ++\n      (cond (noOK v x y (noCandidate v x y 0 1) 0 1)\n        ((noPred2 p 0 1).map (noCandidate v x y 0 1 :: ·)) []) ++\n      (cond (noOK v x y (noCandidate v x y 1 0) 1 0)\n        ((noPred2 p 1 0).map (noCandidate v x y 1 0 :: ·)) []) ++\n      (cond (noOK v x y (noCandidate v x y 1 1) 1 1)\n        ((noPred2 p 1 1).map (noCandidate v x y 1 1 :: ·)) [])",
+      "span_pin": {
+        "blob": "c517588415f1c964cfc8c0936ad78bf0f6bd63f7",
+        "sha256": "670dc49bb4342b58f8c6a12a4beb8bc5dbeee011a5c019d622e9cce359023c9a",
+        "bytes": 576,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:ovTailPred2",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "ovTailPred2",
+      "start": 1959,
+      "end": 2911,
+      "body": "def ovTailPred2 : List Nat → Nat → Nat → Nat → List (List Nat)\n  | [], a, _, y =>\n      cond (Nat.beq (a / 10) y || Nat.beq ((a + 1) / 10) y) [[]] []\n  | v :: p, prev, x, y =>\n      (cond (ovOK v prev x y (overflowCandidate v prev x y 0 0) 0 0)\n        ((ovTailPred2 p (overflowCandidate v prev x y 0 0) 0 0).map\n          (overflowCandidate v prev x y 0 0 :: ·)) []) ++\n      (cond (ovOK v prev x y (overflowCandidate v prev x y 0 1) 0 1)\n        ((ovTailPred2 p (overflowCandidate v prev x y 0 1) 0 1).map\n          (overflowCandidate v prev x y 0 1 :: ·)) []) ++\n      (cond (ovOK v prev x y (overflowCandidate v prev x y 1 0) 1 0)\n        ((ovTailPred2 p (overflowCandidate v prev x y 1 0) 1 0).map\n          (overflowCandidate v prev x y 1 0 :: ·)) []) ++\n      (cond (ovOK v prev x y (overflowCandidate v prev x y 1 1) 1 1)\n        ((ovTailPred2 p (overflowCandidate v prev x y 1 1) 1 1).map\n          (overflowCandidate v prev x y 1 1 :: ·)) [])",
+      "span_pin": {
+        "blob": "000457bf9439407762257242e83a84127ba02f4c",
+        "sha256": "4f128bad98c4931e771835eb888ad1e2b36d17e34f9ccc395e84b4071da7ddce",
+        "bytes": 964,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:ovPred2",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "ovPred2",
+      "start": 2913,
+      "end": 3136,
+      "body": "def ovPred2 : List Nat → List (List Nat)\n  | [] => []\n  | v :: p =>\n      cond (Nat.blt 0 v && Nat.ble v 10)\n        ((ovTailPred2 p (overflowFirst v) ((overflowFirst v + 0) / 10) 1).map\n          (overflowFirst v :: ·)) []",
+      "span_pin": {
+        "blob": "6dd56aa2056346369b52fb6909a05df122c127da",
+        "sha256": "f5ce33577c5021ab1081e3ad67e53178a73f44ad70b495514692c9703b5b8c9b",
+        "bytes": 226,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:headPos",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "headPos",
+      "start": 3138,
+      "end": 3196,
+      "body": "def headPos (s : List Nat) : Bool := Nat.blt 0 (s.headD 0)",
+      "span_pin": {
+        "blob": "73f4491a71ed1423dff4441bdc2c41810611d008",
+        "sha256": "58c5673ec5b4cda72164ae1405496689a85aa411359fc25985f6d048eb932e95",
+        "bytes": 58,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:pred2",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "pred2",
+      "start": 3198,
+      "end": 3289,
+      "body": "def pred2 (p : List Nat) : List (List Nat) :=\n  (noPred2 p 0 0).filter headPos ++ ovPred2 p",
+      "span_pin": {
+        "blob": "3d42032b0d803b04e442ce5e70d97ccf736a86b8",
+        "sha256": "efa4f4a89df6eed71d570d36c93c44ce992223453626b8d0657de65d1330e829",
+        "bytes": 91,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastPred:longCompatible_mem_pred2",
+      "module": "P196.Agent117P2641.Agent124FastPred",
+      "source": {
+        "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+        "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+        "bytes": 8157,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "longCompatible_mem_pred2",
+      "start": 6351,
+      "end": 7247,
+      "body": "theorem longCompatible_mem_pred2 {p s : List Nat}\n    (h : LongCompatible p s) : s ∈ pred2 p := by\n  cases h with\n  | @noOverflow p s a positive equations =>\n      apply List.mem_append_left\n      rw [List.mem_filter]\n      refine ⟨NoOverflow.mem_noPred2 equations (by decide), ?_⟩\n      simp [headPos, positive]\n  | @overflow p s v a positive ha outer equations =>\n      rcases equations.outer_carry with ⟨z, hz, hy⟩\n      rcases overflowFirst_eq ha hz hy outer with ⟨hv, heq⟩\n      have hx := carry_lt_two ha (show 0 < 2 by decide)\n      have hvpos : 0 < v := by omega\n      apply List.mem_append_right\n      have hc : (Nat.blt 0 v && Nat.ble v 10) = true := by\n        simp only [Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq]\n        omega\n      simp only [ovPred2, hc, cond_true, List.mem_map]\n      refine ⟨s, ?_, by rw [heq]⟩\n      rw [heq]\n      exact OverflowTail.mem_ovTailPred2 equations hx",
+      "span_pin": {
+        "blob": "00225a3103e1661713af1828882473bd4564ef0a",
+        "sha256": "bd8796d83e231ff14c0d32b089e8344e8a539a878496c0a803b266e2149da3ab",
+        "bytes": 914,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastInverse:noCandidate",
+      "module": "P196.Agent104P620Witness.FastInverse",
+      "source": {
+        "blob": "a5e80f654296ce09aae0d129ece2f3448e74c8b4",
+        "sha256": "5687c6ff30c63fe23eaf807aa1b53b52fbb2ab318bc53e583894bfa730685e38",
+        "bytes": 7070,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "noCandidate",
+      "start": 224,
+      "end": 299,
+      "body": "def noCandidate (v x y b z : Nat) : Nat :=\n  (v + 10 * (b + y) - x - z) / 2",
+      "span_pin": {
+        "blob": "b7bdff8d1c88a4855f95b457e113fb0d7c4a7ba9",
+        "sha256": "968d30a3b0aebf2234121da76d446f93050f6e142f45625eaa0e596de31ac5ac",
+        "bytes": 75,
+        "mode": 292
+      }
+    },
+    {
+      "key": "FastInverse:overflowCandidate",
+      "module": "P196.Agent104P620Witness.FastInverse",
+      "source": {
+        "blob": "a5e80f654296ce09aae0d129ece2f3448e74c8b4",
+        "sha256": "5687c6ff30c63fe23eaf807aa1b53b52fbb2ab318bc53e583894bfa730685e38",
+        "bytes": 7070,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "overflowCandidate",
+      "start": 379,
+      "end": 471,
+      "body": "def overflowCandidate (v prev x y b z : Nat) : Nat :=\n  (v + 10 * y - prev - z) + 10 * b - x",
+      "span_pin": {
+        "blob": "db3fc057608ea0ef707fe94c641b8579f5fd7e23",
+        "sha256": "9036a4c1de6da8ca740c9d597c2df51be55703cad3982a3bc448b3d2abcdde1f",
+        "bytes": 92,
+        "mode": 292
+      }
+    },
+    {
+      "key": "PrefixInverse:overflowFirst",
+      "module": "P196.Agent104P620Witness.PrefixInverse",
+      "source": {
+        "blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+        "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+        "bytes": 10333,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "overflowFirst",
+      "start": 2687,
+      "end": 2750,
+      "body": "def overflowFirst (v : Nat) : Nat := if v ≤ 9 then v + 9 else 9",
+      "span_pin": {
+        "blob": "d89f0f69b3131ad25f7d0e450eaf1c21311a22d6",
+        "sha256": "80d7ae581e3473154219a7f74550b76bb4ddf086d31c52d0dbd5bd3e74cdd14b",
+        "bytes": 65,
+        "mode": 292
+      }
+    },
+    {
+      "key": "Agent124CodeCert:lookupC",
+      "module": "P196.Agent117P2641.Agent124CodeCert",
+      "source": {
+        "blob": "f1234771c7942a5af9dc0f08731f2f2c1e9818c0",
+        "sha256": "9509a0dae4d4726411d4e6599a420f14553ab47b73a1d36190931dd617f39495",
+        "bytes": 16407,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "lookupC",
+      "start": 1553,
+      "end": 1725,
+      "body": "def lookupC : CodeTree → Nat → Option Nat\n  | .empty, _ => none\n  | .node k r l rt, c =>\n      cond (Nat.blt c k) (lookupC l c) (cond (Nat.blt k c) (lookupC rt c) (some r))",
+      "span_pin": {
+        "blob": "9c52b0546d6a7a5131dd0d2d4cbf101688730b45",
+        "sha256": "6f2c9e0f8bd3e34bd73110af0b7c25511bdd9861eb8c79a299ef843b7ad36b3c",
+        "bytes": 176,
+        "mode": 292
+      }
+    },
+    {
+      "key": "Agent124Forward:Mem",
+      "module": "P196.Agent124ForwardInvariant.Agent124Forward",
+      "source": {
+        "blob": "81b4aa1677282a13aea40acec8a3209b0664ba31",
+        "sha256": "b999af4fce6bebefbc517522d2d6489c43b74626fef3ba6bdb388e6e39a83453",
+        "bytes": 8542,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "Mem",
+      "start": 1303,
+      "end": 1389,
+      "body": "def Mem (t : CodeTree) (w : List Nat) : Prop := (lookupC t (wordCode w)).isSome = true",
+      "span_pin": {
+        "blob": "266b244ab542537b5ab1f72dbd273bf70dd14036",
+        "sha256": "d6039c0ee7b72194ed7c2745727a1cf961a4b32688da401ca46fd6ec1ff18329",
+        "bytes": 86,
+        "mode": 292
+      }
+    },
+    {
+      "key": "PrefixCertificate:wordCode",
+      "module": "P196.Agent104P620Witness.PrefixCertificate",
+      "source": {
+        "blob": "ad2f0d745b82ac796e7008894254f753ee396817",
+        "sha256": "2b125b95c61604da41821eee4e58ce9a50f4039a7e43117a42194e6560adfca9",
+        "bytes": 7753,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145",
+      "name": "wordCode",
+      "start": 742,
+      "end": 808,
+      "body": "def wordCode (w : Word) : Nat := w.foldl (fun a d => 19 * a + d) 1",
+      "span_pin": {
+        "blob": "6bf5d62a2e16504cb3882e71fdec570006fbff33",
+        "sha256": "47c9226b72851b32a5901c019c48ad22c8d5c2e33918d29a708da92445983e9b",
+        "bytes": 66,
+        "mode": 292
+      }
+    },
+    {
+      "key": "P196.Foundations.LychrelDigitSums:next_column_overflow_interior",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "name": "next_column_overflow_interior",
+      "start": 45865,
+      "end": 46542,
+      "body": "theorem next_column_overflow_interior (q : Nat → Nat) (L i : Nat)\n    (hi0 : 0 < i) (hi : i < L)\n    (hs : ∀ j, j < L → q j = q (L - 1 - j))\n    (hc : carry q L = 1) :\n    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i + 1)) =\n      q i + q (i - 1) + carry q i + carry q (L - i) := by\n  have hm : L - i < L := by omega\n  have hlow := column_equation q i\n  have hhigh := column_equation q (L - i)\n  have hind : L - 1 - (L - i) = i - 1 := by omega\n  have hsym := hs (L - i) hm\n  rw [hind] at hsym\n  rw [hsym] at hhigh\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel]\n  simp only [extended, hi, hm, if_pos]\n  omega",
+      "span_pin": {
+        "blob": "e7400b7ef845e6b1103b8928ba3e5f0ba3721bc0",
+        "sha256": "70bf0ffddc2ef1e4dec98a486f0cd7115e6ecf7f3ea5ad4480154aed006d5912",
+        "bytes": 683,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145"
+    },
+    {
+      "key": "P196.Foundations.LychrelDigitSums:next_column_overflow_outer",
+      "module": "P196.Foundations.LychrelDigitSums",
+      "source": {
+        "blob": "8a865176625283648a8a20dd2411ed77670eb0a2",
+        "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57",
+        "bytes": 218799,
+        "mode": 292
+      },
+      "name": "next_column_overflow_outer",
+      "start": 45259,
+      "end": 45731,
+      "body": "theorem next_column_overflow_outer (q : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hc : carry q L = 1) :\n    nextColumns q L 0 + 10 * carry q 1 = q 0 + 1 := by\n  have h := column_equation q 0\n  have hc0 : carry q 0 = 0 := rfl\n  rw [hc0] at h\n  simp only [Nat.zero_add, Nat.add_zero] at h\n  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,\n    reflected, Nat.add_sub_cancel, Nat.sub_zero]\n  simp only [extended, hL, if_pos, Nat.lt_irrefl, if_false, hc]\n  omega",
+      "span_pin": {
+        "blob": "7acbc7d4bf3d9c9e623630ba7454b26be8bb5c12",
+        "sha256": "b4dd03c20f9892ce4cd522829b60c10e63dccfd52f3858ac54ad9ee96f92166f",
+        "bytes": 474,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145"
+    },
+    {
+      "key": "P196.Actual196SmallPairPredecessors:canonical_late_width",
+      "module": "P196.Actual196SmallPairPredecessors",
+      "source": {
+        "blob": "0055bb49db8436ecab50b9efe6825439a12dcb39",
+        "sha256": "5e41d042f3e0679d099a9e787fb395c017fba892d272d509471bb410bc0c496c",
+        "bytes": 11576,
+        "mode": 292
+      },
+      "name": "canonical_late_width",
+      "start": 8996,
+      "end": 9259,
+      "body": "theorem canonical_late_width (t L : Nat) (d : Nat → Nat)\n    (ht : 99≤t) (hcan : Canonical (orbit 196 t) d L) : 28≤L := by\n  obtain ⟨e,W,he,hlo,_hhi⟩ := numeric196_width_bounds t\n  have hW := (SevenColumnKernel.PalindromeBridge.canonical_unique hcan he).1\n  omega",
+      "span_pin": {
+        "blob": "20fee117b09b4dee0a53c28e73a5912ca8cb2dd1",
+        "sha256": "a3b20e22e239e1eb07f175b5b25d18a782f336ac50ed55c7208b47c8bfd3ff19",
+        "bytes": 273,
+        "mode": 292
+      },
+      "status": "EXACT_DEFINING_SOURCE_SPAN_REBOUND_CURRENT145"
+    },
+    {
+      "module": "P196.Actual196NongrowthFourSixteenHistory",
+      "name": "small_second_double",
+      "source": {
+        "blob": "30b4d51f3c271518c66972fb45934af38275dcaa",
+        "sha256": "565c5ca979b1c51370ce514999a0cde030cd0491e42e239602e16f04e7d6483e",
+        "bytes": 17241,
+        "mode": 292
+      },
+      "start": 5074,
+      "end": 6251,
+      "body": "theorem small_second_double\n    (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hK : 3≤K)\n    (hc : carry q K=0) (h0 : q 0≤9) (h1 : q 1≤9)\n    (hn : nextColumns q K 1=2*q 1) :\n    q 2≤9 ∧ 2*q 2≤nextColumns q K 2 := by\n  have hl1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    exact Nat.div_eq_of_lt (by omega)\n  have hl2 : carry q 2=0 := by\n    change (q 1+carry q 1)/10=0\n    rw [hl1]\n    exact Nat.div_eq_of_lt (by omega)\n  have hb1 := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hb2 := carry_bounded q K ha.2.2.1 (K-2) (by omega)\n  have he1 := next_column_no_overflow q K 1 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he1\n  rw [hn,hl1,hl2,show K-1-1=K-2 by omega] at he1\n  have hr2 : carry q (K-2)=0 := by omega\n  have hd := (folded_carry_transition q K 2 (by omega) ha.2.2.2.1).2\n  rw [hr2,show K-1-2=K-3 by omega] at hd\n  have hthird : q 2≤9 := by omega\n  have hl3 : carry q 3=0 := by\n    change (q 2+carry q 2)/10=0\n    rw [hl2]\n    exact Nat.div_eq_of_lt (by omega)\n  have he2 := next_column_no_overflow q K 2 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he2\n  rw [hl2,hl3,hr2,show K-1-2=K-3 by omega] at he2\n  exact ⟨hthird,by omega⟩",
+      "span_pin": {
+        "blob": "4a1753ada42642c30b8fd92c5e8c990ad246317a",
+        "sha256": "be5f2a99e2593f5c78bfb10e195b7c9c5026bc628def8f2808679b247f9345fe",
+        "bytes": 1197,
+        "mode": 292
+      }
+    }
+  ],
+  "standard_library_declarations": [
+    {
+      "source": {
+        "blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc",
+        "bytes": 148264,
+        "mode": 292
+      },
+      "module": "Lean4.19.Init.Data.List.Lemmas",
+      "name": "all_eq_true",
+      "start": 22374,
+      "end": 22496,
+      "body": "@[simp] theorem all_eq_true {l : List α} : l.all p = true ↔ ∀ x, x ∈ l → p x := by\n  simp only [all_eq, decide_eq_true_eq]",
+      "header": "@[simp] theorem all_eq_true {l : List α} : l.all p = true ↔ ∀ x, x ∈ l → p x",
+      "span_pin": {
+        "blob": "fa6b4bcfc12c9358fd2319f3354fc8d465bcfd6d",
+        "sha256": "409709c47c60f4720bae9f0a8c12b8725b5a3e39f734e1c1bb3ff9284229434f",
+        "bytes": 131,
+        "mode": 292
+      }
+    }
+  ],
+  "verbatim_copies": [
+    {
+      "name": "prefix_three",
+      "donor_source": {
+        "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+        "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+        "bytes": 15656,
+        "mode": 292
+      },
+      "donor_module": "P196.Actual196NongrowthThirteenEightHistory",
+      "current_source": {
+        "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+        "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+        "bytes": 11911,
+        "mode": 292
+      },
+      "current_span": {
+        "name": "prefix_three",
+        "start": 880,
+        "end": 1002,
+        "body": "private theorem prefix_three (q : Nat → Nat) :\n    wordPrefix q 3=[q 0,q 1,q 2] := by\n  rw [wordPrefix_eq_range_map]\n  rfl"
+      },
+      "donor_span": {
+        "name": "prefix_three",
+        "start": 847,
+        "end": 969,
+        "body": "private theorem prefix_three (q : Nat → Nat) :\n    wordPrefix q 3=[q 0,q 1,q 2] := by\n  rw [wordPrefix_eq_range_map]\n  rfl"
+      },
+      "span_pin": {
+        "blob": "9303fa0e140f53a0a7634c8ab8a7f5a923e66e49",
+        "sha256": "00ca4d22ee65f77e93022e971346c5c4b1f98c16a4db732bedda73e2bfb0158c",
+        "bytes": 124,
+        "mode": 292
+      },
+      "exact": true
+    },
+    {
+      "name": "prefix_two",
+      "donor_source": {
+        "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+        "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+        "bytes": 15656,
+        "mode": 292
+      },
+      "donor_module": "P196.Actual196NongrowthThirteenEightHistory",
+      "current_source": {
+        "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+        "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+        "bytes": 11911,
+        "mode": 292
+      },
+      "current_span": {
+        "name": "prefix_two",
+        "start": 1004,
+        "end": 1120,
+        "body": "private theorem prefix_two (q : Nat → Nat) :\n    wordPrefix q 2=[q 0,q 1] := by\n  rw [wordPrefix_eq_range_map]\n  rfl"
+      },
+      "donor_span": {
+        "name": "prefix_two",
+        "start": 2991,
+        "end": 3107,
+        "body": "private theorem prefix_two (q : Nat → Nat) :\n    wordPrefix q 2=[q 0,q 1] := by\n  rw [wordPrefix_eq_range_map]\n  rfl"
+      },
+      "span_pin": {
+        "blob": "bb77105c22e8fb787dca96962b6a114b142970cc",
+        "sha256": "e1ec5af11d8739077e5509be54c45530eda733b982290adf512c5ee75040a471",
+        "bytes": 118,
+        "mode": 292
+      },
+      "exact": true
+    },
+    {
+      "name": "two_values",
+      "donor_source": {
+        "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+        "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+        "bytes": 15656,
+        "mode": 292
+      },
+      "donor_module": "P196.Actual196NongrowthThirteenEightHistory",
+      "current_source": {
+        "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+        "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+        "bytes": 11911,
+        "mode": 292
+      },
+      "current_span": {
+        "name": "two_values",
+        "start": 1122,
+        "end": 1287,
+        "body": "private theorem two_values (q : Nat → Nat) (a b : Nat)\n    (hp : wordPrefix q 2=[a,b]) : q 0=a ∧ q 1=b := by\n  have h := (prefix_two q).symm.trans hp\n  simpa using h"
+      },
+      "donor_span": {
+        "name": "two_values",
+        "start": 3109,
+        "end": 3274,
+        "body": "private theorem two_values (q : Nat → Nat) (a b : Nat)\n    (hp : wordPrefix q 2=[a,b]) : q 0=a ∧ q 1=b := by\n  have h := (prefix_two q).symm.trans hp\n  simpa using h"
+      },
+      "span_pin": {
+        "blob": "806fbaa5d11eac4745444d2bdc3248b288c1eeef",
+        "sha256": "e5ea7faa7150c206a016a083629ad102bb97ccb2e31b89ada12ff9ee583b338c",
+        "bytes": 169,
+        "mode": 292
+      },
+      "exact": true
+    },
+    {
+      "name": "three_values",
+      "donor_source": {
+        "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+        "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+        "bytes": 15656,
+        "mode": 292
+      },
+      "donor_module": "P196.Actual196NongrowthThirteenEightHistory",
+      "current_source": {
+        "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+        "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+        "bytes": 11911,
+        "mode": 292
+      },
+      "current_span": {
+        "name": "three_values",
+        "start": 1289,
+        "end": 1470,
+        "body": "private theorem three_values (q : Nat → Nat) (a b c : Nat)\n    (hp : wordPrefix q 3=[a,b,c]) : q 0=a ∧ q 1=b ∧ q 2=c := by\n  have h := (prefix_three q).symm.trans hp\n  simpa using h"
+      },
+      "donor_span": {
+        "name": "three_values",
+        "start": 3276,
+        "end": 3457,
+        "body": "private theorem three_values (q : Nat → Nat) (a b c : Nat)\n    (hp : wordPrefix q 3=[a,b,c]) : q 0=a ∧ q 1=b ∧ q 2=c := by\n  have h := (prefix_three q).symm.trans hp\n  simpa using h"
+      },
+      "span_pin": {
+        "blob": "7eb6408881022a5e363697a6e55e0d0ad291b83e",
+        "sha256": "7e927ae9a83e89c2aefbe5f47f516c5dccac9123562f4d106dcdfdcf37f41def",
+        "bytes": 187,
+        "mode": 292
+      },
+      "exact": true
+    },
+    {
+      "name": "previous_three",
+      "donor_source": {
+        "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+        "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+        "bytes": 15656,
+        "mode": 292
+      },
+      "donor_module": "P196.Actual196NongrowthThirteenEightHistory",
+      "current_source": {
+        "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+        "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+        "bytes": 11911,
+        "mode": 292
+      },
+      "current_span": {
+        "name": "previous_three",
+        "start": 1472,
+        "end": 2942,
+        "body": "private theorem previous_three (t L A B C : Nat) (d : Nat → Nat)\n    (ht : 100≤t) (hcan : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 3=[A,B,C]) :\n    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n      28≤K ∧ wordPrefix (columnSum e K) 3 ∈ pred2 [A,B,C] ∧\n      K+carry (columnSum e K) K=L ∧\n      ∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i := by\n  obtain ⟨e,K,he,hwidth,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d (by omega) hcan\n  have hL := Actual196SmallPairPredecessors.canonical_late_width t L d (by omega) hcan\n  have hK := Actual196SmallPairPredecessors.canonical_late_width (t-1) K e (by omega) he\n  have ha := canonical_admissible _ _ _ he\n  obtain ⟨h0,h1,h2⟩ := three_values (columnSum d L) A B C hp\n  have hactual := actual_longCompatible (columnSum e K) K 3 ha (by decide) (by omega)\n  have himage : wordPrefix (nextColumns (columnSum e K) K) 3=[A,B,C] := by\n    rw [prefix_three,hcols 0 (by omega),hcols 1 (by omega),hcols 2 (by omega),h0,h1,h2]\n  rw [himage] at hactual\n  have hmem := longCompatible_mem_pred2 hactual\n  have hb := carry_bounded (columnSum e K) K ha.2.2.1 K (Nat.le_refl K)\n  have hsum : K+carry (columnSum e K) K=L := by\n    by_cases hz : carry (columnSum e K) K=0\n    · simpa only [nextWidth,hz,if_true,Nat.add_zero] using hwidth\n    · have ho : carry (columnSum e K) K=1 := by omega\n      simpa only [nextWidth,ho,Nat.one_ne_zero,if_false] using hwidth\n  exact ⟨e,K,he,hK,hmem,hsum,hcols⟩"
+      },
+      "donor_span": {
+        "name": "previous_three",
+        "start": 3459,
+        "end": 4929,
+        "body": "private theorem previous_three (t L A B C : Nat) (d : Nat → Nat)\n    (ht : 100≤t) (hcan : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 3=[A,B,C]) :\n    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n      28≤K ∧ wordPrefix (columnSum e K) 3 ∈ pred2 [A,B,C] ∧\n      K+carry (columnSum e K) K=L ∧\n      ∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i := by\n  obtain ⟨e,K,he,hwidth,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d (by omega) hcan\n  have hL := Actual196SmallPairPredecessors.canonical_late_width t L d (by omega) hcan\n  have hK := Actual196SmallPairPredecessors.canonical_late_width (t-1) K e (by omega) he\n  have ha := canonical_admissible _ _ _ he\n  obtain ⟨h0,h1,h2⟩ := three_values (columnSum d L) A B C hp\n  have hactual := actual_longCompatible (columnSum e K) K 3 ha (by decide) (by omega)\n  have himage : wordPrefix (nextColumns (columnSum e K) K) 3=[A,B,C] := by\n    rw [prefix_three,hcols 0 (by omega),hcols 1 (by omega),hcols 2 (by omega),h0,h1,h2]\n  rw [himage] at hactual\n  have hmem := longCompatible_mem_pred2 hactual\n  have hb := carry_bounded (columnSum e K) K ha.2.2.1 K (Nat.le_refl K)\n  have hsum : K+carry (columnSum e K) K=L := by\n    by_cases hz : carry (columnSum e K) K=0\n    · simpa only [nextWidth,hz,if_true,Nat.add_zero] using hwidth\n    · have ho : carry (columnSum e K) K=1 := by omega\n      simpa only [nextWidth,ho,Nat.one_ne_zero,if_false] using hwidth\n  exact ⟨e,K,he,hK,hmem,hsum,hcols⟩"
+      },
+      "span_pin": {
+        "blob": "522aafdd169dd762d97b13a56e9e15ce59257d47",
+        "sha256": "798800389cb5cb762853cbe4be3126c131ab11e5f5bce0c4f334e057e0998da1",
+        "bytes": 1506,
+        "mode": 292
+      },
+      "exact": true
+    },
+    {
+      "name": "large_head_carry",
+      "donor_source": {
+        "blob": "2fb85ea910eee448ddb9ae017531ef0b29855631",
+        "sha256": "2440dc0d02f1049dc8b1e812fbb706827d3c6da4fb5dc1f2f4d23ece2a0ef1da",
+        "bytes": 15656,
+        "mode": 292
+      },
+      "donor_module": "P196.Actual196NongrowthThirteenEightHistory",
+      "current_source": {
+        "blob": "257fe8f502aee9d72b6fc1a04a31c415c9c7ca07",
+        "sha256": "f937a9225622d80a5fedc39bd3c7f067ece0192fe572b396050e21ded73b41e1",
+        "bytes": 11911,
+        "mode": 292
+      },
+      "current_span": {
+        "name": "large_head_carry",
+        "start": 2944,
+        "end": 3253,
+        "body": "private theorem large_head_carry (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hq : 10≤q 0) : carry q K=1 := by\n  have he := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at he\n  have hb := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hq0 := ha.2.2.1 0 ha.1\n  omega"
+      },
+      "donor_span": {
+        "name": "large_head_carry",
+        "start": 1331,
+        "end": 1640,
+        "body": "private theorem large_head_carry (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hq : 10≤q 0) : carry q K=1 := by\n  have he := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at he\n  have hb := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hq0 := ha.2.2.1 0 ha.1\n  omega"
+      },
+      "span_pin": {
+        "blob": "eef5767b5d8f20072ac5f30d4a22f5249006c74e",
+        "sha256": "6159cca774b0ba5f2a0846dc466c4330a5d7a2e08b6d8a37c4b9fc46b9c95ad1",
+        "bytes": 313,
+        "mode": 292
+      },
+      "exact": true
+    }
+  ],
+  "candidate_declarations": [
+    {
+      "name": "prefix_three",
+      "start": 880,
+      "end": 1002,
+      "body": "private theorem prefix_three (q : Nat → Nat) :\n    wordPrefix q 3=[q 0,q 1,q 2] := by\n  rw [wordPrefix_eq_range_map]\n  rfl",
+      "span_pin": {
+        "blob": "9303fa0e140f53a0a7634c8ab8a7f5a923e66e49",
+        "sha256": "00ca4d22ee65f77e93022e971346c5c4b1f98c16a4db732bedda73e2bfb0158c",
+        "bytes": 124,
+        "mode": 292
+      }
+    },
+    {
+      "name": "prefix_two",
+      "start": 1004,
+      "end": 1120,
+      "body": "private theorem prefix_two (q : Nat → Nat) :\n    wordPrefix q 2=[q 0,q 1] := by\n  rw [wordPrefix_eq_range_map]\n  rfl",
+      "span_pin": {
+        "blob": "bb77105c22e8fb787dca96962b6a114b142970cc",
+        "sha256": "e1ec5af11d8739077e5509be54c45530eda733b982290adf512c5ee75040a471",
+        "bytes": 118,
+        "mode": 292
+      }
+    },
+    {
+      "name": "two_values",
+      "start": 1122,
+      "end": 1287,
+      "body": "private theorem two_values (q : Nat → Nat) (a b : Nat)\n    (hp : wordPrefix q 2=[a,b]) : q 0=a ∧ q 1=b := by\n  have h := (prefix_two q).symm.trans hp\n  simpa using h",
+      "span_pin": {
+        "blob": "806fbaa5d11eac4745444d2bdc3248b288c1eeef",
+        "sha256": "e5ea7faa7150c206a016a083629ad102bb97ccb2e31b89ada12ff9ee583b338c",
+        "bytes": 169,
+        "mode": 292
+      }
+    },
+    {
+      "name": "three_values",
+      "start": 1289,
+      "end": 1470,
+      "body": "private theorem three_values (q : Nat → Nat) (a b c : Nat)\n    (hp : wordPrefix q 3=[a,b,c]) : q 0=a ∧ q 1=b ∧ q 2=c := by\n  have h := (prefix_three q).symm.trans hp\n  simpa using h",
+      "span_pin": {
+        "blob": "7eb6408881022a5e363697a6e55e0d0ad291b83e",
+        "sha256": "7e927ae9a83e89c2aefbe5f47f516c5dccac9123562f4d106dcdfdcf37f41def",
+        "bytes": 187,
+        "mode": 292
+      }
+    },
+    {
+      "name": "previous_three",
+      "start": 1472,
+      "end": 2942,
+      "body": "private theorem previous_three (t L A B C : Nat) (d : Nat → Nat)\n    (ht : 100≤t) (hcan : Canonical (orbit 196 t) d L)\n    (hp : wordPrefix (columnSum d L) 3=[A,B,C]) :\n    ∃ e K, Canonical (orbit 196 (t-1)) e K ∧\n      28≤K ∧ wordPrefix (columnSum e K) 3 ∈ pred2 [A,B,C] ∧\n      K+carry (columnSum e K) K=L ∧\n      ∀ i, i<L → nextColumns (columnSum e K) K i=columnSum d L i := by\n  obtain ⟨e,K,he,hwidth,hcols⟩ :=\n    ZeroGapASecondActual.previous_columns t L d (by omega) hcan\n  have hL := Actual196SmallPairPredecessors.canonical_late_width t L d (by omega) hcan\n  have hK := Actual196SmallPairPredecessors.canonical_late_width (t-1) K e (by omega) he\n  have ha := canonical_admissible _ _ _ he\n  obtain ⟨h0,h1,h2⟩ := three_values (columnSum d L) A B C hp\n  have hactual := actual_longCompatible (columnSum e K) K 3 ha (by decide) (by omega)\n  have himage : wordPrefix (nextColumns (columnSum e K) K) 3=[A,B,C] := by\n    rw [prefix_three,hcols 0 (by omega),hcols 1 (by omega),hcols 2 (by omega),h0,h1,h2]\n  rw [himage] at hactual\n  have hmem := longCompatible_mem_pred2 hactual\n  have hb := carry_bounded (columnSum e K) K ha.2.2.1 K (Nat.le_refl K)\n  have hsum : K+carry (columnSum e K) K=L := by\n    by_cases hz : carry (columnSum e K) K=0\n    · simpa only [nextWidth,hz,if_true,Nat.add_zero] using hwidth\n    · have ho : carry (columnSum e K) K=1 := by omega\n      simpa only [nextWidth,ho,Nat.one_ne_zero,if_false] using hwidth\n  exact ⟨e,K,he,hK,hmem,hsum,hcols⟩",
+      "span_pin": {
+        "blob": "522aafdd169dd762d97b13a56e9e15ce59257d47",
+        "sha256": "798800389cb5cb762853cbe4be3126c131ab11e5f5bce0c4f334e057e0998da1",
+        "bytes": 1506,
+        "mode": 292
+      }
+    },
+    {
+      "name": "large_head_carry",
+      "start": 2944,
+      "end": 3253,
+      "body": "private theorem large_head_carry (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hq : 10≤q 0) : carry q K=1 := by\n  have he := (folded_carry_transition q K 0 ha.1 ha.2.2.2.1).2\n  simp only [Nat.sub_zero] at he\n  have hb := carry_bounded q K ha.2.2.1 (K-1) (by omega)\n  have hq0 := ha.2.2.1 0 ha.1\n  omega",
+      "span_pin": {
+        "blob": "eef5767b5d8f20072ac5f30d4a22f5249006c74e",
+        "sha256": "6159cca774b0ba5f2a0846dc466c4330a5d7a2e08b6d8a37c4b9fc46b9c95ad1",
+        "bytes": 313,
+        "mode": 292
+      }
+    },
+    {
+      "name": "OneThreeTail",
+      "start": 3255,
+      "end": 3876,
+      "body": "structure OneThreeTail (W : Nat) (w s z k : Nat → Nat) : Prop where\n  admissible_w : Admissible W w\n  admissible_s : Admissible W s\n  admissible_z : Admissible W z\n  admissible_k : Admissible W k\n  width_w : 3≤W\n  exit_w : carry w W=0\n  exit_s : carry s W=0\n  exit_z : carry z W=0\n  exit_k : carry k W=0\n  prefix_w : wordPrefix w 2=[1,3]\n  prefix_s : wordPrefix s 2=[2,6]\n  prefix_z : wordPrefix z 2=[4,12]\n  prefix_k : wordPrefix k 2=[9,5]\n  columns_ws : ∀ i, i<W → nextColumns w W i=s i\n  columns_sz : ∀ i, i<W → nextColumns s W i=z i\n  columns_zk : ∀ i, i<W → nextColumns z W i=k i\n  next_second : nextColumns k W 1=10",
+      "span_pin": {
+        "blob": "4664e3dbff705dfd81598d07060f9985d0afc871",
+        "sha256": "1f343882096bf853d56e4e43a98f783d8265d17ea70acd55348ca468d3de90e3",
+        "bytes": 637,
+        "mode": 292
+      }
+    },
+    {
+      "name": "doubled_second_third_exact",
+      "start": 3878,
+      "end": 4970,
+      "body": "private theorem doubled_second_third_exact (q : Nat → Nat) (K : Nat)\n    (ha : Admissible K q) (hK : 3≤K)\n    (hc : carry q K=0) (h0 : q 0≤9) (h1 : q 1≤9)\n    (hn : nextColumns q K 1=2*q 1) :\n    q 2≤9 ∧ nextColumns q K 2=2*q 2+carry q (K-3) := by\n  have hsmall := small_second_double q K ha hK hc h0 h1 hn\n  have hq2 : q 2≤9 := hsmall.1\n  have hl1 : carry q 1=0 := by\n    change (q 0+0)/10=0\n    exact Nat.div_eq_of_lt (by omega)\n  have hl2 : carry q 2=0 := by\n    change (q 1+carry q 1)/10=0\n    rw [hl1]\n    exact Nat.div_eq_of_lt (by omega)\n  have hb2 := carry_bounded q K ha.2.2.1 (K-2) (by omega)\n  have he1 := next_column_no_overflow q K 1 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he1\n  rw [hn,hl1,hl2,show K-1-1=K-2 by omega] at he1\n  have hr2 : carry q (K-2)=0 := by omega\n  have hl3 : carry q 3=0 := by\n    change (q 2+carry q 2)/10=0\n    rw [hl2]\n    exact Nat.div_eq_of_lt (by omega)\n  have he2 := next_column_no_overflow q K 2 (by omega) ha.2.2.2.1 hc\n  simp only [Nat.reduceAdd] at he2\n  rw [hl2,hl3,hr2,show K-1-2=K-3 by omega] at he2\n  exact ⟨hsmall.1,by omega⟩",
+      "span_pin": {
+        "blob": "9a188be9dbb70eefdaa89fbc36ad31b30e36b7ec",
+        "sha256": "1d2adeb30f3387417bf89fe1aa5350a1e9c6a0255b2bc2057b4c429f7f95f00c",
+        "bytes": 1110,
+        "mode": 292
+      }
+    },
+    {
+      "name": "one_three_correlated_third",
+      "start": 5055,
+      "end": 7457,
+      "body": "theorem one_three_correlated_third (W : Nat) (w s z k : Nat → Nat)\n    (htail : OneThreeTail W w s z k) : w 2=2 ∨ w 2=3 := by\n  have hW := htail.width_w\n  obtain ⟨hw0,hw1⟩ := two_values w 1 3 htail.prefix_w\n  obtain ⟨hs0,hs1⟩ := two_values s 2 6 htail.prefix_s\n  obtain ⟨hz0,hz1⟩ := two_values z 4 12 htail.prefix_z\n  obtain ⟨hk0,hk1⟩ := two_values k 9 5 htail.prefix_k\n  have hwn : nextColumns w W 1=2*w 1 := by\n    rw [htail.columns_ws 1 (by omega),hw1,hs1]\n  have hsn : nextColumns s W 1=2*s 1 := by\n    rw [htail.columns_sz 1 (by omega),hs1,hz1]\n  have hkn : nextColumns k W 1=2*k 1 := by\n    rw [htail.next_second,hk1]\n  have hwthird := doubled_second_third_exact w W htail.admissible_w hW\n    htail.exit_w (by omega) (by omega) hwn\n  have hsthird := doubled_second_third_exact s W htail.admissible_s hW\n    htail.exit_s (by omega) (by omega) hsn\n  have hkthird := small_second_double k W htail.admissible_k hW\n    htail.exit_k (by omega) (by omega) hkn\n  rw [htail.columns_ws 2 (by omega)] at hwthird\n  rw [htail.columns_sz 2 (by omega)] at hsthird\n  have hweq := hwthird.2\n  have hseq := hsthird.2\n  have hkbound := hkthird.1\n  have hbw := carry_bounded w W htail.admissible_w.2.2.1 (W-3) (by omega)\n  have hbs := carry_bounded s W htail.admissible_s.2.2.1 (W-3) (by omega)\n  have hl1 : carry z 1=0 := by\n    change (z 0+0)/10=0\n    rw [hz0]\n  have hl2 : carry z 2=1 := by\n    change (z 1+carry z 1)/10=1\n    rw [hz1,hl1]\n  have hb1 := carry_bounded z W htail.admissible_z.2.2.1 (W-1) (by omega)\n  have hb2 := carry_bounded z W htail.admissible_z.2.2.1 (W-2) (by omega)\n  have he1 := next_column_no_overflow z W 1 (by omega)\n    htail.admissible_z.2.2.2.1 htail.exit_z\n  simp only [Nat.reduceAdd] at he1\n  rw [htail.columns_zk 1 (by omega),hk1,hz1,hl1,hl2,\n    show W-1-1=W-2 by omega] at he1\n  have hr2 : carry z (W-2)=1 := by omega\n  have hb3 := carry_bounded z W htail.admissible_z.2.2.1 (W-3) (by omega)\n  have hd := (folded_carry_transition z W 2 (by omega)\n    htail.admissible_z.2.2.2.1).2\n  rw [hr2,show W-1-2=W-3 by omega] at hd\n  have hzlo : 9≤z 2 := by omega\n  have hl3 := carry_bounded z W htail.admissible_z.2.2.1 3 (by omega)\n  have he2 := next_column_no_overflow z W 2 (by omega)\n    htail.admissible_z.2.2.2.1 htail.exit_z\n  simp only [Nat.reduceAdd] at he2\n  rw [htail.columns_zk 2 (by omega),hl2,hr2,\n    show W-1-2=W-3 by omega] at he2\n  have hzhi : z 2≤14 := by omega\n  omega",
+      "span_pin": {
+        "blob": "eff5af8bf4b2244fc8db7e4073828bb8eb6fa30f",
+        "sha256": "c2ebbae2c2a40a8b1633d970a504957c867881423b1c8f5cbedc93a5d5e476d8",
+        "bytes": 2426,
+        "mode": 292
+      }
+    },
+    {
+      "name": "previousTriples",
+      "start": 7459,
+      "end": 7576,
+      "body": "def previousTriples : List (List Nat) :=\n  [[10,2,0],[10,2,1],[10,2,10],\n   [10,11,0],[10,11,1],[10,11,9],[10,11,10]]",
+      "span_pin": {
+        "blob": "bb3bcc0eade2b219b3d921fd32b0796aa997980f",
+        "sha256": "7e287bdb15fd0fad17c4cdbf28d6f764bde4298dbfa3b417b5ab8f3be0c27cc8",
+        "bytes": 117,
+        "mode": 292
+      }
+    },
+    {
+      "name": "OlderPorts",
+      "start": 7578,
+      "end": 8020,
+      "body": "def OlderPorts (v r : List Nat) : Prop :=\n  (v=[10,2,0] ∧ r=[5,1,0]) ∨\n  (v=[10,2,1] ∧ r=[5,1,0]) ∨\n  (v=[10,2,10] ∧ r=[5,1,5]) ∨\n  (v=[10,2,10] ∧ r=[9,12,7]) ∨\n  (v=[10,11,0] ∧ r=[5,5,10]) ∨\n  (v=[10,11,1] ∧ r=[5,5,10]) ∨\n  (v=[10,11,9] ∧ r=[5,5,9]) ∨\n  (v=[10,11,9] ∧ r=[5,5,14]) ∨\n  (v=[10,11,10] ∧ r=[5,5,15])\n\nlocal instance olderPortsDecidable (v r : List Nat) :\n    Decidable (OlderPorts v r) := by\n  unfold OlderPorts\n  infer_instance",
+      "span_pin": {
+        "blob": "01545827ef430faab280fcd92b620fb3ae56e7b3",
+        "sha256": "ec62c83e159045bafad26f01b068d3999db87a72e65cb9c1ffa30d12a5695d67",
+        "bytes": 476,
+        "mode": 292
+      }
+    },
+    {
+      "name": "checked_one_three_two",
+      "start": 8022,
+      "end": 8151,
+      "body": "private theorem checked_one_three_two :\n    (pred2 [1,3,2]).all (fun w => decide (w∈previousTriples))=true := by\n  decide +kernel",
+      "span_pin": {
+        "blob": "ad2dbaa971d95f585a8106d8b427ade53a9bcfea",
+        "sha256": "a484a11f80ffda603c098f0ea4b29110b520ea45f507067540e0490d5c106551",
+        "bytes": 131,
+        "mode": 292
+      }
+    },
+    {
+      "name": "checked_one_three_three",
+      "start": 8153,
+      "end": 8284,
+      "body": "private theorem checked_one_three_three :\n    (pred2 [1,3,3]).all (fun w => decide (w∈previousTriples))=true := by\n  decide +kernel",
+      "span_pin": {
+        "blob": "4cc57bbc802c0caf5e8102a6e78e3521c7a8552c",
+        "sha256": "318f70ea05a32614aadb27254b5e513fa561251e89457531cfc053d2c8e07de9",
+        "bytes": 133,
+        "mode": 292
+      }
+    },
+    {
+      "name": "checked_older",
+      "start": 8286,
+      "end": 8449,
+      "body": "private theorem checked_older :\n    previousTriples.all (fun v =>\n      (pred2 v).all (fun r => decide (OlderPorts v r ∨ r=[9,12,16])))=true := by\n  decide +kernel",
+      "span_pin": {
+        "blob": "bafa76590fc28fbd771c16fcba95348f6c3c19db",
+        "sha256": "18b7ed496a779bf364af0585d7aabff769699186dcc8eda6801287febd891ffb",
+        "bytes": 165,
+        "mode": 292
+      }
+    },
+    {
+      "name": "missing_nine_twelve_sixteen",
+      "start": 8451,
+      "end": 8625,
+      "body": "private theorem missing_nine_twelve_sixteen :\n    Agent124.CodeCert.lookupC Agent124.FwdW3.fset\n      (SevenColumn.Certificate.wordCode [9,12,16])=none := by\n  decide +kernel",
+      "span_pin": {
+        "blob": "70a4be2f188502b98ec762db516d5bbc4c79aeef",
+        "sha256": "77a1a4970d53735c2ae176915fb17b88a8e8776cefcb45b1b826fe21ed63136b",
+        "bytes": 174,
+        "mode": 292
+      }
+    },
+    {
+      "name": "actual_one_three_previous_ports",
+      "start": 8704,
+      "end": 11561,
+      "body": "theorem actual_one_three_previous_ports\n    (t W : Nat) (d s z k : Nat → Nat)\n    (ht : 102≤t) (hcan : Canonical (orbit 196 t) d W)\n    (htail : OneThreeTail W (columnSum d W) s z k) :\n    ∃ (v r : Nat → Nat) (V R : Nat),\n      Canonical (orbit 196 (t-1)) v V ∧\n      Canonical (orbit 196 (t-2)) r R ∧\n      28≤V ∧ 28≤R ∧\n      carry (columnSum v V) V=1 ∧ V+1=W ∧\n      R+carry (columnSum r R) R=V ∧\n      OlderPorts (wordPrefix (columnSum v V) 3) (wordPrefix (columnSum r R) 3) ∧\n      (∀ i, i<W → nextColumns (columnSum v V) V i=columnSum d W i) ∧\n      ∀ i, i<V → nextColumns (columnSum r R) R i=columnSum v V i := by\n  have hthird := one_three_correlated_third W (columnSum d W) s z k htail\n  obtain ⟨hd0,hd1⟩ := two_values (columnSum d W) 1 3 htail.prefix_w\n  have hp : wordPrefix (columnSum d W) 3=[1,3,columnSum d W 2] := by\n    rw [prefix_three,hd0,hd1]\n  obtain ⟨v,V,hv,hV,hmemv,hwidthv,hvd⟩ :=\n    previous_three t W 1 3 (columnSum d W 2) d (by omega) hcan hp\n  have hchecked :\n      (pred2 [1,3,columnSum d W 2]).all\n        (fun w => decide (w∈previousTriples))=true := by\n    rcases hthird with h2 | h3\n    · rw [h2]\n      exact checked_one_three_two\n    · rw [h3]\n      exact checked_one_three_three\n  have hvmem := of_decide_eq_true ((List.all_eq_true.mp hchecked) _ hmemv)\n  have hv0 : columnSum v V 0=10 := by\n    simp only [previousTriples,List.mem_cons,List.mem_singleton] at hvmem\n    rcases hvmem with hv0 | hv1 | hv10 | hv11 | hv12 | hv19 | hv110\n    · exact (three_values _ 10 2 0 hv0).1\n    · exact (three_values _ 10 2 1 hv1).1\n    · exact (three_values _ 10 2 10 hv10).1\n    · exact (three_values _ 10 11 0 hv11).1\n    · exact (three_values _ 10 11 1 hv12).1\n    · exact (three_values _ 10 11 9 hv19).1\n    · exact (three_values _ 10 11 10 hv110).1\n  have hav := canonical_admissible _ _ _ hv\n  have hcv := large_head_carry (columnSum v V) V hav (by omega)\n  have hVW : V+1=W := by simpa only [hcv] using hwidthv\n  obtain ⟨r,R,hr,hR,hmemr0,hwidthr,hrv⟩ :=\n    previous_three (t-1) V (columnSum v V 0) (columnSum v V 1)\n      (columnSum v V 2) v (by omega) hv (prefix_three (columnSum v V))\n  rw [show (t-1)-1=t-2 by omega] at hr\n  have hmemr : wordPrefix (columnSum r R) 3∈pred2 (wordPrefix (columnSum v V) 3) := by\n    rw [prefix_three (columnSum v V)]\n    exact hmemr0\n  have hall := (List.all_eq_true.mp checked_older) _ hvmem\n  have hports := of_decide_eq_true ((List.all_eq_true.mp hall) _ hmemr)\n  have hgood : OlderPorts (wordPrefix (columnSum v V) 3)\n      (wordPrefix (columnSum r R) 3) := by\n    rcases hports with hgood | hbad\n    · exact hgood\n    · obtain ⟨_hw,hm⟩ := ForwardPrefix.late_prefix_mem (t-2) R r hr (by omega)\n      unfold Agent124.Forward.Mem at hm\n      rw [hbad,missing_nine_twelve_sixteen] at hm\n      exact False.elim (Bool.false_ne_true hm)\n  exact ⟨v,r,V,R,hv,hr,hV,hR,hcv,hVW,hwidthr,hgood,hvd,hrv⟩",
+      "span_pin": {
+        "blob": "49ed838c89b13f1afa237994370610c78dbf1672",
+        "sha256": "bb805a215a380a9b0df82c4e4b1a74762887705f775d447c56a19a1ae5d50ec3",
+        "bytes": 2930,
+        "mode": 292
+      }
+    }
+  ],
+  "public_prints": [
+    "one_three_correlated_third",
+    "actual_one_three_previous_ports"
+  ],
+  "deduplication": [
+    "Existing public FourSixteen.small_second_double is called directly for its third bound.",
+    "The new private exact-emission helper refines that existing bound to a same-row equality; it does not replace or modify the reviewed source.",
+    "The existing missing [9,12,16] W3 fact is reused at the same canonical older time; no new absence is asserted.",
+    "Six helpers are exact text copies, explicitly credited; no whole-repository novelty claim."
+  ]
+}

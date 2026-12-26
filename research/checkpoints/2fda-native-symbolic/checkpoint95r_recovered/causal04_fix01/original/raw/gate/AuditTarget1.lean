@@ -1,0 +1,4 @@
+import P196.CausalPastTwoThirteen
+#print axioms P196.CausalPastTwoThirteen.actual_predecessor_first_three
+#print axioms P196.CausalPastTwoThirteen.two_step_image_fourth_coefficient_zero
+#print axioms P196.CausalPastTwoThirteen.no_two_step_image_with_nonzero_fourth

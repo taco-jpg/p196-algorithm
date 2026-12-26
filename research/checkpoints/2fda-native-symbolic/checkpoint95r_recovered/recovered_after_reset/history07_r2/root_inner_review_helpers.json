@@ -1,0 +1,541 @@
+{
+  "schema": "ROOT_H07_R2_INNER_REVIEW_HELPERS_V1",
+  "current_verifier": "function(){\n const m=load(\"rootH07R2InnerManifest\"),base=load(\"rootH07R2BaselineManifest\"),raw=load(\"rootH07R2NewRawTexts\"),cut=load(\"rootH07R2Cut\"),cp=load(\"rootH07R2Compact\"),plans=load(\"rootH07R2ParsedPlans\"),accepted=load(\"accepted145Metadata\").modules;\n const pin=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),diff=eval(\"(\"+load(\"rootH07R2StructuralDiffFunction\")+\")\"),rows=[];\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),samePin=(x,y)=>!!x&&!!y&&[\"blob\",\"sha256\",\"bytes\"].every(k=>x[k]===y[k]);\n function chk(id,ok,detail){rows.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});}\n function sets(id,a,b){chk(id,eq([...a].sort(),[...b].sort()));}\n const files=Object.entries(m.files),active=new Set(m.plans.map(x=>x.path)),nonplans=files.filter(([p])=>!active.has(p)),prov=files.filter(([p])=>p.startsWith(\"provenance/\"));\n chk(\"frozen_counts\",eq([files.length,m.directory_count,m.decoded_bytes,m.new_records,m.new_decoded_bytes],[505,82,27134274,76,5142074]));\n chk(\"total_raw_bytes\",files.reduce((s,[,p])=>s+p.bytes,0)===m.decoded_bytes);\n chk(\"readonly_manifest_mode\",m.readonly_file_mode===292&&files.every(([,p])=>p.mode===292));\n chk(\"new_raw_count_bytes\",Object.keys(raw).length===76&&Object.values(raw).reduce((s,b)=>s+pin(b).bytes,0)===5142074);\n sets(\"new_metadata_paths\",m.new_record_metadata.map(x=>x.path),Object.keys(raw));\n for(const x of m.new_record_metadata){const {path,...p}=x;chk(\"new_metadata_exact:\"+path,eq(p,m.files[path]));chk(\"new_text_exact:\"+path,samePin(pin(raw[path]),p));}\n const seen=new Set(); for(const r of m.inherited_records){const p=m.inherited_moves[r.original_path]??r.original_path;chk(\"inherited_path:\"+r.original_path,r.current_path===p&&!seen.has(p));seen.add(p);chk(\"inherited_full_pin:\"+r.original_path,eq(r.pin,base.files[r.original_path])&&eq(r.pin,m.files[p]));}\n chk(\"inherited429\",m.inherited_records.length===429&&seen.size===429&&Object.keys(m.inherited_moves).length===24);\n sets(\"inherited_complete\",m.inherited_records.map(x=>x.original_path),Object.keys(base.files));\n chk(\"inherited405_same\",m.inherited_records.filter(x=>x.original_path===x.current_path).length===405);\n const oldlocs=base.inherited_record_locators,locs=m.inherited_record_locators;\n for(let i=0;i<oldlocs.length;i++){const x=oldlocs[i],expected={...x,current_path:m.inherited_moves[x.current_path]??x.current_path,current_baseline_manifest:load(\"rootH07R2BaselineManifestPins\"),history06_path:x.current_path};chk(\"old_locator_preserved:\"+i,diff(expected,locs[i]).length===0);}\n const baseNew=base.new_record_metadata;for(let i=0;i<baseNew.length;i++){const x=baseNew[i],section=base.new_sections.find(s=>s.paths.includes(x.path)),z=locs[oldlocs.length+i];chk(\"H06_locator:\"+x.path,!!section&&z?.original_record_path===x.path&&z.current_path===(m.inherited_moves[x.path]??x.path)&&z.section_index===section.index&&samePin(z.section_pin,section.pin)&&samePin(z.baseline_manifest,load(\"rootH07R2BaselineManifestPins\"))&&z.complete_independent_baseline===true);}\n chk(\"all_locator_count\",locs.length===429&&oldlocs.length===368&&baseNew.length===61);sets(\"all_locator_paths\",locs.map(x=>x.current_path),[...seen]);\n chk(\"new_inherited_disjoint\",Object.keys(raw).every(p=>!seen.has(p)));\n sets(\"all_file_partition\",[...seen,...Object.keys(raw)],Object.keys(m.files));\n const compTree=eval(\"(\"+load(\"rootComputeTreeHelper\")+\")\")(files.map(([path,x])=>({path,...x,mode:\"100644\"})));store(\"rootH07R2RecomputedTree\",compTree);\n chk(\"local_tree_root\",compTree.root===m.control_tree);chk(\"local_directory_count\",compTree.directory_count===82);\n for(const [path,d] of Object.entries(compTree.directories)){chk(\"local_directory:\"+path,d.sha===m.directories[path]?.sha);const reduce=x=>x.map(y=>[y.path,y.mode,y.type,y.sha,y.size??null]).sort((a,b)=>a[0].localeCompare(b[0]));chk(\"local_directory_entries:\"+path,eq(reduce(d.tree),reduce(m.directories[path]?.tree??[])));}\n const remote=load(\"rootH07R2RemoteTree\"),remoteMap=Object.fromEntries(remote.tree.map(x=>[x.path,x]));chk(\"fresh_remote_tree_root\",remote.sha===compTree.root&&remote.truncated===false&&remote.tree.length===586);\n for(const [path,x] of files){const r=remoteMap[path];chk(\"remote_leaf:\"+path,r?.type===\"blob\"&&r.mode===\"100644\"&&r.sha===x.blob&&r.size===x.bytes);}\n for(const [path,x] of Object.entries(compTree.directories))if(path){const r=remoteMap[path];chk(\"remote_directory:\"+path,r?.type===\"tree\"&&r.mode===\"040000\"&&r.sha===x.sha);}\n chk(\"505_exact_remote_paths\",Object.keys(remoteMap).length===files.length+compTree.directory_count-1);\n\n const delta=load(\"rootH07R2_compactDelta\"),working=load(\"rootH07R2WorkingCompact\"),cur=load(\"rootH07R2Compact\"),curBody=raw[\"provenance/history07/source_cut_compact.json\"];\n chk(\"compact_delta_baseline\",samePin(delta.baseline,load(\"rootH07R2WorkingCompactPins\")));\n chk(\"compact_delta_current\",samePin(delta.current,pin(curBody)));\n chk(\"compact_key_order_before\",eq(delta.before_order,Object.keys(working)));\n chk(\"compact_key_order_after\",eq(delta.after_order,Object.keys(cur)));\n const fwd={...working},rev={...cur};\n for(const r of delta.records){\n  chk(\"compact_delta_before:\"+r.key,Object.hasOwn(working,r.key)===r.before_exists&&(!r.before_exists||eq(working[r.key],r.before)));\n  chk(\"compact_delta_after:\"+r.key,Object.hasOwn(cur,r.key)===r.after_exists&&(!r.after_exists||eq(cur[r.key],r.after)));\n  if(r.after_exists)fwd[r.key]=r.after;else delete fwd[r.key];\n  if(r.before_exists)rev[r.key]=r.before;else delete rev[r.key];\n }\n const serialize=(x,order)=>JSON.stringify(Object.fromEntries(order.map(k=>[k,x[k]])),null,2)+\"\\n\";\n chk(\"compact_full_forward_bytes\",serialize(fwd,delta.after_order)===curBody);\n chk(\"compact_full_reverse_bytes\",serialize(rev,delta.before_order)===load(\"rootH07R2WorkingCompactBody\"));\n chk(\"compact_current_selection_identity\",samePin(cp.selection,m.source_cut));\n chk(\"compact_missing_original_not_claimed\",load(\"rootH07R2_compactNote\").original_current_compact.blob===null&&load(\"rootH07R2_compactNote\").original_current_compact.body_not_recovered===true);\n const transport=load(\"rootH07R2InnerTransport\");chk(\"transport_manifest\",samePin(transport.manifest,load(\"rootH07R2InnerManifestPins\")));chk(\"transport_scope\",transport.full_control_tree===compTree.root&&transport.control_count===505&&transport.directory_count===82&&transport.total_control_raw_bytes===27134274);\n sets(\"transport_sections\",transport.new_sections.map(x=>x.pin.blob),m.new_sections.map(x=>x.pin.blob));\n chk(\"sections_count_and_partition\",m.new_sections.length===8&&m.new_sections.reduce((s,x)=>s+x.records,0)===76&&m.new_sections.reduce((s,x)=>s+x.raw_bytes,0)===5142074);\n sets(\"section_all_paths\",m.new_sections.flatMap(x=>x.paths),Object.keys(raw));\n for(const s of m.new_sections){chk(\"section_exact:\"+s.index,samePin(load(\"rootH07R2Section\"+s.index+\"Pins\"),s.pin)&&s.records===s.paths.length&&s.raw_bytes===s.paths.reduce((n,p)=>n+m.files[p].bytes,0));}\n const fixed={compiler_sha256:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",checker_sha256:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",checker_commit:\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"};\n const strict={cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864},allNewNames=[];\n let printed=0,sourceBytes=0,newEdges=0,acceptedEdges=0,previousEdges=0;\n for(const {group,body:p} of plans){\n  const prefix=group+\":\",old=load(\"rootH07OriginalPlan_\"+group),origBody=load(\"rootH07OriginalPlan_\"+group+\"Body\"),newBody=raw[\"plans/\"+group+\".json\"],changes=diff(old,p);\n  chk(prefix+\"only_two_original_plan_changes\",changes.length===2&&changes.every(x=>[\"/control_hashes/provenance/history07/source_cut_compact.json\",\"/provenance_hashes/provenance/history07/source_cut_compact.json\"].includes(x.path)&&x.old===\"06e0ac3a310ab06dd3792bf7faa05c045dcda53fb1b7db2da8b9b951b062fe65\"&&x.current===m.source_compact.sha256));\n  const originalDigest=\"06e0ac3a310ab06dd3792bf7faa05c045dcda53fb1b7db2da8b9b951b062fe65\",currentDigest=m.source_compact.sha256;\n  chk(prefix+\"exact_plan_forward_reverse\",origBody.split(originalDigest).length===3&&origBody.split(originalDigest).join(currentDigest)===newBody&&newBody.split(currentDigest).join(originalDigest)===origBody);\n  chk(prefix+\"plan_pin\",samePin(pin(newBody),m.plans.find(x=>x.group===group).pin));\n  chk(prefix+\"group_counts\",p.group===group&&p.group_target_count===cut.groups[group].target_count&&p.group_endpoint_count===cut.groups[group].endpoint_symbols&&p.source_bytes===cut.groups[group].source_bytes);\n  chk(prefix+\"total_scope\",p.new_target_count_total===36&&p.new_endpoint_count_total===80&&p.all_target_source_bytes===1149227);\n  chk(prefix+\"restored_input_counts\",p.input_pair_count===145&&p.input_member_count===290&&p.input_raw_bytes===79229510);\n  for(const [name,a] of Object.entries(accepted))chk(prefix+\"accepted_exact:\"+name,eq(a,p.modules[name]));\n  chk(prefix+\"accepted_keys145\",Object.keys(p.modules).length===145);\n  for(const [k,v] of Object.entries(fixed))chk(prefix+k,p[k]===v);\n  chk(prefix+\"strict_limits\",eq(p.strict_limits,strict));\n  chk(prefix+\"source_cut\",samePin(p.source_cut,m.source_cut)&&samePin(p.source_cut,pin(raw[\"provenance/history07/source_cut.json\"])));\n  chk(prefix+\"frozen_parent\",p.frozen_checkpoint_parent.commit===\"13c4e0c5c002c715bf1ac72f71f4e0c2cf0e6dc6\"&&p.frozen_checkpoint_parent.tree===\"989e3d4d4ce666e9e5ed73334166b5a4b7c21712\");\n  chk(prefix+\"branch_report\",p.fresh_branch===\"research/2fda-hosted-actual196-a0-history07\"&&p.report_path_contract.report_prefix===\"reports/research/TwoFdaActual196A0History07\");\n  chk(prefix+\"source_order\",eq(p.target_order,cut.groups[group].target_order));\n  chk(prefix+\"source_target_keys\",eq(Object.keys(p.targets).sort(),[...p.target_order].sort()));\n  chk(prefix+\"502_controls\",Object.keys(p.control_hashes).length===502);sets(prefix+\"control_paths\",Object.keys(p.control_hashes),nonplans.map(([path])=>path));\n  for(const [path,x] of nonplans)chk(prefix+\"control_digest:\"+path,p.control_hashes[path]===x.sha256);\n  chk(prefix+\"383_provenance\",Object.keys(p.provenance_hashes).length===383);sets(prefix+\"provenance_paths\",Object.keys(p.provenance_hashes),prov.map(([path])=>path));\n  for(const [path,x] of prov)chk(prefix+\"provenance_digest:\"+path,p.provenance_hashes[path]===x.sha256);\n  const pre=new Set(Object.keys(accepted)),direct=[];\n  for(const name of p.target_order){\n   const t=p.targets[name],f=cut.targets[name],path=\"sources/\"+name.replaceAll(\".\",\"/\")+\".lean\",src={blob:t.source_blob,sha256:t.source_sha256,bytes:t.source_bytes};\n   allNewNames.push(name);printed+=t.endpoints.length;sourceBytes+=t.source_bytes;\n   chk(prefix+\"target_source:\"+name,samePin(src,f.source)&&samePin(src,m.files[path])&&t.source===path&&t.control_source===path&&t.module===name&&t.group===group);\n   for(const field of [\"imports\",\"namespace\",\"namespace_declarations\",\"endpoints\",\"resource_options\"])chk(prefix+\"target_\"+field+\":\"+name,eq(t[field],f[field]));\n   chk(prefix+\"target_current_review:\"+name,samePin(t.current_source_binding.independent_review,f.review)&&samePin(t.current_source_binding.source,f.source));\n   chk(prefix+\"source_options:\"+name,eq(p.source_options_by_module[name],f.resource_options));\n   chk(prefix+\"target_pending:\"+name,t.accepted===false&&t.new_strict_execution===\"NOT_INVOKED\"&&t.status===\"SOURCE_REVIEWED_STRICT_PENDING\");\n   for(const review of t.source_reviews)chk(prefix+\"source_review_control:\"+name+\":\"+review.blob,samePin(review,m.files[review.control_path]));\n   for(const pr of t.source_provenances)chk(prefix+\"source_provenance_control:\"+name+\":\"+pr.blob,samePin(pr,m.files[pr.control_path]));\n   const compact=cp.groups[group].target_order.find(x=>x.module===name);chk(prefix+\"compact_target:\"+name,!!compact&&samePin(compact.source,f.source)&&samePin(compact.review,f.review)&&eq(compact.prints,f.endpoints));\n   for(const imp of t.imports){if(imp===\"Std\")continue;const ok=pre.has(imp);chk(prefix+\"ordered_import:\"+name+\"->\"+imp,ok);newEdges++;if(accepted[imp])acceptedEdges++;else previousEdges++;direct.push({from:name,to:imp,group,owner:accepted[imp]?\"CURRENT145_ACCEPTED_INPUT\":\"EARLIER_SAME_GROUP_TARGET\"});}\n   pre.add(name);\n  }\n  const edgeSet=es=>es.map(e=>e.from+\" -> \"+e.to);sets(prefix+\"direct_edges\",edgeSet(direct),edgeSet(p.project_import_edges));\n  const graph={...accepted,...p.targets},visited=new Set(),edges=[],external=[],visiting=new Set();let cycle=false,missing=false;\n  function visit(n){if(visiting.has(n)){cycle=true;return;}if(visited.has(n))return;if(!graph[n]){missing=true;return;}visited.add(n);visiting.add(n);for(const imp of graph[n].imports){if(imp===\"Std\")external.push({from:n,to:imp});else{edges.push({from:n,to:imp});visit(imp);}}visiting.delete(n);}\n  for(const n of p.target_order)visit(n);\n  chk(prefix+\"independent_closed_acyclic\",!cycle&&!missing);\n  sets(prefix+\"independent_closure_edges\",edgeSet(edges),edgeSet(p.dependency_closure.all_closure_edges));sets(prefix+\"independent_closure_external\",edgeSet(external),edgeSet(p.dependency_closure.external_edges));\n  sets(prefix+\"independent_closure_accepted\",[...visited].filter(n=>accepted[n]),p.dependency_closure.input_modules);\n  chk(prefix+\"independent_closure_counts\",visited.size===cut.groups[group].closure.counts.nodes&&edges.length===cut.groups[group].closure.counts.project_edges&&external.length===cut.groups[group].closure.counts.standard_edges);\n  chk(prefix+\"compact_group_counts\",cp.groups[group].target_count===p.group_target_count&&cp.groups[group].printed_endpoints===p.group_endpoint_count&&cp.groups[group].source_bytes===p.source_bytes&&eq(cp.groups[group].target_order.map(x=>x.module),p.target_order));\n }\n chk(\"all36_unique_and_frozen\",allNewNames.length===36&&new Set(allNewNames).size===36);sets(\"all36_source_cut\",allNewNames,Object.keys(cut.targets));chk(\"80_prints_1149227_bytes\",printed===80&&sourceBytes===1149227);\n chk(\"67_direct21accepted46earlier\",newEdges===67&&acceptedEdges===21&&previousEdges===46);\n for(const [role,path] of [[\"controller\",\"strict_registry_gate.py\"],[\"collector\",\"provenance/history07/runtime/collect.py\"],[\"bootstrap\",\"provenance/history07/runtime/bootstrap.py\"]])chk(\"runtime_exact:\"+role,samePin(m.current_runtime[role],m.files[path])&&samePin(pin(raw[path]),m.current_runtime[role]));\n chk(\"accepted_identity_unchanged\",samePin(m.accepted_metadata,load(\"accepted145MetadataPins\"))&&samePin(m.registry,m.files[\"ACCEPTED_PAIR_REGISTRY.json\"]));\n chk(\"frozen_cut_original_identity\",m.source_cut.blob===\"4221ce0b87539c482a71ab472bda0594a29a78cc\");\n chk(\"no_admission_and_resolution\",m.acceptance_delta===0&&m.actual196_resolved===false);\n return {schema:\"ROOT_H07_R2_INDEPENDENT_INNER_BINDINGS_V1\",status:rows.every(x=>x.pass)?\"PASS\":\"FINDINGS\",checks:rows,counts:{checks:rows.length,passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length},tree:compTree.root,scope:{targets:allNewNames.length,printed,source_bytes:sourceBytes,accepted_inputs:145,controls:files.length,inherited:429,new_texts:76},qualification:\"Independent raw-text, immutable-plan-delta, inherited locator, accepted-source metadata, dependency graph and Git-tree binding review. Mathematical source reviews are reused only under exact unchanged identities. No Lean invocation, binary decode, proof admission or actual196 resolution is claimed.\"};\n}",
+  "structural_diff": "(a,b,path=\"\",out=[])=>{if(JSON.stringify(a)===JSON.stringify(b))return out;if(a&&b&&typeof a===\"object\"&&typeof b===\"object\"&&!Array.isArray(a)&&!Array.isArray(b)){for(const k of new Set([...Object.keys(a),...Object.keys(b)]))diff(a[k],b[k],path+\"/\"+k,out);}else out.push({path,old:a,current:b});return out;}",
+  "tree_builder": "function(leaves){const hash=eval(\"(\"+load(\"rootGitTreeHashHelper\")+\")\"),nodes={\"\":{}};for(const f of leaves){const parts=f.path.split(\"/\");let parent=\"\";for(let i=0;i<parts.length-1;i++){const name=parts[i],next=parent?parent+\"/\"+name:name;if(!nodes[next])nodes[next]={};nodes[parent][name]={type:\"tree\",sub:next};parent=next;}const name=parts[parts.length-1];if(nodes[parent][name])throw Error(\"Duplicate tree path \"+f.path);nodes[parent][name]={type:\"blob\",sha:f.blob,mode:f.mode||\"100644\",size:f.bytes};}const directories={};function calc(p){const rows=Object.entries(nodes[p]).map(([name,x])=>x.type===\"tree\"?{path:name,type:\"tree\",mode:\"040000\",sha:calc(x.sub)}:{path:name,type:\"blob\",mode:x.mode,sha:x.sha,size:x.size});const sha=hash(rows);directories[p]={sha,tree:rows};return sha;}const root=calc(\"\");return{root,directories,leaf_count:leaves.length,directory_count:Object.keys(directories).length};}",
+  "tree_hash": "function(rows){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),h=F(\"DataSha1BytesFunction\");const sort=(a,b)=>{const x=u(a.path+(a.type===\"tree\"?\"/\":\"\")),y=u(b.path+(b.type===\"tree\"?\"/\":\"\"));for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length;};const chunks=rows.slice().sort(sort).map(r=>{const head=u((r.type===\"tree\"?\"40000\":r.mode||\"100644\")+\" \"+r.path+\"\\0\"),out=new Uint8Array(head.length+20);out.set(head);for(let i=0;i<20;i++)out[head.length+i]=parseInt(r.sha.slice(i*2,i*2+2),16);return out;});const size=chunks.reduce((s,x)=>s+x.length,0),head=u(\"tree \"+size+\"\\0\"),all=new Uint8Array(head.length+size);all.set(head);let k=head.length;for(const a of chunks){all.set(a,k);k+=a.length;}return h(all);}",
+  "text_pins": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "original_verifier": "function(){\n const m=load(\"rootH07R2InnerManifest\"),base=load(\"rootH07R2BaselineManifest\"),raw=load(\"rootH07R2NewRawTexts\"),cut=load(\"rootH07R2Cut\"),cp=load(\"rootH07R2Compact\"),plans=load(\"rootH07R2ParsedPlans\"),accepted=load(\"accepted145Metadata\").modules;\n const pin=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),diff=eval(\"(\"+load(\"rootH07R2StructuralDiffFunction\")+\")\"),rows=[];\n const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y),samePin=(x,y)=>!!x&&!!y&&[\"blob\",\"sha256\",\"bytes\"].every(k=>x[k]===y[k]);\n function chk(id,ok,detail){rows.push({id,pass:!!ok,...(detail===undefined?{}:{detail})});}\n function sets(id,a,b){chk(id,eq([...a].sort(),[...b].sort()));}\n const files=Object.entries(m.files),active=new Set(m.plans.map(x=>x.path)),nonplans=files.filter(([p])=>!active.has(p)),prov=files.filter(([p])=>p.startsWith(\"provenance/\"));\n chk(\"frozen_counts\",eq([files.length,m.directory_count,m.decoded_bytes,m.new_records,m.new_decoded_bytes],[505,82,27134274,76,5142074]));\n chk(\"total_raw_bytes\",files.reduce((s,[,p])=>s+p.bytes,0)===m.decoded_bytes);\n chk(\"readonly_manifest_mode\",m.readonly_file_mode===292&&files.every(([,p])=>p.mode===292));\n chk(\"new_raw_count_bytes\",Object.keys(raw).length===76&&Object.values(raw).reduce((s,b)=>s+pin(b).bytes,0)===5142074);\n sets(\"new_metadata_paths\",m.new_record_metadata.map(x=>x.path),Object.keys(raw));\n for(const x of m.new_record_metadata){const {path,...p}=x;chk(\"new_metadata_exact:\"+path,eq(p,m.files[path]));chk(\"new_text_exact:\"+path,samePin(pin(raw[path]),p));}\n const seen=new Set(); for(const r of m.inherited_records){const p=m.inherited_moves[r.original_path]??r.original_path;chk(\"inherited_path:\"+r.original_path,r.current_path===p&&!seen.has(p));seen.add(p);chk(\"inherited_full_pin:\"+r.original_path,eq(r.pin,base.files[r.original_path])&&eq(r.pin,m.files[p]));}\n chk(\"inherited429\",m.inherited_records.length===429&&seen.size===429&&Object.keys(m.inherited_moves).length===24);\n sets(\"inherited_complete\",m.inherited_records.map(x=>x.original_path),Object.keys(base.files));\n chk(\"inherited405_same\",m.inherited_records.filter(x=>x.original_path===x.current_path).length===405);\n const oldlocs=base.inherited_record_locators,locs=m.inherited_record_locators;\n for(let i=0;i<oldlocs.length;i++){const x=oldlocs[i],expected={...x,current_path:m.inherited_moves[x.current_path]??x.current_path,current_baseline_manifest:load(\"rootH07R2BaselineManifestPins\"),history06_path:x.current_path};chk(\"old_locator_preserved:\"+i,eq(expected,locs[i]));}\n const baseNew=base.new_record_metadata;for(let i=0;i<baseNew.length;i++){const x=baseNew[i],section=base.new_sections.find(s=>s.paths.includes(x.path)),z=locs[oldlocs.length+i];chk(\"H06_locator:\"+x.path,!!section&&z?.original_record_path===x.path&&z.current_path===(m.inherited_moves[x.path]??x.path)&&z.section_index===section.index&&samePin(z.section_pin,section.pin)&&samePin(z.baseline_manifest,load(\"rootH07R2BaselineManifestPins\"))&&z.complete_independent_baseline===true);}\n chk(\"all_locator_count\",locs.length===429&&oldlocs.length===368&&baseNew.length===61);sets(\"all_locator_paths\",locs.map(x=>x.current_path),[...seen]);\n chk(\"new_inherited_disjoint\",Object.keys(raw).every(p=>!seen.has(p)));\n sets(\"all_file_partition\",[...seen,...Object.keys(raw)],Object.keys(m.files));\n const compTree=eval(\"(\"+load(\"rootComputeTreeHelper\")+\")\")(files.map(([path,x])=>({path,...x,mode:\"100644\"})));store(\"rootH07R2RecomputedTree\",compTree);\n chk(\"local_tree_root\",compTree.root===m.control_tree);chk(\"local_directory_count\",compTree.directory_count===82);\n for(const [path,d] of Object.entries(compTree.directories)){chk(\"local_directory:\"+path,d.sha===m.directories[path]?.sha);const reduce=x=>x.map(y=>[y.path,y.mode,y.type,y.sha,y.size??null]).sort((a,b)=>a[0].localeCompare(b[0]));chk(\"local_directory_entries:\"+path,eq(reduce(d.tree),reduce(m.directories[path]?.tree??[])));}\n const remote=load(\"rootH07R2RemoteTree\"),remoteMap=Object.fromEntries(remote.tree.map(x=>[x.path,x]));chk(\"fresh_remote_tree_root\",remote.sha===compTree.root&&remote.truncated===false&&remote.tree.length===586);\n for(const [path,x] of files){const r=remoteMap[path];chk(\"remote_leaf:\"+path,r?.type===\"blob\"&&r.mode===\"100644\"&&r.sha===x.blob&&r.size===x.bytes);}\n for(const [path,x] of Object.entries(compTree.directories))if(path){const r=remoteMap[path];chk(\"remote_directory:\"+path,r?.type===\"tree\"&&r.mode===\"040000\"&&r.sha===x.sha);}\n chk(\"505_exact_remote_paths\",Object.keys(remoteMap).length===files.length+compTree.directory_count-1);\n const transport=load(\"rootH07R2InnerTransport\");chk(\"transport_manifest\",samePin(transport.manifest,load(\"rootH07R2InnerManifestPins\")));chk(\"transport_scope\",transport.full_control_tree===compTree.root&&transport.control_count===505&&transport.directory_count===82&&transport.total_control_raw_bytes===27134274);\n sets(\"transport_sections\",transport.new_sections.map(x=>x.pin.blob),m.new_sections.map(x=>x.pin.blob));\n chk(\"sections_count_and_partition\",m.new_sections.length===8&&m.new_sections.reduce((s,x)=>s+x.records,0)===76&&m.new_sections.reduce((s,x)=>s+x.raw_bytes,0)===5142074);\n sets(\"section_all_paths\",m.new_sections.flatMap(x=>x.paths),Object.keys(raw));\n for(const s of m.new_sections){chk(\"section_exact:\"+s.index,samePin(load(\"rootH07R2Section\"+s.index+\"Pins\"),s.pin)&&s.records===s.paths.length&&s.raw_bytes===s.paths.reduce((n,p)=>n+m.files[p].bytes,0));}\n const fixed={compiler_sha256:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",checker_sha256:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",checker_commit:\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"};\n const strict={cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864},allNewNames=[];\n let printed=0,sourceBytes=0,newEdges=0,acceptedEdges=0,previousEdges=0;\n for(const {group,body:p} of plans){\n  const prefix=group+\":\",old=load(\"rootH07OriginalPlan_\"+group),origBody=load(\"rootH07OriginalPlan_\"+group+\"Body\"),newBody=raw[\"plans/\"+group+\".json\"],changes=diff(old,p);\n  chk(prefix+\"only_two_original_plan_changes\",changes.length===2&&changes.every(x=>[\"/control_hashes/provenance/history07/source_cut_compact.json\",\"/provenance_hashes/provenance/history07/source_cut_compact.json\"].includes(x.path)&&x.old===\"06e0ac3a310ab06dd3792bf7faa05c045dcda53fb1b7db2da8b9b951b062fe65\"&&x.current===m.source_compact.sha256));\n  const originalDigest=\"06e0ac3a310ab06dd3792bf7faa05c045dcda53fb1b7db2da8b9b951b062fe65\",currentDigest=m.source_compact.sha256;\n  chk(prefix+\"exact_plan_forward_reverse\",origBody.split(originalDigest).length===3&&origBody.split(originalDigest).join(currentDigest)===newBody&&newBody.split(currentDigest).join(originalDigest)===origBody);\n  chk(prefix+\"plan_pin\",samePin(pin(newBody),m.plans.find(x=>x.group===group).pin));\n  chk(prefix+\"group_counts\",p.group===group&&p.group_target_count===cut.groups[group].target_count&&p.group_endpoint_count===cut.groups[group].endpoint_symbols&&p.source_bytes===cut.groups[group].source_bytes);\n  chk(prefix+\"total_scope\",p.new_target_count_total===36&&p.new_endpoint_count_total===80&&p.all_target_source_bytes===1149227);\n  chk(prefix+\"restored_input_counts\",p.input_pair_count===145&&p.input_member_count===290&&p.input_raw_bytes===79229510);\n  for(const [name,a] of Object.entries(accepted))chk(prefix+\"accepted_exact:\"+name,eq(a,p.modules[name]));\n  chk(prefix+\"accepted_keys145\",Object.keys(p.modules).length===145);\n  for(const [k,v] of Object.entries(fixed))chk(prefix+k,p[k]===v);\n  chk(prefix+\"strict_limits\",eq(p.strict_limits,strict));\n  chk(prefix+\"source_cut\",samePin(p.source_cut,m.source_cut)&&samePin(p.source_cut,pin(raw[\"provenance/history07/source_cut.json\"])));\n  chk(prefix+\"frozen_parent\",p.frozen_checkpoint_parent.commit===\"13c4e0c5c002c715bf1ac72f71f4e0c2cf0e6dc6\"&&p.frozen_checkpoint_parent.tree===\"989e3d4d4ce666e9e5ed73334166b5a4b7c21712\");\n  chk(prefix+\"branch_report\",p.fresh_branch===\"research/2fda-hosted-actual196-a0-history07\"&&p.report_path_contract.report_prefix===\"reports/research/TwoFdaActual196A0History07\");\n  chk(prefix+\"source_order\",eq(p.target_order,cut.groups[group].target_order));\n  chk(prefix+\"source_target_keys\",eq(Object.keys(p.targets).sort(),[...p.target_order].sort()));\n  chk(prefix+\"502_controls\",Object.keys(p.control_hashes).length===502);sets(prefix+\"control_paths\",Object.keys(p.control_hashes),nonplans.map(([path])=>path));\n  for(const [path,x] of nonplans)chk(prefix+\"control_digest:\"+path,p.control_hashes[path]===x.sha256);\n  chk(prefix+\"383_provenance\",Object.keys(p.provenance_hashes).length===383);sets(prefix+\"provenance_paths\",Object.keys(p.provenance_hashes),prov.map(([path])=>path));\n  for(const [path,x] of prov)chk(prefix+\"provenance_digest:\"+path,p.provenance_hashes[path]===x.sha256);\n  const pre=new Set(Object.keys(accepted)),direct=[];\n  for(const name of p.target_order){\n   const t=p.targets[name],f=cut.targets[name],path=\"sources/\"+name.replaceAll(\".\",\"/\")+\".lean\",src={blob:t.source_blob,sha256:t.source_sha256,bytes:t.source_bytes};\n   allNewNames.push(name);printed+=t.endpoints.length;sourceBytes+=t.source_bytes;\n   chk(prefix+\"target_source:\"+name,samePin(src,f.source)&&samePin(src,m.files[path])&&t.source===path&&t.control_source===path&&t.module===name&&t.group===group);\n   for(const field of [\"imports\",\"namespace\",\"namespace_declarations\",\"endpoints\",\"resource_options\"])chk(prefix+\"target_\"+field+\":\"+name,eq(t[field],f[field]));\n   chk(prefix+\"target_current_review:\"+name,samePin(t.current_source_binding.independent_review,f.review)&&samePin(t.current_source_binding.source,f.source));\n   chk(prefix+\"source_options:\"+name,eq(p.source_options_by_module[name],f.resource_options));\n   chk(prefix+\"target_pending:\"+name,t.accepted===false&&t.new_strict_execution===\"NOT_INVOKED\"&&t.status===\"SOURCE_REVIEWED_STRICT_PENDING\");\n   for(const review of t.source_reviews)chk(prefix+\"source_review_control:\"+name+\":\"+review.blob,samePin(review,m.files[review.control_path]));\n   for(const pr of t.source_provenances)chk(prefix+\"source_provenance_control:\"+name+\":\"+pr.blob,samePin(pr,m.files[pr.control_path]));\n   const compact=cp.groups[group].target_order.find(x=>x.module===name);chk(prefix+\"compact_target:\"+name,!!compact&&samePin(compact.source,f.source)&&samePin(compact.review,f.review)&&eq(compact.prints,f.endpoints));\n   for(const imp of t.imports){if(imp===\"Std\")continue;const ok=pre.has(imp);chk(prefix+\"ordered_import:\"+name+\"->\"+imp,ok);newEdges++;if(accepted[imp])acceptedEdges++;else previousEdges++;direct.push({from:name,to:imp,group,owner:accepted[imp]?\"CURRENT145_ACCEPTED_INPUT\":\"EARLIER_SAME_GROUP_TARGET\"});}\n   pre.add(name);\n  }\n  const edgeSet=es=>es.map(e=>e.from+\" -> \"+e.to);sets(prefix+\"direct_edges\",edgeSet(direct),edgeSet(p.project_import_edges));\n  const graph={...accepted,...p.targets},visited=new Set(),edges=[],external=[],visiting=new Set();let cycle=false,missing=false;\n  function visit(n){if(visiting.has(n)){cycle=true;return;}if(visited.has(n))return;if(!graph[n]){missing=true;return;}visited.add(n);visiting.add(n);for(const imp of graph[n].imports){if(imp===\"Std\")external.push({from:n,to:imp});else{edges.push({from:n,to:imp});visit(imp);}}visiting.delete(n);}\n  for(const n of p.target_order)visit(n);\n  chk(prefix+\"independent_closed_acyclic\",!cycle&&!missing);\n  sets(prefix+\"independent_closure_edges\",edgeSet(edges),edgeSet(p.dependency_closure.all_closure_edges));sets(prefix+\"independent_closure_external\",edgeSet(external),edgeSet(p.dependency_closure.external_edges));\n  sets(prefix+\"independent_closure_accepted\",[...visited].filter(n=>accepted[n]),p.dependency_closure.input_modules);\n  chk(prefix+\"independent_closure_counts\",visited.size===cut.groups[group].closure.counts.nodes&&edges.length===cut.groups[group].closure.counts.project_edges&&external.length===cut.groups[group].closure.counts.standard_edges);\n  chk(prefix+\"compact_group_counts\",cp.groups[group].target_count===p.group_target_count&&cp.groups[group].printed_endpoints===p.group_endpoint_count&&cp.groups[group].source_bytes===p.source_bytes&&eq(cp.groups[group].target_order.map(x=>x.module),p.target_order));\n }\n chk(\"all36_unique_and_frozen\",allNewNames.length===36&&new Set(allNewNames).size===36);sets(\"all36_source_cut\",allNewNames,Object.keys(cut.targets));chk(\"80_prints_1149227_bytes\",printed===80&&sourceBytes===1149227);\n chk(\"67_direct21accepted46earlier\",newEdges===67&&acceptedEdges===21&&previousEdges===46);\n for(const [role,path] of [[\"controller\",\"strict_registry_gate.py\"],[\"collector\",\"provenance/history07/runtime/collect.py\"],[\"bootstrap\",\"provenance/history07/runtime/bootstrap.py\"]])chk(\"runtime_exact:\"+role,samePin(m.current_runtime[role],m.files[path])&&samePin(pin(raw[path]),m.current_runtime[role]));\n chk(\"accepted_identity_unchanged\",samePin(m.accepted_metadata,load(\"accepted145MetadataPins\"))&&samePin(m.registry,m.files[\"ACCEPTED_PAIR_REGISTRY.json\"]));\n chk(\"frozen_cut_original_identity\",m.source_cut.blob===\"4221ce0b87539c482a71ab472bda0594a29a78cc\");\n chk(\"no_admission_and_resolution\",m.acceptance_delta===0&&m.actual196_resolved===false);\n return {schema:\"ROOT_H07_R2_INDEPENDENT_INNER_BINDINGS_V1\",status:rows.every(x=>x.pass)?\"PASS\":\"FINDINGS\",checks:rows,counts:{checks:rows.length,passed:rows.filter(x=>x.pass).length,failed:rows.filter(x=>!x.pass).length},tree:compTree.root,scope:{targets:allNewNames.length,printed,source_bytes:sourceBytes,accepted_inputs:145,controls:files.length,inherited:429,new_texts:76},qualification:\"Independent raw-text, immutable-plan-delta, inherited locator, accepted-source metadata, dependency graph and Git-tree binding review. Mathematical source reviews are reused only under exact unchanged identities. No Lean invocation, binary decode, proof admission or actual196 resolution is claimed.\"};\n}",
+  "initial_harness_findings": [
+    {
+      "id": "old_locator_preserved:237",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:238",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:239",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:240",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:241",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:242",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:243",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:244",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:245",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:246",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:247",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:248",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:249",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:250",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:251",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:252",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:253",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:254",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:255",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:256",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:257",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:258",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:259",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:260",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:261",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:262",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:263",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:264",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:265",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:266",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:267",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:268",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:269",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:270",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:271",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:272",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:273",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:274",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:275",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:276",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:277",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:278",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:279",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:280",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:281",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:282",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:283",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:284",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:285",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:286",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:287",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:288",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:289",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:290",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:291",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:292",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:293",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:294",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:295",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:296",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:297",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:298",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:299",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:300",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:301",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:302",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:303",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:304",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:305",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:306",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:307",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:308",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:309",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:310",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:311",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:312",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:313",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:314",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:315",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:316",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:317",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:318",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:319",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:320",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:321",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:322",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:323",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:324",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:325",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:326",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:327",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:328",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:329",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:330",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:331",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:332",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:333",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:334",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:335",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:336",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:337",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:338",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:339",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:340",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:341",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:342",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:343",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:344",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:345",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:346",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:347",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:348",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:349",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:350",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:351",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:352",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:353",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:354",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:355",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:356",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:357",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:358",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:359",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:360",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:361",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:362",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:363",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:364",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:365",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:366",
+      "pass": false
+    },
+    {
+      "id": "old_locator_preserved:367",
+      "pass": false
+    }
+  ],
+  "correction": {
+    "initial_failed_checks": 131,
+    "cause": "Order-sensitive JSON string comparison was incorrectly applied to expanded inherited locator objects. Structural comparison showed no field/value differences; only insertion order of history06_path and current_baseline_manifest differed.",
+    "scope": "Only the locator semantic equality assertion was corrected. Exact raw blob identities and every original encoded section remain checked independently.",
+    "initial_verifier_preserved": true
+  }
+}
