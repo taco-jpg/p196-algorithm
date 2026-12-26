@@ -1,17 +1,19 @@
-# P196 continuation — checkpoint242
+# P196 continuation — checkpoint243
 
-P196 UNRESOLVED. Scoped accepted endpoints231=202+29 unchanged. All actual source bodies, full original failure output, intermediate arguments 和 pending obligations are preserved here.
+P196 UNRESOLVED; accepted endpoints231 unchanged. Original239 remains the last accepted run.
 
-## Actual241 failure
-Source75df184d7e2023d95786424c84d15785fcd9853d/run51940605835/job160590047979/a1 terminalFAILURE. Original237 carrier17906942833 SPENT once. Complete original log52bc4e54767c2642fcd696ea845a15a782194c88 (1256319B) acquired once, saved/read back before parsing. Recovery47186b47cdbeb58b072bf5cd853a4e9466b598c6 passes61 raw checks; raw progress56c9f005c9ccadc2a02ac082995584d092f76f90, source-rules loga2c8fe784734562e3d7fb87b51f66078a615adcd, complete failed build log4ec2458ed262c0190eda3329b1fd75d19639f67f (845614B). First failure source0d5e9df118bdcb0bd0e3707c71fe2cb57244f50b:35032:105: decide elaborator/kernel reduction disagreement; subsequent deep-recursion errors and Lean134/Lake1. Rules passed; no FIRST/full20/acceptance. Original241 carrier17910450331 (1682596204B/SHA07a2edc6034f2c3cc0ec12f8107381c8e10ddb0fcbeb93323ec16165f226b008) remains UNACQUIRED. Retire only failed13 canonical roots/registry/workflow; all source copies remain under thirteen-post220-streamed. Diagnose structural proof reduction before any next retry.
+## Native9 activation
 
-## Actual239 and native9
-Original239 full29/321 and18FIRST remain accepted; independent204 index4e0694017e832486cc59397a1f3426067cac5335 sealed. Carrier17908720690 remains root179UNACQUIRED; full46.85MB acceptance requires future one-time whole-carrier authentication. Native9 latest10 complete source bodies in index61fb000b6bc8f058fc4819b4fb3e3f9e056937fd, frontend88 source checks/index8d122c1b15a5c7b310fc4d19564242a84ce58e4a. Manifest/workflow/fullinverse/fullhost peer pending; no activation. Existing423 original report554c37 explicitly accepts TemporalResidues key757242... among5requested replays; single imported-audit project does not limit that replay scope. Current centralregistry ownerAgent119EightFamilies, no synthetic ledger entry.
+Final reviewed host2cc80f75178e3b14fa96061f14d9210c9f5d8062, author444/independent1231919de43aa9300cdd6eb09dbfc31c1d37373da5e, is physically complete. Bind only NULLbase to this clean commit; exact12 activation paths are in CompleteNativeNineIndex.json. Nine canonical roots/registry/workflow must be absent beforehand. Scope9builds/9FIRST/11full120;448retained→511final. Root alone may acquire original239carrier17908720690 once, currently0. Authenticate the complete46.85MB acceptance and genuine ledger. No synthetic423 membership. Runtime authority remainsNULL until actual execution.
 
-## SAME fourth return
-Complete source-only attachment4b4cc5/full10 author133c26c154f and independent418f1133d9 preserves original4≤k, SAME8witnesses/all18oldfacts. Positivityk−4>0 derived from SAMEV≥4 versus196width3. Guarded b2=6,b3=17 branch gives SAME104189 with14 correlated facts. Existing82 core/actual proofs reused; only three import spans changed, original namespaces retained. Four full audits/28args across3newphysical modules. Existing Agent104 PrefixInverse/ActualPrefix/PalindromeBridge product authority requested in Serotine9390; no duplicate oldproof execution.
+## Complete new mathematical sources
 
-## New10131418 exclusion
-Probeae1e3c/result4165623 gives only NG chain [10,13,14,18] ← [5,6,17,8] ← [2,13,8,4] ← [1,6,14,1], then no local incoming in either clock. This remains computational necessary-equation evidence. Incomplete index63112ecf/helper94eedee7 contains exact copied Foundation helper bodies and all four local lemmas/history/branch obligations. Symmetry width≥7 plus numeric width bound should provide four prior steps without extra age premise. Agent82 only supplied a private fourth5/6 donor, not a duplicate fourth1 API. Generic source5cd13eac750431f537675684831466c226b25506 (22061B) now contains four full8 local endpoints, pending independent source review/native. The nine private donor helpers are retained exactly; fourth coefficient1 specialized. Zero continues canonical width/age proof and SAME10599 attachment; do not claim exclusion before native verification.
+Index56cc2f23bdda9cdbd7674f65114924205d625d60 binds3sources/7full61. Actual10131418 exclusion derives width≥7/time≥7 without an age premise; SAME10599 attachment preserves8witnesses/all19oldfacts and excludes head13 in the guarded1418 arm. Author209 passed; independent/native pending. Existing Agent104 product supplier request9390 unresolved. Full source bodies, audits, inverse and obligations are in its packet.
 
-Continue mathematical research and native repair immediately. No checkpoint is an endpoint.
+## Original241 repair
+
+native241/ preserves original log52bc4e5, complete failed stage4ec2458 and exact failure indexe8abf95b; no new acceptance. Full candidateea232606b7586adace019a4ddeb62c367f335f5c changes3 exact spans to force ground search keys while proving the old contains equation. All original public headers/data remain literal. Inversef87bce04 exact. Std-only baselinef71494df and eager0377f81c preserve the whole afterTail2 tree and exact first failed cell. Independent source review sealing; effect unmeasured. Strip authors a bounded diagnostic without parent artifacts or accepted-proof replay. Original241carrier17910450331 remains unacquired.
+
+## Continued branch research
+
+Child299 owns1041418 incoming-history/fence1 after fresh checks. Reuse R134 source3f2d1a5bcb983d41515878edcabbe8a6255d7e7d for NG[5,2,7,9]→[2,11,3,4]. G[9,14,18,18] impossibility remains local-equation evidence. Root’s16 leases remain active. Continue mathematics and native repair immediately; complete details in STATE.json and packet indexes.
