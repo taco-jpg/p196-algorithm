@@ -1,0 +1,256 @@
+{
+  "schema": "p196-mirrored-inlet-console-exporter-proposal-v1",
+  "status": "DATA_ONLY_INACTIVE_FOR_ROOT_REVIEW",
+  "baseline_proposal_blob": "cdd29701c99f9d5e7a93ea61bc3c169d5800b8f6",
+  "source": "#!/usr/bin/env python3\n\"\"\"Read only the literal new-inlet evidence allowlist and emit bounded exact bytes.\"\"\"\nfrom __future__ import annotations\nimport argparse\nimport base64\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\n\nPREFIX = \"P196_R91_INLET_BYTES_V1\"\nCHUNK_BYTES = 32768\nMAX_TOTAL_RAW_BYTES = 24 * 1024 * 1024\nMAX_CONSOLE_BYTES = 36 * 1024 * 1024\nFOOTER_RESERVE_BYTES = 32768\nALLOWLIST = (\n    (\"r91-mirrored-inlet-prepare/preparation.json\", 131072),\n    (\"r91-mirrored-inlet-prepare/packet/control.json\", 131072),\n    (\"r91-mirrored-inlet-prepare/packet/provenance/input.json\", 131072),\n    (\"r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_COPY_RECEIPT.json\", 65536),\n    (\"r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_ORIGIN.json\", 65536),\n    (\"r91-mirrored-inlet-prepare/packet/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean\", 131072),\n    (\"r91-mirrored-inlet-prepare/packet/audits/ElevenFiveFourMirroredInletCore.lean.txt\", 65536),\n    (\"r91-mirrored-inlet-preflight/control.json\", 131072),\n    (\"r91-mirrored-inlet-preflight/result.json\", 131072),\n    (\"r91-mirrored-inlet-runtime-receipt.json\", 262144),\n    (\"r91-mirrored-inlet-run/control.json\", 131072),\n    (\"r91-mirrored-inlet-run/result.json\", 524288),\n    (\"r91-mirrored-inlet-run/progress.json\", 524288),\n    (\"r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean\", 131072),\n    (\"r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.olean\", 16777216),\n    (\"r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.trace\", 1048576),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/ImportedAudit.lean\", 65536),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/result.json\", 524288),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/control.json\", 131072),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/dependency-reuse.json\", 131072),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.json\", 131072),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.log\", 1048576),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.json\", 131072),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.log\", 1048576),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.json\", 131072),\n    (\"r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.log\", 1048576),\n    (\"r91-mirrored-inlet-prepare.log\", 1048576),\n    (\"r91-mirrored-inlet-preflight.log\", 1048576),\n    (\"r91-mirrored-inlet-runtime.log\", 1048576),\n    (\"r91-mirrored-inlet-gate.log\", 1048576),\n    (\"r91-mirrored-inlet-job-outcomes.json\", 65536),\n)\n\n\ndef sha256(raw):\n    return hashlib.sha256(raw).hexdigest()\n\n\ndef line(event, value):\n    return PREFIX + \" \" + event + \" \" + json.dumps(\n        value, ensure_ascii=True, sort_keys=True, separators=(\",\", \":\")) + \"\\n\"\n\n\ndef regular_bytes(root, relative, limit):\n    path = root / relative\n    if any(parent.is_symlink() for parent in (path, *path.parents)):\n        return None, {\"status\": \"REJECTED\", \"reason\": \"SYMLINK\"}\n    try:\n        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n    except FileNotFoundError:\n        return None, {\"status\": \"ABSENT\"}\n    except OSError as error:\n        return None, {\"status\": \"UNREADABLE\", \"errno\": error.errno}\n    with os.fdopen(descriptor, \"rb\") as handle:\n        before = os.fstat(handle.fileno())\n        if not stat.S_ISREG(before.st_mode):\n            return None, {\"status\": \"REJECTED\", \"reason\": \"NOT_REGULAR\"}\n        if before.st_size > limit:\n            return None, {\"status\": \"OMITTED\", \"reason\": \"FILE_LIMIT\",\n                          \"observed_bytes\": before.st_size, \"limit_bytes\": limit}\n        raw = handle.read(limit + 1)\n        after = os.fstat(handle.fileno())\n    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns,\n        before.st_ctime_ns) != (after.st_dev, after.st_ino, after.st_size,\n                               after.st_mtime_ns, after.st_ctime_ns):\n        return None, {\"status\": \"REJECTED\", \"reason\": \"CHANGED_DURING_READ\"}\n    if len(raw) != before.st_size or len(raw) > limit:\n        return None, {\"status\": \"REJECTED\", \"reason\": \"READ_SIZE_DIFFERS\"}\n    return raw, {\"status\": \"EXACT\", \"bytes\": len(raw), \"sha256\": sha256(raw)}\n\n\ndef frames(relative, raw, pin):\n    count = (len(raw) + CHUNK_BYTES - 1) // CHUNK_BYTES\n    result = [line(\"FILE_BEGIN\", {\"path\": relative, **pin, \"chunks\": count,\n                                 \"encoding\": \"base64\", \"chunk_bytes\": CHUNK_BYTES})]\n    for index in range(count):\n        part = raw[index * CHUNK_BYTES:(index + 1) * CHUNK_BYTES]\n        result.append(line(\"CHUNK\", {\"path\": relative, \"index\": index, \"chunks\": count,\n                                    \"bytes\": len(part), \"sha256\": sha256(part),\n                                    \"data_base64\": base64.b64encode(part).decode(\"ascii\")}))\n    result.append(line(\"FILE_END\", {\"path\": relative, **pin, \"chunks\": count}))\n    return result\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--runner-temp\", type=Path, required=True)\n    args = parser.parse_args()\n    root = args.runner_temp.absolute()\n    if any(parent.is_symlink() for parent in (root, *root.parents)):\n        raise ValueError(\"Runner temporary root is a symlink\")\n    if not root.is_dir():\n        raise ValueError(\"Runner temporary root is absent\")\n    header = {\n        \"schema\": \"p196-mirrored-inlet-console-byte-custody-v1\",\n        \"allowlist_count\": len(ALLOWLIST), \"chunk_bytes\": CHUNK_BYTES,\n        \"max_total_raw_bytes\": MAX_TOTAL_RAW_BYTES,\n        \"max_console_bytes\": MAX_CONSOLE_BYTES,\n        \"native_processes\": 0, \"network_calls\": 0, \"file_writes\": 0,\n        \"acceptance_claimed\": False, \"old_foundation_bodies_exported\": False,\n        \"source_run_identity\": \"Read exact exported job-outcomes/control/result records\",\n    }\n    emitted = 0\n    total_raw = 0\n    summary = []\n\n    def emit(text):\n        nonlocal emitted\n        size = len(text.encode(\"ascii\"))\n        if emitted + size > MAX_CONSOLE_BYTES:\n            raise ValueError(\"Console byte budget exhausted\")\n        print(text, end=\"\", flush=True)\n        emitted += size\n\n    emit(line(\"BEGIN\", header))\n    for relative, limit in ALLOWLIST:\n        raw, pin = regular_bytes(root, relative, limit)\n        if raw is None:\n            record = {\"path\": relative, **pin}\n            summary.append(record)\n            emit(line(\"FILE_STATUS\", record))\n            continue\n        record = {\"path\": relative, **pin}\n        if total_raw + len(raw) > MAX_TOTAL_RAW_BYTES:\n            record[\"status\"] = \"OMITTED\"\n            record[\"reason\"] = \"TOTAL_RAW_LIMIT\"\n            summary.append(record)\n            emit(line(\"FILE_STATUS\", record))\n            continue\n        parts = frames(relative, raw, pin)\n        size = sum(len(item.encode(\"ascii\")) for item in parts)\n        if emitted + size + FOOTER_RESERVE_BYTES > MAX_CONSOLE_BYTES:\n            record[\"status\"] = \"OMITTED\"\n            record[\"reason\"] = \"CONSOLE_LIMIT\"\n            summary.append(record)\n            emit(line(\"FILE_STATUS\", record))\n            continue\n        for item in parts:\n            emit(item)\n        total_raw += len(raw)\n        summary.append(record)\n    canonical_summary = json.dumps(summary, ensure_ascii=True, sort_keys=True,\n                                   separators=(\",\", \":\")).encode(\"ascii\")\n    emit(line(\"END\", {\n        \"status\": \"ALLOWLIST_EXPORT_FINISHED_NO_ACCEPTANCE_CLAIM\",\n        \"members\": summary, \"members_sha256\": sha256(canonical_summary),\n        \"exported_raw_bytes\": total_raw, \"console_bytes_before_footer\": emitted,\n        \"native_processes\": 0, \"network_calls\": 0, \"file_writes\": 0,\n        \"complete_original_archive_remains_authoritative\": True,\n        \"omitted_or_absent_files_are_not_claimed_as_exported\": True,\n    }))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+  "source_pin": {
+    "bytes": 8274,
+    "sha256": "3c90dfe548d3e07cf04d348b31654516bc4f7f52d0a9cb402982fa015b94201f",
+    "git_blob": "54f1162ed635de4ccc87f87f1f8f105cc5f986bf"
+  },
+  "verifier_program": "function verifyExporter(source) {\n  const checks = [];\n  function check(name, ok) { if (!ok) throw Error(name); checks.push(name); }\n  const entries = [...source.matchAll(/^    \\(\"([^\"]+)\", ([0-9]+)\\),$/gm)]\n    .map(m => ({path:m[1], limit:Number(m[2])}));\n  check(\"31 literal entries\", entries.length === 31);\n  check(\"unique literal paths\", new Set(entries.map(e=>e.path)).size === 31);\n  for (const entry of entries) {\n    check(\"safe relative \" + entry.path, !entry.path.startsWith(\"/\") && !entry.path.split(\"/\").some(x=>x===\"..\" || x===\".\") && !entry.path.includes(\"\\\\\"));\n    check(\"bounded member \" + entry.path, entry.limit > 0 && entry.limit <= 16777216);\n  }\n  check(\"only new object path\", entries.filter(e=>e.path.endsWith(\".olean\")).length===1 &&\n    entries.find(e=>e.path.endsWith(\".olean\")).path===\"r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.olean\");\n  check(\"no old Foundation body\", entries.every(e=>!e.path.includes(\"/Foundations/\")));\n  check(\"no runtime body\", entries.every(e=>!e.path.includes(\"/native_runtime/\") && !e.path.endsWith(\".zip\")));\n  check(\"no environment or secret lookup\", !/os\\.environ|os\\.getenv|GH_TOKEN|GITHUB_TOKEN|secrets\\./.test(source));\n  check(\"no execution or network module\", !/\\b(subprocess|urllib|requests|socket|importlib|exec|eval)\\b/.test(source));\n  check(\"no file writes\", !/\\.write(?:_bytes|_text)?\\(|\\.mkdir\\(|\\.unlink\\(|\\.rename\\(|\\.replace\\(/.test(source));\n  check(\"read-only open flags\", source.includes(\"os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\"));\n  check(\"no recursive directory scan\", !/rglob|glob\\(|os\\.walk|iterdir/.test(source));\n  check(\"symlink checks\", source.includes(\"parent.is_symlink()\"));\n  check(\"regular file check\", source.includes(\"stat.S_ISREG(before.st_mode)\"));\n  check(\"snapshot changed read rejection\", source.includes('\"CHANGED_DURING_READ\"') && source.includes(\"before.st_ctime_ns\"));\n  check(\"exact size rejection\", source.includes('len(raw) != before.st_size'));\n  check(\"raw chunk size\", source.includes(\"CHUNK_BYTES = 32768\"));\n  check(\"base64 exact bytes\", source.includes('base64.b64encode(part).decode(\"ascii\")'));\n  check(\"whole and chunk hashes\", source.includes('\"sha256\": sha256(raw)') && source.includes('\"sha256\": sha256(part)'));\n  check(\"fixed framing\", [\"BEGIN\",\"FILE_BEGIN\",\"CHUNK\",\"FILE_END\",\"FILE_STATUS\",\"END\"].every(x=>source.includes('line(\"'+x+'\"')));\n  check(\"ascii JSON frames\", source.includes(\"ensure_ascii=True\") && source.includes('PREFIX = \"P196_R91_INLET_BYTES_V1\"'));\n  check(\"raw total bound\", source.includes(\"MAX_TOTAL_RAW_BYTES = 24 * 1024 * 1024\") && source.includes(\"total_raw + len(raw) > MAX_TOTAL_RAW_BYTES\"));\n  check(\"console total bound\", source.includes(\"MAX_CONSOLE_BYTES = 36 * 1024 * 1024\") && source.includes(\"emitted + size > MAX_CONSOLE_BYTES\"));\n  check(\"footer reserve\", source.includes(\"FOOTER_RESERVE_BYTES = 32768\") && source.includes(\"emitted + size + FOOTER_RESERVE_BYTES > MAX_CONSOLE_BYTES\"));\n  check(\"explicit partial and absent status\", [\"ABSENT\",\"OMITTED\",\"REJECTED\",\"UNREADABLE\"].every(x=>source.includes('\"'+x+'\"')));\n  check(\"omitted not claimed\", source.includes('\"omitted_or_absent_files_are_not_claimed_as_exported\": True'));\n  check(\"archive authority retained\", source.includes('\"complete_original_archive_remains_authoritative\": True'));\n  check(\"no acceptance claim\", source.includes('\"acceptance_claimed\": False') && source.includes(\"NO_ACCEPTANCE_CLAIM\"));\n  check(\"allowlist budgets fit literal upper bounds\", entries.reduce((s,e)=>s+e.limit,0)<40*1024*1024);\n  check(\"maximum chunk base64 length\", 4*Math.ceil(32768/3)===43692);\n  return {status:\"PASS_STATIC_ONLY_NO_HOST_NO_AST_NO_NATIVE\",checks,check_count:checks.length,allowlist:entries,\n    python_or_exporter_execution:false,native_executions:0};\n}\n",
+  "static_result": {
+    "status": "PASS_STATIC_ONLY_NO_HOST_NO_AST_NO_NATIVE",
+    "checks": [
+      "31 literal entries",
+      "unique literal paths",
+      "safe relative r91-mirrored-inlet-prepare/preparation.json",
+      "bounded member r91-mirrored-inlet-prepare/preparation.json",
+      "safe relative r91-mirrored-inlet-prepare/packet/control.json",
+      "bounded member r91-mirrored-inlet-prepare/packet/control.json",
+      "safe relative r91-mirrored-inlet-prepare/packet/provenance/input.json",
+      "bounded member r91-mirrored-inlet-prepare/packet/provenance/input.json",
+      "safe relative r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_COPY_RECEIPT.json",
+      "bounded member r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_COPY_RECEIPT.json",
+      "safe relative r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_ORIGIN.json",
+      "bounded member r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_ORIGIN.json",
+      "safe relative r91-mirrored-inlet-prepare/packet/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean",
+      "bounded member r91-mirrored-inlet-prepare/packet/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean",
+      "safe relative r91-mirrored-inlet-prepare/packet/audits/ElevenFiveFourMirroredInletCore.lean.txt",
+      "bounded member r91-mirrored-inlet-prepare/packet/audits/ElevenFiveFourMirroredInletCore.lean.txt",
+      "safe relative r91-mirrored-inlet-preflight/control.json",
+      "bounded member r91-mirrored-inlet-preflight/control.json",
+      "safe relative r91-mirrored-inlet-preflight/result.json",
+      "bounded member r91-mirrored-inlet-preflight/result.json",
+      "safe relative r91-mirrored-inlet-runtime-receipt.json",
+      "bounded member r91-mirrored-inlet-runtime-receipt.json",
+      "safe relative r91-mirrored-inlet-run/control.json",
+      "bounded member r91-mirrored-inlet-run/control.json",
+      "safe relative r91-mirrored-inlet-run/result.json",
+      "bounded member r91-mirrored-inlet-run/result.json",
+      "safe relative r91-mirrored-inlet-run/progress.json",
+      "bounded member r91-mirrored-inlet-run/progress.json",
+      "safe relative r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean",
+      "bounded member r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean",
+      "safe relative r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.olean",
+      "bounded member r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.olean",
+      "safe relative r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.trace",
+      "bounded member r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.trace",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/ImportedAudit.lean",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/ImportedAudit.lean",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/result.json",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/result.json",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/control.json",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/control.json",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/dependency-reuse.json",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/dependency-reuse.json",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.json",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.json",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.log",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.log",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.json",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.json",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.log",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.log",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.json",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.json",
+      "safe relative r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.log",
+      "bounded member r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.log",
+      "safe relative r91-mirrored-inlet-prepare.log",
+      "bounded member r91-mirrored-inlet-prepare.log",
+      "safe relative r91-mirrored-inlet-preflight.log",
+      "bounded member r91-mirrored-inlet-preflight.log",
+      "safe relative r91-mirrored-inlet-runtime.log",
+      "bounded member r91-mirrored-inlet-runtime.log",
+      "safe relative r91-mirrored-inlet-gate.log",
+      "bounded member r91-mirrored-inlet-gate.log",
+      "safe relative r91-mirrored-inlet-job-outcomes.json",
+      "bounded member r91-mirrored-inlet-job-outcomes.json",
+      "only new object path",
+      "no old Foundation body",
+      "no runtime body",
+      "no environment or secret lookup",
+      "no execution or network module",
+      "no file writes",
+      "read-only open flags",
+      "no recursive directory scan",
+      "symlink checks",
+      "regular file check",
+      "snapshot changed read rejection",
+      "exact size rejection",
+      "raw chunk size",
+      "base64 exact bytes",
+      "whole and chunk hashes",
+      "fixed framing",
+      "ascii JSON frames",
+      "raw total bound",
+      "console total bound",
+      "footer reserve",
+      "explicit partial and absent status",
+      "omitted not claimed",
+      "archive authority retained",
+      "no acceptance claim",
+      "allowlist budgets fit literal upper bounds",
+      "maximum chunk base64 length"
+    ],
+    "check_count": 90,
+    "allowlist": [
+      {
+        "path": "r91-mirrored-inlet-prepare/preparation.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare/packet/control.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare/packet/provenance/input.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_COPY_RECEIPT.json",
+        "limit": 65536
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare/packet/provenance/FOUNDATION_ORIGIN.json",
+        "limit": 65536
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare/packet/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare/packet/audits/ElevenFiveFourMirroredInletCore.lean.txt",
+        "limit": 65536
+      },
+      {
+        "path": "r91-mirrored-inlet-preflight/control.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-preflight/result.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-runtime-receipt.json",
+        "limit": 262144
+      },
+      {
+        "path": "r91-mirrored-inlet-run/control.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/result.json",
+        "limit": 524288
+      },
+      {
+        "path": "r91-mirrored-inlet-run/progress.json",
+        "limit": 524288
+      },
+      {
+        "path": "r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.lean",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.olean",
+        "limit": 16777216
+      },
+      {
+        "path": "r91-mirrored-inlet-run/work/P196/Direct196Nongrowth/ElevenFiveFourMirroredInletCore.trace",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/ImportedAudit.lean",
+        "limit": 65536
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/result.json",
+        "limit": 524288
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/control.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/dependency-reuse.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/compile.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/replay.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.json",
+        "limit": 131072
+      },
+      {
+        "path": "r91-mirrored-inlet-run/modules/00-ElevenFiveFourMirroredInletCore/evidence/audit.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-prepare.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-preflight.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-runtime.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-gate.log",
+        "limit": 1048576
+      },
+      {
+        "path": "r91-mirrored-inlet-job-outcomes.json",
+        "limit": 65536
+      }
+    ],
+    "python_or_exporter_execution": false,
+    "native_executions": 0
+  },
+  "workflow_step": "      - name: Export exact allowlisted original bytes for remote custody\n        if: always()\n        run: |\n          python3 research/checkpoints/serotine91-five-four-mirrored-inlet-core-verification-20261224/export_console_evidence.py --runner-temp \"$RUNNER_TEMP\"\n",
+  "integration": {
+    "placement": "After actual job-outcomes recording; before existing always artifact upload",
+    "manifest": "Add export_console_evidence.py to frozen payload; regenerate payload_manifest and rendered workflow pin",
+    "prepared_control": "Unchanged: exporter is never copied into the executable prepared packet",
+    "shell": "Root's separately reviewed defaults.run.shell: bash remains required",
+    "archive": "Existing always upload paths remain byte-identical",
+    "roles": "Verifier authors exporter; Root independently reviews and owns publication and activation"
+  },
+  "limits": {
+    "per_chunk_raw": 32768,
+    "max_new_object": 16777216,
+    "max_all_raw": 25165824,
+    "max_console": 37748736,
+    "footer_reserve": 32768
+  },
+  "native_runs": 0,
+  "host_runs": 0,
+  "network_calls_by_exporter": 0,
+  "ref_actions": 0
+}
