@@ -124,7 +124,13 @@ def require_parent_scope():
 def authenticate_parent_directory(directory, checkout):
     require_parent_scope()
     directory, checkout = Path(directory).resolve(strict=True), Path(checkout).resolve(strict=True)
-    require(directory.name == SPEC["directory_name"], "Wrong original239 donor directory")
+    expected_view = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    for part in ("serotine90-ten-four-eighteen-nine-nine-source-original247-donor",
+                 "original", "original239"):
+        expected_view = expected_view / part
+        require(expected_view.is_dir() and not expected_view.is_symlink(),
+                "Redirected or missing exact247 nested original239 view")
+    require(directory == expected_view, "Wrong exact247 nested original239 directory")
     binding_raw, binding = read_pinned_receipt(directory, "artifact-bindings.json")
     require(binding["source_commit"] == SPEC["source_commit"]
             and str(binding["run_id"]) == str(SPEC["run_id"])
@@ -157,11 +163,12 @@ def authenticate_parent_directory(directory, checkout):
         raw = c.regular_bytes(directory, name)
         require(c.git_blob(raw) == pin and c.regular_bytes(checkout, name) == raw,
                 "Original239 current/archived owner differs: " + name)
+    # This frozen central owner admits the external423 supplier in the current checkout.
+    # It was not an original239 archived input; the exact25 historical owners remain checked above.
     registry = SPEC["central_registry"]
-    raw = c.regular_bytes(directory, registry["path"])
-    require(c.git_blob(raw) == registry["git_blob"]
-            and c.regular_bytes(checkout, registry["path"]) == raw,
-            "The unchanged central registry differs")
+    raw = c.regular_bytes(checkout, registry["path"])
+    require(c.git_blob(raw) == registry["git_blob"],
+            "The frozen current supplier central registry differs")
     projects = c.parse_json(raw, "Unchanged central registry")["projects"]
     require(registry["supplier_module"] in projects[registry["supplier_project"]]["modules"]
             and registry["supplier_module"] in projects[registry["supplier_project"]]["roots"],

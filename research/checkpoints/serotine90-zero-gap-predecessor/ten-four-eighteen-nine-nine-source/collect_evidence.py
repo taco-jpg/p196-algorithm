@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preserve current native9 evidence and one complete original239 carrier.
+"""Preserve current native9 evidence and one complete original247 carrier.
 
 This collector never compiles, replays, downloads or promotes a partial run.
 An authenticated owned ZIP is retained before member traversal, and is removed
@@ -21,6 +21,8 @@ PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen
 RUNTIME = "serotine90-ten-four-eighteen-nine-nine-source"
 SPEC_PIN = "e3a7e73d41d84b9044ed06af91cbd91bd7c4773d"
 INPUTS_PIN = "525a5f44808c7e7fdb58a0267a16ab416c1f2075"
+CARRIER_SPEC_PIN = "ff816dc39c016e2a2674e6a7d3aa1238514080ef"
+FETCH_PIN = "4fa10ca5b2d2622cba763e3a8fcb292319faccf5"
 ROOT = Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
 TMP = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
 OUTPUT = TMP / (RUNTIME + "-evidence")
@@ -47,6 +49,18 @@ t = c.t
 spec_raw = c.regular_bytes(ROOT, PACKET + "/original239-spec.json")
 require(git_blob(spec_raw) == SPEC_PIN, "Original239 collector specification differs")
 SPEC = c.parse_json(spec_raw, "Original239 collector specification")
+carrier_raw = c.regular_bytes(ROOT, PACKET + "/original247-spec.json")
+require(git_blob(carrier_raw) == CARRIER_SPEC_PIN, "Original247 collector specification differs")
+CARRIER = c.parse_json(carrier_raw, "Original247 collector specification")
+fetch_path = ROOT / PACKET / "fetch_original247.py"
+require(fetch_path.is_file() and not fetch_path.is_symlink()
+        and git_blob(c.regular_bytes(ROOT, PACKET + "/fetch_original247.py")) == FETCH_PIN,
+        "Exact original247 view validator differs")
+fetch_loader = importlib.util.spec_from_file_location("native9_collector_retained247", fetch_path)
+require(fetch_loader is not None and fetch_loader.loader is not None, "Original247 view validator unavailable")
+f = importlib.util.module_from_spec(fetch_loader)
+fetch_loader.loader.exec_module(f)
+require(f.SPEC == CARRIER, "Original247 helper specification differs")
 require(not OUTPUT.exists() and not OUTPUT.is_symlink(), "Evidence output already exists")
 OUTPUT.mkdir()
 FILES = {}
@@ -56,6 +70,7 @@ ERRORS = []
 ORIGINAL_LINKED = False
 ZIP_FALLBACK = None
 FALLBACK_BYTES = 0
+CURRENT247_ACQUISITIONS = None
 
 def remaining():
     require(time.monotonic() < DEADLINE, "Collector290-second member-work deadline expired")
@@ -141,9 +156,22 @@ def copy_exact(base, name, destination, expected=None):
     return True
 
 def early_original_zip_fallback():
-    global ZIP_FALLBACK
-    download = TMP / (RUNTIME + "-original239-download.json")
-    archive = TMP / (RUNTIME + "-original239.zip")
+    global ZIP_FALLBACK, CURRENT247_ACQUISITIONS
+    receipt = TMP / (RUNTIME + "-original247-download.json")
+    if receipt.exists():
+        require(receipt.is_file() and not receipt.is_symlink(), "Current247 download receipt redirected")
+        observed = c.parse_json(c.regular_bytes(TMP, receipt.name), "Current247 acquisition counter")
+        require(observed["schema"] == "p196-original247-authenticated-download-v1"
+                and observed["source_commit"] == os.environ["GITHUB_SHA"]
+                and observed["original"] == CARRIER["original247"]
+                and type(observed["current247_acquisitions"]) is int
+                and observed["current247_acquisitions"] in (0, 1)
+                and observed["archive_acquisitions"] == observed["current247_acquisitions"]
+                and observed["original239_acquisitions"] == 0,
+                "Current247 local acquisition counter differs")
+        CURRENT247_ACQUISITIONS = observed["current247_acquisitions"]
+    download = TMP / (RUNTIME + "-original247-download.json")
+    archive = TMP / (RUNTIME + "-original247.zip")
     if not archive.exists():
         return
     require(not archive.is_symlink() and archive.is_file(), "Original ZIP path is not a regular file")
@@ -152,13 +180,15 @@ def early_original_zip_fallback():
     state = c.parse_json(c.regular_bytes(TMP, download.name), "Current authenticated download")
     if state.get("archive_hash_verified") is not True:
         return
-    require(state["original"]["artifact"] == SPEC["artifact"]
-            and state["original"]["source_commit"] == SPEC["source_commit"]
+    require(state["original"]["artifact"] == CARRIER["original247"]["artifact"]
+            and state["original"]["source_commit"] == CARRIER["original247"]["source_commit"]
             and state["source_commit"] == os.environ["GITHUB_SHA"]
-            and state["archive_acquisitions"] == 1
+            and state["archive_acquisitions"] == state["current247_acquisitions"] == 1
+            and state["original239_acquisitions"] == state["original423_provider_acquisitions"]
+                == state["original423_git_blob_acquisitions"] == 0
             and state["archive"] == {
-                "path": archive.name, "bytes": SPEC["artifact"]["bytes"],
-                "sha256": SPEC["artifact"]["sha256"]},
+                "path": archive.name, "bytes": CARRIER["original247"]["artifact"]["bytes"],
+                "sha256": CARRIER["original247"]["artifact"]["sha256"]},
             "The authenticated ZIP receipt does not name this exact original")
     saved = state["verified_zip_stat"]
     actual = archive.lstat()
@@ -166,7 +196,7 @@ def early_original_zip_fallback():
                       "size": actual.st_size, "mtime_ns": actual.st_mtime_ns,
                       "ctime_ns": actual.st_ctime_ns},
             "The actual hashed ZIP object changed before fallback retention")
-    name = "original239-verified-carrier.zip"
+    name = "original247-verified-carrier.zip"
     output = OUTPUT / name
     # Both files are under RUNNER_TEMP: retain the same owned inode without another1.8GB read.
     os.link(archive, output, follow_symlinks=False)
@@ -174,58 +204,75 @@ def early_original_zip_fallback():
     require((retained.st_dev, retained.st_ino, retained.st_size, retained.st_mtime_ns)
             == (actual.st_dev, actual.st_ino, actual.st_size, actual.st_mtime_ns),
             "ZIP fallback is not the SAME verified owned object")
-    FILES[name] = {"bytes": SPEC["artifact"]["bytes"], "sha256": SPEC["artifact"]["sha256"]}
+    FILES[name] = {"bytes": CARRIER["original247"]["artifact"]["bytes"], "sha256": CARRIER["original247"]["artifact"]["sha256"]}
     ZIP_FALLBACK = name
-    record_small("original239-custody-checkpoint.json", {
-        "schema": "p196-native9-original239-custody-checkpoint-v1",
+    record_small("original247-custody-checkpoint.json", {
+        "schema": "p196-native9-original247-custody-checkpoint-v1",
         "status": "VERIFIED_ZIP_RETAINED_MEMBER_LINKING_PENDING",
-        "original": SPEC["artifact"], "same_verified_owned_zip": True,
+        "original": CARRIER["original247"]["artifact"], "same_verified_owned_zip": True,
         "original_linked": False, "acceptance_claimed": False,
     })
 
 def preserve_original():
     global ORIGINAL_LINKED, ZIP_FALLBACK
-    directory = TMP / (RUNTIME + "-original239-donor")
-    require(directory.is_dir() and not directory.is_symlink(), "Complete original239 directory unavailable")
-    raw = c.regular_bytes(directory, "artifact-bindings.json",
-                          max_bytes=SPEC["raw_receipt_pins"]["artifact-bindings.json"]["bytes"])
-    c.check_record(raw, SPEC["raw_receipt_pins"]["artifact-bindings.json"], "Full original239 binding")
-    binding = c.parse_json(raw, "Full original239 binding")
+    directory = TMP / CARRIER["directory_name"]
+    require(directory.is_dir() and not directory.is_symlink(), "Complete original247 directory unavailable")
+    raw = c.regular_bytes(directory, "artifact-bindings.json", max_bytes=CARRIER["binding"]["bytes"])
+    c.check_record(raw, CARRIER["binding"], "Full original247 binding")
+    binding = c.parse_json(raw, "Full original247 binding")
     files = binding["files"]
-    require(len(files) == 22642 and binding["source_commit"] == SPEC["source_commit"]
-            and str(binding["run_id"]) == str(SPEC["run_id"])
-            and str(binding["run_attempt"]) == "1"
-            and binding["missing"] == [] and binding["custody_errors"] == [],
-            "Original239 binding identity or complete custody differs")
+    original = CARRIER["original247"]
+    require(len(files) == CARRIER["expected_payloads"] == 22818
+            and binding["schema"] == CARRIER["expected_binding_schema"]
+            and binding["copied_files"] == len(files)
+            and binding["source_commit"] == original["source_commit"]
+            and str(binding["run_id"]) == str(original["run_id"])
+            and str(binding["run_attempt"]) == str(original["run_attempt"])
+            and binding["missing"] == CARRIER["expected_missing"]
+            and binding["custody_errors"] == [],
+            "Original247 binding identity or exact failed-current inventory differs")
     actual = set()
     for path in directory.rglob("*"):
         remaining()
-        require(not path.is_symlink(), "Symlink in complete original239")
+        require(not path.is_symlink(), "Symlink in complete original247")
         if path.is_file():
             actual.add(path.relative_to(directory).as_posix())
         else:
-            require(path.is_dir(), "Special original239 member")
-    require(actual == set(files) | {"artifact-bindings.json"}, "Complete original239 inventory differs")
-    prefix = "original/original239/"
+            require(path.is_dir(), "Special original247 member")
+    require(actual == set(files) | {"artifact-bindings.json"}, "Complete original247 inventory differs")
+    retained = f.validate_retained_inputs(directory, binding, remaining)
+    require(retained["original239"]["files"] == 22643
+            and retained["original423"]["published_zip"] == CARRIER["original423_zip"],
+            "Nested unchanged239/423 custody differs")
+    prefix = CARRIER["output_prefix"]
+    require(prefix == "original/original247/", "Original247 output prefix differs")
     for name, pin in sorted(files.items()):
-        require(copy_exact(directory, name, prefix + name, pin), "An original239 member vanished")
+        require(copy_exact(directory, name, prefix + name, pin), "An original247 member vanished")
     require(copy_exact(directory, "artifact-bindings.json", prefix + "artifact-bindings.json"),
-            "Original239 binding vanished")
+            "Original247 binding vanished")
     ORIGINAL_LINKED = True
-    record_small("original239-custody-checkpoint.json", {
-        "schema": "p196-native9-original239-custody-checkpoint-v1",
-        "status": "ALL22643_ORIGINAL_FILES_PRESERVED",
-        "original": SPEC["artifact"], "binding": c.record(raw),
-        "original_linked": True, "acceptance_claimed": False,
+    record_small("original247-custody-checkpoint.json", {
+        "schema": "p196-native9-original247-custody-checkpoint-v1",
+        "status": "ALL22819_ORIGINAL_FILES_PRESERVED",
+        "original": original["artifact"], "binding": c.record(raw),
+        "original_linked": True, "original239_complete": True,
+        "nested_original239_files": 22643, "original423_zip_retained_in_place": True,
+        "acceptance_claimed": False,
     })
     if ZIP_FALLBACK is not None:
         (OUTPUT / ZIP_FALLBACK).unlink()
         FILES.pop(ZIP_FALLBACK)
         IDENTITIES.pop(ZIP_FALLBACK, None)
         ZIP_FALLBACK = None
-    views = {"original239": prefix}
+    views = {
+        "original247": prefix,
+        "original239": prefix + CARRIER["original239_prefix"],
+        "original423_published_zip": prefix + CARRIER["original423_zip_member"],
+    }
     for key, value in binding["preserved_original_view_prefixes"].items():
-        views["original239_" + key] = prefix + value
+        require(isinstance(value, str) and value.endswith("/"), "Historical view prefix is not a directory")
+        c._relative(value.rstrip("/"))
+        views["original247_" + key] = prefix + value
     return views
 
 def preserve_current():
@@ -261,8 +308,8 @@ def preserve_current():
         c._relative(name)
         copy_exact(ROOT, name, name)
     for suffix in (
-        "-original239-download.json", "-original239-artifact-metadata.json",
-        "-original423-published-blob.json", "-preparation.json", "-intake.json",
+        "-original247-download.json", "-original247-artifact-metadata.json",
+        "-preparation.json", "-intake.json",
         "-verification.json", "-verification.log", "-full-imported-audits.json",
         "-after.json", "-acceptance.json", "-check-failure.json",
     ):
@@ -272,13 +319,7 @@ def preserve_current():
             copy_exact(TMP, name, name)
         elif suffix not in ("-check-failure.json",):
             MISSING.append(name)
-    published = TMP / (RUNTIME + "-original423.zip")
-    if published.exists():
-        copy_exact(TMP, published.name, "original/original423-published.zip", {
-            "bytes": 1381887,
-            "sha256": "541f4a40dc7ab97858e12c9fd04ae3204c0b6238ba26877ff4e9762a4b6e6edc"})
-    else:
-        MISSING.append("original/original423-published.zip")
+    # The exact published423 ZIP and its original metadata are retained once inside original247.
     work = TMP / (RUNTIME + "-full-imported-audits")
     if work.exists():
         require(work.is_dir() and not work.is_symlink(), "Imported work path is redirected")
@@ -333,7 +374,7 @@ def export_current_raw_receipts():
 
 def retain_small_failure_sources():
     # This bounded path deliberately does not reuse an expired member-work deadline.
-    for suffix in ("-original239-download.json", "-original239-artifact-metadata.json",
+    for suffix in ("-original247-download.json", "-original247-artifact-metadata.json",
                    "-preparation.json", "-check-failure.json"):
         name = RUNTIME + suffix
         if name in FILES:
@@ -378,8 +419,12 @@ def main():
         "files": dict(sorted(FILES.items())), "copied_files": len(FILES),
         "missing": sorted(set(MISSING)), "custody_errors": ERRORS,
         "preserved_original_view_prefixes": views,
-        "original239_complete": ORIGINAL_LINKED, "original239_verified_zip_fallback": ZIP_FALLBACK,
-        "original239_artifact": SPEC["artifact"],
+        "original247_complete": ORIGINAL_LINKED, "original247_verified_zip_fallback": ZIP_FALLBACK,
+        "original247_artifact": CARRIER["original247"]["artifact"],
+        "original239_complete": ORIGINAL_LINKED, "original239_artifact": SPEC["artifact"],
+        "original239_acquisitions": 0, "current247_acquisitions": CURRENT247_ACQUISITIONS,
+        "current247_acquisition_upper_bound": 1,
+        "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0,
         "parent_products": 441, "additional423_products": 7, "retained_products": 448,
         "fresh_products": 63, "final_products_if_native_succeeds": 511,
         "native_acceptance_claimed_by_collector": False,
@@ -393,7 +438,9 @@ def main():
             and actual == set(FILES) | {"artifact-bindings.json"},
             "Final evidence output contains an unbound or missing file")
     print(json.dumps({"copied_files": len(FILES), "missing": sorted(set(MISSING)),
-                      "custody_errors": ERRORS, "original239_complete": ORIGINAL_LINKED,
+                      "custody_errors": ERRORS, "original247_complete": ORIGINAL_LINKED,
+                      "original239_complete": ORIGINAL_LINKED,
+                      "original239_acquisitions": 0, "current247_acquisitions": CURRENT247_ACQUISITIONS,
                       "verified_zip_fallback": ZIP_FALLBACK,
                       "binding": c.record(raw), "acceptance_claimed": False}, sort_keys=True))
     if ERRORS:

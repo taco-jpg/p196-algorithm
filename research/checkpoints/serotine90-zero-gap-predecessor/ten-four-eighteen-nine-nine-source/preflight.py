@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require exact native9 activation before original239 intake."""
+"""Require exact native9 activation before the single original247 intake."""
 import ast
 import hashlib
 import importlib.util
@@ -48,6 +48,10 @@ assert manifest["registry_path"] == "lean/registry.d/" + t.APPLICATION_PROJECT +
 assert manifest["workflow_path"] == t.APPLICATION_WORKFLOW
 limits = manifest["resource_limits"]
 assert limits["imported_audit_wall_seconds"] == 900 and limits["audit_file_wall_seconds"] == 60
+assert manifest["original247"]["original247"]["artifact"]["id"] == 17912231020
+assert manifest["original247"]["original247"]["source_commit"] == "d3a1649978f0afca30ead04b031c5ae56405f620"
+assert manifest["original239_acquisitions"] == 0 and manifest["current247_acquisitions"] == 1
+assert manifest["original423_provider_acquisitions"] == manifest["original423_git_blob_acquisitions"] == 0
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=root, text=True).strip()

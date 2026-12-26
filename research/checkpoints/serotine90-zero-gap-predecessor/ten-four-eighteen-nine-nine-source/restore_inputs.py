@@ -22,8 +22,9 @@ _PACKET = Path(__file__).resolve(strict=True).parent
 _CHECKOUT = Path.cwd().resolve(strict=True)
 PACKET = "research/checkpoints/serotine90-zero-gap-predecessor/ten-four-eighteen-nine-nine-source"
 INPUTS_BLOB = "525a5f44808c7e7fdb58a0267a16ab416c1f2075"
-PARENT_BLOB = "845f3c1703e9ace3cf55567e9f94c249714edf13"
+PARENT_BLOB = "debebadafdd2e4481696e594bab586d2f2692d9a"
 SUPPLIER_BLOB = "e38e1bf330db30f47b46a6f6842317c14c683bc6"
+CARRIER_READER_BLOB = "4fa10ca5b2d2622cba763e3a8fcb292319faccf5"
 
 def _load_local(name, expected, label):
     path = _PACKET / name
@@ -43,6 +44,8 @@ def _load_local(name, expected, label):
 c = _load_local("native9_inputs.py", INPUTS_BLOB, "inputs")
 p = _load_local("original239_authority.py", PARENT_BLOB, "original239")
 s = _load_local("original423_inputs.py", SUPPLIER_BLOB, "original423")
+f = _load_local("fetch_original247.py", CARRIER_READER_BLOB, "original247_views")
+CARRIER = copy.deepcopy(f.SPEC)
 t = c.t
 legacy = p.load_exact(_CHECKOUT, p.SPEC["packet"] + "/restore_inputs.py",
                       p.PINS["restore_inputs.py"], "unchanged_parent_primitives")
@@ -74,14 +77,15 @@ APPLICATION_RETAINED_NOT_IMPORTED_MODULES = [
 APPLICATION_OWNER_PINS = copy.deepcopy(p.SPEC["owner_pins"])
 HELPER_BLOBS = json.loads(r'''{
   "native9_inputs.py": "525a5f44808c7e7fdb58a0267a16ab416c1f2075",
-  "original239_authority.py": "845f3c1703e9ace3cf55567e9f94c249714edf13",
+  "original239_authority.py": "debebadafdd2e4481696e594bab586d2f2692d9a",
   "original423_inputs.py": "e38e1bf330db30f47b46a6f6842317c14c683bc6",
   "original239-spec.json": "e3a7e73d41d84b9044ed06af91cbd91bd7c4773d",
   "target_constants.py": "cf66d36a6a97bd5049bbe5f817e8ae3ab233dee7",
-  "fetch_original239.py": "b7d1d3a042235135ffb0a45cf380f45454ed9ba5",
+  "fetch_original247.py": "4fa10ca5b2d2622cba763e3a8fcb292319faccf5",
+  "original247-spec.json": "ff816dc39c016e2a2674e6a7d3aa1238514080ef",
   "check.py": "48e8785bce732d9ebe61e3f16db6f11eb70aefe3",
-  "collect_evidence.py": "431b0965eb0efed048dfdfed5afca60c3bc70aae",
-  "preflight.py": "40922d8068d266b38a3c231e201ce9d2f54debd7",
+  "collect_evidence.py": "f70c88147036b3535f8593a3895de7a31bfd90e0",
+  "preflight.py": "13c875968a3c48d0c65d530b427bcdf71148a5ab",
   "run_imported_audits.py": "41b81d14372d8f1bf6640ba02086eb8eb4ed8ae4",
   "Registry.json": "d50adf71c456631fdd17ad57ab93c56072a39f2a",
   "authority/originalVerification.json": "554c37d20e95ddf5ac4635e2a66f38d3783f107e",
@@ -165,6 +169,9 @@ def expected_manifest(restorer_blob, base_commit):
         "retained_not_imported_modules": list(APPLICATION_RETAINED_NOT_IMPORTED_MODULES),
         "owner_pins": copy.deepcopy(APPLICATION_OWNER_PINS),
         "supplier_central_owner": copy.deepcopy(p.SPEC["central_registry"]),
+        "original247": copy.deepcopy(CARRIER),
+        "original239_acquisitions": 0, "current247_acquisitions": 1,
+        "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0,
         "original239": copy.deepcopy(p.SPEC),
         "original423": copy.deepcopy(t.ORIGINAL423),
         "required_foundation_match": copy.deepcopy(t.REQUIRED_FOUNDATION_MATCH),
@@ -246,8 +253,9 @@ def runtime_paths():
             and root == Path(os.environ["GITHUB_WORKSPACE"]).resolve(strict=True)
             and _PACKET.relative_to(root).as_posix() == APPLICATION_PACKET,
             "Exact owned Linux GitHub runtime required")
-    donor = tmp / (APPLICATION_RUNTIME + "-original239-donor")
-    supplier = tmp / (APPLICATION_RUNTIME + "-original423.zip")
+    outer = tmp / CARRIER["directory_name"]
+    donor = outer.joinpath(*c._relative(CARRIER["original239_prefix"].rstrip("/")))
+    supplier = outer.joinpath(*c._relative(CARRIER["original423_zip_member"]))
     return root, tmp, donor, supplier
 
 def protect_sources(root):
@@ -301,49 +309,76 @@ def supplier_summary(verified):
             if key not in ("product_bytes", "published_zip_bytes")}
 
 def validate_acquisition(tmp, donor, supplier):
-    raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-original239-download.json")
-    state = parse_json(raw, "Current one-carrier authenticated acquisition")
-    expected_original = {key: copy.deepcopy(p.SPEC[key])
-                         for key in ("source_commit", "run_id", "job_id", "run_attempt", "artifact")}
-    require(state["schema"] == "p196-original239-authenticated-download-v1"
-            and state["status"] == "EXACT_ORIGINAL239_ZIP_AND_COMPLETE_MEMBERS_VERIFIED"
+    started = time.monotonic()
+    def remaining():
+        require(time.monotonic() - started <= 300, "Current247 view validation exceeded its unchanged budget")
+    outer = tmp / CARRIER["directory_name"]
+    require(outer.is_dir() and not outer.is_symlink()
+            and donor == outer.joinpath(*c._relative(CARRIER["original239_prefix"].rstrip("/")))
+            and supplier == outer.joinpath(*c._relative(CARRIER["original423_zip_member"])),
+            "Current247 nested239/423 path identity differs")
+    raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-original247-download.json")
+    state = parse_json(raw, "Current one-carrier247 authenticated acquisition")
+    require(state["schema"] == "p196-original247-authenticated-download-v1"
+            and state["status"] == "EXACT_ORIGINAL247_ZIP_AND_COMPLETE_MEMBERS_VERIFIED"
             and state["source_commit"] == os.environ["GITHUB_SHA"]
-            and state["original"] == expected_original and state["archive_acquisitions"] == 1
-            and state["archive_hash_verified"] is True and state["directory"] == donor.name
-            and state["bound_payloads"] == 22642 and state["total_files"] == 22643
-            and state["original_binding"] == p.SPEC["raw_receipt_pins"]["artifact-bindings.json"]
+            and state["original"] == CARRIER["original247"]
+            and state["archive_acquisitions"] == state["current247_acquisitions"] == 1
+            and state["original239_acquisitions"] == state["original423_provider_acquisitions"]
+                == state["original423_git_blob_acquisitions"] == 0
+            and state["archive_hash_verified"] is True and state["directory"] == outer.name
+            and state["bound_payloads"] == 22818 and state["total_files"] == 22819
+            and state["original_binding"] == CARRIER["binding"]
             and state["case_aliases_synthesized"] == state["member_bytes_rewritten"]
                 == state["ledger_entries_synthesized"] == state["instruction_files_synthesized"] == 0,
-            "The sole current original239 acquisition is incomplete or differs")
-    metadata_raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-original239-artifact-metadata.json")
+            "The sole current247 acquisition is incomplete or differs")
+    metadata_raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-original247-artifact-metadata.json")
     require(state["artifact_metadata"] == c.record(metadata_raw), "Current provider metadata bytes differ")
-    metadata = parse_json(metadata_raw, "Current exact original239 provider metadata")
-    artifact = p.SPEC["artifact"]
+    metadata = parse_json(metadata_raw, "Current exact original247 provider metadata")
+    artifact = CARRIER["original247"]["artifact"]
     require(metadata["id"] == artifact["id"] and metadata["name"] == artifact["name"]
             and metadata["size_in_bytes"] == artifact["bytes"]
             and metadata["digest"] == "sha256:" + artifact["sha256"]
-            and metadata["expired"] is False and metadata["workflow_run"]["id"] == p.SPEC["run_id"]
-            and metadata["workflow_run"]["head_sha"] == p.SPEC["source_commit"],
-            "Current original239 provider metadata identity differs")
-    archive = tmp / (APPLICATION_RUNTIME + "-original239.zip")
-    require(archive.is_file() and not archive.is_symlink(), "Verified original239 ZIP was not retained")
+            and metadata["expired"] is False
+            and metadata["workflow_run"]["id"] == CARRIER["original247"]["run_id"]
+            and metadata["workflow_run"]["head_sha"] == CARRIER["original247"]["source_commit"],
+            "Current original247 provider metadata identity differs")
+    archive = tmp / (APPLICATION_RUNTIME + "-original247.zip")
+    require(archive.is_file() and not archive.is_symlink(), "Verified original247 ZIP was not retained")
     st = archive.lstat()
     require(state["verified_zip_stat"] == {
                 "dev": st.st_dev, "ino": st.st_ino, "mode": st.st_mode, "size": st.st_size,
                 "mtime_ns": st.st_mtime_ns, "ctime_ns": st.st_ctime_ns}
             and state["archive"] == {"path": archive.name, "bytes": artifact["bytes"],
                                       "sha256": artifact["sha256"]},
-            "The SAME fully hashed original239 ZIP object changed")
-    published = state["original423"]
-    require(published["source"] == "EXISTING_PUBLISHED_GIT_BLOB"
-            and published["repository"] == "taco-jpg/p196-algorithm"
-            and published["original_provider_acquisitions"] == published["original_proof_executions"] == 0
-            and published["published_zip"] == t.ORIGINAL423["historical_authority"]["published_zip"]
-            and supplier.is_file() and not supplier.is_symlink(),
-            "Existing original423 publication identity differs")
-    published_raw = regular_bytes(tmp, APPLICATION_RUNTIME + "-original423-published-blob.json")
-    require(c.record(published_raw) == published["raw_blob_metadata"],
-            "Original423 published blob metadata changed")
+            "The SAME fully hashed original247 ZIP object changed")
+    binding_raw = regular_bytes(outer, "artifact-bindings.json", max_bytes=CARRIER["binding"]["bytes"])
+    c.check_record(binding_raw, CARRIER["binding"], "Full current247 original binding")
+    binding = parse_json(binding_raw, "Full current247 original binding")
+    require(binding["schema"] == CARRIER["expected_binding_schema"]
+            and binding["source_commit"] == CARRIER["original247"]["source_commit"]
+            and str(binding["run_id"]) == str(CARRIER["original247"]["run_id"])
+            and str(binding["run_attempt"]) == str(CARRIER["original247"]["run_attempt"])
+            and binding["copied_files"] == len(binding["files"]) == 22818
+            and binding["missing"] == CARRIER["expected_missing"]
+            and binding["custody_errors"] == [],
+            "Current247 complete transport binding differs")
+    actual = set()
+    for path in outer.rglob("*"):
+        remaining()
+        require(not path.is_symlink(), "Symlink in current247 transport")
+        if path.is_file():
+            actual.add(path.relative_to(outer).as_posix())
+        else:
+            require(path.is_dir(), "Special current247 transport member")
+    require(actual == set(binding["files"]) | {"artifact-bindings.json"},
+            "Current247 extracted inventory is no longer complete")
+    retained = f.validate_retained_inputs(outer, binding, remaining)
+    require(state["original239"] == retained["original239"]
+            and state["original423"] == retained["original423"]
+            and retained["original423"]["published_zip"]
+                == t.ORIGINAL423["historical_authority"]["published_zip"],
+            "Current247 retained original239/423 views changed")
     return c.record(raw)
 
 def validate_supplier_before_install(root, donor, supplier, parent):
@@ -396,6 +431,9 @@ def prepare_restore_admit():
     try:
         protected = protect_sources(root)
         acquisition = validate_acquisition(tmp, donor, supplier)
+        state.update({"original247": copy.deepcopy(CARRIER["original247"]),
+                      "original239_acquisitions": 0, "current247_acquisitions": 1,
+                      "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0})
         c.require_fresh_products_absent(root)
         parent = p.authenticate_original239(donor, root)
         require(len(parent["products"]) == 441 and len(parent["ledger_raw"]) == 10148,
@@ -446,6 +484,9 @@ def prepare_restore_admit():
             "schema": INTAKE_SCHEMA, "status": APPLICATION_SUCCESS,
             "source_commit": os.environ["GITHUB_SHA"], "base_commit": manifest["base_commit"],
             "manifest": record(manifest_raw), "acquisition_receipt": acquisition,
+            "original247": copy.deepcopy(CARRIER["original247"]),
+            "original239_acquisitions": 0, "current247_acquisitions": 1,
+            "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0,
             "target_modules": list(APPLICATION_MODULES),
             "requested_new_audits": list(APPLICATION_AUDITS),
             "explicit_endpoint_argument_counts": copy.deepcopy(APPLICATION_EXPLICIT_ARGUMENT_COUNTS),
@@ -501,10 +542,15 @@ def validate_intake(root, tmp, manifest_raw, manifest, parent, supplied):
             and intake["base_commit"] == manifest["base_commit"]
             and intake["manifest"] == record(manifest_raw),
             "Current448 intake source/base/manifest identity differs")
-    require(intake["acquisition_receipt"] == validate_acquisition(
-                tmp, tmp / (APPLICATION_RUNTIME + "-original239-donor"),
-                tmp / (APPLICATION_RUNTIME + "-original423.zip")),
+    current_root, current_tmp, donor, supplier = runtime_paths()
+    require(current_root == root and current_tmp == tmp, "After runtime root differs")
+    require(intake["acquisition_receipt"] == validate_acquisition(tmp, donor, supplier),
             "Current acquisition changed between restoration and after validation")
+    require(intake["original247"] == CARRIER["original247"]
+            and intake["current247_acquisitions"] == 1
+            and intake["original239_acquisitions"] == intake["original423_provider_acquisitions"]
+                == intake["original423_git_blob_acquisitions"] == 0,
+            "Current intake changed the exact single-carrier acquisition accounting")
     require(intake["target_modules"] == APPLICATION_MODULES
             and intake["requested_new_audits"] == APPLICATION_AUDITS
             and intake["explicit_endpoint_argument_counts"] == APPLICATION_EXPLICIT_ARGUMENT_COUNTS
@@ -715,6 +761,9 @@ def finish_after_and_check():
             "schema": AFTER_SCHEMA, "status": "ALL448_RETAINED_PRODUCTS_PRESERVED_FINAL511_VERIFIED",
             "source_commit": os.environ["GITHUB_SHA"], "base_commit": manifest["base_commit"],
             "manifest": record(manifest_raw), "intake": record(intake_raw),
+            "original247": copy.deepcopy(CARRIER["original247"]),
+            "original239_acquisitions": 0, "current247_acquisitions": 1,
+            "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0,
             "original239_authority": parent["compact_authority"],
             "original423_published_zip": supplied["published_zip"],
             "original423_key": supplied["original_accepted_key"],
@@ -756,6 +805,9 @@ def finish_after_and_check():
             "explicit_endpoint_argument_counts": copy.deepcopy(APPLICATION_EXPLICIT_ARGUMENT_COUNTS),
             "complete_source_public_types": copy.deepcopy(APPLICATION_PUBLIC_TYPES),
             "public_result_types": copy.deepcopy(APPLICATION_RESULT_TYPES),
+            "original247": copy.deepcopy(CARRIER["original247"]),
+            "original239_acquisitions": 0, "current247_acquisitions": 1,
+            "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0,
             "original239": parent["compact_authority"], "original423": supplier_summary(supplied),
             "original_accepted_keys_preserved": copy.deepcopy(APPLICATION_ACCEPTED_KEYS),
             "imported_module_keys": copy.deepcopy(APPLICATION_IMPORTED_KEYS),
@@ -777,7 +829,8 @@ def finish_after_and_check():
             "original_acceptance_raw_visibility_before_intake": "ARTIFACT_ONLY_46854685_BYTES",
             "evidence_limit": (
                 "Original239's complete pinned acceptance and inherited authorities were validated from "
-                "one carrier. Existing423's seven published products and original accepted key were "
+                "the retained original239 subtree of one authenticated247 carrier. Existing423's "
+                "seven products from its retained published ZIP and original accepted key were "
                 "matched to all seven current Foundation products, source and live compiler. No old "
                 "source was rebuilt and no old key was replayed or inserted. Nine fresh sources received "
                 "nine FIRST canonical SAME-object replays and eleven complete source/imported audits. "
@@ -799,6 +852,8 @@ def finish_after_and_check():
             "current_ledger": result["current_ledger"], "retained448_unchanged": True,
             "final511_unchanged": True, "genuine_parent_ledger_plus_nine_first_keys": True,
             "old_compilations": 0, "old_replays": 0, "synthetic_keys": 0,
+            "original239_acquisitions": 0, "current247_acquisitions": 1,
+            "original423_provider_acquisitions": 0, "original423_git_blob_acquisitions": 0,
         }
         text = json.dumps(compact, sort_keys=True)
         require(len(text.encode("utf-8")) < 200000, "Compact current acceptance exceeds stdout bound")
