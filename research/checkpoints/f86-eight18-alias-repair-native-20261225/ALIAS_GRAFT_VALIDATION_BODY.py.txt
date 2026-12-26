@@ -1,0 +1,19 @@
+    alias_bodies = read_json(packet / "ALIAS_SOURCE_BODY_BINDINGS.json")
+    alias_graft = read_json(packet / "ALIAS_SOURCE_GRAFT.json")
+    need(alias_graft["source_commit"] == "06c137f97eb7fcbb8ae73628387175cebbdaa088"
+         and alias_graft["source_review_commit"] == "9664b94219ee40203ccd9a9ac2c4fb4388b9f8d2"
+         and alias_graft["packet_tree"] == "2fe749139d122cdd57db87ee123197741da4e440"
+         and alias_graft["files"] == len(alias_bodies["rows"]) == 112
+         and alias_graft["original_source_and_all_genuine_review_bytes_unchanged"] is True
+         and alias_bodies["current_prefix"] == "alias_source/"
+         and {p.relative_to(packet / "alias_source").as_posix()
+              for p in (packet / "alias_source").rglob("*") if p.is_file()} ==
+                  {r["path"] for r in alias_bodies["rows"]},
+         "Complete current112-body alias repair/source-review graft differs")
+    for row in alias_bodies["rows"]:
+        selected = packet / "alias_source" / relative(row["path"])
+        raw = selected.read_bytes()
+        need(row["mode"] == "100644" and regular(selected) and len(raw) == row["bytes"]
+             and digest(selected) == row["sha256"] == files["alias_source/" + row["path"]]
+             and hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() ==
+                  row["git_blob_sha1"], "Complete current alias repair byte identity differs: " + row["path"])
