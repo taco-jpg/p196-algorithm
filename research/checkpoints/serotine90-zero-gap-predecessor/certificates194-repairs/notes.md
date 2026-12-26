@@ -1,0 +1,13 @@
+# Original194 certificate proof repair
+
+Complete source repair; native pending. The saved original log31364623ea0597dc9c73fcb616f2d43eeb982bc7 reports DoubleGrowthCertificates line123:8 unknown constant Bool.and_eq_true.mpr, exit1. FiveRowCertificates reports Stack overflow detected. Aborting, exit134, without a declaration location. The emitted canonical diagnostic is saved separately; its full report body was not acquired. Root owns the distinct SecondGrowth Omega repair.
+
+DoubleGrowth changes exactly one node-introduction proof: change exposes the Boolean conjunction and rw[hp,hl,hr] proves it. Every other byte, including all data, filters, cell predicates, private proofs, full0/13 endpoint, initial-cut support, imports and options, remains exact.
+
+FiveRow applies the same API repair and adds two private declarations. cellCheckAt is the exact original cellCheck body after removing only its outer19-coefficient binder. cellCheck_from_columns reconstructs that original check from all19 values by ordinary List membership and finite Nat cases. The1,990 leaf and1,979 pivot proof bodies are repartitioned. Each leaf retains its original saved tree shape. Each decision subgoal fixes one coefficient and retains all five binary carry ranges, hence at most32 assignments. All11,824 source-state positions,224,656 coefficient positions and7,188,992 original carry-candidate positions remain; the authoring process evaluates none of these finite predicates.
+
+All2,958 FiveRow tree declarations are byte-identical. Every old definition and theorem statement is unchanged. The full0/12 public tail and initial-cut support remain byte-identical. Exact state equality still precedes key comparisons. No injectivity assumption or weaker checker predicate is introduced.
+
+The standalone mechanical verifier checks45 packet conditions and independently parses3,969 generated proof trees/pivots against the original declarations. All pass. Complete forward/inverse reconstruction succeeds for both files across3,972 edits. The original maximum leaf held8 states/4,864 candidate positions; the new32-candidate bound is a source-level decision bound, not a measured compiler-stack bound. The unreported overflow location is not claimed isolated. Native fit remains untested.
+
+Existing maxRecDepth100000, maxHeartbeats64000000, asyncfalse and all external time/memory/serial limits are unchanged. No census, native execution, provider/payload acquisition, controller or ref operation occurred. All selected files fit below8MiB: FiveRow3,603,121 bytes, DoubleGrowth1,177,340 bytes, raw inverse2,751,414 bytes. No chunking or reserialization is required for exact readback.
