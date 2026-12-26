@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTwoNinesChargePeel
+#print axioms NeutralNineCap.EightBulkTwoNinesChargePeel.no_nine_tail_returning_suffix_deletion
+#print axioms NeutralNineCap.EightBulkTwoNinesChargePeel.no_one_ten_ten_tail_returning_suffix_deletion

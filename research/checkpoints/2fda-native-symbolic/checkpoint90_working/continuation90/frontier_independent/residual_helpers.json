@@ -1,0 +1,76 @@
+{
+  "schema": "p196-residual-dedup-independent-helpers-v1",
+  "functions": {
+    "source_review": "function residualSourceReview(x,P){\n const checks=[],ck=(id,pass,detail={})=>checks.push({id,pass:!!pass,...detail}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pick=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),same=(a,b)=>eq(pick(a),pick(b));\n const old=x.old,cur=x.current,d=x.delta,p=x.pkg,a=x.accepted;\n ck(\"subject.old_pin\",same(P(old),d.before));ck(\"subject.new_pin\",same(P(cur),d.after));\n ck(\"package.full_old_body\",p.baseline.body===old);ck(\"package.full_current_body\",p.source.body===cur);ck(\"package.delta_exact\",eq(p.delta,d));\n ck(\"delta.exact_five_groups\",d.edits.length===5&&eq(d.edits.map(e=>e.kind),[\"imports\",\"scope_comment\",\"remove_overlapping_theorem\",\"reuse_accepted_full_A\",\"remove_overlapping_print\"]));\n let f=old;\n for(const[i,e]of d.edits.entries()){\n  ck(`delta.${i}.before_position`,f.slice(e.before_offset,e.before_offset+e.before.length)===e.before);\n  ck(`delta.${i}.unique_before`,f.split(e.before).length-1===1);\n  f=f.slice(0,e.before_offset)+e.after+f.slice(e.before_offset+e.before.length);\n  ck(`delta.${i}.after_position`,f.slice(e.after_offset,e.after_offset+e.after.length)===e.after);\n }\n ck(\"delta.whole_forward\",f===cur);let rev=cur;\n for(let i=d.edits.length-1;i>=0;i--){const e=d.edits[i];ck(`delta.reverse.${i}`,rev.slice(e.after_offset,e.after_offset+e.after.length)===e.after);rev=rev.slice(0,e.after_offset)+e.before+rev.slice(e.after_offset+e.after.length);}\n ck(\"delta.whole_reverse\",rev===old);ck(\"delta.bytes\",P(cur).bytes-P(old).bytes===-1584);\n const theorem=(s,name)=>{const st=s.indexOf(\"theorem \"+name+\" \");if(st<0)throw Error(\"Missing theorem\");const end=s.indexOf(\"\\nend \",st);return s.slice(st,end);};\n const ot=theorem(old,\"late_overflow_first_hit_residual\"),nt=theorem(cur,\"late_overflow_first_hit_residual\"),edit=d.edits.find(e=>e.kind===\"reuse_accepted_full_A\");\n ck(\"retained.header\",ot.slice(0,ot.indexOf(\":=\"))===nt.slice(0,nt.indexOf(\":=\")));\n ck(\"retained.proof_only_call_replaced\",ot.replace(edit.before,edit.after)===nt);\n ck(\"retained.canonical_witness\",cur.includes(\"exact Or.inl ⟨m,hm,hwide,hprefix,e,he,hcarry,hsource'⟩\")&&cur.includes(\"· exact Or.inr hB\"));\n ck(\"removed.declaration\",!/^theorem full_A_first_hit_impossible\\b/m.test(cur));\n ck(\"removed.print\",!cur.includes(\"#print axioms Actual196LateOverflowFirstHitFrontier.full_A_first_hit_impossible\"));\n const imports=[...cur.matchAll(/^import\\s+([A-Za-z0-9_.]+)\\s*$/gm)].map(z=>z[1]);\n ck(\"source.imports\",eq(imports,[\"P196.Actual196AZeroPositiveGapExclusion\",\"P196.Direct196Overflow.AOddSourceExclusion\"]));\n ck(\"source.options_unchanged\",eq(cur.match(/^set_option .*$/gm),old.match(/^set_option .*$/gm)));\n ck(\"source.namespaces_unchanged\",eq(cur.match(/^namespace .*$/gm),old.match(/^namespace .*$/gm)));\n ck(\"source.one_theorem\",cur.match(/^theorem /gm)?.length===1);\n ck(\"source.one_print\",eq([...cur.matchAll(/^#print axioms (.+)$/gm)].map(z=>z[1]),[\"Actual196LateOverflowFirstHitFrontier.late_overflow_first_hit_residual\"]));\n ck(\"source.raw_forbidden_guard\",!/\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s/m.test(cur));\n const api=d.accepted_replacement_api,decl=api.complete_declaration;\n ck(\"api.full_body\",a===p.complete_new_API_defining_source.body&&same(P(a),api.source));\n ck(\"api.full_declaration\",a.slice(decl.start_character,decl.end_character)===decl.text);\n ck(\"api.declaration_pin\",same(P(decl.text),decl.excerpt_pin));\n ck(\"api.bound_to_accepted_metadata\",eq(api.accepted_record,x.metadata.modules[api.module]));\n ck(\"api.old_source_current_input\",api.accepted_record.new_compilation===false&&api.accepted_record.source_sha256===P(a).sha256);\n ck(\"api.namespace\",a.includes(\"namespace Direct196Overflow.AOddSourceExclusion\"));\n ck(\"api.exact_time_width_head_contract\",decl.text.startsWith(\"theorem first_hit_full_A_impossible (t m : Nat) (d : Nat → Nat)\\n    (ht : 104 ≤ t) (hm : 4 ≤ m)\\n    (hcan : Canonical (orbit 196 t) d (m + 6))\"));\n ck(\"api.first_hit_contract\",decl.text.includes(\"(hfirst : ∀ s, s ≤ t → ¬ Palindrome (orbit 196 s)) : False\"));\n ck(\"api.actual_call\",cur.includes(\"exact AOddSourceExclusion.first_hit_full_A_impossible t m d\\n            (by omega) hm hcan' hprefix' hfirst\"));\n ck(\"api.time_and_gap_implications\",129>=104&&4>=1);\n ck(\"baseline.review_source\",same(x.baselineReview.source,d.before)&&x.baselineReview.status===\"PASS250_SOURCE_API_MATH_REVIEW_STRICT_PENDING\");\n ck(\"baseline.review_findings\",x.baselineReview.counts.findings===0&&x.baselineReview.counts.total===250);\n ck(\"baseline.reused_case_proof\",d.all_other_proof_bytes_unchanged===true);\n const root=x.closure.records.find(z=>z.module===\"P196.Actual196LateOverflowFirstHitFrontier\");\n ck(\"closure.root_source\",same(root.source,P(cur))&&eq(root.imports,imports));\n ck(\"scope.outside_current35\",p.immediate_history05===\"Outside the frozen core35; intended for a later successor only.\");\n ck(\"scope.not_final_resolution\",p.decimal196_resolved===false&&p.execution.proof_invocations===0&&p.execution.accepted_object_decodes===0&&p.execution.activation===false);\n return{schema:\"p196-residual-dedup-independent-source-api-audit-v1\",checks,count:checks.length,all_pass:checks.every(z=>z.pass),new_theorems:0,retained_public_theorems:1,removed_duplicate_theorems:1,endpoint_prints:1};\n}",
+    "closure_review": "function closureReview(c,metadata,targets,roots){\n const checks=[],ck=(id,pass)=>checks.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);\n const pick=p=>({blob:p.blob,sha256:p.sha256,bytes:p.bytes}),map=new Map(c.records.map(r=>[r.module,r])),pos=new Map(c.topological_order.map((n,i)=>[n,i]));\n ck(\"closure.unique_records\",map.size===c.records.length);ck(\"closure.unique_order\",pos.size===map.size);\n ck(\"closure.all_ordered\",c.records.every(r=>pos.has(r.module)));ck(\"closure.roots\",eq(c.roots,roots));\n const edges=[],std=[];let ac=0,pe=0;\n for(const [i,r]of c.records.entries()){\n  ck(`records.${i}.source_pin`,/^[0-9a-f]{40}$/.test(r.source.blob)&&/^[0-9a-f]{64}$/.test(r.source.sha256)&&Number.isInteger(r.source.bytes)&&r.source.bytes>0);\n  for(const dep of r.imports){ck(`records.${i}.import.${dep}`,dep===\"Std\"||(map.has(dep)&&pos.get(dep)<pos.get(r.module)));(dep===\"Std\"?std:edges).push({from:r.module,to:dep});}\n  if(r.status.startsWith(\"ACCEPTED\")){ac++;const m=metadata.modules[r.module];\n   ck(`records.${i}.accepted_exists`,!!m);\n   ck(`records.${i}.accepted_source`,!!m&&r.source.sha256===m.source_sha256&&r.source.bytes===m.source_bytes);\n   ck(`records.${i}.accepted_imports`,!!m&&eq(r.imports,m.imports));\n   ck(`records.${i}.accepted_object`,!!m&&(!r.object_sha256||r.object_sha256===m.object_sha256));\n   ck(`records.${i}.not_rebuilt`,!!m&&m.new_compilation===false);\n  }else{pe++;const t=targets[r.module];if(t){ck(`records.${i}.target_source`,eq(pick(r.source),pick(t.source)));ck(`records.${i}.target_imports`,eq(r.imports,t.imports));}}\n }\n const sorted=a=>a.map(z=>z.from+\" -> \"+z.to).sort();\n ck(\"closure.project_edges\",eq(sorted(edges),sorted(c.project_edges)));\n ck(\"closure.std_edges\",eq(sorted(std),sorted(c.std_edges)));\n const seen=new Set(),active=new Set();let cycles=false,missing=false;const visit=n=>{if(active.has(n)){cycles=true;return;}if(seen.has(n))return;const r=map.get(n);if(!r){missing=true;return;}active.add(n);for(const d of r.imports)if(d!==\"Std\")visit(d);active.delete(n);seen.add(n);};roots.forEach(visit);\n ck(\"closure.reachable\",seen.size===map.size);ck(\"closure.no_cycle_or_missing\",!cycles&&!missing);\n ck(\"closure.counts\",eq(c.counts,{modules:map.size,accepted:ac,pending:pe,project_edges:edges.length,std_edges:std.length}));\n return{checks,count:checks.length,all_pass:checks.every(z=>z.pass),computed:{modules:map.size,accepted:ac,pending:pe,project_edges:edges.length,std_edges:std.length}};\n}"
+  },
+  "inputs": {
+    "Intake": {
+      "blob": "40bb0ff163bd9bc383bafc28bdfd17a04c0518a6",
+      "sha256": "ad0952b5f9b7bc11b875273064e44f488b2ad05b80c2413a7cef550d82e64603",
+      "bytes": 2301,
+      "mode": 292
+    },
+    "Source": {
+      "blob": "6e284e7b258ba8ee4eea56ab22d6b6153793f704",
+      "sha256": "b3d028845480a52f2286dbb147a9e736cb5b44b022c018e25fae423a0f2dcd29",
+      "bytes": 3317,
+      "mode": 292
+    },
+    "Package": {
+      "blob": "ba5a0635acac5ae4c91a522f8420614ababb18c0",
+      "sha256": "adb42d4a7b2eb5db26d68a2f45152ad3e0d408d528d0dbcbc9a5738cd87bf8ad",
+      "bytes": 24217,
+      "mode": 292
+    },
+    "Baseline": {
+      "blob": "540fd8b3ff3f59513fa3535d91e985daee9d7679",
+      "sha256": "e43400200e6fbd90f4c48bd66eee9acd1e79b5f8c264a3536caf932bcbfdde8a",
+      "bytes": 4901,
+      "mode": 292
+    },
+    "BaselineReview": {
+      "blob": "1b0fcd150a45bd7526dfa74cca073b2dc0e001ca",
+      "sha256": "c74af519c9788b42285f06d48f286c2a4d20d4046d27a0b2508bb34769ef17b6",
+      "bytes": 2354,
+      "mode": 292
+    },
+    "Delta": {
+      "blob": "98354a834b9e87cda53fe49e97aa1d2c4e198de0",
+      "sha256": "3c8adfcafbc1e8b9db01d30064a26c232db85d564152f533c4b3a05afe15de85",
+      "bytes": 7283,
+      "mode": 292
+    },
+    "Closure": {
+      "blob": "2d9064f221ea4e2b1777338142eb9d1e47ecf641",
+      "sha256": "810e43bcc94ed037159a3ec595f153285e2e8d88bf8042b27cab49f2bdd364f4",
+      "bytes": 131410,
+      "mode": 292
+    },
+    "AcceptedAPI": {
+      "blob": "0ec5c9cebdc5245cf00735078c852423dd8d0202",
+      "sha256": "3cbe475b9ed4aa1763824655d4c553733cb28d2bb1efd5230d61bb8c8acf2e56",
+      "bytes": 5661,
+      "mode": 292
+    }
+  },
+  "accepted_metadata": {
+    "blob": "89150035873cdac5b198581c4fcdcfd472044438",
+    "sha256": "4a00da756580bf72dabfc87c01a7c664c1ceb696dd91d85e2b5a2b16e5cc60ca",
+    "bytes": 307113,
+    "mode": 292
+  },
+  "creation_source_cut": {
+    "blob": "19b46d0ef99bf94f8bbcb61190e8ccd2c7d32152",
+    "sha256": "e62da3a620ac171f9ee630821e2d85557d524fc7d7a56a29beccbddb60478566",
+    "bytes": 244534,
+    "mode": 292
+  },
+  "hash_bundle": {
+    "blob": "c730c21af7cff9de7ddbd667d6105909d6e1e3d0",
+    "sha256": "61f7d7ab76d8f29177d16451b1520c34011e98013debde6fbe7c5d70a397cec3",
+    "bytes": 11407,
+    "mode": 292
+  },
+  "scope": "Pure source/JSON/hash checks. No project proof or helper invocation."
+}

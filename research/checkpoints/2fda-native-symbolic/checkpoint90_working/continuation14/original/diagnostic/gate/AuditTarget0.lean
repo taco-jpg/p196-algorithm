@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkTwoNinesNeutralPairDiagnostic
+#print axioms NeutralNineCap.EightBulkTwoNinesNeutralPairDiagnostic.rejected_first_odd_identity_false
+#print axioms NeutralNineCap.EightBulkTwoNinesNeutralPairDiagnostic.corrected_phase_five_next_terminal
