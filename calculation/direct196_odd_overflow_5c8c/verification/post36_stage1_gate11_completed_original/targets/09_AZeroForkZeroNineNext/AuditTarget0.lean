@@ -1,0 +1,3 @@
+import P196.Direct196Overflow.AZeroForkZeroNineNext
+#print axioms Direct196Overflow.AZeroForkZeroNineNext.fork_nine_zero_two_columns
+#print axioms Direct196Overflow.AZeroForkZeroNineNext.physical_fork_nine_zero_two_columns
