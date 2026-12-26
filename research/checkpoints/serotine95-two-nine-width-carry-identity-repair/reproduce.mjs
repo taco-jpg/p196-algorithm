@@ -1,0 +1,10 @@
+import {readFileSync} from "node:fs";
+const read=n=>readFileSync(new URL(n,import.meta.url),"utf8");
+const G=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=new Function("D",read("hash_text.js")+"\nreturn hashText;")(G);
+const P=new Function(read("declarations.js")+"\nreturn declarations;")();
+const i=JSON.parse(read("AUTHOR_INPUTS.json"));
+const s=new Function(read("source_review_helpers.js")+"\n"+read("verify_source_repair.js")+"\nreturn checkRepair;")()(i.source_checks,H,P);
+const d=new Function(read("verify_documentary_bindings.js")+"\nreturn checkDocumentary;")()(i.documentary_checks,H);
+if(JSON.stringify(s)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json")))||JSON.stringify(d)!==JSON.stringify(JSON.parse(read("DOCUMENTARY_BINDING_CHECKS.json"))))throw Error("Static reproduction differs");
+console.log(JSON.stringify({source_checks:s.checks_passed,documentary_checks:d.checks_passed,checks_failed:s.checks_failed+d.checks_failed,native_actions:0}));

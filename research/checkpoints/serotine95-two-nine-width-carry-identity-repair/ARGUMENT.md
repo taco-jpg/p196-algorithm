@@ -1,0 +1,9 @@
+# TwoNine: explicit carry identities at widths five and six
+
+The saved original compile failed at the two private width exclusions in `nongrowing_two_nine_affine_upper_profile`. The immutable diagnostic records omega errors at lines 245 and 248; the saved transcript review records zero accepted modules. Its error-recovery `sorryAx` output is rejected evidence, not an accepted proof.
+
+The scalar `ng_zero_zero_thirteen` supplies the reflected carry equal to one and the low carry at depth `2+1` equal to zero. The preceding cell supplies the low carry at depth `1+1` equal to zero. At width five, the existing equality rewrites the reflected index `L-3` to 2. At width six, it rewrites that index to 3. The repair retains both rewrites and makes the relevant low-carry equality explicitly typed at the same literal index. Definitional reduction of the closed natural additions is used by the term assignment; equality symmetry and transitivity then yield `(0 : Nat) = 1`, eliminated by `cases`.
+
+Only the two final omega calls in these width branches are replaced. Both complete public theorem declarations, all 21 declaration signatures, the other 20 complete declarations, all imports/options/caps and the paired imported audit are byte-identical. The two full forward frames and their inverses reproduce the entire original and current sources exactly.
+
+The current author checks are static text, hash, API and saved-evidence checks only. No Lean process, native command, original endpoint, binary read, archive validator or intake was invoked. Current compilation and independent source review remain pending. The original failed source and its prior genuine source review remain immutable historical evidence. Root supplied the actual failure localization; R126 supplied a narrow cached-index normalization suggestion, which is disclosed for his subsequent independent review.
