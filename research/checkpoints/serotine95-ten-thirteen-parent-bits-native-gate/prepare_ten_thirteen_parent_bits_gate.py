@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inactive fixed gate: TenThirteenSixZeroPrefixImageObstruction + TenThirteenFifteenParentBitZero; two modules/four endpoints/one original Foundation."""
+"""Inactive repair gate: ParentBitZero only; one module/two endpoints, original Foundation + accepted SixZero import objects."""
 from pathlib import Path, PurePosixPath
 import base64, hashlib, importlib.util, io, json, os, re, resource, shutil
 import signal, subprocess, sys, tarfile, time, traceback, zipfile
@@ -19,17 +19,15 @@ BRANCH="research/serotine95-ten-thirteen-parent-bits-native-20261224"
 WORKFLOW=".github/workflows/research-serotine95-ten-thirteen-parent-bits.yml"
 FOUNDATION="P196.Foundations.LychrelDigitSums"
 PREFIX="P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction"
+SIX_ZERO="P196.Actual196NongrowthAdjacency.TenThirteenSixZeroPrefixImageObstruction"
 EXPECTED_MODULES=[
- "P196.Actual196NongrowthAdjacency.TenThirteenSixZeroPrefixImageObstruction",
- "P196.Actual196NongrowthAdjacency.TenThirteenFifteenParentBitZero"
+  "P196.Actual196NongrowthAdjacency.TenThirteenFifteenParentBitZero"
 ]
 EXPECTED_ENDPOINTS=[
- "P196.Actual196NongrowthAdjacency.TenThirteenSixZeroPrefixImageObstruction.actual196_row_cannot_have_ten_thirteen_six_zero_prefix",
- "P196.Actual196NongrowthAdjacency.TenThirteenSixZeroPrefixImageObstruction.actual196_affine_parent_bits_order",
- "P196.Actual196NongrowthAdjacency.TenThirteenFifteenParentBitZero.actual196_row_cannot_have_ten_thirteen_fifteen_zero_or_nine_prefix",
- "P196.Actual196NongrowthAdjacency.TenThirteenFifteenParentBitZero.actual196_affine_parent_first_bit_zero"
+  "P196.Actual196NongrowthAdjacency.TenThirteenFifteenParentBitZero.actual196_row_cannot_have_ten_thirteen_fifteen_zero_or_nine_prefix",
+  "P196.Actual196NongrowthAdjacency.TenThirteenFifteenParentBitZero.actual196_affine_parent_first_bit_zero"
 ]
-EXPECTED_OLD_MODULES=[FOUNDATION]
+EXPECTED_OLD_MODULES=[FOUNDATION,SIX_ZERO]
 ALLOWED={"propext","Classical.choice","Quot.sound"}
 FLAGS=["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"]
 CAP=8*1024**3
@@ -37,24 +35,32 @@ BUDGET=1200
 CLOSURE_SHA="08e2f3d77a4fb47d1d8921d49a6177fa533dd9903f5176ab27db196c4187552a"
 PROVIDER_SHA="ccf101a85fa9d5cf8c6998bf1e7264b1f71960c26d5dd7002eaf5db2f05baa59"
 VERIFIER_SHA="825200eb2e40fa0e5954907e7174fe2e0da2a9fd522fed55847c8d4e85eef8b9"
-TARGET_DESCRIPTOR_SHA="7c72c290610aa2fcd1476eed8d7c2b524960c0d81540452f42c43c60d4d1fc72"
+TARGET_DESCRIPTOR_SHA="2c9359208ac40cefbaad0bb0eb9f2537e760c2769cf6e1b4e047a0e6f0f82938"
 INPUT_PINS={
- "PROJECT_CLOSURE.json": {
-  "bytes": 3090,
-  "sha256": "cb423ad6cc6caeaf0ca9032ff25daa9f148800b70924971ebb207e5097a7ca9a"
- },
- "FULL_TYPE_INVENTORY.json": {
-  "bytes": 7882,
-  "sha256": "8bc7fd0c18424fa65f265deef5c6e4f8fc0ad189d85182486d23ea46f2e2278d"
- },
- "ORIGINAL_GIT_BINDINGS.json": {
-  "bytes": 2149,
-  "sha256": "ea646b479dc57adf3d6344c449b0219e40d9cc10d8081ad1fe327aacdc1d1026"
- },
- "INTAKE.json": {
-  "bytes": 3362,
-  "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924"
- }
+  "PROJECT_CLOSURE.json": {
+    "bytes": 3669,
+    "sha256": "36c05f0c954eb3ba1928d3ee7e97a9d90fd860432ea3816862c6b70244523457"
+  },
+  "FULL_TYPE_INVENTORY.json": {
+    "bytes": 4055,
+    "sha256": "64aeb5baab711166fc4fe66d0fb0c639c8d8038d528f4b9d42f59382e95bf714"
+  },
+  "ORIGINAL_GIT_BINDINGS.json": {
+    "bytes": 2149,
+    "sha256": "ea646b479dc57adf3d6344c449b0219e40d9cc10d8081ad1fe327aacdc1d1026"
+  },
+  "INTAKE.json": {
+    "bytes": 3362,
+    "sha256": "463032d8a26d702c4ac92bca18aee29cd24004237f7baa6b5006713afd4a4924"
+  },
+  "SIX_ZERO_INTAKE.json": {
+    "bytes": 2503,
+    "sha256": "fdac5e3dce565f3d12054a537f1e2296295dc064cb6f16241fe6f7ab2eb53a70"
+  },
+  "SIX_ZERO_ORIGINAL_PARTIAL_ACCEPTANCE.json": {
+    "bytes": 40132,
+    "sha256": "cc1d28379fc9fc52fc2ab395512d91dea60020f52f90886f7f06fd8d9ce2180d"
+  }
 }
 CONTROL_PATHS=("tools/verify.py","tools/lean_source.py","lean/lean-toolchain",
  "lean/lakefile.toml","lean/lake-manifest.json","lean/registry.json",".github/workflows/verify.yml")
@@ -72,6 +78,8 @@ CONTROL_FILES=[
  "research-serotine95-ten-thirteen-parent-bits.yml.txt",
  "reviews/SixZero.COMBINED_REVIEW.json",
  "reviews/ParentBitZero.COMBINED_REVIEW.json",
+ "SIX_ZERO_INTAKE.json",
+ "SIX_ZERO_ORIGINAL_PARTIAL_ACCEPTANCE.json",
  "CONTROL_DELTA.json",
  "FUNCTION_BINDINGS.json",
  "AUTHOR_CHECKS.json",
@@ -91,7 +99,9 @@ EXECUTABLE_INPUT_FILES=[
  "prepare_ten_thirteen_parent_bits_gate.py",
  "research-serotine95-ten-thirteen-parent-bits.yml.txt",
  "reviews/SixZero.COMBINED_REVIEW.json",
- "reviews/ParentBitZero.COMBINED_REVIEW.json"
+ "reviews/ParentBitZero.COMBINED_REVIEW.json",
+ "SIX_ZERO_INTAKE.json",
+ "SIX_ZERO_ORIGINAL_PARTIAL_ACCEPTANCE.json"
 ]
 FREEZE_FIELDS={"status","source_commit","activation_base","root_control_review","independent_control_review"}
 
@@ -152,12 +162,12 @@ def canonical_json(value):
 
 def load_scope(armed=True):
     scope=json.loads(SCOPE.read_text())
-    assert scope["schema"]=="p196-r95-ten-thirteen-parent-bits-fixed-two-scope-v1"
+    assert scope["schema"]=="p196-r95-ten-thirteen-parent-bits-fixed-one-repair-scope-v1"
     assert [t["module"] for t in scope["targets"]]==EXPECTED_MODULES
     assert [e for t in scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
     assert sha(canonical_json(scope["targets"]))==TARGET_DESCRIPTOR_SHA
-    assert scope["new_module_count"]==2 and scope["new_endpoint_count"]==4
-    assert scope["old_module_count"]==1 and scope["new_native_stages"]==6
+    assert scope["new_module_count"]==1 and scope["new_endpoint_count"]==2
+    assert scope["old_module_count"]==2 and scope["new_native_stages"]==3
     assert scope["pending119_dependencies"]==[] and scope["activation_branch"]==BRANCH
     assert scope["canonical_verifier_invoked"] is False
     assert scope["target_sources_unchanged"] is True and scope["authentic_original_receipt_binding"] is True
@@ -165,6 +175,7 @@ def load_scope(armed=True):
     for key in ("old_builds","old_replays","new_tool_builds","new_trace_files","new_ledger_entries"):
         assert scope[key]==0
     if armed:
+        assert scope["accepted_six_zero_custody_ready"] is True, "BLOCKED: SixZero original byte custody is pending"
         assert scope["status"]=="FROZEN", "BLOCKED: fixed ten-thirteen-parent-bits scope is not frozen"
         assert scope["source_api_review"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert is_hex(scope["activation_base"],40) and is_hex(scope["source_commit"],40)
@@ -188,11 +199,11 @@ def review_bytes(pin):
 def bind_control_review(pin,scope,label):
     raw=review_bytes(pin)
     review=json.loads(raw)
-    assert review["schema"]=="p196-r95-ten-thirteen-parent-bits-control-review-v1"
+    assert review["schema"]=="p196-r95-ten-thirteen-parent-bits-one-repair-control-review-v1"
     assert review["status"]=="CONTROL_SOURCE_PASS_NATIVE_PENDING"
     assert review["reviewed_commit"]==scope["source_commit"]
-    assert review["new_module_count"]==2 and review["new_endpoint_count"]==4
-    assert review["old_module_count"]==1 and review["new_native_stages"]==6
+    assert review["new_module_count"]==1 and review["new_endpoint_count"]==2
+    assert review["old_module_count"]==2 and review["new_native_stages"]==3
     assert review["target_descriptor_sha256"]==TARGET_DESCRIPTOR_SHA
     assert review["source_api_reviews_preserved"] is True and review["source_audit_changed"] is False
     assert review["blockers"]==[]
@@ -202,7 +213,9 @@ def bind_control_review(pin,scope,label):
         "workflow":"research-serotine95-ten-thirteen-parent-bits.yml.txt",
         "project_closure":"PROJECT_CLOSURE.json",
         "original_import_bindings":"INTAKE.json",
-        "original_graft_bindings":"ORIGINAL_GIT_BINDINGS.json"}
+        "original_graft_bindings":"ORIGINAL_GIT_BINDINGS.json",
+        "accepted_six_zero_import":"SIX_ZERO_INTAKE.json",
+        "original_partial_acceptance":"SIX_ZERO_ORIGINAL_PARTIAL_ACCEPTANCE.json"}
     for role,name in expected.items():
         item=review[role]
         path=HERE/name
@@ -263,9 +276,9 @@ def preflight():
     for label,pin in control_reviews:
         bind_control_review(pin,scope,label)
     project=json.loads(PROJECT.read_text())
-    assert project["schema"]=="p196-r95-ten-thirteen-parent-bits-project-closure-v1"
-    assert project["old_module_count"]==1 and project["new_module_count"]==2
-    assert project["new_endpoint_count"]==4 and project["new_native_stages"]==6
+    assert project["schema"]=="p196-r95-ten-thirteen-parent-bits-repair-project-closure-v1"
+    assert project["old_module_count"]==2 and project["new_module_count"]==1
+    assert project["new_endpoint_count"]==2 and project["new_native_stages"]==3
     assert project["project_order"]==EXPECTED_OLD_MODULES+EXPECTED_MODULES
     assert [x["module"] for x in project["old_modules"]]==EXPECTED_OLD_MODULES
     assert project["new_modules"]==[
@@ -317,7 +330,7 @@ def preflight():
         assert resolved==target["source_axiom_resolved_endpoints"]==target["endpoints"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
         reviewed=json.loads(review_bytes(target["original_source_review"]))
-        assert index in (0,1)
+        assert index==0
         assert reviewed["schema"]=="p196-independent-source-api-review-v1"
         assert reviewed["status"]=="SOURCE_API_PASS_NATIVE_PENDING"
         assert reviewed["reviewed_commit"]==target["source_origin_commit"]
@@ -456,6 +469,180 @@ def restore_original_imports(closure,intake):
         "ledger_written":False})
     return {FOUNDATION:old[FOUNDATION]}
 
+def restore_accepted_six_zero():
+    spec=json.loads((HERE/"SIX_ZERO_INTAKE.json").read_text())
+    assert spec["schema"]=="p196-r126-accepted-six-zero-intake-v1"
+    assert spec["status"]=="BOUND_ORIGINAL_SIX_ZERO_BYTES", "BLOCKED: SixZero original byte custody is pending"
+    assert spec["blockers"]==[] and spec["module"]==SIX_ZERO
+    custody_pin=spec["genuine_intake_review"]
+    assert is_hex(custody_pin["commit"],40) and is_hex(custody_pin["git_blob_sha1"],40)
+    custody_path=HERE/relative(custody_pin["file"])
+    check(custody_path,custody_pin["sha256"],custody_pin["bytes"])
+    assert git("rev-parse","HEAD:"+str(custody_path.relative_to(ROOT))).decode().strip()==custody_pin["git_blob_sha1"]
+    custody=json.loads(custody_path.read_text())
+    assert custody["schema"]=="p196-six-zero-original-byte-intake-review-v1"
+    assert custody["status"]=="ORIGINAL_BYTES_AND_THREE_ACCEPTED_RECEIPTS_VERIFIED"
+    assert custody["original_artifact_acquisitions"]=={"prior":0,"current":1,"total":1}
+    assert len(custody["modules"])==1 and custody["modules"][0]["module"]==SIX_ZERO
+    identity={"head":"1b6d757bfd291259a65a848b28768f67ddc3cf3d",
+        "run_id":51911750729,"job_id":160498405748,"run_attempt":1}
+    assert spec["original_identity"]==identity
+    assert spec["original_source_packet_commit"]=="636bfa90d03b78e610e0f782a94a2c80802e86d7"
+    assert spec["trace"] is None and spec["canonical_replay_key"] is None
+    source_pin={"bytes":9035,"sha256":"68e9c2e6c73b6c2018e6eee6eba69ce66641a46d5da573da24b1622ffd93300f"}
+    object_pin={"bytes":548056,"sha256":"f933748b593ae883d86da02221c6b1e20146ad6ef04d63147ffb4ca76e62c7d5"}
+    audit_pin={"bytes":1400,"sha256":"cf62331b28b0feb7bd6f567fe6827a902d05853cbe783c75acc53d2afef39554"}
+    assert {k:spec["source"][k] for k in source_pin}==source_pin
+    assert spec["object"]==object_pin
+    assert {k:spec["audit"][k] for k in audit_pin}==audit_pin
+    root_pin=spec["root_partial_acceptance"]
+    root_path=HERE/relative(root_pin["file"])
+    check(root_path,root_pin["sha256"],root_pin["bytes"])
+    assert git("rev-parse","HEAD:"+str(root_path.relative_to(ROOT))).decode().strip()==root_pin["git_blob_sha1"]
+    root=json.loads(root_path.read_text())
+    assert root["status"]=="FIRST_MODULE_FULL2_ACCEPTED_SECOND_MODULE_COMPILE_REJECTED"
+    assert root["original_identity"]==identity and root["activation"]==identity["head"]
+    review=root["root_transcript_review"]
+    assert review["checks_passed"]==53 and review["checks_failed"]==0
+    assert len(review["checks"])==53 and all(item["pass"] is True for item in review["checks"])
+    assert review["accepted_module_count"]==1 and review["accepted_endpoint_count"]==2
+    assert review["native_stage_count"]==4 and review["full_cohort_native_acceptance"] is False
+    assert root["rejected_second_module"]["native_acceptance"] is False
+    arc=spec["artifact"]
+    assert arc["id"]==17897178576 and arc["bytes"]==6730205
+    assert arc["sha256"]=="093555aeffbf79ceb8dd1d981b4726a4392a9edc9d13a8b019e55068449b9d75"
+    assert is_hex(arc["git_blob"],40) and is_hex(arc["carrier_commit"],40)
+    assert arc["original_artifact_acquisitions"]=={"prior":0,"current":1,"total":1}
+    assert len(arc["parts"])==4
+    parts=[]
+    for index,item in enumerate(arc["parts"]):
+        assert item["index"]==index and item["bytes"]==([2097152]*3+[438749])[index]
+        part=HERE/relative(item["file"])
+        check(part,item["sha256"],item["bytes"])
+        assert git("rev-parse","HEAD:"+str(part.relative_to(ROOT))).decode().strip()==item["git_blob"]
+        parts.append(part.read_bytes())
+    raw=b"".join(parts)
+    assert len(raw)==arc["bytes"] and sha(raw)==arc["sha256"]
+    assert hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()==arc["git_blob"]
+    assert spec["limits"]=={"max_zip_bytes":64*1024**2,"max_member_bytes":64*1024**2,
+        "max_members":133,"max_total_uncompressed_bytes":256*1024**2}
+    assert len(raw)<=64*1024**2
+    bodies={}
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        entries=archive.infolist()
+        assert len(entries)==arc["member_count"] and 1<=len(entries)<=133
+        assert sum(item.file_size for item in entries)<=256*1024**2
+        for item in entries:
+            name=item.filename
+            assert str(relative(name))==name and name not in bodies
+            assert not item.is_dir() and not item.flag_bits&1
+            mode=(item.external_attr>>16)&0o170000
+            assert mode in (0,0o100000)
+            assert item.compress_type in (zipfile.ZIP_STORED,zipfile.ZIP_DEFLATED)
+            assert 0<=item.file_size<=64*1024**2 and 0<=item.compress_size<=64*1024**2
+            data=archive.read(item)
+            assert len(data)==item.file_size
+            bodies[name]=data
+    manifest=json.loads(bodies["artifact-bindings.json"])
+    assert manifest["head"]==identity["head"] and manifest["mode"]=="standalone"
+    assert set(manifest["files"])==set(bodies)-{"artifact-bindings.json"}
+    for name,pin in manifest["files"].items():
+        assert len(bodies[name])==pin["bytes"] and sha(bodies[name])==pin["sha256"],name
+    saved_identity=json.loads(bodies["actual-run-identity.json"])
+    assert saved_identity["source_commit"]==identity["head"]
+    assert saved_identity["github_run_id"]==str(identity["run_id"])
+    assert saved_identity["github_run_attempt"]=="1" and saved_identity["mode"]=="standalone"
+    assert saved_identity["full_cohort_acceptance_present"] is False
+    assert saved_identity["canonical_verifier_invoked"] is False and saved_identity["canonical_ledger_written"] is False
+    assert json.loads(bodies["controls/scope.json"])==root["frozen_scope"]
+    assert "accepted-targets.json" not in bodies
+    accepted_path="accepted-modules/"+SIX_ZERO+".json"
+    assert {name for name in bodies if name.startswith("accepted-modules/")}=={accepted_path}
+    accepted=json.loads(bodies[accepted_path])
+    assert accepted==root["accepted_first_module"]["receipt"]==review["accepted"][0]
+    assert accepted["status"]=="STANDALONE_ACCEPTED_MODULE" and accepted["module"]==SIX_ZERO
+    assert accepted["source_commit"]==identity["head"]
+    assert accepted["original_source_packet_commit"]==spec["original_source_packet_commit"]
+    assert accepted["source_bytes"]==source_pin["bytes"] and accepted["source_sha256"]==source_pin["sha256"]
+    assert accepted["object"]==object_pin
+    assert accepted["trace"] is None and accepted["canonical_replay_key"] is None
+    endpoints=[SIX_ZERO+".actual196_row_cannot_have_ten_thirteen_six_zero_prefix",
+        SIX_ZERO+".actual196_affine_parent_bits_order"]
+    assert accepted["endpoints"]==endpoints and accepted["explicit_imported_types"]==2
+    assert set(accepted["observed_axioms"])==set(endpoints)
+    assert all(set(values)<=ALLOWED for values in accepted["observed_axioms"].values())
+    assert accepted["old_module_builds"]==accepted["old_module_replays"]==accepted["old_mathematical_credit"]==0
+    assert accepted["canonical_verifier_invoked"] is False and accepted["ledger_written"] is False
+    expected_names=["01-compile","01-replay","01-audit"]
+    assert [item["name"] for item in accepted["stage_receipts"]]==expected_names
+    assert [item["name"] for item in review["stages"]]==expected_names+["02-compile"]
+    for index,name in enumerate(expected_names):
+        stage_raw=bodies["stages/"+name+".json"]
+        stage=json.loads(stage_raw)
+        assert {"name":name,**stage}==review["stages"][index]
+        assert sha(stage_raw)==accepted["stage_receipts"][index]["sha256"]
+        assert accepted["stage_receipts"][index]["status"]==stage["status"]=="PASS"
+        assert stage["module"]==SIX_ZERO and stage["kind"]==name[3:]
+        assert stage["returncode"]==0 and not stage["timed_out"] and not stage["interrupted"]
+        assert stage["failure"] is None and stage["warning_seen"] is False
+        assert stage["address_space_limit_bytes"]==8*1024**3 and len(stage["cpu_affinity"])==1
+        assert stage["source_hashes_before"]==stage["source_hashes_after"]
+        assert stage["object_hashes_after"][SIX_ZERO]==object_pin
+        if index==0:
+            assert stage["object_hashes_before"][SIX_ZERO] is None
+        else:
+            assert stage["object_hashes_before"]==stage["object_hashes_after"]
+        log=bodies["logs/"+name+".log"]
+        assert sha(log)==stage["log_sha256"]
+        if index in (0,2):
+            assert observed_axioms(log.decode())==accepted["observed_axioms"]
+    failed=json.loads(bodies["stages/02-compile.json"])
+    assert {"name":"02-compile",**failed}==review["stages"][3]
+    assert failed["status"]=="FAILED" and failed["module"]==EXPECTED_MODULES[0]
+    assert failed["kind"]=="compile"
+    assert "stages/02-replay.json" not in bodies and "stages/02-audit.json" not in bodies
+    assert "actual-target-files/"+str(module_path(EXPECTED_MODULES[0],".olean")) not in bodies
+    context_raw=bodies["dependency-context.json"]
+    assert sha(context_raw)==accepted["dependency_context_sha256"]
+    context=json.loads(context_raw)
+    assert context["head"]==identity["head"] and context["old_module_count"]==1
+    assert set(context["dependencies"])=={FOUNDATION}
+    assert context["old_builds"]==context["old_replays"]==context["new_tool_builds"]==0
+    assert context["lake_trace_synthesized"] is False and context["ledger_written"] is False
+    assert context["toolchain"]["checker"]==accepted["checker"]
+    assert accepted["checker"]["sha256"]=="4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9"
+    original_foundation=context["dependencies"][FOUNDATION]
+    assert file_binding(CONTEXT/module_path(FOUNDATION,".lean"))==original_foundation["source"]
+    assert file_binding(CONTEXT/module_path(FOUNDATION,".olean"))==original_foundation["object"]
+    audit=bodies["actual-imported-audits/ImportedAudit1.lean.txt"]
+    assert len(audit)==audit_pin["bytes"] and sha(audit)==audit_pin["sha256"]
+    source=bodies["actual-target-files/"+str(module_path(SIX_ZERO,".lean"))]
+    obj=bodies["actual-target-files/"+str(module_path(SIX_ZERO,".olean"))]
+    assert len(source)==source_pin["bytes"] and sha(source)==source_pin["sha256"]
+    assert len(obj)==object_pin["bytes"] and sha(obj)==object_pin["sha256"]
+    assert [line.strip()[7:] for line in source.decode().splitlines() if line.strip().startswith("import ")]==[FOUNDATION]
+    for suffix,data in ((".lean",source),(".olean",obj)):
+        dest=CONTEXT/module_path(SIX_ZERO,suffix)
+        put(dest,data);dest.chmod(0o444)
+    for name in [accepted_path,"dependency-context.json","actual-run-identity.json",
+                 "stages/01-compile.json","stages/01-replay.json","stages/01-audit.json",
+                 "stages/02-compile.json","logs/01-compile.log","logs/01-replay.log","logs/01-audit.log"]:
+        put(EVIDENCE/"original-six-zero"/name,bodies[name])
+    put(EVIDENCE/"original-six-zero"/"root-partial-acceptance.json",root_path.read_bytes())
+    put(EVIDENCE/"original-six-zero"/"independent-byte-intake-review.json",custody_path.read_bytes())
+    record("original-six-zero-import.json",{"status":"REUSED_ORIGINAL_ACCEPTED_SOURCE_OBJECT",
+        "module":SIX_ZERO,"original_identity":identity,"original_archive_sha256":arc["sha256"],
+        "original_archive_git_blob":arc["git_blob"],"original_archive_chunks":4,
+        "original_member_count":len(bodies),"source":source_pin,"object":object_pin,
+        "trace":None,"canonical_replay_key":None,"accepted_endpoints":endpoints,
+        "source_object_files":2,"new_compilations":0,"new_replays":0,
+        "new_mathematical_credit":0,"ledger_written":False,
+        "original_failed_second_module_not_restored":True})
+    return {"module":SIX_ZERO,"source_bytes":source_pin["bytes"],"source_sha256":source_pin["sha256"],
+        "object_bytes":object_pin["bytes"],"object_sha256":object_pin["sha256"],
+        "trace":None,"canonical_replay_key":None}
+
+
 def prepare():
     scope=preflight()
     closure=json.loads(CLOSURE.read_text())
@@ -465,6 +652,7 @@ def prepare():
     CONTEXT.mkdir()
     old=restore_original_imports(closure,intake)
     assert set(old)=={FOUNDATION}
+    old[SIX_ZERO]=restore_accepted_six_zero()
     assert set(old)==set(EXPECTED_OLD_MODULES)
     provider=provider_module()
     config={"archives":closure["providers"],"runtime":closure["runtime"]}
@@ -495,7 +683,7 @@ def prepare():
                 "object_relative_path":str(obj.relative_to(CONTEXT))}
             assert dependencies[module]["source"]["sha256"]==item["source_sha256"]
             assert dependencies[module]["object"]["sha256"]==item["object_sha256"]
-        assert len(dependencies)==1 and set(dependencies)==set(EXPECTED_OLD_MODULES)
+        assert len(dependencies)==2 and set(dependencies)==set(EXPECTED_OLD_MODULES)
         for index,target in enumerate(scope["targets"],1):
             source=CONTEXT/module_path(target["module"],".lean")
             put(source,(ROOT/target["source_path"]).read_bytes());source.chmod(0o444)
@@ -513,8 +701,8 @@ def prepare():
             "project_closure_sha256":digest(PROJECT),"original_input_provenance":project["old_modules"],
             "dependencies":dependencies,"toolchain":toolchain,"standard_imports":standard,
             "checker_source_commit":closure["runtime"]["checker_commit"],
-            "old_module_count":1,"old_builds":0,"old_replays":0,"new_tool_builds":0,
-            "source_object_files":2,"lake_trace_synthesized":False,"ledger_written":False})
+            "old_module_count":2,"old_builds":0,"old_replays":0,"new_tool_builds":0,
+            "source_object_files":4,"lake_trace_synthesized":False,"ledger_written":False})
         complete=True
     finally:
         record("provider-downloads.json",{"complete":complete,"records":inputs.records,
@@ -552,7 +740,7 @@ class NativeGate:
         assert self.bound["head"]==git("rev-parse","HEAD").decode().strip()
         assert self.bound["scope_sha256"]==digest(SCOPE)
         assert self.bound["closure_sha256"]==digest(CLOSURE) and self.bound["intake_sha256"]==digest(INTAKE)
-        assert self.bound["old_module_count"]==1 and len(self.bound["dependencies"])==1
+        assert self.bound["old_module_count"]==2 and len(self.bound["dependencies"])==2
         assert self.bound["project_closure_sha256"]==digest(PROJECT)
         self.lean=self.bound["toolchain"]["lean"]["path"]
         self.checker=self.bound["toolchain"]["checker"]["path"]
@@ -737,7 +925,7 @@ class NativeGate:
             self.accepted[module]=accepted
             print("R95_HEAD117_MODULE_ACCEPTED "+json.dumps(accepted),flush=True)
         self.require_integrity()
-        assert len(self.receipts)==6 and len(self.accepted)==2
+        assert len(self.receipts)==3 and len(self.accepted)==1
         assert set(self.accepted)==set(EXPECTED_MODULES)
         assert [e for t in self.scope["targets"] for e in t["endpoints"]]==EXPECTED_ENDPOINTS
         preflight()
@@ -745,9 +933,9 @@ class NativeGate:
             "mode":"standalone-strict-compile-official-same-object-replay-expanded-type-and-axiom-audit",
             "source_commit":git("rev-parse","HEAD").decode().strip(),
             "original_source_packet_commit":self.scope["source_commit"],
-            "modules":self.accepted,"endpoint_count":4,"explicit_imported_types":4,
-            "strict_compilations":2,"official_same_object_replays":2,"native_processes":6,
-            "old_source_object_files_unchanged":2,"old_module_builds":0,"old_module_replays":0,
+            "modules":self.accepted,"endpoint_count":2,"explicit_imported_types":2,
+            "strict_compilations":1,"official_same_object_replays":1,"native_processes":3,
+            "old_source_object_files_unchanged":4,"old_module_builds":0,"old_module_replays":0,
             "old_mathematical_credit":0,"new_tool_builds":0,"canonical_verifier_invoked":False,
             "canonical_replay_ledger_used":False,"new_trace_files":0,"new_ledger_entries":0,
             "scope_sha256":digest(SCOPE),"dependency_context_sha256":digest(EVIDENCE/"dependency-context.json"),
@@ -781,7 +969,7 @@ def collect():
             rel=module_path(target["module"],suffix)
             path=CONTEXT/rel
             if path.is_file(): put(EVIDENCE/"actual-target-files"/rel,path.read_bytes())
-    for index in range(1,3):
+    for index in range(1,2):
         path=CONTEXT/("ImportedAudit"+str(index)+".lean")
         if path.is_file(): put(EVIDENCE/"actual-imported-audits"/(path.name+".txt"),path.read_bytes())
     for name in CONTROL_FILES:
