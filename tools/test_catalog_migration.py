@@ -210,6 +210,29 @@ class CatalogMigrationTests(unittest.TestCase):
         self.assertTrue(any(item["kind"] == "file-sha256" and item["path"] == "docs/catalog/physical_migration.json"
                             for item in audit["errors"]), audit)
 
+    def test_independent_audit_rejects_changed_navigation_metadata(self):
+        outputs, _ = self.write_catalog()
+        original = json.loads(outputs["docs/catalog/projects.json"])
+        self.assertEqual(original[0]["display_name"], "Finite return")
+        self.assertEqual(original[0]["subject"], "carry")
+        self.assertEqual(original[0]["citation_anchor"], "agent7")
+        for field, changed, expected in (
+                ("display_name", "An unrelated result", "project-display-name"),
+                ("subject", "unrelated", "project-subject"),
+                ("citation_anchor", "unrelated", "project-citation-identity"),
+                ("title", "An unsupported title", "project-title")):
+            with self.subTest(field=field):
+                rows = json.loads(json.dumps(original))
+                rows[0][field] = changed
+                raw = catalog.json_text(rows).encode()
+                self.put("docs/catalog/projects.json", raw)
+                self.edit("docs/catalog/projects.json", self.baseline_bytes["docs/catalog/projects.json"], raw)
+                self.save()
+                code, audit = self.independent_audit()
+                self.assertNotEqual(code, 0)
+                self.assertTrue(any(item["kind"] == expected and item.get("group") == "Agent7"
+                                    for item in audit["errors"]), audit)
+
     def test_blank_union_hash_never_waives_full_migration_validation(self):
         self.write_catalog()
         self.document["moves"][0]["new_blob"] = "0" * 40
@@ -257,6 +280,114 @@ class CatalogMigrationTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         errors = {item["kind"] for item in audit["errors"] if item.get("path") == draft}
         self.assertTrue({"excluded-lean-kind", "excluded-lean-evidence", "excluded-lean-ownership"} <= errors)
+
+    def translated_registry_fixture(self):
+        fragment = "lean/registry.d/carry/finite-return.json"
+        value = json.loads((self.root / fragment).read_text())
+        entry = value["Agent7"]
+        entry["title"] = "Finite \u548c conditional"
+        entry["scope"] = "Conditional claim \u548c results/Agent7.md; no accepting witness."
+        entry["origin"]["status"] = "Preserved \u548c reviewed"
+        entry["origin"]["provenance_note"] = "Historical source identifiers remain exact."
+        rows = []
+        for field, english in (("title", "Finite and conditional"),
+                               ("scope", "Conditional claim and results/Agent7.md; no accepting witness."),
+                               ("origin.status", "Preserved and reviewed")):
+            pointer = ["Agent7", *field.split(".")]
+            original = entry
+            for key in pointer[1:]:
+                original = original[key]
+            rows.append({"path": fragment, "pointer": pointer,
+                         "original_sha256": hashlib.sha256(original.encode()).hexdigest(),
+                         "english": english})
+        raw = json.dumps(value, ensure_ascii=False).encode()
+        self.put(fragment, raw)
+        self.edit(fragment, self.baseline_bytes["lean/registry.d/Agent7.json"], raw)
+        next(row for row in self.document["moves"] if row["new_path"] == fragment)["new_blob"] = git_blob(raw)
+        self.put("docs/registry_english.json", json.dumps({"schema": 1, "translations": rows}).encode())
+        self.save()
+        return fragment, value, rows
+
+    def test_independent_audit_accepts_display_prose_but_rejects_raw_contract_changes(self):
+        fragment, value, _ = self.translated_registry_fixture()
+        raw_input = (self.root / fragment).read_bytes()
+        outputs, _ = self.write_catalog()
+        code, audit = self.independent_audit()
+        self.assertEqual(code, 0, audit)
+        original = json.loads(outputs["docs/catalog/projects.json"])
+        project = original[0]
+        self.assertEqual(project["title"], "Finite and conditional")
+        self.assertEqual(project["scope"], "Conditional claim and results/Agent7.md; no accepting witness.")
+        expected_origin = dict(value["Agent7"]["origin"], status="Preserved and reviewed")
+        self.assertEqual(project["origin"], expected_origin)
+        for field in ("roots", "modules", "endpoints", "endpoint_modules"):
+            self.assertEqual(project[field], value["Agent7"][field], field)
+        changes = [
+            ("roots", ["P196.Unrelated"]),
+            ("modules", ["P196.Unrelated"]),
+            ("endpoints", ["P196.Unrelated.result"]),
+            ("endpoint_modules", {"P196.Agent7.result": "P196.Unrelated"}),
+            ("claims", ["An unsupported stronger claim."]),
+            ("origin", dict(expected_origin, source="reports/Unrelated.md")),
+            ("origin", dict(expected_origin, provenance_note="Changed original provenance.")),
+        ]
+        for field, changed in changes:
+            with self.subTest(field=field, changed=changed):
+                rows = json.loads(json.dumps(original))
+                rows[0][field] = changed
+                raw = catalog.json_text(rows).encode()
+                self.put("docs/catalog/projects.json", raw)
+                self.edit("docs/catalog/projects.json", self.baseline_bytes["docs/catalog/projects.json"], raw)
+                self.save()
+                code, audit = self.independent_audit()
+                self.assertNotEqual(code, 0)
+                self.assertTrue(any(item["kind"] == "project-original-field"
+                                    and item.get("group") == "Agent7" and item.get("field") == field
+                                    for item in audit["errors"]), audit)
+                self.assertEqual((self.root / fragment).read_bytes(), raw_input)
+
+    def test_independent_audit_rejects_forged_overlay_and_stale_raw_string(self):
+        fragment, value, rows = self.translated_registry_fixture()
+        self.write_catalog()
+        code, audit = self.independent_audit()
+        self.assertEqual(code, 0, audit)
+        bad_rows = [
+            [dict(rows[0], original_sha256="0" * 64), *rows[1:]],
+            [dict(rows[0], pointer=["Agent7", "modules"]), *rows[1:]],
+            [dict(rows[0], path="lean/registry.d/Agent7.json"), *rows[1:]],
+        ]
+        for changed in bad_rows:
+            with self.subTest(changed=changed):
+                self.put("docs/registry_english.json",
+                         json.dumps({"schema": 1, "translations": changed}).encode())
+                code, audit = self.independent_audit()
+                self.assertNotEqual(code, 0)
+                self.assertTrue(any(item["kind"] == "invalid-registry-presentation"
+                                    for item in audit["errors"]), audit)
+        self.put("docs/registry_english.json", json.dumps({"schema": 1, "translations": rows}).encode())
+        value["Agent7"]["scope"] += " Altered original input."
+        changed = json.dumps(value, ensure_ascii=False).encode()
+        self.put(fragment, changed)
+        code, audit = self.independent_audit()
+        self.assertNotEqual(code, 0)
+        self.assertTrue(any(item["kind"] == "invalid-registry-presentation"
+                            for item in audit["errors"]), audit)
+        self.assertEqual((self.root / fragment).read_bytes(), changed)
+
+    def test_independent_audit_retains_nonobject_optional_origin(self):
+        fragment = "lean/registry.d/carry/finite-return.json"
+        value = json.loads((self.root / fragment).read_text())
+        value["Agent7"]["origin"] = None
+        raw = json.dumps(value).encode()
+        self.put(fragment, raw)
+        self.edit(fragment, self.baseline_bytes["lean/registry.d/Agent7.json"], raw)
+        next(row for row in self.document["moves"] if row["new_path"] == fragment)["new_blob"] = git_blob(raw)
+        self.save()
+        outputs, _ = self.write_catalog()
+        self.assertIsNone(json.loads(outputs["docs/catalog/projects.json"])[0]["origin"])
+        code, audit = self.independent_audit()
+        self.assertEqual(code, 0, audit)
+
 
 
 if __name__ == "__main__":

@@ -30,6 +30,8 @@ from physical_migration import load_migration
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path("docs/audit")
+ARCHIVE_CONTEXTS = Path("docs/ARCHIVE_REFERENCE_CONTEXTS.json")
+ARCHIVE_MEMBER_ALIASES = Path("docs/ARCHIVE_MEMBER_ALIASES.json")
 OUTPUTS = {
     str(DATA / "reference_audit.json"),
     str(DATA / "external_links.tsv"),
@@ -169,6 +171,222 @@ def load_dispositions(migration=None) -> dict:
     return result
 
 
+def load_archive_reference_contexts(files: list[str], document_texts: dict) -> tuple[dict, dict]:
+    """Bind exact archived candidate copies to identical current navigation pages.
+
+    This changes only the reference-resolution base for individually pinned
+    Markdown members. It supplies no path exception or mathematical acceptance.
+    Validated archive bytes are reused by the ordinary ZIP reader below.
+    """
+    def fail(detail):
+        raise ValueError("Invalid archive reference context: " + detail)
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                fail("duplicate JSON key " + repr(key))
+            result[key] = value
+        return result
+
+    def safe_path(value):
+        if (not isinstance(value, str) or not value or value != value.strip()
+                or any(char in value for char in "\\\x00\r\n!?#%:")
+                or any(part in {"", ".", ".."} for part in value.split("/"))):
+            fail("noncanonical relative path " + repr(value))
+        return value
+
+    file_set = set(files)
+
+    def current_file(relative):
+        path = ROOT / relative
+        if (relative not in file_set or not path.is_file() or path.is_symlink()
+                or not path.resolve().is_relative_to(ROOT)):
+            fail("missing or unsafe current file " + relative)
+        return path
+
+    ledger = ROOT / ARCHIVE_CONTEXTS
+    if not ledger.exists() and str(ARCHIVE_CONTEXTS) not in file_set:
+        return {}, {}
+    value = json.loads(current_file(str(ARCHIVE_CONTEXTS)).read_text(encoding="utf-8"),
+                       object_pairs_hook=unique_object)
+    if (not isinstance(value, dict) or set(value) != {"schema_version", "contexts"}
+            or type(value["schema_version"]) is not int or value["schema_version"] != 1
+            or not isinstance(value["contexts"], list)):
+        fail("expected schema_version1 and a contexts list")
+    fields = {"id", "archive_path", "archive_sha256", "member_path", "member_sha256",
+              "context_document", "context_sha256", "reason"}
+    result, archive_bytes, seen_ids, seen_keys = {}, {}, set(), set()
+    for row in value["contexts"]:
+        if not isinstance(row, dict) or set(row) != fields or not all(isinstance(v, str) for v in row.values()):
+            fail("unexpected or missing binding fields")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", row["id"]) or not row["reason"].strip():
+            fail("binding requires an identifier and explanation")
+        archive, member, context = (safe_path(row[k]) for k in ("archive_path", "member_path", "context_document"))
+        key = (archive, member)
+        folded_key = (archive.casefold(), member.casefold())
+        if row["id"] in seen_ids or folded_key in seen_keys:
+            fail("duplicate binding " + row["id"])
+        seen_ids.add(row["id"])
+        seen_keys.add(folded_key)
+        if (not archive.endswith(".zip") or Path(member).suffix.lower() not in {".md", ".markdown"}
+                or Path(context).suffix.lower() not in {".md", ".markdown"}):
+            fail("binding must name a ZIP Markdown member and a current Markdown document")
+        for field in ("archive_sha256", "member_sha256", "context_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", row[field]):
+                fail("invalid SHA-256 in " + field)
+        archive_path = current_file(archive)
+        if archive not in archive_bytes:
+            archive_bytes[archive] = archive_path.read_bytes()
+        raw_archive = archive_bytes[archive]
+        if hashlib.sha256(raw_archive).hexdigest() != row["archive_sha256"]:
+            fail("archive hash mismatch for " + archive)
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw_archive)) as package:
+                matches = [info for info in package.infolist() if info.filename.casefold() == member.casefold()]
+                if (len(matches) != 1 or matches[0].filename != member or matches[0].is_dir()
+                        or (matches[0].external_attr >> 16) & 0o170000 not in {0, 0o100000}):
+                    fail("missing or ambiguous regular Markdown member " + member)
+                raw_member = package.read(matches[0])
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+            fail("unreadable archive member: " + str(error))
+        if hashlib.sha256(raw_member).hexdigest() != row["member_sha256"]:
+            fail("member hash mismatch for " + member)
+        raw_context = current_file(context).read_bytes()
+        if hashlib.sha256(raw_context).hexdigest() != row["context_sha256"]:
+            fail("context document hash mismatch for " + context)
+        if raw_member != raw_context:
+            fail("archive member and context document bytes differ")
+        try:
+            context_text = raw_context.decode("utf-8")
+        except UnicodeDecodeError:
+            fail("context document is not UTF-8")
+        if document_texts.get(context) != context_text:
+            fail("context document differs from the current audit snapshot")
+        result[key] = dict(row)
+    return result, archive_bytes
+
+
+def load_archive_member_aliases(files: list[str], archive_bytes: dict, contexts: dict) -> dict:
+    """Bind one exact source occurrence to a real snapshot in the same ZIP.
+
+    This never supplies a current-repository path or a missing-target exception.
+    The source, archive, observation receipt and snapshot are independently
+    pinned. Large snapshot members are hashed incrementally, without retention.
+    """
+    def fail(detail):
+        raise ValueError("Invalid archive member alias: " + detail)
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                fail("duplicate JSON key " + repr(key))
+            result[key] = value
+        return result
+
+    def safe_path(value):
+        if (not isinstance(value, str) or not value or value != value.strip()
+                or any(char in value for char in "\\\x00\r\n!?#%:")
+                or any(part in {"", ".", ".."} for part in value.split("/"))):
+            fail("noncanonical relative path " + repr(value))
+        return value
+
+    file_set = set(files)
+
+    def current_file(relative):
+        path = ROOT / relative
+        if (relative not in file_set or not path.is_file() or path.is_symlink()
+                or not path.resolve().is_relative_to(ROOT)):
+            fail("missing or unsafe current file " + relative)
+        return path
+
+    ledger = ROOT / ARCHIVE_MEMBER_ALIASES
+    if not ledger.exists() and str(ARCHIVE_MEMBER_ALIASES) not in file_set:
+        return {}
+    value = json.loads(current_file(str(ARCHIVE_MEMBER_ALIASES)).read_text(encoding="utf-8"),
+                       object_pairs_hook=unique_object)
+    if (not isinstance(value, dict) or set(value) != {"schema_version", "aliases"}
+            or type(value["schema_version"]) is not int or value["schema_version"] != 1
+            or not isinstance(value["aliases"], list)):
+        fail("expected schema_version1 and an aliases list")
+    strings = {"id", "archive_path", "archive_sha256", "member_path", "member_sha256",
+               "logical_base", "kind", "target", "snapshot_member_path", "snapshot_sha256",
+               "observation_member_path", "observation_sha256", "reason"}
+    integers = {"member_bytes", "line", "occurrences", "snapshot_bytes"}
+    result, ids, keys = {}, {row["id"] for row in contexts.values()}, set()
+    for row in value["aliases"]:
+        if (not isinstance(row, dict) or set(row) != strings | integers
+                or any(not isinstance(row[k], str) for k in strings)
+                or any(type(row[k]) is not int or row[k] < 1 for k in integers)):
+            fail("unexpected, missing or incorrectly typed alias fields")
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", row["id"])
+                or not row["reason"].strip() or row["id"] in ids):
+            fail("invalid or duplicate alias identifier")
+        ids.add(row["id"])
+        archive, member, target, snapshot, observation = (
+            safe_path(row[k]) for k in ("archive_path", "member_path", "target",
+                                       "snapshot_member_path", "observation_member_path"))
+        if (not archive.endswith(".zip") or Path(member).suffix.lower() not in {".md", ".markdown"}
+                or row["logical_base"] != "." or row["kind"] != "source-path" or row["occurrences"] != 1
+                or snapshot != "preservation/snapshots/before/" + target
+                or (archive, member) in contexts):
+            fail("alias must name one repository-root source-path occurrence and its same-ZIP before snapshot")
+        key = (archive, member, row["line"], row["kind"], target)
+        folded = (archive.casefold(), member.casefold(), row["line"], row["kind"], target.casefold())
+        if folded in keys:
+            fail("duplicate alias occurrence")
+        keys.add(folded)
+        for field in ("archive_sha256", "member_sha256", "snapshot_sha256", "observation_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", row[field]):
+                fail("invalid SHA-256 in " + field)
+        archive_path = current_file(archive)
+        if archive not in archive_bytes:
+            archive_bytes[archive] = archive_path.read_bytes()
+        raw_archive = archive_bytes[archive]
+        if hashlib.sha256(raw_archive).hexdigest() != row["archive_sha256"]:
+            fail("archive hash mismatch for " + archive)
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw_archive)) as package:
+                def regular(name):
+                    matches = [info for info in package.infolist() if info.filename.casefold() == name.casefold()]
+                    if (len(matches) != 1 or matches[0].filename != name or matches[0].is_dir()
+                            or (matches[0].external_attr >> 16) & 0o170000 not in {0, 0o100000}):
+                        fail("missing or ambiguous regular member " + name)
+                    return matches[0]
+
+                source_info, snapshot_info, observation_info = (regular(name) for name in (member, snapshot, observation))
+                if source_info.file_size != row["member_bytes"] or snapshot_info.file_size != row["snapshot_bytes"]:
+                    fail("bound member size mismatch")
+                raw_source = package.read(source_info)
+                if hashlib.sha256(raw_source).hexdigest() != row["member_sha256"]:
+                    fail("source member hash mismatch")
+                text = raw_source.decode("utf-8")
+                occurrences = [item for item in list(markdown_links(text)) + list(inline_paths(text))
+                               if item == (row["line"], row["kind"], target)]
+                if len(occurrences) != row["occurrences"]:
+                    fail("bound source occurrence missing or ambiguous")
+                observed_bytes = package.read(observation_info)
+                if hashlib.sha256(observed_bytes).hexdigest() != row["observation_sha256"]:
+                    fail("observation member hash mismatch")
+                observed = json.loads(observed_bytes.decode("utf-8"), object_pairs_hook=unique_object)
+                if (not isinstance(observed, dict) or type(observed.get("bytes")) is not int
+                        or observed.get("bytes") != row["snapshot_bytes"]
+                        or observed.get("sha256") != row["snapshot_sha256"]):
+                    fail("observation does not bind this exact snapshot")
+                digest, size = hashlib.sha256(), 0
+                with package.open(snapshot_info) as stream:
+                    while chunk := stream.read(1024 * 1024):
+                        digest.update(chunk)
+                        size += len(chunk)
+                if size != row["snapshot_bytes"] or digest.hexdigest() != row["snapshot_sha256"]:
+                    fail("snapshot member hash or size mismatch")
+        except (zipfile.BadZipFile, RuntimeError, NotImplementedError, UnicodeDecodeError) as error:
+            fail("unreadable bound archive member: " + str(error))
+        result[key] = dict(row)
+    return result
+
+
 def load_online_checks(root: Path, migration=None) -> dict:
     """Join existing dated receipts; this function performs no network access."""
     result = {}
@@ -256,6 +474,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     skipped_prose_files = [{"path": name, "reason": reason} for name, (_, reason) in decoded.items() if reason is not None]
     docs = list(document_texts)
     dispositions = load_dispositions(migration)
+    archive_contexts, context_archive_bytes = load_archive_reference_contexts(files, document_texts)
+    archive_aliases = load_archive_member_aliases(files, context_archive_bytes, archive_contexts)
     online_checks = load_online_checks(ROOT, migration)
     archive_members = defaultdict(list)
     archive_documents = []
@@ -263,7 +483,8 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     for name in files:
         if name.endswith(".zip"):
             try:
-                with zipfile.ZipFile(ROOT / name) as package:
+                archive_input = io.BytesIO(context_archive_bytes[name]) if name in context_archive_bytes else ROOT / name
+                with zipfile.ZipFile(archive_input) as package:
                     names = {member for member in package.namelist() if not member.endswith("/")}
                     archive_contents[name] = names
                     for member in package.namelist():
@@ -324,8 +545,11 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             return True
         return False
 
-    def resolve(source: str, line: int, kind: str, target: str):
-        row = {"source": source, "line": line, "kind": kind, "target": target}
+    def resolve(source: str, line: int, kind: str, target: str, reference_context=None):
+        row = {"source": source, "line": line, "kind": "archived-" + kind if reference_context else kind, "target": target}
+        if reference_context:
+            row["reference_context"] = dict(reference_context)
+            row["reference_context_scope"] = "current repository navigation only; no source or native acceptance"
         if kind == "git-ref":
             row.update(status="historical-git-ref", detail="This is a recorded branch name, not a path in the current working tree; remote ref retention is not checked here.")
             records.append(row)
@@ -360,7 +584,7 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             return
         pathpart = re.sub(r"\\([ !\"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])", r"\1", unquote(parts.path))
         suffix = parts.fragment
-        context_source = historical_sources.get(source, source)
+        context_source = reference_context["context_document"] if reference_context else historical_sources.get(source, source)
         if live_repo_path is not None:
             candidates = [ROOT / unquote(live_repo_path)]
         elif not pathpart:
@@ -379,13 +603,20 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
             extensions = {"tex-input": [".tex"], "tex-include": [".tex"], "tex-bibliography": [".bib"], "tex-includegraphics": [".pdf", ".png", ".jpg", ".eps"]}[kind]
             candidates += [Path(str(p) + extension) for p in candidates[:] for extension in extensions]
         normalized = [Path(os.path.abspath(p)) for p in candidates]
+        if reference_context:
+            # A context binding cannot authorize traversal or symlink escape.
+            if not normalized[0].is_relative_to(ROOT) or not normalized[0].resolve().is_relative_to(ROOT):
+                row.update(status="outside-repository", detail="The context-relative path leaves the repository checkout.")
+                records.append(row)
+                return
+            normalized = [p for p in normalized if p.is_relative_to(ROOT) and p.resolve().is_relative_to(ROOT)]
         if all(not path.is_relative_to(ROOT) for path in normalized):
             row.update(status="outside-repository", detail="The path leaves the repository checkout.")
             records.append(row)
             return
-        if resolve_historical(row, normalized, suffix):
+        if reference_context is None and resolve_historical(row, normalized, suffix):
             return
-        existing = next((p for p in normalized if p in known_paths), None)
+        existing = next((p for p in normalized if p in known_paths and (reference_context is None or p.exists())), None)
         if existing is not None:
             try:
                 row["resolved"] = existing.relative_to(ROOT).as_posix()
@@ -393,11 +624,15 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
                 row.update(status="outside-repository", detail="The path leaves the repository checkout.")
                 records.append(row)
                 return
-            if suffix and re.fullmatch(r"L\d+(?:-L?\d+)?", unquote(suffix)) and existing in known_files:
+            if reference_context and suffix and existing not in known_files:
+                row.update(status="missing-anchor", detail="A context-relative fragment requires a real target file.")
+            elif suffix and re.fullmatch(r"L\d+(?:-L?\d+)?", unquote(suffix)) and existing in known_files:
                 if existing not in line_cache:
                     line_cache[existing] = len(existing.read_text(errors="replace").splitlines())
                 numbers = [int(n) for n in re.findall(r"\d+", unquote(suffix))]
                 row["status"] = "resolved" if min(numbers) >= 1 and max(numbers) <= line_cache[existing] else "missing-line-anchor"
+                if reference_context and len(numbers) == 2 and numbers[0] > numbers[1]:
+                    row["status"] = "missing-line-anchor"
             elif suffix and existing.suffix.lower() in {".md", ".markdown", ".html", ".htm", ".txt"}:
                 if existing not in anchor_cache:
                     body = document_texts.get(existing.relative_to(ROOT).as_posix())
@@ -406,13 +641,15 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
                     row.update(status="missing-anchor", detail="Destination exists, fragment was not found among headings/HTML IDs.")
                 else:
                     row["status"] = "resolved"
+            elif reference_context and suffix:
+                row.update(status="missing-anchor", detail="The target has no supported heading or line fragment with this name.")
             else:
                 row["status"] = "resolved"
-        elif kind == "source-path" and pathpart in archive_members:
+        elif reference_context is None and kind == "source-path" and pathpart in archive_members:
             row.update(status="archive-member", resolved=sorted(set(archive_members[pathpart])), detail="Path is relative to an unpacked release, not the repository root.")
-        elif kind == "source-path" and source == migration.resolve("ARCHIVE.md"):
+        elif reference_context is None and kind == "source-path" and source == migration.resolve("ARCHIVE.md"):
             row.update(status="historical-git-path", detail=f"Historical branch or archived path; see the tag/branch mapping in {migration.resolve('ARCHIVE.md')}. Remote tag existence is not checked here.")
-        elif (key := f"{source}::{target}") in dispositions:
+        elif reference_context is None and (key := f"{source}::{target}") in dispositions:
             disposition = dispositions[key]
             if disposition["disposition"] == "historical_output_not_committed":
                 row.update(status="documented-unavailable", disposition_id=disposition["id"], detail=disposition["explanation"])
@@ -491,13 +728,26 @@ def audit(root: Path, destination_parser, heading_parser, prose_parser, html_par
     # Release documentation has its own unpacked path root. Validate those links
     # against the unchanged archive members, without extracting duplicate copies
     # into the active project or promoting archived sources to current modules.
+    # Individually pinned candidate copies instead use their byte-identical
+    # current page for navigation; unlisted members retain their release root.
     archived_text = {(archive, member): body for archive, member, body in archive_documents}
     for archive, member, body in archive_documents:
         source = archive + "!" + member
+        reference_context = archive_contexts.get((archive, member))
         available = set(archive_contents[archive])
         for name in list(available):
             available.update(str(parent) for parent in Path(name).parents)
         for line, kind, target in list(markdown_links(body)) + list(inline_paths(body)):
+            if reference_context:
+                resolve(source, line, kind, target, reference_context=reference_context)
+                continue
+            if (alias := archive_aliases.get((archive, member, line, kind, target))) is not None:
+                records.append({"source": source, "line": line, "kind": "archived-" + kind,
+                                "target": target, "status": "archive-resolved",
+                                "resolved": archive + "!" + alias["snapshot_member_path"],
+                                "reference_context": dict(alias),
+                                "reference_context_scope": "same unchanged ZIP snapshot only; no current source or native acceptance"})
+                continue
             parts = urlsplit(unescape(target))
             if parts.scheme or target.startswith("//"):
                 resolve(source, line, kind, target)

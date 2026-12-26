@@ -2,10 +2,14 @@
 """Fetch exact historical commits required by the unchanged checkpoint contracts."""
 import argparse
 import ast
+import hashlib
 import json
 import re
 from pathlib import Path, PurePosixPath
 import subprocess
+import stat
+
+from physical_migration import git_blob
 
 def identity(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{40}", value):
@@ -39,6 +43,78 @@ def repository_path(value):
         raise ValueError("Unsafe historical manifest path")
     return value
 
+def post_baseline_origins(migration, *, frozen_only=False):
+    """Read explicit original roles; only fully pinned frozen rows gain context."""
+    additions = migration.get("new_files", [])
+    if not isinstance(additions, list):
+        raise ValueError("Physical migration new_files must be a list")
+    origins, sources, destinations = {}, set(), set()
+    for row in additions:
+        if not isinstance(row, dict):
+            raise ValueError("Malformed post-baseline new file")
+        if "post_baseline_origin" not in row:
+            continue
+        name = repository_path(row.get("path"))
+        origin = row["post_baseline_origin"]
+        if not isinstance(origin, dict):
+            raise ValueError("Malformed post-baseline origin: " + name)
+        commit = identity(origin.get("source_commit"))
+        source = repository_path(origin.get("source_path"))
+        blob = identity(origin.get("source_blob"))
+        if origin.get("source_mode") not in {"100644", "100755"}:
+            raise ValueError("Unsupported post-baseline source mode: " + name)
+        if name in destinations or (commit, source) in sources:
+            raise ValueError("Duplicate post-baseline destination or original source: " + name)
+        sources.add((commit, source))
+        destinations.add(name)
+        frozen = (row.get("reference_policy") == "historical"
+                  and row.get("immutable_evidence") is True
+                  and origin.get("reference_policy") == "historical")
+        if frozen:
+            if (identity(row.get("blob")) != blob or row.get("mode") != origin["source_mode"]
+                    or not isinstance(row.get("sha256"), str)
+                    or re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is None
+                    or type(row.get("bytes")) is not int or row["bytes"] < 0):
+                raise ValueError("Unbound frozen post-baseline payload: " + name)
+        if not frozen_only or frozen:
+            origins[name] = dict(origin)
+    return origins
+
+
+def frozen_post_baseline_origins(root, migration, current=None):
+    """Bind current copies before their original commits enter the fetch set."""
+    origins = post_baseline_origins(migration, frozen_only=True)
+    rows = {row["path"]: row for row in migration.get("new_files", [])}
+    root = Path(root).resolve()
+    for name, origin in origins.items():
+        row = rows[name]
+        if current is None:
+            path = root
+            for component in PurePosixPath(name).parts:
+                path /= component
+                if path.is_symlink():
+                    raise ValueError("Frozen post-baseline input has a symbolic link component: " + name)
+            if not path.is_file() or not path.resolve().is_relative_to(root):
+                raise ValueError("Frozen post-baseline input is missing or outside the repository: " + name)
+            before = path.stat()
+            raw = path.read_bytes()
+            after = path.stat()
+            if ((before.st_dev, before.st_ino, before.st_size, before.st_mode,
+                 before.st_mtime_ns, before.st_ctime_ns)
+                    != (after.st_dev, after.st_ino, after.st_size, after.st_mode,
+                        after.st_mtime_ns, after.st_ctime_ns)):
+                raise ValueError("Frozen post-baseline input changed while measured: " + name)
+            now = {"git_blob_sha1": git_blob(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                   "bytes": len(raw), "mode": "100755" if before.st_mode & stat.S_IXUSR else "100644"}
+        else:
+            now = current.get(name)
+        if (now is None or now["git_blob_sha1"] != origin["source_blob"]
+                or now["mode"] != origin["source_mode"]
+                or now["sha256"] != row["sha256"] or now["bytes"] != row["bytes"]):
+            raise ValueError("Frozen post-baseline current identity differs: " + name)
+    return origins
+
+
 def selected_manifests(migration, tracked):
     """Mirror checkpoint selection after physical filenames lose 'manifest'."""
     selected = {name: name for name in tracked if manifest_role(name)}
@@ -57,6 +133,11 @@ def selected_manifests(migration, tracked):
             if new not in tracked:
                 raise ValueError("Mapped historical manifest is not tracked: " + new)
             selected[new] = old
+    for name, origin in post_baseline_origins(migration, frozen_only=True).items():
+        if manifest_role(origin["source_path"]):
+            if name not in tracked or name in new_paths:
+                raise ValueError("Post-baseline manifest is untracked or collides with a move: " + name)
+            selected[name] = origin["source_path"]
     return selected
 
 def generic_source_context(value, strict_packet_schemas):
@@ -103,12 +184,16 @@ def required_commits(root):
              "STRICT_PACKET_SCHEMAS"}
     found = set()
     strict_packet_schemas = set()
+    generated_manifest = None
     named_roles = {"lean/lake-manifest.json", "docs/audit/lean_input_manifest.json"}
     tree = ast.parse((root / "tools/audit_checkpoints.py").read_text())
     for node in tree.body:
         if not isinstance(node, ast.Assign) or len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
             continue
         name = node.targets[0].id
+        if name == "GENERATED_MANIFEST":
+            generated_manifest = repository_path(ast.literal_eval(node.value))
+            continue
         if name not in names:
             continue
         value = ast.literal_eval(node.value)
@@ -126,6 +211,9 @@ def required_commits(root):
                 commits.add(identity(binding[key]))
     if found != names:
         raise ValueError("The exact checkpoint history contracts could not be read")
+    for origin in frozen_post_baseline_origins(root, migration).values():
+        if origin["source_path"] != generated_manifest:
+            commits.add(identity(origin["source_commit"]))
     tracked = {repository_path(raw.decode("utf-8")) for raw in
                subprocess.check_output(["git", "ls-files", "-z"], cwd=root).split(b"\0") if raw}
     for name, role in sorted(selected_manifests(migration, tracked).items()):

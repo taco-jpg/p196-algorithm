@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Preserve late branch tips using main's tree. Dry-run is the default.
 
-Only the dated consolidation records and canonical catalog outputs may change.
+Only the dated consolidation records, canonical catalog outputs and their
+physical-migration preservation accounting may change.
 The caller runs guarded retirement after refreshing main to the published commit.
 """
 from __future__ import annotations
@@ -17,12 +18,13 @@ import sys
 import tempfile
 
 import research_catalog
+import maintenance_history_accounting as accounting
 import retire_consolidated_branches as retirement
 
 ROOT = Path(__file__).resolve().parents[1]
 RECEIPT = "docs/history/repository/branch-consolidation-2026-12-24.json"
 HISTORY = "docs/history/repository/branch-consolidation-2026-12-24.md"
-ALLOWED_PATHS = frozenset((RECEIPT, HISTORY, *research_catalog.OUTPUTS))
+ALLOWED_PATHS = frozenset((RECEIPT, HISTORY, accounting.MAP, *research_catalog.OUTPUTS))
 Refusal = retirement.Refusal
 
 
@@ -209,7 +211,9 @@ def create_history_commit(base, frozen, *, cwd=None):
     return candidate, parents, sorted(changed)
 
 
-def run_gates(worktree, evidence, base):
+def run_gates(worktree, evidence, base, *, custody=None):
+    catalog = accounting.capture_catalog(
+        worktree, evidence / "catalog-accounting", base, custody=custody)
     commands = [
         [sys.executable, "-B", "tools/research_catalog.py", "--write"],
         [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tools", "-p", "test_*.py"],
@@ -220,13 +224,18 @@ def run_gates(worktree, evidence, base):
     results = []
     for index, args in enumerate(commands):
         log = evidence / f"gate-{index + 1}.log"
-        with log.open("w", encoding="utf-8") as stream:
-            completed = subprocess.run(args, cwd=worktree, stdout=stream, stderr=subprocess.STDOUT,
-                                       text=True, shell=False, timeout=1500)
+        if index == 0:
+            completed = accounting.run_catalog(catalog, args, log, timeout=1500)
+        else:
+            with log.open("w", encoding="utf-8") as stream:
+                completed = subprocess.run(args, cwd=worktree, stdout=stream, stderr=subprocess.STDOUT,
+                                           text=True, shell=False, timeout=1500)
         results.append({"command": args, "returncode": completed.returncode, "log": log.name})
         write_result(evidence / "gates.json", {"gates": results})
         if completed.returncode:
             raise Refusal(f"Required maintenance gate {index + 1} failed")
+        if index == 0:
+            accounting.account_catalog(catalog)
 
 
 def expected_main_hook(directory, base):
@@ -307,15 +316,18 @@ def reconcile(*, apply, merged_pr, output, result):
     evidence.mkdir(parents=True, exist_ok=False)
     result["evidence_directory"] = str(evidence)
     hooks = expected_main_hook(evidence / "push-hooks", base)
-    temporary = Path(tempfile.mkdtemp(prefix="p196-catchup-", dir=os.environ.get("RUNNER_TEMP")))
+    temporary = Path(tempfile.mkdtemp(prefix="p196-catchup-", dir=evidence))
     worktree = temporary / "checkout"
     added = False
+    custody = accounting.Custody(worktree, evidence, base)
     try:
         git("worktree", "add", "--detach", str(worktree), base)
         added = True
-        (worktree / RECEIPT).write_text(json.dumps(revised, indent=2) + "\n", encoding="utf-8")
-        (worktree / HISTORY).write_text(history_document(revised), encoding="utf-8")
-        run_gates(worktree, evidence, base)
+        accounting.update_history(worktree, evidence / "history-accounting", base, {
+            RECEIPT: (json.dumps(revised, indent=2) + "\n").encode("utf-8"),
+            HISTORY: history_document(revised).encode("utf-8"),
+        }, custody=custody)
+        run_gates(worktree, evidence, base, custody=custody)
         candidate, actual_parents, changed = create_history_commit(base, frozen, cwd=worktree)
         if actual_parents != parents:
             raise Refusal("Recorded history parents disagree with the candidate")
@@ -325,7 +337,55 @@ def reconcile(*, apply, merged_pr, output, result):
         publish_candidate(base, candidate, result, output, hooks)
     finally:
         if added:
-            git("worktree", "remove", "--force", str(worktree), check=False)
+            original_error = sys.exc_info()[1]
+            try:
+                cleanup = accounting.cleanup_decision(custody)
+            except BaseException as custody_error:
+                cleanup = {
+                    "complete": False, "status": "INCOMPLETE_RETAIN_WORKTREE",
+                    "worktree": str(worktree),
+                    "failures": [{"phase": "cleanup-decision",
+                                  "error_type": type(custody_error).__name__,
+                                  "error": str(custody_error)}],
+                }
+            result["worktree_custody"] = cleanup
+            removal_failure = None
+            if cleanup.get("complete") is True:
+                try:
+                    removed = git("worktree", "remove", "--force", str(worktree), check=False)
+                    if removed.returncode:
+                        removal_failure = {
+                            "phase": "worktree-remove", "kind": "nonzero-exit",
+                            "returncode": removed.returncode,
+                        }
+                except BaseException as removal_error:
+                    removal_failure = {
+                        "phase": "worktree-remove", "kind": "exception",
+                        "error_type": type(removal_error).__name__,
+                        "error": str(removal_error),
+                    }
+            if cleanup.get("complete") is not True or removal_failure is not None:
+                result.update(retained_worktree=str(worktree), safe_retry=False,
+                              custody_failure=cleanup.get("failures", []))
+                if removal_failure is not None:
+                    result["worktree_cleanup_failure"] = removal_failure
+                if original_error is not None:
+                    result["custody_original_error"] = {
+                        "error_type": type(original_error).__name__,
+                        "error": str(original_error),
+                    }
+                try:
+                    print(json.dumps({
+                        "retained_worktree": str(worktree),
+                        "worktree_custody": cleanup,
+                        "worktree_cleanup_failure": removal_failure,
+                        "original_error": result.get("custody_original_error"),
+                    }, sort_keys=True), file=sys.stderr)
+                except BaseException as diagnostic_error:
+                    result["custody_diagnostic_error"] = {
+                        "error_type": type(diagnostic_error).__name__,
+                        "error": str(diagnostic_error),
+                    }
         try:
             temporary.rmdir()
         except OSError:

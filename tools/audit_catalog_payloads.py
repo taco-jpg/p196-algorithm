@@ -4,6 +4,7 @@ import argparse,bz2,collections,csv,gzip,hashlib,io,json,lzma,os,re,stat,subproc
 from pathlib import Path
 from registry_fragments import RegistryError, decode_registry, fragment_paths, parse_fragment
 from physical_migration import DEFAULT_MANIFEST, load_migration
+from check_documentation_language import english_registry_document
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--root',default='.')
 ap.add_argument('--output',required=True)
@@ -63,7 +64,7 @@ check(set(source_by_path)==source_paths,'source-inventory-set',missing=sorted(so
 for p,r in source_by_path.items():
  check(p in ids and r['source_sha256']==ids[p]['sha256'],'source-original-byte-identity',path=p)
  check(bool(r.get('status')) and bool(r.get('classification_basis')),'missing-source-classification',path=p)
-registry={};origins={}
+registry={};origins={};presentations={}
 parts=[('lean/registry.json',decode_registry((root/'lean/registry.json').read_text(),'lean/registry.json')['projects'])]
 try:
  for p in fragment_paths(root/'lean/registry.d'):
@@ -72,8 +73,16 @@ try:
 except RegistryError as error:
  check(False,'invalid-registry-fragment',detail=str(error))
 for p,entries in parts:
+ try:
+  raw_document={'projects':entries} if p=='lean/registry.json' else entries
+  display_document=english_registry_document(root,p,raw_document)
+  display_entries=display_document['projects'] if p=='lean/registry.json' else display_document
+ except (OSError,UnicodeError,ValueError) as error:
+  check(False,'invalid-registry-presentation',path=p,detail=str(error))
+  display_entries=entries
  for name,v in entries.items():
   check(name not in registry,'duplicate-registry-group',group=name);registry[name]=v;origins[name]=p
+  presentations[name]=display_entries[name]
 projects=readj('docs/catalog/projects.json');project_rows={p['name']:p for p in projects}
 check(len(project_rows)==len(projects),'duplicate-project-row')
 check(set(project_rows)==set(registry),'project-inventory-set')
@@ -82,14 +91,30 @@ for name,v in registry.items():
  for m in v['modules']:owners['lean/'+m.replace('.','/')+'.lean'].add(name)
  for e in v['endpoints']:epowners[e].add(name)
  if name not in project_rows:continue
- row=project_rows[name]
- check(row.get('scope','')==v.get('scope',''),'project-original-field',group=name,field='scope')
+ row=project_rows[name];presentation=presentations[name]
+ check(row.get('scope','')==presentation.get('scope',''),'project-original-field',group=name,field='scope')
  for key in ('roots','modules','endpoints'):
   check(row.get(key)==v.get(key),'project-original-field',group=name,field=key)
- for key,default in [('endpoint_modules',{}),('claims',[]),('origin',{})]:
+ for key,default in [('endpoint_modules',{}),('claims',[])]:
   check(row.get(key,default)==v.get(key,default),'project-original-field',group=name,field=key)
+ expected_origin=v.get('origin',{})
+ if isinstance(expected_origin,dict) and 'status' in expected_origin:
+  expected_origin={**expected_origin,'status':presentation.get('origin',{}).get('status')}
+ check(row.get('origin',{})==expected_origin,'project-original-field',group=name,field='origin')
  check(row['registry']==origins[name],'project-registry-provenance',group=name)
- check(row.get('title')==(v.get('title') or name),'project-title',group=name)
+ origin=Path(origins[name])
+ if origin.parts[:2]==('lean','registry.d'):
+  label=re.sub(r'([A-Z]+)([A-Z][a-z])',r'\1 \2',origin.stem)
+  label=re.sub(r'([a-z0-9])([A-Z])',r'\1 \2',label)
+  label=' '.join(re.sub(r'[-_]+',' ',label).split())
+  label=label[:1].upper()+label[1:]
+  subject='/'.join(origin.parts[2:-1])
+ else:
+  label=' '.join(str(presentation.get('title') or name).split());subject=''
+ check(row.get('display_name')==label,'project-display-name',group=name)
+ check(row.get('subject')==subject,'project-subject',group=name)
+ check(row.get('citation_anchor')==re.sub(r'[^a-z0-9_-]','',name.lower()),'project-citation-identity',group=name)
+ check(row.get('title')==(presentation.get('title') or label),'project-title',group=name)
  check(row.get('status')==('registered-draft' if v.get('draft') else 'registered-result'),'project-status',group=name)
  check(row.get('draft',False)==bool(v.get('draft')),'project-draft-status',group=name)
 active={p for p in paths if p.startswith('lean/') and p.endswith('.lean')}
@@ -205,7 +230,7 @@ counts.update(duplicate_counts)
 calculated={'all_accounted_files':len(paths),'source_files':len(paths-GENERATED),'generated_indexes':len(GENERATED),'source_documents':len(sources),'registered_projects':len(registry),'active_lean_modules':len(active),'excluded_lean_sources':len(excluded_lean),'endpoint_registrations_including_shared':sum(len(r['endpoints']) for r in registry.values()),'unique_endpoint_names':len(epowners),'statement_audit_rows':len(audit_rows),'archive_files':len(archive_paths),'archive_members':len(seen),'archive_file_members':types['file'],'archive_lean_members':counts['archive_lean_members']}
 for k,v in calculated.items():check(summary[k]==v,'summary-count',field=k,expected=v,recorded=summary.get(k))
 check(summary['archive_member_type_counts']==dict(sorted(types.items())),'archive-type-counts')
-result={'schema':1,'status':'passed' if not errors else 'failed','independence':'Independent payload and ledger comparisons; shared registry schema and physical-migration readers only, no catalog generator imported.','counts':{**calculated,**dict(counts)},'source_tree_fingerprint':fp.hexdigest(),'errors':errors,'elapsed_seconds':round(time.monotonic()-started,3),'scope':'Every current file, source document, exported registry mapping, endpoint row, original statement-table row, exact-duplicate group, and recursively compressed member payload. The canonical migration map is inventoried and fully validated without feeding its own generated-catalog bindings back into the aggregate fingerprint.','limits':['No Lean, solver, experiment, network retrieval or mathematical proof executed.','Lean import parsing and claim interpretation remain separate canonical verification and curated-source gates.','Classification text is required; its mathematical adequacy is reviewed separately.']}
+result={'schema':1,'status':'passed' if not errors else 'failed','independence':'Independent payload and ledger comparisons; shared registry schema, physical-migration readers, and validated English presentation reader; no catalog generator imported.','counts':{**calculated,**dict(counts)},'source_tree_fingerprint':fp.hexdigest(),'errors':errors,'elapsed_seconds':round(time.monotonic()-started,3),'scope':'Every current file, source document, exported registry mapping, endpoint row, original statement-table row, exact-duplicate group, and recursively compressed member payload. The canonical migration map is inventoried and fully validated without feeding its own generated-catalog bindings back into the aggregate fingerprint.','limits':['No Lean, solver, experiment, network retrieval or mathematical proof executed.','Lean import parsing and claim interpretation remain separate canonical verification and curated-source gates.','Classification text is required; its mathematical adequacy is reviewed separately.']}
 out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
 print(json.dumps(result,indent=2,sort_keys=True))
 raise SystemExit(0 if not errors else 1)

@@ -190,7 +190,7 @@ class CatalogBoundaryTests(unittest.TestCase):
             projects = {'Fixture': {'modules': ['P196.Fixture'], 'roots': ['P196.Fixture'], 'endpoints': []}}
             with mock.patch.object(catalog, 'ROOT', root), \
                  mock.patch.object(catalog, 'git', return_value=b'lean/P196/Fixture.lean\0'), \
-                 mock.patch.object(catalog, 'load_registry', return_value=(projects, {'Fixture': 'lean/registry.json'})):
+                 mock.patch.object(catalog, 'load_registry', autospec=True, return_value=(projects, {'Fixture': 'lean/registry.json'}, projects)):
                 with self.assertRaisesRegex(ValueError, 'Missing repository Lean imports'): catalog.inventory()
 
     def test_only_named_generated_outputs_skip_fingerprinting(self):
@@ -199,7 +199,7 @@ class CatalogBoundaryTests(unittest.TestCase):
             source.parent.mkdir(parents=True); source.write_bytes(b'{"unique":true}\n')
             with mock.patch.object(catalog, 'ROOT', root), \
                  mock.patch.object(catalog, 'git', return_value=b'docs/catalog/extra.json\0'), \
-                 mock.patch.object(catalog, 'load_registry', return_value=({}, {})), \
+                 mock.patch.object(catalog, 'load_registry', autospec=True, return_value=({}, {}, {})), \
                  mock.patch.object(catalog, 'existing_coverage', return_value={}), \
                  mock.patch.object(catalog.source_coverage, 'enrich_sources', return_value={}):
                 files, *_ = catalog.inventory()
@@ -209,7 +209,21 @@ class CatalogBoundaryTests(unittest.TestCase):
             self.assertNotIn(catalog.DEFAULT_MANIFEST, {r['path'] for r in files})
 
 
-class CoverageLabels(unittest.TestCase):
+class IsolatedCatalogMetadataTests(unittest.TestCase):
+    """Synthetic metadata cases must not load the live repository's large map.
+
+    CatalogMigrationTests separately exercise real move/edit manifests and
+    their preservation checks; these cases supply their own unmigrated paths.
+    """
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix='p196-catalog-metadata-')
+        self.addCleanup(temporary.cleanup)
+        root_patch = patch.object(catalog, 'ROOT', Path(temporary.name))
+        root_patch.start()
+        self.addCleanup(root_patch.stop)
+
+
+class CoverageLabels(IsolatedCatalogMetadataTests):
     def test_negated_formalization_is_not_an_asserted_label(self):
         examples = [
             "Label: COMPUTED (finite scope only, NOT LEAN-VERIFIED).",
@@ -313,6 +327,85 @@ class InventoryCoverage(unittest.TestCase):
         path.write_text(contents)
         if name not in self.paths:
             self.paths.append(name)
+
+    def test_subject_navigation_preserves_project_contracts_and_citation_targets(self):
+        cases = [
+            ('Agent999FoldedTransducer', 'automata/folded-transducer/FoldedTransducer',
+             'P196.Automata.FoldedTransducer', False, None),
+            ('Agent001DigitBand', 'bands/parametric/DigitBand',
+             'P196.Bands.DigitBand', False, 'Exact finite band statement'),
+            ('Agent008FinitePortDraft', 'boundaries/finite-ports/FinitePortReview',
+             'P196.Boundaries.FinitePort', True, None),
+        ]
+        originals = {}
+        for key, location, module, draft, title in cases:
+            self.write(catalog.module_path(module), 'theorem unchanged : True := True.intro\n')
+            entry = {'title': title, 'scope': f'Unchanged qualified scope for {module}.',
+                     'modules': [module], 'roots': [module],
+                     'endpoints': [key + '.original_endpoint'], 'draft': draft,
+                     'origin': {'source': ['reports/NavigationFixture.md']}}
+            path = f'lean/registry.d/{location}.json'
+            self.write(path, json.dumps({key: entry}))
+            originals[path] = (self.root / path).read_bytes()
+        self.write('reports/NavigationFixture.md',
+                   '# Exact source\nPAPER PROOF. ' + ' '.join(row[0] for row in cases))
+
+        outputs, _ = catalog.render()
+        projects = {row['name']: row for row in json.loads(outputs['docs/catalog/projects.json'])}
+        research = outputs['docs/RESEARCH_INDEX.md']
+        drafts = outputs['docs/DRAFT_INDEX.md']
+        backlog = outputs['docs/FORMALIZATION_BACKLOG.md']
+        self.assertEqual(set(projects), {row[0] for row in cases})
+        self.assertIn('## Folded Transducer\n', research)
+        self.assertIn('## Digit Band\n', research)
+        self.assertLess(research.index('## Folded Transducer'), research.index('## Digit Band'))
+        self.assertIn('**Subject:** Automata / Folded transducer.', research)
+        self.assertIn('## Finite Port Review\n', drafts)
+        self.assertNotIn('## Agent', research + drafts)
+        self.assertNotIn('[Agent', backlog)
+        self.assertIn('[Folded Transducer](RESEARCH_INDEX.md#agent999foldedtransducer)', backlog)
+        # Draft routing follows the contract flag, even without a Drafts. key prefix.
+        self.assertIn('[Finite Port Review](DRAFT_INDEX.md#agent008finiteportdraft)', backlog)
+        rendered_anchors = {
+            'RESEARCH_INDEX.md': check_references.heading_anchors(research),
+            'DRAFT_INDEX.md': check_references.heading_anchors(drafts),
+        }
+        for key, location, module, draft, title in cases:
+            project = projects[key]
+            self.assertEqual(project['endpoints'], [key + '.original_endpoint'])
+            self.assertEqual(project['modules'], [module])
+            self.assertEqual(project['roots'], [module])
+            self.assertEqual(project['scope'], f'Unchanged qualified scope for {module}.')
+            self.assertEqual(project['draft'], draft)
+            self.assertEqual(project['title'], title or project['display_name'])
+            page = 'DRAFT_INDEX.md' if draft else 'RESEARCH_INDEX.md'
+            self.assertIn(catalog.anchor(key), rendered_anchors[page])
+        for _, target, _ in check_references.destinations(backlog):
+            page, separator, fragment = target.partition('#')
+            if separator and page in rendered_anchors:
+                self.assertIn(fragment, rendered_anchors[page])
+        for path, original in originals.items():
+            self.assertEqual((self.root / path).read_bytes(), original)
+
+    def test_repeated_semantic_headings_preserve_citation_ownership(self):
+        cases = [('Agent900', 'automata/FiniteReturn', 'P196.Automata.FiniteReturn'),
+                 ('Finite-Return', 'bands/Finite_Return', 'P196.Bands.FiniteReturn')]
+        for key, path, module in cases:
+            self.write(catalog.module_path(module), 'theorem unchanged : True := True.intro\n')
+            self.write('lean/registry.d/' + path + '.json', json.dumps({key: {
+                'modules': [module], 'roots': [module], 'endpoints': [module + '.unchanged'],
+                'scope': 'Exact unchanged scope for ' + key + '.'}}))
+        outputs, _ = catalog.render()
+        research = outputs['docs/RESEARCH_INDEX.md']
+        first = research[research.index('<a id="agent900">'):research.index('<a id="finite-return">')]
+        second = research[research.index('<a id="finite-return">'):]
+        self.assertIn('## Finite Return — Automata\n', first)
+        self.assertIn('Exact unchanged scope for Agent900.', first)
+        self.assertIn('## Finite Return — Bands\n', second)
+        self.assertIn('Exact unchanged scope for Finite-Return.', second)
+        self.assertNotIn('finite-return', check_references.heading_anchors(first))
+        self.assertIn('finite-return', check_references.heading_anchors(second))
+        self.assertEqual(research.count('id="finite-return"'), 1)
 
 
     def test_explicitly_reviewed_log_is_indexed_without_promoting_other_logs(self):
@@ -567,7 +660,7 @@ class InventoryCoverage(unittest.TestCase):
         self.assertEqual(rows[0]['sources'], ['reports/Case.md', 'results/Case.md'])
 
 
-class RecoveredCatalogScopeTests(unittest.TestCase):
+class RecoveredCatalogScopeTests(IsolatedCatalogMetadataTests):
     def test_research_checkpoints_and_verification_evidence_keep_distinct_roles(self):
         status, _ = catalog.source_status('research/Case/NOTES.md', 'A proposed construction.', set(), {}, {})
         self.assertEqual(status, 'unclassified-research-needs-review')

@@ -10,7 +10,68 @@ from unittest.mock import patch
 
 import audit_checkpoints
 import checkpoint_migration
+import checkpoint_history
 from physical_migration import DEFAULT_MANIFEST, PhysicalMigration, git_blob
+
+
+# Exact production provenance rows; runtime fixtures below rebind only their
+# test repository identities and payloads, never the production source records.
+_POST_BASELINE_EXAMPLES = json.loads(r'''[
+  {
+    "component": "report37",
+    "row": {
+      "path": "reports/boundaries/uniform-caps/right-three-cell-prefix-report-publication/manifest.json",
+      "blob": "fcfe7691ba6eaf3d7cfe63da6a985a99d9f5f523",
+      "sha256": "42b0394efc6424fa440e8c76885e64707b9a4c5fc28f847510632ccc3046c9cb",
+      "bytes": 79301,
+      "mode": "100644",
+      "reason": "Exact post-baseline intake of the reviewed report37-payloads; original bytes and execution status are preserved.",
+      "source_commit": "83e285b487a66b69104602da4a66ecec01b29b4c",
+      "reference_policy": "historical",
+      "immutable_evidence": true,
+      "post_baseline_origin": {
+        "source_commit": "f9cbfe341d87397c2d486840eae0f3d1d044b398",
+        "source_path": "reports/research/AAECPrefixThreeReportIntake01/manifest.json",
+        "source_blob": "fcfe7691ba6eaf3d7cfe63da6a985a99d9f5f523",
+        "source_mode": "100644",
+        "component_commit": "83e285b487a66b69104602da4a66ecec01b29b4c",
+        "component_tree": "309ef4919f03df44e28db384984e309d6f18b050",
+        "reference_policy": "historical",
+        "original_execution_context": "Storage/reference snapshot: f9cbfe341d87397c2d486840eae0f3d1d044b398; original execution identities, statuses, source pins, archive-member names, helper guards, and original-path contracts remain authoritative and unchanged."
+      }
+    },
+    "schema": "p196.prefix3_reports.no_ref_input.v1",
+    "status": null,
+    "reference_target": "../../../.github/workflows/verify.yml"
+  },
+  {
+    "component": "research77",
+    "row": {
+      "path": "research/boundaries/seam228/root-prefix-17-4-13-5-closing-prefix-8-5-6-twelve-edge-integration-20261223/completed/source_manifest.json",
+      "blob": "0b8858bab06a87b48637f056db29c99413feb4ef",
+      "sha256": "1c53f998e85f92cdc8e0983ef1354547931289adfbddd93d07426c52651b83a0",
+      "bytes": 8296,
+      "mode": "100644",
+      "reason": "Exact post-baseline intake of the reviewed research77-payloads; original bytes and execution status are preserved.",
+      "source_commit": "6537168e55ec00c67fce3b86f9f2c602b8157903",
+      "reference_policy": "historical",
+      "immutable_evidence": true,
+      "post_baseline_origin": {
+        "source_commit": "8a17c5b481aa8e5d06f07f19143caad9594c6506",
+        "source_path": "research/checkpoints/d64b-whole5-twelve856-main-20261223/completed/source_manifest.json",
+        "source_blob": "0b8858bab06a87b48637f056db29c99413feb4ef",
+        "source_mode": "100644",
+        "component_commit": "6537168e55ec00c67fce3b86f9f2c602b8157903",
+        "component_tree": "7c9eea483982da2c18fda7c369218af98adc494f",
+        "reference_policy": "historical",
+        "original_execution_context": "Exact frozen context retained in the Seam228 component manifest; storage identity is not fresh execution acceptance."
+      }
+    },
+    "schema": "p196-completed-main-evidence-files-v1",
+    "status": "CANONICAL_GATE_AND_INDEPENDENT_ACTUAL_REVIEW_PASS",
+    "reference_target": "../COMPLETED.md"
+  }
+]''')
 
 
 class CheckpointMigrationTests(unittest.TestCase):
@@ -539,6 +600,309 @@ class CheckpointMigrationTests(unittest.TestCase):
         result = self.audit()
         self.assertGreater(result["failure_count"], 0)
         self.assertTrue(any("symbolic link" in error for error in result["migration_errors"]))
+
+    def post_baseline_fixture(self, *, bad_digest=False):
+        """Use both real filename/reference shapes in isolated actual Git contexts."""
+        fixtures, initial = [], {}
+        for index, example in enumerate(_POST_BASELINE_EXAMPLES):
+            old = example["row"]["post_baseline_origin"]["source_path"]
+            target = example["reference_target"]
+            probe = os.path.normpath((Path(old).parent / target).as_posix())
+            initial[probe] = ("fixed baseline " + str(index) + "\n").encode()
+            fixtures.append({"source_path": old, "canonical_path": example["row"]["path"],
+                             "target": target, "probe": probe, "example": example})
+        self.baseline(initial)
+        for index, fixture in enumerate(fixtures):
+            original = ("original post-baseline payload " + str(index) + "\n").encode()
+            fixture["original_probe"] = original
+            self.put(fixture["probe"], original)
+            expected = b"preserved original mismatch\n" if bad_digest and index == 1 else original
+            value = {"schema": fixture["example"]["schema"],
+                     "files": {fixture["target"]: {
+                         "sha256": hashlib.sha256(expected).hexdigest(), "bytes": len(original)}}}
+            if fixture["example"]["status"] is not None:
+                value["status"] = fixture["example"]["status"]
+            raw = json.dumps(value, indent=2).encode()
+            fixture["raw"] = raw
+            self.put(fixture["source_path"], raw)
+            self.git("add", "--all")
+            self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                     "commit", "--quiet", "-m", "original post-baseline context " + str(index))
+            fixture["source_commit"] = self.git("rev-parse", "HEAD").decode().strip()
+        for index, fixture in enumerate(fixtures):
+            self.put(fixture["probe"], initial[fixture["probe"]])
+            new_probe = "tools/post-baseline-fixture/current-" + str(index) + ".txt"
+            current_probe = ("different current payload " + str(index) + "\n").encode()
+            self.move(fixture["probe"], new_probe, current_probe, policy="live")
+            fixture.update(current_probe_path=new_probe, current_probe=current_probe)
+            destination = self.root / fixture["canonical_path"]
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            (self.root / fixture["source_path"]).rename(destination)
+        self.git("add", "--all")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--quiet", "-m", "separate destination component")
+        component = self.git("rev-parse", "HEAD").decode().strip()
+        component_tree = self.git("rev-parse", "HEAD^{tree}").decode().strip()
+        self.document["new_files"] = []
+        for fixture in fixtures:
+            row = json.loads(json.dumps(fixture["example"]["row"]))
+            row.update(blob=git_blob(fixture["raw"]), bytes=len(fixture["raw"]),
+                       sha256=hashlib.sha256(fixture["raw"]).hexdigest(),
+                       source_commit=component,
+                       reason="Hermetic identity fixture derived from the exported provenance row.")
+            row["post_baseline_origin"].update(
+                source_commit=fixture["source_commit"], source_blob=row["blob"],
+                component_commit=component, component_tree=component_tree,
+                original_execution_context="Hermetic test identities; no production acceptance claim.")
+            self.document["new_files"].append(row)
+        self.save_migration()
+        return fixtures, component
+
+    def test_post_baseline_real_rows_use_separate_original_contexts(self):
+        fixtures, component = self.post_baseline_fixture()
+        original = audit_checkpoints._run_snapshot
+        observed = []
+        by_old = {fixture["source_path"]: fixture for fixture in fixtures}
+
+        def inspect(*args, **kwargs):
+            if audit_checkpoints.ROOT != self.root:
+                self.assertFalse(args[0])
+                self.assertFalse(kwargs["include_summary"])
+                self.assertEqual(len(kwargs["selected_manifests"]), 1)
+                old = next(iter(kwargs["selected_manifests"]))
+                fixture = by_old[old]
+                view = audit_checkpoints.ROOT
+                self.assertEqual(kwargs["validator_roles"], {old: old})
+                self.assertEqual((view / old).read_bytes(), fixture["raw"])
+                self.assertEqual((view / fixture["probe"]).read_bytes(), fixture["original_probe"])
+                self.assertFalse(os.path.samefile(view / old, self.root / fixture["canonical_path"]))
+                observed.append(view)
+            return original(*args, **kwargs)
+
+        with patch.object(audit_checkpoints, "_run_snapshot", side_effect=inspect):
+            result = self.audit()
+        self.assertEqual(result["failure_count"], 0, result)
+        self.assertEqual(result["post_baseline_historical_manifest_count"], 2)
+        self.assertEqual(result["baseline_historical_manifest_count"], 0)
+        self.assertEqual(result["current_manifest_count"], 0)
+        self.assertEqual(len(observed), 2)
+        self.assertTrue(all(not view.exists() for view in observed))
+        for fixture in fixtures:
+            row = next(row for row in result["records"]
+                       if row["manifest"] == fixture["canonical_path"])
+            self.assertEqual(row["original_validator_path"], fixture["source_path"])
+            self.assertEqual(row["snapshot_commit"], fixture["source_commit"])
+            self.assertNotEqual(row["snapshot_commit"], component)
+            self.assertEqual(row["migration_baseline_commit"], self.document["base_commit"])
+            self.assertEqual(row["snapshot_path"], fixture["probe"])
+            self.assertIn("..", row["original_resolved_path"])
+            self.assertEqual(row["resolved_path"], fixture["current_probe_path"])
+            self.assertEqual(row["snapshot_sha256"], hashlib.sha256(fixture["original_probe"]).hexdigest())
+            self.assertEqual(row["actual_sha256"], hashlib.sha256(fixture["current_probe"]).hexdigest())
+            self.assertNotEqual(row["snapshot_sha256"], row["actual_sha256"])
+            self.assertEqual(row["verification_scope"], "historical-post-baseline-only")
+            self.assertEqual(row["status"], "verified-historical-git")
+            self.assertFalse(row["current_source_acceptance_claimed"])
+
+    def test_post_baseline_missing_or_live_policy_keeps_current_scope(self):
+        self.post_baseline_fixture()
+        original = json.loads(json.dumps(self.document))
+        for variant in ("unlisted", "no-origin", "no-policy", "live", "not-immutable",
+                        "integer-immutable", "live-origin"):
+            with self.subTest(variant=variant):
+                self.document = json.loads(json.dumps(original))
+                if variant == "unlisted":
+                    self.document["new_files"] = []
+                for row in self.document["new_files"]:
+                    if variant == "no-origin":
+                        row.pop("post_baseline_origin")
+                    elif variant == "no-policy":
+                        row.pop("reference_policy")
+                    elif variant == "live":
+                        row["reference_policy"] = "live"
+                    elif variant == "not-immutable":
+                        row["immutable_evidence"] = False
+                    elif variant == "integer-immutable":
+                        row["immutable_evidence"] = 1
+                    elif variant == "live-origin":
+                        row["post_baseline_origin"]["reference_policy"] = "live"
+                self.save_migration()
+                result = self.audit()
+                self.assertEqual(result["post_baseline_historical_manifest_count"], 0, result)
+                self.assertEqual(result["current_manifest_count"], 2)
+                self.assertGreater(result["failure_count"], 0)
+                self.assertTrue(all(row["verification_scope"] == "physical-current-tree"
+                                    for row in result["records"]))
+
+    def test_post_baseline_unbound_metadata_fails_before_any_snapshot(self):
+        self.post_baseline_fixture()
+        original = json.loads(json.dumps(self.document))
+        cases = (
+            ("source_commit", "abc"),
+            ("source_commit", True),
+            ("source_commit", original["new_files"][0]["blob"]),
+            ("source_commit", self.document["base_commit"]),
+            ("source_path", "../manifest.json"),
+            ("source_path", "/manifest.json"),
+            ("source_path", "reports//manifest.json"),
+            ("source_path", "reports/absent/manifest.json"),
+            ("source_blob", "0" * 40),
+            ("source_mode", "100755"),
+        )
+        for field, value in cases:
+            with self.subTest(field=field, value=value):
+                self.document = json.loads(json.dumps(original))
+                self.document["new_files"][0]["post_baseline_origin"][field] = value
+                self.save_migration()
+                with patch.object(audit_checkpoints, "_run_snapshot") as snapshot:
+                    result = self.audit()
+                snapshot.assert_not_called()
+                self.assertEqual(result["migration_validation"], "failed")
+        for field, value in (("sha256", "0" * 64), ("bytes", True), ("bytes", 1)):
+            with self.subTest(current_field=field):
+                self.document = json.loads(json.dumps(original))
+                self.document["new_files"][0][field] = value
+                self.save_migration()
+                with patch.object(audit_checkpoints, "_run_snapshot") as snapshot:
+                    result = self.audit()
+                snapshot.assert_not_called()
+                self.assertEqual(result["migration_validation"], "failed")
+
+    def test_post_baseline_changed_body_cannot_repin_itself_as_frozen(self):
+        fixtures, _ = self.post_baseline_fixture()
+        row = self.document["new_files"][0]
+        changed = fixtures[0]["raw"] + b"\n"
+        self.put(row["path"], changed)
+        row.update(blob=git_blob(changed), sha256=hashlib.sha256(changed).hexdigest(), bytes=len(changed))
+        row["post_baseline_origin"]["source_blob"] = row["blob"]
+        self.save_migration()
+        with patch.object(audit_checkpoints, "_run_snapshot") as snapshot:
+            result = self.audit()
+        snapshot.assert_not_called()
+        self.assertEqual(result["migration_validation"], "failed")
+        self.assertTrue(any("exact commit" in error for error in result["migration_errors"]))
+
+    def test_post_baseline_original_failure_is_not_promoted(self):
+        fixtures, _ = self.post_baseline_fixture(bad_digest=True)
+        result = self.audit()
+        row = next(row for row in result["records"] if row["manifest"] == fixtures[1]["canonical_path"])
+        self.assertEqual(result["failure_count"], 1, result)
+        self.assertEqual(row["status"], "digest-mismatch")
+        self.assertEqual(row["historical_status"], "digest-mismatch")
+        self.assertEqual(row["snapshot_commit"], fixtures[1]["source_commit"])
+        self.assertFalse(row["current_source_acceptance_claimed"])
+
+    def test_post_baseline_generated_claim_cannot_select_original_execution(self):
+        self.post_baseline_fixture()
+        self.document["new_files"][0]["post_baseline_origin"]["source_path"] = audit_checkpoints.GENERATED_MANIFEST
+        self.save_migration()
+        with patch.object(audit_checkpoints, "_run_snapshot") as snapshot:
+            result = self.audit(verify_generated=True)
+        snapshot.assert_not_called()
+        self.assertEqual(result["migration_validation"], "failed")
+        self.assertTrue(any("Generated inputs" in error for error in result["migration_errors"]))
+
+    def test_post_baseline_result_normalization_cannot_escape_original_tree(self):
+        for example in _POST_BASELINE_EXAMPLES:
+            old = example["row"]["post_baseline_origin"]["source_path"]
+            produced = (Path(old).parent / example["reference_target"]).as_posix()
+            self.assertEqual(checkpoint_migration._post_baseline_original_path(produced),
+                             os.path.normpath(produced))
+        for name in ("../outside", "a/../../outside", "/outside", "a\\outside",
+                     "a//outside", "a/\0outside"):
+            with self.subTest(path=name), self.assertRaises(ValueError):
+                checkpoint_migration._post_baseline_original_path(name)
+
+    def test_post_baseline_history_prefetch_uses_nested_original_commit(self):
+        production = {"moves": [], "new_files": [example["row"] for example in _POST_BASELINE_EXAMPLES]}
+        roles = checkpoint_history.selected_manifests(
+            production, {row["path"] for row in production["new_files"]})
+        origins = checkpoint_history.post_baseline_origins(production, frozen_only=True)
+        for row in production["new_files"]:
+            self.assertEqual(roles[row["path"]], row["post_baseline_origin"]["source_path"])
+            self.assertEqual(origins[row["path"]]["source_commit"],
+                             row["post_baseline_origin"]["source_commit"])
+            self.assertNotEqual(origins[row["path"]]["source_commit"], row["source_commit"])
+        fixtures, component = self.post_baseline_fixture()
+        constants = ("COMPACT21_RECOVERY_SOURCE = " + repr("1" * 40) + "\n"
+                     "HISTORICAL_TRANSPORT_BINDINGS = {}\n"
+                     "HISTORICAL_CHECKPOINT_DOCUMENTS = {}\n"
+                     "STRICT_PACKET_SCHEMAS = {'fixture-strict'}\n"
+                     "GENERATED_MANIFEST = " + repr(audit_checkpoints.GENERATED_MANIFEST) + "\n")
+        self.put("tools/audit_checkpoints.py", constants.encode())
+        # Non-manifest frozen payloads also need the commits validated by the
+        # adapter; ordinary nested commit-looking fields confer no such role.
+        old_note, new_note = "research/original-context/note.json", "research/retained-context/note.json"
+        raw = b"{}\n"
+        self.put(old_note, raw)
+        self.git("add", "--all")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--quiet", "-m", "original non-manifest frozen payload")
+        note_commit = self.git("rev-parse", "HEAD").decode().strip()
+        (self.root / new_note).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / old_note).rename(self.root / new_note)
+        row = json.loads(json.dumps(self.document["new_files"][0]))
+        row.update(path=new_note, blob=git_blob(raw), sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+        row["post_baseline_origin"].update(source_commit=note_commit, source_path=old_note,
+                                          source_blob=git_blob(raw))
+        self.document["new_files"].append(row)
+        self.save_migration()
+        self.git("add", "--all")
+        commits = checkpoint_history.required_commits(self.root)
+        self.assertTrue({fixture["source_commit"] for fixture in fixtures} <= set(commits))
+        self.assertIn(note_commit, commits)
+        self.assertNotIn(component, commits)
+        current_path = self.root / fixtures[0]["canonical_path"]
+        original_raw = current_path.read_bytes()
+        for changed in ("valid-json-bytes", "executable-mode"):
+            with self.subTest(prefetch_change=changed):
+                try:
+                    if changed == "valid-json-bytes":
+                        current_path.write_bytes(original_raw + b"\n")
+                    else:
+                        current_path.chmod(0o755)
+                    with self.assertRaisesRegex(ValueError, "current identity differs"):
+                        checkpoint_history.required_commits(self.root)
+                finally:
+                    current_path.write_bytes(original_raw)
+                    current_path.chmod(0o644)
+
+    def test_unbound_live_origin_cannot_alias_a_named_role_or_active_lean(self):
+        self.post_baseline_fixture()
+        lean = "lean/P196/Current/PostBaselineFixture.lean"
+        raw = b"-- representative current renamed Lean input\n"
+        name = "research/current-inputs/source_manifest.json"
+        manifest = self.receipt({lean: raw})
+        self.put(lean, raw)
+        self.put(name, manifest)
+        self.document["new_files"].extend([
+            {"path": lean, "blob": git_blob(raw), "mode": "100644",
+             "reason": "Active current input has no historical exception."},
+            {"path": name, "blob": git_blob(manifest), "mode": "100644",
+             "reason": "Unbound live-role negative fixture.",
+             "reference_policy": "live", "immutable_evidence": False,
+             "post_baseline_origin": {
+                 "source_commit": "0" * 40, "source_path": "lean/lake-manifest.json",
+                 "source_blob": git_blob(manifest), "source_mode": "100644",
+                 "reference_policy": "live"}}])
+        self.save_migration()
+        roles = checkpoint_history.selected_manifests(
+            self.document, set(checkpoint_migration._inventory(self.root)))
+        self.assertEqual(roles[name], name)
+        self.assertNotIn(name, checkpoint_history.post_baseline_origins(
+            self.document, frozen_only=True))
+        result = self.audit()
+        self.assertEqual(result["failure_count"], 0, result)
+        entry = next(row for row in result["manifests"] if row["path"] == name)
+        self.assertEqual(entry["schema"], "relative file hash map")
+        self.assertEqual(entry["verification_scope"], "physical-current-tree")
+        self.assertNotEqual(entry.get("original_validator_path"), "lean/lake-manifest.json")
+        row = next(row for row in result["records"] if row["manifest"] == name)
+        self.assertEqual(row["resolved_path"], lean)
+        self.assertEqual(row["actual_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(row["verification_scope"], "physical-current-tree")
+        self.assertNotIn("snapshot_commit", row)
+        self.assertEqual((self.root / lean).read_bytes(), raw)
 
 
 if __name__ == "__main__":

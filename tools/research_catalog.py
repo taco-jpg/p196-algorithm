@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import csv
 import gzip
 import hashlib
+import html
 import io
 import json
 import lzma
@@ -26,6 +27,9 @@ import zipfile
 
 import lean_source
 import source_coverage
+from check_documentation_language import (
+    EXCEPTION_MANIFEST, english_registry_document, validate_exceptions,
+)
 from physical_migration import DEFAULT_MANIFEST, load_migration
 from registry_fragments import decode_registry, fragment_paths, parse_fragment
 
@@ -264,17 +268,22 @@ def git(*args):
 def module_path(module):
     return 'lean/' + module.replace('.', '/') + '.lean'
 
-def load_registry():
-    data = decode_registry((ROOT / 'lean/registry.json').read_text(), 'lean/registry.json')
+def load_registry(*, include_raw=False):
+    raw_data = decode_registry((ROOT / 'lean/registry.json').read_text(), 'lean/registry.json')
+    data = english_registry_document(ROOT, 'lean/registry.json', raw_data)
     projects = dict(data['projects'])
+    raw_projects = dict(raw_data['projects'])
     origins = {name: 'lean/registry.json' for name in projects}
     for path in fragment_paths(ROOT / 'lean/registry.d'):
         name, entry = parse_fragment(path.read_text(), path)
+        relative = path.relative_to(ROOT).as_posix()
+        presentation = english_registry_document(ROOT, relative, {name: entry})
         if name in projects:
             raise ValueError(f'Duplicate registered project: {name}')
-        projects[name] = entry
-        origins[name] = path.relative_to(ROOT).as_posix()
-    return projects, origins
+        projects[name] = presentation[name]
+        raw_projects[name] = entry
+        origins[name] = relative
+    return (projects, origins, raw_projects) if include_raw else (projects, origins)
 
 def active_lean_source(path):
     """Only sources in the active Lean root require active module registration."""
@@ -309,9 +318,72 @@ def clean(text): return re.sub(r'\s+', ' ', str(text)).strip()
 def escape(text): return clean(text).replace('|', '\\|')
 def link(path, label=None): return f'[{escape(label or path)}](<../{path}>)'
 def anchor(name): return re.sub(r'[^a-z0-9_-]', '', name.lower())
-def project_link(name):
-    page = 'DRAFT_INDEX.md' if name.startswith('Drafts.') else 'RESEARCH_INDEX.md'
-    return f'[{name}]({page}#{anchor(name)})'
+
+def subject_label(name):
+    """Make an already semantic path component readable without guessing scope."""
+    name = re.sub(r'([A-Z]+)([A-Z][a-z])', r'\1 \2', name)
+    name = re.sub(r'([a-z0-9])([A-Z])', r'\1 \2', name)
+    name = clean(re.sub(r'[-_]+', ' ', name))
+    return name[:1].upper() + name[1:]
+
+
+def project_display_metadata(name, entry, registry):
+    """Keep registry identity separate from subject-based reader navigation."""
+    path = Path(registry)
+    parts = path.parts
+    if parts[:2] == ('lean', 'registry.d'):
+        display_name = subject_label(path.stem)
+        subject = '/'.join(parts[2:-1])
+    else:
+        # The aggregate registry remains supported for unmigrated fixtures and
+        # consumers. An explicit title is authoritative when no subject path exists.
+        display_name = clean(entry.get('title') or name)
+        subject = ''
+    return {'display_name': display_name, 'subject': subject,
+            'citation_anchor': anchor(name)}
+
+
+def project_link(name, navigation=None):
+    if navigation is None:
+        page = 'DRAFT_INDEX.md' if name.startswith('Drafts.') else 'RESEARCH_INDEX.md'
+        return f'[{name}]({page}#{anchor(name)})'
+    project = navigation[name]
+    page = 'DRAFT_INDEX.md' if project['draft'] else 'RESEARCH_INDEX.md'
+    return f'[{escape(project["display_name"])}]({page}#{project["citation_anchor"]})'
+
+
+def project_heading_plan(projects):
+    """Keep every historical citation attached to its own semantic section."""
+    def slug(title):
+        title = html.unescape(re.sub(r'<[^>]+>', '', title)).lower()
+        return ''.join(char for char in title if char.isalnum() or char in ' _-').replace(' ', '-')
+
+    plan = {}
+    for draft, page_title in ((False, 'Research index'), (True, 'Registered draft index')):
+        rows = [row for row in projects if row['draft'] == draft]
+        reserved = {row['citation_anchor']: row['name'] for row in rows}
+        if len(reserved) != len(rows):
+            raise ValueError('Distinct projects have the same preserved citation anchor')
+        used = {slug(page_title)}
+        if used.intersection(reserved):
+            raise ValueError('A project citation collides with the catalog page title')
+        repetitions = collections.Counter(slug(row['display_name']) for row in rows)
+        for row in rows:
+            title = row['display_name']
+            subject = ' / '.join(subject_label(part) for part in row['subject'].split('/') if part)
+            qualified = title + ' — ' + (subject or 'Aggregate registry')
+            if repetitions[slug(title)] > 1:
+                title = qualified
+            number = 1
+            while slug(title) in used or (slug(title) in reserved and reserved[slug(title)] != row['name']):
+                title = qualified if number == 1 else qualified + f' ({number})'
+                number += 1
+            target = slug(title)
+            used.add(target)
+            plan[row['name']] = (title, target)
+    return plan
+
+
 def json_text(value): return json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + '\n'
 def csv_text(rows, fields):
     output = io.StringIO(newline='')
@@ -363,9 +435,9 @@ def group_backlog(backlog, group_plain_text=False):
                          'sources': sorted(grouped[status], key=lambda source: source['path'])})
     return sections
 
-def source_review_description(source):
+def source_review_description(source, project_navigation=None):
     """Compact links in Markdown; complete scopes and passages remain in JSON."""
-    parts, locations = [], collections.defaultdict(set)
+    parts, presentation, locations = [], [], collections.defaultdict(set)
     for row in source.get('audit_rows', []):
         locations[row['audit']].add(row['line'])
     for row in source.get('existing_coverage_assessments', []):
@@ -375,6 +447,12 @@ def source_review_description(source):
         locations[primary['evidence']].add(primary['line'])
     if source.get('canonical_source'):
         parts.append('Canonical source: ' + link(source['canonical_source']) + '.')
+    if source.get('text_source_path'):
+        presentation.append('English reading copy: ' + link(source['text_source_path']) +
+                            '. Displayed passages cite that copy; the original source identity is retained.')
+    if source.get('content_type') == 'lean-source-snapshot':
+        presentation.append('Preserved Lean source snapshot; code-comment excerpts are omitted. '
+                            'Existing source status and evidence are retained.')
     for audit, numbers in sorted(locations.items()):
         parts.append(link(audit, Path(audit).name) + ' lines ' + ', '.join(map(str, sorted(numbers))) + '.')
     review = source.get('curated_review', {})
@@ -388,13 +466,13 @@ def source_review_description(source):
         parts.append('Open construction recorded separately from proof conversion.')
     if source.get('origin_mappings'):
         parts.append('Explicit registry origin: ' + ', '.join(
-            project_link(name) for name in sorted({m['project'] for m in source['origin_mappings']})) +
+            project_link(name, project_navigation) for name in sorted({m['project'] for m in source['origin_mappings']})) +
             '; only its exact scope is covered.')
     for key, description in (('scope_and_open_passages', 'Scope/open passages'),
                              ('failure_and_correction_passages', 'Failure/correction mentions')):
         rows = source.get(key, [])
         if rows:
-            numbers = sorted({row['line'] for row in rows})
+            numbers = sorted({row.get('text_source_line', row['line']) for row in rows})
             shown = ', '.join(map(str, numbers[:6]))
             if len(numbers) > 6: shown += f'; {len(numbers) - 6} more in source record'
             parts.append(description + ' at source lines ' + shown + '.')
@@ -407,16 +485,16 @@ def source_review_description(source):
         # complete assessment and clauses, rather than lose them during grouping.
         if (primary.get('assessment') or source.get('specific_remaining_obligations')
                 or source.get('existing_coverage_assessments')):
-            return source_coverage.coverage_summary(source)
+            return ' '.join(presentation + [source_coverage.coverage_summary(source)])
         if source['status'] == 'historical-research-record':
-            return 'Historical tasks require reconciliation with current checkpoints.'
+            return ' '.join(presentation + ['Historical tasks require reconciliation with current checkpoints.'])
         if source.get('record_kind') == 'plain-text-record':
-            return 'Raw record: bound, experiment and report need review.'
-        return 'Review exact claims and candidate endpoints; source correspondence remains unresolved.'
-    return ' '.join(parts)
+            return ' '.join(presentation + ['Raw record: bound, experiment and report need review.'])
+        return ' '.join(presentation + ['Review exact claims and candidate endpoints; source correspondence remains unresolved.'])
+    return ' '.join(presentation + parts)
 
 
-def render_backlog_queue(backlog, group_plain_text=False):
+def render_backlog_queue(backlog, group_plain_text=False, project_navigation=None):
     """Return grouped navigation and one compact row for every source record."""
     sections = group_backlog(backlog, group_plain_text=group_plain_text)
     record_unit = 'source records' if group_plain_text else 'source documents'
@@ -440,8 +518,8 @@ def render_backlog_queue(backlog, group_plain_text=False):
                        '| Source | Assessment / scope evidence | Candidate Lean groups |\n'
                        '| --- | --- | --- |')])
         for source in section['sources']:
-            assessment = source_review_description(source)
-            candidates = ', '.join(project_link(name) for name in source['candidate_projects']) or 'No candidate located'
+            assessment = source_review_description(source, project_navigation)
+            candidates = ', '.join(project_link(name, project_navigation) for name in source['candidate_projects']) or 'No candidate located'
             status_cell = source['status'] + ' | ' if plain_text else ''
             queue.append(f'| {link(source["path"])} | {status_cell}{escape(assessment)} | {candidates} |')
         queue.extend(['', '[Back to queue overview](#queue-overview)\n'])
@@ -714,6 +792,82 @@ def source_passages(text, pattern):
     """Keep exact line evidence; a mention is not a judgment about every claim."""
     return [{'line': number, 'text': line.strip()}
             for number, line in enumerate(text.splitlines(), 1) if pattern.search(line)]
+
+
+def english_source_documents(texts):
+    """Return only validated frozen-document to English-companion mappings.
+
+    The byte inventory and classification continue to use original sources.
+    This mapping affects readable catalog text, never mathematical ownership or
+    proof status. Small standalone catalog fixtures need no exceptions manifest.
+    """
+    manifest = ROOT / EXCEPTION_MANIFEST
+    if not manifest.exists() and not manifest.is_symlink():
+        return {}
+    allowed, errors = validate_exceptions(ROOT, sorted(texts), [])
+    if errors:
+        raise ValueError('Invalid English source mapping: ' +
+                         '; '.join(error.format() for error in errors))
+    rows = json.loads(manifest.read_text())['exceptions']
+    return {row['path']: row['english_companion'] for row in rows if row['path'] in allowed}
+
+def readable_source_fields(source, original, companion, companion_path, companion_sha256):
+    """Route prose to a line-preserving reading copy after classification.
+
+    Original line numbers remain available for the byte-bound source. Additional
+    text_source_line values locate the displayed English strings in the reading
+    copy. No source status, labels, project ownership or proof fields are changed.
+    """
+    lines = companion.splitlines()
+    offset = 0
+    if lines and lines[0].startswith('> **English reading copy.**'):
+        offset = 1
+        while offset < len(lines) and not lines[offset].strip():
+            offset += 1
+    display_lines = lines[offset:]
+    original_lines = original.splitlines()
+    if len(display_lines) != len(original_lines):
+        raise ValueError('English companion must preserve source body line correspondence: ' + companion_path)
+    heading = re.search(r'^#{1,3}\s+(.+)', '\n'.join(display_lines), re.M)
+    source['title'] = heading.group(1).strip() if heading else Path(source['path']).stem
+    source['text_source_path'] = companion_path
+    source['text_source_sha256'] = companion_sha256
+    source['prose_extracted'] = True
+    # Coverage enrichment removes its generated annotation banner before
+    # numbering label/claim evidence. Preserve that existing numbering contract.
+    original_body = source_coverage.BANNER.sub('', original).splitlines()
+    display_body = source_coverage.BANNER.sub('', '\n'.join(display_lines)).splitlines()
+    if len(original_body) != len(display_body):
+        raise ValueError('English companion changes the annotated source body: ' + companion_path)
+    body_line_map = []
+    body_cursor = 0
+    for number, line in enumerate(display_lines, 1):
+        if body_cursor < len(display_body) and line == display_body[body_cursor]:
+            body_line_map.append(number + offset)
+            body_cursor += 1
+    if len(body_line_map) != len(display_body):
+        raise ValueError('Cannot locate English companion body lines: ' + companion_path)
+    for key, line_key in (('scope_and_open_passages', 'line'),
+                          ('failure_and_correction_passages', 'line'),
+                          ('label_evidence', 'line_in_original_body'),
+                          ('claim_headings', 'line_in_original_body')):
+        for row in source.get(key, []):
+            index = row[line_key] - 1
+            old_lines, new_lines = ((original_lines, display_lines) if line_key == 'line'
+                                    else (original_body, display_body))
+            if not 0 <= index < len(old_lines) or row['text'] != old_lines[index].strip():
+                raise ValueError('Source excerpt does not match its original line: ' + source['path'])
+            row['text'] = new_lines[index].strip()
+            row['text_source_line'] = index + 1 + offset if line_key == 'line' else body_line_map[index]
+
+def suppress_source_code_excerpts(source):
+    """Inventory source snapshots without presenting code comments as prose."""
+    source['content_type'] = 'lean-source-snapshot'
+    source['prose_extracted'] = False
+    source['title'] = Path(source['path']).stem
+    for key in ('scope_and_open_passages', 'failure_and_correction_passages',
+                'label_evidence', 'claim_headings'):
+        source[key] = []
 
 
 def directory_context_index(source_paths):
@@ -996,7 +1150,7 @@ def inventory():
         errors = migration.validate()
         if errors:
             raise ValueError('Physical migration validation failed: ' + '; '.join(errors[:20]))
-    projects, origins = load_registry()
+    presentations, origins, projects = load_registry(include_raw=True)
     print(f'[registry] {len(projects)} groups', flush=True)
     listed = set(git('ls-files', '--cached', '--others', '--exclude-standard', '-z').decode().split('\0')) - {''}
     def present(path):
@@ -1144,12 +1298,23 @@ def inventory():
     # Every source record identifies the original file bytes. In particular,
     # unextracted PDFs must not inherit the digest of their empty text projection.
     source_hashes = {row['path']: row['sha256'] for row in files}
+    english_sources = english_source_documents(texts)
     source_paths = set(texts)
     contexts = directory_context_index(source_paths)
     for source in sources:
         source['source_sha256'] = source_hashes[source['path']]
         if not source['source_sha256']:
             raise ValueError(f'Source record has no original-byte fingerprint: {source["path"]}')
+        # Classification and source relationships above use unchanged raw registry scope.
+        # Only the displayed scope in an already established origin link is translated.
+        for mapping in source['origin_mappings']:
+            mapping['scope'] = presentations[mapping['project']].get('scope', '')
+        if source['path'] in english_sources:
+            companion = english_sources[source['path']]
+            readable_source_fields(source, texts[source['path']], texts[companion], companion,
+                                   source_hashes[companion])
+        if source['path'].lower().endswith('.lean.txt'):
+            suppress_source_code_excerpts(source)
         if source['path'] in aliases:
             source['status'] = 'source-cross-reference'
             source['canonical_source'] = aliases[source['path']]
@@ -1157,8 +1322,10 @@ def inventory():
         row['evidence_status'] = file_evidence_status(row['path'], row, source_paths, aliases, migration)
         row['context_documents'] = ';'.join(context_documents(row['path'], source_paths, contexts))
     project_rows = []
-    for name, entry in sorted(projects.items()):
-        project_rows.append({'name': name, 'registry': origins[name], 'title': entry.get('title') or name,
+    for name, entry in sorted(presentations.items()):
+        display = project_display_metadata(name, entry, origins[name])
+        project_rows.append({'name': name, 'registry': origins[name], **display,
+                             'title': entry.get('title') or display['display_name'],
                              'scope': entry.get('scope', ''), 'draft': bool(entry.get('draft')),
                              'status': 'registered-draft' if entry.get('draft') else 'registered-result',
                              'roots': entry['roots'], 'modules': entry['modules'], 'endpoints': entry['endpoints'],
@@ -1233,6 +1400,7 @@ def inventory():
 def render():
     files, projects, sources, backlog, archives, duplicates, summary = inventory()
     migration = load_migration(ROOT)
+    navigation = {project['name']: project for project in projects}
     outputs = {
         'docs/catalog/files.csv': csv_text(files, FILE_FIELDS),
         'docs/catalog/sources.json': json_text(sources),
@@ -1255,8 +1423,19 @@ def render():
                    'These groups are explicitly marked as drafts in the registry. Their declarations are in the active build, but scientific review status remains distinct. The exact scope and endpoint contracts are preserved.\n']
     lines.append('The [draft groups](DRAFT_INDEX.md) have their own page. The linked registry and [projects.json](catalog/projects.json) contain every exact endpoint without repeating thousands of declaration names here.\n')
     lines.append('The [unique endpoint lookup](catalog/endpoints.csv) lists each declaration once, with all registered owners, explicitly declared definition modules and root entry modules. Missing definition assignments are left empty. Use python3 tools/research_catalog.py --query NAME to search existing source, endpoint, scope and correction records without rescanning archives.\n')
-    for p in projects:
-        section = [f'## {p["name"]}\n', f'**{p["status"]}** — {escape(p["title"])}\n', p['scope'] + '\n',
+    ordered_projects = sorted(projects, key=lambda row: (row['subject'], row['display_name'].casefold(), row['name']))
+    heading_plan = project_heading_plan(ordered_projects)
+    for p in ordered_projects:
+        # Registry keys remain stable lookup/provenance identities here. Their existing
+        # citation anchors keep historical references valid without using those
+        # keys as headings, visible link labels, or the primary ordering.
+        heading, heading_anchor = heading_plan[p['name']]
+        section = ([] if heading_anchor == p['citation_anchor'] else
+                   [f'<a id="{p["citation_anchor"]}"></a>\n'])
+        section += [f'## {escape(heading)}\n', f'**{p["status"]}** — {escape(p["title"])}\n']
+        if p['subject']:
+            section.append('**Subject:** ' + ' / '.join(subject_label(part) for part in p['subject'].split('/')) + '.\n')
+        section += [p['scope'] + '\n',
                   f'**Endpoint registry:** {link(p["registry"])}. **Modules:** {len(p["modules"])}. **Endpoint registrations:** {len(p["endpoints"])}.\n',
                   '**Root modules:** ' + ', '.join(link(module_path(m), m) for m in p['roots']) + '.\n']
         own = [s for s in p['related_sources'] if Path(s).stem == p['name']]
@@ -1271,7 +1450,7 @@ def render():
         (draft_lines if p['draft'] else lines).extend(section)
     outputs['docs/RESEARCH_INDEX.md'] = '\n'.join(lines)
     outputs['docs/DRAFT_INDEX.md'] = '\n'.join(draft_lines)
-    outputs['docs/FORMALIZATION_BACKLOG.md'] = render_backlog(header, sources, backlog, summary)
+    outputs['docs/FORMALIZATION_BACKLOG.md'] = render_backlog(header, sources, backlog, summary, navigation)
     outputs = render_file_indexes(outputs, header, summary, archives, duplicates)
     outputs['docs/COMPUTATION_INDEX.md'] = render_computation_index(header, files, sources, migration)
     for path in outputs:
@@ -1280,7 +1459,7 @@ def render():
             outputs[path] = '\n'.join(line.rstrip() for line in outputs[path].splitlines()).rstrip() + '\n'
     return outputs, summary
 
-def render_backlog(header, sources, backlog, summary):
+def render_backlog(header, sources, backlog, summary, project_navigation=None):
     meanings = collections.OrderedDict([
         ('registered-result-with-separate-claims', 'Registered endpoints coexist with additional computed, open or other claims.'),
         ('registered-draft-with-separate-claims', 'Registered draft endpoints coexist with additional claims.'),
@@ -1300,7 +1479,7 @@ def render_backlog(header, sources, backlog, summary):
         ('unclassified-research-needs-review', 'Preserved research still requiring claim-level classification.'),
         ('plain-text-records', 'Historical readmes, numerical output, job lists and checkpoints, including records without an explicit claim-level assessment.'),
     ])
-    overview, queue = render_backlog_queue(backlog, group_plain_text=True)
+    overview, queue = render_backlog_queue(backlog, group_plain_text=True, project_navigation=project_navigation)
     lines = [header, '# Formalization backlog and coverage review\n',
              '[Current state](CURRENT_STATE.md) · [Registered results](RESEARCH_INDEX.md) · [Computation folders](COMPUTATION_INDEX.md) · [All source records](catalog/sources.json)\n',
              '**A source in this queue is not necessarily an unproved theorem.** Multiple files may describe one result. The queue records unformalized assertions, partial conversions, computations, open problems, failed approaches and unresolved source mappings.\n',
