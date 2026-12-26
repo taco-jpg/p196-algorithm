@@ -1,0 +1,2 @@
+import P196.NeutralNineCap.EightBulkPhaseThreeTenOneOneProfile
+#print axioms NeutralNineCap.EightBulkPhaseThreeTenOneOneProfile.phase3_ten_one_one_profile
