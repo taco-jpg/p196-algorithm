@@ -1,6 +1,6 @@
 # Terminal16TwelfthEightSeventeenBounds
 
-Status: QUALIFIED LOCAL PASS; independent source/math/API review pending. Official native acceptance remains pending.
+Status: QUALIFIED LOCAL PASS; independent source/math/API/metadata review PASS. Official native acceptance remains pending.
 
 This packet contains two new modules, two public finite lemmas, two public actual-row endpoints, 和 four private linear helpers. The support passed its first qualified run in 59.03162043399789 seconds without axioms. The actual module passed its first qualified run in 7.445901516999584 seconds; its declarations use only propext, Classical.choice, 和 Quot.sound.
 

@@ -1,6 +1,6 @@
 # E6 depth13 carry constraints
 
-Status: QUALIFIED LOCAL FIRST PASS; independent source review pending.
+Status: QUALIFIED LOCAL FIRST PASS; independent source/math/API/metadata review PASS. Official native acceptance remains pending.
 
 The new support contains two finite corner statements for C in {8,17}, D in Fin19, 和 H,L in Fin2. Output7 forces C17,D9,H0 和 incoming quotient1. Output18 forces C8,D9,H1 和 incoming quotient0. Both finite proofs were checked by the kernel without axioms.
 

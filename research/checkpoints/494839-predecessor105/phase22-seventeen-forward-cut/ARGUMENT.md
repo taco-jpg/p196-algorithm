@@ -1,6 +1,6 @@
 # Actual V17 forward exclusion
 
-Status: QUALIFIED LOCAL PASS; independent source/math/API review pending.
+Status: QUALIFIED LOCAL PASS; full independent source/math/API review PASS. Official native acceptance remains pending.
 
 The generic bridge imports the accepted actual-window theorem. Its Fin 2 witness is exactly the omitted high suffix carry of the same source row. The target prefix is the exact partialRaw output after the phase's consumed-head drop, followed by the explicitly bounded truncation. A finite domain certificate therefore propagates the same original row through each edge.
 
