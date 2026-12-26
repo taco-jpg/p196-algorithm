@@ -1,0 +1,34 @@
+function verifyCacheTraceFirstOriginalFailure(o) {
+ const checks=[],q=(id,pass)=>checks.push({id,pass:pass===true}),same=(a,b)=>JSON.stringify(Object.entries(a).sort())===JSON.stringify(Object.entries(b).sort());
+ const d=o.decoded,p=o.parsed,r=p.compiler_stage_receipt,i=p.compile_invocation,plan=o.plan;
+ const target="/workspace/scratch/41adaf5a294f/anchored_successor_normalization/native/lean/"+plan.module.replace(/\./g,"/")+".lean";
+ const expected=Object.fromEntries(o.execution_inputs.protected_files.map(x=>[x.path,x.sha256])),before={...expected,[target]:plan.source_sha256},log=d.files.compiler_stage_log.utf8;
+ q("complete25path immutable original custody",o.readback.status==="EXACT_REMOTE_COMMIT_TREE_AND_PATHS"&&o.readback.path_count===25);
+ q("closed1log1decoder0archive",o.guard.closed===true&&o.guard.original_log_requests===1&&o.guard.decoder_invocations===1&&o.guard.original_artifact_reads===0&&o.guard.decoder_execution_state==="COMPLETED_ONCE");
+ q("all23records19rawfiles",d.records.length===23&&Object.keys(d.files).length===19&&d.status==="PASS_EXACT_RAW_DIAGNOSTIC_BYTES_ONLY");
+ q("target object and compiled report absent",["compiler_stage_object","compiled_only_report"].every(role=>d.records.find(x=>x.role===role)?.status==="ABSENT_FROM_THIS_EXECUTION"));
+ q("exact installed source snapshot",d.files.compiler_stage_source_snapshot.utf8===o.source_raw&&d.files.compiler_stage_source_snapshot.sha256===plan.source_sha256&&d.files.compiler_stage_source_snapshot.bytes===plan.source_bytes);
+ q("same actual source and module",r.source_sha256===plan.source_sha256&&r.module===plan.module&&i.source_commit===o.guard.source_commit);
+ q("genuine compiler error",r.status==="COMPILER_ERROR"&&r.returncode===1);
+ q("one compiler helper invocation",i.compile_helper_invocations===1&&p.coordinator_failure.compile_helper_invocations===1);
+ q("no old import or proof replay",i.old_import_compiles===0&&i.old_proof_replays===0&&i.official_replays===0&&r.old_import_build===false&&r.official_replay===false);
+ q("frozen60second8GiB limits",r.timeout_seconds===60&&r.virtual_memory_limit_bytes===8589934592);
+ q("frozen compiler switches",r.command[1]==="-j1"&&r.command[2]==="-s262144"&&r.command[3]==="-DwarningAsError=true"&&r.command[r.command.length-1]===target);
+ q("finite observed wall and memory within limits",Number.isFinite(r.wall_seconds)&&r.wall_seconds>0&&r.wall_seconds<60&&Number.isSafeInteger(r.max_rss_kib)&&r.max_rss_kib>0&&r.max_rss_kib<8388608);
+ q("34 accepted imports35closure",o.execution_inputs.dependency_count===34&&o.execution_inputs.complete_closure_count===35);
+ q("90 exact frozen prior protections",Object.keys(expected).length===90&&same(i.prior_protected_files,expected));
+ q("91 exact precompile protections",Object.keys(r.protected_inputs_before).length===91&&same(r.protected_inputs_before,before));
+ q("91 exact postcompile protections",Object.keys(r.protected_inputs_after).length===91&&same(r.protected_inputs_after,before)&&r.protected_inputs_unchanged===true);
+ q("started record exact",same(p.compiler_stage_started.protected_inputs_before,before)&&p.compiler_stage_started.source_sha256===plan.source_sha256);
+ q("exact receipt mirrors",d.files.compiler_stage_receipt.utf8===d.files.compiler_workspace_receipt.utf8);
+ q("exact log mirrors",log===d.files.compiler_workspace_log.utf8&&r.compiler_log_sha256===d.files.compiler_stage_log.sha256);
+ q("mirror receipt exact",p.compiler_stage_mirrors.receipt_sha256===d.files.compiler_stage_receipt.sha256);
+ q("installed source and fixed contract exact",p.installation_receipt.source_sha256===plan.source_sha256&&p.installation_receipt.compile_contract_sha256===plan.compile_contract_sha256&&p.installation_receipt.old_protected_rows===90&&p.installation_receipt.old_protected_inputs_unchanged===true);
+ q("harness and execution inputs bound",r.harness_sha256===plan.harness_sha256&&i.harness_sha256===plan.harness_sha256&&p.installation_receipt.inputs_sha256===plan.execution_inputs_sha256);
+ q("exactly two ordinary elaboration errors", (log.match(/: error:/g)||[]).length===2&&log.includes(":145:4: error: type mismatch")&&log.includes(":310:6: error: tactic 'assumption' failed"));
+ q("no allocation panic or timeout diagnostic",!/bad_alloc|PANIC|TimeoutError|timed out/.test(log));
+ q("four error-contaminated axiom reports rejected",(log.match(/sorryAx/g)||[]).length===4);
+ q("coordinator failure is postcompile receipt readback",p.coordinator_failure.phase==="GENUINE_RECEIPT_READBACK"&&p.coordinator_failure.status==="INCOMPLETE_REQUIRES_EXPLICIT_REVIEW"&&p.coordinator_failure.no_automatic_retry===true);
+ const failed=checks.filter(x=>!x.pass);
+ return {schema:"p196.root.cache_trace.first_compile.original_failure_verification.v1",status:failed.length?"FAIL_ORIGINAL_FAILURE_BINDING":"VERIFIED_GENUINE_COMPILER_ERROR_NO_ACCEPTED_PROOF",checks,pass:checks.length-failed.length,failed:failed.length,module:plan.module,source_sha256:plan.source_sha256,source_bytes:plan.source_bytes,activation:o.guard.source_commit,run_id:o.guard.run_id,job_id:o.guard.job_id,attempt:1,compiler_status:r.status,returncode:r.returncode,wall_seconds:r.wall_seconds,max_rss_kib:r.max_rss_kib,protected_prior_paths:90,protected_compile_paths:91,ordinary_Lean_errors:2,original_intake_closed:true,original_log_requests:1,decoder_invocations:1,artifact_reads:0,success_primary_verifier_invocations:0,target_compiled:false,full_kernel_acceptance:false,new_theorems_accepted:0,P196:"UNRESOLVED"};
+}
