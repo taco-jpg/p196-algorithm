@@ -22,6 +22,7 @@ for path in sorted(PACKAGE.rglob('*')):
         identity['files'].append(copy(path,'integration/'+path.relative_to(PACKAGE).as_posix()))
 for path in m['tools']:identity['files'].append(copy(ROOT/path,'canonical_tools/'+path))
 for path in m['dependency_files']:identity['files'].append(copy(ROOT/path,'accepted_dependencies/'+path))
+for path in m['provenance_inputs']:identity['files'].append(copy(ROOT/path,'canonical_provenance/'+path))
 identity['files'].append(copy(ROOT/m['workflow']['path'],'workflow/'+Path(m['workflow']['path']).name))
 for module,row in m['source_modules'].items():
     identity['files'].append(copy(ROOT/row['path'],'source/'+row['path']))

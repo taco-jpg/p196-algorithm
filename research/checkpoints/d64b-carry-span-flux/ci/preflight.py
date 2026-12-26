@@ -5,7 +5,7 @@ import hashlib, json, os, subprocess, sys
 ROOT=Path.cwd()
 HERE=Path(__file__).resolve().parent
 PACKAGE=HERE.parent
-EXPECTED_INPUTS='54677d6d50393c09ca8d1d79ac30fd6db3e86b4224852d5d7808a380761ae409'
+EXPECTED_INPUTS='0e7be8ed5ee845fc37f73fc12b2dc748adb4ecfbb92dc141863fbe8e65475825'
 raw=(HERE/'verification_inputs.json').read_bytes()
 assert hashlib.sha256(raw).hexdigest()==EXPECTED_INPUTS
 m=json.loads(raw)
@@ -25,13 +25,22 @@ assert git('rev-parse','HEAD')==os.environ['GITHUB_SHA']
 header=git('cat-file','-p','HEAD').split('\n\n',1)[0]
 parents=[line.split()[1] for line in header.splitlines() if line.startswith('parent ')]
 assert parents==m['expected_parents']
-assert parents[0]==m['baseline_commit']
+assert parents[0]==m['immediate_parent_commit']
+assert git('rev-parse',m['immediate_parent_commit']+'^{tree}')==m['immediate_parent_tree']
+parent_header=git('cat-file','-p',m['immediate_parent_commit']).split('\n\n',1)[0]
+parent_parents=[line.split()[1] for line in parent_header.splitlines() if line.startswith('parent ')]
+assert parent_parents==m['immediate_parent_parents']==[m['baseline_commit']]
 assert git('rev-parse',m['baseline_commit']+'^{tree}')==m['baseline_tree']
 assert os.environ['LEAN_NUM_THREADS']==os.environ['KERNEL_REPLAY_JOBS']=='1'
 assert os.environ['KERNEL_REPLAY_BATCH_SIZE']=='1'
 assert not os.environ.get('LEAN4CHECKER'),'The official checker may not be overridden.'
 for path,row in m['tools'].items():check(ROOT/path,row)
 for path,row in m['dependency_files'].items():check(ROOT/path,row)
+assert set(m['provenance_inputs'])=={'docs/REFERENCE_DISPOSITIONS.json'}
+for path,row in m['provenance_inputs'].items():
+    check(ROOT/path,row)
+    assert git('rev-parse',m['baseline_commit']+':'+path)==row['baseline_git_blob'],path
+    assert git('rev-parse',m['immediate_parent_commit']+':'+path)==row['immediate_parent_git_blob'],path
 for path,row in m['baseline_workflows'].items():check(ROOT/path,row)
 for path,row in m['evidence_files'].items():check(PACKAGE/path,row)
 for path,row in m['control_files'].items():check(PACKAGE/path,row)
@@ -72,6 +81,8 @@ for line in delta:
     status,path=line.split('\t',1)
     if path in allowed_new or path.startswith(package_prefix):
         assert status=='A',(status,path)
+    elif path in m['provenance_inputs']:
+        assert status=='M',(status,path)
     else:
         assert path in OUTPUTS and status=='M',(status,path)
 actual_lean={line.split('\t',1)[1] for line in delta if line.split('\t',1)[1].startswith('lean/')}
