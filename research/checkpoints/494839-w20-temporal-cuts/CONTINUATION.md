@@ -1,21 +1,19 @@
-# Checkpoint145: two local Lean passes and exact earlier-row feasibility
+# P196 checkpoint146
 
 P196, ordinary196, whole W20 cap and originalN12 remain unresolved.
 
-## Established Lean results
+## New saved mathematics
 
-Original official Lean4.19 compilation passed for exact ClockZeroTwoRowSuffixFinite d021 and ClockZeroThreeRowCellFinite af730. All seven full printed-axiom records match: six are empty; arbitrary_suffix_length uses only propext and Quot.sound. Complete original evidence is published at4db57b6240f01fe85b3281374e5152230eaf345e. Root independent96-check custody review692a7a65 verified the exact36-addition boundary,34 complete committed texts and both compressed streams. No raw object decode or installation has occurred; those checks remain mandatory before reuse. No canonical ledger or P196 verdict is claimed.
+The exact phase16 inverse adds2153 prefix nodes and1664 checked new moving edges; all156 residual quads survive. The simultaneous earlier/future-four saved join removes163 individual future choices while retaining653 contexts and31 triples. Terminal16ResidualPrefixWitnesses supplies156 explicit six-edge16→22 traces (source449738; NOT_INVOKED); its predicate certifies only those six partial edges.
 
-## New mathematical work
+Frontier's saved53→65 carry analysis reproduces21 rows/49 pairs, then clock-one gives20/48 and three-row gives18/39. Root backjoined the actual carry masks through saved22→53 branches, including the newly available four-row51→54 gate. All579 future roots,157 incoming candidates, and the stronger simultaneous156 earlier roots survive. Every one of653 earlier contexts retains a compatible saved future. Both late seeds use three-row constraints only; four-row gates stop at source51. Actual programs, boundaries, chunked data and receipts are included.
 
-The current computational frontier remains579 future quads,156 incoming quads and31 triples. The exact phase20 inverse retains3,521 compatible contexts but removes17 middle preimages, with no new root cut. Reusing the existing actual Q19 prefix and E-specific tenth/carry yields1,148 exact earlier witnesses. Extending through existing SAME Q18/Q17 alternatives yields3,843 Q18 and7,183 Q17 witnesses, again with all156 quads surviving. All exact new graph and lineage data is saved in compact parts; no old model was replayed.
+## Verification and ownership
 
-Terminal17ResidualPrefixWitnesses335ad953 gives156 explicit five-edge17→22 prefix witnesses, three Lean declarations and three axiom prints. It is source-only NOT_INVOKED, under independent review. The theorem concerns truncated local traces only: no complete cap, later36 condition, infinite continuation or ordinary196 entry.
+Local two-row d021 and three-row af730 lemmas are already Lean verified with official original outputs; reuse them. Finite26, actual fd756 and five-edge335 source peers are closed, still NOT_INVOKED. Actual4ee phase19 peer and Frontier late finite/actual source work continue.
 
-The actual phase19 tail bridge4ee360 is source-complete with original14,width13, both E-specific alternatives and no27/36 premise. Independent source reviews for finite34, actual669 and preimagea446/5424 are closed. Finite26/fd756 review continues. Those source families are not yet native verified.
+Runtime alone owns active103 and original outputs. Last observed15:25:04UTC: in_progress, no original requests. Do not duplicate or alter it. Separate inert exact7/87/94/16 is being prepared with no103 overlap. Corrected0632/d8f6/86ac metadata fixes only the source_reviews shape; old6c59/d7cd is history. Independent consumer gate is pending. Do not append six-edge449 or late helpers. af730 bounded gzip/raw verification is mandatory before object reuse.
 
-## Recovery and continuation
+## Resume without duplication
 
-Read CURRENT_STATE.json and PACKET_ALIASES.json first. Shared-runtime replacement interrupted an earlier unrefined19 large-table save; its blob outcome is unknown and no complete-table retention is claimed. Exact program/boundary and observed counts are preserved, and the stronger fixed19 test has complete durable data. No original acquisition or completed proof was replayed.
-
-Runtime alone owns fixed native103 and its original output endpoints. Std2 evidence is published, while bounded raw decode is pending. Root continues the unresolved same-history boundary research; this checkpoint is not an endpoint.
+Use packet aliases and immutable data. The later restriction removes no root; do not rerun it. Frontier completes late3row Lean certificates and may then examine late four-row gates. Root checks existing issue ownership before investigating longer multi-row carry constraints. Keep incomplete or source-only Lean outside the verified build. No complete cap, arbitrary extension or ordinary196 entry is established.
