@@ -348,8 +348,7 @@ theorem right228_phase57_prefix1616_third_eight_values_impossible
   have bad := eight_thirds_force_bad60 (C 57) (C 58) (C 59)
     (B 58) (B 59) (coeff (R 60) 0) (B 60) (K 57) (K 58) (K 59)
     hk57 hk58 hk59 c57 b58eq c58eq b59eq c59eq first60.symm second60.symm
-  have a60 := (N76RightPhaseFiftyFourHeadSelection.
-    right228_phase54_head_selection R h hw).2.2.2
+  have a60 := (N76RightPhaseFiftyFourHeadSelection.right228_phase54_head_selection R h hw).2.2.2
   rcases bad with wrongHead|b60
   · exact wrongHead a60
   · have ret := returning_right R h
