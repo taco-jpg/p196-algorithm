@@ -1,0 +1,2 @@
+import P196.Actual196AZeroAlternatingRise
+#print axioms Actual196AZeroAlternatingRise.actual_A0_alternating_first_rise
