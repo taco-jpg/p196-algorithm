@@ -1,0 +1,2 @@
+import P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCheckedNumericCharacterization
+#print axioms Agent104.DFASafety.AnchoredReachableOrder.InactiveTail.ProfileWitness.RcLeastWitness.CutExactness.FiniteClause.Separator.Compact.Numeric.CheckedCharacterization.direct_rows_exact_iff_checked_numeric_clauses
