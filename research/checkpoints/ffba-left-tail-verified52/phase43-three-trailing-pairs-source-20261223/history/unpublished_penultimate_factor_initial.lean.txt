@@ -1,0 +1,40 @@
+private theorem residual_penultimate_cell
+    (P T : List Nat) (a x low high pad headpad j terminal : Nat)
+    (hmap :
+      List.zipWith (·+·) (digits (P++[a,x]) low++[pad])
+        (headpad::(digits (P++[a,x]).reverse high).reverse)=
+          (T++[j])++[terminal]) :
+    (x+exitCarry (P++[a]) low)%10+(a+(x+high)/10)%10=j := by
+  let c := exitCarry P low
+  let q := (x+high)/10
+  let F := List.zipWith (fun a b : Nat => a+b)
+    (digits P low++[(a+c)%10])
+    (headpad::(digits P.reverse ((a+q)/10)).reverse)
+  have hlo : digits (P++[a,x]) low=
+      (digits P low++[(a+c)%10])++[(x+(a+c)/10)%10] := by
+    simpa only [c,digits,List.cons_append,List.append_assoc]
+      using digits_append P [a,x] low
+  have hhi : (digits (P++[a,x]).reverse high).reverse=
+      ((digits P.reverse ((a+q)/10)).reverse++[(a+q)%10])++
+        [(x+high)%10] := by
+    simp only [q,List.reverse_append,List.reverse_cons,List.reverse_nil,
+      List.nil_append,List.cons_append,digits]
+  have hlen : (digits P low++[(a+c)%10]).length=
+      (headpad::(digits P.reverse ((a+q)/10)).reverse).length := by
+    simp [digits_length]
+  have hfactor :
+      List.zipWith (·+·) (digits (P++[a,x]) low++[pad])
+        (headpad::(digits (P++[a,x]).reverse high).reverse)=
+      F++[(x+exitCarry (P++[a]) low)%10+(a+q)%10,
+        pad+(x+high)%10] := by
+    rw [hlo,hhi]
+    have hz := List.zipWith_append (f := fun a b : Nat => a+b)
+      (l₁' := [(x+(a+c)/10)%10,pad])
+      (l₂' := [(a+q)%10,(x+high)%10]) hlen
+    simpa only [F,exit_append,exitCarry,c,List.cons_append,List.append_assoc,
+      List.zipWith_cons_cons,List.zipWith_nil_left] using hz
+  have hh := congrArg (fun A : List Nat => A.reverse.tail.headD 0)
+    (hfactor.symm.trans hmap)
+  simpa only [q,List.reverse_append,List.reverse_cons,List.reverse_nil,
+    List.nil_append,List.cons_append,List.tail_cons,List.headD_cons] using hh
+
