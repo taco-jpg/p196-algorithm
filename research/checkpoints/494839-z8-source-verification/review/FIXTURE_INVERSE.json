@@ -1,0 +1,718 @@
+{
+  "schema": "p196-z8-synthetic35-exact-source-delta-v1",
+  "status": "SOURCE_ONLY_NOT_INVOKED",
+  "before": {
+    "git_blob": "f167b9cb80ff42a0220c86a59c4f4cc52fe4ba8e",
+    "bytes": 40624,
+    "sha256": "65377f9816ab62c5500f63fa64694491c995dc8488055224ac41808686376b50"
+  },
+  "after": {
+    "git_blob": "18dd2ae9b4f9f8e8d5ffc3e36f437acdd0c69e74",
+    "bytes": 52738,
+    "sha256": "0cbb31d503f64497fb29dabc01f94cf49a27519546ee9d13c8530145da757c49"
+  },
+  "edit_count": 6,
+  "edits": [
+    {
+      "label": "fixed_required_test_count",
+      "before": "EXPECTED_TESTS = 33",
+      "after": "EXPECTED_TESTS = 35",
+      "count": 1
+    },
+    {
+      "label": "test10_z8_scope",
+      "before": "    def test_10_frozen_metadata_scope(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        self.assertEqual(len(C.validate_scope(manifest)), 223)\n        self.assertEqual(len(manifest[\"subjects\"]), 2)\n        self.assertEqual(sum(len(x[\"axiom_commands\"]) for x in manifest[\"subjects\"]), 15)\n\n",
+      "after": "    def test_10_frozen_metadata_scope(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        self.assertEqual(len(C.validate_scope(manifest)), 171)\n        self.assertEqual(len(manifest[\"subjects\"]), 2)\n        self.assertEqual(sum(len(x[\"axiom_commands\"]) for x in manifest[\"subjects\"]), 21)\n\n",
+      "count": 1
+    },
+    {
+      "label": "test_31_two_original_successes_authenticated_without_replay_exact_full_basis",
+      "before": "    def test_31_two_original_successes_authenticated_without_replay(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        manifest[\"prior_official\"] = manifest[\"prior_official\"][\"previous_prior_official\"]\n        original, auth = self.prior_official_metadata(manifest)\n        receipt = C.authenticate_reused_official(manifest, original, auth)\n        original_rows = {r[\"module\"]: r for r in original[\"subjects\"]}\n        self.assertEqual([r[\"module\"] for r in receipt[\"objects\"]], list(C.REUSED_OFFICIAL_OBJECTS))\n        for row in receipt[\"objects\"]:\n            self.assertEqual(row[\"original_execution\"], original_rows[row[\"module\"]][\"execution\"])\n        self.assertEqual(receipt[\"new_compile_count\"], 0)\n        self.assertEqual(receipt[\"proof_replay_count\"], 0)\n        changes = (\"commit\", \"run\", \"count\", \"success_set\", \"cost\", \"returncode\", \"object\",\n                   \"axiom\", \"replay\", \"source\", \"transport\", \"custody_result\", \"duplicate\")\n        for change in changes:\n            bad_manifest, bad_original, bad_auth = copy.deepcopy((manifest, original, auth))\n            retained = next(r for r in bad_manifest[\"original_objects\"]\n                            if r[\"module\"] == bad_auth[\"objects\"][0][\"module\"])\n            if change == \"commit\":\n                bad_original[\"activation\"][\"commit\"] = \"0\"*40\n            elif change == \"run\":\n                bad_original[\"activation\"][\"run_id\"] = \"0\"\n            elif change == \"count\":\n                bad_original[\"native_invocations\"] = 6\n            elif change == \"success_set\":\n                bad_original[\"successful_subjects\"].append(C.SUBJECTS[0][0])\n            elif change == \"cost\":\n                bad_original[\"subjects\"][0][\"execution\"][\"elapsed_seconds\"] += 1\n                bad_auth[\"objects\"][0][\"original_execution\"][\"elapsed_seconds\"] += 1\n                retained[\"original_execution\"][\"elapsed_seconds\"] += 1\n            elif change == \"returncode\":\n                bad_original[\"subjects\"][0][\"execution\"][\"returncode\"] = 1\n                bad_auth[\"objects\"][0][\"original_execution\"][\"returncode\"] = 1\n                retained[\"original_execution\"][\"returncode\"] = 1\n            elif change == \"object\":\n                bad_original[\"subjects\"][0][\"object\"] = dict(self.object)\n            elif change == \"axiom\":\n                bad_original[\"subjects\"][0][\"axioms\"][0][\"axioms\"].append(\"sorryAx\")\n                bad_auth[\"objects\"][0][\"printed_axioms\"][0][\"axioms\"].append(\"sorryAx\")\n                retained[\"printed_axioms\"][0][\"axioms\"].append(\"sorryAx\")\n            elif change == \"replay\":\n                bad_auth[\"objects\"][0][\"replayed\"] = True\n            elif change == \"source\":\n                bad_auth[\"objects\"][0][\"source\"] = dict(self.source)\n            elif change == \"transport\":\n                retained[\"transport\"][\"pin\"] = dict(self.object)\n            elif change == \"custody_result\":\n                bad_auth[\"source_result\"] = dict(self.source)\n            else:\n                bad_auth[\"objects\"].append(copy.deepcopy(bad_auth[\"objects\"][0]))\n            with self.subTest(change=change), self.assertRaises(RuntimeError):\n                C.authenticate_reused_official(bad_manifest, bad_original, bad_auth)\n        with mock.patch.object(C, \"SUBJECTS\", C.SUBJECTS + ((next(iter(C.REUSED_OFFICIAL_OBJECTS)), \"0\"*40),)):\n            with self.assertRaises(RuntimeError):\n                C.authenticate_reused_official(manifest, original, auth)\n\n",
+      "after": "    def test_31_two_original_successes_authenticated_without_replay(self):\n        basis_raw = (HERE / \"OFFICIAL_AUTHENTICATION_BASIS.json\").read_bytes()\n        C.verify_bytes(basis_raw, C.OFFICIAL_AUTHENTICATION_BASIS, \"fixture official authentication basis\")\n        manifest = C.strict_json(basis_raw)\n        manifest[\"prior_official\"] = manifest[\"prior_official\"][\"previous_prior_official\"]\n        original, auth = self.prior_official_metadata(manifest)\n        receipt = C.authenticate_reused_official(manifest, original, auth)\n        original_rows = {r[\"module\"]: r for r in original[\"subjects\"]}\n        self.assertEqual([r[\"module\"] for r in receipt[\"objects\"]], list(C.REUSED_OFFICIAL_OBJECTS))\n        for row in receipt[\"objects\"]:\n            self.assertEqual(row[\"original_execution\"], original_rows[row[\"module\"]][\"execution\"])\n        self.assertEqual(receipt[\"new_compile_count\"], 0)\n        self.assertEqual(receipt[\"proof_replay_count\"], 0)\n        changes = (\"commit\", \"run\", \"count\", \"success_set\", \"cost\", \"returncode\", \"object\",\n                   \"axiom\", \"replay\", \"source\", \"transport\", \"custody_result\", \"duplicate\")\n        for change in changes:\n            bad_manifest, bad_original, bad_auth = copy.deepcopy((manifest, original, auth))\n            retained = next(r for r in bad_manifest[\"original_objects\"]\n                            if r[\"module\"] == bad_auth[\"objects\"][0][\"module\"])\n            if change == \"commit\":\n                bad_original[\"activation\"][\"commit\"] = \"0\"*40\n            elif change == \"run\":\n                bad_original[\"activation\"][\"run_id\"] = \"0\"\n            elif change == \"count\":\n                bad_original[\"native_invocations\"] = 6\n            elif change == \"success_set\":\n                bad_original[\"successful_subjects\"].append(C.SUBJECTS[0][0])\n            elif change == \"cost\":\n                bad_original[\"subjects\"][0][\"execution\"][\"elapsed_seconds\"] += 1\n                bad_auth[\"objects\"][0][\"original_execution\"][\"elapsed_seconds\"] += 1\n                retained[\"original_execution\"][\"elapsed_seconds\"] += 1\n            elif change == \"returncode\":\n                bad_original[\"subjects\"][0][\"execution\"][\"returncode\"] = 1\n                bad_auth[\"objects\"][0][\"original_execution\"][\"returncode\"] = 1\n                retained[\"original_execution\"][\"returncode\"] = 1\n            elif change == \"object\":\n                bad_original[\"subjects\"][0][\"object\"] = dict(self.object)\n            elif change == \"axiom\":\n                bad_original[\"subjects\"][0][\"axioms\"][0][\"axioms\"].append(\"sorryAx\")\n                bad_auth[\"objects\"][0][\"printed_axioms\"][0][\"axioms\"].append(\"sorryAx\")\n                retained[\"printed_axioms\"][0][\"axioms\"].append(\"sorryAx\")\n            elif change == \"replay\":\n                bad_auth[\"objects\"][0][\"replayed\"] = True\n            elif change == \"source\":\n                bad_auth[\"objects\"][0][\"source\"] = dict(self.source)\n            elif change == \"transport\":\n                retained[\"transport\"][\"pin\"] = dict(self.object)\n            elif change == \"custody_result\":\n                bad_auth[\"source_result\"] = dict(self.source)\n            else:\n                bad_auth[\"objects\"].append(copy.deepcopy(bad_auth[\"objects\"][0]))\n            with self.subTest(change=change), self.assertRaises(RuntimeError):\n                C.authenticate_reused_official(bad_manifest, bad_original, bad_auth)\n        with mock.patch.object(C, \"SUBJECTS\", C.SUBJECTS + ((next(iter(C.REUSED_OFFICIAL_OBJECTS)), \"0\"*40),)):\n            with self.assertRaises(RuntimeError):\n                C.authenticate_reused_official(manifest, original, auth)\n\n",
+      "count": 1
+    },
+    {
+      "label": "test_33_four_original_successes_preserve_both_batches_and_current_failures_exact_full_basis",
+      "before": "    def test_33_four_original_successes_preserve_both_batches_and_current_failures(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        legacy = copy.deepcopy(manifest)\n        legacy[\"prior_official\"] = legacy[\"prior_official\"][\"previous_prior_official\"]\n        old_result, old_auth = self.prior_official_metadata(legacy)\n        earlier = C.authenticate_reused_official(legacy, old_result, old_auth)\n        original, auth = self.current_official_metadata(manifest, earlier)\n        receipt = C.authenticate_current_official(manifest, original, auth, earlier)\n        self.assertEqual({r[\"module\"] for r in receipt[\"objects\"]}, set(C.ALL_REUSED_OFFICIAL_OBJECTS))\n        self.assertEqual(len(receipt[\"objects\"]), 4)\n        self.assertEqual(receipt[\"earlier_reuse\"], earlier)\n        self.assertEqual(receipt[\"new_compile_count\"], 0)\n        self.assertEqual(receipt[\"proof_replay_count\"], 0)\n        self.assertFalse(set(C.ALL_REUSED_OFFICIAL_OBJECTS) & set(dict(C.SUBJECTS)))\n        current = {r[\"module\"]: r for r in original[\"subjects\"]}\n        for row in receipt[\"objects\"]:\n            expected = C.ALL_REUSED_OFFICIAL_OBJECTS[row[\"module\"]]\n            self.assertEqual(row[\"object\"], expected[\"object\"])\n            self.assertEqual(row[\"original_execution\"][\"elapsed_seconds\"], expected[\"elapsed_seconds\"])\n            if row[\"module\"] in current:\n                self.assertEqual(row[\"original_execution\"], current[row[\"module\"]][\"execution\"])\n        changes = (\"commit\", \"run\", \"count\", \"success_set\", \"cost\", \"returncode\", \"object\",\n                   \"axiom\", \"replay\", \"source\", \"transport\", \"custody_result\", \"duplicate\",\n                   \"reader\", \"archive_repeat\", \"old_lineage\", \"failed_cost\")\n        for change in changes:\n            bad_manifest, bad_original, bad_auth, bad_earlier = copy.deepcopy(\n                (manifest, original, auth, earlier))\n            module = next(iter(C.CURRENT_REUSED_OFFICIAL_OBJECTS))\n            row = next(r for r in bad_original[\"subjects\"] if r[\"module\"] == module)\n            bound = next(r for r in bad_auth[\"original_four_subjects\"] if r[\"module\"] == module)\n            retained = next(r for r in bad_manifest[\"original_objects\"] if r[\"module\"] == module)\n            history = next(r for r in bad_manifest[\"prior_official\"][\"third_run\"][\"subject_rows\"]\n                           if r[\"module\"] == module)\n            if change == \"commit\":\n                bad_original[\"activation\"][\"commit\"] = \"0\"*40\n            elif change == \"run\":\n                bad_original[\"activation\"][\"run_id\"] = \"0\"\n            elif change == \"count\":\n                bad_original[\"native_invocations\"] = 4\n            elif change == \"success_set\":\n                bad_original[\"successful_subjects\"].append(C.SUBJECTS[0][0])\n            elif change in (\"cost\", \"returncode\"):\n                key, value = (\"elapsed_seconds\", row[\"execution\"][\"elapsed_seconds\"] + 1) if change == \"cost\" else (\"returncode\", 1)\n                for changed_row in (row, bound, history):\n                    changed_row[\"execution\"][key] = value\n                retained[\"original_execution\"][key] = value\n            elif change == \"object\":\n                for changed_row in (row, bound, history):\n                    changed_row[\"object\"] = dict(self.object)\n            elif change == \"axiom\":\n                for changed_row in (row, bound, history):\n                    changed_row[\"axioms\"][0][\"axioms\"].append(\"sorryAx\")\n                retained[\"printed_axioms\"][0][\"axioms\"].append(\"sorryAx\")\n            elif change == \"replay\":\n                retained[\"proof_replay_requested\"] = True\n            elif change == \"source\":\n                retained[\"source\"] = dict(self.source)\n            elif change == \"transport\":\n                retained[\"transport\"][\"pin\"] = dict(self.object)\n            elif change == \"custody_result\":\n                bad_auth[\"original\"][\"result\"] = dict(self.source)\n            elif change == \"duplicate\":\n                bad_auth[\"selected_original_members\"].append(\n                    copy.deepcopy(bad_auth[\"selected_original_members\"][0]))\n            elif change == \"reader\":\n                bad_auth[\"reader\"][\"run_attempt\"] = 2\n            elif change == \"archive_repeat\":\n                bad_auth[\"additional_archive_passes\"] = 1\n            elif change == \"old_lineage\":\n                bad_original[\"reused_official_originals\"][\"new_compile_count\"] = 1\n            else:\n                failed = next(r for r in bad_original[\"subjects\"] if r[\"status\"] == \"OFFICIAL_COMPILE_FAILED\")\n                failed[\"execution\"][\"elapsed_seconds\"] += 1\n            with self.subTest(change=change), self.assertRaises(RuntimeError):\n                C.authenticate_current_official(bad_manifest, bad_original, bad_auth, bad_earlier)\n        with mock.patch.object(C, \"SUBJECTS\",\n                               C.SUBJECTS + ((next(iter(C.CURRENT_REUSED_OFFICIAL_OBJECTS)), \"0\"*40),)):\n            with self.assertRaises(RuntimeError):\n                C.authenticate_current_official(manifest, original, auth, earlier)\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--report\", required=True)\n    args = parser.parse_args()\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(ControllerTests)\n    if suite.countTestCases() != EXPECTED_TESTS:\n        raise RuntimeError(\"fixed synthetic test count\")\n    begin = time.monotonic()\n    result = unittest.TextTestRunner(verbosity=2).run(suite)\n    value = {\"schema\": \"p196-cp114-synthetic-controller-fixtures-v1\",\n             \"status\": \"PASS\" if result.wasSuccessful() else \"FAIL\",\n             \"tests_run\": result.testsRun, \"required_tests\": EXPECTED_TESTS,\n             \"failures\": [{\"test\": str(test), \"traceback\": trace} for test, trace in result.failures],\n             \"errors\": [{\"test\": str(test), \"traceback\": trace} for test, trace in result.errors],\n             \"skipped\": [{\"test\": str(test), \"reason\": reason} for test, reason in result.skipped],\n             \"elapsed_seconds\": time.monotonic()-begin,\n             \"original_payloads_read\": 0, \"original_archives_opened\": 0,\n             \"network_requests\": 0, \"Lean_invocations\": 0,\n             \"controller\": C.pin_bytes((HERE/\"controller.py\").read_bytes()),\n             \"tests\": C.pin_bytes(Path(__file__).read_bytes()),\n             \"restoration\": C.pin_bytes((HERE/\"RESTORATION.json\").read_bytes())}\n    C.atomic_json(Path(args.report), value)\n    return 0 if result.wasSuccessful() and result.testsRun == EXPECTED_TESTS and not result.skipped else 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "after": "    def test_33_four_original_successes_preserve_both_batches_and_current_failures(self):\n        basis_raw = (HERE / \"OFFICIAL_AUTHENTICATION_BASIS.json\").read_bytes()\n        C.verify_bytes(basis_raw, C.OFFICIAL_AUTHENTICATION_BASIS, \"fixture official authentication basis\")\n        manifest = C.strict_json(basis_raw)\n        legacy = copy.deepcopy(manifest)\n        legacy[\"prior_official\"] = legacy[\"prior_official\"][\"previous_prior_official\"]\n        old_result, old_auth = self.prior_official_metadata(legacy)\n        earlier = C.authenticate_reused_official(legacy, old_result, old_auth)\n        original, auth = self.current_official_metadata(manifest, earlier)\n        receipt = C.authenticate_current_official(manifest, original, auth, earlier)\n        self.assertEqual({r[\"module\"] for r in receipt[\"objects\"]}, set(C.ALL_REUSED_OFFICIAL_OBJECTS))\n        self.assertEqual(len(receipt[\"objects\"]), 4)\n        self.assertEqual(receipt[\"earlier_reuse\"], earlier)\n        self.assertEqual(receipt[\"new_compile_count\"], 0)\n        self.assertEqual(receipt[\"proof_replay_count\"], 0)\n        self.assertFalse(set(C.ALL_REUSED_OFFICIAL_OBJECTS) & set(dict(C.SUBJECTS)))\n        current = {r[\"module\"]: r for r in original[\"subjects\"]}\n        for row in receipt[\"objects\"]:\n            expected = C.ALL_REUSED_OFFICIAL_OBJECTS[row[\"module\"]]\n            self.assertEqual(row[\"object\"], expected[\"object\"])\n            self.assertEqual(row[\"original_execution\"][\"elapsed_seconds\"], expected[\"elapsed_seconds\"])\n            if row[\"module\"] in current:\n                self.assertEqual(row[\"original_execution\"], current[row[\"module\"]][\"execution\"])\n        changes = (\"commit\", \"run\", \"count\", \"success_set\", \"cost\", \"returncode\", \"object\",\n                   \"axiom\", \"replay\", \"source\", \"transport\", \"custody_result\", \"duplicate\",\n                   \"reader\", \"archive_repeat\", \"old_lineage\", \"failed_cost\")\n        for change in changes:\n            bad_manifest, bad_original, bad_auth, bad_earlier = copy.deepcopy(\n                (manifest, original, auth, earlier))\n            module = next(iter(C.CURRENT_REUSED_OFFICIAL_OBJECTS))\n            row = next(r for r in bad_original[\"subjects\"] if r[\"module\"] == module)\n            bound = next(r for r in bad_auth[\"original_four_subjects\"] if r[\"module\"] == module)\n            retained = next(r for r in bad_manifest[\"original_objects\"] if r[\"module\"] == module)\n            history = next(r for r in bad_manifest[\"prior_official\"][\"third_run\"][\"subject_rows\"]\n                           if r[\"module\"] == module)\n            if change == \"commit\":\n                bad_original[\"activation\"][\"commit\"] = \"0\"*40\n            elif change == \"run\":\n                bad_original[\"activation\"][\"run_id\"] = \"0\"\n            elif change == \"count\":\n                bad_original[\"native_invocations\"] = 4\n            elif change == \"success_set\":\n                bad_original[\"successful_subjects\"].append(C.SUBJECTS[0][0])\n            elif change in (\"cost\", \"returncode\"):\n                key, value = (\"elapsed_seconds\", row[\"execution\"][\"elapsed_seconds\"] + 1) if change == \"cost\" else (\"returncode\", 1)\n                for changed_row in (row, bound, history):\n                    changed_row[\"execution\"][key] = value\n                retained[\"original_execution\"][key] = value\n            elif change == \"object\":\n                for changed_row in (row, bound, history):\n                    changed_row[\"object\"] = dict(self.object)\n            elif change == \"axiom\":\n                for changed_row in (row, bound, history):\n                    changed_row[\"axioms\"][0][\"axioms\"].append(\"sorryAx\")\n                retained[\"printed_axioms\"][0][\"axioms\"].append(\"sorryAx\")\n            elif change == \"replay\":\n                retained[\"proof_replay_requested\"] = True\n            elif change == \"source\":\n                retained[\"source\"] = dict(self.source)\n            elif change == \"transport\":\n                retained[\"transport\"][\"pin\"] = dict(self.object)\n            elif change == \"custody_result\":\n                bad_auth[\"original\"][\"result\"] = dict(self.source)\n            elif change == \"duplicate\":\n                bad_auth[\"selected_original_members\"].append(\n                    copy.deepcopy(bad_auth[\"selected_original_members\"][0]))\n            elif change == \"reader\":\n                bad_auth[\"reader\"][\"run_attempt\"] = 2\n            elif change == \"archive_repeat\":\n                bad_auth[\"additional_archive_passes\"] = 1\n            elif change == \"old_lineage\":\n                bad_original[\"reused_official_originals\"][\"new_compile_count\"] = 1\n            else:\n                failed = next(r for r in bad_original[\"subjects\"] if r[\"status\"] == \"OFFICIAL_COMPILE_FAILED\")\n                failed[\"execution\"][\"elapsed_seconds\"] += 1\n            with self.subTest(change=change), self.assertRaises(RuntimeError):\n                C.authenticate_current_official(bad_manifest, bad_original, bad_auth, bad_earlier)\n        with mock.patch.object(C, \"SUBJECTS\",\n                               C.SUBJECTS + ((next(iter(C.CURRENT_REUSED_OFFICIAL_OBJECTS)), \"0\"*40),)):\n            with self.assertRaises(RuntimeError):\n                C.authenticate_current_official(manifest, original, auth, earlier)\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--report\", required=True)\n    args = parser.parse_args()\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(ControllerTests)\n    if suite.countTestCases() != EXPECTED_TESTS:\n        raise RuntimeError(\"fixed synthetic test count\")\n    begin = time.monotonic()\n    result = unittest.TextTestRunner(verbosity=2).run(suite)\n    value = {\"schema\": \"p196-cp114-synthetic-controller-fixtures-v1\",\n             \"status\": \"PASS\" if result.wasSuccessful() else \"FAIL\",\n             \"tests_run\": result.testsRun, \"required_tests\": EXPECTED_TESTS,\n             \"failures\": [{\"test\": str(test), \"traceback\": trace} for test, trace in result.failures],\n             \"errors\": [{\"test\": str(test), \"traceback\": trace} for test, trace in result.errors],\n             \"skipped\": [{\"test\": str(test), \"reason\": reason} for test, reason in result.skipped],\n             \"elapsed_seconds\": time.monotonic()-begin,\n             \"original_payloads_read\": 0, \"original_archives_opened\": 0,\n             \"network_requests\": 0, \"Lean_invocations\": 0,\n             \"controller\": C.pin_bytes((HERE/\"controller.py\").read_bytes()),\n             \"tests\": C.pin_bytes(Path(__file__).read_bytes()),\n             \"restoration\": C.pin_bytes((HERE/\"RESTORATION.json\").read_bytes())}\n    C.atomic_json(Path(args.report), value)\n    return 0 if result.wasSuccessful() and result.testsRun == EXPECTED_TESTS and not result.skipped else 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n",
+      "count": 1
+    },
+    {
+      "label": "test32_z8_shared_import_root",
+      "before": "    def test_32_only_two_remaining_outputs_in_shared_225_module_root(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        restored, selected = set(C.validate_scope(manifest)), set(dict(C.SUBJECTS))\n        self.assertEqual(len(restored), 223)\n        self.assertEqual(len(selected), 2)\n        self.assertTrue(set(C.ALL_REUSED_OFFICIAL_OBJECTS) <= restored)\n        self.assertFalse(set(C.ALL_REUSED_OFFICIAL_OBJECTS) & selected)\n        old, new, shared = self.root / \"old\", self.root / \"new\", self.root / \"shared\"\n        old.mkdir()\n        new.mkdir()\n        for module in sorted(restored):\n            path = old / C.module_file(module, \".olean\")\n            path.parent.mkdir(parents=True, exist_ok=True)\n            path.write_bytes(self.data)\n            path.chmod(0o444)\n        receipt = C.prepare_shared_import_root(old, new, shared, restored, selected)\n        self.assertEqual(receipt[\"original_imports\"], 223)\n        self.assertEqual(receipt[\"new_subject_destinations\"], 2)\n        self.assertEqual(len(receipt[\"links\"]), 225)\n        for module in C.ALL_REUSED_OFFICIAL_OBJECTS:\n            link = shared / C.module_file(module, \".olean\")\n            self.assertEqual(link.resolve(strict=True), (old / C.module_file(module, \".olean\")).resolve())\n            self.assertFalse((new / C.module_file(module, \".olean\")).exists())\n        for module in selected:\n            link = shared / C.module_file(module, \".olean\")\n            self.assertTrue(link.is_symlink())\n            self.assertFalse(link.exists())\n            target = new / C.module_file(module, \".olean\")\n            target.parent.mkdir(parents=True, exist_ok=True)\n            target.write_bytes(b\"synthetic new remaining subject\")\n            self.assertEqual(link.resolve(strict=True), target.resolve())\n        self.assertEqual({p.relative_to(new).as_posix() for p in new.rglob(\"*.olean\")},\n                         {C.module_file(m, \".olean\").as_posix() for m in selected})\n\n",
+      "after": "    def test_32_only_two_new_outputs_in_shared_173_module_root(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        restored, selected = set(C.validate_scope(manifest)), set(dict(C.SUBJECTS))\n        self.assertEqual(len(restored), 171)\n        self.assertEqual(len(selected), 2)\n        self.assertTrue(set(C.SELECTED_OFFICIAL_MODULES) <= restored)\n        self.assertFalse(set(C.SELECTED_OFFICIAL_MODULES) & selected)\n        old, new, shared = self.root / \"old\", self.root / \"new\", self.root / \"shared\"\n        old.mkdir()\n        new.mkdir()\n        for module in sorted(restored):\n            path = old / C.module_file(module, \".olean\")\n            path.parent.mkdir(parents=True, exist_ok=True)\n            path.write_bytes(self.data)\n            path.chmod(0o444)\n        receipt = C.prepare_shared_import_root(old, new, shared, restored, selected)\n        self.assertEqual(receipt[\"original_imports\"], 171)\n        self.assertEqual(receipt[\"new_subject_destinations\"], 2)\n        self.assertEqual(len(receipt[\"links\"]), 173)\n        for module in C.SELECTED_OFFICIAL_MODULES:\n            link = shared / C.module_file(module, \".olean\")\n            self.assertEqual(link.resolve(strict=True), (old / C.module_file(module, \".olean\")).resolve())\n            self.assertFalse((new / C.module_file(module, \".olean\")).exists())\n        for module in set(C.ALL_REUSED_OFFICIAL_OBJECTS) - set(C.SELECTED_OFFICIAL_MODULES):\n            self.assertFalse((old / C.module_file(module, \".olean\")).exists())\n            self.assertFalse((shared / C.module_file(module, \".olean\")).exists())\n        for module in selected:\n            link = shared / C.module_file(module, \".olean\")\n            self.assertTrue(link.is_symlink())\n            self.assertFalse(link.exists())\n            target = new / C.module_file(module, \".olean\")\n            target.parent.mkdir(parents=True, exist_ok=True)\n            target.write_bytes(b\"synthetic new remaining subject\")\n            self.assertEqual(link.resolve(strict=True), target.resolve())\n        self.assertEqual({p.relative_to(new).as_posix() for p in new.rglob(\"*.olean\")},\n                         {C.module_file(m, \".olean\").as_posix() for m in selected})\n\n",
+      "count": 1
+    },
+    {
+      "label": "add_two_new_synthetic_cases",
+      "before": "\ndef main():",
+      "after": "\n    def test_34_only_selected_official_originals_preserve_complete_metadata(self):\n        manifest = C.strict_json((HERE / \"RESTORATION.json\").read_bytes())\n        basis_raw = (HERE / \"OFFICIAL_AUTHENTICATION_BASIS.json\").read_bytes()\n        C.verify_bytes(basis_raw, C.OFFICIAL_AUTHENTICATION_BASIS, \"fixture official authentication basis\")\n        basis = C.strict_json(basis_raw)\n        legacy = copy.deepcopy(basis)\n        legacy[\"prior_official\"] = legacy[\"prior_official\"][\"previous_prior_official\"]\n        old_result, old_auth = self.prior_official_metadata(legacy)\n        earlier = C.authenticate_reused_official(legacy, old_result, old_auth)\n        original, auth = self.current_official_metadata(basis, earlier)\n        authenticated = C.authenticate_current_official(basis, original, auth, earlier)\n        before = copy.deepcopy((manifest, basis, authenticated))\n        receipt = C.select_official_originals(manifest, basis, authenticated)\n        self.assertEqual((manifest, basis, authenticated), before)\n        self.assertEqual(receipt[\"schema\"], \"p196-z8-two-selected-official-originals-v1\")\n        self.assertEqual(receipt[\"status\"], \"TWO_SELECTED_OFFICIAL_ORIGINALS_AUTHENTICATED\")\n        self.assertEqual(receipt[\"authentication_basis\"], C.OFFICIAL_AUTHENTICATION_BASIS)\n        self.assertEqual(receipt[\"selected_modules\"], list(C.SELECTED_OFFICIAL_MODULES))\n        self.assertEqual(receipt[\"historical_originals_authenticated\"], 4)\n        self.assertEqual(receipt[\"new_compile_count\"], 0)\n        self.assertEqual(receipt[\"proof_replay_count\"], 0)\n        self.assertIs(receipt[\"canonical_acceptance\"], False)\n        self.assertIs(receipt[\"ledger_changed\"], False)\n        by_module = {r[\"module\"]: r for r in authenticated[\"objects\"]}\n        self.assertEqual(receipt[\"objects\"], [by_module[m] for m in C.SELECTED_OFFICIAL_MODULES])\n        for row in receipt[\"objects\"]:\n            retained = next(r for r in manifest[\"original_objects\"] if r[\"module\"] == row[\"module\"])\n            expected = C.ALL_REUSED_OFFICIAL_OBJECTS[row[\"module\"]]\n            self.assertEqual(row[\"source\"], expected[\"source\"])\n            self.assertEqual(row[\"object\"], expected[\"object\"])\n            self.assertEqual(row[\"original_execution\"], retained[\"original_execution\"])\n            self.assertEqual(row[\"original_execution\"][\"elapsed_seconds\"], expected[\"elapsed_seconds\"])\n            self.assertEqual(row[\"printed_axioms\"], retained[\"printed_axioms\"])\n            self.assertEqual(retained[\"transport\"], C.ALL_REUSED_OFFICIAL_TRANSPORTS[row[\"module\"]])\n        self.assertEqual(manifest[\"prior_official\"], basis[\"prior_official\"])\n        changes = (\"basis_pin\", \"selection_widened\", \"selection_missing\", \"selection_reordered\",\n                   \"installed_extra\", \"installed_duplicate\", \"history\", \"receipt_schema\",\n                   \"receipt_status\", \"receipt_count\", \"receipt_duplicate\", \"receipt_compile\",\n                   \"receipt_replay\", \"receipt_canonical\", \"receipt_ledger\", \"source\", \"object\",\n                   \"cost\", \"axioms\", \"transport\", \"retained_compile\", \"retained_replay\",\n                   \"record_compile\", \"record_replay\")\n        for change in changes:\n            bad_manifest, bad_basis, bad_authenticated = copy.deepcopy((manifest, basis, authenticated))\n            module = C.SELECTED_OFFICIAL_MODULES[0]\n            row = next(r for r in bad_manifest[\"original_objects\"] if r[\"module\"] == module)\n            previous = next(r for r in bad_basis[\"original_objects\"] if r[\"module\"] == module)\n            record = next(r for r in bad_authenticated[\"objects\"] if r[\"module\"] == module)\n            extra = next(m for m in C.ALL_REUSED_OFFICIAL_OBJECTS if m not in C.SELECTED_OFFICIAL_MODULES)\n            if change == \"basis_pin\":\n                bad_manifest[\"official_success_authentication_basis\"][\"sha256\"] = \"0\"*64\n            elif change == \"selection_widened\":\n                bad_manifest[\"selected_official_modules\"].append(extra)\n            elif change == \"selection_missing\":\n                bad_manifest[\"selected_official_modules\"].pop()\n            elif change == \"selection_reordered\":\n                bad_manifest[\"selected_official_modules\"].reverse()\n            elif change == \"installed_extra\":\n                bad_manifest[\"original_objects\"].append(copy.deepcopy(\n                    next(r for r in bad_basis[\"original_objects\"] if r[\"module\"] == extra)))\n            elif change == \"installed_duplicate\":\n                bad_manifest[\"original_objects\"].append(copy.deepcopy(row))\n            elif change == \"history\":\n                bad_manifest[\"prior_official\"][\"fixture_changed_history\"] = True\n            elif change == \"receipt_schema\":\n                bad_authenticated[\"schema\"] = \"invalid\"\n            elif change == \"receipt_status\":\n                bad_authenticated[\"status\"] = \"invalid\"\n            elif change == \"receipt_count\":\n                bad_authenticated[\"objects\"].pop()\n            elif change == \"receipt_duplicate\":\n                bad_authenticated[\"objects\"][-1] = copy.deepcopy(bad_authenticated[\"objects\"][0])\n            elif change == \"receipt_compile\":\n                bad_authenticated[\"new_compile_count\"] = 1\n            elif change == \"receipt_replay\":\n                bad_authenticated[\"proof_replay_count\"] = 1\n            elif change == \"receipt_canonical\":\n                bad_authenticated[\"canonical_acceptance\"] = True\n            elif change == \"receipt_ledger\":\n                bad_authenticated[\"ledger_changed\"] = True\n            elif change == \"source\":\n                record[\"source\"] = dict(self.source)\n            elif change == \"object\":\n                record[\"object\"] = dict(self.object)\n            elif change == \"cost\":\n                value = C.ALL_REUSED_OFFICIAL_OBJECTS[module][\"elapsed_seconds\"] + 1\n                for changed in (row, previous, record):\n                    changed[\"original_execution\"][\"elapsed_seconds\"] = value\n            elif change == \"axioms\":\n                record[\"printed_axioms\"] = []\n            elif change == \"transport\":\n                row[\"transport\"][\"pin\"][\"sha256\"] = \"0\"*64\n                previous[\"transport\"][\"pin\"][\"sha256\"] = \"0\"*64\n            elif change == \"retained_compile\":\n                row[\"new_compile_requested\"] = previous[\"new_compile_requested\"] = True\n            elif change == \"retained_replay\":\n                row[\"proof_replay_requested\"] = previous[\"proof_replay_requested\"] = True\n            elif change == \"record_compile\":\n                record[\"recompiled\"] = True\n            else:\n                record[\"proof_replayed\"] = True\n            with self.subTest(change=change), self.assertRaises(RuntimeError):\n                C.select_official_originals(bad_manifest, bad_basis, bad_authenticated)\n        with mock.patch.object(C, \"SUBJECTS\",\n                               C.SUBJECTS + ((C.SELECTED_OFFICIAL_MODULES[0], \"0\"*40),)):\n            with self.assertRaises(RuntimeError):\n                C.select_official_originals(manifest, basis, authenticated)\n\n    def test_35_retained_text_roundtrip_caps_and_rejections(self):\n        def expected_pin(data):\n            return {\"bytes\": len(data), \"sha256\": hashlib.sha256(data).hexdigest(),\n                    \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode() + b\"\\0\" + data).hexdigest()}\n        cases = [\n            (\"stdout\", 2*1024*1024, bytes(range(256))*2049),\n            (\"stderr\", 2*1024*1024, b\"\"),\n            (\"original_object_envelope\", 8*1024*1024,\n             (json.dumps({\"schema\": \"synthetic-object-only\", \"data\": \"x\"*262200}) + \"\\n\").encode()),\n        ]\n        for number, (kind, limit, payload) in enumerate(cases):\n            path = self.root / (\"retained-text-\" + str(number))\n            path.write_bytes(payload)\n            with self.subTest(kind=kind), mock.patch(\"builtins.print\") as emitted:\n                receipt = C.emit_retained_text(kind, self.module, path, limit)\n            lines = []\n            for call in emitted.call_args_list:\n                self.assertEqual(len(call.args), 1)\n                self.assertEqual(call.kwargs, {\"flush\": True})\n                lines.append(call.args[0])\n            count = max(1, (len(payload)+262143)//262144)\n            self.assertEqual(len(lines), count+2)\n            self.assertTrue(lines[0].startswith(\"P196_Z8_RETAINED_BEGIN_BASE64=\"))\n            self.assertTrue(lines[-1].startswith(\"P196_Z8_RETAINED_END_BASE64=\"))\n            begin = C.strict_json(base64.b64decode(lines[0].split(\"=\", 1)[1], validate=True))\n            end = C.strict_json(base64.b64decode(lines[-1].split(\"=\", 1)[1], validate=True))\n            header = {\"schema\": \"p196-z8-retained-text-parts-v1\", \"kind\": kind, \"module\": self.module,\n                      \"whole\": expected_pin(payload), \"parts\": count, \"part_byte_limit\": 262144}\n            self.assertEqual(begin, header)\n            pieces, pins = [], []\n            for index, line in enumerate(lines[1:-1]):\n                self.assertTrue(line.startswith(\"P196_Z8_RETAINED_PART_BASE64=\"))\n                value = C.strict_json(base64.b64decode(line.split(\"=\", 1)[1], validate=True))\n                self.assertEqual({key: value[key] for key in header}, header)\n                chunk = base64.b64decode(value[\"content_base64\"], validate=True)\n                self.assertLessEqual(len(chunk), 262144)\n                part = {\"index\": index, **expected_pin(chunk)}\n                self.assertEqual(value[\"part\"], part)\n                pieces.append(chunk)\n                pins.append(part)\n            self.assertEqual(b\"\".join(pieces), payload)\n            self.assertEqual(expected_pin(b\"\".join(pieces)), begin[\"whole\"])\n            self.assertEqual(end, {**header, \"status\": \"EXACT_RETAINED_TEXT_LOG_COPY_COMPLETE\",\n                                   \"part_pins\": pins, \"log_emitted\": True})\n            self.assertEqual(receipt, end)\n            self.assertEqual(path.read_bytes(), payload)\n        oversized = self.root / \"over-limit\"\n        with oversized.open(\"wb\") as stream:\n            stream.seek(2*1024*1024)\n            stream.write(b\"x\")\n        with mock.patch.object(Path, \"read_bytes\", side_effect=AssertionError(\"over-limit read\")), \\\n             mock.patch(\"builtins.print\") as emitted:\n            fallback = C.emit_retained_text(\"stdout\", self.module, oversized, 2*1024*1024)\n        emitted.assert_not_called()\n        self.assertEqual(fallback, {\"kind\": \"stdout\", \"module\": self.module,\n            \"status\": \"COMPLETE_FILE_RETAINED_IN_ARTIFACT_ONLY\", \"bytes\": 2*1024*1024+1,\n            \"log_byte_limit\": 2*1024*1024, \"log_emitted\": False})\n        regular = self.root / \"valid-retained-text\"\n        regular.write_bytes(b\"synthetic only\")\n        linked = self.root / \"linked-retained-text\"\n        linked.symlink_to(regular)\n        invalid = [\n            (\"other\", self.module, regular, 2*1024*1024),\n            (\"stdout\", \"../escape\", regular, 2*1024*1024),\n            (\"stdout\", \"P196..Invalid\", regular, 2*1024*1024),\n            (\"stdout\", self.module, regular, 1),\n            (\"stdout\", self.module, linked, 2*1024*1024),\n            (\"stdout\", self.module, self.root, 2*1024*1024),\n            (\"stdout\", self.module, self.root / \"missing\", 2*1024*1024),\n        ]\n        for args in invalid:\n            with self.subTest(args=args), mock.patch(\"builtins.print\") as emitted, \\\n                 self.assertRaises(RuntimeError):\n                C.emit_retained_text(*args)\n            emitted.assert_not_called()\n\ndef main():",
+      "count": 1
+    }
+  ],
+  "whole_forward": {
+    "git_blob": "18dd2ae9b4f9f8e8d5ffc3e36f437acdd0c69e74",
+    "bytes": 52738,
+    "sha256": "0cbb31d503f64497fb29dabc01f94cf49a27519546ee9d13c8530145da757c49"
+  },
+  "whole_inverse": {
+    "git_blob": "f167b9cb80ff42a0220c86a59c4f4cc52fe4ba8e",
+    "bytes": 40624,
+    "sha256": "65377f9816ab62c5500f63fa64694491c995dc8488055224ac41808686376b50"
+  },
+  "identities": [
+    {
+      "before_name": "setUp",
+      "after_name": "setUp",
+      "before": {
+        "git_blob": "9c1162b18daf15e0e00b0eb2611c792dd8b4cb39",
+        "bytes": 390,
+        "sha256": "34d7b7fb7add0871fa20a89fd50197df4806175be46aa1a2733257476616641c"
+      },
+      "after": {
+        "git_blob": "9c1162b18daf15e0e00b0eb2611c792dd8b4cb39",
+        "bytes": 390,
+        "sha256": "34d7b7fb7add0871fa20a89fd50197df4806175be46aa1a2733257476616641c"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "tearDown",
+      "after_name": "tearDown",
+      "before": {
+        "git_blob": "93d735cf5a73ae01add7e41ee6e2390130293878",
+        "bytes": 58,
+        "sha256": "32a289af4b002e1de6d031ee83b5a7a9bbd138fda366742d014248a07336a026"
+      },
+      "after": {
+        "git_blob": "93d735cf5a73ae01add7e41ee6e2390130293878",
+        "bytes": 58,
+        "sha256": "32a289af4b002e1de6d031ee83b5a7a9bbd138fda366742d014248a07336a026"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "make_tar",
+      "after_name": "make_tar",
+      "before": {
+        "git_blob": "fdba459c34846acfb76ba98d3b4fa9bbcd2ce345",
+        "bytes": 712,
+        "sha256": "375ed6774944c49255455c891f4e4d2b74df3baa832dafa2796fe663274d2632"
+      },
+      "after": {
+        "git_blob": "fdba459c34846acfb76ba98d3b4fa9bbcd2ce345",
+        "bytes": 712,
+        "sha256": "375ed6774944c49255455c891f4e4d2b74df3baa832dafa2796fe663274d2632"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "tar_records",
+      "after_name": "tar_records",
+      "before": {
+        "git_blob": "9c0a7b1d5888d888e19238e30aa4ef17f1102d9c",
+        "bytes": 537,
+        "sha256": "80b664eb1f469cae03ff7ea0dc6ca961c4a95814e743a4d7c97c92e27b730a3a"
+      },
+      "after": {
+        "git_blob": "9c0a7b1d5888d888e19238e30aa4ef17f1102d9c",
+        "bytes": 537,
+        "sha256": "80b664eb1f469cae03ff7ea0dc6ca961c4a95814e743a4d7c97c92e27b730a3a"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "activation",
+      "after_name": "activation",
+      "before": {
+        "git_blob": "db13f5fd0aa54d44944f9e9804ee4803226dd923",
+        "bytes": 1834,
+        "sha256": "2ad57f0ee6959ddc6386b4dc83e3c185fe179bb05986ae96b08b21c021e69227"
+      },
+      "after": {
+        "git_blob": "db13f5fd0aa54d44944f9e9804ee4803226dd923",
+        "bytes": 1834,
+        "sha256": "2ad57f0ee6959ddc6386b4dc83e3c185fe179bb05986ae96b08b21c021e69227"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_01_duplicate_json_rejected",
+      "after_name": "test_01_duplicate_json_rejected",
+      "before": {
+        "git_blob": "dfd0ee480b43631a18b4e9aeb131bd3edadea4ec",
+        "bytes": 276,
+        "sha256": "3b8ad193ee7672868624b9e3e27312561c4015f5d447430ec88bd6ac67853fdb"
+      },
+      "after": {
+        "git_blob": "dfd0ee480b43631a18b4e9aeb131bd3edadea4ec",
+        "bytes": 276,
+        "sha256": "3b8ad193ee7672868624b9e3e27312561c4015f5d447430ec88bd6ac67853fdb"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_02_exact_pin_and_corruption",
+      "after_name": "test_02_exact_pin_and_corruption",
+      "before": {
+        "git_blob": "d7fb659c9ea4a568f25422643e84f58dff538c09",
+        "bytes": 503,
+        "sha256": "1f17b86c6f1a4bfc342ffc54c65c96a9d7d6fae3aca95b941785fcf6303b7902"
+      },
+      "after": {
+        "git_blob": "d7fb659c9ea4a568f25422643e84f58dff538c09",
+        "bytes": 503,
+        "sha256": "1f17b86c6f1a4bfc342ffc54c65c96a9d7d6fae3aca95b941785fcf6303b7902"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_03_archive_path_validation",
+      "after_name": "test_03_archive_path_validation",
+      "before": {
+        "git_blob": "930dfa8d896f16703228da55fc9b3b3dc4152285",
+        "bytes": 340,
+        "sha256": "648a3a41f4fb4e7b5d6c8e3d20900ea3a408bace13be1f059665024990ed97b7"
+      },
+      "after": {
+        "git_blob": "930dfa8d896f16703228da55fc9b3b3dc4152285",
+        "bytes": 340,
+        "sha256": "648a3a41f4fb4e7b5d6c8e3d20900ea3a408bace13be1f059665024990ed97b7"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_04_gzip_size_and_integrity",
+      "after_name": "test_04_gzip_size_and_integrity",
+      "before": {
+        "git_blob": "ee469486cd221e9e0ac4e070af38447e03491e8a",
+        "bytes": 519,
+        "sha256": "46fff265819cca513d9b172970867bb55a40580738f0be17b43fcc9dcb538b3e"
+      },
+      "after": {
+        "git_blob": "ee469486cd221e9e0ac4e070af38447e03491e8a",
+        "bytes": 519,
+        "sha256": "46fff265819cca513d9b172970867bb55a40580738f0be17b43fcc9dcb538b3e"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_05_raw_and_gzip_transports",
+      "after_name": "test_05_raw_and_gzip_transports",
+      "before": {
+        "git_blob": "737f4f1c8ae1114b546884e84189e1f95c3f823b",
+        "bytes": 319,
+        "sha256": "d6d5ff975c26a82cc13da82aea8c788afe35fa2c336a066916cda7b33f76c40c"
+      },
+      "after": {
+        "git_blob": "737f4f1c8ae1114b546884e84189e1f95c3f823b",
+        "bytes": 319,
+        "sha256": "d6d5ff975c26a82cc13da82aea8c788afe35fa2c336a066916cda7b33f76c40c"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_06_all_seven_envelope_schemas",
+      "after_name": "test_06_all_seven_envelope_schemas",
+      "before": {
+        "git_blob": "c3350d05067e1e3c44c199db6c4439ba6a6d0068",
+        "bytes": 1866,
+        "sha256": "6104c30376ce709dcb3073bd6175d0244f2f76ebcc3d0fbf09cb3c30f5bd70b9"
+      },
+      "after": {
+        "git_blob": "c3350d05067e1e3c44c199db6c4439ba6a6d0068",
+        "bytes": 1866,
+        "sha256": "6104c30376ce709dcb3073bd6175d0244f2f76ebcc3d0fbf09cb3c30f5bd70b9"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_07_envelope_identity_failures",
+      "after_name": "test_07_envelope_identity_failures",
+      "before": {
+        "git_blob": "d019f5bc89ac33c694c662dc83b9915f95f0af18",
+        "bytes": 980,
+        "sha256": "7e568f7f2d5597543da1db3c822ce9d2a79fa61b38f1bdf0bf6c4cc4cc3346f2"
+      },
+      "after": {
+        "git_blob": "d019f5bc89ac33c694c662dc83b9915f95f0af18",
+        "bytes": 980,
+        "sha256": "7e568f7f2d5597543da1db3c822ce9d2a79fa61b38f1bdf0bf6c4cc4cc3346f2"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_08_graph_cycle_and_missing_import",
+      "after_name": "test_08_graph_cycle_and_missing_import",
+      "before": {
+        "git_blob": "29eefc0c979ca45c5306312cf60a31f5f1633ffc",
+        "bytes": 391,
+        "sha256": "7e41c0de647028a0dd1b3991596acf7db4234a31957ad2e3a82b2d7a3b2ce179"
+      },
+      "after": {
+        "git_blob": "29eefc0c979ca45c5306312cf60a31f5f1633ffc",
+        "bytes": 391,
+        "sha256": "7e41c0de647028a0dd1b3991596acf7db4234a31957ad2e3a82b2d7a3b2ce179"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_09_subject_dependency_order",
+      "after_name": "test_09_subject_dependency_order",
+      "before": {
+        "git_blob": "29b2ed48c2a8509da6db1774075af91c2a726c9d",
+        "bytes": 299,
+        "sha256": "e5c6c0df79d3b3aa73e8bfde809adeda32f790d6c38524b63e4efa2ed8687de0"
+      },
+      "after": {
+        "git_blob": "29b2ed48c2a8509da6db1774075af91c2a726c9d",
+        "bytes": 299,
+        "sha256": "e5c6c0df79d3b3aa73e8bfde809adeda32f790d6c38524b63e4efa2ed8687de0"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_10_frozen_metadata_scope",
+      "after_name": "test_10_frozen_metadata_scope",
+      "before": {
+        "git_blob": "bc34a19b684460d123cdedc28b70d3b26c5e8d41",
+        "bytes": 329,
+        "sha256": "a245eb3cad6e1cf6ffb84ef033fd60a885607c9b96dee67e18f8f3f2d4485e57"
+      },
+      "after": {
+        "git_blob": "6a039e1b44be387ff0822bd7d60b54dd4fb11b95",
+        "bytes": 329,
+        "sha256": "8eb50b83c89de9b052122aa1703727c4574ca48a68a972b6f52059b22559006c"
+      },
+      "whole_body_exact": false,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_11_scope_changes_refused",
+      "after_name": "test_11_scope_changes_refused",
+      "before": {
+        "git_blob": "1385d7e87376f9f5a8cc42a994d378736a2725df",
+        "bytes": 644,
+        "sha256": "7e0c420ffd891b533be3d0c782b73822d6b6d92dac739fff3dc7a92d3d9bd904"
+      },
+      "after": {
+        "git_blob": "1385d7e87376f9f5a8cc42a994d378736a2725df",
+        "bytes": 644,
+        "sha256": "7e0c420ffd891b533be3d0c782b73822d6b6d92dac739fff3dc7a92d3d9bd904"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_12_one_selective_tar_stream",
+      "after_name": "test_12_one_selective_tar_stream",
+      "before": {
+        "git_blob": "4b163f26fdabd34886c37118808c25f5c8f852f9",
+        "bytes": 990,
+        "sha256": "e1c36b2da6ce08cc822efba8dc5b8d3aaffdfdc817bdf0bff1ac707f4117c63f"
+      },
+      "after": {
+        "git_blob": "4b163f26fdabd34886c37118808c25f5c8f852f9",
+        "bytes": 990,
+        "sha256": "e1c36b2da6ce08cc822efba8dc5b8d3aaffdfdc817bdf0bff1ac707f4117c63f"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_13_tar_links_refused",
+      "after_name": "test_13_tar_links_refused",
+      "before": {
+        "git_blob": "7b9e0b2d011e914a94e1214e3804b1b36d1167b3",
+        "bytes": 306,
+        "sha256": "ece2be70b22b0f217000ae2a5deff8c7c4b74ffc50f26fa3951c8dde77ef3de6"
+      },
+      "after": {
+        "git_blob": "7b9e0b2d011e914a94e1214e3804b1b36d1167b3",
+        "bytes": 306,
+        "sha256": "ece2be70b22b0f217000ae2a5deff8c7c4b74ffc50f26fa3951c8dde77ef3de6"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_14_tar_missing_and_duplicate_members",
+      "after_name": "test_14_tar_missing_and_duplicate_members",
+      "before": {
+        "git_blob": "aa52d755dac7057290461075b6e2b1ae0716b986",
+        "bytes": 526,
+        "sha256": "f52f2001e2cadd49a887a29a1478a4580433058cc27bfd1d276170af3e14e134"
+      },
+      "after": {
+        "git_blob": "aa52d755dac7057290461075b6e2b1ae0716b986",
+        "bytes": 526,
+        "sha256": "f52f2001e2cadd49a887a29a1478a4580433058cc27bfd1d276170af3e14e134"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_15_tar_sizes_hashes_and_member_bounds",
+      "after_name": "test_15_tar_sizes_hashes_and_member_bounds",
+      "before": {
+        "git_blob": "c12ae9feaa11643ebdfb18e4cc56b548356eb7b3",
+        "bytes": 750,
+        "sha256": "d23df73537ef7223266015310b3cffdedbc670133332b350f1b866661e87dab9"
+      },
+      "after": {
+        "git_blob": "c12ae9feaa11643ebdfb18e4cc56b548356eb7b3",
+        "bytes": 750,
+        "sha256": "d23df73537ef7223266015310b3cffdedbc670133332b350f1b866661e87dab9"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_16_tar_root_file_and_traversal_refused",
+      "after_name": "test_16_tar_root_file_and_traversal_refused",
+      "before": {
+        "git_blob": "165d2fc062b957df247dc477cbe5465e4b5ef318",
+        "bytes": 347,
+        "sha256": "55674a5733b1774d6364c24eeb70df2ae81dc4642ef2c682311e8bf456fd73c2"
+      },
+      "after": {
+        "git_blob": "165d2fc062b957df247dc477cbe5465e4b5ef318",
+        "bytes": 347,
+        "sha256": "55674a5733b1774d6364c24eeb70df2ae81dc4642ef2c682311e8bf456fd73c2"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_17_process_success_records_stdout_stderr",
+      "after_name": "test_17_process_success_records_stdout_stderr",
+      "before": {
+        "git_blob": "0464a6b7dfec93a5de91a4f59e027cd04fe901bf",
+        "bytes": 649,
+        "sha256": "9ca827691306b74dec28d5655798a0cdbea0f33b2742aeb670f3bebff3553a88"
+      },
+      "after": {
+        "git_blob": "0464a6b7dfec93a5de91a4f59e027cd04fe901bf",
+        "bytes": 649,
+        "sha256": "9ca827691306b74dec28d5655798a0cdbea0f33b2742aeb670f3bebff3553a88"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_18_process_nonzero_is_preserved",
+      "after_name": "test_18_process_nonzero_is_preserved",
+      "before": {
+        "git_blob": "5c165b6f4cf6058d6be7463453917b1c26d6b713",
+        "bytes": 473,
+        "sha256": "3dc175b34cb4878bc4983fb75a279c513e325441969867d19ffed78a54216723"
+      },
+      "after": {
+        "git_blob": "5c165b6f4cf6058d6be7463453917b1c26d6b713",
+        "bytes": 473,
+        "sha256": "3dc175b34cb4878bc4983fb75a279c513e325441969867d19ffed78a54216723"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_19_process_wall_timeout",
+      "after_name": "test_19_process_wall_timeout",
+      "before": {
+        "git_blob": "09652282de3ee0d55ea05c33488db71f5cdfa61b",
+        "bytes": 451,
+        "sha256": "da49e3b7a0060f682db8ddb718aa2d826f1d1b7a6c72370741fc3069eb39f363"
+      },
+      "after": {
+        "git_blob": "09652282de3ee0d55ea05c33488db71f5cdfa61b",
+        "bytes": 451,
+        "sha256": "da49e3b7a0060f682db8ddb718aa2d826f1d1b7a6c72370741fc3069eb39f363"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_20_fast_log_limit_is_not_missed",
+      "after_name": "test_20_fast_log_limit_is_not_missed",
+      "before": {
+        "git_blob": "cedf029a7ea90978cfe433511c02394207dc7458",
+        "bytes": 422,
+        "sha256": "7979ce3f926de08afbc9cc7b2a9aa081e1059cd15b93a0fac572976e1bb21f4b"
+      },
+      "after": {
+        "git_blob": "cedf029a7ea90978cfe433511c02394207dc7458",
+        "bytes": 422,
+        "sha256": "7979ce3f926de08afbc9cc7b2a9aa081e1059cd15b93a0fac572976e1bb21f4b"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_21_axiom_identity_and_private_names",
+      "after_name": "test_21_axiom_identity_and_private_names",
+      "before": {
+        "git_blob": "238985f203fc7586f94f455f84733e358096c012",
+        "bytes": 376,
+        "sha256": "9414afa5902b16906f73cf76653dfb964d60258faa65e0bd4065cb8479b2dfd3"
+      },
+      "after": {
+        "git_blob": "238985f203fc7586f94f455f84733e358096c012",
+        "bytes": 376,
+        "sha256": "9414afa5902b16906f73cf76653dfb964d60258faa65e0bd4065cb8479b2dfd3"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_22_axiom_rejections",
+      "after_name": "test_22_axiom_rejections",
+      "before": {
+        "git_blob": "1997c2bff2874ecac109742190609525580ac9a3",
+        "bytes": 466,
+        "sha256": "0e277b00e6cf2678da011a234a93c52bd2ce02b35d399ba7c168b0a32c06bb23"
+      },
+      "after": {
+        "git_blob": "1997c2bff2874ecac109742190609525580ac9a3",
+        "bytes": 466,
+        "sha256": "0e277b00e6cf2678da011a234a93c52bd2ce02b35d399ba7c168b0a32c06bb23"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_23_exact_activation_inverse",
+      "after_name": "test_23_exact_activation_inverse",
+      "before": {
+        "git_blob": "d4466921fc3908f275299074a93d312d084e5259",
+        "bytes": 439,
+        "sha256": "26a116d38866092f5dcc487390268432d70cc7ee1f37f1d6c3b63756b971de3e"
+      },
+      "after": {
+        "git_blob": "d4466921fc3908f275299074a93d312d084e5259",
+        "bytes": 439,
+        "sha256": "26a116d38866092f5dcc487390268432d70cc7ee1f37f1d6c3b63756b971de3e"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_24_inert_wrong_branch_and_repeat_refused",
+      "after_name": "test_24_inert_wrong_branch_and_repeat_refused",
+      "before": {
+        "git_blob": "0091859a58247b9dfd32a194d305e95a490c22f0",
+        "bytes": 750,
+        "sha256": "d21896982075fb36595bdaae99a04f9e446566580803299db05b0413bb9ba1a0"
+      },
+      "after": {
+        "git_blob": "0091859a58247b9dfd32a194d305e95a490c22f0",
+        "bytes": 750,
+        "sha256": "d21896982075fb36595bdaae99a04f9e446566580803299db05b0413bb9ba1a0"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_25_extra_mutation_and_parent_refused",
+      "after_name": "test_25_extra_mutation_and_parent_refused",
+      "before": {
+        "git_blob": "a5308eeb35300c59794ad3b9a9ca119a0158b296",
+        "bytes": 1159,
+        "sha256": "5ee06dee1b7bf006816dac6d0be889cb5d6268bf7db38d19100a3613a21dd45a"
+      },
+      "after": {
+        "git_blob": "a5308eeb35300c59794ad3b9a9ca119a0158b296",
+        "bytes": 1159,
+        "sha256": "5ee06dee1b7bf006816dac6d0be889cb5d6268bf7db38d19100a3613a21dd45a"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_26_atomic_replacement_preserves_stale_temporary",
+      "after_name": "test_26_atomic_replacement_preserves_stale_temporary",
+      "before": {
+        "git_blob": "bb4312036553426f14191a46efe05086f5fe5ae0",
+        "bytes": 526,
+        "sha256": "a9b3d8c9060a86472c6d7552178a5d9a1abba793482355587bb39473496033cf"
+      },
+      "after": {
+        "git_blob": "bb4312036553426f14191a46efe05086f5fe5ae0",
+        "bytes": 526,
+        "sha256": "a9b3d8c9060a86472c6d7552178a5d9a1abba793482355587bb39473496033cf"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_27_original_object_envelope_is_lossless",
+      "after_name": "test_27_original_object_envelope_is_lossless",
+      "before": {
+        "git_blob": "0d857a0d1056afdf4aa86f03dbb533f80c87ec7d",
+        "bytes": 470,
+        "sha256": "5c225a8af2f4960309dceef523c8e48b3e03e29290040b8d4985ec35f42caf3e"
+      },
+      "after": {
+        "git_blob": "0d857a0d1056afdf4aa86f03dbb533f80c87ec7d",
+        "bytes": 470,
+        "sha256": "5c225a8af2f4960309dceef523c8e48b3e03e29290040b8d4985ec35f42caf3e"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_28_restoration_deadline_before_inner_payload",
+      "after_name": "test_28_restoration_deadline_before_inner_payload",
+      "before": {
+        "git_blob": "13c423e2187e3257009a2ac8090baff436fbcdab",
+        "bytes": 458,
+        "sha256": "40788dc7805f5337b69cd2ca5a9c0b98385ada0e9487cbf4e856ef18d0156991"
+      },
+      "after": {
+        "git_blob": "13c423e2187e3257009a2ac8090baff436fbcdab",
+        "bytes": 458,
+        "sha256": "40788dc7805f5337b69cd2ca5a9c0b98385ada0e9487cbf4e856ef18d0156991"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_29_invalid_git_pin_before_network",
+      "after_name": "test_29_invalid_git_pin_before_network",
+      "before": {
+        "git_blob": "9b5959fb9b4dacb18222099b0b73bfe69ad6e096",
+        "bytes": 472,
+        "sha256": "a0c4110200d89354d27068db777736121688af0837afc71f9ca5fd2a478e2d40"
+      },
+      "after": {
+        "git_blob": "9b5959fb9b4dacb18222099b0b73bfe69ad6e096",
+        "bytes": 472,
+        "sha256": "a0c4110200d89354d27068db777736121688af0837afc71f9ca5fd2a478e2d40"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_30_original_and_new_objects_resolve_in_one_import_root",
+      "after_name": "test_30_original_and_new_objects_resolve_in_one_import_root",
+      "before": {
+        "git_blob": "813a0e1e8053c2da4787bdfdab95b5c766f7016e",
+        "bytes": 2443,
+        "sha256": "538c62bdeaad16c5f3a96ab6608749deb8e0ab66cc39c9c55ac040386e4a2ba3"
+      },
+      "after": {
+        "git_blob": "813a0e1e8053c2da4787bdfdab95b5c766f7016e",
+        "bytes": 2443,
+        "sha256": "538c62bdeaad16c5f3a96ab6608749deb8e0ab66cc39c9c55ac040386e4a2ba3"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "prior_official_metadata",
+      "after_name": "prior_official_metadata",
+      "before": {
+        "git_blob": "90ba989f8da52617472430f869792b9895399fbd",
+        "bytes": 2166,
+        "sha256": "54aa8ee6308a374d88838ee20763bbdcee5f3fb47b8ecccaf4e431ff76e36c4f"
+      },
+      "after": {
+        "git_blob": "90ba989f8da52617472430f869792b9895399fbd",
+        "bytes": 2166,
+        "sha256": "54aa8ee6308a374d88838ee20763bbdcee5f3fb47b8ecccaf4e431ff76e36c4f"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_31_two_original_successes_authenticated_without_replay",
+      "after_name": "test_31_two_original_successes_authenticated_without_replay",
+      "before": {
+        "git_blob": "250c78ad215a50df60a5242a5edfddaf581eaa95",
+        "bytes": 3506,
+        "sha256": "aa0bbbfb9f29e61042d221235938634d2648ca1a7dea5019bc5f430cc017e297"
+      },
+      "after": {
+        "git_blob": "a535080d0f319caca7a3d76314ae5d9e7831754f",
+        "bytes": 3662,
+        "sha256": "15de0a6ec515bffd2a870262c475e41321b80d0be262c08827f919f40769db1b"
+      },
+      "whole_body_exact": false,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_32_only_two_remaining_outputs_in_shared_225_module_root",
+      "after_name": "test_32_only_two_new_outputs_in_shared_173_module_root",
+      "before": {
+        "git_blob": "15817b1d3808828ea533ee1f8673a1f31da5c01e",
+        "bytes": 1997,
+        "sha256": "72ae96a16c9f148599b1b7fe65c70247387cb97b4080a2b3cb696fb51f90bd12"
+      },
+      "after": {
+        "git_blob": "5a57869ed664ce98f0677f248e8050c5f5d79b10",
+        "bytes": 2239,
+        "sha256": "1a3dc5e98b7efdbd15c2038582f577b5bb49cd665831416305d9a0aa2b2df041"
+      },
+      "whole_body_exact": false,
+      "signature_exact": false
+    },
+    {
+      "before_name": "current_official_metadata",
+      "after_name": "current_official_metadata",
+      "before": {
+        "git_blob": "51e8e8638f49a0e904d258cb4da9600db2d39846",
+        "bytes": 3202,
+        "sha256": "3ab946a2ca03ece21fac54bb8468ed9c7c4400fc9c6df445c9153a981bfd1289"
+      },
+      "after": {
+        "git_blob": "51e8e8638f49a0e904d258cb4da9600db2d39846",
+        "bytes": 3202,
+        "sha256": "3ab946a2ca03ece21fac54bb8468ed9c7c4400fc9c6df445c9153a981bfd1289"
+      },
+      "whole_body_exact": true,
+      "signature_exact": true
+    },
+    {
+      "before_name": "test_33_four_original_successes_preserve_both_batches_and_current_failures",
+      "after_name": "test_33_four_original_successes_preserve_both_batches_and_current_failures",
+      "before": {
+        "git_blob": "566abab24ef8bbd08a504395dcb1c523be372238",
+        "bytes": 5131,
+        "sha256": "9afb008f09b52d3ef5573bcf6cac2b375912023333ce8e6b079ce98a6353a25e"
+      },
+      "after": {
+        "git_blob": "3b9dc403e9c724c9ae29f3306255ad54993fa5f5",
+        "bytes": 5287,
+        "sha256": "96fb172b6bf7bbf3b70a50791e718ef2a7a33e800960212dbc0d0eaa071fed39"
+      },
+      "whole_body_exact": false,
+      "signature_exact": true
+    }
+  ],
+  "main": {
+    "before": {
+      "git_blob": "81116c35bfeae9cac0f530f726c907e49ed71652",
+      "bytes": 1544,
+      "sha256": "74f161069256071cc7716f6e3d7a5a1ce9deb38a6f3eab87c92a8ec7bb98801a"
+    },
+    "after": {
+      "git_blob": "81116c35bfeae9cac0f530f726c907e49ed71652",
+      "bytes": 1544,
+      "sha256": "74f161069256071cc7716f6e3d7a5a1ce9deb38a6f3eab87c92a8ec7bb98801a"
+    },
+    "exact": true
+  }
+}

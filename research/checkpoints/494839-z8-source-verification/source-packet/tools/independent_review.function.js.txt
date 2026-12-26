@@ -1,0 +1,65 @@
+/* Source-only review utilities. No Lean execution or transition enumeration. */
+const inventory = function inventory(text,module){
+ const re=/^(?:(private|protected)\s+)?(theorem|def|abbrev|structure)\s+([A-Za-z0-9_'.]+)/gm;
+ const ms=[...text.matchAll(re)],rows=[];
+ for(let i=0;i<ms.length;i++){
+  const m=ms[i];let end=i+1<ms.length?ms[i+1].index:text.length;
+  for(const mark of ["\n#print axioms","\nend "]){const p=text.indexOf(mark,m.index);if(p>=0&&p<end)end=p;}
+  let full=text.slice(m.index,end).trimEnd();
+  for(;;){const j=full.lastIndexOf("/--");if(j<0||!/^\/--[\s\S]*?-\/\s*$/.test(full.slice(j)))break;full=full.slice(0,j).trimEnd();}
+  full+="\n";
+  let split=m[2]==="structure"?-1:full.indexOf(" := by");
+  if(split<0&&m[2]!=="structure")split=full.indexOf(" :=");
+  if(split>=0)split+=1;
+  const type=split<0?full:full.slice(0,split),body=split<0?"":full.slice(split);
+  rows.push({module,name:m[3],kind:m[2],visibility:m[1]||"public",complete:H.pin(full),type:H.pin(type),body:H.pin(body),full_type:type,full_body:body});
+ }
+ return rows;
+};
+const literalAudit = function auditZ8(S,T,D,H){
+ const checks=[],rows=[];
+ const ok=(id,test,detail)=>{checks.push({id,pass:!!test,detail});};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const key=q=>q.reduce((a,x)=>19n*a+BigInt(x),0n);
+ const order=(a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0;
+ const maps={};
+ const trees=[...S.matchAll(/^def tree(\d+) : PrefixTree :=\n([\s\S]*?)\ndef at\1 : List \(List Nat\) := members tree\1/gm)];
+ ok("exact_16_tree_definitions",trees.length===16,trees.map(m=>+m[1]));
+ for(const m of trees){
+  const p=+m[1],body=m[2],tokens=body.match(/\.node|\.empty|\[[0-9,\s]+\]|\(|\)/g)||[];
+  ok("tree_"+p+"_complete_token_coverage",body.replace(/\.node|\.empty|\[[0-9,\s]+\]|\(|\)|\s/g,"")==="",H.pin(body));
+  let i=0;
+  function read(){const t=tokens[i++];if(t===".empty")return{members:[],height:0,nodes:0,balanced:true,ordered:true};
+   if(t!=="("||tokens[i++]!==".node")throw Error("tree syntax "+p+" token "+i);
+   const l=read(),v=JSON.parse(tokens[i++]),r=read();
+   if(tokens[i++]!==")")throw Error("tree close "+p+" token "+i);
+   return{members:[...l.members,v,...r.members],height:1+Math.max(l.height,r.height),nodes:1+l.nodes+r.nodes,balanced:l.balanced&&r.balanced&&Math.abs(l.height-r.height)<=1,ordered:l.ordered&&r.ordered&&l.members.every(q=>key(q)<key(v))&&r.members.every(q=>key(v)<key(q))};
+  }
+  const z=read();ok("tree_"+p+"_syntax_complete",i===tokens.length,{tokens:tokens.length});
+  const expected=p===36?T.final_head_only:T.stages.find(s=>s.phase===p).rows;
+  const width=p<=24?11:p<=28?10:p<=32?9:8;
+  ok("tree_"+p+"_exact_saved_members",eq([...z.members].sort(order),[...expected].sort(order)),{actual:z.nodes,saved:expected.length,source:"af6c51d5d9a94dbb876f041125193192e4a7c636",phase36_head_only:p===36});
+  ok("tree_"+p+"_balanced_ordered_unique",z.balanced&&z.ordered&&new Set(z.members.map(JSON.stringify)).size===z.nodes,{height:z.height,nodes:z.nodes});
+  ok("tree_"+p+"_literal_width_and_digit_bounds",z.members.every(q=>q.length===width&&q.every(x=>Number.isInteger(x)&&x>=0&&x<=18)),{width});
+  rows.push({phase:p,width,count:z.nodes,height:z.height,body:H.pin(body),member_list:H.pin(JSON.stringify(z.members)+"\n"),saved_member_list:H.pin(JSON.stringify(expected)+"\n")});
+  maps[p]=z.members;
+ }
+ const db=D.branches.find(b=>b.z===8);
+ ok("diagnostic_same_15_nonterminal_levels",T.stages.filter(s=>s.phase<36).every(s=>eq(s.rows,db.stages.find(d=>d.phase===s.phase).rows)),{phases:[21,35]});
+ ok("same_head_only_final",eq(T.final_head_only,D.z8_final_head_only),{count:T.final_head_only.length});
+ ok("final_not_terminal_filtered",T.stages.find(s=>s.phase===36).rows.length===0&&maps[36].length===165,{saved_terminal_filtered_count:0,actual_tree36_count:165});
+ ok("final_fifth_values_exact",eq([...new Set(maps[36].map(q=>q[4]))].sort((a,b)=>a-b),[0,9,13]),{values:[0,9,13]});
+ let edgeCount=0;
+ for(const stage of T.stages.filter(s=>s.phase>21&&s.phase<36)){
+  const sourceSet=new Set(maps[stage.phase-1].map(JSON.stringify)),targetSet=new Set(maps[stage.phase].map(JSON.stringify));
+  const edges=stage.edges||[];edgeCount+=edges.length;
+  ok("saved_edges_"+stage.phase+"_only_existing_rows_and_bits",edges.every(e=>sourceSet.has(JSON.stringify(e.source))&&targetSet.has(JSON.stringify(e.target))&&(e.inward===0||e.inward===1)),{count:edges.length});
+  ok("saved_edges_"+stage.phase+"_cover_saved_target_set",eq([...new Set(edges.map(e=>JSON.stringify(e.target)))].sort(),[...targetSet].sort()),{target_count:targetSet.size});
+ }
+ ok("saved_edge_count",edgeCount===648,{count:edgeCount,transition_recomputation:false});
+ ok("seed_literal",eq(maps[21],[[9,5,13,6,8,7,9,13,12,5,18]]));
+ ok("guard_only_head_and_phase27",S.includes("decide (headDigit q ∈ headDomain s) &&\n  (if s = 27 then decide (q.getD 6 0 ≠ 10) else true)"));
+ for(let s=21;s<=35;s++)ok("step_"+s+"_complete_template",S.includes("theorem step"+s+" :\n    treeStepClaim "+s+" at"+s+" tree"+(s+1)+" (targetGuard "+(s+1)+") := by\n  unfold treeStepClaim\n  decide +kernel"));
+ return{schema:"p196-independent-z8-literal-tree-audit-v1",checks,trees:rows,saved_edges:edgeCount,new_transition_evaluations:0};
+}
+;
