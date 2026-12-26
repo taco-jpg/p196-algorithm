@@ -1,23 +1,27 @@
-# Physical repository reorganization recovery checkpoint
+# P196 repository reorganization recovery checkpoint
 
-P196 remains unresolved. This checkpoint preserves the actual physical migration and verification work. Final acceptance and publication to main are incomplete.
+This is a recoverable working checkpoint. The full acceptance criteria are not yet complete. P196 remains unresolved.
 
-## Actual source
+## Actual physical state
 
-Candidate `c64d4d7ad24d7522397aa03afc3e30f34018d3e8`, tree `f4b0d63e68d5d8a90d82e82171b40f0775163855`, adds exactly55 files to assembly `f359cf6dde3e9f053b8dbe835c1c27b8cfddd773`:44 Lean modules,2 registry fragments,9 evidence/reproduction files,0 edits/deletions. The complete mathematical hierarchy contains21,232 files,7,247 Lean modules,650 projects,13,250 endpoints and7,901 mathematical inputs. Proofs, reports, calculations, results, research, reproduction and documentation are physically routed by subject.
+Assembly branch `maintenance/subject-layout-assembly275` is at `b1fb0d99f6535d89f6d64f16ab85cb0def60728e`, tree `865af1207d1b7055d8d91248a7b9936fe6822954`, with 21,330 files. It contains the reviewed 55-file mathematical-source addition and 98 exact historical C3 files in mathematical subject directories. Independent actual-tree reviews and the expected-head adoption readback are retained. No main publication is claimed.
 
-## Actual evidence
+The latest observed main is `b707188cfa0b16bee62519e5aa04708d18ec2ced`, a child of `d57c1c712bc83d08a7202c1569bfd31948540a75`. Its seven diagnostic files and five generated catalog changes require incremental integration. V77 is also a pending historical intake.
 
-Native run51983912838/a1/job160726483968 succeeded:44 builds,44 fresh official kernel replays,141 endpoint axiom audits and the complete local carry theorem type check. Root278 original-source/provider/custody checks pass; independent acceptance is pending. Exactly one original log and one original ZIP have been acquired. All35 members and the complete ZIP are retained in DATA commit `85d2a003c4498a8cb16ecc3583ae49db84b5424c`. Do not reacquire originals. Actual opaque backup17927130038 expires2027-01-23T17:49:30Z, before the original expiry2027-01-25T17:46:06Z. Historical upload-pending receipts remain unchanged.
+## Native evidence
 
-Full baseline51950175185/a1/job160620100631 remains active at the observation in CHECKPOINT.json. Its LOG0/ZIP0 reservation remains solelyRoot301. The one-module RightWidthThree extension retains its original accepted evidence. Full baseline acceptance and exact three-component composition remain required.
+The 44-module addition is independently accepted in its exact scope: 44 builds, 44 fresh official kernel replays, 141 endpoint axiom checks and the complete local theorem-type check. This does not establish full-baseline or composed acceptance.
 
-## Current execution work
+Full run `51950175185` failed at the 18,480-second compilation-phase limit. Its original log and ZIP were each acquired once and retained in DATA commit `c91c233f08bc57e3a9b5a26bd6305bf7a9e9608f`. The failed result remains failed. Do not reacquire either original.
 
-The corrected native9 packager has independent source review and actual Root SOURCE approvals; original INPUT, execution and nine exported objects are absent. The Final11 three-component successor retains all11 gates and968 maintenance tests; independent source review is underway. The7247 publication/status proposal leaves14 future outcomes NULL and preserves historical records. Its source review and genuine instantiation are pending. The55-addition accounting DATA component is being prepared against the existing25-part plan. Keep the large preservation map out of Functions and execute the reviewed accounting worker to export its17 real objects.
+Guarded continuation `51988809668`, attempt1, job `160742019723`, is running from controller `fefcd13c0b5034138a09f9b73afa3c53fe6d6c46`. The source candidate, native verifier, official replay, axiom policy and budgets are unchanged. Exact source/tree reviews, genuine Root authorization, actual expected-head activation and the separate LOG0/ZIP0 reservation9735 are retained. The bounded collector-capacity source successor has passed independent review; exact terminal INPUT, Root consumer binding and the18-test execution remain pending. No successful full report or INPUT exists yet.
 
-## Ownership and publication
+## Preservation and remaining gates
 
-Root301 owns assembly15, transport16 and canonical organization20. Renew real leases during active work; short leases and finite execution grants are distinct. No private session is included. Existing researchers retain mathematical ownership; later publications are additive intake, never justification to restart the migration.
+Plan26 DATA has passed Root and independent source review. Plan27 is being sealed against the actual V76 adoption. No accounting runtime or17-object export is claimed. Native9, Final11 and documentation preserve their previous reviewed generations, with explicit successor binding required for the new full run. Outcome fields remain pending until actual evidence exists.
 
-Observed main remains `d57c1c712bc83d08a7202c1569bfd31948540a75`. Complete all original acceptance, exact native/document/accounting adoption, independent actual-tree review and11 final gates on the exact immutable final merge before the already authorized nonforce expected-head publication. Inspect the published main tree. Do not regenerate completed contents merely because merge parents change.
+## Ownership and continuation
+
+Logical organizer301 holds assembly fence15, transport fence17 and canonical organization fence21. Renewable task leases are distinct from finite execution authority. The two expired predecessor leases were honestly reacquired; exact recovery is retained. No private session material is stored here.
+
+Resume using actual current ownership, fresh provider observations and the preserved once-only original-intake counters. `CHECKPOINT.json` records exact pins, artifact paths, actual outcomes, outstanding work and the previous-checkpoint chain. This checkpoint retains original-data and source ancestry; it does not substitute for final accounting, all eleven gates, main publication, or published-tree inspection.
