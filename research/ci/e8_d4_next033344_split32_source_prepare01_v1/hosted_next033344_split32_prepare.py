@@ -27773,6 +27773,13 @@ def prepare(c):
     need(len(prepared) == len({name for name, _ in prepared}) == 389, "Exact fresh write scope differs")
     need(all(not os.path.lexists(c["source_repo"] / relative(path)) for path, _ in prepared),
          "Refuse any unexpected pre-existing selected source or evidence path")
+    object_root = c["root"] / "accepted646/intake"
+    object_relatives = ["lib/" + name.replace(".", "/") + ".olean" for name in TARGET_ORDER]
+    object_paths = [object_root / relative(path) for path in object_relatives]
+    need(len(object_paths) == len(set(object_paths)) == 160,
+         "Exact selected object-absence scope differs")
+    need(all(not os.path.lexists(path) for path in object_paths),
+         "Refuse any unexpected pre-existing selected object in original646 intake")
     writes = []
     for path, source in prepared:
         binding = copy_file(source, c["source_repo"] / relative(path))
@@ -27792,6 +27799,10 @@ def prepare(c):
         "source_input_plan_sha256": STAGING["proof_plan"]["sha256"],
         "source_plan_outputs": {COHORT_ID: output}, "writes": writes,
         "selected_target_count": 160, "selected_endpoint_count": 160,
+        "fresh_path_checks": {
+            "source_root": str(c["source_repo"]), "source_or_evidence_count": len(prepared),
+            "object_root": str(object_root), "object_relative_paths": object_relatives,
+            "object_count": len(object_paths), "all_checked_before_copy": True},
         "accepted_dependency_count": len(dependencies),
         "accepted_dependency_bindings": dependencies, "all_accepted_source_files_preserved": True,
         "all_new_targets_uncompiled": True, "compiler_invoked": False, "checker_invoked": False,
