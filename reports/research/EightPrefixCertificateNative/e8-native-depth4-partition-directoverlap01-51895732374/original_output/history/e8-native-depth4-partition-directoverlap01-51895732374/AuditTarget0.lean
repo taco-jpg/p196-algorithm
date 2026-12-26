@@ -1,0 +1,3 @@
+import P196.NeutralNineCap.EightBulkD13DirectOverlapFailure
+#print axioms NeutralNineCap.EightBulkD13DirectOverlapFailure.odd_ten_zero_target_le_one
+#print axioms NeutralNineCap.EightBulkD13DirectOverlapFailure.same_saved_overlap_no_accept
