@@ -1,0 +1,47 @@
+def Admissible (L : Nat) (q : Nat → Nat) : Prop :=
+  0 < L ∧ 0 < q 0 ∧ (∀ i, i < L → q i ≤ 18) ∧
+  (∀ i, i < L → q i = q (L - 1 - i)) ∧
+  (∀ i, i < L → i = L - 1 - i → q i % 2 = 0)
+
+def carry (q : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | i + 1 => (q i + carry q i) / 10
+
+theorem next_column_overflow_interior (q : Nat → Nat) (L i : Nat)
+    (hi0 : 0 < i) (hi : i < L)
+    (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + carry q (L - i + 1)) =
+      q i + q (i - 1) + carry q i + carry q (L - i) := by
+  have hm : L - i < L := by omega
+  have hlow := column_equation q i
+  have hhigh := column_equation q (L - i)
+  have hind : L - 1 - (L - i) = i - 1 := by omega
+  have hsym := hs (L - i) hm
+  rw [hind] at hsym
+  rw [hsym] at hhigh
+  simp only [nextColumns, hc, Nat.one_ne_zero, if_false, columnSum,
+    reflected, Nat.add_sub_cancel]
+  simp only [extended, hi, hm, if_pos]
+  omega
+
+theorem folded_emission_no_overflow (q : Nat → Nat) (L i : Nat)
+    (hi : i < L) (hs : ∀ j, j < L → q j = q (L - 1 - j))
+    (hc : carry q L = 0) :
+    nextColumns q L i =
+      (q i + carry q i) % 10 + (q i + carry q (L - 1 - i)) % 10 := by
+  simp only [nextColumns, hc, ite_true, columnSum, reflected, output]
+  rw [← hs i hi]
+
+theorem carry_bounded (q : Nat → Nat) (L : Nat)
+    (hq : ∀ i, i < L → q i ≤ 18) :
+    ∀ i, i ≤ L → carry q i ≤ 1 := by
+  intro i
+  induction i with
+  | zero => intro _; simp [carry]
+  | succ i ih =>
+    intro hi
+    have hc := ih (by omega)
+    have hqi := hq i (by omega)
+    simp only [carry]
+    omega

@@ -1,0 +1,848 @@
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredTwelveExclusion
+import P196.Direct196Nongrowth.ElevenFiveFourMirroredFifteenTwelveExclusion
+
+/-! SAME-row six-point successor after the U15/Q9 continued row.
+The physical point retains all six correlated output rows. The incoming
+endpoint reuses the original E6 obstruction and its narrow E15 counterpart,
+preserves both A9 mismatches, and keeps the SAME selected exit throughout. -/
+namespace P196.Direct196Nongrowth.ElevenFiveFourMirroredFifteenFollowing
+open DecimalDigits FoldedDecimal Lychrel196 OverflowCarryNormalization
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem back_equation (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi : i < L) :
+    carry q (L-i) = (q i + carry q (L-(i+1))) / 10 := by
+  have he := (folded_carry_transition q L i hi hq.2.2.2.1).2
+  have hind : L-1-i = L-(i+1) := by omega
+  simpa only [hind] using he
+
+private theorem zero_cut_upper (v b : Nat)
+    (hCut : 0=(v+b)/10) : v≤9 := by
+  omega
+
+private theorem one_cut_lower (v b : Nat)
+    (hb : b≤1) (hCut : 1=(v+b)/10) : 9≤v := by
+  omega
+
+private theorem one_cut_nine_bit (b : Nat)
+    (hb : b≤1) (hCut : 1=(9+b)/10) : b=1 := by
+  omega
+
+private theorem growth_identity (q : Nat → Nat) (N i : Nat)
+    (hq : Admissible N q) (hg : carry q N = 1)
+    (hi0 : 0 < i) (hi : i < N) :
+    nextColumns q N i + 10 * carry q (N-(i-1)) =
+      output q i + q (i-1) + carry q (N-i) := by
+  have he := next_column_overflow_interior q N i hi0 hi hq.2.2.2.1 hg
+  have hc := column_equation q i
+  have hind : N-i+1 = N-(i-1) := by omega
+  rw [hind] at he
+  omega
+
+private theorem div_one_of_bounds (v : Nat)
+    (hLower : 10≤v) (hUpper : v<20) : v/10=1 := by
+  omega
+
+private theorem incoming_one_six_profile (e epsilon low back : Nat)
+    (he : e≤18) (hEpsilon : epsilon≤1)
+    (hLow : low=(e+1)/10) (hBack : back=(e+epsilon)/10)
+    (hBalance : e+back=6+10*low) :
+    (e=6 ∧ low=0 ∧ back=0) ∨ (e=15 ∧ low=1 ∧ back=1) := by
+  by_cases hSmall : e≤8
+  · have hLowZero : (e+1)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hBackZero : (e+epsilon)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hLowZero] at hLow
+    rw [hBackZero] at hBack
+    exact Or.inl ⟨by omega,hLow,hBack⟩
+  · by_cases hNine : e=9
+    · subst e
+      change low=1 at hLow
+      have hBackBound : back≤1 := by omega
+      have hBackSeven : back=7 := by omega
+      have hBad : (7 : Nat)≤1 := hBackSeven ▸ hBackBound
+      exact False.elim ((by decide : ¬ ((7 : Nat)≤1)) hBad)
+    · have hLowOne : (e+1)/10=1 :=
+        div_one_of_bounds (e+1) (by omega) (by omega)
+      have hBackOne : (e+epsilon)/10=1 :=
+        div_one_of_bounds (e+epsilon) (by omega) (by omega)
+      rw [hLowOne] at hLow
+      rw [hBackOne] at hBack
+      exact Or.inr ⟨by omega,hLow,hBack⟩
+
+private theorem six_middle_rows (x y z q eta theta phi : Nat)
+    (hEta : eta≤1) (hTheta : theta≤1) (hPhi : phi≤1)
+    (hY : y+20=2*x+1+eta) (hZ : z=2*y+1+theta)
+    (hQ : q+20=2*z+phi) (hCover : q=9 ∨ q=10 ∨ q=11 ∨ q=14) :
+    (x=12 ∧ y=6 ∧ z=14 ∧ q=9 ∧ eta=1 ∧ theta=1 ∧ phi=1) ∨
+    (x=13 ∧ y=7 ∧ z=15 ∧ q=10 ∧ eta=0 ∧ theta=0 ∧ phi=0) ∨
+    (x=13 ∧ y=7 ∧ z=15 ∧ q=11 ∧ eta=0 ∧ theta=0 ∧ phi=1) ∨
+    (x=13 ∧ y=8 ∧ z=17 ∧ q=14 ∧ eta=1 ∧ theta=0 ∧ phi=0) := by
+  rcases hCover with hNine | hTen | hEleven | hFourteen <;> omega
+
+private theorem six_rows_scalar (x y z q eta theta phi : Nat)
+    (hXBound : x≤16) (_hZBound : z≤18)
+    (hEta : eta≤1) (hTheta : theta≤1) (hPhi : phi≤1)
+    (hXBack : 1=(x+eta)/10) (hYBack : 0=(y+theta)/10)
+    (hZBack : 1=(z+phi)/10)
+    (hY : y=(x+1)%10+(x+eta)%10)
+    (hZ : z=(y+1)%10+(y+theta)%10)
+    (hQ : q=z%10+(z+phi)%10)
+    (hCover : q=9 ∨ q=10 ∨ q=11 ∨ q=14) :
+    (x=11 ∧ y=4 ∧ z=9 ∧ q=9 ∧ eta=1 ∧ theta=0 ∧ phi=1) ∨
+    (x=12 ∧ y=6 ∧ z=14 ∧ q=9 ∧ eta=1 ∧ theta=1 ∧ phi=1) ∨
+    (x=13 ∧ y=7 ∧ z=15 ∧ q=10 ∧ eta=0 ∧ theta=0 ∧ phi=0) ∨
+    (x=13 ∧ y=7 ∧ z=15 ∧ q=11 ∧ eta=0 ∧ theta=0 ∧ phi=1) ∨
+    (x=13 ∧ y=8 ∧ z=17 ∧ q=14 ∧ eta=1 ∧ theta=0 ∧ phi=0) ∨
+    (x=14 ∧ y=9 ∧ z=9 ∧ q=9 ∧ eta=0 ∧ theta=0 ∧ phi=1) := by
+  have hXLower := one_cut_lower x eta hEta hXBack
+  have hYUpper := zero_cut_upper y theta hYBack
+  have hZLower := one_cut_lower z phi hPhi hZBack
+  have hXLarge : 10≤x := by
+    by_cases hNine : x=9
+    · have hCut := hXBack
+      rw [hNine] at hCut
+      have hEtaOne := one_cut_nine_bit eta hEta hCut
+      rw [hNine,hEtaOne] at hY
+      change y=0 at hY
+      have hThetaMod : theta%10=theta := Nat.mod_eq_of_lt (by omega)
+      rw [hY,Nat.zero_add,hThetaMod] at hZ
+      change z=1+theta at hZ
+      omega
+    · omega
+  have hXDiv : (x+1)/10=1 := by omega
+  have hXRem := Nat.mod_add_div (x+1) 10
+  have hXBRem := Nat.mod_add_div (x+eta) 10
+  rw [hXDiv] at hXRem
+  rw [←hXBack] at hXBRem
+  have hYLinear : y+20=2*x+1+eta := by omega
+  by_cases hYNine : y=9
+  · have hThetaZero : theta=0 := by
+      by_cases hZero : theta=0
+      · exact hZero
+      · have hOne : theta=1 := by omega
+        have hCut := hYBack
+        rw [hYNine,hOne] at hCut
+        omega
+    have hZNine : z=9 := by
+      rw [hYNine,hThetaZero] at hZ
+      exact hZ
+    have hPhiOne : phi=1 := by
+      have hCut := hZBack
+      rw [hZNine] at hCut
+      exact one_cut_nine_bit phi hPhi hCut
+    have hQNine : q=9 := by
+      rw [hZNine,hPhiOne] at hQ
+      exact hQ
+    have hXFourteen : x=14 := by omega
+    have hEtaZero : eta=0 := by omega
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨hXFourteen,hYNine,hZNine,hQNine,hEtaZero,hThetaZero,hPhiOne⟩))))
+  · have hYSmall : y≤8 := by omega
+    have hYMod : (y+1)%10=y+1 := Nat.mod_eq_of_lt (by omega)
+    have hYBMod : (y+theta)%10=y+theta := Nat.mod_eq_of_lt (by omega)
+    rw [hYMod,hYBMod] at hZ
+    have hZLinear : z=2*y+1+theta := by omega
+    by_cases hZNine : z=9
+    · have hCut := hZBack
+      rw [hZNine] at hCut
+      have hPhiOne := one_cut_nine_bit phi hPhi hCut
+      have hQNine : q=9 := by
+        rw [hZNine,hPhiOne] at hQ
+        exact hQ
+      have hYFour : y=4 := by omega
+      have hThetaZero : theta=0 := by omega
+      have hXEleven : x=11 := by omega
+      have hEtaOne : eta=1 := by omega
+      exact Or.inl ⟨hXEleven,hYFour,hZNine,hQNine,hEtaOne,hThetaZero,hPhiOne⟩
+    · have hZLarge : 10≤z := by omega
+      have hZDiv : z/10=1 := by omega
+      have hZRem := Nat.mod_add_div z 10
+      have hZBRem := Nat.mod_add_div (z+phi) 10
+      rw [hZDiv] at hZRem
+      rw [←hZBack] at hZBRem
+      have hQLinear : q+20=2*z+phi := by omega
+      have hMiddle := six_middle_rows x y z q eta theta phi
+        hEta hTheta hPhi hYLinear hZLinear hQLinear hCover
+      rcases hMiddle with hTwo | hThree | hFour | hFive
+      · exact Or.inr (Or.inl hTwo)
+      · exact Or.inr (Or.inr (Or.inl hThree))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl hFour)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hFive))))
+
+private theorem six_rows_ranges (x y z q eta theta phi : Nat)
+    (hRows : (x=11 ∧ y=4 ∧ z=9 ∧ q=9 ∧ eta=1 ∧ theta=0 ∧ phi=1) ∨
+    (x=12 ∧ y=6 ∧ z=14 ∧ q=9 ∧ eta=1 ∧ theta=1 ∧ phi=1) ∨
+    (x=13 ∧ y=7 ∧ z=15 ∧ q=10 ∧ eta=0 ∧ theta=0 ∧ phi=0) ∨
+    (x=13 ∧ y=7 ∧ z=15 ∧ q=11 ∧ eta=0 ∧ theta=0 ∧ phi=1) ∨
+    (x=13 ∧ y=8 ∧ z=17 ∧ q=14 ∧ eta=1 ∧ theta=0 ∧ phi=0) ∨
+    (x=14 ∧ y=9 ∧ z=9 ∧ q=9 ∧ eta=0 ∧ theta=0 ∧ phi=1)) : 11≤x ∧ x≤14 := by
+  rcases hRows with
+    ⟨hX,_hY,_hZ,_hQ,_hE,_hT,_hP⟩ |
+    ⟨hX,_hY,_hZ,_hQ,_hE,_hT,_hP⟩ |
+    ⟨hX,_hY,_hZ,_hQ,_hE,_hT,_hP⟩ |
+    ⟨hX,_hY,_hZ,_hQ,_hE,_hT,_hP⟩ |
+    ⟨hX,_hY,_hZ,_hQ,_hE,_hT,_hP⟩ |
+    ⟨hX,_hY,_hZ,_hQ,_hE,_hT,_hP⟩ <;> omega
+
+private theorem nine_quotient (b : Nat) (hb : b≤1) : (9+b)/10=b := by
+  omega
+
+private theorem incoming_six_alias_profile (x e low bit inner nextLow : Nat)
+    (hXLower : 11≤x) (hXUpper : x≤14) (hE : e≤18)
+    (hLow : low≤1) (hInner : inner≤1)
+    (hLowRec : nextLow=(e+low)/10)
+    (hBack : bit=(e+inner)/10)
+    (hBalance : e+bit+6=x+10*nextLow) :
+    e+6=x+9*bit ∧ nextLow=bit := by
+  by_cases hSmall : e≤8
+  · have hLD : (e+low)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hBD : (e+inner)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hLD] at hLowRec
+    rw [hBD] at hBack
+    constructor <;> omega
+  · by_cases hNine : e=9
+    · rw [hNine,nine_quotient low hLow] at hLowRec
+      rw [hNine,nine_quotient inner hInner] at hBack
+      rw [hNine] at hBalance
+      exact False.elim (by omega)
+    · have hLD : (e+low)/10=1 :=
+        div_one_of_bounds (e+low) (by omega) (by omega)
+      have hBD : (e+inner)/10=1 :=
+        div_one_of_bounds (e+inner) (by omega) (by omega)
+      rw [hLD] at hLowRec
+      rw [hBD] at hBack
+      constructor <;> omega
+
+private theorem impossible_six_after_nine (out back : Nat)
+    (h : 6=out+9+back) : False := by omega
+
+private theorem impossible_six_after_eighteen (out back : Nat)
+    (h : 6+10=out+18+back) : False := by omega
+
+private theorem a_nine_to_fifteen (a inner nextLow out : Nat)
+    (hBack : 0=(a+inner)/10)
+    (hColumn : a=out+10*nextLow)
+    (hGrowth : 15=out+9) : a=6 ∧ nextLow=0 := by
+  have hUpper := zero_cut_upper a inner hBack
+  constructor <;> omega
+
+private theorem a_exception_to_six (a inner prevBack nextLow out back : Nat)
+    (hInner : inner≤1) (hPrevBack : prevBack≤1)
+    (hBack : back=(a+inner)/10)
+    (hColumn : a+prevBack=out+10*nextLow)
+    (hGrowth : 6+10*prevBack=out+(7+9*prevBack)+back) :
+    prevBack=1 ∧ a=9 ∧ back=0 ∧ inner=0 ∧ nextLow=1 := by
+  have hPrevOne : prevBack=1 := by omega
+  have hOutZero : out=0 := by omega
+  have hBackZero : back=0 := by omega
+  have hCut := hBack
+  rw [hBackZero] at hCut
+  have hUpper := zero_cut_upper a inner hCut
+  rw [hPrevOne,hOutZero] at hColumn
+  have hNine : a=9 := by omega
+  have hBit := hBack
+  rw [hNine,nine_quotient inner hInner] at hBit
+  exact ⟨hPrevOne,hNine,hBackZero,by omega,by omega⟩
+
+private theorem incoming_a_low_zero (x e a epsilon alpha delta low : Nat)
+    (hA : a≤18) (hEpsilon : epsilon≤1) (hDelta : delta≤1)
+    (hX : x=11 ∨ x=13 ∨ x=14)
+    (hE : e+6=x+9*epsilon)
+    (hLow : low=a/10)
+    (hBack : alpha=(a+delta)/10)
+    (hBalance : a+alpha+6=e+10*low) :
+    (x=11 ∧ e=14 ∧ epsilon=1 ∧ a=8+9*alpha ∧ low=alpha) ∨
+    (x=13 ∧
+      ((e=7 ∧ epsilon=0 ∧ a=1+9*alpha ∧ low=alpha) ∨
+       (e=16 ∧ epsilon=1 ∧ a=9 ∧ alpha=1 ∧ delta=1 ∧ low=0))) ∨
+    (x=14 ∧ e=8 ∧ epsilon=0 ∧ a=2+9*alpha ∧ low=alpha) := by
+  by_cases hSmall : a≤8
+  · have hLD : a/10=0 := Nat.div_eq_of_lt (by omega)
+    have hBD : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hLD] at hLow
+    rw [hBD] at hBack
+    rcases hX with hEleven | hThirteen | hFourteen <;> omega
+  · by_cases hNine : a=9
+    · rw [hNine] at hLow hBack hBalance
+      change low=0 at hLow
+      rw [nine_quotient delta hDelta] at hBack
+      rcases hX with hEleven | hThirteen | hFourteen <;> omega
+    · have hLD : a/10=1 :=
+        div_one_of_bounds (a) (by omega) (by omega)
+      have hBD : (a+delta)/10=1 :=
+        div_one_of_bounds (a+delta) (by omega) (by omega)
+      rw [hLD] at hLow
+      rw [hBD] at hBack
+      rcases hX with hEleven | hThirteen | hFourteen <;> omega
+
+private theorem incoming_a_low_one (x e a epsilon alpha delta low : Nat)
+    (hA : a≤18) (hEpsilon : epsilon≤1) (hDelta : delta≤1)
+    (hX : x=11 ∨ x=13 ∨ x=14)
+    (hE : e+6=x+9*epsilon)
+    (hLow : low=(a+1)/10)
+    (hBack : alpha=(a+delta)/10)
+    (hBalance : a+alpha+6=e+10*low) :
+    (x=11 ∧
+      ((e=5 ∧ epsilon=0 ∧ a=9 ∧ alpha=0 ∧ delta=0 ∧ low=1) ∨
+       (e=14 ∧ epsilon=1 ∧ a=8+9*alpha ∧ low=alpha))) ∨
+    (x=13 ∧ e=7 ∧ epsilon=0 ∧ a=1+9*alpha ∧ low=alpha) ∨
+    (x=14 ∧ e=8 ∧ epsilon=0 ∧ a=2+9*alpha ∧ low=alpha) := by
+  by_cases hSmall : a≤8
+  · have hLD : (a+1)/10=0 := Nat.div_eq_of_lt (by omega)
+    have hBD : (a+delta)/10=0 := Nat.div_eq_of_lt (by omega)
+    rw [hLD] at hLow
+    rw [hBD] at hBack
+    rcases hX with hEleven | hThirteen | hFourteen <;> omega
+  · by_cases hNine : a=9
+    · rw [hNine] at hLow hBack hBalance
+      change low=1 at hLow
+      rw [nine_quotient delta hDelta] at hBack
+      rcases hX with hEleven | hThirteen | hFourteen <;> omega
+    · have hLD : (a+1)/10=1 :=
+        div_one_of_bounds (a+1) (by omega) (by omega)
+      have hBD : (a+delta)/10=1 :=
+        div_one_of_bounds (a+delta) (by omega) (by omega)
+      rw [hLD] at hLow
+      rw [hBD] at hBack
+      rcases hX with hEleven | hThirteen | hFourteen <;> omega
+
+private theorem incoming_a_nine_relation (x e a epsilon delta low out : Nat)
+    (hXLower : 11≤x) (hXUpper : x≤14) (hEpsilon : epsilon≤1)
+    (hE : e+6=x+9*epsilon) (hBack : 0=(a+delta)/10)
+    (hColumn : a+1=out+10*low) (hGrowth : e=out+9) :
+    epsilon=1 ∧ a+7=x ∧ low=0 := by
+  have hAUpper := zero_cut_upper a delta hBack
+  have hEpsilonOne : epsilon=1 := by omega
+  exact ⟨hEpsilonOne,by omega,by omega⟩
+
+private theorem six_or_fifteen_upper (e b u out next : Nat)
+    (hOut : out≤9) (hNext : next≤1)
+    (hPair : (e=6 ∧ b=0) ∨ (e=15 ∧ b=1))
+    (hGrowth : u+10*b=out+e+next) : u≤16 := by
+  rcases hPair with ⟨hSix,hZero⟩ | ⟨hFifteen,hOne⟩ <;> omega
+
+private theorem six_or_fifteen_balance (e x bit nextLow out prevE prevBack low : Nat)
+    (hPair : (prevE=6 ∧ prevBack=0 ∧ low=0) ∨
+      (prevE=15 ∧ prevBack=1 ∧ low=1))
+    (hColumn : e+low=out+10*nextLow)
+    (hGrowth : x+10*prevBack=out+prevE+bit) :
+    e+bit+6=x+10*nextLow := by
+  rcases hPair with ⟨hSix,hZero,hLowZero⟩ | ⟨hFifteen,hOne,hLowOne⟩ <;> omega
+
+private theorem eleven_thirteen_fourteen (u : Nat)
+    (hLower : 11≤u) (hUpper : u≤14) (hNotTwelve : u≠12) :
+    u=11 ∨ u=13 ∨ u=14 := by omega
+
+private theorem same_exit_after_entry_nine (q : Nat → Nat) (k t : Nat)
+    (hNine : q k=9) (hEntry : k≤t)
+    (hExit : q t=10 ∨ q t=11 ∨ q t=14) : k<t := by
+  by_cases hSame : k=t
+  · have hQt : q t=9 := hSame ▸ hNine
+    rcases hExit with hTen | hEleven | hFourteen <;> omega
+  · omega
+
+private theorem same_selected_cover (q : Nat → Nat) (k s selected : Nat)
+    (hEntry : k≤s) (hOrder : s≤selected)
+    (hPrefix : ∀ v, k≤v → v<selected → q v=9)
+    (hExit : q selected=10 ∨ q selected=11 ∨ q selected=14) :
+    q s=9 ∨ q s=10 ∨ q s=11 ∨ q s=14 := by
+  rcases Nat.lt_or_eq_of_le hOrder with hBefore | hAt
+  · exact Or.inl (hPrefix s hEntry hBefore)
+  · exact Or.inr (by simpa only [hAt] using hExit)
+
+private theorem same_selected_non_nine (q : Nat → Nat) (k s selected : Nat)
+    (hEntry : k≤s) (hOrder : s≤selected)
+    (hPrefix : ∀ v, k≤v → v<selected → q v=9)
+    (hExitAt : q s=10 ∨ q s=11 ∨ q s=14) : s=selected := by
+  by_cases hSame : s=selected
+  · exact hSame
+  · have hBefore : s<selected := by omega
+    have hNine := hPrefix s hEntry hBefore
+    rcases hExitAt with hTen | hEleven | hFourteen <;> omega
+
+theorem physical_low_one_one_zero_back_one_zero_one
+    (u : Nat → Nat) (L i : Nat)
+    (hu : Admissible L u) (hi : i<L)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hULow : carry u i=1) (hUBack : carry u (L-i)=1)
+    (hTLow : carry (nextColumns u L) i=1)
+    (hTBack : carry (nextColumns u L) (L-i)=0)
+    (hRLow : carry (nextColumns (nextColumns u L) L) i=0)
+    (hRBack : carry (nextColumns (nextColumns u L) L) (L-i)=1)
+    (hUpper : u i≤16)
+    (hCover : nextColumns (nextColumns (nextColumns u L) L) L i=9 ∨
+      nextColumns (nextColumns (nextColumns u L) L) L i=10 ∨
+      nextColumns (nextColumns (nextColumns u L) L) L i=11 ∨
+      nextColumns (nextColumns (nextColumns u L) L) L i=14) :
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    11≤u i ∧ u i≤14 ∧
+    ((u i=11 ∧ T i=4 ∧ R i=9 ∧ Q i=9 ∧ carry u (L-(i+1))=1 ∧ carry T (L-(i+1))=0 ∧ carry R (L-(i+1))=1 ∧ carry u (i+1)=1 ∧ carry T (i+1)=0 ∧ carry R (i+1)=0) ∨
+    (u i=12 ∧ T i=6 ∧ R i=14 ∧ Q i=9 ∧ carry u (L-(i+1))=1 ∧ carry T (L-(i+1))=1 ∧ carry R (L-(i+1))=1 ∧ carry u (i+1)=1 ∧ carry T (i+1)=0 ∧ carry R (i+1)=1) ∨
+    (u i=13 ∧ T i=7 ∧ R i=15 ∧ Q i=10 ∧ carry u (L-(i+1))=0 ∧ carry T (L-(i+1))=0 ∧ carry R (L-(i+1))=0 ∧ carry u (i+1)=1 ∧ carry T (i+1)=0 ∧ carry R (i+1)=1) ∨
+    (u i=13 ∧ T i=7 ∧ R i=15 ∧ Q i=11 ∧ carry u (L-(i+1))=0 ∧ carry T (L-(i+1))=0 ∧ carry R (L-(i+1))=1 ∧ carry u (i+1)=1 ∧ carry T (i+1)=0 ∧ carry R (i+1)=1) ∨
+    (u i=13 ∧ T i=8 ∧ R i=17 ∧ Q i=14 ∧ carry u (L-(i+1))=1 ∧ carry T (L-(i+1))=0 ∧ carry R (L-(i+1))=0 ∧ carry u (i+1)=1 ∧ carry T (i+1)=0 ∧ carry R (i+1)=1) ∨
+    (u i=14 ∧ T i=9 ∧ R i=9 ∧ Q i=9 ∧ carry u (L-(i+1))=0 ∧ carry T (L-(i+1))=0 ∧ carry R (L-(i+1))=1 ∧ carry u (i+1)=1 ∧ carry T (i+1)=1 ∧ carry R (i+1)=0)) := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let eta := carry u (L-(i+1))
+  let theta := carry T (L-(i+1))
+  let phi := carry R (L-(i+1))
+  have hTNG : carry T L=0 := hT0
+  have hRNG : carry R L=0 := hR0
+  have hTL : carry T i=1 := hTLow
+  have hTB : carry T (L-i)=0 := hTBack
+  have hRL : carry R i=0 := hRLow
+  have hRB : carry R (L-i)=1 := hRBack
+  have hQC : Q i=9 ∨ Q i=10 ∨ Q i=11 ∨ Q i=14 := hCover
+  have hTAdm : Admissible L T := by
+    simpa [nextWidth,hU0] using NormalizationBridge.admissible_next u L hu
+  have hRAdm : Admissible L R := by
+    simpa [nextWidth,hTNG] using NormalizationBridge.admissible_next T L hTAdm
+  have hEta : eta≤1 := carry_bounded u L hu.2.2.1
+    (L-(i+1)) (Nat.sub_le _ _)
+  have hTheta : theta≤1 := carry_bounded T L hTAdm.2.2.1
+    (L-(i+1)) (Nat.sub_le _ _)
+  have hPhi : phi≤1 := carry_bounded R L hRAdm.2.2.1
+    (L-(i+1)) (Nat.sub_le _ _)
+  have hUB := back_equation u L i hu hi
+  have hTBq := back_equation T L i hTAdm hi
+  have hRBq := back_equation R L i hRAdm hi
+  rw [hUBack] at hUB
+  rw [hTB] at hTBq
+  rw [hRB] at hRBq
+  change 1=(u i+eta)/10 at hUB
+  change 0=(T i+theta)/10 at hTBq
+  change 1=(R i+phi)/10 at hRBq
+  have hind : L-1-i=L-(i+1) := by omega
+  have hTF := folded_emission_no_overflow u L i hi hu.2.2.2.1 hU0
+  have hRF := folded_emission_no_overflow T L i hi hTAdm.2.2.2.1 hTNG
+  have hQF := folded_emission_no_overflow R L i hi hRAdm.2.2.2.1 hRNG
+  rw [hind] at hTF hRF hQF
+  change T i=(u i+carry u i)%10+(u i+eta)%10 at hTF
+  change R i=(T i+carry T i)%10+(T i+theta)%10 at hRF
+  change Q i=(R i+carry R i)%10+(R i+phi)%10 at hQF
+  rw [hULow] at hTF
+  rw [hTL] at hRF
+  rw [hRL,Nat.add_zero] at hQF
+  have hRows := six_rows_scalar (u i) (T i) (R i) (Q i) eta theta phi
+    hUpper (hRAdm.2.2.1 i hi) hEta hTheta hPhi
+    hUB hTBq hRBq hTF hRF hQF hQC
+  have hRange := six_rows_ranges (u i) (T i) (R i) (Q i) eta theta phi hRows
+  refine ⟨hRange.1,hRange.2,?_⟩
+  rcases hRows with
+    ⟨hU,hT,hR,hQ,hE,hThetaAt,hP⟩ |
+    ⟨hU,hT,hR,hQ,hE,hThetaAt,hP⟩ |
+    ⟨hU,hT,hR,hQ,hE,hThetaAt,hP⟩ |
+    ⟨hU,hT,hR,hQ,hE,hThetaAt,hP⟩ |
+    ⟨hU,hT,hR,hQ,hE,hThetaAt,hP⟩ |
+    ⟨hU,hT,hR,hQ,hE,hThetaAt,hP⟩
+  · have hUN : carry u (i+1)=1 := by
+      change (u i+carry u i)/10=1
+      rw [hU,hULow]
+    have hTN : carry T (i+1)=0 := by
+      change (T i+carry T i)/10=0
+      rw [hT,hTL]
+    have hRN : carry R (i+1)=0 := by
+      change (R i+carry R i)/10=0
+      rw [hR,hRL]
+    exact Or.inl ⟨hU,hT,hR,hQ,hE,hThetaAt,hP,hUN,hTN,hRN⟩
+  · have hUN : carry u (i+1)=1 := by
+      change (u i+carry u i)/10=1
+      rw [hU,hULow]
+    have hTN : carry T (i+1)=0 := by
+      change (T i+carry T i)/10=0
+      rw [hT,hTL]
+    have hRN : carry R (i+1)=1 := by
+      change (R i+carry R i)/10=1
+      rw [hR,hRL]
+    exact Or.inr (Or.inl ⟨hU,hT,hR,hQ,hE,hThetaAt,hP,hUN,hTN,hRN⟩)
+  · have hUN : carry u (i+1)=1 := by
+      change (u i+carry u i)/10=1
+      rw [hU,hULow]
+    have hTN : carry T (i+1)=0 := by
+      change (T i+carry T i)/10=0
+      rw [hT,hTL]
+    have hRN : carry R (i+1)=1 := by
+      change (R i+carry R i)/10=1
+      rw [hR,hRL]
+    exact Or.inr (Or.inr (Or.inl ⟨hU,hT,hR,hQ,hE,hThetaAt,hP,hUN,hTN,hRN⟩))
+  · have hUN : carry u (i+1)=1 := by
+      change (u i+carry u i)/10=1
+      rw [hU,hULow]
+    have hTN : carry T (i+1)=0 := by
+      change (T i+carry T i)/10=0
+      rw [hT,hTL]
+    have hRN : carry R (i+1)=1 := by
+      change (R i+carry R i)/10=1
+      rw [hR,hRL]
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hU,hT,hR,hQ,hE,hThetaAt,hP,hUN,hTN,hRN⟩)))
+  · have hUN : carry u (i+1)=1 := by
+      change (u i+carry u i)/10=1
+      rw [hU,hULow]
+    have hTN : carry T (i+1)=0 := by
+      change (T i+carry T i)/10=0
+      rw [hT,hTL]
+    have hRN : carry R (i+1)=1 := by
+      change (R i+carry R i)/10=1
+      rw [hR,hRL]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hU,hT,hR,hQ,hE,hThetaAt,hP,hUN,hTN,hRN⟩))))
+  · have hUN : carry u (i+1)=1 := by
+      change (u i+carry u i)/10=1
+      rw [hU,hULow]
+    have hTN : carry T (i+1)=1 := by
+      change (T i+carry T i)/10=1
+      rw [hT,hTL]
+    have hRN : carry R (i+1)=0 := by
+      change (R i+carry R i)/10=0
+      rw [hR,hRL]
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨hU,hT,hR,hQ,hE,hThetaAt,hP,hUN,hTN,hRN⟩)))))
+theorem physical_mirrored_fifteen_following
+    (a e u : Nat → Nat) (A E L s selected : Nat)
+    (ha : Admissible A a) (he : Admissible E e) (hu : Admissible L u)
+    (hEA : E=A+1) (hLE : L=E+1)
+    (hag : carry a A=1) (heg : carry e E=1)
+    (hae : ∀ j, j<E → nextColumns a A j=e j)
+    (heu : ∀ j, j<L → nextColumns e E j=u j)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hRoom : s+3<A) (hUW : u (s+1)=15)
+    (hULow : carry u (s+2)=1) (hUBack : carry u (L-(s+2))=1)
+    (hTLow : carry (nextColumns u L) (s+2)=1)
+    (hTBack : carry (nextColumns u L) (L-(s+2))=0)
+    (hRLow : carry (nextColumns (nextColumns u L) L) (s+2)=0)
+    (hRBack : carry (nextColumns (nextColumns u L) L) (L-(s+2))=1)
+    (hBefore : s+1<selected)
+    (hExit : nextColumns (nextColumns (nextColumns u L) L) L selected=10 ∨
+      nextColumns (nextColumns (nextColumns u L) L) L selected=11 ∨
+      nextColumns (nextColumns (nextColumns u L) L) L selected=14)
+    (hRun : ∀ j, s+2≤j → j<selected →
+      nextColumns (nextColumns (nextColumns u L) L) L j=9)
+    (hInput : ((e s=9 ∧ carry e (E-s)=0 ∧ carry e (E-(s+1))=0 ∧ carry e (s+1)=0 ∧
+       ((a s=9 ∧ carry a (A-s)=0 ∧ carry a (A-(s+1))=0 ∧ carry a (s+1)=0) ∨
+        (a s=18 ∧ carry a (A-s)=1 ∧ carry a (s+1)=1) ∨
+        (a s=7+9*carry a (A-s) ∧ carry a (s+1)=carry a (A-s)))) ∨
+     (e s=18 ∧ carry e (E-s)=1 ∧ carry e (s+1)=1 ∧
+       ((a s=9 ∧ carry a (A-s)=0 ∧ carry a (A-(s+1))=0 ∧ carry a (s+1)=0) ∨
+        (a s=18 ∧ carry a (A-s)=1 ∧ carry a (s+1)=1))))) :
+    let w := s+1
+    let z := w+1
+    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    let epsilon := carry e (E-z)
+    let alpha := carry a (A-z)
+    let delta := carry a (A-(z+1))
+    let ell := carry a (z+1)
+    ((e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=6 ∧ carry a (A-w)=0 ∧ carry a z=0) ∨
+    (e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=15 ∧ carry a (A-w)=1 ∧ carry a z=1) ∨
+    (e w=6 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧ a w=9 ∧ carry a (A-w)=0 ∧ carry a (A-z)=0 ∧ carry a z=1)) ∧
+    (    let T := nextColumns u L
+    let R := nextColumns T L
+    let Q := nextColumns R L
+    11≤u z ∧ u z≤14 ∧
+    ((u z=11 ∧ T z=4 ∧ R z=9 ∧ Q z=9 ∧ carry u (L-(z+1))=1 ∧ carry T (L-(z+1))=0 ∧ carry R (L-(z+1))=1 ∧ carry u (z+1)=1 ∧ carry T (z+1)=0 ∧ carry R (z+1)=0) ∨
+    (u z=12 ∧ T z=6 ∧ R z=14 ∧ Q z=9 ∧ carry u (L-(z+1))=1 ∧ carry T (L-(z+1))=1 ∧ carry R (L-(z+1))=1 ∧ carry u (z+1)=1 ∧ carry T (z+1)=0 ∧ carry R (z+1)=1) ∨
+    (u z=13 ∧ T z=7 ∧ R z=15 ∧ Q z=10 ∧ carry u (L-(z+1))=0 ∧ carry T (L-(z+1))=0 ∧ carry R (L-(z+1))=0 ∧ carry u (z+1)=1 ∧ carry T (z+1)=0 ∧ carry R (z+1)=1) ∨
+    (u z=13 ∧ T z=7 ∧ R z=15 ∧ Q z=11 ∧ carry u (L-(z+1))=0 ∧ carry T (L-(z+1))=0 ∧ carry R (L-(z+1))=1 ∧ carry u (z+1)=1 ∧ carry T (z+1)=0 ∧ carry R (z+1)=1) ∨
+    (u z=13 ∧ T z=8 ∧ R z=17 ∧ Q z=14 ∧ carry u (L-(z+1))=1 ∧ carry T (L-(z+1))=0 ∧ carry R (L-(z+1))=0 ∧ carry u (z+1)=1 ∧ carry T (z+1)=0 ∧ carry R (z+1)=1) ∨
+    (u z=14 ∧ T z=9 ∧ R z=9 ∧ Q z=9 ∧ carry u (L-(z+1))=0 ∧ carry T (L-(z+1))=0 ∧ carry R (L-(z+1))=1 ∧ carry u (z+1)=1 ∧ carry T (z+1)=1 ∧ carry R (z+1)=0))) ∧
+    u z≠12 ∧
+    (epsilon≤1 ∧ alpha≤1 ∧ delta≤1 ∧
+     e z+6=u z+9*epsilon ∧ carry e (z+1)=epsilon) ∧
+    (((e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=6 ∧ carry a (A-w)=0 ∧ carry a z=0) ∧ ((u z=11 ∧ e z=14 ∧ epsilon=1 ∧ a z=8+9*alpha ∧ ell=alpha) ∨
+    (u z=13 ∧
+      ((e z=7 ∧ epsilon=0 ∧ a z=1+9*alpha ∧ ell=alpha) ∨
+       (e z=16 ∧ epsilon=1 ∧ a z=9 ∧ alpha=1 ∧ delta=1 ∧ ell=0))) ∨
+    (u z=14 ∧ e z=8 ∧ epsilon=0 ∧ a z=2+9*alpha ∧ ell=alpha))) ∨
+    ((e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=15 ∧ carry a (A-w)=1 ∧ carry a z=1) ∧ ((u z=11 ∧
+      ((e z=5 ∧ epsilon=0 ∧ a z=9 ∧ alpha=0 ∧ delta=0 ∧ ell=1) ∨
+       (e z=14 ∧ epsilon=1 ∧ a z=8+9*alpha ∧ ell=alpha))) ∨
+    (u z=13 ∧ e z=7 ∧ epsilon=0 ∧ a z=1+9*alpha ∧ ell=alpha) ∨
+    (u z=14 ∧ e z=8 ∧ epsilon=0 ∧ a z=2+9*alpha ∧ ell=alpha))) ∨
+    ((e w=6 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧ a w=9 ∧ carry a (A-w)=0 ∧ carry a (A-z)=0 ∧ carry a z=1) ∧ epsilon=1 ∧ a z+7=u z ∧ ell=0)) ∧
+    ((z<selected ∧ u z=11 ∧ T z=4 ∧ R z=9 ∧ Q z=9) ∨
+    (z=selected ∧ u z=13 ∧ T z=7 ∧ R z=15 ∧ Q z=10) ∨
+    (z=selected ∧ u z=13 ∧ T z=7 ∧ R z=15 ∧ Q z=11) ∨
+    (z=selected ∧ u z=13 ∧ T z=8 ∧ R z=17 ∧ Q z=14) ∨
+    (z<selected ∧ u z=14 ∧ T z=9 ∧ R z=9 ∧ Q z=9)) := by
+  let w := s+1
+  let z := w+1
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  let epsilon := carry e (E-z)
+  let alpha := carry a (A-z)
+  let delta := carry a (A-(z+1))
+  let ell := carry a (z+1)
+  change u w=15 at hUW
+  have hAE : A<E := by omega
+  have hEL : E<L := by omega
+  have hw0 : 0<w := Nat.zero_lt_succ s
+  have hz0 : 0<z := Nat.zero_lt_succ w
+  have hwA : w<A := by dsimp [w]; omega
+  have hzA : z<A := by dsimp [z,w]; omega
+  have hzNextA : z+1<A := hRoom
+  have hwE : w<E := Nat.lt_trans hwA hAE
+  have hzE : z<E := Nat.lt_trans hzA hAE
+  have hwL : w<L := Nat.lt_trans hwE hEL
+  have hzL : z<L := Nat.lt_trans hzE hEL
+  have hTwoRoom : w+2<E := Nat.lt_trans hzNextA hAE
+  have hwPrevious : w-1=s := Nat.add_sub_cancel s 1
+  have hzPrevious : z-1=w := Nat.add_sub_cancel w 1
+  have hExitAt : Q selected=10 ∨ Q selected=11 ∨ Q selected=14 := hExit
+  have hRunAt : ∀ j, z≤j → j<selected → Q j=9 := hRun
+  have hBeforeW : w<selected := hBefore
+  have hZLe : z≤selected := Nat.succ_le_of_lt hBeforeW
+  have hCover := same_selected_cover Q z z selected
+    (Nat.le_refl z) hZLe hRunAt hExitAt
+  have hEW := growth_identity e E w he heg hw0 hwE
+  rw [hwPrevious,heu w hwL,hUW] at hEW
+  have hECW := column_equation e w
+  change e w+carry e w=output e w+10*carry e z at hECW
+  have hEBW := back_equation e E w he hwE
+  change carry e (E-w)=(e w+carry e (E-z))/10 at hEBW
+  have hEInnerW : carry e (E-z)≤1 :=
+    carry_bounded e E he.2.2.1 (E-z) (Nat.sub_le _ _)
+  have hAW := growth_identity a A w ha hag hw0 hwA
+  rw [hwPrevious,hae w hwE] at hAW
+  have hACW := column_equation a w
+  change a w+carry a w=output a w+10*carry a z at hACW
+  have hABW := back_equation a A w ha hwA
+  change carry a (A-w)=(a w+carry a (A-z))/10 at hABW
+  have hAInnerW : carry a (A-z)≤1 :=
+    carry_bounded a A ha.2.2.1 (A-z) (Nat.sub_le _ _)
+  have hAPrevBack : carry a (A-s)≤1 :=
+    carry_bounded a A ha.2.2.1 (A-s) (Nat.sub_le _ _)
+  have hWProfile :
+    (e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=6 ∧ carry a (A-w)=0 ∧ carry a z=0) ∨
+    (e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=15 ∧ carry a (A-w)=1 ∧ carry a z=1) ∨
+    (e w=6 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧ a w=9 ∧ carry a (A-w)=0 ∧ carry a (A-z)=0 ∧ carry a z=1) := by
+    rcases hInput with
+      ⟨hES,hEBS,hEBWZero,hELW,hAEntry⟩ |
+      ⟨hES,hEBS,hELW,hAEntry⟩
+    · have hEColumn := hECW
+      rw [hELW,Nat.add_zero] at hEColumn
+      have hEGrowth := hEW
+      rw [hES,hEBS,hEBWZero] at hEGrowth
+      have hECut := hEBW
+      rw [hEBWZero] at hECut
+      have hEUpper := zero_cut_upper (e w) (carry e (E-z)) hECut
+      have hEW6 : e w=6 := by omega
+      have hELZZero : carry e z=0 := by omega
+      rcases hAEntry with
+        ⟨hAS,hABS,hABWZero,_hALW⟩ |
+        ⟨hAS,hABS,_hALW⟩ |
+        ⟨hAS,hALW⟩
+      · have hAGrowth := hAW
+        rw [hEW6,hAS,hABS,hABWZero] at hAGrowth
+        exact False.elim (impossible_six_after_nine (output a w) 0 hAGrowth)
+      · have hAGrowth := hAW
+        rw [hEW6,hAS,hABS] at hAGrowth
+        exact False.elim
+          (impossible_six_after_eighteen (output a w) (carry a (A-w)) hAGrowth)
+      · have hAColumn := hACW
+        rw [hALW] at hAColumn
+        have hAGrowth := hAW
+        rw [hEW6,hAS] at hAGrowth
+        have hAResult := a_exception_to_six (a w) (carry a (A-z))
+          (carry a (A-s)) (carry a z) (output a w) (carry a (A-w))
+          hAInnerW hAPrevBack hABW hAColumn hAGrowth
+        obtain ⟨_hAPrevOne,hANine,hABZero,hABInnerZero,hALNextOne⟩ := hAResult
+        exact Or.inr (Or.inr
+          ⟨hEW6,hEBWZero,hELZZero,hANine,hABZero,hABInnerZero,hALNextOne⟩)
+    · have hEColumn := hECW
+      rw [hELW] at hEColumn
+      have hEGrowth := hEW
+      rw [hES,hEBS] at hEGrowth
+      have hEBalance : e w+carry e (E-w)=6+10*carry e z := by omega
+      have hELRec : carry e z=(e w+1)/10 := by
+        change (e w+carry e w)/10=(e w+1)/10
+        rw [hELW]
+      have hEProfile := incoming_one_six_profile (e w) (carry e (E-z))
+        (carry e z) (carry e (E-w)) (he.2.2.1 w hwE) hEInnerW
+        hELRec hEBW hEBalance
+      rcases hEProfile with ⟨hEW6,_hELZZero,_hEBWZero⟩ |
+        ⟨hEW15,hELZOne,hEBWOne⟩
+      · rcases hAEntry with ⟨hAS,hABS,hABWZero,_hALW⟩ | ⟨hAS,hABS,_hALW⟩
+        · have hAGrowth := hAW
+          rw [hEW6,hAS,hABS,hABWZero] at hAGrowth
+          exact False.elim (impossible_six_after_nine (output a w) 0 hAGrowth)
+        · have hAGrowth := hAW
+          rw [hEW6,hAS,hABS] at hAGrowth
+          exact False.elim
+            (impossible_six_after_eighteen (output a w) (carry a (A-w)) hAGrowth)
+      · rcases hAEntry with ⟨hAS,hABS,hABWZero,hALW⟩ | ⟨hAS,hABS,hALW⟩
+        · have hAGrowth := hAW
+          rw [hEW15,hAS,hABS,hABWZero] at hAGrowth
+          have hAColumn := hACW
+          rw [hALW,Nat.add_zero] at hAColumn
+          have hACut := hABW
+          rw [hABWZero] at hACut
+          have hAResult := a_nine_to_fifteen (a w) (carry a (A-z))
+            (carry a z) (output a w) hACut hAColumn hAGrowth
+          exact Or.inl
+            ⟨hEW15,hEBWOne,hELZOne,hAResult.1,hABWZero,hAResult.2⟩
+        · have hAGrowth := hAW
+          rw [hEW15,hAS,hABS] at hAGrowth
+          have hAColumn := hACW
+          rw [hALW] at hAColumn
+          have hABalance : a w+carry a (A-w)=6+10*carry a z := by omega
+          have hALRec : carry a z=(a w+1)/10 := by
+            change (a w+carry a w)/10=(a w+1)/10
+            rw [hALW]
+          have hAResult := incoming_one_six_profile (a w) (carry a (A-z))
+            (carry a z) (carry a (A-w)) (ha.2.2.1 w hwA) hAInnerW
+            hALRec hABW hABalance
+          rcases hAResult with ⟨hASix,hALZero,hABZero⟩ |
+            ⟨hAFifteen,hALOne,hABOne⟩
+          · exact Or.inl ⟨hEW15,hEBWOne,hELZOne,hASix,hABZero,hALZero⟩
+          · exact Or.inr (Or.inl
+              ⟨hEW15,hEBWOne,hELZOne,hAFifteen,hABOne,hALOne⟩)
+  have hEEntry :
+      (e w=6 ∧ carry e (E-w)=0 ∧ carry e z=0) ∨
+      (e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1) := by
+    rcases hWProfile with
+      ⟨hE,hEB,hEL,_hA,_hAB,_hAL⟩ |
+      ⟨hE,hEB,hEL,_hA,_hAB,_hAL⟩ |
+      ⟨hE,hEB,hEL,_hA,_hAB,_hABNext,_hAL⟩
+    · exact Or.inr ⟨hE,hEB,hEL⟩
+    · exact Or.inr ⟨hE,hEB,hEL⟩
+    · exact Or.inl ⟨hE,hEB,hEL⟩
+  have hEZ := growth_identity e E z he heg hz0 hzE
+  rw [hzPrevious,heu z hzL] at hEZ
+  have hEpsilon : epsilon≤1 := hEInnerW
+  have hEPair : (e w=6 ∧ carry e (E-w)=0) ∨
+      (e w=15 ∧ carry e (E-w)=1) := by
+    rcases hEEntry with ⟨hE,hB,_hLow⟩ | ⟨hE,hB,_hLow⟩
+    · exact Or.inl ⟨hE,hB⟩
+    · exact Or.inr ⟨hE,hB⟩
+  have hUpper := six_or_fifteen_upper (e w) (carry e (E-w)) (u z)
+    (output e z) epsilon (output_bounded e z) hEpsilon hEPair hEZ
+  have hPoint := physical_low_one_one_zero_back_one_zero_one u L z hu hzL
+    hU0 hT0 hR0 hULow hUBack hTLow hTBack hRLow hRBack hUpper hCover
+  have hNotTwelve : u z≠12 := by
+    rcases hEEntry with ⟨hESix,hEBZero,hELZero⟩ |
+      ⟨hEFifteen,hEBOne,hELOne⟩
+    · exact ElevenFiveFourMirroredTwelveExclusion.physical_six_incoming_twelve_exit_impossible
+        e u E L w selected he hu hLE heg heu hU0 hT0 hR0 hTwoRoom
+        hESix hEBZero hELZero hULow hTLow hRLow hBeforeW hExitAt hRunAt
+    · exact ElevenFiveFourMirroredFifteenTwelveExclusion.physical_fifteen_incoming_twelve_exit_impossible
+        e u E L w selected he hu hLE heg heu hU0 hT0 hR0 hTwoRoom
+        hEFifteen hEBOne hELOne hULow hTLow hRLow hBeforeW hExitAt hRunAt
+  have hUCases := eleven_thirteen_fourteen (u z) hPoint.1 hPoint.2.1 hNotTwelve
+  have hECZ := column_equation e z
+  have hELowZ : carry e z≤1 :=
+    carry_bounded e E he.2.2.1 z (Nat.le_of_lt hzE)
+  have hEInnerZ : carry e (E-(z+1))≤1 :=
+    carry_bounded e E he.2.2.1 (E-(z+1)) (Nat.sub_le _ _)
+  have hEBZ := back_equation e E z he hzE
+  have hELRec : carry e (z+1)=(e z+carry e z)/10 := by rfl
+  have hEBalance := six_or_fifteen_balance (e z) (u z) epsilon
+    (carry e (z+1)) (output e z) (e w) (carry e (E-w)) (carry e z)
+    hEEntry hECZ hEZ
+  have hEResult := incoming_six_alias_profile (u z) (e z) (carry e z)
+    epsilon (carry e (E-(z+1))) (carry e (z+1))
+    hPoint.1 hPoint.2.1 (he.2.2.1 z hzE) hELowZ hEInnerZ
+    hELRec hEBZ hEBalance
+  have hAlpha : alpha≤1 := hAInnerW
+  have hDelta : delta≤1 :=
+    carry_bounded a A ha.2.2.1 (A-(z+1)) (Nat.sub_le _ _)
+  have hAZ := growth_identity a A z ha hag hz0 hzA
+  rw [hzPrevious,hae z hzE] at hAZ
+  have hACZ := column_equation a z
+  change a z+carry a z=output a z+10*ell at hACZ
+  have hABZ := back_equation a A z ha hzA
+  have hAProfiles :
+    ((e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=6 ∧ carry a (A-w)=0 ∧ carry a z=0) ∧ ((u z=11 ∧ e z=14 ∧ epsilon=1 ∧ a z=8+9*alpha ∧ ell=alpha) ∨
+    (u z=13 ∧
+      ((e z=7 ∧ epsilon=0 ∧ a z=1+9*alpha ∧ ell=alpha) ∨
+       (e z=16 ∧ epsilon=1 ∧ a z=9 ∧ alpha=1 ∧ delta=1 ∧ ell=0))) ∨
+    (u z=14 ∧ e z=8 ∧ epsilon=0 ∧ a z=2+9*alpha ∧ ell=alpha))) ∨
+    ((e w=15 ∧ carry e (E-w)=1 ∧ carry e z=1 ∧ a w=15 ∧ carry a (A-w)=1 ∧ carry a z=1) ∧ ((u z=11 ∧
+      ((e z=5 ∧ epsilon=0 ∧ a z=9 ∧ alpha=0 ∧ delta=0 ∧ ell=1) ∨
+       (e z=14 ∧ epsilon=1 ∧ a z=8+9*alpha ∧ ell=alpha))) ∨
+    (u z=13 ∧ e z=7 ∧ epsilon=0 ∧ a z=1+9*alpha ∧ ell=alpha) ∨
+    (u z=14 ∧ e z=8 ∧ epsilon=0 ∧ a z=2+9*alpha ∧ ell=alpha))) ∨
+    ((e w=6 ∧ carry e (E-w)=0 ∧ carry e z=0 ∧ a w=9 ∧ carry a (A-w)=0 ∧ carry a (A-z)=0 ∧ carry a z=1) ∧ epsilon=1 ∧ a z+7=u z ∧ ell=0) := by
+    rcases hWProfile with
+      ⟨hEW,hEBWAt,hELZ,hAW,hABWAt,hALZ⟩ |
+      ⟨hEW,hEBWAt,hELZ,hAW,hABWAt,hALZ⟩ |
+      ⟨hEW,hEBWAt,hELZ,hAW,hABWAt,hABZAt,hALZ⟩
+    · have hAGrowth := hAZ
+      rw [hAW,hABWAt] at hAGrowth
+      have hAColumn := hACZ
+      rw [hALZ,Nat.add_zero] at hAColumn
+      have hABalance : a z+alpha+6=e z+10*ell := by omega
+      have hALRec : ell=a z/10 := by
+        change (a z+carry a z)/10=a z/10
+        rw [hALZ,Nat.add_zero]
+      have hResult := incoming_a_low_zero (u z) (e z) (a z) epsilon alpha delta ell
+        (ha.2.2.1 z hzA) hEpsilon hDelta hUCases hEResult.1
+        hALRec hABZ hABalance
+      exact Or.inl ⟨⟨hEW,hEBWAt,hELZ,hAW,hABWAt,hALZ⟩,hResult⟩
+    · have hAGrowth := hAZ
+      rw [hAW,hABWAt] at hAGrowth
+      have hAColumn := hACZ
+      rw [hALZ] at hAColumn
+      have hABalance : a z+alpha+6=e z+10*ell := by omega
+      have hALRec : ell=(a z+1)/10 := by
+        change (a z+carry a z)/10=(a z+1)/10
+        rw [hALZ]
+      have hResult := incoming_a_low_one (u z) (e z) (a z) epsilon alpha delta ell
+        (ha.2.2.1 z hzA) hEpsilon hDelta hUCases hEResult.1
+        hALRec hABZ hABalance
+      exact Or.inr (Or.inl ⟨⟨hEW,hEBWAt,hELZ,hAW,hABWAt,hALZ⟩,hResult⟩)
+    · have hAGrowth := hAZ
+      rw [hAW,hABWAt,hABZAt] at hAGrowth
+      have hAColumn := hACZ
+      rw [hALZ] at hAColumn
+      have hACut := hABZ
+      rw [hABZAt] at hACut
+      have hResult := incoming_a_nine_relation (u z) (e z) (a z) epsilon delta ell
+        (output a z) hPoint.1 hPoint.2.1 hEpsilon hEResult.1 hACut hAColumn hAGrowth
+      exact Or.inr (Or.inr
+        ⟨⟨hEW,hEBWAt,hELZ,hAW,hABWAt,hABZAt,hALZ⟩,hResult⟩)
+  have hRows := hPoint.2.2
+  have hOrdering :
+    (z<selected ∧ u z=11 ∧ T z=4 ∧ R z=9 ∧ Q z=9) ∨
+    (z=selected ∧ u z=13 ∧ T z=7 ∧ R z=15 ∧ Q z=10) ∨
+    (z=selected ∧ u z=13 ∧ T z=7 ∧ R z=15 ∧ Q z=11) ∨
+    (z=selected ∧ u z=13 ∧ T z=8 ∧ R z=17 ∧ Q z=14) ∨
+    (z<selected ∧ u z=14 ∧ T z=9 ∧ R z=9 ∧ Q z=9) := by
+    rcases hRows with
+      ⟨hU,hT,hR,hQ,_hUB,_hTB,_hRB,_hUL,_hTL,_hRL⟩ |
+      ⟨hU,_hT,_hR,_hQ,_hUB,_hTB,_hRB,_hUL,_hTL,_hRL⟩ |
+      ⟨hU,hT,hR,hQ,_hUB,_hTB,_hRB,_hUL,_hTL,_hRL⟩ |
+      ⟨hU,hT,hR,hQ,_hUB,_hTB,_hRB,_hUL,_hTL,_hRL⟩ |
+      ⟨hU,hT,hR,hQ,_hUB,_hTB,_hRB,_hUL,_hTL,_hRL⟩ |
+      ⟨hU,hT,hR,hQ,_hUB,_hTB,_hRB,_hUL,_hTL,_hRL⟩
+    · have hBeforeZ := same_exit_after_entry_nine Q z selected hQ hZLe hExitAt
+      exact Or.inl ⟨hBeforeZ,hU,hT,hR,hQ⟩
+    · exact False.elim (hNotTwelve hU)
+    · have hAt := same_selected_non_nine Q z z selected (Nat.le_refl z) hZLe hRunAt
+        (Or.inl hQ)
+      exact Or.inr (Or.inl ⟨hAt,hU,hT,hR,hQ⟩)
+    · have hAt := same_selected_non_nine Q z z selected (Nat.le_refl z) hZLe hRunAt
+        (Or.inr (Or.inl hQ))
+      exact Or.inr (Or.inr (Or.inl ⟨hAt,hU,hT,hR,hQ⟩))
+    · have hAt := same_selected_non_nine Q z z selected (Nat.le_refl z) hZLe hRunAt
+        (Or.inr (Or.inr hQ))
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hAt,hU,hT,hR,hQ⟩)))
+    · have hBeforeZ := same_exit_after_entry_nine Q z selected hQ hZLe hExitAt
+      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hBeforeZ,hU,hT,hR,hQ⟩)))
+  exact ⟨hWProfile,hPoint,hNotTwelve,
+    ⟨hEpsilon,hAlpha,hDelta,hEResult.1,hEResult.2⟩,hAProfiles,hOrdering⟩
+
+#print axioms P196.Direct196Nongrowth.ElevenFiveFourMirroredFifteenFollowing.physical_low_one_one_zero_back_one_zero_one
+#print axioms P196.Direct196Nongrowth.ElevenFiveFourMirroredFifteenFollowing.physical_mirrored_fifteen_following
+
+end P196.Direct196Nongrowth.ElevenFiveFourMirroredFifteenFollowing

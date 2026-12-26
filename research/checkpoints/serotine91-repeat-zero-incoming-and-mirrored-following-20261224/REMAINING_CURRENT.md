@@ -1,0 +1,5 @@
+# Current continuation
+
+P196 remains undecided. Owned accepted groups: 168. Original run51920695909 completed only TenSeven full1; approval07156ac8, Root143+decoder566, complete original49-file custody f7a5f5a8 is physically included here. Its aggregate FAILED and second E17 compile error are retained. Original log1/archive0 are spent. Exact typed-alias repair c897 and new descendant f6d have independent108+7 and130+7 delta reviews, unchanged public audits; their combined2new/full4/6stage controller is being finalized, with successful TenSeven excluded.
+
+Mirrored-four full3 candidate29e12134/run51922233976/job160531994817 is genuinely active, not accepted; Root129 sole original intake remains log0/archive0 at this cut. New whole-parent descendant b308 retains complete4e19 and both actual branches, deriving room internally; independent review queued. C729 whole-parent U4 has294+18 source review. Next-inlet e0f has117+18 source review; its96f whole-parent is preserved in six exact original Git transport blobs, not independently parsed by Root. Main integration remains with current organizers. Original196 entry and global recurrence are unresolved.
