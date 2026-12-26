@@ -1,0 +1,628 @@
+
+def require_centralone_producer_pins():
+    spec = CENTRALONE_PRODUCER
+    metadata = spec["metadata"]
+    require(PRODUCER_TAGS == ["uniform", "history", "centralone"]
+            and PRODUCERS["centralone"] == spec
+            and metadata["tag"] == "centralone" and metadata["run_attempt"] == 1
+            and metadata["expected_fresh_modules"] == 4
+            and metadata["expected_fresh_replays"] == metadata["expected_prior_replays"] == 2
+            and metadata["expected_audited_endpoints"] == 4
+            and metadata["source_git_blobs"] == spec["blobs"]
+            and metadata["accepted_replay_keys"] == spec["keys"]
+            and metadata["prior_accepted_replay_keys"] == spec["prior_keys"]
+            and metadata["new_first_replay_keys"] == spec["new_keys"],
+            "Accepted central-one producer scope differs")
+    require(len(spec["modules"]) == len(spec["audits"]) == 4
+            and len(spec["prior_keys"]) == len(spec["new_keys"]) == 2
+            and set(spec["prior_keys"]).isdisjoint(spec["new_keys"])
+            and {**spec["prior_keys"], **spec["new_keys"]} == spec["keys"]
+            and set(spec["modules"]) == set(spec["blobs"]) == set(spec["keys"])
+            and len(spec["old_modules"]) == 30 and len(spec["old_imported_modules"]) == 22
+            and len(spec["old_owner_pins"]) == 20
+            and len(spec["fixed_files"]) == len(spec["raw_receipt_pins"]) == 7,
+            "Accepted central-one maps differ")
+    require(set(spec["old_modules"]).isdisjoint(spec["modules"])
+            and set(spec["old_modules"]) | set(spec["modules"])
+                == set(APPLICATION_ACCEPTED_MODULES)
+            and all(APPLICATION_MODULE_DONORS[m] in ("uniform", "history")
+                    for m in spec["old_modules"])
+            and all(APPLICATION_MODULE_DONORS[m] == "centralone"
+                    and APPLICATION_ACCEPTED_KEYS[m] == spec["keys"][m]
+                    and APPLICATION_ACCEPTED_SOURCE_BLOBS[m] == spec["blobs"][m]
+                    and APPLICATION_ACCEPTED_IMPORTS[m] == spec["imports"][m]
+                    for m in spec["modules"]),
+            "Selected old30 and accepted current4 differ")
+    for field in ("source_commit", "source_tree", "base_commit"):
+        require(isinstance(metadata[field], str)
+                and re.fullmatch(r"[0-9a-f]{40}", metadata[field]),
+                "Unresolved central-one source identity")
+    for field in ("id", "run_id", "job_id", "run_attempt", "zip_bytes", "binding_count"):
+        require(type(metadata[field]) is int and metadata[field] > 0,
+                "Unresolved central-one numeric identity")
+    require(re.fullmatch(r"[0-9a-f]{64}", metadata["sha256"])
+            and metadata["name"] == spec["runtime"] + "-evidence-"
+                + str(metadata["run_id"]) + "-1",
+            "Central-one original artifact identity differs")
+    for name, pin in spec["raw_receipt_pins"].items():
+        require(set(pin) == {"bytes", "sha256"} and type(pin["bytes"]) is int
+                and pin["bytes"] > 0 and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+                and re.fullmatch(r"[0-9a-f]{40}", spec["raw_receipt_git_blobs"][name]),
+                "Unresolved central-one raw receipt")
+    for pin in [*spec["blobs"].values(), *spec["fixed_files"].values(),
+                *spec["additional_fixed_files"].values()]:
+        require(re.fullmatch(r"[0-9a-f]{40}", pin), "Unresolved central-one fixed source")
+    for key in spec["keys"].values():
+        require(re.fullmatch(r"[0-9a-f]{64}", key), "Unresolved central-one accepted key")
+
+
+def read_centralone_original(directory, root, authorities, state):
+    spec, metadata = CENTRALONE_PRODUCER, producer_metadata("centralone")
+    old_bundles = authorities.get("_validated_original_bundles", {})
+    old_results = authorities.get("_validated_original_results", {})
+    require(set(old_bundles) == set(old_results) == {"uniform", "history"},
+            "Validate the two exact nested originals before central-one")
+    raw = regular_bytes(directory, "artifact-bindings.json")
+    check_record(raw, metadata["binding_pin"], "Accepted central-one raw binding")
+    require(git_blob(raw) == spec["raw_receipt_git_blobs"]["artifact-bindings.json"],
+            "Accepted central-one raw binding Git differs")
+    binding = parse_json(raw, "Accepted central-one raw binding")
+    require(binding["source_commit"] == metadata["source_commit"]
+            and str(binding["run_id"]) == str(metadata["run_id"])
+            and str(binding["run_attempt"]) == str(metadata["run_attempt"])
+            and binding["missing"] == [] and binding.get("custody_errors", []) == []
+            and isinstance(binding["files"], dict)
+            and len(binding["files"]) == metadata["binding_count"],
+            "Accepted central-one whole archive identity differs")
+    payload = {"artifact-bindings.json": raw}
+    state["used_original_files"]["centralone"]["artifact-bindings.json"] = record(raw)
+    for name, pin in sorted(binding["files"].items()):
+        require(isinstance(name, str) and name == Path(name).as_posix()
+                and name != "artifact-bindings.json", "Invalid current original member")
+        data = regular_bytes(directory, name)
+        check_record(data, pin, "Accepted central-one member: " + name)
+        payload[name] = data
+        state["used_original_files"]["centralone"][name] = record(data)
+    disk_members = set()
+    for path in directory.rglob("*"):
+        require(not path.is_symlink(), "Symlink in accepted central-one original")
+        if path.is_file():
+            disk_members.add(path.relative_to(directory).as_posix())
+        else:
+            require(path.is_dir(), "Special file in accepted central-one original")
+    require(disk_members == set(payload), "Unbound or absent accepted central-one member")
+    for name, pin in spec["raw_receipt_pins"].items():
+        check_record(payload[name], pin, "Accepted central-one raw receipt: " + name)
+        require(git_blob(payload[name]) == spec["raw_receipt_git_blobs"][name],
+                "Accepted central-one raw receipt Git differs: " + name)
+    for name, pin in {**spec["fixed_files"], **spec["additional_fixed_files"]}.items():
+        require(git_blob(payload[name]) == pin,
+                "Accepted central-one fixed wrapper differs: " + name)
+    for name in CONTROLS:
+        require(payload[name] == regular_bytes(root, name),
+                "Accepted central-one/current canonical control differs: " + name)
+    for tag in ("uniform", "history"):
+        prefix = "original/" + tag + "/"
+        old = old_bundles[tag]["payload"]
+        require({name for name in payload if name.startswith(prefix)}
+                == {prefix + name for name in old},
+                "Accepted central-one lost a complete nested original: " + tag)
+        for name, data in old.items():
+            require(payload[prefix + name] == data,
+                    "Accepted central-one changed nested bytes: " + tag + "/" + name)
+    prefix = "original/resume/"
+    failed = {name[len(prefix):]: data for name, data in payload.items() if name.startswith(prefix)}
+    require("artifact-bindings.json" in failed, "Original compilation binding is absent")
+    failed_binding = parse_json(failed["artifact-bindings.json"], "Original compilation binding")
+    require(failed_binding["source_commit"] == CENTRALONE_FAILED["producer"]["source_commit"]
+            and str(failed_binding["run_id"]) == str(CENTRALONE_FAILED["producer"]["run_id"])
+            and str(failed_binding["run_attempt"]) == "1"
+            and failed_binding["missing"] == [spec["acceptance"]]
+            and failed_binding.get("custody_errors", []) == []
+            and len(failed_binding["files"]) == CENTRALONE_FAILED["binding_count"]
+            and set(failed) == set(failed_binding["files"]) | {"artifact-bindings.json"},
+            "Original compiled4 archive completeness differs")
+    for name, pin in failed_binding["files"].items():
+        require(name != "artifact-bindings.json" and name not in failed_binding["missing"],
+                "Invalid original compilation member")
+        check_record(failed[name], pin, "Archived original compilation member: " + name)
+    for name, pin in CENTRALONE_FAILED["rawpins"].items():
+        check_record(failed[name], pin, "Archived original compilation raw receipt: " + name)
+        require(git_blob(failed[name]) == pin["computed_git_blob"],
+                "Archived original compilation raw Git differs: " + name)
+    for tag in ("uniform", "history"):
+        nested_prefix = "original/" + tag + "/"
+        old = old_bundles[tag]["payload"]
+        require({name for name in failed if name.startswith(nested_prefix)}
+                == {nested_prefix + name for name in old},
+                "Original compilation lost an entire accepted donor: " + tag)
+        for name, data in old.items():
+            require(failed[nested_prefix + name] == data,
+                    "Original compilation nested accepted bytes differ: " + tag + "/" + name)
+    bundle = {"payload": payload, "binding": binding,
+              "nested": {"originals": old_bundles, "results": old_results,
+                         "resume": failed, "resume_binding": failed_binding}}
+    return bundle
+
+
+def validate_centralone_manifest(payload, base):
+    spec = CENTRALONE_PRODUCER
+    name = spec["packet"] + "/candidate-inputs.json"
+    manifest = parse_json(payload[name], "Accepted central-one exact manifest")
+    old = spec["old_modules"]
+    expected = {
+        "base_commit": base,
+        "targets": [{
+            "module": m, "source_path": source_path(m), "source_git_blob": spec["blobs"][m],
+            "source_checkpoint_path": spec["source_checkpoints"][m],
+            "imports": spec["imports"][m], "endpoints": spec["endpoints"][m],
+        } for m in spec["modules"]],
+        "registry_path": "lean/registry.d/" + spec["project"] + ".json",
+        "registry_key": spec["project"], "workflow_path": spec["workflow"],
+        "endpoints": spec["audits"], "audit_explicit_argument_counts": spec["argument_counts"],
+        "audit_public_types": spec["public_types"], "audit_result_types": spec["result_types"],
+        "source_audit_declarations": spec["source_audits"],
+        "allowed_standard_imports": ["Std", "Lean"],
+        "fresh_module_dependencies": {
+            m: [n for n in spec["imports"][m] if n in spec["modules"]] for m in spec["modules"]},
+        "expected_fresh_modules": 4, "expected_fresh_replays": 4,
+        "expected_audited_endpoints": 4, "expected_imported_project_modules": 22,
+        "expected_restored_project_modules": 30, "expected_original_product_count": 210,
+        "expected_installed_file_count": 211,
+        "accepted_dependencies": {m: APPLICATION_ACCEPTED_KEYS[m] for m in old},
+        "imported_dependencies": {m: APPLICATION_ACCEPTED_KEYS[m] for m in spec["old_imported_modules"]},
+        "dependency_donors": {m: APPLICATION_MODULE_DONORS[m] for m in old},
+        "retained_not_imported_modules": spec["old_retained_modules"],
+        "acceptance_authorities": {m: APPLICATION_ACCEPTANCE_AUTHORITIES[m] for m in old},
+        "ownership_files": list(spec["old_owner_pins"]),
+        "ownership_file_blobs": spec["old_owner_pins"],
+        "ownership_file_donors": spec["old_owner_donors"],
+        "support_file_blobs": dict(APPLICATION_SUPPORT_FILES),
+        "authority_helper_blobs": {row["path"]: row["git_blob"]
+                                   for row in spec["old_authority_helpers"].values()},
+        "donors": [producer_metadata(tag) for tag in ("uniform", "history")],
+        "live_ledger_donor": "uniform",
+        "known_absent_accepted_ledger_keys": dict(APPLICATION_KNOWN_ABSENT_KEYS),
+        "additional_ledger_membership": "OBSERVE_AUTHENTICATED_ORIGINAL_LEDGER_NO_INSERTION",
+        "provenance_only_modules": spec["old_provenance"],
+        "resource_limits": {"restore_wall_seconds": 300, "native_wall_seconds": 900,
+                            "native_cpu_seconds": 900, "virtual_memory_kib": 8388608,
+                            "lean_num_threads": 1},
+        "restorer_source_git_blob": spec["fixed_files"][spec["packet"] + "/restore_inputs.py"],
+    }
+    require(manifest == expected, "Complete original central-one manifest differs")
+    registry_name = manifest["registry_path"]
+    registry = parse_json(payload[registry_name], "Accepted central-one owner")
+    require(list(registry) == [spec["project"]], "Accepted central-one owner changed")
+    entry = registry[spec["project"]]
+    require(entry["roots"] == entry["modules"] == spec["modules"]
+            and entry["endpoints"] == spec["audits"]
+            and entry["endpoint_modules"] == {
+                e: m for m in spec["modules"] for e in spec["endpoints"][m]},
+            "Accepted central-one ordered registry/audits differ")
+    require(payload[registry_name] == payload[spec["packet"] + "/registry.json"]
+            and payload[spec["workflow"]] == payload[spec["packet"] + "/workflow.yml"],
+            "Accepted central-one wrapper copies differ")
+    return manifest
+
+
+def validate_centralone_intake(payload, intake, source_commit, base_commit, old_bundles, old_results):
+    spec = CENTRALONE_PRODUCER
+    manifest_name = spec["packet"] + "/candidate-inputs.json"
+    old_modules, fresh_modules = spec["old_modules"], spec["modules"]
+    old_names = {name for m in old_modules for name in build_paths(m)}
+    fresh_names = {name for m in fresh_modules for name in build_paths(m)}
+    baseline = old_bundles["uniform"]["payload"][LEDGER]
+    old_ledger = old_results["uniform"]["ledger"]
+    keys = {m: APPLICATION_ACCEPTED_KEYS[m] for m in old_modules}
+    imported = {m: keys[m] for m in spec["old_imported_modules"]}
+    donors = {m: APPLICATION_MODULE_DONORS[m] for m in old_modules}
+    authorities = {m: APPLICATION_ACCEPTANCE_AUTHORITIES[m] for m in old_modules}
+    histories = {tag: old_results[tag]["history"] for tag in ("uniform", "history")}
+    producers = {tag: producer_receipt(tag) for tag in ("uniform", "history")}
+    bindings = {tag: record(old_bundles[tag]["payload"]["artifact-bindings.json"])
+                for tag in ("uniform", "history")}
+    raw_receipts = {
+        tag: {name: record(old_bundles[tag]["payload"][name])
+              for name in PRODUCERS[tag]["raw_receipt_pins"]}
+        for tag in ("uniform", "history")}
+    helpers = {
+        tag: {"path": row["path"], "git_blob": row["git_blob"],
+              **record(payload[row["path"]])}
+        for tag, row in spec["old_authority_helpers"].items()}
+    membership = {m: {"present": m in old_ledger, "accepted_key": keys[m]} for m in old_modules}
+    require(all(m not in old_ledger or old_ledger[m] == keys[m] for m in old_modules),
+            "Original selected accepted keys conflict with genuine5937 ledger")
+    absent = [m for m in old_modules if not membership[m]["present"]]
+    live = {"donor": "uniform", "path": LEDGER, **record(baseline), "entries_synthesized": 0}
+    preserved = {
+        tag: {"path": LEDGER, **record(old_bundles[tag]["payload"][LEDGER]),
+              "installed_live": tag == "uniform"} for tag in ("uniform", "history")}
+    shared = {
+        m: {"donors": ["uniform", "history"], "files": {
+            name: record(old_bundles["uniform"]["payload"][name])
+            for name in [source_path(m), *build_paths(m)]}}
+        for m in APPLICATION_SHARED_MODULES}
+    require(intake["schema"] == "serotine90-nine-fifteen-central-one-ancestry-intake-v1"
+            and intake["status"] == spec["success"]
+            and intake["carrier_commit"] == source_commit
+            and intake["candidate_base_commit"] == base_commit
+            and intake["candidate_manifest"] == record(payload[manifest_name])
+            and intake["target_modules"] == fresh_modules
+            and intake["requested_new_audits"] == spec["audits"]
+            and intake["explicit_endpoint_argument_counts"] == spec["argument_counts"]
+            and intake["complete_source_public_types"] == spec["public_types"]
+            and intake["public_result_types"] == spec["result_types"],
+            "Original central-one complete restoration identity/type differs")
+    expected_fields = {
+        "accepted_module_keys": keys, "imported_module_keys": imported,
+        "retained_not_imported_modules": spec["old_retained_modules"],
+        "dependency_donors": donors, "acceptance_authorities": authorities,
+        "producers": producers, "original_producer_histories": histories,
+        "original_bindings": bindings, "original_raw_receipts": raw_receipts,
+        "authority_helpers": helpers, "live_ledger": live,
+        "known_absent_accepted_ledger_keys": dict(APPLICATION_KNOWN_ABSENT_KEYS),
+        "observed_ledger_membership": membership, "absent_accepted_ledger_keys": absent,
+        "separately_accepted_keys_absent_from_live_ledger": {m: keys[m] for m in absent},
+        "shared_original_source_product_sets": shared, "preserved_original_ledgers": preserved,
+        "provenance_only_modules": spec["old_provenance"],
+        "dependency_original_files": {
+            m: {name: name for name in [source_path(m), *build_paths(m)]} for m in old_modules},
+        "used_original_files": {
+            tag: {name: record(data) for name, data in old_bundles[tag]["payload"].items()}
+            for tag in ("uniform", "history")},
+    }
+    for name, expected in expected_fields.items():
+        require(intake[name] == expected, "Original central-one complete intake differs: " + name)
+    require(len(old_names) == 210 and len(fresh_names) == 28
+            and old_names.isdisjoint(fresh_names)
+            and set(intake["installed_original_files"]) == old_names | {LEDGER}
+            and intake["installed_original_files"] == intake["validated_install_plan"]
+            and intake["installed_original_files"][LEDGER] == record(baseline)
+            and set(intake["installed_dependency_fingerprints"]) == old_names
+            and set(intake["target_products_absent"]) == fresh_names
+            and len(intake["target_products_absent"]) == 28
+            and intake["target_ledger_entry_absent"] is True
+            and intake["foundation_entry_present_in_original_ledger"] is False
+            and FOUNDATION not in old_ledger
+            and all(m not in old_ledger for m in fresh_modules),
+            "Original central-one210/28/5937 restoration coverage differs")
+    for name in ("source_overwrites", "ledger_entries_synthesized", "compiler_invocations",
+                 "lake_build_invocations", "kernel_replay_invocations", "new_mathematical_results"):
+        require(intake[name] == 0, "Original central-one unauthorized action: " + name)
+    for module in old_modules:
+        donor = old_bundles[donors[module]]["payload"]
+        for name in [source_path(module), *build_paths(module)]:
+            require(payload[name] == donor[name], "Original accepted dependency changed: " + name)
+        for name in build_paths(module):
+            check_record(payload[name], intake["installed_original_files"][name],
+                         "Original restored product: " + name)
+            fingerprint = intake["installed_dependency_fingerprints"][name]
+            check_record(payload[name], fingerprint, "Original210 fingerprint bytes: " + name)
+            require(fingerprint["size"] == len(payload[name])
+                    and all(type(fingerprint[k]) is int
+                            for k in ("inode", "device", "size", "mtime_ns", "ctime_ns")),
+                    "Original210 filesystem identity schema differs: " + name)
+    for name, pin in spec["old_owner_pins"].items():
+        require(git_blob(payload[name]) == pin
+                and payload[name] == old_bundles[spec["old_owner_donors"][name]]["payload"][name],
+                "Original retained20 ownership differs: " + name)
+    for name, identity in intake["protected_checkout_files"].items():
+        if name in payload:
+            check_record(payload[name], identity, "Original protected source/control: " + name)
+    for row in spec["old_authority_helpers"].values():
+        require(git_blob(payload[row["path"]]) == row["git_blob"],
+                "Original byte-exact historical helper differs")
+    return expected_fields
+
+
+def validate_centralone_compilation(bundle, intake, parser):
+    spec, failed_spec = CENTRALONE_PRODUCER, CENTRALONE_FAILED
+    payload, nested = bundle["payload"], bundle["nested"]
+    failed, old_bundles, old_results = nested["resume"], nested["originals"], nested["results"]
+    identity = failed_spec["producer"]
+    validate_centralone_manifest(failed, identity["base_commit"])
+    old_intake = parse_json(failed[spec["intake"]], "Original interrupted restoration")
+    validate_centralone_intake(failed, old_intake, identity["source_commit"],
+                              identity["base_commit"], old_bundles, old_results)
+    changing = set(failed_spec["changing_intake_fields"])
+    require({k: v for k, v in old_intake.items() if k not in changing}
+            == {k: v for k, v in intake.items() if k not in changing},
+            "Original current and interrupted restoration authority differs")
+    baseline_raw = old_bundles["uniform"]["payload"][LEDGER]
+    baseline = old_results["uniform"]["ledger"]
+    partial_raw = failed[LEDGER]
+    partial = parse_json(partial_raw, "Authenticated genuine6231 partial ledger")
+    require(all(partial.get(m) == key for m, key in baseline.items()),
+            "Original partial ledger changed an accepted key")
+    delta = {m: key for m, key in partial.items() if m not in baseline}
+    require(delta == spec["prior_keys"]
+            and set(partial) == set(baseline) | set(delta)
+            and all(m not in baseline for m in spec["modules"]),
+            "Original partial ledger does not establish the exact genuine prior2")
+    original_keys = {}
+    products = {}
+    for module in spec["modules"]:
+        name = source_path(module)
+        source = failed[name]
+        require(source == payload[name] == failed[spec["source_checkpoints"][module]]
+                == payload[spec["source_checkpoints"][module]]
+                and git_blob(source) == spec["blobs"][module]
+                and parser.imports(source.decode()) == spec["imports"][module]
+                and declared_audits(module, source) == spec["source_audits"][module],
+                "Original/current four source/checkpoint/import/audit identity differs: " + module)
+        for endpoint in spec["endpoints"][module]:
+            public_type = spec["public_types"][endpoint]
+            require(source.decode().count(public_type) == 1
+                    and public_type.rstrip().endswith(": False"),
+                    "Original full central-one theorem was specialized: " + endpoint)
+        original_keys[module] = replay_key(
+            failed[object_stem(module) + ".olean"], failed[object_stem(module) + ".trace"])
+        for name in build_paths(module):
+            require(failed[name] == payload[name], "Original compiled product changed: " + name)
+            products[name] = record(failed[name])
+    require(original_keys == spec["keys"] and len(products) == 28,
+            "Four original source/object/trace key sets differ")
+    for name in [*CONTROLS, *spec["old_owner_pins"],
+                 *[source_path(m) for m in spec["old_modules"]],
+                 *[n for m in spec["old_modules"] for n in build_paths(m)]]:
+        require(failed[name] == payload[name], "Original210 accepted custody changed: " + name)
+    for name, digest in CONTROL_PINS.items():
+        require(sha(failed[name]) == digest, "Original compilation control pin differs")
+    require(failed["lean/lean-toolchain"].decode().strip() == TOOLCHAIN,
+            "Original compilation toolchain differs")
+    report = parse_json(failed[spec["report"]], "Original interrupted canonical report")
+    phases = report["phases"]
+    require(report["schema"] == 1 and report["status"] in ("incomplete", "failed")
+            and report["source_commit"] == identity["source_commit"]
+            and report["mode"] == "changed" and report["base"] == identity["base_commit"]
+            and report["toolchain"] == TOOLCHAIN
+            and report["verification_script_sha256"] == CONTROL_PINS["tools/verify.py"]
+            and report["verification_support_sha256"]["lean_source.py"]
+                == CONTROL_PINS["tools/lean_source.py"]
+            and phases["rules"]["status"] == "passed" and phases["rules"].get("errors", []) == []
+            and phases["build"] == {"status": "passed", "returncode": 0, "selected_module_count": 4}
+            and set(phases).issubset({"rules", "build", "kernel_replay"})
+            and report["requested_build_modules"] == sorted(spec["modules"])
+            and report["requested_audit_projects"] == [spec["project"]]
+            and not report.get("endpoint_audits"),
+            "Original compiled4/interrupted replay receipt differs")
+    for module in spec["modules"]:
+        require(report["source_modules_sha256"][module] == sha(failed[source_path(module)]),
+                "Original compiled source report differs: " + module)
+    replay = phases.get("kernel_replay")
+    if replay is not None:
+        require(replay["module_count"] == 4 and replay["accepted_module_keys"] == delta
+                and replay["incomplete_count"] == 2 and replay["status"] != "passed",
+                "Original optional partial replay phase differs")
+    wrappers = {
+        spec["packet"] + "/" + n: git_blob(failed[spec["packet"] + "/" + n])
+        for n in ("restore_inputs.py", "candidate-inputs.json", "preflight.py", "check_result.py",
+                  "collect_evidence.py", "workflow.yml", "registry.json")}
+    require(wrappers[spec["packet"] + "/restore_inputs.py"]
+                == spec["fixed_files"][spec["packet"] + "/restore_inputs.py"]
+            and failed[spec["packet"] + "/registry.json"]
+                == payload[spec["packet"] + "/registry.json"],
+            "Original compiler authority/owner differs")
+    return {
+        "original_producer": dict(identity), "original_receipt_pins": dict(failed_spec["rawpins"]),
+        "original_binding": record(failed["artifact-bindings.json"]),
+        "original_controller_git_blobs": wrappers, "original_source_git_blobs": spec["blobs"],
+        "original_product_records": products, "original_module_keys": original_keys,
+        "prior_accepted_module_keys": delta, "pending_module_keys": spec["new_keys"],
+        "original_baseline_ledger": record(baseline_raw),
+        "original_partial_ledger": record(partial_raw),
+        "original_build_phase": phases["build"], "original_kernel_replay_phase": replay,
+        "original_replay_provenance": {
+            "evidence": "AUTHENTICATED_GENUINE_LEDGER_DELTA_AND_SAME_OLEAN_TRACE",
+            "completed_count": 2, "remaining_count": 2, "complete_original_acceptance": False,
+            "full_endpoint_audits_completed": 0},
+        "authenticated_original_member_count": len(failed),
+        "used_original_files": {name: record(data) for name, data in failed.items()},
+    }
+
+
+def validate_centralone_resume_receipts(payload, intake, compilation):
+    spec = CENTRALONE_PRODUCER
+    prepare = parse_json(payload[spec["prepare"]], "Original completed central-one preparation")
+    admit = parse_json(payload[spec["admit"]], "Original completed central-one admission")
+    context = {
+        "carrier_commit": spec["metadata"]["source_commit"],
+        "candidate_base_commit": spec["metadata"]["base_commit"],
+        "candidate_manifest": record(payload[spec["packet"] + "/candidate-inputs.json"]),
+        "helper_git_blob": CENTRALONE_FAILED["helper_git_blob"],
+        "authority_git_blob": spec["fixed_files"][spec["packet"] + "/restore_inputs.py"],
+        "current_source_git_blobs": spec["blobs"],
+        "accepted_input_receipt": record(payload[spec["intake"]]),
+        "accepted_input_fingerprints": intake["installed_dependency_fingerprints"],
+        "protected_checkout_files": intake["protected_checkout_files"],
+        "protected_absent_agents_files": intake["protected_absent_agents_files"],
+        **compilation,
+    }
+    for receipt, mode, status in (
+            (prepare, "prepare", "EXACT_ORIGINAL_CENTRAL_ONE_FOUR_PREPARED"),
+            (admit, "admit", "EXACT_ORIGINAL_CENTRAL_ONE_FOUR_AND_PARTIAL_LEDGER_ADMITTED")):
+        require(receipt["schema"] == "serotine90-original-central-one-resume-v1"
+                and receipt["mode"] == mode and receipt["status"] == status
+                and receipt["complete_original_acceptance"] is False
+                and receipt["source_writes"] == receipt["compiler_invocations"]
+                    == receipt["kernel_replay_invocations"]
+                    == receipt["new_acceptance_keys_synthesized"] == 0
+                and receipt["ledger_writes"] == (0 if mode == "prepare" else 1)
+                and receipt["pending_product_writes"] == (0 if mode == "prepare" else 28),
+                "Original central-one prepare/admit result differs")
+        for name, expected in context.items():
+            require(receipt[name] == expected, "Original resume authentication differs: " + name)
+        require(receipt["destinations_absent_before_copy"]
+                    == sorted(compilation["original_product_records"])
+                and isinstance(receipt["original_donor_directory"], str)
+                and Path(receipt["original_donor_directory"]).name
+                    == spec["runtime"] + "-resume-original",
+                "Original resume input/destination scope differs")
+    require(prepare["original_donor_directory"] == admit["original_donor_directory"]
+            and prepare["installed_pending_fingerprints"] == {}
+            and admit["prepare_receipt"] == record(payload[spec["prepare"]])
+            and admit["installed_partial_ledger"] == compilation["original_partial_ledger"]
+            and set(admit["installed_pending_fingerprints"])
+                == set(compilation["original_product_records"]),
+            "Original28 installed identity coverage differs")
+    for name, fingerprint in admit["installed_pending_fingerprints"].items():
+        check_record(payload[name], fingerprint, "Original28 fingerprint byte identity: " + name)
+        require(fingerprint["size"] == len(payload[name])
+                and all(type(fingerprint[k]) is int
+                        for k in ("inode", "device", "size", "mtime_ns", "ctime_ns")),
+                "Original28 filesystem identity schema differs: " + name)
+    return prepare, admit
+
+
+def validate_centralone_original(bundle, authorities, parser):
+    spec, metadata = CENTRALONE_PRODUCER, producer_metadata("centralone")
+    payload, nested = bundle["payload"], bundle["nested"]
+    old_bundles, old_results = nested["originals"], nested["results"]
+    require(set(old_bundles) == set(old_results) == {"uniform", "history"},
+            "Complete old30 validation must precede current4 admission")
+    manifest = validate_centralone_manifest(payload, metadata["base_commit"])
+    intake = parse_json(payload[spec["intake"]], "Accepted central-one original intake")
+    info = validate_centralone_intake(
+        payload, intake, metadata["source_commit"], metadata["base_commit"], old_bundles, old_results)
+    compilation = validate_centralone_compilation(bundle, intake, parser)
+    prepare, admit = validate_centralone_resume_receipts(payload, intake, compilation)
+    report = parse_json(payload[spec["report"]], "Accepted central-one full canonical report")
+    validate_report(report, metadata["source_commit"])
+    require(report["mode"] == "changed" and report["base"] == metadata["base_commit"]
+            and report["requested_build_modules"] == sorted(spec["modules"])
+            and report["requested_audit_projects"] == [spec["project"]]
+            and report["phases"]["build"]["selected_module_count"] == 4
+            and report["phases"]["axioms"]["endpoint_entries_checked"] == 4,
+            "Accepted central-one complete4-module/full4-audit scope differs")
+    replay = report["phases"]["kernel_replay"]
+    require(replay["module_count"] == 4 and replay["requested_replay_count"] == 2
+            and replay["accepted_unchanged_count"] == 2 and replay["incomplete_count"] == 0
+            and replay["accepted_module_keys"] == spec["keys"],
+            "Original current report must retain prior2 plus new2 SAME-object keys")
+    audit = report["endpoint_audits"][spec["project"]]
+    require(audit["requested"] == spec["audits"]
+            and set(audit["observed_axioms"]) == set(spec["audits"]),
+            "Accepted central-one full ordered endpoint audit differs")
+    for axioms in audit["observed_axioms"].values():
+        require(isinstance(axioms, list) and set(axioms) == AXIOMS,
+                "Accepted central-one endpoint lacks the exact standard-three audit")
+    ledger = parse_json(payload[LEDGER], "Genuine original6535 completed ledger")
+    baseline = old_results["uniform"]["ledger"]
+    partial = parse_json(nested["resume"][LEDGER], "Genuine original6231 partial ledger")
+    require(ledger == {**baseline, **spec["keys"]}
+            and ledger == {**partial, **spec["new_keys"]}
+            and FOUNDATION not in ledger
+            and record(payload[LEDGER]) == metadata["ledger_pin"],
+            "Original completed6535 ledger is not the exact genuine two-step extension")
+    identities = {}
+    for module in spec["old_modules"]:
+        source = payload[source_path(module)]
+        key = replay_key(payload[object_stem(module) + ".olean"],
+                         payload[object_stem(module) + ".trace"])
+        require(git_blob(source) == APPLICATION_ACCEPTED_SOURCE_BLOBS[module]
+                and parser.imports(source.decode()) == APPLICATION_ACCEPTED_IMPORTS[module]
+                and key == APPLICATION_ACCEPTED_KEYS[module]
+                and (module not in ledger or ledger[module] == key),
+                "Accepted central-one retained source/object/import differs: " + module)
+        if module in spec["old_imported_modules"]:
+            require(report["source_modules_sha256"][module] == sha(source),
+                    "Accepted central-one actual imported source report differs: " + module)
+        identities[module] = {
+            "source_sha256": sha(source), "accepted_key": key, "unchanged_file_count": 8,
+            "donor": APPLICATION_MODULE_DONORS[module]}
+    for module in spec["modules"]:
+        require(report["source_modules_sha256"][module] == sha(payload[source_path(module)])
+                and replay_key(payload[object_stem(module) + ".olean"],
+                               payload[object_stem(module) + ".trace"])
+                    == spec["keys"][module] == ledger[module],
+                "Accepted central-one source/object/trace receipt differs: " + module)
+    acceptance = parse_json(payload[spec["acceptance"]], "Accepted central-one raw full acceptance")
+    require(acceptance["status"] == "EXACT_NEW_MODULES_ACCEPTED"
+            and acceptance["source_commit"] == metadata["source_commit"]
+            and acceptance["fresh_modules"] == spec["modules"]
+            and acceptance["fresh_replay_keys"] == spec["keys"]
+            and acceptance["prior_first_replayed_module_keys"] == spec["prior_keys"]
+            and acceptance["new_first_replayed_module_keys"] == spec["new_keys"]
+            and acceptance["original_compiled_module_count"] == 4
+            and acceptance["modules_recompiled_in_current_run"] == 0
+            and acceptance["original_dependency_product_count"] == 210
+            and acceptance["original_dependency_products_and_stat_fingerprints_unchanged"] is True
+            and acceptance["all28_original_pending_product_fingerprints_unchanged"] is True
+            and acceptance["fresh_build_products"] == compilation["original_product_records"]
+            and acceptance["dependency_identities_unchanged"] == identities
+            and acceptance["unexpected_dependency_build_log_lines"] == []
+            and acceptance["audited_endpoints"] == spec["audits"]
+            and acceptance["observed_axioms"] == audit["observed_axioms"]
+            and acceptance["explicit_endpoint_argument_counts"] == spec["argument_counts"]
+            and acceptance["complete_source_public_types"] == spec["public_types"]
+            and acceptance["public_result_types"] == spec["result_types"],
+            "Original full23/17/26/13 acceptance or238-product preservation differs")
+    expected_acceptance = {
+        "imported_module_keys": info["imported_module_keys"],
+        "retained_not_imported_modules": info["retained_not_imported_modules"],
+        "observed_ledger_membership": info["observed_ledger_membership"],
+        "absent_accepted_ledger_keys": info["absent_accepted_ledger_keys"],
+        "separately_accepted_keys_absent_from_live_ledger":
+            info["separately_accepted_keys_absent_from_live_ledger"],
+        "known_absent_accepted_ledger_keys": info["known_absent_accepted_ledger_keys"],
+        "foundation_entry_present_in_original_ledger": False,
+        "original_authority_helpers": info["authority_helpers"],
+        "original_bindings": info["original_bindings"],
+        "original_producers": info["producers"],
+        "original_raw_receipts": info["original_raw_receipts"],
+        "original_producer_histories": info["original_producer_histories"],
+        "shared_original_source_product_sets": info["shared_original_source_product_sets"],
+        "preserved_original_ledgers": info["preserved_original_ledgers"],
+        "original_live_ledger": info["live_ledger"],
+        "original_compilation_and_partial_replay_producer": compilation["original_producer"],
+        "original_compilation_and_partial_replay_receipt_pins": compilation["original_receipt_pins"],
+        "resume_admission": record(payload[spec["admit"]]),
+        "provenance_only_modules": spec["old_provenance"],
+    }
+    for name, expected in expected_acceptance.items():
+        require(acceptance[name] == expected, "Original complete central-one history differs: " + name)
+    log = payload[spec["log"]].decode("utf-8")
+    require(log, "Original current canonical log is absent")
+    for module in [*spec["old_modules"], *spec["modules"]]:
+        for verb in ("Built", "Building", "Rebuilt", "Compiling"):
+            require(re.search(r"(?<![A-Za-z0-9_.])" + re.escape(verb)
+                              + r"\s+" + re.escape(module) + r"(?![A-Za-z0-9_.])", log) is None,
+                    "An original accepted or compiled module was rebuilt: " + module)
+    current_authorities = {
+        module: {"donor": "centralone", "path": spec["report"]} for module in spec["modules"]}
+    require(all(APPLICATION_ACCEPTANCE_AUTHORITIES[m] == current_authorities[m]
+                for m in spec["modules"]),
+            "New four accepted authority paths must point to the complete current report")
+    history = producer_history("centralone", intake, acceptance, payload)
+    return {"report": report, "acceptance": acceptance, "intake": intake, "ledger": ledger,
+            "authorities": current_authorities, "history": history}
+
+
+def centralone_producer_history(intake, acceptance, payload):
+    spec = CENTRALONE_PRODUCER
+    return {
+        "accepted_producer": producer_receipt("centralone"),
+        "original_producers": intake["producers"],
+        "original_producer_histories": intake["original_producer_histories"],
+        "original_bindings": intake["original_bindings"],
+        "original_raw_receipts": intake["original_raw_receipts"],
+        "preserved_original_ledgers": intake["preserved_original_ledgers"],
+        "shared_original_source_product_sets": intake["shared_original_source_product_sets"],
+        "original_live_ledger": intake["live_ledger"],
+        "completed_live_ledger": {"path": LEDGER, **record(payload[LEDGER]),
+                                 "entries_synthesized": 0},
+        "original_compilation_and_partial_replay_producer":
+            acceptance["original_compilation_and_partial_replay_producer"],
+        "original_compilation_and_partial_replay_receipt_pins":
+            acceptance["original_compilation_and_partial_replay_receipt_pins"],
+        "original_resume_preparation": parse_json(payload[spec["prepare"]],
+                                                 "Retained original preparation"),
+        "original_resume_admission": parse_json(payload[spec["admit"]],
+                                               "Retained original admission"),
+        "all_original_module_keys": acceptance["fresh_replay_keys"],
+        "prior_first_replayed_module_keys": acceptance["prior_first_replayed_module_keys"],
+        "new_first_replayed_module_keys": acceptance["new_first_replayed_module_keys"],
+        "full_audit_argument_counts": acceptance["explicit_endpoint_argument_counts"],
+        "complete_source_public_types": acceptance["complete_source_public_types"],
+    }
