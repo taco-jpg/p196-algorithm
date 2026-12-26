@@ -1,0 +1,5 @@
+import P196.FoldedDFAMonitor.NativeEncodingCompleteness.Seed196Constructor
+#print axioms Agent104.DFASafety.NativeCNF.Seed196Constructor.constructor196_facts_sound
+#print axioms Agent104.DFASafety.NativeCNF.Seed196Constructor.constructor196_rules_checked
+#print axioms Agent104.DFASafety.NativeCNF.Seed196Constructor.constructor196_relabel
+#print axioms Agent104.DFASafety.NativeCNF.Seed196Constructor.constructor196_same_assignment
