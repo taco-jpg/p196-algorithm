@@ -1,0 +1,31 @@
+function validateZ8SavedRecords(data,parent,modelSource) {
+ const M=(new Function("return ("+modelSource.trim()+")()"))(),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),K=q=>JSON.stringify(q),check=(p,m)=>{if(!p)throw Error(m);};
+ check(eq(data.stages.map(({phase,rows})=>({phase,rows})),parent.branches.find(b=>b.z===8).stages),"original phase lists");
+ check(eq(data.final_head_only,parent.z8_final_head_only),"original final list");
+ const stages=data.stages.map(s=>({phase:s.phase,rows:s.phase===36?data.final_head_only:s.rows})),records=[];
+ let edges=0,last=0;
+ for(let i=0;i<stages.length;i++){
+  const t=stages[i],set=new Set(t.rows.map(K)),len=11-[24,28,32].filter(s=>s<t.phase).length;
+  check(t.phase===21+i&&set.size===t.rows.length,"phase/unique");
+  for(const q of t.rows)check(q.length===len&&q.every(x=>Number.isInteger(x)&&x>=0&&x<=18)&&M.headDomain(t.phase).includes(q[0])&&(t.phase!==27||q[6]!==10),"shape/head/27");
+  if(i===0)continue;
+  const s=stages[i-1],src=new Set(s.rows.map(K));
+  if(t.phase<36){
+   const es=data.stages[i].edges,seen=new Set();
+   for(const e of es){check(src.has(K(e.source))&&set.has(K(e.target))&&(e.inward===0||e.inward===1),"edge endpoints");check(eq(M.next(s.phase,e.source,e.inward),e.target),"recorded edge equation");const k=K(e.source)+":"+e.inward;check(!seen.has(k),"duplicate edge");seen.add(k);edges++;}
+   check(es.length===2*s.rows.length,"both recorded bits");
+   records.push({source:s.phase,target:t.phase,source_rows:s.rows.length,target_rows:t.rows.length,recorded_edge_checks:es.length});
+  }else{
+   const witnessed=new Set();
+   for(const q of s.rows)for(const c of [0,1]){last++;const t1=M.next(s.phase,q,c);if(t1!==null&&M.headDomain(t.phase).includes(t1[0])){check(set.has(K(t1)),"last obligation");witnessed.add(K(t1));}}
+   check(witnessed.size===set.size,"complete saved last set");
+   records.push({source:s.phase,target:t.phase,source_rows:s.rows.length,target_rows:t.rows.length,listed_last_step_obligations:last});
+  }
+ }
+ const fifths=[...new Set(data.final_head_only.map(q=>q[4]))].sort((a,b)=>a-b);
+ check(eq(fifths,[0,9,13]),"last fifths");
+ const a=[12,15,9,3,3,14,2,16,15,15,9,8],b=[9,5,13,6,8,7,9,13,12,5,18];
+ const raw=[0,1].map(c=>({inward:c,output:M.raw(20,a,c).slice(M.advance(20))}));
+ check(raw.every(r=>eq(r.output,b)),"two raw20 identities");
+ return {status:"STATIC_SAVED_RECORDS_AND_LAST_OBLIGATION_CHECKS_PASS_NOT_LEAN",recorded_states:data.stages.reduce((n,s)=>n+s.rows.length,0),recorded_edges:edges,final_saved_rows:data.final_head_only.length,last_step_obligations:last,fifths,phase20_raw_cases:raw,stages:records,no_new_frontier_generation:true,no_census:true,no_lean_invocation:true};
+}
