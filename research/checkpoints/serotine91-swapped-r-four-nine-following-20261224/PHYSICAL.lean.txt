@@ -1,0 +1,107 @@
+private theorem physical_four_nine_following
+    (e u : Nat → Nat) (E L j : Nat)
+    (he : Admissible E e) (hu : Admissible L u)
+    (hEL : L=E+1) (heg : carry e E=1)
+    (heu : ∀ m, m<L → nextColumns e E m=u m)
+    (hj0 : 1≤j) (hjE : j<E)
+    (hEPrevious : e (j-1)=14) (hELow : carry e j=1)
+    (hEBackPrevious : carry e (E-(j-1))=1)
+    (hU0 : carry u L=0)
+    (hT0 : carry (nextColumns u L) L=0)
+    (hR0 : carry (nextColumns (nextColumns u L) L) L=0)
+    (hUL : carry u j=0) (hUB : carry u (L-j)=0)
+    (hTL : carry (nextColumns u L) j=0)
+    (hTB : carry (nextColumns u L) (L-j)=1)
+    (hRL : carry (nextColumns (nextColumns u L) L) j=1)
+    (hRB : carry (nextColumns (nextColumns u L) L) (L-j)=0)
+    (hCover : let Q := nextColumns (nextColumns (nextColumns u L) L) L
+      Q j=0 ∨ Q j=1 ∨ Q j=2 ∨ Q j=4 ∨ Q j=9) :
+    FourNineFollowingTuples u L j ∧ FourNineEProfile e u E j := by
+  let T := nextColumns u L
+  let R := nextColumns T L
+  let Q := nextColumns R L
+  change carry T L=0 at hT0
+  change carry R L=0 at hR0
+  change carry T j=0 at hTL
+  change carry T (L-j)=1 at hTB
+  change carry R j=1 at hRL
+  change carry R (L-j)=0 at hRB
+  change Q j=0 ∨ Q j=1 ∨ Q j=2 ∨ Q j=4 ∨ Q j=9 at hCover
+  have hjL : j<L := by omega
+  have wU : nextWidth u L=L := by simp [nextWidth,hU0]
+  have wT : nextWidth T L=L := by simp [nextWidth,hT0]
+  have hT : Admissible L T := by
+    simpa only [wU] using NormalizationBridge.admissible_next u L hu
+  have hR : Admissible L R := by
+    simpa only [wT] using NormalizationBridge.admissible_next T L hT
+  have hEBound := carry_bounded e E he.2.2.1 (E-j) (Nat.sub_le E j)
+  have hENextBound := carry_bounded e E he.2.2.1 (E-(j+1)) (Nat.sub_le E (j+1))
+  have hEBack := back_equation e E j he hjE
+  have hENextLow : carry e (j+1)=(e j+1)/10 := by
+    change (e j+carry e j)/10=(e j+1)/10
+    rw [hELow]
+  have hGrowth := growth_identity e E j he heg (by omega) hjE
+  rw [heu j hjL,hEPrevious,hEBackPrevious] at hGrowth
+  change u j+10=(e j+carry e j)%10+14+carry e (E-j) at hGrowth
+  rw [hELow] at hGrowth
+  have hUE : u j=(e j+1)%10+4+carry e (E-j) := by omega
+  have hULower : 4≤u j := by omega
+  have hEProfiles := e_following_scalar (u j) (e j) (carry e (E-j))
+    (carry e (E-(j+1))) (carry e (j+1)) (he.2.2.1 j hjE)
+    hEBound hENextBound hUE hEBack hENextLow
+  have hEta := carry_bounded u L hu.2.2.1 (L-(j+1)) (Nat.sub_le L (j+1))
+  have hTheta := carry_bounded T L hT.2.2.1 (L-(j+1)) (Nat.sub_le L (j+1))
+  have hPhi := carry_bounded R L hR.2.2.1 (L-(j+1)) (Nat.sub_le L (j+1))
+  have hUBalance := back_equation u L j hu hjL
+  have hTBalance := back_equation T L j hT hjL
+  have hRBalance := back_equation R L j hR hjL
+  rw [hUB] at hUBalance
+  rw [hTB] at hTBalance
+  rw [hRB] at hRBalance
+  have hIndex : L-1-j=L-(j+1) := by omega
+  have hUT := folded_emission_no_overflow u L j hjL hu.2.2.2.1 hU0
+  have hTR := folded_emission_no_overflow T L j hjL hT.2.2.2.1 hT0
+  have hRQ := folded_emission_no_overflow R L j hjL hR.2.2.2.1 hR0
+  rw [hIndex,hUL,Nat.add_zero] at hUT
+  rw [hIndex,hTL,Nat.add_zero] at hTR
+  rw [hIndex,hRL] at hRQ
+  have hUNextLow : carry u (j+1)=u j/10 := by
+    change (u j+carry u j)/10=u j/10
+    rw [hUL,Nat.add_zero]
+  have hTNextLow : carry T (j+1)=T j/10 := by
+    change (T j+carry T j)/10=T j/10
+    rw [hTL,Nat.add_zero]
+  have hRNextLow : carry R (j+1)=(R j+1)/10 := by
+    change (R j+carry R j)/10=(R j+1)/10
+    rw [hRL]
+  have hTuples := four_following_scalar (u j) (T j) (R j) (Q j)
+    (carry u (L-(j+1))) (carry T (L-(j+1))) (carry R (L-(j+1)))
+    (carry u (j+1)) (carry T (j+1)) (carry R (j+1))
+    hULower hEta hTheta hPhi hUBalance.symm hTBalance.symm hRBalance.symm
+    hUT hTR hRQ hCover hUNextLow hTNextLow hRNextLow
+  exact ⟨hTuples,hUE,hEBack,hENextLow,hENextBound,hEProfiles⟩
+
+private theorem following_even_center_impossible
+    (u : Nat → Nat) (L j : Nat) (hL : L=2*j+2)
+    (h : FourNineFollowingTuples u L j) : False := by
+  have hIndex : L-(j+1)=j+1 := by omega
+  rcases h with h0 | h1 | h2 | h3 | h4 | h5
+  · obtain ⟨_hU,_hT,_hR,_hQ,hUB,_hTB,_hRB,hUL,_hTL,_hRL⟩ := h0
+    rw [hIndex] at hUB
+    omega
+  · obtain ⟨_hU,_hT,_hR,_hQ,_hUB,hTB,_hRB,_hUL,hTL,_hRL⟩ := h1
+    rw [hIndex] at hTB
+    omega
+  · obtain ⟨_hU,_hT,_hR,_hQ,_hUB,hTB,_hRB,_hUL,hTL,_hRL⟩ := h2
+    rw [hIndex] at hTB
+    omega
+  · obtain ⟨_hU,_hT,_hR,_hQ,_hUB,_hTB,hRB,_hUL,_hTL,hRL⟩ := h3
+    rw [hIndex] at hRB
+    omega
+  · obtain ⟨_hU,_hT,_hR,_hQ,_hUB,hTB,_hRB,_hUL,hTL,_hRL⟩ := h4
+    rw [hIndex] at hTB
+    omega
+  · obtain ⟨_hU,_hT,_hR,_hQ,_hUB,_hTB,hRB,_hUL,_hTL,hRL⟩ := h5
+    rw [hIndex] at hRB
+    omega
+
