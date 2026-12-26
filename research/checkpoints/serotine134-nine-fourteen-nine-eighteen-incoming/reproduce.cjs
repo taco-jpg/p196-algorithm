@@ -1,0 +1,10 @@
+const fs = require("fs"), path = require("path");
+const root = __dirname;
+const read = p => fs.readFileSync(path.join(root,p),"utf8");
+const digests = Function(read("utilities/DIGESTS.js")+";return makeStreamingDigests();")();
+const hash = Function("D",read("utilities/HASH_TEXT.js")+";return hashText;")(digests);
+const parser = Function(read("utilities/LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const result = Function(read("check_source.js")+";return checkNineFourteenIncomingPacket;")()(JSON.parse(read("AUTHOR_INPUTS.json")),hash,parser);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Static reproduction differs");
+if(result.checks_failed)throw Error("Static blocker");
+console.log(JSON.stringify({status:"PASS",checks_passed:result.checks_passed,scalar_diagnostics_executed:false,native_execution:false,production_execution:false}));
