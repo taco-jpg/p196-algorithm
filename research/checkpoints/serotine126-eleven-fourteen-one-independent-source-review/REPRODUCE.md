@@ -1,0 +1,5 @@
+# ElevenFourteenOne independent source/API review
+
+The exact paired source/audit is abc384d5dc7a2051b1069f44ef29a090791cc343. The final pure JavaScript checker returned 115 PASS, 0 FAIL; 16 report-contract checks also pass. Concatenate the two input files in INPUT_CHUNKS.json.join_order without separators, parse the result, instantiate the hash factory in hash_and_utf8.js, 和 call verifyElevenFourteenOne(inputs, hashes) from verify_source.js. The complete source, audit, accepted API texts, credited donor sources, saved donor acceptance 和 documentary bindings are retained. No Lean, native checker, original endpoint, artifact validator or binary reader was invoked.
+
+MATHEMATICAL_TRACE.json preserves the three SAME actual196 predecessors, their actual carry cuts, width equations 和 final Global contradiction. Author diagnostics are attributed only, with the repeated source-only-head checks disclosed; no scalar census was repeated here. The report is source-only/native-pending. Root retains all activation/original ownership.
