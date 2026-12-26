@@ -1,0 +1,11 @@
+const fs=require("fs");
+const path=require("path");
+const base=__dirname;
+const utilities=fs.readFileSync(path.join(base,"evidence_utilities.js"),"utf8");
+const U=new Function(utilities+"\nreturn makeEvidenceUtilities;")()();
+const G=new Function(utilities+"\nreturn defsGitBlob;")();
+const check=new Function(fs.readFileSync(path.join(base,"check_source.js"),"utf8")+"\nreturn checkTwoFourSeven;")();
+const input=JSON.parse(fs.readFileSync(path.join(base,"SOURCE_CHECK_INPUTS.json"),"utf8"));
+const result=check(input,U,G);
+process.stdout.write(JSON.stringify(result,null,2)+"\n");
+if(result.checks_failed)process.exitCode=1;
