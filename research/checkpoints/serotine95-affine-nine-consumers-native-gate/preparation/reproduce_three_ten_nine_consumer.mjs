@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const H=(new Function("return "+read("three_ten_nine_digests.js")))();
+const hashText=s=>{const p=H.pin(s);return {bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob_sha1};};
+const manifest=JSON.parse(read("THREE_TEN_NINE_INPUTS_MANIFEST.json"));
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const texts=manifest.parts.map(p=>{const s=read(p.file);if(!equal(hashText(s),{bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error(p.file);return s;});
+const whole=texts.join("");if(!equal(hashText(whole),manifest.whole))throw Error("Whole input mismatch");
+const build=(new Function("return "+read("build_three_ten_nine_consumer.js")))();
+const regions=(new Function("return "+read("python_regions.js")))();
+const actual=build(JSON.parse(whole),hashText,regions);
+const saved=JSON.parse(read("GENERATED_CORE_FILE_PINS.json"));
+const pins=Object.entries(actual.files).map(([path,body])=>({path,...hashText(body)}));
+if(!equal(pins,saved.files)||!equal(actual.checks,saved.checks)||actual.descriptor!==saved.target_descriptor_sha256)throw Error("Pure core reconstruction mismatch");
+console.log(JSON.stringify({checks_passed:actual.checks.filter(x=>x.pass).length,checks_failed:actual.checks.filter(x=>!x.pass).length,counts:actual.counts,production_controller_executed:false}));
