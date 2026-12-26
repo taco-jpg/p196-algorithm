@@ -1,0 +1,3 @@
+# One fresh QFour/QOneTwo retry1
+
+Use LAUNCH_RESERVATION.json exact head and route. The branch creation is reserved once. If its result is unknown, inspect the branch/run metadata and never issue another creation or rerun. Original logs and archive endpoints each require a durable reservation before one acquisition; failed responses still consume the slot. The failed original QFour run51949006588 and accepted QFive run51956758293 must not be touched. This new repaired-source run has no acceptance until complete original compile/replay/literal audit and exact source/object custody are independently joined. Root64 current native fence3; main244 and organizer301 retain integration.
