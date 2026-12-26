@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.Query12ParentSuccessor.Checker
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Checker.linked_rejected_sound
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Checker.checked_disposition
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Checker.row_complete_of_check
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.Checker.certificate_of_checked_rows

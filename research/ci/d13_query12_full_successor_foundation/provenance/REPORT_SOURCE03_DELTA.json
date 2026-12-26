@@ -1,0 +1,88 @@
+{
+  "schema": "p196-foundation-report-template-delta-v1",
+  "status": "INACTIVE_TEMPLATE_REQUIRES_EXACT_FUTURE_CALLER_PROFILE",
+  "baseline": {
+    "blob": "37165d0ab34ba4d5a765b32b8e239c341ae899bf",
+    "sha256": "f2d37380336e9e3eef87b4eacaebe0fc07505f1ffa7cd86cec9d6a1aa90d3a89",
+    "bytes": 4362
+  },
+  "current": {
+    "blob": "d47ce917125bfa4c5025b78a0a8f7d07b0b6f6e2",
+    "sha256": "8b57a843c11b6317a564740181ff6661c302351872dc1cc2a86be14c0f472fc6",
+    "bytes": 9268
+  },
+  "edits": [
+    {
+      "name": "foundation paths and lane",
+      "before": "pilot",
+      "after": "foundation",
+      "count": 3,
+      "start": 305
+    },
+    {
+      "name": "foundation report prefix",
+      "before": "Query12SuccessorPilot",
+      "after": "Query12FullSuccessorFoundation",
+      "count": 1,
+      "start": 521
+    },
+    {
+      "name": "foundation package path",
+      "before": "research/ci/d13_query12_successor_foundation",
+      "after": "research/ci/d13_query12_full_successor_foundation",
+      "count": 1,
+      "start": 860
+    },
+    {
+      "name": "foundation current output prefix",
+      "before": "d13-query12-successor-foundation-",
+      "after": "d13-query12-full-successor-foundation-",
+      "count": 1,
+      "start": 361
+    },
+    {
+      "name": "fixed external binding validation and staging",
+      "before": "import hashlib, json, os, shutil, subprocess, sys\ndef sha",
+      "after": "import hashlib, json, os, re, shutil, subprocess, sys\n\ndef stage_exact_caller_transport(repo, out, report, lane, expected_sha):\n    text_limit, chunk_limit = 8 * 1024**2, 1024 * 1024\n    expected_binding_sha = os.environ['P196_CALLER_TRANSPORT_SHA256']\n    assert re.fullmatch(r'[0-9a-f]{64}', expected_binding_sha)\n    source_root = repo / 'research/ci/d13_query12_full_successor_foundation/caller-transport' / lane\n    assert source_root.is_dir() and not source_root.is_symlink()\n    def read_exact(path, expected, size, cap):\n        assert path.is_file() and not path.is_symlink()\n        assert type(size) is int and 0 < size <= cap\n        assert re.fullmatch(r'[0-9a-f]{64}', expected)\n        assert path.stat().st_size == size\n        with path.open('rb') as stream:\n            raw = stream.read(cap + 1)\n        assert len(raw) == size and hashlib.sha256(raw).hexdigest() == expected\n        return raw\n    binding_path = source_root / 'BINDING.json'\n    assert binding_path.is_file() and not binding_path.is_symlink()\n    binding_raw = read_exact(binding_path, expected_binding_sha, binding_path.stat().st_size, text_limit)\n    binding = json.loads(binding_raw.decode('utf-8'))\n    assert isinstance(binding, dict) and set(binding) == {\n        'schema', 'manifest_path', 'manifest_sha256', 'manifest_bytes',\n        'caller_sha256', 'caller_bytes', 'chunk_bytes', 'chunk_count'}\n    assert binding['schema'] == 'p196.exact-caller-transport-binding.v1'\n    assert binding['caller_sha256'] == expected_sha\n    assert type(binding['caller_bytes']) is int and binding['caller_bytes'] > text_limit\n    assert binding['manifest_path'] == 'source_pins.chunks/MANIFEST.json'\n    assert binding['chunk_bytes'] == chunk_limit and type(binding['chunk_count']) is int\n    assert (binding['caller_bytes'] + chunk_limit - 1) // chunk_limit <= binding['chunk_count']\n    assert binding['chunk_count'] <= (binding['caller_bytes'] + chunk_limit - 4) // (chunk_limit - 3)\n    manifest_raw = read_exact(source_root / 'MANIFEST.json',\n                              binding['manifest_sha256'], binding['manifest_bytes'], text_limit)\n    manifest = json.loads(manifest_raw.decode('utf-8'))\n    assert isinstance(manifest, dict) and set(manifest) == {\n        'schema', 'original_name', 'encoding', 'sha256', 'bytes', 'chunks'}\n    assert manifest['schema'] == 'p196.exact-caller-text-chunks.v1'\n    assert manifest['original_name'] == 'source_pins.json' and manifest['encoding'] == 'utf8-concatenation'\n    assert manifest['sha256'] == expected_sha and manifest['bytes'] == binding['caller_bytes']\n    assert isinstance(manifest['chunks'], list) and len(manifest['chunks']) == binding['chunk_count']\n    destinations = [out / 'source_pins.chunks', report / 'source_pins.chunks']\n    for directory in destinations:\n        assert not directory.exists() and not directory.is_symlink()\n        directory.mkdir()\n    def preserve(name, raw):\n        for directory in destinations:\n            with (directory / name).open('xb') as stream:\n                stream.write(raw); stream.flush(); os.fsync(stream.fileno())\n    preserve('BINDING.json', binding_raw)\n    preserve('MANIFEST.json', manifest_raw)\n    digest, size = hashlib.sha256(), 0\n    for index, chunk in enumerate(manifest['chunks']):\n        name = 'part-' + str(index).zfill(3) + '.raw'\n        assert isinstance(chunk, dict) and set(chunk) == {'path', 'offset', 'sha256', 'bytes'}\n        assert chunk['path'] == 'source_pins.chunks/' + name and chunk['offset'] == size\n        assert type(chunk['bytes']) is int and 0 < chunk['bytes'] <= chunk_limit\n        assert index == binding['chunk_count'] - 1 or chunk_limit - 3 <= chunk['bytes']\n        raw = read_exact(source_root / name, chunk['sha256'], chunk['bytes'], chunk_limit)\n        raw.decode('utf-8')\n        preserve(name, raw)\n        digest.update(raw); size += len(raw)\n        assert size <= binding['caller_bytes']\n    assert size == binding['caller_bytes'] and digest.hexdigest() == expected_sha\n    return {'schema': 'p196.exact-caller-report-transport.v1',\n            'original_name': 'source_pins.json', 'sha256': expected_sha, 'bytes': size,\n            'binding_sha256': expected_binding_sha, 'binding_bytes': len(binding_raw),\n            'manifest_sha256': binding['manifest_sha256'], 'manifest_bytes': len(manifest_raw),\n            'encoding': 'utf8-concatenation', 'chunks': manifest['chunks'],\n            'original_native_caller_unchanged': True, 'generic_text_limit_bytes': text_limit}\n\ndef sha",
+      "count": 1,
+      "start": 110
+    },
+    {
+      "name": "stage frozen bounded caller chunks",
+      "before": "names = ['strict-object-verification.json', 'preflight.json', 'source_pins.json',",
+      "after": "caller_transport = stage_exact_caller_transport(repo, out, report, lane, os.environ['PINS_SHA256'])\nnames = ['strict-object-verification.json', 'preflight.json',",
+      "count": 1,
+      "start": 5829
+    },
+    {
+      "name": "new original recovery record only",
+      "before": "'accepted720-recovery.json', 'legacy-five-recovery.json'",
+      "after": "'accepted720-recovery.json', 'accepted730-recovery.json', 'legacy-five-recovery.json'",
+      "count": 1,
+      "start": 6426
+    },
+    {
+      "name": "record bounded nested caller evidence",
+      "before": "'sha256': {p.name: sha(p) for p in report.iterdir() if p.is_file()},",
+      "after": "'sha256': {p.relative_to(report).as_posix(): sha(p) for p in report.rglob('*') if p.is_file()},\n            'source_pins_transport': caller_transport,",
+      "count": 1,
+      "start": 7238
+    },
+    {
+      "name": "separate current publication helper from legacy validator",
+      "before": "helper = repo / pins['publication_helper']['path']\nassert sha(helper) == pins['publication_helper']['sha256'] == 'dc6a3e64ca95e12ddff476151d62ee91338085d60772de9459193670a06831a3'",
+      "after": "helper = repo / pins['current_publication_helper']['path']\nassert sha(helper) == pins['current_publication_helper']['sha256'] == '93b425394ca1681a040c471a1ac551a7f33a75484d70ee9a8c65e4078b4aa9ca'\nassert pins['publication_helper']['sha256'] == 'dc6a3e64ca95e12ddff476151d62ee91338085d60772de9459193670a06831a3'",
+      "count": 1,
+      "start": 7551
+    },
+    {
+      "name": "pass externally pinned binding digest to current publisher",
+      "before": "            os.environ['PINS_SHA256'], '--source-commit', os.environ['GITHUB_SHA']]",
+      "after": "            os.environ['PINS_SHA256'], '--source-commit', os.environ['GITHUB_SHA'],\n            '--caller-transport-sha256', os.environ['P196_CALLER_TRANSPORT_SHA256']]",
+      "count": 1,
+      "start": 8202
+    }
+  ],
+  "exact_inverse": true,
+  "profiles": null
+}

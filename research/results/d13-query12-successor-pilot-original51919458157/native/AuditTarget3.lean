@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.OriginalSeedQuery12Successor
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Successor.row_complete_of_dispositions
+#print axioms UniformSixRelaxationProbe.OriginalSeedQuery12Successor.exact_parent_successor

@@ -1,0 +1,76 @@
+{
+  "schema": "p196-exact-caller-template-source03-delta-v1",
+  "status": "SOURCE_ONLY_EXTERNAL_BINDING_NO_HASH_CYCLE",
+  "baseline": {
+    "blob": "4769e9e39be70f0fae9a93d5aa778e9a9f834209",
+    "sha256": "dc6a3e64ca95e12ddff476151d62ee91338085d60772de9459193670a06831a3",
+    "bytes": 19641
+  },
+  "source02_history": {
+    "blob": "c57a16ec374ce9a96d76389b055845f6c2c0fae6",
+    "sha256": "b090adc677eb851118925c9b0fe6d71a43f1ef092110029703a34417b8902b81",
+    "bytes": 24465
+  },
+  "source03": {
+    "blob": "b1a4006c0c846996d5c8932518929c55fbadcb2a",
+    "sha256": "93b425394ca1681a040c471a1ac551a7f33a75484d70ee9a8c65e4078b4aa9ca",
+    "bytes": 24842
+  },
+  "baseline_edits": [
+    {
+      "name": "fixed external caller transport function",
+      "before": "def files(ctx, name, binding, source_sha, object_sha):",
+      "after": "\n# The final workflow pins this binding after the caller is frozen, avoiding a hash cycle.\nCALLER_TRANSPORT_BINDING_PATH = \"source_pins.chunks/BINDING.json\"\n\ndef exact_chunked_caller(ctx, expected_sha, binding_sha):\n    \"\"\"Read one frozen caller through bounded chunks; all other text limits stay unchanged.\"\"\"\n    binding = ctx.document(CALLER_TRANSPORT_BINDING_PATH, binding_sha)\n    binding_file = guarded(ctx.root, CALLER_TRANSPORT_BINDING_PATH)\n    need(isinstance(binding, dict) and set(binding) == {\n        \"schema\", \"manifest_path\", \"manifest_sha256\", \"manifest_bytes\",\n        \"caller_sha256\", \"caller_bytes\", \"chunk_bytes\", \"chunk_count\"},\n        \"Chunked caller binding is absent or malformed\")\n    need(binding[\"schema\"] == \"p196.exact-caller-transport-binding.v1\"\n         and binding[\"caller_sha256\"] == expected_sha\n         and re.fullmatch(r\"[0-9a-f]{64}\", expected_sha)\n         and type(binding[\"caller_bytes\"]) is int and binding[\"caller_bytes\"] > TEXT_LIMIT\n         and binding[\"chunk_bytes\"] == 1024 * 1024\n         and type(binding[\"chunk_count\"]) is int\n         and (binding[\"caller_bytes\"] + binding[\"chunk_bytes\"] - 1) // binding[\"chunk_bytes\"] <= binding[\"chunk_count\"]\n         and binding[\"chunk_count\"] <= (binding[\"caller_bytes\"] + binding[\"chunk_bytes\"] - 4) // (binding[\"chunk_bytes\"] - 3),\n         \"Exact caller identity or bounded chunk count differs\")\n    need(binding[\"manifest_path\"] == \"source_pins.chunks/MANIFEST.json\"\n         and type(binding[\"manifest_bytes\"]) is int and 0 < binding[\"manifest_bytes\"] <= TEXT_LIMIT,\n         \"Unexpected caller manifest path or size\")\n    manifest = ctx.document(binding[\"manifest_path\"], binding[\"manifest_sha256\"])\n    manifest_file = guarded(ctx.root, binding[\"manifest_path\"])\n    need(ctx.watched[manifest_file][1] == binding[\"manifest_bytes\"], \"Caller manifest length differs\")\n    need(isinstance(manifest, dict) and set(manifest) == {\n        \"schema\", \"original_name\", \"encoding\", \"sha256\", \"bytes\", \"chunks\"}\n         and manifest[\"schema\"] == \"p196.exact-caller-text-chunks.v1\"\n         and manifest[\"original_name\"] == \"source_pins.json\"\n         and manifest[\"encoding\"] == \"utf8-concatenation\"\n         and manifest[\"sha256\"] == expected_sha\n         and manifest[\"bytes\"] == binding[\"caller_bytes\"]\n         and isinstance(manifest[\"chunks\"], list)\n         and len(manifest[\"chunks\"]) == binding[\"chunk_count\"],\n         \"Frozen caller manifest differs\")\n    pieces, returned, records = [], 0, []\n    for index, chunk in enumerate(manifest[\"chunks\"]):\n        need(isinstance(chunk, dict) and set(chunk) == {\"path\", \"offset\", \"sha256\", \"bytes\"}\n             and chunk[\"path\"] == \"source_pins.chunks/part-\" + str(index).zfill(3) + \".raw\"\n             and chunk[\"offset\"] == returned and type(chunk[\"bytes\"]) is int\n             and (index == binding[\"chunk_count\"] - 1 or binding[\"chunk_bytes\"] - 3 <= chunk[\"bytes\"])\n             and 0 < chunk[\"bytes\"] <= binding[\"chunk_bytes\"],\n             \"Exact caller chunk layout differs\")\n        path = ctx.file(chunk[\"path\"], chunk[\"sha256\"])\n        need(ctx.watched[path][1] == chunk[\"bytes\"], \"Caller chunk length differs\")\n        raw = path.read_bytes()\n        need(len(raw) == chunk[\"bytes\"] and sha(raw) == chunk[\"sha256\"], \"Caller chunk changed during read\")\n        raw.decode(\"utf-8\")  # Every published text chunk ends at a UTF-8 boundary.\n        pieces.append(raw)\n        records.append({\"original_path\": str(path), \"sha256\": chunk[\"sha256\"], \"bytes\": chunk[\"bytes\"],\n                        \"offset\": returned, \"file\": \"evidence/\" + chunk[\"sha256\"] + \".raw\"})\n        returned += len(raw)\n        need(returned <= binding[\"caller_bytes\"], \"Caller transport exceeds exact frozen total\")\n    raw = b\"\".join(pieces)\n    need(returned == len(raw) == binding[\"caller_bytes\"] and sha(raw) == expected_sha,\n         \"Reassembled caller identity differs\")\n    # This one named file receives its exact frozen length, never a larger generic limit.\n    original = ctx.file(\"source_pins.json\", expected_sha, binding[\"caller_bytes\"], False)\n    need(ctx.watched[original][:2] == (expected_sha, binding[\"caller_bytes\"]),\n         \"Actual native caller differs from frozen chunk transport\")\n    ctx.caller_transport = {\n        \"schema\": \"p196.exact-caller-publication.v1\",\n        \"status\": \"EXACT_CHUNKS_AND_ORIGINAL_NATIVE_CALLER_MATCH\",\n        \"original_path\": str(original), \"sha256\": expected_sha, \"bytes\": binding[\"caller_bytes\"],\n        \"encoding\": \"utf8-concatenation\", \"chunks\": records,\n        \"binding\": {\"sha256\": binding_sha, \"bytes\": ctx.watched[binding_file][1],\n                    \"file\": \"evidence/\" + binding_sha + \".raw\"},\n        \"manifest\": {\"sha256\": binding[\"manifest_sha256\"], \"bytes\": binding[\"manifest_bytes\"],\n                     \"file\": \"evidence/\" + binding[\"manifest_sha256\"] + \".raw\"},\n        \"generic_text_limit_bytes\": TEXT_LIMIT, \"proof_execution\": False}\n    value = json.loads(raw.decode(\"utf-8\"))\n    need(isinstance(value, dict), \"Caller JSON is not an object\")\n    return value\n\ndef files(ctx, name, binding, source_sha, object_sha):",
+      "count": 1
+    },
+    {
+      "name": "required externally pinned binding digest",
+      "before": "    for key in (\"gate-output\", \"repo-root\", \"report-dir\", \"pins-sha256\", \"source-commit\"):",
+      "after": "    for key in (\"gate-output\", \"repo-root\", \"report-dir\", \"pins-sha256\", \"source-commit\",\n                \"caller-transport-sha256\"):",
+      "count": 1
+    },
+    {
+      "name": "exact caller input read",
+      "before": "    pins = ctx.document(\"source_pins.json\", args.pins_sha256)",
+      "after": "    pins = exact_chunked_caller(ctx, args.pins_sha256, args.caller_transport_sha256)",
+      "count": 1
+    },
+    {
+      "name": "caller evidence reconstruction record",
+      "before": "                    \"source_commit\": args.source_commit, \"source_pins_sha256\": args.pins_sha256,\n                    \"original_master_sha256\":",
+      "after": "                    \"source_commit\": args.source_commit, \"source_pins_sha256\": args.pins_sha256,\n                    \"source_pins_transport\": ctx.caller_transport,\n                    \"original_master_sha256\":",
+      "count": 1
+    }
+  ],
+  "source02_edits": [
+    {
+      "name": "acyclic fixed binding-file interface",
+      "before": "# Source-only binding slot. A future reviewed caller must replace None exactly.\nCALLER_TRANSPORT_BINDING = None\n\ndef exact_chunked_caller(ctx, expected_sha):\n    \"\"\"Read one frozen caller through bounded chunks; all other text limits stay unchanged.\"\"\"\n    binding = CALLER_TRANSPORT_BINDING",
+      "after": "# The final workflow pins this binding after the caller is frozen, avoiding a hash cycle.\nCALLER_TRANSPORT_BINDING_PATH = \"source_pins.chunks/BINDING.json\"\n\ndef exact_chunked_caller(ctx, expected_sha, binding_sha):\n    \"\"\"Read one frozen caller through bounded chunks; all other text limits stay unchanged.\"\"\"\n    binding = ctx.document(CALLER_TRANSPORT_BINDING_PATH, binding_sha)\n    binding_file = guarded(ctx.root, CALLER_TRANSPORT_BINDING_PATH)",
+      "count": 1,
+      "start": 3636
+    },
+    {
+      "name": "preserve exact binding evidence",
+      "before": "        \"encoding\": \"utf8-concatenation\", \"chunks\": records,\n        \"manifest\":",
+      "after": "        \"encoding\": \"utf8-concatenation\", \"chunks\": records,\n        \"binding\": {\"sha256\": binding_sha, \"bytes\": ctx.watched[binding_file][1],\n                    \"file\": \"evidence/\" + binding_sha + \".raw\"},\n        \"manifest\":",
+      "count": 1,
+      "start": 8117
+    },
+    {
+      "name": "required externally pinned binding digest",
+      "before": "    for key in (\"gate-output\", \"repo-root\", \"report-dir\", \"pins-sha256\", \"source-commit\"):",
+      "after": "    for key in (\"gate-output\", \"repo-root\", \"report-dir\", \"pins-sha256\", \"source-commit\",\n                \"caller-transport-sha256\"):",
+      "count": 1,
+      "start": 18123
+    },
+    {
+      "name": "pass frozen workflow binding digest",
+      "before": "    pins = exact_chunked_caller(ctx, args.pins_sha256)",
+      "after": "    pins = exact_chunked_caller(ctx, args.pins_sha256, args.caller_transport_sha256)",
+      "count": 1,
+      "start": 19632
+    }
+  ],
+  "all_inverses_pass": true
+}

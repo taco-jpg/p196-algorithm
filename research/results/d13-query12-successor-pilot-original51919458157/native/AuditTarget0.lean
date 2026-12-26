@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.Query12ParentSuccessor.Origin
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.origin_of_original
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.history_row
+#print axioms UniformSixRelaxationProbe.Query12ParentSuccessor.history_binding
