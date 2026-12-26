@@ -1,0 +1,13 @@
+import fs from "node:fs";
+const read = name => fs.readFileSync(new URL(name, import.meta.url), "utf8");
+const H = new Function(read("pin_factory.js"))();
+const parse = new Function("return (" + read("parse_declarations.js") + ")")();
+const verify = new Function("return (" + read("verify_repair.js") + ")")();
+const docs = new Function("return (" + read("verify_documents.js") + ")")();
+const inputs = JSON.parse(read("REVIEW_INPUTS.json"));
+const base = verify({...inputs, author_docs: undefined}, H, parse);
+const documentary = docs(inputs, H, base);
+const checks = [...base.checks, ...documentary.checks];
+const result = {checks_passed: checks.filter(c => c.pass).length, checks_failed: checks.filter(c => !c.pass).length, checks};
+console.log(JSON.stringify(result, null, 2));
+if (result.checks_failed) process.exitCode = 1;
