@@ -34,12 +34,12 @@ def protected_snapshot(target):
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("changed import: "+str(p))
         checked[str(p)]=row["sha256"]
     extra_path=ROOT/"native_lookup_clause_capture/first_compile/harness/execution_inputs.json"
-    if sha(extra_path)!="37716d4b8dad1f9079c2d4b7860e71e24fd840dcbbc34a61c64afb266b119f73":raise RuntimeError("lookup execution input pin")
+    if sha(extra_path)!="313b614092c96f64738f0aa0aa4af40286c1ad0e7ccaa2c0638eb25314e01d3b":raise RuntimeError("lookup execution input pin")
     extra=json.loads(extra_path.read_bytes())
     if extra["status"]!="FROZEN_REQUIRED_IMPORT_BYTES_PREFIX_FULL_GATE_REQUIRED" or extra["dependency_count"]!=31 or extra["complete_closure_count"]!=32:raise RuntimeError("lookup import scope")
     if sha(target)!=extra["source_sha256"]:raise RuntimeError("reviewed lookup source changed")
     rows=extra["protected_files"]
-    if len(rows)!=75 or len({row["path"] for row in rows})!=75:raise RuntimeError("lookup protection count")
+    if len(rows)!=81 or len({row["path"] for row in rows})!=81:raise RuntimeError("lookup protection count")
     for row in rows:
         p=pathlib.Path(row["path"])
         if p.is_symlink() or not p.is_file() or p.stat().st_size!=row["bytes"] or sha(p)!=row["sha256"]:raise RuntimeError("lookup required input changed: "+str(p))

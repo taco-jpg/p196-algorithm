@@ -138,8 +138,9 @@ private theorem resolve_exact (pool : PhysicalKey → Nat) (ledger : Ledger)
               have hout : (value, literal.2) :: values = result :=
                 Option.some.inj hs
               subst result
+              have hvalue : value = pool literal.1 := hv.2
               simp only [Std.Sat.CNF.Clause.relabel, List.map_cons,
-                hv.2, ih values htail]
+                hvalue, ih values htail]
 
 private theorem emit_exact (pool : PhysicalKey → Nat) (ledger : Ledger)
     (hledger : LedgerValid pool ledger) (clause : Std.Sat.CNF.Clause PhysicalKey)
@@ -172,14 +173,14 @@ private theorem capture_from_exact (pool : PhysicalKey → Nat)
       | cons event rest => cases hcheck
   | cons event todo ih =>
       cases observed with
-      | nil => cases hcheck
+      | nil => cases event <;> cases hcheck
       | cons actual rest =>
           cases event with
           | get key =>
               cases actual with
               | emit clause => cases hcheck
               | get actualKey value =>
-                  have hp := Bool.and_eq_true.mp hcheck
+                  have hp := Bool.and_eq_true_iff.mp hcheck
                   have hg : actualKey = key ∧ 0 < value ∧ value = pool actualKey :=
                     of_decide_eq_true hp.1
                   have hnext : LedgerValid pool ((actualKey, value) :: ledger) := by
@@ -199,7 +200,7 @@ private theorem capture_from_exact (pool : PhysicalKey → Nat)
               cases actual with
               | get key value => cases hcheck
               | emit observedClause =>
-                  have hp := Bool.and_eq_true.mp hcheck
+                  have hp := Bool.and_eq_true_iff.mp hcheck
                   have hemit := emit_exact pool ledger hledger clause observedClause hp.1
                   have ht := ih rest ledger hledger hp.2
                   refine ⟨ht.1, ?_⟩
@@ -354,8 +355,8 @@ private theorem child_numeric (N : Nat) (pool : PhysicalKey → Nat)
           [(pool (.s (letters parent) a.val), false),
            (pool (.d a.val q.val b.val), false),
            (pool (.s (letters parent ++ [q.val]) b.val), true)] := by
-  simp only [childBody, Std.Sat.CNF.relabel_append, state_numeric,
-    Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel, List.map_flatMap,
+  rw [childBody, Std.Sat.CNF.relabel_append, state_numeric]
+  simp only [Std.Sat.CNF.relabel, Std.Sat.CNF.Clause.relabel, List.map_flatMap,
     List.map_map, List.map_cons, List.map_nil, Function.comp_def]
 
 private theorem erased_prefix (N : Nat) (pool : PhysicalKey → Nat)

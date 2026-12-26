@@ -3,12 +3,12 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'native_lookup_clause_capture/first_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeLookupClauseCapture.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='4b78a832e2d37dc33b30d5154da53d98356dfb2e5212bb76a376945495216abf';contract=json.loads(contract_raw)
-assert contract['schema']=='p196-native-lookup-clause-capture-new-compile-contract-v1' and contract['status']=='FROZEN_REVIEWED_LOOKUP_SOURCE_PREFIX_FULL_GATE_REQUIRED' and contract['source_boundary_commit']=='bc42847aee47e6d325a6322010c9792687a0a491'
-assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_LOOKUP_CLAUSE_CAPTURE_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==75
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='b9f9da366c06b9092944a81a352f25e93dd9a7f259f78e45eaa4fdacd490d991';contract=json.loads(contract_raw)
+assert contract['schema']=='p196-native-lookup-clause-capture-new-compile-contract-v1' and contract['status']=='FROZEN_REVIEWED_LOOKUP_ELABORATION_REPAIR1_SOURCE' and contract['source_boundary_commit']=='bf8ebb8a0b31d80265d69bf9945678acbb1c0484'
+assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_LOOKUP_CLAUSE_CAPTURE_ELABORATION_REPAIR1_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==81
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]
-assert sha(P/'NativeLookupClauseCapture.lean.txt')==contract['source_sha256']=='2a979c57d94c2463bb9991a340207e2ad6ce2e4b30016b59396ca74a81fdd6a5'
-assert sha(P/'independent_source_API_review.json')==contract['source_review_sha256']
+assert sha(P/'NativeLookupClauseCapture.lean.txt')==contract['source_sha256']=='2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb'
+assert sha(P/'independent_repair_source_API_review.json')==contract['source_review_sha256']
 assert not target.exists() and not target.with_suffix('.olean').exists() and not (D/'compile_history').exists() and not (D/'harness').exists()
 inputs=json.loads((P/'harness/execution_inputs.json').read_bytes());before={row['path']:sha(Path(row['path'])) for row in inputs['protected_files']};assert len(before)==contract['protected_paths'] and all(before[row['path']]==row['sha256'] for row in inputs['protected_files'])
 lean=R/'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean';checker=R/'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker';live=[]
@@ -18,11 +18,11 @@ for proc in Path('/proc').iterdir():
   except (FileNotFoundError,PermissionError,ProcessLookupError):continue
   if args and args[0].decode(errors='replace') in [str(lean),str(checker)]:live.append(int(proc.name))
 assert not live,live
-copies=[(P/'NativeLookupClauseCapture.lean.txt',target)]+[(P/'harness'/name,D/'harness'/name) for name in ['compile_new_module.py','execution_inputs.json','endpoint_plan.json','import_inventory.json']]+[(contract_path,D/'first_compile_contract.json'),(P/'independent_source_API_review.json',D/'source_api_review.json')]
+copies=[(P/'NativeLookupClauseCapture.lean.txt',target)]+[(P/'harness'/name,D/'harness'/name) for name in ['compile_new_module.py','execution_inputs.json','endpoint_plan.json','import_inventory.json']]+[(contract_path,D/'first_compile_contract.json'),(P/'independent_repair_source_API_review.json',D/'source_api_review_repair1.json')]
 installed=[]
 for src,dst in copies:
  raw=src.read_bytes();dst.parent.mkdir(parents=True,exist_ok=True)
- if dst==D/'source_api_review.json':
+ if dst==D/'source_api_review_repair1.json':
   assert dst.is_file() and not dst.is_symlink() and dst.read_bytes()==raw
  else:
   with dst.open('xb')as f:f.write(raw);f.flush();os.fsync(f.fileno())

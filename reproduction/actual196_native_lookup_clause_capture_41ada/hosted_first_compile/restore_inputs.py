@@ -22,11 +22,11 @@ sys.dont_write_bytecode = True
 ROOT = Path('/workspace/scratch/41adaf5a294f')
 STATE = ROOT / 'native_lookup_clause_capture/first_compile/hosted_first_compile'
 REPOSITORY = 'taco-jpg/p196-algorithm'
-REQUIREMENTS_SHA = '5b4e6b6b593079a5893ae4e51301055a7f1c744fd62d0f348c3bffaa9a4ef3d8'
-CHECKOUT_INDEX_SHA = 'ec63d44362a03d1288967b387606ed74f1144912806eb21bb7387dc4acb87362'
-CHECKOUT_INDEX_BYTES = 8493
-CHECKOUT_TREE = '1783f1d1b4c5e5fb9d794d0adc36ef89b087a4c8'
-ORIGINAL_REQUIREMENTS_SHA = '5b4e6b6b593079a5893ae4e51301055a7f1c744fd62d0f348c3bffaa9a4ef3d8'
+REQUIREMENTS_SHA = 'df44abfa7d9ee9ae599f8aa25e6876cf5409ddd8120edc62930fd03587c21a0a'
+CHECKOUT_INDEX_SHA = 'e95dda9ce059cb759429cd3d05dd664d3c4caa4c1cb13d30b097c2e139768613'
+CHECKOUT_INDEX_BYTES = 9570
+CHECKOUT_TREE = 'ad7d4777d31d84aec575835e3873f343be2a4992'
+ORIGINAL_REQUIREMENTS_SHA = 'df44abfa7d9ee9ae599f8aa25e6876cf5409ddd8120edc62930fd03587c21a0a'
 DOWNLOADER_SHA = '849c5af056ea3109434e10fc860ef4ce307191a27b0fc57034136f3a75a3955a'
 RUNTIME_RESTORER_SHA = '2f981499b888b7aa2e7ba33260f1bd1dc626c5e4688132e196874bc72ee4377b'
 SDK = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux'
@@ -90,7 +90,7 @@ class Restorer:
              index['git_tree'] == CHECKOUT_TREE and
              index['origin_requirements']['sha256'] == ORIGINAL_REQUIREMENTS_SHA,
              'Exact original checkout payload index')
-        need(type(index['entries']) is list and len(index['entries']) == 44,
+        need(type(index['entries']) is list and len(index['entries']) == 50,
              'Exact bounded checkout entry list')
         expected = {}
 
@@ -119,8 +119,8 @@ class Restorer:
                  row['sha256'] not in actual,
                  'Unique canonical checkout payload descriptor')
             actual[row['sha256']] = row
-        need(actual == expected and len(actual) == index['entry_count'] == 44 and
-             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 6317397 and
+        need(actual == expected and len(actual) == index['entry_count'] == 50 and
+             sum(row['bytes'] for row in actual.values()) == index['total_payload_bytes'] == 6412656 and
              max(row['bytes'] for row in actual.values()) == index['maximum_payload_bytes'] == 3154488,
              'Checkout bundle equals every original Git payload and nested carrier')
         self.checkout_payloads = actual
@@ -377,7 +377,7 @@ class Restorer:
     def restore_inputs(self):
         rows = self.requirements['destinations']
         contents = self.requirements['contents']
-        need(len(rows) == len({x['path'] for x in rows}) == int('75') and len(contents) == int('74'), 'Exact original boundary counts')
+        need(len(rows) == len({x['path'] for x in rows}) == int('81') and len(contents) == int('80'), 'Exact original boundary counts')
         observed = {}
         for row in rows:
             target = Path(row['path'])
@@ -417,7 +417,7 @@ def main():
     package = args.package.resolve()
     checked(package / 'requirements.json', REQUIREMENTS_SHA)
     requirements = json.loads((package / 'requirements.json').read_bytes())
-    need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('75') and
+    need(requirements['workspace_root'] == str(ROOT) and requirements['required_paths'] == int('81') and
          requirements['accepted_dependencies'] == 31 and requirements['required_dependencies'] == 31 and requirements['target_closure'] == 32,
          'Exact prepared scope')
     need(requirements['status'] == 'BOUND_EXACT_ACCEPTED_IMPORTS' and
