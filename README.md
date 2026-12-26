@@ -1,27 +1,21 @@
-# P196 physical reorganization recovery
+# P196 repository reorganization — recoverable working checkpoint
 
-P196 remains UNRESOLVED. The requested reorganization is not yet accepted or published to main.
+Status: physical component30 is adopted; fresh46 native verification is active. This is not a completed reorganization or publication claim. P196 remains UNRESOLVED.
 
-## Physical state
+## Actual physical assembly
 
-The actual assembly is ff71bcc358f7fbc2b5c3f919087772fdf06b2534, tree7c55f84c9c79d5e044999748db8ae230cf74caef, on maintenance/subject-layout-assembly275. Its21,349 files include7,247 active Lean modules,650 registry projects,13,250 endpoint entries and7,901 protected inputs. The completed19-file component physically added seven C14 diagnostic artifacts and twelve V77 history versions under mathematical subjects. Independent actual-tree review passed257 checks. Main remains b707188cfa0b16bee62519e5aa04708d18ec2ced.
+`maintenance/subject-layout-assembly275` points to `badc7a32f1e20860b3ca2c35be668d8f91749ce8`, tree `351689419f45d064a5f1949cdfd8d71e0a2d10e4`. It contains 21,403 files, 7,249 active Lean modules, 652 projects and 13,252 endpoint entries. The latest physical delta has 54 additions and one reproduction-wrapper replacement, with zero deletions. Ordered history retains both canonical `6b8f8f9d37205e0395220121faf45aa9355dc53b` and owner source `9a46b16528aa94d2a3324c88d510682c4c572e6c`. Independent source and actual-tree reviews are retained under `migration/component30/`.
 
-## Active compiler diagnosis
+## Active verification and exact custody
 
-The exact18 diagnostic is actual run51997108897, attempt1, job160768437566, controllerd91e47ad631b425e69de8e445274848ffab5e8f9. It passed source, cache and runtime preflight and was in its selected build phase at the recorded checkpoint cut. Independent source/controller review passed133 checks. Original diagnostic LOG/ZIP acquisitions remain0/0 at this cut. Observe terminal metadata before acquiring each original once. Selected-target success would still not establish full compilation, official kernel replay or endpoint axiom acceptance.
+The fresh46 controller `1533903ec9998693c285b3535ee9bad7f65255c7` was actually activated at 20:29:34 UTC. Run `52004372980`, attempt1, job `160791837828` is in progress. Its exact scope is 46 modules, four projects, 143 endpoint audits and three literal theorem-type audits. Root301 reserves original LOG0/ZIP0 until terminal intake. The finite grant expires at 2026-12-27T00:16:39Z; live task leases must also remain valid. Complete actual activation and independent controller review are under `native/fresh46/`.
 
-Predecessor full51988809668 failed Lake build with return1 after1735.896681 seconds and18 listed targets; no kernel or axiom phase started. Its original LOG1/ZIP1 and36-member DATA custodyd0a24c86409964ec9739b120e4954528f11cfd38 have now passed independent228-check failure/custody review. Never reacquire those originals. The older519501 failure and accepted44/single-module deltas retain their exact historical scopes.
+The failed-18 diagnostic `51997108897` is completely retained and independently reviewed: original LOG1/ZIP1 are closed. Its result was twelve out-of-memory failures, five bad-allocation failures and one thread-creation exception. It is not native acceptance. The successful collector's DATA commit is `3c10daf485a93ebca7e5a51acbbeb369a5dcf042`. Do not reacquire original endpoints. Prior failure histories remain preserved. The large cache-state member was validated by the collector; Root did not falsely claim a direct whole-body re-fetch.
 
-## Current source and preservation work
+## Remaining execution
 
-Plan28 for actualff71 is sealed and independently reviewed:28 parts,29 components,107 aliases,2,790 records,2,773 distinct paths. It has no actual accounting runtime or17-file export result. Final accounting is held until the native evidence, new source intake and truthful final documentation are ready.
+Portable owns the bounded unchanged-default versus explicit `-j1` representative probe; Prior independently reviews it. No third arm, canonical outputs or full-baseline restart are authorized by the draft. Plan29 DATA adds the one actual component30 while preserving Plan28; native31 and docs32 remain reserved. Full baseline compilation, official kernel replay, appropriate audits, registry/import/reference/reproduction checks, seventeen actual preservation-accounting outputs, final11 and independent final-tree review remain mandatory. Main is still `6b8f8f9d37205e0395220121faf45aa9355dc53b` and has not been updated by this checkpoint.
 
-Accepted original Twelve and Fourteen have agreed canonical destinations under P196.Orbit196.NongrowthWindows.OuterEleven.EightSeventeen. Fourteen's original namespace includes FourteenPlateauSupport; preserve it exactly under canonical FourteenSupport. Existing original source, literal audits and acceptance receipts are being mechanically integrated. A genuinely new fresh46 delta from100896 is the selected producer route; do not relabel or reuse old44 objects as new acceptance. Its proposed job extension covers only the two added audit steps, while existing per-phase limits remain unchanged. Actual new source adoption and runtime remain pending.
+## Recovery and ownership
 
-Native packaging and Final11 must be rebound to a genuine successful full result and the new delta. The independently reviewed failed519888 selection cannot satisfy successful INPUT. Complete path-level structural review, final documentation, preservation exports, all11 final gates, required968 maintenance/92 tooling tests, final independent review, current publication ownership, nonforce main publication and published-tree inspection remain outstanding.
-
-## Ownership and recovery
-
-Logical organizer301 holds assembly fence15, transport17 and canonical reorganization21 at this cut; renew or honestly recover service ownership. The separate diagnostic-only finite grant expires2026-12-27T02:21:32Z. Existing organization automation remains enabled, non-self-owned and unmodified. No private session is stored here.
-
-CHECKPOINT.json carries exact descriptors and current ownership. This checkpoint preserves the previous recovery commit, all original failure custody and the actual diagnostic controller. Historical source and original evidence remain unchanged.
+Read `CHECKPOINT.json` first. Its exact artifact manifest retains every earlier checkpoint leaf plus current complete source, custody and reviews. The previous checkpoint is `7ae99d8f83573c597aa7b96ab65ecc88ed07ff2d`. Root301 owns assembly fence15, transport fence17 and canonical fence21. After a genuine runtime loss, restore the same logical agent only with the retained idempotent join request; no private session is stored here. Serotine reservation9829 records current ownership and original-endpoint custody. Continue from actual state; do not replay accepted or spent originals, duplicate mathematical research, or call this checkpoint completion.
