@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url)),read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const D=new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const rawHash=new Function("D",read("hash_text.js")+"\nreturn hashText;")(D),memo=new Map();
+const H=t=>{if(!memo.has(t))memo.set(t,rawHash(t));return memo.get(t);};
+const verifyPin=(t,p)=>{const h=H(t);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("Input pin");return t;};
+const manifest=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));let next=0;
+const raw=manifest.parts.map(p=>{const t=verifyPin(read(p.file),p);if(p.character_start!==next||p.character_end!==next+t.length)throw Error("Part boundary");next=p.character_end;return t;}).join("");
+const i=JSON.parse(verifyPin(raw,manifest.whole));
+const P=new Function(read("declarations.js")+"\nreturn declarations;")();
+const result=new Function(read("review_source.js")+"\nreturn verifyCurrentSource;")()(i,H,P);
+if(JSON.stringify(result,null,2)+"\n"!==read("CHECK_RESULTS.json"))throw Error("Source review result");
+const contract=new Function(read("verify_report_contract.js")+"\nreturn verifySourceReport;")()(JSON.parse(read("COMBINED_REVIEW.json")),i,result,H);
+if(JSON.stringify(contract,null,2)+"\n"!==read("REPORT_CONTRACT_CHECKS.json"))throw Error("Report contract");
+if(result.checks_failed||contract.checks_failed)throw Error("Review blocker");
+process.stdout.write(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,contract_checks_passed:contract.checks_passed,contract_checks_failed:contract.checks_failed,native_actions:0})+"\n");
