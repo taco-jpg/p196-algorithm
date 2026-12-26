@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""New metadata and source-text comparisons only; import no subject program."""
+import ast
+import hashlib
+import json
+import re
+from pathlib import Path
+
+BASE = Path('/workspace/scratch/41adaf5a294f/cache_trace_elaboration_repair1_ops')
+P = BASE / 'construction_0001/packet'
+O = Path('/workspace/scratch/41adaf5a294f/cache_trace_completion_preparation/custody_completion_0002/candidate_packet')
+OUT = BASE / 'author_delta_checks_0001'
+OUT.mkdir(exist_ok=False)
+
+def raw(name, root=P):
+    return (root / name).read_bytes()
+
+def js(name, root=P):
+    return json.loads(raw(name, root))
+
+def pin(body):
+    return {'bytes': len(body), 'sha256': hashlib.sha256(body).hexdigest(),
+            'git_blob': hashlib.sha1(('blob ' + str(len(body)) + '\0').encode() + body).hexdigest()}
+
+checks = []
+def check(name, function):
+    try:
+        value = function()
+        if value is not True:
+            raise ValueError('Comparison did not return true: ' + repr(value))
+        checks.append({'name': name, 'pass': True})
+    except Exception as error:
+        checks.append({'name': name, 'pass': False, 'error_class': type(error).__name__, 'message': str(error)})
+
+plan = js('plan.json')
+request = js('review_request.json')
+dispatch = js('activation_dispatch_contract.json')
+manifest = js('source_manifest.json')
+binding = js('dependency_binding.json')
+contracts = js('acceptance_contracts.json')
+source_api = js('reference/repair1_source_API.json')
+failure = js('reference/repair1_source/original_failure_binding.json')
+source = pin(raw('compile_source/NativeAcceptanceCacheTrace.lean.txt'))
+api_pin = pin(raw('reference/repair1_source_API.json'))
+derivations = js('derivation.json')
+digest_paths = json.loads((BASE / 'construction_0001/evidence/digest_paths.json').read_bytes())
+for name in ['NativeAcceptanceCacheTrace.lean.txt', 'source_api_review.json', 'endpoint_plan.json',
+             'endpoint_statements.json', 'import_inventory.json', 'proof_api_evidence.json',
+             'exact_derivation.json', 'original_failure_binding.json', 'resource_contract.json']:
+    path = {'NativeAcceptanceCacheTrace.lean.txt': 'compile_source/NativeAcceptanceCacheTrace.lean.txt',
+            'source_api_review.json': 'reference/repair1_source_API.json'}.get(name, 'reference/repair1_source/' + name)
+    check('new exact accepted input ' + name, lambda name=name, path=path:
+          raw(path) == (BASE / 'inputs/raw' / name).read_bytes())
+check('new source exact material identity', lambda: source == {
+    'bytes': 19540, 'sha256': 'aa5bd3cb33f0d76e14697706fe5b1be9377ad5b063e15b23e34928fc36cd0964',
+    'git_blob': '93dbe7c5239e0651fb818ee9e87e5d7e4648dc53'})
+check('new source differs from closed prior failed source', lambda:
+      source['sha256'] != failure['original_source']['sha256'] and source['bytes'] != failure['original_source']['bytes'])
+check('accepted Root API not rerun', lambda:
+      source_api['status'] == 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_SOURCE_API' and
+      source_api['source_sha256'] == source['sha256'] and source_api['source_bytes'] == source['bytes'] and
+      source_api['reviewed_commit'] == plan['compile_preparation_commit'] and source_api['passed'] == 178)
+for field, desc in binding['source_preparation_API_inputs'].items():
+    check('new canonical API metadata binding ' + field, lambda field=field, desc=desc:
+          set(desc) == {'path', 'bytes', 'sha256'} and len(raw(desc['path'])) == desc['bytes'] and
+          hashlib.sha256(raw(desc['path'])).hexdigest() == desc['sha256'] == source_api[field])
+
+def compare_program(row):
+    d = js(row['derivation_path'])
+    before = raw(row['path'], O)
+    after = raw(row['path'])
+    if pin(before) != d['parent'] or pin(after) != d['derived'] or pin(raw(row['derivation_path'])) != row['derivation']:
+        return False
+    forward = before
+    for edit in d['edits']:
+        if pin(forward) != edit['before']:
+            return False
+        a, b = edit['from'].encode(), edit['to'].encode()
+        if len(edit['before_offsets']) != edit['count'] or any(forward[i:i+len(a)] != a for i in edit['before_offsets']):
+            return False
+        for i in reversed(edit['before_offsets']):
+            forward = forward[:i] + b + forward[i+len(a):]
+        if pin(forward) != edit['after']:
+            return False
+    inverse = after
+    for edit in reversed(d['edits']):
+        a, b = edit['from'].encode(), edit['to'].encode()
+        if pin(inverse) != edit['after'] or any(inverse[i:i+len(b)] != b for i in edit['after_offsets']):
+            return False
+        for i in reversed(edit['after_offsets']):
+            inverse = inverse[:i] + a + inverse[i+len(b):]
+        if pin(inverse) != edit['before']:
+            return False
+    return forward == after and inverse == before and raw(d['parent_raw_history_path']) == before
+
+for row in derivations['programs']:
+    check('new direct forward inverse ' + row['path'], lambda row=row: compare_program(row))
+    if row['path'].endswith('.py'):
+        def syntax(row=row):
+            ast.parse(raw(row['path']).decode(), filename=row['path'])
+            return True
+        check('new Python source grammar only ' + row['path'], syntax)
+check('eight direct accepted parent derivations', lambda:
+      derivations['program_count'] == len(derivations['programs']) == 8 and
+      derivations['accepted_operations_donor'] == '541787689f498659ccad891c61a189a95e0f5f2e' and
+      derivations['operations'] == 43 and derivations['substitutions'] == 62)
+
+for field, path in digest_paths.items():
+    check('new dispatch digest ' + field, lambda field=field, path=path:
+          request['required_review_fields'][field] == pin(raw(path))['sha256'] and
+          (dispatch['digests'][field] is None if field == 'source_manifest_sha256' else
+           dispatch['digests'][field] == pin(raw(path))['sha256']) and
+          (field not in plan or plan[field] == pin(raw(path))['sha256']))
+check('coordinator exact current plan constant', lambda:
+      ("PLAN_SHA = '" + pin(raw('plan.json'))['sha256'] + "'").encode() in raw('run_first_compile.py'))
+check('current review identities and gate strings', lambda:
+      plan['required_review_status'] == request['required_review_fields']['status'] ==
+      'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_COMPILE_PACKET' and
+      plan['required_compile_status'] == request['required_review_fields']['compile_status'] ==
+      'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_COMPILE_SOURCE')
+for row in plan['compile_source_files']:
+    check('current install source file ' + row['path'], lambda row=row:
+          pin(raw('compile_source/' + row['path']))['sha256'] == row['sha256'] and
+          len(raw('compile_source/' + row['path'])) == row['bytes'])
+
+requirements = js('requirements.json')
+old_requirements = js('requirements.json', O)
+prepared = js('reference/prepared_import_restore_inputs.json')
+checkout = js('checkout_payload_index.json')
+execution = js('compile_source/harness/execution_inputs.json')
+check('same full 68 original locator dictionaries', lambda:
+      requirements['destinations'][:68] == old_requirements['destinations'][:68] == prepared['destinations'] and
+      all(requirements['contents'][k] == v for k,v in prepared['contents'].items()))
+check('current 90 exact protection records', lambda:
+      len(requirements['destinations']) == len(requirements['contents']) == 90 and
+      len({r['path'] for r in requirements['destinations']}) == 90 and
+      execution['protected_files'] == [{k:r[k] for k in ['path','sha256','bytes']} for r in requirements['destinations']])
+check('current protection locator totals', lambda:
+      requirements['required_bytes'] == sum(r['bytes'] for r in requirements['destinations']) and
+      requirements['unique_bytes'] == sum(r['bytes'] for r in requirements['contents'].values()) and
+      all(r['sha256'] == r['content_key'] == requirements['contents'][r['content_key']]['sha256'] and
+          r['bytes'] == requirements['contents'][r['content_key']]['bytes'] for r in requirements['destinations']))
+expected_checkout = {}
+for value in requirements['contents'].values():
+    body = value if value['kind'] == 'git_blob' else value.get('carrier')
+    if body is not None:
+        expected_checkout[body['sha256']] = {'sha256':body['sha256'], 'git_blob':body['blob'], 'bytes':body['bytes']}
+check('60 current checkout locator entries', lambda:
+      {r['sha256']:r for r in checkout['entries']} == expected_checkout and len(checkout['entries']) == 60)
+check('current checkout totals and actual tree', lambda:
+      checkout['git_tree'] == plan['checkout_payload_tree'] == '03712ca326d699fe354f4c2f8b1d1116023fec7d' and
+      checkout['total_payload_bytes'] == plan['checkout_payload_bytes'] == 7088505 and
+      checkout['maximum_payload_bytes'] == 3154488 and
+      checkout['origin_requirements'] == pin(raw('requirements.json')))
+def checkout_actual():
+    receipt = json.loads((BASE/'provider_receipts/checkout_tree_create.json').read_bytes())
+    return receipt['structuredContent']['sha'] == checkout['git_tree'] and receipt.get('isError') is False
+check('checkout actual provider receipt retained', checkout_actual)
+check('imported source and object inventory rows unchanged', lambda:
+      js('compile_source/harness/import_inventory.json')['modules'] ==
+      js('compile_source/harness/import_inventory.json', O)['modules'])
+check('exact accepted imports file unchanged', lambda: raw('accepted_imports.json') == raw('accepted_imports.json', O))
+check('runtime and artifact contracts unchanged', lambda:
+      requirements['runtime'] == old_requirements['runtime'] == plan['runtime'] and
+      requirements['artifacts'] == old_requirements['artifacts'])
+check('resource limits retained without increase', lambda:
+      all(plan[k] == js('plan.json',O)[k] for k in ['first_timeout_seconds','address_space_limit_bytes',
+          'lean_threads','stack_kib','warnings_fatal','hosted_target_compile_limit','per_attempt_maximum_seconds']) and
+      plan['compiler_command'][-4:] == ['--seconds','60','--stack-kib','262144'])
+
+endpoint = js('compile_source/harness/endpoint_plan.json')
+check('operational endpoint current API differs from pre-API snapshot explicitly', lambda:
+      endpoint['source_sha256'] == source['sha256'] and endpoint['source_bytes'] == 19540 and
+      endpoint['source_api_review_sha256'] == api_pin['sha256'] and endpoint['source_api_review_pending'] is False and
+      endpoint['source_preparation_endpoint_plan']['sha256'] == source_api['endpoint_plan_sha256'] and
+      js('reference/repair1_source/endpoint_plan.json')['source_api_review_pending'] is True)
+check('current target metadata at top-level consumer locations', lambda:
+      request['source_subject']['sha256'] == manifest['source_sha256'] == binding['source']['sha256'] == source['sha256'] and
+      request['source_subject']['bytes'] == manifest['source_bytes'] == binding['source']['bytes'] == 19540 and
+      plan['source_api_review_sha256'] == api_pin['sha256'] and
+      js('local_configuration.json')['configuration']['source'] == source and
+      js('readiness_contract.json')['source_subject']['sha256'] == source['sha256'])
+check('all new Root API typed selectors match actual record', lambda:
+      all(k in source_api and type(source_api[k]) is type(v) and source_api[k] == v
+          for k,v in contracts['source_API']['required'].items()))
+check('closed original failure retained as immutable metadata', lambda:
+      contracts['closed_first_compile_failure']['required'] == failure and
+      failure['original_intake_closed'] is True and failure['compiler_status'] == 'COMPILER_ERROR' and
+      failure['source_errors'] == [145,310] and failure['object'] is None and
+      failure['source_commit'] == binding['historical_target']['failed_activation_commit'])
+check('historical binding target selected through explicit history role', lambda:
+      js('reference/current_dependency_binding.json')['source']['sha'] == binding['historical_target']['source']['sha256'] and
+      js('reference/current_dependency_review.json')['source_sha256'] == binding['historical_target']['source']['sha256'] and
+      'historical_target_field_roles' in plan and 'target_field_scope' in contracts['current_binding'])
+for name in ['reference/current_dependency_binding.json','reference/current_dependency_review.json',
+             'reference/current_import_inventory.json','reference/prepared_import_restore_inputs.json',
+             'reference/original_source_API.json','history/completion_custody.json']:
+    check('retained exact historical evidence ' + name, lambda name=name: raw(name)==raw(name,O))
+
+history = js('history/accepted_first_compile_inventory.json')
+for row in history['files']:
+    check('new changed-parent custody ' + row['path'], lambda row=row:
+          pin(raw(row['history_path'])) == {k:row[k] for k in ['bytes','sha256','git_blob']} and
+          raw(row['history_path']) == raw(row['path'], O))
+
+local_names = {str(p.relative_to(P)) for p in P.rglob('*') if p.is_file()}
+old_rows = {r['path']:r for r in js('source_manifest.json',O)['files']}
+for row in manifest['files']:
+    if row['path'] in local_names:
+        check('new manifest body ' + row['path'], lambda row=row:
+              pin(raw(row['path'])) == {k:row[k] for k in ['bytes','sha256','git_blob']})
+    else:
+        check('existing nonlocal body reused without retrieval ' + row['path'], lambda row=row:
+              row == old_rows[row['path']] and row['path'].split('/')[-1] in expected_checkout and
+              row['git_blob'] == expected_checkout[row['sha256']]['git_blob'])
+check('manifest exact coverage and current counts', lambda:
+      len(local_names) == 164 and len(manifest['files']) == 201 and
+      len({r['path'] for r in manifest['files']}) == 201 and
+      {r['path'] for r in manifest['files'] if r['path'] in local_names} == local_names - {'source_manifest.json','review_request.json'} and
+      manifest['local_exact_raw_count'] == 162 and manifest['published_exact_alias_count'] == 39 and
+      js('raw_coverage.json')['local_exact_raw_paths'] == 164)
+inventory = js('history/parent_source_inventory.json')
+check('new source 82 path inventory identity scope', lambda:
+      len(inventory['files']) == 82 and inventory['commit'] == plan['compile_preparation_commit'] and
+      inventory['prefix'] == plan['parent_source_prefix'] and plan['parent_source_files'] == 82 and
+      pin(raw('history/parent_source_inventory.json'))['sha256'] == plan['parent_source_inventory_sha256'])
+
+dc = js('owned_decoder/binding_contract.json')
+dr = js('owned_decoder/review_request.json')
+export = js('stdout_export_contract.json')
+decoder = raw('owned_decoder/decode_owned_original.js')
+producer = raw('print_retained_diagnostics.py')
+check('decoder current function protocol pins', lambda:
+      dc['decoder'] == dr['decoder'] == pin(decoder) and dc['producer'] == dr['producer'] == pin(producer) and
+      dr['contract'] == pin(raw('owned_decoder/binding_contract.json')) and
+      dc['decoder_function'] == dr['required_review_fields']['decoder_function'] ==
+      'decodeNativeAcceptanceCacheTraceElaborationRepair1OwnedCompileDiagnostics' and
+      dc['protocol'] == export['protocol'] == plan['stdout_diagnostic']['schema'] and dc['protocol'].encode() in decoder and
+      dc['protocol'].encode() in producer)
+def static_roles():
+    # Decode only literal path expressions as metadata; never evaluate either program.
+    workspace = '/home/runner/work/p196-algorithm/p196-algorithm'
+    env = {}
+    def python_path(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name) and node.id in env:
+            return env[node.id]
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            return python_path(node.left).rstrip('/') + '/' + python_path(node.right)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'Path' and len(node.args) == 1:
+            return python_path(node.args[0])
+        raise ValueError('Unsupported nonliteral path expression')
+    tree = ast.parse(producer.decode())
+    for item in tree.body:
+        if isinstance(item, ast.Assign) and len(item.targets) == 1 and isinstance(item.targets[0], ast.Name):
+            name = item.targets[0].id
+            if name in ['PACKAGE','ROOT','D','STATE','STAGING','ATTEMPT']:
+                env[name] = python_path(item.value)
+    env['package'] = workspace + '/' + env['PACKAGE']
+    selections = [n.value for n in ast.walk(tree) if isinstance(n,ast.Assign) and
+                  any(isinstance(t,ast.Name) and t.id == 'selections' for t in n.targets)]
+    if len(selections) != 1 or not isinstance(selections[0],ast.List):
+        return False
+    p_rows = [{'role':x.elts[0].value, 'path':python_path(x.elts[1])} for x in selections[0].elts]
+    dtext = decoder.decode()
+    denv = {}
+    for name in ['ROOT','D','STATE','STAGING','ATTEMPT','PACKAGE']:
+        pattern = r"const " + name + r"=(?:([A-Z]+)\+)?'([^']*)';"
+        m = re.search(pattern,dtext)
+        if not m:
+            return False
+        denv[name] = (denv[m.group(1)] if m.group(1) else '') + m.group(2)
+    block = dtext.split('const selections=[',1)[1].split('  ];',1)[0]
+    d_rows = [{'role':role,'path':denv[base]+suffix}
+              for role,base,suffix in re.findall(r"\['([^']+)',([A-Z]+)\+'([^']+)'\]",block)]
+    return dc['fixed_roles'] == export['fixed_roles'] == p_rows == d_rows and len(p_rows) == 23 and \
+        [r['role'] for r in p_rows] == [r['role'] for r in js('owned_decoder/binding_contract.json',O)['fixed_roles']]
+check('23 current producer decoder literal role paths preserved', static_roles)
+check('decoder bounds and guard ordering metadata unchanged', lambda:
+      all(dc[k] == js('owned_decoder/binding_contract.json',O)[k] for k in
+          ['maximum_original_log_utf8_bytes','maximum_file_bytes','maximum_total_bytes','chunk_bytes',
+           'whole_input_gate_before_split_and_json','unpaired_utf16_surrogates_refused','unchanged_helpers']))
+for row in dc['unchanged_helpers']:
+    name = 'owned_decoder/unchanged_helpers/' + row['name'] + '.js.inc'
+    check('decoder exact retained helper ' + row['name'], lambda name=name, row=row:
+          raw(name) == raw(name,O) and pin(raw(name)) == {k:row[k] for k in ['bytes','sha256','git_blob']} and
+          raw(name) in decoder and raw(name) in raw('owned_decoder/decode_owned_original.js',O))
+check('current attempt actual fields remain null', lambda:
+      all(v is None for document in [plan,dispatch,request,dc,js('local_configuration.json')]
+          for k,v in document.items() if k.startswith(('actual_','first_compile_run','first_compile_job','first_compile_source','first_compile_artifact'))
+          and k != 'actual_binding_required_before_any_intake'))
+check('current packet remains nonactivating', lambda:
+      all(document['execution_authorized'] is False for document in
+          [plan,manifest,request,dispatch,dc,js('readiness_contract.json')]) and
+      request['activation_owner'] == request['original_intake_owner'] == dc['original_intake_owner'] == 'Root')
+
+result = {'schema':'p196-cache-trace-repair1-new-author-delta-comparisons-v1',
+    'status':'PASS_NEW_SOURCE_DELTA' if all(c['pass'] for c in checks) else 'FAILED_NEW_DELTA_COMPARISONS_RETAINED',
+    'checks':checks,'comparisons':len(checks),'passed':sum(c['pass'] for c in checks),
+    'failed':sum(not c['pass'] for c in checks),'subject_calls':0,'decoder_calls':0,'compiler_calls':0,
+    'original_intake_calls':0,'old_validator_replays':0,'source_only':True,'execution_authorized':False,
+    'source_manifest':pin(raw('source_manifest.json')),'P196':'UNRESOLVED'}
+(OUT/'comparisons.json').write_text(json.dumps(result,indent=2)+'\n')
+(OUT/'checker.py.txt').write_bytes(Path(__file__).read_bytes())
+print(json.dumps({k:v for k,v in result.items() if k!='checks'},indent=2))
+for c in checks:
+    if not c['pass']: print(json.dumps(c))

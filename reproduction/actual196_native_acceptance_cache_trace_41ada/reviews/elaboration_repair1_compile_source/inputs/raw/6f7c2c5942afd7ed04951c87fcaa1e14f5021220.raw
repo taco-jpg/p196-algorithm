@@ -1,0 +1,54 @@
+    documents = {}
+    for role in ('source_API', 'current_binding', 'current_binding_review', 'closed_first_compile_failure'):
+        contract = contracts[role]
+        value = json.loads(read(package, contract['file']))
+        required_fields(value, contract['required'], role)
+        documents[role] = value
+    source_review = documents['source_API']
+    current = documents['current_binding']
+    peer = documents['current_binding_review']
+    closed = documents['closed_first_compile_failure']
+    historical = binding['historical_target']
+    need(source_review['status'] == 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ELABORATION_REPAIR1_SOURCE_API' and
+         source_review['reviewed_commit'] == source_review['source_commit'] ==
+         binding['source_commit'] == plan['compile_preparation_commit'] and
+         source_review['source_git_blob'] == binding['source']['git_blob'] and
+         source_review['source_sha256'] == binding['source']['sha256'] == plan['source_sha256'] and
+         source_review['source_bytes'] == binding['source']['bytes'] == plan['source_bytes'] == 19540 and
+         source_review['accepted_import_module_count'] == 34 and
+         source_review['pending_import_module_count'] == 0 and
+         source_review['complete_target_closure'] == 35 and
+         source_review['endpoints'] == binding['endpoints'] == plan['endpoints'] and
+         source_review['source_compiled'] is False and source_review['full_kernel_acceptance'] is False and
+         source_review['actual_object'] is None and source_review['actual_compile_receipt'] is None,
+         'Exact current two-site repaired source/API; accepted imports remain unchanged')
+    for field, descriptor in binding['source_preparation_API_inputs'].items():
+        need(source_review[field] == digest(read(package, descriptor)),
+             'Exact immutable metadata already bound by the repair source/API: ' + field)
+    need(closed['source_commit'] == historical['failed_activation_commit'] and
+         closed['original_source']['sha256'] == historical['source']['sha256'] and
+         closed['original_source']['bytes'] == historical['source']['bytes'] and
+         closed['compiler_status'] == 'COMPILER_ERROR' and closed['returncode'] == 1 and
+         closed['source_errors'] == [145, 310] and closed['object'] is None and
+         closed['original_target_object_absent'] is True and closed['original_intake_closed'] is True and
+         closed['no_original_retry_authorized'] is True and
+         closed['original_prior_protections'] == 90 and closed['original_compile_protections'] == 91,
+         'Closed prior genuine compiler failure is retained, never retried or promoted')
+    need(current['status'] == 'ALL34_ACTUAL_FULL_IMPORTS_BOUND_EXISTING_TARGET_SOURCE_API_RETAINED' and
+         current['source_preparation_commit'] == historical['source_preparation_commit'] and
+         current['source_API_commit'] == historical['source_API_commit'] and
+         current['source']['sha'] == historical['source']['sha256'] and
+         current['source']['bytes'] == historical['source']['bytes'] and
+         current['accepted_imports'] == 34 and current['target_closure'] == 35 and
+         current['endpoints'] == plan['endpoints'] and current['all_checks_pass'] is True and
+         current['target_source_changed'] is False and current['target_compiled'] is False and
+         current['target_full_acceptance'] is False,
+         'Retained historical target binding supplies the same 34 actual parent imports')
+    need(peer['status'] == 'PASS_NATIVE_ACCEPTANCE_CACHE_TRACE_ACTUAL_FULL_DEPENDENCY_AND_API_BINDING' and
+         peer['reviewed_commit'] == contracts['current_binding']['commit'] and
+         peer['source_preparation_commit'] == historical['source_preparation_commit'] and
+         peer['source_sha256'] == historical['source']['sha256'] and
+         peer['source_bytes'] == historical['source']['bytes'] and
+         peer['accepted_import_module_count'] == 34 and peer['pending_import_module_count'] == 0 and
+         peer['target_closure_module_count'] == 35 and peer['all_checks_pass'] is True,
+         'Exact retained independent accepted-import binding; prior target fields are historical')

@@ -1,0 +1,25 @@
+"""Pure metadata: replace two current review payload aliases; preserve 58 others."""
+import hashlib
+import json
+from pathlib import Path
+BASE=Path('/workspace/scratch/41adaf5a294f/cache_trace_elaboration_repair1_ops')
+OLD=Path('/workspace/scratch/41adaf5a294f/cache_trace_completion_preparation/custody_completion_0002/candidate_packet')
+index=json.loads((OLD/'checkout_payload_index.json').read_bytes())
+entries={r['sha256']:r for r in index['entries']}
+removed=[entries.pop(k) for k in ['c3a6c9caa3b209788e41fd34bd1ce19e72864eb2f3be0449fd862f91b29c12d9','3f11a54b3635f1601b15aebdceceeb73025b481a42bbd37e98ed73e2ab95dee5']]
+added=[]
+for p in [BASE/'inputs/raw/source_api_review.json',Path('/workspace/scratch/41adaf5a294f/cache_trace_complete_peer_review/publication_binding_0002/independent_hosted_review.json')]:
+    raw=p.read_bytes();r={'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':hashlib.sha1(('blob '+str(len(raw))+'\0').encode()+raw).hexdigest(),'bytes':len(raw)}
+    if r['sha256'] in entries:raise ValueError('Duplicate replacement payload')
+    entries[r['sha256']]=r;added.append(r)
+entries=[entries[k] for k in sorted(entries)]
+assert len(entries)==60 and len({e['git_blob'] for e in entries})==60
+body=b''.join(b'100644 '+r['sha256'].encode()+b'\0'+bytes.fromhex(r['git_blob']) for r in entries)
+tree=hashlib.sha1(('tree '+str(len(body))+'\0').encode()+body).hexdigest()
+result={'schema':'p196-cache-trace-elaboration-repair1-checkout-tree-preparation-v1','prior_tree':index['git_tree'],
+    'computed_tree':tree,'removed_payloads':removed,'added_existing_published_payloads':added,
+    'unchanged_payloads':58,'entries':entries,'count':60,'bytes':sum(e['bytes'] for e in entries),
+    'maximum_bytes':max(e['bytes'] for e in entries),'actual_tree':None,'source_only':True,'execution_authorized':False,
+    'request':{'repository_full_name':'taco-jpg/p196-algorithm','tree_elements':[{'path':r['sha256'],'mode':'100644','type':'blob','sha':r['git_blob']} for r in entries]}}
+with (BASE/'checkout_tree_preparation.json').open('x') as f:json.dump(result,f,indent=2);f.write('\n')
+print(json.dumps({'computed_tree':tree,'count':60,'bytes':result['bytes'],'added':added}))
