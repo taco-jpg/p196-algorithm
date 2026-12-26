@@ -1,11 +1,19 @@
-# P196 checkpoint127
+# P196 checkpoint 128
 
-Snapshot: 2026-12-26 08:17:39 UTC. P196, ordinary196, the whole W20 cap and the original guarded N12 branch remain unresolved.
+P196, ordinary196, the whole W20 cap, and the original guarded N12 theorem remain unresolved.
 
-The original1 and2 branch candidates are source-complete:134 exact Lean files each,65 trees and62 phase certificates each,1744 and2451 bounded partitions. All268 bodies were uploaded and fully read back. They derive width14 through the existing pending original-hypothesis theorem, preserve the SAME actual Q20/Q21 rows and separate actual omitted carries, and join exactly558/607 phase36 states into the shared1/2/6 suffix. Their independent peer is assigned to Frontier after the frozen176 shared/6 packet metadata closes. The complete scalar/transition data remains in checkpoint125; both exact source generators and their original6 template are retained here. No new transitions were evaluated.
+## New verified result
 
-The combined original16 N12 closure source is now written: Terminal20TwelveN12Cut.caps_phase20_low_twelve_n12_impossible. It uses the existing pending range1..9 and all nine exclusion endpoints. Full source-type comparison passes9/9 after only endpoint/digit renaming. This is a source candidate, not Lean acceptance. New9's complete54 index is saved here; all54 source identities were recovered exactly from checkpoint126 after the read-only runtime reset.
+The repaired original digit8 exclusion e821c20da6c394f4289320fbd4f18f055dbcc7be passed Lean4.19.0 in official run51920152352/job160525253534. All three printed declarations use only propext, Classical.choice, and Quot.sound. The original finite90d4 result was reused without recompilation. The theorem preserves all16 original inputs, including the phase27 and phase36 guards.
 
-Runtime owns both current native jobs. Corrected3+WidthFourteen run51916251716 remains in progress with35 fixtures passed. Corrected8 actual-only activation8113d825 / run51920152352 passed36 fixtures and is restoring originals. It reuses the original finite90d4 after bounded raw-identity verification; no successful source is rerun. No new original outcome or acquisition is claimed in this snapshot.
+## Preserved mathematical work
 
-Parent checkpoint126 is 6cdca2c0a333ca1ac944a2f578c515aba03a54ad. Its exact commit is in main ancestry; its still-existing research ref is to be advanced with an exact expected-tip lease. All changed source paths remain outside the verified build. Follow CURRENT_STATE.json and PACKET_PATH_ALIASES.json. Native/source verification, exact composition and broader P196 obligations remain active; this checkpoint is not a stopping point.
+The complete176-source six/shared packet, data, generators, declaration identities, import graph and actual bindings are saved through PACKET_ALIASES.json. Root's independent83-tree/79-stage structural review passed9927 checks. Remaining semantic/API work is unfinished; interrupted declaration-check completion is not inferred. The three root-authored reused suppliers require semantic_review's independent review.
+
+The complete268-source One/Two packet now has independent16270-check source/math/API approval. The full53-source Four packet also passed independent review. Five's final verification metadata preserves all source bytes and historical pending evidence. These source reviews are not Lean runs.
+
+The complete54-source Nine packet has its228-original plus57-subject import closure. The complete original N12 composition is inherited from checkpoint127. Neither is yet accepted as compiled.
+
+## Execution continuity
+
+Runtime_setup exclusively owns native21, completed8 result/object custody, and the provisional160-subject4/5/7 cohort. The host remains unavailable after one read-only probe. Do not reacquire original native logs/artifacts or duplicate successful proof runs. Do not silently add9 to a frozen cohort. Continue the actual proof review and Lean work recorded in CURRENT_STATE.json.

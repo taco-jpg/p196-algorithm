@@ -1,0 +1,7 @@
+function z6ActualHelpers(initial,final,late){
+ let t="";
+ for(let k=initial-1;k>=Math.min(final,late?5:final);k--)t+="  have hw"+k+" : "+k+"≤width := Nat.le_trans (by decide : "+k+"≤"+initial+") hw"+initial+"\n";
+ t+="  have hlen (s : Nat) (hs : s≤53) : (Q s).length=width :=\n    (caps_head_data width rows hc (b+s) (base_phase_lt240 b s hb hs)).source_length\n  have crop (s k j : Nat) (hs : s≤53) (hk : k≤width) (hj : j<k) :\n      ((Q s).take k).getD j 0=(Q s).getD j 0 := by\n    exact (retainedLowTenth% getD_take_before) (Q s) k j\n      (by rw [hlen s hs]; exact hk) hj\n  have actualHead (s k : Nat) (hs : s≤53) (hk0 : 0<k) (hk : k≤width)\n      (ports : headDomain (b+s)=headDomain s) :\n      headDigit ((Q s).take k)∈headDomain s := by\n    unfold headDigit\n    rw [crop s k 0 hs hk hk0]\n    have original := caps_head_domain width rows hc (b+s) (base_phase_lt240 b s hb hs)\n    change (Q s).getD 0 0∈headDomain (b+s) at original\n    rw [ports] at original\n    exact original\n";
+ if(late)t+="  have terminal := Terminal53Caps.caps_offset_terminal_profile width rows hc b hb\n  have pair53 := Terminal53CarryDomain.caps_phase53_pair_domain width rows hc b hb\n  change ((Q 53).getD 1 0,(Q 53).getD 2 0)∈Terminal53CarryDomain.pairDomain at pair53\n  have cyclic53 := Terminal20TwelfthSixBoundary.caps_fifth_necessary width rows hc b hb hw5\n  change CyclicPrefixPhysical.cyclicPrefixChainB 12 53 ((Q 53).take 5)=true at cyclic53\n";
+ return t;
+}

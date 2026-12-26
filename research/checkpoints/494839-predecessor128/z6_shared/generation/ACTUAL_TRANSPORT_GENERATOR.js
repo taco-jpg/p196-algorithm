@@ -1,0 +1,44 @@
+function buildZ6Transports(helpers,guardProof){
+ const opts="set_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 2000000\nset_option maxRecDepth 100000\n\n";
+ const base="private theorem base_phase_lt240 (b s : Nat)\n    (hb : b=0 ∨ b=80 ∨ b=160) (hs : s≤53) : b+s<240 := by\n  rcases hb with rfl | rfl | rfl <;> omega\n\n";
+ const earlyArgs="    (h27 : (rows.getD (b+27) []).getD 6 0≠10)\n    (h36 : (rows.getD (b+36) []).getD 4 0=15)\n    (h3615 : (rows.getD (b+36) []).getD 5 0=15)\n    (h360 : (rows.getD (b+36) []).getD 6 0=0)\n";
+ const lateArgs="    (h37 : (rows.getD (b+37) []).take 6=[12,11,4,7,12,6])\n    (h45 : (rows.getD (b+45) []).take 4=[4,5,12,14])\n    (h49 : (rows.getD (b+49) []).take 3∈[[10,8,8],[10,8,9]])\n    (h536 : (rows.getD (b+53) []).getD 2 0≠6)\n";
+ const changesEarly="  change (Q 27).getD 6 0≠10 at h27\n  change (Q 36).getD 4 0=15 at h36\n  change (Q 36).getD 5 0=15 at h3615\n  change (Q 36).getD 6 0=0 at h360\n";
+ const changesLate="  change (Q 37).take 6=[12,11,4,7,12,6] at h37\n  change (Q 45).take 4=[4,5,12,14] at h45\n  change (Q 49).take 3∈[[10,8,8],[10,8,9]] at h49\n  change (Q 53).getD 2 0≠6 at h536\n";
+ const build=(kind)=>{
+  const short=kind==="short",long=kind==="long",third=kind==="third",shared=kind==="shared";
+  const start=shared?36:21,end=(long||shared)?53:36,initial=short?12:long?13:third?14:11,late=!short;
+  const prefix=short?"s":long?"l":third?"t":"shared",guard=late?"lateGuard":"shortGuard";
+  const name=short?"caps_phase21_six_bad_twelfth_impossible":long?"caps_phase21_six_bad_thirteenth_impossible":third?"caps_phase21_six_remaining_impossible":"caps_phase36_one_two_six_suffix_impossible";
+  const depth=s=>initial-(Math.floor((s-1)/4)-Math.floor((start-1)/4));
+  let t="theorem "+name+"\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)\n    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) (hw"+initial+" : "+initial+"≤width)\n";
+  if(short)t+="    (w : Fin 19) (h21 : (rows.getD (b+21) []).take 12=core21 ++ [w.val])\n    (hmem : w.val∈[6,7,8,9,10,11,12,13,14,15,16]) (hbad : w.val∉goodShort)\n";
+  if(long)t+="    (h21 : (rows.getD (b+21) []).take 13∈longSeeds)\n    (hbad : (rows.getD (b+21) []).take 13∉goodLong)\n";
+  if(third)t+="    (q : List Nat) (hq : q∈goodLong) (r : Fin 19)\n    (h21 : (rows.getD (b+21) []).take 14=q ++ [r.val])\n";
+  if(shared)t+="    (hcover36 : (rows.getD (b+36) []).take 11∈sharedAt36)\n";
+  if(!shared)t+=earlyArgs;if(!short)t+=lateArgs;
+  t+="    : False := by\n  let Q (s : Nat) := rows.getD (b+s) []\n";
+  if(!shared)t+=changesEarly;if(!short)t+=changesLate;
+  if(short)t+="  change (Q 21).take 12=core21 ++ [w.val] at h21\n";
+  if(long)t+="  change (Q 21).take 13∈longSeeds at h21\n  change (Q 21).take 13∉goodLong at hbad\n";
+  if(third)t+="  change (Q 21).take 14=q ++ [r.val] at h21\n";
+  if(shared)t+="  change (Q 36).take 11∈sharedAt36 at hcover36\n";
+  t+=helpers(initial,depth(end),late);
+  for(let s=start+1;s<=end;s++)t+=guardProof(s,depth(s),late);
+  if(short)t+="  have reach21 : (Q 21).take 12∈sAt21 := by\n    rw [h21]\n    exact contains_mem _ _ (seedShort w hmem hbad)\n";
+  if(long)t+="  have reach21 : (Q 21).take 13∈lAt21 :=\n    contains_mem _ _ (seedLong ((Q 21).take 13) h21 hbad)\n";
+  if(third)t+="  have reach21 : (Q 21).take 14∈tAt21 := by\n    rw [h21]\n    exact contains_mem _ _ (seedThird q hq r)\n";
+  if(shared)t+="  have reach36 : (Q 36).take 11∈sharedAt36 := hcover36\n";
+  for(let s=start;s<end;s++)t+="  have reach"+(s+1)+" : (Q "+(s+1)+").take "+depth(s+1)+"∈"+prefix+"At"+(s+1)+" := by\n    exact caps_tree_forward_mem width rows hc b hb "+s+" (by decide)\n      "+depth(s)+" (by decide) hw"+depth(s)+" "+prefix+"At"+s+" "+prefix+"Tree"+(s+1)+" ("+guard+" "+(s+1)+")\n      reach"+s+" guard"+(s+1)+" "+kind+"Step"+s+"\n";
+  if(short)t+="  simpa only [sAt36, sTree36, members, List.not_mem_nil] using reach36\n\n";
+  if(long)t+="  simpa only [lAt53, lTree53, members, List.not_mem_nil] using reach53\n\n";
+  if(third)t+="  have branch36 : (Q 36).take 11∈branchSix36 := by\n    simpa only [Terminal21TwelfthSixThirdToShared.third36_eq_branchSix] using reach36\n  have shared36 : (Q 36).take 11∈sharedAt36 := branchSixIntoShared _ branch36\n  exact Terminal36TwelfthOneTwoSixSuffix.caps_phase36_one_two_six_suffix_impossible\n    width rows hc b hb hw11 shared36 h37 h45 h49 h536\n\n";
+  if(shared)t+="  have finalCover : (Q 53).take 6∈Terminal20TwelfthOneTwoSixBoundary.at53 := by\n    simpa only [Terminal36TwelfthOneTwoSixFinalCover.final_cover_eq] using reach53\n  exact Terminal20TwelfthOneTwoSixBoundary.caps_late_impossible\n    width rows hc b hb hw6 finalCover\n\n";
+  return{name,text:t,kind,start,end,initial,depths:Array.from({length:end-start+1},(_,i)=>({phase:start+i,depth:depth(start+i)}))};
+ };
+ const shared=build("shared");
+ const sharedPrelude="import P196.W20ScalarT240.Terminal36TwelfthOneTwoSixTo53Support\nimport P196.W20ScalarT240.Terminal36TwelfthOneTwoSixFinalCover\nimport P196.W20ScalarT240.Terminal20LowTwelveSources\nimport P196.W20ScalarT240.Terminal53Caps\n\nnamespace W20ScalarT240.Terminal36TwelfthOneTwoSixSuffix\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership\nopen Terminal20TwelfthSixGuards Terminal36TwelfthOneTwoSixLevels\nopen Terminal36TwelfthOneTwoSixTo53Support\n"+opts+base;
+ const prelude="import P196.W20ScalarT240.Terminal21TwelfthSixShortTo36Support\nimport P196.W20ScalarT240.Terminal21TwelfthSixLongTo53Support\nimport P196.W20ScalarT240.Terminal21TwelfthSixThirdTo36Support\nimport P196.W20ScalarT240.Terminal21TwelfthSixSeedSupport\nimport P196.W20ScalarT240.Terminal21TwelfthSixThirdToShared\nimport P196.W20ScalarT240.Terminal36TwelfthOneTwoSixSuffix\nimport P196.W20ScalarT240.Terminal20TwelvePhase45Survivor\nimport P196.W20ScalarT240.ActualPrefixForward\n\nnamespace W20ScalarT240.Terminal20TwelveTwelfthSixCut\nopen ExceptionalPrefix PrefixWindow45 PrefixTreeMembership ActualPrefixForward\nopen Terminal20ThreeFiveFourteenLowCoreSupport\nopen Terminal20TwelveTwelfthSixSupport Terminal20TwelfthSixGuards\nopen Terminal21TwelfthSixSeedSupport\nopen Terminal21TwelfthSixShortLevels Terminal21TwelfthSixShortTo36Support\nopen Terminal21TwelfthSixLongLevels Terminal21TwelfthSixLongTo53Support\nopen Terminal21TwelfthSixThirdLevels Terminal21TwelfthSixThirdTo36Support\nopen Terminal36TwelfthOneTwoSixLevels\n"+opts+base+"private theorem width_successor_of_ne (n width : Nat)\n    (hle : n≤width) (hne : width≠n) : n+1≤width := by\n  omega\n\n";
+ const transports=["short","long","third"].map(build);
+ return{sharedSource:sharedPrelude+shared.text+"#print axioms "+shared.name+"\nend W20ScalarT240.Terminal36TwelfthOneTwoSixSuffix\n",z6Prelude:prelude+transports.map(x=>x.text).join(""),transportNames:transports.map(x=>x.name),sharedName:shared.name,descriptors:[...transports,shared].map(({text,...x})=>x)};
+}
