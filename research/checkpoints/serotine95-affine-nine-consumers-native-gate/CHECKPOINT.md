@@ -1,9 +1,11 @@
-# Inactive SixteenNine / TenNineOne / FiveNineSmall / SevenSixEleven successor
+# Inactive fixed Sixteen repair / three unattempted / two new affine profiles
 
-Exact scope: four new modules, six complete endpoints, twelve stages, six original imports. Base 6cf124d4f520050f9b9ee4775b26fe5dc6cf4376.
+Exact scope: six new modules, ten complete endpoints, eighteen stages, six original imports. Actual inactive base aa6c5fb2907019d1f9afb07785a8583a2c13a4dd.
 
-Saved original run51978201218 accepted FourthPredecessor/full1, SixThreeNine/full1, SixThreeFourteen/full1 and FiveNineNine/full2. All twenty-six accepted targets are excluded. All four selected source/audit pairs have genuine independent source/API reviews. Incoming authored TenNineOne and SevenSixEleven; their actual R126 reviews are retained, without self source approval.
+Saved original run51983357077 accepted zero modules. It failed the original Sixteen proof and left TenNineOne, FiveNineSmall and SevenSixEleven unattempted. The repaired Sixteen pair has a genuine exact-delta/API review. Root UpperSmall and R134 FourteenFourThree have separate genuine source reviews. The same twenty-six accepted targets are excluded. Incoming NG branches and pure compositions are outside this fixed selection.
 
-Controller changes are eleven complete reversible substitutions; workflow changes are three display labels. The strict stage, parser, resource limits, restoration implementation, old-six bindings and111 grafts remain unchanged. Four count-bearing callables change only their endpoint literals; twenty-eight whole callables and both closures remain exact.
+Controller changes are eighteen complete reversible substitutions; workflow changes are three display labels. The strict stage, parsers, resource limits, restoration implementation, old-six bindings and111 grafts remain unchanged. Five count/identity-bearing callables change; twenty-seven whole callables and both closures remain exact.
 
-Current root/independent controls and activation remain pending. No ref, original endpoint, binary, production validator, intake or native action was performed.
+Authorship: Incoming authored TenNineOne and SevenSixEleven, with genuine R126 source reviews; R134 authored FourteenFourThree, with the genuine Root source review. R134 prepared this control packet. Root and Incoming current control approvals are pending.
+
+No ref, original endpoint, binary, production validator, intake or native action was performed.
