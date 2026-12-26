@@ -1,0 +1,267 @@
+{
+  "lean_version": "4.19.0",
+  "official_sources": [
+    {
+      "identity": {
+        "bytes": 5832,
+        "git_blob": "c7108474c244eb51bc5f87a0b38204a2b5f70fc3",
+        "sha256": "86b2251f2d777dfac0919d91e5a6c88ac0b0641bd5ae8cfbbe8ab7c9e91dac73"
+      },
+      "path": "Std/Sat/CNF/Basic.lean",
+      "provenance": "Retained exact repository copy supplied by Root",
+      "revision": "v4.19.0"
+    },
+    {
+      "identity": {
+        "bytes": 11534,
+        "git_blob": "7969ed1c88b60c8b8d9b7d4e1b2143315b757376",
+        "sha256": "8cc835d832fd6ac1ab06ab109eb6e530dfa3f73fad985163bed50f34e9eef57d"
+      },
+      "path": "Init/Data/Int/Basic.lean",
+      "revision": "v4.19.0",
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/Int/Basic.lean"
+    },
+    {
+      "identity": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "path": "Init/Data/List/Lemmas.lean",
+      "revision": "v4.19.0",
+      "url": "https://raw.githubusercontent.com/leanprover/lean4/v4.19.0/src/Init/Data/List/Lemmas.lean"
+    }
+  ],
+  "proof_calls": 0,
+  "schema": "p196-native-signed-capture-semantics-api-reference-v1",
+  "snippets": [
+    {
+      "end_marker": "\n/-- The positive-ID",
+      "reference": "numeric",
+      "source": {
+        "bytes": 12883,
+        "git_blob": "6aa84e94aecb72adefe1927ef0afef5f30dbeeb3",
+        "sha256": "396c21e61a45a61dd83653d2dac86168980e19267f67b09e250a467e86b42848"
+      },
+      "start_marker": "def LiteralHolds",
+      "text": "def LiteralHolds (assignment : Nat → Bool) : Int → Prop\n  | .ofNat n => 0 < n ∧ assignment n = true\n  | .negSucc n => assignment (n + 1) = false\n\ndef ClauseHolds (assignment : Nat → Bool) (literals : List Int) : Prop :=\n  ∃ literal ∈ literals, LiteralHolds assignment literal\n",
+      "text_sha256": "0cc1c3371f9eba906259479d89d46cfe2f9a228544eced9f9f52188d5517c9b8"
+    },
+    {
+      "end_marker": "\n/-- Most recent",
+      "reference": "lookup",
+      "source": {
+        "bytes": 22119,
+        "git_blob": "ed2c9c5967f8b8ca122636f005472f9fe035a8cd",
+        "sha256": "2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb"
+      },
+      "start_marker": "def signedLiteral",
+      "text": "def signedLiteral (literal : Nat × Bool) : Int :=\n  if literal.2 then Int.ofNat literal.1 else -Int.ofNat literal.1\n\ndef signedClause (clause : Std.Sat.CNF.Clause Nat) : List Int :=\n  clause.map signedLiteral\n\ndef signedCNF (cnf : Std.Sat.CNF Nat) : List (List Int) :=\n  cnf.map signedClause\n",
+      "text_sha256": "ec0906e8db5b04693946d508b84d3c0138685528536ba8a6c39313e9e89ab3fa"
+    },
+    {
+      "end_marker": "\n/-- Exact event",
+      "reference": "lookup",
+      "source": {
+        "bytes": 22119,
+        "git_blob": "ed2c9c5967f8b8ca122636f005472f9fe035a8cd",
+        "sha256": "2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb"
+      },
+      "start_marker": "def resolveClause",
+      "text": "def resolveClause (ledger : Ledger) :\n    Std.Sat.CNF.Clause PhysicalKey → Option (Std.Sat.CNF.Clause Nat)\n  | [] => some []\n  | literal :: rest =>\n      match lookup ledger literal.1, resolveClause ledger rest with\n      | some value, some tail => some ((value, literal.2) :: tail)\n      | _, _ => none\n\ndef emitCheck (ledger : Ledger) (expected : Std.Sat.CNF.Clause PhysicalKey)\n    (observed : List Int) : Bool :=\n  match resolveClause ledger expected with\n  | none => false\n  | some clause => decide (observed = signedClause clause)\n",
+      "text_sha256": "867fa879c96e7f74d19d3527034fe3110a4802da50bc4d332c13133ead6cf4b9"
+    },
+    {
+      "end_marker": "\ndef programClauses",
+      "reference": "lookup",
+      "source": {
+        "bytes": 22119,
+        "git_blob": "ed2c9c5967f8b8ca122636f005472f9fe035a8cd",
+        "sha256": "2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb"
+      },
+      "start_marker": "def checkFrom",
+      "text": "def checkFrom (pool : PhysicalKey → Nat) (ledger : Ledger) :\n    List ExpectedEvent → List CapturedEvent → Bool\n  | [], [] => true\n  | .get key :: todo, .get actual value :: rest =>\n      decide (actual = key ∧ 0 < value ∧ value = pool actual) &&\n        checkFrom pool ((actual, value) :: ledger) todo rest\n  | .emit clause :: todo, .emit observed :: rest =>\n      emitCheck ledger clause observed && checkFrom pool ledger todo rest\n  | _, _ => false\n\ndef checkCapture (pool : PhysicalKey → Nat)\n    (expected : List ExpectedEvent) (observed : List CapturedEvent) : Bool :=\n  checkFrom pool [] expected observed\n",
+      "text_sha256": "114191984e7b62101ac7893fa673be6fdf8375271e4064ec43c39750423847c5"
+    },
+    {
+      "end_marker": "\ndef getterReturns",
+      "reference": "lookup",
+      "source": {
+        "bytes": 22119,
+        "git_blob": "ed2c9c5967f8b8ca122636f005472f9fe035a8cd",
+        "sha256": "2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb"
+      },
+      "start_marker": "def emittedClauses",
+      "text": "def emittedClauses : List CapturedEvent → List (List Int)\n  | [] => []\n  | .get _ _ :: rest => emittedClauses rest\n  | .emit clause :: rest => clause :: emittedClauses rest\n",
+      "text_sha256": "1b04322c1d7e7d5d79c9ad7c092ce1e1b05fbcad47d8b05fbd359fe452487720"
+    },
+    {
+      "end_marker": "\n#print",
+      "reference": "lookup",
+      "source": {
+        "bytes": 22119,
+        "git_blob": "ed2c9c5967f8b8ca122636f005472f9fe035a8cd",
+        "sha256": "2ac1897d7200a2a21c3df329ac954d16124247b04854e12131962beef511adfb"
+      },
+      "start_marker": "theorem checked_acceptance_same_assignment",
+      "text": "theorem checked_acceptance_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop) (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat)) (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11) (observed : List CapturedEvent)\n    (hcheck : checkCapture pool\n      (acceptanceProgram N cachedPrefixes cachedWords rev slot) observed = true)\n    (hkeys : AcceptanceAgreement pool label rev slot)\n    (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    emittedClauses observed =\n      signedCNF (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) ∧\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  exact ⟨(checked_acceptance_capture N pool cachedPrefixes cachedWords rev slot observed hcheck).2,\n    acceptance_delta_preserves_same_assignment M rc x pool label\n      cachedPrefixes cachedWords rev slot hkeys old hold⟩\n",
+      "text_sha256": "d5195e408d3bd7344cecfa20cc851a567e0069bbe9b04172c1d201a74b56f73b"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "prefix_source",
+      "source": {
+        "bytes": 17533,
+        "git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd",
+        "sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba"
+      },
+      "start_marker": "structure AcceptanceAgreement",
+      "text": "structure AcceptanceAgreement {N : Nat} (pool : PhysicalKey → Nat)\n    (label : Nat → Atom N) (rev : List (Fin 19)) (slot : Fin 11) : Prop where\n  prefix_keys : PrefixAgreement pool label rev\n  terminal : ∀ a : Fin N,\n    label (pool (.e a.val slot.val)) = Atom.e a slot\n  acceptance :\n    label (pool (.accept (letters rev) (nativeCenter slot))) =\n      Atom.accept (requestedSample rev slot)",
+      "text_sha256": "e47ea06135b1786d8b4d605fe72ae2d767cf1676ef8c7ea5c093a1c58f463c5c"
+    },
+    {
+      "end_marker": "\n#print",
+      "reference": "prefix_source",
+      "source": {
+        "bytes": 17533,
+        "git_blob": "89afc3fed3b4069ef83cedfa3373f662e96743fd",
+        "sha256": "a21897e7e0d3da0afb4bd96c712fcceaab21c18f3b41ec2c575cbf80085537ba"
+      },
+      "start_marker": "theorem acceptance_delta_preserves_same_assignment",
+      "text": "theorem acceptance_delta_preserves_same_assignment {N : Nat} (M : DFA N)\n    (rc : Nat → Fin N → Fin N → Prop)\n    (x : Nat → Nat → Fin N → Fin N → Prop)\n    (pool : PhysicalKey → Nat) (label : Nat → Atom N)\n    (cachedPrefixes : List (List Nat))\n    (cachedWords : List (List Nat × Option Nat))\n    (rev : List (Fin 19)) (slot : Fin 11)\n    (h : AcceptanceAgreement pool label rev slot) (old : Std.Sat.CNF Nat)\n    (hold : Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label) old) :\n    Std.Sat.CNF.Sat (truthAssignment (Meaning M rc x) ∘ label)\n      (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) := by\n  have hr : ∀ r ∈ acceptanceRules N cachedPrefixes cachedWords rev slot,\n      Holds M rc x r.clause := by\n    intro r hm\n    by_cases hc : wordKey rev slot ∈ cachedWords\n    · simp only [acceptanceRules, hc, ite_true] at hm\n      cases hm\n    · simp only [acceptanceRules, hc, ite_false] at hm\n      rcases List.mem_append.mp hm with hp | ha\n      · exact prefix_rules_hold M rc x cachedPrefixes rev r hp\n      · exact acceptance_rows_hold M rc x rev slot r ha\n  have hnew := transfer_same_assignment M rc x label\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot)\n    (acceptanceRules N cachedPrefixes cachedWords rev slot)\n    (acceptance_delta_relabel pool label cachedPrefixes cachedWords rev slot h) hr\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label) old = true at hold\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    (acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true at hnew\n  change Std.Sat.CNF.eval (truthAssignment (Meaning M rc x) ∘ label)\n    (old ++ acceptanceDelta N pool cachedPrefixes cachedWords rev slot) = true\n  rw [Std.Sat.CNF.eval_append, hold, hnew]\n  rfl\n",
+      "text_sha256": "4a9ce214d5e68732e9ea61afa877330e6a274e2db3911b57a983c20fe3bacc03"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_cnf_basic",
+      "source": {
+        "bytes": 5832,
+        "git_blob": "c7108474c244eb51bc5f87a0b38204a2b5f70fc3",
+        "sha256": "86b2251f2d777dfac0919d91e5a6c88ac0b0641bd5ae8cfbbe8ab7c9e91dac73"
+      },
+      "start_marker": "def Clause.eval",
+      "text": "def Clause.eval (a : α → Bool) (c : Clause α) : Bool := c.any fun (i, n) => a i == n",
+      "text_sha256": "a8733784bedb215116775a2b848ddd1b1e9f696416723e36f1e04201fc167a75"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_cnf_basic",
+      "source": {
+        "bytes": 5832,
+        "git_blob": "c7108474c244eb51bc5f87a0b38204a2b5f70fc3",
+        "sha256": "86b2251f2d777dfac0919d91e5a6c88ac0b0641bd5ae8cfbbe8ab7c9e91dac73"
+      },
+      "start_marker": "def eval (a",
+      "text": "def eval (a : α → Bool) (f : CNF α) : Bool := f.all fun c => c.eval a",
+      "text_sha256": "6179fde4bf4740b1fc324b35022a0b66205a85ee2faf2764ee28596a2796ec53"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_cnf_basic",
+      "source": {
+        "bytes": 5832,
+        "git_blob": "c7108474c244eb51bc5f87a0b38204a2b5f70fc3",
+        "sha256": "86b2251f2d777dfac0919d91e5a6c88ac0b0641bd5ae8cfbbe8ab7c9e91dac73"
+      },
+      "start_marker": "def Sat",
+      "text": "def Sat (a : α → Bool) (f : CNF α) : Prop := eval a f = true\ndef Unsat (f : CNF α) : Prop := ∀ a, eval a f = false",
+      "text_sha256": "a0681f3c85f1b1940609ded63a9e6b86cd54528425d731db056ccb55dd9bdad7"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_cnf_basic",
+      "source": {
+        "bytes": 5832,
+        "git_blob": "c7108474c244eb51bc5f87a0b38204a2b5f70fc3",
+        "sha256": "86b2251f2d777dfac0919d91e5a6c88ac0b0641bd5ae8cfbbe8ab7c9e91dac73"
+      },
+      "start_marker": "@[simp] theorem sat_nil",
+      "text": "@[simp] theorem sat_nil {assign : α → Bool} : Sat assign ([] : CNF α) := by\n  simp [sat_def]",
+      "text_sha256": "e967bd02f001149df30575f734b7e5ea58583012025297126378fb5c3d363e59"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_int_basic",
+      "source": {
+        "bytes": 11534,
+        "git_blob": "7969ed1c88b60c8b8d9b7d4e1b2143315b757376",
+        "sha256": "8cc835d832fd6ac1ab06ab109eb6e530dfa3f73fad985163bed50f34e9eef57d"
+      },
+      "start_marker": "def negOfNat",
+      "text": "def negOfNat : Nat → Int\n  | 0      => 0\n  | succ m => negSucc m",
+      "text_sha256": "2c52c4433fd0e748eeef7b3d348f3cf73db129dfa3511fc90495f78cb4b67587"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_int_basic",
+      "source": {
+        "bytes": 11534,
+        "git_blob": "7969ed1c88b60c8b8d9b7d4e1b2143315b757376",
+        "sha256": "8cc835d832fd6ac1ab06ab109eb6e530dfa3f73fad985163bed50f34e9eef57d"
+      },
+      "start_marker": "protected def neg",
+      "text": "protected def neg (n : @& Int) : Int :=\n  match n with\n  | ofNat n   => negOfNat n\n  | negSucc n => succ n",
+      "text_sha256": "e13e892b3897806eeaffc332f71b6d36a51a3e9a884f8e145b64bd86818711e0"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_list_lemmas",
+      "source": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "start_marker": "@[simp 500] theorem mem_map",
+      "text": "@[simp 500] theorem mem_map {f : α → β} : ∀ {l : List α}, b ∈ l.map f ↔ ∃ a, a ∈ l ∧ f a = b\n  | [] => by simp\n  | _ :: l => by simp [mem_map (l := l), eq_comm (a := b)]",
+      "text_sha256": "229383551df5c6f58b2f072a5f66d0e0982ed969edd92970c3043314d36347dc"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_list_lemmas",
+      "source": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "start_marker": "@[simp] theorem any_eq_true",
+      "text": "@[simp] theorem any_eq_true {l : List α} : l.any p = true ↔ ∃ x, x ∈ l ∧ p x := by\n  simp only [any_eq, decide_eq_true_eq]",
+      "text_sha256": "7b9e099861eba6b69f760036a3a50ba117e40dba29ec3ed7946010a45c81264b"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_list_lemmas",
+      "source": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "start_marker": "@[simp] theorem all_eq_true",
+      "text": "@[simp] theorem all_eq_true {l : List α} : l.all p = true ↔ ∀ x, x ∈ l → p x := by\n  simp only [all_eq, decide_eq_true_eq]",
+      "text_sha256": "56ee0f2c37b456a9c978a41a6de74b28955bbbbeec76d866b9a4c0324ec1b95b"
+    },
+    {
+      "end_marker": "first blank line",
+      "reference": "std_list_lemmas",
+      "source": {
+        "bytes": 148264,
+        "git_blob": "371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de",
+        "sha256": "2c527a7b8bae9c624deda318fa2074f7713cf634fbc5dcb1f43e66a4958ed7fc"
+      },
+      "start_marker": "theorem mem_cons_self",
+      "text": "theorem mem_cons_self {a : α} {l : List α} : a ∈ a :: l := .head ..",
+      "text_sha256": "0e983eb263b8dfbbb396fdb6f504d43a9fb95df2d8a5c9b8ca765a66ad574130"
+    }
+  ],
+  "source_api_findings": [
+    "Int.ofNat successor negation reduces definitionally to Int.negSucc; zero remains Int.ofNat 0.",
+    "Numeric.LiteralHolds has an explicit positive guard only for Int.ofNat; negative successors map to assignment(n+1)=false.",
+    "Std clause evaluation uses any over Boolean equality with polarity; CNF satisfaction uses all.",
+    "List.mem_map returns the original entry plus f entry = mapped entry, matching the proof rewrite direction.",
+    "The retained repaired Lookup checker enforces positivity on every successful get and uses the earlier-return ledger for every emit.",
+    "The existing checked_acceptance_same_assignment conclusion gives both the exact signed delta and same-assignment Boolean satisfaction; applying it at [] needs no assumption on the old signed representation.",
+    "No changed witness, label, pool, extra CutSupport or global positivity is introduced."
+  ],
+  "status": "STATIC_SOURCE_API_INSPECTION_NO_ELABORATION",
+  "subject_calls": 0,
+  "target_elaboration_performed": false
+}
