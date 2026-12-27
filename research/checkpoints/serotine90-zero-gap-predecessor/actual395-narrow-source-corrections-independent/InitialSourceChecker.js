@@ -1,0 +1,78 @@
+function reviewActual395NarrowSourceChanges(I,U){
+ const checks=[];function need(x,label){if(!x)throw Error(label);checks.push({name:label,pass:true});}
+ function eq(a,b,l){need(JSON.stringify(a)===JSON.stringify(b),l);}
+ function auth(w,l){need(w&&typeof w.body==="string"&&w.record,l+" complete wrapper");U.assertIdentity(U.rawIdentity(U.utf8Encode(w.body,33554432)),w.record,l);checks.push({name:l+" full byte identity",pass:true});return w.body;}
+ const expected={outer_correction:"e0b6a6c6c3fbff0c310e0fd638dd33e548210fa8",outer_corrected:"03801bb1e9e90a7201b6cb3d4e4916d88b1cb783",original_outer_input:"4e7df7f9f1662cf635e2530ec6e0805e7ed10c8b",original_outer_error:"ebc6a2cf197a4252c873cac0bf29ba9eddfa6c3d",wrapper_inverse:"219ce19725dc48511f71bd3e6fd55d3e5cba75a6",wrapper_corrected:"4dc4fec98b0b7776a426afaec55d3047883ed44a",foundation_source:"8a865176625283648a8a20dd2411ed77670eb0a2",unchanged_wrapper_audit:"7bce6088a565365d6685945c2973455cf070bc16"};
+ for(const[k,g]of Object.entries(expected)){auth(I[k],k);eq(I[k].record.computed_git_blob,g,k+" selected Git");}
+ const H=JSON.parse(I.outer_correction.body),W=JSON.parse(I.wrapper_inverse.body),O=JSON.parse(I.original_outer_input.body),E=JSON.parse(I.original_outer_error.body);
+ for(const[k,w]of Object.entries({outer_before:H.before,outer_after:H.after,wrapper_before:W.before,wrapper_after:W.after}))auth(w,k);
+ eq(H.before.record.computed_git_blob,"78ec00ec147f01150ef0505423513e18995ebca9","Frozen old reader retained");
+ eq(H.after.body,I.outer_corrected.body,"Selected corrected reader exact");
+ eq(H.removed_exact,'U.assertIdentity(norm(p.recovery_authority_record),FIXED.parent_authority,"Host final authority identity");\n',"Only stale assertion removed");
+ eq(H.inserted_exact,"","No new reader predicate");
+ need(H.before.body.slice(H.position,H.position+H.removed_exact.length)===H.removed_exact,"Forward exact positioned reader span");
+ eq(H.before.body.slice(0,H.position)+H.inserted_exact+H.before.body.slice(H.position+H.removed_exact.length),H.after.body,"Whole reader forward inverse");
+ eq(H.after.body.slice(0,H.position)+H.removed_exact+H.after.body.slice(H.position),H.before.body,"Whole reader reverse inverse");
+ const kept='U.assertIdentity(norm(p.root_admission_record),FIXED.parent_authority,"Direct root admission uses final authority");';
+ need(H.before.body.includes(kept)&&H.after.body.includes(kept),"Exact Root byte-identity predicate remains");
+ eq(H.before.body.split(H.removed_exact).length,2,"Removed predicate uniquely located");
+ need(!H.after.body.includes("p.recovery_authority_record"),"No obsolete parent role remains");
+ need(H.after.body.includes('U.assertIdentity(norm(p.independent_review_record),FIXED.parent_peer,"Host exact peer identity");'),"Independent parent authority identity remains");
+ for(const k of ["host_source","host_spec","host_workflow","inactive_activation","native_controller","native_scope","native_inactive","parent_authority","parent_peer"])auth(O.fixed[k],"Genuine fixed "+k);
+ const S=JSON.parse(O.fixed.host_spec.body),A=JSON.parse(O.fixed.parent_authority.body);
+ eq(O.fixed.host_spec.record.computed_git_blob,"81b9841ad3bbdad34deeb84aaac4e78c28e1ff78","Genuine frozen host spec");
+ need(!Object.prototype.hasOwnProperty.call(S.parent,"recovery_authority_record"),"Stale field absent in actual immutable schema");
+ need(Object.prototype.hasOwnProperty.call(S.parent,"root_admission_record"),"Correct parent field present");
+ const pin=r=>({bytes:r.bytes??r.size,computed_git_blob:r.computed_git_blob??r.git_blob,sha256:r.sha256});
+ U.assertIdentity(pin(S.parent.root_admission_record),O.fixed.parent_authority.record,"Genuine parent Root pin");checks.push({name:"Genuine Root pin joins selected fixed authority",pass:true});
+ eq(A.state,"ROOT_AND_PEER_REVIEWED_CURRENT391_FIRST_TRIPLE_ONLY","Accepted391 remains scoped");
+ eq(E.input,I.original_outer_input.record,"Original failed invocation input identity");
+ eq(E.verifier,H.before.record,"Original failed invocation reader identity");
+ eq(E.genuine_execution,O.execution,"Original failure execution identity");
+ eq(E.error,"Error: Remaining-two actual outer: Complete byte record","Observed error retained exactly");
+ eq(H.before_actual_invocations,1,"One old actual reader failure recorded");
+ eq(H.after_actual_invocations,0,"Correction packet was source-only");
+ eq(H.original_bytes_changed,0,"No original alteration");
+ eq(H.acceptance_scope_changed,false,"Acceptance scope unchanged");
+ const f=Function(H.after.body+";return verifyRemainingTwoCurrent391Outer;");
+ need(typeof f==="function","Corrected JS parses without actual-reader invocation");
+ const D=JSON.parse(auth(O.native_decoder,"Saved native decoder result"));
+ const row=D.files.find(r=>r.member==="stages/04-compile/stdout.bin");need(!!row,"Genuine failed04 stdout present");
+ const b=U.decodeCanonicalBase64(row.base64,33554432);U.assertIdentity(U.rawIdentity(b),row.record,"Genuine failed04 stdout");checks.push({name:"Failed04 original complete byte identity",pass:true});
+ eq(row.record.computed_git_blob,W.original_failure.computed_git_blob,"Repair binds actual failed stdout");
+ const out=U.utf8Decode(b);
+ need(out.includes("Actual196NineColumnImageExclusion.lean:33:70: error: tactic 'decide' failed"),"Observed failing source position");
+ need(out.includes("DecimalQuantitativeMass.decimalLength 196 = 3"),"Observed stuck width equality");
+ need(out.includes("sorryAx"),"Failed elaboration axiom remains diagnostic only");
+ eq(W.before.record.computed_git_blob,"3f403e842587902872ffb61583aad0b5845b1b0e","Exact old wrapper source");
+ eq(W.after.body,I.wrapper_corrected.body,"Exact repaired wrapper source");
+ eq(W.replacement.before,"    have hThree : DecimalQuantitativeMass.decimalLength 196 = 3 := by decide\n","Only failing decide removed");
+ const replacement="    obtain ⟨e, W, he, _hLower, hUpper⟩ :=\n      DecimalWidthGrowth.numeric196_width_bounds 0\n    have hBaseWidth : DecimalQuantitativeMass.decimalLength 196 = W :=\n      DecimalQuantitativeMass.decimalLength_of_canonical 196 e W he\n";
+ eq(W.replacement.after,replacement,"Exact existing-theorem application replacement");
+ const p=W.replacement.position;
+ eq(W.before.body.slice(p,p+W.replacement.before.length),W.replacement.before,"Exact source replacement position");
+ eq(W.before.body.slice(0,p)+replacement+W.before.body.slice(p+W.replacement.before.length),W.after.body,"Whole source forward inverse");
+ eq(W.after.body.slice(0,p)+W.replacement.before+W.after.body.slice(p+replacement.length),W.before.body,"Whole source reverse inverse");
+ const head=s=>s.slice(0,s.indexOf(" := by\n"));
+ eq(head(W.before.body),head(W.after.body),"All imports/options/public header byte-identical");
+ const succ=s=>s.slice(s.indexOf("  | succ t =>"));
+ eq(succ(W.before.body),succ(W.after.body),"Entire successor branch and axiom query literal");
+ need(W.after.body.includes("have hTen : 10 ≤ L := by omega"),"Existing visible-width lower bound retained");
+ need(W.after.body.includes("have hWidth : DecimalQuantitativeMass.decimalLength 196 = L :="),"Original canonical-width equality retained");
+ need(W.after.body.includes("      DecimalQuantitativeMass.decimalLength_of_canonical 196 d L hc\n"),"Original canonical proof application retained");
+ need(W.after.body.includes(replacement+"    omega\n  | succ t =>"),"Existing final arithmetic closes same zero branch");
+ need(!/\bsorry\b|\badmit\b|axiom\s/.test(W.after.body),"No proof placeholder or new axiom inserted");
+ eq(W.audit_unchanged.computed_git_blob,I.unchanged_wrapper_audit.record.computed_git_blob,"Full5 audit unchanged");
+ need(I.unchanged_wrapper_audit.body.includes("@P196.Direct196Nongrowth.Actual196NineColumnImageExclusion.actual196_nine_prefix_excluded t d L hc hL"),"Audit retains all five explicit arguments");
+ const F=I.foundation_source.body;
+ need(F.includes("def orbit (n : Nat) : Nat → Nat\n  | 0 => n\n  | k + 1 => step (orbit n k)"),"Accepted orbit zero reduces definitionally");
+ need(F.includes("theorem numeric196_width_bounds (K : Nat) :\n    ∃ e W, Canonical (Lychrel196.orbit 196 K) e W ∧\n      K+11 ≤ 4*W ∧ 2*W ≤ K+7 := by"),"Exact accepted scalar upper-bound theorem interface");
+ need(F.includes("theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by"),"Exact accepted canonical-width theorem interface");
+ eq(W.existing_accepted_dependency.source,I.foundation_source.record.computed_git_blob,"Existing accepted source authority reused");
+ eq(W.existing_accepted_dependency.object,"63f80c5d3211e3835241337b7622593246519fb3","Existing accepted object identity retained");
+ for(const k of ["public_statement_changed","imports_changed","options_changed","full_audit_changed","mathematical_admission"])eq(W[k],false,"Repair qualification "+k);
+ eq(W.native_compiles,0,"Repair has no native compile claim");
+ eq(I.operations,{actual_reader_invocations:0,native_invocations:0,decoder_invocations:0,provider_original_requests:0,old_source_gate_reruns:0},"Bounded source review operations");
+ const result={schema:"p196-zero-gap-actual395-narrow-source-peer-v1",status:"PASS_SOURCE_ONLY_OUTER_ROLE_DELETION_AND_BASE_CASE_REPAIR",selected:{outer:I.outer_corrected.record,wrapper:I.wrapper_corrected.record,audit:I.unchanged_wrapper_audit.record},outer_qualification:"Old source review missed an inapplicable parent field. Only that nonexistent-role assertion is deleted; exact Root and peer identities remain enforced. No corrected actual reader invocation occurred in this review.",proof_argument:{premises:["10 <= L","decimalLength 196 = L","Canonical (orbit 196 0) e W","2 * W <= 0 + 7","decimalLength 196 = W"],steps:["orbit 196 0 is definitionally 196","The two canonical-width equalities give W = L","10 <= L gives 20 <= 2 * W","2 * W <= 7 contradicts 20 <= 2 * W"],new_public_assumptions:0,recursive_decimalLength_computation_required:false},native_acceptance:false,operations:I.operations,authorship_disclosure:I.authorship_disclosure,checks};
+ result.check_count=checks.length;return result;
+}
