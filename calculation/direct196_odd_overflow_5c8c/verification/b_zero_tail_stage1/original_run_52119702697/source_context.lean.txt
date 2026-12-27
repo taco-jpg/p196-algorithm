@@ -1,0 +1,156 @@
+  have hr : i%21<21 := Nat.mod_lt i (by decide)
+  have hc := (List.all_eq_true.mp hb) (i%21) (List.mem_range.mpr hr)
+  have he : 21*(i/21)+i%21=i := by omega
+  simpa only [he] using hc
+
+def initialPrefixesCheck : Bool :=
+  (List.range 17).all fun j =>
+    (lookupC Agent124.FwdW3.fset
+      (wordCode [(sampleInputs 0).getD j 0,(sampleInputs 1).getD j 0,
+        (sampleInputs 2).getD j 0])).isSome
+
+theorem finite_initial_prefixes : initialPrefixesCheck=true := by
+  decide +kernel
+
+theorem finite_wrap_valid : sampleStates 1764=sampleStates 726 := by
+  rfl
+
+theorem literal_finite_path :
+    ∀ i, i<1764 →
+      (sampleInputs i,sampleStates (i+1)) ∈
+        productStep (sampleStates i) (streamOutput i) := by
+  intro i hi
+  have checked : columnCheck i=true :=
+    (List.all_eq_true.mp finite_columns_valid) i (List.mem_range.mpr hi)
+  have transitionCheck :
+      productColumnCheck (sampleStates i) (sampleInputs i)
+        (sampleStates (i+1)) (streamOutput i)=true :=
+    (Bool.and_eq_true.mp checked).1
+  exact (productColumnCheck_productStep (sampleStates i) (sampleStates (i+1))
+    (sampleInputs i) (streamOutput i) transitionCheck).2
+
+private theorem finite_boundary_ports
+    (i : Nat) (hi : i<1764) (r : Nat) (hr : 0<r) (hr17 : r<17) :
+    ((sampleStates (i+1)).getD r (initial 0)).overflow=1 →
+    (sampleInputs i).getD r 0=9 →
+    ((sampleStates (i+1)).getD r (initial 0)).low=0 →
+    ((sampleStates (i+1)).getD r (initial 0)).high=1 →
+    ((sampleStates (i+1)).getD (r-1) (initial 0)).high=0 := by
+  have checked : columnCheck i=true :=
+    (List.all_eq_true.mp finite_columns_valid) i (List.mem_range.mpr hi)
+  have hb : boundaryPortsCheck i=true := (Bool.and_eq_true.mp checked).2
+  have entry := (List.all_eq_true.mp hb) r (List.mem_range.mpr hr17)
+  have decoded :
+      r=0 ∨
+      (((sampleStates (i+1)).getD r (initial 0)).overflow=1 →
+       (sampleInputs i).getD r 0=9 →
+       ((sampleStates (i+1)).getD r (initial 0)).low=0 →
+       ((sampleStates (i+1)).getD r (initial 0)).high=1 →
+       ((sampleStates (i+1)).getD (r-1) (initial 0)).high=0) :=
+    of_decide_eq_true entry
+  rcases decoded with hz | hport
+  · omega
+  · exact hport
+
+private def loopIndex (i : Nat) : Nat :=
+  if i<726 then i else 726+(i-726)%1038
+
+private theorem loopIndex_lt (i : Nat) : loopIndex i<1764 := by
+  by_cases h : i<726
+  · simp only [loopIndex,if_pos h]
+    omega
+  · simp only [loopIndex,if_neg h]
+    have hm := Nat.mod_lt (i-726) (by decide : 0<1038)
+    omega
+
+private theorem loopIndex_succ (i : Nat) :
+    loopIndex (i+1)=
+      if loopIndex i+1=1764 then 726 else loopIndex i+1 := by
+  unfold loopIndex
+  by_cases h0 : i<726 <;> by_cases h1 : i+1<726 <;>
+    simp only [h0,h1]
+  all_goals split <;> omega
+
+private theorem streamOutput_zero (i : Nat) (hi : 10≤i) :
+    streamOutput i=0 := by
+  have h : ¬ (i<2 ∨ (6≤i ∧ i<10)) := by omega
+  simp only [streamOutput,if_neg h]
+
+private theorem loopIndex_output (i : Nat) :
+    streamOutput (loopIndex i)=streamOutput i := by
+  by_cases h : i<726
+  · simp only [loopIndex,if_pos h]
+  · have hi : 10≤i := by omega
+    have hj : 10≤loopIndex i := by
+      simp only [loopIndex,if_neg h]
+      omega
+    rw [streamOutput_zero (loopIndex i) hj,streamOutput_zero i hi]
+
+private theorem sampleStates_loop_succ (i : Nat) :
+    sampleStates (loopIndex (i+1))=sampleStates (loopIndex i+1) := by
+  rw [loopIndex_succ]
+  by_cases h : loopIndex i+1=1764
+  · simp only [if_pos h]
+    rw [h]
+    exact finite_wrap_valid.symm
+  · simp only [if_neg h]
+
+def witnessStates (i : Nat) : List State := sampleStates (loopIndex i)
+def witnessInputs (i : Nat) : List Nat := sampleInputs (loopIndex i)
+
+theorem infinite_product_path :
+    witnessStates 0=seventeenInitial ∧
+    ∀ i, (witnessInputs i,witnessStates (i+1)) ∈
+      productStep (witnessStates i) (streamOutput i) := by
+  constructor
+  · rfl
+  · intro i
+    change (sampleInputs (loopIndex i),sampleStates (loopIndex (i+1))) ∈
+      productStep (sampleStates (loopIndex i)) (streamOutput i)
+    rw [sampleStates_loop_succ]
+    have h := literal_finite_path (loopIndex i) (loopIndex_lt i)
+    simpa only [loopIndex_output] using h
+
+/-- This same infinite local witness also satisfies the established
+growing-nine upper-cut necessary condition at every adjacent-row port.
+No finite-word admissibility is inferred from this necessary condition. -/
+theorem infinite_growing_nine_boundary_ports :
+    ∀ i r, 0<r → r<17 →
+      ((witnessStates (i+1)).getD r (initial 0)).overflow=1 →
+      (witnessInputs i).getD r 0=9 →
+      ((witnessStates (i+1)).getD r (initial 0)).low=0 →
+      ((witnessStates (i+1)).getD r (initial 0)).high=1 →
+      ((witnessStates (i+1)).getD (r-1) (initial 0)).high=0 := by
+  intro i r hr hr17
+  change ((sampleStates (loopIndex (i+1))).getD r (initial 0)).overflow=1 →
+    (sampleInputs (loopIndex i)).getD r 0=9 →
+    ((sampleStates (loopIndex (i+1))).getD r (initial 0)).low=0 →
+    ((sampleStates (loopIndex (i+1))).getD r (initial 0)).high=1 →
+    ((sampleStates (loopIndex (i+1))).getD (r-1) (initial 0)).high=0
+  rw [sampleStates_loop_succ]
+  exact finite_boundary_ports (loopIndex i) (loopIndex_lt i) r hr hr17
+
+theorem output_shape :
+    (List.range 8).map streamOutput=[11,11,0,0,0,0,11,11] ∧
+    (∀ i, 10≤i → streamOutput i=0) ∧
+    (∀ i, streamOutput i=0 ∨ streamOutput i=11) := by
+  constructor
+  · decide +kernel
+  constructor
+  · intro i hi
+    exact streamOutput_zero i hi
+  · intro i
+    by_cases h : i<2 ∨ (6≤i ∧ i<10)
+    · simp only [streamOutput,if_pos h]
+      exact Or.inr rfl
+    · simp only [streamOutput,if_neg h]
+      exact Or.inl rfl
+
+theorem eventually_periodic :
+    ∀ i, 726≤i →
+      witnessStates (i+1038)=witnessStates i ∧
+      witnessInputs (i+1038)=witnessInputs i := by
+  intro i hi
+  have h0 : ¬ i<726 := by omega
+  have h1 : ¬ i+1038<726 := by omega
+  have h : loopIndex (i+1038)=loopIndex i := by
