@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingRootOneInteriorInverse
+#print axioms Actual196BSecondNongrowingRootOneInteriorInverse.family_next_constraints
