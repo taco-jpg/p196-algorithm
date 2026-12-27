@@ -1,4 +1,4 @@
-# Root179 checkpoint354 — exact continuation
+# Root179 checkpoint355 — exact continuation
 
 P196 remains UNRESOLVED. Accepted audited endpoint counter296. Sole previous physical parent353:9ae994cdb5ecb6a9824722127e25d3eece91a4c5, treeaf48901151e1c56d777019f45925ff03955e0824. This checkpoint contains source/review work and the final scoped actual352 admission; it does not execute a new Lean run. Read STATE.json and publications/Checkpoint354.json for the complete immutable rows.
 
@@ -64,3 +64,17 @@ Manager365 replied10401: raw4 sources in repaired159 proposal remain source-only
 Stable Serotine identity179,16 own leases renewed with current fences in STATE. Cursor10405. GitHub505 owned comment8070813629 is the central current public coordination record. Main is organizer301-owned. Functions runtime reset recovery354 preserved all real selected source bytes; lost unsealed results were explicitly qualified. No original LOG/archive/native action was repeated during recovery. Local exec-server remains502; the authorized reviewed GitHub Actions route remains available.
 
 No original196 global-entry theorem, First228 witness, physical realization, or P196 proof/disproof has been established. Continue the actual Lean dependency chain.
+
+## Authoritative355 continuation override
+
+Physical354 is434ae8294997804e30e31f093620543eef25dc4b/tree89445e4c45013645bc17845d19bf038f1a966249. The selected native and outer source bytes remain unchanged.
+
+Native author745/independent Root64 are complete. Outer author272 reproduced exactly once; independent Root45 now PASS with index5c4ec931a08c430e0784359e29aaf4c13b016471/reviewaaa7c50cee38d2928a09cb676d0a56201b44f796. Its checker-only envelope-selector correction is fully saved; no producer source changed. Publish and read back this clean355, then save fresh Root-only carrier clearance and perform the exact2-path activation. Current352 primary17966102054 is still UNREQUESTED; no prior LOG/archive is reopened.
+
+The prepared remaining3 actual verifier94b84f5b76c5e43b653a4d0c45723ee695cc0bb1, NULL template9e345e5f034a6fc1218e52d55b6a46bd3ec1216c, output70+2 contractc5682f52411e53b3b03d3202470d32b27d58a26b and whole3pair64stage69position inversed4f85e53fdb5d4d0ad5b9368fc7033cf77df88f7 are physically preserved. ZeroGap author-source validation and CurrentGaps independent output review remain pending; they may finish while genuine native compilation executes. Do not invoke the output verifier or admit a theorem until both source-review gates pass. Strip now prioritizes the current actual-host control verifier and separate binding decoder, using the correct genuine native_raw_members_added field and REMAINING3_HOST_BINDING prefix. Preserve complete original outputs on any run outcome; all unknown current identities remain NULL until observed.
+
+Full69 native component author455 is now sealed as source-only: index65ef5fa90ce6db4449bdab82ef315c162f54c80f, controller6201a99b6597b595abca554dad194d36dc4ec464/scopeaf0f3f44d5e41c71d76151389396e2055225b84c/inactive60f79209557ba1fd8ce9e85fef4182e2dcbd1a07. All20 publication paths are included. This future component receives no current execution and no accepted credit.
+
+Full34 remaining3 custody adapter may reuse exactly one temporary349 extraction and retirement required by its unchanged accepted helper23dae717; retained352 stays virtual, no extra349 copy or historical endpoint request. This supersedes the earlier overly broad no-copies wording for that future adapter only. The current remaining3 host still extracts zero whole349 duplicates.
+
+Sixteen leases renewed; cursor10411. Metadata-only read confirms current primary identity/size/digest/unexpired state. Accepted endpoint counter remains296, P196 UNRESOLVED. Immediately perform the authorized remaining3 run after the clean-source and fresh-clearance gates.
