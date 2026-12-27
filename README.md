@@ -1,23 +1,23 @@
-# P196 physical reorganization recovery
+# P196 repository reorganization — recovery checkpoint
 
-Status: incomplete. P196 remains unresolved. The physical assembly is preserved; full native verification and main publication remain pending.
+The physical mathematical subject layout is preserved on `maintenance/subject-layout-assembly275`, commit `ee64fbec02c439423e0084d2f985042810c62fbc`. Canonical `main` remains `0ae6850990d02357db94db86282372b9fbede8d1`. Reorganization acceptance and main publication are not complete. P196 remains unresolved.
 
-## Physical trees
+## Active native verification
 
-Assembly `ee64fbec02c439423e0084d2f985042810c62fbc`, tree `9dbfc5f4f99edb652af30a87a8cd1abf0ada23b0`, contains 22,354 files, 7,253 active Lean modules, 656 projects and 13,267 registered endpoints. Main remains `0ae6850990d02357db94db86282372b9fbede8d1`. All 2,576 prior recovery artifact paths are exact; 274 evidence paths are added. This recovery tree activates no workflow and changes no canonical mathematical file.
+Run **52161068173**, attempt1, job **161293885258** is the sole current full native continuation. Its exact controller is `5a3d55c3edcbc1206d1c7baba533fd046d1df6b3`, tree `a6a93632cf0f8e99deefb1e5965ebaa17fe03963`, sole parent `a2903f83b422993271a3160068202fcec2b88621`. Root performed one expected-head, nonforce activation after genuine SOURCE/INPUT, finite authority and independent actual review. Do not restart, redispatch or alter the active branch. Follow `native_continuation_source_current` and `current_native_original_intake` in CHECKPOINT.json.
 
-## Closed evidence and pending verification
+All7250 official kernel replays must be fresh; zero inherited replay credit is allowed. Explicit compiler-j1, source/registry/axiom/report/literal checks and the existing time/resource bounds remain. The cache restore and complete census stages succeeded as observed; their original receipts and the final mathematical result remain pending.
 
-FULL521106 remains a build-phase timeout. Its primary ZIP and all 56 members are preserved. Postcapture52152558450 closes 28 command receipts, both pushes, outer exits and backup accounting, with Root348 and independent1124 acceptance. Failed FULL does not establish native acceptance.
+## Closed binding transfer
 
-Exact same-ref inspector52154452309 succeeded. Root75 and independent239 authenticate the complete marker, census, runtime binding, five-leaf orphan DATAaa4a/e67 and three terminal frames. The saved cache has 42,477 files and 6,068 seven-companion groups. These are structural counts, not completed module or replay counts. Ledger absent. Original LOG requests are closed at one; artifact remains unrequested.
+The exact10,619,398-byte cb325 binding is hosted and independently accepted through assembler52159641597:26 tests,42 exact parts,44 HTTP records, complete whole POST/GET equality, orphan12-leaf custody and successful provider/upload closure. Its sole original terminal LOG is closed; ZIP requests remain0. Every previous producer, collector, inspector and assembler original budget remains closed.
 
-Fence17 SOURCEc7f3 and prospective donor DATAce1a have independent427 acceptance; current donor executable leaves have independent30 support. Portable is sealing the final integrated SOURCE; Prior independently reviews it. Root holds complete20aa authenticated from42 saved parts. A genuine new two-field binding and reviewed transport19 hosting successor are required. All 7,250 fresh official kernel replays, zero inherited credit, existing axiom/registry/import/literal checks and final11 remain mandatory.
+## Current downstream generation
 
-## Ownership and resumption
+Native packaging41cb and Final11 3bc00 have independent SOURCE acceptance and fresh genuine Root SOURCE records. The two Final11 SOURCE evidence fields were corrected to the existing six alias descriptors; original invalid-shape records remain explicitly historical. Older b31/ab6 approvals remain historical. The six-DATA crossrecipes still require current-selector propagation, and the fixed docs32 binder inputs are being checked. This is an explicit remaining blocker; the old DATA must not be relabelled current. Successful native originals, native8, fourteen real document values, docs3, accounting17, final-tree freeze and actual Final11 remain required.
 
-CHECKPOINT.json is authoritative. `native_continuation_source_current` selects the pending generation. `current_native_original_intake` and `cache_census_actual` record closed acquisition budgets. Historical generations and expired grants remain historical.
+## Recovery and ownership
 
-Root301 owns assembly17, transport19 and hierarchy/main23. Renew current tasks before mutation. Portable owns current-donor and assembler source; Prior owns independent source/controller review; Union owns actual DATA and recovery-tree review. Other research and original acquisitions remain with their owners.
+This checkpoint preserves all2850 prior artifact paths exactly and adds258 complete source/control/evidence artifacts. Prior CHECKPOINT.json and README.md are preserved under `checkpoints/39a1cf273ad39ed4802b5a79d42019c9687cf145/`. Root301 owns assembly17, transport19 and main23; lease receipts and finite execution grants remain distinct. Portable owns current DATA propagation, Prior owns original-custody capacity/readiness, and Union owns independent review. The existing organization automation is neither duplicated nor changed.
 
-Completion requires native acceptance, native8, fourteen real documentation values and docs3, accounting17, final11, independent final-tree review, main publication and published-main inspection. No success is claimed before those finish. Existing organization automation is retained without duplication. Local execution is unavailable; no new local probe was made.
+The active native full verifier stage has started. Its actual report and fresh kernel replay result remain pending. Collector capacity preparation does not authorize any original request. The preserved `unpublished-draft-fd21f60b` was never a committed checkpoint.
