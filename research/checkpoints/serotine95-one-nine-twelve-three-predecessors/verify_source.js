@@ -21,5 +21,9 @@ function verifyHistorySource(I,L) {
  add("exact two source and two audit row corrections",I.type_revision.before_source.split("columnSum d L i").length===3&&I.type_revision.before_audit.split("columnSum d L i").length===3&&source===I.type_revision.before_source.split("columnSum d L i").join("columnSum r L i")&&audit===I.type_revision.before_audit.split("columnSum d L i").join("columnSum r L i"));
  add("both complete proof bodies unchanged",B.length===D.length&&B.every((d,i)=>d.body===D[i].body)&&B[0].whole===D[0].whole);
  add("both inherited joins target selected r",P.raw_type.split("columnSum r L i").length===3&&!P.raw_type.includes("columnSum d L i"));
- return {status:"STRUCTURAL_ONLY_UNCOMPILED_DEPENDENCY_PENDING",checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length};
+ const WD=L.declarations(I.dependencies.width_five_obstruction.content),WE=L.auditExamples(I.dependencies.width_five_obstruction.audit),WP=WD.filter(d=>!d.private);
+ add("complete width-five public and audit interface",WP.length===1&&WE.length===1&&WP[0].raw_type===I.dependencies.width_five_obstruction.raw_type&&WE[0].raw_type===WP[0].raw_type&&L.explicitArguments(WP[0].raw_type).length===6);
+ add("width-five direct accepted public theorem reuse",I.dependencies.width_five_obstruction.content.includes("no_palindrome_through_100 k")&&I.dependencies.width_five_obstruction.content.includes("palindrome_value_iff d 5")&&WD.length===1);
+ add("complete width-five source remains native pending",I.dependencies.width_five_obstruction.status==="SOURCE_COMPLETE_UNCOMPILED"&&I.dependencies.width_five_obstruction.native_status==="PENDING");
+ return {status:"STRUCTURAL_ONLY_UNCOMPILED_DEPENDENCIES_SOURCE_COMPLETE",checks,checks_passed:checks.filter(x=>x.pass).length,checks_failed:checks.filter(x=>!x.pass).length};
 }

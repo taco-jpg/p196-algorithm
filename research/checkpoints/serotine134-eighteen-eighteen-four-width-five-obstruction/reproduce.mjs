@@ -1,0 +1,17 @@
+import { readFile } from "node:fs/promises";
+const read=name=>readFile(new URL(name,import.meta.url),"utf8");
+const [indexText,utility,parser,checker,expectedText]=await Promise.all(["SOURCE_INPUTS_INDEX.json","evidence_utilities.js","lean_text_parser.js","check_source.js","AUTHOR_CHECKS.json"].map(read));
+const U=Function(utility+";return makeEvidenceUtilities();")();
+const G=Function(utility+";return defsGitBlob;")();
+const H=text=>{const bytes=U.utf8encode(text);return{bytes:bytes.length,sha256:U.sha256(bytes),git_blob:G(bytes,U)};};
+const samePin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const index=JSON.parse(indexText);
+const parts=await Promise.all(index.parts.map(async part=>{const body=await read(part.path);if(!samePin(H(body),part))throw Error("Input part pin mismatch: "+part.path);return body;}));
+const inputText=parts.join("");
+if(!samePin(H(inputText),index.whole))throw Error("Complete input pin mismatch");
+const P=Function(parser+";return {declarations,explicitArguments,auditExamples};")();
+const check=Function(checker+";return checkWidthFiveSource;")();
+const result=check(JSON.parse(inputText),H,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(expectedText)))throw Error("Saved static report mismatch");
+if(result.checks_failed)throw Error("Static source/API check failure");
+process.stdout.write(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,status:result.status})+"\n");
