@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disabled CaseExclusion preparation: exact59-provider admission unresolved; one new full endpoint only."""
+"""Disabled CaseExclusion59 native gate: exact admitted59 inputs restore-only; one new full endpoint only."""
 import hashlib
 import importlib.util
 import json
@@ -31,8 +31,8 @@ EXACT_TARGET_IMPORTS = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSev
 EXACT_SIGNATURES = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": {"explicit_arguments": 17, "proof_premises": 14, "conclusion_implications": 5, "explicit_argument_names": ["t", "ht", "d", "L", "hcan", "hL", "hcU", "hcT", "hcR", "hQ", "hg", "h0", "h1", "h2", "hpal", "hQone", "hUthree"], "source_print_names": ["actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"], "audit_print_names": ["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"]}}
 CURRENT_SOURCE_REVIEW_COMPLETE = True
 EXACT_SOURCE_AUTHORITIES = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": {"review_commit": "27d140de8d040acb94331bbaf7a340e48f72e326", "candidate_commit": "47a745402c0fea72bf5bfaea94250811aace412b", "file": "case_review/INDEPENDENT_SOURCE_REVIEW.json", "bytes": 59455, "sha256": "c21294d5bcaed1dea989063b3bf7e9f4fa3ac7f9915a2d5c5cb558c918c58d8f", "git_blob_sha1": "e55701ecc91baeb0e2e5a82d800ed9fcd7b3154b", "mode": "100644", "bindings_file": "case_review/REVIEW_INPUT_BINDINGS.json", "bindings_bytes": 76106, "bindings_sha256": "5219c05a257810103f78d351b608603ea09e22d1f5d2502c210292f37983e62b", "bindings_git_blob_sha1": "20c10398704e7a048f8d7b7a4adf056d3d696ef4", "exact_source_scope": {"new_modules": 1, "endpoints": 1}, "source_file": "case_source/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt", "audit_file": "case_source/draft/FullTypeAudit.lean.txt", "public_telescope_schema": "\n    (t : Nat) (ht : 1 ≤ t) (d : Nat → Nat) (L : Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hL : 3 ≤ L)\n    (hcU : carry (columnSum d L) L = 0)\n    (hcT : carry (T (columnSum d L) L) L = 0)\n    (hcR : carry (R (columnSum d L) L) L = 0)\n    (hQ : Q (columnSum d L) L 0 = 11)\n    (hg : carry (Q (columnSum d L) L) L = 1)\n    (h0 : carry (nextColumns (Q (columnSum d L) L) L) (L + 1) = 0)\n    (h1 : carry (nextColumns (nextColumns (Q (columnSum d L) L) L)\n      (L + 1)) (L + 1) = 0)\n    (h2 : carry (nextColumns (nextColumns (nextColumns (Q (columnSum d L) L) L)\n      (L + 1)) (L + 1)) (L + 1) = 0)\n    (hpal : Palindrome (orbit 196 (t + 7)))\n    (hQone : Q (columnSum d L) L 1 = 2)\n    (hUthree : columnSum d L 3 = 10)", "public_telescope_kind": "string", "review_import_fields": {}, "review_source": {"file": "draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt", "bytes": 96184, "sha256": "551ef560de949f5427a2a02ae0771cb27bc34bf829148b4a6b287897b3370f8a", "git_blob_sha1": "619566ea7f04b9980ccc777d31f96ca13fb701ad", "mode": "100644", "path": "research/checkpoints/f86-fourteen-three-nine-eighteenth-case-supplier-normalization-source-20261225/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt"}, "review_audit": {"file": "draft/FullTypeAudit.lean.txt", "bytes": 13914, "sha256": "9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9", "git_blob_sha1": "9ca5c0f49b0bcfcfc71544c4fa6409315537b7e2", "mode": "100644", "path": "research/checkpoints/f86-fourteen-three-nine-eighteenth-case-supplier-normalization-source-20261225/draft/FullTypeAudit.lean.txt"}, "check_count": 5084, "bindings_candidate": {"commit": "47a745402c0fea72bf5bfaea94250811aace412b", "root": "research/checkpoints/f86-fourteen-three-nine-eighteenth-case-supplier-normalization-source-20261225", "packet_tree": "0a192944614b37753091e6901964ea5825857536"}}}
-CURRENT_PROVIDER_INTERFACE_COMPLETE = False
-ADMISSION_COMMIT = None
+CURRENT_PROVIDER_INTERFACE_COMPLETE = True
+ADMISSION_COMMIT = "d8bffbc9d22b4c529aeb0799afa286e3b28e38ad"
 ACCEPTED_PREFIX = "P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthSupport"
 
 def need(ok, message):
@@ -139,10 +139,227 @@ def validate_reviewed_eighteenth58(packet, pins, helper, restore):
 
 
 def validate_original_authority(packet, pins, helper, restore):
-    """Preparation stop: actual Eighteenth Root admission schema has not been supplied."""
-    need(CURRENT_PROVIDER_INTERFACE_COMPLETE is True and ADMISSION_COMMIT is not None,
-         "Genuine Eighteenth Root admission and exact accepted59 provider are pending")
-    raise RuntimeError("Pending explicit actual Eighteenth admission/provider implementation; this preparation cannot run")
+    """Append the exact Root-admitted Eighteenth using the actual top-level receipt schema."""
+    old_handoff,old_manifest,old_modules,old_graph = validate_reviewed_eighteenth58(packet,pins,helper,restore)
+    binding = read_json(packet/"EIGHTEENTH58_ADMISSION_BINDING.json")
+    need(binding["resolved"] is True and binding["admission"]["commit"] == ADMISSION_COMMIT,
+         "Unresolved or substituted Eighteenth admission")
+    ap = packet / relative(binding["admission"]["file"])
+    raw = ap.read_bytes()
+    need(regular(ap) and len(raw) == binding["admission"]["bytes"]
+         and digest(ap) == binding["admission"]["sha256"]
+         and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == binding["admission"]["git_blob_sha1"],
+         "Whole genuine Root native admission differs")
+    acceptance = read_json(ap)
+    original_review_path = packet / relative(binding["original_review"]["file"])
+    original_review = read_json(original_review_path)
+    context = read_json(packet/"eighteenth_admission/RETAINED_NATIVE_CONTEXT.json")
+    admitted_graph = read_json(packet/"eighteenth_admission/ADMITTED_SOURCE_GRAPH.json")
+    run_path = packet / relative(binding["custody"]["run_file"])
+    run = read_json(run_path)
+    component = read_json(packet/"ONE_ACCEPTED_COMPONENT.json")
+    accepted = component["accepted_record"]
+    manifest = read_json(packet/"accepted_imports.json")
+    handoff = read_json(packet/"ACCEPTED59_HANDOFF.json")
+    resolution = read_json(packet/"DEPENDENCY_ADMISSION_RESOLUTION.json")
+    contract = read_json(packet/"ACCEPTED_SUPPLIER_FULL_TYPES.json")
+    endpoint = contract["endpoint"]
+    expected_scope = {"accepted_inputs":58,"new_modules":1,"new_endpoints":1,"native_stages":3}
+    actual = acceptance["actual"]
+    need(acceptance["schema"] == 1
+         and acceptance["status"] == "ROOT_ACCEPTED_EXACT_EIGHTEENTH_CARRY_MODULO_NATIVE_ORIGINAL"
+         and acceptance["native_acceptance"] is True
+         and acceptance["admission_owner"] == {"agent":64,"owner":"bowen"}
+         and acceptance["scope"] == {"accepted_inputs_before":58,"newly_admitted_modules":1,
+             "newly_admitted_full_endpoints":1,"admitted_source_context_after":59,"native_stages":3}
+         and acceptance["source_authority"] == binding["source_control_authorities"]
+         and actual == binding["original_run"]
+         and actual["original_custody"] == binding["original_selected_custody"]
+         and actual["head"] == binding["actual_baseline"]["head"]
+         and (actual["run_id"],actual["job_id"],actual["attempt"]) == (52065923517,160989408155,1)
+         and actual["artifact"]["original_requests"] == 0
+         and actual["artifact"]["whole_archive_verified"] is False
+         and acceptance["prior_accepted_source_compilations"] == acceptance["prior_accepted_replays"] ==
+             acceptance["canonical_key_updates"] == 0
+         and acceptance["main_or_canonical_ref_changed"] is False,
+         "Actual top-level Root admission schema or original identity differs")
+    need(digest(original_review_path) == binding["original_review"]["sha256"] ==
+             acceptance["current_original_review"]["sha256"]
+         and original_review_path.stat().st_size == acceptance["current_original_review"]["bytes"]
+         and acceptance["current_original_review"]["commit"] == "5021cb1795deb150b1b69ed9d0b0b59b672132e1"
+         and original_review["schema"] == 1
+         and original_review["status"] == "PASS_INDEPENDENT_EIGHTEENTH58_ORIGINAL_DATA_REVIEW"
+         and original_review["native_acceptance"] is False
+         and original_review["actual"] == actual
+         and original_review["scope"] == expected_scope
+         and original_review["verification"]["actual_checks"] == acceptance["independent_actual_original_checks"] == 12254
+         and original_review["verification"]["actual_failed"] == 0
+         and original_review["verification"]["frozen_checker_changed_after_originals"] is False
+         and original_review["verification"]["reviewer_native_execution"] ==
+             original_review["verification"]["reviewer_controller_or_helper_execution"] ==
+             original_review["verification"]["reviewer_model_execution"] ==
+             original_review["verification"]["reviewer_provider_requests"] ==
+             original_review["verification"]["reviewer_ref_mutations"] == 0
+         and acceptance["root_reexecuted_independent_suite"] is False,
+         "Genuine independent original review differs or its role is relabelled")
+    need(regular(run_path) and run_path.stat().st_size == binding["custody"]["run_bytes"]
+         and digest(run_path) == binding["custody"]["run_sha256"] == context["original_controller_receipt"]["sha256"]
+         and context["original_controller_receipt"]["commit"] == binding["custody"]["commit"]
+         and run["schema"] == "p196-r64-eighteenth-carry-modulo-native-v1-receipt"
+         and run["source_commit"] == binding["actual_baseline"]["head"]
+         and run["pins_sha256"] == digest(packet/"original58/gate_pins.json")
+         and run["status"] == "passed" and run["scope"] == expected_scope
+         and run["native_processes_started"] == run["native_launch_attempts"] == 3
+         and len(run["stages"]) == 3 and len(run["targets"]) == 1
+         and run["old_source_compilations"] == run["old_replays"] == run["version_probes"] == run["canonical_key_updates"] == 0
+         and run["canonical_activation"] is False and run["runtime"] == pins["runtime"],
+         "Original complete three-stage native receipt differs")
+    native_target = run["targets"][0]
+    rel = helper.module_path(ACCEPTED_PREFIX,".olean").as_posix()
+    objects = {rel:acceptance["new_object"]["sha256"]}
+    snapshot = {helper.module_path(n,".olean").as_posix():r["object"]["sha256"] for n,r in old_modules.items()}
+    need(acceptance["source"]["module"] == native_target["module"] == ACCEPTED_PREFIX
+         and acceptance["source"]["endpoint"] == endpoint and native_target["status"] == "passed"
+         and acceptance["source"]["sha256"] == native_target["source_sha256"] == contract["source"]["sha256"]
+         and acceptance["audit"]["sha256"] == native_target["audit_sha256"] == contract["audit"]["sha256"]
+         and acceptance["new_object"]["sha256"] == native_target["object_sha256"] == objects[rel]
+         and acceptance["complete_source_type"] == original_review["complete_source_type"] == contract["complete_source_type"]
+         and acceptance["complete_literal_audit_type"] == original_review["complete_literal_audit_type"] == contract["complete_literal_audit_type"]
+         and acceptance["public_telescope"] == contract["public_telescope"]
+         and (acceptance["original_binders"],acceptance["original_premises"],acceptance["conclusion_implications"]) == (17,14,5)
+         and type(acceptance["additional_public_premises"]) is int
+         and acceptance["additional_public_premises"] == 0
+         and acceptance["trace_and_key"]["trace_sha256"] is native_target["trace_sha256"] is None
+         and acceptance["trace_and_key"]["canonical_replay_key"] is native_target["canonical_replay_key"] is None
+         and acceptance["trace_and_key"]["trace_absent_from_original_export_manifest"] is True
+         and acceptance["endpoint_axioms"] == ["propext","Classical.choice","Quot.sound"]
+         and native_target["endpoint_axioms"] == {endpoint:acceptance["endpoint_axioms"]}
+         and original_review["actual_axioms"] == {endpoint:acceptance["endpoint_axioms"]}
+         and len(acceptance["stages"]) == 3
+         and run["accepted_import_snapshot"] == context["accepted_import_snapshot"] == snapshot
+         and len(snapshot) == run["accepted_import_count"] == context["accepted_previous"]["count"] == 58
+         and context["accepted_previous"]["manifest_sha256"] == digest(packet/"original58/accepted_imports.json")
+         and [(s["module"],s["stage"]) for s in run["stages"]] ==
+             [(ACCEPTED_PREFIX,s) for s in ("compile","official_replay","imported_audit")],
+         "Original full17/14/five, exact numeric zero, axioms or accepted58 snapshot differs")
+    need(acceptance["limits"] == LIMITS
+         and acceptance["runtime"]["manifest"]["sha256"] == RUNTIME_SHA
+         and acceptance["runtime"]["record_hash"] == RUNTIME_RECORD_SHA
+         and acceptance["runtime"]["guard_entries"] == 5151
+         and acceptance["runtime"]["declared_records"] == 5145
+         and acceptance["runtime"]["regular_files"] == 4672,
+         "Root original runtime/resource qualification differs")
+    for index,stage in enumerate(run["stages"]):
+        pc = stage["postcheck"]
+        stage_projection = acceptance["stages"][index]
+        need(set(stage_projection) == {"module","stage","command","cwd","status","returncode","seconds","log","log_sha256"}
+             and {k:stage[k] for k in stage_projection} == stage_projection
+             and stage["status"] == "passed" and stage["returncode"] == 0 and stage["seconds"] > 0
+             and pc["status"] == "passed" and pc["accepted_import_count"] == pc["actual_link_count"] == 58
+             and pc["new_object_hashes"] == objects and pc["failures"] == [] and pc["mode_failures"] == []
+             and pc["restored_objects"] == {"status":"passed","count":58}
+             and pc["runtime"]["status"] == "passed" and pc["runtime"]["actual_entries"] == 5151
+             and pc["runtime"]["declared_records"] == 5145 and pc["runtime"]["declared_regular_files"] == 4672
+             and pc["runtime"]["manifest_sha256"] == RUNTIME_SHA
+             and pc["runtime"]["expected_records_sha256"] == pc["runtime"]["actual_records_sha256"] == RUNTIME_RECORD_SHA
+             and all(pc["runtime"][k] == [] for k in ("missing","extra","changed")),
+             "Original stage command, cumulative objects, modes or runtime differs")
+        log = packet / relative(binding["custody"]["evidence_prefix"]) / relative(stage["log"])
+        need(regular(log) and digest(log) == stage["log_sha256"],"Whole original stage log differs")
+        if stage["stage"] == "imported_audit":
+            target_for_axioms = {"endpoints":[endpoint],"audit_print_names":{endpoint:endpoint}}
+            need(helper.parse_axioms(log.read_text(),target_for_axioms) == native_target["endpoint_axioms"],
+                 "Whole original standard-axiom output differs")
+    projection = read_json(packet/"eighteenth58_custody/COMPACT_PROJECTION_RECEIPT.json")
+    projection_rows = {r["path"]:r for r in projection["files"]}
+    providers = component["providers"]
+    need(projection["file_count"] == len(projection_rows) == 9
+         and projection["native_acceptance"] is False
+         and projection["provider_requests"] == 0
+         and component["root_acceptance_commit"] == ADMISSION_COMMIT
+         and component["original_native_target_record"] == native_target
+         and component["root_actual_schema"] == acceptance["status"],
+         "Derived provider record is not joined to original evidence and actual Root schema")
+    for role in ("source","audit","object"):
+        root_field = acceptance["new_object" if role == "object" else role]
+        member = root_field["path"] if role == "object" else root_field["original_custody_path"][len("selected_originals/"):]
+        observed = projection_rows[member]
+        expected = {"kind":"repository_file","repository":"taco-jpg/p196-algorithm",
+            "commit":binding["custody"]["commit"],"path":binding["custody"]["root"]+"/selected_originals/"+member,
+            "bytes":observed["bytes"],"sha256":observed["sha256"],"git_blob_sha1":observed["git_blob_sha1"],
+            "mode":"100644","crc32":observed["crc32"],"original_zip_mode":observed["original_zip_mode"],
+            "original_zip_mode_raw":observed["original_zip_mode_raw"],
+            "original_permission_mode":observed["original_permission_mode"]}
+        need(providers[role] == expected
+             and root_field["bytes"] == observed["bytes"]
+             and root_field["sha256"] == observed["sha256"]
+             and root_field["git_blob_sha1"] == observed["git_blob_sha1"]
+             and root_field["original_zip_mode_raw"] == observed["original_zip_mode_raw"] == 33188
+             and root_field["original_permission_mode"] == observed["original_permission_mode"] == observed["original_zip_mode"] == 420
+             and (role == "object" or observed["bytes"] == contract[role]["bytes"]),
+             "Actual saved original provider, raw mode or permission mode differs")
+        local = packet/"eighteenth58_custody/selected_originals"/relative(member)
+        body = local.read_bytes()
+        need(regular(local) and len(body) == observed["bytes"] and digest(local) == observed["sha256"]
+             and hashlib.sha1(b"blob "+str(len(body)).encode()+b"\0"+body).hexdigest() == observed["git_blob_sha1"],
+             "Whole actual original provider body differs")
+        if role != "audit":
+            need(accepted[role] == {**expected,"git_blob":expected["git_blob_sha1"]},
+                 "Accepted source/object provider loses original fields")
+    need(accepted["module"] == ACCEPTED_PREFIX
+         and accepted["imports"] == contract["source_imports"] == admitted_graph["graph"][ACCEPTED_PREFIX]
+         and accepted["original_acceptance"]["commit"] == ADMISSION_COMMIT
+         and accepted["original_acceptance"]["receipt"]["sha256"] == digest(ap)
+         and accepted["original_acceptance"]["root_schema"] == acceptance["status"]
+         and accepted["original_acceptance"]["source_authority"] == acceptance["source_authority"]
+         and accepted["original_acceptance"]["actual"] == acceptance["actual"]
+         and accepted["original_acceptance"]["scope"] == acceptance["scope"]
+         and accepted["original_acceptance"]["original_native_target_record"] == native_target
+         and accepted["original_acceptance"]["complete_source_type"] == acceptance["complete_source_type"]
+         and accepted["original_acceptance"]["complete_literal_audit_type"] == acceptance["complete_literal_audit_type"]
+         and accepted["original_acceptance"]["public_telescope"] == acceptance["public_telescope"]
+         and accepted["original_acceptance"]["additional_public_premises"] == 0
+         and accepted["original_acceptance"]["qualifications"] == acceptance["qualifications"]
+         and accepted["original_acceptance"]["trace_and_key"] == acceptance["trace_and_key"],
+         "Derived accepted record loses actual Root schema, original type or qualifications")
+    need(manifest["imports"] == old_manifest["imports"]+[accepted]
+         and manifest["providers"] == old_manifest["providers"] and manifest["records"] == old_manifest["records"]
+         and manifest["accepted_roots"] == old_manifest["accepted_roots"]+[ACCEPTED_PREFIX]
+         and manifest["authority"] == {**old_manifest["authority"],"historical58_authority_unchanged":True,
+             "current_extension":"eighteenth_extension_authority"}
+         and all(manifest[k] == v for k,v in old_manifest.items() if k.endswith("_extension_authority")),
+         "Original58 import/provider/authority records changed")
+    modules = restore.validate_graph(manifest)
+    graph = {n:r["imports"] for n,r in modules.items()}
+    target_graph = {t["module"]:t["source_imports"] for t in pins["targets"]}
+    full_graph = {**graph,**target_graph}
+    closure = read_json(packet/"EXACT_SOURCE_CLOSURE.json")
+    need(len(modules) == 59 and graph == {**old_graph,ACCEPTED_PREFIX:contract["source_imports"]}
+         and graph == admitted_graph["graph"] == context["source_graph"]
+         and acceptance["source_closure"] == {"nodes":59,"project_edges":96,"standard_edges":5,"reachable_nodes":59,"unreachable":[]}
+         and closure["accepted_graph"] == graph and closure["target_graph"] == target_graph and closure["graph"] == full_graph
+         and closure["accepted_inputs"] == 59 and closure["new_modules"] == closure["endpoints"] == 1
+         and closure["native_stages"] == 3 and closure["total_nodes"] == len(full_graph) == 60
+         and closure["project_edges"] == sum(i not in ("Std","Init") for v in full_graph.values() for i in v) == 97
+         and closure["standard_edges"] == sum(i in ("Std","Init") for v in full_graph.values() for i in v) == 5
+         and handoff["original58_head"] == binding["actual_baseline"]["head"]
+         and handoff["original58_manifest_sha256"] == digest(packet/"original58/accepted_imports.json")
+         and handoff["accepted59_manifest_sha256"] == digest(packet/"accepted_imports.json")
+         and handoff["root_prefix_acceptance_commit"] == resolution["root_prefix_acceptance_commit"] == ADMISSION_COMMIT
+         and handoff["new_scope"] == SCOPE and handoff["new_consumers_accepted"] is False
+         and handoff["all_original_accepted_stages_restore_only"] is True,
+         "Exact admitted59 closure or new source-only target boundary differs")
+    reached = set()
+    def visit(name):
+        if name in ("Std","Init") or name in reached:
+            return
+        need(name in full_graph,"Unbound full source import")
+        reached.add(name)
+        for child in full_graph[name]:
+            visit(child)
+    visit(EXACT_TARGETS[0][0])
+    need(reached == set(full_graph),"Full transitive dependency graph differs")
+    return {"original35":old_handoff["original35"],"target_graph":target_graph},manifest,modules,graph
 
 
 def validate_current_source_boundary(packet, pins, files, targets, helper):
