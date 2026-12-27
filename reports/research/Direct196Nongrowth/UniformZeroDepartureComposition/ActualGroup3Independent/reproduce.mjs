@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+const dir=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0").update(s).digest("hex")});
+const same=(n,s,p)=>{const q=pin(s);for(const k of ["bytes","sha256","git_blob"])if(q[k]!==p[k])throw Error(n+" "+k);};
+const meta=JSON.parse(read("REPRODUCTION.json")),layout=JSON.parse(read("INPUT_LAYOUT.json"));
+let input="";for(const p of layout.parts){const s=read(p.name);same(p.name,s,p);input+=s;}same("joined input",input,layout.whole);
+const checker=read("review.js");same("checker",checker,meta.checker);
+const output=JSON.stringify(new Function("input",checker)(JSON.parse(input)),null,2)+"\n";
+same("report",output,meta.report);if(output!==read("REPORT.json"))throw Error("Complete report mismatch");
+fs.writeFileSync(path.join(dir,"REPRODUCED_REPORT.json"),output);
+process.stdout.write(JSON.stringify({status:"EXACT",...pin(output)})+"\n");
