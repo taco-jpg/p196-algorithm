@@ -1,0 +1,7 @@
+# Five/fourteen clock exclusion and the margin-three bound
+
+SOURCE ONLY, UNCOMPILED. The first module follows the exact SAME actual prefix [5,14,18,18] through seven zero-crop rows to the phase-fifteen pair [7,9]. Accepted Crop fixes H15(9)=1; the SAME successor scan fixes H15(10)=1. The unchanged reviewed late-clock API then attaches crop15 and derives A16(8)=9, which makes the actual phase-seventeen first coefficient both at most7 and at least9. No new exterior port or phase22 argument is used.
+
+The second module composes the exact residual-profile theorem with that exclusion. Under the SAME positive304*k return, n>=3, right anchor r+n+3=width, and the explicitly supplied actual phase-eight18 interval, it excludes r=2 and proves r>=3. The r=2 anchor explicitly gives width>=8, stronger than the standalone width4 bound. No interval occurrence or global return exclusion is supplied.
+
+Foundation prerequisites:101 accepted records plus four pending source providers. Composition:140 logical modules with30 pending providers, keeping separately accepted histories distinct from any admitted runtime input. The historical failed FourEdge remains evidence; the separately reviewed ec013 repair is selected only through its unchanged API. Both new sources preserve all older source bytes. No compiler, runtime activation, original acquisition, binary read, ref write, graph census or accepted-proof replay occurred.
