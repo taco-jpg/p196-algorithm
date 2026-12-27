@@ -1,0 +1,5 @@
+# Actual t10 / fourth10 complete boundary
+
+Complete unchanged Lean source812324; native verification remains pending. The actual words are Q45=8::9::5::10::14::V, Q46=(18::11::1::9::C)++[14], Q47=16::11::3::11::J, Q48=14::3::8::2::F, Q49=7::8::11::10::S. Both entire physical parents and whole4e570 producer remain attached. C=aligned V1 1, F=aligned J1 1. The reflected0 is at the FRONT of the full phase46 residual, so no terminal4/5 contradiction follows. Exact accepted domain certificates provide last47=10,last48=2,last49=4 or8. This is necessary structure, not a branch exclusion or P196 resolution.
+
+This separately labeled packet reconstructs all121 project contracts,43 complete supplier texts,32 Standard contracts/six sources and five pure aliases from actual published parent maps and retained exact source bytes. The prior a43e2117 local map is inaccessible, not claimed recovered. The parent4e full492 review map is also local-only; Tail must bind a complete recovery review to these exact published inputs before its peer is complete.
