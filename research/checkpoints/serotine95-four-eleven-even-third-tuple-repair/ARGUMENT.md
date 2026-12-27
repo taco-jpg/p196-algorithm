@@ -1,0 +1,9 @@
+# FourEven: two quotient equality proof terms
+
+Root's current single native terminal reports compile return1 at source lines207:50 和212:50. The current 21,431-byte structured proof contains two inner tuple components written as rfl. The elaborated goals are (x+t)/10=0 和 (x+t)/10=1. In these branches, subst v can eliminate v through the earlier _hback quotient equality rather than the branch equality. The surviving branch equality then establishes the quotient result, but the result need not be definitionally reflexive.
+
+The source successor changes only the second component of those two inner tuples from rfl to by omega. Each local arithmetic tactic can use the retained branch equality; independently, the preceding x=0 with t≤1 entails quotient0, while x=9 with t=1 entails quotient1. No branch, input, output or mathematical statement changes. The whole private-body forward/inverse and two exact source lines are preserved.
+
+All17 declaration types, the other16 entire declarations, the public composition proof, the full 2911-byte public type (2905 trimmed), all13 caller arguments, the3465-byte standalone imported audit, Foundation-only imports 和 existing options remain exact. The source grows by10bytes. The prior structured repair and its genuine static review remain historical evidence, not a claim that this new source compiled.
+
+Root identified the measured tuple failure 和 suggested the narrow remedy. Incoming implements and documents it. This current return1 is distinct from the prior unlocalized stack-overflow result; it does not establish the earlier overflow's causal location. No Lean/native execution, original endpoint/parser use, scalar census, accepted proof replay, object read, ref operation or runtime-limit change is performed by this source repair. Genuine delta review and native verification remain pending.
