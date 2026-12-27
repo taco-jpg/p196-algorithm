@@ -315,13 +315,14 @@ theorem right228_phase76_head14_second9to12_impossible
   have hp := right228_prefix_orbit R 0 3 h hw
   have len76 : 3≤(R 76).length := by
     have hh := hw (76 : Fin 228)
+    change 4≤(R 76).length at hh
     omega
   have hb : bounded (R 76) := by
     intro x hx
     exact (h 76 (by decide)).1 x (by simp [hx])
   have hc18 := third_bound (R 76) len76 hb
   have row76 : P 76=[14,coeff (R 76) 1,coeff (R 76) 2] := by
-    dsimp only [P]
+    change (R 76).take 3=[14,coeff (R 76) 1,coeff (R 76) 2]
     rw [take_three (R 76) len76,ha76]
   exact prefix_orbit_phase76_head14_second9to12_impossible
     P hp (coeff (R 76) 1) (coeff (R 76) 2) row76 hb9 hb12 hc18
