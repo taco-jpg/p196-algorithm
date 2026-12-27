@@ -609,7 +609,7 @@ def restoration_fields(policy, descriptor):
         "historical_child_plans_retained": True, "new_acceptance_claimed": False,
         "Lean_invocations": 0, "ledger_writes": 0, "nested_archive_acquisitions": 0}
 
-def validate_restored(root, out, common, policy, descriptor, utility):
+def _validate_restored_bundle(root, out, common, policy, descriptor, utility):
     result, texts, records = validate_all(root, out, common, policy, descriptor, utility)
     history = historical_helpers(root, common, policy)
     old_common, old, previous, prior = history[:4]
@@ -630,6 +630,10 @@ def validate_restored(root, out, common, policy, descriptor, utility):
     need(path.is_file() and not path.is_symlink() and path.read_bytes() == writer_bytes(fields_now),
          "current outer J3 writer exclusively owns the28/full92/definitions3/112 continuation")
     return result, texts, records
+
+def validate_restored(root, out, common, policy, descriptor, utility):
+    result, texts, records = _validate_restored_bundle(root, out, common, policy, descriptor, utility)
+    return result
 
 def acquire_originals(root, out, common, policy, descriptor, reader, utility):
     common.verify(root, out, root / CONTROL / "policy.json", policy)
@@ -690,7 +694,7 @@ def restore(root, out, common, policy, descriptor, reader, utility):
     return acquire_originals(root, out, common, policy, descriptor, reader, utility)
 
 def validate_installed(root, out, common, policy, descriptor, utility):
-    result, texts, records = validate_restored(root, out, common, policy, descriptor, utility)
+    result, texts, records = _validate_restored_bundle(root, out, common, policy, descriptor, utility)
     need(out.resolve() == ORIGINAL_OUT, "exact original command paths remain unchanged")
     for name in COMPLETED:
         binding = policy["targets"][name]
@@ -716,7 +720,7 @@ def validate_installed(root, out, common, policy, descriptor, utility):
     return result, texts, records
 
 def install_original_targets(root, out, common, policy, descriptor, utility):
-    result, texts, records = validate_restored(root, out, common, policy, descriptor, utility)
+    result, texts, records = _validate_restored_bundle(root, out, common, policy, descriptor, utility)
     need(out.resolve() == ORIGINAL_OUT and not (out / "execution.json").exists() and
          not (out / "acceptance.json").exists(), "original restore precedes current proof attempt")
     accepted = result[-1]
