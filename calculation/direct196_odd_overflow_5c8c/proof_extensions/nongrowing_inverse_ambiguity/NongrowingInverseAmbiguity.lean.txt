@@ -1,0 +1,189 @@
+import P196.Agent107FoldedTransducer.Agent107TransducerDefs
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact nongrowing inverse ambiguity in the original folded carry transducer.
+No State, Transition, emit or carry evaluator is replaced. The output9
+exception is retained explicitly; uniqueness is asserted only away from9.
+-/
+namespace Direct196Overflow.NongrowingInverseAmbiguity
+
+open Agent107.FoldedTransducer
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+
+private theorem equal_output_arithmetic
+    (a b x z c d : Nat)
+    (ha : a≤1) (hx : x≤18) (hz : z≤18)
+    (hc : c≤1) (hd : d≤1)
+    (hxb : (x+c)/10=b) (hzb : (z+d)/10=b)
+    (he : (x+a)%10+(x+c)%10=(z+a)%10+(z+d)%10) :
+    c=d ∧
+      (x=z ∨
+        ((x+a)%10+(x+c)%10=9 ∧
+          ((a=1 ∧ b=0 ∧ c=0 ∧
+              ((x=4 ∧ z=9) ∨ (x=9 ∧ z=4))) ∨
+           (a=0 ∧ b=1 ∧ c=1 ∧
+              ((x=9 ∧ z=14) ∨ (x=14 ∧ z=9)))))) := by
+  have hb : b≤1 := by omega
+  rcases (show a=0 ∨ a=1 from by omega) with rfl | rfl <;>
+    rcases (show b=0 ∨ b=1 from by omega) with rfl | rfl <;>
+    omega
+
+/-- Two original nongrowing transitions from the SAME State with the
+same output have exactly the displayed possible coefficient ambiguity. -/
+theorem nongrowing_equal_output_classification
+    (s t u : State) (x z : Nat)
+    (hg : s.overflow=0) (hlow : s.low≤1)
+    (ht : Transition s x t) (hu : Transition s z u)
+    (he : emit s x t.high=emit s z u.high) :
+    t.high=u.high ∧
+      (x=z ∨
+        (emit s x t.high=9 ∧
+          ((s.low=1 ∧ s.high=0 ∧ t.high=0 ∧
+              ((x=4 ∧ z=9) ∨ (x=9 ∧ z=4))) ∨
+           (s.low=0 ∧ s.high=1 ∧ t.high=1 ∧
+              ((x=9 ∧ z=14) ∨ (x=14 ∧ z=9)))))) := by
+  have scalar :
+      (x+s.low)%10+(x+t.high)%10=
+        (z+s.low)%10+(z+u.high)%10 := by
+    simpa [emit,hg] using he
+  have result := equal_output_arithmetic s.low s.high x z t.high u.high
+    hlow ht.1 hu.1 ht.2.2.1 hu.2.2.1
+    ht.2.2.2.1 hu.2.2.2.1 scalar
+  simpa [emit,hg] using result
+
+/-- Away from output9 the coefficient and the complete next State are
+unique, including the original delay and started fields. -/
+theorem nongrowing_unique_of_output_ne_nine
+    (s t u : State) (x z : Nat)
+    (hg : s.overflow=0) (hlow : s.low≤1)
+    (ht : Transition s x t) (hu : Transition s z u)
+    (he : emit s x t.high=emit s z u.high)
+    (hne : emit s x t.high≠9) :
+    x=z ∧ t=u := by
+  obtain ⟨hhigh,hcases⟩ :=
+    nongrowing_equal_output_classification s t u x z hg hlow ht hu he
+  have hxz : x=z := by
+    rcases hcases with same | exceptional
+    · exact same
+    · exact False.elim (hne exceptional.1)
+  refine ⟨hxz,?_⟩
+  calc
+    t=nextState s x t.high := ht.2.2.2.2
+    _=nextState s z u.high := by rw [hxz,hhigh]
+    _=u := hu.2.2.2.2.symm
+
+/-- Complete output9 inverse formula. The regular input is4 or14;
+the extra input9 is available exactly at the two opposite carry ports. -/
+theorem nongrowing_nine_transition_iff
+    (s t : State) (x : Nat)
+    (hg : s.overflow=0) (hlow : s.low≤1) (hhigh : s.high≤1) :
+    (Transition s x t ∧ emit s x t.high=9) ↔
+      ((x=4+10*s.high ∧ t=nextState s x (1-s.low)) ∨
+       (x=9 ∧ s.low+s.high=1 ∧ t=nextState s 9 s.high)) := by
+  constructor
+  · rintro ⟨ht,he⟩
+    have hx := ht.1
+    have hb := ht.2.2.1
+    have hq := ht.2.2.2.1
+    have scalar : (x+s.low)%10+(x+t.high)%10=9 := by
+      simpa [emit,hg] using he
+    have choices :
+        (x=4+10*s.high ∧ t.high=1-s.low) ∨
+        (x=9 ∧ s.low+s.high=1 ∧ t.high=s.high) := by
+      omega
+    rcases choices with regular | exceptional
+    · left
+      refine ⟨regular.1,?_⟩
+      calc
+        t=nextState s x t.high := ht.2.2.2.2
+        _=nextState s x (1-s.low) := by rw [regular.2]
+    · right
+      refine ⟨exceptional.1,exceptional.2.1,?_⟩
+      calc
+        t=nextState s x t.high := ht.2.2.2.2
+        _=nextState s 9 s.high := by rw [exceptional.1,exceptional.2.2]
+  · intro choices
+    rcases choices with ⟨hx,ht⟩ | ⟨hx,hports,ht⟩
+    · subst x
+      subst t
+      rcases (show s.low=0 ∨ s.low=1 from by omega) with ha | ha <;>
+        rcases (show s.high=0 ∨ s.high=1 from by omega) with hb | hb <;>
+        simp [Transition,emit,nextState,hg,ha,hb]
+    · subst x
+      subst t
+      have ports : (s.low=0 ∧ s.high=1) ∨ (s.low=1 ∧ s.high=0) := by
+        omega
+      rcases ports with ⟨ha,hb⟩ | ⟨ha,hb⟩ <;>
+        simp [Transition,emit,nextState,hg,ha,hb]
+
+/-- Any two full literal nongrowing histories with the same initial
+State and the same outputs avoiding9 have all the same States and inputs.
+No physical midpoint or ordinary-orbit conclusion is assumed here. -/
+theorem nongrowing_trace_unique
+    (p r : Nat → State) (x z y : Nat → Nat) (n : Nat)
+    (hstart : p 0=r 0)
+    (hg : (p 0).overflow=0) (hlow : (p 0).low≤1)
+    (hp : ∀ i, i<n → Transition (p i) (x i) (p (i+1)))
+    (hr : ∀ i, i<n → Transition (r i) (z i) (r (i+1)))
+    (hout : ∀ i, i<n →
+      emit (p i) (x i) (p (i+1)).high=y i ∧
+      emit (r i) (z i) (r (i+1)).high=y i)
+    (hnine : ∀ i, i<n → y i≠9) :
+    (∀ i, i≤n → p i=r i) ∧
+    (∀ i, i<n → x i=z i) := by
+  have columnUnique : ∀ i, i<n →
+      p i=r i → (p i).overflow=0 → (p i).low≤1 →
+      x i=z i ∧ p (i+1)=r (i+1) := by
+    intro i hi hs hgi hli
+    have ht := hp i hi
+    have hu := hr i hi
+    rw [←hs] at hu
+    have he := (hout i hi).1.trans (hout i hi).2.symm
+    rw [←hs] at he
+    have hne : emit (p i) (x i) (p (i+1)).high≠9 := by
+      rw [(hout i hi).1]
+      exact hnine i hi
+    exact nongrowing_unique_of_output_ne_nine
+      (p i) (p (i+1)) (r (i+1)) (x i) (z i)
+      hgi hli ht hu he hne
+  have states : ∀ i, i≤n →
+      p i=r i ∧ (p i).overflow=0 ∧ (p i).low≤1 := by
+    intro i
+    induction i with
+    | zero =>
+        intro _hi
+        exact ⟨hstart,hg,hlow⟩
+    | succ i ih =>
+        intro hi
+        have prior := ih (by omega)
+        have hit : i<n := by omega
+        have step := hp i hit
+        have unique := columnUnique i hit prior.1 prior.2.1 prior.2.2
+        have nextGrowth : (p (i+1)).overflow=0 := by
+          rw [step.2.2.2.2]
+          change (p i).overflow=0
+          exact prior.2.1
+        have nextLow : (p (i+1)).low≤1 := by
+          rw [step.2.2.2.2]
+          change (x i+(p i).low)/10≤1
+          have hx := step.1
+          have hl := prior.2.2
+          omega
+        exact ⟨unique.2,nextGrowth,nextLow⟩
+  constructor
+  · intro i hi
+    exact (states i hi).1
+  · intro i hi
+    have state := states i (by omega)
+    exact (columnUnique i hi state.1 state.2.1 state.2.2).1
+
+#print axioms nongrowing_equal_output_classification
+#print axioms nongrowing_unique_of_output_ne_nine
+#print axioms nongrowing_nine_transition_iff
+#print axioms nongrowing_trace_unique
+
+end Direct196Overflow.NongrowingInverseAmbiguity
