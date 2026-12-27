@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+const dir=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const run=new Function("input",read("build_next_five_return.js"));
+const raw=read("BUILD_INPUTS.json"),a=run(JSON.parse(raw)),b=run(JSON.parse(raw));
+if(JSON.stringify(a)!==JSON.stringify(b))throw new Error("whole outputs differ");
+const files={"generic_source":"GroupThreeCutEightNinthSevenNextFiveReturn.lean.txt","generic_audit":"GroupThreeCutEightNinthSevenNextFiveReturn.ImportedAudit.lean.txt","generic_metadata":"GroupThreeCutEightNinthSevenNextFiveReturn.ENDPOINTS.json","actual_source":"GroupThreeCutEightActualNinthSevenNextFiveReturn.lean.txt","actual_audit":"GroupThreeCutEightActualNinthSevenNextFiveReturn.ImportedAudit.lean.txt","actual_metadata":"GroupThreeCutEightActualNinthSevenNextFiveReturn.ENDPOINTS.json","provenance":"PROVENANCE.json","report":"AUTHOR_REVIEW.json"};
+for(const[k,f]of Object.entries(files))if(a[k]!==read(f))throw new Error("differs: "+f);
+const r=JSON.parse(a.report);process.stdout.write(JSON.stringify({status:"PASS",checks:r.checks,findings:r.findings,native:0})+"\n");

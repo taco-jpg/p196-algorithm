@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+const dir=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(dir,n),"utf8");
+const run=new Function("input",read("build_following_five_correlated.js"));
+const raw=read("BUILD_INPUTS.json"),a=run(JSON.parse(raw)),b=run(JSON.parse(raw));
+if(JSON.stringify(a)!==JSON.stringify(b))throw new Error("whole outputs differ");
+const files={"point_source":"SmallFollowingFiveCorrelatedReturn.lean.txt","point_audit":"SmallFollowingFiveCorrelatedReturn.ImportedAudit.lean.txt","point_metadata":"SmallFollowingFiveCorrelatedReturn.ENDPOINTS.json","consumer_source":"GroupThreeMatchedSevenFiveReturn.lean.txt","consumer_audit":"GroupThreeMatchedSevenFiveReturn.ImportedAudit.lean.txt","consumer_metadata":"GroupThreeMatchedSevenFiveReturn.ENDPOINTS.json","provenance":"PROVENANCE.json","report":"AUTHOR_REVIEW.json"};
+for(const[k,f]of Object.entries(files))if(a[k]!==read(f))throw new Error("differs: "+f);
+const r=JSON.parse(a.report);process.stdout.write(JSON.stringify({status:"PASS",checks:r.checks,findings:r.findings,native:0})+"\n");
