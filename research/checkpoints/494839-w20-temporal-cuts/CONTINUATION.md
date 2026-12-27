@@ -1,21 +1,18 @@
-# P196 checkpoint188 — continue
-All four global goals remain UNDECIDED. No current-source Lean verdict is inferred from source review.
+# P196 checkpoint189 — continue
 
-## Mathematical source advances retained
-Minimum-width8 source peer is closed:336a73812cd1fea55429b103a296aa2b4c4b54eb,2737 checks,15own/183called/82wholetexts/40 actual transports. Full index13741e1b... and handoff75ba6999... are aliased. Root5-source peerbbc578 and SAME-witness two/third peer a6e1715 are closed source-only; existing10 public declarations/8 prints remain exact.
-New EarlierTwo source5ae8505d is actual complete work, not a sketch. It uses31 old one/two step pairs and empty53 under SAME caps/base/width15/h27/h36. Its complete author packet and independent peer are pending.
-Current component source0dc25081 preserves the same i/code/facts/carry equality/correlated rows and removes Earlier.twoTree22, leaving pendingTwo OR Fresh.forcedTree22 OR pendingThird. Earlier four-wayf00ab617 is retained. Code0 leaves Fresh; code3 leaves pendingTwo/Fresh.
-Fresh contractd7d89b07 reuses existing efe1 transport with THREE EXPLICIT ForcedStepClaim premises22/23/24. These finite obligations remain open. Fresh33 holds tree definitions, not temporal certificates. The old1512-row phase25 FREE65 projection failed completely; do not repeat it or assume labels are proofs.
+All four global goals remain UNDECIDED. This checkpoint is not an endpoint.
 
-## Failed source-projection route, with actual recovery data
-Pending-prefix inspectionbcff7443 saved all2722 literal rows, six residual heads, six Earlier forest leaves/270 unique heads, exact input pins, and both zero-overlap tables. This is source-data evidence only. New sourcea40383da contains two concrete candidate-witness obstruction proofs and six axiom prints, NOT_INVOKED. It asserts no actual cap existence. This route cannot replace the pending providers by existing one-depth exclusions.
-A possible complementary direction is to apply the already-proved actual packed-code gates directly to pending literal rows; no new gate-filter computation has yet been performed in this checkpoint.
+## New mathematical work
+Four direct packed-gate sources are complete with independent5079-check peer ec6bba802ca9773634b93e8a116421169113e986. Exact existing-row filtering reduces2722 pending entries to1944, removing778; no temporal graph was rerun. The SAME actual H14/H15 bounds justify the filter. Code1 pendingThird is the exact singleton [18,11,6,13,16,15,9,7,6,11,18,9,9,9,9], forcing SAME actualH15=1. Full original cover preserves i/code/CaseFacts/domain/packed equality/correlated rows and Fresh unchanged. All4sources NOT_INVOKED. Current supportd2ba6afa removes only21-byte unused namespace open; original/inverse preserved.
+EarlierTwo actual source5ae8505d now has independent1928-check peer5fd24d5b. Current three-component0dc25081 and Fresh-contractd7d89b07 await Root peer. Fresh retains THREE explicit finite forced-step claims22/23/24. Earlier one/two exclusions do not imply Fresh closure.
+Failed pending-head projection sourcea40383da has independent188-check peerbdf5296e. Its two candidate witnesses are not actual caps, and both are removed by the new filter. The all2722 zero-overlap observation remains source-data evidence, not a formal universal theorem.
 
-## Active native ownership
-Native33 run52068797408/job160998588408/head5e47c88 and Native47 run52058838562/job160966882526/heada1f6787 remain active at07:01:43UTC after hosted37/35 success. Complete metadata observation8e30f007 is retained. Runtime alone owns original logs/artifacts/decode/install; current original acquisition counts0/0, no per-source outcomes. Conditional13 inventory1d9ed133 remains unactivated with nine null result/object/receipt slots. No scope changes.
-Original4238 is once-consumed/UNOBSERVED: no retry/reacquisition. Completed22->27,27->36,36->45 computations must not be replayed. Forward stays QUALIFIED_LOCAL_DIAGNOSTIC_ONLY; canonical/ledger false. Host is OFFLINE.
+## Original Native33 outcome and repairs
+Run52068797408/job160998588408/attempt1/head5e47c88 is terminalfailure:14 successful sources,6 compile failures,13 blocked,20 completed invocations and15 accepted printed-axiom audits. OriginalRESULT e7d7b0eb; diagnostics0da999cb; global/process/compressed-record authenticationa3eced1b has613PASS. The14raw originals still need Runtime-owned decode/install before binaryreuse. Failed sources and their sorryAx outputs are rejected.
+Six observed Through27 failures lack Decidable synthesis for opaque claim wrappers. Exact30 explicit unfolds repaired their source only; INDEX31a5d6fb/HANDOFF8f00beb2. Separate six blocked Through36 leaf files receive54 preventive explicit unfolds, INDEX48341b17/HANDOFF9268d6a6; zero observed failures or invocations are claimed for those blocked files. Root owns independent peers of both packets.
+Nine uninvoked Through45 files receive55 preventive explicit unfolds, INDEXdd0dd50b/inverse35478f98. Frontier owns that peer. No statements, data, limits, imports or prints changed. No14PASS source changed. Conditional13 is held for exact reviewed successor pins and nine original raw prerequisite objects.
+Native47 remains active asof07:26:18UTC; original acquisitions0; no individual theorem verdict inferred. Runtime exclusively owns original logs/artifacts/decode/install and any activation.
 
-## Current assignments
-Root: independent EarlierTwo/component/Fresh-contract review and any disjoint pending-gate source refinement.
-Frontier: finish EarlierTwo full API/packet. Semantic: SAME-witness component/Fresh integration. Runtime: exclusive33/47 terminal intake.
-Issue505 owned comment8075880930. Branchresearch/494839-cp126-source-progress. Read issue deltas before new directions, preserve exact assumptions, and continue after this checkpoint. Checkpoint meaningful work after15–20 active minutes or a major advance.
+## Resume substantive work
+Root owns pendingTwo code1 actual-carry reasoning and component/repair source peers. A possible two-step contradiction for the shared code1 pendingTwo head is currently only an unverified idea; inspect exact partialRaw/lowCarry/clock definitions before asserting it. Semantic owns the disjoint exact Fresh22/23/24 certificate interface. Read Issue505 deltas and announce bounded scopes before new computations.
+Original4238 remains once-consumedUNOBSERVED: no retry/reacquisition. Completed22→27,27→36,36→45 and old1512-row Fresh projection must not be replayed. Forward remains QUALIFIED_LOCAL_DIAGNOSTIC_ONLY, canonical/ledgerfalse. HostOFFLINE; no probes. Continue after publishing and checkpoint meaningful work every15–20active minutes or major advance.
