@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0HighPairEleventhLifts
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairEleventhLifts.c0_high_pair_eleventh_lifts_core
+#print axioms UniformSixRelaxationProbe.Query22C0HighPairEleventhLifts.observed_c0_high_pair_eleventh_lifts
