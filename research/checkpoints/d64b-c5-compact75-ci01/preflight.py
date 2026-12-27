@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Portable source/control/cache validation. This module never invokes Lean."""
+from pathlib import Path
+import base64,gzip,hashlib,io,json,os,platform,re,shutil,subprocess
+CASE="d64b-c5-compact75-ci01"
+FIELDS=("bytes","sha256","git_blob")
+def identity(b):
+ return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"git_blob":hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()}
+def exact(b,p):
+ q=identity(b)
+ assert all(q[k]==p[k] for k in FIELDS),("identity mismatch",q,p)
+ return q
+def put(path,obj):
+ path.parent.mkdir(parents=True,exist_ok=True)
+ with path.open("x",encoding="utf-8") as f:
+  json.dump(obj,f,ensure_ascii=False,indent=2);f.write("\n");f.flush();os.fsync(f.fileno())
+def safe(root,relative):
+ r=Path(relative)
+ assert not r.is_absolute() and ".." not in r.parts,relative
+ p=(root/r).resolve();p.relative_to(root.resolve())
+ return p
+def resolve(value,selector):
+ for key in selector:value=value[key]
+ return value
+def module_path(module,suffix):
+ assert re.fullmatch(r"P196(?:\.[A-Za-z0-9_]+)+",module),module
+ return module.replace(".","/")+suffix
+def same_pin(a,b):
+ return all(a[k]==b[k] for k in FIELDS)
+def prepare(bundle,work,compiler,meta):
+ bundle=bundle.resolve();work=work.resolve();compiler=compiler.resolve()
+ assert not work.exists(),"work directory already exists"
+ raw=(bundle/"ci_input.json").read_bytes();p=json.loads(raw)
+ assert p["schema"]=="d64b-portable-reviewed-chain-ci-input-v1" and p["case_id"]==CASE
+ assert platform.system()=="Linux" and platform.machine() in ("x86_64","AMD64")
+ assert meta["event"]=="push" and meta["repository"]==p["repository"]
+ assert meta["ref"]=="refs/heads/"+p["branch"] and meta["run_attempt"]=="1"
+ assert re.fullmatch(r"[0-9a-f]{40}",meta["commit"])
+ repo=bundle.parents[2]
+ assert bundle==repo/p["archive_path"]
+ actual=subprocess.run(["git","rev-parse","HEAD"],cwd=repo,env={"PATH":"/usr/bin:/bin"},stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=10).stdout.decode().strip()
+ assert actual==meta["commit"],"checkout commit mismatch"
+ assert p["limits"]=={"memory_bytes":8589934592,"cpu_seconds":1200,"wall_seconds":1200,"threads":1}
+ assert p["allowed_axioms"]==["propext","Classical.choice","Quot.sound"]
+ assert p["cache_count"]==107 and len(p["fresh_modules"])==3
+ assert len(p["order"])==107+len(p["fresh_modules"]) and len(set(p["order"]))==len(p["order"])
+ assert len(p["cached_objects"])==107 and set(p["cached_objects"])==set(p["order"][:107])
+ assert p["order"][-len(p["fresh_modules"]):]==p["fresh_modules"] and p["leaf"]==p["fresh_modules"][-1]
+ assert p["dispatch_limits"]=={"driver_invocations":1,"compiler_calls":len(p["fresh_modules"]),"dependency_rebuilds":0,"retries":0}
+ assert p["reconstruction_modules"]==[] and p["new_math_modules"]==p["fresh_modules"]
+ prior5=json.loads((bundle/"ci05_outcome.json").read_bytes())
+ assert prior5["status"]=="SIX_NEW_SOURCES_LEAN0_TWELVE_CLEAN_AUDITS_SIX_ORIGINAL_Q_ENDPOINTS"
+ assert prior5["candidate"]==p["prior_successful_base"]["commit"]
+ assert prior5["compiler_invocations"]==6 and len(prior5["results"])==6
+ assert prior5["dependency_rebuilds"]==0 and prior5["new_axiom_audits"]==12 and prior5["new_original_Q_endpoints"]==6
+ assert prior5["cached_objects_now"]==104 and prior5["cache_packs_now"]==46
+ for offset,known in enumerate(prior5["results"]):
+  assert known["module"]==p["order"][98+offset]
+  assert known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+  assert same_pin(known["source"],p["sources"][known["module"]]["pin"])
+  assert same_pin(known["output"],p["cached_objects"][known["module"]])
+ prior=json.loads((bundle/"ci06_outcome.json").read_bytes())
+ retained=json.loads((bundle/"ci06_retention.json").read_bytes())
+ manifest_raw=(bundle/"ci06_manifest.json").read_bytes();manifest=json.loads(manifest_raw)
+ assert prior["status"]=="THREE_NEW_SOURCES_LEAN0_SIX_CLEAN_AUDITS_THREE_ORIGINAL_Q_PHASE75_WALL_TIMEOUT"
+ assert prior["candidate"]==p["proposed_base"]["commit"] and prior["tree"]==p["proposed_base"]["tree"]
+ assert prior["compiler_invocations"]==4 and len(prior["results"])==4
+ assert prior["cached_objects_now"]==107 and prior["cache_packs_now"]==54
+ assert prior["dependency_rebuilds"]==0 and prior["new_axiom_audits"]==6 and prior["new_original_Q_endpoints"]==3
+ assert same_pin(prior["retention"],identity((bundle/"ci06_retention.json").read_bytes()))
+ assert same_pin(prior["manifest"],identity(manifest_raw)) and same_pin(retained["manifest"],identity(manifest_raw))
+ assert retained["prior_objects"]==104 and retained["prior_packs"]==46
+ assert retained["total_objects"]==107 and retained["total_packs"]==54 and retained["failed_object_retained"] is False
+ assert manifest["result"]["status"]=="STOPPED_AT_FIRST_FAILURE" and manifest["result"]["compiler_invocations"]==4
+ known_rows={r["module"]:r for r in manifest["result"]["results"]}
+ assert len(known_rows)==108
+ for module in p["order"][:104]:
+  known=known_rows[module]
+  assert known["status"] in ("REUSED_EXACT_ACCEPTED_OBJECT","REUSED_EXACT_CHECKED_OBJECT")
+  assert known["source_compiler_invocations"]==0
+  assert same_pin(known["source"],p["sources"][module]["pin"])
+  assert same_pin(known["output"],p["cached_objects"][module])
+ assert prior["successful_modules"]==p["prior_ci06_successful_modules"]==p["order"][104:107]
+ for known in prior["results"][:3]:
+  module=known["module"]
+  assert known==known_rows[module] and known["returncode"]==0 and known["wall_timeout"] is False and known["error"] is None
+  assert same_pin(known["source"],p["sources"][module]["pin"])
+  assert same_pin(known["output"],p["cached_objects"][module])
+  kept=next(r for r in retained["new_objects"] if r["module"]==module)
+  assert same_pin(kept["source"],known["source"]) and same_pin(kept["object"],known["output"]) and same_pin(kept["log"],known["log"])
+  logs=[v for path,v in manifest["full_compiler_logs"].items() if path.endswith(module+".log")]
+  assert len(logs)==1;log=logs[0];exact(log.encode(),known["log"])
+  audit_rows=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",log)
+  audit_free=re.findall(r"'([^']+)' does not depend on any axioms",log)
+  names=[name for name,_ in audit_rows]+audit_free
+  assert len(names)==len(p["prior_ci06_audits"][module]) and set(names)==set(p["prior_ci06_audits"][module])
+  assert "sorryAx" not in log and all(set(v.strip() for v in namestr.split(",") if v.strip())<=set(p["allowed_axioms"]) for _,namestr in audit_rows)
+  assert all(marker in log for marker in p["prior_ci06_markers"][module])
+ failed=prior["results"][3]
+ assert failed==known_rows[failed["module"]] and failed["module"]==p["failed_monolith_module"]==prior["failed_module"]
+ assert failed["returncode"]==-9 and failed["wall_timeout"] is True and failed["output"] is None and failed["log"]["bytes"]==0
+ assert failed["module"] not in p["sources"] and failed["module"] not in p["cached_objects"]
+ assert prior["unattempted_modules"]==p["prior_unattempted_modules"]
+ assert all(module not in p["sources"] and module not in p["cached_objects"] for module in p["prior_unattempted_modules"])
+ # The 108 completed rows include one failed attempt; only 107 successful objects are reused.
+ assert p["new_mathematical_credit_for_reconstruction"]==0
+ assert (repo/"lean/lean-toolchain").read_text().strip()==p["toolchain"]=="leanprover/lean4:v4.19.0"
+ exact(compiler.read_bytes(),p["compiler_executable"]);assert os.access(compiler,os.X_OK)
+ for name,pin in p["controls"].items():exact(safe(bundle,name).read_bytes(),pin)
+ assert safe(repo,p["workflow_path"]).read_bytes()==(bundle/"workflow.yml.txt").read_bytes()
+ expected=json.loads((bundle/"root_expected_chain.json").read_bytes())
+ assert expected["source_graph"]==len(p["order"]) and expected["cached_objects"]==107
+ assert expected["order"]==p["order"] and expected["fresh_modules"]==p["fresh_modules"]
+ assert expected["limits"]==p["limits"] and expected["allowed_axioms"]==p["allowed_axioms"]
+ assert same_pin(expected["compiler_identity"],p["compiler_executable"])
+ assert expected["total_audits"]==p["audit_count"] and expected["original_Q_targets"]==p["original_Q_endpoint_count"]
+ for m in p["order"]:
+  assert same_pin(expected["sources"][m]["pin"],p["sources"][m]["pin"])
+  assert expected["sources"][m]["path"]==p["sources"][m]["relative_path"]
+  assert expected["sources"][m]["imports"]==p["sources"][m]["imports"]
+ for row in expected["cache"]:
+  assert same_pin(row["source"],p["sources"][row["module"]]["pin"])
+  assert same_pin(row["object"],p["cached_objects"][row["module"]])
+ for m in p["fresh_modules"]:
+  assert expected["module_audits"][m]["names"]==p["module_audits"][m]
+  assert expected["module_audits"][m]["markers"]==p["module_markers"][m]
+ selected=json.loads((bundle/"selected_source_closure.json").read_bytes())
+ assert p["selected_source_count"]==109 and p["selected_dependency_count"]==106
+ assert p["cache_only_modules"]==["P196.N228ClosingPrefix85.C14Phase45Prefix8486Boundary37"]
+ assert selected["order"]==p["selected_order"]==[module for module in p["order"] if module not in p["cache_only_modules"]]
+ assert len(selected["sources"])==109 and set(selected["sources"])==set(selected["order"])
+ assert selected["counts"]=={"sources":109,"accepted_dependencies":73,"locally_checked_dependencies":33,"new_uncompiled":3}
+ for module in selected["order"]:
+  assert same_pin(selected["sources"][module]["pin"],p["sources"][module]["pin"])
+  assert selected["sources"][module]["imports"]==p["sources"][module]["imports"]
+ assert all(module in p["cached_objects"] and module not in p["fresh_modules"] for module in p["cache_only_modules"])
+ release_raw=(bundle/"root_ci_release.json").read_bytes();release=json.loads(release_raw)
+ assert release["status"].startswith("PASS") and release["execution_authorized"] is True
+ assert release["case_id"]==CASE and release["branch"]==p["branch"]
+ assert same_pin(release["input"],identity(raw)) and same_pin(release["runner"],p["controls"]["runner.py"])
+ assert release["fresh_modules"]==p["fresh_modules"] and release["new_sources"]=={m:p["sources"][m]["pin"] for m in p["fresh_modules"]}
+ assert release["compiler_invocations"]==len(p["fresh_modules"]) and release["retries"]==0 and release["limits"]==p["limits"]
+ peer_modules=[]
+ for c in p["source_review_contracts"]:
+  peer_raw=safe(bundle,c["file"]).read_bytes();exact(peer_raw,c["pin"]);peer=json.loads(peer_raw)
+  assert peer["status"].startswith("PASS")
+  assert same_pin(resolve(peer,c["source_selector"]),p["sources"][c["module"]]["pin"])
+  peer_modules.append(c["module"])
+ assert peer_modules==p["fresh_modules"]
+ source_rows=json.loads((bundle/"sources.json").read_bytes())["sources"]
+ assert set(source_rows)==set(p["order"])
+ source_bytes={};positions={m:i for i,m in enumerate(p["order"])}
+ for m in p["order"]:
+  row=p["sources"][m];b=source_rows[m]["body"].encode()
+  exact(b,row["pin"]);assert same_pin(source_rows[m]["pin"],row["pin"])
+  assert row["relative_path"]==module_path(m,".lean")
+  imports=[v for s in re.findall(r"^import ([^\n]+)$",b.decode(),re.M) for v in s.split()]
+  assert imports==row["imports"],("imports",m)
+  for dep in imports:
+   if dep.startswith("P196."):assert dep in positions and positions[dep]<positions[m],("dependency order",m,dep)
+   else:assert dep in ("Std","Init","Lean.Elab.Tactic.Omega"),("external import",dep)
+  source_bytes[m]=b
+ index=json.loads((bundle/"cache_pack_index.json").read_bytes())
+ assert index["pack_count"]==54 and index["selected_object_count"]==107
+ assert [r["module"] for r in index["objects"]]==p["order"][:107]
+ assert len({r["module"] for r in index["objects"]})==107 and len({r["id"] for r in index["packs"]})==54
+ pack_data={};pack_observations=[]
+ for row in index["packs"]:
+  b=safe(bundle,row["file"]).read_bytes();q=exact(b,row["pin"])
+  pack_data[row["id"]]=json.loads(b);pack_observations.append({"id":row["id"],"file":row["file"],"pin":q})
+ for row in index["objects"]:
+  m=row["module"]
+  assert same_pin(row["source"],p["sources"][m]["pin"]) and same_pin(row["object"],p["cached_objects"][m])
+  entry=resolve(pack_data[row["pack_id"]],row["selector"])
+  if row["entry_has_module"]:assert entry["module"]==m
+  else:assert row["selector"][-1]==m
+  assert same_pin(entry[row["object_pin_field"]],row["object"])
+  if "source" in entry:assert same_pin(entry["source"],row["source"])
+  assert entry["encoding"]==row["encoding"] in ("gzip-mtime0-base64","gzip+base64","gzip-base64")
+  if "data_parts" in row:
+   assert len(row["data_parts"])==entry["parts"]
+   for number,part in enumerate(row["data_parts"],1):
+    item=resolve(pack_data[part["pack_id"]],part["selector"])
+    assert item["module"]==m and item["part"]==number and item["parts"]==len(row["data_parts"])
+    assert same_pin(item["source"],row["source"]) and same_pin(item["object"],row["object"])
+    assert same_pin(item["compressed"],row["compressed_pin"]) and item["encoding"]==row["encoding"]
+    assert item["Lean_returncode"]==0 and item["audit_passed"] is True
+ assert shutil.disk_usage(work.parent).free>1000000000
+ work.mkdir();(work/"sources").mkdir();(work/"restored_cache").mkdir()
+ for m,b in source_bytes.items():
+  out=safe(work/"sources",p["sources"][m]["relative_path"]);out.parent.mkdir(parents=True,exist_ok=True)
+  with out.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+ cache={}
+ with (work/"cache_restoration.jsonl").open("x",encoding="utf-8") as log:
+  for row in index["objects"]:
+   entry=resolve(pack_data[row["pack_id"]],row["selector"])
+   encoded=("".join(resolve(pack_data[x["pack_id"]],x["selector"])[x["data_field"]] for x in row["data_parts"]) if "data_parts" in row else entry[row["data_field"]])
+   compressed=base64.b64decode(encoded,validate=True)
+   if row["compressed_pin"] is not None:exact(compressed,row["compressed_pin"])
+   with gzip.GzipFile(fileobj=io.BytesIO(compressed),mode="rb") as g:
+    b=g.read(row["object"]["bytes"]+1)
+    assert len(b)==row["object"]["bytes"] and g.read(1)==b"",("decompressed length",row["module"])
+   q=exact(b,row["object"]);path=safe(work/"restored_cache",module_path(row["module"],".olean"));path.parent.mkdir(parents=True,exist_ok=True)
+   with path.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+   cache[row["module"]]={"path":str(path),"pin":q}
+   log.write(json.dumps({"module":row["module"],"source":row["source"],"object":q,"pack_id":row["pack_id"],"selector":row["selector"],"compiler_invocations":0})+"\n");log.flush();os.fsync(log.fileno())
+ put(work/"preflight.json",{"status":"PASS_PORTABLE_SOURCE_AND_CACHE_CONTEXT","case_id":CASE,"ci":meta,"input":identity(raw),"root_release":identity(release_raw),"compiler_executable":identity(compiler.read_bytes()),"source_count":len(p["order"]),"cache_count":107,"fresh_modules":p["fresh_modules"],"packs":pack_observations,"limits":p["limits"],"compiler_invocations":0,"dependency_rebuilds":0,"planned_known_success_cache_reconstructions":0,"original_operations":0})
+ return p,cache,work/"sources",work/"build",work/"run"
