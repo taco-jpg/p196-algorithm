@@ -15,3 +15,7 @@ The read-only compact transporter used the exact reviewed commit `e2012fe70e35e9
 The owner performed 153 source-backed custody checks. Three inspection-adapter corrections are recorded separately; none changed provider bytes. Independent custody review and a separate new-controller review are required before a later cohort consumes this carrier. Historical F fixtures and native acceptance remain intact. The intended next cohort is six fresh modules/full16 over the existing334 context, with no accepted action replay.
 
 The first branch-creation request was interrupted by shared-runtime replacement and remains explicitly unknown. Fresh absent-ref/zero-run observations, the bounded same-route recovery, and its exact successful response and effects are preserved in the referenced recovery and activation checkpoints. Missing original envelopes were not reconstructed.
+
+## Descriptor locator correction
+
+The selected metadata successor separates the original prior-two descriptor at `3add8b60e3e14621c7972242fd26224e6350b91d`, under `verification/b_finite3_original_two_completed/original_two.json`, from its later installed copy at `1c789f72bad38a5a7f7b1e789fe060d82f9a3ffe`, under `isolated/b_finite3_stage1/original_two.json`. Both complete texts are identical: 102,948 bytes, SHA-256 `50da27c32939415c7a07ed95095e270564ba6cf4ff4afc5c5817cecdcd95d190`. `origin_locator_clarification.json` records the exact metadata change. All original framed evidence and contract fields are unchanged. The original 153 custody checks are reused, not rerun.
