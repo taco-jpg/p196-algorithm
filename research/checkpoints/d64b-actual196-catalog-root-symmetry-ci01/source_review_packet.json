@@ -1,0 +1,250 @@
+{
+  "schema": "d64b-catalog-root-symmetry-source-review-packet-v1",
+  "case_id": "d64b-actual196-catalog-root-symmetry-source01",
+  "owner": "/root/dedup_and_closure",
+  "status": "SOURCE_ONLY_UNCOMPILED_DEPENDENCY_HELD",
+  "title": "Exact active Catalog02 root-row normalization without BFS assumptions",
+  "source": {
+    "bytes": 13526,
+    "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+    "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+  },
+  "source_sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+  "module": "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry",
+  "path": "lean/P196/FoldedDFAMonitor/Actual196CatalogRootSymmetry.lean",
+  "sources": {
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry": {
+      "bytes": 13526,
+      "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+      "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+    }
+  },
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196CatalogRootSymmetry": {
+      "bytes": 13526,
+      "sha256": "9982a6415a316a3b7c4ba7a16aa5be8faff4d22a861f90585f218800fe3d4fc6",
+      "git_blob": "e124dfab8f1d78f512bf9a66587eaddf6404231f"
+    }
+  },
+  "complete_source": "import P196.FoldedDFAMonitor.Actual196StateRenaming\n\n/-!\nCatalog02's enabled constraint families are total native rows and the complete\nshared-prefix Catalog relation. Its adapter calls build(False) and stops at\nthe first nonemptiness atom. No bfs_sb, earlier-parent, parent-order or\nfirst-letter-order constraint is included.\n\nThe finite node and word indices below are kept fixed. Only DFA state labels\nmove. Both directions of endpoint acceptance, every negative/implication\nflag and the exact seed flag are retained. End letters are parameters, so\nnone and some zero are never identified.\n\nThis is a dependency-held source extension. No compiler, CNF generator or\nsolver was invoked to construct it. It does not enable the 171-clause helper.\n-/\n\nnamespace Actual196StateRenaming.CatalogSymmetry\n\nset_option Elab.async false\n\nuniverse u v\n\nvariable {N nodes words : Nat} {S : Type u} {Z : Type v}\n\ntheorem oneHot_iff_increasing_pairs (row : Fin N → Bool) :\n    ((∃ q, row q = true) ∧\n      ∀ q r, q.val < r.val → row q = true → row r = false) ↔\n    (∃ q, row q = true ∧ ∀ r, row r = true → r = q) := by\n  constructor\n  · rintro ⟨⟨q, hq⟩, hPairs⟩\n    refine ⟨q, hq, ?_⟩\n    intro r hr\n    by_cases he : r = q\n    · exact he\n    · have hv : r.val ≠ q.val := by\n        intro h\n        exact he (Fin.ext h)\n      have hOrder : r.val < q.val ∨ q.val < r.val := by omega\n      rcases hOrder with hlt | hgt\n      · have hz : row q = false := hPairs r q hlt hr\n        rw [hq] at hz\n        cases hz\n      · have hz : row r = false := hPairs q r hgt hq\n        rw [hr] at hz\n        cases hz\n  · rintro ⟨q, hq, hu⟩\n    refine ⟨⟨q, hq⟩, ?_⟩\n    intro a b hab ha\n    cases hb : row b with\n    | false => rfl\n    | true =>\n      have he : a = b := (hu a ha).trans (hu b hb).symm\n      have hv := congrArg Fin.val he\n      omega\n\nstructure CatalogAux (N nodes words : Nat) where\n  path : Fin nodes → Fin N → Bool\n  flag : Fin words → Bool\n\nstructure CatalogRows (D : NativeTables N S Z)\n    (C : CatalogAux N nodes words) (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop)\n    (seed : Fin words) : Prop where\n  oneHot : ∀ node, ∃ q, C.path node q = true ∧\n    ∀ r, C.path node r = true → r = q\n  rootTrace : C.path rootNode root = true\n  stepTrace : ∀ node a child, edge node a child →\n    ∀ q r, C.path node q = true → D.d q a r = true →\n      C.path child r = true\n  acceptanceIff : ∀ w q, C.path (nodeOf w) q = true →\n    (C.flag w = true ↔ D.f q (endOf w) = true)\n  negativeUnits : ∀ w, negative w → C.flag w = false\n  implications : ∀ w v, implication w v →\n    C.flag w = true → C.flag v = true\n  seedUnit : C.flag seed = true\n\ndef renameCatalog (C : CatalogAux N nodes words) {root : Fin N}\n    (r : Renaming root) : CatalogAux N nodes words where\n  path node q := C.path node (r.backward q)\n  flag w := C.flag w\n\ntheorem catalogRows_rename\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (r : Renaming root)\n    (h : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    CatalogRows (rename D r) (renameCatalog C r) root rootNode\n      edge nodeOf endOf negative implication seed := by\n  constructor\n  · intro node\n    obtain ⟨q, hq, hu⟩ := h.oneHot node\n    refine ⟨r.forward q, ?_, ?_⟩\n    · simpa only [renameCatalog, r.backward_forward] using hq\n    · intro p hp\n      have he : r.backward p = q := hu (r.backward p) hp\n      calc\n        p = r.forward (r.backward p) := (r.forward_backward p).symm\n        _ = r.forward q := congrArg r.forward he\n  · simpa only [renameCatalog, r.backward_root] using h.rootTrace\n  · intro node a child he q p hq hd\n    exact h.stepTrace node a child he (r.backward q) (r.backward p) hq hd\n  · intro w q hq\n    exact h.acceptanceIff w (r.backward q) hq\n  · intro w hw\n    exact h.negativeUnits w hw\n  · intro w v hwv hw\n    exact h.implications w v hwv hw\n  · exact h.seedUnit\n\nprivate theorem normalize_prefix_catalog\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∀ m : Nat, m ≤ 19 →\n      ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n        NativeRows E root initial step finishOne finishTwo ∧\n        CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n        (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n        (∀ w, A.flag w = C.flag w) ∧ RootPrefix E root m := by\n  intro m\n  induction m with\n  | zero =>\n    intro _\n    refine ⟨D, C, hD, hC, ?_, ?_, ?_⟩\n    · intro w z\n      exact Iff.rfl\n    · intro w\n      rfl\n    · intro a ha p hp\n      omega\n  | succ m ih =>\n    intro hm\n    obtain ⟨E, A, hE, hA, hLang, hFlags, hPrefix⟩ := ih (by omega)\n    let a : Fin 19 := ⟨m, by omega⟩\n    obtain ⟨p, hp, hu⟩ := hE.oneHot root a\n    by_cases hbound : p.val ≤ m + 1\n    · refine ⟨E, A, hE, hA, hLang, hFlags, ?_⟩\n      intro b hb q hq\n      by_cases hbOld : b.val < m\n      · exact hPrefix b hbOld q hq\n      · have hbSame : b = a := by\n          apply Fin.ext\n          change b.val = m\n          omega\n        subst b\n        have heq : q = p := hu q hq\n        rw [heq]\n        exact hbound\n    · have hsmall : m + 1 < N := by\n        have hpN := p.isLt\n        omega\n      let t : Fin N := ⟨m + 1, hsmall⟩\n      have htval : t.val = m + 1 := rfl\n      have hp0 : p ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      have ht0 : t ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      let r : Renaming root := swapRenaming root p t hp0 ht0\n      refine ⟨rename E r, renameCatalog A r,\n        nativeRows_rename E root initial step finishOne finishTwo r hE,\n        catalogRows_rename E A root rootNode edge nodeOf endOf\n          negative implication seed r hA, ?_, ?_, ?_⟩\n      · intro w z\n        exact (accepts_rename_iff E r w z).trans (hLang w z)\n      · intro w\n        exact hFlags w\n      · intro b hb q hq\n        have hq' : E.d root b (r.backward q) = true := by\n          change E.d (r.backward root) b (r.backward q) = true at hq\n          simpa only [r.backward_root] using hq\n        by_cases hbOld : b.val < m\n        · have hl := hPrefix b hbOld (r.backward q) hq'\n          have hxp : r.backward q ≠ p := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hxt : r.backward q ≠ t := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hfixed : r.forward (r.backward q) = r.backward q :=\n            swapState_fixed p t (r.backward q) hxp hxt\n          have hqeq : q = r.backward q :=\n            (r.forward_backward q).symm.trans hfixed\n          rw [hqeq]\n          exact hl\n        · have hbSame : b = a := by\n            apply Fin.ext\n            change b.val = m\n            omega\n          subst b\n          have hback : r.backward q = p := hu (r.backward q) hq'\n          have hqeq : q = t := by\n            calc\n              q = r.forward (r.backward q) := (r.forward_backward q).symm\n              _ = r.forward p := congrArg r.forward hback\n              _ = t := swapState_left p t\n          rw [hqeq]\n          exact Nat.le_refl (m + 1)\n\ntheorem exists_catalog_root_bounded\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧ RootBounded E root := by\n  obtain ⟨E, A, hE, hA, hLang, hFlags, hPrefix⟩ :=\n    normalize_prefix_catalog D C root hroot initial step finishOne finishTwo\n      rootNode edge nodeOf endOf negative implication seed hD hC 19 (by omega)\n  refine ⟨E, A, hE, hA, hLang, hFlags, ?_⟩\n  intro a p hp\n  exact hPrefix a a.isLt p hp\n\ntheorem catalog_native_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words) :\n    (∃ D : NativeTables N S Z, ∃ C : CatalogAux N nodes words,\n      NativeRows D root initial step finishOne finishTwo ∧\n      CatalogRows D C root rootNode edge nodeOf endOf negative implication seed) ↔\n    (∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      RootBounded E root) := by\n  constructor\n  · rintro ⟨D, C, hD, hC⟩\n    obtain ⟨E, A, hE, hA, _, _, hBound⟩ :=\n      exists_catalog_root_bounded D C root hroot initial step finishOne finishTwo\n        rootNode edge nodeOf endOf negative implication seed hD hC\n    exact ⟨E, A, hE, hA, hBound⟩\n  · rintro ⟨E, A, hE, hA, _⟩\n    exact ⟨E, A, hE, hA⟩\n\ntheorem catalog_closed_safe_seed_normalization\n    (D : NativeTables N S Z) (C : CatalogAux N nodes words)\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (rootNode : Fin nodes)\n    (edge : Fin nodes → Fin 19 → Fin nodes → Prop)\n    (nodeOf : Fin words → Fin nodes) (endOf : Fin words → Z)\n    (negative : Fin words → Prop)\n    (implication : Fin words → Fin words → Prop) (seed : Fin words)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seedWord : List (Fin 19)) (seedEnd : Z)\n    (hD : NativeRows D root initial step finishOne finishTwo)\n    (hC : CatalogRows D C root rootNode edge nodeOf endOf negative implication seed)\n    (hClosed : LanguageClosed D root valid next)\n    (hSafe : LanguageSafe D root valid bad)\n    (hSeed : Accepts D root seedWord seedEnd) :\n    ∃ E : NativeTables N S Z, ∃ A : CatalogAux N nodes words,\n      NativeRows E root initial step finishOne finishTwo ∧\n      CatalogRows E A root rootNode edge nodeOf endOf negative implication seed ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seedWord seedEnd ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      (∀ w, A.flag w = C.flag w) ∧ RootBounded E root := by\n  obtain ⟨E, A, hE, hA, hLang, hFlags, hBound⟩ :=\n    exists_catalog_root_bounded D C root hroot initial step finishOne finishTwo\n      rootNode edge nodeOf endOf negative implication seed hD hC\n  refine ⟨E, A, hE, hA, ?_, ?_, (hLang seedWord seedEnd).mpr hSeed,\n    hLang, hFlags, hBound⟩\n  · exact (languageClosed_congr D E root valid next hLang).mpr hClosed\n  · exact (languageSafe_congr D E root valid bad hLang).mpr hSafe\n\nend Actual196StateRenaming.CatalogSymmetry\n\n#print axioms Actual196StateRenaming.CatalogSymmetry.oneHot_iff_increasing_pairs\n#print axioms Actual196StateRenaming.CatalogSymmetry.catalogRows_rename\n#print axioms Actual196StateRenaming.CatalogSymmetry.exists_catalog_root_bounded\n#print axioms Actual196StateRenaming.CatalogSymmetry.catalog_native_equivalence\n#print axioms Actual196StateRenaming.CatalogSymmetry.catalog_closed_safe_seed_normalization\n\n#eval IO.println \"D64B_ACTUAL196_CATALOG_ROOT_SYMMETRY01_COMPLETE\"\n",
+  "source_graph": {
+    "bytes": 1608,
+    "sha256": "2e0953f1b4871570cd987e3df82fe72f9deaa0274606117633ed5abbebe3f66d",
+    "git_blob": "0ea57cca4ce49f79d1d99dee66d199e1ec75fdfb"
+  },
+  "declarations": {
+    "bytes": 33043,
+    "sha256": "6156394047b2ff8ff337a1364ef7e56e5d51001fbcf0ee38f8484471fb8bea47",
+    "git_blob": "eb40da1697503012923e1e74ab05daa3308df8c6"
+  },
+  "apis": {
+    "bytes": 39529,
+    "sha256": "dd185dcc30e697eecd0213a11782bac9dbff6393f3890891afadd6a149d70d9c",
+    "git_blob": "ba6ae6ce9de9eeb202cd364abc1418383639840a"
+  },
+  "normalizer_adaptation": {
+    "bytes": 14069,
+    "sha256": "2957ad5744532ce2e7b083e94471e5ec65749ffd3afb938c735e822d6bca5e9f",
+    "git_blob": "7c06a3e0df41155281778310cc746f09a9b3989d"
+  },
+  "provenance": {
+    "bytes": 13375,
+    "sha256": "ff09f4d61bdf53a436c36528af83595a79410004b7c9b48af0e5201564819438",
+    "git_blob": "e44a82b360f52d65133bc4b86f765afdf3a3ea25"
+  },
+  "complete_review_input": {
+    "pin": {
+      "bytes": 379035,
+      "sha256": "034000a2c9eb495a145e92d6899d3c806764c024cbf5475572747b249d477886",
+      "git_blob": "ee90368e79952b224c01420e1ae09f48de155161"
+    },
+    "selector": "source.body; parent.source.body; active_files[name].body; apis; provenance; graph",
+    "current_overlay": {
+      "pin": {
+        "bytes": 482421,
+        "sha256": "645da94b853936f9a8431cd1f1f0fc9840227fba4e5057f9cead7e5dc3164fd2",
+        "git_blob": "1e801d6e4510266a7a91d7510d18bb1be4fa3150"
+      },
+      "selectors": [
+        "current_metadata",
+        "current_delta"
+      ],
+      "instruction": "Replace only the original input metadata and normalizer_delta with these current objects; every source/code/config body remains exact."
+    }
+  },
+  "statement": {
+    "enabled_scope": "The active source calls encoder.build(False), stops at the first N(1,0) variable after all native rows, and appends the exact Catalog trie. Earlier-parent, reachability, parent-order and first-letter-order constraints are disabled.",
+    "pairwise_order": "Increasing q/r loops express one-hot pairwise exclusions; oneHot_iff_increasing_pairs proves the exact semantic equivalence.",
+    "same_model_data": "Same number of DFA states, root, all native global parameters, Catalog nodes/words/edges/end letters/negative/implication lists/seed ID, and every acceptance flag.",
+    "new_result": "CatalogRows is transported under root-fixing renaming; the carried normalizer yields RootBounded, full accepted-language equivalence and unchanged Catalog flags. Closed/Safe and the same full seed word remain explicit in the strongest endpoint.",
+    "unreachable_states": "Allowed; no all-k-reachable premise.",
+    "earlierParents_preservation_claim": false,
+    "actual196_certificate_claim": false,
+    "helper171_integration": false
+  },
+  "counts": {
+    "declarations": 9,
+    "theorems": 6,
+    "private_theorems": 1,
+    "public_theorems": 5,
+    "structures": 2,
+    "definitions": 1,
+    "audits": 5,
+    "project_sources": 2,
+    "new_sources": 1,
+    "accepted_objects_claimed": 0
+  },
+  "audits": [
+    "Actual196StateRenaming.CatalogSymmetry.oneHot_iff_increasing_pairs",
+    "Actual196StateRenaming.CatalogSymmetry.catalogRows_rename",
+    "Actual196StateRenaming.CatalogSymmetry.exists_catalog_root_bounded",
+    "Actual196StateRenaming.CatalogSymmetry.catalog_native_equivalence",
+    "Actual196StateRenaming.CatalogSymmetry.catalog_closed_safe_seed_normalization"
+  ],
+  "completion_marker": "D64B_ACTUAL196_CATALOG_ROOT_SYMMETRY01_COMPLETE",
+  "parent": {
+    "source": {
+      "bytes": 20664,
+      "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+      "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+    },
+    "source_peer": {
+      "bytes": 4737,
+      "sha256": "784e3e4bc81f7da99fa05102f7d19e708c4cd951f5ff0d37e4c83a9036871b52",
+      "git_blob": "6d38c890ad5fb88bee6a09aec7e5a1b4e5a826c3"
+    },
+    "prior_source_review": {
+      "bytes": 22727,
+      "sha256": "de746184125fde8f0541ef93f23835f1818dced7a7075ac5c767d42b6aacd701",
+      "git_blob": "361afa12ea4e225501e927e4524ff0ea011b3cdf"
+    },
+    "status": "SOURCE_REVIEWED_REPAIRED; kernel outcome not assumed"
+  },
+  "reused_authorities": [
+    {
+      "pin": {
+        "git_blob": "83fc8d72881388f3a5d61c40bb331075c8e9f1a1",
+        "sha256": "856158512dcd130429a491176e59acf1673f5d6748faa82cd5f85787822f5ed2",
+        "bytes": 12987
+      },
+      "checks": 2023
+    },
+    {
+      "pin": {
+        "git_blob": "be8173bff9054878961af7af12957c190b97e455",
+        "sha256": "58fe722ed5968d1d8fb5ec7d4d281bd7f6c8585b36fbeb8c2f28cdd7b58095d2",
+        "bytes": 6018
+      },
+      "checks": 334
+    },
+    {
+      "pin": {
+        "git_blob": "c944c1a799056fad11210ab659a52d31ca613e84",
+        "sha256": "e09bc59c91d66eeae22e9ad00a06a1a9e3226aee853873ec49c1d9a7de8767fa",
+        "bytes": 26453
+      },
+      "checks": 582
+    }
+  ],
+  "author_static_review": {
+    "main": {
+      "producer": {
+        "bytes": 9783,
+        "sha256": "b11e491cca95619bb602c90b0fc93a533beb99492b385abb0ab7081a1c9e43c2",
+        "git_blob": "695044333e7f79e9aa27c4fd7868f3585dfc373c"
+      },
+      "input": {
+        "bytes": 379035,
+        "sha256": "034000a2c9eb495a145e92d6899d3c806764c024cbf5475572747b249d477886",
+        "git_blob": "ee90368e79952b224c01420e1ae09f48de155161"
+      },
+      "intent": {
+        "bytes": 1013,
+        "sha256": "6281fee60ac11a5bd8877bd3c7991f57ba2c542661bef309dbc05dc3bc8eefb4",
+        "git_blob": "36d760e53afbf22b22d34aa7be4f9ed80faea950"
+      },
+      "result": {
+        "bytes": 69197,
+        "sha256": "f9d8dc3821595c95f58e0e57fcf21e819c882781ea25e940c33bf836ef1e0b9f",
+        "git_blob": "59fc3f17d60d68b63d253865b6e5f998b994d8da"
+      },
+      "passes": 455,
+      "original_failures": 4,
+      "invocations": 1
+    },
+    "correction": {
+      "diagnosis": {
+        "bytes": 1312,
+        "sha256": "ef747b002e2aaf8186717d263bc72f3796978d0116628c045aeb0d2ec01eb7a8",
+        "git_blob": "1db73a853d3c4b520a3b685a45ac071e1ae12f80"
+      },
+      "producer": {
+        "bytes": 3973,
+        "sha256": "cf6bc75f9feaa4e2d614575fb40556d9aea6124ba1997959f218931c453ca1d6",
+        "git_blob": "f220979d716d5386f8bb2b208c830b7bb7de89a5"
+      },
+      "input": {
+        "bytes": 482421,
+        "sha256": "645da94b853936f9a8431cd1f1f0fc9840227fba4e5057f9cead7e5dc3164fd2",
+        "git_blob": "1e801d6e4510266a7a91d7510d18bb1be4fa3150"
+      },
+      "intent": {
+        "bytes": 872,
+        "sha256": "ab8293ea96512c38b934da43b14a0c770d4fe919bf820202a742a975d0c9f768",
+        "git_blob": "36fffd5d8e29934916b8568fc7afbe6d7a6fca75"
+      },
+      "result": {
+        "bytes": 6806,
+        "sha256": "2aa3f095f8baff7d8105671606f6d68804b48c33062cc46e85cff5db39cd24ea",
+        "git_blob": "e5286a91a54ac8b95dbb8401e935cb75ba325c60"
+      },
+      "passes": 56,
+      "failures": 0,
+      "invocations": 1,
+      "scope": "One private-theorem metadata split and derived header plus theorem-kind observer; source unchanged"
+    },
+    "effective_passes": 511,
+    "unresolved": 0,
+    "full_replays": 0,
+    "kernel_check": false
+  },
+  "history": {
+    "original_metadata": {
+      "bytes": 33040,
+      "sha256": "3a7ad7fa7fc72a5d1b689ffff940b0e78dbe0074ffdbb9d8860e222e91d0585e",
+      "git_blob": "2fa255a1289021dc2ac881d45d16dd8811cb7e88"
+    },
+    "original_delta": {
+      "bytes": 16977,
+      "sha256": "d1300394ad45218cd526449721f30971a46c7774b906f8a9226cb9933689aa8a",
+      "git_blob": "da4628ee9324570a21231a97bc94cffbb085bce6"
+    },
+    "original_false_rows_preserved": true
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-actual196-catalog-root-symmetry/source01/reviews/independent_source_review.json",
+  "required_peer_bindings": [
+    "Current complete Lean source",
+    "All nine declaration cores/types",
+    "Exact five active code/config bodies",
+    "Disabled BFS and earlier-parent scope",
+    "All ten native and seven Catalog constraint families",
+    "Six-edit whole normalizer core inverse",
+    "Same full accepted language, exact seed and flags",
+    "Parent kernel dependency hold"
+  ],
+  "execution_authorized": false,
+  "physical_mirror": {
+    "status": "OFFLINE_NOT_PROBED",
+    "root": "/workspace/library-files/.scratch-d64b-actual196-catalog-root-symmetry/source01"
+  },
+  "operations": {
+    "compiler_invocations": 0,
+    "solver_calls": 0,
+    "cnf_generation": 0,
+    "python_execution": 0,
+    "host_probes": 0,
+    "original_requests": 0,
+    "pack_operations": 0,
+    "ref_actions": 0
+  }
+}
