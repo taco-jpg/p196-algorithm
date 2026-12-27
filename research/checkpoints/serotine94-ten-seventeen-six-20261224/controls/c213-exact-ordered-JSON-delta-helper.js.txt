@@ -1,0 +1,45 @@
+(function(){
+"use strict";
+const copy=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),has=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
+function need(x,m){if(!x)throw new Error(m);}
+function delta(before,after){
+ const operations=[];
+ function walk(a,b,path){
+  if(eq(a,b))return;
+  if(Array.isArray(a)&&Array.isArray(b)&&b.length>=a.length){
+   for(let i=0;i<a.length;i++)walk(a[i],b[i],path.concat(i));
+   if(b.length>a.length)operations.push({op:"append",path:copy(path),before_length:a.length,values:copy(b.slice(a.length))});
+   return;
+  }
+  if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+   const ak=Object.keys(a),bk=Object.keys(b);
+   if(eq(bk.slice(0,ak.length),ak)){
+    for(const k of ak)walk(a[k],b[k],path.concat(k));
+    for(const k of bk.slice(ak.length))operations.push({op:"add",path:path.concat(k),after:copy(b[k])});
+    return;
+   }
+  }
+  operations.push({op:"replace",path:copy(path),before:copy(a),after:copy(b)});
+ }
+ walk(before,after,[]);return operations;
+}
+function apply(before,operations,inverse=false){
+ let out=copy(before);
+ for(const op of inverse?operations.slice().reverse():operations){
+  if(op.path.length===0){need(op.op==="replace"&&eq(out,inverse?op.after:op.before),"root replacement preimage");out=copy(inverse?op.before:op.after);continue;}
+  let parent=out;for(const key of op.path.slice(0,-1)){need(parent!==null&&has(parent,key),"operation parent");parent=parent[key];}
+  const key=op.path[op.path.length-1];
+  if(op.op==="replace"){need(has(parent,key)&&eq(parent[key],inverse?op.after:op.before),"replace preimage "+op.path.join("/"));parent[key]=copy(inverse?op.before:op.after);}
+  else if(op.op==="add"){
+   if(inverse){need(has(parent,key)&&eq(parent[key],op.after),"inverse add");delete parent[key];}
+   else{need(!has(parent,key),"new object key");parent[key]=copy(op.after);}
+  }else if(op.op==="append"){
+   const arr=parent[key];need(Array.isArray(arr),"array append");
+   if(inverse){need(arr.length===op.before_length+op.values.length&&eq(arr.slice(op.before_length),op.values),"inverse append");arr.splice(op.before_length);}
+   else{need(arr.length===op.before_length,"append prelength");arr.push(...copy(op.values));}
+  }else throw new Error("unknown operation");
+ }
+ return out;
+}
+return {delta,apply};
+})()

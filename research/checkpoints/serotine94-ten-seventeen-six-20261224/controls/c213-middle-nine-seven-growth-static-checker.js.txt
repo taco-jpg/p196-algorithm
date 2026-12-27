@@ -1,0 +1,67 @@
+function checkMiddleNineSevenPair(d,h) {
+ const out=[],c=(id,b,detail)=>{out.push({id,pass:!!b,detail});if(!b)throw Error(id+": "+detail);};
+ const norm=s=>s.replace(/\s+/g," ").trim();
+ const n=(s,t)=>s.split(t).length-1;
+ const ident=(s,p)=>h.git(s)===p.blob&&h.bytes(s)===p.bytes&&h.sha256(s)===p.sha256;
+ const imports=s=>[...s.matchAll(/^import\s+([^\n]+)$/gm)].flatMap(m=>m[1].trim().split(/\s+/));
+ const head=(s,name)=>{const i=s.indexOf("theorem "+name+"\n"),j=s.indexOf(" := by",i);return i>=0&&j>i?s.slice(i,j):"";};
+ const args=s=>{let i=0,names=[];while(i<s.length){while(/\s/.test(s[i]||""))i++;if(s[i]!=="(")break;let j=++i,k=1;while(k&&i<s.length){if(s[i]==="(")k++;if(s[i]===")")k--;i++;}const b=s.slice(j,i-1),colon=b.indexOf(":");if(colon<0)throw Error("binder");names.push(...b.slice(0,colon).trim().split(/\s+/));}return{names,text:s.slice(0,i).trim()};};
+ const once=(s,b,a)=>{if(!b||n(s,b)!==1)throw Error("nonunique inverse");return s.replace(b,a);};
+ const lo=d.modules[0],co=d.modules[1],ls=lo.complete_source,cs=co.complete_source;
+ c("01_four_file_identities",d.modules.every(m=>ident(m.complete_source,m.source)&&ident(m.complete_audit,m.audit)),"Both complete sources and complete audits match all pins.");
+ c("02_complete_readbacks",d.modules.every(m=>m.source_readback_verified&&m.audit_readback_verified),"All four remote readbacks are exact.");
+ c("03_scope",d.modules.length===2&&d.public_interfaces.length===2&&d.public_interfaces[0].explicit_inputs===6&&d.public_interfaces[1].explicit_inputs===23,"Two new modules, two endpoints, twenty-nine total explicit inputs.");
+ d.public_interfaces.forEach((x,i)=>{
+  const m=d.modules[i],p=args(x.complete_type);
+  c("04_header_"+i,head(m.complete_source,x.name)===x.complete_source_header&&norm(x.complete_source_header.replace("theorem "+x.name,""))===norm(x.complete_audit_header.replace("example","")),"Complete public source/audit type matches.");
+  c("05_arguments_"+i,p.names.length===x.explicit_inputs&&JSON.stringify(p.names)===JSON.stringify(x.ordered_inputs),"All explicit inputs parsed in exact order.");
+  c("06_application_"+i,n(norm(m.complete_audit),x.complete_audit_application)===1,"One ordered full-type application.");
+  c("07_queries_"+i,m.complete_audit.includes("#check "+x.qualified+"\n")&&m.complete_audit.includes("#print axioms "+x.qualified+"\n"),"Qualified declaration and axiom queries exact.");
+ });
+ const old=d.consumer_parent_interface,newer=d.public_interfaces[1];
+ c("08_literal_callers",args(old.complete_type).text===args(newer.complete_type).text,"All twenty-three original binders and caller premise types are literal.");
+ c("09_whole_parent_sources",d.conservation.complete_parent_sources.every(x=>ident(x.complete_text,x.source)&&ident(x.complete_audit,x.audit)),"Three complete old source/audit pairs remain exact.");
+ c("10_parent_context_identity",h.bytes(h.canonical(d.complete_source_context.slice(0,33)))===d.conservation.preserved_parent_context.canonical_bytes&&h.sha256(h.canonical(d.complete_source_context.slice(0,33)))===d.conservation.preserved_parent_context.canonical_sha256,"All thirty-three inherited source records are literal.");
+ c("11_context_identities",d.complete_source_context.every(x=>ident(x.complete_text,x.pin)),"All thirty-five complete source bodies authenticate.");
+ c("12_direct_imports",d.complete_source_context.every(x=>JSON.stringify(imports(x.complete_text))===JSON.stringify(x.direct_imports)),"Every direct import is parsed from the selected complete source.");
+ const by=new Map(d.complete_source_context.map(x=>[x.module,x])),edges=[],ext=new Set(),mark=new Map(),order=[];
+ for(const x of d.complete_source_context)for(const y of x.direct_imports)if(by.has(y))edges.push({from:x.module,to:y});else ext.add(y);
+ function visit(m){if(mark.get(m)===1)throw Error("cycle");if(mark.get(m)===2)return;mark.set(m,1);for(const y of by.get(m).direct_imports)if(by.has(y))visit(y);mark.set(m,2);order.push(m);}
+ for(const x of d.complete_source_context)visit(x.module);
+ c("13_graph",by.size===35&&edges.length===56&&JSON.stringify(edges)===JSON.stringify(d.literal_import_graph.edges)&&JSON.stringify(order)===JSON.stringify(d.literal_import_graph.dependency_first_order)&&[...ext].join(",")==="Std","Actual thirty-five-node/fifty-six-edge graph is acyclic; only Std is external.");
+ c("14_minimal_generic_graph",d.minimal_graphs[0].project_nodes===4&&d.minimal_graphs[0].project_edges===3,"The standalone full6 has only four project nodes and three edges.");
+ c("15_fresh_imports",JSON.stringify(imports(ls))===JSON.stringify(["P196.Direct196Nongrowth.FiveRemainingFourthIncoming"])&&JSON.stringify(imports(cs))===JSON.stringify(["P196.Direct196Nongrowth.NineNineElevenRemainingGrowthRefinement","P196.Direct196Nongrowth.FiveRemainingGrowingFourthLower"]),"No hidden/new historical imports.");
+ c("16_no_source_escapes",d.modules.every(m=>!/\b(?:sorry|admit|axiom|native_decide)\b/.test(m.complete_source)&&!/set_option\s+(?:maxHeartbeats|maxRecDepth|warningAsError)/.test(m.complete_source)),"No new axiom, sorry, native decision, resource increase or warning suppression.");
+ c("17_literal_new_options",d.modules.every(m=>m.complete_source.includes("set_option autoImplicit false\nset_option Elab.async false")&&m.complete_audit.includes("set_option autoImplicit false\nset_option Elab.async false")),"Selected default source/audit option pair retained.");
+ c("18_no_unconfirmed_syntax",d.modules.every(m=>!/\bby_contra\b|have prefix\s*:|obtain[\s\S]*?⟩ := prefix\b/.test(m.complete_source)),"No unconfirmed by_contra or reserved local prefix binder.");
+ c("19_scalar_split",ls.includes("by_cases small : X ≤ 8")&&ls.includes("by_cases nine : X = 9")&&ls.includes("have large : 10 ≤ X := by omega"),"The private proof uses only three symbolic intervals.");
+ c("20_scalar_premises",ls.includes("(low : K = (X + B) / 10)")&&ls.includes("(high : C = (X + H) / 10)")&&ls.includes("(out : Y + 10 * K = X + 8 + C)"),"Exact two quotient premises and reduced output law retained.");
+ c("21_whole_cover",ls.includes("have coverKeep := cover")&&ls.includes("refine ⟨cover, ha, fit, overflow, fourthBound, highFourBound,"),"Whole generic cover copied before destructuring and returned first.");
+ c("22_fitted_indices",ls.indexOf("have fitThree : 3 < L")<ls.indexOf("folded_carry_transition p L 3")&&ls.includes("L - 1 - 3 = L - 4")&&ls.includes("L - 3 + 1 = L - 2"),"Fourth column fits before carry/emission use, with both subtraction aliases explicit.");
+ c("23_physical_equations",ls.includes("next_column_overflow_interior\n      p L 3 (by decide) fitThree ha.2.2.2.1 overflow")&&ls.includes("folded_carry_transition p L 3 fitThree ha.2.2.2.1"),"Both physical equations use the identical admissible source, symmetry and growing carry.");
+ c("24_reduced_law",ls.includes("rw [pThird, lowThree] at normalized")&&ls.includes("nextColumns p L 3 + 10 * carry p 4 =\n          p 3 + 8 + carry p (L - 3)"),"The same growing third/low3 relations reduce the fourth law.");
+ c("25_scalar_instantiation",ls.includes("(p 3) (carry p (L - 2)) (carry p (L - 3))\n      (carry p (L - 4)) (carry p 4) (nextColumns p L 3)\n      fourthBound highTwoBound highFourBound lowFourByB reflectedThree fourthLaw"),"Every scalar argument, quotient and bound is fitted to the same source ports.");
+ c("26_exact_seven_ports",ls.includes("exact ⟨pHead, pSecond, thirdSeventeen, pNine, lowOne, lowTwo,\n      lowThreeOne, lowFourOne, highTwoOne, highThreeZero, highFourZero⟩"),"All eleven correlated output ports retained; high1 is not selected.");
+ c("27_parent_call",n(cs,"have parent := nine_nine_eleven_middle_nine_remaining_growth\n")===1&&cs.includes("c b a u v w q r LC LB LA LU LV LW L N data haC haB haA cb ba au"),"Exactly one unchanged full23 parent call.");
+ c("28_parent_preservation",cs.includes("have parentKeep := parent")&&cs.includes("refine ⟨parent, ?_⟩"),"Whole parent remains the first returned conjunct.");
+ c("29_conclusion_guards",cs.includes("intro qNine highTwoOne")&&d.complete_new_definitions.find(x=>x.name==="NineNineElevenMiddleNineSevenGrowthData").complete_definition.includes("(q 3 = 9 → carry v (LV - 2) = 1 →"),"The two guards remain conclusion-side implications, not caller hypotheses.");
+ c("30_same_growth_record",cs.includes("have growthKeep := growth")&&cs.includes("_growFit, _growHead, _growTail, cover, overflow, _width,"),"The same supplied growth record is copied, retained and used for cover/total carry.");
+ c("31_one_lower_call",n(cs,"have lower := five_remaining_growing_fourth_lower\n")===1&&cs.includes("a LA haA (by omega) cover overflow"),"Exactly one full6 call on the retained a; old aFit supplies width4.");
+ c("32_lower_preservation",cs.includes("have lowerKeep := lower")&&cs.includes("exact ⟨oldFrontier, rows, growth, lower,"),"The complete lower-bound record is returned, not reduced to a scalar fact.");
+ c("33_target_fit_before_map",cs.indexOf("have uFit : 6 ≤ LU")<cs.indexOf("au.2 3 (by omega)")&&cs.includes("data.2.2.2.2.1"),"Existing same-u width6 precedes the fourth map.");
+ c("34_map_orientation",cs.includes("have columnThree : u 3 = nextColumns a LA 3 := au.2 3 (by omega)")&&cs.includes("columnThree.symm.trans uSeven"),"The output bound and equality use the literal same au orientation.");
+ c("35_two_rows",cs.includes("rcases choices with three | seven")&&cs.includes("have uThree := three.2.2.1")&&cs.includes("highThreeOne, vSixteen, uSeven, uHighFourOne, vLowFourOne"),"Only the established u3=3 arm is contradicted; the entire u3=7 row is retained.");
+ c("36_final_tuple",cs.includes("exact ⟨oldFrontier, rows, growth, lower, highThreeOne, vSixteen,\n      uSeven, uHighFourOne, vLowFourOne, exactPorts⟩"),"All ten frontier fields appear in their declared order.");
+ let inv=d.conservation.predicate_conservation.complete_new_definition;
+ for(const op of d.conservation.predicate_conservation.inverse_operations)inv=once(inv,op.before,op.after);
+ c("37_predicate_inverse",inv===d.conservation.predicate_conservation.complete_parent_definition&&d.conservation.predicate_conservation.inverse_operations.length===3,"Three exact operations recover the complete previous predicate.");
+ let fwd=inv;for(const op of d.conservation.predicate_conservation.forward_operations){if(op.kind==="replace_once")fwd=once(fwd,op.before,op.after);else{if(fwd!==op.before_complete)throw Error("append basis");fwd+=op.append;if(fwd!==op.after_complete)throw Error("append result");}}
+ c("38_predicate_forward",fwd===d.conservation.predicate_conservation.complete_new_definition,"Reverse construction reproduces the complete new predicate.");
+ c("39_new_file_inverses",d.conservation.new_files.length===4&&d.conservation.new_files.every(x=>x.operation.before===""&&x.operation.after===x.inverse.before&&x.inverse.after===""&&ident(x.operation.after,x.pin)),"All four additive file operations invert exactly to empty text.");
+ c("40_called_headers",d.complete_called_interfaces.every(x=>{const row=by.get(x.module);return row&&row.complete_text.includes(x.complete_source_header);}),"Every complete called public header occurs literally in its selected source.");
+ c("41_new_definitions",d.complete_new_definitions.every(x=>d.modules.some(m=>m.source.blob===x.source.blob&&m.complete_source.includes(x.complete_definition))),"All complete new predicate bodies occur literally.");
+ c("42_dependency_boundary",d.dependency_boundary.extended_native_acceptance==="NOT_ESTABLISHED"&&d.independent_review==="PENDING"&&d.native==="NOT_RUN","Extended historical source custody and new independent/native boundaries remain explicit.");
+ c("43_prior_growth_peer",d.genuine_prior_reviews.some(x=>x.pin.blob==="7043b58d6efffa2a078800967a9afb7c8328050f"&&x.check_count===38&&x.authenticated_complete_readback===true),"The now-complete full17 PI peer is separately authenticated; no self-peer credit.");
+ c("44_scope_conservation",d.conservation.additional_consumer_caller_premises.length===0&&d.conservation.new_predecessor_choices===0&&!d.conservation.current15_changed&&!d.conservation.root_middle_nine_B0_saturation_changed,"No additional caller, predecessor, current15 change or root B0 change.");
+ return out;
+}

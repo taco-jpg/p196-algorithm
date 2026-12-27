@@ -1,0 +1,114 @@
+import P196.Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction
+
+/-!
+SOURCE_ONLY_NOT_RUN; outside the current priority14 and frozen future8.
+Fourth output13 saturates the growing [5,12,10] delayed-residue bound.
+The SAME incoming word has prefix [14,7+9A,3,9], low carries [1,A,0,0]
+and reflected carries [A,0,1,1]. Retain the whole public bound/cover.
+-/
+
+namespace Direct196Nongrowth.FiveTwelveTenThirteenGrowing
+
+open DecimalDigits FoldedDecimal DecimalPrefixObstruction
+  P196.Prefix10171.Branch1279Transport
+  Direct196Nongrowth.FiveTwelveTenAndSeventeenZeroIncoming
+  Direct196Nongrowth.FiveTwelveTenFourthEighteenObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FiveTwelveTenThirteenGrowingData (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveTwelveTenFourthBound p L ∧
+  carry p L = 1 ∧ nextWidth p L = L + 1 ∧
+  nextColumns p L 3 = 13 ∧
+  p 0 = 14 ∧ p 1 = 7 + 9 * carry p (L - 1) ∧
+  p 2 = 3 ∧ p 3 = 9 ∧
+  carry p 1 = 1 ∧ carry p 2 = carry p (L - 1) ∧
+  carry p 3 = 0 ∧ carry p 4 = 0 ∧
+  carry p (L - 2) = 0 ∧ carry p (L - 3) = 1 ∧
+  carry p (L - 4) = 1
+
+theorem five_twelve_ten_thirteen_growing
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (fit : 4 ≤ L) (head : nextColumns p L 0 = 5)
+    (second : nextColumns p L 1 = 12)
+    (third : nextColumns p L 2 = 10)
+    (fourth : nextColumns p L 3 = 13)
+    (overflow : carry p L = 1) :
+    FiveTwelveTenThirteenGrowingData p L := by
+  have parent := five_twelve_ten_fourth_bound p L ha fit head second third
+  have coverKeep := parent.1
+  obtain ⟨_zero, _highOneBound, highTwoBound, highThreeBound,
+    _head, modes⟩ := coverKeep
+  rcases modes with nongrowing | growing
+  · have noOverflow := nongrowing.1
+    omega
+  · obtain ⟨_overflow, width, pHead, lowOne, _second, _third,
+      pSecond, lowTwo, pThird, lowThree⟩ := growing
+    have fitTwo : 2 < L := by omega
+    have fitThree : 3 < L := by omega
+    have indexTwo : L - 1 - 2 = L - 3 := by omega
+    have indexThree : L - 1 - 3 = L - 4 := by omega
+    have delayedTwo : extended p L (L - 3) =
+        (p 2 + carry p (L - 3)) % 10 := by
+      simpa only [Nat.reduceAdd, indexTwo] using
+        (folded_delay_update p L 2 fitTwo ha.2.2.2.1)
+    have emission := folded_emission_overflow p L 3 fitThree overflow
+    rw [delayedTwo] at emission
+    have residueBound :=
+      Nat.mod_lt (p 3 + carry p 3) (by decide : 0 < 10)
+    have highTwoZero : carry p (L - 2) = 0 := by
+      by_contra wrong
+      have highTwoOne : carry p (L - 2) = 1 := by omega
+      have thirdTwelve : p 2 = 12 := by omega
+      have delayedUpper : (p 2 + carry p (L - 3)) % 10 ≤ 3 := by
+        rw [thirdTwelve]
+        omega
+      omega
+    have thirdThree : p 2 = 3 := by omega
+    have lowThreeZero : carry p 3 = 0 := by omega
+    have delayedValue : (p 2 + carry p (L - 3)) % 10 =
+        3 + carry p (L - 3) := by
+      rw [thirdThree]
+      omega
+    have residueNine : (p 3 + carry p 3) % 10 = 9 := by omega
+    have highThreeOne : carry p (L - 3) = 1 := by omega
+    have fourthBound := ha.2.2.1 3 fitThree
+    have fourthNine : p 3 = 9 := by omega
+    have transition := folded_carry_transition p L 3 fitThree ha.2.2.2.1
+    have lowFour : carry p 4 = (p 3 + carry p 3) / 10 := transition.1
+    have lowFourZero : carry p 4 = 0 := by omega
+    have highThreeLaw : carry p (L - 3) =
+        (p 3 + carry p (L - 4)) / 10 := by
+      simpa only [indexThree] using transition.2
+    have highFourBound :=
+      carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+    have highFourOne : carry p (L - 4) = 1 := by omega
+    exact ⟨parent, overflow, width, fourth, pHead, pSecond,
+      thirdThree, fourthNine, lowOne, lowTwo, lowThreeZero,
+      lowFourZero, highTwoZero, highThreeOne, highFourOne⟩
+
+theorem physical_five_twelve_ten_thirteen_growing
+    (p q : Nat → Nat) (LP LQ : Nat)
+    (ha : Admissible LP p) (step : PhysicalStep p q LP LQ)
+    (fit : 4 ≤ LP) (prefixData : Prefix q LQ 5 12 10)
+    (fourth : q 3 = 13) (overflow : carry p LP = 1) :
+    Admissible LP p ∧ PhysicalStep p q LP LQ ∧ 4 ≤ LP ∧
+      Prefix q LQ 5 12 10 ∧ q 3 = 13 ∧ carry p LP = 1 ∧
+      FiveTwelveTenThirteenGrowingData p LP := by
+  have actualWidth : LQ = LP + 1 := by
+    simpa [nextWidth, overflow] using step.1
+  have targetFit : 4 ≤ LQ := by omega
+  have head : nextColumns p LP 0 = 5 :=
+    (step.2 0 (by omega)).symm.trans prefixData.2.1
+  have second : nextColumns p LP 1 = 12 :=
+    (step.2 1 (by omega)).symm.trans prefixData.2.2.1
+  have third : nextColumns p LP 2 = 10 :=
+    (step.2 2 (by omega)).symm.trans prefixData.2.2.2
+  have emittedFourth : nextColumns p LP 3 = 13 :=
+    (step.2 3 (by omega)).symm.trans fourth
+  have result := five_twelve_ten_thirteen_growing
+    p LP ha fit head second third emittedFourth overflow
+  exact ⟨ha, step, fit, prefixData, fourth, overflow, result⟩
+
+end Direct196Nongrowth.FiveTwelveTenThirteenGrowing

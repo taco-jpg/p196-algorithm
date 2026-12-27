@@ -1,0 +1,117 @@
+import P196.Direct196Nongrowth.FiveRemainingFourthIncoming
+
+/-!
+SOURCE_ONLY_NOT_RUN.
+Use the complete existing first-three cover on the identical growing
+incoming word. Its fourth output is at least seven. Equality fixes the
+same source fourth and its low/high carry ports. No first-three proof,
+finite query, original orbit calculation or actual occurrence is added.
+-/
+
+namespace Direct196Nongrowth.FiveRemainingGrowingFourthLower
+
+open DecimalDigits FoldedDecimal
+  Direct196Nongrowth.FiveRemainingFourthIncoming
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def FiveRemainingGrowingFourthSevenPorts
+    (p : Nat → Nat) (L : Nat) : Prop :=
+  p 0 = 14 ∧ p 1 = 7 + 9 * carry p (L - 1) ∧
+  p 2 = 17 ∧ p 3 = 9 ∧ carry p 1 = 1 ∧
+  carry p 2 = carry p (L - 1) ∧ carry p 3 = 1 ∧
+  carry p 4 = 1 ∧ carry p (L - 2) = 1 ∧
+  carry p (L - 3) = 0 ∧ carry p (L - 4) = 0
+
+def FiveRemainingGrowingFourthLowerData
+    (p : Nat → Nat) (L : Nat) : Prop :=
+  FiveRemainingThreeCover p L ∧ Admissible L p ∧ 4 ≤ L ∧
+  carry p L = 1 ∧ p 3 ≤ 18 ∧ carry p (L - 4) ≤ 1 ∧
+  carry p 4 = (p 3 + carry p 3) / 10 ∧
+  carry p (L - 3) = (p 3 + carry p (L - 4)) / 10 ∧
+  nextColumns p L 3 + 10 * carry p 4 = p 3 + 8 + carry p (L - 3) ∧
+  7 ≤ nextColumns p L 3 ∧
+  (nextColumns p L 3 = 7 → FiveRemainingGrowingFourthSevenPorts p L)
+
+private theorem fourth_lower_scalar
+    (X B C H K Y : Nat) (hX : X ≤ 18) (hB : B ≤ 1)
+    (hH : H ≤ 1) (low : K = (X + B) / 10)
+    (high : C = (X + H) / 10)
+    (out : Y + 10 * K = X + 8 + C) :
+    7 ≤ Y ∧ (Y = 7 → X = 9 ∧ B = 1 ∧ C = 0 ∧ H = 0 ∧ K = 1) := by
+  by_cases small : X ≤ 8
+  · have kZero : K = 0 := by omega
+    have cZero : C = 0 := by omega
+    constructor
+    · omega
+    · intro seven
+      omega
+  · by_cases nine : X = 9
+    · have kEq : K = B := by omega
+      have cEq : C = H := by omega
+      constructor
+      · omega
+      · intro seven
+        exact ⟨nine, by omega, by omega, by omega, by omega⟩
+    · have large : 10 ≤ X := by omega
+      have kOne : K = 1 := by omega
+      have cOne : C = 1 := by omega
+      constructor
+      · omega
+      · intro seven
+        omega
+
+theorem five_remaining_growing_fourth_lower
+    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)
+    (fit : 4 ≤ L) (cover : FiveRemainingThreeCover p L)
+    (overflow : carry p L = 1) :
+    FiveRemainingGrowingFourthLowerData p L := by
+  have coverKeep := cover
+  obtain ⟨_zero, _highOneBound, highTwoBound, _highThreeBound,
+    _head, modes⟩ := coverKeep
+  rcases modes with nongrowing | growing
+  · have noOverflow := nongrowing.1
+    exact False.elim (by omega)
+  · obtain ⟨_overflow, _width, pHead, lowOne, _second, _third,
+      pSecond, lowTwo, pThird, lowThree⟩ := growing
+    have fitThree : 3 < L := by omega
+    have indexThree : L - 1 - 3 = L - 4 := by omega
+    have indexBack : L - 3 + 1 = L - 2 := by omega
+    have fourthBound := ha.2.2.1 3 fitThree
+    have highFourBound :=
+      carry_bounded p L ha.2.2.1 (L - 4) (Nat.sub_le L 4)
+    have transition := folded_carry_transition p L 3 fitThree ha.2.2.2.1
+    have lowFour : carry p 4 = (p 3 + carry p 3) / 10 := by
+      simpa only [Nat.reduceAdd] using transition.1
+    have reflectedThree :
+        carry p (L - 3) = (p 3 + carry p (L - 4)) / 10 := by
+      simpa only [indexThree] using transition.2
+    have emitted := next_column_overflow_interior
+      p L 3 (by decide) fitThree ha.2.2.2.1 overflow
+    have normalized :
+        nextColumns p L 3 + 10 * (carry p 4 + carry p (L - 2)) =
+          p 3 + p 2 + carry p 3 + carry p (L - 3) := by
+      simpa only [Nat.reduceAdd, indexBack] using emitted
+    rw [pThird, lowThree] at normalized
+    have fourthLaw :
+        nextColumns p L 3 + 10 * carry p 4 =
+          p 3 + 8 + carry p (L - 3) := by omega
+    have lowFourByB :
+        carry p 4 = (p 3 + carry p (L - 2)) / 10 := by
+      simpa only [lowThree] using lowFour
+    have numeric := fourth_lower_scalar
+      (p 3) (carry p (L - 2)) (carry p (L - 3))
+      (carry p (L - 4)) (carry p 4) (nextColumns p L 3)
+      fourthBound highTwoBound highFourBound lowFourByB reflectedThree fourthLaw
+    refine ⟨cover, ha, fit, overflow, fourthBound, highFourBound,
+      lowFour, reflectedThree, fourthLaw, numeric.1, ?_⟩
+    intro fourthSeven
+    obtain ⟨pNine, highTwoOne, highThreeZero, highFourZero, lowFourOne⟩ :=
+      numeric.2 fourthSeven
+    have thirdSeventeen : p 2 = 17 := by omega
+    have lowThreeOne : carry p 3 = 1 := lowThree.trans highTwoOne
+    exact ⟨pHead, pSecond, thirdSeventeen, pNine, lowOne, lowTwo,
+      lowThreeOne, lowFourOne, highTwoOne, highThreeZero, highFourZero⟩
+
+end Direct196Nongrowth.FiveRemainingGrowingFourthLower

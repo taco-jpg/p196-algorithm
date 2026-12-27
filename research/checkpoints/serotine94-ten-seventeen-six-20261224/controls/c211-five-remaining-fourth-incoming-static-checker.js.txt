@@ -1,0 +1,82 @@
+function verifyFiveRemainingFourth(c, h) {
+  const checks = [];
+  const add = (id, pass, evidence) => {
+    checks.push({id, pass:!!pass, evidence});
+    if (!pass) throw new Error(id);
+  };
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const count = (s,t) => s.split(t).length - 1;
+  const ident = (raw,p) => h.git(raw)===p.blob && h.bytes(raw)===p.bytes && h.sha256(raw)===p.sha256;
+  const imports = s => [...s.matchAll(/^import ([A-Za-z0-9_.]+)$/gm)].map(m=>m[1]);
+  const binders = type => {
+    let pos=0,out=[];
+    while (pos<type.length) {
+      while (/\s/.test(type[pos]||"")) pos++;
+      if(type[pos]!=="(") break;
+      let start=++pos,depth=1;
+      while(pos<type.length&&depth) { if(type[pos]==="(")depth++; if(type[pos]===")")depth--;pos++; }
+      const block=type.slice(start,pos-1),colon=block.indexOf(":");
+      if(colon<0)throw new Error("binder colon");
+      out.push(...block.slice(0,colon).trim().split(/\s+/));
+    }
+    return out;
+  };
+  add("selected_source_identity",ident(c.complete_source,c.source),c.source);
+  add("selected_audit_identity",ident(c.complete_audit,c.audit),c.audit);
+  add("complete_context_identities",c.complete_source_context.every(r=>ident(r.complete_text,r.pin)),c.complete_source_context.map(r=>r.pin));
+  add("literal_imports",c.complete_source_context.every(r=>same(imports(r.complete_text),r.direct_imports)),c.complete_source_context.map(r=>({module:r.module,imports:r.direct_imports})));
+  const nodes=c.complete_source_context.map(r=>r.module),edges=[],external=[];
+  for(const r of c.complete_source_context)for(const dep of r.direct_imports)(nodes.includes(dep)?edges:external).push([r.module,dep]);
+  add("graph_exact",same(nodes,c.literal_import_graph.nodes)&&same(edges,c.literal_import_graph.project_edges)&&same(external,c.literal_import_graph.external_edges),{nodes,edges,external});
+  const visiting=new Set(),visited=new Set();
+  function visit(n){if(visiting.has(n))throw new Error("cycle");if(visited.has(n))return;visiting.add(n);for(const e of edges)if(e[0]===n)visit(e[1]);visiting.delete(n);visited.add(n);}
+  nodes.forEach(visit);
+  add("closed_acyclic_graph",visited.size===3&&edges.length===2&&external.length===1&&external[0][1]==="Std",{project_nodes:3,project_edges:2,external});
+  for(const api of c.public_interfaces){
+    add("source_header_"+api.name,c.complete_source.includes(api.complete_source_header+" := by"),api.complete_source_header);
+    add("audit_header_"+api.name,c.complete_audit.includes(api.complete_audit_header+" := by"),api.complete_audit_header);
+    add("full_arguments_"+api.name,same(binders(api.type),api.args)&&api.args.length===api.explicit_inputs,{args:api.args,count:api.explicit_inputs});
+    add("ordered_application_and_queries_"+api.name,
+      c.complete_audit.replace(/\s+/g," ").includes(("exact "+api.complete_audit_application).replace(/\s+/g," ")) &&
+      count(c.complete_audit,api.qualified_axiom_query)===1 &&
+      count(c.complete_audit,"#check "+api.qualified)===1,
+      api.complete_audit_application);
+  }
+  add("public_scope",c.public_interfaces.length===3&&c.public_interfaces.reduce((n,r)=>n+r.explicit_inputs,0)===21,{endpoints:3,full_counts:c.public_interfaces.map(r=>r.explicit_inputs)});
+  const pub=[...c.complete_source.matchAll(/^theorem ([A-Za-z0-9_]+)/gm)].map(m=>m[1]);
+  add("exact_public_declarations",same(pub,["remaining_first_three_cover","five_remaining_fourth_incoming_cover","physical_five_remaining_fourth_incoming"]),pub);
+  add("all_nine_called_interfaces_present",c.external_supplier_interfaces.length===9&&c.external_supplier_interfaces.every(i=>{
+    const r=c.complete_source_context.find(r=>r.pin.blob===i.source.blob);
+    return r&&r.complete_text.includes(i.complete_header||i.complete_definition);
+  }),c.external_supplier_interfaces.map(i=>i.name));
+  const k=c.construction.complete_record;
+  add("construction_identity",ident(h.canonical(k),c.construction.pin),c.construction.pin);
+  let f=k.complete_WIP_source;
+  for(const o of k.exact_WIP_to_selected_operations){if(count(f,o.before)!==o.occurrences)throw new Error("forward count");f=f.split(o.before).join(o.after);}
+  add("three_operation_source_forward",f===c.complete_source,k.exact_WIP_to_selected_operations.map(o=>o.label));
+  let b=f;
+  for(const o of [...k.exact_WIP_to_selected_operations].reverse()){if(count(b,o.after)!==o.occurrences)throw new Error("inverse count");b=b.split(o.after).join(o.before);}
+  add("three_operation_source_inverse",b===k.complete_WIP_source,c.saved_WIP);
+  let t=k.first_three_proof_block.complete_baseline_block;
+  for(const o of k.first_three_proof_block.operations){if(count(t,o.before)!==o.occurrences)throw new Error("block count");t=t.split(o.before).join(o.after);}
+  add("eleven_operation_proof_block_forward",t===k.first_three_proof_block.complete_selected_block,k.first_three_proof_block.operations.length);
+  for(const o of [...k.first_three_proof_block.operations].reverse()){if(count(t,o.after)!==o.occurrences)throw new Error("block reverse count");t=t.split(o.after).join(o.before);}
+  add("eleven_operation_proof_block_inverse",t===k.first_three_proof_block.complete_baseline_block,k.first_three_proof_block.prior_supplier_contract);
+  const d=k.exact_R0_to_R1;
+  add("R0_R1_visibility_only",count(k.preserved_R0.complete_source,d.before)===1&&k.preserved_R0.complete_source.replace(d.before,d.after)===c.complete_source&&c.complete_source.replace(d.after,d.before)===k.preserved_R0.complete_source,d);
+  add("old_public_proofs_literal",c.complete_source.slice(c.complete_source.indexOf("theorem five_remaining_fourth_incoming_cover"))===k.preserved_R0.complete_source.slice(k.preserved_R0.complete_source.indexOf("theorem five_remaining_fourth_incoming_cover")),"Both old public declarations through module end are byte-literal.");
+  add("R0_audit_literal_append",k.preserved_R0.complete_audit+d.complete_audit_append===c.complete_audit&&c.complete_audit.slice(0,k.preserved_R0.complete_audit.length)===k.preserved_R0.complete_audit,d.audit_before);
+  add("baseline_provenance_identity",ident(c.first_three_proof_provenance.complete_source,c.first_three_proof_provenance.source)&&c.first_three_proof_provenance.complete_source.includes(k.first_three_proof_block.complete_baseline_block),c.first_three_proof_provenance.source);
+  add("whole_first_three_parent_first",c.complete_source.includes("def FiveRemainingFourthCover (p : Nat → Nat) (L : Nat) : Prop :=\n  FiveRemainingThreeCover p L ∧ Admissible L p ∧ 4 ≤ L ∧"),"Whole first-three cover is the first field.");
+  add("whole_physical_caller_preserved",c.complete_source.includes("exact ⟨ha, step, fit, head, tail, cover⟩"),"The identical map and every physical caller field are returned.");
+  const body=c.complete_source.slice(c.complete_source.indexOf("theorem physical_five_remaining_fourth_incoming"));
+  add("target_fit_before_all_maps",body.indexOf("have targetFit")>=0&&[0,1,2,3].every(i=>body.indexOf("step.2 "+i)>body.indexOf("have targetFit")),"Target width established before maps 0/1/2/3.");
+  const gen=c.complete_source.slice(c.complete_source.indexOf("theorem five_remaining_fourth_incoming_cover"),c.complete_source.indexOf("theorem physical_five_remaining_fourth_incoming"));
+  add("fourth_index_fit_before_transport",gen.indexOf("have fitThree")>=0&&gen.indexOf("have fitThree")<gen.indexOf("folded_carry_transition p L 3")&&gen.indexOf("have indexThree")<gen.indexOf("folded_carry_transition p L 3"),"3<L and L-1-3=L-4 precede the fourth-column equations.");
+  add("same_first_three_record_preserved_before_destruct",gen.indexOf("have parentKeep := parent")<gen.indexOf(":= parentKeep")&&gen.includes("refine ⟨parent, ha, fit, head, tail, highFourBound, ?_⟩"),"Whole parent is kept before case analysis.");
+  add("literal_resource_options",same([...c.complete_source.matchAll(/^set_option .+$/gm)].map(m=>m[0]),["set_option autoImplicit false","set_option Elab.async false"]),"No budget/resource options.");
+  add("no_untrusted_proof_escape",!(/\bsorry\b|\badmit\b|\bnative_decide\b|^\s*axiom\b|\bby_contra\b|\b(?:have|let)\s+prefix\b/m.test(c.complete_source)),"Source text has no unsupported proof escape or reserved prefix binder.");
+  add("argument_identity",ident(c.argument.complete_text,c.argument.pin),c.argument.pin);
+  add("explicit_pending_status",c.native==="NOT_RUN"&&c.independent_review==="PENDING"&&c.actions.native===false&&c.actions.ref_mutation===false,c.status);
+  return checks;
+}

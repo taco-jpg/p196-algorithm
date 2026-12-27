@@ -1,0 +1,82 @@
+(function(){
+"use strict";
+const clone=x=>JSON.parse(JSON.stringify(x)),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function need(x,m){if(!x)throw Error(m);}
+function signature(x,u){const raw=u.canonical(x);return {bytes:u.bytes(raw),sha256:u.sha256(raw)};}
+function sameSource(a,b){return a.bytes===b.bytes&&a.sha256===b.sha256&&(!(a.blob||a.blob_sha)||!(b.blob||b.blob_sha)||(a.blob||a.blob_sha)===(b.blob||b.blob_sha));}
+function build(I,R,N,pins,api,u){
+ need(I.scope.modules===14&&I.scope.endpoints===20&&I.scope.explicit_inputs===200,"current14 source scope");
+ need(R.modules.length===215&&R.original_current_accepted_total===316,"unchanged original basis");
+ need(N.new_complete_rows.length===8&&N.original_promotions===0&&N.new_admissions===0,"future8 only");
+ need(eq(N.basis.inventory,pins.inventory)&&eq(N.basis.READY,pins.READY),"current basis pins");
+ const rows=N.new_complete_rows,observed=rows.map(r=>api.moduleCheck(r,u));
+ need(observed.reduce((s,r)=>s+r.endpoint_count,0)===12&&observed.reduce((s,r)=>s+r.full_argument_count,0)===140,"whole public scope");
+ need(eq(rows.map(x=>x.record.module),N.requested_future_order),"exact requested order");
+ const originals=I.original_dependency_source_map,originalNames=new Set(originals.map(x=>x.module));
+ need(originals.length===215&&I.original_descriptor_tuple_bindings.length===215,"whole original source and tuple maps");
+ const originalBy=new Map(R.modules.map(x=>[x.module,x]));
+ for(const x of originals){const y=originalBy.get(x.module);need(y&&sameSource(x.source,y.source)&&sameSource(x.object,y.object)&&eq(x.direct_imports,y.direct_imports),"original tuple "+x.module);}
+ const currentNames=new Set(I.selected_target_records.map(x=>x.module)),seen=new Set([...originalNames,...currentNames]);
+ need(seen.size===229,"current original/pending partition");
+ for(const row of rows){need(!seen.has(row.record.module),"new module unique");for(const dep of row.record.imports)need(seen.has(dep)||dep==="Lean"||dep==="Std","topological dependency "+dep);seen.add(row.record.module);}
+ const peerBy=new Map(N.completed_peers.map(p=>[p.module,p]));
+ const pendingBy=new Map(N.pending_peers.map(p=>[p.module,p]));
+ const newRecords=rows.map(row=>{
+  const r=row.record,p=peerBy.get(r.module),pending=pendingBy.get(r.module);
+  need(!!p!==!!pending,"exact reviewed or pending peer "+r.module);
+  if(p)need(p.all_checks_pass===true&&sameSource(p.source,r.source)&&sameSource(p.audit,r.audit),"genuine source peer identity");
+  return {label:r.name,module:r.module,name:r.name,
+   source:{pin:clone(r.source),complete_text:row.source_text},audit:{pin:clone(r.audit),complete_text:row.audit_text},
+   author_contract:clone(row.source_contract),direct_imports:clone(r.imports),
+   endpoints:clone(r.endpoints),public_endpoint_count:row.assembly_check.endpoint_count,
+   full_explicit_inputs:row.assembly_check.full_argument_count,
+   native_status:"NOT_RUN_UNSELECTED",
+   independent_review:p?clone(p.pin):null,independent_review_status:p?"PASS_SOURCE_ONLY":"PENDING",
+   historical_author_review_label:"Original contract labels are preserved in immutable construction inputs; completed peer overlay is separate."};
+ });
+ const newInterfaces=rows.flatMap(row=>row.assembly_check.complete_public_interfaces.map(e=>({module:row.record.module,...clone(e)})));
+ const unionSources=clone(I.selected_fresh_modules).concat(newRecords);
+ const unionTargets=clone(I.selected_target_records).concat(rows.map(x=>clone(x.record)));
+ const unionInterfaces=clone(I.complete_public_interfaces).concat(newInterfaces);
+ need(unionSources.length===22&&unionTargets.length===22&&unionInterfaces.length===32,"whole pending union");
+ need(eq(unionSources.slice(0,14),I.selected_fresh_modules)&&eq(unionTargets.slice(0,14),I.selected_target_records)&&eq(unionInterfaces.slice(0,20),I.complete_public_interfaces),"current14 whole prefixes literal");
+ const graphRecords=originals.map(x=>({module:x.module,direct_imports:clone(x.direct_imports)}))
+  .concat(unionTargets.map(x=>({module:x.module,direct_imports:clone(x.imports)})));
+ const roots=[...new Set(I.complete_import_graph.requested_roots.concat(unionTargets.map(x=>x.module)))];
+ const graph=api.graph(graphRecords,roots);
+ need(graph.project_nodes===237&&graph.project_edges===398&&graph.explicit_nodes===239&&graph.explicit_edges===405&&graph.runtime_edges===406&&graph.unreached.length===0,"whole source union graph");
+ const reached=api.graph(graphRecords,rows.map(x=>x.record.module)).topological_order,reachSet=new Set(reached);
+ const minimum=api.graph(graphRecords.filter(x=>reachSet.has(x.module)),rows.map(x=>x.record.module));
+ const minimalKinds={originals:minimum.topological_order.filter(x=>originalNames.has(x)),current_pending:minimum.topological_order.filter(x=>currentNames.has(x)),new_future:minimum.topological_order.filter(x=>!originalNames.has(x)&&!currentNames.has(x))};
+ need(minimalKinds.originals.length===10&&minimalKinds.current_pending.length===13&&minimalKinds.new_future.length===8,"new8 conditional source dependency partition");
+ const byModule=new Map(originals.map(x=>[x.module,{source:x.source,imports:x.direct_imports,kind:"ORIGINAL"}]).concat(unionTargets.map(x=>[x.module,{source:x.source,imports:x.imports,kind:currentNames.has(x.module)?"CURRENT_PENDING":"FUTURE8"}])));
+ const contextJoins=[];
+ for(const c of N.contracts)for(const x of c.complete_source_context_identity_rows){const target=byModule.get(x.module);need(target&&sameSource(x.pin,target.source)&&eq(x.direct_imports,target.imports),"whole contract source context "+x.module);contextJoins.push({contract:c.pin,module:x.module,ordinary_pin:clone(x.pin),retained_locator:clone(target.source),kind:target.kind,imports_literal:true});}
+ need(contextJoins.length===113,"whole context rows");
+ const before={source_records:clone(I.selected_fresh_modules),target_records:clone(I.selected_target_records),public_interfaces:clone(I.complete_public_interfaces)};
+ const after={source_records:unionSources,target_records:unionTargets,public_interfaces:unionInterfaces};
+ const ops=[{op:"append",path:"source_records",index:14,items:clone(newRecords)},{op:"append",path:"target_records",index:14,items:rows.map(x=>clone(x.record))},{op:"append",path:"public_interfaces",index:20,items:clone(newInterfaces)}];
+ const forward=clone(before);for(const op of ops){need(forward[op.path].length===op.index,"append preimage");forward[op.path].push(...clone(op.items));}
+ const reverse=clone(after);for(const op of ops.slice().reverse()){need(eq(reverse[op.path].slice(op.index),op.items),"append inverse tail");reverse[op.path].splice(op.index);}
+ need(eq(forward,after)&&eq(reverse,before),"whole three-array forward inverse");
+ const contextCounts=R.context_counts||{archives:R.archives.length,raw_intakes:R.raw_intakes.length,reports:R.reports.length,available_rows:R.available_R94_originals.available_row_count,available_whole_contexts:R.available_R94_originals.available_whole_context_count};
+ need(contextCounts.archives===29&&contextCounts.raw_intakes===18&&contextCounts.reports===1&&contextCounts.available_rows===93&&contextCounts.available_whole_contexts===38,"original context counts");
+ const queue={schema:"p196-r94-future8-source-audit-import-queue-v1",status:"UNSELECTED_SOURCE_ONLY_CURRENT14_NATIVE_OUTCOME_PENDING",repository:"taco-jpg/p196-algorithm",path:pins.output_path,
+  basis:{inventory:clone(pins.inventory),READY:clone(pins.READY),current_DATA:clone(pins.DATA),admitted_pool:316,source_API:clone(pins.source_API),constructor:clone(pins.builder),construction_inputs:clone(pins.inputs)},
+  scope:{new_modules:8,new_endpoints:12,new_explicit_inputs:140,prior_current_pending_modules:14,prior_current_pending_endpoints:20,prior_current_pending_explicit_inputs:200,combined_pending_source_modules:22,combined_pending_endpoints:32,combined_pending_explicit_inputs:340,original_modules:215,original_promotions:0,new_admissions:0},
+  original_module_descriptors:clone(R.modules),original_dependency_source_map:clone(originals),original_descriptor_tuple_bindings:clone(I.original_descriptor_tuple_bindings),
+  unchanged_original_contexts:{READY:clone(pins.READY),counts:clone(contextCounts),full_canonical_report:clone(R.reports),whole_array_fingerprints:clone(pins.basis_fingerprints.READY)},
+  current14_status:"PENDING_NATIVE_OUTCOME; no source is promoted or counted as accepted by this queue",
+  source_records_pending_native:unionSources,target_records_pending_native:unionTargets,complete_public_interfaces:unionInterfaces,
+  new8_source_checks:observed,new8_order:rows.map(x=>x.record.module),source_only_import_graph:graph,
+  unchanged_original_root_policy:clone(I.complete_import_graph.root_policy),original_requested_roots:clone(I.complete_import_graph.requested_roots),
+  graph_roots:roots,new8_minimal_source_graph:minimum,new8_minimal_dependency_classification:minimalKinds,
+  whole_contract_context_joins:contextJoins,source_review_overlay:{completed:clone(N.completed_peers),pending:clone(N.pending_peers),new_source_mathematics_not_reviewed_by_queue_author:true},
+  prior_pending65:{inventory:clone(pins.inventory),pointer:"/pending_unattempted_queue",whole_identity:signature(I.pending_unattempted_queue,u),modules:65,endpoints:98,explicit_inputs:655,status:"UNCHANGED_OUTSIDE_THIS_FUTURE8_QUEUE"},
+  conservation:{current14_source_prefix_literal:true,current14_target_prefix_literal:true,current20_public_interface_prefix_literal:true,all215_original_descriptors_literal:true,original_source_map_literal:true,original_tuple_bindings_literal:true,new8_complete_source_audit_and_import_identities:true,whole113_context_joins:true,source_array_before:signature(before,u),source_array_after:signature(after,u),operations:ops,full_forward_exact:true,full_inverse_exact:true},
+  conditional_future_selection_requirements:["Obtain the actual current14 native outcome and separate authentic original admissions before any later selection.","Preserve unsuccessful/unattempted current14 source records; only genuine admitted originals may be promoted.","Resolve remaining source peer obligations and obtain independent queue DATA review.","Recompute the concrete original restoration context, carriers, parent, pending queue and native target order from that measured outcome."],
+  active_READY_changed:false,manifest_selected:false,candidate_created:false,native_execution:false,compiler_or_checker_actions:0,accepted_rebuilds:0,accepted_replays:0,original_endpoint_acquisition:0,opaque_payload_acquisition:0,ref_mutation:false,p196:"UNDECIDED"};
+ return {queue,conservation:{operations:ops,before:signature(before,u),after:signature(after,u),full_forward_exact:true,full_inverse_exact:true,original_modules:signature(R.modules,u),original_source_map:signature(originals,u),original_tuples:signature(I.original_descriptor_tuple_bindings,u)},source_checks:observed};
+}
+return {build};
+})()
