@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_native_sample_facts_certificate_first_compile_staging')
-PLAN_SHA = '387df9360062509ff666c9612a1bf0644aabacf7166b01186da823a887a65bbc'
+PLAN_SHA = '6d07058f75af3c8959bf0fe2a38fe765688b73c408550d802600abbe1460657f'
 PROTECTED_COUNT = int('126')
 MODULE = 'P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeSampleFactsCertificate'
 GROUP = 'NativeSampleFactsCertificate'
@@ -140,7 +140,7 @@ def installed_closure(inventory, source, old):
          'Actual 38-pair inventory with genuine NativeFiniteLabel and CacheTrace FULL records')
     direct = imported(source.read_text())
     need(direct == inventory['direct_p196_imports'] ==
-         ["P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeAcceptanceCacheTrace", "P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeFiniteLabelAgreement"], 'Exact new direct imports')
+         ["P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeSampleUnitContinuation"], 'Exact new direct imports')
     observed = {}
     for name, row in by_name.items():
         sp = ROOT / safe_relative(row['source'])
@@ -388,7 +388,7 @@ def validate_receipt(plan, inputs, old, closure, evidence, provenance):
 
 def execute(package, evidence, state):
     plan = load_json(package / 'plan.json', PLAN_SHA)
-    need(plan['status'] == 'BOUND_38_FULL_IMPORTS_FIRST_COMPILE_AND_SAME_OBJECT_OFFICIAL_PENDING_ACTIVATION' and
+    need(plan['status'] == 'BOUND_39_FULL_IMPORTS_FIRST_COMPILE_AND_SAME_OBJECT_OFFICIAL_PENDING_ACTIVATION' and
          plan['module'] == MODULE and plan['module_count'] == 1 and plan['endpoint_count'] == 2 and
          plan['endpoints'] == ["Agent104.DFASafety.NativeCNF.NativeSampleFactsCertificate.checked_sample_facts_sound","Agent104.DFASafety.NativeCNF.NativeSampleFactsCertificate.checked_certified_sample_trace"] and
          plan['accepted_dependencies'] == plan['required_dependencies'] == 39 and

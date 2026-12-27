@@ -3,7 +3,7 @@ import hashlib,json,os
 R=Path('/workspace/scratch/41adaf5a294f');D=R/'native_sample_facts_certificate/first_compile';P=D/'compile_preparation';B=R/'anchored_successor_normalization/native/lean';target=B/'P196/FoldedDFAMonitor/NativeEncodingCompleteness/NativeSampleFactsCertificate.lean'
 def sha(p):
  with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='4884f724afc0566d5f141737491f5930017f3f31c3ff58ffb79aa6f780d63b0f';contract=json.loads(contract_raw)
+contract_path=P/'first_compile_contract.json';contract_raw=contract_path.read_bytes();assert hashlib.sha256(contract_raw).hexdigest()=='28bd226e2f6b0237532b367f6c29a279d4ca812f1b57d7969627fcba645e85ba';contract=json.loads(contract_raw)
 assert contract['schema']=='p196-native-sample-facts-certificate-new-compile-contract-v1' and contract['status']=='FROZEN_REVIEWED_SAMPLE_FACTS_CERTIFICATE_SOURCE_ALL_IMPORTS_FULL' and contract['source_boundary_commit']=='3f7f3d9510f6aff7924ca999ab9d5855449264bb'
 assert isinstance(contract['source_review_sha256'],str) and len(contract['source_review_sha256'])==64 and contract['source_review_status']=='PASS_NATIVE_SAMPLE_FACTS_CERTIFICATE_SOURCE_API' and type(contract['protected_paths']) is int and contract['protected_paths']==126
 for name,key in [('harness/compile_new_module.py','harness_sha256'),('harness/execution_inputs.json','execution_inputs_sha256'),('harness/import_inventory.json','inventory_sha256'),('harness/endpoint_plan.json','endpoint_plan_sha256')]:assert sha(P/name)==contract[key]

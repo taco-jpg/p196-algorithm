@@ -1,0 +1,40 @@
+function inspectConsumerScalars(files,identity,equalData){
+ const records=[];const ck=(id,observed,expected)=>records.push({id,pass:equalData(observed,expected),observed,expected});
+ const j=p=>JSON.parse(files[p]),p=j("plan.json"),q=j("review_request.json"),ep=j("compile_source/harness/endpoint_plan.json"),inputs=j("compile_source/harness/execution_inputs.json"),contract=j("compile_source/first_compile_contract.json"),shape=j("expected_official_protection_shape.json");
+ const c=files["run_first_compile.py"],w=files["official/run_same_object.py"],h=files["compile_source/harness/compile_new_module.py"],helper=files["official/replay_owned_module.py"],r=files["restore_inputs.py"],ins=files["install_new_source.py"];
+ const ROOT="/workspace/scratch/41adaf5a294f",D=ROOT+"/native_sample_facts_certificate/first_compile",STATE=D+"/hosted_first_compile",STAGE="/tmp/p196_native_sample_facts_certificate_first_compile_staging/NativeSampleFactsCertificate/attempt_0001",target=ROOT+"/anchored_successor_normalization/native/lean/"+p.module.replaceAll(".","/")+".lean",packagePath="$GITHUB_WORKSPACE/"+p.package;
+ ck("coordinator.executable_plan_status",c.match(/need\(plan\['status'\] == '([^']+)'/)[1],p.status);
+ ck("coordinator.executable_direct_imports",JSON.parse(c.match(/need\(direct == inventory\['direct_p196_imports'\] ==\s*(\[[^\n]+\]), 'Exact new direct imports'/)[1]),j("compile_source/harness/import_inventory.json").direct_p196_imports);
+ ck("compile_helper.executable_physical_import_counts",h.match(/if len\(rows\)!=(\d+) or len\(\{row\["path"\] for row in rows\}\)!=(\d+):raise RuntimeError\("accepted import receipt count"\)/).slice(1).map(Number),[j("accepted_imports.json").protected_files.length,new Set(j("accepted_imports.json").protected_files.map(x=>x.path)).size]);
+ ck("restorer.current_receipt_pair_count",Number(r.match(/'source_object_import_pairs': (\d+)/)[1]),p.accepted_dependencies);
+ ck("coordinator.plan_pin",c.match(/^PLAN_SHA = '([a-f0-9]+)'/m)[1],identity(files["plan.json"]).sha256);
+ ck("coordinator.protected_count",Number(c.match(/^PROTECTED_COUNT = int\('(\d+)'\)/m)[1]),inputs.protected_files.length);
+ ck("coordinator.module",c.match(/^MODULE = '([^']+)'/m)[1],p.module);
+ ck("official.module",w.match(/^MODULE = '([^']+)'/m)[1],p.module);
+ ck("official.source_sha",w.match(/^SOURCE_SHA = '([^']+)'/m)[1],p.source_sha256);
+ ck("official.source_bytes",Number(w.match(/^SOURCE_BYTES = (\d+)/m)[1]),p.source_bytes);
+ ck("official.helper_pin",w.match(/^HELPER_SHA = '([^']+)'/m)[1],identity(helper).sha256);
+ ck("official.current_review_status",w.match(/review\['status'\] == plan\['required_review_status'\] ==\s*'([^']+)'/)[1],q.required_review_fields.status);
+ for(const [key,rk]of [["required_review_status","status"],["required_decoder_status","decoder_status"],["required_compile_status","compile_status"]])ck("plan."+key,p[key],q.required_review_fields[rk]);
+ ck("official.endpoint_module",ep.module,p.module);ck("official.endpoint_count",ep.endpoint_count,2);ck("official.endpoint_names",ep.endpoints.map(x=>x.qualified_name),p.endpoints);
+ ck("official.endpoint_short_names",ep.endpoints.map(x=>x.name),["checked_sample_facts_sound","checked_certified_sample_trace"]);
+ const expressions=w.match(/    bound_paths = \[([\s\S]*?)\]\n    for path in bound_paths:/)[1].split(",").map(x=>x.trim());
+ const env={STAGE,STATE,D,package:packagePath};const resolved=expressions.map(x=>x==="target"?target:x==="target.with_suffix('.olean')"?target.slice(0,-5)+".olean":(()=>{const m=x.match(/^(STAGE|STATE|D|package) \/ '([^']+)'$/);if(!m)throw Error("Unrecognized bounded path expression "+x);return env[m[1]]+"/"+m[2];})());
+ ck("official.new_bound_count",resolved.length,23);ck("official.new_bound_unique",new Set(resolved).size,23);ck("official.shape_current_paths",shape.newly_bound_paths.map(x=>x.path),resolved);ck("official.shape_original_files",shape.original_fixed_files,inputs.protected_files);
+ ck("official.disjoint_original_current",resolved.every(x=>!inputs.protected_files.some(y=>y.path===x)),true);
+ ck("official.total_protection_union",new Set([...inputs.protected_files.map(x=>x.path),...resolved]).size,149);
+ ck("official.target_compile_union",new Set([...inputs.protected_files.map(x=>x.path),target]).size,127);
+ for(const [k,v]of Object.entries({original_fixed_count:126,newly_bound_count:23,expected_complete_count:149,workspace_is_symbolic_until_original_predecode_binding:true,actual_proof_calls:0}))ck("official.shape."+k,shape[k],v);
+ ck("official.future_hashes_unfilled",shape.newly_bound_paths.every(x=>x.actual_sha256===null&&x.actual_bytes===null),true);
+ for(const [k,v]of Object.entries({accepted_dependencies:39,required_dependencies:39,pending_full_dependencies:0,target_closure:40,protected_paths:126,prospective_compile_protection_entries:127,source_bytes:6779,source_sha256:p.source_sha256,source_boundary_commit:p.compile_preparation_commit,source_review_status:"PASS_NATIVE_SAMPLE_FACTS_CERTIFICATE_SOURCE_API",compiler_timeout_seconds:60,address_space_limit_bytes:8589934592,lean_threads:1,stack_kib:262144,warning_as_error:true,target_axiom_print_commands:0,target_source_modified_for_audit:false,subsequent_same_object_kernel_calls:1,subsequent_fresh_imported_axiom_invocations:1,subsequent_fresh_imported_endpoint_count:2}))ck("compile_contract."+k,contract[k],v);
+ ck("installer.contract_pin",ins.match(/hexdigest\(\)=='([a-f0-9]{64})'/)[1],identity(files["compile_source/first_compile_contract.json"]).sha256);
+ ck("installer.source_review_matches",contract.source_review_sha256,identity(files["compile_source/independent_source_API_review.json"]).sha256);
+ const compileKeys=Array.from(new Set(Array.from((c+w).matchAll(/\bcr\['([^']+)'\]/g),x=>x[1]))).sort();
+ for(const key of compileKeys){const quoted=new RegExp('["\\\']'+key+'["\\\']\\s*:'),assigned=new RegExp("\\b"+key+"="),indexed=new RegExp('record\\[["\\\']'+key+'["\\\']\\]');ck("schema.compile_receipt_written."+key,quoted.test(h)||assigned.test(h)||indexed.test(h),true);}
+ const helperKeys=Array.from(new Set(Array.from(w.matchAll(/\brec\['([^']+)'\]/g),x=>x[1]))).sort();
+ for(const key of helperKeys)ck("schema.official_receipt_written."+key,new RegExp("['\\\"]"+key+"['\\\"]\\s*:").test(helper)||helper.includes("rec['"+key+"']="),true);
+ for(const key of ["status","requirements_sha256","p196_compilations","p196_replays","restored_files"])ck("schema.restoration_receipt_written."+key,new RegExp("'"+key+"'\\s*:").test(r),true);
+ for(const key of ["status","compiler_calls","checker_calls","old_protected_inputs_unchanged","old_protected_rows","source_sha256","harness_sha256","compile_contract_sha256"])ck("schema.installation_receipt_written."+key,new RegExp("'"+key+"'\\s*:").test(ins),true);
+ return {schema:"p196-independent-sample-facts-current-consumer-scalar-comparisons-v1",subject:"a07a2a3d9e2fa151d171e01dba00d28f6e3526ca",records,passed:records.filter(x=>x.pass).length,failed:records.filter(x=>!x.pass).length,subject_calls:0,compiler_calls:0,decoder_calls:0};
+}
+return inspectConsumerScalars;

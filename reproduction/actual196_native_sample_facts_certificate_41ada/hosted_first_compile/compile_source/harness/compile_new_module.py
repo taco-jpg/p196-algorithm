@@ -27,7 +27,7 @@ def protected_snapshot(target):
     if data["schema"]!="p196-native-sample-facts-certificate-accepted-imports-v1" or data["status"]!="FROZEN_39_FULL_ACCEPTED_SOURCE_OBJECT_IMPORTS" or data["accepted_dependency_modules"]!=39 or data["required_dependency_modules"]!=39 or data["target_closure_modules"]!=40:raise RuntimeError("accepted import receipt scope")
     if sha(LEAN)!="92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023":raise RuntimeError("compiler pin")
     rows=data["protected_files"]
-    if len(rows)!=76 or len({row["path"] for row in rows})!=76:raise RuntimeError("accepted import receipt count")
+    if len(rows)!=78 or len({row["path"] for row in rows})!=78:raise RuntimeError("accepted import receipt count")
     checked={}
     for row in rows:
         p=pathlib.Path(row["path"])

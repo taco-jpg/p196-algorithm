@@ -399,7 +399,7 @@ class Restorer:
         dump(STATE / 'restored_inputs.json', {
             'schema': 'p196-hosted-native-sample-facts-certificate-restored-inputs-v1',
             'status': 'EXACT_ALL_ACCEPTED_PRIOR_PATHS_RESTORED',
-            'requirements_sha256': REQUIREMENTS_SHA, 'source_object_import_pairs': 38,
+            'requirements_sha256': REQUIREMENTS_SHA, 'source_object_import_pairs': 39,
             'restored_files': observed, 'original_bytes_reconstructed_or_recompiled': False,
             'git_blob_transport_maximum_attempts': 1,
             'git_blob_transport_http_requests': 0,
