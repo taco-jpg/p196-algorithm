@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Blocked declaration-progress Case59 preparation with explicit narrower diagnostic limits."""
+"""Disabled declaration-progress Case59 gate: exact scalar proofs, direct physical markers and narrower diagnostic limits."""
 import fcntl
 import hashlib
 import importlib.util
@@ -28,12 +28,12 @@ EXACT_HELPERS = {'runtime_helpers.py': '9d19e6ed73b13e9213d9596601decf76fffa4d24
 RUNTIME_SHA = '7154b71e041de76d279a6c899c8d9114d44f21c5232816535e91bec44c7750c9'
 RUNTIME_RECORD_SHA = '8a28c68d6e0ffd72f4f4096f85ea807acb6862762bffc1eeacaec073424b5229'
 CODE = ("run_gate.py", "runtime_helpers.py", "restore_imports.py", "consumer_runtime_hydrate.py", "original58/run_gate.py", "original58/original57/run_gate.py", "original58/original57/original56/run_gate.py", "original58/original57/original56/original54/run_gate.py", "original58/original57/original56/original54/original51/run_gate.py", "original58/original57/original56/original54/original51/original50/run_gate.py", "history/case59_timeout_actual/run_gate.py", "history/case59_context_timeout_actual/run_gate.py", "history/scalar59_diagnostic_baseline/run_gate.py")
-EXACT_TARGETS = [["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport","a7d1e535fb3a0569b250818ab9193c333715d9210ffe56f186bed404ca95d3d5","9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9"]]
+EXACT_TARGETS = [["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport","83ed632e6fa53f48a5e11b026f649c44257f6c7a4c6e59e746a3372b924bf8c7","9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9"]]
 EXACT_ENDPOINTS = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": "P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"}
 EXACT_TARGET_IMPORTS = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": ["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthSupport"]}
 EXACT_SIGNATURES = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": {"explicit_arguments": 17, "proof_premises": 14, "conclusion_implications": 5, "explicit_argument_names": ["t", "ht", "d", "L", "hcan", "hL", "hcU", "hcT", "hcR", "hQ", "hg", "h0", "h1", "h2", "hpal", "hQone", "hUthree"], "source_print_names": ["actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"], "audit_print_names": ["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"]}}
 CURRENT_SOURCE_REVIEW_COMPLETE = True
-CURRENT_DIAGNOSTIC_REVIEW_COMPLETE = False
+CURRENT_DIAGNOSTIC_REVIEW_COMPLETE = True
 EXACT_SOURCE_AUTHORITIES = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport":{"review_commit":"ff9289c85543b7c981d1df0e3806e03d834065e9","candidate_commit":"a223cfcb0f566c413e8e4d089dd08f42aa564d7f","file":"scalar_source_review/INDEPENDENT_SOURCE_REVIEW.json","bytes":56335,"sha256":"27549ab7cdcb326c242ab8f7d0b292e09a5e46696d4d72efe4c6bde07dfc9276","git_blob_sha1":"8fa421a57b7e499ed65622dac1209ff521d964a4","mode":"100644","bindings_file":"scalar_source_review/REVIEW_INPUT_BINDINGS.json","bindings_bytes":32415,"bindings_sha256":"fedb5dec6cebcad5dd90338e2a58d24b6ddcc743833d2de3ded4f664e7af5870","bindings_git_blob_sha1":"ffbc6e1a15ab06b02c97074c2a00f246594533d8","exact_source_scope":{"new_modules":1,"endpoints":1},"source_file":"scalar_source/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt","audit_file":"scalar_source/draft/FullTypeAudit.lean.txt","public_telescope_schema":"\n    (t : Nat) (ht : 1 ≤ t) (d : Nat → Nat) (L : Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hL : 3 ≤ L)\n    (hcU : carry (columnSum d L) L = 0)\n    (hcT : carry (T (columnSum d L) L) L = 0)\n    (hcR : carry (R (columnSum d L) L) L = 0)\n    (hQ : Q (columnSum d L) L 0 = 11)\n    (hg : carry (Q (columnSum d L) L) L = 1)\n    (h0 : carry (nextColumns (Q (columnSum d L) L) L) (L + 1) = 0)\n    (h1 : carry (nextColumns (nextColumns (Q (columnSum d L) L) L)\n      (L + 1)) (L + 1) = 0)\n    (h2 : carry (nextColumns (nextColumns (nextColumns (Q (columnSum d L) L) L)\n      (L + 1)) (L + 1)) (L + 1) = 0)\n    (hpal : Palindrome (orbit 196 (t + 7)))\n    (hQone : Q (columnSum d L) L 1 = 2)\n    (hUthree : columnSum d L 3 = 10)","public_telescope_kind":"string","review_import_fields":{},"review_source":{"file":"draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt","bytes":99899,"sha256":"a59c938254c9f406b380db7c078a6b546ca7432f45ed928caf62da219b721ea7","git_blob_sha1":"0296d62a284a8d427d408aed6b280b456fdb9c45","mode":"100644","path":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt"},"review_audit":{"file":"draft/FullTypeAudit.lean.txt","bytes":13914,"sha256":"9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9","git_blob_sha1":"9ca5c0f49b0bcfcfc71544c4fa6409315537b7e2","mode":"100644","path":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225/draft/FullTypeAudit.lean.txt"},"check_count":1464,"bindings_candidate":{"commit":"a223cfcb0f566c413e8e4d089dd08f42aa564d7f","root":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225","packet_tree":"9f54f67bf9a83eefd11f0d2a7fe0fa6e64caeb37","whole_tree":"35f57eacffb01cf1efc9ebd57e8f35f43afe0ffc"},"companion_current_candidate":"a223cfcb0f566c413e8e4d089dd08f42aa564d7f","companion_root":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225","companion_complete_text_count":48,"companion_identity_map_file":"ACTUAL_GIT_INPUTS.json"}}
 CURRENT_PROVIDER_INTERFACE_COMPLETE = True
 ADMISSION_COMMIT = "d8bffbc9d22b4c529aeb0799afa286e3b28e38ad"
@@ -449,7 +449,170 @@ def validate_current_source_boundary(packet, pins, files, targets, helper):
 
 
 def validate_diagnostic_instrumentation(packet, pins, files, target, source_text, audit_text):
-    need(False, "Corrected durable marker source and genuine current diagnostic review are required")
+    """Recover exact scalar proof bytes; separately require the current direct-handle source review."""
+    descriptor = read_json(packet / "CURRENT_DIAGNOSTIC_SOURCE_BINDINGS.json")
+    need(descriptor["schema"] == 1 and descriptor["candidate"] == {"commit":"9eb31e62412a27013a7d6c1e2bf929142ac632c5","root":"research/checkpoints/f86-eighteenth-case-declaration-progress-source-20261225","packet_tree":"058d3857cbd6d0603a8efe5d09f2eb134905daa8","whole_tree":"43474a8ef2666d77846306498e91f02d529cb9bb"}
+         and descriptor["baseline_source_commit"] == "a223cfcb0f566c413e8e4d089dd08f42aa564d7f"
+         and descriptor["baseline_source_review"] == "ff9289c85543b7c981d1df0e3806e03d834065e9"
+         and descriptor["baseline_Root_source_authentication"] == "c6d9a34677281d485aa4c463891a9e193bb87335"
+         and descriptor["native_acceptance"] is None,
+         "Exact diagnostic and original scalar authorities differ")
+    delta = read_json(packet / "diagnostic_source/INSTRUMENTATION_DELTA.json")
+    manifest = read_json(packet / "diagnostic_source/SOURCE_MANIFEST.json")
+    logging = read_json(packet / "diagnostic_source/LOGGING_REQUIREMENTS.json")
+    need(files["diagnostic_source/INSTRUMENTATION_DELTA.json"] == "634bf902f32fa6cc64c9db5a442d2874499866dc12212d5d5406b12533005548"
+         and delta["schema"] == 2 and delta["status"] == "DIRECT_OS_HANDLE_APPEND_AND_FLUSH_INSERTIONS_ONLY"
+         and delta["marker_count"] == len(delta["markers"]) == 50
+         and delta["declared_operations"] == ["IO.FS.Handle.mk /dev/stdout in append mode",
+             "Handle.putStr of a fixed literal with terminal LF", "Handle.flush on that direct handle"]
+         and delta["no_tactic_changes"] is delta["no_new_premises"] is delta["baseline_proof_unchanged"] is True,
+         "Exact physical marker contract differs")
+    base = source_text
+    for marker in delta["markers"]:
+        need(base.count(marker["text"]) == 1, "Missing or duplicate fixed marker")
+        base = base.replace(marker["text"], "", 1)
+    original = (packet / "scalar_source/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt").read_bytes()
+    need(base.encode() == original and len(original) == 99899
+         and hashlib.sha256(original).hexdigest() == "a59c938254c9f406b380db7c078a6b546ca7432f45ed928caf62da219b721ea7",
+         "Exact inverse does not recover the reviewed scalar source")
+    declarations = list(re.finditer(r"(?m)^(?:private\s+)?(?:theorem|lemma|def)\s+([^\s(:]+)", base))
+    need(len(declarations) == 49 and base.count("#print axioms ") == 1
+         and source_text.count("#eval do\n") == 50 and "set_option Elab.async false\n" in base,
+         "Synchronous declaration or marker count differs")
+    forward, previous, output_lines = [], 0, []
+    for i, marker in enumerate(delta["markers"]):
+        position = declarations[i].start() if i < 49 else base.index("#print axioms ")
+        label = ("BEGIN "+str(i+1).zfill(2)+" "+declarations[i].group(1)
+                 if i < 49 else "DECLARATIONS_COMPLETE 49")
+        wanted = '#eval do\n  let h ← IO.FS.Handle.mk "/dev/stdout" .append\n  h.putStr "P196_CASE59_DECLARATION_PROGRESS '+label+'\\n"\n  h.flush\n\n'
+        raw = wanted.encode()
+        need(marker["index"] == i+1 and marker["offset"] == len(base[:position].encode("utf-16-le"))//2
+             and marker["text"] == wanted and marker["bytes"] == len(raw)
+             and marker["sha256"] == hashlib.sha256(raw).hexdigest()
+             and marker["git_blob_sha1"] == hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+             and marker["mode"] == "100644" and position >= previous,
+             "Fixed direct-handle command or declaration boundary differs")
+        forward.extend((base[previous:position], wanted))
+        output_lines.append("P196_CASE59_DECLARATION_PROGRESS "+label+"\n")
+        previous = position
+    forward.append(base[previous:])
+    need("".join(forward) == source_text and descriptor["expected_compile_marker_lines"] == output_lines
+         and manifest["schema"] == 2 and manifest["status"] == "SOURCE_ONLY_UNCOMPILED_DIRECT_HANDLE_DIAGNOSTIC"
+         and manifest["source"]["sha256"] == target["source_sha256"]
+         and manifest["audit"]["sha256"] == target["audit_sha256"]
+         and manifest["baseline"]["source"] == delta["baseline_source"]
+         and manifest["source"] == {"file": delta["current_source_file"], **delta["current_source"]}
+         and manifest["unchanged_declarations"] == 49 and manifest["insertion_count"] == 50
+         and manifest["exact_inverse"] is manifest["imports_unchanged"] is manifest["proof_terms_unchanged"] is manifest["source_options_unchanged"] is True
+         and manifest["physical_output_requires_reviewed_append_logging"] is True
+         and manifest["compiled"] is False and manifest["native_acceptance"] is None
+         and hashlib.sha256(audit_text.encode()).hexdigest() == "9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9",
+         "Current marked source, literal audit or inverse differs")
+    need(logging == {"schema":1,"platform":"Linux","source_handle_path":"/dev/stdout",
+              "source_handle_mode":"append","source_handle_physical_flush":True,
+              "native_log_prior_absence_required":True,"native_log_symlink_absence_required":True,
+              "native_log_open_mode":"ab","inherited_fd1_must_have_O_APPEND":True,
+              "inherited_fd1_must_be_regular_file":True,"no_claim_of_current_gate_activation":True},
+         "Exact physical-output logging requirements differ")
+    validate_current_diagnostic_review(packet, pins, files, descriptor, target, source_text, audit_text)
+    return original
+
+
+def validate_current_diagnostic_review(packet, pins, files, descriptor, target, source_text, audit_text):
+    need(descriptor["review_commit"] == pins["diagnostic_source_review_commit"] == "f67eb39d839c802adcfcabcd2a38657a29848604"
+         and pins["diagnostic_source_commit"] == "9eb31e62412a27013a7d6c1e2bf929142ac632c5"
+         and files["diagnostic_source_review/INDEPENDENT_SOURCE_REVIEW.json"] == "179618a574fc77e284efabe172fb96ea1ddf11139d511769d7310f0e6e481879"
+         and files["diagnostic_source_review/INDEPENDENT_BINDINGS.json"] == "79b5b2254b4b12fb86926c13753646a1896a69cb04e517bf92ec69d49cdc42cc",
+         "Current genuine diagnostic source review pins differ")
+    review = read_json(packet / "diagnostic_source_review/INDEPENDENT_SOURCE_REVIEW.json")
+    bindings = read_json(packet / "diagnostic_source_review/INDEPENDENT_BINDINGS.json")
+    seen = set()
+    for graft in descriptor["grafts"]:
+        prefix = graft["prefix"]
+        root = packet / relative(prefix)
+        expected = {row["path"] for row in graft["rows"]}
+        need(len(expected) == len(graft["rows"]) == graft["file_count"]
+             and {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()} == expected
+             and not any(p.is_symlink() for p in root.rglob("*")),
+             "Current complete diagnostic graft inventory differs")
+        for row in graft["rows"]:
+            name = prefix+"/"+row["path"]
+            path = packet / relative(name)
+            raw = path.read_bytes()
+            need(name not in seen and row["mode"] == "100644" and regular(path)
+                 and len(raw) == row["bytes"] and digest(path) == row["sha256"] == files[name]
+                 and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == row["git_blob_sha1"],
+                 "Whole diagnostic source/review identity differs: "+name)
+            seen.add(name)
+    need({g["prefix"]:g["file_count"] for g in descriptor["grafts"]} ==
+             {"diagnostic_source":22,"diagnostic_source_review":41},
+         "Complete current diagnostic source/review coverage differs")
+    endpoint = target["endpoints"][0]
+    short = endpoint.rsplit(".",1)[1]
+    source_type = source_text.split("theorem "+short,1)[1].split(" := by",1)[0]
+    audit_type = audit_text.split("\nexample",1)[1].split(" :=",1)[0]
+    need(review["schema"] == bindings["schema"] == 1 and review["status"] == "PASS_UNCOMPILED"
+         and review["candidate"] == bindings["candidate"] == descriptor["candidate"]
+         and set(review["candidate"]) == {"commit","root","packet_tree","whole_tree"}
+         and review["source"] == bindings["source"] == descriptor["source"]
+         and review["audit"] == bindings["audit"] == descriptor["audit"]
+         and review["source"]["bytes"] == len(source_text.encode()) == target["source_bytes"]
+         and review["source"]["sha256"] == target["source_sha256"]
+         and review["audit"]["bytes"] == len(audit_text.encode()) == target["audit_bytes"]
+         and review["audit"]["sha256"] == target["audit_sha256"]
+         and review["module"] == target["module"] and review["endpoint"] == endpoint
+         and review["exact_source_scope"] == {"new_modules":1,"endpoints":1}
+         and review["complete_source_type"] == review["full_type"] == source_type
+         and review["complete_literal_audit_type"] == review["full_literal_type"] == audit_type
+         and isinstance(review["public_telescope"], str)
+         and review["public_telescope"] == EXACT_SOURCE_AUTHORITIES[target["module"]]["public_telescope_schema"]
+         and (review["original_binders"],review["original_premises"],review["original_conclusion_implications"],review["conclusion_implications"]) == (17,14,5,5)
+         and review["additional_public_premises"] == review["new_public_premises"] == []
+         and review["whole_prior_conclusion_preserved"] is True,
+         "Genuine diagnostic source identity or full original public boundary differs")
+    need(review["instrumentation_only"] is review["public_statement_unchanged"] is True
+         and review["public_proof_changed"] is review["entire_public_suffix_unchanged"] is False
+         and review["all_declaration_headers_unchanged"] is review["all_declaration_bodies_unchanged"] is True
+         and review["declarations"] == {"count":49,"private_count":47,"public_support_definitions":1,
+              "public_endpoint_theorems":1,"all_headers_exact":True,"all_proof_bodies_exact":True}
+         and review["instrumentation"]["marker_count"] == 50
+         and review["instrumentation"]["proof_tactic_changes"] == review["instrumentation"]["new_project_imports"] == review["instrumentation"]["source_option_changes"] == 0
+         and review["instrumentation"]["Elab_async"] is False
+         and review["instrumentation"]["whole_inverse_to_scalar_source"] ==
+             read_json(packet / "diagnostic_source/INSTRUMENTATION_DELTA.json")["baseline_source"],
+         "Current instrumentation-only or complete original declaration boundary differs")
+    source_rows = {row["path"]:row for g in descriptor["grafts"] if g["prefix"] == "diagnostic_source" for row in g["rows"]}
+    review_rows = {row["path"]:row for g in descriptor["grafts"] if g["prefix"] == "diagnostic_source_review" for row in g["rows"]}
+    need(len(bindings["current_body_coverage"]) == 22
+         and len({row["path"] for row in bindings["current_body_coverage"]}) == 22
+         and len(bindings["complete_review_input_bindings"]) == 30
+         and len({row["path"] for row in bindings["complete_review_input_bindings"]}) == 30,
+         "Current review companion coverage differs")
+    for rows, expected in ((bindings["current_body_coverage"], source_rows),
+                           (bindings["complete_review_input_bindings"], review_rows)):
+        for row in rows:
+            need(row["path"] in expected and all(row[key] == expected[row["path"]][key]
+                 for key in ("bytes","sha256","git_blob_sha1","mode")),
+                 "Complete current review input binding differs")
+    need(bindings["main"] == {key:review_rows["INDEPENDENT_SOURCE_REVIEW.json"][key]
+             for key in ("bytes","sha256","git_blob_sha1","mode")}
+         and review["logging_requirements"] == read_json(packet / "diagnostic_source/LOGGING_REQUIREMENTS.json")
+         and review["logging_requirements_binding"]["sha256"] == files["diagnostic_source/LOGGING_REQUIREMENTS.json"]
+         and review["source_diagnostic_approval"] is True
+         and review["controller_logging_guards_verified_here"] is False
+         and review["diagnostic_output"]["implementation_review"] == "PASS_UNCOMPILED_WITH_MANDATORY_LOGGING_JOIN"
+         and review["diagnostic_output"]["source_handles_bypass_thread_local_capture"] is True
+         and review["diagnostic_output"]["append_uses_O_APPEND"] is True
+         and review["diagnostic_output"]["handle_flush_calls_fflush"] is True
+         and review["diagnostic_output"]["actual_markers_observed"] is False
+         and review["diagnostic_output"]["actual_hotspot"] is None,
+         "Source-only diagnostic logging authority differs")
+    need((review["static_verification"]["check_count"],review["static_verification"]["failed"],
+              review["static_verification"]["author_checks_reproduced"],review["static_verification"]["schema_checks"]) == (174,0,59,14)
+         and review["static_verification"]["historical_suites_rerun"] is False
+         and review["compiled"] is False
+         and review["native_acceptance"] is review["new_object"] is review["control_approval"] is None,
+         "Current source review is not the exact uncompiled diagnostic approval")
 
 
 def preflight(packet, pins):
@@ -477,6 +640,11 @@ def preflight(packet, pins):
         "ONE_ACCEPTED_COMPONENT.json","DEPENDENCY_ADMISSION_RESOLUTION.json","ACCEPTED59_HANDOFF.json",
         "ACCEPTED_SUPPLIER_FULL_TYPES.json","CONTROLLER_DELTA.json","WORKFLOW_DELTA.json","CONFIG_DELTA.json"}
     required |= {a[k] for a in EXACT_SOURCE_AUTHORITIES.values() for k in ("file","bindings_file")}
+    required |= {"CURRENT_DIAGNOSTIC_SOURCE_BINDINGS.json", "DIAGNOSTIC_RESOURCE_DELTA.json",
+                 "diagnostic_source/INSTRUMENTATION_DELTA.json", "diagnostic_source/SOURCE_MANIFEST.json",
+                 "diagnostic_source/LOGGING_REQUIREMENTS.json",
+                 "diagnostic_source_review/INDEPENDENT_SOURCE_REVIEW.json",
+                 "diagnostic_source_review/INDEPENDENT_BINDINGS.json"}
     need(required.issubset(files),"Missing complete frozen current authority")
     frozen = {str(packet/"gate_pins.json"):digest(packet/"gate_pins.json")}
     for name, expected in files.items():
@@ -698,6 +866,39 @@ def bind_restored(packet, cache_root, import_root, evidence_root, snapshot,
     return plan, intake
 
 
+def validate_diagnostic_stage_logs(packet, output, targets, helper):
+    """Validate only exact diagnostic lines and retain every original log byte."""
+    first_line = "P196_CASE59_NATIVE_LIMITS {\"observed_child_limits\":{\"cpu_seconds\":[300,300],\"cpus\":1,\"memory_bytes\":[8589934592,8589934592],\"stack_bytes\":[67108864,67108864]},\"parent_wall_timeout_seconds\":300,\"schema\":\"p196-case59-declaration-progress-child-limits-v1\"}\n"
+    marker_lines = read_json(packet / "CURRENT_DIAGNOSTIC_SOURCE_BINDINGS.json")["expected_compile_marker_lines"]
+    need(len(marker_lines) == len(set(marker_lines)) == 50, "Exact diagnostic marker list differs")
+    logs = {}
+    for target in targets:
+        name = target["module"].split(".")[-1]
+        endpoint = target["endpoints"][0]
+        for stage_name in ("compile", "official_replay", "imported_audit"):
+            raw = (output / (name + "." + stage_name + ".log")).read_bytes()
+            text = raw.decode("utf-8")
+            need(text.startswith(first_line) and text.count("P196_CASE59_NATIVE_LIMITS ") == 1,
+                 "Missing, duplicated or changed actual child resource receipt")
+            payload = text[len(first_line):]
+            if stage_name == "compile":
+                prefix = "".join(marker_lines)
+                need(payload.startswith(prefix), "Compile markers are incomplete, duplicated or reordered")
+                payload = payload[len(prefix):]
+            if stage_name == "official_replay":
+                need(payload == "", "Official replay emitted unexpected output")
+            else:
+                pattern = ("'" + re.escape(endpoint) +
+                           r"' (?:depends on axioms: \[[^\]]*\]|does not depend on any axioms)\s*")
+                need(re.fullmatch(pattern, payload) is not None,
+                     "Unexpected output remains after exact diagnostic-line removal")
+                helper.parse_axioms(payload, target)
+            logs[stage_name] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+    return {"status": "passed", "measured_resource_receipts": 3,
+            "compile_markers": 50, "official_replay_remainder_bytes": 0,
+            "original_log_bytes_unchanged": True, "logs": logs}
+
+
 def main():
     need(len(sys.argv) in (3, 4), "Usage: run_gate.py PACKET NEW_WORK_DIRECTORY [--check]")
     packet = Path(sys.argv[1]).resolve(strict=True)
@@ -897,6 +1098,7 @@ def main():
                                       "trace_sha256": None, "canonical_replay_key": None,
                                       "endpoint_axioms": axioms})
             postcheck()
+        record["diagnostic_log_validation"] = validate_diagnostic_stage_logs(packet, output, targets, helper)
         need(len(record["targets"]) == 1 and len(record["stages"]) == 3
              and record["native_processes_started"] == 3 and record["native_launch_attempts"] == 3
              and len(objects) == 1 and sum(len(t["endpoint_axioms"]) for t in record["targets"]) == 1

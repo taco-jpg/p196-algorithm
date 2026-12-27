@@ -1,5 +1,7 @@
-# Blocked diagnostic resource and route preparation
+Current inactive code preparation
 
-This packet preserves a construction milestone after the Cloud runtime replacement. Its source selector still names the rejected captured-stream marker source24500. Corrected source9eb31e exists separately and is not yet selected here. Both current-source stops are explicit; the packet is incomplete and disabled.
+The direct-handle source and genuine source review are bound. The complete final gate maps and independent current controls are pending. This packet cannot activate.
 
-The current 79 DATA checks cover exact controller/workflow inverses and the narrower resource/logging preparation only. The original 3,921-byte native unit is changed to4,030 bytes solely by prior-log absence and append-open checks. Child limits and FD1 append/regular-file assertions precede the exact resource receipt. A genuine source review, inverse guard, strict successful-output validation, complete maps and independent current controls remain required. No controller/native/provider/ref action occurred.
+The native stage unit changes only the absent-log guard and append opening. An external child wrapper narrows CPU and wall limits to 300 seconds, verifies the observed limits and regular O_APPEND FD1, and writes the exact resource receipt. The successful-output checker requires all 50 ordered compile markers, empty replay payload, and one exact endpoint axiom line in compile/audit after removing only the specified diagnostic records.
+
+All original 49 declarations and complete audit remain inverse-exact. All 59 accepted inputs are unchanged. No native execution, original request, ref mutation, measured hotspot, or runtime improvement is claimed.
