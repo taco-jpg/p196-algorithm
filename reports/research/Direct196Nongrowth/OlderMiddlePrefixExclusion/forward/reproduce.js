@@ -1,0 +1,11 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const {run}=require("./CHECK_SOURCE.js");
+const input=JSON.parse(fs.readFileSync(process.argv[2]||path.join(__dirname,"COMPLETE_INPUTS.json"),"utf8"));
+const out=process.argv[3]||path.join(__dirname,"reproduced");
+const result=run(input);fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,"AUTHOR_DATA_REPORT.json"),result.report_text,"utf8");
+fs.writeFileSync(path.join(out,"NongrowingSixThirteenPrefix.lean.txt"),input.source.content,"utf8");
+fs.writeFileSync(path.join(out,"ImportedAudit.lean.txt"),input.audit.content,"utf8");
+fs.writeFileSync(path.join(out,"ENDPOINTS.json"),JSON.stringify(input.metadata,null,2)+"\n","utf8");
+process.stdout.write(JSON.stringify({status:result.report.status,checks:result.report.checks_passed,findings:result.report.findings_count},null,2)+"\n");

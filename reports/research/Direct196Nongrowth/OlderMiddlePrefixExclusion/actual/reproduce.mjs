@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(dir,n),'utf8');
+const input=JSON.parse(read('BUILD_INPUTS.json'));
+const built=new Function(read('build_source.js'))()(input);
+const report=new Function(read('check_source.js'))()(input,built);
+const outputs={'ActualElevenOlderSixThirteenExclusion.lean.txt':built.source,'ImportedAudit.lean.txt':built.audit,'ENDPOINTS.json':built.metadata_raw,'AUTHOR_DATA_REPORT.json':JSON.stringify(report,null,2)+'\n'};
+for(const [name,raw] of Object.entries(outputs))if(raw!==read(name))throw Error('Whole-file mismatch: '+name);
+console.log(JSON.stringify({status:'PASS_WHOLE_BYTES_IDENTICAL',checks:report.checks_count,findings:report.findings_count,files:Object.keys(outputs),node:process.version,native:0,provider_original:0,refs:0}));

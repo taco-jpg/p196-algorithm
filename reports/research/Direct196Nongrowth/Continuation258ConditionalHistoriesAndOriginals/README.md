@@ -64,3 +64,10 @@ The positive conditional18 source is unchanged. Its replacement imported audit e
 The spatial-classifier R1 retains source07931447/audit a950288f and all nine arguments. Exact source-owner review is stored with its packet. Concrete controller review and current activation are pending; agent179 owns execution and original intake. The old failed compile and interrupted actual-U14 audit remain unchanged.
 
 The state258 recovery material and previous physical-publication receipt preserve the complete pre-reset work. `CURRENT_PROGRESS.json` supplements the immutable 37-part STATE258 manifest, which is unchanged.
+
+
+## Uniform guarded source checkpoint
+
+../OlderMiddlePrefixExclusion/README.md retains the complete three-module candidate. The SAME older history gives H5=18; its SAME successor with G4=13 gives H5≤9. The full24 consumer preserves the accepted parent 和 excludes only that guarded case. G4=14 alternatives remain. Independent source reviews are complete; native verification is pending. Accepted lane count remains258.
+
+The zero-insertion source in finite_histories/zero_insertion preserves the stated local frame 和 creates a selected certificate, but fails the older history. The incomplete finite backward bridge is paused. CURRENT_PROGRESS.json records the genuine N4 failure in attempt326, spatial-not-started status, 和 prioritized guarded35 source queue.
