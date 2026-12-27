@@ -1,0 +1,30 @@
+function deriveGuard(I,F,H,N,B,createTools){
+const t=createTools(I,F,H,N),{C,editor}=t,e=editor('require_actual_dependencies.py');e.names();
+e.replace('Numeric/Lookup union before SignedCapture restoration.','Lookup closure before PoolTransport restoration.',1);
+e.replace("    numeric_full = json.loads(read(package, contracts['numeric_full']))\n    numeric_primary = json.loads(read(package, contracts['numeric_primary']))\n","    root_binding = json.loads(read(package, contracts['root_actual_dependency_binding']))\n    root_inventory = json.loads(read(package, contracts['root_actual_import_inventory']))\n    prepared_imports = json.loads(read(package, contracts['prepared_import_restore_inputs']))\n",1);
+for(const [a,b]of [['FROZEN_EXACT_NUMERIC_AND_LOOKUP_FULL_IMPORTS','FROZEN_EXACT_LOOKUP_FULL_IMPORTS'],['BOUND_EXACT_NUMERIC_AND_LOOKUP_FULL_EVIDENCE','BOUND_EXACT_LOOKUP_FULL_EVIDENCE'],['PASS_EXACT_ACCEPTED_NUMERIC_AND_LOOKUP_FULL_IMPORT_BINDING','PASS_EXACT_ACCEPTED_LOOKUP_FULL_IMPORT_BINDING']])e.replace(a,b,1);
+e.replace('ee270bd6beb72b5d0f2fea0bba8085a7bb723b9f',C.source_commit);
+e.replace('a8ef2b36534cb3f9dcccf454d4a49dc51536fd586d26ef116c3ba4a11b3855f4',C.source.sha256);
+e.replace('13047',String(C.source.bytes));
+e.replace('SignedCapture source','PoolTransport source',1);
+e.replaceBlock("    need(root_source == source_review and\n","    need(binding['accepted_dependencies']",B.historical);
+e.replace("    numeric_module = 'P196.FoldedDFAMonitor.AnchoredReachableOrder.ProfileCompactNumericClause'\n","    # This target imports the accepted Lookup closure only.\n",1);
+e.replaceBlock("    need(numeric_full['schema']","    need(lookup_inventory['schema']",B.root);
+e.replace("p196-native-signed-capture-lookup-full-activation-gate-v1","p196-native-lookup-pool-transport-lookup-full-activation-gate-v1",1);
+e.replaceBlock("    historical = {row['module']: row for row in source_inventory['modules']}\n","    need(inventory['schema']",B.union);
+e.replace("[lookup_module, numeric_module]","[lookup_module]",1);
+e.replace("Exact runtime 90-import inventory with the two actual direct imports","Exact runtime 32-import inventory with its one actual direct import",1);
+e.replace("ALL_90_IMPORTS_FULL_ACCEPTED_NEW_TARGET_UNCOMPILED","ALL_32_IMPORTS_FULL_ACCEPTED_NEW_TARGET_UNCOMPILED",1);
+for(const line of [...new Set(e.get().split('\n').filter(x=>x.includes(' == 90')||x.includes(' == 91')||x.includes("'accepted_dependency_modules': 90")||x.includes("'complete_target_closure': 91")))])e.replace(line,line.replaceAll(' == 90',' == 32').replaceAll(' == 91',' == 33').replaceAll("'accepted_dependency_modules': 90","'accepted_dependency_modules': 32").replaceAll("'complete_target_closure': 91","'complete_target_closure': 33"));
+e.replace("All 90 exact imports","All 32 exact imports",1);
+e.replace("len(expected_files) == 180","len(expected_files) == 64",1);
+e.replace("All 90 complete source/object pairs","All 32 complete source/object pairs",1);
+e.replace("Exact 180 imported source/object","Exact 64 imported source/object",1);
+e.replace("len(expected_files) == plan['protected_paths'] == 201","len(expected_files) == plan['protected_paths'] == "+N.protectedPaths,1);
+e.replace("len(contents) == plan['distinct_payloads'] == 200","len(contents) == plan['distinct_payloads'] == "+N.distinctPayloads,1);
+e.replace("    import_expected = [{'path': path, **pin} for path, pin in sorted(expected_files.items())]\n",B.locators,1);
+e.replace("[17786433755, 17789011542, 17794383142]","[17786433755, 17789011542]",1);
+e.replace("The three original immutable runtime/common/factoring artifact descriptors are unchanged","The two selected original immutable runtime/common artifact descriptors are unchanged",1);
+e.finish();return {F:t.F,D:t.D};
+}
+return deriveGuard;

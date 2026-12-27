@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Bind exact accepted NativeFiniteLabel and CacheTrace FULL records; no old validator invocation."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+
+sys.dont_write_bytecode = True
+ROOT = Path('/workspace/scratch/41adaf5a294f')
+MODULE = 'P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeFiniteTraceLabelAgreement'
+SOURCE = '3f00a13643f15de9d3d6496f5e0a00dfb44e00889091c408caaed7a09a4a77a1'
+API = 'f9152524305728da704a04a3d944e950dc0d9255ba98f3396928ebadd58033b5'
+DONOR = __DONOR_DESCRIPTORS__
+FULLS = __FULL_DESCRIPTORS__
+INHERITED_LOCATORS = __LOCATOR_DESCRIPTOR__
+COUNTS = __CURRENT_COUNTS__
+
+def need(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def sha(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+def relative(name):
+    path = Path(name)
+    need(type(name) is str and path.parts and not path.is_absolute() and
+         '..' not in path.parts and '\\' not in name and path.as_posix() == name,
+         'Canonical owned source evidence path')
+    return path
+
+def read(package, name, pin, size=None):
+    path = package / relative(name)
+    need(path.is_file() and not path.is_symlink(), 'Regular source evidence')
+    need(size is None or path.stat().st_size == size, 'Exact evidence size')
+    need(sha(path) == pin, 'Exact source evidence digest')
+    return json.loads(path.read_bytes())
+
+def pinned(package, descriptor):
+    return read(package, descriptor['path'], descriptor['sha256'], descriptor['bytes'])
+
+def field(record, names):
+    for name in names:
+        need(type(record) is dict and name in record, 'Required accepted record field')
+        record = record[name]
+    return record
+
+def require_dependencies(package, plan):
+    need(plan['module'] == MODULE and plan['source_sha256'] == SOURCE and plan['source_bytes'] == 6464 and
+         plan['accepted_dependencies'] == plan['required_dependencies'] == 38 and
+         plan['target_closure'] == 39 and plan['pending_full_dependencies'] == 0 and
+         plan['source_api_review_pending'] is False and plan['direct_full_acceptance_pending'] is False,
+         'All 38 current imports and genuine direct FULL records required')
+    donor_plan = pinned(package, DONOR['plan'])
+    donor_review = pinned(package, DONOR['review'])
+    old_inventory = pinned(package, DONOR['inventory'])
+    old_requirements = pinned(package, DONOR['requirements'])
+    old_index = pinned(package, DONOR['checkout_index'])
+    need(donor_review['status'] == 'PASS_NATIVE_FINITE_LABEL_AGREEMENT_HOSTED_FIRST_COMPILE_AND_OFFICIAL_PACKET' and
+         donor_review['reviewed_commit'] == '860b1eed147e334a09a1ffa50c453ab3b90932f4' and
+         donor_review['plan_sha256'] == DONOR['plan']['sha256'] and
+         donor_review['source_manifest_sha256'] == DONOR['source_manifest']['sha256'] and
+         donor_review['all_current_obligations_pass'] is True and
+         donor_review['accepted_dependencies'] == 33 and donor_review['target_closure'] == 34,
+         'Exact accepted donor metadata; no donor validator is imported or invoked')
+    pinned(package, DONOR['source_manifest'])
+    direct = []
+    for descriptor in FULLS:
+        full = pinned(package, descriptor)
+        need(full['module'] == descriptor['module'], 'Exact FULL module')
+        for expectation in descriptor['required_fields']:
+            observed = field(full, expectation['field'])
+            need(type(observed) is type(expectation['value']) and observed == expectation['value'],
+                 'Exact independently adopted genuine FULL field')
+        need(descriptor['genuine_full'] is True and
+             plan[descriptor['plan_sha_field']] == descriptor['sha256'],
+             'Both exact current Root FULL records are bound in the plan and dispatch')
+        direct.append(descriptor['module'])
+    need(direct == ['P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeAcceptanceCacheTrace',
+                    'P196.FoldedDFAMonitor.NativeEncodingCompleteness.NativeFiniteLabelAgreement'],
+         'Both direct imports in source order')
+    api = read(package, 'compile_source/independent_source_API_review.json', API, 7377)
+    need(api['status'] == 'PASS_NATIVE_FINITE_TRACE_LABEL_SOURCE_API_REVIEW' and
+         api['source_commit'] == '889c3003bc3da224aec6933136e1485c6e22f0f5' and api['module'] == MODULE and
+         api['source'] == {'bytes':6464,'sha256':SOURCE,'git_blob':'e443bc047e240ea85968af52e98e242f538fa534'} and
+         api['endpoint_count'] == 2 and api['endpoints'] == plan['endpoints'] and
+         api['direct_imports'] == direct and api['current_passes'] == 35 and api['current_failures'] == 0 and
+         api['compile_gate']['imports'] == 38 and api['compile_gate']['target_closure'] == 39 and
+         api['source_only'] is True and api['execution_authorized'] is False and api['compiled'] is False,
+         'Exact independently reviewed finite whole-trace source/API')
+    inventory = read(package, 'compile_source/harness/import_inventory.json', plan['inventory_sha256'])
+    need(inventory['module'] == MODULE and inventory['direct_p196_imports'] == direct and
+         inventory['direct_standard_imports'] == [] and
+         inventory['accepted_dependency_modules'] == inventory['required_dependency_modules'] == 38 and
+         inventory['pending_full_dependency_modules'] == 0 and inventory['prospective_total_module_closure'] == 39,
+         'Exact 38-import current inventory')
+    by_name = {row['module']:row for row in inventory['modules']}
+    old_by_name = {row['module']:row for row in old_inventory['modules']}
+    need(len(by_name) == len(inventory['modules']) == 38 and len(old_by_name) == 33 and
+         all(by_name.get(name) == row for name,row in old_by_name.items()),
+         'All 33 accepted donor rows retained exactly')
+    locators = pinned(package, INHERITED_LOCATORS)
+    inherited = {row['module']:row for row in locators['modules']}
+    need(len(inherited) == 36 and set(by_name) == set(inherited) | set(direct),
+         'Exactly the accepted union plus two direct imported targets')
+    for name in set(inherited) - set(old_by_name):
+        need(by_name[name] == inherited[name], 'Only the three exact accepted Cache-side inherited rows appended')
+    for descriptor in FULLS:
+        own = by_name[descriptor['module']]
+        for key in ['source_sha256','source_bytes','source_git_blob','object_sha256','object_bytes','object_git_blob']:
+            need(own[key] == descriptor['module_identity'][key], 'Imported pair bound to genuine current FULL')
+    pins = {name:{'source':row['source_sha256'],'object':row['object_sha256']} for name,row in by_name.items()}
+    expected_imports = []
+    for name,row in by_name.items():
+        for kind,extension in [('source','.lean'),('object','.olean')]:
+            path = 'anchored_successor_normalization/native/lean/' + name.replace('.','/') + extension
+            need(row[kind] == path, 'Canonical physical import path')
+            expected_imports.append({'path':str(ROOT/path),'sha256':row[kind+'_sha256'],'bytes':row[kind+'_bytes']})
+    expected_imports.sort(key=lambda row:row['path'])
+    accepted = read(package, 'accepted_imports.json', plan['accepted_import_receipt_sha256'])
+    need(accepted['schema'] == 'p196-native-finite-trace-label-agreement-accepted-imports-v1' and
+         accepted['status'] == 'FROZEN_38_FULL_ACCEPTED_SOURCE_OBJECT_IMPORTS' and
+         accepted['accepted_dependency_modules'] == accepted['required_dependency_modules'] == 38 and
+         accepted['pending_full_dependency_modules'] == 0 and accepted['target_closure_modules'] == 39 and
+         len(expected_imports) == 76 and accepted['protected_files'] == expected_imports,
+         'Exactly 76 accepted source/object paths')
+    requirements = read(package, 'requirements.json', plan['requirements_sha256'])
+    additions = read(package, 'restoration_additions.json', plan['restoration_additions_sha256'])
+    need(requirements['schema'] == 'p196-native-finite-trace-label-agreement-restoration-requirements-v1' and
+         requirements['status'] == 'BOUND_EXACT_ACCEPTED_IMPORTS' and
+         requirements['accepted_dependencies'] == requirements['required_dependencies'] == 38 and
+         requirements['pending_full_dependencies'] == 0 and requirements['target_closure'] == 39 and
+         requirements['source_api_review_pending'] is False and requirements['direct_full_acceptance_pending'] is False and
+         requirements['artifacts'] == old_requirements['artifacts'] and requirements['runtime'] == old_requirements['runtime'],
+         'Unchanged accepted artifact/runtime identities and genuinely accepted current scope')
+    old_paths = {row['path']:row for row in old_requirements['destinations']}
+    paths = {row['path']:row for row in requirements['destinations']}
+    need(len(old_paths) == 94 and len(paths) == len(requirements['destinations']) == COUNTS['protected_paths'] and
+         all(paths.get(path) == row for path,row in old_paths.items()) and
+         all(requirements['contents'].get(key) == value for key,value in old_requirements['contents'].items()),
+         'All 94 prior destinations and 93 payload locators unchanged')
+    new_rows = {entry['destination']:entry['row'] for entry in additions['additions']}
+    need(len(new_rows) == len(additions['additions']) == COUNTS['new_destinations'] and
+         set(new_rows).isdisjoint(old_paths) and paths == dict(old_paths, **new_rows) and
+         requirements['required_paths'] == COUNTS['protected_paths'] and
+         len(requirements['contents']) == requirements['distinct_payloads'] == COUNTS['distinct_payloads'],
+         'Exact explicit additions only')
+    for entry in additions['additions']:
+        row = entry['row']
+        need(row['path'] == entry['destination'] and row['content_key'] == row['sha256'] and
+             requirements['contents'][row['content_key']] == entry['content'],
+             'Each exact new destination uses its frozen current or inherited payload locator')
+    inputs = read(package, 'compile_source/harness/execution_inputs.json', plan['execution_inputs_sha256'])
+    expected_files = [{'path':row['path'],'sha256':row['sha256'],'bytes':row['bytes']}
+                      for row in sorted(paths.values(),key=lambda row:row['path'])]
+    need(inputs['schema'] == 'p196-native-finite-trace-label-agreement-execution-inputs-v1' and
+         inputs['status'] == 'FROZEN_FULL_IMPORTS_AND_SAME_LABEL_SOURCE' and
+         inputs['module'] == MODULE and inputs['source_sha256'] == SOURCE and inputs['source_bytes'] == 6464 and
+         inputs['dependency_count'] == 38 and inputs['complete_closure_count'] == 39 and
+         inputs['protected_files'] == expected_files and plan['protected_paths'] == len(expected_files) == COUNTS['protected_paths'],
+         'Current complete compilation protection map')
+    for row in expected_imports:
+        need(row['path'] in paths and {key:paths[row['path']][key] for key in ['path','sha256','bytes']} == row,
+             'Every current imported pair is protected')
+    index = read(package, 'checkout_payload_index.json', plan['checkout_payload_index_sha256'])
+    entries = {row['sha256']:row for row in index['entries']}
+    needed = {}
+    for content in requirements['contents'].values():
+        candidate = content if content['kind'] == 'git_blob' else content.get('carrier')
+        if candidate is not None:
+            need(candidate['kind'] == 'git_blob' and candidate['repository'] == 'taco-jpg/p196-algorithm',
+                 'Same existing repository immutable checkout only')
+            value = {'bytes':candidate['bytes'],'git_blob':candidate['blob'],'sha256':candidate['sha256']}
+            need(value['sha256'] not in needed or needed[value['sha256']] == value, 'Consistent immutable alias')
+            needed[value['sha256']] = value
+    need(entries == needed and len(entries) == len(index['entries']) == plan['checkout_payload_count'] == COUNTS['checkout_payloads'] and
+         all(entries.get(row['sha256']) == row for row in old_index['entries']) and
+         index['git_tree'] == plan['checkout_payload_tree'] and index['origin_requirements']['sha256'] == plan['requirements_sha256'] and
+         sum(row['bytes'] for row in entries.values()) == plan['checkout_payload_bytes'] == COUNTS['checkout_bytes'] and
+         max(row['bytes'] for row in entries.values()) == plan['checkout_maximum_payload_bytes'] == COUNTS['checkout_maximum'],
+         'All 63 inherited checkout payloads plus exact current additions and derived byte totals')
+    return {'schema':'p196-native-finite-trace-label-actual-dependency-readback-v1',
+            'status':'PASS_EXACT_ACCEPTED_NATIVE_LABEL_AND_CACHE_FULL_FINITE_TRACE_IMPORT_BINDING',
+            'accepted_dependency_modules':38,'complete_target_closure':39,
+            'protected_paths':COUNTS['protected_paths'],'distinct_payloads':COUNTS['distinct_payloads'],
+            'accepted_module_pins':pins,'source_api_review_sha256':API,
+            'native_finite_label_full_acceptance_sha256':plan['native_finite_label_full_acceptance_sha256'],
+            'native_cache_trace_full_acceptance_sha256':plan['native_cache_trace_full_acceptance_sha256'],
+            'old_import_compiles':0,'old_proof_replays':0,'old_validator_invocations':0,
+            'compiler_calls':0,'checker_calls':0,'restoration_calls':0,'native_enablement':False}
