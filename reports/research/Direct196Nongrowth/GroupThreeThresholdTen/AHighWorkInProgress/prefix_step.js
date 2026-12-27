@@ -1,0 +1,1 @@
+(a,z)=>{const l=[0],b=Array(a.length+1);b[a.length]=z;for(const x of a)l.push(Math.floor((x+l[l.length-1])/10));for(let i=a.length-1;i>=0;i--)b[i]=Math.floor((a[i]+b[i+1])/10);const g=b[0];const out=a.map((x,i)=>g===0?2*x+l[i]+b[i+1]-10*(l[i+1]+b[i]):i===0?x+1-10*l[1]:x+a[i-1]+l[i]+b[i]-10*(l[i+1]+b[i-1]));return{a,z,l,b,g,out};}

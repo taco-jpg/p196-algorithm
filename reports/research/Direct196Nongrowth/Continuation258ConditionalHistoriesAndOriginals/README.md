@@ -1,3 +1,7 @@
+# Current continuation: group-three threshold ten
+
+Directory: `reports/research/Direct196Nongrowth/GroupThreeThresholdTen`. New full14/16 source gives Fcut<10 under the stated actual shape 和 future-palindrome hypotheses. Native pending; Root258/P196 UNDECIDED unchanged. Three carry branches target the whole long nine prefix; see CURRENT_PROGRESS.json 和 the checkpoint README.
+
 # Current continuation — v27
 
 P196 UNDECIDED; accepted258 unchanged. Latest directory: `reports/research/Direct196Nongrowth/PrecenterExitAndDirectPalindrome`.

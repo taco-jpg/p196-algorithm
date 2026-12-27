@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!reportPath||!replayPath)throw Error("usage: node reproduce.mjs INPUTS.json review_actual_palindrome_midpoint.js REPORT.json REPLAY.json");
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0").update(s).digest("hex")});
+const input=fs.readFileSync(inputPath,"utf8"),code=fs.readFileSync(checkerPath,"utf8");
+const expected={"code":"74e10c8f797e915ef7c567f6bb6bac5e2430421c","input":"853e41d497557daff4a3952399870b88b8dc35b1","report":"16a0ec3e97ce76cf5b69419fd18bbb828ee58182"};
+if(pin(input).git_blob!==expected.input||pin(code).git_blob!==expected.code)throw Error("Pinned input/checker mismatch");
+const a=new Function(code+"\nreturn reviewActualPalindromeMidpoint;")()(JSON.parse(input));
+const b=new Function(code+"\nreturn reviewActualPalindromeMidpoint;")()(JSON.parse(input));
+if(a.report!==b.report||pin(a.report).git_blob!==expected.report)throw Error("Whole report mismatch");
+fs.writeFileSync(reportPath,a.report);
+fs.writeFileSync(replayPath,JSON.stringify({schema:"p196-palindrome-midpoint-local-independent-replay-v1",passed:true,two_whole_reports_exact:true,checker:pin(code),input:pin(input),report:pin(a.report),actions:{native:0,author_builder:0,old_review_suites:0}},null,2)+"\n");
+process.stdout.write(JSON.stringify({passed:true,report:pin(a.report)})+"\n");
