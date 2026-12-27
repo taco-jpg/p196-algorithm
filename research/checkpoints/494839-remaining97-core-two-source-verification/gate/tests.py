@@ -347,8 +347,8 @@ class ControllerTests(unittest.TestCase):
         prior = {row["module"]: row["prior_status"] for row in manifest["subjects"]}
         self.assertEqual(prior, C.SUBJECT_PRIOR_STATUS)
         self.assertEqual(prior, {
-            "P196.W20ScalarT240.Terminal22Selected16Remaining97LateDefs": "NOT_INVOKED",
-            "P196.W20ScalarT240.Terminal22Selected16Remaining97LateConsumer": "NOT_INVOKED"
+            "P196.W20ScalarT240.Terminal22Selected16Remaining97LateDefs": "OFFICIAL_COMPILE_FAILED",
+            "P196.W20ScalarT240.Terminal22Selected16Remaining97LateConsumer": "BLOCKED_BY_FAILED_SUBJECT"
         })
         defs, consumer = [row["module"] for row in manifest["subjects"]]
         self.assertEqual(manifest["imports"][consumer], [defs])

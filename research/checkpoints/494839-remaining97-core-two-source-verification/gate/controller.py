@@ -28,11 +28,17 @@ BRANCH = "ci/494839-remaining97-core-two-source-verification"
 WORKFLOW = ".github/workflows/p196_remaining97_core_two_source_verification.yml"
 GATE = "research/checkpoints/494839-remaining97-core-two-source-verification"
 SUBJECTS = (
-    ("P196.W20ScalarT240.Terminal22Selected16Remaining97LateDefs", "9b066470aec655cc5fa2bed22ec2287a9f692633"),
+    ("P196.W20ScalarT240.Terminal22Selected16Remaining97LateDefs", "67b4ae587241d203c9bd5ff897a6823b9d85a32e"),
     ("P196.W20ScalarT240.Terminal22Selected16Remaining97LateConsumer", "8621505b6493bf6cb368a0afb31cfeaf03518a75"),
 )
-PREVIOUS_SOURCE_PINS = dict(SUBJECTS)
-SUBJECT_PRIOR_STATUS = {module: "NOT_INVOKED" for module, _ in SUBJECTS}
+PREVIOUS_SOURCE_PINS = {
+    "P196.W20ScalarT240.Terminal22Selected16Remaining97LateDefs": "9b066470aec655cc5fa2bed22ec2287a9f692633",
+    "P196.W20ScalarT240.Terminal22Selected16Remaining97LateConsumer": "8621505b6493bf6cb368a0afb31cfeaf03518a75",
+}
+SUBJECT_PRIOR_STATUS = {
+    "P196.W20ScalarT240.Terminal22Selected16Remaining97LateDefs": "OFFICIAL_COMPILE_FAILED",
+    "P196.W20ScalarT240.Terminal22Selected16Remaining97LateConsumer": "BLOCKED_BY_FAILED_SUBJECT",
+}
 OFFICIAL_AUTHENTICATION_BASIS = {
     "git_blob": "94bde0aed28def17d7f73a6892972297475c6bfc",
     "bytes": 367622,
@@ -3869,8 +3875,8 @@ def validate_scope(manifest):
             "exact two-source identity")
     require(sum(len(x["axiom_commands"]) for x in subjects) == 4,
             "four source-bound axiom commands")
-    require(all(x["prior_status"] == SUBJECT_PRIOR_STATUS[x["module"]] == "NOT_INVOKED"
-                for x in subjects), "both sources remain first invocations")
+    require(all(x["prior_status"] == SUBJECT_PRIOR_STATUS[x["module"]]
+                for x in subjects), "exact failed Defs and blocked Consumer prior statuses")
     require("prior_native103_unknown" not in manifest, "no unrelated current subject history")
     require(manifest["official_success_authentication_basis"] == OFFICIAL_AUTHENTICATION_BASIS and
             manifest["selected_official_modules"] == list(SELECTED_OFFICIAL_MODULES),
