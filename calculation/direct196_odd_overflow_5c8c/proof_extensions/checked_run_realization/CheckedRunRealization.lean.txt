@@ -1,0 +1,399 @@
+import P196.Direct196Overflow.AZeroProductChoiceCompleteness
+import P196.Direct196Overflow.BOddGapElevenNinePump
+import P196.Direct196Overflow.SymmetricPrefixCompletion
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Decode the existing literal checkedRun into its SAME row prefixes, preserve
+all State fields, complete the supplied finite centres, and reuse ordinary
+canonical realization. No transition, carry or centre evaluator is replaced.
+-/
+namespace Direct196Overflow.CheckedRunRealization
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFoldedPredecessorExperiment
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFourteenBinaryContinuation
+open Direct196Overflow.BOddGapElevenNinePump
+open Direct196Overflow.SymmetricPrefixCompletion
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def inputAt : List (List Nat × List State) → Nat → List Nat
+  | [],_ => []
+  | (xs,_)::_,0 => xs
+  | _::rest,i+1 => inputAt rest i
+
+def stateAt : List State → List (List Nat × List State) → Nat → List State
+  | s,_,0 => s
+  | s,[],_+1 => s
+  | _,(_,t)::rest,i+1 => stateAt t rest i
+
+def columnValue (y : Nat) (xs : List Nat) : Nat → Nat
+  | 0 => y
+  | j+1 => xs.getD j 0
+
+def rowInput (word : List Nat) (edges : List (List Nat × List State))
+    (j i : Nat) : Nat :=
+  columnValue (word.getD i 0) (inputAt edges i) j
+
+def runWidth (word : List Nat) (C : Nat → List Nat) (j : Nat) : Nat :=
+  completeWidth word.length (C j)
+
+def runColumns (word : List Nat) (edges : List (List Nat × List State))
+    (C : Nat → List Nat) (j : Nat) : Nat → Nat :=
+  completeColumns (rowInput word edges j) (C j) word.length
+
+def repeatList {α : Type} (xs : List α) : Nat → List α
+  | 0 => []
+  | k+1 => xs++repeatList xs k
+
+def RowJoin (s : List State) (edges : List (List Nat × List State))
+    (word : List Nat) (g : Nat → Nat) (C : Nat → List Nat) (j : Nat) : Prop :=
+  g j=carry (runColumns word edges C (j+1)) (runWidth word C (j+1)) ∧
+  runWidth word C j=
+    nextWidth (runColumns word edges C (j+1)) (runWidth word C (j+1)) ∧
+  (∀ i, i≤word.length →
+    (stateAt s edges i).getD j (initial 0)=
+      actualState (runWidth word C (j+1)) (runColumns word edges C (j+1)) i) ∧
+  (∀ i, i<runWidth word C j →
+    runColumns word edges C j i=
+      nextColumns (runColumns word edges C (j+1)) (runWidth word C (j+1)) i) ∧
+  ∃ p' : Nat → State,
+    (∀ i, i≤word.length → p' i=(stateAt s edges i).getD j (initial 0)) ∧
+    Accepts (runWidth word C (j+1)) (runColumns word edges C (j+1)) p' ∧
+    Terminal (p' (runWidth word C (j+1)/2))
+      (inputCenter (runWidth word C (j+1)) (runColumns word edges C (j+1))) ∧
+    pathOutput (runWidth word C (j+1)) (runColumns word edges C (j+1)) p'=
+      foldPrefix (runWidth word C j) (runColumns word edges C j)
+
+def OrdinaryRun (s : List State) (edges : List (List Nat × List State))
+    (word : List Nat) (g : Nat → Nat) (C : Nat → List Nat) (R : Nat) : Prop :=
+  (∀ j, j<R → RowJoin s edges word g C j) ∧
+  ∃ N, 0<N ∧ ∀ a, a≤R →
+    ∃ d : Nat → Nat,
+      Canonical (Lychrel196.orbit N a) d (runWidth word C (R-a)) ∧
+      ∀ i, i<runWidth word C (R-a) →
+        columnSum d (runWidth word C (R-a)) i=runColumns word edges C (R-a) i
+
+private theorem stepChoices_sound
+    (s t : State) (x y : Nat) (h : (x,t)∈stepChoices s y) :
+    Transition s x t ∧ emit s x t.high=y := by
+  unfold stepChoices at h
+  obtain ⟨z,_hz,hzmem⟩ := List.mem_flatMap.mp h
+  obtain ⟨b,_hb,he⟩ := List.mem_filterMap.mp hzmem
+  by_cases hc : Transition s z (nextState s z b) ∧ emit s z b=y
+  · simp only [if_pos hc] at he
+    have hp : (z,nextState s z b)=(x,t) := Option.some.inj he
+    have hx : z=x := congrArg Prod.fst hp
+    have ht : nextState s z b=t := congrArg Prod.snd hp
+    have hh : t.high=b := by
+      rw [←ht]
+      rfl
+    subst z
+    refine ⟨?_,?_⟩
+    · rw [←ht]
+      exact hc.1
+    · rw [hh]
+      exact hc.2
+  · simp only [if_neg hc] at he
+    cases he
+
+/-- Original finite product membership retains every literal row. -/
+theorem productStep_sound
+    (ss ts : List State) (xs : List Nat) (y : Nat)
+    (h : (xs,ts)∈productStep ss y) :
+    ProductColumn ss xs ts y := by
+  induction ss generalizing xs ts y with
+  | nil =>
+      have hp : (xs,ts)=([],[]) := by
+        simpa only [productStep,List.mem_singleton] using h
+      have hx : xs=[] := congrArg Prod.fst hp
+      have ht : ts=[] := congrArg Prod.snd hp
+      subst xs
+      subst ts
+      trivial
+  | cons s rest ih =>
+      change (xs,ts)∈
+        (stepChoices s y).flatMap (fun z =>
+          (productStep rest z.1).map (fun w => (z.1::w.1,z.2::w.2))) at h
+      obtain ⟨z,hz,hm⟩ := List.mem_flatMap.mp h
+      obtain ⟨w,hw,he⟩ := List.mem_map.mp hm
+      rcases z with ⟨x,t⟩
+      rcases w with ⟨tail,next⟩
+      have hx : x::tail=xs := congrArg Prod.fst he
+      have ht : t::next=ts := congrArg Prod.snd he
+      rw [←hx,←ht]
+      exact ⟨(stepChoices_sound s t x y hz).1,
+        (stepChoices_sound s t x y hz).2,
+        ih (xs := tail) (ts := next) (y := x) hw⟩
+
+private theorem productColumn_lengths
+    (ss ts : List State) (xs : List Nat) (y : Nat)
+    (h : ProductColumn ss xs ts y) :
+    xs.length=ss.length ∧ ts.length=ss.length := by
+  induction ss generalizing xs ts y with
+  | nil =>
+      cases xs <;> cases ts <;> simp_all [ProductColumn]
+  | cons s rest ih =>
+      cases xs with
+      | nil => simp [ProductColumn] at h
+      | cons x tail =>
+          cases ts with
+          | nil => simp [ProductColumn] at h
+          | cons t next =>
+              have hr := ih (xs := tail) (ts := next) (y := x) h.2.2
+              exact ⟨congrArg Nat.succ hr.1,congrArg Nat.succ hr.2⟩
+
+private theorem columnValue_cons (y x : Nat) (xs : List Nat) (j : Nat) :
+    columnValue y (x::xs) (j+1)=columnValue x xs j := by
+  cases j <;> rfl
+
+private theorem productColumn_index
+    (ss ts : List State) (xs : List Nat) (y j : Nat)
+    (h : ProductColumn ss xs ts y) (hj : j<ss.length) :
+    Transition (ss.getD j (initial 0)) (xs.getD j 0) (ts.getD j (initial 0)) ∧
+    emit (ss.getD j (initial 0)) (xs.getD j 0)
+      (ts.getD j (initial 0)).high=columnValue y xs j := by
+  induction ss generalizing xs ts y j with
+  | nil => simp only [List.length_nil] at hj; omega
+  | cons s rest ih =>
+      cases xs with
+      | nil => simp [ProductColumn] at h
+      | cons x tail =>
+          cases ts with
+          | nil => simp [ProductColumn] at h
+          | cons t next =>
+              cases j with
+              | zero => exact ⟨h.1,h.2.1⟩
+              | succ j =>
+                  have hh := ih (xs := tail) (ts := next) (y := x) (j := j)
+                    h.2.2 (by simp only [List.length_cons] at hj; omega)
+                  simpa only [List.getD_cons_succ,columnValue_cons] using hh
+
+private theorem checkedRun_trace
+    (s t : List State) (edges : List (List Nat × List State)) (word : List Nat)
+    (h : checkedRun s edges word t=true) :
+    edges.length=word.length ∧ stateAt s edges word.length=t ∧
+    (∀ i, i≤word.length → (stateAt s edges i).length=s.length) ∧
+    (∀ i, i<word.length →
+      ProductColumn (stateAt s edges i) (inputAt edges i)
+        (stateAt s edges (i+1)) (word.getD i 0)) := by
+  induction edges generalizing s word with
+  | nil =>
+      cases word with
+      | nil =>
+          have he : s=t := by
+            simpa only [checkedRun,decide_eq_true_eq] using h
+          refine ⟨rfl,he,?_,?_⟩
+          · intro i hi
+            have hz : i=0 := by
+              simp only [List.length_nil] at hi
+              omega
+            subst i
+            rfl
+          · intro i hi
+            simp only [List.length_nil] at hi
+            omega
+      | cons y ys => simp [checkedRun] at h
+  | cons edge rest ih =>
+      rcases edge with ⟨xs,u⟩
+      cases word with
+      | nil => simp [checkedRun] at h
+      | cons y ys =>
+          have parts : (xs,u)∈productStep s y ∧ checkedRun u rest ys t=true := by
+            simpa only [checkedRun,Bool.and_eq_true,decide_eq_true_eq] using h
+          have hc := productStep_sound s u xs y parts.1
+          have hl := (productColumn_lengths s u xs y hc).2
+          obtain ⟨hlen,hend,hstates,hcols⟩ := ih u ys parts.2
+          refine ⟨congrArg Nat.succ hlen,hend,?_,?_⟩
+          · intro i hi
+            cases i with
+            | zero => rfl
+            | succ i =>
+                exact (hstates i (by
+                  simp only [List.length_cons] at hi
+                  omega)).trans hl
+          · intro i hi
+            cases i with
+            | zero => exact hc
+            | succ i =>
+                exact hcols i (by
+                  simp only [List.length_cons] at hi
+                  omega)
+
+/-- Concatenate the SAME literal input and State records. -/
+theorem checkedRun_append
+    (s t u : List State)
+    (a b : List (List Nat × List State)) (wa wb : List Nat)
+    (ha : checkedRun s a wa t=true) (hb : checkedRun t b wb u=true) :
+    checkedRun s (a++b) (wa++wb) u=true := by
+  induction a generalizing s wa with
+  | nil =>
+      cases wa with
+      | nil =>
+          have he : s=t := by
+            simpa only [checkedRun,decide_eq_true_eq] using ha
+          subst s
+          exact hb
+      | cons y ys => simp [checkedRun] at ha
+  | cons edge rest ih =>
+      rcases edge with ⟨xs,v⟩
+      cases wa with
+      | nil => simp [checkedRun] at ha
+      | cons y ys =>
+          have parts : (xs,v)∈productStep s y ∧ checkedRun v rest ys t=true := by
+            simpa only [checkedRun,Bool.and_eq_true,decide_eq_true_eq] using ha
+          have tail := ih v ys parts.2
+          simpa only [List.cons_append,checkedRun,Bool.and_eq_true,
+            decide_eq_true_eq] using And.intro parts.1 tail
+
+/-- Repeat the SAME closed literal segment, with no transition search. -/
+theorem checkedRun_repeat
+    (s : List State) (edges : List (List Nat × List State)) (word : List Nat)
+    (k : Nat) (h : checkedRun s edges word s=true) :
+    checkedRun s (repeatList edges k) (repeatList word k) s=true := by
+  induction k with
+  | zero =>
+      simpa only [repeatList,checkedRun,decide_eq_true_eq] using (rfl : s=s)
+  | succ k ih =>
+      exact checkedRun_append s s s edges (repeatList edges k) word
+        (repeatList word k) h ih
+
+/-- A checked product path with the supplied compatible centres has an
+ordinary decimal realization of every SAME completed row. The row count
+is arbitrary; no particular pump or first-palindrome claim is assumed. -/
+theorem checkedRun_realizable
+    (s t : List State) (edges : List (List Nat × List State)) (word : List Nat)
+    (g : Nat → Nat) (C : Nat → List Nat) (R : Nat)
+    (hR : 0<R) (hn : 0<word.length)
+    (hlen : s.length=R)
+    (hstart : ∀ j, j<R → s.getD j (initial 0)=initial (g j))
+    (hg : ∀ j, j<R → g j≤1)
+    (hchecked : checkedRun s edges word t=true)
+    (hC : ∀ j, j≤R → CentreValid (C j))
+    (hwidth : ∀ j, j<R → (C j).length=(C (j+1)).length+g j)
+    (hcentre : ∀ j, j<R →
+      centreStep (t.getD j (initial 0)) (C (j+1))=some (C j)) :
+    OrdinaryRun s edges word g C R := by
+  obtain ⟨_hedges,hend,hstates,hcols⟩ := checkedRun_trace s t edges word hchecked
+  have hrow : ∀ j, j<R → ∀ i, i<word.length →
+      Transition ((stateAt s edges i).getD j (initial 0))
+        (rowInput word edges (j+1) i)
+        ((stateAt s edges (i+1)).getD j (initial 0)) ∧
+      emit ((stateAt s edges i).getD j (initial 0))
+        (rowInput word edges (j+1) i)
+        ((stateAt s edges (i+1)).getD j (initial 0)).high=
+          rowInput word edges j i := by
+    intro j hj i hi
+    have hjstate : j<(stateAt s edges i).length := by
+      rw [hstates i (by omega),hlen]
+      exact hj
+    exact productColumn_index (stateAt s edges i) (stateAt s edges (i+1))
+      (inputAt edges i) (word.getD i 0) j (hcols i hi) hjstate
+  have hpositive : ∀ j, j<R → 0<rowInput word edges (j+1) 0 := by
+    intro j hj
+    have hh := (hrow j hj 0 hn).1.2.1
+    apply hh
+    change (s.getD j (initial 0)).started=false
+    rw [hstart j hj]
+    rfl
+  have hbounded : ∀ j, j<R → ∀ i, i<word.length →
+      rowInput word edges (j+1) i≤18 := by
+    intro j hj i hi
+    exact (hrow j hj i hi).1.1
+  have hjoin : ∀ j, j<R → RowJoin s edges word g C j := by
+    intro j hj
+    apply complete_centre_stitch
+      (rowInput word edges (j+1)) (rowInput word edges j)
+      (C (j+1)) (C j) (fun i => (stateAt s edges i).getD j (initial 0))
+      word.length (g j) hn (hpositive j hj) (hbounded j hj)
+      (hC (j+1) (by omega)) (hC j (by omega)).2.1 (hg j hj)
+    · exact hstart j hj
+    · intro i hi
+      exact (hrow j hj i hi).1
+    · exact hwidth j hj
+    · intro i hi
+      exact (hrow j hj i hi).2
+    · rw [hend]
+      exact hcentre j hj
+  refine ⟨hjoin,?_⟩
+  apply finite_chain_realizable
+    (fun a => runWidth word C (R-a)) (fun a => runColumns word edges C (R-a)) R
+  · have hj : R-1<R := by omega
+    have he : R-1+1=R := by omega
+    apply complete_admissible (rowInput word edges R) (C R) word.length hn
+    · rw [←he]
+      exact hpositive (R-1) hj
+    · rw [←he]
+      exact hbounded (R-1) hj
+    · exact hC R (Nat.le_refl R)
+  · intro a ha
+    have hj : R-(a+1)<R := by omega
+    have he : R-(a+1)+1=R-a := by omega
+    have hw := (hjoin (R-(a+1)) hj).2.1
+    simpa only [he] using hw
+  · intro a ha i hi
+    have hj : R-(a+1)<R := by omega
+    have he : R-(a+1)+1=R-a := by omega
+    have hm := (hjoin (R-(a+1)) hj).2.2.2.1 i hi
+    simpa only [he] using hm
+
+/-- The ordinary orbit obtained from the SAME completed rows has a
+palindromic next value when the supplied current prefix and centre are binary. -/
+theorem ordinary_run_next_palindrome
+    (s : List State) (edges : List (List Nat × List State)) (word : List Nat)
+    (g : Nat → Nat) (C : Nat → List Nat) (R : Nat)
+    (hreal : OrdinaryRun s edges word g C R)
+    (hn : 0<word.length) (hhead : word.getD 0 0=11)
+    (hword : ∀ i, i<word.length → word.getD i 0=0 ∨ word.getD i 0=11)
+    (hcentre : ∀ i, i<(C 0).length →
+      (C 0).getD i 0=0 ∨ (C 0).getD i 0=11) :
+    ∃ N, 0<N ∧
+      (∀ a, a≤R → ∃ d : Nat → Nat,
+        Canonical (Lychrel196.orbit N a) d (runWidth word C (R-a)) ∧
+        ∀ i, i<runWidth word C (R-a) →
+          columnSum d (runWidth word C (R-a)) i=runColumns word edges C (R-a) i) ∧
+      Lychrel196.Palindrome (Lychrel196.orbit N (R+1)) := by
+  obtain ⟨_hjoin,N,hN,hrows⟩ := hreal
+  obtain ⟨d,hcan,hmap⟩ := hrows R (Nat.le_refl R)
+  rw [Nat.sub_self] at hcan hmap
+  have hbinary : ∀ i, i<runWidth word C 0 →
+      runColumns word edges C 0 i=0 ∨ runColumns word edges C 0 i=11 := by
+    intro i hi
+    by_cases hl : i<word.length
+    · simpa only [runColumns,completeColumns,if_pos hl,rowInput,columnValue]
+        using hword i hl
+    · by_cases hm : i<word.length+(C 0).length
+      · have him : i-word.length<(C 0).length := by omega
+        simpa only [runColumns,completeColumns,if_neg hl,if_pos hm]
+          using hcentre (i-word.length) him
+      · have hr : 2*word.length+(C 0).length-1-i<word.length := by
+          dsimp only [runWidth,completeWidth] at hi
+          omega
+        simpa only [runColumns,completeColumns,if_neg hl,if_neg hm,
+          rowInput,columnValue]
+          using hword (2*word.length+(C 0).length-1-i) hr
+  refine ⟨N,hN,hrows,?_⟩
+  change Lychrel196.Palindrome (Lychrel196.step (Lychrel196.orbit N R))
+  rw [←hcan.2.2.2]
+  apply (step_palindrome_iff d (runWidth word C 0)
+    hcan.1 hcan.2.1 hcan.2.2.1).mpr
+  right
+  constructor
+  · rw [hmap 0 hcan.1]
+    simpa only [runColumns,completeColumns,if_pos hn,rowInput,columnValue]
+      using hhead
+  · intro i hi
+    rw [hmap i hi]
+    exact hbinary i hi
+
+#print axioms productStep_sound
+#print axioms checkedRun_append
+#print axioms checkedRun_repeat
+#print axioms checkedRun_realizable
+#print axioms ordinary_run_next_palindrome
+
+end Direct196Overflow.CheckedRunRealization

@@ -1,0 +1,65 @@
+{
+  "status": "EXACT_SUPPLIER_DEFINITIONS_AND_HEADERS",
+  "interfaces": [
+    {
+      "provider": "Agent107TransducerDefs",
+      "name": "Transition",
+      "body": "def Transition (s : State) (q : Nat) (t : State) : Prop :=\n  q ≤ 18 ∧ (s.started = false → 0 < q) ∧ t.high ≤ 1 ∧\n    (q + t.high) / 10 = s.high ∧ t = nextState s q t.high"
+    },
+    {
+      "provider": "Agent107TransducerDefs",
+      "name": "nextState",
+      "body": "def nextState (s : State) (q b : Nat) : State :=\n  ⟨s.overflow, (q + s.low) / 10, b,\n    if s.overflow = 0 then -1 else Int.ofNat ((q + b) % 10), true⟩"
+    },
+    {
+      "provider": "Agent107TransducerDefs",
+      "name": "emit",
+      "body": "def emit (s : State) (q b : Nat) : Nat :=\n  if s.overflow = 0 then (q + s.low) % 10 + (q + b) % 10\n  else (q + s.low) % 10 + s.delay.toNat"
+    },
+    {
+      "provider": "Agent107TransducerDefs",
+      "name": "initial",
+      "body": "def initial (h : Nat) : State :=\n  ⟨h, 0, h, if h = 0 then -1 else 1, false⟩"
+    },
+    {
+      "provider": "AZeroFoldedPredecessorExperiment",
+      "name": "stepChoices",
+      "body": "def stepChoices (s : State) (y : Nat) : List (Nat × State) :=\n  (List.range 19).flatMap fun x =>\n    (List.range 2).filterMap fun b =>\n      let t := nextState s x b\n      if Transition s x t ∧ emit s x b=y then some (x,t) else none"
+    },
+    {
+      "provider": "AZeroMinimalPrefixCarryProduct",
+      "name": "productStep",
+      "body": "def productStep : List State → Nat → List (List Nat × List State)\n  | [],_ => [([],[])]\n  | s::rest,y =>\n      (stepChoices s y).flatMap fun z =>\n        (productStep rest z.1).map fun w =>\n          (z.1::w.1,z.2::w.2)"
+    },
+    {
+      "provider": "AZeroProductChoiceCompleteness",
+      "name": "ProductColumn",
+      "body": "def ProductColumn : List State → List Nat → List State → Nat → Prop\n  | [],[],[],_ => True\n  | s::ss,x::xs,t::ts,y =>\n      Transition s x t ∧ emit s x t.high=y ∧ ProductColumn ss xs ts x\n  | _,_,_,_ => False\n\n/-- Every actual local transition with the prescribed output occurs in\nthe existing finite list, including all its original state fields. -/"
+    },
+    {
+      "provider": "BOddGapElevenNinePump",
+      "name": "checkedRun",
+      "body": "def checkedRun (s : List State) :\n    List (List Nat × List State) → List Nat → List State → Bool\n  | [],[],t => decide (s=t)\n  | (xs,u)::rest,y::ys,t =>\n      decide ((xs,u)∈productStep s y) && checkedRun u rest ys t\n  | _,_,_ => false"
+    },
+    {
+      "provider": "SymmetricPrefixCompletion",
+      "name": "complete_admissible",
+      "header": "theorem complete_admissible\n    (x : Nat → Nat) (C : List Nat) (n : Nat)\n    (hn : 0<n) (hx0 : 0<x 0)\n    (hx : ∀ i, i<n → x i≤18) (hC : CentreValid C) :\n    Admissible (completeWidth n C) (completeColumns x C n)"
+    },
+    {
+      "provider": "SymmetricPrefixCompletion",
+      "name": "complete_centre_stitch",
+      "header": "theorem complete_centre_stitch\n    (x y : Nat → Nat) (C D : List Nat) (p : Nat → State) (n g : Nat)\n    (hn : 0<n) (hx0 : 0<x 0)\n    (hx : ∀ i, i<n → x i≤18) (hC : CentreValid C)\n    (hDsym : ∀ i, i<D.length → D.getD i 0=D.getD (D.length-1-i) 0)\n    (hg : g≤1) (hstart : p 0=initial g)\n    (hstep : ∀ i, i<n → Transition (p i) (x i) (p (i+1)))\n    (hwidth : D.length=C.length+g)\n    (hprefix : ∀ i, i<n → emit (p i) (x i) (p (i+1)).high=y i)\n    (hcentre : centreStep (p n) C=some D) :\n    g=carry (completeColumns x C n) (completeWidth n C) ∧\n    completeWidth n D=nextWidth (completeColumns x C n) (completeWidth n C) ∧\n    (∀ i, i≤n →\n      p i=actualState (completeWidth n C) (completeColumns x C n) i) ∧\n    (∀ i, i<completeWidth n D →\n      completeColumns y D n i=\n        nextColumns (completeColumns x C n) (completeWidth n C) i) ∧\n    ∃ p' : Nat → State,\n      (∀ i, i≤n → p' i=p i) ∧\n      Accepts (completeWidth n C) (completeColumns x C n) p' ∧\n      Terminal (p' (completeWidth n C/2))\n        (inputCenter (completeWidth n C) (completeColumns x C n)) ∧\n      pathOutput (completeWidth n C) (completeColumns x C n) p'=\n        foldPrefix (completeWidth n D) (completeColumns y D n)"
+    },
+    {
+      "provider": "SymmetricPrefixCompletion",
+      "name": "finite_chain_realizable",
+      "header": "theorem finite_chain_realizable\n    (W : Nat → Nat) (q : Nat → Nat → Nat) (r : Nat)\n    (hfirst : Admissible (W 0) (q 0))\n    (hwidth : ∀ j, j<r → W (j+1)=nextWidth (q j) (W j))\n    (hmap : ∀ j, j<r → ∀ i, i<W (j+1) →\n      q (j+1) i=nextColumns (q j) (W j) i) :\n    ∃ N, 0<N ∧ ∀ j, j≤r →\n      ∃ d : Nat → Nat, Canonical (Lychrel196.orbit N j) d (W j) ∧\n        ∀ i, i<W j → columnSum d (W j) i=q j i"
+    },
+    {
+      "name": "step_palindrome_iff",
+      "provider": "LychrelDigitSums",
+      "body": "theorem step_palindrome_iff (d : Nat → Nat) (L : Nat)\n    (hL : 0 < L) (hd : ∀ i, i < L → d i ≤ 9)\n    (hlead : 0 < d (L - 1)) :\n    Lychrel196.Palindrome (Lychrel196.step (value d L)) ↔\n      (∀ i, i < L → columnSum d L i ≤ 9) ∨\n      (columnSum d L 0 = 11 ∧\n        ∀ i, i < L → columnSum d L i = 0 ∨ columnSum d L i = 11)"
+    }
+  ]
+}
