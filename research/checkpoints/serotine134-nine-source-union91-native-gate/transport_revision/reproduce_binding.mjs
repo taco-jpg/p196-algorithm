@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const here=new URL("./",import.meta.url),gate=new URL("../",here);
+const read=n=>fs.readFileSync(new URL(n,here),"utf8");
+const readGate=n=>fs.readFileSync(new URL(n,gate),"utf8");
+const H=new Function("D",read("hash_text.js")+"\nreturn hashText;")(new Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()());
+const R=new Function(read("review_helpers.js")+"\nreturn reviewHelpers;")()(H);
+const input=JSON.parse(read("BINDING_INPUTS.json"));
+for(const [name,pin]of Object.entries(input.program_dependencies))if(!R.same(H(read(name)),pin))throw Error("Binding helper pin: "+name);
+if(!R.same(H(read("bind_core.js")),input.program_pin))throw Error("Binding program pin");
+const out=new Function(read("bind_core.js")+"\nreturn bindTransportCore;")()(input,H,R,read("CORE_READBACK_RECEIPT.json"));
+for(const [name,txt]of Object.entries(out.files))if(readGate(name)!==txt)throw Error("Binding complete output: "+name);
+process.stdout.write(JSON.stringify({status:"EXACT_RETURNED_BINDING_REPRODUCTION",actual_core:input.core.sha,checks_passed:out.checks_passed,checks_failed:out.checks_failed,generated_files:Object.keys(out.files).length,native_processes:0,original_requests:0,ref_actions:0},null,2)+"\n");
