@@ -1,0 +1,331 @@
+import P196.Direct196Overflow.OrdinaryPrefixReachability
+import P196.Direct196Overflow.BOddGapElevenSixteenOlderPrefix
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+An arbitrary finite segment of the SAME canonical ordinary orbit exports
+its original initialized product prefix. A width budget of one digit per
+older row supplies every physical-column bound. No finite emptiness,
+enumeration coverage, or original196 exclusion beyond the explicit
+forbidden-prefix corollary is assumed.
+-/
+namespace Direct196Overflow.OrdinaryPrefixHistory
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BGrowingYEightObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+
+abbrev Row := Nat × (Nat → Nat)
+
+/-- Rows are ordered from the nearest predecessor to the oldest one. -/
+def History : Nat → (Nat → Nat) → List Row → Prop
+  | _,_,[] => True
+  | W,q,(K,p)::rest =>
+      Admissible K p ∧ W=nextWidth p K ∧
+      (∀ i, i<W → q i=nextColumns p K i) ∧ History K p rest
+
+def rowStates (rows : List Row) (i : Nat) : List State :=
+  rows.map fun row => actualState row.1 row.2 i
+
+def rowInputs (rows : List Row) (i : Nat) : List Nat :=
+  rows.map fun row => row.2 i
+
+def initialStates (rows : List Row) : List State :=
+  rows.map fun row => initial (carry row.2 row.1)
+
+/-- Every binary initial-growth vector, with no prefix guard imposed. -/
+def binaryInitials : Nat → List (List State)
+  | 0 => [[]]
+  | r+1 => (binaryInitials r).flatMap fun ss =>
+      [initial 0::ss,initial 1::ss]
+
+/-- Read the supplied canonical rows; this definition selects no digits. -/
+def rowsFrom (W : Nat → Nat) (d : Nat → Nat → Nat) (j : Nat) :
+    Nat → List Row
+  | 0 => []
+  | r+1 => (W (j+1),columnSum (d (j+1)) (W (j+1)))::
+      rowsFrom W d (j+1) r
+
+private theorem rowsFrom_length
+    (W : Nat → Nat) (d : Nat → Nat → Nat) (j r : Nat) :
+    (rowsFrom W d j r).length=r := by
+  induction r generalizing j with
+  | zero => rfl
+  | succ r ih =>
+      simp only [rowsFrom,List.length_cons,ih]
+
+private theorem history_start
+    (W : Nat) (q : Nat → Nat) (rows : List Row)
+    (hh : History W q rows) :
+    rowStates rows 0=initialStates rows := by
+  induction rows generalizing W q with
+  | nil => rfl
+  | cons row rest ih =>
+      rcases row with ⟨K,p⟩
+      obtain ⟨ha,_hw,_hm,ht⟩ := hh
+      change actualState K p 0::rowStates rest 0=
+        initial (carry p K)::initialStates rest
+      rw [actual_initial K p ha,ih K p ht]
+
+private theorem history_column
+    (W : Nat) (q : Nat → Nat) (rows : List Row)
+    (hh : History W q rows) (i : Nat) (hfit : i+rows.length<W) :
+    ProductColumn (rowStates rows i) (rowInputs rows i)
+      (rowStates rows (i+1)) (q i) := by
+  induction rows generalizing W q with
+  | nil => trivial
+  | cons row rest ih =>
+      rcases row with ⟨K,p⟩
+      obtain ⟨ha,hw,hm,ht⟩ := hh
+      have hb : W≤K+1 := by
+        rw [hw]
+        unfold nextWidth
+        split <;> omega
+      have tailRoom : i+rest.length<K := by
+        simp only [List.length_cons] at hfit
+        omega
+      have hiK : i<K := by omega
+      have hiW : i<W := by
+        simp only [List.length_cons] at hfit
+        omega
+      change
+        Transition (actualState K p i) (p i) (actualState K p (i+1)) ∧
+        emit (actualState K p i) (p i) (actualState K p (i+1)).high=q i ∧
+        ProductColumn (rowStates rest i) (rowInputs rest i)
+          (rowStates rest (i+1)) (p i)
+      exact ⟨actual_transition_full K p ha i hiK,
+        (actual_emit_full K p ha i hiK).trans (hm i hiW).symm,
+        ih K p ht tailRoom⟩
+
+private theorem history_initial_member
+    (W : Nat) (q : Nat → Nat) (rows : List Row)
+    (hh : History W q rows) :
+    initialStates rows∈binaryInitials rows.length := by
+  induction rows generalizing W q with
+  | nil => simp [initialStates,binaryInitials]
+  | cons row rest ih =>
+      rcases row with ⟨K,p⟩
+      obtain ⟨ha,_hw,_hm,ht⟩ := hh
+      have bit := carry_bounded p K ha.2.2.1 K (Nat.le_refl K)
+      have choices : carry p K=0 ∨ carry p K=1 := by omega
+      change initial (carry p K)::initialStates rest ∈
+        (binaryInitials rest.length).flatMap
+          (fun ss => [initial 0::ss,initial 1::ss])
+      apply List.mem_flatMap.mpr
+      refine ⟨initialStates rest,ih K p ht,?_⟩
+      rcases choices with hz | ho
+      · simp [hz]
+      · simp [ho]
+
+/-- Preserve every SAME actual state, input, width, and bounded map.
+The starting collection can be a single known growth vector or any larger
+certified collection containing the actual one. -/
+theorem history_prefix_member
+    (W : Nat) (q : Nat → Nat) (rows : List Row)
+    (hh : History W q rows) (word : List Nat)
+    (hfit : word.length+rows.length≤W)
+    (hword : ∀ i, i<word.length → q i=word.getD i 0)
+    (ss : List (List State)) (hstart : initialStates rows∈ss) :
+    rowStates rows word.length∈runOutputs word ss := by
+  have steps : ∀ i, i<word.length →
+      (rowInputs rows (0+i),rowStates rows (0+i+1))∈
+        productStep (rowStates rows (0+i)) (word.getD i 0) := by
+    intro i hi
+    have fit : i+rows.length<W := by omega
+    have whole := history_column W q rows hh i fit
+    rw [hword i hi] at whole
+    have member := productStep_complete _ _ _ _ whole
+    simpa only [Nat.zero_add] using member
+  have start : rowStates rows 0∈ss := by
+    rw [history_start W q rows hh]
+    exact hstart
+  have reached := literal_product_prefix_member
+    (rowStates rows) (rowInputs rows) word 0 ss steps start
+  simpa only [Nat.zero_add] using reached
+
+private theorem canonical_step_map
+    (n K W : Nat) (e d : Nat → Nat)
+    (he : Canonical n e K)
+    (hd : Canonical (Lychrel196.step n) d W) :
+    W=nextWidth (columnSum e K) K ∧
+    ∀ i, i<W → columnSum d W i=nextColumns (columnSum e K) K i := by
+  let q : Nat → Nat := columnSum e K
+  obtain ⟨f,hf,hmap⟩ :=
+    representation_next n e q K he (fun _ _ => rfl)
+  have hwidth : nextWidth q K=W :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (Lychrel196.step n) f (nextWidth q K) hf).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (Lychrel196.step n) d W hd)
+  have hfW : Canonical (Lychrel196.step n) f W := by
+    rw [←hwidth]
+    exact hf
+  have same : ∀ i, i<W → f i=d i :=
+    value_injective f d W hfW.2.1 hd.2.1
+      (hfW.2.2.2.trans hd.2.2.2.symm)
+  refine ⟨hwidth.symm,?_⟩
+  intro i hi
+  have hi' : i<nextWidth q K := by
+    rw [hwidth]
+    exact hi
+  have hm := hmap i hi'
+  rw [hwidth] at hm
+  calc
+    columnSum d W i=columnSum f W i := by
+      unfold columnSum reflected
+      rw [same i hi,same (W-1-i) (by omega)]
+    _=nextColumns q K i := hm
+
+private theorem canonical_history_segment
+    (N t : Nat) (W : Nat → Nat) (d : Nat → Nat → Nat)
+    (j r : Nat) (hbound : j+r≤t)
+    (hc : ∀ a, a≤j+r →
+      Canonical (Lychrel196.orbit N (t-a)) (d a) (W a)) :
+    History (W j) (columnSum (d j) (W j)) (rowsFrom W d j r) := by
+  induction r generalizing j with
+  | zero => trivial
+  | succ r ih =>
+      have older := hc (j+1) (by omega)
+      have current := hc j (by omega)
+      have clock : t-j=(t-(j+1))+1 := by omega
+      rw [clock] at current
+      change Canonical (Lychrel196.step (Lychrel196.orbit N (t-(j+1))))
+        (d j) (W j) at current
+      have relation := canonical_step_map
+        (Lychrel196.orbit N (t-(j+1))) (W (j+1)) (W j)
+        (d (j+1)) (d j) older current
+      change Admissible (W (j+1)) (columnSum (d (j+1)) (W (j+1))) ∧
+        W j=nextWidth (columnSum (d (j+1)) (W (j+1))) (W (j+1)) ∧
+        (∀ i, i<W j →
+          columnSum (d j) (W j) i=
+            nextColumns (columnSum (d (j+1)) (W (j+1))) (W (j+1)) i) ∧
+        History (W (j+1)) (columnSum (d (j+1)) (W (j+1)))
+          (rowsFrom W d (j+1) r)
+      refine ⟨NormalizationBridge.canonical_admissible
+        (Lychrel196.orbit N (t-(j+1))) (d (j+1)) (W (j+1)) older,
+        relation.1,relation.2,?_⟩
+      apply ih (j+1) (by omega)
+      intro a ha
+      exact hc a (by omega)
+
+/-- The supplied rows are never reselected. Membership retains their
+entire actual state vector at the consumed prefix cut. -/
+theorem canonical_history_prefix_member
+    (N t r : Nat) (W : Nat → Nat) (d : Nat → Nat → Nat)
+    (hr : r≤t)
+    (hc : ∀ j, j≤r →
+      Canonical (Lychrel196.orbit N (t-j)) (d j) (W j))
+    (word : List Nat) (hfit : word.length+r≤W 0)
+    (hword : ∀ i, i<word.length →
+      columnSum (d 0) (W 0) i=word.getD i 0) :
+    History (W 0) (columnSum (d 0) (W 0)) (rowsFrom W d 0 r) ∧
+    rowStates (rowsFrom W d 0 r) word.length∈
+      runOutputs word (binaryInitials r) := by
+  have hh := canonical_history_segment N t W d 0 r
+    (by omega) (by simpa only [Nat.zero_add] using hc)
+  refine ⟨hh,?_⟩
+  apply history_prefix_member (W 0) (columnSum (d 0) (W 0))
+    (rowsFrom W d 0 r) hh word
+  · simpa only [rowsFrom_length] using hfit
+  · exact hword
+  · simpa only [rowsFrom_length] using
+      history_initial_member (W 0) (columnSum (d 0) (W 0))
+        (rowsFrom W d 0 r) hh
+
+/-- Empty initialized depth-r prefix frontiers exclude any positive-seed
+ordinary occurrence. The supplied current canonical row is retained;
+older canonical rows exist by the original foundation. -/
+theorem positive_orbit_deep_prefix_not_empty
+    (N t r W : Nat) (d : Nat → Nat) (word : List Nat)
+    (hN : 0<N) (hr : r≤t)
+    (hc : Canonical (Lychrel196.orbit N t) d W)
+    (hfit : word.length+r≤W)
+    (hword : ∀ i, i<word.length → columnSum d W i=word.getD i 0)
+    (hempty : runOutputs word (binaryInitials r)=[]) :
+    False := by
+  classical
+  let e : Nat → Nat → Nat := fun j =>
+    Classical.choose (canonical_exists (Lychrel196.orbit N (t-j))
+      (orbit_positive N hN (t-j)))
+  have choiceWidth : ∀ j, ∃ L,
+      Canonical (Lychrel196.orbit N (t-j)) (e j) L := by
+    intro j
+    exact Classical.choose_spec
+      (canonical_exists (Lychrel196.orbit N (t-j))
+        (orbit_positive N hN (t-j)))
+  let L : Nat → Nat := fun j => Classical.choose (choiceWidth j)
+  have chosen : ∀ j,
+      Canonical (Lychrel196.orbit N (t-j)) (e j) (L j) := by
+    intro j
+    exact Classical.choose_spec (choiceWidth j)
+  let widths : Nat → Nat := fun j => if j=0 then W else L j
+  let digits : Nat → Nat → Nat := fun j => if j=0 then d else e j
+  have selected : ∀ j, j≤r →
+      Canonical (Lychrel196.orbit N (t-j)) (digits j) (widths j) := by
+    intro j _hj
+    by_cases hz : j=0
+    · subst j
+      simpa only [widths,digits,if_pos rfl,Nat.sub_zero] using hc
+    · simpa only [widths,digits,if_neg hz] using chosen j
+  have reached := canonical_history_prefix_member N t r widths digits hr selected
+    word (by simpa only [widths,if_pos rfl] using hfit)
+    (by simpa only [widths,digits,if_pos rfl] using hword)
+  have member := reached.2
+  rw [hempty] at member
+  simp at member
+
+/-- For actual196 the accepted numeric width bound supplies enough older
+clocks. The small-width condition is explicit and no width is held fixed. -/
+theorem actual196_deep_prefix_not_empty
+    (t r W : Nat) (d : Nat → Nat) (word : List Nat)
+    (hc : Canonical (Lychrel196.orbit 196 t) d W)
+    (hfit : word.length+r≤W) (hsmall : 7≤W+word.length)
+    (hword : ∀ i, i<word.length → columnSum d W i=word.getD i 0)
+    (hempty : runOutputs word (binaryInitials r)=[]) :
+    False := by
+  obtain ⟨e,V,he,_hl,hu⟩ := DecimalWidthGrowth.numeric196_width_bounds t
+  have sameWidth : V=W :=
+    (DecimalQuantitativeMass.decimalLength_of_canonical
+      (Lychrel196.orbit 196 t) e V he).symm.trans
+      (DecimalQuantitativeMass.decimalLength_of_canonical
+        (Lychrel196.orbit 196 t) d W hc)
+  have hr : r≤t := by omega
+  exact positive_orbit_deep_prefix_not_empty
+    196 t r W d word (by decide) hr hc hfit hword hempty
+
+/-- The existing twenty-one-column certificate excludes every sufficiently
+wide actual196 row with that prefix, with arbitrary remaining columns. -/
+theorem actual196_shared_prefix_impossible
+    (t W : Nat) (d : Nat → Nat)
+    (hc : Canonical (Lychrel196.orbit 196 t) d W)
+    (hwidth : 22≤W)
+    (hword : ∀ i, i<21 →
+      columnSum d W i=BOddGapElevenSixteenOlderPrefix.sharedPrefix.getD i 0) :
+    False := by
+  cases t with
+  | zero =>
+      change Canonical 196 d W at hc
+      have hw := DecimalQuantitativeMass.decimalLength_of_canonical 196 d W hc
+      have h196 : DecimalQuantitativeMass.decimalLength 196=3 := by decide +kernel
+      omega
+  | succ t =>
+      have length : BOddGapElevenSixteenOlderPrefix.sharedPrefix.length=21 := by
+        rfl
+      exact OrdinaryPrefixReachability.positive_orbit_prefix_not_empty
+        196 (t+1) W d BOddGapElevenSixteenOlderPrefix.sharedPrefix
+        (by decide) (by omega) hc (by omega)
+        (by simpa only [length] using hword)
+        BOddGapElevenSixteenOlderPrefix.finite_oldest_prefix_empty.1
+        BOddGapElevenSixteenOlderPrefix.finite_oldest_prefix_empty.2
+
+#print axioms history_prefix_member
+#print axioms canonical_history_prefix_member
+#print axioms positive_orbit_deep_prefix_not_empty
+#print axioms actual196_deep_prefix_not_empty
+#print axioms actual196_shared_prefix_impossible
+end Direct196Overflow.OrdinaryPrefixHistory

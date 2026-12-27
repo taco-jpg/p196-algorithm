@@ -1,0 +1,106 @@
+import P196.Direct196Overflow.OrdinaryPrefixHistory
+import P196.Direct196Overflow.BOddGapElevenPumpOlderPrefix
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The existing two-row eleven-column emptiness certificate excludes every
+actual196 row carrying that complete prefix, regardless of its remaining
+columns. Original finite certificates are reused, not reevaluated here.
+Widths11 and12 are excluded by exact column symmetry; larger widths have
+room for the two SAME actual predecessors exported by OrdinaryPrefixHistory.
+-/
+namespace Direct196Overflow.BOddGapElevenPumpPrefixAvoidance
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BGrowingYEightObstruction
+open Direct196Overflow.BOddGapElevenPumpOlderPrefix
+open Direct196Overflow.OrdinaryPrefixHistory
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem runOutputs_initial_append
+    (word : List Nat) (a b : List (List State)) :
+    runOutputs word (a++b)=runOutputs word a++runOutputs word b := by
+  induction word generalizing a b with
+  | nil => rfl
+  | cons y ys ih =>
+      change runOutputs ys (advance y (a++b))=
+        runOutputs ys (advance y a)++runOutputs ys (advance y b)
+      have split : advance y (a++b)=advance y a++advance y b := by
+        simp only [advance,List.flatMap_append]
+      rw [split]
+      exact ih (advance y a) (advance y b)
+
+/-- Combine the SAME four previously supplied initialized certificates.
+The binaryInitials ordering is00,10,01,11; no new finite decision is used. -/
+theorem binary_two_row_prefix_empty :
+    runOutputs sharedPrefix (binaryInitials 2)=[] := by
+  change runOutputs sharedPrefix
+    ([olderInitial 0 0]++[olderInitial 1 0]++
+      [olderInitial 0 1]++[olderInitial 1 1])=[]
+  simp only [runOutputs_initial_append,
+    finite_two_older_prefix_empty.1,
+    finite_two_older_prefix_empty.2.2.1,
+    finite_two_older_prefix_empty.2.1,
+    finite_two_older_prefix_empty.2.2.2,List.nil_append]
+
+private theorem prefix_forces_width_thirteen
+    (W : Nat) (d : Nat → Nat) (hwidth : 11≤W)
+    (hword : ∀ i, i<11 → columnSum d W i=sharedPrefix.getD i 0) :
+    13≤W := by
+  by_cases large : 13≤W
+  · exact large
+  · have choices : W=11 ∨ W=12 := by omega
+    rcases choices with rfl | rfl
+    · have symmetric : columnSum d 11 0=columnSum d 11 10 :=
+        columnSum_symmetric d 11 0 (by decide)
+      have left := hword 0 (by decide)
+      have right := hword 10 (by decide)
+      change columnSum d 11 0=10 at left
+      change columnSum d 11 10=1 at right
+      omega
+    · have symmetric : columnSum d 12 1=columnSum d 12 10 :=
+        columnSum_symmetric d 12 1 (by decide)
+      have left := hword 1 (by decide)
+      have right := hword 10 (by decide)
+      change columnSum d 12 1=3 at left
+      change columnSum d 12 10=1 at right
+      omega
+
+/-- A positive ordinary orbit cannot carry this complete prefix at time
+at least2. No tail, centre, growth vector or prior row is selected. -/
+theorem ordinary_two_older_prefix_impossible
+    (N t W : Nat) (d : Nat → Nat)
+    (hN : 0<N) (ht : 2≤t)
+    (hc : Canonical (Lychrel196.orbit N t) d W)
+    (hwidth : 11≤W)
+    (hword : ∀ i, i<11 → columnSum d W i=sharedPrefix.getD i 0) :
+    False := by
+  have room := prefix_forces_width_thirteen W d hwidth hword
+  have length : sharedPrefix.length=11 := by rfl
+  exact positive_orbit_deep_prefix_not_empty
+    N t 2 W d sharedPrefix hN ht hc (by omega)
+    (by simpa only [length] using hword)
+    binary_two_row_prefix_empty
+
+/-- Every actual196 row avoids the complete eleven-column prefix. The
+accepted width-clock bound supplies two earlier clocks automatically. -/
+theorem actual196_two_older_prefix_impossible
+    (t W : Nat) (d : Nat → Nat)
+    (hc : Canonical (Lychrel196.orbit 196 t) d W)
+    (hwidth : 11≤W)
+    (hword : ∀ i, i<11 → columnSum d W i=sharedPrefix.getD i 0) :
+    False := by
+  have room := prefix_forces_width_thirteen W d hwidth hword
+  have length : sharedPrefix.length=11 := by rfl
+  exact actual196_deep_prefix_not_empty
+    t 2 W d sharedPrefix hc (by omega) (by omega)
+    (by simpa only [length] using hword)
+    binary_two_row_prefix_empty
+
+#print axioms binary_two_row_prefix_empty
+#print axioms ordinary_two_older_prefix_impossible
+#print axioms actual196_two_older_prefix_impossible
+end Direct196Overflow.BOddGapElevenPumpPrefixAvoidance
