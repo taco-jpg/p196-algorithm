@@ -1,0 +1,35 @@
+
+const H=Function(load("native635_helpers_code")+load("native635_reconstruction_helpers")+";return {identity,need,cp,jtext};")();
+const S=load("native635_reconstruction_scope"),files=load("native635_control_files"),provider=load("native635_provider_files"),spec=load("native635_provider_spec"),oldPlan=JSON.parse(load("native635_baseline_plan")),TARGETS=load("native635_targets"),peer=load("native635_repair_peer_recovery");
+const corePin=H.identity(files["core648.json"]),closurePin=H.identity(files["accepted313_closure.json"]),providerPin=H.identity(provider["copy_original634_selected313.py"]),catalogPin=H.identity(files["provider_catalog.json"]),inputPin=H.identity(files["provider_inputs/original634.json"]);
+const plan=H.cp(oldPlan);
+Object.assign(plan,{schema:"p196-native635-ordered-new-target-plan/v1",status:"INACTIVE_FIXED5_ROOT_REVIEW_AND_ACTIVATION_REQUIRED",accepted_catalog_unchanged:648,targets:TARGETS});
+plan.authority={core_sha256:corePin.sha256,core_git_blob:corePin.git_blob,core_file_in_packet:"core648.json",closure_file:"accepted313_closure.json",closure_git_blob:closurePin.git_blob,closure_sha256:closurePin.sha256,closure_original_context:648,current648_tuple_identity_verified:true,accepted_pairs:313,maximum_ordinal:648,current_native_acceptance_commit:S.base.commit,current_native_acceptance_file:"adopted_authority/current_native_acceptance.json",current_native_acceptance_sha256:H.identity(files["adopted_authority/current_native_acceptance.json"]).sha256,current_assessment_reexecuted:false};
+const priorPeer={path:"adopted_peers/native634_cap_full_review.json",...H.identity(files["adopted_peers/native634_cap_full_review.json"]),checks:2935,full_code_path_findings:24,executed_baseline:true,complete_report_read:true,root_gate:{path:"adopted_peers/native634_root_gate.json",...H.identity(files["adopted_peers/native634_root_gate.json"]),checks:733,adopted_unchanged:true}};
+plan.providers=[{id:"original634",packet_directory:"original634-selected313-byte-provider-20261223",commit:null,script:"copy_original634_selected313.py",script_sha256:providerPin.sha256,receipt_file:"copy634_receipt.json",members_file:"selected313_members.json",members_sha256_field:"selected313_manifest_sha256",pairs:313,bytes:S.copy.proof_bytes,runtime_archive:spec.auxiliary_runtime_archive,receipt_expected:load("native635_expected_provider_receipt"),zero_counters:H.cp(oldPlan.providers[0].zero_counters),input_manifest_file:"provider_inputs/original634.json",input_manifest_sha256:inputPin.sha256,peer:{status:"INDEPENDENT_CURRENT_DELTA_REVIEW_REQUIRED_BEFORE_ROOT_ACTIVATION",prior_full_native634_cap_peer:priorPeer,prior_source_preserved:true,current_subject_review_recorded_outside_executable_plan:true},source_identity:{...providerPin,publication:"INACTIVE_RECONSTRUCTED_PACKET_ROOT_ACTIVATION_PENDING"}}];
+plan.provider_catalog={file:"provider_catalog.json",sha256:catalogPin.sha256,pairs:313,selected_pairs:313,excluded_pairs:0,selected_bytes:S.copy.proof_bytes,all_provider_output_bytes:S.copy.total_selected_bytes,coverage:{original634:{available:313,selected:313,pair_bytes:S.copy.proof_bytes,runtime_zip_bytes:560416578}},selection_rule:"Exactly313 accepted648 tuples: all old310 plus the three accepted original634 prefix results. Runtime ZIP is separate and never a Lean target."};
+const transport={kind:"ORIGINAL634_PROVIDER_SAVED_RUNTIME_ZIP",provider_id:"original634",archive_relative:"runtime/P196_Completion36_Runtime_51818078399.zip",transport_artifact_id:S.original.artifact,transport_zip_sha256:S.original.artifact_sha256,additional_downloads:0};
+plan.runtime.transport=transport;
+plan.builder.invocation_count=5;
+plan.builder.invocation_scope="Each of5 new targets once: repaired old634 target4 then literal old5-8. Stop on first failed or incomplete original.";
+plan.paths={base_environment:"RUNNER_TEMP",preflight_work_child:"p196_native635_preflight",provider_work_children:{original634:S.copy.provider_work},runtime_work_child:"p196_native635_runtime36_restore",new_target_work_child:S.copy.target_work,accepted_staging:"lean",fresh_each:true,separate_provider_roots:true};
+plan.activation_branch=S.branch;
+plan.result_rules=[
+ "Copy only626 accepted source/object bodies plus pinned runtime ZIP from original634. Original logs remain permanently closed.",
+ "Stage exact313 accepted inputs. Never pass an accepted module as a compiler/checker target.",
+ "Run repaired151be then literal old634 targets5-8 once, with original compile, same-object checker and30 audits.",
+ "Preserve receipts, snapshots, objects, logs, partial state and successful prefix. Stop at first failure; no retry or catalog append.",
+ "Rehash313 inputs,5 sources, tools and predecessors around every target; bind provider receipt,626 files and runtime ZIP before/after.",
+ "Project full originals, receipt identities, plan/core/closure/catalog hashes, tools, actual post-binding flags and original_result.json SHA.",
+ "Exclude only the exact newly downloaded enclosing original634 ZIP from upload; all copied inputs, runtime ZIP, controls and original evidence remain.",
+ "No additional research source, accepted proof replay or global P196 claim."
+];
+plan.reuse_history={executed_baseline_candidate:S.original.candidate,baseline_plan_sha256:H.identity(load("native635_baseline_plan")).sha256,current648_publication:S.base.commit,successful_old_prefix_reused_without_replay:[646,647,648],faileddd357_preserved:true,all_resources_literal:true,independent_source_repair_peer_attached:!!peer,offline_reconstruction:"Separate disclosed revision from published634/current648; exact former local executable transformations were recovered and then rebound only to new metadata."};
+plan.scope_revision={old_targets:8,old_audits:39,old_inputs:310,new_targets:5,new_audits:30,new_inputs:313,first_source_replaced:"dd357_to_151be",old5_to8_target_records_literal:true,additional_research_sources:0,proposed_parent:S.base.commit,root_scope_file:"root_authority/ROOT_SCOPE.json",root_scope_sha256:H.identity(load("native635_root_scope_published_text")).sha256};
+H.need(JSON.stringify(plan.resources)===JSON.stringify(oldPlan.resources)&&JSON.stringify(plan.acceptance)===JSON.stringify(oldPlan.acceptance),"Guards literal");
+H.need(TARGETS.reduce((n,t)=>n+t.source_bytes,0)===55208&&JSON.stringify(TARGETS.slice(1))===JSON.stringify(oldPlan.targets.slice(4)),"Fixed source scope");
+const planText=H.jtext(plan),planPin=H.identity(planText);files["target_plan.json"]=planText;
+for(const [file,name]of[["run_new_targets.py","harness"],["restore_runtime36.py","runtime"]])files[file]=load("native635_reconstructed_"+name+"_prior_metadata").replace("d68865a44cd9101c228c4312f67dd2f9cd3e8aed719e6213961f840f441a95fa",planPin.sha256);
+files["runtime_provider_metadata.json"]=H.jtext({schema:"p196-native635-saved-runtime-provider-metadata/v1",runtime:plan.runtime,transport,runtime_sources_unchanged:true,executed:false});
+store("native635_plan",plan);store("native635_control_files",files);
+text({plan:planPin,harness:H.identity(files["run_new_targets.py"]),runtime:H.identity(files["restore_runtime36.py"]),peer_attached:!!peer});
