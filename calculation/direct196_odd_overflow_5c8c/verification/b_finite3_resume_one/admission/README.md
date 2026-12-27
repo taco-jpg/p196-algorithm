@@ -1,0 +1,5 @@
+# Exact W/Y continuation admission
+
+This metadata-only child preserves the actual admission observations for candidate `b307588da3ffe3abcd9d34a6e9fb7953c7358b74`. The selected native candidate remains unchanged. Both source/control receipts were authenticated at their complete original bytes. The reserved ref was absent, candidate and branch run inventories were empty, and every active workflow from all five complete status lists had a directly inspected literal concurrency group distinct from both owned groups. Current main and AGENTS matched the frozen policy authority. The primary reservation names the exact candidate and scope.
+
+No Python fixture, Lean target, official replay, artifact acquisition, or ref mutation is represented by this preactivation packet. Only the reserved ref may be created normally at the exact candidate after the owner confirms the last live guards. Original BFive and all input proofs remain reuse-only. The subsequent actual ref response and native identity will be preserved separately.
