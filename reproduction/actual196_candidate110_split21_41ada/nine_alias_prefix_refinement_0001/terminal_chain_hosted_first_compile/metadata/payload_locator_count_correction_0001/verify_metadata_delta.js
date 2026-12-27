@@ -1,0 +1,41 @@
+function verifyTerminalPayloadCountDelta(input, emit) {
+  const rows = [];
+  const check = (id, observed, expected) => {
+    const row = {id, status: JSON.stringify(observed) === JSON.stringify(expected) ? "PASS" : "FAIL", observed, expected};
+    rows.push(row); emit(row);
+    if (row.status !== "PASS") throw new Error(id);
+  };
+  const oldScope = JSON.parse(input.oldScope);
+  const current = JSON.parse(input.newScope);
+  const checkout = JSON.parse(input.checkout);
+  const requirements = JSON.parse(input.requirements);
+  const clarification = input.clarification;
+  const contract = input.contract;
+  check("delta/old_field", oldScope.payload_locators, 35);
+  check("delta/current_field", current.payload_locators, 34);
+  check("delta/exact_forward", input.oldScope.replace('"payload_locators": 35', '"payload_locators": 34'), input.newScope);
+  check("delta/exact_inverse", input.newScope.replace('"payload_locators": 34', '"payload_locators": 35'), input.oldScope);
+  const inverse = {...current, payload_locators: 35};
+  check("delta/only_field_changed", inverse, oldScope);
+  check("delta/requirements_binding", current.payload_locators, requirements.distinct_payloads);
+  check("clarification/checkout_identity", clarification.checkout_transport_contract.git_blob, input.checkoutPin.git_blob);
+  check("clarification/checkout_byte_unchanged", clarification.checkout_transport_contract.byte_unchanged, true);
+  check("clarification/occurrences", clarification.current_records_payloads.value, checkout.current_records.payloads);
+  check("clarification/occurrence_count", clarification.current_records_payloads.value, 35);
+  check("clarification/not_distinct_count", clarification.current_records_payloads.distinct_body_count, false);
+  check("clarification/distinct_count", clarification.exact_counts.distinct_payload_bodies, current.payload_locators);
+  check("clarification/checkout_count", clarification.exact_counts.checkout_unique_payloads, checkout.checkout.unique_payloads);
+  check("clarification/paths", clarification.exact_counts.restoration_destinations, current.restored_paths);
+  check("clarification/compile_protections", clarification.exact_counts.compile_protections, current.compile_protections);
+  check("clarification/official_protections", clarification.exact_counts.official_protections, current.official_protections);
+  check("contract/field", contract.field_delta.json_pointer, "/payload_locators");
+  check("contract/executable_edits", contract.executable_edits, 0);
+  check("contract/mathematical_edits", contract.mathematical_source_edits, 0);
+  check("contract/decoder_edits", contract.decoder_edits, 0);
+  check("contract/dispatch_edits", contract.dispatch_digest_edits, 0);
+  check("contract/prior_replays", contract.retained_evidence.prior_successes_replayed, 0);
+  check("contract/actual_slots", Object.values(contract.future_actual), [null,null,null,null,null,null,null]);
+  check("contract/inert", contract.execution_authorized, false);
+  check("contract/subject_calls", contract.subject_calls, 0);
+  return {schema:"p196.nine_alias_terminal_chain.payload_locator_delta_checks.v1",status:"PASS_METADATA_ONLY_DELTA",passed:rows.length,failed:0,checks:rows,prior_checks_replayed:0,subject_calls:0};
+}
