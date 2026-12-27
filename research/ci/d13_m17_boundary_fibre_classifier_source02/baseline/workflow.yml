@@ -1,0 +1,107 @@
+name: research-d13-m17-boundary-fibre-classifier-ci
+on:
+  push:
+    branches: [research/d13-m17-boundary-fibre-classifier-ci]
+    paths:
+      - 'research/ci/d13_m17_boundary_fibre_classifier/**'
+      - 'research/checkpoints/d13-m17-boundary-fibre-classifier/**'
+      - '.github/workflows/research-d13-m17-boundary-fibre-classifier-ci.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-d13-m17-boundary-fibre-classifier-ci
+  cancel-in-progress: false
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: chain
+            pins: 'c20c6726c650226292f0b296b7c8c701319c49113f221598c27ad5460251716c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    env:
+      LEAN_NUM_THREADS: "1"
+      EXPECTED_BRANCH: research/d13-m17-boundary-fibre-classifier-ci
+      P196_LANE: ${{ matrix.lane }}
+      PINS_SHA256: ${{ matrix.pins }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify all frozen inputs before restoration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          mkdir -p "$RUNNER_TEMP/d13-m17-boundary-fibre-classifier-$P196_LANE"
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path("research/ci/d13_m17_boundary_fibre_classifier")
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          pinfile=root/("source_pins_"+os.environ["P196_LANE"]+".json")
+          assert digest(pinfile)==os.environ["PINS_SHA256"]
+          c=json.loads(pinfile.read_text())
+          assert c["branch"]==os.environ["GITHUB_REF_NAME"] and c["lane"]==os.environ["P196_LANE"]
+          assert digest(root/"gate.py")==c["controller_sha256"]
+          for name,pin in c["public_files"].items():
+              p=Path(name)
+              assert p.is_file() and not p.is_symlink()
+              assert p.stat().st_size==pin["bytes"] and digest(p)==pin["sha256"]
+          assert digest(root/"make_report.py")=="3e16113124df00eab2050b824a1972678fe4ccab5ce564dc6aee410b80889209"
+          assert digest(root/"publish_lane.py")=="7b9f4755347e51e89311e5a583560366f4389493ecd8f45cab2e06ad8e47cb8c"
+          assert digest(root/"CONTROLLER_DELTA.json")=="abaf9e6d4ceb128444f64dcf7e74771ffc5946a618dcfccbe72a9cdb18a11a2b"
+          PY
+      - name: Install the exact Lean release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-delay 2 --retry-max-time 30 -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+      - name: Restore official checker runtime cache
+        uses: actions/cache/restore@v4
+        with:
+          path: lean/.lake
+          key: d13-m17-boundary-fibre-classifier-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}
+          restore-keys: |
+            d13-left-main-
+            d13-local-replay-
+            d13-phase45-
+            lake-${{ hashFiles('lean/lean-toolchain') }}-
+      - name: Verify1 finite M17 classifier source with accepted dependencies
+        timeout-minutes: 155
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/d13_m17_boundary_fibre_classifier/gate.py \
+            "$P196_LANE" "$RUNNER_TEMP/d13-m17-boundary-fibre-classifier-$P196_LANE" "$PINS_SHA256" \
+            2>&1 | tee "$RUNNER_TEMP/d13-m17-boundary-fibre-classifier-$P196_LANE/driver.log"
+      - name: Preserve completed and failed target records
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci research/checkpoints
+          python3 research/ci/d13_m17_boundary_fibre_classifier/make_report.py
+      - name: Publish actual completed and failed target outcomes
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/ci/d13_m17_boundary_fibre_classifier/publish_lane.py
+      - name: Preserve exact sources objects logs and every intermediate outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d13-m17-boundary-fibre-classifier-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/d13-m17-boundary-fibre-classifier-${{ matrix.lane }}/
+          if-no-files-found: warn
+          retention-days: 30
