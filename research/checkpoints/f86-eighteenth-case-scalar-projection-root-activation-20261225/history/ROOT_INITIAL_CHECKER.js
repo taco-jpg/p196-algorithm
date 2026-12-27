@@ -1,0 +1,38 @@
+function authenticateCurrentScalarControls(E,H){
+const checks=[],same=(a,b)=>H.canon(a)===H.canon(b),ck=(id,pass)=>checks.push({id,pass:!!pass});
+const m=JSON.parse(E.main),pins=JSON.parse(E.pins),req=JSON.parse(E.requirements),root=JSON.parse(E.root_source);
+ck("candidate.exact",same(m.candidate,E.candidate));
+ck("review.raw_commit",E.commit.sha===E.review_commit&&E.commit.tree.sha===E.review_tree&&same(E.commit.parents.map(x=>x.sha),[E.candidate.commit]));
+ck("review.complete_main_identity",same(H.fingerprint(E.main),E.main_identity));
+ck("review.packet_complete",E.packet.sha===E.review_packet&&E.packet.truncated===false&&E.packet.tree.filter(x=>x.type==="blob").length===24);
+ck("review.packet_modes",E.packet.tree.every(x=>x.type==="tree"?x.mode==="040000":x.type==="blob"&&x.mode==="100644"));
+const actual=Object.fromEntries(E.packet.tree.filter(x=>x.type==="blob").map(x=>[x.path,x]));
+ck("review.whole_saved_bodies",Object.entries(E.review_bodies).every(([p,t])=>H.fingerprint(t).git_blob_sha1===actual[p]?.sha&&H.fingerprint(t).bytes===actual[p]?.size));
+ck("approval.exact_status",m.schema===1&&m.status===req.required_status&&m.control_approval===true);
+ck("scope.exact_59_1_1_3",same(m.approved_scope,{accepted_inputs:59,new_modules:1,new_endpoints:1,native_stages:3})&&same(m.approved_scope,pins.new_scope));
+ck("limits.exact",same(m.approved_limits,E.limits)&&same(m.approved_limits,pins.limits));
+ck("code.all12_current_hashes",Object.keys(m.approved_code_sha256).length===12&&same(m.approved_code_sha256,req.approved_code_sha256)&&req.code_files.every(p=>m.approved_code_sha256[p]===pins.files[p]));
+ck("inputs.exact4476_immutable_approvals",Object.keys(m.approved_immutable_input_sha256).length===4476&&same(m.approved_immutable_input_sha256,Object.fromEntries(Object.entries(pins.files).filter(([p])=>p!=="INDEPENDENT_CONTROL_REVIEW.json"))));
+ck("workflow.exact_whole_body",m.approved_workflow_sha256===H.fingerprint(E.workflow).sha256&&m.approved_workflow_sha256===pins.files["WORKFLOW.yml"]);
+ck("handoff.exact",m.approved_input_handoff_sha256===pins.files["ACCEPTED59_HANDOFF.json"]);
+ck("source.current_authorities",same(m.approved_source_authorities,pins.source_authorities)&&same(m.approved_source_authorities,req.source_authorities));
+ck("source.full_type",m.complete_source_type===root.full_source_type);
+ck("source.full_literal_audit_type",m.complete_literal_audit_type===root.full_literal_type);
+ck("source.public_telescope",m.public_telescope===root.public_telescope);
+ck("source.full17_14_five_no_added_premises",m.original_binders===17&&m.original_premises===14&&m.conclusion_implications===5&&same(m.additional_public_premises,[]));
+ck("source.authenticated_current_source",m.source.sha256===E.source_identity.sha256&&m.source.bytes===E.source_identity.bytes&&m.audit.sha256===E.audit_identity.sha256&&m.audit.bytes===E.audit_identity.bytes);
+ck("candidate.inactive",pins.enabled===false&&same(pins.activation_blockers,["CURRENT_GENUINE_CONTROL_REVIEW_PENDING"]));
+ck("candidate.actual4478_files",E.candidate_packet.sha===E.candidate.packet_tree&&E.candidate_packet.truncated===false&&E.candidate_packet.tree.filter(x=>x.type==="blob").length===4478);
+ck("candidate.pins_exact_inventory",same(Object.keys(pins.files).concat(["gate_pins.json"]).sort(),E.candidate_packet.tree.filter(x=>x.type==="blob").map(x=>x.path).sort()));
+ck("review335.saved_pass",E.report335.check_count===335&&E.report335.failed===0&&E.report335.records.length===335&&E.report335.records.every(x=>x.pass===true)&&same(H.fingerprint(E.review_bodies["INDEPENDENT_DATA_CHECKS.json"]),m.static_verification.report));
+ck("review31.saved_schema_pass",E.schema31.check_count===31&&E.schema31.failed===0&&E.schema31.records.length===31&&E.schema31.records.every(x=>x.pass===true));
+ck("author660.recorded_exact_reproduction",m.static_verification.author_current_checks_reproduced===660&&m.static_verification.author_whole_report_byte_exact===true&&E.author660.check_count===660&&E.author660.failed===0);
+ck("final_map8.saved_pass",E.map8.check_count===8&&E.map8.failed===0&&E.map8.records.every(x=>x.pass===true));
+ck("root44.actual_exact_inverses",E.root_inverse.status==="PASS_ROOT_EXACT_CURRENT_GATE_INVERSES"&&E.root_inverse.checks.length===44&&E.root_inverse.checks.every(x=>x.pass));
+ck("current_native_unit_preserved",m.current_code_review.native_unit_bytes===3921&&m.current_code_review.native_unit_sha256==="cf701320973affb53622df91766874e6afdcfec3c8a74501eb03154af646cfa4");
+ck("source_uncompiled_no_native_credit",m.compiled===false&&m.native_acceptance===false&&m.new_object===null&&m.activation_performed===false);
+ck("finalization.exact_scope",same([...m.finalization.allowed_packet_replacements].sort(),["INDEPENDENT_CONTROL_REVIEW.json","gate_pins.json"])&&m.finalization.all_other_pin_fields_and_all_4476_immutable_inputs_unchanged===true&&m.finalization.workflow_copy_must_be_byte_identical===true);
+ck("finalization.owned_route",m.finalization.owner==="Root64"&&m.finalization.branch===pins.proposed_branch&&m.finalization.workflow===pins.proposed_workflow&&m.finalization.current_snapshot_fence===1);
+ck("execution.review_is_data_only",Object.entries(m.execution).filter(([k])=>k!=="cloud_DATA_only").every(([,v])=>v===0));
+return{schema:1,status:checks.every(x=>x.pass)?"PASS_ROOT_CURRENT_SCALAR_CONTROL_BINDINGS":"FAILED_ROOT_CURRENT_SCALAR_CONTROL_BINDINGS",checks,failed:checks.filter(x=>!x.pass),Root_reran335:false,Root_reran660:false,controller_executed:false,Lean_executed:false,activation_performed:false};
+}
