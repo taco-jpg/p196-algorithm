@@ -1,21 +1,17 @@
-# P196 continuation258 — current checkpoint v48
+# P196 continuation258 — current checkpoint v49
 
-Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenZeroPhaseAndFoundationProofRepair`.
+Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenFiveFourteenAndCutEightNineExclusion`.
 
-# High17 zero-phase exclusion; Foundation48 proof repair
+# High17 one-four five/fourteen; cut8 nine-branch exclusion
 
-P196 UNDECIDED. New mathematical sources remain SOURCE_ONLY_UNCOMPILED.
+P196 UNDECIDED. New complete sources remain uncompiled except the separately recorded partial native18 result. No complete new admission is inferred.
 
-Root full30 HighSeventeenOneFourFourSmall.high_seventeen_one_four_four_small_impossible excludes the SAME F13four/F14two-or-four continuation. It uses the pending reviewed zero-ray at15, with strict room and boundary-inclusive growing map explicit. Author28+8; independent699+18. Direct owns the unchanged actual24 attachment.
+Root's new full29/19 point module, physical12 and canonical7 consumer preserve the original interface and same five guards. F11=1,F12=4,F13=5 or14 now forces F14 in {2,3,11,12}, with exact next carry correlations. Existing Support185 point18 excludes the Q13=10 mode; the new29 handles Q13=15. Complete32 files include author41+8/83+9 and the initial canonical-header correction. Independent387 review is active.
 
-The original Foundation48 full29/19 compile reached179.86227541699918s and emitted no object. Its full16-member native evidence, exact failure, cost and original source are retained. Repaira6ec95 keeps both full public headers and imported audit literal, replacing large arithmetic contexts with19 small private scalar implications. Author40+6; peer review pending. No native retry or acceptance is claimed.
+Support182–185 source work excludes the entire cut8 F14=9 arm. F15=12 contradicts the reflected U16 carry; F15=16 gives D16<=1 versus>=3. The surviving F14=4 arm remains active. Both original M8 phases are retained. The exact back_bit application repair and original history are preserved.
 
-Independent source reviews now close the prior79-point module pair727+20, one-four consumers412+18 and one-three consumers322+18. All complete reports/checkers/inputs are included without replaying their suites.
+Direct's current original24 8adde derives N>=16 internally and attaches both zero-ray exclusions. Its corrected new20/35 pair has independent1083+20 review; the parent e81b34 proof remains author-only. A disjoint new27/20 pair prepares the nine-arm F12=15,F13=12 branch, preserving both M phases. Its exact author105+14 artifacts are included.
 
-Direct current actual24 f0ce retains wholeb772/441af. F11one/F12four leavesF13four/five/fourteen; F11nine/F12fourteen excludesF13two/three. The new disjoint full20/35 nine-arm pair preserves its real M13ten/M14nine/K14zero wrap and uses the existing zero-ray; actual attachment pending.
+Native365 received complete source reviews. The repaired48 a6ec elaborated both public proofs but failed warningAsError solely on four unused private binders; exact private-label-only source f4dc is selected. The original179.862275417s timeout and subsequent3.603238319s failure stay charged. Point18 cdb2 compiled and passed official default replay; its full imported audit failed solely on an unqualified namespace open. Audit-only f794 correction reuses the exact source pair. Partial rejected .ilean products and all failure results are retained. No repeated source compilation/replay for that successful pair is authorized by this checkpoint.
 
-Support179–181 preserve45 files: F14nine givesF15twelve/sixteen; complementary F14four gives F15>=8 and exact older carries. The latter constrains the future through a contradiction R15<=3 versus>=9. Both original M8 phases and remaining branches are retained.
-
-Native179 frozen177 is activated once at52176035254; no acceptance is inferred. Reserved222 stays separate. Main301 remains exclusively owned. Root host remains offline; no repeated host probes, provider-original intake or accepted-proof reruns.
-
-Every artifact body is wholly verified before tree creation. Native evidence members originally embedded inline are materialized as exact standalone Git blobs with a separate receipt; no original-provider replay occurs. CURRENT_PROGRESS is the resumable source of truth, including failed attempts and pending obligations.
+Native179 frozen177 remains active and reserved222 separate. Root's host is offline; no new host probe, original-provider acquisition or accepted-proof replay occurred. All artifacts are outside the verified Lean build. Continue from CURRENT_PROGRESS and the actual source/checker/input files, not from this prose alone.
