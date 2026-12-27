@@ -1,53 +1,27 @@
-# Checkpoint193 — exact new36 continuation and residual54→44
+# P196 continuation checkpoint194
 
-P196, ordinary196, wholeW20cap and originalN12 remain UNDECIDED.
-Continue immediately from this checkpoint; it is not an endpoint.
-Branch: research/494839-cp126-source-progress. Parent: 5b35d02701c598d1daae9d7fd8f333389356da54.
-Issue505, owned rolling comment8075880930, remains the coordination channel.
-The host is OFFLINE; no host probe is authorized or needed. Use cloud V8 and exact hosted native routes.
+P196, ordinary196, whole W20 cap and original N12 remain UNDECIDED. This is an intermediate checkpoint, not an endpoint. Continue the active research and formal verification. Host remains OFFLINE; do not probe or invoke shell commands.
 
-## New mathematical work
+## New mathematical source
 
-The code1 pending-two source exclusion and pending-third through27/through36 actual source proofs remain unchanged from checkpoint192. All are source-only pending their first native verification. The same actual pending-third path reaches the36 explicit phase36 prefixes; every fifth coefficient is13. Earlier.oneTree36 covers none of them. Do not repeat either completed lookup or the126-pair forward trace.
+The phase23 failed cover is corrected by54 residual phase24 rows. The phase24 failed cover is corrected by44 phase25 rows. Root independently compared both packets:6,355 source/saved-result checks,270 API records,43 whole sources and11 subject sources. REVIEW a95e7ecf84c6e5028b475f253925e1d42f41a4d4; checker a010158786795e3b47c3d6743f7dd8c22826c493; comparison09235cf11475b4964ca79ac2f57b07d8422be345. All new Lean remains SOURCE_ONLY_NOT_INVOKED. The full actual carry equation, same rows/base, width15,h27,h36 andcode.val/2=1 are retained. No false broad certificate is assumed.
 
-The separately released new36→45 original completed ONCE:
-- RESULT identity5d25811214f72b7dbcc834d42f393ec0fad5c36a,3,802,072 bytes,SHA256a21889c698c533fbd79c14af450eb4b78ef44fdceaa58e888da8a98f874e5152.
-- Original execution7be05c43a9a47d162d15fcc90201b5c850df92d6; elapsed297ms including retained callback/serialization, bounded result hashing4748ms.
-- Counts1,221 nodes/2,256 completed bit obligations/1,836 carried edges/93 phase45 nodes/288 terminal-endpoint witnesses.
--22 dead roots;14 surviving root indices[0,1,2,3,4,5,6,7,8,9,17,25,26,27].
-- Layer sizes36..45=[36,38,75,62,121,100,199,167,330,93].
-- Complete lossless16-part UTF8 transportbfd199b376773724db98c4a3bea53afee02b0726, custody HANDOFF350b3bc6726f66904473e4e8761c8fc6606e54ff, INDEX5a25439ee058319f29418c438f632a28b364826d. No standalone raw Git-leaf claim.
-- Root independent416-check review7c0955f7049524fc62b9f3957056c783244cb07d binds15 full sources/35 declarations/exact original endpoints/full guard/physical engine. Activation36f477f0138ab39272c3fe507aff269c424b9d24.
-Frontier owns finite full-forward cover and dead-root-only closure from these saved nodes/contexts/edges. Do not replay the predicate. Actual14-live/93-terminal source proof is in progress; no computational death is promoted to a Lean-verified actual exclusion. Every survivor is unresolved beyond45. Inspect exact existing phase45 providers after source closure.
+The corrected phase25 consumer proves actual Q25.take14 membership in the44 saved rows; both shorter destinations are empty. Every row has take12=[8,12,10,5,11,10,9,13,16,11,11,8]. Root owns prospective25->27 continuation with at most6 pairs. Semantic checks overlap against the frozen4238 input only. The consumed4238 attempt/result is still UNOBSERVED and must not be read or replayed. No new25->27 computation has been invoked.
 
-The preceding Fresh phase23/current-code1 original2966 pairs remains2899 covered/67 missing. Its corrected four-way same-actual cover retains54 distinct phase24 residual rows. Obstruction and corrected sources are fully preserved in checkpoint192; Root independent corrected-cover peer is pending.
+## New36 continuation
 
-The separately released residual24→25 original completed ONCE:
-- RESULT25751f5be268aed1ce3ff9fe7aac3384c4f3e525,112,413 bytes; EXECUTIONe194fd901a51214cf7f72358e01c6563ab633e06; CONSUMEDccdfd96376c6963b218a7f1d962bf9200cad4587.
-- All108 physical edges and target guards pass. gateThree0 accepts89 and rejects19. All89 accepted implications miss the proposed EarlierONE25/EarlierTWO25/Fresh25 cover. Certificate is FALSE.
--45 source rows contribute44 distinct phase25 targets. All missing witnesses and exact joins are retained in a55899b5f1608c28e93ffe2bfa7e93d452aae7cd.
-- All44 targets share take12=[8,12,10,5,11,10,9,13,16,11,11,8]; index12 belongs to[9,10,12,14,16]. This is a data-only projection, not another predicate invocation.
-- Root independent826-check preactivation comparison6a90d882354f74465cf83f47336ec5d60df6067a; release78042e769ea538bf001c8d842ad76c52eb2d10d4.
-Semantic owns exact Lean counterexample, corrected same-row44 cover and common-head corollary. Original packed code is2 or3 via code.val/2=1. It is distinct from pending-third code1's phase25 index11=10; do not conflate their actual paths.
-No missing finite implication implies a cap witness or a P196 counterexample.
+The original36->45 graph completed once:1221 nodes,2256 bit obligations,1836 carried edges,22 dead roots,14 surviving roots,93 phase45 rows and288 endpoint witnesses. Complete raw custody is16 exact parts, not a claimed standalone Gitblob. The22-source packet is complete: HANDOFFd7e986e93a86374f93210b81b81d08aafbf7fb09, INDEX275478a2f0552c8665580360c445e5b73ff27db6, APId1bb3a32fe32aa63c9c98f99ea502580c2afa05c;123 finite parts,174 prints,360 own declarations. Semantic independently reviews it. Every new source is NOT_INVOKED.
 
-## Native work
+The existing Earlier.oneTree45 provider has matching take7 depth and a same-cap suffix through53. Assessmentc086244fce19576677533a0b094101708539b91b preserves exact interfaces. No93-row membership has been evaluated. Finish exact ThreeColumnFourCut.oneTree45 literal closure before any separately bounded lookup; Frontier currently prioritizes core1 fixed36 fixture.
 
-Runtime exclusively owns original native evidence, raw decode/install and CI activation.
-Native19 candidate d5d60d6e540087a65bf11b04e9b33e4a8176530e was independently released with563 boundary checks on top of the closed406 control/fixture/restoration checks. Release d7a3f4df12db64f65783b04c8fbbe0e82c0d0707.
-Exactly one activatione6d43322b99a6870c3c0ba12ef61e22211545ad0, treee2859709de746fe9eb1212a4487b9f875fb666da; receiptecb1ce8aeba6a0949b52906fe5f41e8b0caaa78c.
-Run52083362706/job161045049940/attempt1: hosted AST+38 metadata SUCCESS, combined restoration/native step IN_PROGRESS at08:47:13UTC. Observationb31050c991ee2c9291243b9af12ec65c25c91204. No original log/artifact request yet; no per-source outcome inferred.
-Scope19 subjects/167 original dependencies/186 nodes/185 prints. Native33 raw verification before installation is mandatory. ActualPrefixForward remains QUALIFIED_LOCAL_DIAGNOSTIC_ONLY; no broad raw195 adoption or ledger/canonical acceptance.
+## Native execution ownership
 
-Core1 separate inert controls9197b680d7fca44e065854c3caafebddabde519a/INDEX41b3f90b9358834d1fa8ccd7c5323331ed06fd4c, controller9226de162c7d1a10bb309fe2c5b421bc32750400; metadata227652b708e525aea27619b907edd27b5f3b447f/INDEX55bc80f8a2d826475add81198bfcead61a537d40, restoration32106b13473823fd68e48988e77df05d500b7833.
-Exact1 subject/55 originals/56 nodes/3 prints/fixed36. No invocation. Semantic will independently peer the controller after the44 mathematics; Root separately peers metadata/final boundary. Frontier's fixed36 fixture remains queued after mathematics.
+Runtime alone owns original log/artifact intake and native refs. Native19 run52083362706/job161045049940/attempt1: hosted38 SUCCESS, restore167/native19 combined step active at latest09:06:28UTC observation879d318a704b236fca352c632029a358284e6489. No original intake yet. Do not replay.
 
-Native47 original run52058838562/job160966882526 is cancelled; cause and per-source outcomes remain UNOBSERVED. First original-log request consumed1/UNKNOWN with Transport closed; preserve receipt890da917cc2b35baa02cc8931a70c75029f57b4f. No original artifact acquisition.
-Recovery2 reader/control peer47d09a9134ccb84cf8780a61ba2656c4ccaed075 is closed. Fixed12 author packet2614dbd55b60158980f2c8af2cb0c402d69d5904/INDEXee53ba2146b58eb5d43a0e32826228a0be13cd6c has386 static checks. Runtime independently peers the exact fixture and stages an immutable candidate; Root final boundary release remains required. No new original request.
-Conditional13 scope13/162/175/78 remains separate inert metadata; no activation.
+Native47 first original request remains UNKNOWN. Ordinal2 recovery ran once as52085632583/job161052315393/attempt1, activationa9fef36da04c1e78b0a9ee29d52e09e410e21034; hosted12/reader/upload SUCCESS. Reader reports original raw16702240 bytes, but independent archive/raw bytes remain unavailable locally. One saved archive referencefile_000000002a6091f5bb722275012cec9f exists. HANDOFFc4ba407e1806589fbd5d78ef21a94fcec045e561 preserves the exact boundary. All Native47 source outcomes remain UNOBSERVED; no source acceptance is inferred. Runtime investigates bounded remote retention of the existing recovery artifact without another original log request or any Lean replay.
 
-## Preservation and recovery
+Core1 dbbe3504d0d80c2a81fb0f2c705e4791f94ae7d6 has Root source387, metadata654 and independent control577 peers closed. Metadata REVIEWed4efcaa4111f152f0caf78ef7e8f9f2b7ff93a4; controls02b4211548535b11cfdd6584cf517bc45552d92b. Scope1 subject/55 originals/56 modules/3 prints/fixed36. Frontier authoring fixed36. Root must inspect immutable final candidate before Runtime activation. Selected2 Native33 gzip/raw checks remain mandatory before installation. Conditional13 is separate and inert.
 
-PACKET_ALIASES.json maps every logical packet input to its one retained actual Git path. Reused immutable files are not copied again. This checkpoint includes complete source, inputs, checkers, observer-only correction history, original computation data and exact control artifacts; all unfinished source status is explicit.
-Old4238 remains CONSUMED/UNOBSERVED: no retry or reacquisition. Do not repeat any older22→27/27→36/36→45 or old1512-row Fresh→FREE65 computation. Do not infer native acceptance from static comparisons.
-Save the next substantive source/math advance remotely and then continue. Keep incomplete or uncompiled sources outside the verified main Lean tree.
+## Coordination and recovery
+
+Issue505/comment8075880930 is the rolling coordination entry. Root branchresearch/494839-cp126-source-progress retains actual source/data files and aliases, not summaries alone. Reuse prior verified originals and all saved computational results. No old4238,1370,2966,108,old22->45,126pair ornew36->45 replay. Publication/checkpointing does not stop research. Keep mathematical theorem status, source-only arguments and raw-object qualification distinct.

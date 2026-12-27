@@ -1,0 +1,56 @@
+function generateResidual25Sources(input, original, conditional) {
+ const req=(ok,label)=>{if(!ok)throw Error(label);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ req(input.source_rows.length===54&&original.outcome==="COMPLETE"&&original.claim_holds===false&&original.traces.length===108,"exact complete false108 result");
+ req(original.missing_target_ordinals.length===89,"exact89 saved misses");
+ const missing=original.missing_target_ordinals.map(i=>original.traces[i]);
+ for(const t of missing)req(t.antecedent===true&&t.implication===false&&!t.membership.one&&!t.membership.two&&!t.membership.three&&eq(t.source,input.source_rows[t.source_index]),"exact missing trace");
+ const byTarget=new Map();
+ for(const t of missing){const key=JSON.stringify(t.target),record=byTarget.get(key)||{row:t.target,trace_ordinals:[],source_indices:[],inlets:[]};record.trace_ordinals.push(t.ordinal);record.source_indices.push(t.source_index);record.inlets.push(t.inward);byTarget.set(key,record);}
+ const residual=[...byTarget.values()].sort((a,b)=>{for(let i=0;i<a.row.length;i++)if(a.row[i]!==b.row[i])return a.row[i]-b.row[i];return 0;});
+ req(residual.length===44&&residual.every(r=>r.row.length===14),"exact44 target literals");
+ const head=residual[0].row.slice(0,12);req(residual.every(r=>eq(r.row.slice(0,12),head)),"one exact saved prefix");
+ const row=q=>JSON.stringify(q),list=qs=>"[\n"+qs.map(q=>"    "+row(q)).join(",\n")+"\n  ]";
+ function tree(qs){if(!qs.length)return ".empty";const i=Math.floor(qs.length/2);return "(.node "+tree(qs.slice(0,i))+" "+row(qs[i])+" "+tree(qs.slice(i+1))+")";}
+ const root="P196.W20ScalarT240.",ns="W20ScalarT240.Terminal22Selected16FreshResidual25",oldNs="Terminal22Selected16FreshPhase23Code1Residual";
+ const opts="set_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 10000\n";
+ const opens="open ExceptionalPrefix PrefixTreeMembership PrefixTreeForest\nopen ActualGuardedTripleForests Terminal22Preimage171Earlier Terminal22Selected220Early\n";
+ const source=(module,text)=>({module:root+module,path:"source/P196/W20ScalarT240/"+module+".lean.txt",text,status:"SOURCE_ONLY_NOT_INVOKED"});
+ const t=missing[0],target="((partialRaw 24 witnessSource witnessInlet.val).drop (advance 24))";
+ let obstruction="import "+root+"Terminal22Selected16FreshResidual24Step\n\nnamespace W20ScalarT240.Terminal22Selected16FreshResidual24Obstruction\n"+opens+"open Terminal22Selected16FreshResidual24Step\n"+opts+"\n";
+ obstruction+="def witnessSource : List Nat := "+row(t.source)+"\ndef witnessInlet : Fin 2 := ⟨"+t.inward+", by decide⟩\n\n";
+ obstruction+="theorem witness_source_mem : witnessSource ∈ "+oldNs+".residual24Rows := by\n  decide +kernel\n\n";
+ obstruction+="theorem witness_target_exact : "+target+"="+row(t.target)+" := by\n  decide +kernel\n\n";
+ obstruction+="theorem witness_facts :\n    gateThree 0 witnessSource witnessInlet.val=true ∧\n    partialEdgeB 24 witnessSource "+target+" witnessInlet.val=true ∧\n    oneGuard 25 (trimLast (trimLast "+target+"))=true ∧\n    (forestContains (trimLast (trimLast "+target+")) Terminal22Preimage171Earlier.oneTree25 ||\n      forestContains (trimLast "+target+") Terminal22Preimage171Earlier.twoTree25 ||\n      forestContains "+target+" (.leaf Terminal22Selected16Fresh.fresh25Tree))=false := by\n  decide +kernel\n\n";
+ obstruction+="theorem certificate_impossible : ¬ Certificate := by\n  intro h\n  have implication := of_decide_eq_true\n    (List.all_eq_true.mp (h witnessInlet) witnessSource witness_source_mem)\n  have membership := implication witness_facts.1 witness_facts.2.1 witness_facts.2.2.1\n  rw [witness_facts.2.2.2] at membership\n  cases membership\n\n";
+ for(const n of ["witness_source_mem","witness_target_exact","witness_facts","certificate_impossible"])obstruction+="#print axioms "+n+"\n";
+ obstruction+="end W20ScalarT240.Terminal22Selected16FreshResidual24Obstruction\n";
+ let defs="import "+root+"Terminal22Selected16FreshPhase23Code1ResidualDefs\nimport "+root+"ActualGuardedTripleForests\n\nnamespace "+ns+"\n"+opens+opts+"\n";
+ defs+="/-- Exactly the44 target rows from all89 saved missing antecedents. -/\ndef residual25Rows : List (List Nat) :=\n  "+list(residual.map(r=>r.row))+"\n\n";
+ defs+="def residual25Tree : PrefixTree :=\n  "+tree(residual.map(r=>r.row))+"\n\n";
+ defs+="def head25 : List Nat := "+row(head)+"\n\n";
+ defs+="/-- Stronger finite cover: both shorter destinations are empty. -/\ndef stepClaim (srcs : List (List Nat)) : Prop :=\n  guardedTripleForestStepClaim 24 srcs\n    (.leaf .empty) (.leaf .empty) (.leaf residual25Tree)\n    (gateThree 0) (oneGuard 25)\n\n";
+ for(const i of [0,1])defs+="def sourcePart0"+i+" : List (List Nat) :=\n  "+list(input.source_rows.slice(i*32,(i+1)*32))+"\n\n";
+ defs+="end "+ns+"\n";
+ let finite="import "+root+"Terminal22Selected16FreshResidual25Defs\n\nnamespace "+ns+"\n"+opens+opts+"\n";
+ finite+="theorem members_residual25Tree : members residual25Tree=residual25Rows := by\n  rfl\n\n";
+ for(const i of [0,1])finite+="theorem part0"+i+" : stepClaim sourcePart0"+i+" := by\n  unfold stepClaim guardedTripleForestStepClaim\n  decide +kernel\n\n";
+ finite+="theorem source_partition : "+oldNs+".residual24Rows=sourcePart00++sourcePart01 := by\n  rfl\n\n";
+ finite+="theorem certificate : stepClaim "+oldNs+".residual24Rows := by\n  have h : stepClaim (sourcePart00++sourcePart01) :=\n    append_guarded_triple_sources 24 sourcePart00 sourcePart01\n      (.leaf .empty) (.leaf .empty) (.leaf residual25Tree)\n      (gateThree 0) (oneGuard 25) part00 part01\n  simpa only [source_partition] using h\n\n";
+ finite+="theorem residual25_prefix_all :\n    residual25Rows.all (fun q => decide (q.take 12=head25))=true := by\n  decide +kernel\n\n";
+ finite+="theorem residual25_prefix (q : List Nat) (hq : q∈residual25Rows) :\n    q.take 12=head25 := by\n  exact of_decide_eq_true (List.all_eq_true.mp residual25_prefix_all q hq)\n\n";
+ for(const n of ["members_residual25Tree","part00","part01","source_partition","certificate","residual25_prefix_all","residual25_prefix"])finite+="#print axioms "+n+"\n";
+ finite+="end "+ns+"\n";
+ req(conditional.name==="caps_step24_of_certificate"&&conditional.type.includes("    (hcertificate : Certificate)\n"),"exact conditional type");
+ const base=conditional.type.replace("    (hcertificate : Certificate)\n",""),colon=base.lastIndexOf(" :\n");req(colon>0,"full conclusion boundary");
+ const header=name=>base.slice(0,colon).replace("caps_step24_of_certificate",name);
+ const actualOpens="open ExceptionalPrefix JointChargeSupport PrefixTreeMembership PrefixTreeForest\nopen ActualGuardedTripleForests Terminal22Preimage171Earlier Terminal22Selected220Early\nopen Selected220CarryGateSchedule\n";
+ let actual="import "+root+"Terminal22Selected16FreshResidual25Finite\nimport "+root+"Terminal22Selected16FreshResidual24Step\n\nnamespace "+ns+"\n"+actualOpens+opts+"\n";
+ actual+=header("caps_step24_to_residual25")+" :\n    (rows.getD (b+25) []).take 14 ∈ residual25Rows := by\n";
+ actual+="  have gates := caps_packed_future_gates width rows hc b hb hw15 code hcode\n  have hbit : (code.val/4)%2=0 := by omega\n  have hgate : gateThree 0 ((rows.getD (b+24) []).take 15)\n      (highCarry (b+24) (rows.getD (b+24) []) 15)=true := by\n    simpa only [hbit] using gates.2.2.2.2\n  have guards := PersistentColumnActualGuards.caps_persistent_one_column_guards\n    width rows hc b hb (by omega) h27 h36\n  have moved := caps_guarded_triple_forests_forward_mem width rows hc b hb\n    24 (by decide) 15 (by decide) hw15\n    "+oldNs+".residual24Rows\n    (.leaf .empty) (.leaf .empty) (.leaf residual25Tree)\n    (gateThree 0) (oneGuard 25) hsrc hgate guards.2.2.1 certificate\n  rcases moved with hOne | hTwo | hThird\n  · change (rows.getD (b+25) []).take 12 ∈ ([] : List (List Nat)) at hOne\n    cases hOne\n  · change (rows.getD (b+25) []).take 13 ∈ ([] : List (List Nat)) at hTwo\n    cases hTwo\n  · simpa only [forestMembers,members_residual25Tree] using hThird\n\n";
+ const coverType=base.replace("caps_step24_of_certificate","caps_step24_to_cover").trimEnd()+" ∨\n    (rows.getD (b+25) []).take 14 ∈ residual25Rows";
+ actual+=coverType+" := by\n  exact Or.inr (Or.inr (Or.inr (caps_step24_to_residual25\n    width rows hc b hb hw15 h27 h36 code hcode hremaining hsrc)))\n\n";
+ actual+=header("caps_step24_head25")+" :\n    (rows.getD (b+25) []).take 12=head25 := by\n  have hm := caps_step24_to_residual25\n    width rows hc b hb hw15 h27 h36 code hcode hremaining hsrc\n  have hp := residual25_prefix ((rows.getD (b+25) []).take 14) hm\n  simpa only [List.take_take] using hp\n\n";
+ for(const n of ["caps_step24_to_residual25","caps_step24_to_cover","caps_step24_head25"])actual+="#print axioms "+n+"\n";
+ actual+="end "+ns+"\n";
+ return {sources:[source("Terminal22Selected16FreshResidual24Obstruction",obstruction),source("Terminal22Selected16FreshResidual25Defs",defs),source("Terminal22Selected16FreshResidual25Finite",finite),source("Terminal22Selected16FreshResidual25Actual",actual)],residual_targets:residual,head25:head,source_parts:[input.source_rows.slice(0,32),input.source_rows.slice(32)],counts:{source_rows:54,inlet_pairs:108,source_parts:2,missing_traces:89,residual25_targets:44,common_prefixes:1,own_declarations:22,prints:14},qualification:"Only saved-trace literal copying, deduplication and source construction. No transition, gate, edge, guard, contains, classifier or Lean source executed."};
+}
