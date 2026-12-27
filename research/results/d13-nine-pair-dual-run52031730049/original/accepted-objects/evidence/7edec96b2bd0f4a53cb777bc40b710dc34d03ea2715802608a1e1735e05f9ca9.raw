@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.NinePairDualBoundary
+#print axioms UniformSixRelaxationProbe.NinePairDualBoundary.even_outer_residue
+#print axioms UniformSixRelaxationProbe.NinePairDualBoundary.first228_boundary_output
+#print axioms UniformSixRelaxationProbe.NinePairDualBoundary.first228_no_seed

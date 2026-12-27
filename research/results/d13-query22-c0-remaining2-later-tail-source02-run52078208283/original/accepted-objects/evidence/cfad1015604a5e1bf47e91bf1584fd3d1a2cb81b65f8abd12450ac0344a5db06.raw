@@ -1,0 +1,3 @@
+import P196.UniformSixRelaxationProbe.Query22C0LaterTailPropagation
+#print axioms UniformSixRelaxationProbe.Query22C0LaterTailPropagation.later_tail_propagation_core
+#print axioms UniformSixRelaxationProbe.Query22C0LaterTailPropagation.later_tail_ninth_intersection_core
