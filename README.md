@@ -33,27 +33,40 @@ The prior MCP request-size failure is retained. A separate reviewed runtime asse
 
 The complete whole, eleven small originals, source, approvals, finite authority, provider evidence, review evidence and preserved failure are available under [exact-carrier-materialization](verification-infrastructure/exact-carrier-materialization/). Publication closes through the contract's ordinary provider/ref/tree/original-receipt route. The separate artifact ZIP and later publication-exit file were not downloaded. Hosting acceptance is not native, accounting, or Final11 acceptance.
 
-## Current native verification and ownership
+## Current native verification and original custody
 
-Current full run `52062831401`, attempt 1, job `160979614438`, controller `a096824f679841377845a1be9f9ff677b63c80ce`, remains active at step 12 at the latest saved provider observation. All preceding steps succeeded. Required full scope remains 7,250 fresh official kernel replays, zero inherited credits, and the six complete OneLow type/axiom queries. Accepted R3 supplies its separate three modules under its existing exact evidence.
+FULL run `52062831401`, attempt 1, job `160979614438`, controller `a096824f679841377845a1be9f9ff677b63c80ce`, completed with failure. The actual phase receipt records a time limit of 18,480 seconds, elapsed 18,480.033592 seconds, runner exit 124 and child return -9. The full report is incomplete; only the rules phase passed. No completed build count, full P196 kernel replay or complete endpoint audit is established. Provider steps 13 and 14 were skipped.
 
-Original FULL LOG acquisitions: **0 of 1**. Original FULL ZIP acquisitions: **0 of 1**. Root301 owns both; do not fetch live logs, duplicate intake, or rerun the producer. Transport task fence18, assembly fence16 and organization fence22 remain assigned to the same Root301 session. Session credentials are not stored here. Native authority expires at 12:27:05 UTC in its genuine recorded scope.
+The 39 actual synthetic policy tests passed. Exact source/runtime preparation and the official checker smoke test completed. These facts do not replace the unfinished full gate. The failed candidate contains 7,250 active modules; the assembly also includes the separately accepted R3 three-module extension.
 
-Use the retained exact collector parent `682d49d01b369983335b0ed353319161e884b9f0` and genuine terminal metadata before activating its one fresh collector. Keep the original capacity checks; the collector SOURCE supports the new producer through dynamic INPUT. The later postcapture reader needs a finite exact fixed-subject port for the actual new collector artifact; its old executed generation cannot accept an ID substitution.
+Original FULL LOG acquisitions: **1 of 1, CLOSED**. Original FULL ZIP acquisitions: **1 of 1, CLOSED**. Do not reacquire either original endpoint. The complete log, raw ZIP and all 56 original member bodies are physically retained under [native/full-52062831401](native/full-52062831401/). The exact original ZIP is `df9151d594931b19e86f2cb44a8f6da35419810d`, 2,988,755 bytes; its expanded members total 13,883,340 bytes.
+
+Collector `52097343226` succeeded and delivered DATA commit `42a433e045c4e7c6c4547196cf9645d9c917f1e9`, tree `1ede13306a701efc4a941e66af0593a1ccde1ef8`, through claim `8e19fb33c01750166cbdef3b490274f66aa7ccea`. Independent failure review `dafd28233e4b6a32f8e87c29c56673d92d99e777` authenticates the failure and preservation scope. The distinct postcapture run52099690399/job161097463075 completed successfully after all21actual synthetic tests. Its78selected originals authenticate the collector's28command ledger, exact final push/readback, both literal zero exits and complete180-file backup map. Root's282check evidence is `c746dc3fb970d288efe28736dcc90fcd1b811ee5`; original custody is closed.
+
+## Saved build progress and finite recovery
+
+The failed run saved exact key:
+
+```text
+p196-final-j1-progress-c1b758a6d9df3b53fe53eaec2ee690dc73957985d22c0deaeacb754fdf73825a-52062831401-1
+```
+
+The source guard identifies its new marker as **6,317,827 bytes**, SHA256 `a82324f0ef5670b6ae23a53836177a01d07c7370198d213e1cdda32d5a0cd2d5`. The uploaded original archive omits that complete new marker and census. Its included marker/census describe the older restored donor. The donor contains 2,069 OLEAN artifacts with complete companions; these are available files, not completed-build or accepted-replay counts. The new saved compressed size is 897,153,055 bytes and supplies no module count.
+
+Union is authoring a finite read-only census using the existing reviewed `cache_census` method and the same producer ref. Root alone owns activation. DATA inspection must not call `stage_progress`, retire metadata, prepare a runtime, run Lean/Lake/checker, or save a cache. A legitimate continuation requires exact recovered evidence and separate actual source/input admission.
+
+The distinct collector artifact `17970858153` and reader job log each have **1 of 1, CLOSED** intake budgets. Actual DATA `38b3dd1521beda31e6f416e231906451496dc053`, tree `4f296184dc92965abf89bfa5094228fea269cb61`, preserves all selected receipts. Every one of its123non-control leaves is included here through a meaningful path map. The complete target census is187members/20,293,423expanded bytes;78selected bodies total217,534bytes. Both reader uploads and terminal provider steps succeeded. The reader's own fallback and opaque backup artifacts remain unrequested; no recursive custody reader is required. Its source correction retained every ordinary bound, and no native acceptance is inferred.
 
 ## Remaining acceptance
 
-1. Complete native FULL, exact original custody and independent actual acceptance.
-2. Produce, read back and adopt the eight native outputs.
-3. Bind fourteen genuine documentation values and adopt the three pending status documents; thirteen documentation rows are already physically adopted.
-4. Produce and verify all seventeen accounting/checkpoint/catalog outputs with exact preservation, references, reproduction paths, imports and registry consistency.
-5. Freeze the final candidate and pass all eleven final gates and independent actual review.
-6. Publish non-forcibly to main, then inspect that exact published mathematical tree.
+Actual successful native completion and independent acceptance are still required, followed by the genuine eight native outputs, fourteen documentation values, seventeen accounting outputs and all eleven final gates. Exact preservation, Lean imports, registries, references, reproduction paths and the actual final tree remain mandatory. Publish that checked tree non-forcibly to main, then inspect main.
 
-Current native-package SOURCE remains `e2c3096d603d524c1d85a1fb2c466201c2b90c6c`; Final11 SOURCE remains `b51ff81c76c22f6b894eb105c545c7c49a11c9dc`. Their pending outcomes are not supplied by source approvals. Preserve new research ownership and integrate only genuine published changes through exact finite deltas; do not restart the reorganization.
+Current native-package SOURCE remains `e2c3096d603d524c1d85a1fb2c466201c2b90c6c`; Final11 SOURCE remains `b51ff81c76c22f6b894eb105c545c7c49a11c9dc`. Their future successful INPUT values remain unbound. Current failure cannot populate them. The exact whole-carrier hosting is already closed and must not be repeated.
+
+Root301 retains assembly fence16, transport fence18 and organization fence22. Current lease records and private-session-free continuity facts are in CHECKPOINT.json. Researcher-owned native work and originals remain separate. Concurrent branch publications are preserved in the handoff queue with their actual verification qualifications; they are not automatically admitted as Lean theorems.
 
 ## Checkpoint preservation
 
-This checkpoint retains all previous **1,475** artifact paths and exact identities and adds **96** artifacts, for **1571** artifacts plus this README and CHECKPOINT.json. The complete path/identity table is in [CHECKPOINT.json](CHECKPOINT.json). Its previous immutable checkpoint is `99d4eedcc67cdb98a1e24765e142f1e3c38a2854` / tree `8c6566bdd25ae4d6f0f9071a8b0cf56055ef2f31`.
+This checkpoint preserves all previous **1571** artifact paths and exact identities and adds **272** artifacts, for **1843** artifacts plus this README and CHECKPOINT.json. The complete path/identity table is in [CHECKPOINT.json](CHECKPOINT.json). Its previous immutable checkpoint is `846fa84044eb84c89dc5f20bb14c193fe5929160`, tree `3aa3e2a427ecad8b28f3060d8b345f35a79487df`.
 
-A recovery-tree publication check found one supporting provider-response body present only inside the complete SOURCE packet. Its exact 1,507 bytes were materialized as Git blob `941b61d792d6db71a840c460e8dc56a558151c9b` and read back literally. The actual 422 failure, resolution, and both unpublished prepared metadata bodies are retained under `checkpoint-preparation/archive139-whole-hosting/`.
+Original failures and superseded source generations remain immutable historical evidence. This recovery publication does not move main or claim the user's acceptance criteria are met.
