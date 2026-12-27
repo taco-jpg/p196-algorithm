@@ -1,0 +1,707 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The eight-step implication is proved through actual local head and center-window
+identities. The closed arithmetic check ranges over ten normalized center values;
+no full folded-word enumeration is used by the proof.
+-/
+namespace P196.Direct196Nongrowth.OlderThirdWidthEighteenForwardCenter
+open DecimalDigits FoldedDecimal DecimalZeroGap
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem normalized_center_scalar (z beta : Nat)
+    (hz : z ≤ 18) (hb : beta ≤ 1) :
+    (z + beta) % 10 +
+        (6 + 9 * beta + (z + (z + beta) / 10) / 10) % 10 =
+      6 + (z + (z + beta) / 10) % 10 ∧
+    ((z + (z + beta) / 10) % 10 = 3 → z = 3 ∨ z = 12) := by
+  have hBeta : beta = 0 ∨ beta = 1 := by omega
+  rcases hBeta with rfl | rfl
+  · by_cases hSmall : z ≤ 9
+    · have hFirst : (z + 0) / 10 = 0 := by omega
+      have hSecond : (z + (z + 0) / 10) / 10 = 0 := by omega
+      omega
+    · have hFirst : (z + 0) / 10 = 1 := by omega
+      have hSecond : (z + (z + 0) / 10) / 10 = 1 := by omega
+      omega
+  · have hCases : z ≤ 8 ∨ z = 9 ∨ 10 ≤ z := by omega
+    rcases hCases with hSmall | rfl | hLarge
+    · have hFirst : (z + 1) / 10 = 0 := by omega
+      have hSecond : (z + (z + 1) / 10) / 10 = 0 := by omega
+      omega
+    · decide
+    · have hFirst : (z + 1) / 10 = 1 := by omega
+      have hSecond : (z + (z + 1) / 10) / 10 = 1 := by omega
+      omega
+
+theorem physical_normalized_fourteen_center
+    (m : Nat → Nat) (hm : Admissible 14 m)
+    (hOuter : m 0 = 10) (hFive : m 5 = 6 ∨ m 5 = 15) :
+    let x := (m 6 + (m 6 + carry m 6) / 10) % 10
+    x ≤ 9 ∧ nextColumns m 14 6 = 6 + x ∧
+      nextColumns m 14 7 = 2 * x ∧
+      (x = 3 → m 6 = 3 ∨ m 6 = 12) := by
+  have hm6 : m 6 ≤ 18 := hm.2.2.1 6 (by decide)
+  have hc5 : carry m 5 ≤ 1 :=
+    carry_bounded m 14 hm.2.2.1 5 (by decide)
+  have hc6 : carry m 6 ≤ 1 :=
+    carry_bounded m 14 hm.2.2.1 6 (by decide)
+  have hC6 : carry m 6 = (m 5 + carry m 5) / 10 := rfl
+  have hFiveBalance : m 5 = 6 + 9 * carry m 6 := by
+    rcases hFive with hSix | hFifteen <;> omega
+  have hSym6 := hm.2.2.2.1 6 (by decide)
+  have hSym5 := hm.2.2.2.1 5 (by decide)
+  change m 6 = m 7 at hSym6
+  change m 5 = m 8 at hSym5
+  have hC7 : carry m 7 = (m 6 + carry m 6) / 10 := rfl
+  have hC8 : carry m 8 =
+      (m 6 + (m 6 + carry m 6) / 10) / 10 := by
+    change (m 7 + carry m 7) / 10 = _
+    rw [← hSym6, hC7]
+  have hGrow : carry m 14 = 1 :=
+    OverflowNormalizationNine.outer_large_overflow m 14 hm (by omega)
+  have hSix := FoldedDecimal.folded_emission_overflow m 14 6
+    (by decide) hGrow
+  change nextColumns m 14 6 =
+    (m 6 + carry m 6) % 10 + extended m 14 8 at hSix
+  have hExt8 : extended m 14 8 = (m 5 + carry m 8) % 10 := by
+    simp only [extended, show (8 : Nat) < 14 from by decide, ite_true, output,
+      ← hSym5]
+  rw [hExt8, hFiveBalance, hC8] at hSix
+  have hSeven := FoldedDecimal.even_center_overflow m 7 hGrow
+  change nextColumns m 14 7 = 2 * extended m 14 7 at hSeven
+  have hExt7 : extended m 14 7 =
+      (m 6 + (m 6 + carry m 6) / 10) % 10 := by
+    simp only [extended, show (7 : Nat) < 14 from by decide, ite_true, output,
+      ← hSym6, hC7]
+  rw [hExt7] at hSeven
+  have hScalar := normalized_center_scalar (m 6) (carry m 6) hm6 hc6
+  exact ⟨by omega, hSix.trans hScalar.1, hSeven, hScalar.2⟩
+
+
+private def headFive (q : Nat → Nat) : List Nat :=
+  [q 0,q 1,q 2,q 3,q 4]
+private def lowFive (p : List Nat) (i : Nat) : Nat :=
+  carry (fun j => p[j]!) i
+private def backThree (p : List Nat) (b : Nat) : Nat := (p[4]! + b) / 10
+private def backTwo (p : List Nat) (b : Nat) : Nat :=
+  (p[3]! + backThree p b) / 10
+private def backOne (p : List Nat) (b : Nat) : Nat :=
+  (p[2]! + backTwo p b) / 10
+private def backZero (p : List Nat) (b : Nat) : Nat :=
+  (p[1]! + backOne p b) / 10
+private def noGrowthHead (p : List Nat) (b : Nat) : List Nat :=
+  [(p[0]! + lowFive p 0) % 10 + (p[0]! + backZero p b) % 10,
+   (p[1]! + lowFive p 1) % 10 + (p[1]! + backOne p b) % 10,
+   (p[2]! + lowFive p 2) % 10 + (p[2]! + backTwo p b) % 10,
+   (p[3]! + lowFive p 3) % 10 + (p[3]! + backThree p b) % 10,
+   (p[4]! + lowFive p 4) % 10 + (p[4]! + b) % 10]
+private def growthHead (p : List Nat) (b : Nat) : List Nat :=
+  [p[0]! % 10 + 1,
+   (p[1]! + lowFive p 1) % 10 + (p[0]! + backZero p b) % 10,
+   (p[2]! + lowFive p 2) % 10 + (p[1]! + backOne p b) % 10,
+   (p[3]! + lowFive p 3) % 10 + (p[2]! + backTwo p b) % 10,
+   (p[4]! + lowFive p 4) % 10 + (p[3]! + backThree p b) % 10]
+
+private theorem low_five_congr (q : Nat → Nat) (i : Nat) (hi : i ≤ 5) :
+    carry q i = lowFive (headFive q) i := by
+  have hPrefix (j : Nat) (hj : j < 5) : q j = (headFive q)[j]! := by
+    have hCases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega
+    rcases hCases with rfl | rfl | rfl | rfl | rfl <;> rfl
+  exact carry_congr_upto q (fun j => (headFive q)[j]!) 5 hPrefix i hi
+
+private theorem head_back_carries (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hRoom : 5 < L) :
+    let p := headFive q
+    let b := carry q (L-5)
+    carry q (L-4) = backThree p b ∧
+    carry q (L-3) = backTwo p b ∧
+    carry q (L-2) = backOne p b ∧
+    carry q (L-1) = backZero p b ∧
+    carry q L = (p[0]! + backZero p b) / 10 := by
+  have h4 := (FoldedDecimal.folded_carry_transition q L 4 (by omega)
+    hq.2.2.2.1).2
+  have h3 := (FoldedDecimal.folded_carry_transition q L 3 (by omega)
+    hq.2.2.2.1).2
+  have h2 := (FoldedDecimal.folded_carry_transition q L 2 (by omega)
+    hq.2.2.2.1).2
+  have h1 := (FoldedDecimal.folded_carry_transition q L 1 (by omega)
+    hq.2.2.2.1).2
+  have h0 := (FoldedDecimal.folded_carry_transition q L 0 (by omega)
+    hq.2.2.2.1).2
+  rw [show L-1-4 = L-5 by omega] at h4
+  rw [show L-1-3 = L-4 by omega, h4] at h3
+  rw [show L-1-2 = L-3 by omega, h3] at h2
+  rw [show L-1-1 = L-2 by omega, h2] at h1
+  simp only [Nat.sub_zero] at h0
+  rw [h1] at h0
+  exact ⟨h4,h3,h2,h1,h0⟩
+
+private theorem back_five_bounds (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hRoom : 5 < L) :
+    (q 5 ≤ 8 → carry q (L-5) = 0) ∧
+    (10 ≤ q 5 → carry q (L-5) = 1) := by
+  have hStep := (FoldedDecimal.folded_carry_transition q L 5 hRoom
+    hq.2.2.2.1).2
+  rw [show L-1-5 = L-6 by omega] at hStep
+  have hCarry : carry q (L-6) ≤ 1 :=
+    carry_bounded q L hq.2.2.1 (L-6) (Nat.sub_le _ _)
+  have hBound : q 5 ≤ 18 := hq.2.2.1 5 hRoom
+  constructor <;> intro h <;> omega
+
+private theorem shifted_growth_emission (q : Nat → Nat) (L i : Nat)
+    (hq : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i = (q i + carry q i) % 10 +
+      (q (i-1) + carry q (L-i)) % 10 := by
+  have hHigh : L-i < L := by omega
+  have hSym := hq.2.2.2.1 (i-1) (by omega)
+  rw [show L-1-(i-1) = L-i by omega] at hSym
+  have hEmit := FoldedDecimal.folded_emission_overflow q L i hi hGrow
+  simpa only [extended,hHigh,ite_true,output,← hSym] using hEmit
+
+private theorem no_growth_head_bridge (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hRoom : 5 < L) (hZero : carry q L = 0) :
+    headFive (nextColumns q L) =
+      noGrowthHead (headFive q) (carry q (L-5)) := by
+  obtain ⟨hB3,hB2,hB1,hB0,_hOuter⟩ := head_back_carries q L hq hRoom
+  have hLow0 := low_five_congr q 0 (by decide)
+  have hLow1 := low_five_congr q 1 (by decide)
+  have hLow2 := low_five_congr q 2 (by decide)
+  have hLow3 := low_five_congr q 3 (by decide)
+  have hLow4 := low_five_congr q 4 (by decide)
+  have hE0 := FoldedDecimal.folded_emission_no_overflow q L 0
+    (by omega) hq.2.2.2.1 hZero
+  have hE1 := FoldedDecimal.folded_emission_no_overflow q L 1
+    (by omega) hq.2.2.2.1 hZero
+  have hE2 := FoldedDecimal.folded_emission_no_overflow q L 2
+    (by omega) hq.2.2.2.1 hZero
+  have hE3 := FoldedDecimal.folded_emission_no_overflow q L 3
+    (by omega) hq.2.2.2.1 hZero
+  have hE4 := FoldedDecimal.folded_emission_no_overflow q L 4
+    (by omega) hq.2.2.2.1 hZero
+  have hIdx1 : L-1-1 = L-2 := by omega
+  have hIdx2 : L-1-2 = L-3 := by omega
+  have hIdx3 : L-1-3 = L-4 := by omega
+  have hIdx4 : L-1-4 = L-5 := by omega
+  simp only [headFive,noGrowthHead,hE0,hE1,hE2,hE3,hE4,Nat.sub_zero,
+    hIdx1,hIdx2,hIdx3,hIdx4,hB0,hB1,hB2,hB3,hLow0,hLow1,hLow2,hLow3,hLow4]
+
+private theorem growth_head_bridge (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hRoom : 5 < L) (hGrow : carry q L = 1) :
+    headFive (nextColumns q L) =
+      growthHead (headFive q) (carry q (L-5)) := by
+  obtain ⟨hB3,hB2,hB1,hB0,_hOuter⟩ := head_back_carries q L hq hRoom
+  have hLow1 := low_five_congr q 1 (by decide)
+  have hLow2 := low_five_congr q 2 (by decide)
+  have hLow3 := low_five_congr q 3 (by decide)
+  have hLow4 := low_five_congr q 4 (by decide)
+  have hE0 := FoldedDecimal.folded_emission_overflow q L 0 (by omega) hGrow
+  have hCarry0 : carry q 0 = 0 := rfl
+  simp only [Nat.sub_zero,hCarry0,Nat.add_zero,extended,Nat.lt_irrefl,
+    ite_false,hGrow] at hE0
+  have hE1 := shifted_growth_emission q L 1 hq (by decide) (by omega) hGrow
+  have hE2 := shifted_growth_emission q L 2 hq (by decide) (by omega) hGrow
+  have hE3 := shifted_growth_emission q L 3 hq (by decide) (by omega) hGrow
+  have hE4 := shifted_growth_emission q L 4 hq (by decide) (by omega) hGrow
+  simp only [headFive,growthHead,hE0,hE1,hE2,hE3,hE4,hB0,hB1,hB2,hB3,
+    hLow1,hLow2,hLow3,hLow4,Nat.reduceSub]
+
+
+private abbrev Window3 := Nat × Nat × Nat
+private abbrev Window4 := Nat × Nat × Nat × Nat
+private def windowThree (q : Nat → Nat) : Window3 := (q 5,q 6,q 7)
+private def windowFour (q : Nat → Nat) : Window4 := (q 5,q 6,q 7,q 8)
+
+private def noGrowthWindow (low : Nat) (p : Window3) : Window3 :=
+  let c6 := (p.1 + low) / 10
+  let c7 := (p.2.1 + c6) / 10
+  let c8 := (p.2.2 + c7) / 10
+  let c9 := (p.2.1 + c8) / 10
+  ((p.1 + low) % 10 + (p.1 + c9) % 10,
+   (p.2.1 + c6) % 10 + (p.2.1 + c8) % 10,
+   2 * ((p.2.2 + c7) % 10))
+
+private def oddGrowthWindow (four low : Nat) (p : Window3) : Window3 :=
+  let c6 := (p.1 + low) / 10
+  let c7 := (p.2.1 + c6) / 10
+  let c8 := (p.2.2 + c7) / 10
+  let c9 := (p.2.1 + c8) / 10
+  let c10 := (p.1 + c9) / 10
+  ((p.1 + low) % 10 + (four + c10) % 10,
+   (p.2.1 + c6) % 10 + (p.1 + c9) % 10,
+   (p.2.2 + c7) % 10 + (p.2.1 + c8) % 10)
+
+private def evenGrowthWindow (four low : Nat) (p : Window3) : Window4 :=
+  let c6 := (p.1 + low) / 10
+  let c7 := (p.2.1 + c6) / 10
+  let c8 := (p.2.2 + c7) / 10
+  let c9 := (p.2.2 + c8) / 10
+  let c10 := (p.2.1 + c9) / 10
+  let c11 := (p.1 + c10) / 10
+  ((p.1 + low) % 10 + (four + c11) % 10,
+   (p.2.1 + c6) % 10 + (p.1 + c10) % 10,
+   (p.2.2 + c7) % 10 + (p.2.1 + c9) % 10,
+   2 * ((p.2.2 + c8) % 10))
+
+private def finalGrowthFifth (four low : Nat) (p : Window4) : Nat :=
+  let c6 := (p.1 + low) / 10
+  let c7 := (p.2.1 + c6) / 10
+  let c8 := (p.2.2.1 + c7) / 10
+  let c9 := (p.2.2.2 + c8) / 10
+  let c10 := (p.2.2.1 + c9) / 10
+  let c11 := (p.2.1 + c10) / 10
+  let c12 := (p.1 + c11) / 10
+  (p.1 + low) % 10 + (four + c12) % 10
+
+private def centerFifth (x : Nat) : Nat :=
+  let j := noGrowthWindow 1 (12,6+x,2*x)
+  let c := noGrowthWindow 0 j
+  let b := noGrowthWindow 0 c
+  let f := noGrowthWindow 1 b
+  let a := oddGrowthWindow 17 1 f
+  let e := evenGrowthWindow 13 1 a
+  finalGrowthFifth 4 0 e
+
+private theorem center_fifth_forces_three :
+    ∀ x : Fin 10, centerFifth x.val = 14 → x.val = 3 := by
+  decide
+
+private theorem nongrowing_window_bridge (q : Nat → Nat)
+    (hq : Admissible 15 q) (hZero : carry q 15 = 0) :
+    windowThree (nextColumns q 15) =
+      noGrowthWindow (carry q 5) (windowThree q) := by
+  have hSym := hq.2.2.2.1 6 (by decide)
+  change q 6 = q 8 at hSym
+  have hC6 : carry q 6 = (q 5 + carry q 5) / 10 := rfl
+  have hC7 : carry q 7 = (q 6 + carry q 6) / 10 := rfl
+  have hC8 : carry q 8 = (q 7 + carry q 7) / 10 := rfl
+  have hC9 : carry q 9 = (q 6 + carry q 8) / 10 := by
+    change (q 8 + carry q 8) / 10 = _
+    rw [← hSym]
+  have hE5 := FoldedDecimal.folded_emission_no_overflow q 15 5
+    (by decide) hq.2.2.2.1 hZero
+  have hE6 := FoldedDecimal.folded_emission_no_overflow q 15 6
+    (by decide) hq.2.2.2.1 hZero
+  have hE7 := FoldedDecimal.odd_center_no_overflow q 7 hZero
+  change nextColumns q 15 7 = 2 * ((q 7 + carry q 7) % 10) at hE7
+  simp only [windowThree,noGrowthWindow,hE5,hE6,hE7,
+    Nat.reduceSub,hC9,hC8,hC7,hC6]
+
+private theorem odd_growth_window_bridge (q : Nat → Nat)
+    (hq : Admissible 15 q) (hGrow : carry q 15 = 1) :
+    windowThree (nextColumns q 15) =
+      oddGrowthWindow (q 4) (carry q 5) (windowThree q) := by
+  have hSym6 := hq.2.2.2.1 6 (by decide)
+  have hSym5 := hq.2.2.2.1 5 (by decide)
+  change q 6 = q 8 at hSym6
+  change q 5 = q 9 at hSym5
+  have hC6 : carry q 6 = (q 5 + carry q 5) / 10 := rfl
+  have hC7 : carry q 7 = (q 6 + carry q 6) / 10 := rfl
+  have hC8 : carry q 8 = (q 7 + carry q 7) / 10 := rfl
+  have hC9 : carry q 9 = (q 6 + carry q 8) / 10 := by
+    change (q 8 + carry q 8) / 10 = _
+    rw [← hSym6]
+  have hC10 : carry q 10 = (q 5 + carry q 9) / 10 := by
+    change (q 9 + carry q 9) / 10 = _
+    rw [← hSym5]
+  have hE5 := shifted_growth_emission q 15 5 hq (by decide) (by decide) hGrow
+  have hE6 := shifted_growth_emission q 15 6 hq (by decide) (by decide) hGrow
+  have hE7 := shifted_growth_emission q 15 7 hq (by decide) (by decide) hGrow
+  simp only [windowThree,oddGrowthWindow,hE5,hE6,hE7,
+    Nat.reduceSub,hC10,hC9,hC8,hC7,hC6]
+
+private theorem even_growth_window_bridge (q : Nat → Nat)
+    (hq : Admissible 16 q) (hGrow : carry q 16 = 1) :
+    windowFour (nextColumns q 16) =
+      evenGrowthWindow (q 4) (carry q 5) (windowThree q) := by
+  have hSym7 := hq.2.2.2.1 7 (by decide)
+  have hSym6 := hq.2.2.2.1 6 (by decide)
+  have hSym5 := hq.2.2.2.1 5 (by decide)
+  change q 7 = q 8 at hSym7
+  change q 6 = q 9 at hSym6
+  change q 5 = q 10 at hSym5
+  have hC6 : carry q 6 = (q 5 + carry q 5) / 10 := rfl
+  have hC7 : carry q 7 = (q 6 + carry q 6) / 10 := rfl
+  have hC8 : carry q 8 = (q 7 + carry q 7) / 10 := rfl
+  have hC9 : carry q 9 = (q 7 + carry q 8) / 10 := by
+    change (q 8 + carry q 8) / 10 = _
+    rw [← hSym7]
+  have hC10 : carry q 10 = (q 6 + carry q 9) / 10 := by
+    change (q 9 + carry q 9) / 10 = _
+    rw [← hSym6]
+  have hC11 : carry q 11 = (q 5 + carry q 10) / 10 := by
+    change (q 10 + carry q 10) / 10 = _
+    rw [← hSym5]
+  have hE5 := shifted_growth_emission q 16 5 hq (by decide) (by decide) hGrow
+  have hE6 := shifted_growth_emission q 16 6 hq (by decide) (by decide) hGrow
+  have hE7 := shifted_growth_emission q 16 7 hq (by decide) (by decide) hGrow
+  have hE8 := FoldedDecimal.even_center_overflow q 8 hGrow
+  change nextColumns q 16 8 = 2 * extended q 16 8 at hE8
+  have hExtended : extended q 16 8 = (q 7 + carry q 8) % 10 := by
+    simp only [extended,show (8 : Nat) < 16 from by decide,ite_true,output,
+      ← hSym7]
+  rw [hExtended] at hE8
+  simp only [windowThree,windowFour,evenGrowthWindow,hE5,hE6,hE7,hE8,
+    Nat.reduceSub,hC11,hC10,hC9,hC8,hC7,hC6]
+
+private theorem final_growth_fifth_bridge (q : Nat → Nat)
+    (hq : Admissible 17 q) (hGrow : carry q 17 = 1) :
+    nextColumns q 17 5 =
+      finalGrowthFifth (q 4) (carry q 5) (windowFour q) := by
+  have hSym7 := hq.2.2.2.1 7 (by decide)
+  have hSym6 := hq.2.2.2.1 6 (by decide)
+  have hSym5 := hq.2.2.2.1 5 (by decide)
+  change q 7 = q 9 at hSym7
+  change q 6 = q 10 at hSym6
+  change q 5 = q 11 at hSym5
+  have hC6 : carry q 6 = (q 5 + carry q 5) / 10 := rfl
+  have hC7 : carry q 7 = (q 6 + carry q 6) / 10 := rfl
+  have hC8 : carry q 8 = (q 7 + carry q 7) / 10 := rfl
+  have hC9 : carry q 9 = (q 8 + carry q 8) / 10 := rfl
+  have hC10 : carry q 10 = (q 7 + carry q 9) / 10 := by
+    change (q 9 + carry q 9) / 10 = _
+    rw [← hSym7]
+  have hC11 : carry q 11 = (q 6 + carry q 10) / 10 := by
+    change (q 10 + carry q 10) / 10 = _
+    rw [← hSym6]
+  have hC12 : carry q 12 = (q 5 + carry q 11) / 10 := by
+    change (q 11 + carry q 11) / 10 = _
+    rw [← hSym5]
+  have hE5 := shifted_growth_emission q 17 5 hq (by decide) (by decide) hGrow
+  simp only [windowFour,finalGrowthFifth,hE5,
+    Nat.reduceSub,hC12,hC11,hC10,hC9,hC8,hC7,hC6]
+
+private theorem nongrowing_fifth_bounds (q : Nat → Nat)
+    (hq : Admissible 15 q) (hZero : carry q 15 = 0) :
+    (q 5 = 12 → carry q 5 = 1 →
+      5 ≤ nextColumns q 15 5 ∧ nextColumns q 15 5 ≤ 6) ∧
+    (5 ≤ q 5 → q 5 ≤ 6 → carry q 5 = 0 →
+      10 ≤ nextColumns q 15 5 ∧ nextColumns q 15 5 ≤ 13) ∧
+    (10 ≤ q 5 → q 5 ≤ 13 → carry q 5 = 0 →
+      nextColumns q 15 5 ≤ 7) := by
+  have hEmit := FoldedDecimal.folded_emission_no_overflow q 15 5
+    (by decide) hq.2.2.2.1 hZero
+  change nextColumns q 15 5 =
+    (q 5 + carry q 5) % 10 + (q 5 + carry q 9) % 10 at hEmit
+  have hCarry : carry q 9 ≤ 1 := carry_bounded q 15 hq.2.2.1 9 (by decide)
+  constructor
+  · intro hFive hLow
+    omega
+  · constructor
+    · intro hLower hUpper hLow
+      omega
+    · intro hLower hUpper hLow
+      omega
+
+
+private theorem initial_head_template :
+    ∀ a b : Fin 2,
+      growthHead [10,11,8,5,6+9*a.val] b.val = [1,3,10,13,11] := by decide
+private theorem initial_low_template :
+    ∀ a : Fin 2, lowFive [10,11,8,5,6+9*a.val] 5 = a.val := by decide
+private theorem initial_fifth_template :
+    ∀ a b : Fin 2,
+      (6+9*b.val+a.val) % 10 + (6+9*a.val+b.val) % 10 = 12 := by decide
+private theorem kj_head_template :
+    noGrowthHead [1,3,10,13,11] 1 = [2,7,1,8,4] := by decide
+private theorem jc_head_template :
+    noGrowthHead [2,7,1,8,4] 0 = [4,14,2,16,8] := by decide
+private theorem cb_head_template :
+    noGrowthHead [4,14,2,16,8] 1 = [9,8,6,12,18] := by decide
+private theorem bf_head_template :
+    noGrowthHead [9,8,6,12,18] 0 = [18,16,13,5,17] := by decide
+private theorem fa_head_template :
+    ∀ b : Fin 2, growthHead [18,16,13,5,17] b.val = [9,16,11,9,13] := by decide
+private theorem ae_head_template :
+    ∀ b : Fin 2, growthHead [9,16,11,9,13] b.val = [10,6,9,2,4] := by decide
+private theorem a_clock_template :
+    ∀ b : Fin 2, (9 + backZero [9,16,11,9,13] b.val) / 10 = 1 := by decide
+
+private theorem next_admissible_zero (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hZero : carry q L = 0) :
+    Admissible L (nextColumns q L) := by
+  have h := NormalizationBridge.admissible_next q L hq
+  simpa only [nextWidth,hZero,ite_true] using h
+
+private theorem next_admissible_one (q : Nat → Nat) (L : Nat)
+    (hq : Admissible L q) (hGrow : carry q L = 1) :
+    Admissible (L+1) (nextColumns q L) := by
+  have h := NormalizationBridge.admissible_next q L hq
+  simpa only [nextWidth,hGrow,Nat.one_ne_zero,ite_false] using h
+
+private theorem head_entry_zero (q : Nat → Nat) (p : List Nat)
+    (h : headFive q = p) : q 0 = p[0]! :=
+  congrArg (fun l : List Nat => l[0]!) h
+
+private theorem head_entry_four (q : Nat → Nat) (p : List Nat)
+    (h : headFive q = p) : q 4 = p[4]! :=
+  congrArg (fun l : List Nat => l[4]!) h
+
+private theorem low_five_known (q : Nat → Nat) (p : List Nat)
+    (h : headFive q = p) : carry q 5 = lowFive p 5 := by
+  have hLow := low_five_congr q 5 (by decide)
+  rw [h] at hLow
+  exact hLow
+
+private theorem forward_center_core
+    (m : Nat → Nat) (alpha beta : Nat) (hm : Admissible 14 m)
+    (hAlpha : alpha ≤ 1) (hBeta : beta ≤ 1)
+    (hPrefix : [m 0,m 1,m 2,m 3,m 4,m 5] =
+      [10,11,8,5,6+9*alpha,6+9*beta]) :
+    (iterPairs m 14 8).1 = 18 ∧
+      ((iterPairs m 14 8).2 5 = 14 → m 6 = 3 ∨ m 6 = 12) := by
+  have h0 := congrArg (fun p : List Nat => p[0]!) hPrefix
+  have h1 := congrArg (fun p : List Nat => p[1]!) hPrefix
+  have h2 := congrArg (fun p : List Nat => p[2]!) hPrefix
+  have h3 := congrArg (fun p : List Nat => p[3]!) hPrefix
+  have h4 := congrArg (fun p : List Nat => p[4]!) hPrefix
+  have h5 := congrArg (fun p : List Nat => p[5]!) hPrefix
+  change m 0 = 10 at h0
+  change m 1 = 11 at h1
+  change m 2 = 8 at h2
+  change m 3 = 5 at h3
+  change m 4 = 6+9*alpha at h4
+  change m 5 = 6+9*beta at h5
+  have hMHead : headFive m = [10,11,8,5,6+9*alpha] := by
+    simp only [headFive,h0,h1,h2,h3,h4]
+  have hBetaCases : beta = 0 ∨ beta = 1 := by omega
+  have hM5Cases : m 5 = 6 ∨ m 5 = 15 := by omega
+  have hM1 : carry m 14 = 1 :=
+    OverflowNormalizationNine.outer_large_overflow m 14 hm (by omega)
+  have hMBack : carry m 9 = beta := by
+    have hAt := back_five_bounds m 14 hm (by decide)
+    rcases hBetaCases with hZero | hOne
+    · have hB := hAt.1 (by omega)
+      omega
+    · have hB := hAt.2 (by omega)
+      omega
+  have hMLow : carry m 5 = alpha := by
+    have hAt := low_five_known m [10,11,8,5,6+9*alpha] hMHead
+    exact hAt.trans (initial_low_template ⟨alpha,Nat.lt_succ_of_le hAlpha⟩)
+  let x := (m 6 + (m 6 + carry m 6) / 10) % 10
+  let k := nextColumns m 14
+  let j := nextColumns k 15
+  let c := nextColumns j 15
+  let b := nextColumns c 15
+  let f := nextColumns b 15
+  let a := nextColumns f 15
+  let e := nextColumns a 16
+  let d := nextColumns e 17
+  have hNorm := physical_normalized_fourteen_center m hm h0 hM5Cases
+  change x ≤ 9 ∧ k 6 = 6+x ∧ k 7 = 2*x ∧
+    (x = 3 → m 6 = 3 ∨ m 6 = 12) at hNorm
+  obtain ⟨hx,hK6,hK7,hBack⟩ := hNorm
+  have hk : Admissible 15 k := next_admissible_one m 14 hm hM1
+  have hKHead : headFive k = [1,3,10,13,11] := by
+    have hAt := growth_head_bridge m 14 hm (by decide) hM1
+    rw [hMHead,hMBack] at hAt
+    exact hAt.trans (initial_head_template ⟨alpha,Nat.lt_succ_of_le hAlpha⟩ ⟨beta,Nat.lt_succ_of_le hBeta⟩)
+  have hK5 : k 5 = 12 := by
+    have hAt := shifted_growth_emission m 14 5 hm (by decide) (by decide) hM1
+    change k 5 = (m 5 + carry m 5) % 10 + (m 4 + carry m 9) % 10 at hAt
+    rw [h4,h5,hMLow,hMBack] at hAt
+    exact hAt.trans (initial_fifth_template ⟨alpha,Nat.lt_succ_of_le hAlpha⟩ ⟨beta,Nat.lt_succ_of_le hBeta⟩)
+  have hKWindow : windowThree k = (12,6+x,2*x) := by
+    simp only [windowThree,hK5,hK6,hK7]
+  have hKLow : carry k 5 = 1 := low_five_known k _ hKHead
+  have hKOuter : k 0 = 1 := head_entry_zero k _ hKHead
+  have hKZero : carry k 15 = 0 :=
+    NormalizationBridge.outer_small_no_overflow k 15 hk (by omega)
+  have hKBack : carry k 10 = 1 :=
+    (back_five_bounds k 15 hk (by decide)).2 (by omega)
+  have hj : Admissible 15 j := next_admissible_zero k 15 hk hKZero
+  have hJHead : headFive j = [2,7,1,8,4] := by
+    have hAt := no_growth_head_bridge k 15 hk (by decide) hKZero
+    rw [hKHead,hKBack] at hAt
+    exact hAt.trans kj_head_template
+  have hJWindow : windowThree j = noGrowthWindow 1 (12,6+x,2*x) := by
+    have hAt := nongrowing_window_bridge k hk hKZero
+    rw [hKLow,hKWindow] at hAt
+    exact hAt
+  have hJBounds : 5 ≤ j 5 ∧ j 5 ≤ 6 :=
+    (nongrowing_fifth_bounds k hk hKZero).1 hK5 hKLow
+  have hJLow : carry j 5 = 0 := low_five_known j _ hJHead
+  have hJOuter : j 0 = 2 := head_entry_zero j _ hJHead
+  have hJZero : carry j 15 = 0 :=
+    NormalizationBridge.outer_small_no_overflow j 15 hj (by omega)
+  have hJBack : carry j 10 = 0 :=
+    (back_five_bounds j 15 hj (by decide)).1 (by omega)
+  have hc : Admissible 15 c := next_admissible_zero j 15 hj hJZero
+  have hCHead : headFive c = [4,14,2,16,8] := by
+    have hAt := no_growth_head_bridge j 15 hj (by decide) hJZero
+    rw [hJHead,hJBack] at hAt
+    exact hAt.trans jc_head_template
+  have hCWindow : windowThree c = noGrowthWindow 0 (windowThree j) := by
+    have hAt := nongrowing_window_bridge j hj hJZero
+    rw [hJLow] at hAt
+    exact hAt
+  have hCBounds : 10 ≤ c 5 ∧ c 5 ≤ 13 :=
+    (nongrowing_fifth_bounds j hj hJZero).2.1 hJBounds.1 hJBounds.2 hJLow
+  have hCLow : carry c 5 = 0 := low_five_known c _ hCHead
+  have hCOuter : c 0 = 4 := head_entry_zero c _ hCHead
+  have hCZero : carry c 15 = 0 :=
+    NormalizationBridge.outer_small_no_overflow c 15 hc (by omega)
+  have hCBack : carry c 10 = 1 :=
+    (back_five_bounds c 15 hc (by decide)).2 (by omega)
+  have hb : Admissible 15 b := next_admissible_zero c 15 hc hCZero
+  have hBHead : headFive b = [9,8,6,12,18] := by
+    have hAt := no_growth_head_bridge c 15 hc (by decide) hCZero
+    rw [hCHead,hCBack] at hAt
+    exact hAt.trans cb_head_template
+  have hBWindow : windowThree b = noGrowthWindow 0 (windowThree c) := by
+    have hAt := nongrowing_window_bridge c hc hCZero
+    rw [hCLow] at hAt
+    exact hAt
+  have hBBound : b 5 ≤ 7 :=
+    (nongrowing_fifth_bounds c hc hCZero).2.2 hCBounds.1 hCBounds.2 hCLow
+  have hBLow : carry b 5 = 1 := low_five_known b _ hBHead
+  have hBBack : carry b 10 = 0 :=
+    (back_five_bounds b 15 hb (by decide)).1 (by omega)
+  have hBZero : carry b 15 = 0 := by
+    obtain ⟨_hB3,_hB2,_hB1,_hB0,hOuter⟩ := head_back_carries b 15 hb (by decide)
+    rw [hBHead,hBBack] at hOuter
+    exact hOuter
+  have hf : Admissible 15 f := next_admissible_zero b 15 hb hBZero
+  have hFHead : headFive f = [18,16,13,5,17] := by
+    have hAt := no_growth_head_bridge b 15 hb (by decide) hBZero
+    rw [hBHead,hBBack] at hAt
+    exact hAt.trans bf_head_template
+  have hFWindow : windowThree f = noGrowthWindow 1 (windowThree b) := by
+    have hAt := nongrowing_window_bridge b hb hBZero
+    rw [hBLow] at hAt
+    exact hAt
+  have hFLow : carry f 5 = 1 := low_five_known f _ hFHead
+  have hFFour : f 4 = 17 := head_entry_four f _ hFHead
+  have hFOuter : f 0 = 18 := head_entry_zero f _ hFHead
+  have hFOne : carry f 15 = 1 :=
+    OverflowNormalizationNine.outer_large_overflow f 15 hf (by omega)
+  have ha : Admissible 16 a := next_admissible_one f 15 hf hFOne
+  have hAHead : headFive a = [9,16,11,9,13] := by
+    have hAt := growth_head_bridge f 15 hf (by decide) hFOne
+    rw [hFHead] at hAt
+    have hBit : carry f 10 < 2 := by
+      have h := carry_bounded f 15 hf.2.2.1 10 (by decide)
+      exact Nat.lt_succ_of_le h
+    exact hAt.trans (fa_head_template ⟨carry f 10,hBit⟩)
+  have hAWindow : windowThree a = oddGrowthWindow 17 1 (windowThree f) := by
+    have hAt := odd_growth_window_bridge f hf hFOne
+    rw [hFFour,hFLow] at hAt
+    exact hAt
+  have hALow : carry a 5 = 1 := low_five_known a _ hAHead
+  have hAFour : a 4 = 13 := head_entry_four a _ hAHead
+  have hAOne : carry a 16 = 1 := by
+    obtain ⟨_hB3,_hB2,_hB1,_hB0,hOuter⟩ := head_back_carries a 16 ha (by decide)
+    rw [hAHead] at hOuter
+    have hBit : carry a 11 < 2 := by
+      have h := carry_bounded a 16 ha.2.2.1 11 (by decide)
+      exact Nat.lt_succ_of_le h
+    exact hOuter.trans (a_clock_template ⟨carry a 11,hBit⟩)
+  have he : Admissible 17 e := next_admissible_one a 16 ha hAOne
+  have hEHead : headFive e = [10,6,9,2,4] := by
+    have hAt := growth_head_bridge a 16 ha (by decide) hAOne
+    rw [hAHead] at hAt
+    have hBit : carry a 11 < 2 := by
+      have h := carry_bounded a 16 ha.2.2.1 11 (by decide)
+      exact Nat.lt_succ_of_le h
+    exact hAt.trans (ae_head_template ⟨carry a 11,hBit⟩)
+  have hEWindow : windowFour e = evenGrowthWindow 13 1 (windowThree a) := by
+    have hAt := even_growth_window_bridge a ha hAOne
+    rw [hAFour,hALow] at hAt
+    exact hAt
+  have hELow : carry e 5 = 0 := low_five_known e _ hEHead
+  have hEFour : e 4 = 4 := head_entry_four e _ hEHead
+  have hEOuter : e 0 = 10 := head_entry_zero e _ hEHead
+  have hEOne : carry e 17 = 1 :=
+    OverflowNormalizationNine.outer_large_overflow e 17 he (by omega)
+  have hDValue : d 5 = centerFifth x := by
+    have hAt := final_growth_fifth_bridge e he hEOne
+    rw [hEFour,hELow,hEWindow,hAWindow,hFWindow,hBWindow,hCWindow,hJWindow] at hAt
+    exact hAt
+  have hIter0 : iterPairs m 14 0 = (14,m) := rfl
+  have hIter1 : iterPairs m 14 1 = (15,k) := by
+    change (nextWidth (iterPairs m 14 0).2 (iterPairs m 14 0).1,
+      nextColumns (iterPairs m 14 0).2 (iterPairs m 14 0).1) = _
+    rw [hIter0]
+    change (nextWidth m 14,nextColumns m 14) = (15,k)
+    simp only [nextWidth,hM1,Nat.one_ne_zero,ite_false]
+  have hIter2 : iterPairs m 14 2 = (15,j) := by
+    change (nextWidth (iterPairs m 14 1).2 (iterPairs m 14 1).1,
+      nextColumns (iterPairs m 14 1).2 (iterPairs m 14 1).1) = _
+    rw [hIter1]
+    change (nextWidth k 15,nextColumns k 15) = (15,j)
+    simp only [nextWidth,hKZero,ite_true]
+  have hIter3 : iterPairs m 14 3 = (15,c) := by
+    change (nextWidth (iterPairs m 14 2).2 (iterPairs m 14 2).1,
+      nextColumns (iterPairs m 14 2).2 (iterPairs m 14 2).1) = _
+    rw [hIter2]
+    change (nextWidth j 15,nextColumns j 15) = (15,c)
+    simp only [nextWidth,hJZero,ite_true]
+  have hIter4 : iterPairs m 14 4 = (15,b) := by
+    change (nextWidth (iterPairs m 14 3).2 (iterPairs m 14 3).1,
+      nextColumns (iterPairs m 14 3).2 (iterPairs m 14 3).1) = _
+    rw [hIter3]
+    change (nextWidth c 15,nextColumns c 15) = (15,b)
+    simp only [nextWidth,hCZero,ite_true]
+  have hIter5 : iterPairs m 14 5 = (15,f) := by
+    change (nextWidth (iterPairs m 14 4).2 (iterPairs m 14 4).1,
+      nextColumns (iterPairs m 14 4).2 (iterPairs m 14 4).1) = _
+    rw [hIter4]
+    change (nextWidth b 15,nextColumns b 15) = (15,f)
+    simp only [nextWidth,hBZero,ite_true]
+  have hIter6 : iterPairs m 14 6 = (16,a) := by
+    change (nextWidth (iterPairs m 14 5).2 (iterPairs m 14 5).1,
+      nextColumns (iterPairs m 14 5).2 (iterPairs m 14 5).1) = _
+    rw [hIter5]
+    change (nextWidth f 15,nextColumns f 15) = (16,a)
+    simp only [nextWidth,hFOne,Nat.one_ne_zero,ite_false]
+  have hIter7 : iterPairs m 14 7 = (17,e) := by
+    change (nextWidth (iterPairs m 14 6).2 (iterPairs m 14 6).1,
+      nextColumns (iterPairs m 14 6).2 (iterPairs m 14 6).1) = _
+    rw [hIter6]
+    change (nextWidth a 16,nextColumns a 16) = (17,e)
+    simp only [nextWidth,hAOne,Nat.one_ne_zero,ite_false]
+  have hIter8 : iterPairs m 14 8 = (18,d) := by
+    change (nextWidth (iterPairs m 14 7).2 (iterPairs m 14 7).1,
+      nextColumns (iterPairs m 14 7).2 (iterPairs m 14 7).1) = _
+    rw [hIter7]
+    change (nextWidth e 17,nextColumns e 17) = (18,d)
+    simp only [nextWidth,hEOne,Nat.one_ne_zero,ite_false]
+  constructor
+  · rw [hIter8]
+  · intro hCurrent
+    have hD14 : d 5 = 14 := by
+      simpa only [hIter8] using hCurrent
+    have hCenter14 : centerFifth x = 14 := hDValue.symm.trans hD14
+    have hX3 : x = 3 := center_fifth_forces_three ⟨x,Nat.lt_succ_of_le hx⟩ hCenter14
+    exact hBack hX3
+
+def fourteenIncomingPrefixes : List (List Nat) :=
+  [[10,11,8,5,6,6],[10,11,8,5,6,15],
+   [10,11,8,5,15,6],[10,11,8,5,15,15]]
+
+theorem physical_fourteen_center_forward
+    (m : Nat → Nat) (hm : Admissible 14 m)
+    (hPrefix : [m 0,m 1,m 2,m 3,m 4,m 5] ∈ fourteenIncomingPrefixes) :
+    (iterPairs m 14 8).1 = 18 ∧
+      ((iterPairs m 14 8).2 5 = 14 → m 6 = 3 ∨ m 6 = 12) := by
+  have hCases :
+      [m 0,m 1,m 2,m 3,m 4,m 5] = [10,11,8,5,6,6] ∨
+      [m 0,m 1,m 2,m 3,m 4,m 5] = [10,11,8,5,6,15] ∨
+      [m 0,m 1,m 2,m 3,m 4,m 5] = [10,11,8,5,15,6] ∨
+      [m 0,m 1,m 2,m 3,m 4,m 5] = [10,11,8,5,15,15] := by
+    simpa only [fourteenIncomingPrefixes,List.mem_cons,List.mem_singleton] using hPrefix
+  rcases hCases with h00 | h01 | h10 | h11
+  · exact forward_center_core m 0 0 hm (by decide) (by decide) h00
+  · exact forward_center_core m 0 1 hm (by decide) (by decide) h01
+  · exact forward_center_core m 1 0 hm (by decide) (by decide) h10
+  · exact forward_center_core m 1 1 hm (by decide) (by decide) h11
+
+
+#print axioms physical_normalized_fourteen_center
+#print axioms physical_fourteen_center_forward
+end P196.Direct196Nongrowth.OlderThirdWidthEighteenForwardCenter

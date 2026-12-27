@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root=process.argv[2]||'.',LF=String.fromCharCode(10);
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'REPRODUCTION.json'),'utf8'));
+const pin=s=>{const b=Buffer.from(s,'utf8');return{bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+String.fromCharCode(0)),b])).digest('hex')}};
+const read=name=>{const d=manifest.files.find(x=>x.name===name);if(!d)throw Error('Missing descriptor '+name);const s=fs.readFileSync(path.join(root,name),'utf8');if(JSON.stringify(pin(s))!==JSON.stringify({bytes:d.bytes,sha256:d.sha256,git_blob:d.git_blob}))throw Error('Identity mismatch '+name);return s;};
+const layout=JSON.parse(read('INPUT_LAYOUT.json'));
+const input={schema:layout.object_schema,source_packet_raw:read('SOURCE_PACKET.json'),source_transfer_raw:read('SOURCE_TRANSFER.json')};
+const ip=pin(JSON.stringify(input,null,2)+LF),expected=layout.derived_input;
+if(ip.bytes!==expected.bytes||ip.sha256!==expected.sha256||ip.git_blob!==expected.git_blob)throw Error('Derived complete input differs');
+const r=new Function(read('independent_review.js'))()(input);
+const raw=JSON.stringify(r,null,2)+LF;
+if(raw!==read('SCOPED_REVIEW.json'))throw Error('Whole report differs');
+process.stdout.write(JSON.stringify({status:'PASS_WHOLE_REPORT_BYTE_EXACT',passed:r.passed,findings:r.findings_count,report:pin(raw),scope:r.scope,native:0})+LF);
