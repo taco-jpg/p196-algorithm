@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const R=Function(read("review_helpers.js")+"\nreturn reviewHelpers;")()(H);
+const I=JSON.parse(read("BINDING_INPUTS.json"));
+const result=Function(read("check_binding.js")+"\nreturn checkSixBinding;")()(I,H,R);
+if(result.checks_failed!==0||R.stable(result)!==R.stable(JSON.parse(read("BINDING_CHECKS.json"))))throw Error("Actual source binding reproduction differs");
+process.stdout.write(JSON.stringify(result)+"\n");
