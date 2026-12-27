@@ -1,9 +1,9 @@
-# Current continuation — v26
+# Current continuation — v27
 
-P196 UNDECIDED; Root accepted258 unchanged. Latest directory: `reports/research/Direct196Nongrowth/CenteredFirstHitConditionalExclusion`.
+P196 UNDECIDED; accepted258 unchanged. Latest directory: `reports/research/Direct196Nongrowth/PrecenterExitAndDirectPalindrome`.
 
-Uniform centered F source full12 is complete with author1593/12 和 independent2917/20. Same-actual-row glue full5/8/10 has independent65/9. Root conditional first-hit exclusion full17 is written with author49/8; peer review is active. Actual shape supplier full24 retains all original guards 和 SAME cut; peer review is active. All new Lean remains uncompiled.
+Current direct full16 sourcef1fe4cd6df2f5ff4026aabaefbea36b4d64a46cb removes the selected-frame premise from F5=6 high-exit exclusion by reusing the SAME Q cascade. It needs canonical F(t-3), cut>=13 and Palindrome(t+7); peer386 active. Q exposure full3/14,14,14 peer81/15, base precenter1606/20, import repair121/14. All new Lean remains uncompiled.
 
-The correct first-hit clock is F@t-3, D@t, incoming growth Q@t+3, S@t+4, terminal@t+6, palindrome@t+7. Exact center conflicts with the SAME terminal3 guard. No unconditional selected-frame supplier or globalFalse is claimed. Direct386 composes strict midpoint; Support388 extends high exits before the center.
+Selected full11 peer80/11, full19/19 peer81/13, centered17 peer108/12, actual shape24 peer227/18. Selected strict24 peer387 active. Direct386 will compose stronger same-cut actual24 from future Palindrome; Support388 retains deferred port refinement.
 
-Native179 owns compilation/original intake. Critical3 then separate uniform12 queue acknowledged10786. Recovery372 source522 is complete; actual controls active; primary17977269883 UNREQUESTED. Root hostOFFLINE; cloudavailable. Five Root fences7/2/2/3/2 renewed. Main/assembly301-owned.
+Native179 received complete separate uniform1/12 handoffc4a5 at10796. Exact historical Foundation authority retained, current copy/runtime unbound. Actual376 run52120507222 is active, exclusive179 original custody; no new admission. Main301-owned. Five Root leases7/2/2/3/2 renewed14:04UTC.

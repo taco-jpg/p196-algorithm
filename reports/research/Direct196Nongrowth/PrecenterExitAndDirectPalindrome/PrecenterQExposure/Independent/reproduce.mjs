@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const [inputPath,checkerPath,reportPath,replayPath]=process.argv.slice(2);
+if(!inputPath||!checkerPath||!reportPath||!replayPath)throw Error("usage: node reproduce.mjs INPUTS.json review_precenter_q_exposure.js REPORT.json REPLAY.json");
+const pin=s=>({bytes:Buffer.byteLength(s),sha256:crypto.createHash("sha256").update(s).digest("hex"),git_blob:crypto.createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0").update(s).digest("hex")});
+const input=fs.readFileSync(inputPath,"utf8"),code=fs.readFileSync(checkerPath,"utf8");
+const expected={code:"4dd902baf32ed6d429955d9b1d739ee84270b76e",input:"999dadd5807f1fce4073b6eea4917d367fca2db8",report:"89a68dea0107ac955092c4a2023bde5fd81aec37"};
+if(pin(input).git_blob!==expected.input||pin(code).git_blob!==expected.code)throw Error("Pinned input/checker mismatch");
+const f=new Function(code+"\nreturn reviewPrecenterQExposure;")();
+const a=f(JSON.parse(input)),b=f(JSON.parse(input));
+if(a.report!==b.report||pin(a.report).git_blob!==expected.report)throw Error("Whole report mismatch");
+fs.writeFileSync(reportPath,a.report);
+fs.writeFileSync(replayPath,JSON.stringify({schema:"p196-q-exposure-local-independent-replay-v1",passed:true,two_whole_reports_exact:true,checker:pin(code),input:pin(input),report:pin(a.report),actions:{native:0,author_builder:0,old_uniform:0}},null,2)+"\n");
+process.stdout.write(JSON.stringify({passed:true,report:pin(a.report)})+"\n");
