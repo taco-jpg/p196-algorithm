@@ -53,9 +53,12 @@ theorem right228_phase61_prefix2698_fifth_bounds
       (if exitCarry ([2,2]++R 60) 0=0 then [] else [])=
         ([4]++([4,4]++R 61))++[] at w
     by_cases hz : exitCarry ([2,2]++R 60) 0=0
-    all_goals
-      simpa only [L,hz,if_pos,if_neg,ite_self,List.append_nil,
-        List.cons_append,List.nil_append] using w
+    · have hL : L=0 := if_pos hz
+      simp only [if_pos hz,ite_self] at w
+      simpa only [hL,List.append_nil,List.cons_append,List.nil_append] using w
+    · have hL : L=1 := if_neg hz
+      simp only [if_neg hz,ite_self] at w
+      simpa only [hL,List.append_nil,List.cons_append,List.nil_append] using w
   have literal : window ([2,2]++R 60) 0 1 [L] [2] []=
       [4,4,4,2,6,9,8,d]++T := by
     simpa only [row61,List.cons_append,List.nil_append] using whole60
