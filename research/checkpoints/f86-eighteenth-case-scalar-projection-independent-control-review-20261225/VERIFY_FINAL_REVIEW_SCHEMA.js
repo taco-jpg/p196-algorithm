@@ -1,0 +1,37 @@
+"use strict";
+function verifyScalarControlReviewSchema(main,files,report,H){
+ const records=[],check=(id,pass)=>records.push({id,pass:pass===true}),eq=(a,b)=>H.canon(a)===H.canon(b),p=JSON.parse(files["gate_pins.json"]),r=JSON.parse(files["CONTROL_REVIEW_REQUIREMENTS.json"]),t=p.targets[0],e=JSON.parse(files["ENDPOINTS.json"]).endpoints[0];
+ const immutable=Object.fromEntries(Object.entries(p.files).filter(([k])=>k!=="INDEPENDENT_CONTROL_REVIEW.json"));
+ check("schema",main.schema===1);
+ check("required_status",main.status===r.required_status);
+ check("actual_candidate",main.candidate.commit==="0d106300ef46d21ea0a2ca0413605beab671b2e2"&&main.candidate.packet_tree==="15f5b87516275a2fc2dcd5207aaae55068f113b7");
+ check("scope",eq(main.approved_scope,p.new_scope));
+ check("limits",eq(main.approved_limits,p.limits));
+ check("all12_code_hashes",eq(main.approved_code_sha256,r.approved_code_sha256)&&Object.keys(main.approved_code_sha256).length===12);
+ check("all4476_immutable_hashes",eq(main.approved_immutable_input_sha256,immutable)&&Object.keys(immutable).length===4476);
+ check("workflow_hash",main.approved_workflow_sha256===p.files["WORKFLOW.yml"]);
+ check("handoff_hash",main.approved_input_handoff_sha256===p.files["ACCEPTED59_HANDOFF.json"]);
+ check("source_authorities",eq(main.approved_source_authorities,p.source_authorities));
+ check("current_source",main.source.sha256===t.source_sha256&&main.source.bytes===99899);
+ check("current_audit",main.audit.sha256===t.audit_sha256&&main.audit.bytes===13914);
+ check("module_endpoint",main.module===t.module&&main.endpoint===t.endpoints[0]);
+ check("whole_source_type",main.complete_source_type===e.literal_type);
+ check("whole_literal_audit_type",main.complete_literal_audit_type===e.audit_literal_type);
+ check("whole_telescope",main.public_telescope===e.public_telescope&&main.public_telescope.startsWith("\n"));
+ check("original17_14_five",main.original_binders===17&&main.original_premises===14&&main.conclusion_implications===5&&eq(main.additional_public_premises,[]));
+ check("changed_proof_exact_statement",main.public_statement_unchanged===true&&main.public_proof_changed===true&&main.entire_public_suffix_unchanged===false);
+ check("inactive_control_only",main.control_approval===true&&main.native_acceptance===null&&main.new_object===null&&main.compiled===false&&main.activation_performed===false&&p.enabled===false);
+ check("independent335_exact",main.static_verification.check_count===335&&main.static_verification.failed===0&&report.check_count===335&&report.failed===0);
+ check("author660_exact",main.static_verification.author_current_checks_reproduced===660&&main.static_verification.author_whole_report_byte_exact===true);
+ check("independent_report_identity",eq(main.static_verification.report,H.fingerprint(JSON.stringify(report,null,2)+"\n")));
+ check("coverage_counts",main.coverage.current_files===4478&&main.coverage.pins===4477&&main.coverage.immutable_approvals===4476&&main.coverage.complete_current_text_inputs===93);
+ check("whole_read_qualification",main.coverage.fresh_complete_saved_Git_reads===39&&main.coverage.exact_prior_or_current_complete_body_reuses===54&&main.coverage.full_binary_rereads===0);
+ check("actual_claim_snapshot",eq(main.current_claim,r.current_claim)&&main.claim_is_issuance_snapshot_only===true);
+ check("only_two_packet_replacements",eq(main.finalization.allowed_packet_replacements,["INDEPENDENT_CONTROL_REVIEW.json","gate_pins.json"])&&main.finalization.all_other_pin_fields_and_all_4476_immutable_inputs_unchanged===true);
+ check("fresh_live_root_required",main.finalization.genuine_current_live_ownership_required===true&&main.finalization.fresh_unused_route_check_required===true&&main.finalization.no_current_task_expiry_override===true);
+ check("byte_exact_workflow_required",main.finalization.workflow_copy_must_be_byte_identical===true&&main.finalization.workflow===p.proposed_workflow);
+ check("no_self_review",main.independence.current_gate_author==="Cap"&&main.independence.current_reviewer==="Audit"&&main.independence.current_gate_authorship===false);
+ check("no_project_or_original_execution",main.execution.controller_execution===0&&main.execution.helper_or_AST_execution===0&&main.execution.Lean_or_native_execution===0&&main.execution.original_provider_requests===0&&main.execution.reference_mutations===0);
+ check("no_requested_candidate_change",main.candidate_correction_requested===false&&main.current_findings.length===0&&main.P196==="UNDECIDED");
+ return {schema:1,status:records.every(r=>r.pass)?"PASS_REVIEW_SCHEMA":"FAIL_REVIEW_SCHEMA",check_count:records.length,failed:records.filter(r=>!r.pass).length,records};
+}
