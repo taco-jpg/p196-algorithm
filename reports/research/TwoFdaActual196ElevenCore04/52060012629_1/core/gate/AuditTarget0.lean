@@ -1,0 +1,2 @@
+import P196.Actual196BSecondNongrowingElevenRootSixBoundaryCore
+#print axioms Actual196BSecondNongrowingElevenRootSixBoundary.actual_root_six_fifth_ancestor
