@@ -1,0 +1,11 @@
+# QFour and QOneTwo disabled native controls
+
+The exact native scope is 46 genuinely accepted inputs, two new modules, two full endpoints and six sequential stages. QFour runs first; QOneTwo imports its resulting object and runs only after QFour compilation, official same-object replay and complete literal imported audit have all passed. Each target retains the original 17-binder/14-premise type and five branch implications.
+
+The separately published root admission 0385ccfc binds the unchanged original Twenty and Nineteen objects from run 51935118968. Their original proofs are restored without recompilation or replay. The earlier inactive preparation 45b01219 remains preserved, including its then-pending admission and genuine historical fence1. Current controls use the exact newly issued root64/bowen fence2 snapshot. Root must perform fresh live claim and unique-route checks before activation.
+
+The complete 1,448-body successful baseline is retained byte-for-byte under original44. The unchanged 117-body QOneTwo source packet includes the exact earlier 42-body QFour packet and genuine QFour source review. Current genuine source-review descriptors bind their actual field schemas, with full leading-newline type strings preserved. Historical pending dependencies are unchanged; a separate resolution binds the two admitted inputs and keeps QFour a new sequential target.
+
+All original restoration/runtime helpers and the 3,921-byte native stage/loop remain unchanged. Limits remain 8 GiB memory, 1,200 seconds CPU and wall time, one CPU and 64 MiB stack for every process. The outer job remains 150 minutes. Input, mode and runtime check failures propagate into overall failure, and the first failing native stage stops later stages. Earlier new objects and diagnostics remain preserved.
+
+The gate is disabled. The current independent control review is explicitly pending. No controller, helper, Lean, checker, model, original provider endpoint, workflow reference, canonical registry or main change was executed by this preparation. No local materialization or Python AST validation is claimed while the host is offline. The workflow's mandatory exact metadata/AST/controller preflight remains before runtime acquisition when root eventually activates the reviewed gate.

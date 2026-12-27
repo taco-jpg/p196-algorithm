@@ -1,0 +1,32 @@
+function checkCaseScalarSourceReviewSchema(r,types,sourcePin,auditPin,report,H){
+ const c=[],ck=(id,pass)=>c.push({id,pass:!!pass}),same=(a,b)=>H.canon(a)===H.canon(b);
+ ck("schema1",r.schema===1);ck("PASS_UNCOMPILED",r.status==="PASS_UNCOMPILED");
+ ck("candidate_actual",r.candidate.commit==="a223cfcb0f566c413e8e4d089dd08f42aa564d7f"&&r.candidate_commit===r.candidate.commit);
+ ck("candidate_four_keys",same(Object.keys(r.candidate).sort(),["commit","packet_tree","root","whole_tree"]));
+ ck("candidate_packet",r.candidate.packet_tree==="9f54f67bf9a83eefd11f0d2a7fe0fa6e64caeb37");
+ ck("source_pin",["bytes","sha256","git_blob_sha1","mode"].every(k=>r.source[k]===sourcePin[k]));
+ ck("audit_pin",["bytes","sha256","git_blob_sha1","mode"].every(k=>r.audit[k]===auditPin[k]));
+ ck("module_endpoint",r.module===types.module&&r.endpoint===types.endpoint);
+ ck("one_module_endpoint",same(r.exact_source_scope,{new_modules:1,endpoints:1}));
+ ck("scope59_60_97_5",same(r.scope,{accepted_inputs:59,new_modules:1,endpoints:1,total_nodes:60,project_edges:97,standard_edges:5}));
+ ck("original17",r.original_binders===17);ck("original14",r.original_premises===14);ck("original5",r.conclusion_implications===5&&r.original_conclusion_implications===5);
+ ck("no_new_premises",same(r.new_public_premises,[])&&same(r.additional_public_premises,[]));
+ ck("full_source_type",r.complete_source_type===types.complete_source_type&&r.full_type===types.complete_source_type);
+ ck("full_literal_type",r.complete_literal_audit_type===types.complete_literal_audit_type&&r.full_literal_type===types.complete_literal_audit_type);
+ ck("type_LF",r.complete_source_type.startsWith("\n")&&r.complete_literal_audit_type.startsWith("\n"));
+ ck("telescope_string",typeof r.public_telescope==="string"&&r.complete_source_type.startsWith(r.public_telescope)&&r.complete_literal_audit_type.startsWith(r.public_telescope));
+ ck("unchanged_statement_changed_proof",r.public_statement_unchanged===true&&r.public_proof_changed===true&&r.entire_public_suffix_unchanged===false);
+ ck("prior_conclusion",r.whole_prior_conclusion_preserved===true);
+ ck("44_existing49_current",r.declarations.existing_count===44&&r.declarations.current_count===49&&r.declarations.existing_headers_unchanged===44);
+ ck("42private_plus1",r.declarations.existing_private_bodies_unchanged===42&&r.declarations.existing_other_whole_bodies_unchanged===43&&r.declarations.existing_public_support_definitions_unchanged===1);
+ ck("five_new_scalar",r.declarations.new_private_scalar_lemmas===5&&r.repair.new_private_omega===9);
+ ck("exact27",r.repair.exact_scoped_operations===27&&r.repair.whole_forward_exact===true&&r.repair.whole_inverse_exact===true);
+ ck("public_48_to0",r.repair.public_omega_before===48&&r.repair.public_omega_after===0);
+ ck("checks1464",r.static_verification.check_count===1464&&r.static_verification.failed===0&&report.check_count===1464&&report.failed===0);
+ ck("author549",r.static_verification.author_checks_reproduced===549&&r.static_verification.author_report_whole_equal===true);
+ ck("no_native_control",r.compiled===false&&r.native_acceptance===null&&r.control_approval===null&&r.new_object===null&&r.trace===null&&r.canonical_replay_key===null);
+ ck("failure_unchanged",r.actual_failure.returncode===124&&r.actual_failure.timeout===true&&r.actual_failure.compiler_log_bytes===0&&r.actual_failure.failed_runs_remain_failed===true);
+ ck("author_reviewer_distinct",r.independence.current_source_author==="/root/cap_continuation"&&r.independence.current_reviewer==="/root/audit_existing"&&r.independence.current_source_authorship_by_reviewer===false);
+ ck("not_accepted",r.P196==="UNDECIDED"&&r.candidate_correction_requested===false);
+ return {schema:1,status:c.every(x=>x.pass)?"PASS":"FAIL",check_count:c.length,failed:c.filter(x=>!x.pass).length,checks:c};
+}

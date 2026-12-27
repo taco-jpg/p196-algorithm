@@ -19,7 +19,7 @@ import zipfile
 sys.dont_write_bytecode = True
 SCHEMA = 'p196-r64-eighteenth-case-declaration-progress-native-v1'
 TASK = "p196-r64-eighteenth-case-declaration-progress-native-59-1-1"
-NATIVE_FENCE = 1
+NATIVE_FENCE = 2
 BRANCH = "research/f86-eighteenth-case-declaration-progress-native-20261225"
 SCOPE = {"accepted_inputs": 59, "new_modules": 1, "new_endpoints": 1, "native_stages": 3}
 ORIGINAL_LIMITS = {'memory_bytes': 8589934592, 'cpu_seconds': 1200, 'wall_seconds': 1200, 'cpus': 1, 'stack_bytes': 67108864}

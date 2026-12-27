@@ -1,0 +1,11 @@
+const fs = require("fs");
+const path = require("path");
+const [root, output] = process.argv.slice(2);
+if (!root || !output) throw Error("Usage: node DIAGNOSTIC_REPRODUCE_DATA.cjs PACKET OUTPUT_JSON");
+const recipe = JSON.parse(fs.readFileSync(path.join(root, "DIAGNOSTIC_DATA_INPUT_RECIPE.json"), "utf8"));
+const files = {};
+for (const row of recipe.inputs) files[row.path] = fs.readFileSync(path.join(root, row.path), "utf8");
+files["DIAGNOSTIC_DATA_INPUT_RECIPE.json"] = fs.readFileSync(path.join(root, "DIAGNOSTIC_DATA_INPUT_RECIPE.json"), "utf8");
+const H = new Function(files["DIAGNOSTIC_HASH_HELPERS.js"] + ";return {fingerprint,canon,utf8,sha1bytes,buildGitTree};")();
+const check = new Function(files["DIAGNOSTIC_DATA_CHECKER.js"] + ";return verifyCaseDiagnostic59Gate;")();
+fs.writeFileSync(output, JSON.stringify(check(files,H),null,2)+"\n");
