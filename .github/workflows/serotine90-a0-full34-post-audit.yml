@@ -1,0 +1,103 @@
+name: A0 two existing full17 consumers after audit-only R95
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-a0-full34-post-audit.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: a0-full34-post-audit
+  cancel-in-progress: false
+jobs:
+  a0_full34_r95:
+    name: A0 two modules two full17 endpoints
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout exact isolated sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-native-component/
+            /research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/
+      - name: Verify immutable component and host before any intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/a0_full34_host.py)" = "e6ba04880bc55518bbc2355fae5b8d9a1977a492"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/host-spec.json)" = "d5ba308d58939c82181c8f953b77e2a52179533f"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/compact_companion.py)" = "bcea0fbdf3240ea9eec8af1d7d44ac4aaf63e9dc"
+          python research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/a0_full34_host.py preflight
+      - name: Authenticate one future audit primary and execute only full34
+        id: native
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/a0_full34_host.py run
+      - name: Preserve whole audit primary and all genuine full34 originals
+        id: collect
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/a0_full34_host.py collect
+      - name: Upload complete primary custody
+        id: primary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-full34-post-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-a0-full34-post-audit-evidence
+            ${{ runner.temp }}/p196-a0-full34
+            ${{ runner.temp }}/p196-a0-full34-compact25-input
+            ${{ runner.temp }}/p196-a0-full34-parent27-input
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Select bounded companion after the complete primary upload
+        id: compact
+        if: ${{ always() && steps.primary.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        env:
+          PRIMARY_UPLOAD_OUTCOME: ${{ steps.primary.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.primary.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.primary.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/compact_companion.py)" = "bcea0fbdf3240ea9eec8af1d7d44ac4aaf63e9dc"
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/a0-full34-post-audit-host/compact_companion.py
+      - name: Upload bounded nonrecursive compact companion
+        if: ${{ always() && steps.primary.outcome == 'success' && steps.compact.outputs.selected == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: a0-full34-audit-compact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.compact.outputs.paths }}
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
