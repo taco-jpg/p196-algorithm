@@ -1,0 +1,9 @@
+function compareResidueRoleProjectionOnly(M){
+ const dc=M['owned_decoder/binding_contract.json'],sc=M['stdout_export_contract.json'],rp=M['owned_decoder/role_projection.json'],v=rp.variables,checks=[];
+ const check=(id,pass)=>checks.push({id,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ check('ordered_role_names',eq(dc.roles.map(x=>x.role),sc.roles.map(x=>x.role))&&eq(dc.roles.map(x=>x.role),rp.roles.map(x=>x.role))&&rp.roles.length===37);
+ const js=e=>{const match=e.match(/^([A-Z]+)((?:\+'[^']*')*)$/);if(!match||!(match[1]in v))throw Error('unsupported path metadata');return v[match[1]]+[...match[2].matchAll(/\+'([^']*)'/g)].map(x=>x[1]).join('');};
+ const py=e=>{const parts=e.split(' / '),name=parts.shift(),base=name==='package'?v.PACKAGE:v[name];if(typeof base!=='string'||parts.some(x=>!/^'[^']*'$/.test(x)))throw Error('unsupported Python path metadata');return base+parts.map(x=>'/'+x.slice(1,-1)).join('');};
+ rp.roles.forEach((r,i)=>{check('role_expression:'+i,dc.roles[i].javascript_path_expression===r.javascript_expression&&sc.roles[i].python_path_expression===r.python_expression&&sc.roles[i].python_root===r.python_root);check('role_path:'+i,js(r.javascript_expression)===r.canonical_expected_path&&py(r.python_expression)===r.canonical_expected_path);});
+ return {schema:'p196-residue-role-projection-selector-correction-v1',prior_failed_check:'role_order',cause:'The two descriptor arrays intentionally carry different language-specific path-expression keys. Whole-object equality was an invalid comparison; role names and their common canonical projection are the consumer contract.',source_changed:false,prior_passed_records_retained:379,checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,subject_calls:0,decoder_calls:0,old_validator_replays:0};
+}
