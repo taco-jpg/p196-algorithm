@@ -1,41 +1,58 @@
-# Current continuation — checkpoint406
+# Current continuation — checkpoint407
 
-P196 remains UNDECIDED; Root accepted314. Actual403 full5 is admitted by Root0183803f 和 peeraa77b4b9. All395/399/403 originalLOG, decoder 和 reader slots remain permanently CLOSED. Reuse the saved evidence; no accepted proof rerun.
+P196 remains UNDECIDED; Root accepted314. Actual403 full5 is admitted by Root0183803f 和 peeraa77b4b9. All395/399/403 originalLOG, decoder 和 reader slots remain CLOSED. Reuse saved evidence without accepted proof reruns.
 
-## Recover the current execution before any intake
+## Recover live execution first
 
-Read the current owned branch head 和 its run-activation.json before acting on this checkpoint. This STATE precedes the next activation. If .github/workflows/serotine90-foundation177-relaxed-witness-current403.yml exists, read the exact active binding 和 GitHub runs for its source commit; do not start another run or consume an original twice. An activation intentionally changes only that active workflow 和 the host run-activation.json, so this STATE can remain the clean-base state during a running job.
+Read current owned branch head 和 host run-activation.json before acting on this clean-base state. If .github/workflows/serotine90-foundation177-relaxed-witness-current403.yml exists, recover that exact source commit 和 genuine GitHub run/job before any intake. Activation intentionally changes only that workflow 和 host run-activation.json, so STATE can remain the preactivation state during execution. Never start a duplicate run or consume an original twice.
 
-The two live Root tasks are p196-r179-a0-twelfth-growing-ray83c8-native/fence2 和 p196-r179-foundation-older-zero177-native/fence1. Renew current claims while working; do not take another live owner's scope. The hourly continuation is saved 和 reads current GitHub state. Its private task identifier is intentionally outside this public repository.
+Current live tasks: p196-r179-a0-twelfth-growing-ray83c8-native/fence2; p196-r179-foundation-older-zero177-native/fence1. current_leases contains recent observations; older leases is historical. Renew live claims while working. Hourly continuation is saved 和 reads current GitHub state; its private identifier is outside this repository.
 
-## Frozen Foundation177 + relaxed witness
+## Frozen177 source approved
 
-Exactly six modules, twelve full endpoints,177 explicit arguments,18 compile/replay/full-audit stages. Accepted Foundation source8a865176/object63f80c5d is copied; no accepted dependency native execution. Initial1/14 becomes7/20 only after all new stages succeed. Prior0; wall/CPU aggregate1200. NG7 has no source axiom query: preserve NOT_QUERIED/null/{}, then require the complete full7 imported audit after replay.
+Exactly6 modules/12 complete endpoints/177 arguments/18 compile→same-object replay→full-audit stages. Accepted Foundation source8a865176/object63f80c5d is copied. No accepted dependency native execution. Context1/2→1/14→7/20; prior0; aggregate wall/CPU1200. NG7 retains source-query NOT_QUERIED/null/{} 和 requires full7 imported audit after replay.
 
-Producer index1d2602e3, author836 和 Root52 are closed. Native actual controls ec8cc9bf/reader4118b7eb/template18c43854 和 independent773 c5abf0c9 are closed source results; the actual reader remains UNINVOKED with22 NULL current fields.
+Complete approval099610a1003f6eb8c848d056538bade502cfdc72 is SOURCE ONLY. Producer1d2602e3/author836/Root52 closed; native controlsec8cc9bf/reader4118b7eb/template18c43854/peer773 c5abf0c9 closed. Hostindex7224ba5e publishes79 paths/48 runtime files; host2b01ae23/spec9b06559b/workflowd26d948d/inactive0bf371f7, author897/Root136 closed.
 
-Complete host index7224ba5e9fe034d751adbe328f65bb1b5c1bd378 publishes79 paths/48 runtime files. Host2b01ae2396676ca6f81cbc0a60082faaf27a068f; spec9b06559b4d7b416fe9bf0c6257565ff791900e95; inactive workflowd26d948daee24c76a4a08a4bddae6e0b7080c257; inactive activation0bf371f7a0a9da59ae7ce170f146fc092c03a61f. Author897 reviewbd166542 和 Root136 review5cdb0825 are closed. Root complete inputf1198090/checker563a77c8 are preserved under host/root/.
+Outerindex6858dcab publishes38 paths. Finalreadera207a45c/template8c22455a/bindingdecoderac915e0e, author2691+128 d5fce177, independent1678 review2c729adb/index1a554e5c are closed. The corrected optional compact-failure branch accepts tolerated GitHub step success/failure only alongside a genuine failure marker, false created/usable flags, null ZIP/binding identity 和 successful primary upload. Source approval gives no native credit.
 
-Host full input48d866a9 was created, but its large standalone fetch failed. Use manifest9804d9f9 和 loader1666f990: all14 bounded parts have complete readbacks 和 reconstruct the exact9,613,966B input. Do not repeat the failed large fetch or represent it as a passed readback. Full inverse0ef7cc45 preserves48 runtime pairs/42 stages/185 positions. The one author checker filename-selector correction is historical; host runtime did not change.
+Host full input48d866a9 is recovered with14 exact parts, manifest9804d9f9/loader1666f990. Its standalone large fetch failed; do not repeat or call it read back. Source construction/checker failures remain preserved.
 
-Strip owns remaining outer/binding decoder controls; Zero owns their independent review. Final source approval 和 actual activation have NOT occurred in this checkpoint. Complete these source controls, record final Root approval, publish a clean base, then activate exactly the selected two paths once. All native121+2 originals remain future. Gaps has moved to separate222 producer preparation.
+## Activate once from the published clean base
 
-## Sole parent intake 和 storage
+Create fresh first-intake wrapper after exact clean-base commit is known:
+schema p196-root179-foundation177-current403-first-intake-clearance-v1;
+status FRESH_METADATA_CONFIRMED_ORIGINAL403_UNREQUESTED;
+base_commit exact current clean commit; parent_artifact id17998747266/bytes4330557815/SHA43ecdb13fa134f4a62fea80b67313a8f8a21c586fdc6062aacd4a88daf198acf;
+parent_authority_record exact0183803f identity;
+original_archive_requests_before_activation0; archive_body_held false.
+Supporting dd346c0d is metadata evidence, not the final wrapper.
 
-Fresh403 clearance dd346c0dc0ff8b0def856aa644689ef67007bdc9 retains complete terminal run/jobs/artifact metadata. Parent52167261281/job161313809500/attempt1 remains SUCCESS. Artifact17998747266 is unexpired,4330557815B,SHA43ecdb13fa134f4a62fea80b67313a8f8a21c586fdc6062aacd4a88daf198acf. At this checkpoint its archive has not been requested. Only the fully approved host may perform its one intake.
+Copy inactive0bf371f7, changing only state=ROOT_BOUND_CURRENT403_FOUNDATION_FOR_177_RELAXED_WITNESS, base_commit, root_host_review=099610a1003f6eb8c848d056538bade502cfdc72, fresh_carrier_clearance=final wrapper SHA.
+Add exact workflowd26d948d at the active path 和 modify only run-activation.json. Verify exact2 delta, parent 和 expected-head nonforce CAS.
 
-The host authenticates all582 parent members, reads the genuine R95 manifest 和 observed free-space gate, supplies only Foundation, preserves accepted403/399 contexts separately, then verifies 和 retires redundant expanded runtime/tar before primary directory upload. Exact R95 ZIP 和 whole parent remain. The bounded2GiB compact follows successful primary upload; only a genuine creation record with created/usable_compact true establishes a usable ZIP. Creation-only uploads are valid failure evidence, not a reusable archive. Compactor-completed prefixes still require independent native admission.
+Parent403 run52167261281/job161313809500/attempt1 SUCCESS. Metadata refreshed before407 still confirms unexpired sole artifact17998747266. Archive body remains UNREQUESTED. Approved host alone performs its sole intake, authenticates all582 members 和 exact R95, copies Foundation, preserves accepted403/399 separately, verifies retirement of redundant expanded runtime/tar, then uploads primary directories.
 
-## A0 full25 continuation
+The optional bounded2GiB compact follows primary success. Artifact existence does not establish a usable ZIP. Creation-only failure uploads are valid evidence, with no proof credit. Preserve whole parent 和 exact runtime ZIP.
 
-Source83c8c006/audit3ba9f2c0 remain UNCOMPILED. Componentb5958beb/scope27536e0e 和 peer587 c47614e5 are source-closed. Exact39 DATA materializer4528be60/spec507822e9 和 peer913 af6969fc are closed source results, not executions. It materializes78 context+38 sidecars; the genuine117th authority/host-input-validation.json 和 destination exact R95 remain separate obligations.
+## Genuine177 actual intake
 
-Serotine11102 assigns selected carrier delivery to Root365/f1, task p196-r179-a0-exact38-selected-carrier-git-delivery.365 uses the already verified11815226B ZIP/SHA5e7ed15394efb500783ee3f1419668308ec6c0569a7d4e777ff2a9914ccc14a6.416 must not duplicate that transport. Await the complete canonical-base64 parts/index; do not reacquire private333MB history or assume computed object hashes are available Git payloads. Root retains83c8 native ownership.
+Capture terminal LOG once 和 save the whole text remotely immediately. Genericdecoderf0b23dd0 和 separate ac915e0e operate once on that same whole LOG. Expected121 native +2 host originals; failure may be incomplete. Outerreadera207a45c consumes genuine terminal metadata, activation2delta, approval/clearance, whole LOG, exact decoded data 和 current output metadata. Invoke native4118b7eb only when outer native_verifier_ready is true, using saved outer result SHA in host_actual_output_review. Never fill missing data from source-only expectations.
 
-Ray transport7b8514ec gives complete602216B/c8b6795e bytes. Actual Git binary creation succeeded, but direct binary GET was unavailable; the canonical-base64 whole readback passed. Runtime36's5116 entries are not the exact R95's4672-file manifest merely because core binaries agree.
+Zero preparationbccfa523 contains all12 complete statements/177args/18stages. Independent actual review has priority once genuine inputs exist. Closed older evidence stays closed. Root output archive requests remain0.
 
-## Subsequent Foundation222
+## A0 full25: data delivery solved, execution pending
 
-Candidate7dd6d64787eaf1dd2145ed4c94cbb958a04af35d is source-review closed, with new peer1180+22/c79193d7 and retained reviews reused. It preserves exact sources9c9eb2c4/e6b1c57c 和 audits e3c60459/24916669. Exactly2 modules/9publics/222arguments/6stages; accepted Foundation copy-only. Gaps prepares a separate producer with current bindings NULL. Keep it outside the frozen177 cohort 和 exclude370's newer disjoint77 work.
+83c8c006/audit3ba9f2c0 remain UNCOMPILED. Componentb5958beb/scope27536e0e/peer587 c47614e5 are source-closed. Materializer4528be60/spec507822e9/peer913 af6969fc are closed source results.
 
-Root local execution is still unavailable before process start; the previous justified probe is preserved. Do not repeat it absent new evidence. GitHubActions remains the execution route. Publish actual work remotely at substantive checkpoints, update the existing505comment8070813629, then continue the mathematical work immediately. Main remains301's responsibility.
+Exact38 finalindexaebc76ecd80d78c9360b9f82d68c2a77804c48cb publishes36 paths: all23 literal parts, MANIFEST_FINAL.json, unchanged decoder, upstream receipt, recipient294 evidence 和 unchanged materializer join70956c75. Recipient authenticated complete11815226B/SHA5e7ed15394efb500783ee3f1419668308ec6c0569a7d4e777ff2a9914ccc14a6/Git e32e0ca6ac9549b7a3aa851c311b6982e840927f. Git hash is computed binary identity, not a binary Git GET or creation claim. ZIP CRC/member validation remains upstream-reported; actual materializer must verify it. No333MB reacquisition.
+
+Ray transport7b8514ec supplies genuine602216B/c8b6795e bytes. Materializer will verify121 ZIP members/114 payloads 和 produce116 direct files. Exact R95 runtime authority 和 genuine117th authority/host-input-validation.json remain required. Never use synthetic GitHub IDs for local execution. Runtime36's5116 entries are not R95's4672 manifest merely because binaries match.
+
+## Separate222 pipeline
+
+Producerindex9170751d publishes46 paths; controller50067bd6/scopebf097531/inactivec71a4696, author857. Nativecontrolindex6ad8b225 publishes30 paths; reader26cb5879/templateeaf7e5ab, author944. Both source-only, independent producer review by Zero 和 native-control review by Gaps underway. Strip drafts host for genuine forthcoming177 compact; carrier/run/adoption fields remain NULL until actual observations.
+
+Two modules/9complete endpoints/222args/6stages/49native+2host originals. Arity rows32/15/19/29/30/20/20 和29/28. Exact sources9c9eb2c4/e6b1c57c/auditse3c60459/24916669. Copy accepted Foundation, no support reproof. Keep frozen177 unchanged. Disjoint370 Foundation48 belongs365 after peer closure.
+
+Local exec is unavailable before process start; preserve prior failure without identical reprobes. GitHubActions is available. Publish substantive actual work remotely, update owned505comment8070813629, then resume immediately. Main organization/adoption belongs301.
