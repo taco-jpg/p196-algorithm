@@ -1,0 +1,13 @@
+function buildNext27Files(basePins,extraPins,READYpin,selectedControls,excludedPaths) {
+ const pin=p=>({path:p.path,blob:p.blob,bytes:p.bytes,sha256:p.sha256}), by=new Map();
+ for(const p of basePins) {if(by.has(p.path))throw Error("Duplicate base path "+p.path);by.set(p.path,pin(p));}
+ for(const p of extraPins) {const old=by.get(p.path);if(old&&old.blob!==p.blob)throw Error("Unexpected extra replacement "+p.path);by.set(p.path,pin(p));}
+ const live="research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/";
+ const replacements=[{...selectedControls.runner.pin,path:live+"run_gate.py"},{...selectedControls.registry.pin,path:live+"target-registry.json"},{...READYpin,path:live+"dependency-carriers.json"}];
+ for(const p of replacements){if(!by.has(p.path))throw Error("Missing live control "+p.path);by.set(p.path,pin(p));}
+ const excluded=new Set(excludedPaths);
+ const all=[...by.values()].sort((a,b)=>a.path.localeCompare(b.path));
+ const files=all.filter(p=>!excluded.has(p.path));
+ if(files.some(p=>!p.path||!/^[a-f0-9]{40}$/.test(p.blob)||!Number.isInteger(p.bytes)||p.bytes<0||!/^[a-f0-9]{64}$/.test(p.sha256)))throw Error("Incomplete file pin");
+ return {files,complete_nonself_pins:all,live_replacements:replacements,excluded_paths:[...excluded]};
+}
