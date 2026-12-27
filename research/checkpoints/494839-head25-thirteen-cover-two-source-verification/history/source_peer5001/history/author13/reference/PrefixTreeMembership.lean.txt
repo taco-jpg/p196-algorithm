@@ -1,0 +1,76 @@
+import P196.W20ScalarT240.ActualPrefixGuardedForward
+
+namespace W20ScalarT240.PrefixTreeMembership
+open ExceptionalPrefix PrefixWindow45 ActualPrefixGuardedForward
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+inductive PrefixTree where
+  | empty : PrefixTree
+  | node (left : PrefixTree) (value : List Nat) (right : PrefixTree) : PrefixTree
+
+def key (q : List Nat) : Nat :=
+  q.foldl (fun a x => 19 * a + x) 0
+
+def members : PrefixTree → List (List Nat)
+  | .empty => []
+  | .node left value right => members left ++ [value] ++ members right
+
+def contains (q : List Nat) : PrefixTree → Bool
+  | .empty => false
+  | .node left value right =>
+      if q = value then true
+      else if key q < key value then contains q left
+      else contains q right
+
+theorem contains_mem (q : List Nat) (tree : PrefixTree) :
+    contains q tree = true → q ∈ members tree := by
+  induction tree with
+  | empty =>
+      simp only [contains, Bool.false_eq_true, false_implies]
+  | node left value right ihLeft ihRight =>
+      intro h
+      by_cases hq : q = value
+      · subst q
+        simp [members]
+      · have hbranch :
+            (if key q < key value then contains q left else contains q right) = true := by
+          simpa only [contains, if_neg hq] using h
+        by_cases hkey : key q < key value
+        · have hm : q ∈ members left := ihLeft (by simpa only [if_pos hkey] using hbranch)
+          simp [members, hm]
+        · have hm : q ∈ members right := ihRight (by simpa only [if_neg hkey] using hbranch)
+          simp [members, hm]
+
+def treeStepClaim (s : Nat) (srcs : List (List Nat))
+    (dst : PrefixTree) (guard : List Nat → Bool) : Prop :=
+  ∀ c : Fin 2,
+    srcs.all (fun q => decide (
+      partialEdgeB s q ((partialRaw s q c.val).drop (advance s)) c.val = true →
+      guard ((partialRaw s q c.val).drop (advance s)) = true →
+      contains ((partialRaw s q c.val).drop (advance s)) dst = true)) = true
+
+theorem caps_tree_forward_mem
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (s : Nat) (hs : s ≤ 52) (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width)
+    (srcs : List (List Nat)) (dst : PrefixTree) (guard : List Nat → Bool)
+    (hsrc : (rows.getD (b+s) []).take k ∈ srcs)
+    (hguard : guard ((rows.getD (b+(s+1)) []).take (k-advance s)) = true)
+    (hstep : treeStepClaim s srcs dst guard) :
+    (rows.getD (b+(s+1)) []).take (k-advance s) ∈ members dst := by
+  apply caps_guarded_forward_mem width rows hc b hb s hs k hk0 hkw
+    srcs (members dst) (fun _ _ => true) guard hsrc rfl hguard
+  intro c
+  apply List.all_eq_true.mpr
+  intro q hq
+  simp only [decide_eq_true_eq]
+  intro _ he hg
+  have certificate := of_decide_eq_true (List.all_eq_true.mp (hstep c) q hq)
+  exact contains_mem _ dst (certificate he hg)
+
+#print axioms contains_mem
+#print axioms caps_tree_forward_mem
+end W20ScalarT240.PrefixTreeMembership
