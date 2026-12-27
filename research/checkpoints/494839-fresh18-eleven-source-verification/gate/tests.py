@@ -592,13 +592,13 @@ class ControllerTests(unittest.TestCase):
             total += len(commands)
             shared_namespace += sum(not command.startswith(subject["module"].removeprefix("P196.") + ".")
                                     for command in commands)
-        self.assertEqual(total, 6)
-        self.assertEqual(shared_namespace, 6)
+        self.assertEqual(total, 38)
+        self.assertEqual(shared_namespace, 38)
         actual = manifest["subjects"][-1]
-        self.assertEqual(actual["module"], "P196.W20ScalarT240.Terminal22Selected16Live118ObstructionActual")
+        self.assertEqual(actual["module"], "P196.W20ScalarT240.Terminal22Selected16Fresh18CompactObstructionActual")
         self.assertEqual(actual["axiom_commands"], [
-            "W20ScalarT240.Terminal22Selected16Live118Obstruction.caps_step",
-            "W20ScalarT240.Terminal22Selected16Live118Obstruction.caps_profile54_58_excluded"])
+            "W20ScalarT240.Terminal22Selected16Fresh18CompactObstruction.caps_prefix53_ge10_excluded",
+            "W20ScalarT240.Terminal22Selected16Fresh18CompactObstruction.caps_prefix53_nat_ge10_excluded"])
         module = "P196.W20ScalarT240.SyntheticFilename"
         command = "W20ScalarT240.SharedActual.theorem"
         private_name = "_private." + module + ".0." + command
