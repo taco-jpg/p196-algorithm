@@ -12,7 +12,7 @@ import time
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "2139608491e4eaf4308d93b869baab87ba0b547e"
+SPEC_GIT = "e33d6bedacdbcfa7879518eda136bc24ac4f6468"
 TRANSPORT = {"bytes":80530,"computed_git_blob":"cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5","sha256":"1d0908a8bb77914fab811c0dc7954345f9b13844c4b0d734df4f7c4896b2f12f"}
 
 def verified_module(path, expected, name):
@@ -46,12 +46,12 @@ expected_record, failure_record = h.expected_record, h.failure_record
 
 
 def require_bound_parent(spec):
-    """No current metadata, carrier request, or native work while actual326 is unobserved."""
+    """Require exact failed326 custody; its failed native outputs are never admitted."""
     p, lim = spec["parent"], spec["limits"]
-    require(p["status"] == "ROOT_BOUND_SUCCESSFUL326_FULL_CUSTODY",
-            "Inactive draft: original326 output authority is unbound")
+    require(p["status"] == "ROOT_SELECTED_FAILED326_COMPLETE_CUSTODY_NO_NATIVE_ACCEPTANCE",
+            "Wrong selected failed326 transport authority")
     for name in ("source_commit", "base_commit", "root_host_review", "fresh_carrier_clearance",
-                 "native326_admission", "independent326_review", "terminal_observation"):
+                 "root_failed326_review", "custody326_record", "terminal_observation"):
         require(type(p[name]) is str and re.fullmatch("[0-9a-f]{40}", p[name]),
                 "Unbound observed326 authority: " + name)
     for name in ("run_id", "job_id"):
@@ -80,6 +80,17 @@ def require_bound_parent(spec):
             and all(type(v) is str and re.fullmatch("[0-9a-f]{40}", v)
                     for v in p["owner_reviews"].values()),
             "Historical original326 complete-control reviews are not bound")
+    require(p["native326_admission"] is None and p["independent326_review"] is None
+            and p["native326_outputs_installed"] == 0
+            and p["payload_files"] == 364 and p["regular_files"] == 365
+            and len(p["observed_raw_records"]) == 14
+            and p["failed_native"]["accepted_fresh_modules"] == 0
+            and p["failed_native"]["present_fresh_objects"] == 0
+            and p["failed_native"]["context_after"] is None
+            and p["failed_native"]["embedded_stage_process"] is None
+            and p["failed_native"]["partial_ilean_accepted"] is False
+            and p["failed_native"]["failed_data_installed"] == 0,
+            "Failed326 diagnostics cannot confer native acceptance or installed objects")
 
 
 def load_spec():
@@ -296,7 +307,6 @@ class Original18SixHost(h.RemainingFourHost):
                     "Current326 complete custody or historical compact join differs")
             for field, member in (
                     ("observed_parent_validation", "child/evidence/compact25-validation.json"),
-                    ("observed_fresh2_acceptance", "child/evidence/fresh2-acceptance.json"),
                     ("observed_attempt", "child/evidence/attempt-result.json"),
                     ("exact_runtime_zip_retained", "input/runtime-cache/exact-r95.zip"),
                     ("observed_current323_validation", p["current323_validation_member"]),
@@ -304,6 +314,9 @@ class Original18SixHost(h.RemainingFourHost):
                     ("observed_N4_ilean_receipt", p["N4_auxiliary_ilean"]["receipt"])):
                 require(member in binding["files"] and binding[field] == binding["files"][member],
                         "Current326 observed-member pointer differs: " + field)
+            require(binding["observed_fresh2_acceptance"] is None
+                    and "child/evidence/fresh2-acceptance.json" not in members,
+                    "Failed326 must not claim a successful two-module acceptance")
             require(p["retained_compact_member"] in members
                     and p["retained_current323_member"] in members,
                     "A required complete historical carrier is absent")
@@ -344,6 +357,14 @@ class Original18SixHost(h.RemainingFourHost):
                     "Retained exact original323 binding receipt is absent")
             expected_record(records["receipts/current323-binding.original.json"],
                             projected(ancestor["binding"]), "Historical original323 full binding")
+            for member, expected in p["observed_raw_records"].items():
+                require(member in records, "Missing authentic failed326 raw member: " + member)
+                expected_record(records[member], projected(expected),
+                                "Original326 saved raw byte identity " + member)
+            for module in (p["failed_native"]["module"],
+                           "P196.Actual196NongrowthAdjacency.ZeroGapNongrowingSpatialSevenNineTenIncoming"):
+                require("child/context/" + module.replace(".", "/") + ".olean" not in members,
+                        "A failed326 fresh object cannot be treated as admitted custody")
             def original_json(member):
                 require(member in records, "Missing pinned current326 raw record: " + member)
                 value, body = self.read_member(archive, members[member], records[member])
@@ -390,10 +411,11 @@ class Original18SixHost(h.RemainingFourHost):
                     "Current326 original job/source identity differs")
             result = original_json(p["host_result_member"])
             require(result["schema"] == p["original_host_result_schema"]
-                    and result["status"] == p["original_host_success_status"]
+                    and result["status"] == p["original_host_result_status"]
                     and all(result[k] == p[k] for k in
                             ("source_commit", "base_commit", "run_id", "job_id", "attempt"))
-                    and result["failure"] is None and result["native_failure"] is None
+                    and result["failure"] == p["observed_host_failure"]
+                    and result["native_failure"] == p["observed_native_failure"]
                     and result["component_started"] is True
                     and result["compact_input_byte_authority_validated"] is True
                     and result["current323_complete_byte_authority_validated"] is True
@@ -434,6 +456,96 @@ class Original18SixHost(h.RemainingFourHost):
             expected_record(projected(prior["retained_compact_record"]),
                             projected(records[p["retained_compact_member"]]),
                             "Historical323 compact identity retained through326")
+            attempt = original_json("child/evidence/attempt-result.json")
+            failed_stage = original_json("child/evidence/stage-results/01-compile.json")
+            stage_input = original_json("child/evidence/stage-inputs/01-compile.json")
+            process = original_json("child/evidence/stages/01-compile/process-result.json")
+            auxiliary = original_json("child/evidence/n4-ilean-original.json")
+            restored = original_json("child/evidence/compact25-validation.json")
+            compiler = original_json("child/evidence/compiler-before-native.json")
+            require(attempt["schema"] == "p196-compact25-two-fresh-attempt-v1"
+                    and attempt["status"] == p["original_host_result_status"]
+                    and all(attempt[k] == p[k] for k in
+                            ("source_commit", "base_commit", "run_id", "job_id", "attempt"))
+                    and attempt["failure"] == p["observed_native_failure"]
+                    and attempt["last_started_stage"] == "01-compile"
+                    and attempt["accepted_fresh_modules"] == {}
+                    and attempt["present_fresh_objects"] == {}
+                    and attempt["auxiliary_compiler_outputs"] == {}
+                    and attempt["retained_prefix_native_runs"] == 0
+                    and attempt["provider_requests_by_component"] == 0
+                    and attempt["canonical_ledger_written"] is False
+                    and attempt["raw_export_errors"] == []
+                    and len(attempt["completed_stage_records"]) == 1,
+                    "Original326 failed attempt differs or claims new acceptance")
+            completed = attempt["completed_stage_records"][0]
+            require(completed["name"] == "01-compile" and completed["kind"] == "compile"
+                    and completed["status"] == "FAILED"
+                    and completed["module"] == p["failed_native"]["module"],
+                    "Original326 executed more than the one failed compile")
+            expected_record(projected(completed["record"]),
+                            records["child/evidence/stage-results/01-compile.json"],
+                            "Original326 exact failed stage receipt")
+            require(failed_stage["schema"] == "p196-original18-native-stage-v1"
+                    and failed_stage["status"] == "FAILED" and failed_stage["kind"] == "compile"
+                    and failed_stage["module"] == p["failed_native"]["module"]
+                    and failed_stage["process"] is None and failed_stage["context_after"] is None
+                    and failed_stage["observed_axioms"] is None
+                    and failed_stage["canonical_replay_key"] is None
+                    and failed_stage["ledger_written"] is False
+                    and failed_stage["trace_synthesized"] is False
+                    and stage_input["module"] == p["failed_native"]["module"]
+                    and stage_input["source"]["git_blob"] == p["failed_native"]["source"]
+                    and stage_input["context_before"] == failed_stage["context_before"]
+                    and len(failed_stage["context_before"]) == 64,
+                    "Original326 failed-stage boundary or exact pre-stage context differs")
+            require(process["schema"] == "p196-original18-owned-stage-result-v1"
+                    and process["name"] == "01-compile" and process["status"] == "FAILED"
+                    and process["source_commit"] == p["source_commit"]
+                    and process["returncode"] == 1 and process["timed_out"] is False
+                    and process["warning_seen"] is False and process["stream_limit_exceeded"] is False
+                    and process["raw_streams_complete"] is True and process["cleanup_error"] is None
+                    and process["elapsed_seconds"] == p["failed_native"]["elapsed_seconds"]
+                    and process["command"] == failed_stage["command"] == auxiliary["command"],
+                    "Original326 original process result differs")
+            for stream in ("stdout", "stderr"):
+                expected_record(projected(process[stream]),
+                                records["child/evidence/stages/01-compile/" + stream + ".bin"],
+                                "Original326 exact failed compiler " + stream)
+            require(auxiliary["schema"] == "p196-n4-auxiliary-ilean-original-v1"
+                    and auxiliary["status"] == "FAILED_OR_PARTIAL_COMPILER_OUTPUT"
+                    and auxiliary["module"] == p["failed_native"]["module"]
+                    and auxiliary["source"]["git_blob"] == p["failed_native"]["source"]
+                    and auxiliary["part_of_strict_context"] is False
+                    and auxiliary["separate_mathematical_credit"] == 0,
+                    "N4 partial ilean must remain original diagnostic evidence")
+            expected_record(projected(auxiliary["record"]),
+                            records[p["N4_auxiliary_ilean"]["path"]],
+                            "Original326 actual partial ilean byte record; no admission")
+            require(restored["schema"] == "p196-compact25-two-fresh-parent-validation-v1"
+                    and restored["status"] == "EXACT25_PARENT_OBJECTS_AND_FULL60_CONTEXT_RESTORED"
+                    and restored["native_parent"] == self.scope["admitted_parent"]
+                    and restored["retained_objects"] == 25 and restored["retained_context_files"] == 60
+                    and len(restored["parent_object_epoch"]) == 25
+                    and len(restored["parent_context_epoch"]) == 60
+                    and all(failed_stage["context_before"][k] == v
+                            for k, v in restored["parent_context_epoch"].items())
+                    and restored["accepted_object_recompilations"] == 0
+                    and restored["accepted_object_replays"] == 0
+                    and restored["provider_requests_by_component"] == 0
+                    and restored["runtime_provider_requests"] == 0
+                    and restored["canonical_ledger_written"] is False,
+                    "Original326 exact historical25 restoration or pre-stage correspondence differs")
+            expected_record(projected(restored["whole_compact_record"]),
+                            records[p["retained_compact_member"]],
+                            "Original326 restored25 compact bytes")
+            require(compiler["schema"] == "p196-original18-exact-compiler-observation-v1"
+                    and compiler["status"] == "EXACT_VERSION_PASSED"
+                    and compiler["phase"] == "before-native"
+                    and compiler["process"]["status"] == "PASS"
+                    and compiler["process"]["returncode"] == 0
+                    and compiler["process"]["source_commit"] == p["source_commit"],
+                    "Original326 strict pre-native compiler observation differs")
         require(h.fingerprint(path.lstat()) == before,
                 "Current326 archive changed during complete-member authentication")
         self.compact_record = file_record(nested, compact["artifact"]["bytes"], tick=self.remaining)
@@ -458,8 +570,11 @@ class Original18SixHost(h.RemainingFourHost):
             "retained_current323_member": p["retained_current323_member"],
             "retained_current323_record": records[p["retained_current323_member"]],
             "retained_current323_local_copies": 0,
-            "original326_root_admission": p["native326_admission"],
-            "original326_independent_review": p["independent326_review"],
+            "original326_root_failure_review": p["root_failed326_review"],
+            "original326_root_custody_record": p["custody326_record"],
+            "original326_native_accepted_modules": 0,
+            "original326_post_failed_stage_context_claim": None,
+            "N4_partial_ilean_installed": False,
             "new_component_native_parent": self.scope["admitted_parent"],
             "current326_native_acceptance_recomputed": False,
             "whole326_retained_without_relabeling": True}, self.out)
