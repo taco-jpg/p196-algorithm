@@ -1,0 +1,47 @@
+prefixes = {'provider':PREFIX+PROVIDER_PREFIX,'controls':PREFIX+CONTROL_PREFIX,'preparation':PREFIX+PREP_PREFIX}
+def files(section, include_manifest=True):
+    result = {}
+    for path in sorted((ROOT/section).rglob('*')):
+        if not path.is_file() or '__pycache__' in path.parts: continue
+        name = path.relative_to(ROOT/section).as_posix()
+        if name == 'SECTION_MANIFEST.json' and not include_manifest: continue
+        result[name] = text(path)
+    return result
+def section_manifest(section):
+    values = files(section,False)
+    return {'schema':'p196-native634-section-manifest/v1','section':section,'publication_prefix':prefixes[section],'status':'INACTIVE_CURRENT_CONTROL_REVIEW_PENDING','files':[{'path':name,**pin(ROOT/section/name)} for name in values],'file_count_excluding_manifest':len(values),'bytes_excluding_manifest':sum(len(v.encode()) for v in values.values()),'native_or_ref_actions':0}
+for section in ['provider','controls']: put(section+'/SECTION_MANIFEST.json',section_manifest(section))
+preview = ROOT/'sparse_checkout_preview'; attached = []
+for section in ['provider','controls']:
+    for name,value in files(section).items():
+        dest = preview/prefixes[section]/name; dest.parent.mkdir(parents=True,exist_ok=True)
+        dest.write_bytes((ROOT/section/name).read_bytes())
+        require(dest.read_bytes() == (ROOT/section/name).read_bytes(), 'Exact actual sparse sibling')
+        attached.append({'section':section,'publication_path':prefixes[section]+'/'+name,'local_preview_path':str(dest),**pin(dest)})
+put('preparation/sparse_checkout_attachment_readback.json',{'schema':'p196-native634-actual-sparse-sibling-readback/v1','files':attached,'file_count':len(attached),'all_exact':True,'subject_execution':False})
+put('preparation/SECTION_MANIFEST.json',section_manifest('preparation'))
+rows = []; sections = {}
+for section in ['provider','controls','preparation']:
+    values = files(section); sections[section] = {'prefix':prefixes[section],'files':values}
+    for name,value in values.items():
+        path = ROOT/section/name
+        require(value.encode() == path.read_bytes(), 'Complete text readback')
+        rows.append({'section':section,'path':name,'local_path':str(path),**pin(path)})
+binding = {'schema':'p196-native634-complete-local-author-binding/v1','date':'2026-12-23','status':'INACTIVE_COMPLETE_PACKET_INDEPENDENT_CONTROL_REVIEW_REQUIRED','repository':'taco-jpg/p196-algorithm','local_root':str(ROOT),
+ 'candidate':{'parent':AUTHORITY_COMMIT,'parent_tree':AUTHORITY_TREE,'branch':BRANCH,'workflow_path':WORKFLOW_PATH,'inherited_workflows':66,'expected_total_with_one_new_workflow':67,'ref_created':False,'final_candidate_activation_intake_owner':'Root'},
+ 'scope':scope,'authority':{'accepted_count':645,'publication':AUTHORITY_COMMIT,'core':pin(ROOT/'controls/core645.json')},
+ 'artifact':{'id':ARTIFACT_ID,'run':ORIGINAL_RUN,'job':ORIGINAL_JOB,'bytes':ARTIFACT_BYTES,'sha256':ARTIFACT_SHA,'expanded_member_bound':ARTIFACT_BYTES,'member_count_limit':10000,'proof_member_limit':67108864},
+ 'provider':{'source':pin(ROOT/'provider/copy_original633_selected310.py'),'spec':pin(ROOT/'provider/copy633_spec.json'),'selection':pin(ROOT/'provider/selected310_pairs.json'),'whole_inverse':pin(ROOT/'provider/source_delta.json')},
+ 'controls':{name:pin(ROOT/'controls'/path) for name,path in {'harness':'run_new_targets.py','runtime':'restore_runtime36.py','workflow':'workflow.template.yml.txt','manifest':'controls_manifest.json','plan':'target_plan.json','closure':'accepted310_closure.json'}.items()},
+ 'validation':{'author':pin(ROOT/'preparation/author_validation.json'),'checks':validation['checks'],'failed':0,'sparse_preview_files':len(attached)},
+ 'source_byte_identity_frozen':True,'resource_mechanisms_unchanged':True,'git_ids_computed_not_claimed_published':True,'files':rows,'exact_file_count':len(rows),'exact_file_bytes':sum(r['bytes'] for r in rows),
+ 'sections':[{'section':section,'prefix':data['prefix'],'files':len(data['files']),'bytes':sum(len(v.encode()) for v in data['files'].values())} for section,data in sections.items()],
+ 'execution':{'provider':0,'payload':0,'archive':0,'native':0,'compiler':0,'checker':0,'original_endpoint':0,'workflow_activation':0,'ref':0}}
+binding_text = js(binding); put('LOCAL_BINDING.json',binding_text)
+packet = {'schema':'p196-native634-complete-provider-control-recovery-map/v1','date':'2026-12-23','repository':'taco-jpg/p196-algorithm','author':'environment_recovery','status':binding['status'],'all_file_texts_complete':True,'binding':binding,'binding_text':binding_text,'binding_identity':pin(ROOT/'LOCAL_BINDING.json'),'sections':sections,'delivery':'Complete local text map. No remote publication, workflow activation or ref action.'}
+put('COMPLETE_RECOVERY_MAP.json',packet)
+actual = read_json(ROOT/'COMPLETE_RECOVERY_MAP.json')
+require(actual['binding_text'] == text(ROOT/'LOCAL_BINDING.json'), 'Final binding exact')
+for section,data in actual['sections'].items():
+    for name,value in data['files'].items(): require(value.encode() == (ROOT/section/name).read_bytes(), 'Final complete map exact')
+print(js({'root':str(ROOT),'binding':pin(ROOT/'LOCAL_BINDING.json'),'map':pin(ROOT/'COMPLETE_RECOVERY_MAP.json'),'files':len(rows),'file_bytes':binding['exact_file_bytes'],'sparse_files':len(attached),'checks':validation['checks'],'scope':scope}))
