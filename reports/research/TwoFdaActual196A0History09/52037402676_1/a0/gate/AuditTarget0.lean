@@ -1,0 +1,4 @@
+import P196.Actual196AZeroEarlierInverse
+#print axioms Actual196AZeroEarlierInverse.actual_three_before_nine_nine
+#print axioms Actual196AZeroEarlierInverse.actual_nine_earlier
+#print axioms Actual196AZeroEarlierInverse.actual_ten_earlier_width_bound
