@@ -1,0 +1,44 @@
+function reviewTwentiethOwnerRetryFinalJoin(files,H) {
+ const checks=[],same=(a,b)=>H.canon(a)===H.canon(b),check=(name,pass)=>checks.push({name,pass:pass===true}),J=p=>JSON.parse(files[p]),pin=t=>H.fingerprint(t);
+ const E=J("final_context/CURRENT_ORIGINAL_CONTEXT.json"),T=J("final_context/ROOT_INPUT_TEMPLATE.json"),B=J("context/CURRENT_ORIGINAL_CONTEXT.json"),BT=J("context/ROOT_INPUT_TEMPLATE.json"),D=J("final_context/CONTEXT_CONTROL_DELTA.json"),CI=J("final_context/CONTROL_REVIEW_IDENTITY.json");
+ const C=J("controls/INDEPENDENT_CONTROL_REVIEW.json"),CR=J("controls/SOURCE_READBACK.json"),CC=J("evidence/CURRENT_CONTROL_READBACK_COMMIT.json");
+ const raw=J("evidence/FINAL_CONTEXT_COMMIT.json"),tree=J("evidence/FINAL_CONTEXT_PACKET.json"),rows=Object.fromEntries(tree.tree.filter(x=>x.type==="blob").map(x=>[x.path,x]));
+ const F=J("authority/ROOT_FAILURE_CLOSURE.json"),FA=J("final_context/prior_failure_closure/ROOT_FAILURE_AUTHENTICATION.json"),prior=E.provenance.prior_Twentieth_first_attempt;
+ check("final.actual_commit_parent",raw.sha==="7251dfbc985bb3cd4235dc29b0dc892b882245e6"&&raw.tree.sha==="84093f2bac92d46c4d2646a144c0bacefd28191c"&&same(raw.parents.map(x=>x.sha),["e1caf11efec6e298dd602862a2e2e9b8f28da6a9"]));
+ check("final.actual_packet",tree.sha==="67dd2bbfdc05654d0b0e113ff1adcd2c070bd9c3"&&tree.truncated===false&&Object.keys(rows).length===37);
+ check("final.source_context_identity",pin(files["final_context/CURRENT_ORIGINAL_CONTEXT.json"]).bytes===131525&&pin(files["final_context/CURRENT_ORIGINAL_CONTEXT.json"]).sha256==="d03beff63143c19b201e71c070e673866b5d9de5dd30d8548738d42dd4002f69"&&pin(files["final_context/CURRENT_ORIGINAL_CONTEXT.json"]).git_blob_sha1===rows["CURRENT_ORIGINAL_CONTEXT.json"].sha);
+ check("final.exact_metadata_scope",same(Object.keys(E).filter(k=>!same(E[k],B[k])),["status","authority","preparation_history","provenance"])&&D.gate_changed===false&&D.verifier_codec_changed===false);
+ for(const op of D.operations){
+  const before=files["context/"+op.file],after=files["final_context/"+op.file],v=JSON.parse(before),w=JSON.parse(after);
+  check("final.delta_pins."+op.file,same(pin(before),op.before)&&same(pin(after),op.after));
+  for(const [i,g] of op.groups.entries()){let a=v,b=w;for(const k of g.path.slice(0,-1)){a=a[k];b=b[k];}const k=g.path[g.path.length-1];check("final.delta_values."+op.file+"."+i,same(a[k],g.before)&&same(b[k],g.after));a[k]=g.after;b[k]=g.before;}
+  check("final.whole_forward_inverse."+op.file,JSON.stringify(v,null,2)+"\n"===after&&JSON.stringify(w,null,2)+"\n"===before);
+ }
+ check("final.exact_four_five_groups",D.operations.length===2&&D.operations[0].groups.length===4&&D.operations[1].groups.length===5);
+ check("final.all_prior_core_fields_exact",Object.keys(B).filter(k=>!["status","authority","preparation_history","provenance"].includes(k)).every(k=>same(E[k],B[k])));
+ const ea=JSON.parse(JSON.stringify(E.authority)),ba=JSON.parse(JSON.stringify(B.authority));delete ea.current_control_review;delete ba.current_control_review;
+ check("final.source_supplier_task_authority_unchanged",same(ea,ba));
+ const ep=JSON.parse(JSON.stringify(E.provenance)),bp=JSON.parse(JSON.stringify(B.provenance));delete ep.prior_Twentieth_first_attempt;delete bp.prior_Twentieth_first_attempt;
+ check("final.new_zero_and_supplier_history_unchanged",same(ep,bp));
+ const cp=pin(files["controls/INDEPENDENT_CONTROL_REVIEW.json"]),descriptor={commit:"003078c7da50dbd231f52eec378a1b803819395b",root:"research/checkpoints/f86-twentieth60-owner-string-independent-control-review-20261225",file:"INDEPENDENT_CONTROL_REVIEW.json",...cp,status:C.status,candidate_commit:E.candidate.commit};
+ check("final.exact_genuine_control_descriptor",same(CI,descriptor)&&same(E.authority.current_control_review,descriptor)&&same(T.required_current_resolution.final_control,descriptor));
+ check("final.control_template_binding",T.control_review_commit===CI.commit&&same(T.actual.control_review_binding,{...cp,review_commit:CI.commit})&&same(T.required_saved_originals.current_control_review,{file:"CURRENT_CONTROL_REVIEW.json",...cp,review_commit:CI.commit}));
+ check("final.control_whole_graft",rows["CURRENT_CONTROL_REVIEW.json"].sha===cp.git_blob_sha1&&rows["CURRENT_CONTROL_REVIEW.json"].size===cp.bytes&&rows["CURRENT_CONTROL_REVIEW.json"].mode===cp.mode);
+ check("final.only_actual_control_binding_populated",Object.entries(T.actual).filter(([k])=>k!=="control_review_binding").every(([,v])=>v===null)&&Object.values(E.actual).every(x=>x===null)&&Object.entries(T.required_saved_originals).filter(([k])=>k!=="current_control_review").every(([,v])=>v===null));
+ check("final.Root_activation_still_pending",E.authority.activation===null&&same(E.preparation_history.pending_context_fields,["authority.activation"]));
+ check("final.current_control_complete_readback",CR.review.commit===CI.commit&&CR.review.sole_parent===E.candidate.commit&&CR.main.sha256===cp.sha256&&CR.main.bytes===cp.bytes&&CR.main.git_blob_sha1===cp.git_blob_sha1&&Object.values(CR.verification).every(x=>x===true)&&CR.current_results.failures===0);
+ check("final.control_readback_actual_parent",CC.sha==="e0bf46df97232f665df55f5efcf289e8652c17b0"&&same(CC.parents.map(x=>x.sha),[CI.commit])&&pin(files["controls/SOURCE_READBACK.json"]).sha256==="c9998575a8fc0352464e73633a2e18f645c6f6ba437239e121dd81d647b429d5");
+ check("final.prior_failure_locator_resolved",prior.independent_failure_review_pending_locator===false&&prior.genuine_failure_review.commit==="c17f7730fd184059d360e7b4da812734082541b0"&&prior.genuine_failure_readback.commit==="5a2fe8cd2353840a33ca3d4905021bfe15d502dd"&&prior.Root_failure_closure.commit==="201e5689544a7bbafa50737900c5c23e16b4887e");
+ const fp=pin(files["prior/INDEPENDENT_FAILURE_REVIEW.json"]),frp=pin(files["prior/FAILURE_SOURCE_READBACK.json"]);
+ check("final.exact_genuine_failure_bodies",["bytes","sha256","git_blob_sha1","mode"].every(k=>fp[k]===prior.genuine_failure_review[k]&&frp[k]===prior.genuine_failure_readback[k]));
+ check("final.exact_Root_closure_authentication",["bytes","sha256","git_blob_sha1","mode"].every(k=>pin(files["authority/ROOT_FAILURE_CLOSURE.json"])[k]===prior.Root_failure_closure[k]&&pin(files["final_context/prior_failure_closure/ROOT_FAILURE_AUTHENTICATION.json"])[k]===prior.Root_failure_authentication[k])&&FA.status==="PASS_ROOT_GENUINE_FIRST_FAILURE_AND_READBACK"&&FA.originals_closed===true&&FA.native_acceptance===false&&same(FA.genuine_review,prior.genuine_failure_review)&&same(FA.genuine_readback,prior.genuine_failure_readback));
+ check("final.failure_counters_not_reset",prior.LOG===1&&prior.ART===0&&prior.decoder_invocations===1&&prior.success_verifier_invocations===0&&prior.original_slots_closed===true&&same(prior.actual_boundary,B.provenance.prior_Twentieth_first_attempt.actual_boundary)&&F.originals.LOG===1);
+ check("final.prior_failure_body_grafts",rows["prior_failure_closure/ROOT_FAILURE_CLOSURE.json"].sha===prior.Root_failure_closure.git_blob_sha1&&rows["prior_failure_closure/ROOT_FAILURE_AUTHENTICATION.json"].sha===prior.Root_failure_authentication.git_blob_sha1);
+ check("final.twelve_reference_grafts_unchanged",same(E.reference_bindings,B.reference_bindings)&&Object.entries(E.reference_bindings).every(([p,b])=>rows["reference/"+p]?.sha===b.git_blob_sha1&&rows["reference/"+p]?.size===b.bytes&&rows["reference/"+p]?.mode===b.mode));
+ check("final.verifier_codec_helper_unchanged",rows["VERIFY_TWENTIETH60_ORIGINAL.js"].sha===E.current_original_api.verifier.git_blob_sha1&&rows["COMPACT_PROJECTION_CODEC.js"].sha===E.current_original_api.codec.git_blob_sha1&&rows["HASH_HELPERS.js"].sha===E.current_original_api.hash_helpers.git_blob_sha1&&same(E.current_original_api,B.current_original_api));
+ check("final.full_endpoint_preserved",same(E.endpoint,B.endpoint)&&same(T.required_current_resolution.expected60_snapshot,BT.required_current_resolution.expected60_snapshot)&&same(T.known_reference_bindings,BT.known_reference_bindings));
+ const report=J("final_context/CURRENT_CONTROL_BINDING_CHECKS.json");
+ check("final.author_67_authenticated_not_reexecuted",report.check_count===67&&report.checks.length===67&&report.checks.every(x=>x.pass===true)&&same(report.failed,[]));
+ check("final.no_acceptance_claim",E.status==="CURRENT_OWNER_STRING_RETRY_CONTROLS_BOUND_PENDING_ROOT_ACTIVATION_AND_ORIGINALS"&&E.endpoint.native_acceptance===null&&C.native_acceptance===false&&Object.values(E.provenance.current_Twentieth_invocations).every(x=>x===0));
+ const failed=checks.filter(x=>!x.pass);return {schema:1,status:failed.length?"REJECTED_FINAL_RETRY_CONTEXT":"PASS_FINAL_RETRY_CONTEXT_CONTROL_AND_CLOSURE_JOIN",context:raw.sha,check_count:checks.length,failed,checks,current_control_commit:CI.commit,original_provider_requests:0,decoder_invocations:0,success_verifier_invocations:0,native_processes:0,historical_suites_rerun:false,author_report_reexecuted:false};
+}
