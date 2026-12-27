@@ -1,0 +1,2 @@
+import P196.Actual196BNongrowthThirteenGapFinite
+#print axioms Actual196BNongrowthThirteenGapFinite.thirteen_gap_impossible

@@ -1,0 +1,3 @@
+import P196.Actual196BSeventeenShortGaps
+#print axioms Actual196BSeventeenShortGaps.growing_sixth_gap_lower
+#print axioms Actual196BSeventeenShortGaps.actual_B11_short_gap_alternatives

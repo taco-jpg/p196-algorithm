@@ -1,0 +1,2 @@
+import P196.Actual196BTwoThirteenPredecessors
+#print axioms Actual196BTwoThirteenPredecessors.actual_two_thirteen_previous
