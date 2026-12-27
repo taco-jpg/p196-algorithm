@@ -21,7 +21,7 @@ BASE = ROOT / 'anchored_successor_normalization/native/lean'
 LEAN = ROOT / 'anchored_successor_normalization/toolchain/lean-4.19.0-linux/bin/lean'
 CHECKER = ROOT / 'anchored_successor_normalization/toolchain/p196-checker-4265/bin/lean4checker'
 STAGING = Path('/tmp/p196_rolling_pair_residue_memory32_0001_first_compile_staging')
-PLAN_SHA = 'f45a28566a7490f05a6d34a0483807281d0580683cb9ab5b8e7e26295e323dde'
+PLAN_SHA = '0c62f01212c4680b634abe1f61ccc6e5865ebf117d2bd092f6d68a8d9991c638'
 PROTECTED_COUNT = int('38')
 MODULE = 'P196.FoldedDFAMonitor.NativeRefinements.RollingPairResidueMemory32_0001'
 GROUP = 'RollingPairResidueMemory32_0001'
@@ -260,7 +260,7 @@ def context(package, plan, evidence):
                                  plan['parent_source_inventory_sha256'])
     need(parent_inventory['commit'] == plan['compile_preparation_commit'] and
          parent_inventory['prefix'] == plan['parent_source_prefix'] and len(parent_inventory['files']) == 7,
-         'Eleven exact published current mathematical-source custody inputs')
+         'Seven exact published current mathematical-source custody inputs')
     for row in parent_inventory['files']:
         checked(workspace / plan['parent_source_prefix'] / safe_relative(row['path']),
                 row['sha256'], row['bytes'])

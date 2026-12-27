@@ -13,3 +13,9 @@ The 10 program derivatives, all source-only corrections and exact before bodies 
 Operations and decoder source still require Root's independent review and a distinct activation reservation. Future target source/run/job/object/receipts are null. Root alone owns activation, original acquisition and the later 37-role decoder invocation. Complete original UTF-8 identity must be saved before the separate two-header metadata gate, and every decoded raw export must be saved before semantic acceptance. No subject, original, archive, decoder, compiler, kernel, constructor, search or ref call was made by this preparation.
 
 These generic theorems retain Closed, Safe and original seed acceptance premises. They do not establish an accepting DFA witness or a numeric-to-typed correspondence. P196 remains unresolved.
+
+## Preflight repair 1
+
+The prior 52157447028 / 161282301158 attempt stopped in SOURCE_AND_DISPATCH_PREFLIGHT with KeyError before restoration, compilation or official verification. The original exception message was not captured. Exact source inspection identifies the missing parent inventory `commit` key; the existing `source_commit` and `prefix` are correct. All seven published parent-source bodies and donor paths are preserved.
+
+This inert child adds the canonical key, binds a distinct `research/41ada-rolling-pair-residue-memory32-0001-preflight-repair1` workflow, and retains the actual failure plus the prior 1787 accepted source comparisons. Those comparisons did not cover the missing consumed field. No old comparison, original, decoder or proof was replayed. The 9311-byte Lean source, 14 accepted imports, 15-module closure, seven endpoints and 60-second / 8-GiB / one-thread / stack-262144 limits are unchanged. Root owns independent adoption and any later activation; all current actual fields remain null.
