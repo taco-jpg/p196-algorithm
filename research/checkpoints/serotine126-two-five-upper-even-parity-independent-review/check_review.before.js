@@ -1,0 +1,63 @@
+function reviewParity(I,H){
+ const checks=[],add=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function ds(s){const m=[...s.matchAll(/^(private )?(def|theorem)\s+([A-Za-z0-9_]+)/gm)];return m.map((x,i)=>{const whole=s.slice(x.index,m[i+1]?.index??s.length),sep=whole.indexOf(":=");return{name:x[3],kind:x[2],private:!!x[1],whole,raw:whole.slice(x[0].length,sep),body:whole.slice(sep+2)};});}
+ function args(s){let i=0,a=[];while(i<s.length){while(i<s.length&&/\s/.test(s[i]))i++;if(s[i]===":")return a;if(s[i++]!=="(")throw Error("binder");let st=i,d=1,c=-1;for(;i<s.length&&d;i++){if(s[i]==="(")d++;else if(s[i]===")")d--;else if(s[i]===":"&&d===1&&c<0)c=i;}if(d||c<0)throw Error("unbalanced");a.push(...s.slice(st,c).trim().split(/\s+/));}throw Error("result");}
+ const old=ds(I.before),now=ds(I.source),pub=now.filter(x=>!x.private),oldpub=old.filter(x=>!x.private);
+ add("actual core30b",I.commit.sha==="30b4967b45811f96026baa93fb9e684e12c4154c");
+ add("actual current tree",I.commit.tree.sha==="b9f9de9eaf5d424fff8bdcff4eb2017f793c8d34");
+ add("sole saved retirement parent",eq(I.commit.parents.map(x=>x.sha),["af78b258b7b06b8c5fda732fdcf06a2cefb52a25"]));
+ add("exact eight author additions",I.delta.length===8&&I.delta.every(x=>x.status==="added"&&x.path.startsWith(I.prefix+"/")));
+ for(const f of I.author_files)add("whole current file "+f.path,H(f.content).git_blob===f.git_blob&&H(f.content).bytes===f.bytes);
+ add("old source hash",H(I.before).git_blob==="afa5ace84e6a829a91ca471a4ebb52896ddaec96");
+ add("current source hash",H(I.source).git_blob==="108165f8d632d9b18b682aa2ee88375766a8cb44");
+ add("unchanged audit hash",H(I.audit).git_blob==="c9a0f35fccad4cdd516d02a8d963ef3516508ece");
+ add("current source path",I.source_entry.sha===H(I.source).git_blob&&I.source_entry.size===H(I.source).bytes);
+ add("current audit path",I.audit_entry.sha===H(I.audit).git_blob&&I.audit_entry.size===H(I.audit).bytes);
+ add("original source path",I.before_binding.entry.sha===H(I.before).git_blob);
+ add("original audit path",I.before_audit_binding.entry.sha===H(I.audit).git_blob);
+ add("executed source path",I.executed_source_binding.entry.sha===H(I.before).git_blob);
+ add("whole author input equality",I.author_inputs.before===I.before&&I.author_inputs.after===I.source&&I.author_inputs.audit===I.audit);
+ add("unique original frame",I.before.split(I.author_inputs.oldSpan).length===2);
+ add("unique replacement frame",I.source.split(I.author_inputs.newSpan).length===2);
+ add("whole forward inverse",I.before.replace(I.author_inputs.oldSpan,I.author_inputs.newSpan)===I.source&&I.source.replace(I.author_inputs.newSpan,I.author_inputs.oldSpan)===I.before);
+ add("exact155-byte increase",H(I.source).bytes-H(I.before).bytes===155);
+ add("21 declarations both versions",old.length===21&&now.length===21);
+ for(let i=0;i<old.length;i++){add("same identity and full type "+old[i].name,now[i]?.name===old[i].name&&now[i]?.kind===old[i].kind&&now[i]?.private===old[i].private&&now[i]?.raw===old[i].raw);if(old[i].name!=="nongrowing_two_five_upper")add("same whole declaration "+old[i].name,now[i]?.whole===old[i].whole);}
+ add("only requested private declaration changes",eq(now.filter((x,i)=>x.whole!==old[i]?.whole).map(x=>x.name),["nongrowing_two_five_upper"]));
+ const target=now.find(x=>x.name==="nongrowing_two_five_upper");
+ add("existing Nat bit premise",target.raw.includes("(L b c : Nat)")&&target.raw.includes("(hb : b ≤ 1)"));
+ add("existing reflected parity equality",target.body.includes("obtain ⟨hp1div,hl2,hh2mod⟩ := ng_zero_zero _ (5+b)")&&target.body.includes("(ng_cell p L 1 0 0 (5+b)"));
+ add("exact bit split and reduction",I.author_inputs.newSpan==="  have hh2 : carry p (L-2) = 1-b := by\n    have hbCases : b = 0 ∨ b = 1 := by omega\n    rcases hbCases with rfl | rfl <;>\n      simpa only [Nat.reduceAdd, Nat.reduceMod, Nat.reduceSub] using hh2mod");
+ add("one unchanged public declaration",pub.length===1&&pub[0].name==="actual196_two_five_upper_even_incoming_profile"&&pub[0].whole===oldpub[0].whole);
+ const ex=[...I.audit.matchAll(/^example\b/gm)];add("one full audit example",ex.length===1);
+ const ra=I.audit.slice(ex[0].index+7,I.audit.indexOf(":=",ex[0].index+7));
+ add("raw source audit exact",pub[0].raw===ra);
+ add("raw2818 trim2812",H(pub[0].raw).bytes===2818&&H(pub[0].raw.trim()).bytes===2812);
+ const expected=["k","W","b","c","d","hk","hcanon","hW","hbb","hcb","h0","h1","h2"],callers=args(pub[0].raw),fqn=I.module+"."+pub[0].name;
+ add("all13 caller order",eq(callers,expected));
+ add("full audit public call",I.audit.includes("exact "+fqn+" "+expected.join(" ")));
+ add("source Foundation only",eq([...I.source.matchAll(/^import\s+(.+)$/gm)].map(x=>x[1]),["P196.Foundations.LychrelDigitSums"]));
+ add("audit current import",eq([...I.audit.matchAll(/^import\s+(.+)$/gm)].map(x=>x[1]),[I.module]));
+ for(const [label,re] of [["opens",/^open DecimalDigits FoldedDecimal Lychrel196$/m],["autoImplicit",/^set_option autoImplicit false$/m],["async",/^set_option Elab.async false$/m]])add("audit "+label,re.test(I.audit));
+ add("full audit axiom command",I.audit.includes("#print axioms "+fqn));
+ add("no source proof escape",!(/\b(?:sorry|admit|axiom|unsafe|native_decide)\b/.test(I.source)));
+ const p=I.prior_peer;add("prior genuine exact old source",p.status==="SOURCE_API_PASS_NATIVE_PENDING"&&p.reviewed_commit==="84af5329357bcefa8e71d78747aa441cb09a8307"&&p.source.git_blob_sha1===H(I.before).git_blob&&p.audit.git_blob_sha1===H(I.audit).git_blob);
+ add("prior genuine exact full types",p.raw_public_types[fqn]===pub[0].raw&&p.raw_expanded_types[fqn]===ra);
+ add("prior genuine exact caller vector",eq(p.argument_order[fqn],expected));
+ const f=I.failure_result,l=I.latch;
+ add("actual saved native identity",eq(f.identity,{head:"99bab87ef28ebeb3cb5a8ff5d45224033efd0296",run_id:52064159950,job_id:160983808895,run_attempt:1}));
+ add("saved370 parser checks pass",f.checks_passed===370&&f.checks_failed===0&&f.transcript_valid===true);
+ add("three already accepted modules and endpoints",f.accepted_module_count===3&&f.accepted_endpoint_count===3&&eq(f.partition.accepted,I.accepted_three));
+ add("only TwoFive failed compile",eq(f.partition.failed,[I.module])&&eq(f.failed_stages,["04-compile"]));
+ add("FourEven unattempted",eq(f.partition.unattempted,["P196.Actual196NongrowthAdjacency.FourElevenEvenThirdIncomingProfile"]));
+ const fail=f.stages.filter(x=>x.status==="FAILED");add("failed stage old source exact",fail.length===1&&fail[0].module===I.module&&fail[0].kind==="compile"&&fail[0].returncode===1&&fail[0].source_hashes_before[I.module]===H(I.before).sha256&&fail[0].source_hashes_after[I.module]===H(I.before).sha256);
+ add("failed sorryAx explicitly unaccepted",f.failed_stage_axiom_diagnostics.length===1&&f.failed_stage_axiom_diagnostics[0].accepted===false&&f.failed_stage_axiom_diagnostics[0].contains_unapproved_axioms===true&&f.failed_stage_axiom_diagnostics[0].observed_axioms[fqn].includes("sorryAx"));
+ add("terminal and parser CLOSED1",l.terminal.state==="CLOSED1"&&l.terminal.requests===1&&l.parser.state==="CLOSED1"&&l.parser.invocations===1);
+ add("three original payloads UNREAD0",l.artifacts.length===3&&l.artifacts.every(x=>x.state==="UNREAD0"&&x.payload_requests===0));
+ add("saved terminal metadata matches",l.terminal.bytes===I.repair.original_terminal_pin.bytes&&l.terminal.sha256===I.repair.original_terminal_pin.sha256&&l.terminal.git_blob===I.repair.original_terminal_pin.git_blob&&f.terminal_log_bytes===l.terminal.bytes&&f.terminal_log_sha256===l.terminal.sha256);
+ add("author actual saved failure binding",I.repair.original_result_commit===I.commit.parents[0].sha&&I.repair.original_result_path===I.failure_binding.path&&eq(I.repair.failed_run,f.identity));
+ add("saved diagnostic247:39",I.repair.failure_excerpt.includes(".lean:247:39: error: omega could not prove the goal:")&&I.repair.failure_excerpt.includes("f := ↑(carry p (L - 2))"));
+ add("author uncompiled no acceptance",I.repair.native_acceptance===false&&I.repair.status==="UNCOMPILED_SOURCE_REPAIR");
+ add("separate author55 reproduction",I.author_reproduction.checks_passed===55&&I.author_reproduction.checks_failed===0&&eq(I.author_reproduction,I.author_recorded_checks));
+ return {schema:"r126-two-five-upper-even-parity-independent-checks-v1",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),api:{module:I.module,endpoint:fqn,raw_type:pub[0].raw,raw_audit_type:ra,callers,imports:["P196.Foundations.LychrelDigitSums"]},native_invocations:0,original_requests:0,scalar_census_runs:0};
+}
