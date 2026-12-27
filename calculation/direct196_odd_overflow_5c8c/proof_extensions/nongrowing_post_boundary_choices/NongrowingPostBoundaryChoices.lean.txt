@@ -1,0 +1,150 @@
+import P196.Direct196Overflow.BGrowingYEightObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+The four nongrowing post-boundary ports use the original State,
+Transition, emit, stepChoices and singleton productStep.
+Codes 64,65,66,67 correspond to (low,high) = (0,0),(0,1),(1,0),(1,1).
+The four fixed-cycle paths below are copied from the saved 668c witness
+data. No transfer graph is enumerated here and no actual196 claim is made.
+-/
+namespace Direct196Overflow.NongrowingPostBoundaryChoices
+
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFoldedPredecessorExperiment
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BGrowingYEightObstruction
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+def postBoundaryState (low high : Nat) : State :=
+  ⟨0,low,high,-1,true⟩
+
+private theorem finite_ports :
+    ∀ (low high : Fin 2) (y : Fin 19),
+    (stepChoices (postBoundaryState low.val high.val) y.val=[] ↔
+      (low.val=1 ∧ high.val=0 ∧ y.val=0) ∨
+      (low.val=0 ∧ high.val=1 ∧ y.val=18)) ∧
+    (¬ ((low.val=1 ∧ high.val=0 ∧ y.val=0) ∨
+        (low.val=0 ∧ high.val=1 ∧ y.val=18)) →
+      ∃ (x : Fin 19) (b : Fin 2),
+        Transition (postBoundaryState low.val high.val) x.val
+          (nextState (postBoundaryState low.val high.val) x.val b.val) ∧
+        emit (postBoundaryState low.val high.val) x.val b.val=y.val) := by
+  decide +kernel
+
+theorem nongrowing_post_boundary_empty_iff
+    (low high y : Nat) (hlow : low≤1) (hhigh : high≤1) (hy : y≤18) :
+    stepChoices (postBoundaryState low high) y=[] ↔
+      (low=1 ∧ high=0 ∧ y=0) ∨
+      (low=0 ∧ high=1 ∧ y=18) := by
+  exact (finite_ports ⟨low,by omega⟩ ⟨high,by omega⟩ ⟨y,by omega⟩).1
+
+/-- Every interior output has an original transition to another
+nongrowing post-boundary port, with all coefficient bounds retained. -/
+theorem nongrowing_interior_transition
+    (low high y : Nat) (hlow : low≤1) (hhigh : high≤1)
+    (hy1 : 1≤y) (hy17 : y≤17) :
+    ∃ x low' high' : Nat,
+      x≤18 ∧ low'≤1 ∧ high'≤1 ∧
+      Transition (postBoundaryState low high) x
+        (postBoundaryState low' high') ∧
+      emit (postBoundaryState low high) x high'=y := by
+  have ordinary : ¬ ((low=1 ∧ high=0 ∧ y=0) ∨
+      (low=0 ∧ high=1 ∧ y=18)) := by omega
+  obtain ⟨x,b,ht,he⟩ :=
+    (finite_ports ⟨low,by omega⟩ ⟨high,by omega⟩ ⟨y,by omega⟩).2 ordinary
+  have hx : x.val≤18 := by have bound:=x.isLt; omega
+  have hb : b.val≤1 := by have bound:=b.isLt; omega
+  have hnextLow : (x.val+low)/10≤1 := by omega
+  have same :
+      nextState (postBoundaryState low high) x.val b.val =
+        postBoundaryState ((x.val+low)/10) b.val := by rfl
+  rw [same] at ht
+  exact ⟨x.val,(x.val+low)/10,b.val,hx,hnextLow,hb,ht,he⟩
+
+theorem nongrowing_interior_singleton_product
+    (low high y : Nat) (hlow : low≤1) (hhigh : high≤1)
+    (hy1 : 1≤y) (hy17 : y≤17) :
+    ∃ x low' high' : Nat,
+      x≤18 ∧ low'≤1 ∧ high'≤1 ∧
+      ([x],[postBoundaryState low' high'])∈
+        productStep [postBoundaryState low high] y := by
+  obtain ⟨x,low',high',hx,hlow',hhigh',ht,he⟩ :=
+    nongrowing_interior_transition low high y hlow hhigh hy1 hy17
+  have column : ProductColumn [postBoundaryState low high] [x]
+      [postBoundaryState low' high'] y :=
+    ⟨ht,he,True.intro⟩
+  exact ⟨x,low',high',hx,hlow',hhigh',
+    productStep_complete _ _ _ _ column⟩
+
+def fixedCycle : List Nat := [7,17,6,15,6,7,15,17,15,8,9,2,8,14,17,5,17,17,6,5,16,7,15,8,5,9,4,7,3,14,17,15]
+
+private def codeState (code : Nat) : State :=
+  postBoundaryState ((code%4)/2) (code%2)
+
+private def bridgeInputData : List (List Nat) :=
+  [[3,18,12,17,2,13,17,8,7,14,9,0,14,6,18,12,8,8,13,2,8,3,17,13,12,4,2,3,11,16,18,7],
+   [13,18,2,17,12,13,7,8,17,13,14,0,14,6,18,12,8,8,13,2,8,3,17,13,12,4,2,3,11,16,18,7],
+   [3,8,13,7,3,3,17,18,7,4,4,11,3,17,8,2,18,18,2,12,17,13,7,4,2,14,11,13,1,7,8,17],
+   [13,8,3,7,13,3,7,18,17,3,9,11,3,17,8,2,18,18,2,12,17,13,7,4,2,14,11,13,1,7,8,17]]
+
+private def bridgeCodeData : List (List Nat) :=
+  [[64,65,67,67,66,65,67,66,64,65,66,66,65,66,65,67,66,64,65,66,64,64,65,67,67,66,64,64,65,67,67,66,64],
+   [65,67,66,65,67,67,66,64,65,67,67,66,65,66,65,67,66,64,65,66,64,64,65,67,67,66,64,64,65,67,67,66,64],
+   [66,64,65,66,64,64,65,67,66,64,64,65,66,65,66,64,65,67,66,65,67,67,66,64,64,65,67,67,66,64,64,65,67],
+   [67,66,64,64,65,66,64,65,67,66,65,65,66,65,66,64,65,67,66,65,67,67,66,64,64,65,67,67,66,64,64,65,67]]
+
+private def bridgeInputs (p : Fin 4) (i : Nat) : List Nat :=
+  [((bridgeInputData.getD p.val []).getD i 0)]
+
+private def bridgeStates (p : Fin 4) (i : Nat) : List State :=
+  [codeState ((bridgeCodeData.getD p.val []).getD i 64)]
+
+private theorem finite_bridge_data :
+    fixedCycle.length=32 ∧
+    (∀ p : Fin 4,
+      bridgeStates p 0=[codeState (64+p.val)] ∧
+      bridgeStates p 32=[codeState ([64,64,67,67].getD p.val 64)]) ∧
+    (∀ (p : Fin 4) (i : Fin 32),
+      (bridgeInputs p i.val,bridgeStates p (i.val+1))∈
+        productStep (bridgeStates p i.val) (fixedCycle.getD i.val 0)) := by
+  decide +kernel
+
+private theorem bridge_member (p : Fin 4) :
+    [codeState ([64,64,67,67].getD p.val 64)]∈
+      runOutputs fixedCycle [[codeState (64+p.val)]] := by
+  have hlength := finite_bridge_data.1
+  have hstart := (finite_bridge_data.2.1 p).1
+  have hend := (finite_bridge_data.2.1 p).2
+  have steps : ∀ i, i<fixedCycle.length →
+      (bridgeInputs p (0+i),bridgeStates p (0+i+1))∈
+        productStep (bridgeStates p (0+i)) (fixedCycle.getD i 0) := by
+    intro i hi
+    have hi32 : i<32 := by simpa only [hlength] using hi
+    simpa only [Nat.zero_add] using finite_bridge_data.2.2 p ⟨i,hi32⟩
+  have start : bridgeStates p 0∈[[codeState (64+p.val)]] := by
+    rw [hstart]
+    simp
+  have reached := literal_product_prefix_member (bridgeStates p) (bridgeInputs p)
+    fixedCycle 0 [[codeState (64+p.val)]] steps start
+  simpa only [Nat.zero_add,hlength,hend] using reached
+
+/-- Four supplied paths give 64→64, 65→64, 66→67 and 67→67.
+The two endpoint ports therefore also have their displayed closed lifts. -/
+theorem fixed_cycle_entry_bridges :
+    [postBoundaryState 0 0]∈runOutputs fixedCycle [[postBoundaryState 0 0]] ∧
+    [postBoundaryState 0 0]∈runOutputs fixedCycle [[postBoundaryState 0 1]] ∧
+    [postBoundaryState 1 1]∈runOutputs fixedCycle [[postBoundaryState 1 0]] ∧
+    [postBoundaryState 1 1]∈runOutputs fixedCycle [[postBoundaryState 1 1]] := by
+  exact ⟨bridge_member 0,bridge_member 1,bridge_member 2,bridge_member 3⟩
+
+#print axioms Direct196Overflow.NongrowingPostBoundaryChoices.nongrowing_post_boundary_empty_iff
+#print axioms Direct196Overflow.NongrowingPostBoundaryChoices.nongrowing_interior_transition
+#print axioms Direct196Overflow.NongrowingPostBoundaryChoices.nongrowing_interior_singleton_product
+#print axioms Direct196Overflow.NongrowingPostBoundaryChoices.fixed_cycle_entry_bridges
+end Direct196Overflow.NongrowingPostBoundaryChoices
