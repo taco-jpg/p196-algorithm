@@ -1,0 +1,132 @@
+
+/-- The same complete phase48,50,52 words route source head11 with
+following reverse-zero outlet1 to late head15 and following head at least16. -/
+theorem eleven_source_reverse_one_late_fifteen
+    (E D C F H X : List Nat)
+    (hE : bounded E) (hD : bounded D) (hC : bounded C) (hF : bounded F)
+    (hEne : E≠[]) (hCne : C≠[]) (hHne : H≠[])
+    (hEhead : E.headD 0=11) (hEtail : exitCarry E.tail.reverse 0=1)
+    (hXr : exitCarry X.reverse 0=1)
+    (h48 : onePhase48Tail (9::X)=E++[4])
+    (hDdef : D=aligned E 1 0) (hFdef : F=aligned C 0 1)
+    (hCD : C.length=D.length) (hHF : H.length=F.length)
+    (h50 : ninePhase50Tail D=C++[16]) (h52 : ninePhase52Tail F=H++[10]) :
+    H.headD 0=15 ∧ 16≤H.tail.headD 0 := by
+  obtain ⟨e,A,hEword0⟩ := List.exists_cons_of_ne_nil hEne
+  have he11 : e=11 := by simpa only [hEword0,List.headD_cons] using hEhead
+  have hEword : E=11::A := by simpa only [he11] using hEword0
+  have hAr1 : exitCarry A.reverse 0=1 := by
+    simpa only [hEword,List.tail_cons] using hEtail
+  have hAne : A≠[] := by
+    intro hn
+    have hbad : (0:Nat)=1 := by
+      simpa only [hn,List.reverse_nil,exitCarry] using hAr1
+    exact (by decide : (0:Nat)≠1) hbad
+  have hA : bounded A := by
+    intro x hx
+    exact hE x (by rw [hEword]; exact List.mem_cons_of_mem 11 hx)
+  have hAhi : A.headD 0≤9 := phase48_nine_one_following_head_bound X A
+    hXr hAne (by simpa only [hEword] using h48)
+  obtain ⟨a,U,hAword0⟩ := List.exists_cons_of_ne_nil hAne
+  have hU : bounded U := by
+    intro x hx
+    exact hA x (by rw [hAword0]; exact List.mem_cons_of_mem a hx)
+  have hUr : exitCarry U.reverse 0≤1 := exit_bound U.reverse 0 (by decide)
+    (fun x hx => hU x (List.mem_reverse.mp hx))
+  have haq : (a+exitCarry U.reverse 0)/10=1 := by
+    simpa only [hAword0,List.reverse_cons,exit_append,exitCarry] using hAr1
+  have haBound : a≤9 := by simpa only [hAword0,List.headD_cons] using hAhi
+  obtain ⟨ha9,hUr1⟩ := small_head_reverse_one_nine a _ haBound hUr haq
+  have hAword : A=9::U := by simpa only [ha9] using hAword0
+  let D1 := aligned U 1 0
+  have hDword : D=4::0::D1 := by
+    simpa only [hEword,hAword,aligned_cons,hAr1,hUr1,D1,Nat.reduceAdd,
+      Nat.reduceDiv,Nat.reduceMod] using hDdef
+  have hD1 : bounded D1 := by
+    intro x hx
+    exact hD x (by rw [hDword]; exact List.mem_cons_of_mem 4 (List.mem_cons_of_mem 0 hx))
+  have hD1r : exitCarry D1.reverse 0≤1 := exit_bound D1.reverse 0 (by decide)
+    (fun x hx => hD1 x (List.mem_reverse.mp hx))
+  have h50factor := phase50_four_zero_tail_factor D1 hD1r
+  have h50cut : 4::4::
+      List.zipWith (·+·) (digits D1 0++[8+exitCarry D1 0])
+        (exitCarry D1.reverse 0::(digits D1.reverse 0).reverse)=C++[16] := by
+    exact h50factor.symm.trans (by simpa only [hDword] using h50)
+  obtain ⟨c,C0,hCword0⟩ := List.exists_cons_of_ne_nil hCne
+  have hC0ne : C0≠[] := by
+    intro hn
+    have hh := hCD
+    simp only [hCword0,hn,hDword,List.length_cons,List.length_nil] at hh
+    have hbad : (0:Nat)=D1.length+1 := Nat.succ.inj hh
+    cases hbad
+  obtain ⟨c0,C1,hC0word⟩ := List.exists_cons_of_ne_nil hC0ne
+  have hc4 : c=4 := by
+    have hh := congrArg (fun P : List Nat => P.headD 0) h50cut
+    simpa only [hCword0,List.cons_append,List.headD_cons] using hh.symm
+  have hc04 : c0=4 := by
+    have hh := congrArg (fun P : List Nat => P.tail.headD 0) h50cut
+    simpa only [hCword0,hC0word,List.cons_append,List.tail_cons,List.headD_cons] using hh.symm
+  have hCword : C=4::4::C1 := by simpa only [hc4,hc04,hC0word] using hCword0
+  have hC1 : bounded C1 := by
+    intro x hx
+    exact hC x (by rw [hCword]; exact List.mem_cons_of_mem 4 (List.mem_cons_of_mem 4 hx))
+  have hC1r : exitCarry C1.reverse 1≤1 := exit_bound C1.reverse 1 (by decide)
+    (fun x hx => hC1 x (List.mem_reverse.mp hx))
+  have h4C1r : exitCarry (4::C1).reverse 1=0 := by
+    simpa only [List.reverse_cons,exit_append,exitCarry] using
+      ffba_t9_late_small_reverse_scalar 4 _ (by decide) hC1r
+  let f := 8+exitCarry C1.reverse 1
+  let F1 := aligned C1 0 1
+  have hFword : F=8::f::F1 := by
+    have hsmall : (4+exitCarry C1.reverse 1)%10=4+exitCarry C1.reverse 1 :=
+      Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt
+        (Nat.add_le_add_left hC1r 4) (by decide : (4:Nat)+1<10))
+    simpa only [hCword,aligned_cons,h4C1r,hsmall,f,F1,Nat.reduceAdd,
+      Nat.reduceDiv,Nat.reduceMod,Nat.add_zero,Nat.add_assoc] using hFdef
+  have hflo : 8≤f := Nat.le_add_right 8 _
+  have hfhi : f≤9 := Nat.add_le_add_left hC1r 8
+  have hFne : F≠[] := by intro hn; rw [hFword] at hn; cases hn
+  have hFhead : F.headD 0=8 := by simp only [hFword,List.headD_cons]
+  have hFr : exitCarry F.reverse 1=0 :=
+    (ffba_seven_even_reverse_head F 1 hFne).trans
+      (ffba_t9_late_small_reverse_scalar _ _
+        (by simpa only [hFhead] using (by decide : (8:Nat)≤8))
+        (ffba_seven_even_tail_bound F 1 hF (by decide)))
+  have hHhead : H.headD 0=15 := by
+    have hh := ffba_seven_even_padded_head F H 0 1 (7+exitCarry F.reverse 1)
+      (4+exitCarry F 0) 10 hFne hHne h52
+    simpa only [hFhead,hFr,Nat.reduceAdd,Nat.reduceMod,Nat.add_zero] using hh.symm
+  obtain ⟨h,H0,hHword⟩ := List.exists_cons_of_ne_nil hHne
+  have hH0ne : H0≠[] := by
+    intro hn
+    have hh := hHF
+    simp only [hHword,hn,hFword,List.length_cons,List.length_nil] at hh
+    have hbad : (0:Nat)=F1.length+1 := Nat.succ.inj hh
+    cases hbad
+  obtain ⟨h0,H1,hH0word⟩ := List.exists_cons_of_ne_nil hH0ne
+  have hFtail : bounded (f::F1) := by
+    intro x hx
+    exact hF x (by rw [hFword]; exact List.mem_cons_of_mem 8 hx)
+  have hFtailr : exitCarry (f::F1).reverse 1≤1 := exit_bound (f::F1).reverse 1 (by decide)
+    (fun x hx => hFtail x (List.mem_reverse.mp hx))
+  have hSecond : f%10+(8+exitCarry (f::F1).reverse 1)%10=h0 := by
+    have hh := congrArg (fun P : List Nat => P.tail.headD 0) h52
+    unfold ninePhase52Tail at hh
+    rw [hFword,ffba_seven_six_zero_reverse_digits_cons 8 (f::F1) 1] at hh
+    simpa only [hHword,hH0word,digits,List.cons_append,List.zipWith_cons_cons,
+      List.tail_cons,List.headD_cons,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod,
+      Nat.add_zero] using hh
+  have hfmod : f%10=f :=
+    Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt hfhi (by decide : (9:Nat)<10))
+  have h8mod : (8+exitCarry (f::F1).reverse 1)%10=
+      8+exitCarry (f::F1).reverse 1 :=
+    Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt
+      (Nat.add_le_add_left hFtailr 8) (by decide : (8:Nat)+1<10))
+  have hSecondLo : 16≤h0 := by
+    have hh : 16≤f+(8+exitCarry (f::F1).reverse 1) :=
+      Nat.add_le_add hflo (Nat.le_add_right 8 _)
+    have hEq : f+(8+exitCarry (f::F1).reverse 1)=h0 := by
+      simpa only [hfmod,h8mod] using hSecond
+    simpa only [hEq] using hh
+  exact ⟨hHhead,by simpa only [hHword,hH0word,List.tail_cons,List.headD_cons] using hSecondLo⟩
+
