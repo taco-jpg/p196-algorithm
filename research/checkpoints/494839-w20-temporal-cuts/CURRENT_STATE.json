@@ -1,10 +1,11 @@
 {
   "schema": "p196-current-checkpoint-pointer-v1",
-  "checkpoint": 231,
-  "path": "research/checkpoints/494839-predecessor231",
-  "state": "research/checkpoints/494839-predecessor231/STATE.json",
-  "artifacts": "research/checkpoints/494839-predecessor231/ARTIFACTS.json",
-  "continuation": "research/checkpoints/494839-predecessor231/CONTINUATION.md",
-  "parent_commit": "40725b5530329459287b373961e07c94461bbb02",
-  "status": "P196_UNDECIDED_ALL_WIDTH_TRAP_SOURCE_NATIVE_ACTIVE"
+  "checkpoint": 232,
+  "path": "research/checkpoints/494839-predecessor232",
+  "branch": "research/494839-cp126-source-progress",
+  "parent_commit": "f03fc8d0cff1b1a9e419d5fd785c74329c41c334",
+  "state_path": "research/checkpoints/494839-predecessor232/STATE.json",
+  "artifacts_path": "research/checkpoints/494839-predecessor232/ARTIFACTS.json",
+  "continuation_path": "research/checkpoints/494839-predecessor232/CONTINUATION.md",
+  "conjecture_status": "UNDECIDED"
 }

@@ -1,0 +1,101 @@
+import P196.W20ScalarT240.PrefixPhysical
+import P196.W20ScalarT240.PrefixTransport
+import P196.W20ScalarT240.HeadDomains
+
+/-!
+One actual boundary edge between the three 80-step laps.
+The destination keeps its original modulo240 index, including239-to-0.
+Only exterior ports are shifted to phase79. The original row, omitted suffix,
+scalar carry, actual inward carry remain at their original indices.
+-/
+namespace W20ScalarT240.LatePrefixBoundary
+open ExceptionalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 10000
+
+private theorem phase79_checker (b : Nat) (Q Z : List Nat) (c : Nat)
+    (hb : b = 0 ∨ b = 80 ∨ b = 160) :
+    partialEdgeB (b+79) Q Z c = partialEdgeB 79 Q Z c := by
+  rcases hb with rfl | rfl | rfl
+  · simp only [Nat.zero_add]
+  · simpa only [Nat.add_comm] using
+      partialEdgeB_add80 79 Q Z c (by decide)
+  · simpa only [Nat.add_comm] using
+      partialEdgeB_add160 79 Q Z c (by decide)
+
+/-- The original cap supplies the actual boundary edge with no row
+identification between laps. Phase79 is nonmoving, so all k cells remain. -/
+theorem caps_phase79_partial_edge
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :
+    partialEdgeB 79 ((rows.getD (b+79) []).take k)
+      ((rows.getD ((b+80)%240) []).take k)
+      (norm ((rows.getD (b+79) []).drop k).reverse
+        (scalarCarry (b+79))).2 = true := by
+  have ht : b+79 < 240 := by omega
+  have hh := hc
+  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  have he := List.all_eq_true.mp hh.2 (b+79) (List.mem_range.mpr ht)
+  have hp := edge_partial_prefix width (b+79) (rows.getD (b+79) [])
+    (rows.getD ((b+79+1)%240) []) k he ht hk0 hkw
+  have hn : (b+79+1)%240 = (b+80)%240 := by omega
+  have ha : advance (b+79) = 0 := by
+    rcases hb with rfl | rfl | rfl <;> rfl
+  rw [hn, ha, Nat.sub_zero] at hp
+  rw [phase79_checker b _ _ _ hb] at hp
+  exact hp
+
+/-- The Fin2 branch is the actual omitted-suffix carry of this source row. -/
+theorem caps_phase79_inlet
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :
+    ∃ c : Fin 2,
+      c.val = (norm ((rows.getD (b+79) []).drop k).reverse
+        (scalarCarry (b+79))).2 ∧
+      partialEdgeB 79 ((rows.getD (b+79) []).take k)
+        ((rows.getD ((b+80)%240) []).take k) c.val = true := by
+  have he := caps_phase79_partial_edge width rows hc b hb k hk0 hkw
+  have hh := he
+  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at hh
+  exact ⟨⟨_, Nat.lt_succ_of_le hh.1.1.2⟩, rfl, he⟩
+
+/-- The next base has its established exterior head17 on the same rows. -/
+theorem caps_next_base_head
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160)
+    (k : Nat) (hk0 : 0 < k) :
+    headDigit ((rows.getD ((b+80)%240) []).take k) = 17 := by
+  have hd := caps_head_domain width rows hc ((b+80)%240)
+    (Nat.mod_lt _ (by decide))
+  have hbase : headDomain ((b+80)%240) = [17] := by
+    rcases hb with rfl | rfl | rfl <;> rfl
+  rw [hbase] at hd
+  have hhead :
+      headDigit ((rows.getD ((b+80)%240) []).take k) =
+        headDigit (rows.getD ((b+80)%240) []) := by
+    cases k with
+    | zero => omega
+    | succ n =>
+        cases (rows.getD ((b+80)%240) []) <;> rfl
+  simpa only [List.mem_singleton, hhead] using hd
+
+/-- Explicit third-lap specialization keeps the actual239-to-0 destination. -/
+theorem caps_239_to_zero_partial_edge
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)
+    (k : Nat) (hk0 : 0 < k) (hkw : k ≤ width) :
+    partialEdgeB 79 ((rows.getD 239 []).take k)
+      ((rows.getD 0 []).take k)
+      (norm ((rows.getD 239 []).drop k).reverse
+        (scalarCarry 239)).2 = true := by
+  exact caps_phase79_partial_edge width rows hc 160
+    (Or.inr (Or.inr rfl)) k hk0 hkw
+
+#print axioms caps_phase79_partial_edge
+#print axioms caps_phase79_inlet
+#print axioms caps_next_base_head
+#print axioms caps_239_to_zero_partial_edge
+end W20ScalarT240.LatePrefixBoundary
