@@ -1,0 +1,64 @@
+name: research-2fda-original-a6-object-recovery01
+"on":
+  push:
+    branches: [research/2fda-original-a6-object-recovery01]
+    paths:
+      - 'research/ci/2fda_original_a6_object_recovery01/**'
+      - '.github/workflows/2fda-original-a6-object-recovery01.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: research-2fda-original-a6-object-recovery01
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPECTED_BRANCH: research/2fda-original-a6-object-recovery01
+      SCRIPT_SHA256: b0d662ef7410e49a6e4e4d482c9acc878ca8f114e0d4117daca89791276bc6bf
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check exact data-only recovery source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          python3 - <<'PY'
+          import ast, hashlib, os
+          from pathlib import Path
+          p=Path("research/ci/2fda_original_a6_object_recovery01/recover.py")
+          assert __debug__ and hashlib.sha256(p.read_bytes()).hexdigest()==os.environ["SCRIPT_SHA256"]
+          ast.parse(p.read_text())
+          PY
+      - name: Copy one original compressed proof-object record
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python3 research/ci/2fda_original_a6_object_recovery01/recover.py
+      - name: Publish only original transport records on isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "$EXPECTED_BRANCH"
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          report="reports/research/TwoFdaOriginalA6ObjectRecovery01/${GITHUB_RUN_ID}_1"
+          test -d "$report"
+          git diff --exit-code "$GITHUB_SHA" -- lean tools .github research/ci
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$report"
+          git commit -m "Preserve original A6 compressed proof-object transport"
+          git fetch origin "$EXPECTED_BRANCH"
+          git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- lean tools .github research/ci
+          git rebase FETCH_HEAD
+          git push origin "HEAD:refs/heads/$EXPECTED_BRANCH"

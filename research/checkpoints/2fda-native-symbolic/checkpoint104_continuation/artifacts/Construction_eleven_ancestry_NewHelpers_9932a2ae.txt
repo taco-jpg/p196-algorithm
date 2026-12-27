@@ -1,0 +1,301 @@
+{
+  "schema": "P196_SAME_Y_ELEVEN_PREFIX_NEW_INVERSE_HELPERS_V1",
+  "status": "NEW_LENGTH11_QUERIES_NO_LENGTH9_CENSUS",
+  "direct_literal_pred2": "function pred2Literal(target){\n if(!Array.isArray(target)||target.length!==11||target.some(v=>!Number.isInteger(v)||v<0||v>18))throw Error(\"Exact eleven-column word required\");\n const stats={no_nodes:0,no_guards:0,overflow_nodes:0,overflow_guards:0,terminal_checks:0};\n const sub=(a,b)=>Math.max(0,a-b),carry=(a,b)=>Math.floor((a+b)/10),digit=(a,b)=>(a+b)%10;\n function no(i,x,y){stats.no_nodes++;if(i===target.length)return [[]];const v=target[i],out=[];\n  for(const [b,z]of [[0,0],[0,1],[1,0],[1,1]]){stats.no_guards++;const a=Math.floor(sub(sub(v+10*(b+y),x),z)/2);\n   if(a>=19||carry(a,x)!==b||carry(a,z)!==y||v!==digit(a,x)+digit(a,z))continue;\n   for(const s of no(i+1,b,z))out.push([a,...s]);\n  }return out;\n }\n function ov(i,prev,x,y){stats.overflow_nodes++;if(i===target.length){stats.terminal_checks++;return Math.floor(prev/10)===y||Math.floor((prev+1)/10)===y?[[]]:[];}\n  const v=target[i],out=[];\n  for(const [b,z]of [[0,0],[0,1],[1,0],[1,1]]){stats.overflow_guards++;const a=sub(sub(sub(v+10*y,prev),z)+10*b,x);\n   if(a>=19||carry(a,x)!==b||carry(prev,z)!==y||v!==digit(a,x)+digit(prev,z))continue;\n   for(const s of ov(i+1,a,b,z))out.push([a,...s]);\n  }return out;\n }\n const nongrowth=no(0,0,0).filter(w=>(w[0]||0)>0),overflow=[];\n const v=target[0];if(v>0&&v<=10){const a=v<=9?v+9:9;for(const s of ov(1,a,Math.floor(a/10),1))overflow.push([a,...s]);}\n return {raw_predecessors:[...nongrowth,...overflow],nongrowth,overflow,stats};\n}",
+  "independent_forward_digit_balance": "function forwardDigitBalanceEleven(target){\n if(!Array.isArray(target)||target.length!==11||target.some(x=>!Number.isInteger(x)||x<0||x>18))throw Error(\"Exact eleven-column target required\");\n const stats={nongrowth_candidate_assignments:0,overflow_head_assignments:0,overflow_candidate_assignments:0,overflow_terminal_assignments:0,nongrowth_retained_by_depth:Array(12).fill(0),overflow_retained_by_depth:Array(12).fill(0),complete_carry_witnesses:0};\n const words=new Map(),witnesses=[];\n const digit=x=>Number.isInteger(x)&&0<=x&&x<=9;\n const keep=(growth,q,ports,terminal)=>{const key=JSON.stringify(q);if(!words.has(key))words.set(key,{word:q.slice(),growths:[],witnesses:0});const x=words.get(key);if(!x.growths.includes(growth))x.growths.push(growth);x.witnesses++;stats.complete_carry_witnesses++;witnesses.push({growth,word:q.slice(),ports:ports.slice(),...(terminal===undefined?{}:{terminal_high_in:terminal})});};\n function no(i,low,high,q,ports){if(i===11){keep(0,q,ports);return;}for(let a=i===0?1:0;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++)for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.nongrowth_candidate_assignments++;const dl=a+low-10*nextLow,dr=a+nextHigh-10*high;if(!digit(dl)||!digit(dr)||dl+dr!==target[i])continue;stats.nongrowth_retained_by_depth[i+1]++;no(i+1,nextLow,nextHigh,[...q,a],[...ports,{index:i,coefficient:a,low_in:low,low_out:nextLow,high_out:high,high_in:nextHigh,low_digit:dl,high_digit:dr}]);}}\n function ov(i,low,high,q,ports){if(i===11){const prev=q[10];for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.overflow_terminal_assignments++;if(digit(prev+nextHigh-10*high))keep(1,q,ports,nextHigh);}return;}const prev=q[i-1];for(let a=0;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++)for(let nextHigh=0;nextHigh<=1;nextHigh++){stats.overflow_candidate_assignments++;const dl=a+low-10*nextLow,dr=prev+nextHigh-10*high;if(!digit(dl)||!digit(dr)||dl+dr!==target[i])continue;stats.overflow_retained_by_depth[i+1]++;ov(i+1,nextLow,nextHigh,[...q,a],[...ports,{index:i,coefficient:a,preceding_coefficient:prev,low_in:low,low_out:nextLow,high_out:high,high_in:nextHigh,low_digit:dl,high_digit:dr}]);}}\n stats.nongrowth_retained_by_depth[0]=1;no(0,0,0,[],[]);\n for(let a=1;a<=18;a++)for(let nextLow=0;nextLow<=1;nextLow++){stats.overflow_head_assignments++;const dl=a-10*nextLow;if(!digit(dl)||1+dl!==target[0])continue;stats.overflow_retained_by_depth[1]++;ov(1,nextLow,1,[a],[{index:0,coefficient:a,low_in:0,low_out:nextLow,high_out:1,low_digit:dl,leading_digit:1}]);}\n const cmp=(a,b)=>{for(let k=0;k<11;k++)if(a[k]!==b[k])return a[k]-b[k];return 0;};\n return{target:target.slice(),predecessors:[...words.values()].sort((a,b)=>cmp(a.word,b.word)),stats,witnesses,method:\"Enumerate coefficient0..18 and binary carry ports recursively; accept only decimal digits0..9 whose sum equals the supplied output. Nongrowth starts low0/high0. Growth starts with leading digit1, delayed high digit from the preceding coefficient, and a final binary reverse-port compatibility check. No source inverse formula is evaluated.\"};\n}",
+  "adaptation": {
+    "baseline": {
+      "blob": "1149df9029edfbbca3a9cb51d8482e4c2895ea27",
+      "sha256": "758b540526f2e9d248d231a0b92eb9b4ec0e2582a752837e74877e89cb56c870",
+      "bytes": 34738,
+      "mode": 292
+    },
+    "baseline_function": "independent_forward_digit_balance",
+    "exact_changes": [
+      {
+        "before": "forwardDigitBalanceEight",
+        "after": "forwardDigitBalanceEleven",
+        "count": 1
+      },
+      {
+        "before": "target.length!==8",
+        "after": "target.length!==11",
+        "count": 1
+      },
+      {
+        "before": "Exact eight-column target required",
+        "after": "Exact eleven-column target required",
+        "count": 1
+      },
+      {
+        "before": "Array(9)",
+        "after": "Array(12)",
+        "count": 2
+      },
+      {
+        "before": "i===8",
+        "after": "i===11",
+        "count": 2
+      },
+      {
+        "before": "q[7]",
+        "after": "q[10]",
+        "count": 1
+      },
+      {
+        "before": "k<8",
+        "after": "k<11",
+        "count": 1
+      }
+    ],
+    "method": "Only fixed prefix length8->11 adaptation; recursive decimal balance equations unchanged."
+  },
+  "defining_sources": [
+    {
+      "blob": "33e346f1b60ada17e1a47e9aa2138b3cdbdcb1b8",
+      "sha256": "d55da586d84aaa176794e56b1ef66cfb798da83ec950071685f6b39d42f7c425",
+      "bytes": 8157,
+      "mode": 292
+    },
+    {
+      "blob": "9758211e88204abc6b892f460bf6c0dac386c406",
+      "sha256": "d8d6594dc14fbd827e2a8e1937b0729b64e0aa33f54378428b7d527df812446f",
+      "bytes": 853,
+      "mode": 292
+    },
+    {
+      "blob": "a5e80f654296ce09aae0d129ece2f3448e74c8b4",
+      "sha256": "5687c6ff30c63fe23eaf807aa1b53b52fbb2ab318bc53e583894bfa730685e38",
+      "bytes": 7070,
+      "mode": 292
+    },
+    {
+      "blob": "c9ba79545ec486297946c418014190f1e6f3a1f0",
+      "sha256": "0a93622752fa22cf6c8de2efc8500dc313498d59831bb0e5381b3b351e0ab03e",
+      "bytes": 10333,
+      "mode": 292
+    }
+  ],
+  "input_authority": {
+    "eleven_finite": {
+      "blob": "3892dba8b02070994b5e5df817c328fcc45ca597",
+      "sha256": "18ab1cefdaee91f39d90fc2537d611233bb8e7e6fd100acc878473b2e2fc90c4",
+      "bytes": 3188,
+      "mode": 292
+    },
+    "eleven_actual": {
+      "blob": "0df8c2c58faae75e46dca3f632d38c1e84bb82a2",
+      "sha256": "bcdea4dd39a32cf3d0763c5ee57319b7fe12baba7a4d06cbc2e95b2bd5631a5a",
+      "bytes": 6342,
+      "mode": 292
+    },
+    "exact_oldest_words": [
+      [
+        10,
+        4,
+        4,
+        12,
+        11,
+        6,
+        2,
+        9,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        4,
+        4,
+        12,
+        11,
+        15,
+        2,
+        18,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        4,
+        4,
+        12,
+        11,
+        15,
+        2,
+        18,
+        13,
+        7,
+        9
+      ],
+      [
+        10,
+        4,
+        13,
+        3,
+        11,
+        6,
+        11,
+        18,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        4,
+        13,
+        3,
+        11,
+        6,
+        11,
+        18,
+        13,
+        7,
+        9
+      ],
+      [
+        10,
+        4,
+        13,
+        3,
+        11,
+        15,
+        2,
+        9,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        4,
+        3,
+        11,
+        15,
+        2,
+        18,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        4,
+        3,
+        11,
+        15,
+        2,
+        18,
+        13,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        4,
+        12,
+        11,
+        6,
+        2,
+        18,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        4,
+        12,
+        11,
+        6,
+        2,
+        18,
+        13,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        4,
+        12,
+        11,
+        15,
+        11,
+        18,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        4,
+        12,
+        11,
+        15,
+        11,
+        18,
+        13,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        13,
+        3,
+        2,
+        15,
+        11,
+        18,
+        4,
+        7,
+        9
+      ],
+      [
+        10,
+        13,
+        13,
+        3,
+        2,
+        15,
+        11,
+        18,
+        13,
+        7,
+        9
+      ]
+    ],
+    "old_continued_word_API": {
+      "module": "P196.Actual196BSecondNongrowingContinuationFinite",
+      "name": "continuedWords",
+      "kind": "def",
+      "visibility": "public",
+      "source": {
+        "blob": "deea1eec816338946d06188365cd4626c63cdfae",
+        "sha256": "9ec2415a17d11925b12ae297423f816d932891c0eef417702721f4b93f558ede",
+        "bytes": 112052
+      },
+      "start": 46325,
+      "end": 46779,
+      "utf8_start": 61717,
+      "utf8_end": 62171,
+      "header": "def continuedWords : List (List Nat)",
+      "body": "def continuedWords : List (List Nat) :=\n  [[10,4,4,12,11,6,2,9,4],\n   [10,4,4,12,11,15,2,18,4],\n   [10,4,4,12,11,15,2,18,13],\n   [10,4,13,3,11,6,11,18,4],\n   [10,4,13,3,11,6,11,18,13],\n   [10,4,13,3,11,15,2,9,4],\n   [10,13,4,3,11,15,2,18,4],\n   [10,13,4,3,11,15,2,18,13],\n   [10,13,4,12,11,6,2,18,4],\n   [10,13,4,12,11,6,2,18,13],\n   [10,13,4,12,11,15,11,18,4],\n   [10,13,4,12,11,15,11,18,13],\n   [10,13,13,3,2,15,11,18,4],\n   [10,13,13,3,2,15,11,18,13]]",
+      "span_pin": {
+        "blob": "4670559f074b6c001530037a9cad197aa48d3e80",
+        "sha256": "7bc8947562b94975a6bbc26f3ff090fbf38103a724a1e6b97833ef54bf1d9d83",
+        "bytes": 454
+      },
+      "status": "NEW_OR_ADDITIVE_PENDING_SOURCE"
+    }
+  },
+  "scope": "Exactly the fourteen new length11 words; no saved length9 inverse query, forward-carry census, centre filter or native process is run."
+}

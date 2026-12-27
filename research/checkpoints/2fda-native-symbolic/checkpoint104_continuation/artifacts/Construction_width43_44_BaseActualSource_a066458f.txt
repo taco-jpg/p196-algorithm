@@ -1,0 +1,348 @@
+import P196.Actual196BSecondNongrowingContinuation
+import P196.Actual196BSecondNongrowingCentreFinite
+
+/-!
+Physical-centre formalization of the previously saved finite-width result.
+The same canonical oldest row and all twelve subsequent rows are retained.
+The early-output helper is an exact attributed copy from source002de39f.
+The new endpoint is a width restriction, not a complete B exclusion.
+Independent review and strict compilation remain pending.
+-/
+namespace Actual196BSecondNongrowingCentreActual
+
+open Lychrel196 DecimalDigits FoldedDecimal DecimalWidthGrowth
+open CarryHistory NormalizationBridge SevenColumnProjection Direct196Overflow
+open Actual196AZeroTagTwoFourteenClock Actual196AZeroTagTwoFourteenPhysical
+open Actual196BSecondNongrowingHistoryFinite Actual196BSecondNongrowingHistory
+open Actual196BSecondNongrowingContinuationFinite
+open Actual196BSecondNongrowingContinuation
+open Actual196BSecondNongrowingCentreFinite
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+private theorem physical_row_frame
+    (q : Nat → Nat) (N g i : Nat)
+    (ha : Admissible N q) (hi0 : 0<i) (hi : i<N) :
+    RowFrame N g i (physicalCell q N g i) := by
+  unfold RowFrame
+  constructor
+  · intro hc
+    change carry q i=carry q (N+g-i)
+    rw [show N+g-i=i by omega]
+  · intro hg hc
+    change (if g=1 then q (i-1) else 0)%2=0
+    rw [if_pos hg]
+    exact ha.2.2.2.2 (i-1) (by omega) (by omega)
+
+private theorem physical_row_step
+    (q : Nat → Nat) (N g i : Nat)
+    (ha : Admissible N q) (hi0 : 0<i) (hi : i<N) :
+    RowStep N g i (physicalCell q N g i)
+      (physicalCell q N g (i+1)) (q i) := by
+  unfold RowStep
+  refine ⟨?_,?_,?_⟩
+  · intro hc
+    change carry q i=carry q (N+g-(i+1)) ∧
+      carry q (N+g-i)=carry q (i+1)
+    rw [show N+g-(i+1)=i by omega,show N+g-i=i+1 by omega]
+    exact ⟨rfl,rfl⟩
+  · intro hg hc
+    change q i=(if g=1 then q (i-1) else 0)
+    rw [if_pos hg]
+    have hs := ha.2.2.2.1 i hi
+    simpa only [show N-1-i=i-1 by omega] using hs
+  · intro hc
+    exact ha.2.2.2.2 i hi (by omega)
+
+private theorem physical_emission
+    (r : Spec) (q : Row) (i : Nat)
+    (h : Compatible r q) (hi0 : 0<i) (hi : i<q.width) :
+    emission r.grow (physicalCell q.coefficients q.width r.grow i)
+      (q.coefficients i)
+      (physicalCell q.coefficients q.width r.grow (i+1)).high =
+    nextColumns q.coefficients q.width i := by
+  have hs := physical_cell_step r q i h hi0 hi
+  have hindex : q.width+r.grow-1-i=q.width+r.grow-(i+1) := by omega
+  unfold stepCell at hs
+  split at hs
+  · have he := congrArg Prod.fst (Option.some.inj hs)
+    simpa only [emission,physicalCell,hindex] using he
+  · cases hs
+
+private theorem physical_frame_fits
+    (rs : List Spec) (qs : List Row) (out : Nat → Nat) (i : Nat)
+    (h : PhysicalChain rs qs out) (hi0 : 0<i)
+    (hwidth : ∀ q,q∈qs → i<q.width) :
+    FrameFits (rs.map Spec.grow) (qs.map Row.width) i
+      (physicalCells rs qs i)=true := by
+  induction rs generalizing qs with
+  | nil =>
+      cases qs with
+      | nil => rfl
+      | cons q qs => cases h
+  | cons r rs ih =>
+      cases qs with
+      | nil => cases h
+      | cons q qs =>
+          rcases h with ⟨hfit,_hlink,htail⟩
+          have hq : i<q.width := hwidth q (List.mem_cons.mpr (Or.inl rfl))
+          have hr := physical_row_frame q.coefficients q.width r.grow i
+            hfit.1 hi0 hq
+          have ht := ih qs htail (fun v hv => hwidth v (List.mem_cons.mpr (Or.inr hv)))
+          change (decide (RowFrame q.width r.grow i
+            (physicalCell q.coefficients q.width r.grow i)) &&
+            FrameFits (rs.map Spec.grow) (qs.map Row.width) i
+              (physicalCells rs qs i))=true
+          rw [decide_eq_true hr]
+          exact ht
+
+private theorem physical_step_fits
+    (rs : List Spec) (qs : List Row) (out : Nat → Nat) (L i : Nat)
+    (ho : Admissible L out) (h : PhysicalChain rs qs out) (hi0 : 0<i)
+    (hwidth : ∀ q,q∈qs → i<q.width) :
+    StepFits (rs.map Spec.grow) (qs.map Row.width) L i
+      (physicalCells rs qs i) (chainInput qs out i)
+      (physicalCells rs qs (i+1))=true := by
+  induction rs generalizing qs with
+  | nil =>
+      cases qs with
+      | nil =>
+          change decide (2*i+1=L → out i%2=0)=true
+          apply decide_eq_true
+          intro hc
+          exact ho.2.2.2.2 i (by omega) (by omega)
+      | cons q qs => cases h
+  | cons r rs ih =>
+      cases qs with
+      | nil => cases h
+      | cons q qs =>
+          rcases h with ⟨hfit,hlink,htail⟩
+          have hq : i<q.width := hwidth q (List.mem_cons.mpr (Or.inl rfl))
+          have hr := physical_row_step q.coefficients q.width r.grow i
+            hfit.1 hi0 hq
+          have he := physical_emission r q i hfit hi0 hq
+          have ht := ih qs htail (fun v hv => hwidth v (List.mem_cons.mpr (Or.inr hv)))
+          change (decide (RowStep q.width r.grow i
+            (physicalCell q.coefficients q.width r.grow i)
+            (physicalCell q.coefficients q.width r.grow (i+1))
+            (q.coefficients i)) &&
+            StepFits (rs.map Spec.grow) (qs.map Row.width) L i
+              (physicalCells rs qs i)
+              (emission r.grow (physicalCell q.coefficients q.width r.grow i)
+                (q.coefficients i)
+                (physicalCell q.coefficients q.width r.grow (i+1)).high)
+              (physicalCells rs qs (i+1)))=true
+          rw [decide_eq_true hr]
+          change StepFits (rs.map Spec.grow) (qs.map Row.width) L i
+              (physicalCells rs qs i)
+              (emission r.grow (physicalCell q.coefficients q.width r.grow i)
+                (q.coefficients i)
+                (physicalCell q.coefficients q.width r.grow (i+1)).high)
+              (physicalCells rs qs (i+1))=true
+          rw [he,hlink i (by omega)]
+          exact ht
+
+private theorem early_output (q : Nat → Nat)
+    (hp : wordPrefix q 8=ZeroGapB.target 4 11)
+    (h8 : q 8=0 ∨ q 8=11) (i : Nat) (hi1 : 1≤i) (hi8 : i≤8) :
+    OutputAllowed i (q i) := by
+  have h1 : q 1=11 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 1 (by decide)
+    change q 1=11 at h
+    exact h
+  have h2 : q 2=0 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 2 (by decide)
+    change q 2=0 at h
+    exact h
+  have h3 : q 3=0 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 3 (by decide)
+    change q 3=0 at h
+    exact h
+  have h4 : q 4=0 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 4 (by decide)
+    change q 4=0 at h
+    exact h
+  have h5 : q 5=0 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 5 (by decide)
+    change q 5=0 at h
+    exact h
+  have h6 : q 6=11 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 6 (by decide)
+    change q 6=11 at h
+    exact h
+  have h7 : q 7=11 := by
+    have h := ZeroGapBWhole.prefix_value q 8 _ hp 7 (by decide)
+    change q 7=11 at h
+    exact h
+  have hi : i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 ∨ i=8 := by omega
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h5
+  · exact h6
+  · exact h7
+  · exact h8
+
+/-- The same retained rows supply centre constraints at every available column. -/
+theorem supplied_history_centre_transport
+    (t L W Y b c : Nat) (d e f g h j k r s u v w z y : Nat → Nat)
+    (ht : 108≤t) (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 8=ZeroGapB.target 4 11)
+    (R : ThirteenRows t L W Y b c d e f g h j k r s u v w z y)
+    (hbinary : ∀ i,i<L → columnSum d L i=0 ∨ columnSum d L i=11) :
+    let qs := historyRows L W Y e f g h j k r s u v w z y
+    let states := fun i => physicalCells (specs b c) qs i
+    27≤Y ∧ Y+4=L ∧ states 14∈centreStartFrames ∧
+    ∀ i,14≤i → i+1<Y →
+      columnSum y Y i≤18 ∧
+      (columnSum d L i=0 ∨ columnSum d L i=11) ∧
+      (columnSum d L i,states (i+1))∈
+        follow (specs b c) (states i) i (columnSum y Y i) ∧
+      FrameFits growths (widths L) i (states i)=true ∧
+      EdgeFits L i (states i) (columnSum y Y i) (states (i+1)) := by
+  have hY : 27≤Y :=
+    Actual196BSecondNongrowingDeeperInverse.oldest_width_lower t Y y ht R.y_can
+  have hYW := R.width
+  have hWL := R.history.width
+  have hYL : Y+4=L := by omega
+  let qs : List Row := historyRows L W Y e f g h j k r s u v w z y
+  obtain ⟨hchain,hinit,hwidth⟩ :=
+    supplied_history_physical t L W Y b c d e f g h j k r s u v w z y hp R
+  have hbound (i : Nat) (hi : i<Y) : columnSum y Y i≤18 :=
+    (canonical_admissible _ _ _ R.y_can).2.2.1 i hi
+  have hsteps (i : Nat) (hi1 : 1≤i) (hiY : i<Y) :
+      (columnSum d L i,physicalCells (specs b c) qs (i+1))∈
+        follow (specs b c) (physicalCells (specs b c) qs i) i
+          (columnSum y Y i) := by
+    exact physical_follow (specs b c) qs (columnSum d L) i hchain
+      (by omega) (hwidth i hiY)
+  have hout8 (i : Nat) (hi1 : 1≤i) (hi8 : i≤8) :
+      OutputAllowed i (columnSum d L i) :=
+    early_output (columnSum d L) hp (hbinary 8 (by omega)) i hi1 hi8
+  have hpair := oldest_pair_restricted b c R.second R.third
+    (fun i => physicalCells (specs b c) qs i)
+    (columnSum y Y) (columnSum d L) hinit
+    (fun i _hi1 hi8 => hbound i (by omega)) hout8
+    (fun i hi1 hi8 => hsteps i hi1 (by omega))
+  have hstart := continuation_fourteen_frame b c
+    (fun i => physicalCells (specs b c) qs i)
+    (columnSum y Y) (columnSum d L) hpair
+    (fun i _hi9 hi13 => hbound i (by omega))
+    (fun i _hi9 hi13 => hbinary i (by omega))
+    (fun i hi9 hi13 => hsteps i (by omega) (by omega))
+  have hg : (specs b c).map Spec.grow=growths := rfl
+  have hw : qs.map Row.width=widths L := by
+    change [Y,W,W,W,W,L-2,L-2,L-2,L-2,L-1,L,L,L] =
+      [L-4,L-3,L-3,L-3,L-3,L-2,L-2,L-2,L-2,L-1,L,L,L]
+    rw [show Y=L-4 by omega,show W=L-3 by omega]
+  refine ⟨hY,hYL,hstart,?_⟩
+  intro i hi14 hiY
+  have hf0 := physical_frame_fits (specs b c) qs (columnSum d L) i
+    hchain (by omega) (hwidth i (by omega))
+  have hf1 := physical_frame_fits (specs b c) qs (columnSum d L) (i+1)
+    hchain (by omega) (hwidth (i+1) hiY)
+  have he := physical_step_fits (specs b c) qs (columnSum d L) L i
+    (canonical_admissible _ _ _ hd) hchain (by omega)
+    (hwidth i (by omega))
+  refine ⟨hbound i (by omega),hbinary i (by omega),
+    hsteps i (by omega) (by omega),?_,?_,?_⟩
+  · simpa only [hg,hw] using hf0
+  · simpa only [hg,hw] using he
+  · simpa only [hg,hw] using hf1
+
+/-- The centre contradiction retains all thirteen supplied actual rows. -/
+theorem supplied_history_centre_impossible
+    (t L W Y b c : Nat) (d e f g h j k r s u v w z y : Nat → Nat)
+    (ht : 108≤t) (hd : Canonical (orbit 196 t) d L)
+    (hp : wordPrefix (columnSum d L) 8=ZeroGapB.target 4 11)
+    (R : ThirteenRows t L W Y b c d e f g h j k r s u v w z y)
+    (hbinary : ∀ i,i<L → columnSum d L i=0 ∨ columnSum d L i=11)
+    (hsmall : L≤42) : False := by
+  have hY : 27≤Y :=
+    Actual196BSecondNongrowingDeeperInverse.oldest_width_lower t Y y ht R.y_can
+  have hYW := R.width
+  have hWL := R.history.width
+  have hL : 31≤L := by omega
+  let qs : List Row := historyRows L W Y e f g h j k r s u v w z y
+  obtain ⟨hchain,hinit,hwidth⟩ :=
+    supplied_history_physical t L W Y b c d e f g h j k r s u v w z y hp R
+  have hbound (i : Nat) (_hi1 : 1≤i) (hi20 : i≤20) :
+      columnSum y Y i≤18 :=
+    (canonical_admissible _ _ _ R.y_can).2.2.1 i (by omega)
+  have hsteps (i : Nat) (hi1 : 1≤i) (hi20 : i≤20) :
+      (columnSum d L i,physicalCells (specs b c) qs (i+1))∈
+        follow (specs b c) (physicalCells (specs b c) qs i) i
+          (columnSum y Y i) := by
+    exact physical_follow (specs b c) qs (columnSum d L) i hchain
+      (by omega) (hwidth i (by omega))
+  have hout8 (i : Nat) (hi1 : 1≤i) (hi8 : i≤8) :
+      OutputAllowed i (columnSum d L i) :=
+    early_output (columnSum d L) hp (hbinary 8 (by omega)) i hi1 hi8
+  have hpair := oldest_pair_restricted b c R.second R.third
+    (fun i => physicalCells (specs b c) qs i)
+    (columnSum y Y) (columnSum d L) hinit
+    (fun i hi1 hi8 => hbound i hi1 (by omega)) hout8
+    (fun i hi1 hi8 => hsteps i hi1 (by omega))
+  have hstart := continuation_fourteen_frame b c
+    (fun i => physicalCells (specs b c) qs i)
+    (columnSum y Y) (columnSum d L) hpair
+    (fun i hi9 hi13 => hbound i (by omega) (by omega))
+    (fun i _hi9 hi13 => hbinary i (by omega))
+    (fun i hi9 hi13 => hsteps i (by omega) (by omega))
+  have hg : (specs b c).map Spec.grow=growths := rfl
+  have hw : qs.map Row.width=widths L := by
+    change [Y,W,W,W,W,L-2,L-2,L-2,L-2,L-1,L,L,L] =
+      [L-4,L-3,L-3,L-3,L-3,L-2,L-2,L-2,L-2,L-1,L,L,L]
+    rw [show Y=L-4 by omega,show W=L-3 by omega]
+  have hframes (i : Nat) (hi0 : 14≤i) (hi1 : i≤21) :
+      FrameFits growths (widths L) i
+        (physicalCells (specs b c) qs i)=true := by
+    have h := physical_frame_fits (specs b c) qs (columnSum d L) i
+      hchain (by omega) (hwidth i (by omega))
+    simpa only [hg,hw] using h
+  have hedges (i : Nat) (hi0 : 14≤i) (hi1 : i≤20) :
+      EdgeFits L i (physicalCells (specs b c) qs i) (columnSum y Y i)
+        (physicalCells (specs b c) qs (i+1)) := by
+    refine ⟨?_,hframes (i+1) (by omega) (by omega)⟩
+    have h := physical_step_fits (specs b c) qs (columnSum d L) L i
+      (canonical_admissible _ _ _ hd) hchain (by omega)
+      (hwidth i (by omega))
+    simpa only [hg,hw] using h
+  exact saved_centre_impossible L b c
+    (fun i => physicalCells (specs b c) qs i)
+    (columnSum y Y) (columnSum d L) hL hsmall hstart
+    (fun i hi0 hi1 => hbound i (by omega) hi1)
+    (fun i _hi0 hi1 => hbinary i (by omega))
+    (fun i hi0 hi1 => hsteps i (by omega) hi1)
+    hframes hedges
+
+/-- A gap-four next-palindrome history must have more than forty-two columns. -/
+theorem actual_B11_gap_four_width_gt42
+    (t L : Nat) (d : Nat → Nat)
+    (ht : 108≤t) (hd : Canonical (orbit 196 t) d L)
+    (hc : carry (columnSum d L) L=1)
+    (hpal : Palindrome (step (orbit 196 t)))
+    (hp : wordPrefix (columnSum d L) 8=ZeroGapB.target 4 11) :
+    42<L := by
+  by_cases hsmall : L≤42
+  · have hpvalue : Palindrome (step (value d L)) := by
+      rw [hd.2.2.2]
+      exact hpal
+    obtain ⟨_hhead,hbinary⟩ :=
+      (step_palindrome_iff_overflow d L hd.1 hd.2.1 hd.2.2.1 hc).mp hpvalue
+    obtain ⟨W,Y,b,c,e,f,g,h,j,k,r,s,u,v,w,z,y,R,_hmem,_hfourteen⟩ :=
+      actual_B11_gap_four_continued_history t L d ht hd hc hpal hp
+    exact False.elim (supplied_history_centre_impossible t L W Y b c
+      d e f g h j k r s u v w z y ht hd hp R hbinary hsmall)
+  · omega
+
+#print axioms supplied_history_centre_transport
+#print axioms supplied_history_centre_impossible
+#print axioms actual_B11_gap_four_width_gt42
+
+end Actual196BSecondNongrowingCentreActual

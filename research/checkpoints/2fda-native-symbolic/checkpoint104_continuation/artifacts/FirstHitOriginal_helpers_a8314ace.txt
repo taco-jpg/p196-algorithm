@@ -1,0 +1,189 @@
+{
+  "schema": "P196_HISTORICAL_FIRSTHIT_OBJECT_RECOVERY_HELPERS_V1",
+  "archive_index_function": "function(){\nconst bytes=Uint8Array.from(load(\"h09FirstHitArchiveContainerBytes\")),pin=load(\"h09FirstHitArchiveContainerPins\"),u16=o=>bytes[o]|bytes[o+1]<<8,u32=o=>(bytes[o]|bytes[o+1]<<8|bytes[o+2]<<16|bytes[o+3]<<24)>>>0;\nlet eo=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===bytes.length){eo=i;break;}\nif(eo<0||u16(eo+4)!==0||u16(eo+6)!==0||u16(eo+8)!==u16(eo+10))throw Error(\"zip directory/end\");\nconst count=u16(eo+10),size=u32(eo+12),offset=u32(eo+16),entries=[];let pos=offset;\nfor(let i=0;i<count;i++){if(u32(pos)!==0x02014b50)throw Error(\"zip central signature\");const flags=u16(pos+8),method=u16(pos+10),crc=u32(pos+16),compressed=u32(pos+20),raw=u32(pos+24),nl=u16(pos+28),el=u16(pos+30),cl=u16(pos+32),disk=u16(pos+34),attrs=u32(pos+38),lo=u32(pos+42),name=eval(\"(\"+load(\"DataUtf8DecodeFunction\")+\")\")(bytes.slice(pos+46,pos+46+nl));\nif(disk!==0||(flags&1)||!(name===\"MANIFEST.json\"||name.startsWith(\"P196/\")&&name.endsWith(\".olean\"))||name.includes(\"..\")||![0,8].includes(method)||lo>=offset||u32(lo)!==0x04034b50)throw Error(\"zip entry scope\");\nconst localName=eval(\"(\"+load(\"DataUtf8DecodeFunction\")+\")\")(bytes.slice(lo+30,lo+30+u16(lo+26))),dataStart=lo+30+u16(lo+26)+u16(lo+28);\nif(localName!==name||u16(lo+8)!==method||u16(lo+6)!==flags||dataStart+compressed>offset)throw Error(\"zip local/central binding\");\nif(!(flags&8)&&(u32(lo+14)!==crc||u32(lo+18)!==compressed||u32(lo+22)!==raw))throw Error(\"zip local identity\");\nentries.push({name,flags,method,crc32:crc,compressed_bytes:compressed,raw_bytes:raw,local_offset:lo,data_start:dataStart,data_end:dataStart+compressed,central_offset:pos,external_attributes:attrs});pos+=46+nl+el+cl;}\nif(pos!==offset+size||pos!==eo||count!==14||new Set(entries.map(x=>x.name)).size!==14)throw Error(\"zip complete index\");\nconst expected=load(\"h09FirstHitObjectsReceipt\").objects;\nfor(const e of entries){if(e.name===\"MANIFEST.json\"){if(e.raw_bytes!==5517)throw Error(\"embedded manifest\");continue;}const r=expected.find(r=>r.object===e.name);if(!r||r.object_bytes!==e.raw_bytes)throw Error(\"archive manifest member\");}\nreturn{schema:\"P196_HISTORICAL_FIRST_HIT_ARCHIVE_INDEX_V1\",status:\"CONTAINER_AND_COMPLETE_DIRECTORY_IDENTITIES_VERIFIED_NO_MEMBER_DECODE\",archive:pin,receipt:load(\"h09FirstHitObjectsReceiptPins\"),historical_manifest:load(\"h08FirstHitHistoricalManifestPins\"),source_ref:\"1ba36da5cffea27bdcd5f3040fb98bff9194dcb1\",path:\"research/checkpoints/serotine11-first-hit/checked_objects_20261224.zip\",directory:{entries:count,object_entries:13,metadata_entries:1,offset,bytes:size,eocd:eo},members:entries,raw_object_decodes:0,reviewer_layout_correction:\"Original container has thirteen object entries plus MANIFEST.json, not thirteen total entries. Initial scope check rejected the extra metadata entry before any member decode; the exact fourteen-entry layout is now explicit.\"};}",
+  "raw_inflate_function": "function(a,expected){if(!Number.isSafeInteger(expected)||expected<0||expected>67108864)throw Error(\"raw size bound\");let bp=0,op=0;const out=new Uint8Array(expected);function bits(n){let v=0;for(let i=0;i<n;i++){if(bp>=8*a.length)throw Error(\"read overflow\");v|=((a[bp>>3]>>(bp&7))&1)<<i;bp++;}return v;}function ht(lengths){const counts=new Array(16).fill(0),next=new Array(16).fill(0),maps=Array.from({length:16},()=>new Map());for(const l of lengths){if(l<0||l>15)throw Error(\"length\");counts[l]++;}let c=0;counts[0]=0;for(let l=1;l<=15;l++){c=(c+counts[l-1])<<1;next[l]=c;}for(let sym=0;sym<lengths.length;sym++){const l=lengths[sym];if(!l)continue;let x=next[l]++,rev=0;for(let j=0;j<l;j++)rev=(rev<<1)|((x>>j)&1);maps[l].set(rev,sym);}return maps;}function sym(h){let v=0;for(let l=1;l<=15;l++){v|=bits(1)<<(l-1);if(h[l].has(v))return h[l].get(v);}throw Error(\"huffman\");}function put(b){if(op>=expected)throw Error(\"output overflow\");out[op++]=b;}const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];let final=0;while(!final){final=bits(1);const typ=bits(2);if(typ===0){bp=(bp+7)&~7;const n=bits(16),nn=bits(16);if((n^nn)!==65535)throw Error(\"stored size\");for(let i=0;i<n;i++)put(bits(8));continue;}let h,d;if(typ===1){h=ht(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));d=ht(new Array(32).fill(5));}else if(typ===2){const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],cl=new Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=bits(3);const ch=ht(cl),ls=[];while(ls.length<nl+nd){const v=sym(ch);if(v<16)ls.push(v);else{let count,val=0;if(v===16){if(!ls.length)throw Error(\"repeat\");count=bits(2)+3;val=ls[ls.length-1];}else if(v===17)count=bits(3)+3;else if(v===18)count=bits(7)+11;else throw Error(\"repeat symbol\");while(count--)ls.push(val);if(ls.length>nl+nd)throw Error(\"repeat overflow\");}}h=ht(ls.slice(0,nl));d=ht(ls.slice(nl));}else throw Error(\"reserved\");while(true){const v=sym(h);if(v<256)put(v);else if(v===256)break;else{const j=v-257;if(j<0||j>=lb.length)throw Error(\"length symbol\");const n=lb[j]+bits(le[j]),di=sym(d);if(di>=db.length)throw Error(\"distance symbol\");const dist=db[di]+bits(de[di]);if(dist>op)throw Error(\"distance\");for(let i=0;i<n;i++)put(out[op-dist]);}}}if(op!==expected||Math.ceil(bp/8)!==a.length)throw Error(\"size/trailing\");return out;}",
+  "crc32_function": "function(a){let crc=0xffffffff;for(const x of a){crc^=x;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return(crc^0xffffffff)>>>0;}",
+  "base64_encode_function": "function(a){const d=\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\",parts=[];for(let i=0;i<a.length;i+=3){const x=(a[i]<<16)|((a[i+1]??0)<<8)|(a[i+2]??0);parts.push(d[(x>>>18)&63]+d[(x>>>12)&63]+(i+1<a.length?d[(x>>>6)&63]:\"=\")+(i+2<a.length?d[x&63]:\"=\"));}return parts.join(\"\");}",
+  "source_zlib_codec": "function(a,expected){if(a.length<6||(a[0]&15)!==8||((a[0]*256+a[1])%31)||a[1]&32)throw Error(\"zlib header\");let bp=16,op=0;const out=new Uint8Array(expected);function bits(n){let v=0;for(let i=0;i<n;i++){if(bp>=8*(a.length-4))throw Error(\"read overflow\");v|=((a[bp>>3]>>(bp&7))&1)<<i;bp++;}return v;}function ht(lengths){const counts=new Array(16).fill(0),next=new Array(16).fill(0),maps=Array.from({length:16},()=>new Map());for(const l of lengths){if(l<0||l>15)throw Error(\"length\");counts[l]++;}let c=0;counts[0]=0;for(let l=1;l<=15;l++){c=(c+counts[l-1])<<1;next[l]=c;}for(let sym=0;sym<lengths.length;sym++){const l=lengths[sym];if(!l)continue;let x=next[l]++,rev=0;for(let j=0;j<l;j++)rev=(rev<<1)|((x>>j)&1);maps[l].set(rev,sym);}return maps;}function sym(h){let v=0;for(let l=1;l<=15;l++){v|=bits(1)<<(l-1);if(h[l].has(v))return h[l].get(v);}throw Error(\"huffman\");}function put(b){if(op>=expected)throw Error(\"output overflow\");out[op++]=b;}const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];let final=0;while(!final){final=bits(1);const typ=bits(2);if(typ===0){bp=(bp+7)&~7;const n=bits(16),nn=bits(16);if((n^nn)!==65535)throw Error(\"stored size\");for(let i=0;i<n;i++)put(bits(8));continue;}let h,d;if(typ===1){h=ht(Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8));d=ht(new Array(32).fill(5));}else if(typ===2){const nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4,order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15],cl=new Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=bits(3);const ch=ht(cl),ls=[];while(ls.length<nl+nd){const v=sym(ch);if(v<16)ls.push(v);else{let count,val=0;if(v===16){if(!ls.length)throw Error(\"repeat\");count=bits(2)+3;val=ls[ls.length-1];}else if(v===17)count=bits(3)+3;else if(v===18)count=bits(7)+11;else throw Error(\"repeat symbol\");while(count--)ls.push(val);if(ls.length>nl+nd)throw Error(\"repeat overflow\");}}h=ht(ls.slice(0,nl));d=ht(ls.slice(nl));}else throw Error(\"reserved\");while(true){const v=sym(h);if(v<256)put(v);else if(v===256)break;else{const j=v-257;if(j<0||j>=lb.length)throw Error(\"length symbol\");const n=lb[j]+bits(le[j]),di=sym(d);if(di>=db.length)throw Error(\"distance symbol\");const dist=db[di]+bits(de[di]);if(dist>op)throw Error(\"distance\");for(let i=0;i<n;i++)put(out[op-dist]);}}}if(op!==expected||Math.ceil(bp/8)!==a.length-4)throw Error(\"size/trailing\");let s1=1,s2=0;for(let i=0;i<out.length;i++){s1=(s1+out[i])%65521;s2=(s2+s1)%65521;}const ad=((a[a.length-4]<<24)|(a[a.length-3]<<16)|(a[a.length-2]<<8)|a[a.length-1])>>>0;if((((s2<<16)|s1)>>>0)!==ad)throw Error(\"adler\");return out;}",
+  "codec_delta": [
+    "Strip zlib header/trailer only; raw bitstream starts at0 and ends at the supplied compressed member length.",
+    "Retain all Huffman, distance, output-bound, exact-size and trailing-byte checks.",
+    "Use the ZIP entry CRC32 and original object SHA256 instead of zlib Adler32.",
+    "Verified standard raw-deflate hello and CRC32 test vectors."
+  ],
+  "initial_layout_inspection": {
+    "entries": 14,
+    "rows": [
+      {
+        "name": "P196/Direct196Nongrowth/Actual.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 30411,
+        "raw": 90104,
+        "local": 0,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/FirstHitReduction.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 50471,
+        "raw": 148168,
+        "local": 30477,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/LastGrowthWindow.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 226618,
+        "raw": 663872,
+        "local": 81025,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/GlobalFrontier.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 127102,
+        "raw": 371952,
+        "local": 307719,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/ProfiledFrontier.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 100679,
+        "raw": 296992,
+        "local": 434895,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/ActualTwo.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 32421,
+        "raw": 95272,
+        "local": 535650,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/FourEntry.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 135827,
+        "raw": 412600,
+        "local": 568140,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/OverflowEntryPrefix.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 156528,
+        "raw": 467056,
+        "local": 704036,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/FourEntryPrefix.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 53205,
+        "raw": 157568,
+        "local": 860643,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/TripleProfiles.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 33538,
+        "raw": 99408,
+        "local": 913923,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/ActualFour.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 24800,
+        "raw": 73032,
+        "local": 947535,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/FullProfiledFrontier.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 102510,
+        "raw": 302312,
+        "local": 972405,
+        "disk": 0
+      },
+      {
+        "name": "P196/Direct196Nongrowth/IncomingFourControl.olean",
+        "flags": 0,
+        "method": 8,
+        "compressed": 102992,
+        "raw": 308472,
+        "local": 1074995,
+        "disk": 0
+      },
+      {
+        "name": "MANIFEST.json",
+        "flags": 0,
+        "method": 8,
+        "compressed": 1643,
+        "raw": 5517,
+        "local": 1178066,
+        "disk": 0
+      }
+    ],
+    "initial_reviewer_only_failure": "Expected P196/ prefix before inspecting exact archive layout; no member was decoded."
+  },
+  "decode_journal": {
+    "module": "P196.Direct196Nongrowth.FirstHitReduction",
+    "status": "COMPLETE_ONCE",
+    "decode_count": 1,
+    "actual": {
+      "blob": "d9bce302673d47c4fb54021fb98dbc4301026015",
+      "sha256": "2bcb1cda8591f27c6d219ab4904bd582fd1bc53a490469c40dfb14e5c4fdf1a7",
+      "bytes": 148168
+    },
+    "intent": {
+      "blob": "6f56efc5d3d0a5ba1bb907ba1163843ba4cec95a",
+      "sha256": "92243e35aa1b856266fb7207c66c9ccc6d062b0820d5ce9129d014ee71786e31",
+      "bytes": 1100
+    },
+    "old_accepted_input": false
+  },
+  "metadata_fetch_failures": {
+    "method": "GitHub generic fetch is UTF-8-only; purpose-built fetch_file with base64 retrieved the pinned ZIP.",
+    "error": {
+      "content": [
+        {
+          "type": "text",
+          "text": "HTTPError: 400: GitHub Fetch only accepts UTF-8 text. (Response: None)"
+        }
+      ],
+      "structuredContent": {
+        "error": "HTTPError: 400: GitHub Fetch only accepts UTF-8 text. (Response: None)",
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    }
+  },
+  "source": {
+    "blob": "0551f3f099748949f28cbc45284078fb1386d64c",
+    "sha256": "e13de0fd567ab9111b38251e0f81d098f80cede41fc4c389dec2a5662df189ac",
+    "bytes": 6827
+  },
+  "archive": {
+    "blob": "a40925fba6af9b4e72c16e27f80b3ba26d55e496",
+    "sha256": "9ae6ebf0a573ca5fdf854875a43329e364cd67a590dcad2e7ca73dd89c377d05",
+    "bytes": 1181005
+  },
+  "scope": "This helper documentation is sufficient to reproduce metadata checks. The historical target object is already raw-sealed once; subsequent acceptance review must reuse the seal and original compressed packet instead of decoding it again."
+}

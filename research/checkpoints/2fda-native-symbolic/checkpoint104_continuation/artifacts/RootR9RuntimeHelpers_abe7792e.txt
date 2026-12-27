@@ -1,0 +1,762 @@
+{
+  "schema": "P196_HISTORY09_RUNTIME_ROOT_REVIEW_HELPERS_V1",
+  "function": "function(){\nconst intake=load(\"h09RuntimeIntake\"),delta=load(\"h09RuntimeDelta\"),h=load(\"h09RuntimeAuthorHelpers\"),baseReview=load(\"h08RuntimeRoot119Review\"),H=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>a&&b&&[\"blob\",\"sha256\",\"bytes\"].every(k=>a[k]===b[k]),rows=[];\nconst ck=(name,pass,evidence)=>{rows.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});if(!pass){store(\"h09RuntimeRootPartialAudit\",{status:\"FAIL\",checks:rows});throw Error(name);}};\nck(\"reviewed baseline authority\",baseReview.status===\"PASS_COMPLETE_COMPONENT_SOURCE_DATA_REVIEW_INTEGRATION_PENDING\"&&baseReview.current_findings.length===0);\nck(\"new accepted authority\",load(\"h09Accepted163RootReview\").status===\"PASS1216_CURRENT_INPUT_UNION_ROOT_REVIEWED\"&&pin(intake.current_registry,load(\"h09Registry163Pins\"))&&pin(intake.current_metadata,load(\"h09Metadata163Pins\")));\nck(\"scope groups\",eq(intake.counts.groups,{a0:[23,51],b:[43,100],full_b:[2,5],finite_recovery:[2,4]}));\nck(\"scope totals\",Object.values(intake.counts.groups).reduce((s,x)=>s+x[0],0)===70&&Object.values(intake.counts.groups).reduce((s,x)=>s+x[1],0)===160&&intake.counts.target_source_bytes===2438381-87142+1488+9530+28808+3320);\nconst sourceBodies={},numeric={},functions={},changedFunctions=[];\nlet totalOccurrences=0,unchanged=0;\nfor(const name of[\"controller\",\"collector\",\"bootstrap\"]){\nconst b=h.baseline_sources[name].raw,c=h.current_sources[name].raw;\nck(name+\".baseline full raw identity\",pin(H(b),intake.baseline.sources[name])&&pin(h.baseline_sources[name].pin,intake.baseline.sources[name])&&pin(baseReview.current_sources[name],intake.baseline.sources[name]));\nck(name+\".current full raw identity\",pin(H(c),intake.current_runtime[name])&&pin(h.current_sources[name].pin,intake.current_runtime[name]));\nlet current=b;const edits=delta.edits.filter(x=>x.file===name);\nfor(const e of edits){ck(name+\".\"+e.label+\".intermediate before\",pin(H(current),e.before_source));const re=e.regex?new RegExp(e.before,\"g\"):null,matches=e.regex?[...current.matchAll(re)].map(x=>({at:x.index,text:x[0],line:current.slice(0,x.index).split(\"\\n\").length})):(()=>{const out=[];let pos=0;while((pos=current.indexOf(e.before,pos))>=0){out.push({at:pos,text:e.before,line:current.slice(0,pos).split(\"\\n\").length});pos+=e.before.length;}return out;})();ck(name+\".\"+e.label+\".exact positions\",eq(matches,e.positions)&&matches.length===e.occurrences);totalOccurrences+=matches.length;current=e.regex?current.replace(new RegExp(e.before,\"g\"),e.after):current.split(e.before).join(e.after);ck(name+\".\"+e.label+\".intermediate after\",pin(H(current),e.after_source));}\nck(name+\".complete forward equality\",current===c);\nlet reverse=c;for(const e of edits.slice().reverse()){for(const p of e.positions.slice().reverse()){ck(name+\".\"+e.label+\".reverse occurrence \"+p.at,reverse.slice(p.at,p.at+e.after.length)===e.after);reverse=reverse.slice(0,p.at)+p.text+reverse.slice(p.at+e.after.length);}}\nck(name+\".complete reverse equality\",reverse===b);\nconst regions=s=>{const lines=s.split(\"\\n\"),out=[];for(let i=0;i<lines.length;i++){const mat=/^(\\s*)def\\s+([A-Za-z_]\\w*)\\s*\\(/.exec(lines[i]);if(!mat)continue;const indent=mat[1].length;let e=i+1;while(e<lines.length){const line=lines[e];if(line.trim()&&!/^\\s*#/.test(line)&&(line.match(/^\\s*/)[0].length<=indent))break;e++;}out.push({name:mat[2],raw:lines.slice(i,e).join(\"\\n\")});}return out;},bf=regions(b),cf=regions(c);\nck(name+\".function list identical\",eq(bf.map(x=>x.name),cf.map(x=>x.name)));\nfunctions[name]=[];\nfor(let i=0;i<bf.length;i++){const identical=bf[i].raw===cf[i].raw;functions[name].push({name:bf[i].name,identical});if(identical){unchanged++;ck(name+\".unchanged function \"+bf[i].name,pin(H(bf[i].raw),H(cf[i].raw)));}else changedFunctions.push(name+\".\"+bf[i].name);}\nnumeric[name]=c.split(\"\\n\").map((s,i)=>({line:i+1,text:s})).filter(x=>/\\bassert\\b/.test(x.text)&&/\\d/.test(x.text));\nck(name+\".no stale source scope\",!/\\b(?:158|316|109290628)\\b|history08|history158|all158_|all316_/.test(c));\nsourceBodies[name]=c;store(\"h09RuntimeCurrent:\"+name+\"Body\",c);store(\"h09RuntimeCurrent:\"+name+\"Pins\",H(c));\n}\nck(\"exact derivative count\",delta.edits.length===25&&totalOccurrences===54);\nck(\"unchanged lexical regions\",unchanged===26);\nck(\"only four assigned changed functions\",eq(changedFunctions,[\"controller.main\",\"collector.validate_context\",\"collector.main\",\"bootstrap.main\"]));\nck(\"complete numeric assertions\",Object.values(numeric).flat().length===116);\nconst groups=Object.fromEntries(Object.entries(sourceBodies).map(([k,s])=>{const line=s.split(\"\\n\").find(x=>/^GROUPS\\s*=/.test(x));const compact=line.replaceAll(\" \",\"\").replaceAll('\"',\"'\");return[k,compact];}));\nfor(const[k,line]of Object.entries(groups))ck(k+\".exact four group literal\",line===\"GROUPS={'a0':(23,51),'b':(43,100),'full_b':(2,5),'finite_recovery':(2,4)}\");\nck(\"controller collector current master keys\",[\"controller\",\"collector\"].every(k=>sourceBodies[k].includes(\"all163_inputs_bound_to_root_registry\")&&sourceBodies[k].includes(\"all326_readonly_inputs_verified\")));\nck(\"bootstrap current registry hash\",sourceBodies.bootstrap.includes(load(\"h09Registry163Pins\").sha256));\nck(\"bootstrap current controller hash\",sourceBodies.bootstrap.includes(intake.current_runtime.controller.sha256));\nck(\"bootstrap163 helper and manifest\",sourceBodies.bootstrap.includes(\"hydrate_actual196_history163.py\")&&sourceBodies.bootstrap.includes(\"actual196_history163_manifest.json\")&&sourceBodies.bootstrap.includes(\"original_accepted163_dependencies_restored\"));\nck(\"explicit strict limits\",eq(intake.unchanged_contract,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864,hydration_arguments:[\"manifest\",\"registry\",\"accepted_inputs\",\"hydration_receipt\"],transport_budget_seconds:300,maximum_retries:3,maximum_diagnostics:4,compiler_sha256:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",checker_sha256:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",utility_sha256:\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"}));\nck(\"no runtime or payload invocation\",intake.runtime_invocations===0&&intake.proof_invocations===0&&intake.accepted_binary_decodes===0&&intake.workflow_activation===false);\nconst out={schema:\"P196_HISTORY09_RUNTIME_ROOT_DATA_AUDIT_V1\",status:\"PASS\",checks:rows,count:rows.length,functions,numeric_assertions:numeric,delta_counts:{groups:25,occurrences:54,unchanged_functions:unchanged,changed_functions:changedFunctions},candidate_changes:0,invocations:0};store(\"h09RuntimeRootAudit\",out);return{status:out.status,count:out.count,delta_counts:out.delta_counts};}",
+  "initial_function": "function(){\nconst intake=load(\"h09RuntimeIntake\"),delta=load(\"h09RuntimeDelta\"),h=load(\"h09RuntimeAuthorHelpers\"),baseReview=load(\"h08RuntimeRoot119Review\"),H=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=(a,b)=>a&&b&&[\"blob\",\"sha256\",\"bytes\"].every(k=>a[k]===b[k]),rows=[];\nconst ck=(name,pass,evidence)=>{rows.push({name,pass:!!pass,...(evidence===undefined?{}:{evidence})});if(!pass){store(\"h09RuntimeRootPartialAudit\",{status:\"FAIL\",checks:rows});throw Error(name);}};\nck(\"reviewed baseline authority\",baseReview.status===\"PASS_COMPLETE_COMPONENT_SOURCE_DATA_REVIEW_INTEGRATION_PENDING\"&&baseReview.current_findings.length===0);\nck(\"new accepted authority\",load(\"h09Accepted163RootReview\").status===\"PASS1216_CURRENT_INPUT_UNION_ROOT_REVIEWED\"&&pin(intake.current_registry,load(\"h09Registry163Pins\"))&&pin(intake.current_metadata,load(\"h09Metadata163Pins\")));\nck(\"scope groups\",eq(intake.counts.groups,{a0:[23,51],b:[43,100],full_b:[2,5],finite_recovery:[2,4]}));\nck(\"scope totals\",Object.values(intake.counts.groups).reduce((s,x)=>s+x[0],0)===70&&Object.values(intake.counts.groups).reduce((s,x)=>s+x[1],0)===160&&intake.counts.target_source_bytes===2438381-87142+1488+9530+28808+3320);\nconst sourceBodies={},numeric={},functions={},changedFunctions=[];\nlet totalOccurrences=0,unchanged=0;\nfor(const name of[\"controller\",\"collector\",\"bootstrap\"]){\nconst b=h.baseline_sources[name].raw,c=h.current_sources[name].raw;\nck(name+\".baseline full raw identity\",pin(H(b),intake.baseline.sources[name])&&pin(h.baseline_sources[name].pin,intake.baseline.sources[name])&&pin(baseReview.current_sources[name],intake.baseline.sources[name]));\nck(name+\".current full raw identity\",pin(H(c),intake.current_runtime[name])&&pin(h.current_sources[name].pin,intake.current_runtime[name]));\nlet current=b;const edits=delta.edits.filter(x=>x.file===name);\nfor(const e of edits){ck(name+\".\"+e.label+\".intermediate before\",pin(H(current),e.before_source));const re=e.regex?new RegExp(e.before,\"g\"):null,matches=e.regex?[...current.matchAll(re)].map(x=>({at:x.index,text:x[0],line:current.slice(0,x.index).split(\"\\n\").length})):(()=>{const out=[];let pos=0;while((pos=current.indexOf(e.before,pos))>=0){out.push({at:pos,text:e.before,line:current.slice(0,pos).split(\"\\n\").length});pos+=e.before.length;}return out;})();ck(name+\".\"+e.label+\".exact positions\",eq(matches,e.positions)&&matches.length===e.occurrences);totalOccurrences+=matches.length;current=e.regex?current.replace(new RegExp(e.before,\"g\"),e.after):current.split(e.before).join(e.after);ck(name+\".\"+e.label+\".intermediate after\",pin(H(current),e.after_source));}\nck(name+\".complete forward equality\",current===c);\nlet reverse=c;for(const e of edits.slice().reverse()){for(const p of e.positions.slice().reverse()){ck(name+\".\"+e.label+\".reverse occurrence \"+p.at,reverse.slice(p.at,p.at+e.after.length)===e.after);reverse=reverse.slice(0,p.at)+p.text+reverse.slice(p.at+e.after.length);}}\nck(name+\".complete reverse equality\",reverse===b);\nconst regions=s=>{const starts=[...s.matchAll(/^def ([A-Za-z_]\\w*)\\(/gm)];return starts.map((m,i)=>({name:m[1],raw:s.slice(m.index,starts[i+1]?.index??s.length)}));},bf=regions(b),cf=regions(c);\nck(name+\".function list identical\",eq(bf.map(x=>x.name),cf.map(x=>x.name)));\nfunctions[name]=[];\nfor(let i=0;i<bf.length;i++){const identical=bf[i].raw===cf[i].raw;functions[name].push({name:bf[i].name,identical});if(identical){unchanged++;ck(name+\".unchanged function \"+bf[i].name,pin(H(bf[i].raw),H(cf[i].raw)));}else changedFunctions.push(name+\".\"+bf[i].name);}\nnumeric[name]=c.split(\"\\n\").map((s,i)=>({line:i+1,text:s})).filter(x=>/\\bassert\\b/.test(x.text)&&/\\d/.test(x.text));\nck(name+\".no stale source scope\",!/\\b(?:158|316|109290628)\\b|history08|history158|all158_|all316_/.test(c));\nsourceBodies[name]=c;store(\"h09RuntimeCurrent:\"+name+\"Body\",c);store(\"h09RuntimeCurrent:\"+name+\"Pins\",H(c));\n}\nck(\"exact derivative count\",delta.edits.length===25&&totalOccurrences===54);\nck(\"unchanged lexical regions\",unchanged===26);\nck(\"only four assigned changed functions\",eq(changedFunctions,[\"controller.main\",\"collector.validate_context\",\"collector.main\",\"bootstrap.main\"]));\nck(\"complete numeric assertions\",Object.values(numeric).flat().length===116);\nconst groups=Object.fromEntries(Object.entries(sourceBodies).map(([k,s])=>{const line=s.split(\"\\n\").find(x=>/^GROUPS\\s*=/.test(x));const compact=line.replaceAll(\" \",\"\").replaceAll('\"',\"'\");return[k,compact];}));\nfor(const[k,line]of Object.entries(groups))ck(k+\".exact four group literal\",line===\"GROUPS={'a0':(23,51),'b':(43,100),'full_b':(2,5),'finite_recovery':(2,4)}\");\nck(\"controller collector current master keys\",[\"controller\",\"collector\"].every(k=>sourceBodies[k].includes(\"all163_inputs_bound_to_root_registry\")&&sourceBodies[k].includes(\"all326_readonly_inputs_verified\")));\nck(\"bootstrap current registry hash\",sourceBodies.bootstrap.includes(load(\"h09Registry163Pins\").sha256));\nck(\"bootstrap current controller hash\",sourceBodies.bootstrap.includes(intake.current_runtime.controller.sha256));\nck(\"bootstrap163 helper and manifest\",sourceBodies.bootstrap.includes(\"hydrate_actual196_history163.py\")&&sourceBodies.bootstrap.includes(\"actual196_history163_manifest.json\")&&sourceBodies.bootstrap.includes(\"original_accepted163_dependencies_restored\"));\nck(\"explicit strict limits\",eq(intake.unchanged_contract,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864,hydration_arguments:[\"manifest\",\"registry\",\"accepted_inputs\",\"hydration_receipt\"],transport_budget_seconds:300,maximum_retries:3,maximum_diagnostics:4,compiler_sha256:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",checker_sha256:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",utility_sha256:\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"}));\nck(\"no runtime or payload invocation\",intake.runtime_invocations===0&&intake.proof_invocations===0&&intake.accepted_binary_decodes===0&&intake.workflow_activation===false);\nconst out={schema:\"P196_HISTORY09_RUNTIME_ROOT_DATA_AUDIT_V1\",status:\"PASS\",checks:rows,count:rows.length,functions,numeric_assertions:numeric,delta_counts:{groups:25,occurrences:54,unchanged_functions:unchanged,changed_functions:changedFunctions},candidate_changes:0,invocations:0};store(\"h09RuntimeRootAudit\",out);return{status:out.status,count:out.count,delta_counts:out.delta_counts};}",
+  "initial_partial_audit": {
+    "status": "FAIL",
+    "checks": [
+      {
+        "name": "reviewed baseline authority",
+        "pass": true
+      },
+      {
+        "name": "new accepted authority",
+        "pass": true
+      },
+      {
+        "name": "scope groups",
+        "pass": true
+      },
+      {
+        "name": "scope totals",
+        "pass": true
+      },
+      {
+        "name": "controller.baseline full raw identity",
+        "pass": true
+      },
+      {
+        "name": "controller.current full raw identity",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.exact positions",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted-pair master key.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted-pair master key.exact positions",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted-pair master key.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "controller.readonly-member master key.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "controller.readonly-member master key.exact positions",
+        "pass": true
+      },
+      {
+        "name": "controller.readonly-member master key.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "controller.independent group scope.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "controller.independent group scope.exact positions",
+        "pass": true
+      },
+      {
+        "name": "controller.independent group scope.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh host name.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh host name.exact positions",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh host name.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh output name.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh output name.exact positions",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh output name.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "controller.complete forward equality",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh output name.reverse occurrence 3050",
+        "pass": true
+      },
+      {
+        "name": "controller.fresh host name.reverse occurrence 1865",
+        "pass": true
+      },
+      {
+        "name": "controller.independent group scope.reverse occurrence 808",
+        "pass": true
+      },
+      {
+        "name": "controller.readonly-member master key.reverse occurrence 10989",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted-pair master key.reverse occurrence 10947",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.reverse occurrence 4377",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.reverse occurrence 4354",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.reverse occurrence 3680",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.reverse occurrence 2368",
+        "pass": true
+      },
+      {
+        "name": "controller.accepted pair counters and description.reverse occurrence 56",
+        "pass": true
+      },
+      {
+        "name": "controller.complete reverse equality",
+        "pass": true
+      },
+      {
+        "name": "controller.function list identical",
+        "pass": true
+      },
+      {
+        "name": "controller.unchanged function digest",
+        "pass": true
+      },
+      {
+        "name": "controller.unchanged function sha",
+        "pass": true
+      },
+      {
+        "name": "controller.unchanged function atomic",
+        "pass": true
+      },
+      {
+        "name": "controller.unchanged function safe",
+        "pass": true
+      },
+      {
+        "name": "controller.unchanged function imports",
+        "pass": true
+      },
+      {
+        "name": "controller.unchanged function readonly",
+        "pass": true
+      },
+      {
+        "name": "controller.no stale source scope",
+        "pass": true
+      },
+      {
+        "name": "collector.baseline full raw identity",
+        "pass": true
+      },
+      {
+        "name": "collector.current full raw identity",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted member classifier.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted member classifier.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted member classifier.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted-pair master key.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted-pair master key.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted-pair master key.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.readonly-member master key.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.readonly-member master key.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.readonly-member master key.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.independent group scope.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.independent group scope.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.independent group scope.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh host name.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh host name.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh host name.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh output name.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh output name.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh output name.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh application name.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh application name.exact positions",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh application name.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "collector.complete forward equality",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh application name.reverse occurrence 17140",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh output name.reverse occurrence 16987",
+        "pass": true
+      },
+      {
+        "name": "collector.fresh host name.reverse occurrence 16886",
+        "pass": true
+      },
+      {
+        "name": "collector.independent group scope.reverse occurrence 527",
+        "pass": true
+      },
+      {
+        "name": "collector.readonly-member master key.reverse occurrence 27160",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted-pair master key.reverse occurrence 27086",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted member classifier.reverse occurrence 22353",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 31217",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 26862",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 22104",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 18515",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 8859",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 8834",
+        "pass": true
+      },
+      {
+        "name": "collector.accepted pair guards and receipt fields.reverse occurrence 7931",
+        "pass": true
+      },
+      {
+        "name": "collector.complete reverse equality",
+        "pass": true
+      },
+      {
+        "name": "collector.function list identical",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function digest",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function safe",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function regular",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function signature",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function read",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function hash_file",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function put",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function put_json",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function sha",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function export_bytes",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function axioms",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function encoded",
+        "pass": true
+      },
+      {
+        "name": "collector.unchanged function validate_complete",
+        "pass": true
+      },
+      {
+        "name": "collector.no stale source scope",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.baseline full raw identity",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current full raw identity",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted member counters.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted member counters.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted member counters.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current input raw byte total.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current input raw byte total.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current input raw byte total.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current target total.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current target total.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current target total.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current endpoint total.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current endpoint total.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current endpoint total.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.independent group scope.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.independent group scope.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.independent group scope.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.restoration status field.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.restoration status field.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.restoration status field.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current controller SHA256.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current controller SHA256.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current controller SHA256.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current registry SHA256.intermediate before",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current registry SHA256.exact positions",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current registry SHA256.intermediate after",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.complete forward equality",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current registry SHA256.reverse occurrence 779",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current controller SHA256.reverse occurrence 703",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.restoration status field.reverse occurrence 7713",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.reverse occurrence 6434",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.reverse occurrence 6315",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.reverse occurrence 6236",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.reverse occurrence 6155",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current restoration filenames and import name.reverse occurrence 2781",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 11468",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 8187",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 3642",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 3316",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 2337",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 2131",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.fresh history09 path and schema names.reverse occurrence 350",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.independent group scope.reverse occurrence 361",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current endpoint total.reverse occurrence 2538",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current target total.reverse occurrence 5995",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current target total.reverse occurrence 2505",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current input raw byte total.reverse occurrence 10198",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current input raw byte total.reverse occurrence 8024",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.current input raw byte total.reverse occurrence 6752",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted member counters.reverse occurrence 8001",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted member counters.reverse occurrence 6705",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.reverse occurrence 7951",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.reverse occurrence 6638",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.reverse occurrence 5725",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.reverse occurrence 3883",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.reverse occurrence 2404",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.accepted pair counters and description.reverse occurrence 34",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.complete reverse equality",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.function list identical",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.unchanged function sha",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.unchanged function safe",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.unchanged function atomic",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.unchanged function query",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.unchanged function import_pinned",
+        "pass": true
+      },
+      {
+        "name": "bootstrap.no stale source scope",
+        "pass": true
+      },
+      {
+        "name": "exact derivative count",
+        "pass": true
+      },
+      {
+        "name": "unchanged lexical regions",
+        "pass": false
+      }
+    ]
+  },
+  "reviewer_only_correction": "Initial lexical inventory counted only top-level def regions. The current indentation-aware inventory also includes the two nested unchanged functions, matching the complete30-region inventory. Candidate sources and exact reversible edits were not changed.",
+  "inputs": {
+    "intake": {
+      "blob": "5697e1c67110420b0a76c9050ba17ff876108a98",
+      "sha256": "4c764f700c98e9232174c1b85bd03d283497c86f57ffaa96d042a8509e7e759a",
+      "bytes": 7569
+    },
+    "delta": {
+      "blob": "b136f698f366f8cdc3b43a45c70f1893132f0113",
+      "sha256": "17fca7ff9bd20bc0a5c7c249b7096d9230e61b9028f73a35bc5bc5b6454cd874",
+      "bytes": 24674
+    },
+    "complete_six_source_texts": {
+      "blob": "0a58611805442e3a817db770a3a4eee1236a60ab",
+      "sha256": "905bd10fab34ac030972d2808557c3f7c90406c775ec98a60aabc5441b535407",
+      "bytes": 138350
+    },
+    "baseline_review": {
+      "blob": "caefeeb0130cd661c86ce0c5b01c1e102b7d561e",
+      "sha256": "f56c9611795869ea77344a48179979b2d75fa6e673af6f4d242e5826e4dc0df8",
+      "bytes": 4897
+    },
+    "current_registry": {
+      "blob": "d4ae9d737dbc7ac69275cb794b6efad9b9866d6f",
+      "sha256": "d281aa6e780b8d1b45774c179896cc53bd0e050538722e249d13420ed71f0133",
+      "bytes": 60370
+    },
+    "current_metadata": {
+      "blob": "288be02a427e517ef038e977795091a21e9f2445",
+      "sha256": "5eb0a484944899ae0905acf9bad5eae9670b960f4b5f96057d9aee88836ffb58",
+      "bytes": 530048
+    },
+    "current_union_root_review": {
+      "blob": "ec2b727924ed77c7ae68a23e987aa5d7f3a30070",
+      "sha256": "cc93f0cf6b0820c426a0172f049ef41d50123ab942aab7e924e3c399081ac616",
+      "bytes": 3455
+    }
+  },
+  "codec_bootstrap": {
+    "blob": "3366c76a2112b5c614db4010e3d4b53f1ef5dcba",
+    "sha256": "e41938b0d815147562ab637d2c7da193fedf195f8d71c293e8f8561a7b924af5",
+    "bytes": 85432
+  },
+  "invocations": 0
+}
