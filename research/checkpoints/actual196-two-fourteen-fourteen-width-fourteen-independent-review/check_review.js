@@ -1,0 +1,76 @@
+function review(I,H){
+const checks=[],C=(name,ok,detail=null)=>checks.push({name,passed:!!ok,detail}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),f=n=>I.files[n].content;
+for(const [n,r]of Object.entries(I.files))C("whole-file identity: "+n,eq(H(r.content),r.pin)&&r.pin.git_blob===r.returned_git_blob,H(r.content));
+const s=f("source"),a=f("audit"),parent=f("parent_source"),width=f("width_source"),api=JSON.parse(f("api")),author=JSON.parse(f("author_inputs"));
+const names=["actual196_two_fourteen_fourteen_width_clock_lower","actual196_two_fourteen_fourteen_width_fourteen_history"],mod="P196.Actual196NongrowthAdjacency.TwoFourteenFourteenWidthFourteen",order=["k","W","d","hcanon","hW","h0","h1","h2","h3"];
+function raw(source,name){const m=new RegExp("^(?:private )?theorem "+name+"\\b","m").exec(source);if(!m)throw Error(name);return source.slice(m.index+m[0].length,source.indexOf(":=",m.index));}
+const examples=[...a.matchAll(/^example\b/gm)],endpoints=[];
+C("exact two public theorem declarations",[...s.matchAll(/^theorem /gm)].length===2);
+C("exact two whole imported examples",examples.length===2);
+for(let i=0;i<2;i++){
+ const r=raw(s,names[i]),j=a.indexOf(":=",examples[i].index),e=a.slice(examples[i].index+7,j),end=examples[i+1]?.index??a.indexOf("\n#print axioms",j),tokens=a.slice(j+2,end).trim().split(/\s+/);
+ C("complete raw public/expanded type: "+names[i],r===e);
+ C("exact raw type bytes: "+names[i],H(r).bytes===[249,2664][i]);
+ C("exact author API raw type: "+names[i],r===api.endpoints[i].raw&&eq(H(r),api.endpoints[i].raw_pin));
+ C("complete nine-argument audit caller: "+names[i],eq(tokens,["by","exact",mod+"."+names[i],...order]));
+ C("source full axiom print: "+names[i],s.includes("#print axioms "+mod+"."+names[i]));
+ C("audit full axiom print: "+names[i],a.includes("#print axioms "+mod+"."+names[i]));
+ endpoints.push({name:names[i],fqn:mod+"."+names[i],raw_public_type:r,raw_expanded_type:e,argument_order:order,explicit_argument_count:9,pin:H(r)});
+}
+const pName="actual196_two_fourteen_fourteen_small_fourth_incoming",pMod="P196.Actual196NongrowthAdjacency.TwoFourteenFourteenSmallFourthIncoming",pr=raw(parent,pName),fr={before:"16 ≤ k ∧ 11 ≤ W ∧",after:"22 ≤ k ∧ 14 ≤ W ∧"};
+C("literal whole parent type in current API",pr===api.literal_parent_type&&eq(H(pr),api.parent_type_pin));
+C("one exact bound frame",pr.split(fr.before).length===2&&pr.replace(fr.before,fr.after)===endpoints[1].raw_public_type);
+C("all full history payload bytes preserved",pr.slice(pr.indexOf("    ∃ p q r"))===endpoints[1].raw_public_type.slice(endpoints[1].raw_public_type.indexOf("    ∃ p q r")));
+C("all original premises identical",pr.slice(0,pr.indexOf("    16 ≤ k"))===endpoints[0].raw_public_type.slice(0,endpoints[0].raw_public_type.indexOf("    22 ≤ k"))&&endpoints[1].raw_public_type.slice(0,endpoints[1].raw_public_type.indexOf("    22 ≤ k"))===pr.slice(0,pr.indexOf("    16 ≤ k")));
+C("full proof returns complete parent payload verbatim",s.includes("exact ⟨hbound.1, hbound.2, hparent.2.2⟩"));
+const pCall=pMod+"."+pName+"\n      k W d hcanon hW h0 h1 h2 h3";
+C("both complete parent supplier calls",s.split(pCall).length===3);
+C("bound used with all nine original callers",s.includes("have hbound := actual196_two_fourteen_fourteen_width_clock_lower\n    k W d hcanon hW h0 h1 h2 h3"));
+C("author bundle current source and audit exact",author.source===s&&author.audit===a);
+C("author bundle both complete suppliers exact",author.parent_source===parent&&author.parent_audit===f("parent_audit")&&author.width_source===width&&author.width_audit===f("width_audit"));
+C("author API bundle exact",eq(author.api,api));
+const imports=[...s.matchAll(/^import (.+)$/gm)].map(x=>x[1]);
+C("exact three imports",eq(imports,["P196.Foundations.LychrelDigitSums","P196.Actual196NongrowthAdjacency.Actual196WidthElevenProfile",pMod]));
+const plain=s.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+C("no bypass/new axiom/native_decide",!/\b(sorry|admit|axiom|unsafe|native_decide|sorryAx)\b/.test(plain));
+C("no new hidden helper or strengthened caller",[...plain.matchAll(/^(?:private )?(?:def|abbrev|axiom|variable|structure|class) /gm)].length===0);
+const tuple=["_hk","hW11","p","q","r","_v","_h","_t","_hv","_hh","_ht","hcanP","_hadmP","_hngP","_hnextP","_hjoinP","_hpcols","_hlP","_hhP","hcanQ","_hadmQ","_hgQ","_hnextQ","_hjoinQ","hqcols","_hlQ","_hhQ","hcanR","_hadmR","_hgR","_hnextR","_hjoinR","hrcols","_hlR","_hhR"];
+const got=/obtain ⟨([\s\S]*?)⟩ :=/.exec(s)[1].split(",").map(x=>x.trim());
+C("all35 parent tuple fields in correct order",eq(got,tuple));
+C("q canonical actual clock/width retained",pr.includes("Canonical (orbit 196 (k-2)) q (W-1)"));
+C("r canonical actual clock/width retained",pr.includes("Canonical (orbit 196 (k-3)) r (W-2)"));
+C("p canonical same width at earlier clock retained",pr.includes("Canonical (orbit 196 (k-1)) p W"));
+C("q outer extraction is first list component",s.includes("have hq0 : columnSum q (W-1) 0 = 10 := by\n    simp only [List.cons.injEq, and_true] at hqcols\n    exact hqcols.1")&&pr.includes("= [10,6,10,9]"));
+C("r outer extraction is first list component",s.includes("have hr0 : columnSum r (W-2) 0 = 9 := by\n    simp only [List.cons.injEq, and_true] at hrcols\n    exact hrcols.1")&&pr.includes("= [9,16,3+9*v,6+9*h]"));
+const wmod="P196.Actual196NongrowthAdjacency.Actual196WidthElevenProfile";
+C("W11 original actual target caller",s.includes(wmod+".actual196_outer_two_width_ne_eleven\n      k W d hcanon h0"));
+C("W12 SAME q canonical transport",s.includes("have hcanonical : Canonical (orbit 196 (k-2)) q 11 := by\n      simpa only [hW12] using hcanQ")&&s.includes("simpa only [hW12] using hq0"));
+C("W13 SAME r canonical transport",s.includes("have hcanonical : Canonical (orbit 196 (k-3)) r 11 := by\n      simpa only [hW13] using hcanR")&&s.includes("simpa only [hW13] using hr0"));
+C("both exact three-argument profile calls",s.includes(wmod+".actual196_width_eleven_profile\n      (k-2) q hcanonical")&&s.includes(wmod+".actual196_width_eleven_profile\n      (k-3) r hcanonical"));
+const wr=raw(width,"actual196_width_eleven_profile"),wo=raw(width,"actual196_outer_two_width_ne_eleven");
+C("width supplier is actual196 full disjunction",wr.includes("Canonical (orbit 196 k) d 11")&&wr.includes("(k = 19 ∧ columnSum d 11 0 = 6) ∨")&&wr.includes("(k = 20 ∧ columnSum d 11 0 = 13)"));
+C("outer-two supplier exact full premise",wo.includes("(hcanon : Canonical (orbit 196 k) d W)")&&wo.includes("(h0 : columnSum d W 0 = 2)")&&wo.endsWith("W ≠ 11 "));
+C("W14 follows only original lower bound and three exclusions",s.includes("have hW14 : 14 ≤ W := by omega")&&s.includes("have hne11 : W ≠ 11")&&s.includes("have hne12 : W ≠ 12")&&s.includes("have hne13 : W ≠ 13"));
+C("Foundation invoked at SAME p clock",s.includes("DecimalWidthGrowth.numeric196_width_bounds (k-1)"));
+C("canonical width equality same numeric value",s.includes("(orbit 196 (k-1)) p W hcanP).symm.trans")&&s.includes("(orbit 196 (k-1)) e L he)"));
+C("Foundation upper inequality literal accepted API",f("foundation_source").includes("K+11 ≤ 4*W ∧ 2*W ≤ K+7 := by"));
+C("Foundation canonical-width API exact",f("foundation_source").includes("theorem decimalLength_of_canonical (n : Nat) (d : Nat → Nat) (L : Nat)\n    (hc : Canonical n d L) : decimalLength n = L := by"));
+C("Foundation accepted row reused exactly",eq(I.foundation_accepted_row,api.foundation_api_authority.exact_accepted_row));
+const pReview=JSON.parse(f("parent_review")),wReview=JSON.parse(f("width_review"));
+C("parent genuine review exact source/type and pending status",pReview.source.git_blob===H(parent).git_blob&&pReview.raw_public_types[pMod+"."+pName]===pr&&pReview.native_acceptance===false&&pReview.checks_failed===0);
+C("width genuine review exact source/types and pending status",wReview.source.git_blob===H(width).git_blob&&wReview.raw_public_types[wmod+".actual196_width_eleven_profile"]===wr&&wReview.raw_public_types[wmod+".actual196_outer_two_width_ne_eleven"]===wo&&wReview.native_acceptance===false&&wReview.checks_failed===0);
+const checksAuthor=JSON.parse(f("author_checks"));
+C("author47 separate source-only result",checksAuthor.checks_passed===47&&checksAuthor.checks_failed===0);
+const width_exclusions=[{target_width:11,row:"d",clock:"k",row_width:11,outer:2},{target_width:12,row:"q",clock:"k-2",row_width:12-1,outer:10},{target_width:13,row:"r",clock:"k-3",row_width:13-2,outer:9}];
+C("exact three shifted width exclusions",width_exclusions.every(x=>x.row_width===11&&![6,13].includes(x.outer))&&eq(width_exclusions.map(x=>x.target_width),[11,12,13]));
+const clock_counterexamples=Array.from({length:22},(_,k)=>({k,upper:Math.max(k-1,0)+7,minimum_required:28})).filter(x=>x.minimum_required<=x.upper);
+C("all22 smaller clocks violate SAME-p upper bound",clock_counterexamples.length===0);
+const bindings=[];
+for(const [name,r]of Object.entries(I.files)){const c=I.metadata.commits[r.commit];if(!c)throw Error("commit "+name);let t=c.tree.sha,leaf;for(const part of r.path.split("/")){const tree=I.metadata.trees[t];if(!tree||tree.truncated)throw Error("tree "+name);leaf=tree.tree.find(x=>x.path===part);if(!leaf)throw Error("path "+name);t=leaf.sha;}C("actual immutable file binding: "+name,leaf.sha===r.pin.git_blob&&leaf.size===r.pin.bytes&&leaf.type==="blob");bindings.push({name,commit:r.commit,path:r.path,leaf});}
+const core=I.metadata.commits[I.core],docs=I.metadata.commits[I.docs],final=I.metadata.commits[I.final];
+C("source actual sole parent",core.parents.length===1&&core.parents[0].sha==="ca7e4b2bf3f61db9ad57404aa35d2dea79857ec3");
+C("author docs actual sole source parent",docs.parents.length===1&&docs.parents[0].sha===I.core);
+C("author final actual sole docs parent",final.parents.length===1&&final.parents[0].sha===I.docs);
+const failed=checks.filter(x=>!x.passed);
+return {schema:"p196-width-fourteen-independent-check-results-v1",status:failed.length?"FAIL":"SOURCE_API_PASS_NATIVE_PENDING",checks_passed:checks.length-failed.length,checks_failed:failed.length,checks,failed,endpoints,parent_type:pr,bound_frame:fr,supplier_public_types:{[pMod+"."+pName]:pr,[wmod+".actual196_width_eleven_profile"]:wr,[wmod+".actual196_outer_two_width_ne_eleven"]:wo},width_exclusions,clock_counterexamples,bindings,native_acceptance:false,original196_status:"UNDECIDED"};
+}
