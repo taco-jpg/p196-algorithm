@@ -1,0 +1,163 @@
+function verifyGeneric16Repair1CurrentBindings(s,d,N,H){
+ const checks=[],canonical=x=>x&&typeof x==='object'?(Array.isArray(x)?'['+x.map(canonical).join(',')+']':'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+canonical(x[k])).join(',')+'}'):JSON.stringify(x);
+ const eq=(a,b)=>canonical(a)===canonical(b),f=s.files,C=s.config,P=s.plan,v=p=>JSON.parse(f[p].raw),old=p=>d[p].value||JSON.parse(d[p].raw);
+ const check=(id,ok,actual,expected)=>checks.push({id,pass:!!ok,actual,expected});
+ const equal=(id,a,b)=>check(id,eq(a,b),a,b);
+ const has=(id,p,t)=>check(id,f[p].raw.includes(t),{path:p,literal:t},true);
+ equal('source.raw_exact',f['compile_source/'+C.name+'.lean.txt'].raw,N.source.raw);
+ equal('source.identity',H.pinText(N.source.raw),C.source);
+ equal('source.actual_Root_pin',H.pinText(f['reference/current_Root_source_API_review.json'].raw),C.Root);
+ equal('source.actual_peer_pin',H.pinText(f['compile_source/independent_source_API_review.json'].raw),C.peer);
+ equal('source.current_commit',C.source_commit,'7f63330a9380e3e32ee53626d68651bddab98667');
+ equal('source.source_bytes',C.source.bytes,6568);
+ const peer=v('compile_source/independent_source_API_review.json'),root=v('reference/current_Root_source_API_review.json'),ac=v('acceptance_contracts.json'),dep=v('dependency_binding.json');
+ equal('source.peer_subject',peer.reviewed_commit??peer.source_commit,C.source_commit);
+ equal('source.peer_status',peer.status,C.source_API_status);
+ equal('source.Root_status',root.status,C.Root_API_status);
+ equal('source.Root_source',root.source,C.source);
+ equal('source.Root_independent_record',root.independent_review,C.peer);
+ equal('source.Root_independent_commit',root.independent_review_commit,C.peer_commit);
+ equal('source.Root_actual_object_null',root.actual.object,null);
+ equal('source.Root_specific_status',root.source_status,'UNCOMPILED_SINGLE_SITE_ELABORATION_REPAIR');
+ equal('contracts.peer_all_typed_fields',ac.source_api.required_fields,peer);
+ equal('contracts.Root_all_typed_fields',ac.Root_source_api.required_fields,root);
+ equal('contracts.peer_actual_descriptor',ac.source_api.actual_review,dep.source_api_review);
+ equal('contracts.Root_actual_descriptor',ac.Root_source_api.actual_review,dep.Root_source_api_review);
+ has('guard.source_status_selector','require_actual_dependencies.py',"root_review['source_status'] == 'UNCOMPILED_SINGLE_SITE_ELABORATION_REPAIR'");
+ has('guard.peer_status_selector','require_actual_dependencies.py',C.source_API_status);
+ has('guard.source_size_selector','require_actual_dependencies.py',"binding['source_bytes'] == plan['source_bytes'] == 6568");
+ has('guard.accepted_source_inventory_size','require_actual_dependencies.py',"source_inventory['source_bytes'] == 6568");
+ const q=v('requirements.json'),ex=v('compile_source/harness/execution_inputs.json'),inv=v('compile_source/harness/import_inventory.json'),shape=v('expected_official_protection_shape.json'),ix=v('checkout_payload_index.json');
+ equal('imports.thirteen_rows_unchanged',inv.modules,old('compile_source/harness/import_inventory.json').modules);
+ equal('imports.accepted_source_rows_unchanged',v('reference/accepted_source_inventory.json').modules,old('reference/accepted_source_inventory.json').modules);
+ equal('imports.accepted_receipt_raw_unchanged',f['accepted_imports.json'].pin,d['accepted_imports.json'].pin);
+ equal('imports.inventory_count',inv.accepted_dependency_modules,13);
+ equal('imports.inventory_closure',inv.prospective_total_module_closure,14);
+ equal('imports.direct_Core',inv.direct_p196_imports,['P196.FoldedDFAMonitor.FinitePrefixCertificate.Core']);
+ equal('imports.pending',inv.pending_full_dependency_modules,0);
+ equal('imports.first28_destinations_unchanged',q.destinations.slice(0,28),old('requirements.json').destinations.slice(0,28));
+ equal('imports.artifact_metadata_unchanged',q.artifacts,old('requirements.json').artifacts);
+ equal('imports.runtime_metadata_unchanged',q.runtime,old('requirements.json').runtime);
+ equal('restoration.path_count',q.destinations.length,35);
+ equal('restoration.unique_paths',new Set(q.destinations.map(r=>r.path)).size,35);
+ equal('restoration.contents_count',Object.keys(q.contents).length,35);
+ equal('restoration.required_paths',q.required_paths,35);
+ equal('restoration.distinct_payloads',q.distinct_payloads,35);
+ equal('restoration.required_sum',q.required_bytes,q.destinations.reduce((n,r)=>n+r.bytes,0));
+ equal('restoration.unique_sum',q.unique_bytes,Object.values(q.contents).reduce((n,r)=>n+r.bytes,0));
+ for(const [n,r]of q.destinations.entries()){
+   const item=q.contents[r.content_key];check('restoration.row.'+n+'.content',!!item&&item.sha256===r.sha256&&item.bytes===r.bytes,{path:r.path,item},r);
+   if(item?.kind==='git_blob'){
+     equal('restoration.row.'+n+'.repository',item.repository,'taco-jpg/p196-algorithm');
+     if(item.package_path){const body=f[item.package_path];check('restoration.row.'+n+'.current_package_identity',!!body&&body.pin.sha256===r.sha256&&body.pin.bytes===r.bytes&&body.pin.git_blob===item.blob,{path:item.package_path,pin:body?.pin},{sha256:r.sha256,bytes:r.bytes,git_blob:item.blob});}
+   }
+ }
+ equal('protections.exact_compile_inputs',ex.protected_files,q.destinations.map(({path,sha256,bytes})=>({path,sha256,bytes})));
+ equal('protections.official_original_fixed',shape.original_fixed_files,ex.protected_files);
+ equal('protections.fixed_paths',shape.original_fixed_paths,ex.protected_files.map(r=>r.path));
+ equal('protections.fixed_count',shape.original_fixed_count,35);
+ equal('protections.added_count',shape.newly_bound_paths.length,23);
+ equal('protections.complete',shape.expected_complete_count,58);
+ equal('protections.no_overlap',new Set([...shape.original_fixed_paths,...shape.newly_bound_paths.map(r=>r.path)]).size,58);
+ equal('protections.compile_expected',P.prospective_compile_protection_entries,36);
+ equal('protections.official_expected',P.prospective_official_protection_entries,58);
+ equal('inputs.requirements_sha',ex.requirements_sha256,f['requirements.json'].pin.sha256);
+ equal('inputs.inventory_sha',ex.import_inventory_sha256,f['compile_source/harness/import_inventory.json'].pin.sha256);
+ equal('inputs.source_bytes',ex.source_bytes,6568);
+ equal('inputs.source_sha',ex.source_sha256,C.source.sha256);
+ const expectedEntries=Object.values(q.contents).filter(x=>x.kind==='git_blob').map(x=>({sha256:x.sha256,git_blob:x.blob,bytes:x.bytes})).sort((a,b)=>a.sha256.localeCompare(b.sha256));
+ equal('checkout.exact_entries',ix.entries,expectedEntries);
+ equal('checkout.count',ix.entry_count,20);
+ equal('checkout.total',ix.total_payload_bytes,1239898);
+ equal('checkout.maximum',ix.maximum_payload_bytes,800836);
+ equal('checkout.required_sum',ix.total_payload_bytes,ix.entries.reduce((n,x)=>n+x.bytes,0));
+ const tb=[];for(const r of ix.entries){tb.push(...H.utf8Bytes('100644 '+r.sha256+'\0'),...r.git_blob.match(/../g).map(x=>parseInt(x,16)));equal('checkout.payload.'+r.sha256,f['checkout_payloads/'+r.sha256]?.pin,{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob});}
+ const tree=H.sha1Bytes([...H.utf8Bytes('tree '+tb.length+'\0'),...tb]);
+ equal('checkout.tree',ix.git_tree,tree);
+ equal('checkout.plan_tree',P.checkout_payload_tree,tree);
+ equal('checkout.index_origin',ix.origin_requirements,{path:'requirements.json',bytes:f['requirements.json'].pin.bytes,sha256:f['requirements.json'].pin.sha256});
+ equal('checkout.requirements_sha',ix.requirements_sha256,f['requirements.json'].pin.sha256);
+ has('restorer.checkout_count','restore_inputs.py',"len(index['entries']) == 20");
+ has('restorer.checkout_total','restore_inputs.py',"index['total_payload_bytes'] == 1239898");
+ has('restorer.checkout_maximum','restore_inputs.py',"index['maximum_payload_bytes'] == 800836");
+ has('restorer.index_size','restore_inputs.py','CHECKOUT_INDEX_BYTES = '+f['checkout_payload_index.json'].pin.bytes);
+ has('restorer.index_hash','restore_inputs.py',"CHECKOUT_INDEX_SHA = '"+f['checkout_payload_index.json'].pin.sha256+"'");
+ has('restorer.requirements_hash','restore_inputs.py',"REQUIREMENTS_SHA = '"+f['requirements.json'].pin.sha256+"'");
+ has('restorer.current_tree','restore_inputs.py',"CHECKOUT_TREE = '"+tree+"'");
+ has('restorer.required_helpers','restore_inputs.py',"'helpers/download_bootstrap_artifacts.py'");
+ has('restorer.runtime_helper','restore_inputs.py',"'helpers/restore_runtime_portable.py'");
+ for(const name of ['download_bootstrap_artifacts.py','restore_runtime_portable.py'])equal('helpers.alias.'+name,f[name].pin,f['helpers/'+name].pin);
+ const parent=v('history/parent_source_inventory.json');
+ equal('source_directory.commit',parent.commit,C.source_commit);equal('source_directory.prefix',parent.prefix,C.source_prefix);equal('source_directory.count',parent.files.length,11);
+ equal('source_directory.exact_paths',parent.files.map(r=>r.path).sort(),Object.keys(N.parent_files).sort());
+ for(const r of parent.files)equal('source_directory.file.'+r.path,{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob},N.parent_files[r.path].pin);
+ const wf=f['workflow.yml.draft'].raw;check('workflow.current_source_both_scopes',wf.split(C.source_prefix).length-1===2,wf.split(C.source_prefix).length-1,2);
+ has('workflow.new_branch','workflow.yml.draft','branches: ['+C.branch+']');
+ has('workflow.new_concurrency','workflow.yml.draft','group: research-41ada-rolling-pair-residue-memory-0001-elaboration-repair1-compile');
+ has('workflow.current_package','workflow.yml.draft','PACKAGE: '+C.package);
+ has('workflow.readonly_contents','workflow.yml.draft','contents: read');has('workflow.readonly_actions','workflow.yml.draft','actions: read');
+ has('coordinator.parent_eleven','run_first_compile.py',"len(parent_inventory['files']) == 11");
+ has('coordinator.source_size','run_first_compile.py',"plan['source_bytes'] == 6568");
+ has('coordinator.print_count_five','run_first_compile.py',"'target_axiom_print_commands': 5");
+ has('coordinator.exact_plan','run_first_compile.py',"PLAN_SHA = '"+f['plan.json'].pin.sha256+"'");
+ has('harness.exact_input_hash','compile_source/harness/compile_new_module.py',f['compile_source/harness/execution_inputs.json'].pin.sha256);
+ has('installer.exact_compile_contract','install_new_source.py',f['compile_source/first_compile_contract.json'].pin.sha256);
+ has('installer.current_status','install_new_source.py',C.source_API_status);
+ has('wrapper.source_size','official/run_same_object.py','SOURCE_BYTES = 6568');
+ has('wrapper.keyword_endpoint_count','official/run_same_object.py','fresh_endpoint_audits=5');
+ has('wrapper.dictionary_endpoint_count','official/run_same_object.py',"'fresh_endpoint_audits': 5");
+ equal('official.generic_helper_unchanged',f['official/replay_owned_module.py'].pin,d['official/replay_owned_module.py'].pin);
+ equal('plan.endpoint_names',P.endpoints,C.qualified_endpoints);
+ equal('plan.endpoint_count',P.endpoint_count,5);
+ equal('plan.print_count',P.target_axiom_print_commands,5);
+ equal('plan.no_source_print_edits',P.new_target_axiom_print_commands_added,0);
+ equal('plan.fresh_query','import '+C.module+'\n'+C.qualified_endpoints.map(e=>'#print axioms '+e).join('\n')+'\n',P.fresh_imported_audit_query);
+ equal('plan.compile_bound',P.first_timeout_seconds,60);equal('plan.official_bound',P.official_timeout_per_step,60);
+ equal('plan.address_space',P.address_space_limit_bytes,8589934592);equal('plan.threads',P.lean_threads,1);equal('plan.stack',P.stack_kib,262144);equal('plan.fatalwarnings',P.warning_as_error,true);
+ equal('plan.current_source_attempts',P.current_source_attempts,0);equal('plan.prior_target_attempts',P.old_target_attempts,1);
+ equal('plan.prior_failure',P.prior_failed_scope,C.prior_failed_scope);
+ for(const k of ['actual_source_commit','actual_run_id','actual_job_id','actual_compile_receipt','actual_object','actual_kernel_receipt','actual_axiom_receipt'])equal('plan.future_null.'+k,P[k],null);
+ for(const k of ['old_import_compiles','old_proof_replays','compiler_calls','checker_calls','decoder_calls','original_requests','workflow_activations','ref_mutations'])equal('plan.zero.'+k,P[k],0);
+ for(const[k,p]of Object.entries(s.plan_key_paths))equal('plan.current_digest.'+k,P[k],f[p].pin.sha256);
+ for(const row of P.compile_source_files)equal('plan.compile_source.'+row.path,{bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob},f['compile_source/'+row.path].pin);
+ equal('plan.Root_commit',P.Root_source_API_commit,C.Root_commit);
+ equal('plan.Root_pin',P.Root_source_api_review_sha256,C.Root.sha256);
+ equal('plan.peer_commit',P.source_api_review_commit,C.peer_commit);
+ equal('plan.peer_pin',P.source_api_review_sha256,C.peer.sha256);
+ const named=v('metadata/named_dispatch_fields.json'),dispatch=v('activation_dispatch_contract.json');
+ equal('dispatch.named_count',named.bindings.length,27);equal('dispatch.binding_copy',dispatch.bindings,named.bindings);
+ for(const row of named.bindings){if(row.path==='source_manifest.json')equal('dispatch.future_manifest',row.identity,null);else equal('dispatch.current.'+row.field,row.identity,f[row.path].pin);}
+ equal('dispatch.new_branch',dispatch.branch,C.branch);equal('dispatch.future_parent',dispatch.expected_parent,null);
+ const dc=v('owned_decoder/binding_contract.json'),rp=v('owned_decoder/role_projection.json'),intake=v('original_intake_contract.json'),stdout=v('stdout_export_contract.json');
+ equal('decoder.function_name',dc.function_name,C.decoder_function);has('decoder.function_definition','owned_decoder/decode_owned_original.js','function '+C.decoder_function+'(log)');
+ equal('decoder.source_descriptor',dc.decoder,{path:'owned_decoder/decode_owned_original.js',...f['owned_decoder/decode_owned_original.js'].pin});
+ equal('decoder.producer_descriptor',dc.producer,{path:'print_retained_diagnostics.py',...f['print_retained_diagnostics.py'].pin});
+ equal('decoder.current_guard',dc.current_dependency_guard_sha256,f['require_actual_dependencies.py'].pin.sha256);
+ equal('decoder.projection_descriptor',dc.current_role_projection,{path:'owned_decoder/role_projection.json',...f['owned_decoder/role_projection.json'].pin});
+ equal('intake.projection_descriptor',intake.fixed_role_projection,{path:'owned_decoder/role_projection.json',...f['owned_decoder/role_projection.json'].pin});
+ equal('decoder.current_source',dc.scope.source,C.source);equal('decoder.roles_count',dc.role_count,37);equal('projection.roles_count',rp.role_count,37);
+ equal('decoder.roles_current_same',dc.roles,rp.roles);
+ equal('decoder.file_cap',dc.maximum_file_bytes,4194304);equal('decoder.total_cap',dc.maximum_total_bytes,16777216);equal('decoder.chunk',dc.chunk_bytes,3072);equal('decoder.whole_log_cap',dc.maximum_original_utf8_bytes,67108864);
+ equal('decoder.protocol',dc.protocol,C.protocol);equal('projection.protocol',rp.protocol,C.protocol);
+ equal('stdout.current_source',stdout.source,{module:C.module,...C.source});
+ for(const k of ['actual_provider_workspace','actual_source_commit','actual_run_id','actual_job_id','actual_attempt','actual_log_sha256','actual_log_bytes','actual_original_binding_review'])equal('decoder.future_null.'+k,dc[k],null);
+ const oldDec=d['owned_decoder/decode_owned_original.js'].raw,newDec=f['owned_decoder/decode_owned_original.js'].raw;
+ equal('decoder.sha_helper_unchanged',newDec.slice(0,newDec.indexOf('function '+C.decoder_function)),oldDec.slice(0,oldDec.indexOf('function '+s.old_config.decoder_function)));
+ const guardText=raw=>raw.slice(raw.indexOf('  const MAX_ORIGINAL_LOG_UTF8_BYTES='),raw.indexOf('  const MAX_ORIGINAL_LOG_UTF8_BYTES=')+566);
+ equal('decoder.UTF8_gate_unchanged',guardText(newDec),guardText(oldDec));
+ for(const[path,r]of Object.entries(s.derivations)){
+   let forward=d[path].raw;for(const op of r.operations){const count=forward.split(op.before).length-1;if(count!==op.count){check('derivation.'+path+'.substitution_count',false,count,op.count);break;}forward=forward.split(op.before).join(op.after);}
+   equal('derivation.'+path+'.forward',H.pinText(forward),f[path].pin);
+   let inverse=f[path].raw;for(const op of [...r.operations].reverse()){const pos=op.utf16_offsets_before.map((x,j)=>x+j*(op.after.length-op.before.length));for(const off of pos.reverse())inverse=inverse.slice(0,off)+op.before+inverse.slice(off+op.after.length);}
+   equal('derivation.'+path+'.inverse',H.pinText(inverse),d[path].pin);
+   if(path!=='official/replay_owned_module.py'){
+     check('derivation.'+path+'.no_old_runtime',!f[path].raw.includes(s.old_config.runtime),s.old_config.runtime,false);
+     check('derivation.'+path+'.no_old_source_size',!/(?:== |SOURCE_BYTES = |, )6528(?:[, )]|$)/m.test(f[path].raw),'6528 target scalar',false);
+   }
+ }
+ equal('derivation.program_count',Object.keys(s.derivations).length,10);
+ equal('boundaries.scope.current_source',v('scope_and_acceptance_contract.json').source,C.source);
+ equal('boundaries.source.current_source',v('source_only_boundary.json').source.source,C.source);
+ equal('boundaries.no_prior_current_source',v('scope_and_acceptance_contract.json').no_prior_current_source_execution,true);
+ return {schema:'p196.generic16.repair1.current_binding_checks.v1',checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),subject_calls:0,compiler_calls:0,proof_calls:0,decoder_calls:0,old_checks_replayed:0};
+}
