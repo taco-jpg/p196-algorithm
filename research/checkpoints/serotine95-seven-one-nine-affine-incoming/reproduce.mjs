@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),"utf8");
+const makeHash=new Function(read("hash_factory.js")+";return makeHash;")();
+const H=makeHash(read("streaming_digests.js"),read("hash_text.js"));
+const L=new Function(read("declarations.js")+";return {declarations,auditExamples,explicitArguments};")();
+const check=new Function(read("author_check.js")+";return checkSevenOneNine;")();
+const got=check(JSON.parse(read("AUTHOR_INPUTS.json")),H,L);
+const expected=JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(got)!==JSON.stringify(expected))throw Error("Saved source reproduction differs");
+console.log(JSON.stringify({status:got.status,checks_passed:got.checks_passed,checks_failed:got.checks_failed,native_calls:0}));
