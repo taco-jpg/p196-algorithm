@@ -193,7 +193,9 @@ def validate_original_authority(packet, pins, helper, restore):
          and actual["trace_sha256"] is admitted["trace_sha256"] is None
          and actual["canonical_replay_key"] is admitted["canonical_replay_key"] is None
          and actual["endpoint_axioms"] == admitted["endpoint_axioms"] == {endpoint:axioms}
-         and (admitted["original_binders"],admitted["original_premises"],admitted["conclusion_implications"],admitted["additional_public_premises"]) == (17,14,5,0)
+         and (admitted["original_binders"],admitted["original_premises"],admitted["conclusion_implications"]) == (17,14,5)
+         and type(admitted["additional_public_premises"]) is list
+         and admitted["additional_public_premises"] == []
          and admitted["stages"] == run["stages"][:3]
          and run["accepted_import_snapshot"] == snapshot and len(snapshot) == run["accepted_import_count"] == 56
          and [(s["module"],s["stage"]) for s in run["stages"]] ==
