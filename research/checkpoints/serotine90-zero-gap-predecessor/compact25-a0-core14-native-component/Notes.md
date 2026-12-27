@@ -1,0 +1,13 @@
+# A0 core14 native component
+
+Status: source-only, inactive, uncompiled. No provider request, native process, host publication, ref change, or activation was performed.
+
+The selected module is `P196.Direct196Overflow.AZeroMinimumWidthResidueCore` at `a0a22ca5f85f08e200d3601cc96a6758d24bb020`; its complete audit is `b2426cdd2b1a19b5b5e5e4d77b6fb6c97c1b0f8e`. The literal theorem namespace is `Direct196Overflow.AZeroMinimumWidthResidueCore`. The two public endpoints retain seven explicit arguments each, including the complete canonical-row, coefficient-prefix, 和 width premises. Their unchanged imported audit uses direct theorem terms after `:=`; it is not a tactic audit. Both original source axiom prints 和 both complete audit axiom prints remain literal.
+
+The controller derives from executed compact25 controller `b4e2995be267cdf4e78021758f8340a33b4337f2`. The whole parent25-object/60-file authority, runtime authentication, strict native engine, raw exporter, genuine ledger preservation, 和 accepted-object guards remain literal. Only Foundation8a865 is a project dependency of the A0 source; the other restored parent objects remain protected custody without new proof execution.
+
+The current scope has one compile, one same-object replay, 和 one full imported audit: three stages, two endpoints, fourteen explicit arguments. Two immutable new source/audit files give an initial62-file context. The one successful new object would give26 objects/63 final files. Success remains contingent on all three native stages, both exact standard-axiom observations, lossless parent records, strict limits, 和 complete evidence. No native result is asserted by this packet.
+
+Aggregate wall/CPU limits remain1800 seconds; the audit wall cap is60 seconds, cleanup3 seconds, memory8GiB, one CPU, `-j1`, default stack, `autoImplicit=false`, `Elab.async=false`, 和 warnings-as-errors. No N4 sidecar, earlier cost debit, extra supplier, Runtime36 context, full17 consumer, or third-width successor is selected. A0 has no prior native attempt in the supplied authority.
+
+Owner9711, peer83a4, 和 owner358a240 source reviews are retained as provenance; their proof checks are not rerun. The focused executable in this packet checks derivation, full source/audit boundaries, counts, immutable helper/parent preservation, complete inverses, 和 inactive binding. It does not parse Python with Python, execute Lean, or establish theorem acceptance. All future current carrier/base/source/run/job fields remain NULL. A separate Root-owned host must supply observed authenticated input before any native process can start.

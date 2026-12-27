@@ -1,0 +1,46 @@
+function verifyActual329WhitespaceRepairPeer(I,U) {
+  const checks=[],C=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+  const H=s=>U.rawIdentity(U.utf8Encode(s,U.LIMITS.logical_record_bytes)),P=s=>U.parseLosslessJSON(s).value,E=(a,b)=>U.equalLosslessValues(a,b);
+  for(const [key,pin] of Object.entries({source_before:"82091ca43fcf6ff6f4a08db3e18467c4bac57de7",source_after:"a63f57e5fe6cc91504f798c7355f8694eda0cbcc",execution_audit:"f10b110e03dd714ed923dbb10030ff052b52de32",original_audit:"e543161ad034c169141ddef2c90505058eed3bd9",inverse:"cc27b627fb90cfd70701173bbb1dcf15521501da",original_log:"b1e2f8923d945e80b4bb262f9b8ed9bf4cf0d61b",raw_index:"ea40176ae160395f5da9f1fa8f0b3089f92605e1",scope:"51ea71f438e04c776ac401df305a6c7c34c70b05",decoder:"f0b23dd08e96aaad9b3dd705396340ac211bfee1",utility:"1d78ea55b85fed2cc301e3a398b0a5569ad07dfa"})) C("Exact complete "+key,H(I[key].raw).computed_git_blob===pin&&E(H(I[key].raw),I[key].identity));
+  const a=I.source_before.raw,b=I.source_after.raw,inv=P(I.inverse.raw),pair=inv.pairs[0],s=pair.stages[0];
+  C("Exactly one whole source pair",inv.pairs.length===1&&pair.before===a&&pair.after===b);
+  C("Exactly one positioned repair span",pair.stages.length===1&&s.occurrences===1&&a.indexOf(s.before)===s.offset_utf16&&U.utf8Encode(a.slice(0,s.offset_utf16),U.LIMITS.logical_record_bytes).length===s.offset_utf8);
+  const before="  rw [hFirstFive] at exitAlphaBound exitBetaBound exitGammaBound\n    exitQLow6 exitPValue exitDValue",after="  rw [hFirstFive] at exitAlphaBound exitBetaBound exitGammaBound exitQLow6 exitPValue exitDValue";
+  C("Exact six-location join",s.before===before&&s.after===after);
+  C("Single old and new occurrence",a.split(before).length===2&&b.split(after).length===2);
+  C("Full forward reconstruction",a.replace(before,after)===b);
+  C("Full inverse reconstruction",b.replace(after,before)===a);
+  C("Every nonwhitespace token unchanged",a.replace(/\s/g,"")===b.replace(/\s/g,""));
+  C("Exactly four UTF8 bytes removed",H(a).bytes-H(b).bytes===4);
+  C("Prefix remains literal",a.slice(0,s.offset_utf16)===b.slice(0,s.offset_utf16));
+  C("Suffix remains literal",a.slice(s.offset_utf16+before.length)===b.slice(s.offset_utf16+after.length));
+  C("Original line191 and192 are the supplied two pieces",a.split("\n")[190]===before.split("\n")[0]&&a.split("\n")[191]===before.split("\n")[1]);
+  C("Selected line191 contains all six explicit names",b.split("\n")[190]===after);
+  const scope=P(I.scope.raw),t=scope.targets[0],st=t.full_statements[0],names=["t","K","e13","f13","u17c","v17c","w17c","H17c","x13","p14c","q15c","r16c","a17c","hK","hRows","he","hPrefix","hwOne"];
+  C("Exact original full18 argument order",st.explicit_arguments===18&&E(st.argument_names,names));
+  C("Complete old and new public header literal",a.includes(st.public_header+" := by")&&b.includes(st.public_header+" := by"));
+  C("Full audit header and call literal",I.execution_audit.raw.includes(st.full_header+st.header_delimiter)&&I.execution_audit.raw.includes(st.full_call));
+  C("Execution audit remains original plus old suffix",I.execution_audit.raw===I.original_audit.raw+t.execution_audit_append_only_suffix);
+  C("Imports remain one exact accepted-supplier route",E(a.split("\n").filter(x=>/^import /.test(x)),["import P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedSixthDeparture"])&&E(a.split("\n").filter(x=>/^import /.test(x)),b.split("\n").filter(x=>/^import /.test(x))));
+  C("Strict source options remain literal",E(a.split("\n").filter(x=>/^set_option /.test(x)),["set_option autoImplicit false","set_option Elab.async false"])&&E(a.split("\n").filter(x=>/^set_option /.test(x)),b.split("\n").filter(x=>/^set_option /.test(x))));
+  C("No new axiom or placeholder",!/\b(sorry|admit|axiom|native_decide)\b/.test(b));
+  C("Dependent change commands remain in the literal suffix",["at exitQLow6","at exitPValue","at exitDValue"].every(x=>b.slice(s.offset_utf16+after.length).includes(x)));
+  const decoded=Function(I.decoder.raw+"\nreturn decodeOriginal18NativeRaw;")()(I.original_log.raw,U,{expectedLog:I.original_log.identity,expectedChunkBytes:32768});
+  C("Actual log reconstructs complete14 raw records",decoded.status==="COMPLETE_HASH_JOINED_EXPORTED_MEMBERS"&&decoded.file_count===14&&decoded.raw_bytes===244059&&!decoded.errors.length&&!decoded.missing_members.length);
+  const R={};for(const row of decoded.files){const bytes=U.decodeCanonicalBase64(row.base64,U.LIMITS.logical_record_bytes);R[row.member]={raw:U.utf8Decode(bytes),record:U.rawIdentity(bytes)};}
+  const idx=P(I.raw_index.raw);C("All14 published identities match decoded bytes",idx.publication.length===14&&idx.publication.every(x=>R[x.member]&&E(x.record,R[x.member].record)));
+  const stdout=R["stages/01-compile/stdout.bin"].raw;
+  C("Exact compiler stdout retained",R["stages/01-compile/stdout.bin"].record.computed_git_blob==="f9769840630e07be8a48f405772a9f4ce7e67d9c");
+  C("Exactly two actual reported errors",E(stdout.split("\n").filter(x=>/\.lean:\d+:\d+: error:/.test(x)),["P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedSixthOne.lean:172:22: error: unsolved goals","P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedSixthOne.lean:192:4: error: unexpected identifier; expected command"]));
+  C("Diagnostic shows rewritten first three bounds",stdout.includes("exitAlphaBound :")&&stdout.includes("(5 + 1)) ≤ 1")&&stdout.includes("exitGammaBound :"));
+  C("Diagnostic shows remaining dep_i locations",stdout.includes("exitQLow6 : carry")&&stdout.includes("(dep_i + 1) = 0")&&stdout.includes("columnSum dep_p (K - 1 - 1 - 1) dep_i + 19 ="));
+  const A=P(R["attempt-result.json"].raw),F=P(R["stages/01-compile/process-result.json"].raw),S=P(R["stage-results/01-compile.json"].raw);
+  C("Exact actual329 execution tuple",A.source_commit==="114d08b66637d5d0f42ee8353f6833661685bcc0"&&A.base_commit==="6339f47241600689cc70199f301f1a877559ec0f"&&A.run_id===52058608667&&A.job_id===160966143604&&A.attempt===1);
+  C("Only first module compile failed",A.completed_stage_records.length===1&&A.last_started_stage==="01-compile"&&F.returncode===1&&!F.timed_out);
+  C("Failed outer receipt does not imply acceptance",S.status==="FAILED"&&S.process===null&&S.observed_axioms===null&&S.canonical_replay_key===null&&S.context_after===null&&S.ledger_written===false);
+  C("Failed sorryAx print is retained only as failed evidence",stdout.includes("sorryAx")&&!Object.keys(A.accepted_fresh_modules).length&&A.canonical_ledger_written===false);
+  C("Exact raw wall decimals preserved",F.elapsed_seconds.source==="55.48592160499999"&&A.aggregate_native_wall_seconds.source==="75.52999188999999");
+  C("CPU debit is a bound and not a measurement",I.prior_cost.completed_cpu_measurement===null&&I.prior_cost.conservative_cpu_debit_seconds===76&&I.prior_cost.original_total_ceiling_seconds===1800);
+  C("No source/native/provider/ref action in fixture",Object.values(I.actions).every(x=>x===0)&&I.native_acceptance===false);
+  return {schema:"p196-actual329-whitespace-repair-independent-checks-v1",status:"PASS_SOURCE_ONLY_NATIVE_PENDING",check_count:checks.length,checks,selected_source:H(b),unchanged_full18_audit:H(I.execution_audit.raw),observed_stdout:R["stages/01-compile/stdout.bin"].record,findings:["The six rewrite locations are now one tactic line; every nonwhitespace source token is unchanged.","The exact full18 public statement and imported audit are unchanged.","The original failed proof and sorryAx print remain failed diagnostic evidence; no downstream elaboration or new acceptance is claimed."],native_execution:false};
+}

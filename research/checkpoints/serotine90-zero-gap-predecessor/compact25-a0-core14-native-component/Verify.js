@@ -1,0 +1,112 @@
+function verifyA0Core14Component(input, U) {
+ "use strict";
+ const checks=[];
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+ function check(name,condition,detail){checks.push({name,status:condition?"PASS":"FAIL",...(detail===undefined?{}:{detail})});}
+ function id(body){const r=U.rawIdentity(U.utf8Encode(body,U.LIMITS.logical_record_bytes));return{bytes:r.bytes,sha256:r.sha256,git_blob:r.computed_git_blob};}
+ function record(name,item,expected){check(name+" complete bytes",same(id(item.body),item.record));if(expected)check(name+" fixed Git identity",item.record.git_blob===expected);}
+ const count=(body,part)=>body.split(part).length-1;
+ record("baseline controller",input.baseline.controller,"b4e2995be267cdf4e78021758f8340a33b4337f2");
+ record("baseline scope",input.baseline.scope,"889d096e4c244ab96239003edff580196c223449");
+ record("baseline binding",input.baseline.binding,"805dd75bd48ac58ed7d474d9cee80fbf94b71a3d");
+ record("baseline index",input.baseline.index,"63afdda7568d6fb89205c1bc5f31769bd4720e9a");
+ record("Foundation",input.foundation,"8a865176625283648a8a20dd2411ed77670eb0a2");
+ record("owner packet",input.owner.packet,"9711b4f184b1f4248ba978dd0f0195d7575d399c");
+ record("owner peer",input.owner.peer,"83a4e827424f314c13f9e08ba02913b139ce8300");
+ record("owner358",input.owner.control358,"a2402f6bb726ce17c45a2077ec609bd464d9c3a7");
+ record("owner complete public types",input.owner.full_types,"0978eccd7166e8c671c78806d0a4ea945b06dc72");
+ record("byte utility",input.byte_utility,"1d78ea55b85fed2cc301e3a398b0a5569ad07dfa");
+ record("full inverse",input.inverse);
+ const files={};for(const f of input.files){check("unique final path "+f.path,!(f.path in files));files[f.path]=f;record("final "+f.path,f);}
+ const required=["a0_core14.py","scope.json","run-binding.inactive.json","sources/P196/Direct196Overflow/AZeroMinimumWidthResidueCore.lean","audits/AZeroMinimumWidthResidueCore.full.lean","helpers/standalone_gate.py","helpers/export_stage_bytes.py","helpers/exact_r95.py","API.json","FullTypes.json","ReadClosure.json","Notes.md"];
+ check("exact twelve source packet files",same(Object.keys(files).sort(),required.sort()));
+ const scope=JSON.parse(files["scope.json"].body),oldScope=JSON.parse(input.baseline.scope.body);
+ const binding=JSON.parse(files["run-binding.inactive.json"].body),oldBinding=JSON.parse(input.baseline.binding.body);
+ const api=JSON.parse(files["API.json"].body),types=JSON.parse(files["FullTypes.json"].body),closure=JSON.parse(files["ReadClosure.json"].body);
+ const source=files["sources/P196/Direct196Overflow/AZeroMinimumWidthResidueCore.lean"],audit=files["audits/AZeroMinimumWidthResidueCore.full.lean"];
+ record("literal A0 source",source,"a0a22ca5f85f08e200d3601cc96a6758d24bb020");
+ record("literal full audit",audit,"b2426cdd2b1a19b5b5e5e4d77b6fb6c97c1b0f8e");
+ const module="P196.Direct196Overflow.AZeroMinimumWidthResidueCore",ns="Direct196Overflow.AZeroMinimumWidthResidueCore";
+ const endpointNames=["actual_A0_boundary_impossible","actual_A0_strict_width"],endpoints=endpointNames.map(n=>ns+"."+n);
+ const expectedCounts={fresh_modules:1,new_full_endpoints:2,explicit_arguments:14,source_compiles:1,same_object_replays:1,full_audit_files:1,native_stages:3,retained_parent_objects:25,retained_parent_context_files:60,new_fixed_source_audit_files:2,initial_context_files:62,final_context_objects:26,final_context_files:63,accepted_dependency_compiles:0,accepted_dependency_replays:0,infrastructure_compiles:0,canonical_ledger_entries_added:0};
+ check("exact1/2/14/3 and25/60→26/63 counts",same(scope.counts,expectedCounts));
+ check("one new module / no infrastructure",scope.targets.length===1&&scope.targets[0].module===module&&scope.infrastructure.length===0);
+ const row=scope.targets[0],ownerTypes=JSON.parse(input.owner.full_types.body).filter(x=>x.module===module);
+ check("exact two owner full7 headers",ownerTypes.length===2&&row.full_statements.length===2&&same(row.endpoints,endpoints)&&same(row.source_axiom_endpoints,endpoints));
+ function arity(header){let depth=0,start=0,groups=[];for(let i=0;i<header.length;i++){if(header[i]==="("){if(depth===0)start=i+1;depth++;}else if(header[i]===")"){depth--;if(depth===0)groups.push(header.slice(start,i));}}return groups.reduce((n,g)=>n+g.slice(0,g.indexOf(":")).trim().split(/\s+/).filter(Boolean).length,0);}
+ for(let i=0;i<2;i++){const h=row.full_statements[i],o=ownerTypes[i];check("full7 "+i+" owner header literal",h.public_header===o.header&&same(h.argument_names,o.args)&&h.explicit_arguments===7&&arity(h.public_header)===7);check("full7 "+i+" exact source declaration",count(source.body,h.public_header+" := by")===1);check("full7 "+i+" direct term audit",h.full_header===o.header.replace("theorem "+o.name,"example")&&h.header_delimiter===" :=\n"&&count(audit.body,h.full_header+h.header_delimiter)===1);check("full7 "+i+" full caller literal",h.full_call===ns+"."+o.name+" "+o.args.join(" ")&&count(audit.body,h.full_call)===1);check("full7 "+i+" correct namespace",h.endpoint===endpoints[i]&&count(source.body,"#print axioms "+o.name+"\n")===1&&count(audit.body,"#print axioms "+endpoints[i]+"\n")===1);check("full7 "+i+" exact audit reference",h.audit_git_blob===audit.record.git_blob);}
+ check("source only Foundation direct import",same([...source.body.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),["P196.Foundations.LychrelDigitSums"])&&same(row.imports,["P196.Foundations.LychrelDigitSums"]));
+ check("source namespace intentionally omits P196",count(source.body,"namespace "+ns+"\n")===1&&!source.body.includes("namespace "+module+"\n"));
+ check("audit imports only exact A0 module",same([...audit.body.matchAll(/^import (\S+)$/gm)].map(x=>x[1]),[module]));
+ check("one accepted Foundation dependency",scope.dependency_closure.length===1&&same(scope.dependency_closure[0],oldScope.dependency_closure[0])&&scope.dependency_closure[0].source.git_blob===input.foundation.record.git_blob);
+ check("Foundation restored source/object identities",same(scope.parent_context["P196/Foundations/LychrelDigitSums.lean"],scope.dependency_closure[0].source)&&same(scope.parent_context["P196/Foundations/LychrelDigitSums.olean"],scope.dependency_closure[0].object));
+ check("target not already accepted",!scope.parent_contract.modules.includes(module)&&!(row.context_object in scope.parent_context));
+ check("target source pin",same({bytes:row.bytes,sha256:row.sha256,git_blob:row.git_blob},source.record)&&same({bytes:row.source.bytes,sha256:row.source.sha256,git_blob:row.source.git_blob},source.record));
+ check("target audit pin",same({bytes:row.audit.bytes,sha256:row.audit.sha256,git_blob:row.audit.git_blob},audit.record));
+ check("new source/object paths",row.context_source===module.replaceAll(".","/")+".lean"&&row.context_object===module.replaceAll(".","/")+".olean");
+ check("new audit path",row.context_audit==="ImportedAudits/AZeroMinimumWidthResidueCore.full.lean");
+ check("exact fixed input set",same(scope.fixed_input_files,[{path:row.source.path,record:source.record},{path:row.audit.path,record:audit.record}]));
+ const unchanged=["repository","branch","infrastructure","runtime","limits","allowed_axioms","exporter_limits","admitted_parent","parent_contract","parent_context","compact_producer","preparation_limits","future_compact_authority","future_current_execution","no_new_object_from_interoperability_required","whole_genuine_ledger_preserved","provider_requests_by_component","accepted_prefix_native_runs","helpers"];
+ for(const key of unchanged)check("literal inherited scope "+key,same(scope[key],oldScope[key]));
+ const changedKeys=Object.keys(scope).filter(k=>!same(scope[k],oldScope[k])).sort();
+ check("scope only selected fields",same(changedKeys,["schema","status","counts","targets","dependency_closure","paths","fixed_input_files","qualification","source_review_provenance"].sort()));
+ const paths={...oldScope.paths,input_directory:"p196-a0-core14-compact25-input",runtime_directory:"p196-a0-core14-exact-r95-runtime"};
+ check("owned directories only / historical member paths literal",same(scope.paths,paths));
+ check("parent25 complete60 retained",Object.keys(scope.parent_context).length===60&&Object.keys(scope.parent_context).filter(x=>x.endsWith(".olean")).length===25);
+ const future=["source_commit","base_commit","run_id","job_id","attempt","workflow_name","job_name","root_input_review","whole_compact_carrier_custody","input_root","runtime_root","whole_current_carrier_custody"];
+ for(const k of future)check("inactive future "+k,binding[k]===null);
+ check("future compact custody literal/unbound",same(binding.compact_parent,oldBinding.compact_parent));
+ check("historical parent binding literal",same(binding.parent,oldBinding.parent));
+ check("binding source/scope exact",same(binding.controller_record,files["a0_core14.py"].record)&&same(binding.scope_record,files["scope.json"].record));
+ check("inactive A0 state/mode/schema",binding.schema==="p196-compact25-a0-core14-run-binding-v1"&&binding.state==="INACTIVE_SOURCE_ONLY_A0_CORE14_FUTURE_COMPACT25_UNBOUND"&&binding.supplier_mode==="RESTORE_ACCEPTED25_BUILD_A0_CORE14"&&binding.provider_requests_by_component===0);
+ check("no prior A0 attempt/acceptance",scope.source_review_provenance.prior_A0_native_attempts===0&&row.source_native_acceptance===null);
+ const control=JSON.parse(input.owner.control358.body),owner=JSON.parse(input.owner.packet.body),peer=JSON.parse(input.owner.peer.body);
+ check("owner selection exact core only",same(owner.selected.core,source.record)&&same(owner.selected.coreAudit,audit.record)&&same(control.selected.core,source.record)&&same(control.selected.core_audit,audit.record));
+ check("owner status source-only",control.status==="SOURCE_REVIEW_PASS_UNCOMPILED"&&peer.status==="PASS_SOURCE_ONLY_UNCOMPILED"&&scope.source_review_provenance.unchanged_proof_checks_rerun===0);
+ check("complete APIs/counts",same(api.full_statements,row.full_statements)&&same(types.headers,row.full_statements)&&same(api.counts,scope.counts)&&api.module===module&&types.module===module);
+ check("three stage order",same(api.ordered_stages.map(x=>[x.number,x.name,x.kind,x.module]),[[1,"01-compile","compile",module],[2,"02-replay","replay",module],[3,"03-audit","audit",module]]));
+ check("eight runtime paths / no host",closure.required_component_files===8&&same(closure.required_component_paths.sort(),required.filter(x=>!["API.json","FullTypes.json","ReadClosure.json","Notes.md"].includes(x)).sort())&&!api.execution.host_included&&!api.execution.workflow_included&&api.execution.provider_requests===0);
+ check("two source nodes / one edge",closure.project_source_nodes===2&&closure.project_import_edges===1&&closure.source_graph.length===2&&same(closure.source_graph[1].imports,row.imports));
+ const controller=files["a0_core14.py"].body,oldController=input.baseline.controller.body;
+ const block=(s,start,end)=>s.slice(s.indexOf(start),s.indexOf(end,s.indexOf(start)+start.length));
+ check("complete CompactInput implementation literal",block(controller,"class CompactInput:","class AZeroCore(")===block(oldController,"class CompactInput:","class FreshTwo("));
+ check("historical parent semantic validator literal",block(controller,"    def validate_parent_receipt(","    def prepare(")===block(oldController,"    def validate_parent_receipt(","    def prepare("));
+ check("compiler observer literal",block(controller,"    def observed_compiler(","    def run(")===block(oldController,"    def observed_compiler(","    def run("));
+ check("parent restoration prefix literal",block(controller,"    def prepare(self):",'        g.read_pinned(HERE, "scope.json"')===block(oldController,"    def prepare(self):",'        g.read_pinned(HERE, "scope.json"'));
+ check("old checked_pin alias retained",count(controller,"checked_pin = valid_pin")===1);
+ check("pinned scope literal",controller.includes("SPEC = "+JSON.stringify(files["scope.json"].record)));
+ check("exact count gate literal",controller.includes('require(spec["counts"] == '+JSON.stringify(expectedCounts)+','));
+ check("exact full7 gate",controller.includes('[r["explicit_arguments"] for r in spec["targets"][0]["full_statements"]] == [7, 7]'));
+ check("three-stage loop only",count(controller,'for kind in ("compile", "replay", "audit"):')===1&&count(controller,'self.stage(number, kind, row, "NEW_SOURCE")')===1);
+ check("final1/26/63/3 guard",controller.includes("len(self.accepted) == 1 and len(self.objects) == 26 and len(final) == 63")&&controller.includes('len(self.stage_records) == 3 and all(r["status"] == "PASS" for r in self.stage_records)'));
+ check("initial62 guard",controller.includes("len(self.context_snapshot()) == 62"));
+ check("complete parent fingerprints preserved",controller.includes("all(self.objects[m] == old for m, old in self.parent_objects.items())")&&controller.includes("all(final[p] == old for p, old in self.parent_snapshot.items())"));
+ check("compile/audit both endpoint observations equal",controller.includes('require(observations["compile"] == observations["audit"]'));
+ check("current output names",count(controller,'"a0-core14-acceptance.json"')===2&&count(controller,'"a0-core14-parent-validation.json"')===2&&controller.includes("COMPACT25_A0_CORE14_ATTEMPT"));
+ check("old current labels absent",!/(?:fresh2|FreshTwo|FRESH2|two-fresh|TWO_NEW_MODULES|FULL_ENDPOINTS63)/.test(controller));
+ check("no sidecar or retry debit branch",!/\b(?:sidecar|prior_debit|retry_debit|module_debit)\b/.test(controller));
+ check("current output receipt exact scope",controller.includes('"fresh_module_count": 1, "fresh_full_endpoint_count": 2')&&controller.includes('"fresh_explicit_arguments": 14, "fresh_source_compilations": 1, "fresh_same_object_replays": 1')&&controller.includes('"fresh_full_imported_audits": 1'));
+ check("genuine ledger / no synthesized key",controller.includes('"canonical_replay_key": None')&&controller.includes('"canonical_ledger_written": False, "canonical_ledger_entries_added": 0')&&controller.includes('"whole_genuine_ledger_unchanged": True'));
+ const helperPins={"helpers/standalone_gate.py":"c7b3fb7c2c39b77bf8826d68fd4e8aa46ac2e29a","helpers/export_stage_bytes.py":"690777b2d99c3ea6284581dbe5f4f1c423d58e91","helpers/exact_r95.py":"9508f5a49a780be7e3a6f3bc698c6cf46ebae62c"};
+ for(const [name,sha]of Object.entries(helperPins))check("literal helper "+name,files[name].record.git_blob===sha&&same(scope.helpers.find(x=>x.path===name).record,files[name].record));
+ const engine=files["helpers/standalone_gate.py"].body;
+ check("strict flags inherited",engine.includes('FLAGS = ["-j1", "-DautoImplicit=false", "-DElab.async=false", "-DwarningAsError=true"]'));
+ check("work directory interface inherited",engine.includes('WORK_NAME = "p196-original18-standalone"')&&api.outputs.work_directory==="$RUNNER_TEMP/p196-original18-standalone");
+ check("aggregate1800/audit60/cleanup3/memory8GiB",scope.limits.overall_wall_seconds===1800&&scope.limits.overall_cpu_seconds===1800&&scope.limits.per_audit_wall_seconds===60&&scope.limits.cleanup_wall_seconds===3&&scope.limits.virtual_memory_bytes===8589934592);
+ check("j1/default stack",scope.limits.one_cpu===true&&scope.limits.threads===1&&scope.limits.default_stack_unchanged===true);
+ check("literal standard-axiom parser supports both endpoints",engine.includes('require(set(values) == set(expected), "Incomplete or unexpected printed axioms")')&&engine.includes('expected_prints = [s["endpoint"] for s in row["full_statements"]]'));
+ const inv=JSON.parse(input.inverse.body);let stageCount=0,positionCount=0;
+ check("inverse exactly twelve final files",inv.pairs.length===12&&same(inv.pairs.map(x=>x.path).sort(),Object.keys(files).sort()));
+ for(const p of inv.pairs){check("inverse full before "+p.path,same(id(p.before),p.before_record));check("inverse full after "+p.path,same(id(p.after),p.after_record)&&p.after===files[p.path].body);let raw=p.before;
+  for(let si=0;si<p.stages.length;si++){const st=p.stages[si];stageCount++;positionCount+=st.positions.length;let valid=same(id(raw),st.before_record);const ps=[...st.positions].sort((a,b)=>a.before_offset_utf16-b.before_offset_utf16);let end=-1;for(const z of ps){valid=valid&&z.before_offset_utf16>=end&&raw.slice(z.before_offset_utf16,z.before_offset_utf16+z.before.length)===z.before&&U.utf8Encode(raw.slice(0,z.before_offset_utf16),U.LIMITS.logical_record_bytes).length===z.before_offset_bytes;end=z.before_offset_utf16+z.before.length;}for(const z of [...ps].reverse())raw=raw.slice(0,z.before_offset_utf16)+z.after+raw.slice(z.before_offset_utf16+z.before.length);valid=valid&&same(id(raw),st.after_record);for(const z of ps)valid=valid&&raw.slice(z.after_offset_utf16,z.after_offset_utf16+z.after.length)===z.after&&U.utf8Encode(raw.slice(0,z.after_offset_utf16),U.LIMITS.logical_record_bytes).length===z.after_offset_bytes;check("forward span "+p.path+" #"+si,valid);}
+  check("forward whole "+p.path,raw===p.after);for(const st of [...p.stages].reverse()){for(const z of [...st.positions].sort((a,b)=>b.after_offset_utf16-a.after_offset_utf16))raw=raw.slice(0,z.after_offset_utf16)+z.before+raw.slice(z.after_offset_utf16+z.after.length);}check("inverse whole "+p.path,raw===p.before);}
+ check("inverse exact37 stages/52 positions",stageCount===37&&positionCount===52&&inv.counts.pairs===12&&inv.counts.stages===37&&inv.counts.positions===52);
+ check("controller derives authentic executed baseline",inv.pairs.find(x=>x.path==="a0_core14.py").before===input.baseline.controller.body);
+ check("scope derives authentic baseline",inv.pairs.find(x=>x.path==="scope.json").before===input.baseline.scope.body);
+ check("binding derives authentic inactive baseline",inv.pairs.find(x=>x.path==="run-binding.inactive.json").before===input.baseline.binding.body);
+ check("five source/audit/helper copies literal",inv.pairs.filter(x=>x.before===x.after&&x.before.length>0).length===5);
+ check("source-only verification boundary",same(input.verification_boundary,{new_focused_source_checks:true,python_execution:false,python_ast_execution:false,lean_execution:false,old_owner_suites_rerun:false,old_component_suites_rerun:false,new_provider_requests:0,ref_actions:0,workflow_activation:false}));
+ const failures=checks.filter(x=>x.status!=="PASS");
+ return{schema:"p196-a0-core14-focused-author-result-v1",status:failures.length?"FAIL_SOURCE_CHECKS":"PASS_SOURCE_ONLY_INACTIVE",checks:checks.length,passed:checks.length-failures.length,failed:failures.length,scope:expectedCounts,source:source.record,audit:audit.record,controller:files["a0_core14.py"].record,spec:files["scope.json"].record,binding:files["run-binding.inactive.json"].record,inverse_counts:inv.counts,verification_boundary:input.verification_boundary,results:checks};
+}

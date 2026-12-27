@@ -1,0 +1,87 @@
+function verifyHistorical239CopySource(I,U) {
+  const checks=[],C=(name,pass)=>{checks.push({name,pass:!!pass});if(!pass)throw Error(name);};
+  const H=s=>U.rawIdentity(U.utf8Encode(s,U.LIMITS.logical_record_bytes));
+  const E=(a,b)=>U.equalLosslessValues(a,b), J=s=>JSON.parse(s);
+  const norm=r=>({bytes:r.bytes,sha256:r.sha256,...((r.git_blob||r.computed_git_blob)?{git_blob:r.git_blob||r.computed_git_blob}:{})});
+  const pointer=(o,p)=>p.split("/").slice(1).reduce((x,k)=>x[k.replace(/~1/g,"/").replace(/~0/g,"~")],o);
+  const file=I.files, code=file["copy_delivery.py"].body, spec=J(file["copy-spec.json"].body), workflow=file["workflow.inactive.yml"].body, activation=J(file["activation.json"].body);
+  for(const [name,r]of Object.entries(file))C("Exact selected full body "+name,E(H(r.body),r.record));
+  C("Exactly four new runtime bodies",E(Object.keys(file).sort(),["activation.json","copy-spec.json","copy_delivery.py","workflow.inactive.yml"]));
+  for(const [name,expected]of Object.entries({original_route:"2eaad8912a01e8a52815c04bf7e042e7c1020f70",owner_report:"d7a01e5d6dc8d636b8e13ca779bc318e50910920",owner_receipt:"c678e6fe7d338a9a9ec39e27d4351ddcd30910fb",byte_utility:"1d78ea55b85fed2cc301e3a398b0a5569ad07dfa"})) C("Exact whole input "+name,H(I[name].body).computed_git_blob===expected&&E(H(I[name].body),I[name].record));
+  const route=J(I.original_route.body), report=J(I.owner_report.body), owner=J(I.owner_receipt.body), embedded={};
+  C("Owner report contains complete36 embedded members",report.files.length===36);
+  for(const f of report.files){C("Exact owner member "+f.path,E(norm(H(f.content)),norm(f)));embedded[f.path]=f.content;}
+  C("Original route body is literal owner member",embedded["ROUTE.json"]===I.original_route.body);
+  const inputs={};
+  C("Exactly29 input descriptors",route.input_manifest.length===29);
+  for(const row of route.input_manifest){C("Original route input "+row.key,E(norm(H(embedded[row.path])),norm(row)));inputs[row.key]=row.path.endsWith(".json")?J(embedded[row.path]):embedded[row.path];}
+  C("Owner route remains metadata-only",route.status==="METADATA_ROUTE_BOUND_CURRENT_PAYLOAD_DELIVERY_NOT_ESTABLISHED"&&owner.status==="PASS_METADATA_ONLY_DELIVERY_STILL_PENDING");
+  C("Exactly16 archives and15 literal edges",spec.route.nodes.length===16&&spec.route.edges.length===15&&E(spec.route.edges,route.primary_route.edges));
+  for(let i=0;i<16;i++){
+    const n=spec.route.nodes[i],r=route.primary_route.nodes[i];
+    C("Archive route node "+n.name,E(n.artifact,r.artifact)&&n.name===r.name);
+    C("Exact binding metadata "+n.name,E(norm(n.binding),norm(pointer(inputs[n.binding.evidence],n.binding.pointer))));
+  }
+  C("Only recorded317 logical prefix is assumed",spec.route.nodes.every(n=>n.known_logical_root===(n.name==="317"?route.primary_route.known_root_prefixes["317"]:null)));
+  const current=inputs.custody320, p=spec.current_primary;
+  C("Primary320 is distinct unrequested primary5398616627",p.id===17951910982&&p.bytes===5398616627&&p.sha256==="a9d884a839e4eee3d7993482ebbade4e24f527c0f61ccbf36a986f72bc97d2e6"&&current.root_artifact_payload_requests===0);
+  C("Exact primary metadata source/run/job/name",p.name===current.primary.name&&p.original_run_id===current.run_id&&p.original_job_id===current.job_id&&p.original_source_commit===current.source_commit&&p.original_attempt===1);
+  C("Only exact current primary endpoints",p.metadata_endpoint==="https://api.github.com/repos/taco-jpg/p196-algorithm/actions/artifacts/17951910982"&&p.archive_endpoint===p.metadata_endpoint+"/zip");
+  C("Exact expanded247 binding",E(norm(spec.expanded_leaf.levels[0].record),norm(inputs.spec247.binding))&&spec.expanded_leaf.levels[0].member==="original/original247/artifact-bindings.json");
+  const provider=inputs.product.providers.admitted239;
+  C("Exact expanded239 binding",E(norm(spec.expanded_leaf.levels[1].record),norm(provider.original239_binding))&&spec.expanded_leaf.levels[1].member==="original/original239/artifact-bindings.json");
+  C("Expanded239 full logical path equals saved route",spec.expanded_leaf.levels.map(x=>x.logical_root).join("")+Object.keys(spec.target.products).find(x=>x.endsWith(".olean"))===route.primary_route.leaf.member);
+  C("Exactly seven authentic products",Object.keys(spec.target.products).length===7&&E(spec.target.products,provider.seven_historical_product_records));
+  C("Exact source and source bytes",E(norm(spec.target.source),norm(provider.source))&&H(inputs.source).computed_git_blob==="50864499c100ec0ca70d3ef40dcf54af139a8561");
+  const canonical=inputs.verification,t=spec.target,m=t.module;
+  C("Exact original canonical receipt pin",E(norm(t.canonical_report),norm(H(embedded["inputs/verification.json"]))));
+  C("Original canonical report genuinely accepts target key",canonical.status==="passed"&&canonical.phases.kernel_replay.status==="passed"&&canonical.phases.kernel_replay.accepted_module_keys[m]===t.accepted_key&&t.accepted_key===provider.accepted_key);
+  C("Original source hash and toolchain agree",canonical.source_modules_sha256[m]===t.source.sha256&&canonical.toolchain===t.toolchain&&t.toolchain==="leanprover/lean4:v4.19.0");
+  C("Exact original ledger raw identity",E(norm(t.historical_ledger),norm(inputs.custody.receipt_identities["lean/.lake/kernel-replay-ok.json"])));
+  C("Genuine key algorithm matches saved producer contract",t.key_algorithm==="SHA256(UTF8(toolchain) || exact_olean_bytes || exact_trace_bytes)"&&inputs.handoff295.product_key_contract.key_algorithm==="SHA256(UTF8('leanprover/lean4:v4.19.0') || exact .olean bytes || exact .trace bytes)");
+  C("No new native/math/ledger acceptance",t.new_math_credit===0&&t.new_native_acceptance===false&&t.ledger_claim.includes("no new ledger entry"));
+  C("Operations all zero during preparation",Object.values(I.actions).every(x=>x===0)&&Object.values(spec.operations).every(x=>x===0)&&I.actual_delivery===null);
+  C("All future spec authority fields NULL",Object.values(spec.future).every(x=>x===null));
+  C("Inactive binding and all unknown execution fields NULL",activation.active===false&&["base_commit","source_peer_git_blob","delivery_mode","held_primary_path","held_body_search","primary_clearance","future_source_commit","future_run_id","future_job_id","future_attempt"].every(k=>activation[k]===null));
+  C("Activation pins controller/spec/workflow literally",E(activation.controller,file["copy_delivery.py"].record)&&E(activation.spec,file["copy-spec.json"].record)&&E(activation.workflow,file["workflow.inactive.yml"].record));
+  const inv=J(I.inverse.body);
+  C("Complete inverse raw identity",E(H(I.inverse.body),I.inverse.record));
+  C("Four complete empty-to-source pairs",inv.pairs.length===4&&inv.pairs.every(p=>p.before===""&&p.stages.length===1&&p.stages[0].before===""&&p.stages[0].offset_utf8===0&&p.stages[0].offset_utf16===0&&p.stages[0].after===p.after&&Object.values(file).some(f=>f.body===p.after&&E(f.record,p.after_identity))));
+  C("Preparation history is explicitly unexecuted",inv.preparation_history.runtime_observation===false&&inv.preparation_history.after===code&&inv.inherited_runtime_source_mutations===0&&inv.math_source_mutations===0);
+  function block(name){const match=new RegExp("^([ ]*)def "+name+"\\(","m").exec(code);if(!match)throw Error("Missing function "+name);const start=match.index;const rest=code.slice(start+match[0].length),next=new RegExp("^ {0,"+match[1].length+"}(?:def |class )","m").exec(rest);return code.slice(start,next?start+match[0].length+next.index:code.length);}
+  const primary=block("primary"), walk=block("walk"), roots=block("logical_root"), selected=block("selected"), stream=block("stream"), leaf=block("copy_leaf"), api=block("api"), pre=block("preflight"), zip=block("zip_inventory"), central=block("central_bounds");
+  C("Single request counters increment durably before open",block("counted").includes('self.counts[name] == 0')&&block("counted").includes('self.counts[name] = 1')&&block("counted").includes('REQUEST_ATTEMPT_RECORDED_BEFORE_OPEN')&&api.indexOf("self.counted(counter)")<api.indexOf("self.opener.open("));
+  C("No historical provider request route",spec.request_policy.historical_metadata===0&&spec.request_policy.historical_archive_endpoints===0&&spec.request_policy.retries===0&&spec.request_policy.range_requests===0&&spec.request_policy.resume===0&&code.includes('"historical_endpoints": 0'));
+  C("Only first primary mode after exact no-held disposition",primary.includes('mode == "FIRST_PRIMARY_INTAKE"')&&primary.includes('search["result"] == "NO_HELD_TARGET_OR_PRIMARY"')&&primary.includes('clearance["prior_endpoint_requests"] == 0')&&primary.includes('clearance["artifact_id"] == 17951910982'));
+  C("Fresh clearance and held search precede run",pre.includes('clearance["checked_at_unix"] <= search["checked_at_unix"] <= now')&&pre.includes('clearance["checked_at_unix"] <= now <= clearance["expires_at_unix"]')&&pre.includes('<= 7200'));
+  C("Exact current first-attempt job binding",block("current_job").includes('"/attempts/1/jobs?per_page=100"')&&block("current_job").includes('data.get("total_count") == 1')&&block("current_job").includes('job.get("head_sha") == source')&&block("current_job").includes('job.get("run_attempt") == 1'));
+  C("Token confined to HTTPS api.github.com request",api.includes('parsed.netloc == "api.github.com"')&&api.includes('"Authorization": "Bearer " + self.token')&&!primary.includes('"Authorization"'));
+  C("One trusted HTTPS storage transfer without token",primary.includes('self.counted("current_primary_storage_transfer")')&&primary.includes('u.scheme == "https"')&&primary.includes('u.username is None and u.password is None')&&primary.includes('No retry')===false&&primary.includes('"Storage transfer failed; no retry"'));
+  C("Exact whole primary size/SHA/run/head metadata checks",["meta.get(\"digest\") == \"sha256:\" + original[\"sha256\"]","meta.get(\"size_in_bytes\") == original[\"bytes\"]","wr.get(\"head_sha\") == original[\"original_source_commit\"]","wr.get(\"id\") == original[\"original_run_id\"]"].every(x=>primary.includes(x)));
+  C("Peak two-archive free disk checked before first endpoint",primary.indexOf('peak = original["bytes"] + self.spec["route"]["nodes"][1]["artifact"]["bytes"]')<primary.indexOf('location = self.api(original["archive_endpoint"]')&&primary.includes('peak + self.spec["limits"]["minimum_free_reserve_bytes"]'));
+  C("Live archive disk is finite",spec.limits.maximum_live_archive_bytes===11811160064&&spec.limits.minimum_free_reserve_bytes===1073741824&&block("room").includes("live + next_bytes <="));
+  C("Stream exact size/SHA/Git and CRC with fsync",["total <= expected[\"bytes\"]","same_pin(observed, expected)","(z & 0xffffffff) == crc","os.fsync(dst.fileno())"].every(x=>stream.includes(x)));
+  C("Bounded ZIP64 and central directory",central.includes("ZIP64")&&central.includes('count <= self.spec["limits"]["zip_entries"]')&&central.includes('cd_size <= self.spec["limits"]["zip_central_bytes"]')&&central.includes('cd_offset + cd_size == end'));
+  C("Unique safe ZIP members and local headers",["name not in members","item.orig_filename == name","Local/central ZIP header mismatch","Local/central ZIP name mismatch","Overlapping ZIP members"].every(x=>zip.includes(x)));
+  C("No encrypted/special or unbounded expansion",zip.includes("stat.S_IFREG")&&zip.includes("zip_expansion_ratio")&&zip.includes("zip_total_uncompressed_bytes")&&zip.includes("item.flag_bits & 1 == 0"));
+  C("Unique complete pinned binding determines root",roots.includes('len(matches) == 1')&&roots.includes('self.member_bytes(z, item, bp)')&&roots.includes('root = item.filename[:-len(bp["member_basename"])]'));
+  C("Child is exact root-relative binding record",selected.includes('relative in files')&&selected.includes('same_pin(pin(files[relative]), expected)')&&selected.includes('name = root + relative')&&selected.includes('name in members'));
+  C("No suffix fallback or recursive extraction",!code.includes(".extractall(")&&!code.includes(".extract(")&&!code.includes("rglob(")&&!code.includes("endswith(relative)"));
+  C("Inner authentication and fsync precede outer retirement",walk.indexOf('self.stream(src, part, bound, item.CRC)')<walk.indexOf('os.rename(part, next_path)')&&walk.indexOf('with_directory_fsync(next_path.parent)')<walk.indexOf('self.delete_owned(path, observed)')&&walk.indexOf('z.close()')<walk.indexOf('self.delete_owned(path, observed)'));
+  C("Only owned archive path can be removed",block("delete_owned").includes('path in self.owned and path.parent == self.out / "archives"')&&block("delete_owned").includes("path.unlink()"));
+  C("Ten copied leaf members and two expanded bindings",leaf.includes('len(selected) == 10')&&leaf.includes('self.spec["expanded_leaf"]["levels"]')&&leaf.includes('root += level["logical_root"]'));
+  C("Canonical source/key checked before exact key recomputation",leaf.includes('report.get("source_modules_sha256", {}).get(t["module"]) == t["source"]["sha256"]')&&leaf.includes('kernel.get("accepted_module_keys", {}).get(t["module"]) == t["accepted_key"]')&&leaf.includes('computed_key == t["accepted_key"]'));
+  C("Genuine olean and trace form key; no trace fabrication",leaf.includes('content[self.olean_member()] + content[trace]')&&leaf.includes('t["toolchain"].encode("utf-8")'));
+  C("Small base64 capsule preserves all original bytes",leaf.includes('base64.b64encode(raw).decode("ascii")')&&leaf.includes('maximum_capsule_bytes')&&leaf.includes('EXACT_HISTORICAL_BYTES_COPIED_NO_NEW_ACCEPTANCE'));
+  C("Complete bounded console chunk identities",block("console_file").includes("HISTORICAL239_RAW_BEGIN")&&block("console_file").includes("HISTORICAL239_RAW_CHUNK")&&block("console_file").includes("HISTORICAL239_RAW_COMPLETE")&&spec.limits.console_raw_chunk_bytes===49152&&spec.limits.console_total_bytes===8388608);
+  C("Partial custody never relabels unverified archive bytes",block("finish").includes("RETAINED_RAW_NOT_REHASHED_IN_FINALIZATION")&&block("finish").includes("FAILED_COPY_NOT_ACCEPTANCE")&&block("finish").includes('"partial_bytes_preserved": True'));
+  C("No Lean or proof executable invocation",!/\[(?:"|')(?:lean|lake|elan|leanc)(?:"|')/.test(code)&&!code.includes("kernel_replay(")&&code.match(/subprocess\.run\(/g).length===2);
+  C("Exactly two activation paths and immutable workflow comparison",pre.includes("changed == expected")&&pre.includes('workflow_raw == read_small(inactive, 128 * 1024)')&&pre.includes('same_pin(identity(workflow_raw), activation["workflow"])'));
+  C("Hosted syntax check precedes any intake",workflow.indexOf("python3 -m py_compile")<workflow.indexOf("timeout --signal=TERM")&&workflow.includes(file["copy_delivery.py"].record.sha256)&&workflow.includes(file["copy-spec.json"].record.sha256));
+  C("Own activation trigger only",workflow.includes("paths:\n      - "+spec.workflow.packet+"/activation.json")&&!workflow.includes("workflow_dispatch")&&!workflow.includes("pull_request"));
+  C("Read-only token scopes and no cancellation",workflow.includes("contents: read")&&workflow.includes("actions: read")&&!workflow.includes("write")&&workflow.includes("cancel-in-progress: false"));
+  C("Hard3600-second process ceiling and finite job",workflow.includes("--kill-after=10s 3590s")&&workflow.includes("timeout-minutes: 90")&&workflow.includes("ulimit -v 2097152"));
+  C("Always preserve output with hidden files",workflow.includes("if: always()")&&workflow.includes("include-hidden-files: true")&&workflow.includes(spec.paths.output_directory)&&workflow.includes("compression-level: 0"));
+  C("No current runtime/AST result invented",I.execution_status.startsWith("PYTHON_SYNTAX_AND_RUNTIME_NOT_EXECUTED")&&I.actual_delivery===null);
+  return {schema:"p196-historical239-copy-source-checks-v1",status:"PASS_SOURCE_ONLY_ACTIVATION_UNBOUND",check_count:checks.length,checks,scope:{archives:16,nested_edges:15,products:7,source:1,canonical_report:1,historical_ledger:1,new_math_credit:0},selected_files:Object.fromEntries(Object.entries(file).map(([k,r])=>[k,r.record])),provider_calls:0,native_execution:false,python_syntax_executed:false,actual_delivery:null};
+}

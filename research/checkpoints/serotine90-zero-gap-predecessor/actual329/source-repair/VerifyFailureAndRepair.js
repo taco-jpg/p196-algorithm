@@ -1,0 +1,60 @@
+function verifyActual329FailureAndSyntaxRepair(I,U){
+ const checks=[];function C(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}
+ const P=s=>U.parseLosslessJSON(s).value,E=(a,b)=>U.equalLosslessValues(a,b),H=s=>U.rawIdentity(U.utf8Encode(s,U.LIMITS.logical_record_bytes));
+ const B=r=>({bytes:r.bytes,computed_git_blob:r.git_blob||r.computed_git_blob,sha256:r.sha256});
+ const pins={original_log:"b1e2f8923d945e80b4bb262f9b8ed9bf4cf0d61b",decoder:"f0b23dd08e96aaad9b3dd705396340ac211bfee1",utility:"1d78ea55b85fed2cc301e3a398b0a5569ad07dfa",raw_index:"ea40176ae160395f5da9f1fa8f0b3089f92605e1",source_before:"82091ca43fcf6ff6f4a08db3e18467c4bac57de7",source_after:"a63f57e5fe6cc91504f798c7355f8694eda0cbcc",execution_audit:"f10b110e03dd714ed923dbb10030ff052b52de32",original_audit:"e543161ad034c169141ddef2c90505058eed3bd9",scope:"51ea71f438e04c776ac401df305a6c7c34c70b05",native_engine:"c7b3fb7c2c39b77bf8826d68fd4e8aa46ac2e29a",component_controller:"95e39b33cff2fd07476650c91f3816828db2c967",inverse:"cc27b627fb90cfd70701173bbb1dcf15521501da",terminal:"365b27952663d6ee4cc24c703f66ee51c87a123f",custody:"08445687a9df656eb20d9ac17569e74fff0e7cf6"};
+ C("Fourteen fixed complete input identities",Object.entries(pins).every(([k,p])=>H(I[k].raw).computed_git_blob===p&&E(H(I[k].raw),I[k].identity)));
+ const D=Function(I.decoder.raw+"\nreturn decodeOriginal18NativeRaw;")()(I.original_log.raw,U,{expectedLog:I.original_log.identity,expectedChunkBytes:32768});
+ C("Exact failure export14/17/14 and244059 bytes",D.status==="COMPLETE_HASH_JOINED_EXPORTED_MEMBERS"&&D.file_count===14&&D.begin_records===14&&D.chunk_records===17&&D.complete_records===14&&D.raw_bytes===244059);
+ C("No missing/incomplete/error transfer",!D.errors.length&&!D.missing_members.length&&!D.incomplete_transfers.length);
+ C("Two empty stderr members retained",E(D.empty_members,["stages/01-compile/stderr.bin","stages/compiler-before-native/stderr.bin"]));
+ const R={};for(const f of D.files){const b=U.decodeCanonicalBase64(f.base64,U.LIMITS.logical_record_bytes);R[f.member]={raw:U.utf8Decode(b,U.LIMITS.logical_record_bytes),identity:U.rawIdentity(b)};}
+ const idx=P(I.raw_index.raw);C("Published raw14 exact member identity joins",idx.publication.length===14&&E(idx.publication.map(x=>x.member).sort(),Object.keys(R).sort())&&idx.publication.every(x=>E(x.record,R[x.member].identity)&&x.sha===x.record.computed_git_blob));
+ const J=n=>P(R[n].raw),A=J("attempt-result.json"),S=J("stage-results/01-compile.json"),F=J("stages/01-compile/process-result.json"),T=J("stages/01-compile/started.json"),N=J("stage-inputs/01-compile.json");
+ const source="114d08b66637d5d0f42ee8353f6833661685bcc0",module="P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedSixthOne";
+ C("Exact source/base/run/job/attempt",A.source_commit===source&&A.base_commit==="6339f47241600689cc70199f301f1a877559ec0f"&&A.run_id===52058608667&&A.job_id===160966143604&&A.attempt===1);
+ C("Only first compile attempted",A.last_started_stage==="01-compile"&&A.completed_stage_records.length===1&&A.completed_stage_records[0].module===module&&A.completed_stage_records[0].status==="FAILED");
+ C("Zero fresh accepted modules and objects",!Object.keys(A.accepted_fresh_modules).length&&!Object.keys(A.present_fresh_objects).length&&A.canonical_ledger_written===false&&A.partial_object_presence_is_not_acceptance===true);
+ C("Exact failed attempt classification",A.status==="FAILED_NO_FULL_SIX_MODULE_ACCEPTANCE"&&A.failure.message==="Native stage rejected: 01-compile"&&A.retained_prefix_native_runs===0&&A.provider_requests_by_component===0);
+ C("Outer failed receipt has process/context_after/axioms/key NULL",S.status==="FAILED"&&S.process===null&&S.context_after===null&&S.observed_axioms===null&&S.canonical_replay_key===null&&S.ledger_written===false&&S.trace_synthesized===false);
+ C("Separate process exit1 without timeout or cleanup loss",F.returncode===1&&F.status==="FAILED"&&!F.timed_out&&!F.stream_limit_exceeded&&F.raw_streams_complete&&F.cleanup_error===null&&F.interrupted_signal===null&&!F.residual_group_after_leader_exit);
+ C("Lossless original costs retained",F.elapsed_seconds.source==="55.48592160499999"&&F.aggregate_wall_seconds.source==="75.519169449"&&A.aggregate_native_wall_seconds.source==="75.52999188999999");
+ C("Completed child CPU is not reported",!Object.keys(F).some(k=>/cpu_used|aggregate_cpu/.test(k))&&!Object.keys(A).some(k=>/cpu_used|aggregate_cpu/.test(k))&&F.cpu_remaining_seconds.source==="1799.955909");
+ C("Raw stream byte/SHA/Git identities exact",E(B(F.stdout),R["stages/01-compile/stdout.bin"].identity)&&E(B(F.stderr),R["stages/01-compile/stderr.bin"].identity));
+ C("Started/process/outer commands identical",E(T.command,F.command)&&E(S.command,F.command));
+ C("Original flags and resource boundaries retained",["-j1","-DautoImplicit=false","-DElab.async=false","-DwarningAsError=true"].every(x=>F.command.includes(x))&&E(F.cpu_affinity,[0])&&F.virtual_memory_bytes===8589934592&&F.default_stack_unchanged);
+ const scope=P(I.scope.raw),target=scope.targets[0],statement=target.full_statements[0];
+ C("Selected original source and execution full18 audit",target.module===module&&target.source.git_blob===pins.source_before&&target.audit.git_blob===pins.execution_audit&&statement.explicit_arguments===18);
+ C("Failed input exact source and module",E(B(N.source),H(I.source_before.raw))&&N.module===module&&N.classification==="NEW_SOURCE");
+ C("Before83 context retained losslessly",Object.keys(S.context_before).length===83&&E(S.context_before,N.context_before));
+ C("Execution audit was present before compilation",E(B(S.context_before[target.context_audit]),H(I.execution_audit.raw)));
+ C("Exact single direct supplier object",E(N.direct_dependency_objects,S.direct_dependency_objects)&&Object.keys(S.direct_dependency_objects).length===1&&S.direct_dependency_objects["P196.Actual196NongrowthAdjacency.ZeroGapOriginal88SelectedSixthDeparture"].git_blob==="b063d43057b00f371bded3f571bd06bc129b23d1");
+ const M=J("accepted28-validation.json"),K=J("compact25-validation.json");
+ C("Preparation25/60 then28/71 succeeded",K.status==="EXACT25_PARENT_OBJECTS_AND_FULL60_CONTEXT_RESTORED"&&M.status==="EXACT28_ACCEPTED_OBJECTS_AND71_CONTEXT_FILES_RESTORED"&&Object.keys(M.merged_objects).length===28&&Object.keys(M.merged_context).length===71);
+ C("All71 admitted before files unchanged through precompile",Object.entries(M.merged_context).every(([p,r])=>E(r,S.context_before[p])));
+ C("No accepted source/replay/audit rerun or synthetic entry",M.accepted_source_compiles===0&&M.accepted_object_replays===0&&M.accepted_audit_reruns===0&&M.canonical_entries_added===0&&!M.trace_synthesized);
+ C("Strict compiler observation passed",J("compiler-before-native.json").status==="EXACT_VERSION_PASSED"&&J("stages/compiler-before-native/process-result.json").returncode===0);
+ const out=R["stages/01-compile/stdout.bin"].raw,errs=out.split("\n").filter(x=>/\.lean:\d+:\d+: error:/.test(x));
+ C("Only observed172 unsolved and192 parser error",E(errs,["P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedSixthOne.lean:172:22: error: unsolved goals","P196/Actual196NongrowthAdjacency/ZeroGapOriginal88SelectedSixthOne.lean:192:4: error: unexpected identifier; expected command"]));
+ C("Printed sorryAx remains failed evidence",out.includes("sorryAx")&&S.observed_axioms===null&&F.returncode===1);
+ C("Diagnostic context matches partial rewrite",out.includes("(5 + 1)) ≤ 1")&&out.includes("exitQLow6 : carry")&&out.includes("(dep_i + 1) = 0")&&out.includes("columnSum dep_p (K - 1 - 1 - 1) dep_i + 19 ="));
+ const inv=P(I.inverse.raw),pair=inv.pairs[0],span=pair.stages[0];
+ C("One complete source pair and one repair span",inv.pairs.length===1&&pair.stages.length===1&&pair.before===I.source_before.raw&&pair.after===I.source_after.raw);
+ C("Only the exact location-list line join",span.before==="  rw [hFirstFive] at exitAlphaBound exitBetaBound exitGammaBound\n    exitQLow6 exitPValue exitDValue"&&span.after==="  rw [hFirstFive] at exitAlphaBound exitBetaBound exitGammaBound exitQLow6 exitPValue exitDValue");
+ C("Whole forward and inverse reconstruction exact",pair.before.split(span.before).length===2&&pair.after.split(span.after).length===2&&pair.before.replace(span.before,span.after)===pair.after&&pair.after.replace(span.after,span.before)===pair.before&&pair.before.indexOf(span.before)===span.offset_utf16&&U.utf8Encode(pair.before.slice(0,span.offset_utf16),U.LIMITS.logical_record_bytes).length===span.offset_utf8);
+ C("All nonwhitespace source tokens identical",pair.before.replace(/\s+/g,"")===pair.after.replace(/\s+/g,""));
+ C("Full public header imports and options identical",pair.before.slice(0,pair.before.indexOf(" := by"))===pair.after.slice(0,pair.after.indexOf(" := by"))&&pair.before.includes(statement.public_header+" := by")&&pair.after.includes(statement.public_header+" := by"));
+ C("Literal eighteen caller and complete audit retained",statement.argument_names.length===18&&I.execution_audit.raw.includes(statement.full_header+statement.header_delimiter)&&I.execution_audit.raw.includes(statement.full_call));
+ C("Original audit plus unchanged preexisting print suffix",I.execution_audit.raw===I.original_audit.raw+target.execution_audit_append_only_suffix);
+ const suspects=[];for(const row of I.other_sources){const selected=scope.targets.find(t=>t.module===row.module);C("Unchanged remaining source "+row.module,H(row.raw).computed_git_blob===selected.source.git_blob);const lines=row.raw.split("\n");for(let i=0;i+1<lines.length;i++){if(/\b(?:rw|simp|simpa|change)\b.*\bat[ \t]+[A-Za-z_][A-Za-z_0-9' \t]*$/.test(lines[i])&&/^[ \t]+[A-Za-z_][A-Za-z_0-9']*(?:[ \t]+[A-Za-z_][A-Za-z_0-9']*)*[ \t]*$/.test(lines[i+1])&&lines[i+1].match(/^\s*/)[0].length>lines[i].match(/^\s*/)[0].length)suspects.push(row.module+":"+i);}}
+ C("No same bare-location continuation in five remaining bodies",I.other_sources.length===5&&!suspects.length);
+ C("Pinned engine uses one CPU and child CPU accounting",I.native_engine.raw.includes("os.sched_setaffinity(0, {self.cpu})")&&I.native_engine.raw.includes("resource.getrusage(resource.RUSAGE_CHILDREN)")&&I.native_engine.raw.includes("cpu_used = used.ru_utime + used.ru_stime - self.cpu_start.ru_utime - self.cpu_start.ru_stime"));
+ C("CPU76 is marked a conservative bound only",I.prior_cost.completed_cpu_measurement===null&&I.prior_cost.conservative_cpu_debit_seconds===76&&I.prior_cost.aggregate_wall_decimal==="75.52999188999999"&&I.prior_cost.original_total_ceiling_seconds===1800);
+ const terminal=P(I.terminal.raw),custody=P(I.custody.raw),summary=D.summaries.find(x=>x.marker==="ORIGINAL18_SIX326_CUSTODY");
+ C("Exact terminal run and job failed",terminal.run.id===52058608667&&terminal.run.head_sha===source&&terminal.run.status==="completed"&&terminal.run.conclusion==="failure"&&terminal.jobs.jobs[0].id===160966143604&&terminal.jobs.jobs[0].conclusion==="failure");
+ C("Custody summary joins original log exactly",!!summary&&E(P(summary.raw_utf8),custody.console)&&I.original_log.raw.includes(custody.exact_custody_line));
+ C("Reported439 payloads complete and zero errors",custody.console.files===439&&custody.regular_zip_members_expected_from_collector===440&&custody.console.custody_errors===0&&custody.console.unverified_files===0&&custody.console.native_acceptance===false);
+ C("Archive and full binding remain unacquired",custody.current329_endpoint_requests===0&&custody.binding_body_availability==="ARTIFACT_ONLY_NOT_FETCHED_AS_GIT_BLOB");
+ C("No provider/native/ref actions or proof acceptance",Object.values(I.actions).every(x=>x===0)&&I.native_acceptance===false);
+ return{schema:"p196-actual329-failure-syntax-repair-checks-v1",status:"PASS",check_count:checks.length,checks,raw_members:14,raw_bytes:244059,selected_source:H(I.source_after.raw),unchanged_audit:H(I.execution_audit.raw),prior_cost:I.prior_cost,native_acceptance:false,qualification:"Focused original failure verification and syntax repair; downstream proof elaboration remains native pending."};
+}
