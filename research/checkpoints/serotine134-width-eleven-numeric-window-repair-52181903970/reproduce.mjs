@@ -1,0 +1,15 @@
+import { readFileSync } from "node:fs";
+const read = path => readFileSync(path, "utf8");
+const D = new Function(read("streaming_digests.js")+";return makeStreamingDigests();")();
+const H = new Function("D",read("hash_text.js")+";return hashText;")(D);
+const I = JSON.parse(read("INPUTS.json"));
+const {applyRepair,invertRepair} = new Function(read("apply_repair.js")+";return {applyRepair,invertRepair};")();
+const declarations = new Function(read("declarations.js")+";return declarations;")();
+const numericWindow = new Function(read("check_numeric_window.js")+";return numericWindow;")();
+const checkRepair = new Function(read("check_repair.js")+";return checkRepair;")();
+if(read("sources/Actual196WidthElevenProfile.lean.txt")!==I.source_after)throw new Error("Current source mismatch");
+if(read("sources/ImportedAudit.lean.txt")!==I.audit)throw new Error("Current audit mismatch");
+const result = checkRepair(I,H,applyRepair,invertRepair,declarations,numericWindow);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw new Error("Saved result mismatch");
+console.log(JSON.stringify(result,null,2));
+process.exitCode = result.checks_failed ? 1 : 0;
