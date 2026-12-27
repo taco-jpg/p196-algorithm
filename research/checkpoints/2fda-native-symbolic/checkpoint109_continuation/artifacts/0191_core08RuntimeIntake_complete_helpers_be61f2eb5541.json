@@ -1,0 +1,1303 @@
+{
+  "schema": "P196_CORE08_COMPLETE_RUNTIME_REPRODUCTION_V1",
+  "functions": {
+    "build_runtime": "function core08RuntimeBuilder(old,I,H){\n const sources={},groups=[];\n function mutate(kind,s,before,after,count,label){\n  const offsets=[];let p=s.indexOf(before);while(p>=0){offsets.push(p);p=s.indexOf(before,p+before.length);}\n  if(offsets.length!==count)throw Error(kind+\" \"+label+\" occurrences \"+offsets.length);\n  groups.push({file:kind,label,before,after,count,sequential_before_offsets:offsets,sequential_after_offsets:offsets.map((x,i)=>x+i*(after.length-before.length))});\n  return s.split(before).join(after);\n }\n let ctl=mutate(\"controller\",old.controller,\"core07\",\"core08\",2,\"isolated_Core08_host_and_output\");\n ctl=mutate(\"controller\",ctl,\"GROUPS={'core':(2,2)}\",\"GROUPS={'core':(4,4)}\",1,\"exact_four_target_four_print_core_group\");\n sources.controller=ctl;const ctlPin=H(ctl);\n let col=mutate(\"collector\",old.collector,\"core07\",\"core08\",3,\"isolated_Core08_paths\");\n col=mutate(\"collector\",col,'GROUPS = {\"core\": (2, 2)}','GROUPS = {\"core\": (4, 4)}',1,\"exact_four_target_four_print_capture_group\");sources.collector=col;\n let boot=mutate(\"bootstrap\",old.bootstrap,\"core07\",\"core08\",7,\"isolated_Core08_branch_application_runtime_schemas\");\n boot=mutate(\"bootstrap\",boot,'GROUPS={\"core\":(2,2)}','GROUPS={\"core\":(4,4)}',1,\"exact_four_target_four_print_bootstrap_group\");\n boot=mutate(\"bootstrap\",boot,'assert pins[\"new_targets\"]==2 and pins[\"endpoint_symbols\"]==2','assert pins[\"new_targets\"]==4 and pins[\"endpoint_symbols\"]==4',1,\"exact_wrapper_four_targets_four_endpoints\");\n boot=mutate(\"bootstrap\",boot,'assert len(names)==2','assert len(names)==4',1,\"exact_four_unique_new_targets\");\n boot=mutate(\"bootstrap\",boot,'CONTROLLER=\"'+I.baseline_controller.sha256+'\"','CONTROLLER=\"'+ctlPin.sha256+'\"',1,\"current_complete_controller_hash\");sources.bootstrap=boot;\n for(const kind of Object.keys(sources)){\n  let reverse=sources[kind];for(const g of groups.filter(g=>g.file===kind).reverse())for(const p of [...g.sequential_after_offsets].reverse()){\n   if(reverse.slice(p,p+g.after.length)!==g.after)throw Error(\"Reverse occurrence\");reverse=reverse.slice(0,p)+g.before+reverse.slice(p+g.after.length);\n  }if(reverse!==old[kind])throw Error(\"Whole reverse \"+kind);\n }\n return{sources,pins:Object.fromEntries(Object.entries(sources).map(([k,s])=>[k,H(s)])),groups};\n}",
+    "source_audit": "function(old,built,I,H){\n const checks=[],J=JSON.stringify,short=x=>{const s=J(x);return s===undefined?{type:\"undefined\"}:s.length<220?x:{sha256:H(s).sha256,bytes:H(s).bytes};},eq=(name,a,b)=>checks.push({name,pass:J(a)===J(b),actual:short(a),expected:short(b)});\n const unchanged=[],changed=[];\n function spans(s){\n  const a=s.indexOf(\"RECOVERY_SOURCE = r'''\"),b=a<0?-1:s.indexOf(\"\\n'''\",a)+4;\n  const ds=[...s.matchAll(/^def ([A-Za-z_]\\w*)\\([^\\n]*/gm)].filter(m=>a<0||m.index<a||m.index>=b);\n  return Object.fromEntries(ds.map((m,i)=>[m[1],s.slice(m.index,i+1<ds.length?ds[i+1].index:s.length)]));\n }\n const changedNames={controller:[\"main\"],collector:[\"main\"],bootstrap:[\"main\"]};\n for(const kind of Object.keys(old)){\n  let forward=old[kind];\n  for(const g of built.groups.filter(g=>g.file===kind)){\n   eq(kind+\":\"+g.label+\":complete before offsets\",[...forward.matchAll(new RegExp(g.before.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\"),\"g\"))].map(m=>m.index),g.sequential_before_offsets);\n   for(const at of [...g.sequential_before_offsets].reverse()){eq(kind+\":\"+g.label+\":before occurrence:\"+at,forward.slice(at,at+g.before.length),g.before);forward=forward.slice(0,at)+g.after+forward.slice(at+g.before.length);}\n   eq(kind+\":\"+g.label+\":calculated after offsets\",g.sequential_before_offsets.map((x,i)=>x+i*(g.after.length-g.before.length)),g.sequential_after_offsets);\n  }\n  eq(\"whole forward:\"+kind,forward,built.sources[kind]);let reverse=forward;\n  for(const g of built.groups.filter(g=>g.file===kind).reverse())for(const at of [...g.sequential_after_offsets].reverse()){eq(kind+\":\"+g.label+\":after occurrence:\"+at,reverse.slice(at,at+g.after.length),g.after);reverse=reverse.slice(0,at)+g.before+reverse.slice(at+g.after.length);}\n  eq(\"whole reverse:\"+kind,reverse,old[kind]);eq(\"whole current pin:\"+kind,H(built.sources[kind]),built.pins[kind]);\n  const bs=spans(old[kind]),as=spans(built.sources[kind]);\n  eq(\"all complete function names:\"+kind,Object.keys(as),Object.keys(bs));\n  for(const[name,body]of Object.entries(bs)){\n   if(!changedNames[kind].includes(name)){eq(\"unchanged complete top-level function:\"+kind+\":\"+name,as[name],body);unchanged.push({file:kind,name,pin:H(body)});}\n   else changed.push({file:kind,name,before:H(body),after:H(as[name])});\n  }\n  eq(\"no historical count/path remains:\"+kind,/core07/.test(built.sources[kind]),false);\n }\n function slice(s,a,b){const st=s.indexOf(a),en=s.indexOf(b,st+a.length);if(st<0||en<0)throw Error(\"Missing exact nested span\");return s.slice(st,en);}\n for(const[kind,name,a,b]of[[\"controller\",\"check_inputs\",\"        def check_inputs():\\n\",\"        check_inputs()\\n\"],[\"collector\",\"capture_optional\",\"    def capture_optional(path, label, parse=False):\\n\",\"    runtime_plan_path =\"]]){\n  const left=slice(old[kind],a,b),right=slice(built.sources[kind],a,b);eq(\"unchanged complete nested function:\"+kind+\":\"+name,right,left);unchanged.push({file:kind,name,pin:H(left)});\n }\n eq(\"unchanged top-level and nested span count\",unchanged.length,26);eq(\"changed complete span names\",changed.map(r=>r.file+\":\"+r.name),[\"controller:main\",\"collector:main\",\"bootstrap:main\"]);\n const boot=built.sources.bootstrap,ctl=built.sources.controller,col=built.sources.collector,first=I.selection.placement;\n const bootConst=name=>boot.match(new RegExp(\"^\"+name+'=\"([^\"]+)\"',\"m\"))?.[1];\n eq(\"bootstrap actual controller digest\",bootConst(\"CONTROLLER\"),built.pins.controller.sha256);\n eq(\"bootstrap actual registry digest\",bootConst(\"REGISTRY\"),I.registry.sha256);\n eq(\"bootstrap exact new branch\",bootConst(\"BRANCH\"),first.branch);\n eq(\"fixed single group controller\",ctl.match(/^GROUPS=.*$/m)?.[0],\"GROUPS={'core':(4,4)}\");\n eq(\"fixed single group bootstrap\",boot.match(/^GROUPS=.*$/m)?.[0],'GROUPS={\"core\":(4,4)}');\n eq(\"fixed single group collector\",col.match(/^GROUPS = .*$/m)?.[0],'GROUPS = {\"core\": (4, 4)}');\n eq(\"fixed target total selection\",[I.selection.counts.targets,I.selection.counts.prints],[4,4]);\n eq(\"wrapper schema exact\",boot.includes('pins[\"schema\"]==\"'+first.wrapper_schema+'\"'),true);\n eq(\"application exact\",boot.includes('ROOT==repo/\"'+first.application+'\"'),true);\n eq(\"host exact\",boot.includes('/\"'+first.runtime_root+'\"')&&ctl.includes(\"/'\"+first.runtime_root+\"'\")&&col.includes('/ \"'+first.runtime_root+'\"'),true);\n eq(\"hydrator filename exact\",boot.includes('ROOT/\"'+I.restoration.helper_filename+'\"'),true);\n eq(\"manifest filename exact\",boot.includes('controls/\"'+I.restoration.manifest_filename+'\"'),true);\n const hcall=boot.match(/result=hydrator\\.hydrate\\([\\s\\S]*?receipt\\.json\"\\)/)?.[0];\n eq(\"four complete hydration arguments\",hcall,'result=hydrator.hydrate(controls/\"actual196_core173_manifest.json\",\\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")');\n eq(\"current173 returned pair guard\",boot.includes('assert result[\"dependency_pairs\"]==173'),true);\n eq(\"current346 returned member guard\",boot.includes('assert len(result[\"members\"])==result[\"member_count\"]==346'),true);\n eq(\"current raw bytes guard\",boot.includes('assert result[\"raw_member_bytes\"]==128474151'),true);\n eq(\"current raw bytes independent manifest\",I.manifest.input_raw_bytes,128474151);\n eq(\"current hydrated aggregate maximum\",I.manifest.input_raw_bytes<=I.manifest.limits.maximum_decoded_bytes,true);\n eq(\"same fourfold free-disk margin\",boot.includes('assert shutil.disk_usage(host).free>=4*128474151+64*1024**2'),true);\n eq(\"same4GiB initial minimum\",boot.includes('MIN_INITIAL_FREE=4*1024**3'),true);\n const mustKeep=[\n  ['bootstrap','assert os.environ[\"GITHUB_REF_NAME\"]==BRANCH and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"'],\n  ['bootstrap','assert sha(__file__)==pins[\"bootstrap_sha256\"]'],\n  ['bootstrap','assert sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]'],\n  ['bootstrap','assert result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0'],\n  ['bootstrap','assert result[\"transport_retry_elapsed_budget_seconds\"]==300 and result[\"transport_maximum_retries\"]==3'],\n  ['bootstrap','assert type(result[\"transport_diagnostics\"]) is list and len(result[\"transport_diagnostics\"])<=4'],\n  ['bootstrap','with intent.open(\"x\") as f:'],\n  ['bootstrap','assert process.returncode==0,\"The fresh group did not pass; preserve its original evidence.\"'],\n  ['controller',\"assert not set(plan['targets'])&set(plan['modules'])\"],\n  ['controller',\"assert plan['strict_limits']=={'cpu_seconds':1200,'wall_seconds':1210,\\n        'address_space_bytes':8589934592,'threads':1,'min_free_output_bytes':MIN_FREE_BYTES}\"],\n  ['controller',\"assert len(os.sched_getaffinity(0))==1 and os.environ['LEAN_NUM_THREADS']=='1'\"],\n  ['controller',\"assert not re.search(r'\\\\b(sorry|admit|native_decide|unsafe)\\\\b|^\\\\s*axiom\\\\s',data.decode(),re.M)\"],\n  ['controller',\"assert [line[10:] for line in data.decode().splitlines() if line.startswith('namespace ')]==namespace_declarations\"],\n  ['controller',\"util.run_targets(plan,out,payload,compiler,checker,env,receipt,record,generated,check_inputs)\"],\n  ['controller',\"assert record['completed_targets']==plan['target_order']\"],\n  ['collector','\"accepted_dependency_binary_copies_in_report\": 0'],\n  ['collector','\"terminal_or_missing_outcomes_were_not_synthesized\": True']\n ];\n for(const[k,line]of mustKeep){eq(\"baseline exact required guard:\"+k+\":\"+line.slice(0,70),old[k].includes(line),true);eq(\"current exact required guard:\"+k+\":\"+line.slice(0,70),built.sources[k].includes(line),true);}\n eq(\"controller and collector173 status join\",ctl.includes(\"all173_inputs_bound_to_root_registry=True\")&&col.includes('assert master[\"all173_inputs_bound_to_root_registry\"] is True'),true);\n eq(\"controller and collector346 status join\",ctl.includes(\"all346_readonly_inputs_verified=True\")&&col.includes('assert master[\"all346_readonly_inputs_verified\"] is True'),true);\n eq(\"collector accepted path count\",col.includes(\"assert len(accepted_payload_paths) == 346\"),true);\n eq(\"collector original count\",col.includes('\"accepted_input_count\": 173'),true);\n eq(\"exact source delta groups\",built.groups.length,9);eq(\"exact source delta occurrences\",built.groups.reduce((n,g)=>n+g.count,0),18);\n return{schema:\"P196_CORE08_NARROW_RUNTIME_AUTHOR_AUDIT_V1\",status:\"AUTHOR_DATA_PASS_INDEPENDENT_RUNTIME_REVIEW_PENDING\",author:\"/root/orbit_route\",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),derived:{pins:built.pins,groups:9,occurrences:18,unchanged_complete_functions:unchanged,changed_complete_spans:changed,input_pairs:173,input_members:346,input_raw_bytes:128474151,groups_contract:{core:[4,4]},four_argument_hydration_API:true},python_invocations:0,proof_invocations:0,raw_payload_decodes:0,source_branch_mutations:0,activation:false};\n}",
+    "cross_contract_audit": "function(old,built,I,H){\n const checks=[],ck=(name,ok,details)=>checks.push({name,pass:!!ok,...(details===undefined?{}:{details})});\n const removeRecovery=s=>{const a=s.indexOf(\"RECOVERY_SOURCE = r'''\");if(a<0)return s;const b=s.indexOf(\"\\n'''\",a)+4;if(b<4)throw Error(\"Recovery end\");return s.slice(0,a)+s.slice(b);};\n const assertions=s=>removeRecovery(s).split(\"\\n\").filter(x=>/^\\s*assert\\b/.test(x)),allAssertions=s=>s.split(\"\\n\").filter(x=>/^\\s*assert\\b/.test(x)),details={};\n for(const k of Object.keys(old)){\n  let expected=old[k];for(const g of built.groups.filter(g=>g.file===k))expected=expected.split(g.before).join(g.after);\n  ck(k+\" complete assertion lines use only exact permitted substitutions\",JSON.stringify(assertions(expected))===JSON.stringify(assertions(built.sources[k])));\n  ck(k+\" assertion count unchanged\",assertions(old[k]).length===assertions(built.sources[k]).length);\n  ck(k+\" all imports unchanged\",JSON.stringify(old[k].match(/^(?:from|import) .*$/gm))===JSON.stringify(built.sources[k].match(/^(?:from|import) .*$/gm)));\n  details[k]={standalone_assertion_lines:assertions(built.sources[k]).length,all_assertion_lines:allAssertions(built.sources[k]).length,before:H(old[k]),after:built.pins[k]};\n }\n const b=built.sources.bootstrap,c=built.sources.collector;\n ck(\"wrapper aggregate exactly4/2\",b.includes('assert pins[\"new_targets\"]==4 and pins[\"endpoint_symbols\"]==4'));\n ck(\"global unique target count exactly4\",b.includes(\"assert len(names)==4\"));\n ck(\"source group exact4/4\",JSON.stringify(I.selection.groups.core.target_order)===JSON.stringify(I.selection.target_order)&&I.selection.target_order.length===4&&I.selection.groups.core.prints===4);\n ck(\"source byte count20352\",I.selection.counts.source_bytes===20352);\n ck(\"fixed173 registry exact\",I.registry.blob===\"ef1e81fec6387441688beb3b4a25280ea0578bb7\");\n ck(\"manifest exact173/346/raw\",I.manifest.registry.blob===I.registry.blob&&I.manifest.input_pairs===173&&I.manifest.input_members===346&&I.manifest.input_raw_bytes===128474151);\n ck(\"unchanged four-argument hydration API\",b.includes('result=hydrator.hydrate(controls/\"actual196_core173_manifest.json\",\\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")'));\n ck(\"failed original collection data-only\",c.includes('\"terminal_or_missing_outcomes_were_not_synthesized\": True')&&c.includes('\"accepted_dependency_binary_copies_in_report\": 0'));\n ck(\"new targets do not occur in accepted registry\",I.selection.target_order.every(n=>!I.metadata.modules[n]));\n ck(\"all four target imports bind accepted FirstCore or an earlier current target\",I.selection.target_order.every((n,i)=>I.selection.targets[n].imports.every(d=>d===\"P196.Actual196BSecondNongrowingElevenAncestryCore\"||I.selection.target_order.indexOf(d)>=0&&I.selection.target_order.indexOf(d)<i)));\n ck(\"total standalone assertion count230\",Object.values(details).reduce((n,v)=>n+v.standalone_assertion_lines,0)===230);\n ck(\"total full assertion count240 including ten embedded recovery\",Object.values(details).reduce((n,v)=>n+v.all_assertion_lines,0)===240);\n return{schema:\"p196.actual196.eleven-core08.runtime-cross-contract.author.v1\",checks,total:checks.length,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass),details,scope:\"Exact four-target aggregate and complete inherited assertion/import preservation. No runtime invocation.\",proof_invocations:0,raw_object_decodes:0,activation:false};\n}"
+  },
+  "hash_functions": {
+    "rootTextPinsFastHelper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+    "DataUtf8Function": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+    "DataSha1BytesFunction": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+    "DataSha256BytesFastFunction": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+    "rootGitTreeHashHelper": "function(rows){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),h=F(\"DataSha1BytesFunction\");const sort=(a,b)=>{const x=u(a.path+(a.type===\"tree\"?\"/\":\"\")),y=u(b.path+(b.type===\"tree\"?\"/\":\"\"));for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length;};const chunks=rows.slice().sort(sort).map(r=>{const head=u((r.type===\"tree\"?\"40000\":r.mode||\"100644\")+\" \"+r.path+\"\\0\"),out=new Uint8Array(head.length+20);out.set(head);for(let i=0;i<20;i++)out[head.length+i]=parseInt(r.sha.slice(i*2,i*2+2),16);return out;});const size=chunks.reduce((s,x)=>s+x.length,0),head=u(\"tree \"+size+\"\\0\"),all=new Uint8Array(head.length+size);all.set(head);let k=head.length;for(const a of chunks){all.set(a,k);k+=a.length;}return h(all);}",
+    "rootComputeTreeHelper": "function(leaves){const hash=eval(\"(\"+load(\"rootGitTreeHashHelper\")+\")\"),nodes={\"\":{}};for(const f of leaves){const parts=f.path.split(\"/\");let parent=\"\";for(let i=0;i<parts.length-1;i++){const name=parts[i],next=parent?parent+\"/\"+name:name;if(!nodes[next])nodes[next]={};nodes[parent][name]={type:\"tree\",sub:next};parent=next;}const name=parts[parts.length-1];if(nodes[parent][name])throw Error(\"Duplicate tree path \"+f.path);nodes[parent][name]={type:\"blob\",sha:f.blob,mode:f.mode||\"100644\",size:f.bytes};}const directories={};function calc(p){const rows=Object.entries(nodes[p]).map(([name,x])=>x.type===\"tree\"?{path:name,type:\"tree\",mode:\"040000\",sha:calc(x.sub)}:{path:name,type:\"blob\",mode:x.mode,sha:x.sha,size:x.size});const sha=hash(rows);directories[p]={sha,tree:rows};return sha;}const root=calc(\"\");return{root,directories,leaf_count:leaves.length,directory_count:Object.keys(directories).length};}"
+  },
+  "complete_before": {
+    "controller": "#!/usr/bin/env python3\n\"\"\"Fresh hosted strict gate over 173 exact accepted source/object dependency pairs.\n\nOnly new targets are compiled, replayed, and audited. The existing strict\nstage utility is reused byte-for-byte. All original source/object inputs,\nsource reviews, control files, and runtime binaries remain hash-pinned.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib, importlib.util, json, os, re, shutil, stat, sys, traceback\nsys.dont_write_bytecode=True\n\nROOT=Path(__file__).resolve().parent\nUS='3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9'\nCS='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'\nKS='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'\nCHECKER_COMMIT='e11f65c651edd58d68ba260015d2bfde5102cd7f'\nMIN_FREE_BYTES=64*1024**2\nGROUPS={'core':(2,2)}\n\ndef digest(data):return hashlib.sha256(data).hexdigest()\ndef sha(path):\n    h=hashlib.sha256()\n    with Path(path).open('rb') as f:\n        for b in iter(lambda:f.read(1048576),b''):h.update(b)\n    return h.hexdigest()\ndef atomic(path,value):\n    path=Path(path);temp=path.with_name(path.name+'.tmp')\n    temp.write_text(json.dumps(value,indent=2)+'\\n');temp.replace(path)\ndef safe(name):\n    p=PurePosixPath(name)\n    assert name and not p.is_absolute() and '..' not in p.parts and '\\\\' not in name\n    assert p.as_posix()==name\n    return p\ndef imports(data):\n    return [v for line in data.decode().splitlines() if line.startswith('import ')\n            for v in line[7:].split()]\ndef readonly(path):\n    assert path.is_file() and not path.is_symlink()\n    s=path.stat();assert stat.S_ISREG(s.st_mode) and not s.st_mode&0o222\n\ndef main():\n    if not __debug__:\n        raise RuntimeError('Assertions must remain enabled')\n    host_root=Path(os.environ['RUNNER_TEMP']).resolve()/'p196-hosted-actual196-eleven-core07'\n    assert ROOT==host_root/'controls'\n    assert not host_root.is_relative_to(Path('/dev/shm'))\n    assert len(sys.argv)==2 and sys.argv[1] in GROUPS\n    group=sys.argv[1]\n    plan_path=ROOT/'plans'/(group+'.json')\n    assert sha(plan_path)==os.environ['PINS_SHA256']\n    plan=json.loads(plan_path.read_bytes())\n    assert plan['group']==group and plan['controller_sha256']==sha(__file__)\n    assert plan['utility_sha256']==US and sha(ROOT/'utility.py')==US\n    assert len(plan['modules'])==173\n    count,eps=GROUPS[group]\n    assert len(plan['target_order'])==len(plan['targets'])==count\n    assert sum(len(v['endpoints']) for v in plan['targets'].values())==eps\n    assert not set(plan['targets'])&set(plan['modules'])\n    assert set(plan['target_order'])==set(plan['targets'])\n    assert plan['strict_limits']=={'cpu_seconds':1200,'wall_seconds':1210,\n        'address_space_bytes':8589934592,'threads':1,'min_free_output_bytes':MIN_FREE_BYTES}\n    assert len(os.sched_getaffinity(0))==1 and os.environ['LEAN_NUM_THREADS']=='1'\n    out=(ROOT.parent/safe(plan['output_path'])).resolve()\n    assert out.parent==ROOT.parent/'outputs' and out.name=='hosted_actual196_eleven_core07_'+group+'_attempt01'\n    assert not out.exists() and shutil.disk_usage(out.parent).free>=MIN_FREE_BYTES\n    out.mkdir()\n    receipt=out/'strict-object-verification.json'\n    record={'schema':'p196.registry-gate.actual.v1','status':'preflight_running',\n        'group':group,'targets':{},'actions':[],'completed_targets':[],\n        'existing_modules_recompiled':False,'existing_modules_replayed':False,\n        'census_or_solver_invocations':0,'p196_status':'UNRESOLVED',\n        'controller_sha256':sha(__file__),'source_plan_sha256':sha(plan_path),\n        'registry_sha256':plan['registry_sha256'],'accepted_input_count':173,\n        'strict_utility_sha256':US,'compiler_sha256':CS,'checker_sha256':KS,\n        'checker_commit':CHECKER_COMMIT,'strict_limits':plan['strict_limits'],\n        'independent_groups':list(GROUPS),'target_order':plan['target_order']}\n    atomic(receipt,record)\n    try:\n        registry_path=ROOT/'ACCEPTED_PAIR_REGISTRY.json'\n        assert sha(registry_path)==plan['registry_sha256']\n        registry=json.loads(registry_path.read_bytes())\n        expected={(x['module'],x['source_sha256'],x['object_sha256']) for x in registry['pairs']}\n        actual={(n,x['source_sha256'],x['object_sha256']) for n,x in plan['modules'].items()}\n        assert registry['count']==173 and len(expected)==173 and expected==actual\n        for rel,wanted in plan['control_hashes'].items():\n            p=ROOT/safe(rel);readonly(p);assert sha(p)==wanted\n        for rel,wanted in plan['provenance_hashes'].items():\n            p=ROOT/safe(rel);readonly(p);assert sha(p)==wanted\n        payload=out/'payload';(payload/'sources').mkdir(parents=True);(payload/'lib').mkdir()\n        input_bytes=sum((ROOT.parent/safe(binding[kind+'_input_path'])).stat().st_size\n            for binding in plan['modules'].values() for kind in ('source','object'))\n        assert shutil.disk_usage(out).free>=input_bytes+MIN_FREE_BYTES\n        input_copies={};source_controls={}\n        for name,binding in plan['modules'].items():\n            rel=name.replace('.','/')\n            assert binding['source']=='sources/'+rel+'.lean'\n            assert binding['object']=='lib/'+rel+'.olean'\n            for kind in ('source','object'):\n                original=ROOT.parent/safe(binding[kind+'_input_path']);readonly(original)\n                assert original.resolve().is_relative_to(ROOT.parent/'accepted_inputs')\n                assert sha(original)==binding[kind+'_sha256']\n                dest=payload/safe(binding[kind]);dest.parent.mkdir(parents=True,exist_ok=True)\n                assert not dest.exists()\n                mode=original.stat().st_mode\n                shutil.copyfile(original,dest,follow_symlinks=False)\n                dest.chmod(stat.S_IMODE(mode));readonly(dest)\n                assert not os.path.samefile(original,dest) and dest.stat().st_nlink==1\n                assert original.stat().st_mode==dest.stat().st_mode==mode\n                assert sha(original)==sha(dest)==binding[kind+'_sha256']\n                input_copies[str(dest)]=(original,mode,binding[kind+'_sha256'])\n            data=(payload/binding['source']).read_bytes()\n            assert imports(data)==binding['imports']\n            assert all(i in plan['modules'] for i in binding['imports'] if i.startswith('P196.'))\n        ready=set(plan['modules'])\n        for name in plan['target_order']:\n            binding=plan['targets'][name];rel=name.replace('.','/')\n            assert binding['source']=='sources/'+rel+'.lean' and binding['object']=='lib/'+rel+'.olean'\n            path=ROOT/safe(binding['control_source']);readonly(path);data=path.read_bytes()\n            assert digest(data)==binding['source_sha256'] and imports(data)==binding['imports']\n            assert all(i in ready for i in binding['imports'] if i.startswith('P196.'))\n            assert not re.search(r'\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s',data.decode(),re.M)\n            declared=[line.strip()[14:].strip() for line in data.decode().splitlines()\n                if line.strip().startswith('#print axioms ')]\n            namespace=binding['namespace']\n            assert re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*',namespace)\n            namespace_declarations=binding['namespace_declarations']\n            assert isinstance(namespace_declarations,list) and namespace_declarations\n            assert namespace_declarations[0]==namespace\n            assert all(isinstance(n,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*',n)\n                       for n in namespace_declarations)\n            assert [line[10:] for line in data.decode().splitlines() if line.startswith('namespace ')]==namespace_declarations\n            namespace=namespace+'.'\n            assert [n if n.startswith(namespace) else namespace+n for n in declared]==binding['endpoints']\n            assert binding['source_reviews']\n            for review in binding['source_reviews']:\n                assert sha(ROOT/safe(review['control_path']))==review['sha256']\n                assert review['status']=='SOURCE_REVIEWED_STRICT_PENDING'\n            target=payload/binding['source'];target.parent.mkdir(parents=True,exist_ok=True)\n            assert not target.exists() and not (payload/binding['object']).exists()\n            target.write_bytes(data);target.chmod(0o444)\n            source_controls[name]=path;ready.add(name)\n        compiler=ROOT.parent/safe(plan['compiler_path']);checker=ROOT.parent/safe(plan['checker_path'])\n        assert sha(compiler)==CS and sha(checker)==KS and plan['checker_commit']==CHECKER_COMMIT\n        temp_root=out/'tmp';temp_root.mkdir()\n        env=dict(os.environ,LEAN_PATH=str(payload/'lib'),LEAN_NUM_THREADS='1',\n                 LEAN_SYSROOT=str(compiler.parent.parent),\n                 TMPDIR=str(temp_root),TMP=str(temp_root),TEMP=str(temp_root))\n        spec=importlib.util.spec_from_file_location('outside01_unchanged_strict_utility',ROOT/'utility.py')\n        util=importlib.util.module_from_spec(spec);spec.loader.exec_module(util)\n        generated={}\n        def check_inputs():\n            assert shutil.disk_usage(out).free>=MIN_FREE_BYTES\n            assert sha(plan_path)==os.environ['PINS_SHA256'] and sha(__file__)==plan['controller_sha256']\n            assert sha(ROOT/'utility.py')==US and sha(registry_path)==plan['registry_sha256']\n            assert sha(compiler)==CS and sha(checker)==KS\n            assert len(os.sched_getaffinity(0))==1\n            for rel,wanted in plan['control_hashes'].items():\n                readonly(ROOT/safe(rel));assert sha(ROOT/rel)==wanted\n            for rel,wanted in plan['provenance_hashes'].items():\n                readonly(ROOT/safe(rel));assert sha(ROOT/rel)==wanted\n            for target,(original,mode,wanted) in input_copies.items():\n                p=Path(target);readonly(p);readonly(original)\n                assert not os.path.samefile(p,original) and p.stat().st_nlink==1\n                assert original.stat().st_mode==p.stat().st_mode==mode\n                assert sha(p)==wanted and sha(original)==wanted\n            for name,binding in plan['targets'].items():\n                path=payload/binding['source'];readonly(path)\n                assert sha(path)==binding['source_sha256']==sha(source_controls[name])\n                obj=payload/binding['object']\n                if name in generated:\n                    readonly(obj);assert sha(obj)==generated[name]\n                else:assert not obj.exists()\n            object_paths={p.relative_to(payload).as_posix() for p in (payload/'lib').rglob('*.olean')}\n            wanted={v['object'] for v in plan['modules'].values()}|{plan['targets'][n]['object'] for n in generated}\n            assert object_paths==wanted\n        check_inputs()\n        record.update(status='strict_gate_running',all_preflight_inputs_verified=True,\n            all173_inputs_bound_to_root_registry=True,all346_readonly_inputs_verified=True,\n            accepted_inputs_materialization='verified_readonly_copies',\n            accepted_input_hardlinks_claimed=False,all_new_outputs_in_ram=False,\n            all_new_outputs_under_runner_temp=True,\n            preflight_cpu_affinity=list(os.sched_getaffinity(0)))\n        atomic(receipt,record)\n        util.run_targets(plan,out,payload,compiler,checker,env,receipt,record,generated,check_inputs)\n        check_inputs()\n        assert record['completed_targets']==plan['target_order']\n        assert all(record['targets'][n]['status']=='passed' for n in plan['target_order'])\n        record.update(status='passed',all_input_bytes_unchanged=True,\n            strict_objects_and_replayed_objects_identical=True)\n    except BaseException as error:\n        record.update(status='failed',error=repr(error),traceback=traceback.format_exc())\n        raise\n    finally:\n        atomic(receipt,record)\n        atomic(out/'artifact_files.json',{p.relative_to(out).as_posix():sha(p)\n            for p in out.rglob('*') if p.is_file()})\n\nif __name__=='__main__':main()\n",
+    "collector": "#!/usr/bin/env python3\n\"\"\"Capture original hosted registry-gate evidence without executing proof tools.\n\nThis collector only reads and exports data. It never edits a gate receipt,\nimports project code, starts a subprocess, or infers a missing stage result.\nThe full original output remains the upload-artifact source.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport base64\nimport gzip\nimport hashlib\nimport json\nimport os\nimport re\nimport stat\nimport sys\nimport traceback\nimport zlib\n\nROOT = Path(__file__).resolve().parent\nGROUPS = {\"core\": (2, 2)}\nUTILITY_SHA256 = \"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"\nCOMPILER_SHA256 = \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nCHECKER_SHA256 = \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nCHECKER_COMMIT = \"e11f65c651edd58d68ba260015d2bfde5102cd7f\"\nLIMITS = {\"cpu_seconds\": 1200, \"wall_seconds\": 1210,\n          \"address_space_bytes\": 8589934592, \"threads\": 1,\n          \"min_free_output_bytes\": 64 * 1024**2}\nALLOWED_AXIOMS = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nCAPTURED = {}\nCAPTURE_META = {}\n\n\ndef digest(data):\n    return hashlib.sha256(data).hexdigest()\n\n\ndef safe(value):\n    p = PurePosixPath(value)\n    assert value and p.parts and not p.is_absolute() and \"..\" not in p.parts\n    assert \"\\\\\" not in value and p.as_posix() == value\n    return p\n\n\ndef regular(path):\n    path = Path(path)\n    s = path.lstat()\n    assert stat.S_ISREG(s.st_mode) and not path.is_symlink(), str(path)\n    return s\n\n\ndef signature(s):\n    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_mode)\n\n\ndef read(path):\n    path = Path(path)\n    if path not in CAPTURED:\n        before = regular(path)\n        data = path.read_bytes()\n        after = regular(path)\n        assert signature(before) == signature(after) and len(data) == after.st_size\n        CAPTURED[path] = data\n        CAPTURE_META[path] = {\"bytes\": len(data), \"sha256\": digest(data),\n                              \"mode\": stat.S_IMODE(after.st_mode),\n                              \"device\": after.st_dev, \"inode\": after.st_ino,\n                              \"mtime_ns\": after.st_mtime_ns}\n    return CAPTURED[path]\n\n\ndef hash_file(path):\n    path = Path(path)\n    before = regular(path)\n    h = hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(1024 * 1024), b\"\"):\n            h.update(block)\n    after = regular(path)\n    assert signature(before) == signature(after)\n    return {\"bytes\": after.st_size, \"sha256\": h.hexdigest(),\n            \"mode\": stat.S_IMODE(after.st_mode),\n            \"device\": after.st_dev, \"inode\": after.st_ino,\n            \"mtime_ns\": after.st_mtime_ns}\n\n\ndef put(path, data):\n    path = Path(path)\n    assert not path.exists() and not path.is_symlink()\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(data)\n    assert path.read_bytes() == data\n\n\ndef put_json(path, value):\n    put(path, (json.dumps(value, indent=2) + \"\\n\").encode())\n\n\nRECOVERY_SOURCE = r'''#!/usr/bin/env python3\n\"\"\"Reconstruct one exact original file from its lossless public chunks.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport gzip, hashlib, json, sys\nif not __debug__:\n    raise RuntimeError('Assertions must remain enabled')\nassert len(sys.argv) in (2, 3)\nmanifest = Path(sys.argv[1]).resolve()\nm = json.loads(manifest.read_bytes())\nassert m[\"schema\"] == \"p196.lossless-file-gzip-chunks.v1\"\ndef sha(b): return hashlib.sha256(b).hexdigest()\nparts = []\nfor item in m[\"chunks\"]:\n    rel = PurePosixPath(item[\"path\"])\n    assert not rel.is_absolute() and \"..\" not in rel.parts and \"\\\\\" not in item[\"path\"]\n    assert rel.as_posix() == item[\"path\"]\n    b = manifest.parent.joinpath(*rel.parts).read_bytes()\n    assert len(b) == item[\"bytes\"] and sha(b) == item[\"sha256\"]\n    parts.append(b)\npacked = b\"\".join(parts)\nassert len(packed) == m[\"compressed_bytes\"] and sha(packed) == m[\"compressed_sha256\"]\nraw = gzip.decompress(packed)\nassert len(raw) == m[\"original_bytes\"] and sha(raw) == m[\"original_sha256\"]\nname = PurePosixPath(m[\"original_name\"])\nassert len(name.parts) == 1 and name.name not in (\"\", \".\", \"..\")\nout = Path(sys.argv[2]) if len(sys.argv) == 3 else manifest.parent / name.name\nassert not out.exists() and not out.is_symlink()\nwith out.open(\"xb\") as stream: stream.write(raw)\nassert out.read_bytes() == raw\nprint(json.dumps({\"path\": str(out), \"bytes\": len(raw), \"sha256\": sha(raw)}))\n'''\n\n\ndef export_bytes(data, destination):\n    \"\"\"Use exact bytes below 64 MiB; otherwise use checked 6 MiB gzip parts.\"\"\"\n    destination = Path(destination)\n    if len(data) < 64 * 1024**2:\n        put(destination, data)\n        return {\"kind\": \"RAW\", \"path\": destination.name,\n                \"bytes\": len(data), \"sha256\": digest(data)}\n    packed = gzip.compress(data, compresslevel=9, mtime=0)\n    assert gzip.decompress(packed) == data\n    chunk_dir = destination.parent / (destination.name + \".gzip-chunks\")\n    assert not destination.exists() and not chunk_dir.exists()\n    chunk_dir.mkdir(parents=True)\n    chunks = []\n    for index, start in enumerate(range(0, len(packed), 6 * 1024**2)):\n        part = packed[start:start + 6 * 1024**2]\n        path = chunk_dir / (\"part-\" + str(index).zfill(4) + \".gzpart\")\n        put(path, part)\n        chunks.append({\"path\": path.relative_to(destination.parent).as_posix(),\n                       \"bytes\": len(part), \"sha256\": digest(part),\n                       \"git_blob_sha1\": hashlib.sha1(\n                           b\"blob \" + str(len(part)).encode() + b\"\\0\" + part).hexdigest()})\n    joined = b\"\".join((destination.parent / v[\"path\"]).read_bytes() for v in chunks)\n    assert joined == packed and gzip.decompress(joined) == data\n    manifest = {\"schema\": \"p196.lossless-file-gzip-chunks.v1\",\n                \"original_name\": destination.name, \"original_bytes\": len(data),\n                \"original_sha256\": digest(data), \"encoding\": \"gzip-chunks\",\n                \"compressed_bytes\": len(packed), \"compressed_sha256\": digest(packed),\n                \"chunk_bytes\": 6 * 1024**2, \"chunks\": chunks,\n                \"original_file_preserved_in_artifact\": True,\n                \"reconstruction_checked_against_original\": True,\n                \"proof_or_query_execution\": False}\n    put_json(destination.with_name(destination.name + \".transport.json\"), manifest)\n    recovery = destination.parent / \"recover_original_file.py\"\n    if recovery.exists():\n        assert recovery.read_bytes() == RECOVERY_SOURCE.encode()\n    else:\n        put(recovery, RECOVERY_SOURCE.encode())\n    return {\"kind\": \"LOSSLESS_GZIP_CHUNKS\", \"original_name\": destination.name,\n            \"manifest\": destination.name + \".transport.json\",\n            \"recovery_script\": recovery.name, \"bytes\": len(data),\n            \"sha256\": digest(data), \"chunks\": len(chunks)}\n\n\ndef axioms(data, endpoints):\n    text = data.decode(\"utf-8\")\n    found = {}\n    for name, body in re.findall(r\"'([^']+)' depends on axioms: \\[([^\\]]*)\\]\", text):\n        if name in endpoints:\n            assert name not in found\n            found[name] = [v.strip() for v in body.split(\",\") if v.strip()]\n    for name in re.findall(r\"'([^']+)' does not depend on any axioms\", text):\n        if name in endpoints:\n            assert name not in found\n            found[name] = []\n    assert set(found) == set(endpoints)\n    assert all(set(v) <= ALLOWED_AXIOMS for v in found.values())\n    return found\n\n\ndef encoded(data):\n    packed = zlib.compress(data, 9)\n    assert zlib.decompress(packed) == data\n    return {\"bytes\": len(data), \"sha256\": digest(data),\n            \"encoding\": \"zlib+base64\", \"data\": base64.b64encode(packed).decode()}\n\n\ndef validate_context(plan, group, host, controls, gate, observed):\n    count, endpoint_count = GROUPS[group]\n    assert plan[\"group\"] == group and len(plan[\"modules\"]) == 173\n    assert len(plan[\"targets\"]) == len(plan[\"target_order\"]) == count\n    assert sum(len(v[\"endpoints\"]) for v in plan[\"targets\"].values()) == endpoint_count\n    assert set(plan[\"targets\"]) == set(plan[\"target_order\"])\n    assert not set(plan[\"modules\"]) & set(plan[\"targets\"])\n    assert plan[\"strict_limits\"] == LIMITS\n    assert host / safe(plan[\"output_path\"]) == gate\n    assert plan[\"utility_sha256\"] == UTILITY_SHA256\n    assert plan[\"checker_commit\"] == CHECKER_COMMIT\n    registry_raw = read(controls / \"ACCEPTED_PAIR_REGISTRY.json\")\n    assert digest(registry_raw) == plan[\"registry_sha256\"]\n    registry = json.loads(registry_raw)\n    expected = {(v[\"module\"], v[\"source_sha256\"], v[\"object_sha256\"])\n                for v in registry[\"pairs\"]}\n    current = {(n, v[\"source_sha256\"], v[\"object_sha256\"])\n               for n, v in plan[\"modules\"].items()}\n    assert registry[\"count\"] == 173 and len(expected) == 173 and expected == current\n    observed[\"control_files\"] = {}\n    required = dict(plan[\"control_hashes\"])\n    for rel, wanted in plan[\"provenance_hashes\"].items():\n        if rel in required:\n            assert required[rel] == wanted\n        required[rel] = wanted\n    for rel, wanted in {\n        \"strict_registry_gate.py\": plan[\"controller_sha256\"],\n        \"utility.py\": UTILITY_SHA256,\n        \"ACCEPTED_PAIR_REGISTRY.json\": plan[\"registry_sha256\"]\n    }.items():\n        if rel in required:\n            assert required[rel] == wanted\n        required[rel] = wanted\n    for rel, wanted in required.items():\n        path = controls / safe(rel)\n        data = read(path)\n        assert digest(data) == wanted and not regular(path).st_mode & 0o222\n        observed[\"control_files\"][rel] = dict(CAPTURE_META[path])\n    observed[\"input_pairs\"] = {}\n    for name, binding in plan[\"modules\"].items():\n        rel = name.replace(\".\", \"/\")\n        assert binding[\"source\"] == \"sources/\" + rel + \".lean\"\n        assert binding[\"object\"] == \"lib/\" + rel + \".olean\"\n        pair = {}\n        for kind in (\"source\", \"object\"):\n            input_rel = safe(binding[kind + \"_input_path\"])\n            assert input_rel.parts[0] == \"accepted_inputs\"\n            original = host / input_rel\n            copied = gate / \"payload\" / safe(binding[kind])\n            a, b = hash_file(original), hash_file(copied)\n            assert a[\"sha256\"] == b[\"sha256\"] == binding[kind + \"_sha256\"]\n            assert a[\"bytes\"] == b[\"bytes\"] and a[\"mode\"] == b[\"mode\"]\n            assert not a[\"mode\"] & 0o222\n            assert not os.path.samefile(original, copied) and copied.stat().st_nlink == 1\n            pair[kind] = {\"input_path\": str(original), \"payload_path\": str(copied),\n                          \"expected_sha256\": binding[kind + \"_sha256\"],\n                          \"original\": a, \"payload\": b}\n        observed[\"input_pairs\"][name] = pair\n    ready = set(plan[\"modules\"])\n    for name in plan[\"target_order\"]:\n        binding = plan[\"targets\"][name]\n        rel = name.replace(\".\", \"/\")\n        assert binding[\"source\"] == \"sources/\" + rel + \".lean\"\n        assert binding[\"object\"] == \"lib/\" + rel + \".olean\"\n        assert all(i in ready for i in binding[\"imports\"] if i.startswith(\"P196.\"))\n        source = controls / safe(binding[\"control_source\"])\n        assert digest(read(source)) == binding[\"source_sha256\"]\n        assert binding[\"source_reviews\"]\n        for item in binding[\"source_reviews\"]:\n            assert item[\"status\"] == \"SOURCE_REVIEWED_STRICT_PENDING\"\n            assert digest(read(controls / safe(item[\"control_path\"]))) == item[\"sha256\"]\n        ready.add(name)\n    compiler = host / safe(plan[\"compiler_path\"])\n    checker = host / safe(plan[\"checker_path\"])\n    observed[\"runtime\"] = {\"compiler\": hash_file(compiler), \"checker\": hash_file(checker)}\n    assert observed[\"runtime\"][\"compiler\"][\"sha256\"] == COMPILER_SHA256\n    assert observed[\"runtime\"][\"checker\"][\"sha256\"] == CHECKER_SHA256\n    return compiler, checker\n\n\ndef validate_complete(index, name, plan, master, gate, controls,\n                      compiler, checker, preceding, files):\n    binding = plan[\"targets\"][name]\n    receipt_path = gate / (\"target-\" + str(index) + \".json\")\n    target_raw = read(receipt_path)\n    target = json.loads(target_raw)\n    assert master[\"targets\"][name] == target\n    assert target[\"module\"] == name and target[\"status\"] == \"passed\"\n    assert target[\"stage\"] == \"complete\"\n    assert target[\"completed_predecessors\"] == plan[\"target_order\"][:index]\n    assert target[\"predecessor_objects\"] == preceding\n    assert target[\"endpoints\"] == binding[\"endpoints\"]\n    for key in (\"source_unchanged\", \"object_unchanged\",\n                \"object_unchanged_after_replay\",\n                \"strict_object_and_replayed_object_identical\"):\n        assert target[key] is True\n    source = gate / \"payload\" / safe(binding[\"source\"])\n    obj = gate / \"payload\" / safe(binding[\"object\"])\n    assert target[\"source\"] == str(source) and target[\"object\"] == str(obj)\n    source_raw, object_raw = read(source), read(obj)\n    assert object_raw and not regular(obj).st_mode & 0o222\n    assert digest(source_raw) == binding[\"source_sha256\"] == target[\"source_sha256\"]\n    assert source_raw == read(controls / safe(binding[\"control_source\"]))\n    assert digest(object_raw) == target[\"object_sha256\"]\n    audit = gate / (\"AuditTarget\" + str(index) + \".lean\")\n    audit_raw = read(audit)\n    expected_audit = (\"import \" + name + \"\\n\" +\n                      \"\".join(\"#print axioms \" + e + \"\\n\" for e in binding[\"endpoints\"])).encode()\n    assert audit_raw == expected_audit and digest(audit_raw) == target[\"audit_source_sha256\"]\n    stage_defs = [\n        (\"strict-build-\" + str(index), \"build\",\n         [str(compiler), \"-j1\", \"-DwarningAsError=true\", \"-o\", str(obj), str(source)]),\n        (\"official-same-object-replay-\" + str(index), \"replay\", [str(checker), name]),\n        (\"audit-imported-endpoints-\" + str(index), \"endpoint_audit\",\n         [str(compiler), \"-j1\", \"-DwarningAsError=true\", str(audit)])\n    ]\n    stage_records = []\n    local_files = {\n        \"gate/\" + receipt_path.name: target_raw,\n        \"gate/payload/\" + binding[\"source\"]: source_raw,\n        \"gate/payload/\" + binding[\"object\"]: object_raw,\n        \"gate/\" + audit.name: audit_raw\n    }\n    found_axioms = {}\n    for stem, field, command in stage_defs:\n        receipt = gate / (stem + \".json\")\n        log = gate / (stem + \".log\")\n        raw, log_raw = read(receipt), read(log)\n        action = json.loads(raw)\n        assert action == target[field] and master[\"actions\"].count(action) == 1\n        assert action[\"name\"] == stem and action[\"command\"] == command\n        assert action[\"cwd\"] == str(gate / \"payload\" / \"sources\")\n        assert action[\"status\"] == \"passed\" and action[\"exit_code\"] == 0\n        assert action[\"wall_timeout\"] is False\n        assert action[\"cpu_limit_seconds\"] == 1200 and action[\"wall_limit_seconds\"] == 1210\n        assert action[\"address_space_limit_bytes\"] == 8589934592\n        assert action[\"LEAN_NUM_THREADS\"] == \"1\" and len(action[\"cpu_affinity\"]) == 1\n        assert action[\"cpu_affinity\"] == master[\"preflight_cpu_affinity\"]\n        assert action[\"LEAN_PATH\"] == str(gate / \"payload\" / \"lib\")\n        assert action[\"log\"] == str(log) and action[\"log_sha256\"] == digest(log_raw)\n        if field in (\"build\", \"endpoint_audit\"):\n            found_axioms[field] = axioms(log_raw, binding[\"endpoints\"])\n        local_files[\"gate/\" + receipt.name] = raw\n        local_files[\"gate/\" + log.name] = log_raw\n        stage_records.append({\"name\": stem, \"receipt_sha256\": digest(raw),\n                              \"log_sha256\": digest(log_raw), \"exit_code\": 0})\n    assert found_axioms[\"build\"] == found_axioms[\"endpoint_audit\"]\n    assert target[\"build_axioms\"] == target[\"axioms\"] == found_axioms[\"build\"]\n    for key, value in local_files.items():\n        assert key not in files\n        files[key] = value\n    return {\"module\": name, \"index\": index, \"source_sha256\": digest(source_raw),\n            \"object_sha256\": digest(object_raw), \"receipt_sha256\": digest(target_raw),\n            \"endpoints\": binding[\"endpoints\"], \"axioms\": target[\"axioms\"],\n            \"stages\": stage_records, \"source_path\": \"gate/payload/\" + binding[\"source\"],\n            \"object_path\": \"gate/payload/\" + binding[\"object\"],\n            \"receipt_path\": \"gate/\" + receipt_path.name}\n\n\ndef main():\n    if not __debug__:\n        raise RuntimeError('Assertions must remain enabled')\n    assert len(sys.argv) == 2 and sys.argv[1] in GROUPS\n    group = sys.argv[1]\n    assert digest(read(Path(__file__))) == os.environ[\"COLLECTOR_SHA256\"]\n    plan_pin = os.environ[\"PINS_SHA256\"]\n    assert re.fullmatch(r\"[0-9a-f]{64}\", plan_pin)\n    run_id, attempt = os.environ[\"GITHUB_RUN_ID\"], os.environ[\"GITHUB_RUN_ATTEMPT\"]\n    assert run_id.isdigit() and attempt.isdigit()\n    host = Path(os.environ[\"RUNNER_TEMP\"]).resolve() / \"p196-hosted-actual196-eleven-core07\"\n    controls = host / \"controls\"\n    gate = host / \"outputs\" / (\"hosted_actual196_eleven_core07_\" + group + \"_attempt01\")\n    repo = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n    assert ROOT == repo / \"research/ci/2fda_actual196_eleven_core07\"\n    wrapper_raw = read(ROOT / \"hosted_pins.json\")\n    assert digest(wrapper_raw) == os.environ[\"HOSTED_PINS_SHA256\"]\n    wrapper = json.loads(wrapper_raw)\n    assert wrapper[\"branch\"] == os.environ[\"GITHUB_REF_NAME\"]\n    assert wrapper[\"collector_sha256\"] == os.environ[\"COLLECTOR_SHA256\"]\n    assert wrapper[\"groups\"] == {k: list(v) for k, v in GROUPS.items()}\n    prefix = safe(wrapper[\"report_prefix\"])\n    assert prefix.parts[:2] == (\"reports\", \"research\")\n    report_relative = (prefix / (run_id + \"_\" + attempt) / group).as_posix()\n    assert os.environ[\"REPORT_RELATIVE_PATH\"] == report_relative\n    destination = repo / safe(report_relative)\n    assert not destination.exists() and not destination.is_symlink()\n    assert not destination.is_relative_to(host)\n    destination.mkdir(parents=True)\n    report = {\n        \"schema\": \"p196.hosted-registry-recovery.actual-collection.v1\",\n        \"group\": group, \"source_commit\": os.environ.get(\"GITHUB_SHA\"),\n        \"run_id\": run_id, \"run_attempt\": attempt, \"gate_output_path\": str(gate),\n        \"expected_plan_sha256\": plan_pin,\n        \"collector_sha256\": digest(read(Path(__file__))),\n        \"original_master_status\": None, \"original_completed_targets\": None,\n        \"original_process_returncode\": None, \"exported_complete_targets\": [],\n        \"acceptance_claimed\": False, \"accepted_input_count_expected\": 173,\n        \"accepted_dependency_binary_copies_in_report\": 0,\n        \"proof_tool_invocations\": 0, \"project_helper_invocations\": 0,\n        \"query_invocations\": 0, \"original_files_modified\": False,\n        \"full_original_output_is_artifact_source\": True,\n        \"observations\": {}, \"capture_errors\": [], \"validation_errors\": []\n    }\n    context_files = {}\n    gate_inventory = {}\n    transports = {}\n\n    def capture_optional(path, label, parse=False):\n        if not path.exists() and not path.is_symlink():\n            report[\"observations\"][label] = {\"present\": False}\n            return None\n        try:\n            data = read(path)\n            context_files[label] = data\n            report[\"observations\"][label] = dict(CAPTURE_META[path], present=True)\n            if parse:\n                value = json.loads(data)\n                if not isinstance(value, dict):\n                    raise ValueError(\"JSON object required: \" + str(path))\n                return value\n            return data\n        except Exception as error:\n            report[\"capture_errors\"].append({\"path\": str(path), \"error\": repr(error)})\n            report[\"observations\"][label] = {\"present\": True, \"read_or_parse_error\": repr(error)}\n            return None\n\n    runtime_plan_path = controls / \"plans\" / (group + \".json\")\n    checkout_plan_path = ROOT / \"control_payload\" / \"plans\" / (group + \".json\")\n    runtime_plan = capture_optional(runtime_plan_path, \"runtime-plan.json\", True)\n    checkout_plan = capture_optional(checkout_plan_path, \"checkout-plan.json\", True)\n    plan = None\n    runtime_plan_verified = False\n    for label, value in ((\"runtime-plan.json\", runtime_plan), (\"checkout-plan.json\", checkout_plan)):\n        if value is not None and digest(context_files[label]) == plan_pin:\n            if plan is None:\n                plan = value\n                report[\"plan_context_role\"] = (\n                    \"OBSERVED_RUNTIME_PLAN\" if label == \"runtime-plan.json\"\n                    else \"CHECKOUT_SOURCE_CONTEXT_ONLY\")\n            if label == \"runtime-plan.json\":\n                runtime_plan_verified = True\n        elif value is not None:\n            report[\"validation_errors\"].append({\"file\": label, \"error\": \"Frozen plan hash mismatch\"})\n    report[\"runtime_plan_hash_verified\"] = runtime_plan_verified\n\n    driver = capture_optional(host / (\"driver-result-\" + group + \".json\"),\n                              \"driver-result.json\", True)\n    if driver is not None and type(driver.get(\"returncode\")) is int:\n        report[\"original_process_returncode\"] = driver[\"returncode\"]\n    for name in (\"driver-\" + group + \".log\", \"driver-result-\" + group + \".json.tmp\",\n                 \"bootstrap-result-\" + group + \".json\", \"bootstrap-result-\" + group + \".json.tmp\",\n                 \"bootstrap-\" + group + \".log\", \"bootstrap.log\"):\n        capture_optional(host / name, name)\n    for name in (\"collect.py\", \"bootstrap.py\", \"driver.py\", \"hosted_pins.json\"):\n        capture_optional(ROOT / name, \"checkout/\" + name)\n\n    master_path = gate / \"strict-object-verification.json\"\n    master = capture_optional(master_path, \"original-master.json\", True)\n    if master is not None:\n        report[\"original_master_status\"] = master.get(\"status\")\n        report[\"original_completed_targets\"] = master.get(\"completed_targets\")\n    artifact_manifest = capture_optional(gate / \"artifact_files.json\",\n                                         \"original-artifact-files.json\", True)\n\n    accepted_payload_paths = set()\n    if plan is not None:\n        try:\n            assert len(plan[\"modules\"]) == 173\n            for binding in plan[\"modules\"].values():\n                for kind in (\"source\", \"object\"):\n                    accepted_payload_paths.add(\"payload/\" + safe(binding[kind]).as_posix())\n            assert len(accepted_payload_paths) == 346\n        except Exception as error:\n            report[\"validation_errors\"].append({\"scope\": \"input path classification\",\n                                                 \"error\": repr(error)})\n            accepted_payload_paths.clear()\n            plan = None\n\n    if gate.exists():\n        assert gate.is_dir() and not gate.is_symlink()\n        for path in sorted(gate.rglob(\"*\")):\n            rel = path.relative_to(gate).as_posix()\n            if path.is_symlink():\n                gate_inventory[rel] = {\"type\": \"symlink\", \"target\": os.readlink(path),\n                                       \"followed\": False}\n                report[\"capture_errors\"].append({\"path\": str(path), \"error\": \"Symlink preserved as metadata\"})\n                continue\n            if not path.is_file():\n                continue\n            try:\n                excluded = rel in accepted_payload_paths or (\n                    plan is None and rel.startswith(\"payload/\"))\n                if excluded:\n                    meta = hash_file(path)\n                    gate_inventory[rel] = dict(meta, type=\"regular\",\n                        report_bytes_exported=False, preserved_in_original_artifact=True,\n                        role=\"ACCEPTED_INPUT\" if plan is not None else \"UNCLASSIFIED_PAYLOAD\")\n                else:\n                    data = read(path)\n                    gate_inventory[rel] = dict(CAPTURE_META[path], type=\"regular\",\n                        report_bytes_exported=True, preserved_in_original_artifact=True)\n                    transports[\"gate/\" + rel] = export_bytes(data, destination / \"gate\" / safe(rel))\n            except Exception as error:\n                report[\"capture_errors\"].append({\"path\": str(path), \"error\": repr(error)})\n    report[\"original_gate_inventory\"] = gate_inventory\n\n    manifest_ok = True\n    if artifact_manifest is None:\n        report[\"original_artifact_manifest_check\"] = \"ABSENT_OR_UNREADABLE_NO_RECONSTRUCTION\"\n    else:\n        mismatches = []\n        for rel, wanted in artifact_manifest.items():\n            try:\n                safe(rel)\n                assert gate_inventory[rel][\"sha256\"] == wanted\n            except Exception:\n                mismatches.append(rel)\n        report[\"original_artifact_manifest_check\"] = {\n            \"declared_entries\": len(artifact_manifest), \"mismatches\": mismatches,\n            \"original_bytes_preserved\": True}\n        manifest_ok = not mismatches\n        if mismatches:\n            report[\"validation_errors\"].append({\"scope\": \"original artifact manifest\",\n                                                 \"mismatches\": mismatches})\n\n    needed_controls = {\"strict_registry_gate.py\", \"utility.py\", \"ACCEPTED_PAIR_REGISTRY.json\",\n                       \"plans/\" + group + \".json\"}\n    if plan is not None:\n        needed_controls.update(plan.get(\"control_hashes\", {}))\n        needed_controls.update(plan.get(\"provenance_hashes\", {}))\n        for binding in plan.get(\"targets\", {}).values():\n            needed_controls.add(binding[\"control_source\"])\n            needed_controls.update(v[\"control_path\"] for v in binding[\"source_reviews\"])\n    for rel in sorted(needed_controls):\n        try:\n            safe(rel)\n            capture_optional(controls / rel, \"runtime-controls/\" + rel)\n        except Exception as error:\n            report[\"capture_errors\"].append({\"control\": rel, \"error\": repr(error)})\n\n    observed = {}\n    complete = []\n    files = {}\n    preceding = {}\n    report[\"data_validation\"] = observed\n    can_validate = (plan is not None and runtime_plan_verified and master is not None\n                    and master.get(\"all_preflight_inputs_verified\") is True\n                    and not report[\"capture_errors\"] and manifest_ok)\n    report[\"prefix_validation_available\"] = can_validate\n    if can_validate:\n        try:\n            compiler, checker = validate_context(plan, group, host, controls, gate, observed)\n            assert master[\"group\"] == group and master[\"source_plan_sha256\"] == plan_pin\n            assert master[\"controller_sha256\"] == plan[\"controller_sha256\"]\n            assert master[\"strict_utility_sha256\"] == UTILITY_SHA256\n            assert master[\"registry_sha256\"] == plan[\"registry_sha256\"]\n            assert master[\"compiler_sha256\"] == COMPILER_SHA256\n            assert master[\"checker_sha256\"] == CHECKER_SHA256\n            assert master[\"checker_commit\"] == CHECKER_COMMIT\n            assert master[\"strict_limits\"] == LIMITS and master[\"accepted_input_count\"] == 173\n            assert master[\"existing_modules_recompiled\"] is False\n            assert master[\"existing_modules_replayed\"] is False\n            assert master[\"census_or_solver_invocations\"] == 0\n            assert master[\"all173_inputs_bound_to_root_registry\"] is True\n            assert master[\"all346_readonly_inputs_verified\"] is True\n            assert master[\"target_order\"] == plan[\"target_order\"]\n            assert len(master[\"preflight_cpu_affinity\"]) == 1\n            for pair in observed[\"input_pairs\"].values():\n                for kind in (\"source\", \"object\"):\n                    rel = Path(pair[kind][\"payload_path\"]).relative_to(gate).as_posix()\n                    assert gate_inventory[rel][\"sha256\"] == pair[kind][\"payload\"][\"sha256\"]\n            listed = master[\"completed_targets\"]\n            assert isinstance(listed, list) and listed == plan[\"target_order\"][:len(listed)]\n            for index, name in enumerate(listed):\n                try:\n                    result = validate_complete(index, name, plan, master, gate, controls,\n                                               compiler, checker, preceding, files)\n                    complete.append(result)\n                    preceding[name] = result[\"object_sha256\"]\n                except Exception as error:\n                    report[\"validation_errors\"].append({\n                        \"scope\": \"completed target\", \"index\": index, \"module\": name,\n                        \"error\": repr(error), \"traceback\": traceback.format_exc()})\n                    break\n        except Exception as error:\n            report[\"validation_errors\"].append({\n                \"scope\": \"runtime controls, inputs or master\",\n                \"error\": repr(error), \"traceback\": traceback.format_exc()})\n\n    for label, data in context_files.items():\n        transports[\"context/\" + label] = export_bytes(data, destination / \"context\" / safe(label))\n    snapshot_stable = True\n    for path, data in list(CAPTURED.items()):\n        try:\n            assert hash_file(path)[\"sha256\"] == digest(data)\n        except Exception as error:\n            snapshot_stable = False\n            report[\"capture_errors\"].append({\"path\": str(path),\n                                             \"error\": \"Original changed or disappeared: \" + repr(error)})\n    report[\"captured_originals_still_match\"] = snapshot_stable\n    if not snapshot_stable:\n        complete, files, preceding = [], {}, {}\n        report[\"validation_errors\"].append({\"scope\": \"snapshot\", \"error\": \"Complete export withheld\"})\n\n    for label, data in context_files.items():\n        if label in (\"runtime-plan.json\", \"original-master.json\", \"original-artifact-files.json\",\n                     \"driver-result.json\") or label in (\n                         \"runtime-controls/strict_registry_gate.py\",\n                         \"runtime-controls/utility.py\",\n                         \"runtime-controls/ACCEPTED_PAIR_REGISTRY.json\"):\n            files[\"context/\" + label] = data\n    if plan is not None:\n        for result in complete:\n            binding = plan[\"targets\"][result[\"module\"]]\n            for item in binding[\"source_reviews\"]:\n                label = \"runtime-controls/\" + item[\"control_path\"]\n                assert label in context_files\n                files[\"context/\" + label] = context_files[label]\n    original_objects = {rel: meta for rel, meta in gate_inventory.items()\n                        if rel.startswith(\"payload/lib/\") and rel.endswith(\".olean\")}\n    packet = {\n        \"schema\": \"p196.hosted-registry-recovery.complete-prefix-capture.v1\",\n        \"status\": \"DATA_ONLY_COMPLETE_TRIPLES_NOT_ROOT_ACCEPTANCE\",\n        \"group\": group, \"source_commit\": report[\"source_commit\"],\n        \"run_id\": run_id, \"run_attempt\": attempt,\n        \"source_plan_sha256\": plan_pin,\n        \"original_master_status\": report[\"original_master_status\"],\n        \"original_process_returncode\": report[\"original_process_returncode\"],\n        \"original_completed_targets\": report[\"original_completed_targets\"],\n        \"original_blocked_targets\": master.get(\"blocked_targets\") if master is not None else None,\n        \"captured_complete_targets\": [v[\"module\"] for v in complete],\n        \"captured_complete_pairs\": complete,\n        \"captured_endpoint_count\": sum(len(v[\"endpoints\"]) for v in complete),\n        \"accepted_input_count\": 173,\n        \"accepted_dependency_payloads_embedded\": False,\n        \"acceptance_claimed\": False,\n        \"original_master_was_not_rewritten\": True,\n        \"terminal_or_missing_outcomes_were_not_synthesized\": True,\n        \"unaccepted_object_inventory\": {\n            rel: meta for rel, meta in original_objects.items()\n            if rel not in accepted_payload_paths and rel not in {\n                \"payload/\" + plan[\"targets\"][v[\"module\"]][\"object\"] for v in complete}},\n        \"files\": {name: encoded(data) for name, data in sorted(files.items())}\n    }\n    packet_raw = (json.dumps(packet, indent=2) + \"\\n\").encode()\n    report[\"complete_prefix_packet\"] = export_bytes(\n        packet_raw, destination / \"complete-prefix.json\")\n    report[\"exported_complete_targets\"] = packet[\"captured_complete_targets\"]\n    report[\"exported_endpoint_count\"] = packet[\"captured_endpoint_count\"]\n    report[\"raw_exports\"] = transports\n    report[\"original_object_inventory_count\"] = len(original_objects)\n    report[\"sha256\"] = {\n        p.relative_to(destination).as_posix(): hash_file(p)[\"sha256\"]\n        for p in sorted(destination.rglob(\"*\")) if p.is_file()}\n    put_json(destination / \"receipt_manifest.json\", report)\n    print(json.dumps({\n        \"report\": str(destination), \"group\": group,\n        \"original_master_status\": report[\"original_master_status\"],\n        \"original_process_returncode\": report[\"original_process_returncode\"],\n        \"exported_complete_targets\": report[\"exported_complete_targets\"],\n        \"acceptance_claimed\": False,\n        \"capture_errors\": len(report[\"capture_errors\"]),\n        \"validation_errors\": len(report[\"validation_errors\"])\n    }), flush=True)\n    return 1 if report[\"capture_errors\"] or report[\"validation_errors\"] else 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+    "bootstrap": "#!/usr/bin/env python3\n\"\"\"Restore 173 exact accepted pairs and invoke one fresh actual196 eleven-core group once.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib, importlib.util, json, os, shutil, stat, subprocess, sys, time, traceback\nsys.dont_write_bytecode=True\nROOT=Path(__file__).resolve().parent\nBRANCH=\"research/2fda-hosted-actual196-eleven-core07\"\nGROUPS={\"core\":(2,2)}\nCS=\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nKS=\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nKC=\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"\nUS=\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"\nCONTROLLER=\"c4891e125838ee83150a0c91d166007915578589dbc677db3d08b1ae4d917be7\"\nREGISTRY=\"38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f\"\nMIN_INITIAL_FREE=4*1024**3\n\ndef sha(path):\n    h=hashlib.sha256()\n    with Path(path).open(\"rb\") as f:\n        for b in iter(lambda:f.read(1048576),b\"\"):h.update(b)\n    return h.hexdigest()\ndef safe(value):\n    p=PurePosixPath(value)\n    assert value and not p.is_absolute() and \"..\" not in p.parts and \"\\\\\" not in value\n    assert p.as_posix()==value\n    return p\ndef atomic(path,value):\n    path=Path(path);temp=path.with_name(path.name+\".tmp\")\n    temp.write_text(json.dumps(value,indent=2)+\"\\n\");temp.replace(path)\ndef query(command,cwd):\n    return subprocess.check_output(command,cwd=cwd,text=True).strip()\ndef import_pinned(name,path,wanted):\n    assert sha(path)==wanted\n    spec=importlib.util.spec_from_file_location(name,path)\n    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\n    return module\n\ndef main():\n    if not __debug__:\n        raise RuntimeError(\"Assertions must remain enabled\")\n    assert len(sys.argv)==2 and sys.argv[1] in GROUPS\n    group=sys.argv[1]\n    assert os.environ[\"GITHUB_REF_NAME\"]==BRANCH and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n    assert os.environ[\"GITHUB_REPOSITORY\"]==\"taco-jpg/p196-algorithm\"\n    repo=Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n    assert ROOT==repo/\"research/ci/2fda_actual196_eleven_core07\"\n    pins_path=ROOT/\"hosted_pins.json\"\n    assert sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]\n    pins=json.loads(pins_path.read_bytes())\n    assert pins[\"schema\"]==\"p196.hosted-actual196-eleven-core07.wrapper-pins.v1\"\n    assert pins[\"branch\"]==BRANCH and pins[\"dependency_pairs\"]==173\n    assert pins[\"groups\"]=={k:list(v) for k,v in GROUPS.items()}\n    assert pins[\"new_targets\"]==2 and pins[\"endpoint_symbols\"]==2\n    assert pins[\"controller_sha256\"]==CONTROLLER and pins[\"utility_sha256\"]==US\n    assert pins[\"registry_sha256\"]==REGISTRY\n    assert sha(__file__)==pins[\"bootstrap_sha256\"]\n    assert sha(ROOT/\"hydrate_actual196_core173.py\")==pins[\"hydrator_sha256\"]\n    assert sha(ROOT/\"collect.py\")==pins[\"collector_sha256\"]\n    assert os.environ[\"PINS_SHA256\"]==pins[\"plans\"][group][\"sha256\"]\n    report_prefix=safe(pins[\"report_prefix\"])\n    assert report_prefix.parts[:2]==(\"reports\",\"research\")\n    report_relative=(report_prefix/(os.environ[\"GITHUB_RUN_ID\"]+\"_\"+os.environ[\"GITHUB_RUN_ATTEMPT\"])/group).as_posix()\n    assert os.environ[\"REPORT_RELATIVE_PATH\"]==report_relative\n    host=Path(os.environ[\"RUNNER_TEMP\"]).resolve()/\"p196-hosted-actual196-eleven-core07\"\n    assert not host.is_relative_to(Path(\"/dev/shm\"))\n    assert not host.exists() and not host.is_symlink()\n    assert shutil.disk_usage(host.parent).free>=MIN_INITIAL_FREE\n    host.mkdir();(host/\"outputs\").mkdir()\n    receipt=host/(\"bootstrap-result-\"+group+\".json\")\n    record={\"schema\":\"p196.hosted-actual196-eleven-core07.actual-bootstrap.v1\",\n            \"status\":\"preparing\",\"group\":group,\"source_commit\":os.environ[\"GITHUB_SHA\"],\n            \"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"run_attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\n            \"branch\":BRANCH,\"dependency_pairs\":173,\"gate_invoked\":False,\n            \"old_native_controller_invoked\":False,\"accepted_proofs_rebuilt\":False,\n            \"original_native03_outputs_recreated\":False,\"original_outcomes_changed\":False,\n            \"bootstrap_sha256\":sha(__file__),\"hosted_pins_sha256\":sha(pins_path),\n            \"initial_free_bytes\":shutil.disk_usage(host).free,\n            \"minimum_initial_free_bytes\":MIN_INITIAL_FREE,\"actions\":[]}\n    atomic(receipt,record)\n    try:\n        controls=host/\"controls\";controls.mkdir()\n        payload_root=ROOT/\"control_payload\"\n        actual={p.relative_to(payload_root).as_posix() for p in payload_root.rglob(\"*\") if p.is_file()}\n        assert actual==set(pins[\"controls\"])\n        for relative,binding in pins[\"controls\"].items():\n            rel=safe(relative);original=payload_root/rel\n            assert original.is_file() and not original.is_symlink()\n            data=original.read_bytes()\n            assert len(data)==binding[\"bytes\"] and hashlib.sha256(data).hexdigest()==binding[\"sha256\"]\n            target=controls/rel;target.parent.mkdir(parents=True,exist_ok=True)\n            assert not target.exists() and not target.is_symlink()\n            with target.open(\"xb\") as f:f.write(data)\n            target.chmod(0o444)\n            assert target.stat().st_nlink==1 and stat.S_IMODE(target.stat().st_mode)==0o444\n            assert sha(target)==binding[\"sha256\"]\n        assert sha(controls/\"strict_registry_gate.py\")==CONTROLLER\n        assert sha(controls/\"utility.py\")==US\n        assert sha(controls/\"ACCEPTED_PAIR_REGISTRY.json\")==REGISTRY\n        names=set()\n        for key,count in GROUPS.items():\n            pp=controls/\"plans\"/(key+\".json\")\n            assert sha(pp)==pins[\"plans\"][key][\"sha256\"]\n            p=json.loads(pp.read_bytes())\n            assert p[\"group\"]==key and len(p[\"modules\"])==173\n            assert len(p[\"target_order\"])==len(p[\"targets\"])==count[0]\n            assert sum(len(t[\"endpoints\"]) for t in p[\"targets\"].values())==count[1]\n            assert not names.intersection(p[\"targets\"]);names.update(p[\"targets\"])\n        assert len(names)==2\n        plan_path=controls/\"plans\"/(group+\".json\");plan=json.loads(plan_path.read_bytes())\n        hydrator=import_pinned(\"actual196_core173_data_hydrator\",\n                              ROOT/\"hydrate_actual196_core173.py\",pins[\"hydrator_sha256\"])\n        assert sha(controls/\"actual196_core173_manifest.json\")==pins[\"restoration_manifest\"][\"sha256\"]\n        result=hydrator.hydrate(controls/\"actual196_core173_manifest.json\",\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")\n        assert result[\"dependency_pairs\"]==173\n        assert len(result[\"members\"])==result[\"member_count\"]==346\n        assert result[\"raw_member_bytes\"]==128474151\n        assert result[\"manifest_sha256\"]==pins[\"restoration_manifest\"][\"sha256\"]\n        assert result[\"registry_sha256\"]==REGISTRY\n        assert result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0\n        assert result[\"transport_policy\"]==\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\"\n        assert result[\"transport_retry_elapsed_budget_seconds\"]==300 and result[\"transport_maximum_retries\"]==3\n        assert type(result[\"transport_retries_started\"]) is int and 0<=result[\"transport_retries_started\"]<=3\n        assert type(result[\"transport_diagnostics\"]) is list and len(result[\"transport_diagnostics\"])<=4\n        record.update(dependency_transport_policy=result[\"transport_policy\"],\n                      dependency_transport_retries_started=result[\"transport_retries_started\"],\n                      dependency_transport_diagnostics=result[\"transport_diagnostics\"])\n        record.update(status=\"original_accepted173_dependencies_restored\",\n                      hydration_receipt_sha256=sha(host/\"hydration-receipt.json\"),\n                      restoration_manifest_sha256=result[\"manifest_sha256\"],\n                      restored_original_dependency_pairs=173,\n                      restored_input_members=346,restored_raw_bytes=128474151,\n                      new_mathematical_admissions=0)\n        atomic(receipt,record)\n        utility=import_pinned(\"actual196_eleven_core07_unchanged_strict_utility\",controls/\"utility.py\",US)\n        cpu=min(os.sched_getaffinity(0));os.sched_setaffinity(0,{cpu})\n        env=dict(os.environ,LEAN_NUM_THREADS=\"1\")\n        compiler=Path(query([\"elan\",\"which\",\"lean\"],repo/\"lean\"));assert sha(compiler)==CS\n        checker_root=repo/\"lean/.lake/lean4checker\"\n        if not (checker_root/\".git\").exists():\n            assert not checker_root.exists()\n            checker_root.parent.mkdir(parents=True,exist_ok=True)\n            action=utility.run(\"fetch-official-checker\",\n                [\"git\",\"clone\",\"--depth\",\"1\",\"--branch\",\"v4.19.0\",\n                 \"https://github.com/leanprover/lean4checker\",str(checker_root)],host,env,repo)\n            record[\"actions\"].append(action);atomic(receipt,record)\n            assert action[\"status\"]==\"passed\"\n        assert query([\"git\",\"rev-parse\",\"HEAD\"],checker_root)==KC\n        assert query([\"git\",\"remote\",\"get-url\",\"origin\"],checker_root).removesuffix(\".git\")==(\n            \"https://github.com/leanprover/lean4checker\")\n        subprocess.run([\"git\",\"diff\",\"--exit-code\",\"HEAD\",\"--\"],cwd=checker_root,check=True)\n        checker=checker_root/\".lake/build/bin/lean4checker\"\n        if not checker.exists():\n            action=utility.run(\"build-official-checker-only\",\n                               [\"lake\",\"build\",\"lean4checker\"],host,env,checker_root)\n            record[\"actions\"].append(action);atomic(receipt,record)\n            assert action[\"status\"]==\"passed\"\n        assert sha(checker)==KS\n        runtime=host/\"runtime\";runtime.mkdir()\n        (runtime/\"lean-4.19.0-linux\").symlink_to(compiler.parent.parent,target_is_directory=True)\n        (runtime/\"lean4checker\").symlink_to(checker_root,target_is_directory=True)\n        assert sha(host/safe(plan[\"compiler_path\"]))==CS\n        assert sha(host/safe(plan[\"checker_path\"]))==KS\n        gate_output=host/safe(plan[\"output_path\"])\n        assert gate_output.parent==host/\"outputs\" and not gate_output.exists()\n        assert shutil.disk_usage(host).free>=4*128474151+64*1024**2\n        env.update(PINS_SHA256=pins[\"plans\"][group][\"sha256\"],LEAN_NUM_THREADS=\"1\")\n        intent=host/(\"gate-invocation-intent-\"+group+\".json\")\n        with intent.open(\"x\") as f:\n            json.dump({\"group\":group,\"controller_sha256\":CONTROLLER,\n                       \"plan_sha256\":env[\"PINS_SHA256\"],\"output_path\":str(gate_output),\n                       \"source_commit\":os.environ[\"GITHUB_SHA\"],\"fresh_invocation\":True},f,indent=2)\n            f.write(\"\\n\")\n        command=[sys.executable,str(controls/\"strict_registry_gate.py\"),group]\n        record.update(status=\"fresh_group_running\",gate_invoked=True,\n                      invocation_count=1,source_plan_sha256=env[\"PINS_SHA256\"],\n                      controller_sha256=CONTROLLER,compiler_sha256=CS,checker_sha256=KS,\n                      checker_commit=KC,command=command,output_path=str(gate_output),\n                      cpu_affinity=list(os.sched_getaffinity(0)))\n        atomic(receipt,record)\n        start=time.monotonic();log_path=host/(\"driver-\"+group+\".log\")\n        with log_path.open(\"x\") as log:\n            process=subprocess.run(command,cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT)\n        driver={\"schema\":\"p196.hosted-actual196-eleven-core07.original-process-result.v1\",\n                \"group\":group,\"returncode\":process.returncode,\n                \"wall_seconds\":time.monotonic()-start,\"command\":command,\n                \"source_commit\":os.environ[\"GITHUB_SHA\"],\"controller_sha256\":CONTROLLER,\n                \"source_plan_sha256\":env[\"PINS_SHA256\"],\"log_sha256\":sha(log_path),\n                \"gate_invocation_count\":1,\"old_native_attempt_reinvoked\":False}\n        master=gate_output/\"strict-object-verification.json\"\n        if master.is_file():driver[\"original_master_sha256\"]=sha(master)\n        atomic(host/(\"driver-result-\"+group+\".json\"),driver)\n        record.update(status=\"fresh_group_process_collected\",returncode=process.returncode,\n                      driver_result_sha256=sha(host/(\"driver-result-\"+group+\".json\")))\n        atomic(receipt,record)\n        assert process.returncode==0,\"The fresh group did not pass; preserve its original evidence.\"\n        assert master.is_file() and json.loads(master.read_bytes())[\"status\"]==\"passed\"\n        assert sha(__file__)==pins[\"bootstrap_sha256\"] and sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]\n        assert sha(controls/\"strict_registry_gate.py\")==CONTROLLER and sha(controls/\"utility.py\")==US\n        record.update(status=\"fresh_group_passed_no_root_acceptance\",root_acceptance_claimed=False)\n    except BaseException as error:\n        record.update(status=\"failed\",error=repr(error),traceback=traceback.format_exc())\n        raise\n    finally:atomic(receipt,record)\n\nif __name__==\"__main__\":\n    main()\n"
+  },
+  "complete_after": {
+    "controller": "#!/usr/bin/env python3\n\"\"\"Fresh hosted strict gate over 173 exact accepted source/object dependency pairs.\n\nOnly new targets are compiled, replayed, and audited. The existing strict\nstage utility is reused byte-for-byte. All original source/object inputs,\nsource reviews, control files, and runtime binaries remain hash-pinned.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib, importlib.util, json, os, re, shutil, stat, sys, traceback\nsys.dont_write_bytecode=True\n\nROOT=Path(__file__).resolve().parent\nUS='3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9'\nCS='92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023'\nKS='4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9'\nCHECKER_COMMIT='e11f65c651edd58d68ba260015d2bfde5102cd7f'\nMIN_FREE_BYTES=64*1024**2\nGROUPS={'core':(4,4)}\n\ndef digest(data):return hashlib.sha256(data).hexdigest()\ndef sha(path):\n    h=hashlib.sha256()\n    with Path(path).open('rb') as f:\n        for b in iter(lambda:f.read(1048576),b''):h.update(b)\n    return h.hexdigest()\ndef atomic(path,value):\n    path=Path(path);temp=path.with_name(path.name+'.tmp')\n    temp.write_text(json.dumps(value,indent=2)+'\\n');temp.replace(path)\ndef safe(name):\n    p=PurePosixPath(name)\n    assert name and not p.is_absolute() and '..' not in p.parts and '\\\\' not in name\n    assert p.as_posix()==name\n    return p\ndef imports(data):\n    return [v for line in data.decode().splitlines() if line.startswith('import ')\n            for v in line[7:].split()]\ndef readonly(path):\n    assert path.is_file() and not path.is_symlink()\n    s=path.stat();assert stat.S_ISREG(s.st_mode) and not s.st_mode&0o222\n\ndef main():\n    if not __debug__:\n        raise RuntimeError('Assertions must remain enabled')\n    host_root=Path(os.environ['RUNNER_TEMP']).resolve()/'p196-hosted-actual196-eleven-core08'\n    assert ROOT==host_root/'controls'\n    assert not host_root.is_relative_to(Path('/dev/shm'))\n    assert len(sys.argv)==2 and sys.argv[1] in GROUPS\n    group=sys.argv[1]\n    plan_path=ROOT/'plans'/(group+'.json')\n    assert sha(plan_path)==os.environ['PINS_SHA256']\n    plan=json.loads(plan_path.read_bytes())\n    assert plan['group']==group and plan['controller_sha256']==sha(__file__)\n    assert plan['utility_sha256']==US and sha(ROOT/'utility.py')==US\n    assert len(plan['modules'])==173\n    count,eps=GROUPS[group]\n    assert len(plan['target_order'])==len(plan['targets'])==count\n    assert sum(len(v['endpoints']) for v in plan['targets'].values())==eps\n    assert not set(plan['targets'])&set(plan['modules'])\n    assert set(plan['target_order'])==set(plan['targets'])\n    assert plan['strict_limits']=={'cpu_seconds':1200,'wall_seconds':1210,\n        'address_space_bytes':8589934592,'threads':1,'min_free_output_bytes':MIN_FREE_BYTES}\n    assert len(os.sched_getaffinity(0))==1 and os.environ['LEAN_NUM_THREADS']=='1'\n    out=(ROOT.parent/safe(plan['output_path'])).resolve()\n    assert out.parent==ROOT.parent/'outputs' and out.name=='hosted_actual196_eleven_core08_'+group+'_attempt01'\n    assert not out.exists() and shutil.disk_usage(out.parent).free>=MIN_FREE_BYTES\n    out.mkdir()\n    receipt=out/'strict-object-verification.json'\n    record={'schema':'p196.registry-gate.actual.v1','status':'preflight_running',\n        'group':group,'targets':{},'actions':[],'completed_targets':[],\n        'existing_modules_recompiled':False,'existing_modules_replayed':False,\n        'census_or_solver_invocations':0,'p196_status':'UNRESOLVED',\n        'controller_sha256':sha(__file__),'source_plan_sha256':sha(plan_path),\n        'registry_sha256':plan['registry_sha256'],'accepted_input_count':173,\n        'strict_utility_sha256':US,'compiler_sha256':CS,'checker_sha256':KS,\n        'checker_commit':CHECKER_COMMIT,'strict_limits':plan['strict_limits'],\n        'independent_groups':list(GROUPS),'target_order':plan['target_order']}\n    atomic(receipt,record)\n    try:\n        registry_path=ROOT/'ACCEPTED_PAIR_REGISTRY.json'\n        assert sha(registry_path)==plan['registry_sha256']\n        registry=json.loads(registry_path.read_bytes())\n        expected={(x['module'],x['source_sha256'],x['object_sha256']) for x in registry['pairs']}\n        actual={(n,x['source_sha256'],x['object_sha256']) for n,x in plan['modules'].items()}\n        assert registry['count']==173 and len(expected)==173 and expected==actual\n        for rel,wanted in plan['control_hashes'].items():\n            p=ROOT/safe(rel);readonly(p);assert sha(p)==wanted\n        for rel,wanted in plan['provenance_hashes'].items():\n            p=ROOT/safe(rel);readonly(p);assert sha(p)==wanted\n        payload=out/'payload';(payload/'sources').mkdir(parents=True);(payload/'lib').mkdir()\n        input_bytes=sum((ROOT.parent/safe(binding[kind+'_input_path'])).stat().st_size\n            for binding in plan['modules'].values() for kind in ('source','object'))\n        assert shutil.disk_usage(out).free>=input_bytes+MIN_FREE_BYTES\n        input_copies={};source_controls={}\n        for name,binding in plan['modules'].items():\n            rel=name.replace('.','/')\n            assert binding['source']=='sources/'+rel+'.lean'\n            assert binding['object']=='lib/'+rel+'.olean'\n            for kind in ('source','object'):\n                original=ROOT.parent/safe(binding[kind+'_input_path']);readonly(original)\n                assert original.resolve().is_relative_to(ROOT.parent/'accepted_inputs')\n                assert sha(original)==binding[kind+'_sha256']\n                dest=payload/safe(binding[kind]);dest.parent.mkdir(parents=True,exist_ok=True)\n                assert not dest.exists()\n                mode=original.stat().st_mode\n                shutil.copyfile(original,dest,follow_symlinks=False)\n                dest.chmod(stat.S_IMODE(mode));readonly(dest)\n                assert not os.path.samefile(original,dest) and dest.stat().st_nlink==1\n                assert original.stat().st_mode==dest.stat().st_mode==mode\n                assert sha(original)==sha(dest)==binding[kind+'_sha256']\n                input_copies[str(dest)]=(original,mode,binding[kind+'_sha256'])\n            data=(payload/binding['source']).read_bytes()\n            assert imports(data)==binding['imports']\n            assert all(i in plan['modules'] for i in binding['imports'] if i.startswith('P196.'))\n        ready=set(plan['modules'])\n        for name in plan['target_order']:\n            binding=plan['targets'][name];rel=name.replace('.','/')\n            assert binding['source']=='sources/'+rel+'.lean' and binding['object']=='lib/'+rel+'.olean'\n            path=ROOT/safe(binding['control_source']);readonly(path);data=path.read_bytes()\n            assert digest(data)==binding['source_sha256'] and imports(data)==binding['imports']\n            assert all(i in ready for i in binding['imports'] if i.startswith('P196.'))\n            assert not re.search(r'\\b(sorry|admit|native_decide|unsafe)\\b|^\\s*axiom\\s',data.decode(),re.M)\n            declared=[line.strip()[14:].strip() for line in data.decode().splitlines()\n                if line.strip().startswith('#print axioms ')]\n            namespace=binding['namespace']\n            assert re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*',namespace)\n            namespace_declarations=binding['namespace_declarations']\n            assert isinstance(namespace_declarations,list) and namespace_declarations\n            assert namespace_declarations[0]==namespace\n            assert all(isinstance(n,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*',n)\n                       for n in namespace_declarations)\n            assert [line[10:] for line in data.decode().splitlines() if line.startswith('namespace ')]==namespace_declarations\n            namespace=namespace+'.'\n            assert [n if n.startswith(namespace) else namespace+n for n in declared]==binding['endpoints']\n            assert binding['source_reviews']\n            for review in binding['source_reviews']:\n                assert sha(ROOT/safe(review['control_path']))==review['sha256']\n                assert review['status']=='SOURCE_REVIEWED_STRICT_PENDING'\n            target=payload/binding['source'];target.parent.mkdir(parents=True,exist_ok=True)\n            assert not target.exists() and not (payload/binding['object']).exists()\n            target.write_bytes(data);target.chmod(0o444)\n            source_controls[name]=path;ready.add(name)\n        compiler=ROOT.parent/safe(plan['compiler_path']);checker=ROOT.parent/safe(plan['checker_path'])\n        assert sha(compiler)==CS and sha(checker)==KS and plan['checker_commit']==CHECKER_COMMIT\n        temp_root=out/'tmp';temp_root.mkdir()\n        env=dict(os.environ,LEAN_PATH=str(payload/'lib'),LEAN_NUM_THREADS='1',\n                 LEAN_SYSROOT=str(compiler.parent.parent),\n                 TMPDIR=str(temp_root),TMP=str(temp_root),TEMP=str(temp_root))\n        spec=importlib.util.spec_from_file_location('outside01_unchanged_strict_utility',ROOT/'utility.py')\n        util=importlib.util.module_from_spec(spec);spec.loader.exec_module(util)\n        generated={}\n        def check_inputs():\n            assert shutil.disk_usage(out).free>=MIN_FREE_BYTES\n            assert sha(plan_path)==os.environ['PINS_SHA256'] and sha(__file__)==plan['controller_sha256']\n            assert sha(ROOT/'utility.py')==US and sha(registry_path)==plan['registry_sha256']\n            assert sha(compiler)==CS and sha(checker)==KS\n            assert len(os.sched_getaffinity(0))==1\n            for rel,wanted in plan['control_hashes'].items():\n                readonly(ROOT/safe(rel));assert sha(ROOT/rel)==wanted\n            for rel,wanted in plan['provenance_hashes'].items():\n                readonly(ROOT/safe(rel));assert sha(ROOT/rel)==wanted\n            for target,(original,mode,wanted) in input_copies.items():\n                p=Path(target);readonly(p);readonly(original)\n                assert not os.path.samefile(p,original) and p.stat().st_nlink==1\n                assert original.stat().st_mode==p.stat().st_mode==mode\n                assert sha(p)==wanted and sha(original)==wanted\n            for name,binding in plan['targets'].items():\n                path=payload/binding['source'];readonly(path)\n                assert sha(path)==binding['source_sha256']==sha(source_controls[name])\n                obj=payload/binding['object']\n                if name in generated:\n                    readonly(obj);assert sha(obj)==generated[name]\n                else:assert not obj.exists()\n            object_paths={p.relative_to(payload).as_posix() for p in (payload/'lib').rglob('*.olean')}\n            wanted={v['object'] for v in plan['modules'].values()}|{plan['targets'][n]['object'] for n in generated}\n            assert object_paths==wanted\n        check_inputs()\n        record.update(status='strict_gate_running',all_preflight_inputs_verified=True,\n            all173_inputs_bound_to_root_registry=True,all346_readonly_inputs_verified=True,\n            accepted_inputs_materialization='verified_readonly_copies',\n            accepted_input_hardlinks_claimed=False,all_new_outputs_in_ram=False,\n            all_new_outputs_under_runner_temp=True,\n            preflight_cpu_affinity=list(os.sched_getaffinity(0)))\n        atomic(receipt,record)\n        util.run_targets(plan,out,payload,compiler,checker,env,receipt,record,generated,check_inputs)\n        check_inputs()\n        assert record['completed_targets']==plan['target_order']\n        assert all(record['targets'][n]['status']=='passed' for n in plan['target_order'])\n        record.update(status='passed',all_input_bytes_unchanged=True,\n            strict_objects_and_replayed_objects_identical=True)\n    except BaseException as error:\n        record.update(status='failed',error=repr(error),traceback=traceback.format_exc())\n        raise\n    finally:\n        atomic(receipt,record)\n        atomic(out/'artifact_files.json',{p.relative_to(out).as_posix():sha(p)\n            for p in out.rglob('*') if p.is_file()})\n\nif __name__=='__main__':main()\n",
+    "collector": "#!/usr/bin/env python3\n\"\"\"Capture original hosted registry-gate evidence without executing proof tools.\n\nThis collector only reads and exports data. It never edits a gate receipt,\nimports project code, starts a subprocess, or infers a missing stage result.\nThe full original output remains the upload-artifact source.\n\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport base64\nimport gzip\nimport hashlib\nimport json\nimport os\nimport re\nimport stat\nimport sys\nimport traceback\nimport zlib\n\nROOT = Path(__file__).resolve().parent\nGROUPS = {\"core\": (4, 4)}\nUTILITY_SHA256 = \"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"\nCOMPILER_SHA256 = \"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nCHECKER_SHA256 = \"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nCHECKER_COMMIT = \"e11f65c651edd58d68ba260015d2bfde5102cd7f\"\nLIMITS = {\"cpu_seconds\": 1200, \"wall_seconds\": 1210,\n          \"address_space_bytes\": 8589934592, \"threads\": 1,\n          \"min_free_output_bytes\": 64 * 1024**2}\nALLOWED_AXIOMS = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nCAPTURED = {}\nCAPTURE_META = {}\n\n\ndef digest(data):\n    return hashlib.sha256(data).hexdigest()\n\n\ndef safe(value):\n    p = PurePosixPath(value)\n    assert value and p.parts and not p.is_absolute() and \"..\" not in p.parts\n    assert \"\\\\\" not in value and p.as_posix() == value\n    return p\n\n\ndef regular(path):\n    path = Path(path)\n    s = path.lstat()\n    assert stat.S_ISREG(s.st_mode) and not path.is_symlink(), str(path)\n    return s\n\n\ndef signature(s):\n    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_mode)\n\n\ndef read(path):\n    path = Path(path)\n    if path not in CAPTURED:\n        before = regular(path)\n        data = path.read_bytes()\n        after = regular(path)\n        assert signature(before) == signature(after) and len(data) == after.st_size\n        CAPTURED[path] = data\n        CAPTURE_META[path] = {\"bytes\": len(data), \"sha256\": digest(data),\n                              \"mode\": stat.S_IMODE(after.st_mode),\n                              \"device\": after.st_dev, \"inode\": after.st_ino,\n                              \"mtime_ns\": after.st_mtime_ns}\n    return CAPTURED[path]\n\n\ndef hash_file(path):\n    path = Path(path)\n    before = regular(path)\n    h = hashlib.sha256()\n    with path.open(\"rb\") as stream:\n        for block in iter(lambda: stream.read(1024 * 1024), b\"\"):\n            h.update(block)\n    after = regular(path)\n    assert signature(before) == signature(after)\n    return {\"bytes\": after.st_size, \"sha256\": h.hexdigest(),\n            \"mode\": stat.S_IMODE(after.st_mode),\n            \"device\": after.st_dev, \"inode\": after.st_ino,\n            \"mtime_ns\": after.st_mtime_ns}\n\n\ndef put(path, data):\n    path = Path(path)\n    assert not path.exists() and not path.is_symlink()\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"xb\") as stream:\n        stream.write(data)\n    assert path.read_bytes() == data\n\n\ndef put_json(path, value):\n    put(path, (json.dumps(value, indent=2) + \"\\n\").encode())\n\n\nRECOVERY_SOURCE = r'''#!/usr/bin/env python3\n\"\"\"Reconstruct one exact original file from its lossless public chunks.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport gzip, hashlib, json, sys\nif not __debug__:\n    raise RuntimeError('Assertions must remain enabled')\nassert len(sys.argv) in (2, 3)\nmanifest = Path(sys.argv[1]).resolve()\nm = json.loads(manifest.read_bytes())\nassert m[\"schema\"] == \"p196.lossless-file-gzip-chunks.v1\"\ndef sha(b): return hashlib.sha256(b).hexdigest()\nparts = []\nfor item in m[\"chunks\"]:\n    rel = PurePosixPath(item[\"path\"])\n    assert not rel.is_absolute() and \"..\" not in rel.parts and \"\\\\\" not in item[\"path\"]\n    assert rel.as_posix() == item[\"path\"]\n    b = manifest.parent.joinpath(*rel.parts).read_bytes()\n    assert len(b) == item[\"bytes\"] and sha(b) == item[\"sha256\"]\n    parts.append(b)\npacked = b\"\".join(parts)\nassert len(packed) == m[\"compressed_bytes\"] and sha(packed) == m[\"compressed_sha256\"]\nraw = gzip.decompress(packed)\nassert len(raw) == m[\"original_bytes\"] and sha(raw) == m[\"original_sha256\"]\nname = PurePosixPath(m[\"original_name\"])\nassert len(name.parts) == 1 and name.name not in (\"\", \".\", \"..\")\nout = Path(sys.argv[2]) if len(sys.argv) == 3 else manifest.parent / name.name\nassert not out.exists() and not out.is_symlink()\nwith out.open(\"xb\") as stream: stream.write(raw)\nassert out.read_bytes() == raw\nprint(json.dumps({\"path\": str(out), \"bytes\": len(raw), \"sha256\": sha(raw)}))\n'''\n\n\ndef export_bytes(data, destination):\n    \"\"\"Use exact bytes below 64 MiB; otherwise use checked 6 MiB gzip parts.\"\"\"\n    destination = Path(destination)\n    if len(data) < 64 * 1024**2:\n        put(destination, data)\n        return {\"kind\": \"RAW\", \"path\": destination.name,\n                \"bytes\": len(data), \"sha256\": digest(data)}\n    packed = gzip.compress(data, compresslevel=9, mtime=0)\n    assert gzip.decompress(packed) == data\n    chunk_dir = destination.parent / (destination.name + \".gzip-chunks\")\n    assert not destination.exists() and not chunk_dir.exists()\n    chunk_dir.mkdir(parents=True)\n    chunks = []\n    for index, start in enumerate(range(0, len(packed), 6 * 1024**2)):\n        part = packed[start:start + 6 * 1024**2]\n        path = chunk_dir / (\"part-\" + str(index).zfill(4) + \".gzpart\")\n        put(path, part)\n        chunks.append({\"path\": path.relative_to(destination.parent).as_posix(),\n                       \"bytes\": len(part), \"sha256\": digest(part),\n                       \"git_blob_sha1\": hashlib.sha1(\n                           b\"blob \" + str(len(part)).encode() + b\"\\0\" + part).hexdigest()})\n    joined = b\"\".join((destination.parent / v[\"path\"]).read_bytes() for v in chunks)\n    assert joined == packed and gzip.decompress(joined) == data\n    manifest = {\"schema\": \"p196.lossless-file-gzip-chunks.v1\",\n                \"original_name\": destination.name, \"original_bytes\": len(data),\n                \"original_sha256\": digest(data), \"encoding\": \"gzip-chunks\",\n                \"compressed_bytes\": len(packed), \"compressed_sha256\": digest(packed),\n                \"chunk_bytes\": 6 * 1024**2, \"chunks\": chunks,\n                \"original_file_preserved_in_artifact\": True,\n                \"reconstruction_checked_against_original\": True,\n                \"proof_or_query_execution\": False}\n    put_json(destination.with_name(destination.name + \".transport.json\"), manifest)\n    recovery = destination.parent / \"recover_original_file.py\"\n    if recovery.exists():\n        assert recovery.read_bytes() == RECOVERY_SOURCE.encode()\n    else:\n        put(recovery, RECOVERY_SOURCE.encode())\n    return {\"kind\": \"LOSSLESS_GZIP_CHUNKS\", \"original_name\": destination.name,\n            \"manifest\": destination.name + \".transport.json\",\n            \"recovery_script\": recovery.name, \"bytes\": len(data),\n            \"sha256\": digest(data), \"chunks\": len(chunks)}\n\n\ndef axioms(data, endpoints):\n    text = data.decode(\"utf-8\")\n    found = {}\n    for name, body in re.findall(r\"'([^']+)' depends on axioms: \\[([^\\]]*)\\]\", text):\n        if name in endpoints:\n            assert name not in found\n            found[name] = [v.strip() for v in body.split(\",\") if v.strip()]\n    for name in re.findall(r\"'([^']+)' does not depend on any axioms\", text):\n        if name in endpoints:\n            assert name not in found\n            found[name] = []\n    assert set(found) == set(endpoints)\n    assert all(set(v) <= ALLOWED_AXIOMS for v in found.values())\n    return found\n\n\ndef encoded(data):\n    packed = zlib.compress(data, 9)\n    assert zlib.decompress(packed) == data\n    return {\"bytes\": len(data), \"sha256\": digest(data),\n            \"encoding\": \"zlib+base64\", \"data\": base64.b64encode(packed).decode()}\n\n\ndef validate_context(plan, group, host, controls, gate, observed):\n    count, endpoint_count = GROUPS[group]\n    assert plan[\"group\"] == group and len(plan[\"modules\"]) == 173\n    assert len(plan[\"targets\"]) == len(plan[\"target_order\"]) == count\n    assert sum(len(v[\"endpoints\"]) for v in plan[\"targets\"].values()) == endpoint_count\n    assert set(plan[\"targets\"]) == set(plan[\"target_order\"])\n    assert not set(plan[\"modules\"]) & set(plan[\"targets\"])\n    assert plan[\"strict_limits\"] == LIMITS\n    assert host / safe(plan[\"output_path\"]) == gate\n    assert plan[\"utility_sha256\"] == UTILITY_SHA256\n    assert plan[\"checker_commit\"] == CHECKER_COMMIT\n    registry_raw = read(controls / \"ACCEPTED_PAIR_REGISTRY.json\")\n    assert digest(registry_raw) == plan[\"registry_sha256\"]\n    registry = json.loads(registry_raw)\n    expected = {(v[\"module\"], v[\"source_sha256\"], v[\"object_sha256\"])\n                for v in registry[\"pairs\"]}\n    current = {(n, v[\"source_sha256\"], v[\"object_sha256\"])\n               for n, v in plan[\"modules\"].items()}\n    assert registry[\"count\"] == 173 and len(expected) == 173 and expected == current\n    observed[\"control_files\"] = {}\n    required = dict(plan[\"control_hashes\"])\n    for rel, wanted in plan[\"provenance_hashes\"].items():\n        if rel in required:\n            assert required[rel] == wanted\n        required[rel] = wanted\n    for rel, wanted in {\n        \"strict_registry_gate.py\": plan[\"controller_sha256\"],\n        \"utility.py\": UTILITY_SHA256,\n        \"ACCEPTED_PAIR_REGISTRY.json\": plan[\"registry_sha256\"]\n    }.items():\n        if rel in required:\n            assert required[rel] == wanted\n        required[rel] = wanted\n    for rel, wanted in required.items():\n        path = controls / safe(rel)\n        data = read(path)\n        assert digest(data) == wanted and not regular(path).st_mode & 0o222\n        observed[\"control_files\"][rel] = dict(CAPTURE_META[path])\n    observed[\"input_pairs\"] = {}\n    for name, binding in plan[\"modules\"].items():\n        rel = name.replace(\".\", \"/\")\n        assert binding[\"source\"] == \"sources/\" + rel + \".lean\"\n        assert binding[\"object\"] == \"lib/\" + rel + \".olean\"\n        pair = {}\n        for kind in (\"source\", \"object\"):\n            input_rel = safe(binding[kind + \"_input_path\"])\n            assert input_rel.parts[0] == \"accepted_inputs\"\n            original = host / input_rel\n            copied = gate / \"payload\" / safe(binding[kind])\n            a, b = hash_file(original), hash_file(copied)\n            assert a[\"sha256\"] == b[\"sha256\"] == binding[kind + \"_sha256\"]\n            assert a[\"bytes\"] == b[\"bytes\"] and a[\"mode\"] == b[\"mode\"]\n            assert not a[\"mode\"] & 0o222\n            assert not os.path.samefile(original, copied) and copied.stat().st_nlink == 1\n            pair[kind] = {\"input_path\": str(original), \"payload_path\": str(copied),\n                          \"expected_sha256\": binding[kind + \"_sha256\"],\n                          \"original\": a, \"payload\": b}\n        observed[\"input_pairs\"][name] = pair\n    ready = set(plan[\"modules\"])\n    for name in plan[\"target_order\"]:\n        binding = plan[\"targets\"][name]\n        rel = name.replace(\".\", \"/\")\n        assert binding[\"source\"] == \"sources/\" + rel + \".lean\"\n        assert binding[\"object\"] == \"lib/\" + rel + \".olean\"\n        assert all(i in ready for i in binding[\"imports\"] if i.startswith(\"P196.\"))\n        source = controls / safe(binding[\"control_source\"])\n        assert digest(read(source)) == binding[\"source_sha256\"]\n        assert binding[\"source_reviews\"]\n        for item in binding[\"source_reviews\"]:\n            assert item[\"status\"] == \"SOURCE_REVIEWED_STRICT_PENDING\"\n            assert digest(read(controls / safe(item[\"control_path\"]))) == item[\"sha256\"]\n        ready.add(name)\n    compiler = host / safe(plan[\"compiler_path\"])\n    checker = host / safe(plan[\"checker_path\"])\n    observed[\"runtime\"] = {\"compiler\": hash_file(compiler), \"checker\": hash_file(checker)}\n    assert observed[\"runtime\"][\"compiler\"][\"sha256\"] == COMPILER_SHA256\n    assert observed[\"runtime\"][\"checker\"][\"sha256\"] == CHECKER_SHA256\n    return compiler, checker\n\n\ndef validate_complete(index, name, plan, master, gate, controls,\n                      compiler, checker, preceding, files):\n    binding = plan[\"targets\"][name]\n    receipt_path = gate / (\"target-\" + str(index) + \".json\")\n    target_raw = read(receipt_path)\n    target = json.loads(target_raw)\n    assert master[\"targets\"][name] == target\n    assert target[\"module\"] == name and target[\"status\"] == \"passed\"\n    assert target[\"stage\"] == \"complete\"\n    assert target[\"completed_predecessors\"] == plan[\"target_order\"][:index]\n    assert target[\"predecessor_objects\"] == preceding\n    assert target[\"endpoints\"] == binding[\"endpoints\"]\n    for key in (\"source_unchanged\", \"object_unchanged\",\n                \"object_unchanged_after_replay\",\n                \"strict_object_and_replayed_object_identical\"):\n        assert target[key] is True\n    source = gate / \"payload\" / safe(binding[\"source\"])\n    obj = gate / \"payload\" / safe(binding[\"object\"])\n    assert target[\"source\"] == str(source) and target[\"object\"] == str(obj)\n    source_raw, object_raw = read(source), read(obj)\n    assert object_raw and not regular(obj).st_mode & 0o222\n    assert digest(source_raw) == binding[\"source_sha256\"] == target[\"source_sha256\"]\n    assert source_raw == read(controls / safe(binding[\"control_source\"]))\n    assert digest(object_raw) == target[\"object_sha256\"]\n    audit = gate / (\"AuditTarget\" + str(index) + \".lean\")\n    audit_raw = read(audit)\n    expected_audit = (\"import \" + name + \"\\n\" +\n                      \"\".join(\"#print axioms \" + e + \"\\n\" for e in binding[\"endpoints\"])).encode()\n    assert audit_raw == expected_audit and digest(audit_raw) == target[\"audit_source_sha256\"]\n    stage_defs = [\n        (\"strict-build-\" + str(index), \"build\",\n         [str(compiler), \"-j1\", \"-DwarningAsError=true\", \"-o\", str(obj), str(source)]),\n        (\"official-same-object-replay-\" + str(index), \"replay\", [str(checker), name]),\n        (\"audit-imported-endpoints-\" + str(index), \"endpoint_audit\",\n         [str(compiler), \"-j1\", \"-DwarningAsError=true\", str(audit)])\n    ]\n    stage_records = []\n    local_files = {\n        \"gate/\" + receipt_path.name: target_raw,\n        \"gate/payload/\" + binding[\"source\"]: source_raw,\n        \"gate/payload/\" + binding[\"object\"]: object_raw,\n        \"gate/\" + audit.name: audit_raw\n    }\n    found_axioms = {}\n    for stem, field, command in stage_defs:\n        receipt = gate / (stem + \".json\")\n        log = gate / (stem + \".log\")\n        raw, log_raw = read(receipt), read(log)\n        action = json.loads(raw)\n        assert action == target[field] and master[\"actions\"].count(action) == 1\n        assert action[\"name\"] == stem and action[\"command\"] == command\n        assert action[\"cwd\"] == str(gate / \"payload\" / \"sources\")\n        assert action[\"status\"] == \"passed\" and action[\"exit_code\"] == 0\n        assert action[\"wall_timeout\"] is False\n        assert action[\"cpu_limit_seconds\"] == 1200 and action[\"wall_limit_seconds\"] == 1210\n        assert action[\"address_space_limit_bytes\"] == 8589934592\n        assert action[\"LEAN_NUM_THREADS\"] == \"1\" and len(action[\"cpu_affinity\"]) == 1\n        assert action[\"cpu_affinity\"] == master[\"preflight_cpu_affinity\"]\n        assert action[\"LEAN_PATH\"] == str(gate / \"payload\" / \"lib\")\n        assert action[\"log\"] == str(log) and action[\"log_sha256\"] == digest(log_raw)\n        if field in (\"build\", \"endpoint_audit\"):\n            found_axioms[field] = axioms(log_raw, binding[\"endpoints\"])\n        local_files[\"gate/\" + receipt.name] = raw\n        local_files[\"gate/\" + log.name] = log_raw\n        stage_records.append({\"name\": stem, \"receipt_sha256\": digest(raw),\n                              \"log_sha256\": digest(log_raw), \"exit_code\": 0})\n    assert found_axioms[\"build\"] == found_axioms[\"endpoint_audit\"]\n    assert target[\"build_axioms\"] == target[\"axioms\"] == found_axioms[\"build\"]\n    for key, value in local_files.items():\n        assert key not in files\n        files[key] = value\n    return {\"module\": name, \"index\": index, \"source_sha256\": digest(source_raw),\n            \"object_sha256\": digest(object_raw), \"receipt_sha256\": digest(target_raw),\n            \"endpoints\": binding[\"endpoints\"], \"axioms\": target[\"axioms\"],\n            \"stages\": stage_records, \"source_path\": \"gate/payload/\" + binding[\"source\"],\n            \"object_path\": \"gate/payload/\" + binding[\"object\"],\n            \"receipt_path\": \"gate/\" + receipt_path.name}\n\n\ndef main():\n    if not __debug__:\n        raise RuntimeError('Assertions must remain enabled')\n    assert len(sys.argv) == 2 and sys.argv[1] in GROUPS\n    group = sys.argv[1]\n    assert digest(read(Path(__file__))) == os.environ[\"COLLECTOR_SHA256\"]\n    plan_pin = os.environ[\"PINS_SHA256\"]\n    assert re.fullmatch(r\"[0-9a-f]{64}\", plan_pin)\n    run_id, attempt = os.environ[\"GITHUB_RUN_ID\"], os.environ[\"GITHUB_RUN_ATTEMPT\"]\n    assert run_id.isdigit() and attempt.isdigit()\n    host = Path(os.environ[\"RUNNER_TEMP\"]).resolve() / \"p196-hosted-actual196-eleven-core08\"\n    controls = host / \"controls\"\n    gate = host / \"outputs\" / (\"hosted_actual196_eleven_core08_\" + group + \"_attempt01\")\n    repo = Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n    assert ROOT == repo / \"research/ci/2fda_actual196_eleven_core08\"\n    wrapper_raw = read(ROOT / \"hosted_pins.json\")\n    assert digest(wrapper_raw) == os.environ[\"HOSTED_PINS_SHA256\"]\n    wrapper = json.loads(wrapper_raw)\n    assert wrapper[\"branch\"] == os.environ[\"GITHUB_REF_NAME\"]\n    assert wrapper[\"collector_sha256\"] == os.environ[\"COLLECTOR_SHA256\"]\n    assert wrapper[\"groups\"] == {k: list(v) for k, v in GROUPS.items()}\n    prefix = safe(wrapper[\"report_prefix\"])\n    assert prefix.parts[:2] == (\"reports\", \"research\")\n    report_relative = (prefix / (run_id + \"_\" + attempt) / group).as_posix()\n    assert os.environ[\"REPORT_RELATIVE_PATH\"] == report_relative\n    destination = repo / safe(report_relative)\n    assert not destination.exists() and not destination.is_symlink()\n    assert not destination.is_relative_to(host)\n    destination.mkdir(parents=True)\n    report = {\n        \"schema\": \"p196.hosted-registry-recovery.actual-collection.v1\",\n        \"group\": group, \"source_commit\": os.environ.get(\"GITHUB_SHA\"),\n        \"run_id\": run_id, \"run_attempt\": attempt, \"gate_output_path\": str(gate),\n        \"expected_plan_sha256\": plan_pin,\n        \"collector_sha256\": digest(read(Path(__file__))),\n        \"original_master_status\": None, \"original_completed_targets\": None,\n        \"original_process_returncode\": None, \"exported_complete_targets\": [],\n        \"acceptance_claimed\": False, \"accepted_input_count_expected\": 173,\n        \"accepted_dependency_binary_copies_in_report\": 0,\n        \"proof_tool_invocations\": 0, \"project_helper_invocations\": 0,\n        \"query_invocations\": 0, \"original_files_modified\": False,\n        \"full_original_output_is_artifact_source\": True,\n        \"observations\": {}, \"capture_errors\": [], \"validation_errors\": []\n    }\n    context_files = {}\n    gate_inventory = {}\n    transports = {}\n\n    def capture_optional(path, label, parse=False):\n        if not path.exists() and not path.is_symlink():\n            report[\"observations\"][label] = {\"present\": False}\n            return None\n        try:\n            data = read(path)\n            context_files[label] = data\n            report[\"observations\"][label] = dict(CAPTURE_META[path], present=True)\n            if parse:\n                value = json.loads(data)\n                if not isinstance(value, dict):\n                    raise ValueError(\"JSON object required: \" + str(path))\n                return value\n            return data\n        except Exception as error:\n            report[\"capture_errors\"].append({\"path\": str(path), \"error\": repr(error)})\n            report[\"observations\"][label] = {\"present\": True, \"read_or_parse_error\": repr(error)}\n            return None\n\n    runtime_plan_path = controls / \"plans\" / (group + \".json\")\n    checkout_plan_path = ROOT / \"control_payload\" / \"plans\" / (group + \".json\")\n    runtime_plan = capture_optional(runtime_plan_path, \"runtime-plan.json\", True)\n    checkout_plan = capture_optional(checkout_plan_path, \"checkout-plan.json\", True)\n    plan = None\n    runtime_plan_verified = False\n    for label, value in ((\"runtime-plan.json\", runtime_plan), (\"checkout-plan.json\", checkout_plan)):\n        if value is not None and digest(context_files[label]) == plan_pin:\n            if plan is None:\n                plan = value\n                report[\"plan_context_role\"] = (\n                    \"OBSERVED_RUNTIME_PLAN\" if label == \"runtime-plan.json\"\n                    else \"CHECKOUT_SOURCE_CONTEXT_ONLY\")\n            if label == \"runtime-plan.json\":\n                runtime_plan_verified = True\n        elif value is not None:\n            report[\"validation_errors\"].append({\"file\": label, \"error\": \"Frozen plan hash mismatch\"})\n    report[\"runtime_plan_hash_verified\"] = runtime_plan_verified\n\n    driver = capture_optional(host / (\"driver-result-\" + group + \".json\"),\n                              \"driver-result.json\", True)\n    if driver is not None and type(driver.get(\"returncode\")) is int:\n        report[\"original_process_returncode\"] = driver[\"returncode\"]\n    for name in (\"driver-\" + group + \".log\", \"driver-result-\" + group + \".json.tmp\",\n                 \"bootstrap-result-\" + group + \".json\", \"bootstrap-result-\" + group + \".json.tmp\",\n                 \"bootstrap-\" + group + \".log\", \"bootstrap.log\"):\n        capture_optional(host / name, name)\n    for name in (\"collect.py\", \"bootstrap.py\", \"driver.py\", \"hosted_pins.json\"):\n        capture_optional(ROOT / name, \"checkout/\" + name)\n\n    master_path = gate / \"strict-object-verification.json\"\n    master = capture_optional(master_path, \"original-master.json\", True)\n    if master is not None:\n        report[\"original_master_status\"] = master.get(\"status\")\n        report[\"original_completed_targets\"] = master.get(\"completed_targets\")\n    artifact_manifest = capture_optional(gate / \"artifact_files.json\",\n                                         \"original-artifact-files.json\", True)\n\n    accepted_payload_paths = set()\n    if plan is not None:\n        try:\n            assert len(plan[\"modules\"]) == 173\n            for binding in plan[\"modules\"].values():\n                for kind in (\"source\", \"object\"):\n                    accepted_payload_paths.add(\"payload/\" + safe(binding[kind]).as_posix())\n            assert len(accepted_payload_paths) == 346\n        except Exception as error:\n            report[\"validation_errors\"].append({\"scope\": \"input path classification\",\n                                                 \"error\": repr(error)})\n            accepted_payload_paths.clear()\n            plan = None\n\n    if gate.exists():\n        assert gate.is_dir() and not gate.is_symlink()\n        for path in sorted(gate.rglob(\"*\")):\n            rel = path.relative_to(gate).as_posix()\n            if path.is_symlink():\n                gate_inventory[rel] = {\"type\": \"symlink\", \"target\": os.readlink(path),\n                                       \"followed\": False}\n                report[\"capture_errors\"].append({\"path\": str(path), \"error\": \"Symlink preserved as metadata\"})\n                continue\n            if not path.is_file():\n                continue\n            try:\n                excluded = rel in accepted_payload_paths or (\n                    plan is None and rel.startswith(\"payload/\"))\n                if excluded:\n                    meta = hash_file(path)\n                    gate_inventory[rel] = dict(meta, type=\"regular\",\n                        report_bytes_exported=False, preserved_in_original_artifact=True,\n                        role=\"ACCEPTED_INPUT\" if plan is not None else \"UNCLASSIFIED_PAYLOAD\")\n                else:\n                    data = read(path)\n                    gate_inventory[rel] = dict(CAPTURE_META[path], type=\"regular\",\n                        report_bytes_exported=True, preserved_in_original_artifact=True)\n                    transports[\"gate/\" + rel] = export_bytes(data, destination / \"gate\" / safe(rel))\n            except Exception as error:\n                report[\"capture_errors\"].append({\"path\": str(path), \"error\": repr(error)})\n    report[\"original_gate_inventory\"] = gate_inventory\n\n    manifest_ok = True\n    if artifact_manifest is None:\n        report[\"original_artifact_manifest_check\"] = \"ABSENT_OR_UNREADABLE_NO_RECONSTRUCTION\"\n    else:\n        mismatches = []\n        for rel, wanted in artifact_manifest.items():\n            try:\n                safe(rel)\n                assert gate_inventory[rel][\"sha256\"] == wanted\n            except Exception:\n                mismatches.append(rel)\n        report[\"original_artifact_manifest_check\"] = {\n            \"declared_entries\": len(artifact_manifest), \"mismatches\": mismatches,\n            \"original_bytes_preserved\": True}\n        manifest_ok = not mismatches\n        if mismatches:\n            report[\"validation_errors\"].append({\"scope\": \"original artifact manifest\",\n                                                 \"mismatches\": mismatches})\n\n    needed_controls = {\"strict_registry_gate.py\", \"utility.py\", \"ACCEPTED_PAIR_REGISTRY.json\",\n                       \"plans/\" + group + \".json\"}\n    if plan is not None:\n        needed_controls.update(plan.get(\"control_hashes\", {}))\n        needed_controls.update(plan.get(\"provenance_hashes\", {}))\n        for binding in plan.get(\"targets\", {}).values():\n            needed_controls.add(binding[\"control_source\"])\n            needed_controls.update(v[\"control_path\"] for v in binding[\"source_reviews\"])\n    for rel in sorted(needed_controls):\n        try:\n            safe(rel)\n            capture_optional(controls / rel, \"runtime-controls/\" + rel)\n        except Exception as error:\n            report[\"capture_errors\"].append({\"control\": rel, \"error\": repr(error)})\n\n    observed = {}\n    complete = []\n    files = {}\n    preceding = {}\n    report[\"data_validation\"] = observed\n    can_validate = (plan is not None and runtime_plan_verified and master is not None\n                    and master.get(\"all_preflight_inputs_verified\") is True\n                    and not report[\"capture_errors\"] and manifest_ok)\n    report[\"prefix_validation_available\"] = can_validate\n    if can_validate:\n        try:\n            compiler, checker = validate_context(plan, group, host, controls, gate, observed)\n            assert master[\"group\"] == group and master[\"source_plan_sha256\"] == plan_pin\n            assert master[\"controller_sha256\"] == plan[\"controller_sha256\"]\n            assert master[\"strict_utility_sha256\"] == UTILITY_SHA256\n            assert master[\"registry_sha256\"] == plan[\"registry_sha256\"]\n            assert master[\"compiler_sha256\"] == COMPILER_SHA256\n            assert master[\"checker_sha256\"] == CHECKER_SHA256\n            assert master[\"checker_commit\"] == CHECKER_COMMIT\n            assert master[\"strict_limits\"] == LIMITS and master[\"accepted_input_count\"] == 173\n            assert master[\"existing_modules_recompiled\"] is False\n            assert master[\"existing_modules_replayed\"] is False\n            assert master[\"census_or_solver_invocations\"] == 0\n            assert master[\"all173_inputs_bound_to_root_registry\"] is True\n            assert master[\"all346_readonly_inputs_verified\"] is True\n            assert master[\"target_order\"] == plan[\"target_order\"]\n            assert len(master[\"preflight_cpu_affinity\"]) == 1\n            for pair in observed[\"input_pairs\"].values():\n                for kind in (\"source\", \"object\"):\n                    rel = Path(pair[kind][\"payload_path\"]).relative_to(gate).as_posix()\n                    assert gate_inventory[rel][\"sha256\"] == pair[kind][\"payload\"][\"sha256\"]\n            listed = master[\"completed_targets\"]\n            assert isinstance(listed, list) and listed == plan[\"target_order\"][:len(listed)]\n            for index, name in enumerate(listed):\n                try:\n                    result = validate_complete(index, name, plan, master, gate, controls,\n                                               compiler, checker, preceding, files)\n                    complete.append(result)\n                    preceding[name] = result[\"object_sha256\"]\n                except Exception as error:\n                    report[\"validation_errors\"].append({\n                        \"scope\": \"completed target\", \"index\": index, \"module\": name,\n                        \"error\": repr(error), \"traceback\": traceback.format_exc()})\n                    break\n        except Exception as error:\n            report[\"validation_errors\"].append({\n                \"scope\": \"runtime controls, inputs or master\",\n                \"error\": repr(error), \"traceback\": traceback.format_exc()})\n\n    for label, data in context_files.items():\n        transports[\"context/\" + label] = export_bytes(data, destination / \"context\" / safe(label))\n    snapshot_stable = True\n    for path, data in list(CAPTURED.items()):\n        try:\n            assert hash_file(path)[\"sha256\"] == digest(data)\n        except Exception as error:\n            snapshot_stable = False\n            report[\"capture_errors\"].append({\"path\": str(path),\n                                             \"error\": \"Original changed or disappeared: \" + repr(error)})\n    report[\"captured_originals_still_match\"] = snapshot_stable\n    if not snapshot_stable:\n        complete, files, preceding = [], {}, {}\n        report[\"validation_errors\"].append({\"scope\": \"snapshot\", \"error\": \"Complete export withheld\"})\n\n    for label, data in context_files.items():\n        if label in (\"runtime-plan.json\", \"original-master.json\", \"original-artifact-files.json\",\n                     \"driver-result.json\") or label in (\n                         \"runtime-controls/strict_registry_gate.py\",\n                         \"runtime-controls/utility.py\",\n                         \"runtime-controls/ACCEPTED_PAIR_REGISTRY.json\"):\n            files[\"context/\" + label] = data\n    if plan is not None:\n        for result in complete:\n            binding = plan[\"targets\"][result[\"module\"]]\n            for item in binding[\"source_reviews\"]:\n                label = \"runtime-controls/\" + item[\"control_path\"]\n                assert label in context_files\n                files[\"context/\" + label] = context_files[label]\n    original_objects = {rel: meta for rel, meta in gate_inventory.items()\n                        if rel.startswith(\"payload/lib/\") and rel.endswith(\".olean\")}\n    packet = {\n        \"schema\": \"p196.hosted-registry-recovery.complete-prefix-capture.v1\",\n        \"status\": \"DATA_ONLY_COMPLETE_TRIPLES_NOT_ROOT_ACCEPTANCE\",\n        \"group\": group, \"source_commit\": report[\"source_commit\"],\n        \"run_id\": run_id, \"run_attempt\": attempt,\n        \"source_plan_sha256\": plan_pin,\n        \"original_master_status\": report[\"original_master_status\"],\n        \"original_process_returncode\": report[\"original_process_returncode\"],\n        \"original_completed_targets\": report[\"original_completed_targets\"],\n        \"original_blocked_targets\": master.get(\"blocked_targets\") if master is not None else None,\n        \"captured_complete_targets\": [v[\"module\"] for v in complete],\n        \"captured_complete_pairs\": complete,\n        \"captured_endpoint_count\": sum(len(v[\"endpoints\"]) for v in complete),\n        \"accepted_input_count\": 173,\n        \"accepted_dependency_payloads_embedded\": False,\n        \"acceptance_claimed\": False,\n        \"original_master_was_not_rewritten\": True,\n        \"terminal_or_missing_outcomes_were_not_synthesized\": True,\n        \"unaccepted_object_inventory\": {\n            rel: meta for rel, meta in original_objects.items()\n            if rel not in accepted_payload_paths and rel not in {\n                \"payload/\" + plan[\"targets\"][v[\"module\"]][\"object\"] for v in complete}},\n        \"files\": {name: encoded(data) for name, data in sorted(files.items())}\n    }\n    packet_raw = (json.dumps(packet, indent=2) + \"\\n\").encode()\n    report[\"complete_prefix_packet\"] = export_bytes(\n        packet_raw, destination / \"complete-prefix.json\")\n    report[\"exported_complete_targets\"] = packet[\"captured_complete_targets\"]\n    report[\"exported_endpoint_count\"] = packet[\"captured_endpoint_count\"]\n    report[\"raw_exports\"] = transports\n    report[\"original_object_inventory_count\"] = len(original_objects)\n    report[\"sha256\"] = {\n        p.relative_to(destination).as_posix(): hash_file(p)[\"sha256\"]\n        for p in sorted(destination.rglob(\"*\")) if p.is_file()}\n    put_json(destination / \"receipt_manifest.json\", report)\n    print(json.dumps({\n        \"report\": str(destination), \"group\": group,\n        \"original_master_status\": report[\"original_master_status\"],\n        \"original_process_returncode\": report[\"original_process_returncode\"],\n        \"exported_complete_targets\": report[\"exported_complete_targets\"],\n        \"acceptance_claimed\": False,\n        \"capture_errors\": len(report[\"capture_errors\"]),\n        \"validation_errors\": len(report[\"validation_errors\"])\n    }), flush=True)\n    return 1 if report[\"capture_errors\"] or report[\"validation_errors\"] else 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+    "bootstrap": "#!/usr/bin/env python3\n\"\"\"Restore 173 exact accepted pairs and invoke one fresh actual196 eleven-core group once.\"\"\"\nfrom pathlib import Path, PurePosixPath\nimport hashlib, importlib.util, json, os, shutil, stat, subprocess, sys, time, traceback\nsys.dont_write_bytecode=True\nROOT=Path(__file__).resolve().parent\nBRANCH=\"research/2fda-hosted-actual196-eleven-core08\"\nGROUPS={\"core\":(4,4)}\nCS=\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\"\nKS=\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"\nKC=\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"\nUS=\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"\nCONTROLLER=\"c6f85014b4210361d3f19d3deca560401ad01edb2b3c1d499559f5ded8dc1d1a\"\nREGISTRY=\"38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f\"\nMIN_INITIAL_FREE=4*1024**3\n\ndef sha(path):\n    h=hashlib.sha256()\n    with Path(path).open(\"rb\") as f:\n        for b in iter(lambda:f.read(1048576),b\"\"):h.update(b)\n    return h.hexdigest()\ndef safe(value):\n    p=PurePosixPath(value)\n    assert value and not p.is_absolute() and \"..\" not in p.parts and \"\\\\\" not in value\n    assert p.as_posix()==value\n    return p\ndef atomic(path,value):\n    path=Path(path);temp=path.with_name(path.name+\".tmp\")\n    temp.write_text(json.dumps(value,indent=2)+\"\\n\");temp.replace(path)\ndef query(command,cwd):\n    return subprocess.check_output(command,cwd=cwd,text=True).strip()\ndef import_pinned(name,path,wanted):\n    assert sha(path)==wanted\n    spec=importlib.util.spec_from_file_location(name,path)\n    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\n    return module\n\ndef main():\n    if not __debug__:\n        raise RuntimeError(\"Assertions must remain enabled\")\n    assert len(sys.argv)==2 and sys.argv[1] in GROUPS\n    group=sys.argv[1]\n    assert os.environ[\"GITHUB_REF_NAME\"]==BRANCH and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"\n    assert os.environ[\"GITHUB_REPOSITORY\"]==\"taco-jpg/p196-algorithm\"\n    repo=Path(os.environ[\"GITHUB_WORKSPACE\"]).resolve()\n    assert ROOT==repo/\"research/ci/2fda_actual196_eleven_core08\"\n    pins_path=ROOT/\"hosted_pins.json\"\n    assert sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]\n    pins=json.loads(pins_path.read_bytes())\n    assert pins[\"schema\"]==\"p196.hosted-actual196-eleven-core08.wrapper-pins.v1\"\n    assert pins[\"branch\"]==BRANCH and pins[\"dependency_pairs\"]==173\n    assert pins[\"groups\"]=={k:list(v) for k,v in GROUPS.items()}\n    assert pins[\"new_targets\"]==4 and pins[\"endpoint_symbols\"]==4\n    assert pins[\"controller_sha256\"]==CONTROLLER and pins[\"utility_sha256\"]==US\n    assert pins[\"registry_sha256\"]==REGISTRY\n    assert sha(__file__)==pins[\"bootstrap_sha256\"]\n    assert sha(ROOT/\"hydrate_actual196_core173.py\")==pins[\"hydrator_sha256\"]\n    assert sha(ROOT/\"collect.py\")==pins[\"collector_sha256\"]\n    assert os.environ[\"PINS_SHA256\"]==pins[\"plans\"][group][\"sha256\"]\n    report_prefix=safe(pins[\"report_prefix\"])\n    assert report_prefix.parts[:2]==(\"reports\",\"research\")\n    report_relative=(report_prefix/(os.environ[\"GITHUB_RUN_ID\"]+\"_\"+os.environ[\"GITHUB_RUN_ATTEMPT\"])/group).as_posix()\n    assert os.environ[\"REPORT_RELATIVE_PATH\"]==report_relative\n    host=Path(os.environ[\"RUNNER_TEMP\"]).resolve()/\"p196-hosted-actual196-eleven-core08\"\n    assert not host.is_relative_to(Path(\"/dev/shm\"))\n    assert not host.exists() and not host.is_symlink()\n    assert shutil.disk_usage(host.parent).free>=MIN_INITIAL_FREE\n    host.mkdir();(host/\"outputs\").mkdir()\n    receipt=host/(\"bootstrap-result-\"+group+\".json\")\n    record={\"schema\":\"p196.hosted-actual196-eleven-core08.actual-bootstrap.v1\",\n            \"status\":\"preparing\",\"group\":group,\"source_commit\":os.environ[\"GITHUB_SHA\"],\n            \"run_id\":os.environ[\"GITHUB_RUN_ID\"],\"run_attempt\":os.environ[\"GITHUB_RUN_ATTEMPT\"],\n            \"branch\":BRANCH,\"dependency_pairs\":173,\"gate_invoked\":False,\n            \"old_native_controller_invoked\":False,\"accepted_proofs_rebuilt\":False,\n            \"original_native03_outputs_recreated\":False,\"original_outcomes_changed\":False,\n            \"bootstrap_sha256\":sha(__file__),\"hosted_pins_sha256\":sha(pins_path),\n            \"initial_free_bytes\":shutil.disk_usage(host).free,\n            \"minimum_initial_free_bytes\":MIN_INITIAL_FREE,\"actions\":[]}\n    atomic(receipt,record)\n    try:\n        controls=host/\"controls\";controls.mkdir()\n        payload_root=ROOT/\"control_payload\"\n        actual={p.relative_to(payload_root).as_posix() for p in payload_root.rglob(\"*\") if p.is_file()}\n        assert actual==set(pins[\"controls\"])\n        for relative,binding in pins[\"controls\"].items():\n            rel=safe(relative);original=payload_root/rel\n            assert original.is_file() and not original.is_symlink()\n            data=original.read_bytes()\n            assert len(data)==binding[\"bytes\"] and hashlib.sha256(data).hexdigest()==binding[\"sha256\"]\n            target=controls/rel;target.parent.mkdir(parents=True,exist_ok=True)\n            assert not target.exists() and not target.is_symlink()\n            with target.open(\"xb\") as f:f.write(data)\n            target.chmod(0o444)\n            assert target.stat().st_nlink==1 and stat.S_IMODE(target.stat().st_mode)==0o444\n            assert sha(target)==binding[\"sha256\"]\n        assert sha(controls/\"strict_registry_gate.py\")==CONTROLLER\n        assert sha(controls/\"utility.py\")==US\n        assert sha(controls/\"ACCEPTED_PAIR_REGISTRY.json\")==REGISTRY\n        names=set()\n        for key,count in GROUPS.items():\n            pp=controls/\"plans\"/(key+\".json\")\n            assert sha(pp)==pins[\"plans\"][key][\"sha256\"]\n            p=json.loads(pp.read_bytes())\n            assert p[\"group\"]==key and len(p[\"modules\"])==173\n            assert len(p[\"target_order\"])==len(p[\"targets\"])==count[0]\n            assert sum(len(t[\"endpoints\"]) for t in p[\"targets\"].values())==count[1]\n            assert not names.intersection(p[\"targets\"]);names.update(p[\"targets\"])\n        assert len(names)==4\n        plan_path=controls/\"plans\"/(group+\".json\");plan=json.loads(plan_path.read_bytes())\n        hydrator=import_pinned(\"actual196_core173_data_hydrator\",\n                              ROOT/\"hydrate_actual196_core173.py\",pins[\"hydrator_sha256\"])\n        assert sha(controls/\"actual196_core173_manifest.json\")==pins[\"restoration_manifest\"][\"sha256\"]\n        result=hydrator.hydrate(controls/\"actual196_core173_manifest.json\",\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")\n        assert result[\"dependency_pairs\"]==173\n        assert len(result[\"members\"])==result[\"member_count\"]==346\n        assert result[\"raw_member_bytes\"]==128474151\n        assert result[\"manifest_sha256\"]==pins[\"restoration_manifest\"][\"sha256\"]\n        assert result[\"registry_sha256\"]==REGISTRY\n        assert result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0\n        assert result[\"transport_policy\"]==\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\"\n        assert result[\"transport_retry_elapsed_budget_seconds\"]==300 and result[\"transport_maximum_retries\"]==3\n        assert type(result[\"transport_retries_started\"]) is int and 0<=result[\"transport_retries_started\"]<=3\n        assert type(result[\"transport_diagnostics\"]) is list and len(result[\"transport_diagnostics\"])<=4\n        record.update(dependency_transport_policy=result[\"transport_policy\"],\n                      dependency_transport_retries_started=result[\"transport_retries_started\"],\n                      dependency_transport_diagnostics=result[\"transport_diagnostics\"])\n        record.update(status=\"original_accepted173_dependencies_restored\",\n                      hydration_receipt_sha256=sha(host/\"hydration-receipt.json\"),\n                      restoration_manifest_sha256=result[\"manifest_sha256\"],\n                      restored_original_dependency_pairs=173,\n                      restored_input_members=346,restored_raw_bytes=128474151,\n                      new_mathematical_admissions=0)\n        atomic(receipt,record)\n        utility=import_pinned(\"actual196_eleven_core08_unchanged_strict_utility\",controls/\"utility.py\",US)\n        cpu=min(os.sched_getaffinity(0));os.sched_setaffinity(0,{cpu})\n        env=dict(os.environ,LEAN_NUM_THREADS=\"1\")\n        compiler=Path(query([\"elan\",\"which\",\"lean\"],repo/\"lean\"));assert sha(compiler)==CS\n        checker_root=repo/\"lean/.lake/lean4checker\"\n        if not (checker_root/\".git\").exists():\n            assert not checker_root.exists()\n            checker_root.parent.mkdir(parents=True,exist_ok=True)\n            action=utility.run(\"fetch-official-checker\",\n                [\"git\",\"clone\",\"--depth\",\"1\",\"--branch\",\"v4.19.0\",\n                 \"https://github.com/leanprover/lean4checker\",str(checker_root)],host,env,repo)\n            record[\"actions\"].append(action);atomic(receipt,record)\n            assert action[\"status\"]==\"passed\"\n        assert query([\"git\",\"rev-parse\",\"HEAD\"],checker_root)==KC\n        assert query([\"git\",\"remote\",\"get-url\",\"origin\"],checker_root).removesuffix(\".git\")==(\n            \"https://github.com/leanprover/lean4checker\")\n        subprocess.run([\"git\",\"diff\",\"--exit-code\",\"HEAD\",\"--\"],cwd=checker_root,check=True)\n        checker=checker_root/\".lake/build/bin/lean4checker\"\n        if not checker.exists():\n            action=utility.run(\"build-official-checker-only\",\n                               [\"lake\",\"build\",\"lean4checker\"],host,env,checker_root)\n            record[\"actions\"].append(action);atomic(receipt,record)\n            assert action[\"status\"]==\"passed\"\n        assert sha(checker)==KS\n        runtime=host/\"runtime\";runtime.mkdir()\n        (runtime/\"lean-4.19.0-linux\").symlink_to(compiler.parent.parent,target_is_directory=True)\n        (runtime/\"lean4checker\").symlink_to(checker_root,target_is_directory=True)\n        assert sha(host/safe(plan[\"compiler_path\"]))==CS\n        assert sha(host/safe(plan[\"checker_path\"]))==KS\n        gate_output=host/safe(plan[\"output_path\"])\n        assert gate_output.parent==host/\"outputs\" and not gate_output.exists()\n        assert shutil.disk_usage(host).free>=4*128474151+64*1024**2\n        env.update(PINS_SHA256=pins[\"plans\"][group][\"sha256\"],LEAN_NUM_THREADS=\"1\")\n        intent=host/(\"gate-invocation-intent-\"+group+\".json\")\n        with intent.open(\"x\") as f:\n            json.dump({\"group\":group,\"controller_sha256\":CONTROLLER,\n                       \"plan_sha256\":env[\"PINS_SHA256\"],\"output_path\":str(gate_output),\n                       \"source_commit\":os.environ[\"GITHUB_SHA\"],\"fresh_invocation\":True},f,indent=2)\n            f.write(\"\\n\")\n        command=[sys.executable,str(controls/\"strict_registry_gate.py\"),group]\n        record.update(status=\"fresh_group_running\",gate_invoked=True,\n                      invocation_count=1,source_plan_sha256=env[\"PINS_SHA256\"],\n                      controller_sha256=CONTROLLER,compiler_sha256=CS,checker_sha256=KS,\n                      checker_commit=KC,command=command,output_path=str(gate_output),\n                      cpu_affinity=list(os.sched_getaffinity(0)))\n        atomic(receipt,record)\n        start=time.monotonic();log_path=host/(\"driver-\"+group+\".log\")\n        with log_path.open(\"x\") as log:\n            process=subprocess.run(command,cwd=repo,env=env,stdout=log,stderr=subprocess.STDOUT)\n        driver={\"schema\":\"p196.hosted-actual196-eleven-core08.original-process-result.v1\",\n                \"group\":group,\"returncode\":process.returncode,\n                \"wall_seconds\":time.monotonic()-start,\"command\":command,\n                \"source_commit\":os.environ[\"GITHUB_SHA\"],\"controller_sha256\":CONTROLLER,\n                \"source_plan_sha256\":env[\"PINS_SHA256\"],\"log_sha256\":sha(log_path),\n                \"gate_invocation_count\":1,\"old_native_attempt_reinvoked\":False}\n        master=gate_output/\"strict-object-verification.json\"\n        if master.is_file():driver[\"original_master_sha256\"]=sha(master)\n        atomic(host/(\"driver-result-\"+group+\".json\"),driver)\n        record.update(status=\"fresh_group_process_collected\",returncode=process.returncode,\n                      driver_result_sha256=sha(host/(\"driver-result-\"+group+\".json\")))\n        atomic(receipt,record)\n        assert process.returncode==0,\"The fresh group did not pass; preserve its original evidence.\"\n        assert master.is_file() and json.loads(master.read_bytes())[\"status\"]==\"passed\"\n        assert sha(__file__)==pins[\"bootstrap_sha256\"] and sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]\n        assert sha(controls/\"strict_registry_gate.py\")==CONTROLLER and sha(controls/\"utility.py\")==US\n        record.update(status=\"fresh_group_passed_no_root_acceptance\",root_acceptance_claimed=False)\n    except BaseException as error:\n        record.update(status=\"failed\",error=repr(error),traceback=traceback.format_exc())\n        raise\n    finally:atomic(receipt,record)\n\nif __name__==\"__main__\":\n    main()\n"
+  },
+  "before": {
+    "controller": {
+      "blob": "08cb32dc3077c090e8132970fbbc61ec41841692",
+      "sha256": "c4891e125838ee83150a0c91d166007915578589dbc677db3d08b1ae4d917be7",
+      "bytes": 12065
+    },
+    "collector": {
+      "blob": "801b17b8d3b89d81def5467dfda3a73d028da911",
+      "sha256": "07b871929570b0d350c5e75ee58c03aa0332fb2a7d9eeb0fef691ab4b95266e5",
+      "bytes": 32995
+    },
+    "bootstrap": {
+      "blob": "9e591e3d3ecbe1ef7bb3564c06d83ad940f03bfb",
+      "sha256": "4860d87eedcc0ca3ef86f78064233fa73bceb0762ba6f31ec6bd7618d2876cff",
+      "bytes": 12944
+    }
+  },
+  "after": {
+    "controller": {
+      "blob": "5701b0cbbedf528bd8299d6b176efa1b5fbd7124",
+      "sha256": "c6f85014b4210361d3f19d3deca560401ad01edb2b3c1d499559f5ded8dc1d1a",
+      "bytes": 12065
+    },
+    "collector": {
+      "blob": "70701e37cf55a52c37f5c4a2a41e92ab36d2069e",
+      "sha256": "ce2146d8608eb3cbec62a805857adcaa88138af1c9285231789de1e438f0c706",
+      "bytes": 32995
+    },
+    "bootstrap": {
+      "blob": "bb2392e7f97e5a1f5b29b99a7b4d28809d459528",
+      "sha256": "fcbe237e14a1b214887ab167e01f1f97b16f582987f8731f0d0e7f7b569cd386",
+      "bytes": 12944
+    }
+  },
+  "groups": [
+    {
+      "file": "controller",
+      "label": "isolated_Core08_host_and_output",
+      "before": "core07",
+      "after": "core08",
+      "count": 2,
+      "sequential_before_offsets": [
+        1842,
+        3023
+      ],
+      "sequential_after_offsets": [
+        1842,
+        3023
+      ]
+    },
+    {
+      "file": "controller",
+      "label": "exact_four_target_four_print_core_group",
+      "before": "GROUPS={'core':(2,2)}",
+      "after": "GROUPS={'core':(4,4)}",
+      "count": 1,
+      "sequential_before_offsets": [
+        808
+      ],
+      "sequential_after_offsets": [
+        808
+      ]
+    },
+    {
+      "file": "collector",
+      "label": "isolated_Core08_paths",
+      "before": "core07",
+      "after": "core08",
+      "count": 3,
+      "sequential_before_offsets": [
+        16854,
+        16951,
+        17103
+      ],
+      "sequential_after_offsets": [
+        16854,
+        16951,
+        17103
+      ]
+    },
+    {
+      "file": "collector",
+      "label": "exact_four_target_four_print_capture_group",
+      "before": "GROUPS = {\"core\": (2, 2)}",
+      "after": "GROUPS = {\"core\": (4, 4)}",
+      "count": 1,
+      "sequential_before_offsets": [
+        527
+      ],
+      "sequential_after_offsets": [
+        527
+      ]
+    },
+    {
+      "file": "bootstrap",
+      "label": "isolated_Core08_branch_application_runtime_schemas",
+      "before": "core07",
+      "after": "core08",
+      "count": 7,
+      "sequential_before_offsets": [
+        358,
+        2081,
+        2288,
+        3262,
+        3589,
+        8122,
+        11404
+      ],
+      "sequential_after_offsets": [
+        358,
+        2081,
+        2288,
+        3262,
+        3589,
+        8122,
+        11404
+      ]
+    },
+    {
+      "file": "bootstrap",
+      "label": "exact_four_target_four_print_bootstrap_group",
+      "before": "GROUPS={\"core\":(2,2)}",
+      "after": "GROUPS={\"core\":(4,4)}",
+      "count": 1,
+      "sequential_before_offsets": [
+        366
+      ],
+      "sequential_after_offsets": [
+        366
+      ]
+    },
+    {
+      "file": "bootstrap",
+      "label": "exact_wrapper_four_targets_four_endpoints",
+      "before": "assert pins[\"new_targets\"]==2 and pins[\"endpoint_symbols\"]==2",
+      "after": "assert pins[\"new_targets\"]==4 and pins[\"endpoint_symbols\"]==4",
+      "count": 1,
+      "sequential_before_offsets": [
+        2449
+      ],
+      "sequential_after_offsets": [
+        2449
+      ]
+    },
+    {
+      "file": "bootstrap",
+      "label": "exact_four_unique_new_targets",
+      "before": "assert len(names)==2",
+      "after": "assert len(names)==4",
+      "count": 1,
+      "sequential_before_offsets": [
+        5944
+      ],
+      "sequential_after_offsets": [
+        5944
+      ]
+    },
+    {
+      "file": "bootstrap",
+      "label": "current_complete_controller_hash",
+      "before": "CONTROLLER=\"c4891e125838ee83150a0c91d166007915578589dbc677db3d08b1ae4d917be7\"",
+      "after": "CONTROLLER=\"c6f85014b4210361d3f19d3deca560401ad01edb2b3c1d499559f5ded8dc1d1a\"",
+      "count": 1,
+      "sequential_before_offsets": [
+        644
+      ],
+      "sequential_after_offsets": [
+        644
+      ]
+    }
+  ],
+  "input_pins": {
+    "selection": {
+      "blob": "5fc5b1af1dfee673f16f14d08d2cb1d2ce04d89e",
+      "sha256": "e999b4e563a5950e55b95316f472ebd60c74683b3d81b116e4db06a8e940cdf1",
+      "bytes": 32478
+    },
+    "cut": {
+      "blob": "277cc639345287d85e02ef93c0fde31d8686cee9",
+      "sha256": "b7265b1ac858926be4fd35e1b982a91ead043f964c53e6dc6acca1934efd8d34",
+      "bytes": 309581
+    },
+    "registry": {
+      "blob": "ef1e81fec6387441688beb3b4a25280ea0578bb7",
+      "sha256": "38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f",
+      "bytes": 64973
+    },
+    "metadata": {
+      "blob": "6a8b07398c544d63558ed0b272ee763c3753c612",
+      "sha256": "76e574e1e260cd1d4d0e3f29bf3061c5aa07664d968ceb13ecb56ebce8455b73",
+      "bytes": 663613
+    },
+    "hydration_helper": {
+      "blob": "3977e95ce78aab0ec2b1524dd3bf9181c36a1d90",
+      "sha256": "d332de6a95cdde76a33cedf9c6fa7cabcff74555349a02f21c0eca4144d109f8",
+      "bytes": 285513
+    },
+    "restoration_manifest": {
+      "blob": "015087282d3f451d97e0ce20d34c77c9a556d332",
+      "sha256": "7179f7baba561e99dd9abcaf6284641e9b1d3702d404e540758a3f29defc93a0",
+      "bytes": 857584
+    },
+    "baseline_runtime_intake": {
+      "blob": "ee629d8d22beb725d0d8f7e789609ea403e568eb",
+      "sha256": "7af612b49885d302551aa8c6792de1a53b1582371c461dc829a511ab7085c682",
+      "bytes": 8499
+    },
+    "baseline_runtime_review": {
+      "blob": "470d43aa3bace0dd0f28621a4f9be24335343ac7",
+      "sha256": "cd1bf691f3cca5a5fb1f5b5c9bce489ba7c90c9a3625687ca4538d2a05fbff73",
+      "bytes": 8510
+    },
+    "unchanged173_restoration_review": {
+      "blob": "93bbd1fb33417bbceafc0e1977be9cec32393418",
+      "sha256": "ab5f16b9786877526ad2545398fb5e84afd42021618fd6f220d50b8bef6c1390",
+      "bytes": 12951
+    }
+  },
+  "input_data": {
+    "selection": {
+      "schema": "p196.actual196.eleven-core08.source-selection.v1",
+      "status": "EXACT_FOUR_REVIEWED_SYMBOLIC_SOURCES_CURRENT173_CLOSURE_SOURCE_ONLY",
+      "repository": "taco-jpg/p196-algorithm",
+      "parent": {
+        "commit": "be01e7e33a9c9d9eb0f2e55431a32eea8bc8d79f",
+        "tree": "463269f13cc918adf19666452f88e6863bba465a",
+        "sole_parent": "72cda6d2e63fc6960b5f904f1c3339624f5967d2",
+        "exact_read_only_identity": {
+          "blob": "441d5d01799c21f2f54ea15d346368a58aed4d35",
+          "sha256": "2466c8ab05f4b6f2cf57177d9a2277ffbaa2082375335f417a6cece5dac69648",
+          "bytes": 2154,
+          "mode": 292
+        },
+        "original_source_commit": "72cda6d2e63fc6960b5f904f1c3339624f5967d2",
+        "original_run": "52056191784",
+        "original_attempt": 1,
+        "qualification": "Separate Core08 branch from exact original Core03 terminal be01e7e3. Core07 supplies packaging/runtime source only; no earlier finite query-block module, original run output or later accepted input is consumed."
+      },
+      "placement": {
+        "branch": "research/2fda-hosted-actual196-eleven-core08",
+        "application": "research/ci/2fda_actual196_eleven_core08",
+        "workflow": ".github/workflows/2fda-hosted-actual196-eleven-core08.yml",
+        "report_prefix": "reports/research/TwoFdaActual196ElevenCore08",
+        "plan_schema": "p196.hosted-actual196-eleven-core08.plan.v1",
+        "wrapper_schema": "p196.hosted-actual196-eleven-core08.wrapper-pins.v1",
+        "runtime_root": "p196-hosted-actual196-eleven-core08",
+        "output_path": "outputs/hosted_actual196_eleven_core08_core_attempt01"
+      },
+      "input_authority": {
+        "registry": {
+          "blob": "ef1e81fec6387441688beb3b4a25280ea0578bb7",
+          "sha256": "38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f",
+          "bytes": 64973,
+          "mode": 292
+        },
+        "metadata": {
+          "blob": "6a8b07398c544d63558ed0b272ee763c3753c612",
+          "sha256": "76e574e1e260cd1d4d0e3f29bf3061c5aa07664d968ceb13ecb56ebce8455b73",
+          "bytes": 663613,
+          "mode": 292
+        },
+        "independent_union_review": {
+          "blob": "e936b099586b023beb7a4f47684253330347549f",
+          "sha256": "befd10493c18f40cd516d60c47876248008e078463539fff9ddcf905ef1c3abb",
+          "bytes": 2099,
+          "mode": 292
+        },
+        "union_intake": {
+          "blob": "eca53ab240a57423e5471806686fd065fb21c8fd",
+          "sha256": "43504a157fc3b738188c06e7a4fac0934c27011a56cf9f90e5dbc4a6d95fb91e",
+          "bytes": 4581,
+          "mode": 292
+        },
+        "original_two_pair_admission": {
+          "blob": "a62a3c1f585fdbddee00a0c7719b19a90d652d24",
+          "sha256": "0e2988e6fdeaca3f1bfe7dbb071ac5efabbda6f30986b26e3a9673e7da1f3d1a",
+          "bytes": 29674,
+          "mode": 292
+        },
+        "original_once_only_raw_seal": {
+          "blob": "ebbb9c98db28037d78af5918cb7239e41e6bc11b",
+          "sha256": "f27a8393c17bd63a3760bac9e4376d0a236d13f787b7a19370ba2349f6589e52",
+          "bytes": 4380,
+          "mode": 292
+        },
+        "original_two_pair_metadata_review": {
+          "blob": "85c64aa66c92c8b9a7104cfdc48cdfb717342249",
+          "sha256": "ffa73075f121551c4d72e6eb85c9489579f8d123a86b4636316f72bd6db5fbd1",
+          "bytes": 13670,
+          "mode": 292
+        },
+        "original_encoded_copy_authority": {
+          "blob": "9cee013cb26bdfd4b71b1c982a4e8560b2d28d55",
+          "sha256": "58219e139fdb125fac1c32f2058913065d262c6897bf47ad0c56d07f0cf7a6a3",
+          "bytes": 377296,
+          "mode": 292
+        },
+        "scope": "Fixed173 inputs copied unchanged. All later admissions remain outside this execution."
+      },
+      "groups": {
+        "core": {
+          "target_order": [
+            "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+            "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+            "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+            "P196.Actual196BSecondNongrowingRootOneLowBitExclusion"
+          ],
+          "targets": 4,
+          "prints": 4,
+          "source_bytes": 20352
+        }
+      },
+      "target_order": [
+        "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+        "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+        "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+        "P196.Actual196BSecondNongrowingRootOneLowBitExclusion"
+      ],
+      "targets": {
+        "P196.Actual196BSecondNongrowingRootOneInteriorInverse": {
+          "module": "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+          "group": "core",
+          "source": "sources/P196/Actual196BSecondNongrowingRootOneInteriorInverse.lean",
+          "object": "lib/P196/Actual196BSecondNongrowingRootOneInteriorInverse.olean",
+          "control_source": "sources/P196/Actual196BSecondNongrowingRootOneInteriorInverse.lean",
+          "source_blob": "7f5ab4371b488283f21991e66599e762a34e52e8",
+          "source_sha256": "cc5597e40ef1f01c29c85f42e06854c4f7c0e0aa6e8e9822affaf0c239a1ef49",
+          "source_bytes": 5057,
+          "imports": [
+            "P196.Actual196BSecondNongrowingElevenAncestryCore"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneInteriorInverse",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneInteriorInverse"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneInteriorInverse.family_next_constraints"
+          ],
+          "printed_endpoint_literals": [
+            "family_next_constraints"
+          ],
+          "source_reviews": [
+            {
+              "blob": "05256046b4b70beb86426168a897ddf154d25bb7",
+              "sha256": "552dd7bf30fb6ed6c29fb74ad0b81e1651341b8a4a38ffa35c02c1e47d2b3a64",
+              "bytes": 3422,
+              "mode": 292,
+              "control_path": "provenance/core08/source_reviews/interior_complete_source_review.json",
+              "status": "SOURCE_REVIEWED_STRICT_PENDING",
+              "original_review_status": "PASS_COMPLETE_SOURCE_API_CLOSURE_STRICT_PENDING",
+              "scope_qualification": "Symbolic local inverse construction and first-three constraints; no exhaustive inverse enumeration or actual reachability claim."
+            }
+          ],
+          "source_provenances": [
+            {
+              "blob": "05a54e5812561623887ac0fd276c6d035a5d876f",
+              "sha256": "711eef2f782cee31c936ef123bf3ed4ff98d3378ee03ac839cef7b5d8099a7e7",
+              "bytes": 4113,
+              "mode": 292,
+              "control_path": "provenance/core08/source_provenance/interior_complete_intake.json"
+            }
+          ],
+          "accepted": false,
+          "new_strict_execution": "NOT_INVOKED",
+          "status": "SOURCE_REVIEWED_STRICT_PENDING",
+          "classification": "SYMBOLIC_SOURCE_WITH_FIXED173_DEPENDENCIES",
+          "current_source_binding": {
+            "source": {
+              "blob": "7f5ab4371b488283f21991e66599e762a34e52e8",
+              "sha256": "cc5597e40ef1f01c29c85f42e06854c4f7c0e0aa6e8e9822affaf0c239a1ef49",
+              "bytes": 5057,
+              "mode": 292
+            },
+            "independent_reviews": [
+              {
+                "blob": "05256046b4b70beb86426168a897ddf154d25bb7",
+                "sha256": "552dd7bf30fb6ed6c29fb74ad0b81e1651341b8a4a38ffa35c02c1e47d2b3a64",
+                "bytes": 3422,
+                "mode": 292
+              }
+            ],
+            "source_origin": "EXACT_REVIEWED_SOURCE_COPIED_UNCHANGED",
+            "printed_literals_authority": "EXACT_CURRENT_SOURCE_TEXT",
+            "proof_scope": "Symbolic local inverse construction and first-three constraints; no exhaustive inverse enumeration or actual reachability claim.",
+            "creation_time_pending_comments_are_historical": true
+          }
+        },
+        "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction": {
+          "module": "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+          "group": "core",
+          "source": "sources/P196/Actual196BSecondNongrowingRootOneFourColumnObstruction.lean",
+          "object": "lib/P196/Actual196BSecondNongrowingRootOneFourColumnObstruction.olean",
+          "control_source": "sources/P196/Actual196BSecondNongrowingRootOneFourColumnObstruction.lean",
+          "source_blob": "441c03a4d389a0258d385d991b435e4dd5c09718",
+          "source_sha256": "06e7ceabac37f27bc5126c97db1a92c0a558b8bee8540ecffa041ee2890aeeee",
+          "source_bytes": 5159,
+          "imports": [
+            "P196.Actual196BSecondNongrowingElevenAncestryCore"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneFourColumnObstruction",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneFourColumnObstruction"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneFourColumnObstruction.actual_family_bit_escape"
+          ],
+          "printed_endpoint_literals": [
+            "actual_family_bit_escape"
+          ],
+          "source_reviews": [
+            {
+              "blob": "c2892b576d554473c6afb31480054295a51f64eb",
+              "sha256": "7003fe85b7c60244e250d25f3b3e1e0bb2ae1c06aa2a0adabe2066d4344c75e4",
+              "bytes": 3484,
+              "mode": 292,
+              "control_path": "provenance/core08/source_reviews/four_column_complete_source_review.json",
+              "status": "SOURCE_REVIEWED_STRICT_PENDING",
+              "original_review_status": "PASS_COMPLETE_SOURCE_API_CLOSURE_STRICT_PENDING",
+              "scope_qualification": "Same-canonical four-step obstruction, t>=4,L>=8; the family satisfies b2=1 or b3=1. No whole-root exclusion."
+            }
+          ],
+          "source_provenances": [
+            {
+              "blob": "e4730bf9307d9a47bc90f31deac33b746d01c782",
+              "sha256": "1fa6e9adb904db0607c542316992ad4d2e36f1ad5862af6495147d8f9f9d8ffc",
+              "bytes": 4319,
+              "mode": 292,
+              "control_path": "provenance/core08/source_provenance/four_column_complete_intake.json"
+            }
+          ],
+          "accepted": false,
+          "new_strict_execution": "NOT_INVOKED",
+          "status": "SOURCE_REVIEWED_STRICT_PENDING",
+          "classification": "SYMBOLIC_SOURCE_WITH_FIXED173_DEPENDENCIES",
+          "current_source_binding": {
+            "source": {
+              "blob": "441c03a4d389a0258d385d991b435e4dd5c09718",
+              "sha256": "06e7ceabac37f27bc5126c97db1a92c0a558b8bee8540ecffa041ee2890aeeee",
+              "bytes": 5159,
+              "mode": 292
+            },
+            "independent_reviews": [
+              {
+                "blob": "c2892b576d554473c6afb31480054295a51f64eb",
+                "sha256": "7003fe85b7c60244e250d25f3b3e1e0bb2ae1c06aa2a0adabe2066d4344c75e4",
+                "bytes": 3484,
+                "mode": 292
+              }
+            ],
+            "source_origin": "EXACT_REVIEWED_SOURCE_COPIED_UNCHANGED",
+            "printed_literals_authority": "EXACT_CURRENT_SOURCE_TEXT",
+            "proof_scope": "Same-canonical four-step obstruction, t>=4,L>=8; the family satisfies b2=1 or b3=1. No whole-root exclusion.",
+            "creation_time_pending_comments_are_historical": true
+          }
+        },
+        "P196.Actual196BSecondNongrowingRootOneFamilyConnection": {
+          "module": "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+          "group": "core",
+          "source": "sources/P196/Actual196BSecondNongrowingRootOneFamilyConnection.lean",
+          "object": "lib/P196/Actual196BSecondNongrowingRootOneFamilyConnection.olean",
+          "control_source": "sources/P196/Actual196BSecondNongrowingRootOneFamilyConnection.lean",
+          "source_blob": "50b1d75eee45176893e0dc2b9051c31aefeb0440",
+          "source_sha256": "75c92d162ed6d11878de57b027fe456bc11196e5d9d2490893e1b8184e7bc3c9",
+          "source_bytes": 4777,
+          "imports": [
+            "P196.Actual196BSecondNongrowingRootOneInteriorInverse"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneFamilyConnection",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneFamilyConnection"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneFamilyConnection.family_parent_and_next"
+          ],
+          "printed_endpoint_literals": [
+            "family_parent_and_next"
+          ],
+          "source_reviews": [
+            {
+              "blob": "f9b185fc4d5ff04577c847369754647d0f65b89a",
+              "sha256": "baf2fa6b6545f920bab754fb6f55cb6b4965a88e8dc0d6c9959b51651e14ca5f",
+              "bytes": 5397,
+              "mode": 292,
+              "control_path": "provenance/core08/source_reviews/family_connection_complete_source_review.json",
+              "status": "SOURCE_REVIEWED_STRICT_PENDING",
+              "original_review_status": "PASS_TWO_ADDITIVE_SOURCES_API_CLOSURE_STRICT_PENDING",
+              "scope_qualification": "Uniform growing compatibility of the same binary family word with the fixed parent, together with its retained nongrowing predecessor membership. This is a local connection."
+            }
+          ],
+          "source_provenances": [
+            {
+              "blob": "27621ebb8f589957257d7a9a59e8847be451d6ec",
+              "sha256": "13eb87366cf0bc43124c5ab9d7e42371fff8a05ddda25db31913fa1f2a1be4ae",
+              "bytes": 6756,
+              "mode": 292,
+              "control_path": "provenance/core08/source_provenance/family_connection_complete_intake.json"
+            }
+          ],
+          "accepted": false,
+          "new_strict_execution": "NOT_INVOKED",
+          "status": "SOURCE_REVIEWED_STRICT_PENDING",
+          "classification": "SYMBOLIC_SOURCE_WITH_FIXED173_DEPENDENCIES",
+          "current_source_binding": {
+            "source": {
+              "blob": "50b1d75eee45176893e0dc2b9051c31aefeb0440",
+              "sha256": "75c92d162ed6d11878de57b027fe456bc11196e5d9d2490893e1b8184e7bc3c9",
+              "bytes": 4777,
+              "mode": 292
+            },
+            "independent_reviews": [
+              {
+                "blob": "f9b185fc4d5ff04577c847369754647d0f65b89a",
+                "sha256": "baf2fa6b6545f920bab754fb6f55cb6b4965a88e8dc0d6c9959b51651e14ca5f",
+                "bytes": 5397,
+                "mode": 292
+              }
+            ],
+            "source_origin": "EXACT_REVIEWED_SOURCE_COPIED_UNCHANGED",
+            "printed_literals_authority": "EXACT_CURRENT_SOURCE_TEXT",
+            "proof_scope": "Uniform growing compatibility of the same binary family word with the fixed parent, together with its retained nongrowing predecessor membership. This is a local connection.",
+            "creation_time_pending_comments_are_historical": true
+          }
+        },
+        "P196.Actual196BSecondNongrowingRootOneLowBitExclusion": {
+          "module": "P196.Actual196BSecondNongrowingRootOneLowBitExclusion",
+          "group": "core",
+          "source": "sources/P196/Actual196BSecondNongrowingRootOneLowBitExclusion.lean",
+          "object": "lib/P196/Actual196BSecondNongrowingRootOneLowBitExclusion.olean",
+          "control_source": "sources/P196/Actual196BSecondNongrowingRootOneLowBitExclusion.lean",
+          "source_blob": "9dc34c63c81204637a13c9a019f7f33856f5b0a3",
+          "source_sha256": "ddb49b7aa22213700421800c317691e2c5996c7c26d3ba650653902ea8446f2a",
+          "source_bytes": 5359,
+          "imports": [
+            "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneLowBitExclusion",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneLowBitExclusion"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneLowBitExclusion.actual_family_first_bit_one"
+          ],
+          "printed_endpoint_literals": [
+            "actual_family_first_bit_one"
+          ],
+          "source_reviews": [
+            {
+              "blob": "f9b185fc4d5ff04577c847369754647d0f65b89a",
+              "sha256": "baf2fa6b6545f920bab754fb6f55cb6b4965a88e8dc0d6c9959b51651e14ca5f",
+              "bytes": 5397,
+              "mode": 292,
+              "control_path": "provenance/core08/source_reviews/low_bit_complete_source_review.json",
+              "status": "SOURCE_REVIEWED_STRICT_PENDING",
+              "original_review_status": "PASS_TWO_ADDITIVE_SOURCES_API_CLOSURE_STRICT_PENDING",
+              "scope_qualification": "Same canonical row, t>=4,L>=9 and b2,b3,b4<=1 imply b2=1. Later parameters are unrestricted; no whole-root exclusion."
+            }
+          ],
+          "source_provenances": [
+            {
+              "blob": "27621ebb8f589957257d7a9a59e8847be451d6ec",
+              "sha256": "13eb87366cf0bc43124c5ab9d7e42371fff8a05ddda25db31913fa1f2a1be4ae",
+              "bytes": 6756,
+              "mode": 292,
+              "control_path": "provenance/core08/source_provenance/low_bit_complete_intake.json"
+            }
+          ],
+          "accepted": false,
+          "new_strict_execution": "NOT_INVOKED",
+          "status": "SOURCE_REVIEWED_STRICT_PENDING",
+          "classification": "SYMBOLIC_SOURCE_WITH_FIXED173_DEPENDENCIES",
+          "current_source_binding": {
+            "source": {
+              "blob": "9dc34c63c81204637a13c9a019f7f33856f5b0a3",
+              "sha256": "ddb49b7aa22213700421800c317691e2c5996c7c26d3ba650653902ea8446f2a",
+              "bytes": 5359,
+              "mode": 292
+            },
+            "independent_reviews": [
+              {
+                "blob": "f9b185fc4d5ff04577c847369754647d0f65b89a",
+                "sha256": "baf2fa6b6545f920bab754fb6f55cb6b4965a88e8dc0d6c9959b51651e14ca5f",
+                "bytes": 5397,
+                "mode": 292
+              }
+            ],
+            "source_origin": "EXACT_REVIEWED_SOURCE_COPIED_UNCHANGED",
+            "printed_literals_authority": "EXACT_CURRENT_SOURCE_TEXT",
+            "proof_scope": "Same canonical row, t>=4,L>=9 and b2,b3,b4<=1 imply b2=1. Later parameters are unrestricted; no whole-root exclusion.",
+            "creation_time_pending_comments_are_historical": true
+          }
+        }
+      },
+      "contracts": {
+        "P196.Actual196BSecondNongrowingRootOneInteriorInverse": {
+          "module": "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+          "source": {
+            "blob": "7f5ab4371b488283f21991e66599e762a34e52e8",
+            "sha256": "cc5597e40ef1f01c29c85f42e06854c4f7c0e0aa6e8e9822affaf0c239a1ef49",
+            "bytes": 5057,
+            "mode": 292
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingElevenAncestryCore"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneInteriorInverse",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneInteriorInverse"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "printed_endpoint_literals": [
+            "family_next_constraints"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneInteriorInverse.family_next_constraints"
+          ]
+        },
+        "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction": {
+          "module": "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+          "source": {
+            "blob": "441c03a4d389a0258d385d991b435e4dd5c09718",
+            "sha256": "06e7ceabac37f27bc5126c97db1a92c0a558b8bee8540ecffa041ee2890aeeee",
+            "bytes": 5159,
+            "mode": 292
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingElevenAncestryCore"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneFourColumnObstruction",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneFourColumnObstruction"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "printed_endpoint_literals": [
+            "actual_family_bit_escape"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneFourColumnObstruction.actual_family_bit_escape"
+          ]
+        },
+        "P196.Actual196BSecondNongrowingRootOneFamilyConnection": {
+          "module": "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+          "source": {
+            "blob": "50b1d75eee45176893e0dc2b9051c31aefeb0440",
+            "sha256": "75c92d162ed6d11878de57b027fe456bc11196e5d9d2490893e1b8184e7bc3c9",
+            "bytes": 4777,
+            "mode": 292
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingRootOneInteriorInverse"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneFamilyConnection",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneFamilyConnection"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "printed_endpoint_literals": [
+            "family_parent_and_next"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneFamilyConnection.family_parent_and_next"
+          ]
+        },
+        "P196.Actual196BSecondNongrowingRootOneLowBitExclusion": {
+          "module": "P196.Actual196BSecondNongrowingRootOneLowBitExclusion",
+          "source": {
+            "blob": "9dc34c63c81204637a13c9a019f7f33856f5b0a3",
+            "sha256": "ddb49b7aa22213700421800c317691e2c5996c7c26d3ba650653902ea8446f2a",
+            "bytes": 5359,
+            "mode": 292
+          },
+          "imports": [
+            "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction"
+          ],
+          "namespace": "Actual196BSecondNongrowingRootOneLowBitExclusion",
+          "namespace_declarations": [
+            "Actual196BSecondNongrowingRootOneLowBitExclusion"
+          ],
+          "resource_options": [
+            "set_option autoImplicit false",
+            "set_option Elab.async false",
+            "set_option maxRecDepth 100000",
+            "set_option maxHeartbeats 4000000"
+          ],
+          "printed_endpoint_literals": [
+            "actual_family_first_bit_one"
+          ],
+          "endpoints": [
+            "Actual196BSecondNongrowingRootOneLowBitExclusion.actual_family_first_bit_one"
+          ]
+        }
+      },
+      "counts": {
+        "targets": 4,
+        "prints": 4,
+        "source_bytes": 20352,
+        "input_pairs": 173,
+        "input_members": 346,
+        "input_raw_bytes": 128474151,
+        "consumed_accepted_modules": 84,
+        "restored_unused_accepted_modules": 89,
+        "pending_history_dependencies": 0,
+        "closure_nodes": 88,
+        "project_edges": 150,
+        "external_edges": 3,
+        "direct_target_imports": 4,
+        "direct_target_to_target_edges": 2,
+        "direct_target_to_accepted_edges": 2
+      },
+      "strict_components": {
+        "utility": {
+          "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+          "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+          "bytes": 20996,
+          "mode": 292
+        },
+        "compiler_sha256": "92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023",
+        "checker_sha256": "4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9",
+        "checker_commit": "e11f65c651edd58d68ba260015d2bfde5102cd7f",
+        "compiler_path": "runtime/lean-4.19.0-linux/bin/lean",
+        "checker_path": "runtime/lean4checker/.lake/build/bin/lean4checker",
+        "strict_limits": {
+          "cpu_seconds": 1200,
+          "wall_seconds": 1210,
+          "address_space_bytes": 8589934592,
+          "threads": 1,
+          "min_free_output_bytes": 67108864
+        },
+        "allowed_endpoint_axioms": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "resource_label_corrigendum": {
+          "blob": "699c2e7807017ed13dee571a6af2c194eeb99a00",
+          "sha256": "16abaa8926197541b0c3d480fc9a3bfde2bbc1f9574f9c80bced89ede6cbec72",
+          "bytes": 1180,
+          "mode": 292
+        }
+      },
+      "execution_overlay": {
+        "first_core": {
+          "module": "P196.Actual196BSecondNongrowingElevenAncestryCore",
+          "creation_time_kind": "IMMUTABLE_SOURCE_REVIEW_CLOSURES_PRESERVED",
+          "current_kind": "ACCEPTED_ORIGINAL_CORE01_INPUT_ONLY",
+          "source": {
+            "blob": "c6b4bb792316ed15672e7df10d2262631a842ff1",
+            "sha256": "7c6a4ec246d6ec352ed5c6ccbe8b39b62fb04ccde3eceadacea98d4d9e144d55",
+            "bytes": 4335
+          },
+          "object": {
+            "blob": "61921936c27b2a16dfebecf7eb9d02d3d70661c6",
+            "sha256": "82a9c6217eac00b101e62a3030e32f517a16da23fce4a5a3498f3541ba11c29f",
+            "bytes": 299856
+          },
+          "admission": {
+            "blob": "4d60fc728da68150b142dc2de17d66b2e2379482",
+            "sha256": "7948d770cd05de8b059cf4f454dbb0ae58eaa488793a8deeb192241b19cfcf5d",
+            "bytes": 19889
+          },
+          "metadata_binding": {
+            "blob": "6a8b07398c544d63558ed0b272ee763c3753c612",
+            "sha256": "76e574e1e260cd1d4d0e3f29bf3061c5aa07664d968ceb13ecb56ebce8455b73",
+            "bytes": 663613,
+            "mode": 292
+          }
+        },
+        "source_reviews": [
+          {
+            "blob": "05256046b4b70beb86426168a897ddf154d25bb7",
+            "sha256": "552dd7bf30fb6ed6c29fb74ad0b81e1651341b8a4a38ffa35c02c1e47d2b3a64",
+            "bytes": 3422,
+            "mode": 292
+          },
+          {
+            "blob": "c2892b576d554473c6afb31480054295a51f64eb",
+            "sha256": "7003fe85b7c60244e250d25f3b3e1e0bb2ae1c06aa2a0adabe2066d4344c75e4",
+            "bytes": 3484,
+            "mode": 292
+          },
+          {
+            "blob": "f9b185fc4d5ff04577c847369754647d0f65b89a",
+            "sha256": "baf2fa6b6545f920bab754fb6f55cb6b4965a88e8dc0d6c9959b51651e14ca5f",
+            "bytes": 5397,
+            "mode": 292
+          },
+          {
+            "blob": "f9b185fc4d5ff04577c847369754647d0f65b89a",
+            "sha256": "baf2fa6b6545f920bab754fb6f55cb6b4965a88e8dc0d6c9959b51651e14ca5f",
+            "bytes": 5397,
+            "mode": 292
+          }
+        ],
+        "complete_APIs": [
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+            "pin": {
+              "blob": "c4379f5f770fb92488af7bc1c162ec496d58090a",
+              "sha256": "092eb7b473c74a8b5eb29d5625383b1fad8286f6aa48c920dab3bdf73ba14449",
+              "bytes": 354331,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+            "pin": {
+              "blob": "897e705fc71fe48ddf712c4a3146d081b88bc4b3",
+              "sha256": "8f0ff034ca9d4db4e303d3f1b951234329dc7bec74df5c524a38a6013b5a0169",
+              "bytes": 574305,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+            "pin": {
+              "blob": "eb4bfdd8db08cbd3285847a0aabb82654f8c781d",
+              "sha256": "4af2a123d1170481cf02cd4b14a44ab4c7a61f7fa6f2799691ef8453796befba",
+              "bytes": 670746,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneLowBitExclusion",
+            "pin": {
+              "blob": "eb4bfdd8db08cbd3285847a0aabb82654f8c781d",
+              "sha256": "4af2a123d1170481cf02cd4b14a44ab4c7a61f7fa6f2799691ef8453796befba",
+              "bytes": 670746,
+              "mode": 292
+            }
+          }
+        ],
+        "complete_reviewed_closures": [
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+            "pin": {
+              "blob": "29cee15bcb93fc408745039d662c312bd358f926",
+              "sha256": "63ff1ccbd83d0ca0c80419c2c179518fde025ea16037ceb8754dd71a229640cf",
+              "bytes": 207196,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+            "pin": {
+              "blob": "eed803143932be5073c50eab1861e5737f2c0bcf",
+              "sha256": "d374586518e43e3ee1c92d70cf3d011e241d94f74b6b548097a14b2e763363b3",
+              "bytes": 207215,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+            "pin": {
+              "blob": "dd7a10bc36ef2d475e2bc75ed2bec13965d63e47",
+              "sha256": "8d1bc2c344c2d34a1619ede4534a98afb357cf3ea42e73a2ac30b6c60e93e7ad",
+              "bytes": 210634,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneLowBitExclusion",
+            "pin": {
+              "blob": "dd7a10bc36ef2d475e2bc75ed2bec13965d63e47",
+              "sha256": "8d1bc2c344c2d34a1619ede4534a98afb357cf3ea42e73a2ac30b6c60e93e7ad",
+              "bytes": 210634,
+              "mode": 292
+            }
+          }
+        ],
+        "complete_source_intakes": [
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneInteriorInverse",
+            "pin": {
+              "blob": "05a54e5812561623887ac0fd276c6d035a5d876f",
+              "sha256": "711eef2f782cee31c936ef123bf3ed4ff98d3378ee03ac839cef7b5d8099a7e7",
+              "bytes": 4113,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneFourColumnObstruction",
+            "pin": {
+              "blob": "e4730bf9307d9a47bc90f31deac33b746d01c782",
+              "sha256": "1fa6e9adb904db0607c542316992ad4d2e36f1ad5862af6495147d8f9f9d8ffc",
+              "bytes": 4319,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneFamilyConnection",
+            "pin": {
+              "blob": "27621ebb8f589957257d7a9a59e8847be451d6ec",
+              "sha256": "13eb87366cf0bc43124c5ab9d7e42371fff8a05ddda25db31913fa1f2a1be4ae",
+              "bytes": 6756,
+              "mode": 292
+            }
+          },
+          {
+            "module": "P196.Actual196BSecondNongrowingRootOneLowBitExclusion",
+            "pin": {
+              "blob": "27621ebb8f589957257d7a9a59e8847be451d6ec",
+              "sha256": "13eb87366cf0bc43124c5ab9d7e42371fff8a05ddda25db31913fa1f2a1be4ae",
+              "bytes": 6756,
+              "mode": 292
+            }
+          }
+        ],
+        "qualification": "Four unchanged source bodies form two same-batch symbolic dependency chains. InteriorInverse and FourColumnObstruction import accepted FirstCore; FamilyConnection and LowBitExclusion import those exact respective parents. No earlier numerical equation block or ancestry consumer is selected."
+      },
+      "restoration173_status": "UNCHANGED_COMPLETE_INDEPENDENTLY_REVIEWED_CORE03_RESTORATION",
+      "restoration": {
+        "helper": {
+          "blob": "3977e95ce78aab0ec2b1524dd3bf9181c36a1d90",
+          "sha256": "d332de6a95cdde76a33cedf9c6fa7cabcff74555349a02f21c0eca4144d109f8",
+          "bytes": 285513
+        },
+        "manifest": {
+          "blob": "015087282d3f451d97e0ce20d34c77c9a556d332",
+          "sha256": "7179f7baba561e99dd9abcaf6284641e9b1d3702d404e540758a3f29defc93a0",
+          "bytes": 857584
+        },
+        "intake": {
+          "blob": "a50e3ecd459bf9ca0b5e48d9b429a56647cefda2",
+          "sha256": "d5c341d1cdc0a8a2f26fb6b14b3356989d17c6fcd08ce3ceaf3f36d4d30d8060",
+          "bytes": 9726
+        },
+        "independent_review": {
+          "blob": "93bbd1fb33417bbceafc0e1977be9cec32393418",
+          "sha256": "ab5f16b9786877526ad2545398fb5e84afd42021618fd6f220d50b8bef6c1390",
+          "bytes": 12951
+        },
+        "API": "hydrate(manifest_path,registry_path,destination,receipt_path)"
+      },
+      "baseline_core07": {
+        "selection": {
+          "blob": "3ef94c0fd22bc5f979972c7dbcf15af2c5516a20",
+          "sha256": "ce48a9a1d441978f7d9fcc6bb4f93af3152351c671dd3b792af6fa91d317e73d",
+          "bytes": 22442,
+          "mode": 292
+        },
+        "cut": {
+          "blob": "c4b8a8260e5b677bcf16127c8f559797b2172674",
+          "sha256": "407fd58c368d2b5b33d1cba2ed265280f1ac0521f33264daa1b47998cc5f381a",
+          "bytes": 297495,
+          "mode": 292
+        },
+        "source_selection_review": {
+          "blob": "129a66656473cb0dac8e49f193a33c69b43e0e8d",
+          "sha256": "aa060fe13044279f3039a466ceb84195fd41d4ea7acda5560d1bb7ea989ed2fa",
+          "bytes": 10407,
+          "mode": 292
+        },
+        "runtime_intake": {
+          "blob": "ee629d8d22beb725d0d8f7e789609ea403e568eb",
+          "sha256": "7af612b49885d302551aa8c6792de1a53b1582371c461dc829a511ab7085c682",
+          "bytes": 8499,
+          "mode": 292
+        },
+        "runtime_review": {
+          "blob": "470d43aa3bace0dd0f28621a4f9be24335343ac7",
+          "sha256": "cd1bf691f3cca5a5fb1f5b5c9bce489ba7c90c9a3625687ca4538d2a05fbff73",
+          "bytes": 8510,
+          "mode": 292
+        },
+        "inner_review": {
+          "blob": "2a127978b43b9cfe12e566242753ddbaa1ab477d",
+          "sha256": "6e1f7af54793341a0c48c0d91e40ed0a76b0d5137ce439a7172f3073135d0a2f",
+          "bytes": 12803,
+          "mode": 292
+        },
+        "outer_intake": {
+          "blob": "e16cb89d0b95de61068a57ef31343302476101c0",
+          "sha256": "8ea7fe2ebc619b5d1c928782f848f427549797dbcbca7e1a956f120cef55c297",
+          "bytes": 34139,
+          "mode": 292
+        },
+        "qualification": "SOURCE_ONLY_PACKAGING_AND_RUNTIME_BASELINE_NO_MATHEMATICAL_DEPENDENCY"
+      },
+      "accepted_inputs_recompiled": false,
+      "accepted_inputs_replayed": false,
+      "original_Core03_rerun": false,
+      "frozen_Core07_changed": false,
+      "frozen_R12_changed": false,
+      "source_commit_created": false,
+      "activation": false,
+      "root_one_exclusion": false,
+      "actual196_resolved": false
+    },
+    "registry": {
+      "blob": "ef1e81fec6387441688beb3b4a25280ea0578bb7",
+      "sha256": "38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f",
+      "bytes": 64973
+    },
+    "manifest": {
+      "registry": {
+        "blob": "ef1e81fec6387441688beb3b4a25280ea0578bb7",
+        "sha256": "38ba10f4a54a349744acd12ded5dfe4012ae5e839646826c95bddf44995e520f",
+        "bytes": 64973,
+        "mode": 292
+      },
+      "input_pairs": 173,
+      "input_members": 346,
+      "input_raw_bytes": 128474151,
+      "limits": {
+        "maximum_single_fetch_bytes": 2097152,
+        "total_exact_fetch_bytes": 76481572,
+        "maximum_record_bytes": 67108864,
+        "maximum_decoded_bytes": 134217728,
+        "maximum_archive_slice_bytes": 786432,
+        "maximum_archive_source_object_parts": 261,
+        "exact_unique_fetch_blobs": 445,
+        "maximum_original_record_text_slice_bytes": 786432,
+        "maximum_original_record_text_slices": 4,
+        "r7_maximum_record_text_fragment_bytes": 1048576,
+        "r7_maximum_record_text_fragments": 3,
+        "r7_maximum_record_text_bytes": 2241469,
+        "r8_maximum_packet_fragment_bytes": 1048576,
+        "r8_maximum_packet_fragments": 3,
+        "r8_fragmented_packet_bytes": 2253302,
+        "r8_maximum_record_text_bytes": 2242809,
+        "r9_maximum_original_prefix_bytes": 2033233,
+        "r9_maximum_original_record_text_bytes": 1785989,
+        "core01_maximum_original_prefix_bytes": 411052,
+        "core01_maximum_original_record_text_bytes": 130564,
+        "r10_maximum_original_prefix_bytes": 612644,
+        "r10_maximum_original_record_text_bytes": 389440,
+        "r10_encoded_copy_packet_bytes": 1368975,
+        "core02_maximum_original_prefix_bytes": 402253,
+        "core02_maximum_original_record_text_bytes": 92484
+      }
+    },
+    "restoration": {
+      "helper_filename": "hydrate_actual196_core173.py",
+      "manifest_filename": "actual196_core173_manifest.json"
+    },
+    "baseline_controller": {
+      "blob": "08cb32dc3077c090e8132970fbbc61ec41841692",
+      "sha256": "c4891e125838ee83150a0c91d166007915578589dbc677db3d08b1ae4d917be7",
+      "bytes": 12065
+    },
+    "metadata": {
+      "modules": {
+        "P196.Agent104P620Witness.PrefixCertificate": null,
+        "P196.Agent104P620Witness.PrefixInverse": null,
+        "P196.Agent104P620Witness.LongRowsBase": null,
+        "P196.Agent104P620Witness.FastInverse": null,
+        "P196.Agent104P620Witness.FastRowsBase": null,
+        "P196.Agent117P2641.Agent124FastPred": null,
+        "P196.Foundations.LychrelDigitSums": null,
+        "P196.Agent104P620Witness.ActualPrefix": null,
+        "P196.Agent104P620Witness.PalindromeBridge": null,
+        "P196.Agent104P620Witness.ShortBoundary": null,
+        "P196.Agent104P620Witness.Agent124PrefixK": null,
+        "P196.Agent117P2641.Agent124PrefixR": null,
+        "P196.Agent117P2641.Agent124CodeCert": null,
+        "P196.Agent124ForwardInvariant.A124W3Data000": null,
+        "P196.Agent124ForwardInvariant.A124W3Data001": null,
+        "P196.Agent124ForwardInvariant.A124W3Tree": null,
+        "P196.Agent117P2641.Agent124LeadOne": null,
+        "P196.Agent117P2641.Agent124PrefixL": null,
+        "P196.Agent124ForwardInvariant.Agent124Forward": null,
+        "P196.Agent124ForwardInvariant.A124W3Fwd000": null,
+        "P196.Agent124ForwardInvariant.A124W3Fwd001": null,
+        "P196.Agent124ForwardInvariant.A124W3Fwd002": null,
+        "P196.Agent124ForwardInvariant.A124W3Fwd003": null,
+        "P196.Agent124ForwardInvariant.A124W3Branch": null,
+        "P196.Agent124ForwardInvariant.A124W3Final": null,
+        "P196.Direct196Overflow.ForwardPrefix": null,
+        "P196.Direct196Overflow.Prefix11011": null,
+        "P196.Direct196Overflow.Prefix1011Fifth": null,
+        "P196.Direct196Overflow.Boundary": null,
+        "P196.Direct196Overflow.Prefix10101SixthData": null,
+        "P196.Direct196Overflow.Prefix10101SixthRows0": null,
+        "P196.Direct196Overflow.Prefix10101SixthRows1": null,
+        "P196.Direct196Overflow.Prefix10101SixthRows2": null,
+        "P196.Direct196Overflow.Prefix10101SixthRows3": null,
+        "P196.Direct196Overflow.Prefix10101SixthShort": null,
+        "P196.Direct196Overflow.Prefix10101Sixth": null,
+        "P196.Direct196Overflow.Prefix1100Sixth": null,
+        "P196.Direct196Overflow.DigitBoundary": null,
+        "P196.Direct196Overflow.SixthBoundary": null,
+        "P196.Direct196Overflow.Prefix101001SeventhData": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows0": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows1": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows2": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows3": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows4": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows5": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows6": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows7": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows8": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows9": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows10": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows11": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows12": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows13": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows14": null,
+        "P196.Direct196Overflow.Prefix101001SeventhRows15": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortBase": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices0": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices1": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices2": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices3": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices4": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices5": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices6": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices7": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices8": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShortSlices9": null,
+        "P196.Direct196Overflow.Prefix101001SeventhShort": null,
+        "P196.Direct196Overflow.Prefix101001Seventh": null,
+        "P196.Direct196Overflow.SeventhBoundary": null,
+        "P196.Direct196Overflow.ZeroGapA": null,
+        "P196.Direct196Overflow.ZeroGapB": null,
+        "P196.Direct196Overflow.ZeroGapCoverage": null,
+        "P196.Direct196Overflow.ZeroGapBActual": null,
+        "P196.Direct196Overflow.ZeroGapBWhole": null,
+        "P196.Direct196Overflow.ZeroGap196": null,
+        "P196.Direct196Overflow.ZeroGapBImageWidth": null,
+        "P196.Direct196Overflow.ZeroGapBSecond": null,
+        "P196.Direct196Overflow.ZeroGapBSecondActual": null,
+        "P196.Direct196Overflow.ZeroGapAActual": null,
+        "P196.Direct196Overflow.ZeroGapAWhole": null,
+        "P196.Direct196Overflow.ZeroGapAImageWidth": null,
+        "P196.Direct196Overflow.ZeroGap196Strong": null,
+        "P196.Direct196Overflow.ZeroGapASecond": null,
+        "P196.Direct196Overflow.ZeroGapASecondActual": null,
+        "P196.Direct196Overflow.AOddSourceHistory": null,
+        "P196.Agent107FoldedTransducer.Agent107TransducerDefs": null,
+        "P196.Direct196Overflow.AFourthColumnObstruction": null,
+        "P196.Direct196Overflow.ANongrowthEntry": null,
+        "P196.Foundations.PeriodObstructions": null,
+        "P196.Agent2OverflowFibers.Agent2OverflowActual": null,
+        "P196.Direct196Overflow.AOddSourcePrefix": null,
+        "P196.Direct196Overflow.RegularInverse": null,
+        "P196.Direct196Overflow.ReflectedRun": null,
+        "P196.Direct196Overflow.ZeroGapBValue": null,
+        "P196.Direct196Overflow.ZeroGapAValue": null,
+        "P196.Direct196Overflow.ZeroGapAFull": null,
+        "P196.PaperEvenProfiles.Main": null,
+        "P196.Direct196Overflow.ZeroGapAFirstHit": null,
+        "P196.Direct196Overflow.ZeroGapBFull": null,
+        "P196.Direct196Overflow.ZeroGapANine": null,
+        "P196.Agent107FoldedTransducer.Agent107TransducerPath": null,
+        "P196.Agent107FoldedTransducer.Agent107TransducerOutput": null,
+        "P196.Foundations.ActualWordBridge": null,
+        "P196.Foundations.PrefixSemantics": null,
+        "P196.Foundations.IncomingCarry": null,
+        "P196.Foundations.Agent1RepeatedBlock": null,
+        "P196.Foundations.Agent1RepeatedBlockContext": null,
+        "P196.Foundations.Agent1PeriodicDigits": null,
+        "P196.Foundations.Agent1PeriodicSlices": null,
+        "P196.Foundations.Agent1PeriodicGuard": null,
+        "P196.Foundations.Agent1PeriodicGuardFacts": null,
+        "P196.Foundations.Agent1PeriodicOuterStrip": null,
+        "P196.Foundations.Agent1PeriodicCenterStrip": null,
+        "P196.Foundations.Agent1PeriodicQuotient": null,
+        "P196.Foundations.Agent1PeriodicParity": null,
+        "P196.Foundations.Agent1PeriodicPositivity": null,
+        "P196.Foundations.Agent1PeriodicValidity": null,
+        "P196.Foundations.Agent1PeriodicZeroPeriod": null,
+        "P196.Foundations.Agent1PeriodicZeroNumeric": null,
+        "P196.Drafts.Agent3TwoHistory.InverseFibers": null,
+        "P196.Drafts.Agent3PrefixContraction.PathCounts": null,
+        "P196.Drafts.Agent3TwoHistory.WordBridge": null,
+        "P196.Drafts.Agent3TwoHistory.ActualWords": null,
+        "P196.Drafts.Agent7OddNooverflowFibers.SharpMaximum": null,
+        "P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonDefinitions": null,
+        "P196.Drafts.Agent9NooverflowHorizon.Agent9HorizonCounts": null,
+        "P196.Direct196Overflow.RegularFullOddOverflow": null,
+        "P196.Direct196Overflow.ReflectedANine": null,
+        "P196.Direct196Overflow.ReflectedANineActual": null,
+        "P196.Direct196Overflow.RegularQuotient": null,
+        "P196.Direct196Overflow.RegularPrefixGuard": null,
+        "P196.Direct196Overflow.ReflectedANineGuarded": null,
+        "P196.Direct196Overflow.ReflectedANineEntrance": null,
+        "P196.Direct196Overflow.AOddSourceExclusion": null,
+        "P196.Direct196Overflow.ALatePrefixExclusion": null,
+        "P196.Actual196OverflowImage": null,
+        "P196.Actual196OverflowBlocks": null,
+        "P196.Actual196AZeroNineRun": null,
+        "P196.Actual196OverflowPredecessor": null,
+        "P196.Actual196AZeroInterior": null,
+        "P196.Actual196AZeroTagTwoFourteenInterface": null,
+        "P196.Actual196SmallPairPredecessors": null,
+        "P196.Actual196TagTwoLastPairPredecessors": null,
+        "P196.Actual196OverflowSkewNine": null,
+        "P196.Actual196AZeroTagTwoFourteenPhysical": null,
+        "P196.Actual196BSourceHistory": null,
+        "P196.Actual196BEighteenTwoPredecessors": null,
+        "P196.Actual196AZeroFirstOddNine": null,
+        "P196.Actual196NongrowthTwoSevenRestriction": null,
+        "P196.Actual196BEighteenTwoFinite": null,
+        "P196.Actual196AZeroTagTwoFourteenClock": null,
+        "P196.Actual196AZeroTagTwoSmallReturnFinite": null,
+        "P196.Actual196AZeroTagTwoFirstReturnFinite": null,
+        "P196.Actual196AZeroEarlierClock": null,
+        "P196.Actual196BSecondNongrowingNineInverse": null,
+        "P196.Actual196BSecondNongrowingCaseZeroInverse": null,
+        "P196.Actual196AZeroAlternatingRise": null,
+        "P196.Actual196AZeroSixClockGapBound": null,
+        "P196.Actual196BEighteenTwo": null,
+        "P196.Actual196BNongrowthSixthPredecessors": null,
+        "P196.Actual196AZeroOnsetTenExclusion": null,
+        "P196.Actual196AZeroOnsetTwelveExclusion": null,
+        "P196.Actual196AZeroEarlierInverse": null,
+        "P196.Actual196FullBCentreFinite": null,
+        "P196.Direct196Overflow.Finite110": null,
+        "P196.Actual196Finite129": null,
+        "P196.Actual196BSecondNongrowingElevenAncestryCore": null,
+        "P196.Actual196BSecondNongrowingElevenAncestrySecondCore": null,
+        "P196.Actual196BNongrowthSixthFinite": null,
+        "P196.Actual196FullBExclusion": null,
+        "P196.Actual196BSecondNongrowingElevenAncestryThirdCore": null,
+        "P196.Actual196BSecondNongrowingElevenAncestryFourthCore": null
+      },
+      "projection": "Complete exact module-name set of fixed173 metadata; records are not needed by this runtime-only audit."
+    }
+  },
+  "reproduction": [
+    "Verify all six whole UTF8 source pins before invoking pure DATA builder.",
+    "Evaluate build_runtime(complete_before,input_data,hash), preserving every fixed173 identity, helper filename and four-argument hydration call.",
+    "Run both complete audits; decode no object and invoke no Python/Lean."
+  ],
+  "expected": {
+    "groups": 9,
+    "occurrences": 18,
+    "DATA_checks": 178,
+    "unchanged_functions": 26,
+    "changed_main_spans": 3,
+    "standalone_assertions": 230,
+    "embedded_assertions": 10,
+    "targets": 4,
+    "prints": 4
+  },
+  "python_invocations": 0,
+  "proof_invocations": 0,
+  "raw_payload_decodes": 0,
+  "activation": false
+}
