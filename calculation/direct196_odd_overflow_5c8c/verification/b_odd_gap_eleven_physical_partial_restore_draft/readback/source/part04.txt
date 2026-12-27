@@ -1,0 +1,94 @@
+as_posix()] = common.digest(path)
+    return result
+
+def validate_installed(root, out, common, policy, descriptor, utility):
+    result, texts, records = _validate_restored_bundle(root, out, common, policy, descriptor, utility)
+    old_common, old, previous, prior, *nested = historical_helpers(root, common, policy)
+    previous.validate_installed(root, out, old_common, old, prior, utility)
+    return result, texts, records
+
+def install_original_targets(root, out, common, policy, descriptor, utility):
+    # The outer partial and every nested complete contract pass before the old installer.
+    result, texts, records = _validate_restored_bundle(root, out, common, policy, descriptor, utility)
+    old_common, old, previous, prior, *nested = historical_helpers(root, common, policy)
+    completed, global_bindings = previous.install_original_targets(root, out, old_common, old, prior, utility)
+    wanted = {n: descriptor["accepted338"]["original_j_three_bindings"][n]["object_sha256"]
+              for n in COMPLETED}
+    need(same(completed, wanted) and same(global_bindings, descriptor["original_global_bindings"]) and
+         PARTIAL not in completed and PARTIAL not in global_bindings,
+         "unchanged completed hash map and original global bindings only")
+    validate_installed(root, out, common, policy, descriptor, utility)
+    return completed, global_bindings
+
+def validate_staged(root, out, common, policy, descriptor, utility):
+    """Recheck immutable staged inputs; the controller separately validates new audit outputs."""
+    result, texts, records = validate_installed(root, out, common, policy, descriptor, utility)
+    need(out.resolve() == ORIGINAL_OUT, "same absolute paths as the original three actions")
+    b, obj = policy["targets"][PARTIAL], descriptor["object_pins"][PARTIAL]
+    node, members = partial_members()
+    need((out / node).is_dir() and not (out / node).is_symlink(), "current dedicated partial node")
+    for member in members:
+        path = out / member
+        need(path.is_file() and not path.is_symlink() and path.read_bytes() == texts[member],
+             "staged original target, imported audit and three passed logs stay verbatim")
+    for kind, wanted in (("source", b["source_sha256"]), ("object", obj["sha256"])):
+        path = out / "payload" / b[kind]
+        need(path.is_file() and not path.is_symlink() and common.digest(path) == wanted,
+             "same unchanged original PhysicalGap source and object")
+    path = out / "payload" / b["object"]
+    need(path.stat().st_size == obj["bytes"], "whole exact pending object byte count")
+    audit = out / "audits/BFivePhysicalGap.lean"
+    need(audit.is_file() and not audit.is_symlink() and common.digest(audit) == REPAIRED_AUDIT_SHA,
+         "only the selected repaired complete full-type audit is current")
+    return pending_identity(policy, descriptor)
+
+def stage_pending_target(root, out, common, policy, descriptor, utility):
+    result, texts, records = validate_installed(root, out, common, policy, descriptor, utility)
+    need(out.resolve() == ORIGINAL_OUT and
+         all(not (out / name).exists() and not (out / name).is_symlink()
+             for name in ("execution.json", "acceptance.json")),
+         "stage pending input before any current proof attempt")
+    completed, locations = bindings_and_locations(out, descriptor)
+    ready = dict(result[-1], **completed)
+    expected = {b["object"]: b["object_sha256"] for b in ready.values()}
+    need(len(ready) == len(expected) == 338 and PARTIAL not in ready and
+         _object_inventory(out, common) == expected,
+         "exact338 complete objects before the separate pending-object copy")
+    node, members = partial_members()
+    b, obj = policy["targets"][PARTIAL], descriptor["object_pins"][PARTIAL]
+    destination = out / "payload" / b["object"]
+    need(not (out / node).exists() and not (out / node).is_symlink() and
+         not destination.exists() and not destination.is_symlink(),
+         "exclusive pending node and object destination")
+    source, audit = out / "payload" / b["source"], out / "audits/BFivePhysicalGap.lean"
+    need(source.is_file() and not source.is_symlink() and common.digest(source) == b["source_sha256"] and
+         audit.is_file() and not audit.is_symlink() and common.digest(audit) == REPAIRED_AUDIT_SHA,
+         "unchanged source and repaired full audit pass before any pending copy")
+    outer = out / CACHE / "original"
+    (out / node).mkdir(parents=True, exist_ok=False)
+    for member in members:
+        common.copy_exact(outer / member, out / member, descriptor["text_pins"][member]["sha256"])
+    common.copy_exact(outer / "payload" / b["object"], destination, obj["sha256"])
+    actual_members = set()
+    for path in (out / node).rglob("*"):
+        need(not path.is_symlink(), "no staged-node symlink")
+        if path.is_file():
+            actual_members.add(path.relative_to(out).as_posix())
+    need(actual_members == set(members),
+         "exactly five staged passed files; no failed local/global record or failed audit log copied")
+    expected[b["object"]] = obj["sha256"]
+    need(len(expected) == 339 and _object_inventory(out, common) == expected,
+         "339 object files still represent338 complete ready inputs plus one pending object")
+    return validate_staged(root, out, common, policy, descriptor, utility)
+
+def fixed_inputs(out):
+    result = {}
+    for name in (CACHE, "original_j_three", "original_i", "original_three",
+                 "original_two", "original_one", "original_eight"):
+        folder = out / name
+        need(folder.is_dir() and not folder.is_symlink(), "all seven retained custody caches")
+        for path in folder.rglob("*"):
+            need(not path.is_symlink(), "no mutable original-cache symlink")
+            if path.is_file():
+                result[path] = sha(path.read_bytes())
+    return result
