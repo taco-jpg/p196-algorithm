@@ -1,0 +1,71 @@
+return function inspectAcceptanceCutSource(X){
+ const checks=[];const stable=o=>JSON.stringify(o&&typeof o==="object"?Array.isArray(o)?o.map(v=>JSON.parse(stable(v))):Object.fromEntries(Object.keys(o).sort().map(k=>[k,JSON.parse(stable(o[k]))])):o);
+ function eq(id,actual,expected){checks.push({id,status:stable(actual)===stable(expected)?"PASS":"FAIL",actual,expected});}
+ function has(id,raw,fragments){eq(id,fragments.map(x=>({fragment:x,present:raw.includes(x)})),fragments.map(x=>({fragment:x,present:true})));}
+ const S=X.subject,src=X.inputs["Current398FinalLabelCut0001.lean"],request=X.inputs["review_request.json"].data,api=X.inputs["source_API.json"].data,dep=X.inputs["dependency_inventory.json"].data,man=X.inputs["publication_manifest.json"].data,six=X.references.SixCollision.raw,len=X.references.LengthFive.raw,core=X.references.Core.raw,dfa=X.inputs["reference/Agent107DFA.lean"].raw,old=X.inputs["reference/SixCollision_accepted_import_inventory.json"].data,lengthFull=X.inputs["reference/LengthFive_Root_FULL.json"].data;
+ const body=src.raw.replace(/\/-[\s\S]*?-\//g,"").replace(/--[^\n]*/g,"");
+ const imports=[...body.matchAll(/^import\s+(\S+)/gm)].map(x=>x[1]);
+ const namespace=body.match(/^namespace\s+(\S+)/m)[1];
+ const theoremNames=[...body.matchAll(/^theorem\s+([A-Za-z0-9_]+)/gm)].map(x=>x[1]);
+ const defs=[...body.matchAll(/^def\s+([A-Za-z0-9_]+)/gm)].map(x=>x[1]);
+ const endpoints=theoremNames.map(n=>namespace+"."+n);
+ eq("subject/commit",X.commit.sha,S.commit);eq("subject/root",X.commit.tree.sha,S.tree);eq("subject/parent",X.commit.parents.map(p=>p.sha),[S.parent]);eq("subject/owned",X.tree.sha,S.owned_tree);eq("subject/not_truncated",X.tree.truncated,false);
+ const expected=man.entries.concat([{path:"publication_manifest.json",...X.inputs["publication_manifest.json"].pin}]);const rows=Object.fromEntries(X.tree.tree.filter(r=>r.type==="blob").map(r=>[r.path,r]));
+ eq("subject/complete_path_set",Object.keys(rows).sort(),expected.map(r=>r.path).sort());
+ for(const r of expected)eq("subject/path/"+r.path,[rows[r.path]?.sha,rows[r.path]?.size,rows[r.path]?.mode],[r.git_blob,r.bytes,"100644"]);
+ const byManifest=Object.fromEntries(expected.map(r=>[r.path,r]));
+ for(const [p,f]of Object.entries(X.inputs)){if(byManifest[p])eq("raw_identity/"+p,f.pin,{bytes:byManifest[p].bytes,sha256:byManifest[p].sha256,git_blob:byManifest[p].git_blob});}
+ for(const[n,p]of [["SixCollision","reference/Current398SixCollisionObstruction0001.lean"],["LengthFive","reference/LengthFive398Refinement0001.lean"],["Core","reference/Core.lean"]])eq("supplier/alias/"+n,X.references[n].pin,{bytes:byManifest[p].bytes,sha256:byManifest[p].sha256,git_blob:byManifest[p].git_blob});
+ eq("request/target_pin",request.source,src.pin);eq("API/target_pin",api.source,src.pin);eq("request/API_embedded",request.source_API,api);
+ eq("source/direct_import",imports,["P196.FoldedDFAMonitor.NativeRefinements.Current398SixCollisionObstruction0001"]);
+ eq("source/namespace",namespace,"Agent104.DFASafety.NativeRefinements.Current398FinalLabelCut0001");
+ eq("source/endpoints",endpoints,api.endpoints.map(r=>r.name));eq("source/definitions",defs,["withLengthFiveFinals"]);
+ eq("source/existing_prints",[...body.matchAll(/^#print axioms\s+(\S+)/gm)].map(r=>r[1]),theoremNames);
+ eq("source/unsafe_shortcuts_absent",/\b(sorry|admit|native_decide|unsafe)\b|^\s*(axiom|partial|opaque|#eval)\b/m.test(body),false);
+ eq("source/no_finite_certificate_body",/\b(decide|native_decide|checkForwardChain|checkBadChain|checkStep|stepWord)\b/.test(body),false);
+ eq("source/no_private_supplier_calls",/\b(segment_accepted|alias_accepted|final_accepted_side)\b/.test(body),false);
+ eq("source/no_new_literal_physical_rows",/\u27e8\s*\[/.test(body),false);
+ eq("source/no_numeric_bridge_import",imports.some(n=>/Numeric398|NineAliasTuple|Rolling32Tuple/.test(n)),false);
+ for(const ep of api.endpoints){const name=ep.name.split(".").pop();const start=src.raw.indexOf("theorem "+name+" ");const stop=src.raw.indexOf(" := by",start);eq("API/exact_statement/"+name,src.raw.slice(start,stop).trim(),ep.exact_statement);}
+ has("source/first_exact_hypotheses",body,["theorem root_word_requires_acceptance_cut {N : Nat} (M : DFA N)","(hc : Closed M) (hs : Safe M) (hroot : M.accepts rootWord)","∃ i : Fin 6, M.accepts (acceptedWord i) ∧\n      ¬ M.accepts (incomingWord i)"]);
+ has("source/public_propagation",body,["forwardChain_accepted M hc (segmentStart i) (segmentTail i)","(forward_segments_checked i) ha (acceptedWord i)","(splice_layout_checked.2 i)"]);
+ has("supplier/public_forward_type",core,["theorem forwardChain_accepted {N : Nat} (M : DFA N) (hc : Closed M)","(hcheck : checkForwardChain w ws = true) (ha : M.accepts w) :","∀ v ∈ w :: ws, M.accepts v"]);
+ has("supplier/public_certificates",six,["theorem forward_segments_checked :\n    ∀ i : Fin 6, checkForwardChain (segmentStart i) (segmentTail i) = true","(∀ i : Fin 6, acceptedWord i ∈ segmentStart i :: segmentTail i)"]);
+ has("source/reused_negative_exact",body,["have hnegative : ¬ M.accepts (incomingWord 5) :=","LengthFive398Refinement0001.negative_rejected M hc hs"]);
+ has("supplier/negative_exact_API",len,["theorem negative_rejected {K : Nat} (M : DFA K)","(hc : Closed M) (hs : Safe M) : ¬ M.accepts negativeInput :="]);
+ const starts=six.slice(six.indexOf("def segmentStart"),six.indexOf("def segmentTail")).trim();
+ eq("supplier/splice_start_definitions",starts,["def segmentStart (i : Fin 6) : Word :=","  match i.val with","  | 0 => rootWord","  | 1 => incomingWord 0","  | 2 => incomingWord 1","  | 3 => incomingWord 2","  | 4 => incomingWord 3","  | _ => incomingWord 4"].join("\n"));
+ const incoming=six.slice(six.indexOf("def incomingWord"),six.indexOf("def segmentStart"));const lastIncoming=incoming.match(/\| _ => ([^\n]+)/)[1];const negative=len.match(/^def negativeInput : Word := ([^\n]+)/m)[1];eq("supplier/final_incoming_is_negative_word_literal",lastIncoming,negative);
+ has("source/initial_propagation",body,["have ha0 : M.accepts (acceptedWord 0) := propagate 0 hroot"]);
+ for(let i=0;i<5;i++){has("source/conditional_cut_branch/"+i,body,["if hb"+i+" : M.accepts (incomingWord "+i+") then","let ha"+(i+1)+" : M.accepts (acceptedWord "+(i+1)+") := propagate "+(i+1)+" hb"+i,"else ⟨"+i+", ha"+i+", hb"+i+"⟩"]);}
+ has("source/final_cut_branch",body,["⟨5, ha5, hnegative⟩"]);
+ const defStart=body.indexOf("def withLengthFiveFinals"),defEnd=body.indexOf("theorem length_five_final_labels_require_cut");
+ const definition=body.slice(defStart,defEnd).trim();
+ eq("source/fresh_labels_definition",definition,["def withLengthFiveFinals {N : Nat} (base : DFA N)","    (labels : Fin (N * 5) → Option Nat → Bool) : DFA (N * 5) where","  positive := (LengthFive398Refinement0001.withExtraLengthFive base).positive","  step := (LengthFive398Refinement0001.withExtraLengthFive base).step","  final := labels"].join("\n"));
+ has("DFA/fields_exact",dfa,["positive : 0 < N","step : Fin N → Nat → Fin N","final : Fin N → Option Nat → Bool"]);
+ has("DFA/start_uses_positive_only",dfa,["def start {N : Nat} (M : DFA N) : Fin N := ⟨0, M.positive⟩"]);
+ has("DFA/run_uses_step_only",dfa,["def run {N : Nat} (M : DFA N) (a : Fin N) (xs : List Nat) : Fin N :=\n  xs.foldl M.step a"]);
+ has("DFA/acceptance_exact_center",dfa,["M.final (M.run M.start w.pairs) w.center = true"]);
+ has("source/second_same_relabeled_DFA_premises",body,["(hc : Closed (withLengthFiveFinals base labels))","(hs : Safe (withLengthFiveFinals base labels))","(hroot : (withLengthFiveFinals base labels).accepts rootWord)"]);
+ has("source/second_same_index_endpoints",body,["(acceptedWord i).pairs)\n        (acceptedWord i).center = true","(incomingWord i).pairs)\n        (incomingWord i).center = false"]);
+ has("source/second_public_cut_reuse",body,["root_word_requires_acceptance_cut (withLengthFiveFinals base labels)\n      hc hs hroot","refine ⟨i, ha, ?_⟩","apply false_of_not_true\n  exact hb"]);
+ has("source/boolean_not_true_elimination",body,["have false_of_not_true (b : Bool) (h : ¬ b = true) : b = false := by","| false => rfl","| true => exact False.elim (h rfl)"]);
+ eq("source/no_copied_final_language_claim",/\bacceptance_iff\b/.test(body),false);
+ eq("dependency/target_and_source",[dep.target_module,dep.target_source],[api.canonical_module,src.pin]);
+ eq("dependency/adopted_inventory_pin",dep.adopted_import_inventory,X.inputs["reference/SixCollision_accepted_import_inventory.json"].pin);
+ eq("dependency/all_old_rows_unchanged",dep.adopted_modules,old.modules);
+ eq("dependency/fifteen_unique_adopted_modules",[dep.adopted_modules.length,new Set(dep.adopted_modules.map(r=>r.module)).size],[15,15]);
+ const names=new Set(dep.adopted_modules.map(r=>r.module));eq("dependency/old_graph_closed",dep.adopted_modules.every(r=>r.direct_p196_imports.every(n=>names.has(n))),true);
+ eq("dependency/new_direct_gate_equals_request",dep.new_direct_supplier,request.dependency_gate);
+ eq("dependency/new_direct_source_pin",dep.new_direct_supplier.source,X.references.SixCollision.pin);
+ eq("dependency/Six_full_explicitly_pending",[dep.new_direct_supplier.Root_FULL,dep.new_direct_supplier.accepted_object],[null,false]);
+ eq("dependency/prospective_counts",[dep.prospective_P196_imports,dep.prospective_P196_total_closure],[names.size+1,names.size+2]);
+ const lr=dep.adopted_modules.find(r=>r.module===lengthFull.module);
+ eq("dependency/LengthFive_FULL_source",[lr.source_bytes,lr.source_sha256,lr.source_git_blob],[lengthFull.source_bytes,lengthFull.source_sha256,lengthFull.source_git_blob]);
+ eq("dependency/LengthFive_FULL_object",[lr.object_bytes,lr.object_sha256,lr.object_git_blob],[lengthFull.object_bytes,lengthFull.object_sha256,lengthFull.object_git_blob]);
+ eq("dependency/LengthFive_FULL_acceptance",[lengthFull.status,lengthFull.full_kernel_acceptance],["ACCEPTED_FULL_ORIGINAL_STRICT_COMPILE_SAME_OBJECT_KERNEL_AND_FRESH_AXIOM_AUDIT",true]);
+ eq("dependency/no_unrelated_numeric_imports",dep.adopted_modules.some(r=>/Numeric398ToTyped|NineAliasTuple|RollingPairResidueMemory32|CertifiedPositivePrefix/.test(r.module)),false);
+ const fields={status:"PASS_CURRENT398_FINAL_LABEL_CUT_SOURCE_API",canonical_module:api.canonical_module,source_bytes:src.pin.bytes,source_sha256:src.pin.sha256,source_git_blob:src.pin.git_blob,source_status:"UNCOMPILED",direct_P196_imports:imports,endpoint_count:endpoints.length,endpoints,public_definition_count:defs.length,main_premises:["Closed M","Safe M","M.accepts rootWord"],accepted_rejected_same_index:true,optional_centers_exact:true,existing_Six_certificates_reused:true,existing_LengthFive_negative_reused:true,no_finite_certificate_reexecution:true,fresh_labels_keep_existing_typed_transition_graph:true,no_closed_safe_labeling_existence_claim:true,no_arbitrary_refinement_impossibility_claim:true,original_seed_acceptance_not_inferred:true,numeric_bridge_not_assumed_compiled:true,prospective_P196_imports:names.size+1,prospective_P196_total_closure:names.size+2,source_compile_observed:false,activation_authorized:false};
+ eq("required/exact_25_field_set",Object.keys(fields).sort(),Object.keys(request.required_review_fields).sort());for(const[k,v]of Object.entries(request.required_review_fields))eq("required/"+k,fields[k],v);
+ return{schema:"p196.independent.current398_final_label_cut.source_comparisons.v1",subject:S,checks,pass:checks.filter(x=>x.status==="PASS").length,fail:checks.filter(x=>x.status==="FAIL").length,fields,statement_endpoints:endpoints,scope:"Source-text, exact identities and data projection only; no Lean or finite checker execution.",compiler_calls:0,proof_calls:0,finite_checker_calls:0,physical_evaluator_calls:0,original_calls:0,decoder_calls:0,search_calls:0,prior_successful_checks_replayed:0};
+};
