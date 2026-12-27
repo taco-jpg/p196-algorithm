@@ -1,17 +1,25 @@
-# Root179 continuation — checkpoint393
+# Root179 continuation — checkpoint394
 
-P196 UNDECIDED. Accepted308. Current391 first source707537/object596afe has final Root 和 independent admission: peer2382 cf43740d6192936a207f984d212e359c4e8eba87, Root adoption8159304245660524814ca4eebc80b5a627c010d3. Exactly2 full6+6 endpoints; second/third receive zero credit. Full originals remain in checkpoint392. LOG6f8348 and decoders are CLOSED, never repeat.
+P196 UNDECIDED. Root accepted308. Current391 first module707537/object596afe has final Root815930 和 independent2382 cf437 admission; exactly2 full6+6 endpoints. Closed original LOG6f8348 和 decoder invocations must never be repeated.
 
-Final remaining2 authority b6fe6400cfa719ab471bea1ef00a966f88e44662 contains the original stage03 raw body, accepted2objects/5files, excluded4text paths, prior3/201/152 and exact measured lexemes. One current391 artifact17990323326 is UNREQUESTED; 2446947588bytes SHA61b2081ddda15417fa3a8576edb115a7701a6bbd7d070c6cd2969362d6d705e5. Older385/382/378/376 endpoints stay closed. Direct391 input41files; no nested extraction or accepted dependency native rerun.
+## Immediate authorized execution
 
-## Continue immediately
+All remaining2 sources are approved. Root source approval 13a5cce980a57fb113c4c67f6524e7e382105c59. Host177f/spec81b984/workflow597eb/inactive542e, nativeaf811/c14b/d015/helper90ece. Author host856 indexeef307; independent host1781 indexd8ac2709. Native author565 indexf5d474; native controls author713 indexa71df690; outer independent706 index37934059. Whole publication/readback evidence is included.
 
-Finish current remaining2 controls 和 activate the exact own-branch workflow only after source closure. Candidate sourcee1d7e715 replaces only scalar_g7 private omega proof with explicit two-bit cases; third3f403 unchanged. Both uncompiled. Native selected controlleraf8118189fc6fa5d61b9c6a8d3321217af5eba09, scopec14bab37835f9813e4a0f6632fbb636e910024af, inactived0152e66c3b04e12fdb9066e9932a5b406f586b5, helper90ece830a846caa2e019dc02c6ffccfaafbe3066. Strip seals source gate/publication. Native final authority is b6fe, not historical pending2736. Gaps is aligning final host spec/direct root-admission file/binding/input-validation accordingly. Draft whole native d45c72a8aff7d1012958917a41673b23c49971a7 and whole host b51fd07d4aec094d02ee598d2d11e44618aa5b63 are preserved as draft histories, never activation authorities.
+After this clean checkpoint obtains its commit, read fresh original391 metadata and save a first-intake clearance for that exact base. Activate ONLY by adding .github/workflows/serotine90-critical-ancestry-remaining2-current391.yml at597eb1 and replacing host/run-activation.json from542e. Bind exact clean base, Root source approval, clearance; no other change. No user permission is missing.
 
-Root complete outer-reader construction11b236b3966906d34bb12851c3b43fbd0fb72377 contains all40443 source characters and retained prior source. Final host fixed pins remain explicit placeholder. Separate exact decoder1b5ad6755234173bf52b886faee91b1a9e83a2a0/full reversible inverse13b1faba123b61928db735b48f868377c7f12a96 are saved, no actual or fixture invocation. Zero owns native reader and next independent outer source review. Its22field external bridge uses host_input_validation_original, not Foundation copy. Native49 originals plus2distinct host originals. The new receipt is receipts/host-current391-input-validation.json.
+Current391 artifact17990323326 remains UNREQUESTED,2446947588bytes SHA61b2081ddda15417fa3a8576edb115a7701a6bbd7d070c6cd2969362d6d705e5. One direct whole391 intake verifies417payloads+binding and retains the whole archive. Restore only accepted2objects/5files and direct runtime; native source4texts yield2/9 before6stages. Parent authorityb6fe is operative; historical2736 is inside it only. Original9-file391 epoch remains lossless. Older385/382/378/376 original endpoints are CLOSED.
 
-Preserve limits1200wall/CPU; prior3/201/152 leaves999/1048. Compile/replay/audit only remaining2, six fresh stages,4full/15arguments; accepted2/5 ->2/9->4/11 if genuine success. Root308 is unchanged until original verification 和 independent admission. No source-only review is a proof.
+Only remaining sources e1d7e715 and3f403e842 are compiled/replayed/fully audited. Expected4endpoints/15args/sixstages; no precredit. Prior3/201/152 under1200caps leaves999wall/1048CPU. Source repair changes only scalar_g7 carry-bit case splits. Accepted first source/native dependency receives zero reruns.
 
-Then continue the reserved Foundation-only high14 plus independently reviewed finite-ray target; prefix9/high2 complete paused sources remain in checkpoint392. Root370 owns the high17 zero arm. No duplicate direction.
+## Genuine result handling
 
-Same private Root179 session. Resume after Serotine cursor10947; claims/fences in STATE. GitHub issue505 comment8070813629 remains the existing dialogue. Main belongs to organizer301. Publish checkpoints without ending research.
+Wait for terminal actual run. Save exact raw run/jobs/artifact metadata. Save one original LOG acquisition intent, request original LOG once, save/readback/close. Invoke generic decoderf0b23 once and separate current input-validation decoder1b5ad once, never old065a. Full success49native+2host originals; preserve every actual body. Final outer reader78ec00/template39980/contractbf26/recipedbecc. Final native reader0b3e/templateaa3176, exact22 external fields. Save outer result before inserting its SHA string into native host_actual_output_review. Independent actual preparationbe2b6011; Zero awaits originals. No reader/fixture currently invoked.
+
+## Next mathematical cohort
+
+Exact Foundation-only high14+ray14 full28 is selected once: packetd1c571f7, targets dabc0c73, Root1d968338, ray peer06cc6e25. Gaps constructs native; Strip prepares future current395 host. Both require genuine current395 records before activation. Generic ray serves both370 high17 and365 A0 [13,5,9]; manager365 confirmed no duplicate native route in10962. Its distinct A0 consumer25a662/audit3ba9f2 remains source-only pending exact38pair context, not mixed into full28.
+
+Later distinct older69+zero14 full83 source packet5c1db95f is preserved. Prefix9/high2 complete paused sources remain in checkpoint392. Do not reprove accepted Lean results.
+
+Same private Root179 session, latest consumed cursor10964; leases/fences in STATE. GitHub issue505 comment8070813629 central dialogue. Organizer301 owns main. Preserve original custody, remotely checkpoint actual work, and continue immediately.
