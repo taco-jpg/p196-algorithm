@@ -1,0 +1,32 @@
+function(final,prior,H){
+ const checks=[];function C(name,value){checks.push({name,pass:!!value});if(!value)throw Error(name);}
+ function eq(a,b){if(a===b)return true;if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;const ka=Object.keys(a),kb=Object.keys(b);return ka.length===kb.length&&ka.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&eq(a[k],b[k]));}
+ const c=final.construction,b=final.binding,m=final.manifest,p=final.plan,f=final.files,rows=new Map(c.control_rows.map(x=>[x.path,x]));
+ C("frozen Root167 commit",c.base_commit==="a3d7ee182ca54c6ef5d8b27ea3a24de597065c76");C("frozen Root167 tree",c.base_tree==="f7713735dd9cde2de166fa91392d2d6f7514570f");
+ C("exact1364 scope",eq(c.counts,{controls:1289,provider:74,workflows:1,total:1364,old_control_files:1207,old_inverse_rows:1207}));
+ C("unique1364 entries",c.entries.length===1364&&new Set(c.entries.map(x=>x.path)).size===1364);C("unique1289 controls",rows.size===1289);
+ for(const r of c.entries){C("canonical file "+r.path,r.path.split("/").every(x=>x&&x!=="."&&x!=="..")&&r.mode==="100644"&&r.type==="blob");if(r.section==="controls"){const cr=rows.get(r.relative_path);C("exact control "+r.relative_path,r.path===c.control_prefix+"/"+r.relative_path&&eq({bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob},{bytes:cr?.bytes,sha256:cr?.sha256,git_blob:cr?.git_blob}));}}
+ const old=new Map(prior.control_tree.tree.filter(x=>x.type==="blob").map(x=>[x.path,x]));C("old actual1207",old.size===1207);C("complete1207 inverse",c.old_inverse.length===1207&&new Set(c.old_inverse.map(x=>x.old_path)).size===1207);
+ for(const x of c.old_inverse){const o=old.get(x.old_path),n=rows.get(x.current_preserved_path);C("old complete literal "+x.old_path,!!o&&!!n&&o.sha===x.git_blob&&o.size===x.bytes&&o.mode===x.mode&&n.git_blob===x.git_blob&&n.bytes===x.bytes&&n.sha256===x.sha256&&n.mode===x.mode);}
+ C("manifest1287",m.files.length===1287);C("binding1288",b.files.length===1288);
+ for(const [kind,rs]of [["manifest",m.files],["binding",b.files]]){C(kind+" unique",new Set(rs.map(x=>x.path)).size===rs.length);for(const r of rs)C(kind+" exact "+r.path,eq(r,rows.get(r.path)));}
+ C("manifest only self/binding excluded",eq([...rows.keys()].filter(x=>!m.files.some(r=>r.path===x)).sort(),["BINDING.json","MANIFEST.json"]));C("binding only self excluded",eq([...rows.keys()].filter(x=>!b.files.some(r=>r.path===x)),["BINDING.json"]));
+ for(const [name,id]of Object.entries(final.report.current_subjects)){C("primary full text "+name,eq(H.id(f[name]),id));const r=rows.get(name);C("primary row "+name,id.git_blob===r.git_blob&&id.sha256===r.sha256&&id.bytes===r.bytes);}
+ for(const [name,template]of Object.entries(prior.templates)){const expected=template.replaceAll("__NATIVE654_PLAN_SHA_PENDING_FINAL_BINDINGS__",H.id(f["target_plan.json"]).sha256).replaceAll("__NATIVE654_MANIFEST_SHA_PENDING_FINAL_BINDINGS__",H.id(f["controls_manifest.json"]).sha256);C("reviewed full executable only digest substitution "+name,f[name]===expected);}
+ const np=JSON.parse(JSON.stringify(p)),op=JSON.parse(JSON.stringify(prior.plan));
+ for(const q of [np,op]){delete q.status;delete q.current_control_logic_review;delete q.scope_revision.corrected_source_records_sha256;delete q.base_authority.inherited_trigger_gate_identity;for(const t of q.targets.slice(0,2)){for(const key of ["bytes","sha256","git_blob","full_readback_exact"])delete t.source_review.complete_peer[key];}}
+ C("every reviewed plan execution field literal",eq(np,op));C("29 exact targets",p.targets.length===29);
+ for(const [i,id]of [[0,prior.prefixPeer],[1,prior.tenPeer]]){const t=p.targets[i].source_review.complete_peer;C("complete repair peer identity "+i,t.bytes===id.bytes&&t.sha256===id.sha256&&t.git_blob===id.git_blob&&t.actual_git_blob===id.git_blob&&t.full_readback_exact===true);C("complete repair peer text "+i,eq(H.id(f[t.path]),id));}
+ C("updated records metadata only pin",H.id(f[p.scope_revision.corrected_source_records_file]).sha256===p.scope_revision.corrected_source_records_sha256);
+ C("Root2402 exact count",p.current_control_logic_review.checks_adopted_not_rerun===2402);
+ for(const [name,id]of [["report",prior.rootReport],["binding",prior.rootBinding],["complete_transport",prior.rootTransport]]){const a=p.current_control_logic_review[name];C("Root2402 exact "+name,a.git_blob===id.git_blob&&a.sha256===id.sha256&&a.bytes===id.bytes);C("Root2402 full attachment "+name,eq(H.id(f[a.path]),id));}
+ const id=p.current_control_logic_review.complete_map;C("Root2402 full raw-part map identity",id.git_blob===prior.rootMap.git_blob&&id.sha256===prior.rootMap.sha256&&id.bytes===prior.rootMap.bytes&&id.full_readback_exact===true);
+ C("current authority700 full exact",f["core700.json"]===prior.core700_text);
+ const pr=c.entries.filter(x=>x.section==="provider"),provider=prior.providerMap.files;C("74 reviewed full provider files",pr.length===74&&Object.keys(provider).length===74);
+ for(const r of pr){const id=H.id(provider[r.relative_path]);C("provider exact complete "+r.relative_path,r.path===c.provider_prefix+"/"+r.relative_path&&r.git_blob===id.git_blob&&r.bytes===id.bytes&&r.sha256===id.sha256);}
+ const rm=JSON.parse(f["controls_manifest.json"]);C("1005 runtime inputs",rm.files.length===1005&&new Set(rm.files.map(x=>x.path)).size===1005);for(const r of rm.files){const cr=rows.get(r.path);C("runtime input "+r.path,!!cr&&r.bytes===cr.bytes&&r.sha256===cr.sha256);}
+ const wf=c.entries.filter(x=>x.section==="workflow");C("one654 exact workflow",wf.length===1&&wf[0].path===".github/workflows/ffba-middle-fifteen-native654.yml"&&wf[0].git_blob===H.id(f["workflow.template.yml.txt"]).git_blob);
+ C("86 full current texts",Object.keys(f).length===86&&final.current_bindings.length===86);for(const r of final.current_bindings){C("complete current text "+r.path,typeof f[r.path]==="string"&&eq(H.id(f[r.path]),{bytes:r.bytes,sha256:r.sha256,git_blob:r.git_blob}));C("complete current row "+r.path,eq(r,rows.get(r.path)));}
+ const trigger=p.base_authority.inherited_trigger_gate_identity;C("actual71 selector metadata pin",eq(H.id(f[trigger.path]),{bytes:trigger.bytes,sha256:trigger.sha256,git_blob:trigger.git_blob}));
+ return {schema:"p196-native654-root-final-binding/v1",status:"PASS",checks_count:checks.length,checks,base_commit:c.base_commit,base_tree:c.base_tree,counts:c.counts,adopted_without_reexecution:{Root2402:2402,Copy367_Root3091:3091,Prefix_Root97:97,TenTen_Tail137:137},native_compilation_claimed:false};
+}
