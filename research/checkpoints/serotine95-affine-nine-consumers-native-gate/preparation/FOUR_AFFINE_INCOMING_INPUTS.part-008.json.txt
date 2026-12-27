@@ -1,0 +1,1159 @@
+dth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 3 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_five_two_six_impossible\n    (p : Nat → Nat) (L a c : Nat)\n    (ha : Admissible L p) (hL : 3 ≤ L) (hab : a ≤ 1)\n    (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 5)\n    (h1 : nextColumns p L 1 = 2+4*a)\n    (h2 : nextColumns p L 2 = 2+10*a+5*c) : False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small\n    (p 0) (carry p 1) (carry p (L-1)) 5 (by decide) (by decide)\n    (growing_head p L 5 ha hg h0)\n  change p 0 = 14 at hp0\n  have hb1 := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hb2 := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  have hacase : a = 0 ∨ a = 1 := by omega\n  rcases hacase with ha0 | ha1\n  · have hfloor : 4 ≤ (14+carry p (L-1))%10 := by omega\n    rw [ha0] at he1\n    omega\n  · have ht1 := high_transition p L 1 ha (by omega)\n    have hl2 := (folded_carry_transition p L 1 (by omega) ha.2.2.2.1).1\n    rw [hl1] at hl2\n    have he1six :\n        (p 1+1)%10 + (14+carry p (L-1))%10 = 6 := by\n      simpa only [ha1,Nat.reduceMul,Nat.reduceAdd] using he1.symm\n    obtain ⟨hp1,_hl2high⟩ := growing_six_second_scalar\n      (p 1) 1 (carry p (L-1)) (carry p 2) (carry p (L-2))\n      (ha.2.2.1 1 (by omega)) (by decide) hb1 hb2 hl2 ht1 he1six\n    have hdelay : (1+9*carry p (L-1)+carry p (L-2))%10 ≤ 2 := by\n      have hbcase : carry p (L-1) = 0 ∨ carry p (L-1) = 1 := by omega\n      rcases hbcase with hb0 | hb1eq\n      · rw [hb0]\n        omega\n      · rw [hb1eq]\n        omega\n    have hfirst : (p 2+carry p 2)%10 < 10 := Nat.mod_lt _ (by decide)\n    have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n    change nextColumns p L 2 =\n      (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n    rw [h2,hp1] at he2\n    omega\n\ntheorem actual196_five_two_six_affine_incoming_profile\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (ha : a ≤ 1) (hc : c ≤ 1)\n    (h0 : columnSum d W 0 = 5)\n    (h1 : columnSum d W 1 = 2+4*a)\n    (h2 : columnSum d W 2 = 2+10*a+5*c) :\n    5 ≤ W ∧ (W = 5 → a = 0 ∧ c = 0) ∧ (W = 6 → c = 1) ∧\n    ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\n        [2,11+2*a,5*a+3*c] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,0] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,0,1-c] := by\n  obtain ⟨r,L,hprev,hr,hL,hstep,hcols⟩ :=\n    actual_predecessor_width_four k W d hk hcanon hW\n  have ht0 : nextColumns (columnSum r L) L 0 = 5 :=\n    (hcols 0 (by omega)).trans h0\n  have ht1 : nextColumns (columnSum r L) L 1 = 2+4*a :=\n    (hcols 1 (by omega)).trans h1\n  have ht2 : nextColumns (columnSum r L) L 2 = 2+10*a+5*c :=\n    (hcols 2 (by omega)).trans h2\n  have hng : carry (columnSum r L) L = 0 := by\n    have hbound := carry_bounded (columnSum r L) L hr.2.2.1 L (Nat.le_refl L)\n    by_cases hzero : carry (columnSum r L) L = 0\n    · exact hzero\n    · have hg : carry (columnSum r L) L = 1 := by omega\n      exact False.elim (growing_five_two_six_impossible\n        (columnSum r L) L a c hr hL ha hg ht0 ht1 ht2)\n  have hwidth : L = W := by\n    simpa only [nextWidth,if_pos hng] using hstep\n  have hl0 : carry (columnSum r L) 0 = 0 := rfl\n  have hh0 : carry (columnSum r L) (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_five_head\n    (columnSum r L 0) (carry (columnSum r L) 1) (carry (columnSum r L) (L-1))\n    (ng_cell (columnSum r L) L 0 0 0 5 hr (by omega) hng hl0 hh0 ht0)\n  obtain ⟨hp1,hl2,hh2⟩ := ng_seven_two_second\n    (columnSum r L 1) (carry (columnSum r L) 2) (carry (columnSum r L) (L-2))\n    a ha (ng_cell (columnSum r L) L 1 0 1 (2+4*a) hr (by omega) hng hl1 hh1 ht1)\n  obtain ⟨hp2,hl3,hh3⟩ := ng_seven_two_third\n    (columnSum r L 2) (carry (columnSum r L) 3) (carry (columnSum r L) (L-3))\n    a c ha hc (ng_cell (columnSum r L) L 2 1 0 (2+10*a+5*c) hr (by omega) hng hl2 hh2 ht2)\n  have hnot4 : W ≠ 4 := by\n    intro hfour\n    have hL4 : L = 4 := by omega\n    have hsame : carry (columnSum r L) 2 = 0 := by\n      simpa only [hL4,Nat.reduceSub] using hh2\n    have hfalse : (1 : Nat) = 0 := hl2.symm.trans hsame\n    cases hfalse\n  have hW5 : 5 ≤ W := by omega\n  have hW5cuts : W = 5 → a = 0 ∧ c = 0 := by\n    intro hfive\n    have hL5 : L = 5 := by omega\n    have hsame : carry (columnSum r L) 2 = 1-c := by\n      simpa only [hL5,Nat.reduceSub] using hh3\n    have hone : (1 : Nat) = 1-c := hl2.symm.trans hsame\n    have hc0 : c = 0 := by omega\n    have hcenter : r 2+r 2 = 5*a := by\n      simpa only [columnSum,reflected,hL5,hc0,Nat.reduceSub,Nat.mul_zero,Nat.add_zero] using hp2\n    have ha0 : a = 0 := by omega\n    exact ⟨ha0,hc0⟩\n  have hW6cut : W = 6 → c = 1 := by\n    intro hsix\n    have hL6 : L = 6 := by omega\n    have hsame : carry (columnSum r L) 3 = 1-c := by\n      simpa only [hL6,Nat.reduceSub] using hh3\n    have hzero : (0 : Nat) = 1-c := hl3.symm.trans hsame\n    omega\n  have hprefix :\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [2,11+2*a,5*a+3*c] := by\n    simp only [hp0,hp1,hp2]\n  have hlow :\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,1,0] := by\n    simp only [hl0,hl1,hl2,hl3]\n  have hhigh :\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,1,0,1-c] := by\n    simp only [hng,hh1,hh2,hh3]\n  refine ⟨hW5,hW5cuts,hW6cut,r,?_,?_,?_,?_,?_,?_,?_,?_⟩\n  · simpa only [hwidth] using hprev\n  · simpa only [hwidth] using hr\n  · simpa only [hwidth] using hng\n  · simpa only [hwidth] using hstep\n  · simpa only [hwidth] using hcols\n  · simpa only [hwidth] using hprefix\n  · simpa only [hwidth] using hlow\n  · simpa only [hwidth] using hhigh\n\n#print axioms actual196_five_two_six_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile\n",
+        "complete_read": true
+      },
+      "audit": {
+        "commit": "39d6241407f98059c6f7902179ec20bd88a17740",
+        "path": "research/checkpoints/serotine134-five-two-six-affine-incoming/sources/ImportedAudit.lean.txt",
+        "pin": {
+          "bytes": 1434,
+          "sha256": "d7b4a88578851d71190ab57f8ec552f3a12a192a70b8788c89be34f3f745e3d4",
+          "git_blob": "727f914d49e2d02d2c322b317129a6f2d0f7eadd"
+        },
+        "api_git_blob": "727f914d49e2d02d2c322b317129a6f2d0f7eadd",
+        "content": "import P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (ha : a ≤ 1) (hc : c ≤ 1)\n    (h0 : columnSum d W 0 = 5)\n    (h1 : columnSum d W 1 = 2+4*a)\n    (h2 : columnSum d W 2 = 2+10*a+5*c) :\n    5 ≤ W ∧ (W = 5 → a = 0 ∧ c = 0) ∧ (W = 6 → c = 1) ∧\n    ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\n        [2,11+2*a,5*a+3*c] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,0] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,0,1-c] := by\n  exact P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\n    k W a c d hk hcanon hW ha hc h0 h1 h2\n\n#print axioms P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\n",
+        "complete_read": true
+      },
+      "peer": {
+        "commit": "c8dddbcf4be18485dc0654732eb62c30efe14529",
+        "path": "research/checkpoints/serotine95-five-two-six-independent-review/COMBINED_REVIEW.json",
+        "pin": {
+          "bytes": 11532,
+          "sha256": "5b4ea31c9e0c81de09bb415b9575d81b2dcf121d473ec825e2d313daa795de06",
+          "git_blob": "2c4480e2ae69fbd7f5fd35dec62448603046372d"
+        },
+        "api_git_blob": "2c4480e2ae69fbd7f5fd35dec62448603046372d",
+        "content": "{\n  \"schema\": \"p196-independent-source-api-review-v1\",\n  \"status\": \"SOURCE_API_PASS_NATIVE_PENDING\",\n  \"reviewed_commit\": \"39d6241407f98059c6f7902179ec20bd88a17740\",\n  \"module\": \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile\",\n  \"endpoints\": [\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\"\n  ],\n  \"source\": {\n    \"commit\": \"39d6241407f98059c6f7902179ec20bd88a17740\",\n    \"path\": \"research/checkpoints/serotine134-five-two-six-affine-incoming/sources/FiveTwoSixAffineIncomingProfile.lean.txt\",\n    \"bytes\": 14184,\n    \"sha256\": \"d5fa81412be8b1a0dadba5944f44e1b924b3e4621dbddcc0efa35cef281f83f5\",\n    \"git_blob\": \"3862d4c32141cfb2852e3635ccca276af725acf9\",\n    \"git_blob_sha1\": \"3862d4c32141cfb2852e3635ccca276af725acf9\"\n  },\n  \"audit\": {\n    \"commit\": \"39d6241407f98059c6f7902179ec20bd88a17740\",\n    \"path\": \"research/checkpoints/serotine134-five-two-six-affine-incoming/sources/ImportedAudit.lean.txt\",\n    \"bytes\": 1434,\n    \"sha256\": \"d7b4a88578851d71190ab57f8ec552f3a12a192a70b8788c89be34f3f745e3d4\",\n    \"git_blob\": \"727f914d49e2d02d2c322b317129a6f2d0f7eadd\",\n    \"git_blob_sha1\": \"727f914d49e2d02d2c322b317129a6f2d0f7eadd\"\n  },\n  \"full_public_types\": {\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\": \"(k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (ha : a ≤ 1) (hc : c ≤ 1)\\n    (h0 : columnSum d W 0 = 5)\\n    (h1 : columnSum d W 1 = 2+4*a)\\n    (h2 : columnSum d W 2 = 2+10*a+5*c) :\\n    5 ≤ W ∧ (W = 5 → a = 0 ∧ c = 0) ∧ (W = 6 → c = 1) ∧\\n    ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [2,11+2*a,5*a+3*c] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,0] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,0,1-c]\"\n  },\n  \"full_expanded_types\": {\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\": \"(k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (ha : a ≤ 1) (hc : c ≤ 1)\\n    (h0 : columnSum d W 0 = 5)\\n    (h1 : columnSum d W 1 = 2+4*a)\\n    (h2 : columnSum d W 2 = 2+10*a+5*c) :\\n    5 ≤ W ∧ (W = 5 → a = 0 ∧ c = 0) ∧ (W = 6 → c = 1) ∧\\n    ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [2,11+2*a,5*a+3*c] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,0] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,0,1-c]\"\n  },\n  \"raw_public_types\": {\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\": \"\\n    (k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (ha : a ≤ 1) (hc : c ≤ 1)\\n    (h0 : columnSum d W 0 = 5)\\n    (h1 : columnSum d W 1 = 2+4*a)\\n    (h2 : columnSum d W 2 = 2+10*a+5*c) :\\n    5 ≤ W ∧ (W = 5 → a = 0 ∧ c = 0) ∧ (W = 6 → c = 1) ∧\\n    ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [2,11+2*a,5*a+3*c] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,0] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,0,1-c] \"\n  },\n  \"raw_expanded_types\": {\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\": \"\\n    (k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (ha : a ≤ 1) (hc : c ≤ 1)\\n    (h0 : columnSum d W 0 = 5)\\n    (h1 : columnSum d W 1 = 2+4*a)\\n    (h2 : columnSum d W 2 = 2+10*a+5*c) :\\n    5 ≤ W ∧ (W = 5 → a = 0 ∧ c = 0) ∧ (W = 6 → c = 1) ∧\\n    ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [2,11+2*a,5*a+3*c] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,1,0] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,1,0,1-c] \"\n  },\n  \"full_expanded_audit_matches_public_type_byte_for_byte\": true,\n  \"raw_public_and_audit_byte_identical\": true,\n  \"explicit_argument_counts\": {\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\": 13\n  },\n  \"argument_order\": {\n    \"P196.Actual196NongrowthAdjacency.FiveTwoSixAffineIncomingProfile.actual196_five_two_six_affine_incoming_profile\": [\n      \"k\",\n      \"W\",\n      \"a\",\n      \"c\",\n      \"d\",\n      \"hk\",\n      \"hcanon\",\n      \"hW\",\n      \"ha\",\n      \"hc\",\n      \"h0\",\n      \"h1\",\n      \"h2\"\n    ]\n  },\n  \"direct_imports\": [\n    \"P196.Foundations.LychrelDigitSums\"\n  ],\n  \"imports\": [\n    \"P196.Foundations.LychrelDigitSums\"\n  ],\n  \"checks_passed\": 289,\n  \"checks_failed\": 0,\n  \"mathematical_findings_count\": 18,\n  \"blockers\": [],\n  \"source_corrections_requested\": [],\n  \"native_acceptance\": false,\n  \"lean_parse_verified\": false,\n  \"observed_native_axioms\": null,\n  \"expected_allowed_axioms\": [\n    \"propext\",\n    \"Classical.choice\",\n    \"Quot.sound\"\n  ],\n  \"source_read_completely\": true,\n  \"audit_read_completely\": true,\n  \"source_author\": \"R134 /root/verification_access\",\n  \"reviewer\": \"Incoming /root/incoming_repair_gate\",\n  \"independence_disclosure\": \"Root supplied preliminary mathematics and identified the width-premise gap. R134 corrected the growing-cut assumption and authored the implementation. R126 supplied conditional symbolic width feedback. Incoming independently reviewed the implementation, specification, API and saved provenance; this is not an independent discovery claim.\",\n  \"literal_private_donor_count\": 12,\n  \"width_helper_adaptation\": {\n    \"literal_accepted_reuse\": false,\n    \"exact_reversible_frames\": 4,\n    \"old_current_width_minimum\": 5,\n    \"new_current_width_minimum\": 4,\n    \"old_predecessor_width_minimum\": 4,\n    \"new_predecessor_width_minimum\": 3\n  },\n  \"candidate_documentation\": {\n    \"commit\": \"f14b66b2691d9bb5c38e952a03f4beaf2a07ecec\",\n    \"final\": \"75f1af0865c4143732bc623e02865eb4f0eb0bb8\",\n    \"source_audit_unchanged\": true,\n    \"actual_global_deltas\": {\n      \"paired_source_additions\": 2,\n      \"documentary_additions\": 21,\n      \"receipt_additions\": 1\n    }\n  },\n  \"author_checks_attributed\": 200,\n  \"author_checker_executions\": 0,\n  \"checks_method\": \"289 current executed independent text/hash/API/reuse/publication checks reproduced exactly from serialized complete inputs. Eighteen manual mathematical findings are separate. Author checks, accepted proofs, scalar enumeration and native tools were not executed.\",\n  \"runtime_recovery\": {\n    \"reset_occurred\": true,\n    \"prior_unpublished_source_checks\": 283,\n    \"prior_unpublished_report_checks\": 43,\n    \"prior_results_in_current_total\": false,\n    \"current_checker_reimplemented\": true,\n    \"current_checks_reproduced_from_serialized_inputs\": true,\n    \"historical_checker_and_report_artifacts_lost\": true,\n    \"qualification_file\": \"CHECKER_QUALIFICATION.json\"\n  },\n  \"complete_review_inputs\": {\n    \"bytes\": 2795110,\n    \"sha256\": \"7ee603a7ef3a0b52e3c0f5145cf88cf5d8593048bfc6802b424c383642b8913c\",\n    \"git_blob\": \"9ae0625392e7f4533f0c076d21f7b676111729c8\"\n  },\n  \"evidence_files\": [\n    {\n      \"filename\": \"check_source.js\",\n      \"bytes\": 22768,\n      \"sha256\": \"152c383f24e61c826ad3c4332575efec40ff70d46363df8c76e2570ebbf4be6f\",\n      \"git_blob\": \"9ee3cc9b01ed965a945795c1978f92f722c5f0a9\"\n    },\n    {\n      \"filename\": \"CHECK_RESULTS.json\",\n      \"bytes\": 42393,\n      \"sha256\": \"f4a1e7946b58b4ea528d90138748b985ca4a6769f8b29d80e3cd1d9166128b9b\",\n      \"git_blob\": \"7499ed5e3916162f4f948f3ac8ab1c1a64fb9538\"\n    },\n    {\n      \"filename\": \"MATHEMATICAL_FINDINGS.json\",\n      \"bytes\": 8275,\n      \"sha256\": \"b31126282937edadfebf759fde534328ee506a3f8a341868a2eda3c2443267f1\",\n      \"git_blob\": \"c3f4bfdc273d7cc3e2f4fca1bd3ff274c8f1ea6f\"\n    },\n    {\n      \"filename\": \"REVIEW_CONTEXT.json\",\n      \"bytes\": 13212,\n      \"sha256\": \"0ef6056a1fc6d86db3e9e80c3528414f031d0aee5b0fdeffa32d0347b96ffea3\",\n      \"git_blob\": \"cc3ec34297ac24d75487b216300a9e390cfc8be7\"\n    },\n    {\n      \"filename\": \"RUNTIME_RECOVERY.json\",\n      \"bytes\": 1063,\n      \"sha256\": \"61f02520d69628906c37f50d530c9635866c37cfd638e719731a6e3871096b17\",\n      \"git_blob\": \"e40ad86f8900bc82e3ae3c4fc408875c19990d5b\"\n    },\n    {\n      \"filename\": \"CHECKER_QUALIFICATION.json\",\n      \"bytes\": 2688,\n      \"sha256\": \"8042889a62c385045c16a46c2be8616b1052d4f81377ccbdaaf79b449891df81\",\n      \"git_blob\": \"a29c9d7772104f6a1b265f8eca5f23b5cf568a1f\"\n    },\n    {\n      \"filename\": \"REVIEW_INPUTS_MANIFEST.json\",\n      \"bytes\": 5054,\n      \"sha256\": \"d5917c6d7b26c2d13614278cf8a64b28b75365882468529d21d95d8ad7bda4f8\",\n      \"git_blob\": \"e2e4a08d58f4b03d782b98a660c0b8498bf46faa\"\n    },\n    {\n      \"filename\": \"streaming_digests.js\",\n      \"bytes\": 4105,\n      \"sha256\": \"0e4a6cdd47038c83ab2dd7fb5ad6e007e4d9619c19d840258f0eaea1615ae45f\",\n      \"git_blob\": \"61673f54bd6d6a12c1f616daebf82f2fbe972f58\"\n    },\n    {\n      \"filename\": \"hash_text.js\",\n      \"bytes\": 291,\n      \"sha256\": \"ce30f8ae8cfa6ac8e684e17ab4adeae1cce3b65efb2e6801689b1a761735960f\",\n      \"git_blob\": \"4c064ed8981e1f14e32a7766ff6ad736e13e8b29\"\n    },\n    {\n      \"filename\": \"declarations.js\",\n      \"bytes\": 462,\n      \"sha256\": \"b6ec5f02c39dc73b1e31af430c9a82af2dd761ba0636f1eaa4f44088b749b963\",\n      \"git_blob\": \"d0a195d568a8f8ad84a9c47a90a9d32175a6e740\"\n    }\n  ],\n  \"no_scalar_census\": true,\n  \"scalar_census_invocations\": 0,\n  \"accepted_proof_reexecutions\": 0,\n  \"original_endpoint_actions\": 0,\n  \"binary_reads\": 0,\n  \"native_actions\": 0,\n  \"ref_mutations\": 0,\n  \"intake_actions\": 0,\n  \"archive_validator_actions\": 0,\n  \"selected_in_current_fixed_six\": false,\n  \"original196_status\": \"UNDECIDED\",\n  \"report_contract_checks\": {\n    \"checks_passed\": 43,\n    \"checks_failed\": 0\n  }\n}\n",
+        "complete_read": true
+      }
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile",
+      "pair": "6b0b4a4439178ba4190c0782775642826a16fed9",
+      "author_final": "c725463618ea0d122cbdc62c939038c32f5138c9",
+      "peer_final": "aa41ed374846bcd41520c31f63b724127720d99d",
+      "source": {
+        "commit": "6b0b4a4439178ba4190c0782775642826a16fed9",
+        "path": "research/checkpoints/serotine95-two-eleven-thirteen-affine-incoming/sources/TwoElevenThirteenAffineIncomingProfile.lean.txt",
+        "pin": {
+          "bytes": 11526,
+          "sha256": "7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4",
+          "git_blob": "927aaedf22aac3bd7096c59d221ecf33b96a247b"
+        },
+        "api_git_blob": "927aaedf22aac3bd7096c59d221ecf33b96a247b",
+        "content": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Necessary incoming cover for the SAME actual [2,11+2*a,5*a+3*c] row.\nTen private utilities are literal accepted reuse. The small-cell bound7 is\nextended to8 as a new proof obligation. No scalar census is rerun.\nBoth incoming modes and all small-width overlaps remain explicit. -/\n\nprivate def NgCell (x lo hi y a b : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  a = (x + lo) / 10 ∧ hi = (x + b) / 10 ∧\n  y + 10 * (a + hi) = 2 * x + lo + b\n\nprivate theorem ng_cell\n    (p : Nat → Nat) (L i lo hi y : Nat)\n    (ha : Admissible L p) (hfit : i < L) (hng : carry p L = 0)\n    (hl : carry p i = lo) (hh : carry p (L-i) = hi)\n    (hy : nextColumns p L i = y) :\n    NgCell (p i) lo hi y (carry p (i+1)) (carry p (L-(i+1))) := by\n  have hind : L-1-i = L-(i+1) := by omega\n  have ht := folded_carry_transition p L i hfit ha.2.2.2.1\n  have he := next_column_no_overflow p L i hfit ha.2.2.2.1 hng\n  refine ⟨ha.2.2.1 i hfit,\n    carry_bounded p L ha.2.2.1 (i+1) (by omega),\n    carry_bounded p L ha.2.2.1 (L-(i+1)) (Nat.sub_le L (i+1)), ?_, ?_, ?_⟩\n  · simpa only [hl] using ht.1\n  · simpa only [hind, hh] using ht.2\n  · simpa only [hind, hl, hh, hy] using he\n\nprivate def GrowingHead (x a b y : Nat) : Prop :=\n  x ≤ 18 ∧ a ≤ 1 ∧ b ≤ 1 ∧\n  y + 10*a = x+1 ∧ 1 = (x+b)/10\n\nprivate theorem growing_head\n    (p : Nat → Nat) (L y : Nat) (ha : Admissible L p)\n    (hg : carry p L = 1) (hy : nextColumns p L 0 = y) :\n    GrowingHead (p 0) (carry p 1) (carry p (L-1)) y := by\n  have ht := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have he := next_column_overflow_outer p L ha.1 hg\n  refine ⟨ha.2.2.1 0 ha.1,\n    carry_bounded p L ha.2.2.1 1 ha.1,\n    carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1), ?_, ?_⟩\n  · simpa only [hy] using he\n  · simpa only [Nat.sub_zero, hg] using ht\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem growing_head_small\n    (x a b y : Nat) (hy0 : 1 ≤ y) (hy9 : y ≤ 9)\n    (h : GrowingHead x a b y) :\n    x = y+9 ∧ a = 1 := by\n  rcases h with ⟨_hx, _ha, _hb, _he, _ht⟩\n  omega\n\nprivate theorem ng_zero_zero\n    (x y a b : Nat) (hn : NgCell x 0 0 y a b) :\n    x = y/2 ∧ a = 0 ∧ b = y%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem ng_zero_one_up_to_eight\n    (x u a b : Nat) (_huBound : u ≤ 8) (hn : NgCell x 0 1 u a b) :\n    x = 10+u/2 ∧ a = 1 ∧ b = u%2 := by\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\n  refine ⟨?_,?_,?_⟩ <;> omega\n\nprivate theorem growing_two_eleven_thirteen_impossible\n    (p : Nat → Nat) (L a c : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (_hab : a ≤ 1) (hcb : c ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 2)\n    (h1 : nextColumns p L 1 = 11+2*a)\n    (h2 : nextColumns p L 2 = 5*a+3*c) : False := by\n  obtain ⟨hp0,hl1⟩ := growing_head_small\n    (p 0) (carry p 1) (carry p (L-1)) 2 (by decide) (by decide)\n    (growing_head p L 2 ha hg h0)\n  change p 0 = 11 at hp0\n  have hh1bound := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh2bound := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  change nextColumns p L 1 =\n    (p 1+carry p 1)%10 + (p 0+carry p (L-1))%10 at he1\n  rw [h1,hp0,hl1] at he1\n  have hfront := Nat.mod_lt (p 1+1) (by decide : 0 < 10)\n  have hdelay : (11+carry p (L-1))%10 = 1+carry p (L-1) := by omega\n  have ha0 : a = 0 := by omega\n  have hh1 : carry p (L-1) = 1 := by omega\n  have hrem : (p 1+1)%10 = 9 := by omega\n  have hp1bound := ha.2.2.1 1 (by omega)\n  have hback1 := high_transition p L 1 ha (by omega)\n  change carry p (L-1) = (p 1+carry p (L-2))/10 at hback1\n  have hp1 : p 1 = 18 := by omega\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  change nextColumns p L 2 =\n    (p 2+carry p 2)%10 + (p 1+carry p (L-2))%10 at he2\n  rw [h2,hp1,ha0] at he2\n  have hdelay2 : 8 ≤ (18+carry p (L-2))%10 := by omega\n  omega\n\ntheorem actual196_two_eleven_thirteen_affine_incoming_profile\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 11+2*a)\n    (h2 : columnSum d W 2 = 5*a+3*c) :\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\n        [1,5+a,10+(5*a+3*c)/2] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2] := by\n  have hW5 : 5 ≤ W := by\n    by_cases hfour : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hi : W-1-1 = 2 := by omega\n      rw [hi,h1,h2] at hs\n      omega\n    · omega\n  obtain ⟨r,L,hprev,ha,hL,hstep,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW5\n  have ht0 : nextColumns (columnSum r L) L 0 = 2 :=\n    (hcols 0 (by omega)).trans h0\n  have ht1 : nextColumns (columnSum r L) L 1 = 11+2*a :=\n    (hcols 1 (by omega)).trans h1\n  have ht2 : nextColumns (columnSum r L) L 2 = 5*a+3*c :=\n    (hcols 2 (by omega)).trans h2\n  have hng : carry (columnSum r L) L = 0 := by\n    have hbound := carry_bounded (columnSum r L) L ha.2.2.1 L (Nat.le_refl L)\n    by_cases hzero : carry (columnSum r L) L = 0\n    · exact hzero\n    · have hg : carry (columnSum r L) L = 1 := by omega\n      exact False.elim (growing_two_eleven_thirteen_impossible\n        (columnSum r L) L a c ha hL hab hcb hg ht0 ht1 ht2)\n  have hwidth : L = W := by\n    simpa only [nextWidth,if_pos hng] using hstep\n  have hl0 : carry (columnSum r L) 0 = 0 := rfl\n  have hh0 : carry (columnSum r L) (L-0) = 0 := by\n    simpa only [Nat.sub_zero] using hng\n  obtain ⟨hp0,hl1,hh1⟩ := ng_zero_zero\n    (columnSum r L 0) 2 (carry (columnSum r L) 1) (carry (columnSum r L) (L-1))\n    (ng_cell (columnSum r L) L 0 0 0 2 ha (by omega) hng hl0 hh0 ht0)\n  change columnSum r L 0 = 1 at hp0\n  change carry (columnSum r L) (L-1) = 0 at hh1\n  obtain ⟨hp1raw,hl2,hh2raw⟩ := ng_zero_zero\n    (columnSum r L 1) (11+2*a) (carry (columnSum r L) 2) (carry (columnSum r L) (L-2))\n    (ng_cell (columnSum r L) L 1 0 0 (11+2*a) ha (by omega) hng hl1 hh1 ht1)\n  have hp1 : columnSum r L 1 = 5+a := by omega\n  have hh2 : carry (columnSum r L) (L-2) = 1 := by omega\n  have hsmall : 5*a+3*c ≤ 8 := by omega\n  obtain ⟨hp2,hl3,hh3raw⟩ := ng_zero_one_up_to_eight\n    (columnSum r L 2) (5*a+3*c) (carry (columnSum r L) 3) (carry (columnSum r L) (L-3))\n    hsmall (ng_cell (columnSum r L) L 2 0 1 (5*a+3*c) ha (by omega) hng hl2 hh2 ht2)\n  have hh3 : carry (columnSum r L) (L-3) = (a+c)%2 := by omega\n  have hW5cut : W = 5 → a = c := by\n    intro hfive\n    have hL5 : L = 5 := by omega\n    have hsame : carry (columnSum r L) 2 = (a+c)%2 := by\n      simpa only [hL5,Nat.reduceSub] using hh3\n    have hparity : (a+c)%2 = 0 := hsame.symm.trans hl2\n    omega\n  have hW6cut : W = 6 → a+c = 1 := by\n    intro hsix\n    have hL6 : L = 6 := by omega\n    have hsame : carry (columnSum r L) 3 = (a+c)%2 := by\n      simpa only [hL6,Nat.reduceSub] using hh3\n    have hparity : (a+c)%2 = 1 := hsame.symm.trans hl3\n    omega\n  have hprefix :\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] = [1,5+a,10+(5*a+3*c)/2] := by\n    simp only [hp0,hp1,hp2]\n  have hlow :\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,0,0,1] := by\n    simp only [hl0,hl1,hl2,hl3]\n  have hhigh :\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [0,0,1,(a+c)%2] := by\n    simp only [hng,hh1,hh2,hh3]\n  refine ⟨hW5,hW5cut,hW6cut,r,?_,?_,?_,?_,?_,?_,?_,?_⟩\n  · simpa only [hwidth] using hprev\n  · simpa only [hwidth] using ha\n  · simpa only [hwidth] using hng\n  · simpa only [hwidth] using hstep\n  · simpa only [hwidth] using hcols\n  · simpa only [hwidth] using hprefix\n  · simpa only [hwidth] using hlow\n  · simpa only [hwidth] using hhigh\n\n#print axioms actual196_two_eleven_thirteen_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile\n",
+        "complete_read": true
+      },
+      "audit": {
+        "commit": "6b0b4a4439178ba4190c0782775642826a16fed9",
+        "path": "research/checkpoints/serotine95-two-eleven-thirteen-affine-incoming/sources/ImportedAudit.lean.txt",
+        "pin": {
+          "bytes": 1463,
+          "sha256": "447b339edb1e9376ae158d6f26a732f568a9ddc3260ed98e3e8b7000d169fed3",
+          "git_blob": "e82c647ff8a639691f9fcfb6a1faa3bb3578cd79"
+        },
+        "api_git_blob": "e82c647ff8a639691f9fcfb6a1faa3bb3578cd79",
+        "content": "import P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 2)\n    (h1 : columnSum d W 1 = 11+2*a)\n    (h2 : columnSum d W 2 = 5*a+3*c) :\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\n      Canonical (orbit 196 (k-1)) r W ∧\n      Admissible W (columnSum r W) ∧\n      carry (columnSum r W) W = 0 ∧\n      nextWidth (columnSum r W) W = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\n        [1,5+a,10+(5*a+3*c)/2] ∧\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2] := by\n  exact P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile k W a c d hk hcanon hW hab hcb h0 h1 h2\n\n#print axioms P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\n",
+        "complete_read": true
+      },
+      "peer": {
+        "commit": "63406e70752f89510f89a9820902c467fef241ea",
+        "path": "research/checkpoints/serotine134-two-eleven-thirteen-independent-review/COMBINED_REVIEW.json",
+        "pin": {
+          "bytes": 33853,
+          "sha256": "87c178dfaffd42b57844ad0833e32e804d7d77d728a8788ad6eb9a6ed96b1d89",
+          "git_blob": "9adb561559745ea78e6fa75e1ae3596d1ace3a83"
+        },
+        "api_git_blob": "9adb561559745ea78e6fa75e1ae3596d1ace3a83",
+        "content": "{\n  \"schema\": \"p196-independent-source-api-review-v1\",\n  \"status\": \"SOURCE_API_PASS_NATIVE_PENDING\",\n  \"reviewed_commit\": \"6b0b4a4439178ba4190c0782775642826a16fed9\",\n  \"module\": \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile\",\n  \"endpoints\": [\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\"\n  ],\n  \"source\": {\n    \"commit\": \"6b0b4a4439178ba4190c0782775642826a16fed9\",\n    \"path\": \"research/checkpoints/serotine95-two-eleven-thirteen-affine-incoming/sources/TwoElevenThirteenAffineIncomingProfile.lean.txt\",\n    \"bytes\": 11526,\n    \"sha256\": \"7f5232786472cd8f00bfdf57472c1c38b6dbdef7cccbfd784af91008898d36d4\",\n    \"git_blob\": \"927aaedf22aac3bd7096c59d221ecf33b96a247b\",\n    \"git_blob_sha1\": \"927aaedf22aac3bd7096c59d221ecf33b96a247b\"\n  },\n  \"audit\": {\n    \"commit\": \"6b0b4a4439178ba4190c0782775642826a16fed9\",\n    \"path\": \"research/checkpoints/serotine95-two-eleven-thirteen-affine-incoming/sources/ImportedAudit.lean.txt\",\n    \"bytes\": 1463,\n    \"sha256\": \"447b339edb1e9376ae158d6f26a732f568a9ddc3260ed98e3e8b7000d169fed3\",\n    \"git_blob\": \"e82c647ff8a639691f9fcfb6a1faa3bb3578cd79\",\n    \"git_blob_sha1\": \"e82c647ff8a639691f9fcfb6a1faa3bb3578cd79\"\n  },\n  \"explicit_imported_types\": 1,\n  \"full_public_types\": {\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\": \"(k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 2)\\n    (h1 : columnSum d W 1 = 11+2*a)\\n    (h2 : columnSum d W 2 = 5*a+3*c) :\\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [1,5+a,10+(5*a+3*c)/2] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2]\"\n  },\n  \"full_expanded_types\": {\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\": \"(k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 2)\\n    (h1 : columnSum d W 1 = 11+2*a)\\n    (h2 : columnSum d W 2 = 5*a+3*c) :\\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [1,5+a,10+(5*a+3*c)/2] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2]\"\n  },\n  \"raw_public_types\": {\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\": \"\\n    (k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 2)\\n    (h1 : columnSum d W 1 = 11+2*a)\\n    (h2 : columnSum d W 2 = 5*a+3*c) :\\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [1,5+a,10+(5*a+3*c)/2] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2] \"\n  },\n  \"raw_expanded_types\": {\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\": \"\\n    (k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 2)\\n    (h1 : columnSum d W 1 = 11+2*a)\\n    (h2 : columnSum d W 2 = 5*a+3*c) :\\n    5 ≤ W ∧ (W = 5 → a = c) ∧ (W = 6 → a+c = 1) ∧ ∃ r : Nat → Nat,\\n      Canonical (orbit 196 (k-1)) r W ∧\\n      Admissible W (columnSum r W) ∧\\n      carry (columnSum r W) W = 0 ∧\\n      nextWidth (columnSum r W) W = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r W) W i = columnSum d W i) ∧\\n      [columnSum r W 0,columnSum r W 1,columnSum r W 2] =\\n        [1,5+a,10+(5*a+3*c)/2] ∧\\n      [carry (columnSum r W) 0,carry (columnSum r W) 1,\\n       carry (columnSum r W) 2,carry (columnSum r W) 3] = [0,0,0,1] ∧\\n      [carry (columnSum r W) W,carry (columnSum r W) (W-1),\\n       carry (columnSum r W) (W-2),carry (columnSum r W) (W-3)] = [0,0,1,(a+c)%2] \"\n  },\n  \"full_expanded_audit_matches_public_type_byte_for_byte\": true,\n  \"raw_public_and_audit_byte_identical\": true,\n  \"argument_order\": {\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\": [\n      \"k\",\n      \"W\",\n      \"a\",\n      \"c\",\n      \"d\",\n      \"hk\",\n      \"hcanon\",\n      \"hW\",\n      \"hab\",\n      \"hcb\",\n      \"h0\",\n      \"h1\",\n      \"h2\"\n    ]\n  },\n  \"explicit_argument_counts\": {\n    \"P196.Actual196NongrowthAdjacency.TwoElevenThirteenAffineIncomingProfile.actual196_two_eleven_thirteen_affine_incoming_profile\": 13\n  },\n  \"checks\": [\n    {\n      \"name\": \"actual_source_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"actual_audit_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"actual_paired_origins\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"R1_exact_parent\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"original_source_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"original_audit_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"foundation_only_import\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"literal_audit_import\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"exact_current_namespace\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"thirteen_declarations\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"twelve_private\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full1_public_endpoint\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full1_audit\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_NgCell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_ng_cell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_GrowingHead\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_growing_head\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_growing_emission\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_high_transition\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_same_canonical_columns\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_actual_predecessor\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_growing_head_small\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_ng_zero_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_ng_zero_one_up_to_eight\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_growing_two_eleven_thirteen_impossible\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_header_actual196_two_eleven_thirteen_affine_incoming_profile\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"balanced_audit_header\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"raw_type_literal_identity\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"raw952_trim946\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete13_caller_order\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"exact_direct_audit_term\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"strict_option_set_option autoImplicit false\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"strict_option_set_option Elab.async false\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"strict_option_set_option maxRecDepth 100000\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"strict_option_set_option maxHeartbeats 4000000\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"no_admitted_or_unsafe_proof\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source_axiom_print\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"audit_axiom_print\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"preventive_not_measured_lint\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"lint_unique_old_frame\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"lint_unique_new_frame\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"lint_complete_forward\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"lint_complete_inverse\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"lint_exact_one_byte\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"literal_audit_unchanged\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_NgCell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_NgCell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_ng_cell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_ng_cell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_GrowingHead\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_GrowingHead\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_growing_head\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_growing_head\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_growing_emission\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_growing_emission\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_high_transition\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_high_transition\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_same_canonical_columns\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_same_canonical_columns\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_actual_predecessor\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_actual_predecessor\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_growing_head_small\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_growing_head_small\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_ng_zero_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_ng_zero_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_ng_zero_one_up_to_eight\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_ng_zero_one_up_to_eight\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_growing_two_eleven_thirteen_impossible\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_body_actual196_two_eleven_thirteen_affine_incoming_profile\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"unchanged_declaration_actual196_two_eleven_thirteen_affine_incoming_profile\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"public_proof_type_whole_unchanged\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"private_unused_binder_explicit\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"ten_literal_accepted_donors\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_donor_source_86d5a95bac1b5ca1f0f87df55ad2e5c14c12b885\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"accepted_complete_source_86d5a95bac1b5ca1f0f87df55ad2e5c14c12b885\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"accepted_three_stages_86d5a95bac1b5ca1f0f87df55ad2e5c14c12b885\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"actual_accepted_record_86d5a95bac1b5ca1f0f87df55ad2e5c14c12b885\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_donor_source_1eb7c95d203d467b3a55bcdcaaec07ae64bdee3f\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"accepted_complete_source_1eb7c95d203d467b3a55bcdcaaec07ae64bdee3f\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"accepted_three_stages_1eb7c95d203d467b3a55bcdcaaec07ae64bdee3f\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"actual_accepted_record_1eb7c95d203d467b3a55bcdcaaec07ae64bdee3f\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"saved_original_receipt_pin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"saved_original_result531\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_NgCell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_NgCell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_NgCell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_ng_cell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_ng_cell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_ng_cell\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_GrowingHead\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_GrowingHead\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_GrowingHead\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_growing_head\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_growing_head\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_growing_head\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_growing_emission\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_growing_emission\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_growing_emission\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_high_transition\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_high_transition\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_high_transition\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_same_canonical_columns\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_same_canonical_columns\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_same_canonical_columns\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_actual_predecessor\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_actual_predecessor\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_actual_predecessor\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_growing_head_small\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_growing_head_small\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_growing_head_small\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_private_ng_zero_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_complete_literal_ng_zero_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"donor_pin_ng_zero_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_extension_accepted_baseline\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_unique_before_0\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_unique_before_1\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_unique_after_1\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_unique_after_0\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_two_frames_only\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_complete_forward\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_complete_inverse\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound8_explicit_new_obligation\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound_proof_body_literal_but_premise_new\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"actual_positive_time_guard\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"width4_caller_no_silent_strengthening\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"both_input_bit_guards\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"width4_explicit_target_reflection\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"width5_before_predecessor_helper\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"both_incoming_modes_considered\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_head2_accepted_application\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_reflected1_retained_as_bit\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_second_bound_derives_a0\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_reflected1_forced_from_second\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_same_back_quotient\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_x8_wrap_excluded_to_x18\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"growth_third_delay8_contradiction\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"NG_head_exact_generic_application\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"NG_second_exact_generic_application\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"NG_second_result_and_cut\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"NG_third_bound8_guard\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"NG_third_same_cuts\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"parity_normalization_same_cut\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"W5_same_index2_and_zero\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"W6_same_index3_and_one\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"W5_both_equal_bit_arms_retained\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"W6_opposite_bit_arms_retained\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_SAME_field_Canonical (orbit 196 (k-1)) r W\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_SAME_field_Admissible W (columnSum r W)\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_SAME_field_carry (columnSum r W) W = 0\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_SAME_field_nextWidth (columnSum r W) W = W\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_SAME_field_nextColumns (columnSum r W) W i = columnSum d W i\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_three_column_output\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_low_cuts\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full_reflected_cuts\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hprev\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_ha\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hng\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hstep\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hcols\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hprefix\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hlow\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete_width_transport_hhigh\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"no_extra_history_or_fourth_column\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"no_public_width_substitution\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"reviewer_not_current_source_author\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"prior_outline_and_upstream_authorship_disclosed\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"publication_assist_not_authorship\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"initial_observer_order_correction_preserved\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"no_native_original_census_or_proof_execution\",\n      \"pass\": true\n    }\n  ],\n  \"checks_passed\": 169,\n  \"checks_failed\": 0,\n  \"blockers\": [],\n  \"source_corrections_requested\": [],\n  \"native_acceptance\": false,\n  \"lean_parse_verified\": false,\n  \"expected_allowed_axioms\": [\n    \"propext\",\n    \"Classical.choice\",\n    \"Quot.sound\"\n  ],\n  \"reviewer\": \"R134 / verification_access\",\n  \"source_author\": \"Root95\",\n  \"independence\": {\n    \"source_author\": \"Root\",\n    \"reviewer\": \"R134 / verification_access\",\n    \"upstream_FiveTwoSix_author\": true,\n    \"failed_exact_publication_assist\": true,\n    \"current_source_authorship\": false,\n    \"prior_outline_received\": true,\n    \"independent_discovery\": false,\n    \"accepted_FiveThreeSeven_source_author\": true,\n    \"accepted_baseline_helper_origin_is_prior_reuse\": true,\n    \"current_review_kind\": \"Independent implementation/specification and mathematical source review; not independent discovery.\"\n  },\n  \"source_new_scalar_proofs\": 1,\n  \"reviewer_new_scalar_diagnostics\": 0,\n  \"original_endpoint_requests\": 0,\n  \"accepted_proof_reruns\": 0,\n  \"original196_status\": \"UNDECIDED\",\n  \"findings\": [\n    {\n      \"id\": \"actual_caller_scope\",\n      \"statement\": \"The full public theorem has thirteen explicit callers: k, W, a, c, d, hk, hcanon, hW, hab, hcb, h0, h1, h2. It assumes a supplied canonical actual196 row at positive time, W >= 4, both binary bounds, and exactly the three sums [2,11+2*a,5*a+3*c]. No fourth-column, extra predecessor, occurrence, or global impossibility premise is inserted.\"\n    },\n    {\n      \"id\": \"width_four_before_helper\",\n      \"statement\": \"At W=4, columnSum_symmetric identifies current columns 1 and 2. Their specified values cannot agree: 11+2*a is at least 11, while 5*a+3*c is at most 8 under the two bit bounds. The source derives W>=5 before applying the accepted actual_predecessor helper with its genuine W>=5 premise.\"\n    },\n    {\n      \"id\": \"single_actual_predecessor\",\n      \"statement\": \"The literal accepted helper selects one canonical row r at k-1, with an admissible folded column function, L>=4, nextWidth=L-or-L+1 equal to W, and the complete emitted-column join. Every subsequent scalar application, width equality and output field uses this same r and L.\"\n    },\n    {\n      \"id\": \"growing_head_and_reflected_bit\",\n      \"statement\": \"Both incoming carry modes are considered through the accepted carry bound. In the growing mode the accepted head lemma gives source head 11 and low carry 1. The reflected first cut remains an actual bounded carry until the second-column equation determines it; it is not assumed zero.\"\n    },\n    {\n      \"id\": \"growing_second_wrap\",\n      \"statement\": \"The growing second equation is (p1+1)%10+(11+h1)%10=11+2*a. Since h1 is binary, the delayed remainder is 1+h1 and the first remainder is at most 9. These bounds force a=0, h1=1 and the first remainder 9. The actual reflected transition h1=(p1+h2)/10, with h2 binary and p1<=18, excludes p1=8 and forces p1=18. The source explicitly keeps this quotient correlation.\"\n    },\n    {\n      \"id\": \"growing_third_contradiction\",\n      \"statement\": \"After the same p1=18 substitution, the third delayed remainder is at least 8, because h2 is binary. The specified current third is 3*c<=3 once a=0. The nonnegative other remainder cannot repair this contradiction. Growing mode is therefore excluded without dropping either initial reflected-cut possibility.\"\n    },\n    {\n      \"id\": \"accepted_ng_head_and_second\",\n      \"statement\": \"The accepted generic ng_zero_zero is directly applied to the first two actual nongrowing cells. Output 2 gives source first sum 1, low1=0 and reflected1=0. Output 11+2*a then gives source second sum 5+a, low2=0 and reflected2=1. No new head or second-cell census is introduced.\"\n    },\n    {\n      \"id\": \"new_bound_eight_obligation\",\n      \"statement\": \"The only new scalar statement widens the accepted ng_zero_one_small hypothesis from u<=7 to u<=8 and renames the theorem. Its complete proof text is unchanged, but the widened premise is treated as a new obligation. For NgCell x 0 1 u l h, the reflected quotient gives x+h>=10. The x<=9 corner would force x=9,h=1,l=0,u=9, excluded by u<=8. Hence x>=10,l=1; u+20=2*x+h with h binary gives x=10+u/2 and h=u%2. This validates the added u=8 boundary without enumerating scalar assignments.\"\n    },\n    {\n      \"id\": \"third_cell_and_parity\",\n      \"statement\": \"The source proves 5*a+3*c<=8 from the supplied bit bounds and applies the widened scalar to the same third cell with low2=0 and reflected2=1. It obtains source third 10+(5*a+3*c)/2, low3=1 and reflected3=(5*a+3*c)%2=(a+c)%2. The parity normalization changes no predecessor or carry index.\"\n    },\n    {\n      \"id\": \"width_five_overlap\",\n      \"statement\": \"At W=L=5, the reflected depth-3 cut is exactly the low carry at index 2. Its zero value forces (a+c)%2=0; binary bounds imply a=c. Both a=c=0 and a=c=1 remain in the public statement. No width-5 exclusion is asserted.\"\n    },\n    {\n      \"id\": \"width_six_overlap\",\n      \"statement\": \"At W=L=6, reflected depth 3 and low depth 3 are the same index. Since low3=1, the public condition is (a+c)%2=1, equivalent to a+c=1 for binary parameters. Both complementary bit choices remain.\"\n    },\n    {\n      \"id\": \"complete_returned_profile\",\n      \"statement\": \"The result preserves all eight predecessor fields: canonical actual row at k-1, admissibility, nongrowing terminal carry, exact next width, every emitted column, complete three-column prefix, all four low cuts, and all four reflected cuts. The final hwidth rewrite is applied separately to each field; the public proof performs no variable substitution that could remove W.\"\n    },\n    {\n      \"id\": \"full_literal_api\",\n      \"statement\": \"The current source and literal imported audit have byte-identical raw 952-byte and trimmed 946-byte types. The audit applies the sole public theorem with all thirteen explicit arguments in the original order. Delimiters are balanced in every current declaration header and the audit header. These text checks are not a claim of Lean parsing or elaboration.\"\n    },\n    {\n      \"id\": \"accepted_reuse_and_scope\",\n      \"statement\": \"Ten complete private declarations match the accepted SixteenNineNine source at 86d5a95b. The bound-7 scalar matches the accepted FiveThreeSeven source at 1eb7c95d. Both whole source digests and all three PASS stage receipts are authenticated in the saved e1e307 ORIGINAL_RESULT.json (531 checks, zero failures). No accepted theorem, proof, validator or scalar diagnostic was rerun; only saved UTF-8 text was read.\"\n    },\n    {\n      \"id\": \"preventive_r1_correction\",\n      \"statement\": \"The original aafba source contained an unused private growth binder hab. The reviewer identified a preventive strict-linter risk; no measured Lean failure was claimed. Root authored R1 6b0b4a, changing only that binder to _hab. The complete forward/inverse is exact, with one added byte, all thirteen declaration bodies, the other twelve complete declarations, the public type/proof and the literal audit unchanged.\"\n    },\n    {\n      \"id\": \"participation_and_limits\",\n      \"statement\": \"Root authored the current source and supplied its preliminary derivation. R134 authored the immediate upstream FiveTwoSix family and the accepted FiveThreeSeven module from which the bound-7 helper is reused; the latter is authenticated reuse, not fresh approval of the reviewer's old proof. R134's failed unchanged-tree publication assist and preventive binder finding are disclosed. This is an independent current implementation/specification review, not independent discovery. Current Lean parsing, strict compilation, replay and full native audit remain pending; P196 is not decided.\"\n    }\n  ],\n  \"review_scope\": {\n    \"actual_source_and_literal_audit\": true,\n    \"accepted_whole_source_and_saved_receipt_bindings\": true,\n    \"current_author_document_packet\": \"NOT_YET_SUPPLIED; no unseen author-document validation claimed\",\n    \"native_or_lean_execution\": false\n  },\n  \"resolved_static_finding\": {\n    \"classification\": \"PREVENTIVE_STATIC_UNUSED_BINDER_QUALIFICATION_NOT_NATIVE_FAILURE\",\n    \"original_pair\": \"aafba859af94beede4e392c3b0c706d485b22bb1\",\n    \"current_pair\": \"6b0b4a4439178ba4190c0782775642826a16fed9\",\n    \"before\": \"(hab : a ≤ 1) (hcb : c ≤ 1) (hg : carry p L = 1)\",\n    \"after\": \"(_hab : a ≤ 1) (hcb : c ≤ 1) (hg : carry p L = 1)\",\n    \"unique_before\": true,\n    \"unique_after\": true,\n    \"complete_forward\": true,\n    \"complete_inverse\": true,\n    \"byte_delta\": 1,\n    \"audit_unchanged\": true,\n    \"all13_bodies_unchanged\": true,\n    \"all12_other_declarations_unchanged\": true,\n    \"public_type_and_body_unchanged\": true\n  },\n  \"bound_extension\": {\n    \"baseline\": {\n      \"commit\": \"1eb7c95d203d467b3a55bcdcaaec07ae64bdee3f\",\n      \"path\": \"research/checkpoints/serotine134-five-three-seven-incoming-profile/sources/FiveThreeSevenIncomingProfile.lean.txt\",\n      \"source_pin\": {\n        \"bytes\": 27313,\n        \"sha256\": \"f450b8e0a78551980a5fa5d8e7d9e5042fc97ea229618d3bc17ae9db145330bf\",\n        \"git_blob\": \"9011ce93c5d26c8d3f7356f9d848a605af1419cb\"\n      },\n      \"whole\": \"private theorem ng_zero_one_small\\n    (x u a b : Nat) (_huBound : u ≤ 7) (hn : NgCell x 0 1 u a b) :\\n    x = 10+u/2 ∧ a = 1 ∧ b = u%2 := by\\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\\n  refine ⟨?_,?_,?_⟩ <;> omega\\n\\n\",\n      \"pin\": {\n        \"bytes\": 228,\n        \"sha256\": \"2a3017d915837dae3fd961e85920a1246436a5944887ca2728abbabda8ecf96a\",\n        \"git_blob\": \"1ff1aac48c5986f3fd9c5521c0c7643df289586c\"\n      }\n    },\n    \"current\": {\n      \"name\": \"ng_zero_one_up_to_eight\",\n      \"whole\": \"private theorem ng_zero_one_up_to_eight\\n    (x u a b : Nat) (_huBound : u ≤ 8) (hn : NgCell x 0 1 u a b) :\\n    x = 10+u/2 ∧ a = 1 ∧ b = u%2 := by\\n  rcases hn with ⟨_hx,_ha,_hb,_hl,_hu,_he⟩\\n  refine ⟨?_,?_,?_⟩ <;> omega\\n\\n\",\n      \"pin\": {\n        \"bytes\": 234,\n        \"sha256\": \"e18546e2c810ca1e851ea18ed3c5264d5419783967950998371a4b218c35d8e6\",\n        \"git_blob\": \"3c25cbf66a184869f0f4cb9b7402d7824fed208c\"\n      }\n    },\n    \"patches\": [\n      {\n        \"before\": \"private theorem ng_zero_one_small\\n\",\n        \"after\": \"private theorem ng_zero_one_up_to_eight\\n\"\n      },\n      {\n        \"before\": \"(_huBound : u ≤ 7)\",\n        \"after\": \"(_huBound : u ≤ 8)\"\n      }\n    ],\n    \"complete_forward\": true,\n    \"complete_inverse\": true,\n    \"new_mathematical_obligation\": true,\n    \"native_proof_execution\": false\n  },\n  \"reviewer_correction_history\": [\n    {\n      \"kind\": \"reviewer-only pin comparison\",\n      \"before\": {\n        \"source_exact\": false,\n        \"audit_exact\": false\n      },\n      \"reason\": \"The first preliminary observer compared JSON serialization property order (expected bytes/git_blob/sha256 versus computed bytes/sha256/git_blob). All three actual values match; compare fields explicitly.\",\n      \"source_or_audit_change\": false,\n      \"after\": {\n        \"source_exact\": true,\n        \"audit_exact\": true\n      }\n    }\n  ],\n  \"operation_counts\": {\n    \"native\": 0,\n    \"original\": 0,\n    \"binary\": 0,\n    \"intake\": 0,\n    \"validator\": 0,\n    \"ref\": 0,\n    \"scalar_census\": 0,\n    \"accepted_proof_execution\": 0\n  },\n  \"report_contract_checks\": [\n    {\n      \"name\": \"schema\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"status\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"reviewed actual R1\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"module and sole endpoint\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"full1\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source immutable origin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source complete bytes\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source sha256\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"source both git aliases\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"audit immutable origin\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"audit complete bytes\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"audit sha256\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"audit both git aliases\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete raw source type\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete raw audit type\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete trimmed source type\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"complete trimmed audit type\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"literal raw and expanded flags\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"all thirteen ordered callers\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"actual169 static checks\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"zero current blockers\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"native and parse pending\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"expected axioms not executed claim\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"current reviewer not author\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"upstream and accepted-donor authorship disclosed\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"no independent-discovery claim\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"preventive finding preserved\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"bound8 obligation preserved\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"no scalar replay or original operation\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"sixteen explicit findings\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"reviewer-only observation correction retained\",\n      \"pass\": true\n    },\n    {\n      \"name\": \"not a P196 decision\",\n      \"pass\": true\n    }\n  ]\n}\n",
+        "complete_read": true
+      }
+    },
+    {
+      "module": "P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile",
+      "pair": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "author_final": "32130769ca01070d6214bf258d573830978d7610",
+      "peer_final": "009750318ab570df8593fbb486383622223c880b",
+      "source": {
+        "commit": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+        "path": "research/checkpoints/serotine134-one-five-six-affine-incoming/sources/OneFiveSixAffineIncomingProfile.lean.txt",
+        "pin": {
+          "bytes": 13944,
+          "sha256": "b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0",
+          "git_blob": "142792bd031b4e57e1d5c320b213e3c0a704c206"
+        },
+        "api_git_blob": "142792bd031b4e57e1d5c320b213e3c0a704c206",
+        "content": "import P196.Foundations.LychrelDigitSums\n\nnamespace P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxRecDepth 100000\nset_option maxHeartbeats 4000000\n\n/-! Necessary incoming profile for the SAME actual [1,5+a,10+(5*a+3*c)/2] row.\nEight private utilities are literal accepted OneSevenSix reuse. The two growing\ncells and their center-parity consequence are new source obligations. The\nextra wrap restrictions are conditional on a=c=1; h=0 does not universally\nforce the third reflected bit to zero. No occurrence or global exclusion is\nasserted. Source-only until genuine review and native acceptance. -/\n\nprivate theorem nongrowing_outer_scalar\n    (x y : Nat) (hx : 0 < x)\n    (hback : (x + y) / 10 = 0)\n    (hout : x % 10 + (x + y) % 10 = 1) : False := by\n  omega\n\nprivate theorem growing_outer_one_scalar\n    (x a : Nat) (hx : 0 < x) (ha : a ≤ 1)\n    (hout : 1 + 10 * a = x + 1) : x = 10 ∧ a = 1 := by\n  omega\n\nprivate theorem nongrowing_impossible\n    (p : Nat → Nat) (L : Nat) (ha : Admissible L p)\n    (hng : carry p L = 0) (hzero : nextColumns p L 0 = 1) : False := by\n  have hc0 : carry p 0 = 0 := rfl\n  have hback := (folded_carry_transition p L 0 ha.1 ha.2.2.2.1).2\n  have hback' : (p 0 + carry p (L - 1)) / 10 = 0 := by\n    simpa only [Nat.sub_zero, hng] using hback.symm\n  have he := folded_emission_no_overflow p L 0 ha.1 ha.2.2.2.1 hng\n  have hout : p 0 % 10 + (p 0 + carry p (L - 1)) % 10 = 1 := by\n    simpa only [Nat.sub_zero, hc0, Nat.add_zero] using he.symm.trans hzero\n  exact nongrowing_outer_scalar (p 0) (carry p (L - 1)) ha.2.1 hback' hout\n\nprivate theorem growing_emission\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p)\n    (hi : 0 < i) (hfit : i < L) (hg : carry p L = 1) :\n    nextColumns p L i =\n      (p i + carry p i)%10 + (p (i-1) + carry p (L-i))%10 := by\n  have hprev : i-1 < L := by omega\n  have hdelay := folded_delay_update p L (i-1) hprev ha.2.2.2.1\n  have hi1 : i-1+1 = i := by omega\n  have hi2 : L-1-(i-1) = L-i := by omega\n  rw [hi1, hi2] at hdelay\n  have he := folded_emission_overflow p L i hfit hg\n  rw [hdelay] at he\n  exact he\n\nprivate theorem high_transition\n    (p : Nat → Nat) (L i : Nat) (ha : Admissible L p) (hfit : i < L) :\n    carry p (L-i) = (p i + carry p (L-(i+1)))/10 := by\n  have hind : L-1-i = L-(i+1) := by omega\n  simpa only [hind] using (folded_carry_transition p L i hfit ha.2.2.2.1).2\n\nprivate theorem same_canonical_columns\n    (n : Nat) (d e : Nat → Nat) (L : Nat)\n    (hd : Canonical n d L) (he : Canonical n e L) :\n    ∀ i : Nat, i < L → columnSum d L i = columnSum e L i := by\n  have heq := value_injective d e L hd.2.1 he.2.1\n    (hd.2.2.2.trans he.2.2.2.symm)\n  intro i hi\n  have hm : L - 1 - i < L := by omega\n  simp only [columnSum, reflected, heq i hi, heq (L - 1 - i) hm]\n\nprivate theorem actual_predecessor\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hc : Canonical (orbit 196 k) d W) (hW : 5 ≤ W) :\n    ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 4 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      ∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i := by\n  cases k with\n  | zero => omega\n  | succ k =>\n    obtain ⟨a, L, hprev⟩ := canonical_exists (orbit 196 k)\n      (DecimalDigits.orbit_positive 196 (by decide) k)\n    have ha : Admissible L (columnSum a L) :=\n      NormalizationBridge.canonical_admissible (orbit 196 k) a L hprev\n    obtain ⟨f, hf, hcols⟩ :=\n      representation_next (orbit 196 k) a (columnSum a L) L hprev (fun _ _ => rfl)\n    have hcur : Canonical (step (orbit 196 k)) d W := hc\n    have hwidth : W = nextWidth (columnSum a L) L :=\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) d W hcur).symm.trans\n      (DecimalQuantitativeMass.decimalLength_of_canonical\n        (step (orbit 196 k)) f (nextWidth (columnSum a L) L) hf)\n    have hmax : nextWidth (columnSum a L) L ≤ L+1 := by\n      unfold nextWidth\n      split <;> omega\n    have hL : 4 ≤ L := by omega\n    subst W\n    refine ⟨a, L, hprev, ha, hL, rfl, ?_⟩\n    intro i hi\n    have heq := same_canonical_columns (step (orbit 196 k)) d f\n      (nextWidth (columnSum a L) L) hcur hf i hi\n    exact (hcols i hi).symm.trans heq.symm\n\nprivate theorem affine_low_carry\n    (r b c : Nat) (hr0 : 1 ≤ r) (hr8 : r ≤ 8)\n    (hb : b ≤ 1) (hc : c ≤ 1) :\n    (r+9*b+c)/10 = b := by\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  have hcCases : c = 0 ∨ c = 1 := by omega\n  rcases hbCases with rfl | rfl <;> rcases hcCases with rfl | rfl <;>\n    simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero] <;> omega\n\nprivate theorem one_five_six_second_scalar\n    (x a b h : Nat) (_hx : x ≤ 18)\n    (ha : a ≤ 1) (hb : b ≤ 1) (hh : h ≤ 1)\n    (hback : b = (x+h)/10)\n    (hout : (x+1)%10 + (10+b)%10 = 5+a) :\n    x = 4+a+9*b := by\n  have haCases : a = 0 ∨ a = 1 := by omega\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  have hhCases : h = 0 ∨ h = 1 := by omega\n  rcases haCases with rfl | rfl <;>\n    rcases hbCases with rfl | rfl <;>\n    rcases hhCases with rfl | rfl <;>\n    simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero, Nat.zero_add,\n      Nat.reduceAdd, Nat.reduceMul, Nat.reduceMod] at hback hout ⊢ <;>\n    omega\n\nprivate theorem one_five_six_third_scalar\n    (x a c b h t : Nat) (_hx : x ≤ 18)\n    (ha : a ≤ 1) (hc : c ≤ 1) (hb : b ≤ 1) (hh : h ≤ 1) (ht : t ≤ 1)\n    (hback : h = (x+t)/10)\n    (hout : (x+b)%10 + (4+a+9*b+h)%10 = 10+(5*a+3*c)/2) :\n    x = 6-a+(5*a+3*c)/2+9*h ∧ (x+b)/10 = h ∧\n    (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) := by\n  have haCases : a = 0 ∨ a = 1 := by omega\n  have hcCases : c = 0 ∨ c = 1 := by omega\n  have hbCases : b = 0 ∨ b = 1 := by omega\n  have hhCases : h = 0 ∨ h = 1 := by omega\n  have htCases : t = 0 ∨ t = 1 := by omega\n  rcases haCases with rfl | rfl <;>\n    rcases hcCases with rfl | rfl <;>\n    rcases hbCases with rfl | rfl <;>\n    rcases hhCases with rfl | rfl <;>\n    rcases htCases with rfl | rfl\n  all_goals\n    refine ⟨?_, ?_, ?_⟩\n    · simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero, Nat.zero_add,\n        Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub, Nat.reduceDiv,\n        Nat.reduceMod] at hback hout ⊢ <;> omega\n    · simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero, Nat.zero_add,\n        Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub, Nat.reduceDiv,\n        Nat.reduceMod] at hback hout ⊢ <;> omega\n    · intro ha1 hc1\n      refine ⟨?_, ?_⟩ <;>\n        simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero, Nat.zero_add,\n          Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub, Nat.reduceDiv,\n          Nat.reduceMod] at hback hout ⊢ <;> omega\n\nprivate theorem one_five_six_center_bit\n    (a c h n : Nat) (ha : a ≤ 1) (hc : c ≤ 1) (hh : h ≤ 1)\n    (hmiddle : 6-a+(5*a+3*c)/2+9*h = 2*n) :\n    h = max a c := by\n  have haCases : a = 0 ∨ a = 1 := by omega\n  have hcCases : c = 0 ∨ c = 1 := by omega\n  have hhCases : h = 0 ∨ h = 1 := by omega\n  rcases haCases with rfl | rfl <;>\n    rcases hcCases with rfl | rfl <;>\n    rcases hhCases with rfl | rfl\n  all_goals\n    simp only [Nat.mul_zero, Nat.mul_one, Nat.add_zero, Nat.zero_add,\n      Nat.reduceAdd, Nat.reduceMul, Nat.reduceSub, Nat.reduceDiv] at hmiddle\n    first | rfl | omega\n\nprivate theorem growing_one_five_six\n    (p : Nat → Nat) (L a c : Nat)\n    (ha : Admissible L p) (hL : 4 ≤ L)\n    (hab : a ≤ 1) (hcb : c ≤ 1) (hg : carry p L = 1)\n    (h0 : nextColumns p L 0 = 1)\n    (h1 : nextColumns p L 1 = 5+a)\n    (h2 : nextColumns p L 2 = 10+(5*a+3*c)/2) :\n    p 0 = 10 ∧ carry p 1 = 1 ∧\n    p 1 = 4+a+9*carry p (L-1) ∧\n    p 2 = 6-a+(5*a+3*c)/2+9*carry p (L-2) ∧\n    carry p 2 = carry p (L-1) ∧ carry p 3 = carry p (L-2) ∧\n    (a = 1 → c = 1 →\n      carry p (L-1) ≤ carry p (L-2) ∧ carry p (L-3) ≤ carry p (L-2)) := by\n  have hfirst := carry_bounded p L ha.2.2.1 1 (by omega)\n  have houter := next_column_overflow_outer p L ha.1 hg\n  rw [h0] at houter\n  obtain ⟨hp0,hl1⟩ :=\n    growing_outer_one_scalar (p 0) (carry p 1) ha.2.1 hfirst houter\n  have hb := carry_bounded p L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh := carry_bounded p L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have ht := carry_bounded p L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have he1 := growing_emission p L 1 ha (by decide) (by omega) hg\n  have hout1 : (p 1+1)%10 + (10+carry p (L-1))%10 = 5+a := by\n    simpa only [Nat.reduceSub,hp0,hl1] using he1.symm.trans h1\n  have hback1 := high_transition p L 1 ha (by omega)\n  have hp1 := one_five_six_second_scalar (p 1) a\n    (carry p (L-1)) (carry p (L-2))\n    (ha.2.2.1 1 (by omega)) hab hb hh hback1 hout1\n  have hl2 : carry p 2 = carry p (L-1) := by\n    change (p 1+carry p 1)/10 = carry p (L-1)\n    rw [hp1,hl1]\n    exact affine_low_carry (4+a) (carry p (L-1)) 1\n      (by omega) (by omega) hb (by decide)\n  have he2 := growing_emission p L 2 ha (by decide) (by omega) hg\n  have hout2 :\n      (p 2+carry p (L-1))%10 +\n        (4+a+9*carry p (L-1)+carry p (L-2))%10 = 10+(5*a+3*c)/2 := by\n    simpa only [Nat.reduceSub,hp1,hl2] using he2.symm.trans h2\n  have hback2 := high_transition p L 2 ha (by omega)\n  obtain ⟨hp2,hquot,hcorner⟩ := one_five_six_third_scalar (p 2) a c\n    (carry p (L-1)) (carry p (L-2)) (carry p (L-3))\n    (ha.2.2.1 2 (by omega)) hab hcb hb hh ht hback2 hout2\n  have hl3 : carry p 3 = carry p (L-2) := by\n    change (p 2+carry p 2)/10 = carry p (L-2)\n    rw [hl2]\n    exact hquot\n  exact ⟨hp0,hl1,hp1,hp2,hl2,hl3,hcorner⟩\n\ntheorem actual196_one_five_six_affine_incoming_profile\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 1)\n    (h1 : columnSum d W 1 = 5+a)\n    (h2 : columnSum d W 2 = 10+(5*a+3*c)/2) :\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L b h t : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      carry (columnSum r L) L = 1 ∧ L+1 = W ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      b ≤ 1 ∧ h ≤ 1 ∧ t ≤ 1 ∧\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n        [10,4+a+9*b,6-a+(5*a+3*c)/2+9*h] ∧\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,b,h] ∧\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,b,h,t] ∧\n      (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) ∧\n      (L = 5 → h = max a c ∧ t = b) ∧ (L = 6 → t = h) := by\n  have hW5 : 5 ≤ W := by\n    by_cases hfour : W = 4\n    · have hs := columnSum_symmetric d W 1 (by omega)\n      have hi : W-1-1 = 2 := by omega\n      rw [hi,h1,h2] at hs\n      omega\n    · omega\n  obtain ⟨r,L,hr,ha,hL,hwidth,hcols⟩ :=\n    actual_predecessor k W d hk hcanon hW5\n  have ht0 : nextColumns (columnSum r L) L 0 = 1 :=\n    (hcols 0 (by omega)).trans h0\n  have ht1 : nextColumns (columnSum r L) L 1 = 5+a :=\n    (hcols 1 (by omega)).trans h1\n  have ht2 : nextColumns (columnSum r L) L 2 = 10+(5*a+3*c)/2 :=\n    (hcols 2 (by omega)).trans h2\n  have hngFalse : carry (columnSum r L) L ≠ 0 := by\n    intro hng\n    exact nongrowing_impossible (columnSum r L) L ha hng ht0\n  have htotal := carry_bounded (columnSum r L) L ha.2.2.1 L (Nat.le_refl L)\n  have hg : carry (columnSum r L) L = 1 := by omega\n  have hLW : L+1 = W := by\n    simpa only [nextWidth,if_neg hngFalse] using hwidth\n  obtain ⟨hp0,hl1,hp1,hp2,hl2,hl3,hcorner⟩ :=\n    growing_one_five_six (columnSum r L) L a c ha hL hab hcb hg ht0 ht1 ht2\n  have hb := carry_bounded (columnSum r L) L ha.2.2.1 (L-1) (Nat.sub_le L 1)\n  have hh := carry_bounded (columnSum r L) L ha.2.2.1 (L-2) (Nat.sub_le L 2)\n  have ht := carry_bounded (columnSum r L) L ha.2.2.1 (L-3) (Nat.sub_le L 3)\n  have hL5 : 5 ≤ L := by\n    by_cases hfour : L = 4\n    · have hs := columnSum_symmetric r L 1 (by omega)\n      have hi : L-1-1 = 2 := by omega\n      rw [hi,hp1,hp2] at hs\n      have haCases : a = 0 ∨ a = 1 := by omega\n      have hcCases : c = 0 ∨ c = 1 := by omega\n      rcases haCases with rfl | rfl <;> rcases hcCases with rfl | rfl <;>\n        simp only [Nat.mul_zero,Nat.mul_one,Nat.add_zero,Nat.zero_add,\n          Nat.reduceAdd,Nat.reduceMul,Nat.reduceSub,Nat.reduceDiv] at hs <;>\n        omega\n    · omega\n  have hW6 : 6 ≤ W := by omega\n  have hL5cut : L = 5 →\n      carry (columnSum r L) (L-2) = max a c ∧\n      carry (columnSum r L) (L-3) = carry (columnSum r L) (L-1) := by\n    intro hfive\n    have hmiddle : columnSum r L 2 = 2*r 2 := by\n      have hi : L-1-2 = 2 := by omega\n      simp only [columnSum,reflected,hi]\n      omega\n    have heven : 6-a+(5*a+3*c)/2+9*carry (columnSum r L) (L-2) = 2*r 2 :=\n      hp2.symm.trans hmiddle\n    have hmax := one_five_six_center_bit a c (carry (columnSum r L) (L-2))\n      (r 2) hab hcb hh heven\n    have hi : L-3 = 2 := by omega\n    have hsame : carry (columnSum r L) (L-3) = carry (columnSum r L) (L-1) := by\n      simpa only [hi] using hl2\n    exact ⟨hmax,hsame⟩\n  have hL6cut : L = 6 →\n      carry (columnSum r L) (L-3) = carry (columnSum r L) (L-2) := by\n    intro hsix\n    have hi : L-3 = 3 := by omega\n    simpa only [hi] using hl3\n  have hl0 : carry (columnSum r L) 0 = 0 := rfl\n  refine ⟨hW6,r,L,carry (columnSum r L) (L-1),\n    carry (columnSum r L) (L-2),carry (columnSum r L) (L-3),\n    hr,ha,hL5,hg,hLW,hwidth,hcols,hb,hh,ht,?_,?_,?_,hcorner,hL5cut,hL6cut⟩\n  · simp only [hp0,hp1,hp2]\n  · simp only [hl0,hl1,hl2,hl3]\n  · simp only [hg]\n\n#print axioms actual196_one_five_six_affine_incoming_profile\n\nend P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile\n",
+        "complete_read": true
+      },
+      "audit": {
+        "commit": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+        "path": "research/checkpoints/serotine134-one-five-six-affine-incoming/sources/ImportedAudit.lean.txt",
+        "pin": {
+          "bytes": 1593,
+          "sha256": "f867fb96a7c2724644ee38f50a3ed570931d43a2919deea981a444a59ccde594",
+          "git_blob": "0af15bd4a48cbcfb193d89dc5e49ef134554f146"
+        },
+        "api_git_blob": "0af15bd4a48cbcfb193d89dc5e49ef134554f146",
+        "content": "import P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile\n\nopen DecimalDigits FoldedDecimal Lychrel196\nset_option autoImplicit false\nset_option Elab.async false\n\nexample\n    (k W a c : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\n    (h0 : columnSum d W 0 = 1)\n    (h1 : columnSum d W 1 = 5+a)\n    (h2 : columnSum d W 2 = 10+(5*a+3*c)/2) :\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L b h t : Nat,\n      Canonical (orbit 196 (k-1)) r L ∧\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\n      carry (columnSum r L) L = 1 ∧ L+1 = W ∧\n      nextWidth (columnSum r L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\n      b ≤ 1 ∧ h ≤ 1 ∧ t ≤ 1 ∧\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\n        [10,4+a+9*b,6-a+(5*a+3*c)/2+9*h] ∧\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,b,h] ∧\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,b,h,t] ∧\n      (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) ∧\n      (L = 5 → h = max a c ∧ t = b) ∧ (L = 6 → t = h) := by\n  exact P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile k W a c d hk hcanon hW hab hcb h0 h1 h2\n\n#print axioms P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\n",
+        "complete_read": true
+      },
+      "peer": {
+        "commit": "4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7",
+        "path": "research/checkpoints/serotine95-one-five-six-independent-review/COMBINED_REVIEW.json",
+        "pin": {
+          "bytes": 11217,
+          "sha256": "6b328dea926cc5f5c6170d0785e494d8aee52e09286d52b5887c8fb6a73c4786",
+          "git_blob": "9cb46cdc42981a90febb95c6fd2e94f593526ccc"
+        },
+        "api_git_blob": "9cb46cdc42981a90febb95c6fd2e94f593526ccc",
+        "content": "{\n  \"schema\": \"p196-independent-source-api-review-v1\",\n  \"status\": \"SOURCE_API_PASS_NATIVE_PENDING\",\n  \"reviewed_commit\": \"344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0\",\n  \"module\": \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile\",\n  \"endpoints\": [\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\"\n  ],\n  \"source\": {\n    \"commit\": \"344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0\",\n    \"path\": \"research/checkpoints/serotine134-one-five-six-affine-incoming/sources/OneFiveSixAffineIncomingProfile.lean.txt\",\n    \"bytes\": 13944,\n    \"sha256\": \"b28ce1b876149342835ae5eb6f23153b7339b58b64e90e243627ada614ee09b0\",\n    \"git_blob\": \"142792bd031b4e57e1d5c320b213e3c0a704c206\",\n    \"git_blob_sha1\": \"142792bd031b4e57e1d5c320b213e3c0a704c206\"\n  },\n  \"audit\": {\n    \"commit\": \"344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0\",\n    \"path\": \"research/checkpoints/serotine134-one-five-six-affine-incoming/sources/ImportedAudit.lean.txt\",\n    \"bytes\": 1593,\n    \"sha256\": \"f867fb96a7c2724644ee38f50a3ed570931d43a2919deea981a444a59ccde594\",\n    \"git_blob\": \"0af15bd4a48cbcfb193d89dc5e49ef134554f146\",\n    \"git_blob_sha1\": \"0af15bd4a48cbcfb193d89dc5e49ef134554f146\"\n  },\n  \"full_public_types\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": \"(k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 1)\\n    (h1 : columnSum d W 1 = 5+a)\\n    (h2 : columnSum d W 2 = 10+(5*a+3*c)/2) :\\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L b h t : Nat,\\n      Canonical (orbit 196 (k-1)) r L ∧\\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\\n      carry (columnSum r L) L = 1 ∧ L+1 = W ∧\\n      nextWidth (columnSum r L) L = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\\n      b ≤ 1 ∧ h ≤ 1 ∧ t ≤ 1 ∧\\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\\n        [10,4+a+9*b,6-a+(5*a+3*c)/2+9*h] ∧\\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,b,h] ∧\\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,b,h,t] ∧\\n      (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) ∧\\n      (L = 5 → h = max a c ∧ t = b) ∧ (L = 6 → t = h)\"\n  },\n  \"full_expanded_types\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": \"(k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 1)\\n    (h1 : columnSum d W 1 = 5+a)\\n    (h2 : columnSum d W 2 = 10+(5*a+3*c)/2) :\\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L b h t : Nat,\\n      Canonical (orbit 196 (k-1)) r L ∧\\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\\n      carry (columnSum r L) L = 1 ∧ L+1 = W ∧\\n      nextWidth (columnSum r L) L = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\\n      b ≤ 1 ∧ h ≤ 1 ∧ t ≤ 1 ∧\\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\\n        [10,4+a+9*b,6-a+(5*a+3*c)/2+9*h] ∧\\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,b,h] ∧\\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,b,h,t] ∧\\n      (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) ∧\\n      (L = 5 → h = max a c ∧ t = b) ∧ (L = 6 → t = h)\"\n  },\n  \"raw_public_types\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": \"\\n    (k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 1)\\n    (h1 : columnSum d W 1 = 5+a)\\n    (h2 : columnSum d W 2 = 10+(5*a+3*c)/2) :\\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L b h t : Nat,\\n      Canonical (orbit 196 (k-1)) r L ∧\\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\\n      carry (columnSum r L) L = 1 ∧ L+1 = W ∧\\n      nextWidth (columnSum r L) L = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\\n      b ≤ 1 ∧ h ≤ 1 ∧ t ≤ 1 ∧\\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\\n        [10,4+a+9*b,6-a+(5*a+3*c)/2+9*h] ∧\\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,b,h] ∧\\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,b,h,t] ∧\\n      (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) ∧\\n      (L = 5 → h = max a c ∧ t = b) ∧ (L = 6 → t = h) \"\n  },\n  \"raw_expanded_types\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": \"\\n    (k W a c : Nat) (d : Nat → Nat)\\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W)\\n    (hW : 4 ≤ W) (hab : a ≤ 1) (hcb : c ≤ 1)\\n    (h0 : columnSum d W 0 = 1)\\n    (h1 : columnSum d W 1 = 5+a)\\n    (h2 : columnSum d W 2 = 10+(5*a+3*c)/2) :\\n    6 ≤ W ∧ ∃ r : Nat → Nat, ∃ L b h t : Nat,\\n      Canonical (orbit 196 (k-1)) r L ∧\\n      Admissible L (columnSum r L) ∧ 5 ≤ L ∧\\n      carry (columnSum r L) L = 1 ∧ L+1 = W ∧\\n      nextWidth (columnSum r L) L = W ∧\\n      (∀ i : Nat, i < W →\\n        nextColumns (columnSum r L) L i = columnSum d W i) ∧\\n      b ≤ 1 ∧ h ≤ 1 ∧ t ≤ 1 ∧\\n      [columnSum r L 0,columnSum r L 1,columnSum r L 2] =\\n        [10,4+a+9*b,6-a+(5*a+3*c)/2+9*h] ∧\\n      [carry (columnSum r L) 0,carry (columnSum r L) 1,\\n       carry (columnSum r L) 2,carry (columnSum r L) 3] = [0,1,b,h] ∧\\n      [carry (columnSum r L) L,carry (columnSum r L) (L-1),\\n       carry (columnSum r L) (L-2),carry (columnSum r L) (L-3)] = [1,b,h,t] ∧\\n      (a = 1 → c = 1 → b ≤ h ∧ t ≤ h) ∧\\n      (L = 5 → h = max a c ∧ t = b) ∧ (L = 6 → t = h) \"\n  },\n  \"full_expanded_audit_matches_public_type_byte_for_byte\": true,\n  \"raw_public_and_audit_byte_identical\": true,\n  \"explicit_argument_counts\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": 13\n  },\n  \"argument_order\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": [\n      \"k\",\n      \"W\",\n      \"a\",\n      \"c\",\n      \"d\",\n      \"hk\",\n      \"hcanon\",\n      \"hW\",\n      \"hab\",\n      \"hcb\",\n      \"h0\",\n      \"h1\",\n      \"h2\"\n    ]\n  },\n  \"full_type_count\": 1,\n  \"raw_type_bytes\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": 1117\n  },\n  \"trimmed_type_bytes\": {\n    \"P196.Actual196NongrowthAdjacency.OneFiveSixAffineIncomingProfile.actual196_one_five_six_affine_incoming_profile\": 1111\n  },\n  \"direct_imports\": [\n    \"P196.Foundations.LychrelDigitSums\"\n  ],\n  \"imports\": [\n    \"P196.Foundations.LychrelDigitSums\"\n  ],\n  \"checks_passed\": 312,\n  \"checks_failed\": 0,\n  \"mathematical_findings_count\": 20,\n  \"blockers\": [],\n  \"source_corrections_requested\": [],\n  \"native_acceptance\": false,\n  \"lean_parse_verified\": false,\n  \"observed_native_axioms\": null,\n  \"expected_allowed_axioms\": [\n    \"propext\",\n    \"Classical.choice\",\n    \"Quot.sound\"\n  ],\n  \"source_read_completely\": true,\n  \"audit_read_completely\": true,\n  \"whole_source_audit_unchanged\": true,\n  \"accepted_private_donor_count\": 8,\n  \"accepted_donor_source\": {\n    \"commit\": \"86d5a95bac1b5ca1f0f87df55ad2e5c14c12b885\",\n    \"path\": \"research/checkpoints/serotine95-affine-nine-consumers-native-gate/sources/OneSevenSixCarryPortIncomingProfile.lean.txt\",\n    \"bytes\": 12943,\n    \"sha256\": \"1dbffee668721eb0c794d406ba7c4b1aaf01bd061aae8cc4de1f8aa3f15c46b1\",\n    \"git_blob\": \"aeb901854d052ff87a6fbdca7382dfda6d279d44\",\n    \"git_blob_sha1\": \"aeb901854d052ff87a6fbdca7382dfda6d279d44\"\n  },\n  \"accepted_donor_saved_result\": {\n    \"commit\": \"e1e3077818765642cfe56595e5450296efcdcf20\",\n    \"path\": \"research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-52008764955-1/ORIGINAL_RESULT.json\",\n    \"bytes\": 140178,\n    \"sha256\": \"3598955ba6f7864ac835af3469dc5c0ab1d3eb5d1894dd475409fb2682a559db\",\n    \"git_blob\": \"a6b1d91444b13db9820b6cf46116e57361423925\",\n    \"git_blob_sha1\": \"a6b1d91444b13db9820b6cf46116e57361423925\"\n  },\n  \"foundation_source\": {\n    \"bytes\": 218799,\n    \"sha256\": \"ca5f46523b7cff02c00918b6466a97963087b499fb5f184232b8b3d806dc0b57\",\n    \"git_blob\": \"8a865176625283648a8a20dd2411ed77670eb0a2\",\n    \"git_blob_sha1\": \"8a865176625283648a8a20dd2411ed77670eb0a2\",\n    \"locator\": \"https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8a865176625283648a8a20dd2411ed77670eb0a2\"\n  },\n  \"candidate_documentation\": {\n    \"commit\": \"fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d\",\n    \"final\": \"32130769ca01070d6214bf258d573830978d7610\",\n    \"source_audit_unchanged\": true,\n    \"complete_author_files_read\": 22,\n    \"actual_source_document_receipt_additions\": [\n      2,\n      21,\n      1\n    ]\n  },\n  \"reviewer\": \"Incoming /root/incoming_repair_gate\",\n  \"source_author\": \"R134 /root/verification_access\",\n  \"independence_disclosure\": \"Root supplied the preliminary outline; R134 corrected the conditional wrap scope and authored the source. The reviewer supplied cached ownership information only for this family. The reviewer authored the earlier one-underscore unused-binder repair in the accepted OneSeven donor module. That altered scalar is outside the eight reused helpers; all eight copied helpers are verified against the accepted bytes. Independent discovery is not claimed.\",\n  \"checks_method\": \"312 executed complete-text/hash/API/dependency/assembly/publication checks and20 separately recorded manual findings. The author's117 checks and840/41 scalar diagnostic are retained but not rerun.\",\n  \"reviewer_corrections\": {\n    \"initial_static_result\": {\n      \"checks_passed\": 310,\n      \"checks_failed\": 2\n    },\n    \"candidate_edited\": false,\n    \"qualification_file\": \"CHECKER_QUALIFICATION.json\",\n    \"current_static_result\": {\n      \"checks_passed\": 312,\n      \"checks_failed\": 0\n    }\n  },\n  \"native_actions\": 0,\n  \"original_endpoint_actions\": 0,\n  \"binary_reads\": 0,\n  \"archive_validator_actions\": 0,\n  \"intake_actions\": 0,\n  \"ref_mutations\": 0,\n  \"accepted_proof_reexecutions\": 0,\n  \"scalar_census_invocations\": 0,\n  \"no_scalar_census\": true,\n  \"original196_status\": \"UNDECIDED\",\n  \"evidence_files\": [\n    \"CHECK_RESULTS.json\",\n    \"MATHEMATICAL_FINDINGS.json\",\n    \"CHECKER_QUALIFICATION.json\",\n    \"REVIEW_CONTEXT.json\",\n    \"REVIEW_INPUTS_MANIFEST.json\",\n    \"check_source.js\",\n    \"check_report.js\",\n    \"reproduce_review.mjs\"\n  ],\n  \"report_contract_checks\": {\n    \"checks_passed\": 43,\n    \"checks_failed\": 0\n  }\n}\n",
+        "complete_read": true
+      }
+    }
+  ],
+  "ancestry_metadata": {
+    "0a1e6edd787d2f9077c1cb07f8ee96531df88cd3": {
+      "sha": "0a1e6edd787d2f9077c1cb07f8ee96531df88cd3",
+      "node_id": "C_kwDOVHvrqNoAKDBhMWU2ZWRkNzg3ZDJmOTA3N2MxY2IwN2Y4ZWU5NjUzMWRmODhjZDM",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/0a1e6edd787d2f9077c1cb07f8ee96531df88cd3",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/0a1e6edd787d2f9077c1cb07f8ee96531df88cd3",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:25:44Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:25:44Z"
+      },
+      "tree": {
+        "sha": "bfa7472675981ed9fd4afa966c26901f570cdfda",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/bfa7472675981ed9fd4afa966c26901f570cdfda"
+      },
+      "message": "research: preserve exact fixed-six preparation final and binding ancestry",
+      "parents": [
+        {
+          "sha": "99e42cc793b20ce98352dc3ddb904543f6dc0b92",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/99e42cc793b20ce98352dc3ddb904543f6dc0b92",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/99e42cc793b20ce98352dc3ddb904543f6dc0b92"
+        },
+        {
+          "sha": "b6218aa3f6583eaea8c2677a4bba74ec27af9738",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/b6218aa3f6583eaea8c2677a4bba74ec27af9738",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/b6218aa3f6583eaea8c2677a4bba74ec27af9738"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "6b0b4a4439178ba4190c0782775642826a16fed9": {
+      "sha": "6b0b4a4439178ba4190c0782775642826a16fed9",
+      "node_id": "C_kwDOVHvrqNoAKDZiMGI0YTQ0MzkxNzhiYTQxOTBjMDc4Mjc3NTY0MjgyNmExNmZlZDk",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6b0b4a4439178ba4190c0782775642826a16fed9",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b0b4a4439178ba4190c0782775642826a16fed9",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:25:25Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:25:25Z"
+      },
+      "tree": {
+        "sha": "b61b815fccbab6602d8e4d5552afa380f02108bb",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b61b815fccbab6602d8e4d5552afa380f02108bb"
+      },
+      "message": "research: qualify unused private two-eleven-thirteen binder",
+      "parents": [
+        {
+          "sha": "aafba859af94beede4e392c3b0c706d485b22bb1",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/aafba859af94beede4e392c3b0c706d485b22bb1",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/aafba859af94beede4e392c3b0c706d485b22bb1"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "aa41ed374846bcd41520c31f63b724127720d99d": {
+      "sha": "aa41ed374846bcd41520c31f63b724127720d99d",
+      "node_id": "C_kwDOVHvrqNoAKGFhNDFlZDM3NDg0NmJjZDQxNTIwYzMxZjYzYjcyNDEyNzcyMGQ5OWQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/aa41ed374846bcd41520c31f63b724127720d99d",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/aa41ed374846bcd41520c31f63b724127720d99d",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:36:09Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:36:09Z"
+      },
+      "tree": {
+        "sha": "898cbe20f7b01303013c22d8be88a6823c4c9ccb",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/898cbe20f7b01303013c22d8be88a6823c4c9ccb"
+      },
+      "message": "research: seal TwoElevenThirteen independent review readbacks",
+      "parents": [
+        {
+          "sha": "63406e70752f89510f89a9820902c467fef241ea",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/63406e70752f89510f89a9820902c467fef241ea",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/63406e70752f89510f89a9820902c467fef241ea"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "70f23ccd7f5993099f1aee074606c4cff9662c0d": {
+      "sha": "70f23ccd7f5993099f1aee074606c4cff9662c0d",
+      "node_id": "C_kwDOVHvrqNoAKDcwZjIzY2NkN2Y1OTkzMDk5ZjFhZWUwNzQ2MDZjNGNmZjk2NjJjMGQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/70f23ccd7f5993099f1aee074606c4cff9662c0d",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/70f23ccd7f5993099f1aee074606c4cff9662c0d",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:12:18Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:12:18Z"
+      },
+      "tree": {
+        "sha": "cf13935edc924d8340afcce00492fa7dbb31b4bf",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cf13935edc924d8340afcce00492fa7dbb31b4bf"
+      },
+      "message": "research: seal eleven-six-eight independent review receipt",
+      "parents": [
+        {
+          "sha": "f968d8f1cbd08e20819bf99cadfa1b4a502b10ce",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f968d8f1cbd08e20819bf99cadfa1b4a502b10ce",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f968d8f1cbd08e20819bf99cadfa1b4a502b10ce"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7": {
+      "sha": "4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7",
+      "node_id": "C_kwDOVHvrqNoAKDRkNzhhMzVkNzZmYzJhZjBhZGY4ZGMzYTkzYmE0ZGVlMDgzYmRmYjc",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T00:08:45Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T00:08:45Z"
+      },
+      "tree": {
+        "sha": "80118b6873e9be0e54976bb1da9b3d3b27f1d6af",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/80118b6873e9be0e54976bb1da9b3d3b27f1d6af"
+      },
+      "message": "Review complete OneFiveSix source, literal API, accepted reuse and width cuts",
+      "parents": [
+        {
+          "sha": "32130769ca01070d6214bf258d573830978d7610",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/32130769ca01070d6214bf258d573830978d7610",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/32130769ca01070d6214bf258d573830978d7610"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "c9c9ba21e6b8ef802afff28f98171cb63d08744f": {
+      "sha": "c9c9ba21e6b8ef802afff28f98171cb63d08744f",
+      "node_id": "C_kwDOVHvrqNoAKGM5YzliYTIxZTZiOGVmODAyYWZmZjI4Zjk4MTcxY2I2M2QwODc0NGY",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/c9c9ba21e6b8ef802afff28f98171cb63d08744f",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c9c9ba21e6b8ef802afff28f98171cb63d08744f",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:48:39Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:48:39Z"
+      },
+      "tree": {
+        "sha": "93eeb08c68f00af9c3a374a6828474b2d63e3855",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/93eeb08c68f00af9c3a374a6828474b2d63e3855"
+      },
+      "message": "research: seal FiveTwoSix genuine source review readback",
+      "parents": [
+        {
+          "sha": "c8dddbcf4be18485dc0654732eb62c30efe14529",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/c8dddbcf4be18485dc0654732eb62c30efe14529",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c8dddbcf4be18485dc0654732eb62c30efe14529"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "f968d8f1cbd08e20819bf99cadfa1b4a502b10ce": {
+      "sha": "f968d8f1cbd08e20819bf99cadfa1b4a502b10ce",
+      "node_id": "C_kwDOVHvrqNoAKGY5NjhkOGYxY2JkMDhlMjA4MTliZjk5Y2FkZmExYjRhNTAyYjEwY2U",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f968d8f1cbd08e20819bf99cadfa1b4a502b10ce",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f968d8f1cbd08e20819bf99cadfa1b4a502b10ce",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:11:28Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:11:28Z"
+      },
+      "tree": {
+        "sha": "1e5ae0cf28e318ee1b3ef42a0c981de195ca8518",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1e5ae0cf28e318ee1b3ef42a0c981de195ca8518"
+      },
+      "message": "research: publish independent eleven-six-eight source review",
+      "parents": [
+        {
+          "sha": "442815099d304217cfb26106261b64b81375b96c",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/442815099d304217cfb26106261b64b81375b96c",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/442815099d304217cfb26106261b64b81375b96c"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "eb13d187e1003631e739c678b3b85e938d3ba06e": {
+      "sha": "eb13d187e1003631e739c678b3b85e938d3ba06e",
+      "node_id": "C_kwDOVHvrqNoAKGViMTNkMTg3ZTEwMDM2MzFlNzM5YzY3OGIzYjg1ZTkzOGQzYmEwNmU",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/eb13d187e1003631e739c678b3b85e938d3ba06e",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/eb13d187e1003631e739c678b3b85e938d3ba06e",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:00:38Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:00:38Z"
+      },
+      "tree": {
+        "sha": "58c3672580e82302a23e57afda4bb44213de0724",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/58c3672580e82302a23e57afda4bb44213de0724"
+      },
+      "message": "Pair actual ElevenSixEight source with preserved TwoEightFourteen ancestry",
+      "parents": [
+        {
+          "sha": "416f9c78b6976e5722e781cc091575c4202af316",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/416f9c78b6976e5722e781cc091575c4202af316",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/416f9c78b6976e5722e781cc091575c4202af316"
+        },
+        {
+          "sha": "8a0aa88e312922da7eeee78fc2015700f578f563",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/8a0aa88e312922da7eeee78fc2015700f578f563",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/8a0aa88e312922da7eeee78fc2015700f578f563"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "63406e70752f89510f89a9820902c467fef241ea": {
+      "sha": "63406e70752f89510f89a9820902c467fef241ea",
+      "node_id": "C_kwDOVHvrqNoAKDYzNDA2ZTcwNzUyZjg5NTEwZjg5YTk4MjA5MDJjNDY3ZmVmMjQxZWE",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/63406e70752f89510f89a9820902c467fef241ea",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/63406e70752f89510f89a9820902c467fef241ea",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:33:21Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:33:21Z"
+      },
+      "tree": {
+        "sha": "91fe4f11d4d252c781125f4aef3d4f9567cdf165",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/91fe4f11d4d252c781125f4aef3d4f9567cdf165"
+      },
+      "message": "research: independent source/API review of TwoElevenThirteen R1",
+      "parents": [
+        {
+          "sha": "6b0b4a4439178ba4190c0782775642826a16fed9",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6b0b4a4439178ba4190c0782775642826a16fed9",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b0b4a4439178ba4190c0782775642826a16fed9"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "75f1af0865c4143732bc623e02865eb4f0eb0bb8": {
+      "sha": "75f1af0865c4143732bc623e02865eb4f0eb0bb8",
+      "node_id": "C_kwDOVHvrqNoAKDc1ZjFhZjA4NjVjNDE0MzczMmJjNjIzZTAyODY1ZWI0ZjBlYjBiYjg",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/75f1af0865c4143732bc623e02865eb4f0eb0bb8",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/75f1af0865c4143732bc623e02865eb4f0eb0bb8",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:22:21Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:22:21Z"
+      },
+      "tree": {
+        "sha": "4f8f32c078ebdd20a9066fc979084af92b70c613",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4f8f32c078ebdd20a9066fc979084af92b70c613"
+      },
+      "message": "research: seal five-two-six complete author publication",
+      "parents": [
+        {
+          "sha": "f14b66b2691d9bb5c38e952a03f4beaf2a07ecec",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f14b66b2691d9bb5c38e952a03f4beaf2a07ecec",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f14b66b2691d9bb5c38e952a03f4beaf2a07ecec"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "009750318ab570df8593fbb486383622223c880b": {
+      "sha": "009750318ab570df8593fbb486383622223c880b",
+      "node_id": "C_kwDOVHvrqNoAKDAwOTc1MDMxOGFiNTcwZGY4NTkzZmJiNDg2MzgzNjIyMjIzYzg4MGI",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/009750318ab570df8593fbb486383622223c880b",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/009750318ab570df8593fbb486383622223c880b",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T00:09:29Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T00:09:29Z"
+      },
+      "tree": {
+        "sha": "1397c80af5b28fe82bf12cdcf5aead1623ff5afa",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1397c80af5b28fe82bf12cdcf5aead1623ff5afa"
+      },
+      "message": "Seal OneFiveSix independent review and complete publication readbacks",
+      "parents": [
+        {
+          "sha": "4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/4d78a35d76fc2af0adf8dc3a93ba4dee083bdfb7"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "c725463618ea0d122cbdc62c939038c32f5138c9": {
+      "sha": "c725463618ea0d122cbdc62c939038c32f5138c9",
+      "node_id": "C_kwDOVHvrqNoAKGM3MjU0NjM2MThlYTBkMTIyY2JkYzYyYzkzOTAzOGMzMmY1MTM4Yzk",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/c725463618ea0d122cbdc62c939038c32f5138c9",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c725463618ea0d122cbdc62c939038c32f5138c9",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:37:49Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:37:49Z"
+      },
+      "tree": {
+        "sha": "d37457eb0e5a1bdbb1e86354137a4c1f571d403f",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d37457eb0e5a1bdbb1e86354137a4c1f571d403f"
+      },
+      "message": "research: seal corrected TwoElevenThirteen author audit-path receipt",
+      "parents": [
+        {
+          "sha": "6b559eee649cf2f2792bc8c754389b4972ffe73a",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6b559eee649cf2f2792bc8c754389b4972ffe73a",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b559eee649cf2f2792bc8c754389b4972ffe73a"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "442815099d304217cfb26106261b64b81375b96c": {
+      "sha": "442815099d304217cfb26106261b64b81375b96c",
+      "node_id": "C_kwDOVHvrqNoAKDQ0MjgxNTA5OWQzMDQyMTdjZmIyNjEwNjI2MWI2NGI4MTM3NWI5NmM",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/442815099d304217cfb26106261b64b81375b96c",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/442815099d304217cfb26106261b64b81375b96c",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:06:00Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:06:00Z"
+      },
+      "tree": {
+        "sha": "8d1ee98e2728492d6907a692b295fd1754d2b677",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8d1ee98e2728492d6907a692b295fd1754d2b677"
+      },
+      "message": "Seal ElevenSixEight complete text and publication path readbacks",
+      "parents": [
+        {
+          "sha": "a5af42182d9ae78a0cb068088e1498584791e283",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/a5af42182d9ae78a0cb068088e1498584791e283",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/a5af42182d9ae78a0cb068088e1498584791e283"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "6c33489addcec40923d97dabb09627efef6da960": {
+      "sha": "6c33489addcec40923d97dabb09627efef6da960",
+      "node_id": "C_kwDOVHvrqNoAKDZjMzM0ODlhZGRjZWM0MDkyM2Q5N2RhYmIwOTYyN2VmZWY2ZGE5NjA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6c33489addcec40923d97dabb09627efef6da960",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6c33489addcec40923d97dabb09627efef6da960",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:41:23Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:41:23Z"
+      },
+      "tree": {
+        "sha": "b6bbffe4c505934a14c7bdc097327f79a35669ba",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b6bbffe4c505934a14c7bdc097327f79a35669ba"
+      },
+      "message": "review: seal current six-module independent control review after runtime recovery",
+      "parents": [
+        {
+          "sha": "d1abaeb33421756079aa4d426aee670177382001",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/d1abaeb33421756079aa4d426aee670177382001",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/d1abaeb33421756079aa4d426aee670177382001"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "32130769ca01070d6214bf258d573830978d7610": {
+      "sha": "32130769ca01070d6214bf258d573830978d7610",
+      "node_id": "C_kwDOVHvrqNoAKDMyMTMwNzY5Y2EwMTA3MGQ2MjE0YmYyNThkNTczODMwOTc4ZDc2MTA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/32130769ca01070d6214bf258d573830978d7610",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/32130769ca01070d6214bf258d573830978d7610",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:56:26Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:56:26Z"
+      },
+      "tree": {
+        "sha": "07a4165e7ecc5cdb8c5d6168f1550507c4ce3000",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/07a4165e7ecc5cdb8c5d6168f1550507c4ce3000"
+      },
+      "message": "research: seal one-five-six source and author document readbacks",
+      "parents": [
+        {
+          "sha": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "39d6241407f98059c6f7902179ec20bd88a17740": {
+      "sha": "39d6241407f98059c6f7902179ec20bd88a17740",
+      "node_id": "C_kwDOVHvrqNoAKDM5ZDYyNDE0MDdmOTgwNTljNmY3OTAyMTc5ZWMyMGJkODhhMTc3NDA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/39d6241407f98059c6f7902179ec20bd88a17740",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/39d6241407f98059c6f7902179ec20bd88a17740",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:15:15Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:15:15Z"
+      },
+      "tree": {
+        "sha": "9659f70861d0bb78869f9f20aec54b356fe0c7e7",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/9659f70861d0bb78869f9f20aec54b356fe0c7e7"
+      },
+      "message": "research: pair FiveTwoSix affine incoming source and full audit",
+      "parents": [
+        {
+          "sha": "70f23ccd7f5993099f1aee074606c4cff9662c0d",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/70f23ccd7f5993099f1aee074606c4cff9662c0d",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/70f23ccd7f5993099f1aee074606c4cff9662c0d"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "99e42cc793b20ce98352dc3ddb904543f6dc0b92": {
+      "sha": "99e42cc793b20ce98352dc3ddb904543f6dc0b92",
+      "node_id": "C_kwDOVHvrqNoAKDk5ZTQyY2M3OTNiMjBjZTk4MzUyZGMzZGRiOTA0NTQzZjZkYzBiOTI",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/99e42cc793b20ce98352dc3ddb904543f6dc0b92",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/99e42cc793b20ce98352dc3ddb904543f6dc0b92",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:21:17Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:21:17Z"
+      },
+      "tree": {
+        "sha": "33bbcc6ba05d47cf55227711d11c973bfdba5dd5",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/33bbcc6ba05d47cf55227711d11c973bfdba5dd5"
+      },
+      "message": "Prepare inactive six incoming profiles with seven full APIs and preserved original imports",
+      "parents": [
+        {
+          "sha": "269f6335d8bfa84601764aaad04db2c762bb20d9",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/269f6335d8bfa84601764aaad04db2c762bb20d9",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/269f6335d8bfa84601764aaad04db2c762bb20d9"
+        },
+        {
+          "sha": "d85dcc13fdeee913f09e314c095302dea707353f",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/d85dcc13fdeee913f09e314c095302dea707353f",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/d85dcc13fdeee913f09e314c095302dea707353f"
+        },
+        {
+          "sha": "90ff17e6ade94c4e691a15e4ab83baae93f226a5",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/90ff17e6ade94c4e691a15e4ab83baae93f226a5",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/90ff17e6ade94c4e691a15e4ab83baae93f226a5"
+        },
+        {
+          "sha": "ca9b36de5ca4c5b0544e075b07002bf16877f7ac",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/ca9b36de5ca4c5b0544e075b07002bf16877f7ac",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/ca9b36de5ca4c5b0544e075b07002bf16877f7ac"
+        },
+        {
+          "sha": "58eaef414a46074105777ff1096aa3c4157a8594",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/58eaef414a46074105777ff1096aa3c4157a8594",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/58eaef414a46074105777ff1096aa3c4157a8594"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "c8dddbcf4be18485dc0654732eb62c30efe14529": {
+      "sha": "c8dddbcf4be18485dc0654732eb62c30efe14529",
+      "node_id": "C_kwDOVHvrqNoAKGM4ZGRkYmNmNGJlMTg0ODVkYzA2NTQ3MzJlYjYyYzMwZWZlMTQ1Mjk",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/c8dddbcf4be18485dc0654732eb62c30efe14529",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c8dddbcf4be18485dc0654732eb62c30efe14529",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:46:38Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:46:38Z"
+      },
+      "tree": {
+        "sha": "cbfb43642e0330aef61e5333a2bbbff797a9fc07",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cbfb43642e0330aef61e5333a2bbbff797a9fc07"
+      },
+      "message": "Publish independent FiveTwoSix source and API review with recovered complete inputs",
+      "parents": [
+        {
+          "sha": "75f1af0865c4143732bc623e02865eb4f0eb0bb8",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/75f1af0865c4143732bc623e02865eb4f0eb0bb8",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/75f1af0865c4143732bc623e02865eb4f0eb0bb8"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0": {
+      "sha": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "node_id": "C_kwDOVHvrqNoAKDM0NGFiNDY2NGE0OWU4NGUyYmMwMGZmYjczM2JiMmU4ZTdhOWMwZTA",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:49:57Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:49:57Z"
+      },
+      "tree": {
+        "sha": "8558ed8549388925475003ec656a0ba6d9a120f1",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8558ed8549388925475003ec656a0ba6d9a120f1"
+      },
+      "message": "research: pair generic one-five-six actual incoming source and full audit",
+      "parents": [
+        {
+          "sha": "c725463618ea0d122cbdc62c939038c32f5138c9",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/c725463618ea0d122cbdc62c939038c32f5138c9",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/c725463618ea0d122cbdc62c939038c32f5138c9"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "1004bc056ba2842d57f3db48277b488018f4da6f": {
+      "sha": "1004bc056ba2842d57f3db48277b488018f4da6f",
+      "node_id": "C_kwDOVHvrqNoAKDEwMDRiYzA1NmJhMjg0MmQ1N2YzZGI0ODI3N2I0ODgwMThmNGRhNmY",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/1004bc056ba2842d57f3db48277b488018f4da6f",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/1004bc056ba2842d57f3db48277b488018f4da6f",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:59:02Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:59:02Z"
+      },
+      "tree": {
+        "sha": "2517872a9ce02a86c4a9e212be5849e208473937",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2517872a9ce02a86c4a9e212be5849e208473937"
+      },
+      "message": "research: seal actual six-source and dual control-review ancestry",
+      "parents": [
+        {
+          "sha": "d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "8f890395e2d699a5a74602965b9b3e01ef4cfba3": {
+      "sha": "8f890395e2d699a5a74602965b9b3e01ef4cfba3",
+      "node_id": "C_kwDOVHvrqNoAKDhmODkwMzk1ZTJkNjk5YTVhNzQ2MDI5NjViOWIzZTAxZWY0Y2ZiYTM",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/8f890395e2d699a5a74602965b9b3e01ef4cfba3",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/8f890395e2d699a5a74602965b9b3e01ef4cfba3",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T00:04:26Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-27T00:04:26Z"
+      },
+      "tree": {
+        "sha": "4dc76e73ba86abf7db554df1fce216e7f7c16e9d",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/4dc76e73ba86abf7db554df1fce216e7f7c16e9d"
+      },
+      "message": "research: accept six incoming profiles and preserve original 633-check evidence",
+      "parents": [
+        {
+          "sha": "f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436": {
+      "sha": "f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436",
+      "node_id": "C_kwDOVHvrqNoAKGYxYThmM2EzMGFmNmQ5ODdlM2FiMTFmM2E5ZTgxYmExNThmZjg0MzY",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f1a8f3a30af6d987e3ab11f3a9e81ba158ff8436",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:59:41Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:59:41Z"
+      },
+      "tree": {
+        "sha": "d97866be906d9840f4650f9edda1dc74fb4b56c7",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d97866be906d9840f4650f9edda1dc74fb4b56c7"
+      },
+      "message": "research: freeze six reviewed incoming profiles with documented final ancestry",
+      "parents": [
+        {
+          "sha": "d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a"
+        },
+        {
+          "sha": "1004bc056ba2842d57f3db48277b488018f4da6f",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/1004bc056ba2842d57f3db48277b488018f4da6f",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/1004bc056ba2842d57f3db48277b488018f4da6f"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "f14b66b2691d9bb5c38e952a03f4beaf2a07ecec": {
+      "sha": "f14b66b2691d9bb5c38e952a03f4beaf2a07ecec",
+      "node_id": "C_kwDOVHvrqNoAKGYxNGI2NmIyNjkxZDliYjVjMzhlOTUyYTAzZjRiZWFmMmEwN2VjZWM",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/f14b66b2691d9bb5c38e952a03f4beaf2a07ecec",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/f14b66b2691d9bb5c38e952a03f4beaf2a07ecec",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:20:14Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:20:14Z"
+      },
+      "tree": {
+        "sha": "7cec5ef53f25d31763f2e45be92c08e06a882e94",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/7cec5ef53f25d31763f2e45be92c08e06a882e94"
+      },
+      "message": "research: preserve five-two-six complete author source checks",
+      "parents": [
+        {
+          "sha": "39d6241407f98059c6f7902179ec20bd88a17740",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/39d6241407f98059c6f7902179ec20bd88a17740",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/39d6241407f98059c6f7902179ec20bd88a17740"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a": {
+      "sha": "d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+      "node_id": "C_kwDOVHvrqNoAKGQzZmQ1YWQ0M2U4YWM3ZDgzOTAxZTRiMzAxN2IyZWZiMzhhMGNhNmE",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/d3fd5ad43e8ac7d83901e4b3017b2efb38a0ca6a",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:58:22Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:58:22Z"
+      },
+      "tree": {
+        "sha": "12b381efd919407ed626c0a1b22557f23372835d",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/12b381efd919407ed626c0a1b22557f23372835d"
+      },
+      "message": "research: complete inactive six-control review ancestry after core and report joins",
+      "parents": [
+        {
+          "sha": "ce0949c7c9d84af130ea433097499fcd0c3df420",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/ce0949c7c9d84af130ea433097499fcd0c3df420",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/ce0949c7c9d84af130ea433097499fcd0c3df420"
+        },
+        {
+          "sha": "6c33489addcec40923d97dabb09627efef6da960",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6c33489addcec40923d97dabb09627efef6da960",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6c33489addcec40923d97dabb09627efef6da960"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d": {
+      "sha": "fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "node_id": "C_kwDOVHvrqNoAKGZjYjBlNTkyZDFhMGFhNGQ3MjIyZDA3MmExYmRmNzFkNmNiMmViMWQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/fcb0e592d1a0aa4d7222d072a1bdf71d6cb2eb1d",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:55:51Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:55:51Z"
+      },
+      "tree": {
+        "sha": "80428c4b51f5d9c843275ea4f21fbbd7dfbb82e5",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/80428c4b51f5d9c843275ea4f21fbbd7dfbb82e5"
+      },
+      "message": "research: document one-five-six incoming profile, exact API and accepted reuse",
+      "parents": [
+        {
+          "sha": "344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/344ab4664a49e84e2bc00ffb733bb2e8e7a9c0e0"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "a5af42182d9ae78a0cb068088e1498584791e283": {
+      "sha": "a5af42182d9ae78a0cb068088e1498584791e283",
+      "node_id": "C_kwDOVHvrqNoAKGE1YWY0MjE4MmQ5YWU3OGEwY2IwNjgwODhlMTQ5ODU4NDc5MWUyODM",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/a5af42182d9ae78a0cb068088e1498584791e283",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/a5af42182d9ae78a0cb068088e1498584791e283",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:04:31Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:04:31Z"
+      },
+      "tree": {
+        "sha": "380a5511a0886719cbe3e52f8ad79632aadcb6e1",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/380a5511a0886719cbe3e52f8ad79632aadcb6e1"
+      },
+      "message": "Document ElevenSixEight accepted reuse, exact full API and bounded source checks",
+      "parents": [
+        {
+          "sha": "eb13d187e1003631e739c678b3b85e938d3ba06e",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/eb13d187e1003631e739c678b3b85e938d3ba06e",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/eb13d187e1003631e739c678b3b85e938d3ba06e"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "149e479087b382f038f0eaa7d580ed144a6e0217": {
+      "sha": "149e479087b382f038f0eaa7d580ed144a6e0217",
+      "node_id": "C_kwDOVHvrqNoAKDE0OWU0NzkwODdiMzgyZjAzOGYwZWFhN2Q1ODBlZDE0NGE2ZTAyMTc",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/149e479087b382f038f0eaa7d580ed144a6e0217",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/149e479087b382f038f0eaa7d580ed144a6e0217",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:32:34Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:32:34Z"
+      },
+      "tree": {
+        "sha": "1cbcce04c8f987c2c79538412aabe98b1717b4b3",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/1cbcce04c8f987c2c79538412aabe98b1717b4b3"
+      },
+      "message": "research: preserve two-eleven-thirteen R1 argument and reproducible author checks",
+      "parents": [
+        {
+          "sha": "6b0b4a4439178ba4190c0782775642826a16fed9",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/6b0b4a4439178ba4190c0782775642826a16fed9",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/6b0b4a4439178ba4190c0782775642826a16fed9"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "d1abaeb33421756079aa4d426aee670177382001": {
+      "sha": "d1abaeb33421756079aa4d426aee670177382001",
+      "node_id": "C_kwDOVHvrqNoAKGQxYWJhZWIzMzQyMTc1NjA3OWFhNGQ0MjZhZWU2NzAxNzczODIwMDE",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/d1abaeb33421756079aa4d426aee670177382001",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/d1abaeb33421756079aa4d426aee670177382001",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:34:20Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:34:20Z"
+      },
+      "tree": {
+        "sha": "bfa73239a2224b72167113a03017fcaa3e13e6c1",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/bfa73239a2224b72167113a03017fcaa3e13e6c1"
+      },
+      "message": "Publish genuine R126 current six/full7 control review with exact inputs and final-parent amendment",
+      "parents": [
+        {
+          "sha": "0a1e6edd787d2f9077c1cb07f8ee96531df88cd3",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/0a1e6edd787d2f9077c1cb07f8ee96531df88cd3",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/0a1e6edd787d2f9077c1cb07f8ee96531df88cd3"
+        }
+      ],
+      "verification": {
+        "verified": false,
+        "reason": "unsigned",
+        "signature": null,
+        "payload": null,
+        "verified_at": null
+      }
+    },
+    "056c20bdd6ebd49496921c8a29fd6dda1a8ba554": {
+      "sha": "056c20bdd6ebd49496921c8a29fd6dda1a8ba554",
+      "node_id": "C_kwDOVHvrqNoAKDA1NmMyMGJkZDZlYmQ0OTQ5NjkyMWM4YTI5ZmQ2ZGRhMWE4YmE1NTQ",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/056c20bdd6ebd49496921c8a29fd6dda1a8ba554",
+      "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/056c20bdd6ebd49496921c8a29fd6dda1a8ba554",
+      "author": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:57:21Z"
+      },
+      "committer": {
+        "name": "sodium-qed",
+        "email": "128518157+sodium-qed@users.noreply.github.com",
+        "date": "2026-12-26T23:57:21Z"
+      },
+      "tree": {
+        "sha": "12b381efd919407ed626c0a1b22557f23372835d",
+        "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/12b381efd919407ed626c0a1b22557f23372835d"
+      },
+      "message": "research: join current six-source core ancestry to inactive review checkpoint",
+      "parents": [
+        {
+          "sha": "fa26f0c0c2809cccad18e7d7f7fad9c4c5b38fc5",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/commits/fa26f0c0c2809cccad18e7d7f7fad9c4c5b38fc5",
+          "html_url": "https://github.com/taco-jpg/p196-algorithm/commit/fa26f0c0c2809cccad18e7d
