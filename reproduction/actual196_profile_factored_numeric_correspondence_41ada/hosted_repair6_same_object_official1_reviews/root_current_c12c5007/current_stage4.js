@@ -1,0 +1,12 @@
+const eq=eval("("+load("rootFactored6OfficialCurrentEqCode")+")"),oldp=load("rootFactored6OfficialOnlyData_plan.json"),newp=load("rootFactored6OfficialFixData_plan.json"),oldr=load("rootFactored6OfficialOnlyData_restore_inputs.pyRaw"),newr=load("rootFactored6OfficialFixData_restore_inputs.pyRaw"),oldc=load("rootFactored6OfficialOnlyData_run_first_official.pyRaw"),newc=load("rootFactored6OfficialFixData_run_first_official.pyRaw"),H=eval(load("rootHashModuleCode")+";({describe})");
+eq("delta/restorer_five_width_scope",oldr.split("[0-9a-f]{87}").length-1,3);eq("delta/coordinator_width_scope",oldc.split("[0-9a-f]{87}").length-1,2);
+eq("delta/restorer_exact",oldr.replaceAll("[0-9a-f]{87}","[0-9a-f]{40}")===newr,true);eq("delta/plan_exact",newp,{...oldp,restorer_sha256:H.describe(newr).sha256});
+eq("delta/coordinator_plan_pin_occurrences",oldc.split(H.describe(load("rootFactored6OfficialOnlyData_plan.jsonRaw")).sha256).length-1,1);
+eq("delta/coordinator_exact",oldc.replaceAll("[0-9a-f]{87}","[0-9a-f]{40}").replace(H.describe(load("rootFactored6OfficialOnlyData_plan.jsonRaw")).sha256,H.describe(load("rootFactored6OfficialFixData_plan.jsonRaw")).sha256)===newc,true);
+eq("delta/no_bad_git_width",(newc+newr).includes("[0-9a-f]{87}"),false);
+const om=load("rootFactored6OfficialOnlyManifest"),nm=load("rootFactored6OfficialFixManifest"),by=new Map(nm.files.map(r=>[r.path,r]));
+eq("delta/no_prior_path_loss",om.files.filter(r=>!by.has(r.path)).length,0);
+const changed=om.files.filter(r=>by.get(r.path).git_blob!==r.git_blob).map(r=>r.path).sort();eq("delta/only_ten_manifest_changes",changed,["activation_dispatch_contract.json","derivations/restore_inputs.py.json","derivations/run_first_official.py.json","metadata/current_dispatch_bindings.json","plan.json","README.md","restore_inputs.py","run_first_official.py","source_method.json","validation/comparison_summary.json"].sort());
+eq("delta/new_manifest_paths",nm.files.filter(r=>!om.files.some(p=>p.path===r.path)).length,20);eq("delta/current_readback_paths",load("rootFactored6OfficialFixSourceReadbackResult").paths,1559);
+for(const path of ["official/run_same_object.py","official/replay_owned_module.py","owned_decoder/decode_owned_original.js","print_retained_diagnostics.py","official_restoration_requirements.json","expected_official_protection_shape.json","actual_compile_binding.json","original_stage_materialization.json","accepted_imports.json","official_checkout_payload_index.json"])eq("unchanged/"+path,by.get(path).git_blob,om.files.find(r=>r.path===path).git_blob);
+
