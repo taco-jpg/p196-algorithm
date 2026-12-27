@@ -1,0 +1,9 @@
+# SAME one-branch incoming history
+
+The actual source and expanded imported audit originate at f100ac6622ff2ee881373b786c066f445e8b94f7. This author packet supplies two complete public endpoints with 11 and 9 explicit callers and raw types of 1704 and 4376 bytes. Both endpoints remain uncompiled and independently unreviewed.
+
+The first endpoint classifies an actual canonical [9,16,12,6+9h] row of width at least 9. Its nongrowing predecessor has [4,18,5,13+4h]. Its growing predecessor has [18,7+9b,5+9b,1+9z-h], with all retained bit relations, boundary cuts, width and clock facts. Two mixed-bit alternatives are excluded using further SAME actual histories. The second endpoint inserts that conclusion into the complete current TwoFourteenFourteenZeroBranchWidth type on its v=1 row and retains the full v=0 conclusion unchanged.
+
+Start with API_BINDINGS.json, MATHEMATICS.md, REUSE_AND_DEPENDENCY_BINDINGS.json and TYPE_EXTENSION.json. AUTHOR_INPUTS_MANIFEST.json binds 44 complete serialized input parts. reproduce.mjs reconstructs them and executes check_source.js, yielding 128 author static checks and zero failures. run_returned_runner.js is the disclosed read-only import adapter used here; no local Node command or Lean process is claimed. Historical checker and runner packaging corrections are preserved under history/ and did not change source or audit bytes.
+
+The width parent and literal utility donor are source-reviewed, native-pending sources. Foundation is accepted. PrefixObstruction source and its accepted projection are bound separately from the current provider inventory; the corrected large report path is authenticated by metadata, but its complete body was not newly read. No original terminal, archive, object, workflow or ref action was performed. This packet does not enlarge the current native selection and makes no resolution claim about the original 196 problem.

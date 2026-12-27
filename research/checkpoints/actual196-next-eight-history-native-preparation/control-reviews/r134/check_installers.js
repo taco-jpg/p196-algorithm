@@ -1,0 +1,103 @@
+function inspectHistoryInstallers(I,H) {
+ const checks=[], add=(name,ok,detail=null)=>checks.push({name,passed:!!ok,detail});
+ const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+ const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b)), pair=x=>({bytes:x.bytes,sha256:x.sha256});
+ const F=I.files, R=F["restore_received_history6.py"], E=F["restore_existing_history3.py"];
+ const PR=JSON.parse(F["EXTRA_RECEIVED_HISTORY6_PLAN.json"]), PE=JSON.parse(F["EXTRA_EXISTING_HISTORY3_PLAN.json"]);
+ const U104=JSON.parse(I.base104_text), U110=JSON.parse(F["PROVIDER_UNION110.json"]), U111=JSON.parse(F["PROVIDER_UNION111.json"]), U114=JSON.parse(F["PROVIDER_UNION114.json"]);
+ const rows=Object.fromEntries(U114.providers.map(r=>[r.module,r])), base=Object.fromEntries(U104.providers.map(r=>[r.module,r]));
+ const foundation="P196.Foundations.LychrelDigitSums", mod174="P196.Actual196NongrowthAdjacency.TenSeventeenFourIncomingProfile";
+ add("actual installer core sole sealed-intake parent",I.core_metadata.sha===I.core&&eq(I.core_metadata.parents.map(p=>p.sha),["41e6bd1eee9a7883c263fcabd4a5657afd106231"]));
+ for(const [path,body]of Object.entries(F)){const leaf=I.current_tree.tree.find(x=>x.path===path),p=H(body);add("actual current leaf "+path,leaf?.mode==="100644"&&leaf.type==="blob"&&leaf.sha===p.git_blob&&leaf.size===p.bytes);}
+ for(const [path,body]of [["restore_received_git6.py",I.baseline_received],["restore_existing_git4.py",I.baseline_existing4],["validate_received_originals.py",I.validator]]){const leaf=I.baseline_tree.tree.find(e=>e.path===path);add("actual inherited baseline "+path,leaf?.sha===H(body).git_blob&&leaf.size===H(body).bytes);}
+ const readGlobal=(s,k)=>JSON.parse(s.match(new RegExp("^"+k+" = (\\{[^\\n]+\\})$","m"))[1]);
+ add("history6 exact plan/base/complete/validator globals",eq(readGlobal(R,"PLAN_PIN"),H(F["EXTRA_RECEIVED_HISTORY6_PLAN.json"]))&&eq(readGlobal(R,"BASE_UNION_PIN"),H(I.base104_text))&&eq(readGlobal(R,"COMPLETE_UNION_PIN"),H(F["PROVIDER_UNION110.json"]))&&eq(readGlobal(R,"VALIDATOR_PIN"),H(I.validator)));
+ add("existing3 exact plan/base/complete globals",eq(readGlobal(E,"PLAN_PIN"),H(F["EXTRA_EXISTING_HISTORY3_PLAN.json"]))&&eq(readGlobal(E,"BASE_UNION_PIN"),H(F["PROVIDER_UNION111.json"]))&&eq(readGlobal(E,"COMPLETE_UNION_PIN"),H(F["PROVIDER_UNION114.json"])));
+ const delta=JSON.parse(F["restoration_assembly/RECEIVED6_EXACT_DELTA.json"]);
+ let s=I.baseline_received;
+ for(let j=0;j<delta.frames.length;j++){const f=delta.frames[j];add("history6 forward frame "+j,s.split(f.old).length-1===f.count);s=s.split(f.old).join(f.new);}
+ add("history6 complete forward body equality",s===R&&eq(delta.baseline,H(I.baseline_received))&&eq(delta.current,H(R)));
+ let inverse=R;for(const f of [...delta.frames].reverse())inverse=inverse.split(f.new).join(f.old);
+ add("history6 complete reverse body equality",inverse===I.baseline_received);
+ const copied=JSON.parse(F["restoration_assembly/COPIED_STANDALONE_VALIDATION.json"]);
+ add("complete inherited common helpers literal",I.baseline_existing4.includes(copied.common_helpers)&&E.includes(copied.common_helpers)&&eq(H(copied.common_helpers),copied.original_common_pin));
+ add("complete inherited standalone validation literal",I.baseline_existing4.includes(copied.standalone_validation.split("\n").map(x=>"    "+x).join("\n"))&&E.includes(copied.standalone_validation));
+ add("current union104 retained as full literal prefix",eq(U110.providers.slice(0,104),U104.providers)&&eq(U110.order.slice(0,104),U104.order));
+ add("union111 retains110 and inserts exact174",eq(U111.providers.slice(0,110),U110.providers)&&U111.order[110]===mod174&&rows[mod174].restoration==="received_git1");
+ add("union114 retains111 and appends only fixedexisting3",eq(U114.providers.slice(0,111),U111.providers)&&eq(U114.order.slice(111),PE.module_order)&&PE.module_order.length===3);
+ add("exact114 pair/import/key membership matches sealed prospective intake",eq(U114.order,I.expected114.order)&&eq(U114.providers.map(r=>[r.module,pair(r.source),pair(r.object),r.imports,r.accepted_key]),I.expected114.providers.map(r=>[r.module,pair(r.source),pair(r.object),r.imports,r.accepted_key])));
+ add("unions unique and exact file totals",[[U104,104],[U110,110],[U111,111],[U114,114]].every(([u,n])=>u.provider_count===n&&u.providers.length===n&&new Set(u.order).size===n&&u.source_object_files===2*n));
+ add("git1 uses explicit94 subset certificate at110to111",eq(U111.git1_local_subset_certificate,{input_provider_count:94,input_source_object_files:188,local_result_provider_count:95,returned_extra_rows:1,complete_input_count:110,complete_output_count:111}));
+ add("history6 receives exact current2groups6providers48members",eq(PR.groups.map(g=>[g.case_id,g.module_order.length,g.selected_member_count]),[["run-52155028193",4,31],["run-52148455639",2,17]])&&eq(PR.module_order,U110.order.slice(104)));
+ let available=new Map(U104.providers.map(r=>[r.module,r])), selectedBytes=0;
+ for(const g of PR.groups){
+  const actual=I.actual_receiving.descriptors[g.case_id], d=actual.obj;
+  add(g.case_id+" exact actually read descriptor",eq(actual.pin,{bytes:g.descriptor_origin.bytes,sha256:g.descriptor_origin.sha256,git_blob:g.descriptor_origin.git_blob})&&eq(g.carrier,d.carrier)&&eq(g.original,d.original)&&eq(g.original_partition,d.original_partition));
+  const context=I.actual_receiving.members[g.case_id+":dependency_context"].obj;
+  add(g.case_id+" complete historical context bound separately",H(I.actual_receiving.members[g.case_id+":dependency_context"].body).sha256===d.dependency_context_sha256&&Object.keys(context.dependencies).length===g.historical_context_provider_count&&eq(d.expected_old_objects,Object.fromEntries(Object.entries(context.dependencies).map(([m,r])=>[m,r.object]))));
+  const missing=Object.keys(context.dependencies).filter(m=>!base[m]);
+  add(g.case_id+" phase-specific original context distinction",eq(missing,g.case_id==="run-52148455639"?[mod174]:[]));
+  add(g.case_id+" full historical pairs present in final114",Object.entries(context.dependencies).every(([m,r])=>rows[m]&&eq(pair(rows[m].source),r.source)&&eq(pair(rows[m].object),r.object)));
+  for(const module of g.module_order){
+   const accepted=d.providers[module], row=rows[module];
+   add(module+" current direct dependencies available at its actual phase",accepted.imports.every(dep=>available.has(dep)));
+   add(module+" accepted source/object exact current tuple",eq(accepted.source,pair(row.source))&&eq(accepted.object,pair(row.object))&&eq(accepted.imports,row.imports)&&row.accepted_key===null);
+   available.set(module,row);
+  }
+  selectedBytes+=actual.pin.bytes+Object.values(d.carrier.members).reduce((n,o)=>n+o.bytes,0);
+ }
+ add("history6 full104 available stage ends110",available.size===110&&!available.has(mod174));
+ add("history6 exact total and largest object admitted",selectedBytes===12322856&&selectedBytes===PR.measured_selected_and_descriptor_bytes&&PR.limits.max_total_bytes===16777216&&PR.measured_largest_object_bytes===4572216&&PR.limits.max_object_bytes===8388608);
+ add("code separates original validation and current direct-dependency file checks",R.includes("output = validator.validate_original_members(case, members)")&&R.includes('for dep in provider["imports"]:')&&R.includes('require(dep in available, "Selected dependency not yet restored")')&&R.includes('require(pair_pin(pins(path.read_bytes())) == available[dep][role]'));
+ add("history6 rejects duplicate paths/roles and mixed carriers",R.includes('name in wanted and name not in members')&&R.includes('require(set(origins) == expected_keys')&&R.includes('origin["commit"] == carrier["commit"]'));
+ add("history6 validates full received authority and official runtime",I.validator.includes('stage["source_hashes_before"] == stage["source_hashes_after"] == source_hashes')&&I.validator.includes('stage["object_hashes_before"] == (before if kind == "compile" else after)')&&I.validator.includes('stage["command"] == command')&&I.validator.includes('stage["address_space_limit_bytes"] == runtime["address_space_limit_bytes"]'));
+ add("history6 refuses any newly asserted canonical authority",R.includes('descriptor["canonical_keys"] == {module: None for module in modules}')&&I.validator.includes('record["trace"] is None and record["canonical_replay_key"] is None'));
+ const P=PE.prefix, V=PE.physical, T=PE.standalone;
+ add("existing3 exact Foundation source/object/key",eq(PE.foundation,I.existing_map.exact_existing_foundation)&&eq(pair(rows[foundation].source),PE.foundation.source)&&eq(pair(rows[foundation].object),PE.foundation.object)&&rows[foundation].accepted_key===PE.foundation.accepted_key);
+ add("all existing3 direct imports only exact existing Foundation",PE.module_order.every(m=>eq(rows[m].imports,[foundation])));
+ const tenRoles=Object.keys(T.members);
+ add("TenNineOne exact10 original role bindings",tenRoles.length===10&&new Set(tenRoles).size===10&&tenRoles.every(role=>{const m=T.members[role],a=I.ten_members[m.original_member];return a&&a.origin.commit===m.commit&&eq({bytes:a.origin.bytes,sha256:a.origin.sha256,git_blob:a.origin.git_blob},{bytes:m.bytes,sha256:m.sha256,git_blob:m.git_blob});}));
+ add("TenNineOne preserves true full original cohort flag",T.run_identity.full_cohort_acceptance_present===true&&E.includes('identity == p["run_identity"]')&&!E.includes('identity["full_cohort_acceptance_present"] is False'));
+ add("TenNineOne literal full public/audit type and1endpoint",T.accepted_record.explicit_imported_types===1&&T.accepted_record.endpoints.length===1&&eq(T.full_type.full_public_types,T.full_type.full_expanded_types)&&eq(T.full_type.raw_public_types,T.full_type.raw_expanded_types));
+ add("TenNineOne complete3 original stage metadata retained",eq(T.saved_stage_records.map(r=>r.kind),["compile","replay","audit"])&&T.saved_stage_records.every(r=>r.status==="PASS"&&r.returncode===0)&&E.includes('stage == expected_stage'));
+ add("TenNineOne original same-object and direct pins checked",E.includes('stage["object_hashes_before"] == stage["object_hashes_after"]')&&E.includes('stage["direct_dependency_bindings"][dep] == base[dep]["object"]'));
+ const inventory=JSON.parse(I.prefix_inventory);
+ add("Prefix original66 inventory complete equality",eq(P.inventory,inventory)&&Object.keys(inventory).length===66&&Object.values(inventory).reduce((n,r)=>n+r.bytes,0)===17287818);
+ add("Prefix archive and selected source/object/trace unchanged",eq(P.archive,I.existing_map.modules[1].archive)&&["source","object","trace"].every(k=>eq(P[k],I.existing_map.modules[1][k])&&eq(inventory[P[k].member],pair(P[k]))));
+ add("Prefix original acceptance fields match measured legacy reader",['accepted["status"]','report["source_commit"]','dep["prefix_key"]','dep["status"]=="freshly-checked-regeneration"'].every(v=>I.baseline_controller.includes(v))&&E.includes('dependency["status"] == "freshly-checked-regeneration"'));
+ add("Prefix whole archive hash and all66 member hashes mandatory",E.includes('pins(raw) == pin_fields(p["archive"])')&&E.includes('for name, expected in inventory.items():')&&E.includes('require(pair(data) == expected, "Original Prefix member hash")'));
+ add("Prefix preserves fixed canonical key without new ledger",P.accepted_key===I.existing_map.modules[1].accepted_key&&E.includes('sha(TOOLCHAIN.encode("ascii") + selected["object"] + selected["trace"]) == p["accepted_key"]'));
+ add("Prefix trace is evidence only and report-body limit honest",E.includes('trace_path = evidence / "original-import-traces"')&&E.includes('not list(context.rglob("*.trace"))')&&P.canonical_report_complete_body_read_claimed===false&&P.canonical_report.current_complete_body_read===false);
+ add("Prefix bounded archive permits pinned unlisted metadata but not special files",E.includes('set(inventory) <= set(names)')&&E.includes('item.isfile() or item.isdir()')&&E.includes('not item.isdir() or item.size == 0')&&E.includes('name not in names'));
+ const fullInv=JSON.parse(I.physical_inventory), portable=Object.fromEntries(Object.entries(fullInv).filter(([p])=>!V.excluded_original_members.includes(p)));
+ add("Physical exact original47 portable43 and four exclusions",Object.keys(fullInv).length===47&&V.excluded_original_members.length===4&&Object.keys(portable).length===43&&eq(V.full_inventory,fullInv)&&eq(V.portable_inventory,portable));
+ add("Physical literal archive/source/object/audit and6selected pins",eq(V.archive,I.existing_map.modules[2].archive)&&eq(V.selected_members,I.existing_map.modules[2].members)&&Object.keys(V.selected_members).length===6&&Object.entries(V.selected_members).every(([n,v])=>eq(pair(v),portable[n])));
+ add("Physical full producer plan and source pins independently read",eq(H(I.physical_producer),V.producer_source_pin)&&eq(H(I.physical_plan),V.producer_plan_pin)&&eq(JSON.parse(I.physical_plan),V.producer_plan));
+ add("Physical original selected target is index1 with9endpoints and no reuse branch",V.producer_target.module===PE.module_order[2]&&V.producer_target.endpoints.length===9&&!Object.hasOwn(V.producer_target,"reuse_compiled")&&!Object.hasOwn(V.producer_target,"reuse_replay"));
+ add("Physical original Foundation matches current source/object/key",V.producer_plan.dependency.source_sha256===PE.foundation.source.sha256&&V.producer_plan.dependency.object_sha256===PE.foundation.object.sha256&&V.producer_plan.dependency.replay_key===PE.foundation.accepted_key);
+ add("Physical accepted9endpoint axiom set preserved",V.summary.targets.filter(r=>r.module===PE.module_order[2]).length===1&&eq(Object.keys(V.summary.targets.find(r=>r.module===PE.module_order[2]).axioms).sort(),V.producer_target.endpoints.slice().sort()));
+ add("Physical raw7field schema matches producer, no invented PASS fields",I.physical_producer.includes("'command': command")&&I.physical_producer.includes("'stdout_sha256': sha(stdout)")&&E.includes('{"command", "cwd", "returncode", "elapsed_seconds", "stdout_sha256", "stderr_sha256", "limits"}')&&!E.slice(E.indexOf("def physical_members"),E.indexOf("def restore(")).includes('stage["status"]'));
+ add("Physical exactZIP43, hashes and encoding enforcement",E.includes('len(entries) == 43')&&E.includes('mode in (0, stat.S_IFREG)')&&E.includes('not (item.flag_bits & 1)')&&E.includes('zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED')&&E.includes('require(pair(data) == expected, "Physical original member hash")'));
+ add("Physical raw historical commands are data only",E.includes('len(command) == 8')&&E.includes('len(command) == 3')&&E.includes('len(command) == 6')&&E.includes('["--verbose", MODULES[2]]')&&!/\b(subprocess|requests|urllib|socket|Popen|os\.system)\b/.test(E));
+ add("whole install code has no original endpoints/proof processes/ref operations",!/\b(subprocess|requests|urllib|socket|Popen|os\.system)\b/.test(R.slice(R.indexOf("from pathlib import")))&&!/\b(subprocess|requests|urllib|socket|Popen|os\.system)\b/.test(E)&&!R.includes("actions/artifacts")&&!E.includes("actions/artifacts"));
+ add("existing3 actual selected aggregate admitted",PE.measured_selected_bytes===2504364&&PE.measured_selected_bytes<PE.limits.max_total_selected_bytes&&P.archive.bytes<PE.limits.max_prefix_archive_bytes&&17287818<PE.limits.max_prefix_expanded_bytes&&V.archive.bytes<PE.limits.max_physical_archive_bytes);
+ add("both exact five-argument interfaces and immutable writes",R.includes("def restore(here, context, evidence, cache, base_result):")&&E.includes("def restore(here, context, evidence, cache, base_result):")&&[R,E].every(s=>s.includes('with path.open("xb")')&&s.includes('not path.exists() and not path.is_symlink()')&&s.includes('path.chmod(0o444)')));
+ add("result files and extra pair counters are distinct from complete counts",R.includes('"source_object_files": 12')&&R.includes('"provider_count": 110')&&R.includes('"EXTRA_RECEIVED_HISTORY6_RESULT.json"')&&E.includes('"source_object_files": 6')&&E.includes('"provider_count": 114')&&E.includes('"EXTRA_EXISTING_HISTORY3_RESULT.json"'));
+ const boundary=[];
+ const model=(name,actual,expected)=>boundary.push({name,passed:actual===expected,actual,expected});
+ const safe=name=>typeof name==="string"&&name.length>0&&!name.startsWith("/")&&!name.includes("\\")&&!name.includes("\0")&&name.split("/").every(p=>p!==""&&p!=="."&&p!=="..");
+ for(const[n,w]of [["members/a.olean",true],["/members/a",false],["members/../a",false],["members//a",false],["./members/a",false],["members/a/",false],["members\\a",false],["",false],["a\0b",false]])model("path "+JSON.stringify(n),safe(n),w);
+ model("largest history object admitted8MiB",4572216<=PR.limits.max_object_bytes,true);
+ model("old4MiB cap rejects required history object",4572216<=4194304,false);
+ model("history aggregate admitted16MiB",selectedBytes<=PR.limits.max_total_bytes,true);
+ model("over-cap history aggregate rejected",PR.limits.max_total_bytes+1<=PR.limits.max_total_bytes,false);
+ model("historical95 subset of104 is false",Object.keys(I.actual_receiving.members["run-52148455639:dependency_context"].obj.dependencies).every(m=>base[m]),false);
+ model("selected original95 direct imports present104",PR.groups.find(g=>g.case_id==="run-52148455639").module_order.every(m=>rows[m].imports.every(d=>base[d])),true);
+ model("full historical95 membership present114",Object.keys(I.actual_receiving.members["run-52148455639:dependency_context"].obj.dependencies).every(m=>rows[m]),true);
+ model("duplicate portable name rejected",new Set(["x","x"]).size===2,false);
+ model("physical archive cannot restore excluded Foundation",Object.keys(portable).some(x=>x.endsWith("LychrelDigitSums.olean")),false);
+ model("missing Physical receipt rejects exact6member set",Object.keys(V.selected_members).filter(x=>!x.endsWith("01-audit.json")).length===6,false);
+ for(const b of boundary)add("model: "+b.name,b.passed,{actual:b.actual,expected:b.expected});
+ const failed=checks.filter(x=>!x.passed);
+ return {schema:"p196-r134-next8-restoration-independent-inspection-v1",status:failed.length?"FAIL":"PASS",checks_passed:checks.length-failed.length,checks_failed:failed.length,checks,boundary_models:boundary,current_native_control_approval:null,qualification:"Source, data-interface and JavaScript guard-model inspection only. No Python restoration or accepted-proof execution.",operations:{original_requests:0,terminal_or_log_reads:0,archive_or_object_body_reads:0,python_processes:0,lean_processes:0,proof_replays:0,ref_mutations:0}};
+}

@@ -1,0 +1,22 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const manifest=JSON.parse(read("AUTHOR_INPUTS_MANIFEST.json"));
+let whole="";
+for(const part of manifest.parts){const body=read(part.path);if(JSON.stringify(H(body))!==JSON.stringify(part.pin))throw Error("Input part pin "+part.path);whole+=body;}
+if(JSON.stringify(H(whole))!==JSON.stringify(manifest.whole_pin))throw Error("Whole input pin");
+const I=JSON.parse(whole);
+const result=Function(read("check_source.js")+"\nreturn checkOneBranchSource;")()(I,H);
+if(result.checks_failed)throw Error(JSON.stringify(result.checks.filter(x=>!x.pass)));
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read("AUTHOR_CHECKS.json"))))throw Error("Published author result mismatch");
+const correction=JSON.parse(read("history/AUTHOR_CHECKER_CORRECTION.json"));
+const before=read("history/check_source_before.js"),after=read("check_source.js");
+if(before.split(correction.before).length!==2||after.split(correction.after).length!==2||before.replace(correction.before,correction.after)!==after||after.replace(correction.after,correction.before)!==before)throw Error("Historical checker frame mismatch");
+if(JSON.stringify(H(before))!==JSON.stringify(correction.before_pin)||JSON.stringify(H(after))!==JSON.stringify(correction.after_pin))throw Error("Historical checker pins");
+const historical=JSON.parse(read("history/AUTHOR_CHECKS_127_1.json"));
+if(historical.checks_passed!==127||historical.checks_failed!==1||historical.checks.filter(x=>!x.pass)[0].id!=="actual_positive_clock_calls")throw Error("Historical result qualification");
+process.stdout.write(JSON.stringify({author_static_checks:result.checks_passed,failed:result.checks_failed,full_endpoint_count:result.full_endpoint_count,explicit_inputs:result.arguments.map(x=>x.trim().split(/\s+/).length),raw_type_bytes:result.raw_type_pins.map(x=>x.bytes),input_pin:H(whole),source_pin:result.source,audit_pin:result.audit,historical_checker_frame_inverse:true,historical_127_1_not_reexecuted:true,mode:"COMPLETE_STATIC_AUTHOR_REPRODUCTION_NO_LEAN_SCALAR_ORIGINAL_OR_NATIVE"},null,2)+"\n");
