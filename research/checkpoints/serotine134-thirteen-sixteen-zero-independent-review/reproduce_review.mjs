@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const read=n=>fs.readFileSync(new URL(n,import.meta.url),'utf8');
+const D=Function(read('DIGESTS.js')+';return makeStreamingDigests();')();
+const H=Function('D',read('HASH_TEXT.js')+';return hashText;')(D);
+const P=Function(read('LEAN_TEXT.js')+';return {declarations,explicitArguments,auditExamples};')();
+const I=JSON.parse(read('REVIEW_INPUTS.json'));
+const R=JSON.parse(read('COMBINED_REVIEW.json'));
+const check=Function(read('verify_source_review.js')+';return reviewThirteenSixteenZero;')();
+const contract=Function(read('verify_report_contract.js')+';return checkThirteenReviewReport;')();
+const a=check(I,H,P),b=contract(R,I,H,P);
+assert.equal(JSON.stringify(a,null,2)+'\n',read('REVIEW_CHECKS.json'));
+assert.equal(JSON.stringify(b,null,2)+'\n',read('REPORT_CONTRACT_CHECKS.json'));
+assert.equal(a.checks_failed,0);assert.equal(b.checks_failed,0);
+console.log(JSON.stringify({source_checks:a.checks_passed,contract_checks:b.checks_passed,failed:0,lean_native_or_scalar_execution:false}));
