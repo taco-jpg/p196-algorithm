@@ -1,0 +1,273 @@
+{
+  "schema": "p196.final11.maintenance-helper.independent-source-evidence.v1",
+  "status": "PASS_BOUNDED_SUPPORTING_SOURCE_REVIEW",
+  "reviewer_task": "/root/union_lean_inputs",
+  "subject": {
+    "git_blob": "d5b3d27c4252e803bd459aa8c4debef2a9d80cb7",
+    "bytes": 7144,
+    "sha256": "48906091fd57381e8d158e76641cfaa7d3c2c4806176dc9cef55fc2181d3bcd9"
+  },
+  "predecessor": {
+    "bytes": 7030,
+    "sha256": "def031e24dea1de0efd2000a5ece00029d3ccd8f5a51d7d6887904c38a9532f0",
+    "git_blob": "d74d2a1098c2b7eb944d93eb1374a34b817f25ec"
+  },
+  "unchanged_enclosing_phase": {
+    "git_blob": "97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4",
+    "bytes": 15646,
+    "sha256": "f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429"
+  },
+  "complete_records": [
+    {
+      "path": "before/maintenance_helper.py",
+      "identity": {
+        "bytes": 7030,
+        "sha256": "def031e24dea1de0efd2000a5ece00029d3ccd8f5a51d7d6887904c38a9532f0",
+        "git_blob": "d74d2a1098c2b7eb944d93eb1374a34b817f25ec"
+      },
+      "complete_utf8": "#!/usr/bin/env python3\n\"\"\"Exact reproduction help and maintenance suite, within the existing shared gate.\"\"\"\nfrom pathlib import Path\nimport argparse, hashlib, json, os, selectors, signal, stat, subprocess, sys, time\n\nLIMIT = 32 * 1024 * 1024\nBLOCK = 65536\nACTIVE = None\nINTERRUPTED = None\n\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef stop(signum, frame):\n    global INTERRUPTED\n    INTERRUPTED = signum\n    raise RuntimeError(\"Maintenance helper interrupted\")\n\ndef identity(path):\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid()\n         and before.st_nlink == 1, \"Owned regular output required\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    with path.open(\"rb\") as stream:\n        while True:\n            data = stream.read(BLOCK)\n            if not data:\n                break\n            sha.update(data)\n            git.update(data)\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    need(all(getattr(before, k) == getattr(after, k) for k in fields), \"Retained output changed\")\n    return {\"path\": str(path), \"bytes\": before.st_size,\n            \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef write_json(path, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + \"\\n\").encode()\n    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n\ndef command(name, argv, cwd, out, deadline):\n    global ACTIVE\n    result = {\"name\": name, \"argv\": argv, \"cwd\": str(cwd), \"status\": \"STARTED\",\n              \"returncode\": None, \"direct_child_reaped\": False,\n              \"stdout_eof\": False, \"stderr_eof\": False, \"error\": None}\n    paths = {key: out / (name + \".\" + key) for key in (\"stdout\", \"stderr\")}\n    streams = {}\n    selector = selectors.DefaultSelector()\n    total = 0\n    try:\n        for key, path in paths.items():\n            streams[key] = os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), \"wb\")\n        need(time.monotonic() < deadline, \"Shared maintenance deadline expired\")\n        ACTIVE = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL,\n                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n                                  start_new_session=False)\n        for key in paths:\n            pipe = getattr(ACTIVE, key)\n            os.set_blocking(pipe.fileno(), False)\n            selector.register(pipe, selectors.EVENT_READ, key)\n        while selector.get_map():\n            need(INTERRUPTED is None and time.monotonic() < deadline,\n                 \"Shared maintenance deadline or cancellation\")\n            for event, _ in selector.select(min(0.2, max(0, deadline-time.monotonic()))):\n                try:\n                    data = os.read(event.fileobj.fileno(), BLOCK)\n                except BlockingIOError:\n                    continue\n                key = event.data\n                if not data:\n                    result[key + \"_eof\"] = True\n                    selector.unregister(event.fileobj)\n                    event.fileobj.close()\n                    continue\n                streams[key].write(data)\n                total += len(data)\n                need(total <= LIMIT, \"Aggregate command stream bound exceeded; last complete block retained\")\n        ACTIVE.wait(timeout=max(0.001, deadline-time.monotonic()))\n        result[\"returncode\"] = ACTIVE.returncode\n        result[\"direct_child_reaped\"] = True\n        need(result[\"returncode\"] == 0, \"Maintenance command failed\")\n        result[\"status\"] = \"PASSED\"\n    except BaseException as error:\n        result[\"status\"] = \"FAILED\"\n        result[\"error\"] = {\"type\": type(error).__name__, \"message\": str(error)}\n    finally:\n        if ACTIVE is not None:\n            if ACTIVE.poll() is None:\n                ACTIVE.kill()\n            try:\n                ACTIVE.wait(timeout=1)\n                result[\"direct_child_reaped\"] = True\n                result[\"returncode\"] = ACTIVE.returncode\n            except subprocess.TimeoutExpired:\n                result[\"direct_child_reaped\"] = False\n            ACTIVE = None\n        for key in list(selector.get_map().values()):\n            key.fileobj.close()\n        selector.close()\n        for stream in streams.values():\n            stream.flush()\n            os.fsync(stream.fileno())\n            stream.close()\n        for key, path in paths.items():\n            if path.exists():\n                result[key] = identity(path)\n        result[\"retained_bytes\"] = total\n        result[\"retained_streams_complete\"] = result[\"stdout_eof\"] and result[\"stderr_eof\"]\n        if not result[\"retained_streams_complete\"] or not result[\"direct_child_reaped\"]:\n            result[\"status\"] = \"FAILED\"\n    return result\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--root\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    root = Path(args.root).resolve(strict=True)\n    out = Path(args.output)\n    need(root.is_dir() and root.stat().st_uid == os.getuid(), \"Owned candidate required\")\n    need(out.is_absolute() and not out.exists() and not out.is_symlink()\n         and out.parent.resolve(strict=True) == out.parent\n         and not out.is_relative_to(root), \"Fresh external output directory required\")\n    out.mkdir(mode=0o700)\n    for sig in (signal.SIGTERM, signal.SIGINT):\n        signal.signal(sig, stop)\n    deadline = time.monotonic() + 600\n    python = str(Path(sys.executable).resolve(strict=True))\n    receipt = {\"schema\": \"p196.final11.maintenance-and-reproduction.v1\",\n               \"status\": \"FAILED\", \"shared_timeout_seconds\": 600, \"commands\": [],\n               \"new_session_created\": False,\n               \"descendant_cleanup_owner\": \"unchanged enclosing canonical phase runner\",\n               \"native_execution\": False}\n    try:\n        for name, argv in (\n            (\"r30-help\", [python, \"-B\", \"tools/parametric_verify_r30.py\", \"--help\"]),\n            (\"maintenance-tests\", [python, \"-B\", \"-m\", \"unittest\", \"discover\", \"-s\", \"tools\", \"-p\", \"test_*.py\"]),\n        ):\n            result = command(name, argv, root, out, deadline)\n            receipt[\"commands\"].append(result)\n            need(result[\"status\"] == \"PASSED\", \"Required maintenance command did not pass\")\n        receipt[\"status\"] = \"PASSED\"\n    except BaseException as error:\n        receipt[\"error\"] = {\"type\": type(error).__name__, \"message\": str(error)}\n    finally:\n        receipt[\"interruption\"] = INTERRUPTED\n        write_json(out / \"receipt.json\", receipt)\n    print(json.dumps({\"status\": receipt[\"status\"], \"receipt\": str(out / \"receipt.json\")}, sort_keys=True), flush=True)\n    return 0 if receipt[\"status\"] == \"PASSED\" else 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    },
+    {
+      "path": "after/maintenance_helper.py",
+      "identity": {
+        "git_blob": "d5b3d27c4252e803bd459aa8c4debef2a9d80cb7",
+        "bytes": 7144,
+        "sha256": "48906091fd57381e8d158e76641cfaa7d3c2c4806176dc9cef55fc2181d3bcd9"
+      },
+      "complete_utf8": "#!/usr/bin/env python3\n\"\"\"Exact reproduction help and maintenance suite, within the existing shared gate.\"\"\"\nfrom pathlib import Path\nimport argparse, hashlib, json, os, selectors, signal, stat, subprocess, sys, time\n\nLIMIT = 32 * 1024 * 1024\nBLOCK = 65536\nACTIVE = None\nINTERRUPTED = None\n\ndef need(ok, message):\n    if not ok:\n        raise RuntimeError(message)\n\ndef stop(signum, frame):\n    global INTERRUPTED\n    INTERRUPTED = signum\n    raise RuntimeError(\"Maintenance helper interrupted\")\n\ndef identity(path):\n    before = path.lstat()\n    need(stat.S_ISREG(before.st_mode) and before.st_uid == os.getuid()\n         and before.st_nlink == 1, \"Owned regular output required\")\n    sha = hashlib.sha256()\n    git = hashlib.sha1(b\"blob \" + str(before.st_size).encode() + b\"\\0\")\n    with path.open(\"rb\") as stream:\n        while True:\n            data = stream.read(BLOCK)\n            if not data:\n                break\n            sha.update(data)\n            git.update(data)\n    after = path.lstat()\n    fields = (\"st_dev\", \"st_ino\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    need(all(getattr(before, k) == getattr(after, k) for k in fields), \"Retained output changed\")\n    return {\"path\": str(path), \"bytes\": before.st_size,\n            \"sha256\": sha.hexdigest(), \"git_blob\": git.hexdigest()}\n\ndef write_json(path, value):\n    raw = (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + \"\\n\").encode()\n    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), \"wb\") as stream:\n        stream.write(raw)\n        stream.flush()\n        os.fsync(stream.fileno())\n\ndef command(name, argv, cwd, out, deadline):\n    global ACTIVE\n    result = {\"name\": name, \"argv\": argv, \"cwd\": str(cwd), \"status\": \"STARTED\",\n              \"returncode\": None, \"direct_child_reaped\": False,\n              \"stdout_eof\": False, \"stderr_eof\": False, \"error\": None}\n    paths = {key: out / (name + \".\" + key) for key in (\"stdout\", \"stderr\")}\n    streams = {}\n    selector = selectors.DefaultSelector()\n    total = 0\n    try:\n        for key, path in paths.items():\n            streams[key] = os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600), \"wb\")\n        need(time.monotonic() < deadline, \"Shared maintenance deadline expired\")\n        ACTIVE = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL,\n                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n                                  start_new_session=False)\n        for key in paths:\n            pipe = getattr(ACTIVE, key)\n            os.set_blocking(pipe.fileno(), False)\n            selector.register(pipe, selectors.EVENT_READ, key)\n        while selector.get_map():\n            need(INTERRUPTED is None and time.monotonic() < deadline,\n                 \"Shared maintenance deadline or cancellation\")\n            for event, _ in selector.select(min(0.2, max(0, deadline-time.monotonic()))):\n                try:\n                    data = os.read(event.fileobj.fileno(), BLOCK)\n                except BlockingIOError:\n                    continue\n                key = event.data\n                if not data:\n                    result[key + \"_eof\"] = True\n                    selector.unregister(event.fileobj)\n                    event.fileobj.close()\n                    continue\n                streams[key].write(data)\n                total += len(data)\n                need(total <= LIMIT, \"Aggregate command stream bound exceeded; last complete block retained\")\n        ACTIVE.wait(timeout=max(0.001, deadline-time.monotonic()))\n        result[\"returncode\"] = ACTIVE.returncode\n        result[\"direct_child_reaped\"] = True\n        need(result[\"returncode\"] == 0, \"Maintenance command failed\")\n        result[\"status\"] = \"PASSED\"\n    except BaseException as error:\n        result[\"status\"] = \"FAILED\"\n        result[\"error\"] = {\"type\": type(error).__name__, \"message\": str(error)}\n    finally:\n        if ACTIVE is not None:\n            if ACTIVE.poll() is None:\n                ACTIVE.kill()\n            try:\n                ACTIVE.wait(timeout=1)\n                result[\"direct_child_reaped\"] = True\n                result[\"returncode\"] = ACTIVE.returncode\n            except subprocess.TimeoutExpired:\n                result[\"direct_child_reaped\"] = False\n            ACTIVE = None\n        for key in list(selector.get_map().values()):\n            key.fileobj.close()\n        selector.close()\n        for stream in streams.values():\n            stream.flush()\n            os.fsync(stream.fileno())\n            stream.close()\n        for key, path in paths.items():\n            if path.exists():\n                result[key] = identity(path)\n        result[\"retained_bytes\"] = total\n        result[\"retained_streams_complete\"] = result[\"stdout_eof\"] and result[\"stderr_eof\"]\n        if not result[\"retained_streams_complete\"] or not result[\"direct_child_reaped\"]:\n            result[\"status\"] = \"FAILED\"\n    return result\n\ndef main():\n    parser = argparse.ArgumentParser()\n    parser.add_argument(\"--root\", required=True)\n    parser.add_argument(\"--output\", required=True)\n    args = parser.parse_args()\n    root = Path(args.root).resolve(strict=True)\n    out = Path(args.output)\n    need(root.is_dir() and root.stat().st_uid == os.getuid(), \"Owned candidate required\")\n    need(out.is_absolute() and not out.exists() and not out.is_symlink()\n         and out.parent.resolve(strict=True) == out.parent\n         and not out.is_relative_to(root), \"Fresh external output directory required\")\n    out.mkdir(mode=0o700)\n    for sig in (signal.SIGTERM, signal.SIGINT):\n        signal.signal(sig, stop)\n    deadline = time.monotonic() + 600\n    python = str(Path(sys.executable).resolve(strict=True))\n    receipt = {\"schema\": \"p196.final11.maintenance-and-reproduction.v1\",\n               \"status\": \"FAILED\", \"shared_timeout_seconds\": 600, \"commands\": [],\n               \"new_session_created\": False,\n               \"descendant_cleanup_owner\": \"unchanged enclosing canonical phase runner\",\n               \"native_execution\": False}\n    try:\n        for name, argv in (\n            (\"r30-help\", [python, \"-B\", \"tools/parametric_verify_r30.py\", \"--help\"]),\n            (\"maintenance-tests\", [python, \"-B\", \"-m\", \"unittest\", \"discover\", \"-s\", \"tools\", \"-p\", \"test_*.py\"]),\n        ):\n            result = command(name, argv, root, out, deadline)\n            receipt[\"commands\"].append(result)\n            need(result[\"status\"] == \"PASSED\", \"Required maintenance command did not pass\")\n        receipt[\"status\"] = \"PASSED\"\n    except BaseException as error:\n        receipt[\"status\"] = \"FAILED\"\n        receipt[\"error\"] = {\"type\": type(error).__name__, \"message\": str(error)}\n    finally:\n        receipt[\"interruption\"] = INTERRUPTED\n        if INTERRUPTED is not None:\n            receipt[\"status\"] = \"FAILED\"\n        write_json(out / \"receipt.json\", receipt)\n    print(json.dumps({\"status\": receipt[\"status\"], \"receipt\": str(out / \"receipt.json\")}, sort_keys=True), flush=True)\n    return 0 if receipt[\"status\"] == \"PASSED\" else 1\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    },
+    {
+      "path": "unchanged/run_phase.py",
+      "identity": {
+        "git_blob": "97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4",
+        "bytes": 15646,
+        "sha256": "f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429"
+      },
+      "complete_utf8": "#!/usr/bin/env python3\n\"\"\"Run one CI command with durable raw evidence; this is not proof acceptance.\"\"\"\nfrom __future__ import annotations\n\nimport argparse\nimport datetime as dt\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport selectors\nimport signal\nimport stat\nimport subprocess\nimport sys\nimport tempfile\nimport time\n\n\nRUN_KEYS = (\n    \"GITHUB_REPOSITORY\", \"GITHUB_SHA\", \"GITHUB_RUN_ID\", \"GITHUB_RUN_ATTEMPT\",\n    \"GITHUB_WORKFLOW\", \"GITHUB_JOB\", \"GITHUB_EVENT_NAME\",\n    \"P196_CANDIDATE_COMMIT\", \"P196_CANDIDATE_TREE\",\n)\nSECRET_FLAG = re.compile(r\"^--?(?:token|password|passwd|secret|api[-_]key|access[-_]token|authorization|credential)(?:=|$)\", re.I)\nSECRET_URL = re.compile(r\"https?://[^/\\s]+:[^/\\s]+@|[?&](?:token|access_token|sig|signature|x-amz-credential|x-amz-signature)=\", re.I)\nSECRET_HEADER = re.compile(r\"\\b(?:authorization|proxy-authorization)\\s*:\", re.I)\n\n\ndef now():\n    return dt.datetime.now(dt.timezone.utc).isoformat()\n\n\ndef atomic_json(path: Path, value, *, initial=False):\n    \"\"\"Exclusive initial creation, then atomic replacements of our own receipt.\"\"\"\n    raw = (json.dumps(value, indent=2, sort_keys=True) + \"\\n\").encode()\n    fd, temporary = tempfile.mkstemp(prefix=\".\" + path.name + \".\", dir=path.parent)\n    try:\n        with os.fdopen(fd, \"wb\") as stream:\n            stream.write(raw)\n            stream.flush()\n            os.fsync(stream.fileno())\n        if initial:\n            os.link(temporary, path)  # Fails rather than overwriting prior evidence.\n        else:\n            if path.is_symlink():\n                raise ValueError(\"Refusing to replace a symlink receipt\")\n            os.replace(temporary, path)\n    finally:\n        try:\n            os.unlink(temporary)\n        except FileNotFoundError:\n            pass\n\n\ndef safe_argv(argv, environ):\n    \"\"\"Commands actually executed always have an exact, non-secret argv receipt.\"\"\"\n    secret_values = [v for k, v in environ.items()\n                     if re.search(r\"(?:TOKEN|PASSWORD|PASSWD|SECRET|PRIVATE_KEY|API_KEY)$\", k, re.I)\n                     and isinstance(v, str) and len(v) >= 8]\n    result, rejected, hide_next = [], False, False\n    for arg in argv:\n        sensitive = (hide_next or bool(SECRET_FLAG.search(arg)) or bool(SECRET_URL.search(arg))\n                     or bool(SECRET_HEADER.search(arg))\n                     or any(value in arg for value in secret_values))\n        hide_next = bool(SECRET_FLAG.search(arg)) and \"=\" not in arg\n        result.append(\"[REDACTED: command rejected before execution]\" if sensitive else arg)\n        rejected |= sensitive\n    return result, rejected\n\n\ndef source_identity(cwd, deadline):\n    result = {\"status\": \"unavailable\"}\n    env = dict(os.environ, GIT_OPTIONAL_LOCKS=\"0\")\n    for field, tail in ((\"commit\", [\"rev-parse\", \"--verify\", \"HEAD^{commit}\"]),\n                        (\"tree\", [\"rev-parse\", \"--verify\", \"HEAD^{tree}\"])):\n        remaining = 5.0 if deadline is None else max(0.001, min(5.0, deadline - time.monotonic()))\n        try:\n            process = subprocess.run([\"git\", \"-C\", cwd, *tail], env=env,\n                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,\n                                     timeout=remaining, check=False)\n        except (OSError, subprocess.TimeoutExpired):\n            return result\n        identity = process.stdout.decode(\"ascii\", errors=\"replace\").strip()\n        if process.returncode or not re.fullmatch(r\"[0-9a-f]{40}\", identity):\n            return result\n        result[field] = identity\n    result[\"status\"] = \"git-head-identity\"\n    result[\"scope\"] = \"Git HEAD identity; not an assertion that every working file equals HEAD.\"\n    return result\n\n\ndef signal_session(session_id, signum):\n    \"\"\"Include timeout-created process groups that remain in this child session.\"\"\"\n    affected = []\n    for directory in Path(\"/proc\").iterdir():\n        if not directory.name.isdigit():\n            continue\n        try:\n            fields = (directory / \"stat\").read_text().rsplit(\") \", 1)[1].split()\n            if int(fields[3]) == session_id and fields[0] != \"Z\":\n                affected.append(int(directory.name))\n                os.kill(int(directory.name), signum)\n        except (OSError, ValueError, IndexError):\n            pass\n    return affected\n\n\ndef shell_exit(returncode):\n    return returncode if returncode >= 0 else 128 - returncode\n\n\ndef open_stdout_forwarder():\n    \"\"\"Use an independent nonblocking pipe/terminal descriptor, never stdio buffers.\n\n    dup()+set_blocking() would change the inherited open-file description too.\n    Reopening a regular file could overwrite data or disturb a shared offset, so\n    unsupported sinks are skipped and any omitted bytes are recorded as such.\n    \"\"\"\n    try:\n        fd = sys.stdout.fileno()\n        mode = os.fstat(fd).st_mode\n        if not (stat.S_ISFIFO(mode) or stat.S_ISCHR(mode)):\n            return None\n        return os.open(\"/proc/self/fd/%d\" % fd,\n                       os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)\n    except (OSError, ValueError, AttributeError):\n        return None\n\n\ndef finalize_log(log, path, stream_bytes, stream_sha256):\n    \"\"\"Retain a final failure receipt even when raw-log finalization fails.\"\"\"\n    errors = []\n    for operation, action in ((\"flush\", log.flush),\n                              (\"fsync\", lambda: os.fsync(log.fileno())),\n                              (\"close\", log.close)):\n        try:\n            action()\n        except Exception as error:\n            errors.append({\"operation\": operation, \"type\": type(error).__name__,\n                           \"errno\": getattr(error, \"errno\", None)})\n    observed = {\"path\": path.name, \"bytes\": None, \"sha256\": None}\n    try:\n        digest, byte_count = hashlib.sha256(), 0\n        with path.open(\"rb\") as stream:\n            for chunk in iter(lambda: stream.read(1024 * 1024), b\"\"):\n                digest.update(chunk)\n                byte_count += len(chunk)\n        observed.update(bytes=byte_count, sha256=digest.hexdigest())\n        if byte_count != stream_bytes or digest.hexdigest() != stream_sha256:\n            errors.append({\"operation\": \"readback\", \"type\": \"LogStreamMismatch\", \"errno\": None})\n    except Exception as error:\n        errors.append({\"operation\": \"readback\", \"type\": type(error).__name__,\n                       \"errno\": getattr(error, \"errno\", None)})\n    observed.update(file_fsync_succeeded=not any(e[\"operation\"] in (\"flush\", \"fsync\") for e in errors),\n                    finalization=\"failed\" if errors else \"completed\",\n                    stream_bytes=stream_bytes, stream_sha256=stream_sha256)\n    return observed, errors\n\n\ndef execute(evidence_dir: Path, phase: str, argv: list[str], timeout=None):\n    if not re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\", phase):\n        raise ValueError(\"Phase must be a simple filename component\")\n    if not argv:\n        raise ValueError(\"A command is required\")\n    if timeout is not None and (not 0 < timeout < float(\"inf\")):\n        raise ValueError(\"Timeout must be finite and positive\")\n    evidence_dir.mkdir(parents=True, exist_ok=True)\n    evidence_dir = evidence_dir.resolve()\n    receipt_path, log_path = evidence_dir / (phase + \".json\"), evidence_dir / (phase + \".log\")\n    logged_argv, rejected = safe_argv(argv, os.environ)\n    start = time.monotonic()\n    deadline = None if timeout is None else start + timeout\n    receipt = {\n        \"schema_version\": 1, \"phase\": phase, \"status\": \"running\", \"started_at\": now(),\n        \"argv\": logged_argv, \"argv_exact\": not rejected, \"cwd\": os.getcwd(),\n        \"run\": {k: os.environ[k] for k in RUN_KEYS if k in os.environ},\n        \"source\": {\"status\": \"pending\"}, \"timeout_seconds\": timeout,\n        \"returncode\": None, \"native_acceptance\": \"not-assessed\",\n        \"scope\": \"Command execution evidence only; a running or interrupted receipt is never a pass.\",\n    }\n    atomic_json(receipt_path, receipt, initial=True)\n    if rejected:\n        receipt.update(status=\"rejected-secret-argv\", finished_at=now(), runner_exit_code=64)\n        atomic_json(receipt_path, receipt)\n        return 64\n    process = None\n    previous_handlers = {}\n    interrupted = {\"signal\": None}\n    result_code = 70\n    digest, byte_count = hashlib.sha256(), 0\n    forward = True\n    forwarded_bytes = 0\n    forward_fd = None\n    selector = selectors.DefaultSelector()\n    log = None\n\n    def interrupted_handler(signum, _frame):\n        interrupted[\"signal\"] = signum\n        if process is not None:\n            signal_session(process.pid, signal.SIGTERM)\n\n    try:\n        log = log_path.open(\"xb\")\n        forward_fd = open_stdout_forwarder()\n        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):\n            previous_handlers[signum] = signal.signal(signum, interrupted_handler)\n        receipt[\"source\"] = source_identity(os.getcwd(), deadline)\n        atomic_json(receipt_path, receipt)\n        if interrupted[\"signal\"] is not None:\n            receipt[\"status\"] = \"interrupted\"\n            result_code = 128 + interrupted[\"signal\"]\n        elif deadline is not None and time.monotonic() >= deadline:\n            receipt[\"status\"] = \"timed-out-before-start\"\n            result_code = 124\n        else:\n            process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,\n                                       start_new_session=True)\n            receipt[\"pid\"] = process.pid\n            atomic_json(receipt_path, receipt)\n            os.set_blocking(process.stdout.fileno(), False)\n            selector.register(process.stdout, selectors.EVENT_READ)\n            timed_out = False\n            terminated_descendants = False\n            interrupt_started = None\n            exit_seen = None\n            while selector.get_map() or process.poll() is None:\n                moment = time.monotonic()\n                if interrupted[\"signal\"] is not None:\n                    interrupt_started = interrupt_started or moment\n                    if moment - interrupt_started >= 1.0:\n                        signal_session(process.pid, signal.SIGKILL)\n                if deadline is not None and moment >= deadline and process.poll() is None:\n                    timed_out = True\n                    signal_session(process.pid, signal.SIGKILL)\n                if process.poll() is not None:\n                    exit_seen = exit_seen or moment\n                    if selector.get_map() and moment - exit_seen >= 1.0:\n                        terminated_descendants |= bool(signal_session(process.pid, signal.SIGKILL))\n                    if selector.get_map() and moment - exit_seen >= 3.0:\n                        raise RuntimeError(\"Descendant retained the output stream after command exit\")\n                for key, _mask in selector.select(0.05):\n                    data = os.read(key.fd, 65536)\n                    if not data:\n                        selector.unregister(key.fileobj)\n                        continue\n                    log.write(data)\n                    log.flush()\n                    digest.update(data)\n                    byte_count += len(data)\n                    if forward:\n                        if forward_fd is None:\n                            forward = False\n                        else:\n                            try:\n                                written = os.write(forward_fd, data)\n                                forwarded_bytes += written\n                                forward = written == len(data)\n                            except OSError:\n                                forward = False\n            returncode = process.wait()\n            receipt[\"returncode\"] = returncode\n            if interrupted[\"signal\"] is not None:\n                receipt[\"status\"] = \"interrupted\"\n                result_code = 128 + interrupted[\"signal\"]\n            elif timed_out:\n                receipt[\"status\"] = \"timed-out\"\n                result_code = 124\n            else:\n                receipt[\"status\"] = \"passed\" if returncode == 0 else \"failed\"\n                result_code = shell_exit(returncode)\n                if terminated_descendants:\n                    receipt[\"terminated_remaining_descendants\"] = True\n                    if returncode == 0:\n                        receipt[\"status\"] = \"incomplete-descendants\"\n                        result_code = 70\n    except OSError as error:\n        receipt.update(status=\"failed-to-start\" if process is None else \"runner-failed\",\n                       error={\"type\": type(error).__name__, \"errno\": error.errno})\n        result_code = 127 if process is None else 74\n    except Exception as error:\n        receipt.update(status=\"runner-failed\", error={\"type\": type(error).__name__})\n        result_code = 70\n    finally:\n        if process is not None:\n            remaining = signal_session(process.pid, signal.SIGKILL)\n            if remaining and receipt[\"status\"] == \"passed\":\n                receipt.update(status=\"incomplete-descendants\", terminated_remaining_descendants=True)\n                result_code = 70\n            if process.poll() is None:\n                process.wait()\n            receipt[\"returncode\"] = process.returncode\n            if process.stdout is not None:\n                process.stdout.close()\n        selector.close()\n        if forward_fd is not None:\n            try:\n                os.close(forward_fd)\n            except OSError:\n                pass\n        for signum, previous in previous_handlers.items():\n            signal.signal(signum, previous)\n        # A signal may arrive after terminal status selection, during cleanup.\n        # Handlers are restored above, so this captured value is now stable.\n        if interrupted[\"signal\"] is not None:\n            receipt[\"status\"] = \"interrupted\"\n            result_code = 128 + interrupted[\"signal\"]\n        if log is not None:\n            log_record, log_errors = finalize_log(log, log_path, byte_count, digest.hexdigest())\n            log_record.update(stdout_forwarded_completely=forward and forwarded_bytes == log_record[\"bytes\"],\n                              stdout_forwarded_bytes=forwarded_bytes)\n            if log_errors:\n                receipt.update(command_status_before_evidence_failure=receipt[\"status\"],\n                               command_runner_exit_code_before_evidence_failure=result_code,\n                               status=\"runner-failed\", evidence_finalization_errors=log_errors)\n                result_code = 74\n        else:\n            log_record = {\"path\": log_path.name, \"status\": \"not-created\"}\n        receipt.update(finished_at=now(), elapsed_seconds=round(time.monotonic() - start, 6),\n                       runner_exit_code=result_code, interruption_signal=interrupted[\"signal\"],\n                       log=log_record)\n        atomic_json(receipt_path, receipt)\n    return result_code\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--evidence-dir\", type=Path, required=True)\n    parser.add_argument(\"--timeout\", type=float, help=\"Optional whole-phase wall bound; omit for the full native gate\")\n    parser.add_argument(\"phase\")\n    parser.add_argument(\"command\", nargs=argparse.REMAINDER)\n    args = parser.parse_args()\n    command = args.command[1:] if args.command[:1] == [\"--\"] else args.command\n    try:\n        return execute(args.evidence_dir, args.phase, command, args.timeout)\n    except (ValueError, FileExistsError) as error:\n        print(\"Phase was not executed: \" + type(error).__name__, file=sys.stderr)\n        return 64\n\n\nif __name__ == \"__main__\":\n    raise SystemExit(main())\n"
+    }
+  ],
+  "complete_pair": {
+    "before": {
+      "bytes": 7030,
+      "sha256": "def031e24dea1de0efd2000a5ece00029d3ccd8f5a51d7d6887904c38a9532f0",
+      "git_blob": "d74d2a1098c2b7eb944d93eb1374a34b817f25ec"
+    },
+    "after": {
+      "git_blob": "d5b3d27c4252e803bd459aa8c4debef2a9d80cb7",
+      "bytes": 7144,
+      "sha256": "48906091fd57381e8d158e76641cfaa7d3c2c4806176dc9cef55fc2181d3bcd9"
+    },
+    "offset_encoding": "UTF-8 bytes",
+    "semantics": "simultaneous",
+    "spans": [
+      {
+        "offset": 6611,
+        "after_offset": 6611,
+        "old": "",
+        "new": "        receipt[\"status\"] = \"FAILED\"\n"
+      },
+      {
+        "offset": 6751,
+        "after_offset": 6788,
+        "old": "",
+        "new": "        if INTERRUPTED is not None:\n            receipt[\"status\"] = \"FAILED\"\n"
+      }
+    ],
+    "whole_forward_verified": true,
+    "whole_inverse_verified": true
+  },
+  "checks": [
+    {
+      "check": "fixed-per-command-stream-bound",
+      "status": "PASS"
+    },
+    {
+      "check": "each-retained-block-counted-before-next-read",
+      "status": "PASS"
+    },
+    {
+      "check": "bounded-poll-with-shared-deadline",
+      "status": "PASS"
+    },
+    {
+      "check": "nonblocking-fixed-block-reads",
+      "status": "PASS"
+    },
+    {
+      "check": "separate-stream-EOF-observation",
+      "status": "PASS"
+    },
+    {
+      "check": "complete-requires-both-EOFs",
+      "status": "PASS"
+    },
+    {
+      "check": "incomplete-or-unreaped-command-fails",
+      "status": "PASS"
+    },
+    {
+      "check": "command-wait-shares-deadline",
+      "status": "PASS"
+    },
+    {
+      "check": "nonzero-command-cannot-pass",
+      "status": "PASS"
+    },
+    {
+      "check": "helper-command-no-new-session",
+      "status": "PASS"
+    },
+    {
+      "check": "enclosing971-owns-inherited-child-session",
+      "status": "PASS"
+    },
+    {
+      "check": "direct-child-kill-reap-bounded",
+      "status": "PASS"
+    },
+    {
+      "check": "unreaped-direct-child-explicit",
+      "status": "PASS"
+    },
+    {
+      "check": "failure-closes-pipes-without-drain",
+      "status": "PASS"
+    },
+    {
+      "check": "retained-stream-flush-fsync-close",
+      "status": "PASS"
+    },
+    {
+      "check": "full-retained-stream-SHA-and-Git-readback",
+      "status": "PASS"
+    },
+    {
+      "check": "read-identity-stamp-excludes-atime",
+      "status": "PASS"
+    },
+    {
+      "check": "exclusive-nofollow-private-output-create",
+      "status": "PASS"
+    },
+    {
+      "check": "one-shared-six-hundred-second-deadline",
+      "status": "PASS"
+    },
+    {
+      "check": "exact-R30-help-command",
+      "status": "PASS"
+    },
+    {
+      "check": "unchanged-unittest-command",
+      "status": "PASS"
+    },
+    {
+      "check": "R30-before-unittest",
+      "status": "PASS"
+    },
+    {
+      "check": "failed-first-command-stops-sequence",
+      "status": "PASS"
+    },
+    {
+      "check": "TERM-and-INT-observed",
+      "status": "PASS"
+    },
+    {
+      "check": "helper-and-outer-interruption-recording-distinct",
+      "status": "PASS"
+    },
+    {
+      "check": "main-exception-forces-failure",
+      "status": "PASS"
+    },
+    {
+      "check": "captured-main-interruption-forces-failure",
+      "status": "PASS"
+    },
+    {
+      "check": "both-corrections-only-main",
+      "status": "PASS"
+    },
+    {
+      "check": "two-span-whole-forward",
+      "status": "PASS"
+    },
+    {
+      "check": "two-span-whole-inverse",
+      "status": "PASS"
+    },
+    {
+      "check": "all-command-capture-identity-cleanup-functions-exact",
+      "status": "PASS"
+    },
+    {
+      "check": "exact114-byte-finite-insertion",
+      "status": "PASS"
+    },
+    {
+      "check": "all-three-complete-source-identities",
+      "status": "PASS"
+    }
+  ],
+  "check_count": 33,
+  "original_finding": {
+    "status": "CLOSED_BY_EXACT_TWO_INSERTIONS",
+    "source": {
+      "bytes": 7030,
+      "sha256": "def031e24dea1de0efd2000a5ece00029d3ccd8f5a51d7d6887904c38a9532f0",
+      "git_blob": "d74d2a1098c2b7eb944d93eb1374a34b817f25ec"
+    },
+    "description": "The main exception handler could retain PASSED after a captured exception following its success assignment. The successor explicitly sets FAILED in that handler and when a captured interruption is present before final receipt serialization.",
+    "actual_failure_observed": false
+  },
+  "findings": {
+    "commands": [
+      [
+        "<resolved sys.executable>",
+        "-B",
+        "tools/parametric_verify_r30.py",
+        "--help"
+      ],
+      [
+        "<resolved sys.executable>",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools",
+        "-p",
+        "test_*.py"
+      ]
+    ],
+    "shared_inner_deadline_seconds": 600,
+    "unchanged_outer_phase_timeout_required_seconds": 600,
+    "per_command_stream_limit": 33554432,
+    "maximum_last_complete_read_block": 65536,
+    "maximum_retained_per_command": 33619968,
+    "separate_binary_streams": true,
+    "no_failure_drain": true,
+    "successful_command_requires": [
+      "both actual stream EOFs",
+      "actual direct child exit0",
+      "direct child reaped",
+      "retained output finalization and identity readback"
+    ],
+    "cleanup": "The helper creates no new session. It kills and waits for its own direct Popen child; the unchanged enclosing971 runner handles remaining processes in that inherited child session. No arbitrary detached-session ownership claim is made.",
+    "integration_requirement": "The current Final11 SOURCE must authenticate this exact helper, retain its complete receipt and both commands' separate streams, bind genuine original phase/caller outcomes, and independently validate actual unittest discovery/run968 plus R30 help. This subreview does not approve the unfinished integrated core/host or supply a runtime result."
+  },
+  "qualifications": [
+    "A cap failure retains the last complete at-most64KiB block and marks the command failed; it does not silently truncate and pass.",
+    "The helper's internal600-second deadline starts after process startup. The enclosing971600-second phase remains the authoritative whole-phase deadline for startup and finalization; no extension is introduced.",
+    "A late I/O, identity, receipt, signal or outer-phase failure cannot be replaced by the helper's intermediate successful-looking data. Genuine phase and actual caller results remain required.",
+    "The canonical suite is selected by the unchanged unittest argv. No actual test count or successful help result is inferred from source."
+  ],
+  "actual_python_tests": null,
+  "actual_R30_help": null,
+  "actual_phase": null,
+  "actual_final11": null,
+  "original_endpoint_calls": 0,
+  "native_invocations": 0,
+  "canonical_writes": 0
+}

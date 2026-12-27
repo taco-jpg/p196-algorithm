@@ -1,0 +1,250 @@
+name: Final eleven canonical checks with original output custody
+on:
+  push:
+    branches:
+      - 'p196-maintenance/final11-*'
+    paths:
+      - '.github/workflows/final-eleven-gates.yml'
+      - 'authorization.json'
+      - 'materialization.json'
+      - 'SOURCE.json'
+permissions:
+  contents: write
+concurrency:
+  group: p196-final11-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  final-eleven:
+    if: github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 310
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - name: Authenticate isolated controller and exact reviewed source
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 -I -B - <<'PY'
+          import ast, base64, hashlib, json, os, pathlib, re, stat, sys, urllib.error, urllib.request
+          REPOSITORY = "taco-jpg/p196-algorithm"
+          COMPANION = {"bytes":97560,"sha256":"c0e638c0b4175b2167063098b29d46b63969a1879676cad586d7a2c4cde07dac","git_blob":"b5d7d66f37bbfe365b57427c161d0d0d8923333e"}
+          CORE = {"bytes":94861,"sha256":"a8170cbd088eb906cb492f387b3e0923191e1d1026c1f82edd74b0befd5dcd66","git_blob":"8deaced742970391a32094c6963c01ba922bad2f"}
+          PLAN = {"bytes":44939,"sha256":"8c32f2b259f7e5064e33a1b9454f671dc27bc310005e157a2f96369ee71b3e8d","git_blob":"d0cfa252e3297dca80de03d4e002fb86d46dd5d6"}
+          PHASE_RUNNER = {"bytes":15646,"sha256":"f15a65ac32846a44d4f92473b71b5e45df252990376da00ab9462e08ffebe429","git_blob":"97178672b32b88ac5ccc8b5c1aa600fdd5b7b4a4"}
+          MAINTENANCE_HELPER = {"bytes":7144,"sha256":"48906091fd57381e8d158e76641cfaa7d3c2c4806176dc9cef55fc2181d3bcd9","git_blob":"d5b3d27c4252e803bd459aa8c4debef2a9d80cb7"}
+          MAP_SCANNER = {"bytes":8467,"sha256":"eee502c4cb51ce88b97e87c781d936eab0509e9acd3e02f0a195603589678c09","git_blob":"734b84c71a6531985d06bf8f00809f8f05648754"}
+          CHECKPOINT_CONTRACT = {"bytes":8114,"sha256":"91c1e2d85b9c5da5183d1428e761973d3877966bae7b93b366ce880028c05956","git_blob":"07e3910707daa54aa14522267f158c940c4b163b"}
+          CHECKPOINT_SOURCES = {"tools/checkpoint_history.py":{"bytes":13369,"sha256":"8d72aa59ffc3d48bdd1ecc688fe6de426acb18cfcd510d2e8db48ec04632ba9b","git_blob":"260dcfbd331ba5693d1df60c74f3f1531bf6b39a"},"tools/audit_checkpoints.py":{"bytes":240141,"sha256":"1b81abd77c3917a59e05461831b4d61dcfa80c56f2b5ab2e171c28b20fa3c834","git_blob":"3804e8a7badab1ddc7e919a4a1cb559bf534bb67"},"tools/physical_migration.py":{"bytes":18001,"sha256":"a154415cb5a9f024c39d5958f7a5fc900eabafb36416daa16e8874cb49a68ece","git_blob":"a4087535605e2566318d0efec5c68f14705d8e4e"}}
+          def need(ok, message):
+              if not ok:
+                  raise ValueError(message)
+          def pin(raw):
+              gh=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"); gh.update(raw)
+              return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"git_blob":gh.hexdigest()}
+          def unique(pairs):
+              value={}
+              for key,item in pairs:
+                  need(key not in value,"Duplicate JSON key")
+                  value[key]=item
+              return value
+          def parse(raw):
+              def invalid(value):
+                  raise ValueError("Nonfinite JSON")
+              return json.loads(raw,object_pairs_hook=unique,parse_constant=invalid)
+          def complete(value):
+              if isinstance(value,dict):
+                  for item in value.values():
+                      complete(item)
+              elif isinstance(value,list):
+                  for item in value:
+                      complete(item)
+              else:
+                  need(value is not None and value!="","Unbound activation selector")
+                  if isinstance(value,str):
+                      need(("$"+"{") not in value and "__ACTUAL" not in value,"Unbound activation placeholder")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  raise RuntimeError("Git provider redirect rejected")
+          def api(suffix):
+              need(suffix.startswith("/git/"),"Only ordinary Git DATA reads are allowed")
+              token=os.environ["GH_TOKEN"]
+              need(token and "\r" not in token and "\n" not in token,"Credential missing")
+              request=urllib.request.Request("https://api.github.com/repos/"+REPOSITORY+suffix,
+                  headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json",
+                           "X-GitHub-Api-Version":"2022-11-28"})
+              try:
+                  with urllib.request.build_opener(NoRedirect()).open(request,timeout=60) as response:
+                      raw=response.read(24*1024**2+1)
+                  need(len(raw)<=24*1024**2,"Bounded provider response required")
+                  return parse(raw)
+              except urllib.error.HTTPError as error:
+                  raise RuntimeError("Git API status "+str(error.code)) from None
+          def blob(oid,expected=None):
+              need(re.fullmatch("[0-9a-f]{40}",oid),"Exact Git blob required")
+              value=api("/git/blobs/"+oid)
+              need(value.get("sha")==oid and value.get("encoding")=="base64","Blob response differs")
+              raw=base64.b64decode(value["content"].replace("\n",""),validate=True)
+              need(len(raw)<=16*1024**2 and pin(raw)["git_blob"]==oid,"Full Git blob identity differs")
+              if expected is not None:
+                  need(pin(raw)==expected,"Full expected blob identity differs")
+              return raw
+          def write(path,raw):
+              with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600),"wb") as stream:
+                  stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+              need(path.read_bytes()==raw,"Seed literal readback differs")
+          os.umask(0o077)
+          need(os.environ.get("GITHUB_REPOSITORY")==REPOSITORY
+               and os.environ.get("GITHUB_EVENT_NAME")=="push"
+               and os.environ.get("GITHUB_RUN_ATTEMPT")=="1","One exact push invocation required")
+          ref=os.environ["GITHUB_REF"]; commit=os.environ["GITHUB_SHA"]
+          run=os.environ["GITHUB_RUN_ID"]
+          need(re.fullmatch(r"refs/heads/p196-maintenance/final11-[0-9a-f]{32}",ref)
+               and re.fullmatch("[0-9a-f]{40}",commit) and run.isdigit(),"Fixed controller identity required")
+          observed_ref=api("/git/ref/"+ref[5:])
+          need(observed_ref["ref"]==ref and observed_ref["object"]["type"]=="commit"
+               and observed_ref["object"]["sha"]==commit,"Exact active source branch changed")
+          original_commit=api("/git/commits/"+commit)
+          tree=original_commit["tree"]["sha"]
+          original_tree=api("/git/trees/"+tree+"?recursive=1")
+          need(not original_tree.get("truncated"),"Complete isolated controller tree required")
+          rows={item["path"]:item for item in original_tree["tree"] if item["type"]=="blob"}
+          required={".github/workflows/final-eleven-gates.yml","authorization.json",
+                    "materialization.json","SOURCE.json"}
+          need(set(rows)==required and len(rows)==len([x for x in original_tree["tree"] if x["type"]=="blob"])
+               and all(row["mode"]=="100644" for row in rows.values())
+               and all(row["type"] in ("blob","tree") for row in original_tree["tree"])
+               and {row["path"] for row in original_tree["tree"] if row["type"]=="tree"}
+                   =={".github",".github/workflows"},"Only the four approved controller files are admitted")
+          seed_raw=blob(rows["authorization.json"]["sha"]); seed=parse(seed_raw); complete(seed)
+          need(seed["schema"]=="p196.final11.root-seed-authorization.v1"
+               and seed["status"]=="AUTHORIZED_FIXED_SEED_AND_RUNTIME_MEASUREMENT"
+               and seed["reviewer_task"]=="/root" and seed["purpose"]=="FINAL11_BIND_AND_EXECUTE",
+               "Genuine Root seed authorization is required")
+          hosted=seed["hosted"]; workflow_raw=blob(rows[".github/workflows/final-eleven-gates.yml"]["sha"])
+          need(ref=="refs/heads/"+hosted["branch"] and ref.endswith("-"+hosted["slot"])
+               and pin(workflow_raw)==hosted["workflow"]
+               and seed["binding"]["runtime_binder"]==COMPANION
+               and seed["binding"]["controller"]==CORE and seed["binding"]["plan"]==PLAN,
+               "Root-approved controller/source binding differs")
+          material_raw=blob(rows["materialization.json"]["sha"],hosted["materialization"])
+          complete(parse(material_raw))
+          source_manifest_raw=blob(rows["SOURCE.json"]["sha"])
+          need(parse(source_manifest_raw)=={
+              "schema":"p196.final11.hosted-controller-source.v1","companion":COMPANION,
+              "controller":CORE,"plan":PLAN,"phase_runner":PHASE_RUNNER,"map_scanner":MAP_SCANNER,
+              "isolated_tree_paths":sorted(required),"target_controls_modified":False,
+              "checkpoint_contract":CHECKPOINT_CONTRACT,"checkpoint_sources":CHECKPOINT_SOURCES,
+                   "maintenance_helper":MAINTENANCE_HELPER},
+              "Complete source manifest differs")
+          source=blob(COMPANION["git_blob"],COMPANION)
+          ast.parse(source,filename="host_final11.py")
+          review_raw=blob(hosted["companion_source_review"]["git_blob"],hosted["companion_source_review"])
+          review=parse(review_raw)
+          need(review.get("schema")=="p196.final11.hosted-companion-source-review.v1"
+               and review.get("status")=="PASS" and review.get("purpose")=="SOURCE_CONTROL"
+               and review.get("reviewer_task")=="/root" and review.get("actual_complete_source_read") is True
+               and review.get("actual_execution_accepted") is False
+               and review.get("binding")=={"companion":COMPANION,"controller":CORE,"plan":PLAN,
+                   "phase_runner":PHASE_RUNNER,"map_scanner":MAP_SCANNER,"workflow":pin(workflow_raw),
+                   "checkpoint_contract":CHECKPOINT_CONTRACT,"checkpoint_sources":CHECKPOINT_SOURCES,
+                   "maintenance_helper":MAINTENANCE_HELPER},
+               "Genuine complete companion SOURCE review is required")
+          root=pathlib.Path("/tmp")/("p196-final11-seed-"+run+"-1")
+          need(not root.exists() and not root.is_symlink(),"Fresh seed directory required")
+          root.mkdir(mode=0o700)
+          need(root.resolve()==root and root.stat().st_uid==os.getuid()
+               and stat.S_IMODE(root.stat().st_mode)==0o700,"Private owned seed directory required")
+          write(root/"host_final11.py",source)
+          write(root/"authorization.json",seed_raw)
+          write(root/"materialization.json",material_raw)
+          write(root/"SOURCE.json",source_manifest_raw)
+          write(root/"workflow.yml",workflow_raw)
+          write(root/"hosted-source-review.json",review_raw)
+          observation={"schema":"p196.final11.actual-isolated-controller-observation.v1",
+              "repository":REPOSITORY,"ref":ref,"commit":commit,"tree":tree,"event":"push",
+              "run_id":int(run),"run_attempt":1,"source":COMPANION,"seed":pin(seed_raw),
+              "workflow":pin(workflow_raw),"materialization":pin(material_raw),
+              "provider_commit":original_commit,"provider_tree":original_tree,
+              "source_ast_parsed":True,"target_controls_invoked":0}
+          write(root/"controller-observation.json",(json.dumps(observation,indent=2)+"\n").encode())
+          with open(os.environ["GITHUB_ENV"],"a",encoding="utf-8") as environment:
+              environment.write("P196_FINAL11_SEED="+str(root)+"\n")
+              environment.write("P196_FINAL11_SEED_SHA256="+pin(seed_raw)["sha256"]+"\n")
+          print(json.dumps({"status":"EXACT_CONTROLLER_SEED_AUTHENTICATED","source":COMPANION,
+                            "seed":pin(seed_raw),"controller_commit":commit},sort_keys=True))
+          PY
+      - name: Materialize exact approved inputs in a fresh isolated checkout
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          set -o noclobber
+          python3 -I -B "$P196_FINAL11_SEED/host_final11.py" prepare \
+            --seed "$P196_FINAL11_SEED/authorization.json" \
+            --seed-sha256 "$P196_FINAL11_SEED_SHA256" \
+            >"$P196_FINAL11_SEED/prepare.stdout" 2>"$P196_FINAL11_SEED/prepare.stderr"
+          rc=$?
+          printf '%s\n' "$rc" >"$P196_FINAL11_SEED/prepare.returncode"
+          exit "$rc"
+      - name: Close the final accounted checkpoint-history set before guards
+        timeout-minutes: 65
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          set -o noclobber
+          python3 -I -B "$P196_FINAL11_SEED/host_final11.py" checkpoint \
+            --seed "$P196_FINAL11_SEED/authorization.json" \
+            --seed-sha256 "$P196_FINAL11_SEED_SHA256" \
+            >"$P196_FINAL11_SEED/checkpoint.stdout" 2>"$P196_FINAL11_SEED/checkpoint.stderr"
+          rc=$?
+          printf '%s\n' "$rc" >"$P196_FINAL11_SEED/checkpoint.returncode"
+          exit "$rc"
+      - name: Measure the permitted fields and run the unchanged eleven gates once
+        timeout-minutes: 155
+        shell: bash
+        run: |
+          set +e
+          set -o noclobber
+          python3 -I -B "$P196_FINAL11_SEED/host_final11.py" run \
+            --seed "$P196_FINAL11_SEED/authorization.json" \
+            --seed-sha256 "$P196_FINAL11_SEED_SHA256" \
+            >"$P196_FINAL11_SEED/run.stdout" 2>"$P196_FINAL11_SEED/run.stderr"
+          rc=$?
+          printf '%s\n' "$rc" >"$P196_FINAL11_SEED/run.returncode"
+          exit "$rc"
+      - name: Preserve complete original outputs with independent transport status
+        id: preserve
+        if: always() && env.P196_FINAL11_SEED != ''
+        timeout-minutes: 35
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          set -o noclobber
+          python3 -I -B "$P196_FINAL11_SEED/host_final11.py" retain \
+            --seed "$P196_FINAL11_SEED/authorization.json" \
+            --seed-sha256 "$P196_FINAL11_SEED_SHA256" \
+            >"$P196_FINAL11_SEED/retain.stdout" 2>"$P196_FINAL11_SEED/retain.stderr"
+          rc=$?
+          printf '%s\n' "$rc" >"$P196_FINAL11_SEED/retain.returncode"
+          cat "$P196_FINAL11_SEED/retain.stdout"
+          exit "$rc"
+      - name: Back up only the completely validated original-output capsule
+        if: always() && steps.preserve.outputs.backup_safe == 'true'
+        timeout-minutes: 5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: final-eleven-original-outputs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.preserve.outputs.backup_path }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
