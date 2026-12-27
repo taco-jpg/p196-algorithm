@@ -2679,11 +2679,11 @@ class ControllerTests(unittest.TestCase):
                 row["axioms"] = [{"declaration": "Synthetic.extra", "axioms": []}]
             raw = dict(frozen_raw)
             if change is not None or repin:
-                order = ("FINITE97_CORE97_SOURCE_RESTORATION.json", "FINITE97_CORE97_RESULT.json",
+                order = guard_names + ("FINITE97_CORE97_SOURCE_RESTORATION.json", "FINITE97_CORE97_RESULT.json",
                          "FINITE97_CORE97_AUTHENTICATION_COMPARISON.json", "FINITE97_CORE97_AUTHENTICATION.json",
                          "FINITE97_CORE97_OBJECT_LOCATORS.json", "FINITE97_CORE97_COMMITTED_READBACKS.json",
                          "FINITE97_CORE97_CUSTODY_HANDOFF.json", "FINITE97_CORE97_ROOT_RELEASE.json",
-                         "FINITE97_CORE97_PUBLICATION.json") + guard_names
+                         "FINITE97_CORE97_PUBLICATION.json")
                 for name in order:
                     data = (json.dumps(state["docs"][name], sort_keys=True, indent=2) + "\n").encode()
                     pin = C.pin_bytes(data)
