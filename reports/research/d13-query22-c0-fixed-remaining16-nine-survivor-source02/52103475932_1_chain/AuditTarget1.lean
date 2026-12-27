@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0CompleteSurvivorNinthProfile
+#print axioms UniformSixRelaxationProbe.Query22C0CompleteSurvivorNinthProfile.observed_c0_complete_survivor_ninth_profile
