@@ -1,0 +1,243 @@
+import P196.Direct196Overflow.ForwardPrefix
+
+/-!
+SOURCE_ONLY_NOT_RUN; outside fixed49.
+Complete incoming classification for emitted [15,2,15], [15,11,6],
+or [15,11,15]. The same input is necessarily nongrowing and begins
+[7,11,7], [7,15,12], or [7,15,17], with the correlated carry ports below.
+The generic result retains every caller premise and derives input fit4.
+The late result retains the complete generic cover and original membership.
+The separate three fixed positive queries supply no pruning or orbit witness.
+-/
+namespace Direct196Nongrowth.FifteenTwoElevenIncoming
+
+open Lychrel196 DecimalDigits FoldedDecimal NormalizationBridge
+open SevenColumnProjection
+open Direct196Overflow.ForwardPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem growing_head_impossible
+    (N low : Nat) (hN : N ≤ 18)
+    (lowStep : low = N / 10)
+    (emitted : 15 + 10 * low = N + 1) : False := by
+  have lowCases : low = 0 ∨ low = 1 := by omega
+  rcases lowCases with zero | one <;> omega
+
+private theorem nongrowing_head
+    (N low high : Nat) (hN : N ≤ 18) (hh : high ≤ 1)
+    (lowStep : low = N / 10)
+    (highStep : 0 = (N + high) / 10)
+    (emitted : 15 + 10 * low = 2 * N + high) :
+    N = 7 ∧ low = 0 ∧ high = 1 := by
+  have lowCases : low = 0 ∨ low = 1 := by omega
+  rcases lowCases with zero | one <;> omega
+
+private theorem nongrowing_second
+    (N low high out : Nat) (hN : N ≤ 18) (hh : high ≤ 1)
+    (lowStep : low = N / 10)
+    (highStep : 1 = (N + high) / 10)
+    (hout : out = 2 ∨ out = 11)
+    (emitted : out + 10 * (low + 1) = 2 * N + high) :
+    (N = 11 ∧ low = 1 ∧ high = 0 ∧ out = 2) ∨
+    (N = 15 ∧ low = 1 ∧ high = 1 ∧ out = 11) := by
+  have lowCases : low = 0 ∨ low = 1 := by omega
+  rcases hout with two | eleven
+  · rcases lowCases with zero | one
+    · omega
+    · exact Or.inl ⟨by omega, one, by omega, two⟩
+  · rcases lowCases with zero | one
+    · omega
+    · exact Or.inr ⟨by omega, one, by omega, eleven⟩
+
+private theorem nongrowing_third
+    (N low high highBefore out : Nat)
+    (hN : N ≤ 18) (hh : high ≤ 1)
+    (lowStep : low = (N + 1) / 10)
+    (highStep : highBefore = (N + high) / 10)
+    (hrows : (highBefore = 0 ∧ out = 15) ∨
+      (highBefore = 1 ∧ out = 6) ∨
+      (highBefore = 1 ∧ out = 15))
+    (emitted : out + 10 * (low + highBefore) = 2 * N + 1 + high) :
+    (N = 7 ∧ low = 0 ∧ high = 0 ∧ highBefore = 0 ∧ out = 15) ∨
+    (N = 12 ∧ low = 1 ∧ high = 1 ∧ highBefore = 1 ∧ out = 6) ∨
+    (N = 17 ∧ low = 1 ∧ high = 0 ∧ highBefore = 1 ∧ out = 15) := by
+  have lowCases : low = 0 ∨ low = 1 := by omega
+  rcases hrows with ⟨zeroHigh, fifteen⟩ | ⟨oneHigh, six⟩ | ⟨oneHigh, fifteen⟩
+  · rcases lowCases with zero | one
+    · exact Or.inl ⟨by omega, zero, by omega, zeroHigh, fifteen⟩
+    · omega
+  · rcases lowCases with zero | one
+    · omega
+    · exact Or.inr (Or.inl ⟨by omega, one, by omega, oneHigh, six⟩)
+  · rcases lowCases with zero | one
+    · omega
+    · exact Or.inr (Or.inr ⟨by omega, one, by omega, oneHigh, fifteen⟩)
+
+def FifteenTwoElevenTarget (p : Nat → Nat) (L : Nat) : Prop :=
+  (nextColumns p L 1 = 2 ∧ nextColumns p L 2 = 15) ∨
+  (nextColumns p L 1 = 11 ∧ nextColumns p L 2 = 6) ∨
+  (nextColumns p L 1 = 11 ∧ nextColumns p L 2 = 15)
+
+def FifteenTwoElevenRows (p : Nat → Nat) (L : Nat) : Prop :=
+  (p 1 = 11 ∧ p 2 = 7 ∧ carry p 2 = 1 ∧ carry p 3 = 0 ∧
+    carry p (L - 2) = 0 ∧ carry p (L - 3) = 0 ∧
+    nextColumns p L 1 = 2 ∧ nextColumns p L 2 = 15) ∨
+  (p 1 = 15 ∧ p 2 = 12 ∧ carry p 2 = 1 ∧ carry p 3 = 1 ∧
+    carry p (L - 2) = 1 ∧ carry p (L - 3) = 1 ∧
+    nextColumns p L 1 = 11 ∧ nextColumns p L 2 = 6) ∨
+  (p 1 = 15 ∧ p 2 = 17 ∧ carry p 2 = 1 ∧ carry p 3 = 1 ∧
+    carry p (L - 2) = 1 ∧ carry p (L - 3) = 0 ∧
+    nextColumns p L 1 = 11 ∧ nextColumns p L 2 = 15)
+
+def FifteenTwoElevenIncomingCover (p : Nat → Nat) (L : Nat) : Prop :=
+  Admissible L p ∧ 3 ≤ L ∧ nextColumns p L 0 = 15 ∧
+  FifteenTwoElevenTarget p L ∧ carry p L = 0 ∧ nextWidth p L = L ∧
+  p 0 = 7 ∧ carry p 0 = 0 ∧ carry p 1 = 0 ∧ carry p (L - 1) = 1 ∧
+  FifteenTwoElevenRows p L ∧ 4 ≤ L
+
+def FifteenTwoElevenLateCover (p : Nat → Nat) (L : Nat) : Prop :=
+  FifteenTwoElevenIncomingCover p L ∧
+  Agent124.Forward.Mem Agent124.FwdW3.fset (wordPrefix p 3)
+
+theorem fifteen_two_eleven_incoming_cover
+    (p : Nat → Nat) (L : Nat)
+    (ha : Admissible L p) (hL : 3 ≤ L)
+    (hhead : nextColumns p L 0 = 15)
+    (hrows : FifteenTwoElevenTarget p L) :
+    FifteenTwoElevenIncomingCover p L := by
+  have fitOne : 1 < L := by omega
+  have fitTwo : 2 < L := by omega
+  have indexOne : L - 1 - 1 = L - 2 := by omega
+  have indexTwo : L - 1 - 2 = L - 3 := by omega
+  have hzero : carry p 0 = 0 := rfl
+  have hp0 := ha.2.2.1 0 ha.1
+  have hp1 := ha.2.2.1 1 fitOne
+  have hp2 := ha.2.2.1 2 fitTwo
+  have totalBound := carry_bounded p L ha.2.2.1 L (Nat.le_refl L)
+  have highOneBound := carry_bounded p L ha.2.2.1 (L - 1) (Nat.sub_le L 1)
+  have highTwoBound := carry_bounded p L ha.2.2.1 (L - 2) (Nat.sub_le L 2)
+  have highThreeBound := carry_bounded p L ha.2.2.1 (L - 3) (Nat.sub_le L 3)
+  have step0 := folded_carry_transition p L 0 ha.1 ha.2.2.2.1
+  have step1 := folded_carry_transition p L 1 fitOne ha.2.2.2.1
+  have step2 := folded_carry_transition p L 2 fitTwo ha.2.2.2.1
+  have low1 : carry p 1 = p 0 / 10 := by
+    simpa only [Nat.zero_add, hzero, Nat.add_zero] using step0.1
+  have high0 : carry p L = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [Nat.sub_zero] using step0.2
+  have low2 : carry p 2 = (p 1 + carry p 1) / 10 := step1.1
+  have high1 : carry p (L - 1) = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [indexOne] using step1.2
+  have low3 : carry p 3 = (p 2 + carry p 2) / 10 := step2.1
+  have high2 : carry p (L - 2) = (p 2 + carry p (L - 3)) / 10 := by
+    simpa only [indexTwo] using step2.2
+  have nongrowing : carry p L = 0 := by
+    by_cases hng : carry p L = 0
+    · exact hng
+    · have hg : carry p L = 1 := by omega
+      have emitted := next_column_overflow_outer p L ha.1 hg
+      have law : 15 + 10 * carry p 1 = p 0 + 1 := by
+        simpa only [hhead] using emitted
+      exact False.elim (growing_head_impossible (p 0) (carry p 1) hp0 low1 law)
+  have emitted0 := next_column_no_overflow p L 0 ha.1 ha.2.2.2.1 nongrowing
+  have headLaw : 15 + 10 * carry p 1 = 2 * p 0 + carry p (L - 1) := by
+    simpa only [Nat.zero_add, Nat.sub_zero, hhead, hzero, nongrowing,
+      Nat.add_zero] using emitted0
+  have high0' : 0 = (p 0 + carry p (L - 1)) / 10 := by
+    simpa only [nongrowing] using high0
+  obtain ⟨pHead, lowOne, highOne⟩ := nongrowing_head
+    (p 0) (carry p 1) (carry p (L - 1)) hp0 highOneBound low1 high0' headLaw
+  have emitted1 := next_column_no_overflow p L 1 fitOne ha.2.2.2.1 nongrowing
+  have secondLaw : nextColumns p L 1 + 10 * (carry p 2 + 1) =
+      2 * p 1 + carry p (L - 2) := by
+    simpa only [Nat.reduceAdd, indexOne, lowOne, highOne, Nat.add_zero] using emitted1
+  have low2' : carry p 2 = p 1 / 10 := by
+    simpa only [lowOne, Nat.add_zero] using low2
+  have high1' : 1 = (p 1 + carry p (L - 2)) / 10 := by
+    simpa only [highOne] using high1
+  have targetSecond : nextColumns p L 1 = 2 ∨ nextColumns p L 1 = 11 := by
+    rcases hrows with first | second | third
+    · exact Or.inl first.1
+    · exact Or.inr second.1
+    · exact Or.inr third.1
+  have secondRows := nongrowing_second (p 1) (carry p 2) (carry p (L - 2))
+    (nextColumns p L 1) hp1 highTwoBound low2' high1' targetSecond secondLaw
+  have lowTwo : carry p 2 = 1 := by
+    rcases secondRows with first | second
+    · exact first.2.1
+    · exact second.2.1
+  have targetPorts :
+      (carry p (L - 2) = 0 ∧ nextColumns p L 2 = 15) ∨
+      (carry p (L - 2) = 1 ∧ nextColumns p L 2 = 6) ∨
+      (carry p (L - 2) = 1 ∧ nextColumns p L 2 = 15) := by
+    rcases hrows with first | second | third
+    · rcases secondRows with left | right
+      · exact Or.inl ⟨left.2.2.1, first.2⟩
+      · have hA := right.2.2.2
+        have hB := first.1
+        omega
+    · rcases secondRows with left | right
+      · have hA := left.2.2.2
+        have hB := second.1
+        omega
+      · exact Or.inr (Or.inl ⟨right.2.2.1, second.2⟩)
+    · rcases secondRows with left | right
+      · have hA := left.2.2.2
+        have hB := third.1
+        omega
+      · exact Or.inr (Or.inr ⟨right.2.2.1, third.2⟩)
+  have emitted2 := next_column_no_overflow p L 2 fitTwo ha.2.2.2.1 nongrowing
+  have thirdLaw : nextColumns p L 2 + 10 * (carry p 3 + carry p (L - 2)) =
+      2 * p 2 + 1 + carry p (L - 3) := by
+    simpa only [Nat.reduceAdd, indexTwo, lowTwo] using emitted2
+  have low3' : carry p 3 = (p 2 + 1) / 10 := by
+    simpa only [lowTwo] using low3
+  have thirdRows := nongrowing_third (p 2) (carry p 3) (carry p (L - 3))
+    (carry p (L - 2)) (nextColumns p L 2) hp2 highThreeBound
+    low3' high2 targetPorts thirdLaw
+  have rows : FifteenTwoElevenRows p L := by
+    rcases secondRows with ⟨sec, c2, r2, out1⟩ | ⟨sec, c2, r2, out1⟩
+    · rcases thirdRows with ⟨third, c3, r3, _highBefore, out2⟩ |
+        ⟨third, c3, r3, highBefore, out2⟩ |
+        ⟨third, c3, r3, highBefore, out2⟩
+      · exact Or.inl ⟨sec, third, c2, c3, r2, r3, out1, out2⟩
+      · omega
+      · omega
+    · rcases thirdRows with ⟨third, c3, r3, highBefore, out2⟩ |
+        ⟨third, c3, r3, _highBefore, out2⟩ |
+        ⟨third, c3, r3, _highBefore, out2⟩
+      · omega
+      · exact Or.inr (Or.inl ⟨sec, third, c2, c3, r2, r3, out1, out2⟩)
+      · exact Or.inr (Or.inr ⟨sec, third, c2, c3, r2, r3, out1, out2⟩)
+  have fitFour : 4 ≤ L := by
+    by_cases fits : 4 ≤ L
+    · exact fits
+    · have widthThree : L = 3 := by omega
+      have opposite : p 0 = p 2 := by
+        simpa only [widthThree, Nat.reduceSub] using ha.2.2.2.1 0 ha.1
+      rcases rows with first | second | third
+      · have middle := first.1
+        have even : p 1 % 2 = 0 := ha.2.2.2.2 1 fitOne (by omega)
+        omega
+      · have inner := second.2.1
+        omega
+      · have inner := third.2.1
+        omega
+  have width : nextWidth p L = L := by simp [nextWidth, nongrowing]
+  exact ⟨ha, hL, hhead, hrows, nongrowing, width, pHead, hzero, lowOne,
+    highOne, rows, fitFour⟩
+
+theorem late_fifteen_two_eleven_incoming
+    (t L : Nat) (d : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L) (ht100 : 100 ≤ t)
+    (hhead : nextColumns (columnSum d L) L 0 = 15)
+    (hrows : FifteenTwoElevenTarget (columnSum d L) L) :
+    FifteenTwoElevenLateCover (columnSum d L) L := by
+  obtain ⟨hL, hmem⟩ := late_prefix_mem t L d hcan ht100
+  have ha := canonical_admissible (orbit 196 t) d L hcan
+  have cover := fifteen_two_eleven_incoming_cover
+    (columnSum d L) L ha hL hhead hrows
+  exact ⟨cover, hmem⟩
+
+end Direct196Nongrowth.FifteenTwoElevenIncoming

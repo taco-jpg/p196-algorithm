@@ -1,0 +1,29 @@
+function buildNext49Sources(load,u,endpointRecords){
+  const clone=x=>JSON.parse(JSON.stringify(x)), old=load("next34Inventory").selected_fresh_modules;
+  const selected=clone(old.slice(2));
+  selected[0].previous_selected_source=clone(selected[0].source.pin);
+  selected[0].source={pin:load("thirdElevenUnusedQRepairSourcePin"),complete_text:load("thirdElevenUnusedQRepairSource")};
+  selected[0].one_byte_repair=load("thirdElevenUnusedQRepairPin");
+  selected[0].one_byte_repair_independent=load("thirdElevenUnusedQIndependent10Pin");
+  selected[0].native_status="PREVIOUS_SOURCE_FAILED_UNUSED_Q; SELECTED_ONE_BYTE_REPAIR_NOT_RUN";
+  for(const [key,peerKey] of load("next49NewModuleSpecs")){
+    const c=load(key); if(!c)throw Error("Missing contract "+key);
+    const list=Array.isArray(c.modules)?c.modules:typeof c.module==="object"?[c.module]:[c];
+    for(const m of list){
+      const module=m.module;
+      if(typeof module!=="string")throw Error("Module name "+key);
+      const source=m.complete_source, audit=m.complete_audit, sp=m.source.pin||m.source, ap=m.audit.pin||m.audit;
+      for(const [t,p] of [[source,sp],[audit,ap]])if(typeof t!=="string"||u.git(t)!==p.blob||u.bytes(t)!==p.bytes||u.sha256(t)!==p.sha256)throw Error("Source identity "+module);
+      const endpoints=endpointRecords(module,source,audit);
+      const imports=t=>[...t.matchAll(/^import\s+([A-Za-z0-9_.]+)\s*$/gm)].map(x=>x[1]);
+      const peer=load(peerKey+"Pin")||null;
+      selected.push({label:"C190 source continuation",module,name:module.split(".").at(-1),source:{pin:clone(sp),complete_text:source},audit:{pin:clone(ap),complete_text:audit},author_contract:load(key+"Pin"),direct_imports:imports(source),audit_imports:imports(audit),endpoints,public_endpoint_count:endpoints.length,full_explicit_inputs:endpoints.reduce((n,e)=>n+e.explicit_inputs,0),declared_options:source.match(/^set_option .+$/gm)||[],native_status:"NOT_RUN",independent_review:peer,independent_review_status:peer?"COMPLETED_SOURCE_REVIEW_NATIVE_NOT_RUN":"PENDING_SOURCE_REVIEW",source_author:c.author||"root"});
+    }
+  }
+  for(const m of selected){
+    const rebuilt=endpointRecords(m.module,m.source.complete_text,m.audit.complete_text);
+    if(JSON.stringify(rebuilt.map(e=>[e.name,e.explicit_inputs,e.complete_type]))!==JSON.stringify(m.endpoints.map(e=>[e.name,e.explicit_inputs,e.complete_type])))throw Error("Endpoint conservation "+m.module);
+  }
+  if(selected.length!==49||new Set(selected.map(m=>m.module)).size!==49)throw Error("Exact49 source count");
+  return selected;
+}
