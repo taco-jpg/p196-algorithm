@@ -1,0 +1,75 @@
+{
+  "schema": "P196_ROOT_SECOND_ELEVEN_SOURCE_HELPERS_V1",
+  "function": "function(I){\n const rows=[];function ck(name,ok,details={}){rows.push({name,pass:!!ok,...details});if(!ok)throw Error(name);}\n const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b), pins=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"), pinEq=(a,b)=>a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const {api,oldApi,core,consumer,oldCombined,firstCore,firstConsumer,coreGraph,consumerGraph,oldCoreGraph,oldConsumerGraph,metadata,cut,data,delta,simp,list}=I;\n for(const [label,body,pin] of [[\"core\",core,delta.current_core.source],[\"consumer\",consumer,delta.current_consumer.source],[\"oldCombined\",oldCombined,delta.preserved_combined_draft],[\"sharedCore\",firstCore,api.complete_shared_Core.pin],[\"sharedConsumer\",firstConsumer,api.complete_same_y_parent.pin]])ck(\"exact source bytes \"+label,pinEq(pins(body),pin));\n ck(\"API complete Core\",api.sources[0].raw===core);ck(\"API complete consumer\",api.sources[1].raw===consumer);\n ck(\"shared Core frozen\",api.complete_shared_Core.raw===firstCore);ck(\"shared consumer frozen\",api.complete_same_y_parent.raw===firstConsumer);\n ck(\"25 reviewed API spans unchanged\",eq(api.reused_complete_API_spans,oldApi.defining_API_spans));\n const bodies=new Map([[delta.current_core.source.blob,core],[delta.current_consumer.source.blob,consumer],[api.complete_shared_Core.pin.blob,firstCore],[api.complete_same_y_parent.pin.blob,firstConsumer],[\"371fb0c02c2ffd8a52ac5eeba17a4f1a40ed32de\",list],[\"089559d63bbe32abd5a6c279df539557ab39cbc1\",simp]]);\n ck(\"14 complete declarations\",api.new_declarations.length===14);\n for(const span of [...api.new_declarations,...api.additional_complete_API_spans]){\n  const s=bodies.get(span.source.blob);ck(\"span full source \"+span.name,typeof s===\"string\"&&pinEq(pins(s),span.source));ck(\"span position \"+span.name,s.slice(span.start,span.end).trimEnd()===span.body);\n  ck(\"span digest \"+span.name,pinEq(pins(span.body),span.span_pin));\n  if(span.historical_combined_span)ck(\"old full declaration exact \"+span.name,oldCombined.includes(span.body));\n }\n const reconstructed=oldCombined.replace(delta.old_imports,delta.new_consumer_imports).replace(delta.moved_block,\"\").replace(delta.moved_print,\"\");\n ck(\"factor forward full source\",reconstructed===consumer);\n ck(\"generic block exact\",core.includes(delta.moved_block));\n const rebuilt=consumer.replace(delta.new_consumer_imports,delta.old_imports).replace(\"def twelveWords\",delta.moved_block+\"def twelveWords\").replace(\"#print axioms twelve_word_count\",delta.moved_print+\"#print axioms twelve_word_count\");\n ck(\"factor reverse full source\",rebuilt===oldCombined);\n for(const [label,s,imports,prints,n] of [[\"Core\",core,delta.current_core.imports,delta.current_core.prints,7],[\"consumer\",consumer,delta.current_consumer.imports,delta.current_consumer.prints,1]]){\n  ck(\"imports \"+label,eq([...s.matchAll(/^import (.+)$/gm)].map(m=>m[1]),imports));\n  ck(\"printed endpoints \"+label,eq([...s.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),prints));\n  ck(\"kernel certificates \"+label,(s.match(/decide \\+kernel/g)||[]).length===n);\n  const code=s.replace(/\\/-[\\s\\S]*?-\\//g,\"\").replace(/--[^\\n]*/g,\"\");\n  ck(\"no forbidden proof escape \"+label,!/\\b(sorry|admit|axiom|native_decide|unsafe|implemented_by|extern)\\b/.test(code));\n  ck(\"strict options \"+label,s.includes(\"set_option autoImplicit false\")&&s.includes(\"set_option Elab.async false\"));\n }\n ck(\"7 saved nodes\",data.nodes.length===7);\n const certNames=[\"checked_root\",\"checked_left_first\",\"checked_left_second\",\"checked_left_empty\",\"checked_right_first\",\"checked_right_second\",\"checked_right_empty\"];\n for(let i=0;i<data.nodes.length;i++){\n  const n=data.nodes[i],span=api.new_declarations.find(x=>x.name===certNames[i]),target=i===0?\"secondExcludedWord\":JSON.stringify(n.target),expected=\"pred2\"+target+\"=\"+JSON.stringify(n.direct.raw_predecessors);\n  ck(\"closed certificate uses exact saved target/output \"+i,span.body.replace(/\\s/g,\"\").includes(expected));\n  ck(\"independent saved output equality \"+i,eq(n.direct.raw_predecessors,n.independent.predecessors.map(x=>x.word)));\n  ck(\"saved target arity \"+i,n.target.length===11&&n.target.every(x=>Number.isInteger(x)&&x>=0&&x<=18));\n  ck(\"unique saved output \"+i,new Set(n.direct.raw_predecessors.map(JSON.stringify)).size===n.direct.raw_predecessors.length);\n }\n ck(\"root has two alternatives\",data.nodes[0].direct.raw_predecessors.length===2);\n ck(\"left terminal empty\",data.nodes[3].direct.raw_predecessors.length===0);\n ck(\"right terminal empty\",data.nodes[6].direct.raw_predecessors.length===0);\n for(const [i,j] of [[0,1],[1,2],[2,3],[0,4],[4,5],[5,6]])ck(\"forced edge \"+i+\" to \"+j,data.nodes[i].direct.raw_predecessors.some(w=>eq(w,data.nodes[j].target)));\n ck(\"root time/width premise retained\",core.includes(\"(ht : 4≤t) (hL : 15≤L)\"));\n ck(\"3 step helper exact bounds\",core.includes(\"(ht : 3≤t) (hL : 14≤L)\"));\n ck(\"same supplied canonical rows\",core.includes(\"actual_previous_eleven_columns t L d\")&&core.includes(\"actual_previous_eleven_columns (t-1) K e\")&&core.includes(\"actual_previous_eleven_columns ((t-1)-1) J f\"));\n ck(\"no generic palindrome premise\",!core.includes(\"(hpal :\")&&!core.includes(\"(hc :\"));\n ck(\"same-y consumer binds identity\",consumer.includes(\"∃ y Y, Canonical (orbit 196 (t-13)) y Y ∧ Y+4=L\")&&consumer.includes(\"actual_twelve_eleven_membership (t-13) Y y\"));\n ck(\"same-y inherited hypotheses retained\",consumer.includes(\"(ht : 108≤t)\")&&consumer.includes(\"(hpal : Palindrome (step (orbit 196 t)))\")&&consumer.includes(\"(hp : wordPrefix (columnSum d L) 8=ZeroGapB.target 4 11)\"));\n ck(\"same-y width inherited\",consumer.includes(\"Actual196BSecondNongrowingDeeperInverse.oldest_width_lower t Y y ht hy\"));\n const newSources=new Map([[delta.current_core.module,{source:pins(core),imports:delta.current_core.imports}],[delta.current_consumer.module,{source:pins(consumer),imports:delta.current_consumer.imports}],[\"P196.Actual196BSecondNongrowingElevenAncestryCore\",{source:pins(firstCore),imports:[...firstCore.matchAll(/^import (.+)$/gm)].map(m=>m[1])}],[\"P196.Actual196BSecondNongrowingElevenAncestry\",{source:pins(firstConsumer),imports:[...firstConsumer.matchAll(/^import (.+)$/gm)].map(m=>m[1])}]]);\n for(const [label,g,old,count] of [[\"Core\",coreGraph,oldCoreGraph,[85,83,0,2,147,3]],[\"consumer\",consumerGraph,oldConsumerGraph,[141,94,43,4,258,4]]]){\n  const nodes=new Map(g.nodes.map(x=>[x.module,x]));ck(label+\" unique nodes\",nodes.size===g.nodes.length);\n  let a=0,p=0,z=0;const edges=[],ext=[];\n  for(const n of g.nodes){\n   if(metadata.modules[n.module]){a++;const m=metadata.modules[n.module];ck(label+\" accepted source \"+n.module,pinEq(n.source,{blob:m.source_blob,sha256:m.source_sha256,bytes:m.source_bytes}));ck(label+\" accepted exact metadata \"+n.module,eq(n.metadata_record||n.current163_record,m));ck(label+\" accepted imports \"+n.module,eq(n.imports,m.imports));}\n   else if(newSources.has(n.module)){z++;const s=newSources.get(n.module);ck(label+\" exact new source \"+n.module,pinEq(n.source,s.source));ck(label+\" exact new imports \"+n.module,eq(n.imports,s.imports));}\n   else{p++;const s=cut.targets[n.module];ck(label+\" frozen pending source \"+n.module,!!s&&pinEq(n.source,{blob:s.source_blob,sha256:s.source_sha256,bytes:s.source_bytes}));ck(label+\" frozen pending imports \"+n.module,eq(n.imports,s.imports));}\n   for(const dep of n.imports)(dep.startsWith(\"P196.\")?edges:ext).push({from:n.module,to:dep});\n  }\n  const norm=e=>e.map(x=>x.from+\"=>\"+x.to).sort();ck(label+\" complete project edges\",eq(norm(edges),norm(g.project_edges)));ck(label+\" complete external edges\",eq(norm(ext),norm(g.external_edges)));\n  ck(label+\" exact counts\",eq([nodes.size,a,p,z,edges.length,ext.length],count));\n  ck(label+\" exact external Std only\",ext.every(x=>x.to===\"Std\"));\n  ck(label+\" no unknown or cycles\",g.unknown_modules.length===0&&g.cycles.length===0);\n  const rank=new Map(g.topological_order.map((x,i)=>[x,i]));ck(label+\" topology exactly all nodes\",rank.size===nodes.size&&[...nodes.keys()].every(x=>rank.has(x)));\n  for(const e of edges)ck(label+\" dependency before importer \"+e.from+\" -> \"+e.to,nodes.has(e.to)&&rank.get(e.to)<rank.get(e.from));\n  const visited=new Set();function walk(m){if(visited.has(m))return;visited.add(m);for(const x of nodes.get(m).imports)if(x.startsWith(\"P196.\"))walk(x);}for(const root of (g.roots||[g.root]))walk(root);ck(label+\" all nodes reachable\",visited.size===nodes.size);\n  for(const o of old.nodes){const n=nodes.get(o.module);ck(label+\" prior reviewed node preserved \"+o.module,!!n&&pinEq(o.source,n.source)&&eq(o.imports,n.imports));}\n }\n return {schema:\"P196_ROOT_SECOND_ELEVEN_SOURCE_AUDIT_V1\",reviewer:\"/root\",pass:rows.every(x=>x.pass),data_checks:rows.length,checks:rows,new_inverse_queries:0,new_Lean_invocations:0,accepted_binary_decodes:0};\n}",
+  "input_authorities": {
+    "intake": {
+      "blob": "691d02f3cafad8672c498fded484a070f99e8872",
+      "sha256": "9ece6d1530d410b7c6fa4a6a6516be528a9380b26c2ec8b100c67087861142cf",
+      "bytes": 12730
+    },
+    "api": {
+      "blob": "28c872d6ff265d0abd2b9f943c0c0f43419d87b5",
+      "sha256": "c2e47548f1d7e8a67aef5e71b253fe543b68f7fab0b3723488b089aed8b657ca",
+      "bytes": 61665
+    },
+    "first_api": {
+      "blob": "48a1c7d96af79dfcbde90cc4834e6207e63c6098",
+      "sha256": "aaf30c229ee06d95b00d1f9d8ec9e6561f5bf40858d51a058cafca003a309ec4",
+      "bytes": 85970
+    },
+    "core_graph": {
+      "blob": "a4c75fc2a2538ece873e74f15e0ff17a96c327af",
+      "sha256": "63ed06ecc1fbd5393eec753bb78f58c19f8eab99fb9060582aa308fdc601d94d",
+      "bytes": 232292
+    },
+    "consumer_graph": {
+      "blob": "3f3a950c0090a6e57ca6c67068a41b59e55042ab",
+      "sha256": "4516579ee5510ec8cdee2888ff017255b134398139795f30bb1532728fb3b9cf",
+      "bytes": 518598
+    },
+    "data": {
+      "blob": "bfbba08ed1e06d9a9bcc35e6360849266a542dd7",
+      "sha256": "79d1947ab92f515c4baf988a3c6483703da21dad78422d328b2e6c6d87c7ea16",
+      "bytes": 39840
+    },
+    "delta": {
+      "blob": "67932b412a72be84aeb87fdc64a69807613bc8d2",
+      "sha256": "17ecaf35d17eac5838fd2c5745ba81932fd0ae1fd6b2ae5fd9d3e8e74d089f72",
+      "bytes": 4999
+    },
+    "metadata": {
+      "blob": "288be02a427e517ef038e977795091a21e9f2445",
+      "sha256": "5eb0a484944899ae0905acf9bad5eae9670b960f4b5f96057d9aee88836ffb58",
+      "bytes": 530048
+    },
+    "source_cut": {
+      "blob": "dd3f5a0f7211b97caa23dd6a6af316215ec70aaa",
+      "sha256": "c6860a88106bbd165a92aec70cf4ef758e135f04725336415976523c0dbf4202",
+      "bytes": 1245196
+    },
+    "first_review": {
+      "blob": "09635fa7b15eb649932f662254e84607d251bb55",
+      "sha256": "59ade4c53a646f17473f152d4733a03928402b7b2d974ff078d0525ce245049d",
+      "bytes": 3024
+    }
+  },
+  "reviewer_schema_corrections": [
+    {
+      "field": "API spans end",
+      "change": "trimEnd on the saved enclosing span because declaration.body intentionally excludes trailing blank lines",
+      "candidate_source_changed": false
+    },
+    {
+      "field": "closure accepted record",
+      "change": "accept the explicitly saved current163_record field used by the existing same-y closure schema; exact full record equality retained",
+      "candidate_source_changed": false
+    },
+    {
+      "field": "closure roots",
+      "change": "traverse declared roots array in the saved consumer schema; generic Core root field retained",
+      "candidate_source_changed": false
+    }
+  ],
+  "raw_input_source": "All inputs are complete pinned UTF8 source/JSON documents; no inverse enumeration is invoked.",
+  "text_pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}"
+}

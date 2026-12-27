@@ -1,0 +1,50 @@
+{
+  "schema": "P196_CORE01_ROOT_CUT_HELPERS_V1",
+  "function": "function(I){\n const checks=[],canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,eq=(a,b)=>JSON.stringify(canon(a))===JSON.stringify(canon(b)),ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);},pin=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),pe=(a,b)=>a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const {cut:c,selection:s,metadata,registry,reviewed,first,second,review1,review2,runtime}=I;\n ck(\"selection exact in cut\",pe(pin(JSON.stringify(s,null,2)+\"\\n\"),c.source_selection));\n ck(\"counts\",eq(c.counts,{targets:2,prints:2,source_bytes:8287,input_pairs:163,input_members:326,input_raw_bytes:121099130,consumed_accepted_modules:83,pending_history_dependencies:0,closure_nodes:85,project_edges:147,external_edges:3}));\n ck(\"same selection counts\",eq(c.counts,s.counts));ck(\"parent source exact\",c.parent.commit===\"060ae34ac2d06f77fe0d8d33170e32123588b4a1\"&&c.parent.tree===\"fa18f4c91867b0c3edc557d2df13e71840647aa6\");\n ck(\"parent preserved\",eq(c.parent,s.parent));ck(\"placement exact\",eq(c.placement,s.placement));ck(\"branch exact\",c.placement.branch===\"research/2fda-hosted-actual196-eleven-core01\");\n ck(\"application exact\",c.placement.application===\"research/ci/2fda_actual196_eleven_core01\");ck(\"exact single group\",eq(Object.keys(c.group_graphs),[\"core\"])&&eq(Object.keys(s.groups),[\"core\"]));\n ck(\"registry exact\",pe(pin(JSON.stringify(registry,null,2)+\"\\n\"),c.input_authority.registry));ck(\"metadata exact\",pe(pin(JSON.stringify(metadata,null,2)+\"\\n\"),c.input_authority.metadata));\n ck(\"all163 authority preserved\",pe(c.accepted163_metadata,c.input_authority.metadata)&&pe(c.accepted163_registry,c.input_authority.registry));\n ck(\"restoration helper unchanged\",c.restoration.helper.blob===\"31131a4fe29ae6457b5836c3f9ddcfdc43fc212f\");ck(\"restoration manifest unchanged\",c.restoration.manifest.blob===\"ba47ff193dcf9695b5508da1a35d5c9a3a8a6193\");\n const names=[\"P196.Actual196BSecondNongrowingElevenAncestryCore\",\"P196.Actual196BSecondNongrowingElevenAncestrySecondCore\"],sources=[first,second],reviews=[review1,review2];\n ck(\"exact target order\",eq(c.target_order,names)&&eq(s.target_order,names));ck(\"target map complete\",eq(Object.keys(c.targets).sort(),[...names].sort()));\n for(let i=0;i<2;i++){const n=names[i],t=c.targets[n],raw=sources[i],p=pin(raw),contract=s.contracts[n];\n  ck(\"target selection exact \"+n,eq(t,s.targets[n]));ck(\"current source \"+n,pe(p,{blob:t.source_blob,sha256:t.source_sha256,bytes:t.source_bytes})&&pe(p,contract.source));\n  const imports=[...raw.matchAll(/^import (.+)$/gm)].map(m=>m[1]),spaces=[...raw.matchAll(/^namespace (.+)$/gm)].map(m=>m[1]),printed=[...raw.matchAll(/^#print axioms (.+)$/gm)].map(m=>m[1]),options=[...raw.matchAll(/^set_option .+$/gm)].map(m=>m[0]);\n  ck(\"exact import list \"+n,eq(imports,t.imports)&&eq(imports,contract.imports));ck(\"namespace \"+n,eq(spaces,t.namespace_declarations)&&t.namespace===spaces[0]);\n  ck(\"exact options \"+n,eq(options,t.resource_options)&&eq(options,contract.resource_options));ck(\"endpoint literals \"+n,eq(printed,t.printed_endpoint_literals)&&eq(printed,contract.printed_endpoint_literals));\n  ck(\"qualified endpoints \"+n,eq(printed.map(x=>spaces[0]+\".\"+x),t.endpoints)&&eq(t.endpoints,contract.endpoints));\n  ck(\"source review exact \"+n,t.source_reviews.some(x=>pe(x,reviews[i]))&&c.complete_source_reviews.some(x=>pe(x,reviews[i])));\n  ck(\"pending status retained \"+n,t.accepted===false&&t.new_strict_execution===\"NOT_INVOKED\"&&t.status===\"SOURCE_REVIEWED_STRICT_PENDING\");\n  ck(\"private path bindings \"+n,t.source===\"sources/\"+n.replaceAll(\".\",\"/\")+\".lean\"&&t.object===\"lib/\"+n.replaceAll(\".\",\"/\")+\".olean\");\n }\n const g=c.global_graph,old=new Map(reviewed.nodes.map(x=>[x.module,x])),nodes=new Map(g.nodes.map(x=>[x.module,x]));\n ck(\"85 exact module names\",nodes.size===85&&eq([...nodes.keys()].sort(),[...old.keys()].sort()));\n let accepted=0;for(const n of g.nodes){const r=n.record,o=old.get(n.module);\n  if(metadata.modules[n.module]){accepted++;ck(\"exact accepted metadata \"+n.module,eq(r,metadata.modules[n.module]));ck(\"accepted input role \"+n.module,n.kind===\"CURRENT163_ACCEPTED_INPUT_ONLY\");}\n  else ck(\"exact target record \"+n.module,eq(r,c.targets[n.module]));\n  ck(\"reviewed imports \"+n.module,eq(r.imports,o.imports));ck(\"reviewed source \"+n.module,pe({blob:r.source_blob,sha256:r.source_sha256,bytes:r.source_bytes},o.source));\n }\n ck(\"83 accepted no pending\",accepted===83&&g.nodes.length-accepted===2);\n const edges=g.nodes.flatMap(x=>x.record.imports.filter(z=>z.startsWith(\"P196.\")).map(z=>({from:x.module,to:z}))),ext=g.nodes.flatMap(x=>x.record.imports.filter(z=>!z.startsWith(\"P196.\")).map(z=>({from:x.module,to:z})));\n const norm=x=>x.map(z=>z.from+\"=>\"+z.to).sort();\n ck(\"all147 edges exact reviewed\",eq(norm(edges),norm(reviewed.project_edges))&&eq(norm(edges),norm(g.project_edges)));\n ck(\"all3 external Std exact reviewed\",eq(norm(ext),norm(reviewed.external_edges))&&eq(norm(ext),norm(g.external_edges))&&ext.every(x=>x.to===\"Std\"));\n const rank=new Map(g.topological_order.map((x,i)=>[x,i]));ck(\"complete topology\",rank.size===85&&[...nodes.keys()].every(x=>rank.has(x)));for(const e of edges)ck(\"edge order \"+e.from+\"->\"+e.to,rank.get(e.to)<rank.get(e.from));\n ck(\"no cycles unknown\",g.cycles.length===0&&g.unknown_modules.length===0);\n const group=c.group_graphs.core;ck(\"core consumed83 exact\",eq([...group.input_modules].sort(),g.nodes.filter(x=>metadata.modules[x.module]).map(x=>x.module).sort()));ck(\"group target order\",eq(group.target_order,names));ck(\"group restored163\",group.full_restored_input_pairs===163&&group.full_restored_input_files===326&&group.full_restored_input_raw_bytes===121099130);\n ck(\"group complete edges\",eq(norm(group.all_closure_edges),norm(edges)));ck(\"group external exact\",eq(norm(group.external_edges),norm(ext)));\n ck(\"runtime selected n2 strict identities\",c.strict_components.compiler_sha256===runtime.unchanged_contract.compiler_sha256&&c.strict_components.checker_sha256===runtime.unchanged_contract.checker_sha256&&c.strict_components.utility.sha256===runtime.unchanged_contract.utility_sha256);\n ck(\"strict limits retained\",eq(c.strict_components.strict_limits,{cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864}));\n ck(\"axiom whitelist retained\",eq(c.strict_components.allowed_endpoint_axioms,[\"propext\",\"Classical.choice\",\"Quot.sound\"]));\n return {schema:\"P196_CORE01_ROOT_CUT_AUDIT_V1\",pass:true,data_checks:checks.length,checks,proof_invocations:0,accepted_binary_decodes:0,new_inverse_queries:0};\n}",
+  "intake": {
+    "blob": "c9df7eaf6c3fcafb0b540a558d44cf54e9b0ba12",
+    "sha256": "f4d1bf8237ca97b622de808987e8c14208b43de5a2edad24a4dae57960304bbc",
+    "bytes": 11971
+  },
+  "selection": {
+    "blob": "84b70f4ee49d6a557b176b68c68dcb2527c000de",
+    "sha256": "8aa611e61639576bfff259002ed45b2fb35b8f5fa260a6acf0b76c0144461bbe",
+    "bytes": 13070
+  },
+  "cut": {
+    "blob": "347715fc9bcd3532b88ae8ee9d8c0ed113294934",
+    "sha256": "fb8d0a25abd14621671c41b981cbc3cd4b8a645e6c4cfe304f5bbffa08d6c990",
+    "bytes": 280590
+  },
+  "reviewed_closure": {
+    "blob": "a4c75fc2a2538ece873e74f15e0ff17a96c327af",
+    "sha256": "63ed06ecc1fbd5393eec753bb78f58c19f8eab99fb9060582aa308fdc601d94d",
+    "bytes": 232292
+  },
+  "first_review": {
+    "blob": "09635fa7b15eb649932f662254e84607d251bb55",
+    "sha256": "59ade4c53a646f17473f152d4733a03928402b7b2d974ff078d0525ce245049d",
+    "bytes": 3024
+  },
+  "second_review": {
+    "blob": "50e0aa9c871bc4171e034f696edbd46359c6bdca",
+    "sha256": "18a0d3b34903791db2b01b66004587c30f0d4f00175f5b1e112bb8735581a9e6",
+    "bytes": 5152
+  },
+  "runtime_review": {
+    "blob": "9f843109d05137d80dcfec9b71bc8de080a10754",
+    "sha256": "ee251f45d367f47f35f9ba37e695dcb2d2aa2d7f5b4e687f791e3f14c286c364",
+    "bytes": 3609
+  },
+  "metadata": {
+    "blob": "288be02a427e517ef038e977795091a21e9f2445",
+    "sha256": "5eb0a484944899ae0905acf9bad5eae9670b960f4b5f96057d9aee88836ffb58",
+    "bytes": 530048
+  },
+  "registry": {
+    "blob": "d4ae9d737dbc7ac69275cb794b6efad9b9866d6f",
+    "sha256": "d281aa6e780b8d1b45774c179896cc53bd0e050538722e249d13420ed71f0133",
+    "bytes": 60370
+  },
+  "text_pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}"
+}

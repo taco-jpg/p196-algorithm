@@ -1,0 +1,179 @@
+{
+  "schema": "P196_HISTORY09_THREE_METADATA_REVIEW_HELPERS_V1",
+  "function": "function(I){\n const checks=[],canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x,eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b)),ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);},pin=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\");\n const expectedLimits={cpu_seconds:1200,wall_seconds:1210,address_space_bytes:8589934592,threads:1,min_free_output_bytes:67108864},tool={compiler:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",checker:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\"};\n function parseAxioms(s){const o={};for(const line of s.trim().split(\"\\n\")){let m=line.match(/^'([^']+)' depends on axioms: \\[(.*)\\]$/);if(m){if(o[m[1]])throw Error(\"duplicate axiom endpoint\");o[m[1]]=m[2]?m[2].split(\", \"):[];continue;}m=line.match(/^'([^']+)' does not depend on any axioms$/);if(!m)throw Error(\"unrecognized axiom output\");o[m[1]]=[];}return o;}\n const completed=[];\n for(const G of I.groups){const {name,prefix:p,manifest:r,master:m}=G,groupExpected=name===\"full_b\"?[\"P196.Actual196FullBCentreFinite\"]:[\"P196.Direct196Overflow.Finite110\",\"P196.Actual196Finite129\"];\n  ck(name+\" original run\",p.source_commit===\"060ae34ac2d06f77fe0d8d33170e32123588b4a1\"&&p.run_id===\"52037402676\"&&p.run_attempt===\"1\");\n  ck(name+\" immutable master status\",m.status===(name===\"full_b\"?\"failed\":\"passed\")&&p.original_master_status===m.status&&r.original_master_status===m.status);\n  ck(name+\" exact complete prefix\",eq(p.captured_complete_targets,groupExpected)&&eq(m.completed_targets,groupExpected)&&eq(p.original_completed_targets,groupExpected));\n  ck(name+\" counts\",p.captured_endpoint_count===(name===\"full_b\"?3:4)&&p.accepted_input_count===163&&m.accepted_input_count===163);\n  ck(name+\" exact plan hash\",m.source_plan_sha256===I.planPins[name].sha256&&p.source_plan_sha256===I.planPins[name].sha256);\n  ck(name+\" exact registry\",m.registry_sha256===I.registryPin.sha256);\n  ck(name+\" tool identities\",m.compiler_sha256===tool.compiler&&m.checker_sha256===tool.checker&&m.checker_commit===\"e11f65c651edd58d68ba260015d2bfde5102cd7f\"&&m.strict_utility_sha256===\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"&&m.controller_sha256===\"70807ec7ddca574c8410d82b31f840d8658f86f3e5ea5d813c7de69fa146277d\");\n  ck(name+\" all strict limits\",eq(m.strict_limits,expectedLimits));\n  ck(name+\" accepted inputs preflight\",m.all_preflight_inputs_verified&&m.all163_inputs_bound_to_root_registry&&m.all326_readonly_inputs_verified);\n  ck(name+\" no accepted recompile/replay/census\",m.existing_modules_recompiled===false&&m.existing_modules_replayed===false&&m.census_or_solver_invocations===0);\n  ck(name+\" collector original files unmodified\",r.original_files_modified===false);\n  ck(name+\" no capture validation errors\",r.capture_errors.length===0&&r.validation_errors.length===0);\n  ck(name+\" no old payload embedding\",p.accepted_dependency_payloads_embedded===false);\n  ck(name+\" no premature acceptance\",p.acceptance_claimed===false&&r.acceptance_claimed===false);\n  for(const [n,input]of Object.entries(r.data_validation.input_pairs)){const a=I.metadata.modules[n];ck(name+\" exact existing module \"+n,!!a);for(const kind of [\"source\",\"object\"]){const q=input[kind],sha=a[kind+\"_sha256\"],bytes=a[kind+\"_bytes\"];ck(name+\" exact readonly \"+kind+\" \"+n,q.expected_sha256===sha&&q.original.sha256===sha&&q.payload.sha256===sha&&q.original.bytes===bytes&&q.payload.bytes===bytes&&q.original.mode===292&&q.payload.mode===292);}}\n  ck(name+\" all163 captured inputs\",Object.keys(r.data_validation.input_pairs).length===163);\n  for(const [path,x] of Object.entries(r.data_validation.control_files)){const frozen=I.controls[path];ck(name+\" frozen control \"+path,!!frozen&&x.sha256===frozen.sha256&&x.bytes===frozen.bytes&&x.mode===292);}\n  for(const k of [\"compiler\",\"checker\"])ck(name+\" captured runtime \"+k,r.data_validation.runtime[k].sha256===tool[k]);\n  for(const [idx,module] of groupExpected.entries()){const t=G.targets[idx],c=p.captured_complete_pairs[idx],src=I.cut.targets[module],raw=I.sources[module];\n   ck(module+\" complete original receipt\",t.module===module&&t.status===\"passed\"&&t.stage===\"complete\"&&eq(t,m.targets[module]));\n   ck(module+\" target source exact\",t.source_sha256===src.source_sha256&&pin(raw).sha256===src.source_sha256&&pin(raw).bytes===src.source_bytes&&pin(raw).blob===src.source_blob);\n   ck(module+\" endpoint contract\",eq(t.endpoints,src.endpoints)&&eq(c.endpoints,t.endpoints));\n   ck(module+\" object digest binding\",t.object_sha256===c.object_sha256&&p.files[c.object_path].sha256===t.object_sha256);\n   ck(module+\" source record binding\",p.files[c.source_path].sha256===src.source_sha256&&p.files[c.source_path].bytes===src.source_bytes);\n   ck(module+\" raw receipt binding\",G.pins[\"target-\"+idx+\".json\"].sha256===c.receipt_sha256&&r.raw_exports[\"gate/target-\"+idx+\".json\"].sha256===c.receipt_sha256);\n   ck(module+\" source object immutable\",t.source_unchanged&&t.object_unchanged&&t.object_unchanged_after_replay&&t.strict_object_and_replayed_object_identical);\n   ck(module+\" exact predecessor order\",eq(t.completed_predecessors,groupExpected.slice(0,idx)));\n   const predecessor=Object.fromEntries(groupExpected.slice(0,idx).map(n=>[n,m.targets[n].object_sha256]));ck(module+\" exact predecessor objects\",eq(t.predecessor_objects,predecessor));\n   ck(module+\" imports available before target\",src.imports.every(n=>!n.startsWith(\"P196.\")||I.metadata.modules[n]||t.completed_predecessors.includes(n)));\n   const expectedAudit=\"import \"+module+\"\\n\"+t.endpoints.map(x=>\"#print axioms \"+x+\"\\n\").join(\"\");\n   ck(module+\" exact imported audit source\",G.texts[\"AuditTarget\"+idx+\".lean\"]===expectedAudit&&G.pins[\"AuditTarget\"+idx+\".lean\"].sha256===t.audit_source_sha256);\n   for(const [key,stageName]of [[\"build\",\"strict-build-\"+idx],[\"replay\",\"official-same-object-replay-\"+idx],[\"endpoint_audit\",\"audit-imported-endpoints-\"+idx]]){\n    const q=t[key],external=G.receipts[stageName+\".json\"];ck(module+\" complete exact stage \"+key,eq(q,external)&&q.status===\"passed\"&&q.exit_code===0&&q.wall_timeout===false);\n    ck(module+\" limits \"+key,q.cpu_limit_seconds===1200&&q.wall_limit_seconds===1210&&q.address_space_limit_bytes===8589934592&&q.LEAN_NUM_THREADS===\"1\"&&eq(q.cpu_affinity,[0]));\n    const log=key===\"replay\"?\"\":G.texts[stageName+\".log\"];ck(module+\" raw stage log \"+key,pin(log).sha256===q.log_sha256);\n    ck(module+\" same payload cwd \"+key,q.cwd===t.build.cwd&&q.LEAN_PATH===t.build.LEAN_PATH&&q.LEAN_PATH.endsWith(\"/payload/lib\"));\n    const cmd=q.command;\n    if(key===\"build\")ck(module+\" strict compile command\",eq(cmd.slice(1),[\"-j1\",\"-DwarningAsError=true\",\"-o\",t.object,t.source])&&cmd[0].endsWith(\"/runtime/lean-4.19.0-linux/bin/lean\"));\n    else if(key===\"replay\")ck(module+\" official replay command\",cmd.length===2&&cmd[0].endsWith(\"/runtime/lean4checker/.lake/build/bin/lean4checker\")&&cmd[1]===module);\n    else ck(module+\" imported audit command\",cmd.length===4&&cmd[0]===t.build.command[0]&&cmd[1]===\"-j1\"&&cmd[2]===\"-DwarningAsError=true\"&&cmd[3].endsWith(\"/AuditTarget\"+idx+\".lean\"));\n    const capt=c.stages.find(x=>x.name===stageName);ck(module+\" captured stage digest \"+key,!!capt&&capt.receipt_sha256===G.pins[stageName+\".json\"].sha256&&capt.log_sha256===q.log_sha256&&capt.exit_code===0);\n   }\n   const parsed=parseAxioms(G.texts[\"audit-imported-endpoints-\"+idx+\".log\"]);ck(module+\" exact axiom output\",eq(parsed,t.axioms)&&eq(parsed,t.build_axioms)&&eq(parsed,c.axioms));\n   ck(module+\" endpoint whitelist\",eq(Object.keys(parsed).sort(),[...t.endpoints].sort())&&Object.values(parsed).every(a=>a.every(x=>[\"propext\",\"Classical.choice\",\"Quot.sound\"].includes(x))));\n   ck(module+\" build audit stdout identical\",G.texts[\"audit-imported-endpoints-\"+idx+\".log\"]===G.texts[\"strict-build-\"+idx+\".log\"]);\n   completed.push({module,group:name,index:idx,source:{blob:src.source_blob,sha256:src.source_sha256,bytes:src.source_bytes},object:{sha256:t.object_sha256,bytes:p.files[c.object_path].bytes},endpoints:t.endpoints,axioms:t.axioms,receipt:G.pins[\"target-\"+idx+\".json\"],source_path:c.source_path,object_path:c.object_path});\n  }\n }\n return {schema:\"P196_HISTORY09_THREE_COMPLETED_OUTPUTS_METADATA_REVIEW_V1\",status:\"PASS_METADATA_RAW_SEAL_PENDING\",pass:true,data_checks:checks.length,checks,completed,raw_source_decodes:0,raw_object_decodes:0,accepted_binary_decodes:0,proof_invocations:0,admission:false,actual196_resolved:false};\n}",
+  "frozen_source_cut": {
+    "blob": "dd3f5a0f7211b97caa23dd6a6af316215ec70aaa",
+    "sha256": "c6860a88106bbd165a92aec70cf4ef758e135f04725336415976523c0dbf4202",
+    "bytes": 1245196
+  },
+  "frozen_accepted_metadata": {
+    "blob": "288be02a427e517ef038e977795091a21e9f2445",
+    "sha256": "5eb0a484944899ae0905acf9bad5eae9670b960f4b5f96057d9aee88836ffb58",
+    "bytes": 530048
+  },
+  "original_source": "060ae34ac2d06f77fe0d8d33170e32123588b4a1",
+  "original_run": 52037402676,
+  "attempt": 1,
+  "prefixes": {
+    "full_b": {
+      "blob": "61910e00698a2b6329b3859d4c9a584e1790b01e",
+      "sha256": "5a28363c78f247a032dff1d2d2ba3387efe00eef549d038074542ef784970aec",
+      "bytes": 467710
+    },
+    "finite_recovery": {
+      "blob": "cc84a81e45332091874345803326a57451c4de35",
+      "sha256": "256c3d723d841f193ded96c23fb74f8817263cb135501cb7cc1dc69ce1856649",
+      "bytes": 284089
+    }
+  },
+  "manifests": {
+    "full_b": {
+      "blob": "9bce6cba1f229a930bb08ef0e112e1030c676870",
+      "sha256": "c399b6add09785f72abdca08af1435873e2b55a845ffa1a12f3809fde14ebd4a",
+      "bytes": 686098
+    },
+    "finite_recovery": {
+      "blob": "c735edaa2d03e879c519b162e1f891011af3859e",
+      "sha256": "d0da7f2ff3c874bf2ddb5449fb37ead76cdc58d24fb0b443b9c8d6d06ca3456c",
+      "bytes": 693400
+    }
+  },
+  "raw_metadata": {
+    "full_b": {
+      "target-0.json": {
+        "blob": "2ab819b3c551a58c174989ed710221b4a620ce53",
+        "sha256": "c88aa9a7cb30d62719e519a11fc8cc38154bdf2492301414586b2d92d127d697",
+        "bytes": 5818
+      },
+      "AuditTarget0.lean": {
+        "blob": "184a2853d46b8eab5bb53badd9ec9009bcfbb3d6",
+        "sha256": "1e1c85fbc324c0c144e4960748f3cab6d1d13dc9032d5f01cb6bd827f3bff384",
+        "bytes": 206
+      },
+      "strict-build-0.json": {
+        "blob": "71b88661e71d58dbeaaafa9cd54d5711f2f34229",
+        "sha256": "92503c00e6785f3f80dad972939f253b8ebe8b8b8bef4c96e7cb1edeb7aa62a8",
+        "bytes": 1424
+      },
+      "strict-build-0.log": {
+        "blob": "cf6f04a40eaead6d07f95522073a7dafeefadc9d",
+        "sha256": "6c7a0d667cea192112389d4bf8f23b288f18605d45fa2dcb48f44b3284f0ee21",
+        "bytes": 254
+      },
+      "official-same-object-replay-0.json": {
+        "blob": "302f46c0f6c0c45d89494615dffd53b49eb26d2a",
+        "sha256": "667873eb26b37d6503a4bc342118a42d448ce3d83281a6354702d3fc15531cbf",
+        "bytes": 1122
+      },
+      "audit-imported-endpoints-0.json": {
+        "blob": "c018fcbd8063255d2abb98ac80fa49a248354d55",
+        "sha256": "282011fe860155cb66be3a5217fd568a461699188b9ac7f75172f76203467785",
+        "bytes": 1255
+      },
+      "audit-imported-endpoints-0.log": {
+        "blob": "cf6f04a40eaead6d07f95522073a7dafeefadc9d",
+        "sha256": "6c7a0d667cea192112389d4bf8f23b288f18605d45fa2dcb48f44b3284f0ee21",
+        "bytes": 254
+      }
+    },
+    "finite_recovery": {
+      "target-0.json": {
+        "blob": "1523e364321189ced155a61968c229ac649cde4c",
+        "sha256": "0bf5674e7c3e45c2fd5acd3b87609e8a411755a810d12efea99b014900cf5e17",
+        "bytes": 5677
+      },
+      "AuditTarget0.lean": {
+        "blob": "b65b9f434987bddbbfb5387a174d8efbbc108fbb",
+        "sha256": "697fe71dc17b9727ae9f5eda9085ed4a5ced431004cfdf05b5c6f78e50aec413",
+        "bytes": 163
+      },
+      "strict-build-0.json": {
+        "blob": "88dea8379e617cab68221acbe6f094477e6b9d24",
+        "sha256": "25a6f708bb83f46755d2f072c6b52f3229a334890f411c2477d7cdcc56844d26",
+        "bytes": 1482
+      },
+      "strict-build-0.log": {
+        "blob": "42532b387924fdf076a7c20f7369292906b75f0d",
+        "sha256": "9303f47d4c0b19b0362083a77f3b6d246e6c941f46b614ec2b20690e00296a3b",
+        "bytes": 170
+      },
+      "official-same-object-replay-0.json": {
+        "blob": "8aa9e54a35618379adbeaf80be614782b5af2f1f",
+        "sha256": "4f9e7448a67e348bd00febbcf5fd649299d607fe9af53040b82e49c860d3003c",
+        "bytes": 1151
+      },
+      "audit-imported-endpoints-0.json": {
+        "blob": "ef57c39eaf21e0712363076f38ae358ed6b0abc3",
+        "sha256": "ec1a573d195321d56eec87e0d6381ffd96d2a74eca025f9d9f72386a31f1355c",
+        "bytes": 1289
+      },
+      "audit-imported-endpoints-0.log": {
+        "blob": "42532b387924fdf076a7c20f7369292906b75f0d",
+        "sha256": "9303f47d4c0b19b0362083a77f3b6d246e6c941f46b614ec2b20690e00296a3b",
+        "bytes": 170
+      },
+      "target-1.json": {
+        "blob": "6a13b16faa01a48eb47d46debca4af0a87c74e01",
+        "sha256": "129585e236db3d5beb423c7560ab9ee5e69849aa62b49529406621324f6f11d9",
+        "bytes": 5753
+      },
+      "AuditTarget1.lean": {
+        "blob": "0e8371a4d17534e006f7465d89acc54ecafbe5d0",
+        "sha256": "877b554e83f05e6bb60aa5a01524197729d769dc04f8e3f69bae94b11b95c854",
+        "bytes": 146
+      },
+      "strict-build-1.json": {
+        "blob": "eeab1bdfba1318992def355918e31709fda4ba86",
+        "sha256": "3c01f5ea9f1b73383a076c3aca30bb7e4408c0d160ac20f8a4270534773f5860",
+        "bytes": 1464
+      },
+      "strict-build-1.log": {
+        "blob": "be5e50c1eac890c305e7a8e43b9ef54a4f19d8c5",
+        "sha256": "adb060889294f244c0b5499ae5290ba7a9844ee1fdc190d69ff2f4063ca5e6ea",
+        "bytes": 162
+      },
+      "official-same-object-replay-1.json": {
+        "blob": "77f0d0eee5efc9fd23de385a72086b9f45426d1a",
+        "sha256": "34ec03a45b83caaed89c0754b5b7ef750aaa15150849ee42022ce456e7cd19e5",
+        "bytes": 1143
+      },
+      "audit-imported-endpoints-1.json": {
+        "blob": "05d3449154946660872c2b50bc8fa9fb814362a9",
+        "sha256": "a3dae9febf60a6d40f287a0fb54b9eaf1ae81873236ba6835755e95591c25dac",
+        "bytes": 1290
+      },
+      "audit-imported-endpoints-1.log": {
+        "blob": "be5e50c1eac890c305e7a8e43b9ef54a4f19d8c5",
+        "sha256": "adb060889294f244c0b5499ae5290ba7a9844ee1fdc190d69ff2f4063ca5e6ea",
+        "bytes": 162
+      }
+    }
+  },
+  "source_documents": [
+    {
+      "module": "P196.Actual196FullBCentreFinite",
+      "pin": {
+        "blob": "1da079bd3f1fbdff2161439b39361568f890d042",
+        "sha256": "5192720388526f48d26e5648c84b047bd8fed8438e9118011d0d418d69657602",
+        "bytes": 13741
+      }
+    },
+    {
+      "module": "P196.Direct196Overflow.Finite110",
+      "pin": {
+        "blob": "130ed9941a670774117bc1fc2a2c1109170d3af8",
+        "sha256": "1ff4bcbec4805fd32f581a33c314c9716b6e9dded32d871882d015472542ab33",
+        "bytes": 1683
+      }
+    },
+    {
+      "module": "P196.Actual196Finite129",
+      "pin": {
+        "blob": "2c513b30625e5e91b93e48487e0b1f677d771cfe",
+        "sha256": "a9b113998098f249eb65d0f20a92064faf88cacecb07ff04c608da2c85a8b4af",
+        "bytes": 1637
+      }
+    }
+  ],
+  "text_pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}"
+}

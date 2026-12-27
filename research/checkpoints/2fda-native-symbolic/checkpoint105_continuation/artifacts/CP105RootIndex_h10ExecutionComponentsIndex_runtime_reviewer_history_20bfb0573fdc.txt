@@ -1,0 +1,1494 @@
+{
+  "schema": "p196.history10.independent-reviewer-count-correction.v1",
+  "initial_function": "function auditHistory10Runtime(D,H){\n const checks=[];const ok=(id,pass,detail)=>checks.push({id,pass:!!pass,...(detail===undefined?{}:{detail})}),J=JSON.stringify,eq=(a,b)=>J(a)===J(b),P=x=>({blob:x.blob,sha256:x.sha256,bytes:x.bytes});\n const current={...D.before};const applied=[];const spans=raw=>{const strings=[...raw.matchAll(/(?:[rRuUbBfF]{0,2})(\"\"\"|''')[\\s\\S]*?\\1/g)].map(m=>[m.index,m.index+m[0].length]);const v=[...raw.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\\(/gm)].filter(m=>!strings.some(([a,b])=>a<=m.index&&m.index<b));return Object.fromEntries(v.map((m,i)=>[m[1],raw.slice(m.index,v[i+1]?.index??raw.length)]));};\n for(const f of [\"controller\",\"collector\",\"bootstrap\"])ok(\"baseline_\"+f,eq(H(current[f]),P(D.delta.baseline_sources[f])));\n for(const [i,r]of D.delta.edits.entries()){\n  const raw=current[r.file],re=r.regex?new RegExp(r.before,\"g\"):new RegExp(r.before.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\"),\"g\");\n  const ms=[...raw.matchAll(re)];ok(\"edit\"+i+\"_before_pin\",eq(H(raw),P(r.before_source)));\n  ok(\"edit\"+i+\"_locations\",ms.length===r.occurrences&&eq(ms.map(m=>({at:m.index,text:m[0],line:raw.slice(0,m.index).split(\"\\n\").length})),r.positions),{file:r.file,label:r.label,occurrences:ms.length});\n  let out=raw,shift=0;const inverse=[];\n  for(const m of ms){inverse.push({at:m.index+shift,before:m[0],after:r.after});shift+=r.after.length-m[0].length;}\n  for(const m of [...ms].reverse())out=out.slice(0,m.index)+r.after+out.slice(m.index+m[0].length);\n  current[r.file]=out;applied.push({file:r.file,inverse});\n  ok(\"edit\"+i+\"_after_pin\",eq(H(out),P(r.after_source)));\n }\n for(const f of [\"controller\",\"collector\",\"bootstrap\"])ok(\"original_derivative_\"+f,current[f]===D.originalAfter[f]&&eq(H(current[f]),P(D.delta.current_sources[f])));\n const reversed={...current};\n for(let i=applied.length-1;i>=0;i--){const a=applied[i],r=D.delta.edits[i];let raw=reversed[a.file];for(const x of [...a.inverse].reverse()){ok(\"inverse\"+i+\"_\"+x.at,raw.slice(x.at,x.at+x.after.length)===x.after);raw=raw.slice(0,x.at)+x.before+raw.slice(x.at+x.after.length);}reversed[a.file]=raw;ok(\"reverse\"+i+\"_before_pin\",eq(H(raw),P(r.before_source)));}\n for(const f of [\"controller\",\"collector\",\"bootstrap\"])ok(\"complete_reverse_\"+f,reversed[f]===D.before[f]);\n const c=D.correction,pre=D.originalAfter.bootstrap,post=D.after.bootstrap;\n ok(\"correction_original_pin\",eq(H(pre),P(c.before)));ok(\"correction_current_pin\",eq(H(post),P(c.after)));\n ok(\"correction_one_literal\",pre.split(c.edit.before).length-1===1&&post.split(c.edit.after).length-1===1);\n ok(\"correction_forward\",pre.replace(c.edit.before,c.edit.after)===post);ok(\"correction_reverse\",post.replace(c.edit.after,c.edit.before)===pre);\n ok(\"correction_controller_pin\",eq(P(c.current_controller),H(D.after.controller)));\n const controllerHash=H(D.after.controller).sha256;\n const oldBound=pre.match(/^CONTROLLER=\"([^\"]+)\"$/m)?.[1],newBound=post.match(/^CONTROLLER=\"([^\"]+)\"$/m)?.[1];\n ok(\"original_finding_reproduced\",oldBound!==controllerHash&&oldBound===H(D.before.controller).sha256,{old_bound:oldBound,required:controllerHash});\n ok(\"current_controller_constant\",newBound===controllerHash);\n for(const f of [\"controller\",\"collector\",\"bootstrap\"])ok(\"amendment_current_\"+f,eq(P(D.amendment.current_sources[f]),H(D.after[f])));\n ok(\"amendment_link\",eq(D.amendment.exact_narrow_delta,P(D.correctionPin)));\n const unchanged=[],changed=[];\n for(const f of [\"controller\",\"collector\",\"bootstrap\"]){const old=spans(D.before[f]),now=spans(D.after[f]);ok(\"function_set_\"+f,eq(Object.keys(old),Object.keys(now)));for(const[n,v]of Object.entries(old)){if(v===now[n]){unchanged.push(f+\".\"+n);ok(\"unchanged_function_\"+f+\"_\"+n,true,{pin:H(v)});}else changed.push(f+\".\"+n);}}\n ok(\"unchanged24_functions\",unchanged.length===24,unchanged);ok(\"changed4_functions\",eq(changed,[\"controller.main\",\"collector.validate_context\",\"collector.main\",\"bootstrap.main\"]),changed);\n const numeric=s=>s.split(\"\\n\").filter(l=>/\\bassert\\b/.test(l)&&/\\d/.test(l));\n const n0=Object.values(D.before).flatMap(numeric),n1=Object.values(D.after).flatMap(numeric);\n ok(\"numeric_assertion116_count\",n0.length===116&&n1.length===116,{before:n0.length,after:n1.length});\n const expected={a0:[22,48],b:[43,100],full_b:[1,2]};\n const decodeGroup=s=>JSON.parse(s.match(/^GROUPS\\s*=\\s*(.*)$/m)[1].replaceAll(\"'\",'\"').replace(/\\(/g,\"[\").replace(/\\)/g,\"]\"));\n for(const f of [\"controller\",\"collector\",\"bootstrap\"])ok(\"group_contract_\"+f,eq(decodeGroup(D.after[f]),expected));\n ok(\"aggregate66_150\",Object.values(expected).reduce((s,v)=>s+v[0],0)===66&&Object.values(expected).reduce((s,v)=>s+v[1],0)===150);\n const boot=D.after.bootstrap,ctrl=D.after.controller,col=D.after.collector;\n const exact={\n  branch:[boot,'BRANCH=\"research/2fda-hosted-actual196-a0-history10\"'],\n  attempt:[boot,'os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"'],\n  schema:[boot,'pins[\"schema\"]==\"p196.hosted-actual196-a0-history10.wrapper-pins.v1\"'],\n  groupTotal:[boot,'pins[\"new_targets\"]==66 and pins[\"endpoint_symbols\"]==150'],\n  registry:[boot,'REGISTRY=\"'+D.registryPin.sha256+'\"'],\n  wrapperController:[boot,'pins[\"controller_sha256\"]==CONTROLLER'],\n  materializedController:[boot,'sha(controls/\"strict_registry_gate.py\")==CONTROLLER'],\n  helperFile:[boot,'ROOT/\"hydrate_actual196_history167.py\",pins[\"hydrator_sha256\"]'],\n  manifestFile:[boot,'controls/\"actual196_history167_manifest.json\"'],\n  fourArgs:[boot,'result=hydrator.hydrate(controls/\"actual196_history167_manifest.json\",\\n                                controls/\"ACCEPTED_PAIR_REGISTRY.json\",\\n                                host/\"accepted_inputs\",host/\"hydration-receipt.json\")'],\n  pairs:[boot,'assert result[\"dependency_pairs\"]==167'],\n  members:[boot,'assert len(result[\"members\"])==result[\"member_count\"]==334'],\n  raw:[boot,'assert result[\"raw_member_bytes\"]==125963588'],\n  receiptManifest:[boot,'assert result[\"manifest_sha256\"]==pins[\"restoration_manifest\"][\"sha256\"]'],\n  noRebuild:[boot,'assert result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0'],\n  transportPolicy:[boot,'assert result[\"transport_policy\"]==\"SAME_ENDPOINT_IDENTITY_CLASSIFIED_RATE_LIMIT_ONLY\"'],\n  transportLimits:[boot,'assert result[\"transport_retry_elapsed_budget_seconds\"]==300 and result[\"transport_maximum_retries\"]==3'],\n  retries:[boot,'0<=result[\"transport_retries_started\"]<=3'],\n  diagnostics:[boot,'len(result[\"transport_diagnostics\"])<=4'],\n  names66:[boot,'assert len(names)==66'],\n  disjointGroups:[boot,'assert not names.intersection(p[\"targets\"]);names.update(p[\"targets\"])'],\n  resourceMemory:[ctrl,\"'address_space_bytes':8589934592,'threads':1,'min_free_output_bytes':MIN_FREE_BYTES\"],\n  strictCPUWall:[ctrl,\"'cpu_seconds':1200,'wall_seconds':1210\"],\n  thread:[ctrl,\"assert len(os.sched_getaffinity(0))==1 and os.environ['LEAN_NUM_THREADS']=='1'\"],\n  noInputTargets:[ctrl,\"assert not set(plan['targets'])&set(plan['modules'])\"],\n  exactModules:[ctrl,\"assert registry['count']==167 and len(expected)==167 and expected==actual\"],\n  namespace:[ctrl,\"assert [line[10:] for line in data.decode().splitlines() if line.startswith('namespace ')]==namespace_declarations\"],\n  endpoints:[ctrl,\"assert [n if n.startswith(namespace) else namespace+n for n in declared]==binding['endpoints']\"],\n  controllerFields:[ctrl,\"all167_inputs_bound_to_root_registry=True,all334_readonly_inputs_verified=True\"],\n  acceptedClassify:[col,'assert len(accepted_payload_paths) == 334'],\n  collectorFields:[col,'assert master[\"all167_inputs_bound_to_root_registry\"] is True\\n            assert master[\"all334_readonly_inputs_verified\"] is True'],\n  acceptedBytesNotExported:[col,'report_bytes_exported=False, preserved_in_original_artifact=True'],\n  prefixWithoutAcceptance:[col,'\"status\": \"DATA_ONLY_COMPLETE_TRIPLES_NOT_ROOT_ACCEPTANCE\"'],\n  exactCompletedPrefix:[col,'listed == plan[\"target_order\"][:len(listed)]'],\n  collectorStrict:[col,'[str(compiler), \"-j1\", \"-DwarningAsError=true\", \"-o\", str(obj), str(source)]'],\n  collectorReplay:[col,'(\"official-same-object-replay-\" + str(index), \"replay\", [str(checker), name])'],\n  collectorAudit:[col,'[str(compiler), \"-j1\", \"-DwarningAsError=true\", str(audit)]'],\n  unchangedObject:[col,'assert target[key] is True'],\n  nonsynthetic:[col,'\"terminal_or_missing_outcomes_were_not_synthesized\": True'],\n  freshInvocation:[boot,'with intent.open(\"x\") as f:'],\n  failure:[boot,'assert process.returncode==0,\"The fresh group did not pass; preserve its original evidence.\"']\n };\n for(const[k,[s,t]]of Object.entries(exact))ok(\"consumer_\"+k,s.includes(t));\n for(const [name,digest]of Object.entries({CS:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",KS:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",US:\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"}))for(const f of [\"controller\",\"collector\",\"bootstrap\"])ok(\"runtime_digest_\"+name+\"_\"+f,D.after[f].includes(digest));\n ok(\"three_sourceGuards_present\",[\"controller\",\"collector\",\"bootstrap\"].every(f=>D.after[f].includes(\"if not __debug__:\")));\n ok(\"raw_source_guard_unchanged\",ctrl.includes(\"assert not re.search(r'\\\\b(sorry|admit|native_decide|unsafe)\\\\b|^\\\\s*axiom\\\\s',data.decode(),re.M)\"));\n ok(\"old_names_absent\",!Object.values(D.after).some(s=>/history09|history163|\\b163\\b|\\b326\\b|\\b121099130\\b|finite_recovery/.test(s)));\n ok(\"parent_exact\",D.intake.assigned_parent===\"5e544d75f8befa1878432b3f116c07f9f473c457\");\n ok(\"hydration_pins_current\",eq(D.intake.restoration.helper,P(D.hydratorPin))&&eq(D.intake.restoration.manifest,P(D.manifestPin)));\n const assertLine=s=>s.split(\"\\n\").filter(l=>/\\bassert\\b/.test(l));ok(\"correction_assertion_lines_unchanged\",eq(assertLine(pre),assertLine(post)));\n return{schema:\"p196.history10.independent-runtime-source-contract-audit.v1\",checks,pass:checks.every(x=>x.pass),counts:{checks:checks.length,original_edit_groups:D.delta.edits.length,original_occurrences:D.delta.edits.reduce((n,x)=>n+x.occurrences,0),bootstrap_binding_correction:1,unchanged_functions:unchanged.length,changed_functions:changed.length,numeric_assertion_lines:n1.length,accepted_pairs:167,accepted_members:334,raw_bytes:125963588,groups:expected,targets:66,prints:150},original_finding:{before:P(c.before),wrong_digest:oldBound,required_digest:controllerHash,after:P(c.after),resolved:newBound===controllerHash},unchanged_functions:unchanged,changed_functions:changed,numeric_assertion_lines:n1,execution:0,raw_decode:0};\n}",
+  "initial_result": {
+    "schema": "p196.history10.independent-runtime-source-contract-audit.v1",
+    "checks": [
+      {
+        "id": "baseline_controller",
+        "pass": true
+      },
+      {
+        "id": "baseline_collector",
+        "pass": true
+      },
+      {
+        "id": "baseline_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "edit0_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit0_locations",
+        "pass": true,
+        "detail": {
+          "file": "controller",
+          "label": "three pending-only groups",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit0_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit1_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit1_locations",
+        "pass": true,
+        "detail": {
+          "file": "collector",
+          "label": "three pending-only groups",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit1_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit2_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit2_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "three pending-only groups",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit2_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit3_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit3_locations",
+        "pass": true,
+        "detail": {
+          "file": "controller",
+          "label": "fresh history10 names",
+          "occurrences": 2
+        }
+      },
+      {
+        "id": "edit3_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit4_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit4_locations",
+        "pass": true,
+        "detail": {
+          "file": "controller",
+          "label": "accepted167 pair counts",
+          "occurrences": 5
+        }
+      },
+      {
+        "id": "edit4_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit5_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit5_locations",
+        "pass": true,
+        "detail": {
+          "file": "collector",
+          "label": "fresh history10 names",
+          "occurrences": 3
+        }
+      },
+      {
+        "id": "edit5_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit6_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit6_locations",
+        "pass": true,
+        "detail": {
+          "file": "collector",
+          "label": "accepted167 pair counts",
+          "occurrences": 7
+        }
+      },
+      {
+        "id": "edit6_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit7_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit7_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "fresh history10 names",
+          "occurrences": 7
+        }
+      },
+      {
+        "id": "edit7_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit8_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit8_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "accepted167 pair counts",
+          "occurrences": 6
+        }
+      },
+      {
+        "id": "edit8_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit9_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit9_locations",
+        "pass": true,
+        "detail": {
+          "file": "collector",
+          "label": "accepted334 member count",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit9_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit10_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit10_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "accepted334 member counts",
+          "occurrences": 2
+        }
+      },
+      {
+        "id": "edit10_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit11_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit11_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "accepted167 helper and manifest filenames",
+          "occurrences": 5
+        }
+      },
+      {
+        "id": "edit11_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit12_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit12_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "accepted167 exact raw bytes",
+          "occurrences": 3
+        }
+      },
+      {
+        "id": "edit12_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit13_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit13_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "exact167 registry hash",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit13_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit14_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit14_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "66 targets150 endpoint wrapper contract",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit14_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit15_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit15_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "66 selected target names",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit15_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit16_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit16_locations",
+        "pass": true,
+        "detail": {
+          "file": "controller",
+          "label": "accepted167 original-input receipt field",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit16_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit17_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit17_locations",
+        "pass": true,
+        "detail": {
+          "file": "controller",
+          "label": "accepted334 readonly-member receipt field",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit17_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit18_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit18_locations",
+        "pass": true,
+        "detail": {
+          "file": "collector",
+          "label": "accepted167 original-input receipt field",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit18_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit19_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit19_locations",
+        "pass": true,
+        "detail": {
+          "file": "collector",
+          "label": "accepted334 readonly-member receipt field",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit19_after_pin",
+        "pass": true
+      },
+      {
+        "id": "edit20_before_pin",
+        "pass": true
+      },
+      {
+        "id": "edit20_locations",
+        "pass": true,
+        "detail": {
+          "file": "bootstrap",
+          "label": "accepted167 restored status",
+          "occurrences": 1
+        }
+      },
+      {
+        "id": "edit20_after_pin",
+        "pass": true
+      },
+      {
+        "id": "original_derivative_controller",
+        "pass": true
+      },
+      {
+        "id": "original_derivative_collector",
+        "pass": true
+      },
+      {
+        "id": "original_derivative_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "inverse20_7689",
+        "pass": true
+      },
+      {
+        "id": "reverse20_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse19_27160",
+        "pass": true
+      },
+      {
+        "id": "reverse19_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse18_27086",
+        "pass": true
+      },
+      {
+        "id": "reverse18_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse17_10989",
+        "pass": true
+      },
+      {
+        "id": "reverse17_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse16_10947",
+        "pass": true
+      },
+      {
+        "id": "reverse16_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse15_5983",
+        "pass": true
+      },
+      {
+        "id": "reverse15_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse14_2484",
+        "pass": true
+      },
+      {
+        "id": "reverse14_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse13_755",
+        "pass": true
+      },
+      {
+        "id": "reverse13_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse12_10198",
+        "pass": true
+      },
+      {
+        "id": "inverse12_8024",
+        "pass": true
+      },
+      {
+        "id": "inverse12_6752",
+        "pass": true
+      },
+      {
+        "id": "reverse12_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse11_6410",
+        "pass": true
+      },
+      {
+        "id": "inverse11_6291",
+        "pass": true
+      },
+      {
+        "id": "inverse11_6212",
+        "pass": true
+      },
+      {
+        "id": "inverse11_6131",
+        "pass": true
+      },
+      {
+        "id": "inverse11_2757",
+        "pass": true
+      },
+      {
+        "id": "reverse11_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse10_8001",
+        "pass": true
+      },
+      {
+        "id": "inverse10_6705",
+        "pass": true
+      },
+      {
+        "id": "reverse10_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse9_22353",
+        "pass": true
+      },
+      {
+        "id": "reverse9_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse8_7951",
+        "pass": true
+      },
+      {
+        "id": "inverse8_6638",
+        "pass": true
+      },
+      {
+        "id": "inverse8_5725",
+        "pass": true
+      },
+      {
+        "id": "inverse8_3883",
+        "pass": true
+      },
+      {
+        "id": "inverse8_2404",
+        "pass": true
+      },
+      {
+        "id": "inverse8_34",
+        "pass": true
+      },
+      {
+        "id": "reverse8_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse7_11444",
+        "pass": true
+      },
+      {
+        "id": "inverse7_8163",
+        "pass": true
+      },
+      {
+        "id": "inverse7_3618",
+        "pass": true
+      },
+      {
+        "id": "inverse7_3292",
+        "pass": true
+      },
+      {
+        "id": "inverse7_2313",
+        "pass": true
+      },
+      {
+        "id": "inverse7_2107",
+        "pass": true
+      },
+      {
+        "id": "inverse7_350",
+        "pass": true
+      },
+      {
+        "id": "reverse7_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse6_31217",
+        "pass": true
+      },
+      {
+        "id": "inverse6_26862",
+        "pass": true
+      },
+      {
+        "id": "inverse6_22104",
+        "pass": true
+      },
+      {
+        "id": "inverse6_18515",
+        "pass": true
+      },
+      {
+        "id": "inverse6_8859",
+        "pass": true
+      },
+      {
+        "id": "inverse6_8834",
+        "pass": true
+      },
+      {
+        "id": "inverse6_7931",
+        "pass": true
+      },
+      {
+        "id": "reverse6_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse5_17138",
+        "pass": true
+      },
+      {
+        "id": "inverse5_16980",
+        "pass": true
+      },
+      {
+        "id": "inverse5_16884",
+        "pass": true
+      },
+      {
+        "id": "reverse5_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse4_4377",
+        "pass": true
+      },
+      {
+        "id": "inverse4_4354",
+        "pass": true
+      },
+      {
+        "id": "inverse4_3680",
+        "pass": true
+      },
+      {
+        "id": "inverse4_2368",
+        "pass": true
+      },
+      {
+        "id": "inverse4_56",
+        "pass": true
+      },
+      {
+        "id": "reverse4_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse3_3046",
+        "pass": true
+      },
+      {
+        "id": "inverse3_1866",
+        "pass": true
+      },
+      {
+        "id": "reverse3_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse2_361",
+        "pass": true
+      },
+      {
+        "id": "reverse2_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse1_527",
+        "pass": true
+      },
+      {
+        "id": "reverse1_before_pin",
+        "pass": true
+      },
+      {
+        "id": "inverse0_808",
+        "pass": true
+      },
+      {
+        "id": "reverse0_before_pin",
+        "pass": true
+      },
+      {
+        "id": "complete_reverse_controller",
+        "pass": true
+      },
+      {
+        "id": "complete_reverse_collector",
+        "pass": true
+      },
+      {
+        "id": "complete_reverse_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "correction_original_pin",
+        "pass": true
+      },
+      {
+        "id": "correction_current_pin",
+        "pass": true
+      },
+      {
+        "id": "correction_one_literal",
+        "pass": true
+      },
+      {
+        "id": "correction_forward",
+        "pass": true
+      },
+      {
+        "id": "correction_reverse",
+        "pass": true
+      },
+      {
+        "id": "correction_controller_pin",
+        "pass": true
+      },
+      {
+        "id": "original_finding_reproduced",
+        "pass": true,
+        "detail": {
+          "old_bound": "70807ec7ddca574c8410d82b31f840d8658f86f3e5ea5d813c7de69fa146277d",
+          "required": "3bdd14efd1bd99a4c3734d3dd9d75ca74639ae0bd359f6a05693dbe1d94448b0"
+        }
+      },
+      {
+        "id": "current_controller_constant",
+        "pass": true
+      },
+      {
+        "id": "amendment_current_controller",
+        "pass": true
+      },
+      {
+        "id": "amendment_current_collector",
+        "pass": true
+      },
+      {
+        "id": "amendment_current_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "amendment_link",
+        "pass": true
+      },
+      {
+        "id": "function_set_controller",
+        "pass": true
+      },
+      {
+        "id": "unchanged_function_controller_digest",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "21616109377b42f6eb1779481146fda5b02bcb11",
+            "sha256": "d70ba23efdff3e8038c1b596f2cc8dbe95778519a04fb78cd63d98b4e5db2794",
+            "bytes": 57
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_controller_sha",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "439933e23e784a0701c797060c77bec760ffce7a",
+            "sha256": "6c5d646780be8ccc3382f30e500f0e5a022e44da0eb5131cdc799d76c3fdf2c5",
+            "bytes": 162
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_controller_atomic",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "617fd7d2d53ca3b9653fd739afe48f5b3ad731c4",
+            "sha256": "bc430140f07b0dee1b9875fef4f6cad147f30c80c8bd351f8086f2a9c16364c9",
+            "bytes": 154
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_controller_safe",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "7107b5e87f01557bd3f087b32bbfd7a17ae7771c",
+            "sha256": "62484ac4784f9262ace81d4ce18f92fae763943311a8c31b8e5300804f52f750",
+            "bytes": 170
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_controller_imports",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "1da4a1399a01579d829261c4d24efa9aa0f5568e",
+            "sha256": "651459bcff6cab9228f841a607844c139fb712e4fc3bc870f0881bc505e255f1",
+            "bytes": 141
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_controller_readonly",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "aba435dca0844b866b9834d050c70112a198ba20",
+            "sha256": "aa9c8e2d1d40827fa48fcc34a3ee2881a1b48a39d73ec83cf0ee54132892f73b",
+            "bytes": 146
+          }
+        }
+      },
+      {
+        "id": "function_set_collector",
+        "pass": true
+      },
+      {
+        "id": "unchanged_function_collector_digest",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "4a57ae127bd8c6f4e1b98ac659c85a06343eb976",
+            "sha256": "196f3937ec81c8cdfedd216e08082678fb1b3aee88cb78c6c2bfbb6de212f12e",
+            "bytes": 64
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_safe",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "dab7c275bd888d20f3dfef1bdfbc8036ca92cda3",
+            "sha256": "9622ddaff1473dcda5fcce6f936a6a908e999e49f4343d11f6ac860c7796fd65",
+            "bytes": 193
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_regular",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "837998d528776a80f7b0a44abf1d1de4c6af048d",
+            "sha256": "7306fb69154aa4800fcc43b522d24a72d9d050edcab47a55efd6746380343e06",
+            "bytes": 149
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_signature",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "980981c8675e847309d2b16b39613786820c15f9",
+            "sha256": "5a169ab34c147cee731bbeb13b41df037126662b55561d31736b14c7bb774076",
+            "bytes": 89
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_read",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "6cb4129f39e980711e77f6591b08f5114851a59f",
+            "sha256": "e0dd0156bf8709291b8a5e63476a0c1444cbd3755abe0861541a8047dc422eda",
+            "bytes": 582
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_hash_file",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "14cdba5594b69ce4dafbae9e47fe98039e860eaa",
+            "sha256": "ff121c799843c368b49782255b839cef15954f18e03ac4cb7ac83ef03927cd25",
+            "bytes": 514
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_put",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "34bdfaf10634e71f74f39b1a65437afdae90b073",
+            "sha256": "d435f7a561ce80f3de3bbd65fe53daa72d41c2904e53f124aa842def29c73f8f",
+            "bytes": 251
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_put_json",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "b6fef8eb0cd0733bc1003451b19651bc900dc8c7",
+            "sha256": "001ee2e5aee983a01f17a29530941983447a355c96e1c71a72a1ed661effaf3b",
+            "bytes": 1532
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_export_bytes",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "d40ee3007c81003f9c51589f9d209196282c135a",
+            "sha256": "78696091346d4148040c99a15c39d23f7e602a680fa3718acb5dd98494ecce30",
+            "bytes": 2387
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_axioms",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "81805642f64df49449214fb3fa6cb1fe771135e6",
+            "sha256": "e44678170a8c6b208d9b07ba2550a4fcfcceb00503952814647b628149141a05",
+            "bytes": 603
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_encoded",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "23191dda39d00bcd39d945ed69fa4d7f19eb61b1",
+            "sha256": "adef7b8fc89fc5aea05722baa992d83c223fefdb7cf18654cc66c7548ecc2f35",
+            "bytes": 238
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_collector_validate_complete",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "41e829add50712bc1c2c24b0ea490c357e88ab3f",
+            "sha256": "fc12ca1d9675b35194c4b0db560b758bf78b566ea68a522d7f6c954aa05afd2c",
+            "bytes": 4427
+          }
+        }
+      },
+      {
+        "id": "function_set_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "unchanged_function_bootstrap_sha",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "78c34605968acf66e546e7163d68befcaade375a",
+            "sha256": "d46186fcdcca1653fe25b35ee4b775afa272d456ab27fc81d4c8e8af4f9bc142",
+            "bytes": 162
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_bootstrap_safe",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "c6b5edc897300109c3d1dad50d762f7764325ac8",
+            "sha256": "db7fea05d105a5b1dadb84073eec77aa78b8757181a7085be146becc6456be62",
+            "bytes": 175
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_bootstrap_atomic",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "90ff959f5a44e8f8135d5b3d7eea5c3c4aa9d332",
+            "sha256": "0f935404bba4bf23d8ad17cdd8528a323f3be5d1514bdef48341b88ce2149c37",
+            "bytes": 154
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_bootstrap_query",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "6c28f1153f8f445d4417584aa03b6c4b273e44fb",
+            "sha256": "73cd70d4b0324efb4c92e66ac8d6fd2d22091974275ee222def2cc279ab2cf30",
+            "bytes": 94
+          }
+        }
+      },
+      {
+        "id": "unchanged_function_bootstrap_import_pinned",
+        "pass": true,
+        "detail": {
+          "pin": {
+            "blob": "f8d13d4ce111be2c5d486f76b7599c91abc98484",
+            "sha256": "62411462eb90422d6de61a984573670293f160cf5dfa6b07a587101ad6b5aaf7",
+            "bytes": 225
+          }
+        }
+      },
+      {
+        "id": "unchanged24_functions",
+        "pass": false,
+        "detail": [
+          "controller.digest",
+          "controller.sha",
+          "controller.atomic",
+          "controller.safe",
+          "controller.imports",
+          "controller.readonly",
+          "collector.digest",
+          "collector.safe",
+          "collector.regular",
+          "collector.signature",
+          "collector.read",
+          "collector.hash_file",
+          "collector.put",
+          "collector.put_json",
+          "collector.export_bytes",
+          "collector.axioms",
+          "collector.encoded",
+          "collector.validate_complete",
+          "bootstrap.sha",
+          "bootstrap.safe",
+          "bootstrap.atomic",
+          "bootstrap.query",
+          "bootstrap.import_pinned"
+        ]
+      },
+      {
+        "id": "changed4_functions",
+        "pass": true,
+        "detail": [
+          "controller.main",
+          "collector.validate_context",
+          "collector.main",
+          "bootstrap.main"
+        ]
+      },
+      {
+        "id": "numeric_assertion116_count",
+        "pass": true,
+        "detail": {
+          "before": 116,
+          "after": 116
+        }
+      },
+      {
+        "id": "group_contract_controller",
+        "pass": true
+      },
+      {
+        "id": "group_contract_collector",
+        "pass": true
+      },
+      {
+        "id": "group_contract_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "aggregate66_150",
+        "pass": true
+      },
+      {
+        "id": "consumer_branch",
+        "pass": true
+      },
+      {
+        "id": "consumer_attempt",
+        "pass": true
+      },
+      {
+        "id": "consumer_schema",
+        "pass": true
+      },
+      {
+        "id": "consumer_groupTotal",
+        "pass": true
+      },
+      {
+        "id": "consumer_registry",
+        "pass": true
+      },
+      {
+        "id": "consumer_wrapperController",
+        "pass": true
+      },
+      {
+        "id": "consumer_materializedController",
+        "pass": true
+      },
+      {
+        "id": "consumer_helperFile",
+        "pass": true
+      },
+      {
+        "id": "consumer_manifestFile",
+        "pass": true
+      },
+      {
+        "id": "consumer_fourArgs",
+        "pass": true
+      },
+      {
+        "id": "consumer_pairs",
+        "pass": true
+      },
+      {
+        "id": "consumer_members",
+        "pass": true
+      },
+      {
+        "id": "consumer_raw",
+        "pass": true
+      },
+      {
+        "id": "consumer_receiptManifest",
+        "pass": true
+      },
+      {
+        "id": "consumer_noRebuild",
+        "pass": true
+      },
+      {
+        "id": "consumer_transportPolicy",
+        "pass": true
+      },
+      {
+        "id": "consumer_transportLimits",
+        "pass": true
+      },
+      {
+        "id": "consumer_retries",
+        "pass": true
+      },
+      {
+        "id": "consumer_diagnostics",
+        "pass": true
+      },
+      {
+        "id": "consumer_names66",
+        "pass": true
+      },
+      {
+        "id": "consumer_disjointGroups",
+        "pass": true
+      },
+      {
+        "id": "consumer_resourceMemory",
+        "pass": true
+      },
+      {
+        "id": "consumer_strictCPUWall",
+        "pass": true
+      },
+      {
+        "id": "consumer_thread",
+        "pass": true
+      },
+      {
+        "id": "consumer_noInputTargets",
+        "pass": true
+      },
+      {
+        "id": "consumer_exactModules",
+        "pass": true
+      },
+      {
+        "id": "consumer_namespace",
+        "pass": true
+      },
+      {
+        "id": "consumer_endpoints",
+        "pass": true
+      },
+      {
+        "id": "consumer_controllerFields",
+        "pass": true
+      },
+      {
+        "id": "consumer_acceptedClassify",
+        "pass": true
+      },
+      {
+        "id": "consumer_collectorFields",
+        "pass": true
+      },
+      {
+        "id": "consumer_acceptedBytesNotExported",
+        "pass": true
+      },
+      {
+        "id": "consumer_prefixWithoutAcceptance",
+        "pass": true
+      },
+      {
+        "id": "consumer_exactCompletedPrefix",
+        "pass": true
+      },
+      {
+        "id": "consumer_collectorStrict",
+        "pass": true
+      },
+      {
+        "id": "consumer_collectorReplay",
+        "pass": true
+      },
+      {
+        "id": "consumer_collectorAudit",
+        "pass": true
+      },
+      {
+        "id": "consumer_unchangedObject",
+        "pass": true
+      },
+      {
+        "id": "consumer_nonsynthetic",
+        "pass": true
+      },
+      {
+        "id": "consumer_freshInvocation",
+        "pass": true
+      },
+      {
+        "id": "consumer_failure",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_CS_controller",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_CS_collector",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_CS_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_KS_controller",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_KS_collector",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_KS_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_US_controller",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_US_collector",
+        "pass": true
+      },
+      {
+        "id": "runtime_digest_US_bootstrap",
+        "pass": true
+      },
+      {
+        "id": "three_sourceGuards_present",
+        "pass": true
+      },
+      {
+        "id": "raw_source_guard_unchanged",
+        "pass": true
+      },
+      {
+        "id": "old_names_absent",
+        "pass": true
+      },
+      {
+        "id": "parent_exact",
+        "pass": true
+      },
+      {
+        "id": "hydration_pins_current",
+        "pass": true
+      },
+      {
+        "id": "correction_assertion_lines_unchanged",
+        "pass": true
+      }
+    ],
+    "pass": false,
+    "counts": {
+      "checks": 246,
+      "original_edit_groups": 21,
+      "original_occurrences": 52,
+      "bootstrap_binding_correction": 1,
+      "unchanged_functions": 23,
+      "changed_functions": 4,
+      "numeric_assertion_lines": 116,
+      "accepted_pairs": 167,
+      "accepted_members": 334,
+      "raw_bytes": 125963588,
+      "groups": {
+        "a0": [
+          22,
+          48
+        ],
+        "b": [
+          43,
+          100
+        ],
+        "full_b": [
+          1,
+          2
+        ]
+      },
+      "targets": 66,
+      "prints": 150
+    },
+    "original_finding": {
+      "before": {
+        "blob": "0eae47f104fa69d1b74f3d57a04a9fb78e15cf92",
+        "sha256": "8c844e84e68055167c8c8fde6f1f92753b7473b2752c9b11ecd222060634a6d3",
+        "bytes": 12987
+      },
+      "wrong_digest": "70807ec7ddca574c8410d82b31f840d8658f86f3e5ea5d813c7de69fa146277d",
+      "required_digest": "3bdd14efd1bd99a4c3734d3dd9d75ca74639ae0bd359f6a05693dbe1d94448b0",
+      "after": {
+        "blob": "85fbfe79d3aceeb4df4652532ab41a04a5e966b8",
+        "sha256": "1493721fb4f7eb1297df1067f77af95641fce5f7c22f013f7592a2fe633f38d1",
+        "bytes": 12987
+      },
+      "resolved": true
+    },
+    "unchanged_functions": [
+      "controller.digest",
+      "controller.sha",
+      "controller.atomic",
+      "controller.safe",
+      "controller.imports",
+      "controller.readonly",
+      "collector.digest",
+      "collector.safe",
+      "collector.regular",
+      "collector.signature",
+      "collector.read",
+      "collector.hash_file",
+      "collector.put",
+      "collector.put_json",
+      "collector.export_bytes",
+      "collector.axioms",
+      "collector.encoded",
+      "collector.validate_complete",
+      "bootstrap.sha",
+      "bootstrap.safe",
+      "bootstrap.atomic",
+      "bootstrap.query",
+      "bootstrap.import_pinned"
+    ],
+    "changed_functions": [
+      "controller.main",
+      "collector.validate_context",
+      "collector.main",
+      "bootstrap.main"
+    ],
+    "numeric_assertion_lines": [
+      "    s=path.stat();assert stat.S_ISREG(s.st_mode) and not s.st_mode&0o222",
+      "    assert len(sys.argv)==2 and sys.argv[1] in GROUPS",
+      "    assert sha(plan_path)==os.environ['PINS_SHA256']",
+      "    assert plan['group']==group and plan['controller_sha256']==sha(__file__)",
+      "    assert plan['utility_sha256']==US and sha(ROOT/'utility.py')==US",
+      "    assert len(plan['modules'])==167",
+      "    assert plan['strict_limits']=={'cpu_seconds':1200,'wall_seconds':1210,",
+      "    assert len(os.sched_getaffinity(0))==1 and os.environ['LEAN_NUM_THREADS']=='1'",
+      "    assert out.parent==ROOT.parent/'outputs' and out.name=='hosted_actual196_a0_history10_'+group+'_attempt01'",
+      "        assert sha(registry_path)==plan['registry_sha256']",
+      "        assert registry['count']==167 and len(expected)==167 and expected==actual",
+      "                assert sha(original)==binding[kind+'_sha256']",
+      "                assert not os.path.samefile(original,dest) and dest.stat().st_nlink==1",
+      "                assert sha(original)==sha(dest)==binding[kind+'_sha256']",
+      "            assert all(i in plan['modules'] for i in binding['imports'] if i.startswith('P196.'))",
+      "            assert digest(data)==binding['source_sha256'] and imports(data)==binding['imports']",
+      "            assert all(i in ready for i in binding['imports'] if i.startswith('P196.'))",
+      "            assert re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*',namespace)",
+      "            assert namespace_declarations[0]==namespace",
+      "            assert all(isinstance(n,str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*',n)",
+      "            assert [line[10:] for line in data.decode().splitlines() if line.startswith('namespace ')]==namespace_declarations",
+      "                assert sha(ROOT/safe(review['control_path']))==review['sha256']",
+      "            assert sha(plan_path)==os.environ['PINS_SHA256'] and sha(__file__)==plan['controller_sha256']",
+      "            assert sha(ROOT/'utility.py')==US and sha(registry_path)==plan['registry_sha256']",
+      "            assert len(os.sched_getaffinity(0))==1",
+      "                assert not os.path.samefile(p,original) and p.stat().st_nlink==1",
+      "                assert sha(path)==binding['source_sha256']==sha(source_controls[name])",
+      "assert len(sys.argv) in (2, 3)",
+      "assert m[\"schema\"] == \"p196.lossless-file-gzip-chunks.v1\"",
+      "    assert len(b) == item[\"bytes\"] and sha(b) == item[\"sha256\"]",
+      "assert len(packed) == m[\"compressed_bytes\"] and sha(packed) == m[\"compressed_sha256\"]",
+      "assert len(raw) == m[\"original_bytes\"] and sha(raw) == m[\"original_sha256\"]",
+      "assert len(name.parts) == 1 and name.name not in (\"\", \".\", \"..\")",
+      "    assert plan[\"group\"] == group and len(plan[\"modules\"]) == 167",
+      "    assert plan[\"utility_sha256\"] == UTILITY_SHA256",
+      "    assert digest(registry_raw) == plan[\"registry_sha256\"]",
+      "    assert registry[\"count\"] == 167 and len(expected) == 167 and expected == current",
+      "        assert digest(data) == wanted and not regular(path).st_mode & 0o222",
+      "            assert input_rel.parts[0] == \"accepted_inputs\"",
+      "            assert a[\"sha256\"] == b[\"sha256\"] == binding[kind + \"_sha256\"]",
+      "            assert not a[\"mode\"] & 0o222",
+      "            assert not os.path.samefile(original, copied) and copied.stat().st_nlink == 1",
+      "        assert all(i in ready for i in binding[\"imports\"] if i.startswith(\"P196.\"))",
+      "        assert digest(read(source)) == binding[\"source_sha256\"]",
+      "            assert digest(read(controls / safe(item[\"control_path\"]))) == item[\"sha256\"]",
+      "    assert observed[\"runtime\"][\"compiler\"][\"sha256\"] == COMPILER_SHA256",
+      "    assert observed[\"runtime\"][\"checker\"][\"sha256\"] == CHECKER_SHA256",
+      "    assert object_raw and not regular(obj).st_mode & 0o222",
+      "    assert digest(source_raw) == binding[\"source_sha256\"] == target[\"source_sha256\"]",
+      "    assert digest(object_raw) == target[\"object_sha256\"]",
+      "    assert audit_raw == expected_audit and digest(audit_raw) == target[\"audit_source_sha256\"]",
+      "        assert action == target[field] and master[\"actions\"].count(action) == 1",
+      "        assert action[\"status\"] == \"passed\" and action[\"exit_code\"] == 0",
+      "        assert action[\"cpu_limit_seconds\"] == 1200 and action[\"wall_limit_seconds\"] == 1210",
+      "        assert action[\"address_space_limit_bytes\"] == 8589934592",
+      "        assert action[\"LEAN_NUM_THREADS\"] == \"1\" and len(action[\"cpu_affinity\"]) == 1",
+      "        assert action[\"log\"] == str(log) and action[\"log_sha256\"] == digest(log_raw)",
+      "    assert len(sys.argv) == 2 and sys.argv[1] in GROUPS",
+      "    assert digest(read(Path(__file__))) == os.environ[\"COLLECTOR_SHA256\"]",
+      "    assert re.fullmatch(r\"[0-9a-f]{64}\", plan_pin)",
+      "    assert ROOT == repo / \"research/ci/2fda_hosted_actual196_a0_history10\"",
+      "    assert digest(wrapper_raw) == os.environ[\"HOSTED_PINS_SHA256\"]",
+      "    assert wrapper[\"collector_sha256\"] == os.environ[\"COLLECTOR_SHA256\"]",
+      "    assert prefix.parts[:2] == (\"reports\", \"research\")",
+      "            assert len(plan[\"modules\"]) == 167",
+      "            assert len(accepted_payload_paths) == 334",
+      "                assert gate_inventory[rel][\"sha256\"] == wanted",
+      "            assert master[\"group\"] == group and master[\"source_plan_sha256\"] == plan_pin",
+      "            assert master[\"controller_sha256\"] == plan[\"controller_sha256\"]",
+      "            assert master[\"strict_utility_sha256\"] == UTILITY_SHA256",
+      "            assert master[\"registry_sha256\"] == plan[\"registry_sha256\"]",
+      "            assert master[\"compiler_sha256\"] == COMPILER_SHA256",
+      "            assert master[\"checker_sha256\"] == CHECKER_SHA256",
+      "            assert master[\"strict_limits\"] == LIMITS and master[\"accepted_input_count\"] == 167",
+      "            assert master[\"census_or_solver_invocations\"] == 0",
+      "            assert master[\"all167_inputs_bound_to_root_registry\"] is True",
+      "            assert master[\"all334_readonly_inputs_verified\"] is True",
+      "            assert len(master[\"preflight_cpu_affinity\"]) == 1",
+      "                    assert gate_inventory[rel][\"sha256\"] == pair[kind][\"payload\"][\"sha256\"]",
+      "            assert hash_file(path)[\"sha256\"] == digest(data)",
+      "    assert len(sys.argv)==2 and sys.argv[1] in GROUPS",
+      "    assert os.environ[\"GITHUB_REF_NAME\"]==BRANCH and os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"",
+      "    assert os.environ[\"GITHUB_REPOSITORY\"]==\"taco-jpg/p196-algorithm\"",
+      "    assert ROOT==repo/\"research/ci/2fda_hosted_actual196_a0_history10\"",
+      "    assert sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]",
+      "    assert pins[\"schema\"]==\"p196.hosted-actual196-a0-history10.wrapper-pins.v1\"",
+      "    assert pins[\"branch\"]==BRANCH and pins[\"dependency_pairs\"]==167",
+      "    assert pins[\"new_targets\"]==66 and pins[\"endpoint_symbols\"]==150",
+      "    assert pins[\"controller_sha256\"]==CONTROLLER and pins[\"utility_sha256\"]==US",
+      "    assert pins[\"registry_sha256\"]==REGISTRY",
+      "    assert sha(__file__)==pins[\"bootstrap_sha256\"]",
+      "    assert sha(ROOT/\"hydrate_actual196_history167.py\")==pins[\"hydrator_sha256\"]",
+      "    assert sha(ROOT/\"collect.py\")==pins[\"collector_sha256\"]",
+      "    assert os.environ[\"PINS_SHA256\"]==pins[\"plans\"][group][\"sha256\"]",
+      "    assert report_prefix.parts[:2]==(\"reports\",\"research\")",
+      "            assert len(data)==binding[\"bytes\"] and hashlib.sha256(data).hexdigest()==binding[\"sha256\"]",
+      "            assert target.stat().st_nlink==1 and stat.S_IMODE(target.stat().st_mode)==0o444",
+      "            assert sha(target)==binding[\"sha256\"]",
+      "            assert sha(pp)==pins[\"plans\"][key][\"sha256\"]",
+      "            assert p[\"group\"]==key and len(p[\"modules\"])==167",
+      "            assert len(p[\"target_order\"])==len(p[\"targets\"])==count[0]",
+      "            assert sum(len(t[\"endpoints\"]) for t in p[\"targets\"].values())==count[1]",
+      "        assert len(names)==66",
+      "        assert sha(controls/\"actual196_history167_manifest.json\")==pins[\"restoration_manifest\"][\"sha256\"]",
+      "        assert result[\"dependency_pairs\"]==167",
+      "        assert len(result[\"members\"])==result[\"member_count\"]==334",
+      "        assert result[\"raw_member_bytes\"]==125963588",
+      "        assert result[\"manifest_sha256\"]==pins[\"restoration_manifest\"][\"sha256\"]",
+      "        assert result[\"registry_sha256\"]==REGISTRY",
+      "        assert result[\"proof_invocations\"]==result[\"accepted_proof_rebuilds\"]==0",
+      "        assert result[\"transport_retry_elapsed_budget_seconds\"]==300 and result[\"transport_maximum_retries\"]==3",
+      "        assert type(result[\"transport_retries_started\"]) is int and 0<=result[\"transport_retries_started\"]<=3",
+      "        assert type(result[\"transport_diagnostics\"]) is list and len(result[\"transport_diagnostics\"])<=4",
+      "        assert shutil.disk_usage(host).free>=4*125963588+64*1024**2",
+      "        assert process.returncode==0,\"The fresh group did not pass; preserve its original evidence.\"",
+      "        assert sha(__file__)==pins[\"bootstrap_sha256\"] and sha(pins_path)==os.environ[\"HOSTED_PINS_SHA256\"]"
+    ],
+    "execution": 0,
+    "raw_decode": 0
+  },
+  "correction": "The independent scanner excluded the sha function inside collector RECOVERY_SOURCE, while the author's24 count includes it. The actual unchanged inventory is23 top-level functions plus the unchanged embedded recovery sha; two additional nested functions are separately exact. No candidate byte or source finding is changed."
+}

@@ -1,0 +1,731 @@
+{
+  "schema": "P196_A6_LEDGER_ROOT_REVIEW_HELPERS_V1",
+  "review": "function reviewA6LedgerPreparation(i){\n const checks=[],canon=x=>Array.isArray(x)?x.map(canon):x&&typeof x===\"object\"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canon(x[k])])):x,ck=(id,ok)=>checks.push({id,ok:!!ok}),eq=(id,a,b)=>ck(id,JSON.stringify(canon(a))===JSON.stringify(canon(b)));\n const tp=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),th=eval(\"(\"+load(\"rootGitTreeHashHelper\")+\")\");\n const pin=(id,a,b)=>{for(const k of [\"blob\",\"sha256\",\"bytes\"])eq(id+\".\"+k,a?.[k],b?.[k]);},rows=t=>t.tree.map(({path,mode,type,sha,size})=>({path,mode,type,sha,...(size!==undefined?{size}:{})})),keyed=r=>Object.fromEntries(r.map(x=>[x.path,x]));\n pin(\"script\",tp(i.script),i.intake.script);pin(\"workflow\",tp(i.workflow),i.intake.workflow);\n eq(\"delta.groups\",i.delta.edits.length,18);eq(\"delta.occurrences\",i.delta.edits.reduce((s,e)=>s+e.occurrences,0),24);\n for(const file of [\"script\",\"workflow\"]){const edits=i.delta.edits.filter(x=>x.file===file);let f=i.baseline[file];for(const e of edits){eq(\"forward_count.\"+e.name,f.split(e.before).length-1,e.occurrences);f=f.split(e.before).join(e.after);}eq(\"forward.\"+file,f,i[file]);let r=i[file];for(const e of edits.slice().reverse()){eq(\"reverse_count.\"+e.name,r.split(e.after).length-1,e.occurrences);r=r.split(e.after).join(e.before);}eq(\"reverse.\"+file,r,i.baseline[file]);}\n const members=JSON.parse(\"[\"+i.script.match(/MEMBERS = \\(([\\s\\S]*?)\\n\\)/)[1].trim().replace(/,$/,\"\")+\"]\");eq(\"exact.two_members\",members,i.intake.selected_members);eq(\"raw.bytes\",members.reduce((s,r)=>s+r.raw_bytes,0),780453);\n for(const m of members){const z=i.archive.members.find(x=>x.name===m.name);eq(\"original.member_size.\"+m.name,z?.raw_bytes,m.raw_bytes);eq(\"original.compressed_size.\"+m.name,z?.compressed_bytes,m.compressed_bytes);eq(\"original.method.\"+m.name,z?.method,8);}\n for(const[id,text]of Object.entries({artifact:\"ARTIFACT = 17788453198\",archiveHash:'ARCHIVE_SHA256 = \"a7431d38d9f5f0aebbcb41a44ada8553a16804954890d4e4ab02ab96664376a1\"',archiveSize:\"ARCHIVE_BYTES = 22153212\",transportBound:\"LIMIT = 128 * 1024 * 1024\",selectedExact:'entry.filename == spec[\"name\"]',boundedRead:'member.read(spec[\"raw_bytes\"] + 1)',rawHash:'sha(raw) != spec[\"sha256\"]',utf8:'raw.decode(\"utf-8\", errors=\"strict\")',strictJSON:\"json.loads(text, object_pairs_hook=unique_object, parse_constant=reject_nonfinite)\",preserveBytes:\"(destination/name).write_bytes(raw)\",rawBinaryZero:'\"raw_binary_members_decoded\": 0',errorRedaction:'\"error_type\": type(exc).__name__'}))ck(\"source.guard.\"+id,i.script.includes(text));\n ck(\"source.no_code_execution\",!/\\b(?:exec|eval|compile|__import__|subprocess)\\s*\\(/.test(i.script));\n eq(\"source.only_archive_open\",i.script.match(/archive\\.open\\(/g)?.length,1);ck(\"source.no_extract\",!/\\barchive\\.(?:read|extract|extractall)\\(/.test(i.script));\n const f=s=>s.slice(s.indexOf(\"def fetch_archive()\"),s.indexOf(\"\\ndef \",s.indexOf(\"def fetch_archive()\")+5)).trim();\n const oldFetch=f(i.baseline.script),newFetch=f(i.script);eq(\"unchanged.network_except_exact_archive_length\",newFetch.replace('if len(data) != ARCHIVE_BYTES or sha(data) != ARCHIVE_SHA256:','if sha(data) != ARCHIVE_SHA256:').replace('\"original archive identity mismatch\"','\"original archive SHA256 mismatch\"'),oldFetch);\n for(const[id,text]of Object.entries({branch:'test \"$GITHUB_REF_NAME\" = \"$EXPECTED_BRANCH\"',attempt:'test \"$GITHUB_RUN_ATTEMPT\" = \"1\"',event:'test \"$GITHUB_EVENT_NAME\" = \"push\"',parent:'test \"$(git rev-parse \"$GITHUB_SHA^\")\" = \"$EXPECTED_PARENT\"',singleParent:'test \"$(git rev-list --parents -n 1 \"$GITHUB_SHA\" | wc -w)\" = \"2\"',staging:\"git diff --cached --quiet\",reportOnly:'git add -- \"$report\"',protectedSources:'git diff --exit-code \"$GITHUB_SHA\" -- lean tools .github research/ci',scriptHash:i.intake.script.sha256,memory:\"ulimit -v 8388608\",stepTime:\"timeout-minutes: 5\",jobTime:\"timeout-minutes: 10\"}))ck(\"workflow.guard.\"+id,i.workflow.includes(text));\n const p=i.parent.maps;for(const[path,v]of Object.entries(p)){eq(\"parent.tree_hash.\"+path,th(rows(v)),v.sha);ck(\"parent.nontruncated.\"+path,v.truncated===false);eq(\"parent.same_previously_verified_map.\"+path,keyed(rows(v)),keyed(rows(i.oldParent.directories[path].complete)));}\n const exp={application:[{path:\"recover.py\",mode:\"100644\",type:\"blob\",sha:i.intake.script.blob,size:i.intake.script.bytes}]};\n exp.ci=[...rows(p[\"research/ci\"]),{path:\"2fda_original_a6_ledger_recovery01\",mode:\"040000\",type:\"tree\",sha:th(exp.application)}];\n exp.workflows=[...rows(p[\".github/workflows\"]),{path:\"2fda-original-a6-ledger-recovery01.yml\",mode:\"100644\",type:\"blob\",sha:i.intake.workflow.blob,size:i.intake.workflow.bytes}];\n const rep=(rs,path,sha)=>rs.map(r=>r.path===path?{...r,sha}:r);exp.research=rep(rows(p.research),\"ci\",th(exp.ci));exp.github=rep(rows(p[\".github\"]),\"workflows\",th(exp.workflows));exp.root=rep(rep(rows(p[\"\"]),\"research\",th(exp.research)),\".github\",th(exp.github));\n for(const[k,rs]of Object.entries(exp)){eq(\"deployment.sha.\"+k,th(rs),i.deployment.maps[k].sha);eq(\"deployment.rows.\"+k,keyed(rs),keyed(i.deployment.maps[k].tree));eq(\"fresh.rows.\"+k,keyed(rows(i.fresh[k])),keyed(rs));eq(\"fresh.sha.\"+k,th(rows(i.fresh[k])),i.deployment.maps[k].sha);ck(\"fresh.complete.\"+k,i.fresh[k].truncated===false);}\n eq(\"root\",th(exp.root),i.intake.prepared_root);\n eq(\"sibling.count\",i.siblings.entries.length,38);for(const e of i.siblings.entries){eq(\"sibling.original_blob.\"+e.path,rows(p[\".github/workflows\"]).find(x=>x.path===e.path)?.sha,e.source.blob);ck(\"sibling.excludes_new_branch.\"+e.path,e.literal_push_branches.length>0&&e.literal_push_branches.every(x=>x!==i.intake.branch&&!/[*?![\\]{}]/.test(x)));}\n return {schema:\"P196_A6_LEDGER_ROOT_INDEPENDENT_PREPARATION_AUDIT_V1\",checks,counts:{total:checks.length,failed:checks.filter(x=>!x.ok).length},failures:checks.filter(x=>!x.ok),proof_invocations:0,archive_fetches:0,object_decodes:0};\n}",
+  "hash_authority": {
+    "blob": "f42cec41dc06de653f5134adf21b9a4af321dd59",
+    "sha256": "08ba78bcc6785239ca36b4e416888895a13062d67175538c8c4bdb253a6d5ef7",
+    "bytes": 23169
+  },
+  "inputs": {
+    "a6LedgerIntake": {
+      "blob": "8957443ea8f23981c68ff4577a317b9d679b6f97",
+      "sha256": "81a1467f130e642debc2a825779c897a3fcca419af6cc7bdbf4b086d92f2f8c6",
+      "bytes": 7928
+    },
+    "a6LedgerScript": {
+      "blob": "905f7bbbd51d523a9be297f6183a9c20b49d4182",
+      "sha256": "9151dabbaa7705572ffcce38960038c3720a511ee43069653a27a6f07cedefdf",
+      "bytes": 8296
+    },
+    "a6LedgerWorkflow": {
+      "blob": "f033b2878cebdac570d2b37bc7f06d951a87e5a8",
+      "sha256": "05955a88883ddc02ba9b8be8ce4c4c09ad7a455588346db83b836cf3315a5fba",
+      "bytes": 3211
+    },
+    "a6LedgerDelta": {
+      "blob": "0eabfeb618b99ce9f6e69070c3ad3e83505835b3",
+      "sha256": "b02143ea636118a605e6076cc434fb0837f4938e6327ebebcf5fcc49fcedd86d",
+      "bytes": 17084
+    },
+    "a6OriginalRecoveryScript": {
+      "blob": "29753d28495e6cbf098ffb1fb7f2ed1707691a7a",
+      "sha256": "b0d662ef7410e49a6e4e4d482c9acc878ca8f114e0d4117daca89791276bc6bf",
+      "bytes": 7216
+    },
+    "a6OriginalRecoveryWorkflow": {
+      "blob": "eb6e9f586e954b657409f6a02b59aec8155f6af4",
+      "sha256": "720d3d9ed55f1472326a77229fff7de6a89ddcf4d426588b4c067bec1106cfa1",
+      "bytes": 2540
+    },
+    "a6OriginalArchiveIndex": {
+      "blob": "32828470d9b8c241a0d8e6472d5519195dae25f1",
+      "sha256": "82206c0c65056fd10fc4c8d5f84dc6a817c873479fdd788b98bb73cc58a47a00",
+      "bytes": 78507
+    },
+    "a6LedgerParentMaps": {
+      "blob": "522352733ca70ec0cd37e64ae653cf3376d2e7f3",
+      "sha256": "b08474622579c771181418c6fc76b3326ee42a2eb0202f44f306f3f149be91a6",
+      "bytes": 28151
+    },
+    "h09ParentMaps": {
+      "blob": "10e7723c24d4c4ae2b902468ad8210541b9bfa66",
+      "sha256": "465543465ee240c2453c39cff036a5f98d38f2eddb6be86df377923cdef86fb2",
+      "bytes": 31589
+    },
+    "a6LedgerDeployment": {
+      "blob": "9fc26cce5cd124a0f029db8c3f8334b838bf3776",
+      "sha256": "2280c8a24684437134060c3829308adb1707009ae7e50559b6d76b44d1bc5aa3",
+      "bytes": 17920
+    },
+    "h09OldWorkflowTriggers": {
+      "blob": "cfae451c91628e288bff7cb4621ed88d8e0959cd",
+      "sha256": "1205f31a186e005f9b8e71f01f075a90a383bd305c4a141e2b7ccb7683d55d5c",
+      "bytes": 36226
+    }
+  },
+  "fresh_maps": {
+    "application": {
+      "sha": "59bb05c7081c839dae8c17def8e60cd10274c298",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/59bb05c7081c839dae8c17def8e60cd10274c298",
+      "tree": [
+        {
+          "path": "recover.py",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "905f7bbbd51d523a9be297f6183a9c20b49d4182",
+          "size": 8296,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/905f7bbbd51d523a9be297f6183a9c20b49d4182"
+        }
+      ],
+      "truncated": false
+    },
+    "ci": {
+      "sha": "a6275b14945360be2594a3c5d9266893be23efee",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a6275b14945360be2594a3c5d9266893be23efee",
+      "tree": [
+        {
+          "path": "2fda_closing_hosted02",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "a908305ddc9cce477ba110e1e8025ec88249d6e9",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a908305ddc9cce477ba110e1e8025ec88249d6e9"
+        },
+        {
+          "path": "2fda_closing_hosted03",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d1c1af17ab11311e9bc9fc65666d2bff27ea62b6",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d1c1af17ab11311e9bc9fc65666d2bff27ea62b6"
+        },
+        {
+          "path": "2fda_eight_width6_recovery",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "cf6b5db44ba2a03595a7e08aaadf2eff25f8e988",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/cf6b5db44ba2a03595a7e08aaadf2eff25f8e988"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history01",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d162284957b36032d6eb23de7ac403d178c8db82",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/d162284957b36032d6eb23de7ac403d178c8db82"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history02",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "836e1092a10840ea5a779ff1ce4c958b0332b0fe",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/836e1092a10840ea5a779ff1ce4c958b0332b0fe"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history03",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "b38c4357fb150d116181c913d555c7cc13f0594f",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/b38c4357fb150d116181c913d555c7cc13f0594f"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history04",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "de35b3e3d915e6a5926022e7acefe84d4b8fd082",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/de35b3e3d915e6a5926022e7acefe84d4b8fd082"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history05",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "235903c47d0dea2873fcb17d8ab84491979593f2",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/235903c47d0dea2873fcb17d8ab84491979593f2"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history06",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "08ec09cc34a2d3baf618742b014500613b3be257",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/08ec09cc34a2d3baf618742b014500613b3be257"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history07",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "513570e31652f287685d7df5ce203d3a9b713aed",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/513570e31652f287685d7df5ce203d3a9b713aed"
+        },
+        {
+          "path": "2fda_hosted_actual196_a0_history08",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "86303ce04d690544499dcf43cb272f2b181e0d8c",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/86303ce04d690544499dcf43cb272f2b181e0d8c"
+        },
+        {
+          "path": "2fda_hosted_registry_continuation03",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "2e2d2c126735c5d2f29461a90bd8d9b70146babf",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/2e2d2c126735c5d2f29461a90bd8d9b70146babf"
+        },
+        {
+          "path": "2fda_native_symbolic_hosted13",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "44b4f3dd1b2d2c94f019b4928d713e22ae384397",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/44b4f3dd1b2d2c94f019b4928d713e22ae384397"
+        },
+        {
+          "path": "2fda_native_symbolic_hosted15",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "a7b5fb440a0fa20306edf8673fb47df83fe0f1c4",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a7b5fb440a0fa20306edf8673fb47df83fe0f1c4"
+        },
+        {
+          "path": "2fda_native_symbolic_hosted18",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c78a4c1e052f2bca30995b84ebf9a852658def64",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/c78a4c1e052f2bca30995b84ebf9a852658def64"
+        },
+        {
+          "path": "2fda_original_a6_ledger_recovery01",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "59bb05c7081c839dae8c17def8e60cd10274c298",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/59bb05c7081c839dae8c17def8e60cd10274c298"
+        },
+        {
+          "path": "d13_spatial4_left_main",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "8b7817757f79da6365ed5bbbd6e13882b0904c9b",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/8b7817757f79da6365ed5bbbd6e13882b0904c9b"
+        },
+        {
+          "path": "d13_spatial4_local_replay",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "f255db47b9f685666469fb648ba049be74b01f4f",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f255db47b9f685666469fb648ba049be74b01f4f"
+        },
+        {
+          "path": "d13_spatial4_periodfree",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "00b7e36ad1a1533c54a43a4de7cb1313feb32ec0",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/00b7e36ad1a1533c54a43a4de7cb1313feb32ec0"
+        },
+        {
+          "path": "d13_spatial4_phase45",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "ad0d60cea6318ccb596d0bf250e717db06423593",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ad0d60cea6318ccb596d0bf250e717db06423593"
+        },
+        {
+          "path": "e8_eight_head_recovery",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "bb8dc92f70b9f6f698297c301ede865e9b1365b7",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/bb8dc92f70b9f6f698297c301ede865e9b1365b7"
+        }
+      ],
+      "truncated": false
+    },
+    "research": {
+      "sha": "6aad23689ffb384474095548924b3f7a2716e0ae",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6aad23689ffb384474095548924b3f7a2716e0ae",
+      "tree": [
+        {
+          "path": "4363-t72-numeric-return",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "3613732b70fb4192689c0dc87095e978b75a8f56",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3613732b70fb4192689c0dc87095e978b75a8f56"
+        },
+        {
+          "path": "checkpoints",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "38685a902fe12b028bc55a106383c3b225f265f2",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/38685a902fe12b028bc55a106383c3b225f265f2"
+        },
+        {
+          "path": "ci",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "a6275b14945360be2594a3c5d9266893be23efee",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/a6275b14945360be2594a3c5d9266893be23efee"
+        }
+      ],
+      "truncated": false
+    },
+    "workflows": {
+      "sha": "33fcbedcbc26ebce5ec9e87d2eba00d60f10460e",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/33fcbedcbc26ebce5ec9e87d2eba00d60f10460e",
+      "tree": [
+        {
+          "path": "2fda-hosted-actual196-a0-history04.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ab4ffe50718c8faf23f2b164b6575d6184664a6d",
+          "size": 7196,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/ab4ffe50718c8faf23f2b164b6575d6184664a6d"
+        },
+        {
+          "path": "2fda-hosted-actual196-a0-history05.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "88411864b29b0871a3eeaf770099ff5842f5aaee",
+          "size": 7170,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/88411864b29b0871a3eeaf770099ff5842f5aaee"
+        },
+        {
+          "path": "2fda-hosted-actual196-a0-history06.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e67c92eb417faacb4d37dfa6541456a7b020f44f",
+          "size": 7165,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/e67c92eb417faacb4d37dfa6541456a7b020f44f"
+        },
+        {
+          "path": "2fda-hosted-actual196-a0-history07.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d7ef48a1b80c61c599a6602ba1baf89ac2175cfd",
+          "size": 7162,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/d7ef48a1b80c61c599a6602ba1baf89ac2175cfd"
+        },
+        {
+          "path": "2fda-hosted-actual196-a0-history08.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "88ce71a478b25b44d3c431c84174d333b694bf76",
+          "size": 7163,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/88ce71a478b25b44d3c431c84174d333b694bf76"
+        },
+        {
+          "path": "2fda-original-a6-ledger-recovery01.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f033b2878cebdac570d2b37bc7f06d951a87e5a8",
+          "size": 3211,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f033b2878cebdac570d2b37bc7f06d951a87e5a8"
+        },
+        {
+          "path": "research-2fda-closing-hosted02.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a5ae7f44680d647eab90f953b2ffc13b9ff2acf6",
+          "size": 5893,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a5ae7f44680d647eab90f953b2ffc13b9ff2acf6"
+        },
+        {
+          "path": "research-2fda-closing-hosted03.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ed573bf0f53e43e20f2d1553b9895310bba2ad99",
+          "size": 5902,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/ed573bf0f53e43e20f2d1553b9895310bba2ad99"
+        },
+        {
+          "path": "research-2fda-eight-width6-recovery.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "94a454df90d27ee8a54b7165e53f72934a84c9a8",
+          "size": 8285,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/94a454df90d27ee8a54b7165e53f72934a84c9a8"
+        },
+        {
+          "path": "research-2fda-hosted-actual196-a0-history01.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ed46cecac885ce2f334c54b410005a7cd5ddf1fc",
+          "size": 7174,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/ed46cecac885ce2f334c54b410005a7cd5ddf1fc"
+        },
+        {
+          "path": "research-2fda-hosted-actual196-a0-history02.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d4e98790289e23e8fbe1b191d6999a3159496b3",
+          "size": 7180,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/3d4e98790289e23e8fbe1b191d6999a3159496b3"
+        },
+        {
+          "path": "research-2fda-hosted-actual196-a0-history03.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a3cbabc9325738cf3235f264a97a830604e1b3e",
+          "size": 7180,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/3a3cbabc9325738cf3235f264a97a830604e1b3e"
+        },
+        {
+          "path": "research-2fda-hosted-registry-continuation03.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a769c26b653b5dbb25daefa1a4d1635ecf41bcd5",
+          "size": 6755,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a769c26b653b5dbb25daefa1a4d1635ecf41bcd5"
+        },
+        {
+          "path": "research-2fda-native-symbolic-hosted13.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ec0984168478bf7635b159e9746b78ab2cd17798",
+          "size": 6070,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/ec0984168478bf7635b159e9746b78ab2cd17798"
+        },
+        {
+          "path": "research-2fda-native-symbolic-hosted15.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "784254a05e7d88bc9863aac08abbfa8d8f05430b",
+          "size": 6323,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/784254a05e7d88bc9863aac08abbfa8d8f05430b"
+        },
+        {
+          "path": "research-2fda-native-symbolic-hosted18.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1ca5fdee5e3f902e49778f11fe5f1d56d75565f1",
+          "size": 7082,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1ca5fdee5e3f902e49778f11fe5f1d56d75565f1"
+        },
+        {
+          "path": "research-2fda-recovery-log.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3630ee70266d22b5644414812e6a4004ddb4b13",
+          "size": 2023,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c3630ee70266d22b5644414812e6a4004ddb4b13"
+        },
+        {
+          "path": "research-4363-t240-charge-quotient.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b7cc56db94a3b657c842c1ee7737e66f6dd9ae24",
+          "size": 4201,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/b7cc56db94a3b657c842c1ee7737e66f6dd9ae24"
+        },
+        {
+          "path": "research-4363-t240-fourth-column.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bc4f595bef83a44f4fb92f672628f1d8af136064",
+          "size": 4177,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/bc4f595bef83a44f4fb92f672628f1d8af136064"
+        },
+        {
+          "path": "research-4363-t240-inner-publication.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a485dc8d510779e22f4d99bb33c674db38a965cc",
+          "size": 4542,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a485dc8d510779e22f4d99bb33c674db38a965cc"
+        },
+        {
+          "path": "research-4363-t240-paired-domains.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "65a867fa67aac6a422b3b3baa4362e3d9e9e3840",
+          "size": 4779,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/65a867fa67aac6a422b3b3baa4362e3d9e9e3840"
+        },
+        {
+          "path": "research-4363-t240-scalar-suffix.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5604f3a1f08802d91d365354a45a544b821352f7",
+          "size": 4784,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/5604f3a1f08802d91d365354a45a544b821352f7"
+        },
+        {
+          "path": "research-4363-t72-publication.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4553ad56fec414ffc1b10005c3797432f7dadd24",
+          "size": 3835,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/4553ad56fec414ffc1b10005c3797432f7dadd24"
+        },
+        {
+          "path": "research-4363-w20-gauge-publication.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2b0d2d8766500ea709aebb31c27048637a2921bd",
+          "size": 3905,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/2b0d2d8766500ea709aebb31c27048637a2921bd"
+        },
+        {
+          "path": "research-4363-w20-mass-publication.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "30592594c69925d51ac5c2b694ad724528e30ef7",
+          "size": 3904,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/30592594c69925d51ac5c2b694ad724528e30ef7"
+        },
+        {
+          "path": "research-4363-w20-phase-mass.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0da23604ad14cc3a9644baec8862b30e760c3e81",
+          "size": 4750,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/0da23604ad14cc3a9644baec8862b30e760c3e81"
+        },
+        {
+          "path": "research-d13-spatial4-left-main-ci.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b4258be27ce30ce47322ad9bfa11f3819857e33a",
+          "size": 5642,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/b4258be27ce30ce47322ad9bfa11f3819857e33a"
+        },
+        {
+          "path": "research-d13-spatial4-local-replay.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b087edf90a76144b3ecab3fa977639ad379c374e",
+          "size": 4918,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/b087edf90a76144b3ecab3fa977639ad379c374e"
+        },
+        {
+          "path": "research-d13-spatial4-periodfree-ci.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a41977330f6d2ea76aed92620e8532676806a285",
+          "size": 6090,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a41977330f6d2ea76aed92620e8532676806a285"
+        },
+        {
+          "path": "research-d13-spatial4-phase45.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a237fddd7ad7e4c58d38b033e1b7256ef074b465",
+          "size": 6455,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a237fddd7ad7e4c58d38b033e1b7256ef074b465"
+        },
+        {
+          "path": "research-e8-eight-head-recovery.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f717c468a6cb6c4444bd3fc4fe38fa7a83962e9b",
+          "size": 7691,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f717c468a6cb6c4444bd3fc4fe38fa7a83962e9b"
+        },
+        {
+          "path": "research-p8-return.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "130cbed981f130ee6f51cd922062e3d4eae00f4d",
+          "size": 4140,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/130cbed981f130ee6f51cd922062e3d4eae00f4d"
+        },
+        {
+          "path": "research-w20-assembly.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a744bc48bdbcf658322606621cd37821770fc2fa",
+          "size": 4685,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a744bc48bdbcf658322606621cd37821770fc2fa"
+        },
+        {
+          "path": "research-w20-charge.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f97cb4e31f8d1a1bb70ffd1be76377e3171b96c1",
+          "size": 5519,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f97cb4e31f8d1a1bb70ffd1be76377e3171b96c1"
+        },
+        {
+          "path": "research-w20-joint44.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f2ebc986969bcd142522d7ddf5a74b1b63c40082",
+          "size": 4694,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f2ebc986969bcd142522d7ddf5a74b1b63c40082"
+        },
+        {
+          "path": "research-w20-outer-head.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a41c85cba2011013d2d630055aa02fe32c541b7d",
+          "size": 4723,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a41c85cba2011013d2d630055aa02fe32c541b7d"
+        },
+        {
+          "path": "research-w20-prefix.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a39c8b71bcdf2ead9017e9693dac956a79d2576c",
+          "size": 4690,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/a39c8b71bcdf2ead9017e9693dac956a79d2576c"
+        },
+        {
+          "path": "verify-archives.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "53d9afede1b32b8547a966b752bee519a8ea4880",
+          "size": 4206,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/53d9afede1b32b8547a966b752bee519a8ea4880"
+        },
+        {
+          "path": "verify.yml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bbd8bf1e71cf44f0cfd34c4561e115e999efc5e0",
+          "size": 3284,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/bbd8bf1e71cf44f0cfd34c4561e115e999efc5e0"
+        }
+      ],
+      "truncated": false
+    },
+    "github": {
+      "sha": "e12aed96e41295bef92642cb61c51a091abe25d2",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e12aed96e41295bef92642cb61c51a091abe25d2",
+      "tree": [
+        {
+          "path": "actions",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "76396967a1c0004f4c3a06ca4db0ec349acf8023",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/76396967a1c0004f4c3a06ca4db0ec349acf8023"
+        },
+        {
+          "path": "workflows",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "33fcbedcbc26ebce5ec9e87d2eba00d60f10460e",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/33fcbedcbc26ebce5ec9e87d2eba00d60f10460e"
+        }
+      ],
+      "truncated": false
+    },
+    "root": {
+      "sha": "34ee3853ed18d19e941f7bc9f876b0ced0555489",
+      "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/34ee3853ed18d19e941f7bc9f876b0ced0555489",
+      "tree": [
+        {
+          "path": ".gitattributes",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63",
+          "size": 390,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/f5bbd814e78f0b5b1a056a7f1dcbda6b0a670b63"
+        },
+        {
+          "path": ".github",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "e12aed96e41295bef92642cb61c51a091abe25d2",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/e12aed96e41295bef92642cb61c51a091abe25d2"
+        },
+        {
+          "path": ".gitignore",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c8d994a297e27792d2ca0b602b4811f37620389f",
+          "size": 37,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/c8d994a297e27792d2ca0b602b4811f37620389f"
+        },
+        {
+          "path": "AGENTS.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5ae647283875ef2aaaa73e0dbdd5a5332a5300b0",
+          "size": 3169,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/5ae647283875ef2aaaa73e0dbdd5a5332a5300b0"
+        },
+        {
+          "path": "ARCHIVE.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1aefee5e909f1ef610b2c64397c78e200026dcb6",
+          "size": 36301,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/1aefee5e909f1ef610b2c64397c78e200026dcb6"
+        },
+        {
+          "path": "OPEN_PROBLEMS.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b158945b93cc1812a734b20862cab8bb55942ca5",
+          "size": 7126,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/b158945b93cc1812a734b20862cab8bb55942ca5"
+        },
+        {
+          "path": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "aab7f69cd53073f4d739ea6e2604c46b32a90f81",
+          "size": 10140,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/aab7f69cd53073f4d739ea6e2604c46b32a90f81"
+        },
+        {
+          "path": "RESULTS.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8bb89df339c2c814a96e7df6455c202bf7f30ede",
+          "size": 271943,
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/blobs/8bb89df339c2c814a96e7df6455c202bf7f30ede"
+        },
+        {
+          "path": "calculation",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "f0d4894dd31bb6bf9ce0d45369699fa32f2e4655",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/f0d4894dd31bb6bf9ce0d45369699fa32f2e4655"
+        },
+        {
+          "path": "docs",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "33f45894dce68a77c98f7f77d5e2c9a22a04b073",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/33f45894dce68a77c98f7f77d5e2c9a22a04b073"
+        },
+        {
+          "path": "lean",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "35f806c5c97f9e7a51d16d7ec4350e8f734e51dc",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/35f806c5c97f9e7a51d16d7ec4350e8f734e51dc"
+        },
+        {
+          "path": "reports",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "ee1c244695aa86c1a1607ab7990b9b7a9ea9a892",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/ee1c244695aa86c1a1607ab7990b9b7a9ea9a892"
+        },
+        {
+          "path": "research",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "6aad23689ffb384474095548924b3f7a2716e0ae",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/6aad23689ffb384474095548924b3f7a2716e0ae"
+        },
+        {
+          "path": "results",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "22482c0ab79ac850515cbe8d33dba730c1c901e8",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/22482c0ab79ac850515cbe8d33dba730c1c901e8"
+        },
+        {
+          "path": "sprint",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "de890452dfd5827255d69260c0f3abcc18790d89",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/de890452dfd5827255d69260c0f3abcc18790d89"
+        },
+        {
+          "path": "tools",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "3ddab0486da8f3d23a5df38dce47b349b88be699",
+          "url": "https://api.github.com/repos/taco-jpg/p196-algorithm/git/trees/3ddab0486da8f3d23a5df38dce47b349b88be699"
+        }
+      ],
+      "truncated": false
+    }
+  }
+}

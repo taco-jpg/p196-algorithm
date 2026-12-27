@@ -1,0 +1,53 @@
+{
+  "schema": "P196_CORE01_ROOT_RUNTIME_HELPERS_V1",
+  "function": "function(I){\n const checks=[];const ck=(name,ok)=>{checks.push({name,pass:!!ok});if(!ok)throw Error(name);},eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),pin=eval(\"(\"+load(\"rootTextPinsFastHelper\")+\")\"),pe=(a,b)=>a.blob===b.blob&&a.sha256===b.sha256&&a.bytes===b.bytes;\n const {intake,delta,original,current}=I,v=delta.variants.find(x=>x.parameter===2),dv=intake.variants.find(x=>x.parameter===2);\n ck(\"selected explicit parameter2\",dv.targets===2&&dv.endpoint_prints===2&&dv.target_source_bytes===8287);\n ck(\"single selected group\",eq(dv.groups,{core:[2,2]}));\n const expected=[\n [\"controller\",\"GROUPS={'a0':(23,51),'b':(43,100),'full_b':(2,5),'finite_recovery':(2,4)}\",\"GROUPS={'core':(2,2)}\"],\n [\"controller\",\"p196-hosted-actual196-a0-history09\",\"p196-hosted-actual196-eleven-core01\"],\n [\"controller\",\"hosted_actual196_a0_history09_\",\"hosted_actual196_eleven_core01_\"],\n [\"collector\",'GROUPS = {\"a0\": (23, 51), \"b\": (43, 100), \"full_b\": (2, 5), \"finite_recovery\": (2, 4)}','GROUPS = {\"core\": (2, 2)}'],\n [\"collector\",\"p196-hosted-actual196-a0-history09\",\"p196-hosted-actual196-eleven-core01\"],\n [\"collector\",\"hosted_actual196_a0_history09_\",\"hosted_actual196_eleven_core01_\"],\n [\"collector\",\"research/ci/2fda_hosted_actual196_a0_history09\",\"research/ci/2fda_actual196_eleven_core01\"],\n [\"bootstrap\",\"one fresh actual196 history group once\",\"one fresh actual196 eleven-core group once\"],\n [\"bootstrap\",'GROUPS={\"a0\":(23,51),\"b\":(43,100),\"full_b\":(2,5),\"finite_recovery\":(2,4)}','GROUPS={\"core\":(2,2)}'],\n [\"bootstrap\",\"actual196-a0-history09\",\"actual196-eleven-core01\"],\n [\"bootstrap\",\"research/ci/2fda_hosted_actual196_a0_history09\",\"research/ci/2fda_actual196_eleven_core01\"],\n [\"bootstrap\",\"actual196_a0_history09_unchanged_strict_utility\",\"actual196_eleven_core01_unchanged_strict_utility\"],\n [\"bootstrap\",'assert pins[\"new_targets\"]==70 and pins[\"endpoint_symbols\"]==160','assert pins[\"new_targets\"]==2 and pins[\"endpoint_symbols\"]==2'],\n [\"bootstrap\",\"assert len(names)==70\",\"assert len(names)==2\"],\n [\"bootstrap\",\"70807ec7ddca574c8410d82b31f840d8658f86f3e5ea5d813c7de69fa146277d\",\"bbb2e8396c24b6803301bc919af72d6206aff6541cc51162ca27133fd045e7a5\"]];\n ck(\"all15 changes independently enumerated\",eq(v.edits.map(x=>[x.file,x.before,x.after]),expected));\n const states={...original};let occurrences=0;\n for(const [i,e]of v.edits.entries()){\n  const s=states[e.file];ck(\"literal-only edit \"+i,e.regex===false);ck(\"intermediate before hash \"+i,pe(pin(s),e.before_source));\n  let at=[],p=0;while((p=s.indexOf(e.before,p))!==-1){at.push(p);p+=e.before.length;}\n  ck(\"literal occurrences \"+i,at.length===e.occurrences&&e.occurrences===(i===9?5:1));ck(\"literal positions \"+i,eq(at,e.positions.map(x=>x.at)));\n  states[e.file]=s.split(e.before).join(e.after);ck(\"intermediate after hash \"+i,pe(pin(states[e.file]),e.after_source));occurrences+=at.length;\n }\n ck(\"exactly19 substitutions\",occurrences===19);\n const reverse={...current};for(const e of [...v.edits].reverse())reverse[e.file]=reverse[e.file].split(e.after).join(e.before);\n let identical=0,changed=[];\n function funcs(s){const starts=[...s.matchAll(/^def ([A-Za-z_][A-Za-z0-9_]*)\\(/gm)],r={};for(let i=0;i<starts.length;i++){let end=i+1<starts.length?starts[i+1].index:s.length;const final=s.indexOf('\\nif __name__',starts[i].index);if(final>=0&&final<end)end=final;r[starts[i][1]]=s.slice(starts[i].index,end);}return r;}\n for(const k of [\"controller\",\"collector\",\"bootstrap\"]){\n  ck(k+\" baseline bytes\",pe(pin(original[k]),intake.baseline_sources[k]));ck(k+\" selected bytes\",pe(pin(current[k]),dv.runtime[k]));\n  ck(k+\" full forward identity\",states[k]===current[k]);ck(k+\" full reverse identity\",reverse[k]===original[k]);\n  const a=funcs(original[k]),b=funcs(current[k]);ck(k+\" same function names\",eq(Object.keys(a),Object.keys(b)));\n  for(const name of Object.keys(a)){if(a[name]===b[name]){identical++;ck(k+\" unchanged entire function \"+name,true);}else{changed.push(k+\".\"+name);ck(k+\" changed main only \"+name,name===\"main\");}}\n  const e=v.edits.filter(x=>x.file===k);let norm=current[k];for(const x of [...e].reverse())norm=norm.split(x.after).join(x.before);\n  const numeric=s=>s.split(\"\\n\").filter(x=>/\\bassert\\b/.test(x)&&/\\d/.test(x));\n  ck(k+\" all numeric assertions retained\",eq(numeric(original[k]),numeric(norm)));\n  ck(k+\" same utility/compiler/checker IDs\",[\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"].every(x=>original[k].includes(x)===current[k].includes(x)));\n }\n for(const [file,name] of [[\"controller\",\"check_inputs\"],[\"collector\",\"capture_optional\"]]){const block=s=>{const lines=s.split(\"\\n\"),start=lines.findIndex(x=>new RegExp(\"^ +def \"+name+\"\\\\(\").test(x));if(start<0)throw Error(\"nested function missing \"+name);const indent=lines[start].match(/^ */)[0].length;let end=start+1;while(end<lines.length&&(!lines[end].trim()||lines[end].match(/^ */)[0].length>indent))end++;return lines.slice(start,end).join(\"\\n\");};ck(file+\" unchanged complete nested function \"+name,block(original[file])===block(current[file]));identical++;}ck(\"27 unchanged functions\",identical===27);ck(\"three changed main functions\",eq(changed,[\"controller.main\",\"collector.main\",\"bootstrap.main\"]));\n ck(\"accepted count unchanged\",intake.current_registry.blob===\"d4ae9d737dbc7ac69275cb794b6efad9b9866d6f\"&&intake.restoration.pairs===163&&intake.restoration.members===326);\n ck(\"unchanged four-argument restoration contract\",eq(intake.unchanged_contract.hydration_arguments,[\"manifest\",\"registry\",\"accepted_inputs\",\"hydration_receipt\"]));\n return {schema:\"P196_CORE01_ROOT_RUNTIME_AUDIT_V1\",pass:true,selected_parameter:2,checks,data_checks:checks.length,literal_groups:15,literal_substitutions:19,unchanged_complete_functions:identical,changed_functions:changed,proof_invocations:0,accepted_binary_decodes:0,runtime_execution:0};\n}",
+  "intake": {
+    "blob": "389da2b69e3c7cf99ee7c8d5db303913089d3edc",
+    "sha256": "5f0780777570ed406f995c899067e4895ab174610d08da3005233669e94bde3d",
+    "bytes": 7874
+  },
+  "delta": {
+    "blob": "3aefd8b2c4261cdc8f7b8dc8b2849161f9c23f58",
+    "sha256": "fd9ffe80b2f24b98472b2a87b1034aabab8fb4eaa5675ce6ac5a56c415e248d5",
+    "bytes": 31534
+  },
+  "baseline_sources": {
+    "controller": {
+      "blob": "df7d3e36873bd2f9fbcb222532e49147b7b6a788",
+      "sha256": "70807ec7ddca574c8410d82b31f840d8658f86f3e5ea5d813c7de69fa146277d",
+      "bytes": 12115
+    },
+    "collector": {
+      "blob": "f7232ce187de645c04b50eadbef521fc7189e96f",
+      "sha256": "bee25e49bccf16a161f424ff27056c94736cd7d9f5b232c8766cbbff2edda97f",
+      "bytes": 33060
+    },
+    "bootstrap": {
+      "blob": "acea77e1c788bb32c3120ef91cb656f51de4114a",
+      "sha256": "74ca5a5573e55c27680f1d1b689fe07aa8f9bb20370a36835cd0b2e81cc67744",
+      "bytes": 13011
+    }
+  },
+  "current_sources": {
+    "controller": {
+      "blob": "d16876fedbf5728e03692d1bfbff83f538dd30b2",
+      "sha256": "bbb2e8396c24b6803301bc919af72d6206aff6541cc51162ca27133fd045e7a5",
+      "bytes": 12065
+    },
+    "collector": {
+      "blob": "21b859eedbf60088e4d52e9d545005118d89f6ad",
+      "sha256": "5903efa90cedf805bf97d2aea99aa287b018db5cbe43c5aaac594cfe07f5e3bc",
+      "bytes": 32995
+    },
+    "bootstrap": {
+      "blob": "778a42cd12254167b4a38189cc6f42f12b293730",
+      "sha256": "7e92494ab83c6747b9c3e2d3ebb49ef7c69e2f3399f5b9da51053490a3ce58b7",
+      "bytes": 12959
+    }
+  },
+  "text_pin_helper": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "reviewer_schema_correction": {
+    "field": "complete function count",
+    "explanation": "25 top-level unchanged functions plus the exact nested check_inputs and capture_optional bodies; all27 compared byte-for-byte. No candidate changes."
+  }
+}
