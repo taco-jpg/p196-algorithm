@@ -1,0 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+import {execFileSync} from "node:child_process";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const manifest=JSON.parse(read("INPUT_LOCATIONS.json"));
+const makeHash=new Function(read("hash_factory.js")+";return makeHash;")();
+const H=makeHash(read("streaming_digests.js"),read("hash_text.js"));
+const root=execFileSync("git",["rev-parse","--show-toplevel"],{cwd:here,encoding:"utf8"}).trim();
+const get=p=>{const s=execFileSync("git",["-C",root,"show",p.commit+":"+p.path],{encoding:"utf8",maxBuffer:16*1024*1024});const h=H(s);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("Immutable input mismatch "+p.key);return s;};
+const bindings=JSON.parse(read(manifest.actual_cache_binding_file));
+const input={core:manifest.core,prefix:manifest.prefix,current:Object.fromEntries(manifest.current.map(p=>[p.key,get(p)])),baseline:Object.fromEntries(manifest.baseline.map(p=>[p.key,get(p)])),...bindings};
+const verify=new Function(read("review_five.js")+";return reviewFive;")();
+const actual=verify(input,H),expected=JSON.parse(read("REVIEW_RESULT.json"));
+if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error("Saved independent result mismatch");
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,native:false}));
+if(actual.checks_failed)process.exitCode=1;
