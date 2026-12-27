@@ -1,0 +1,77 @@
+def verify_original614(work, provider, receipt, receipt_digest, members,
+                       member_digest, expected_rows, authority, origins):
+    require(provider["id"] == "original614" and len(members) == len(expected_rows) == 1 and
+            provider["pairs"] == 1 and provider["bytes"] == 404337 and
+            "runtime_archive" not in provider and "runtime_archive" not in receipt,
+            "Original614 is exactly one proof pair without a runtime output")
+    observed, expected = members[0], expected_rows[0]
+    module = "P196.UniformCapLeftTailDynamics.RootEightPhaseFiftyThreeSevenSmallThirdRaw"
+    require(expected["module"] == observed["module"] == module and
+            expected["ordinal"] == observed["accepted_ordinal"] == 614 and
+            observed["imports"] == expected["imports"] and
+            observed["member_prefix_status"] == "FIRST_OBSERVED_IN_EXACT_HASHED_ZIP",
+            "Original614 exact module, ordinal, imports or observed-prefix status differs")
+    require(module in authority and module not in origins,
+            "Original614 is absent from current authority or overlaps another provider")
+    for key in ("source_sha256", "object_sha256", "imports"):
+        require(expected[key] == authority[module][key],
+                "Historical614 tuple differs from the current accepted catalog")
+    require(type(receipt["archive_directory_entries"]) is int and
+            0 < receipt["archive_directory_entries"] <= 10000 and
+            type(receipt["archive_expanded_bytes_from_directory"]) is int and
+            0 < receipt["archive_expanded_bytes_from_directory"] <= 2 * 1024 * 1024 * 1024,
+            "Original614 observed archive bounds differ")
+    pair = {"module": module, "imports": expected["imports"],
+            "source_sha256": expected["source_sha256"],
+            "object_sha256": expected["object_sha256"], "provider": "original614"}
+    expected_paths, total = set(), 0
+    for kind, size in (("source", 7137), ("object", 397200)):
+        actual, pin = observed[kind], expected[kind]
+        for key in ("relative", "bytes", "sha256"):
+            require(type(actual.get(key)) is type(pin[key]) and actual[key] == pin[key],
+                    "Original614 selected member identity differs")
+        require(pin["bytes"] == size and pin["mode"] == "0444" and
+                actual["destination_mode"] == "0444" and
+                actual["archive_mode_status"] == "OBSERVED_RAW_VALUE_NOT_A_PRIOR_PIN" and
+                type(actual["archive_external_attr"]) is int and
+                type(actual["archive_mode_raw"]) is int and
+                0 <= actual["archive_external_attr"] < 2**32 and
+                actual["archive_mode_raw"] == actual["archive_external_attr"] >> 16 and
+                stat.S_IFMT(actual["archive_mode_raw"]) in (0, stat.S_IFREG),
+                "Original614 copied mode or first-observed regular archive type differs")
+        member, suffix = actual["member"], pin["archive_suffix"]
+        require(isinstance(member, str) and "\x00" not in member and
+                (member == suffix or member.endswith("/" + suffix)) and
+                not member.startswith("/") and os.path.normpath(member) == member and
+                ".." not in Path(member).parts and "\\" not in member and
+                actual["original_work_suffix"] == suffix and
+                member[:-len(suffix)] == receipt["first_observed_archive_prefix"] and
+                receipt["first_observed_member_names"][kind] == member,
+                "Original614 canonical unique observed source/object prefix differs")
+        require(actual["crc32_status"] == "OBSERVED_IN_EXACT_ZIP" and
+                type(actual["crc32"]) is int and 0 <= actual["crc32"] < 2**32,
+                "Original614 observed CRC is absent")
+        path = canonical(str(work / "lean" / pin["relative"]))
+        require(work in path.parents and stat.S_ISREG(path.stat().st_mode) and
+                stat.S_IMODE(path.stat().st_mode) == 0o444 and
+                path.stat().st_size == pin["bytes"] and sha(path) == pin["sha256"],
+                "Original614 restored bytes or readonly mode differ")
+        expected_paths.add(pin["relative"])
+        total += pin["bytes"]
+        pair[kind + "_path"] = str(path)
+        pair[kind + "_bytes"] = pin["bytes"]
+    actual_paths = set()
+    for path in (work / "lean").rglob("*"):
+        canonical(str(path))
+        if path.is_file():
+            actual_paths.add(path.relative_to(work / "lean").as_posix())
+    require(actual_paths == expected_paths and len(actual_paths) == 2 and total == 404337,
+            "Original614 copied-file inventory differs")
+    origins[module] = pair
+    return {"receipt_path": str(work / provider["receipt_file"]),
+            "receipt_sha256": receipt_digest, "member_manifest_sha256": member_digest,
+            "pairs": 1, "bytes": total,
+            "source_object_inventory": inspect_pairs(work / "lean", expected_rows),
+            "historical_provider_authority_count": 648,
+            "matched_current_authority_count": 653,
+            "archive_observations": observed, "runtime_output": False}
