@@ -1,27 +1,35 @@
-# P196 physical reorganization recovery
+# P196 reorganization recovery checkpoint
 
-P196 remains unresolved. This branch preserves the exact reorganization state; it is not the published canonical research tree.
+P196 remains **UNDECIDED**. This checkpoint preserves the physical migration, exact source history, reviewed DATA and the work still required for publication. It does not claim that the complete reorganization has reached main.
 
-## Canonical physical assembly
+## Physical repository
 
-The mathematically organized assembly is `ee64fbec02c439423e0084d2f985042810c62fbc`, tree `9dbfc5f4f99edb652af30a87a8cd1abf0ada23b0`: 22,354 files, 7,253 active Lean modules, 656 projects and 13,267 endpoints. The authoritative mathematical obligations are in `docs/OPEN_PROBLEMS.md`; exact path migration is recorded in `docs/history/physical_migration.json`. Main remains `0ae6850990d02357db94db86282372b9fbede8d1`.
+The mathematical assembly is commit `0f89532e83f71ece0d613e6f0508574a03a02ede`, tree `85474b293360cf3857b0e37a69f0312b5693c9c7`: 22,384 files. Its latest commit adds exactly 30 subject archives and navigation records, preserving all 22,354 prior files without modification or deletion. The new files are under the orbit-of-196 topics for arbitrary zero resets, uniform k-one constructions and nongrowth windows. Their shared entry is `research/orbit196/source-history-selection.json`.
 
-## Current verification
+The Root actual adoption and independent actual-tree review are preserved under `research-intake/orbit196/evidence/`. These archives preserve original mathematical statuses and authorship; source-only work is not promoted to native verification.
 
-FULL run `52161068173`, attempt 1, job `161293885258`, remains active on controller `5a3d55c3edcbc1206d1c7baba533fd046d1df6b3`. Its finite authority and single activation are unchanged. The required scope is 7,250 fresh official kernel replays with no inherited replay credit. Accepted R3 separately covers three modules. Current native original LOG and ZIP requests are both zero. Do not restart the job or repeat any closed original acquisition.
+## Complete recovery preservation
 
-Current native consumer SOURCE is `41cbf4c`; Final11 SOURCE is `3bc00a1`, with genuine Root evidence lists `f40205c` and `2f83bc3`. Current downstream DATA remains exact parent `f49d1cd` plus addendum `5989f1c`, index `52b02a6`, manifest `2c28d26`: independent 1,039 checks and Root 231 bounded checks passed. The separately accepted document binder `66e9788` has actual 23-case/210-check evidence. Future native outputs, actual document values and final accounting remain unbound.
+All 3,338 artifacts from recovery `a96c599e09d50f9119c247a54834786300e452a5` remain byte-exact. This successor adds 139 artifacts. The artifact index has 3477 entries; with CHECKPOINT.json and this README, the expected tree has 3479 files. The complete old metadata is retained under `history/recovery-a96/`.
 
-The current collector20 SOURCE `af8be742` is independently accepted. Its exact 22-method Python suite actually passed in 7.868729219 seconds within the unchanged 45-second gate: run `52170238818`, job `161323417861`, controller `b011639a`. Complete original job LOG and emitted capture are retained; the original ZIP has a reusable opaque file reference. Independent review `040ef50a` closes this bounded result without claiming independent ZIP member/CRC equality. Synthetic LOG1/ZIP1 are closed. Production terminal INPUT, SOURCE_CONTROL, artifact fit and original authority remain separate requirements.
+The exact 577,089-byte relaxed prefix-witness source input is present at `research-intake/orbit196/original-inputs/relaxed-prefix-witness.json`, Git blob `4c8e505323b7ebcd21ea3a9ef329d6d30e558570`. Its original commit is `d20022085605a9ebaac14978448c519bcce442f1`. The actual publication receipt and independent recovery review must confirm this named body and reachable recovery history before the external custody obligation is closed.
 
-## Ownership, preservation and concurrent work
+## Authoritative current DATA
 
-The same logical organizer301 owns assembly fence18, transport fence20 and main fence24. Current renewed leases and prior runtime recovery are retained. The separately owned organization automation remains unchanged.
+The current static DATA packet is `42bba1dd3585dc5f494df4a97bd9d06d6038c443`; its index is `4dfc0fa2aaeabadb5956357039069bc9a2ca9058` and manifest is `a139d5573ae4b69202f208eac10a4c86e7a9c516`. Independent review `8c31080a1e0214bb0ed9154cc36b2b7f77845f96` and Root acceptance `b2ec5978b42eea7933a5bef839d263a009125dda` approve the complete static transformation. Every predecessor, all 20 whole pairs and 473 spans in each direction remain preserved under `consumer-data/late-thirty/`.
 
-All 3,255 artifact paths from recovery `d323f81507ec130a1c7208508175c100235ca358` are preserved exactly, with 83 additions. Both previous root metadata files and the complete independent review are archived under `history/recovery/d323/`. Five inherited summary fields now select the current full binding, parts manifest, eight native outputs and current Root review records; complete old/new values are preserved.
+Both complete large Git bodies and their eight authenticated bounded parts are retained. Current C30 contains 1,038 active paths and 1,040 historical operations. Final accounting projects 3,852 operations, 3,821 changed paths and 22,389 files within the unchanged 30-part, 32-component, 128-alias limits. The unchanged document binder first receives `combined_carrier:null`; the current index is attached afterward with the stricter 3,193,554-byte final small-document ceiling. Static DATA acceptance supplies no runtime result or authority.
 
-Completed research through coordination event11076 is under bounded physical source/archive selection and DATA adaptation. Its proof status, original authorship and unique bodies must be preserved. No intake has yet been adopted and no frozen native scope is enlarged by this preparation.
+## Current execution and remaining acceptance
 
-## Remaining acceptance
+At 2026-12-27 22:23:44 UTC, genuine FULL run `52161068173`, job `161293885258`, was still in progress at the complete final verifier. It was activated once; do not restart it. Its current original LOG and ZIP budgets are both zero. All older originals and synthetic-run originals remain closed. The existing R3 evidence remains accepted; the current FULL must supply its own 7,250 fresh official replays and complete required audits.
 
-Successful complete FULL originals, native packaging eight outputs, fourteen actual document values, three document adoptions, accounting seventeen outputs, frozen Final11 gates and independent actual-tree review remain required. Publish only the identical verified tree to main with required ancestry, then inspect the actual published tree. No canonical files may change after successful final gates.
+Collector20 source and its actual 22-test synthetic execution are independently accepted. The production collector INPUT, SOURCE_CONTROL, opaque backup capability, authority and originals remain unbound until genuine terminal metadata is available. Native packaging's eight outputs, fourteen actual document values, three document adoptions, seventeen accounting outputs, the eleven final gates and verified-tree main publication are still pending.
+
+The canonical mathematical obligations remain at `docs/OPEN_PROBLEMS.md#authoritative-obligation-table`. `docs/FORMALIZATION_BACKLOG.md` is the coverage queue. Conditional theorems are not completed constructions.
+
+## Ownership and continuity
+
+Root301 retains assembly, main and original-intake ownership under live fences 18, 24 and 20 respectively. The exact provider/lease observation and later research messages are under `coordination/late-thirty/`. The fixed physical intake ends at Serotine event11076; subsequent researcher work remains on its owned branches and is recorded without altering this selection.
+
+The existing organization automation remains separately owned and unchanged. The unavailable local executor is not a verification runtime. Reuse accepted immutable evidence at its exact scope; preserve every old closed original budget. Main remains `0ae6850990d02357db94db86282372b9fbede8d1`. Publish only after the remaining actual gates pass, preserving the verified tree and required ancestry, then inspect the actual main tree.
