@@ -1,0 +1,12 @@
+const {H,U}=new Function(input.engine+input.parser+"return {H,U};")();
+for(const[k,p]of Object.entries(input.pins))if(H.textPin(input[k]).git_blob!==p.git_blob)throw Error("whole input "+k);
+const needle="private theorem same_actual_adjacent_columns",a=input.donor.indexOf(needle),b=input.donor.indexOf("\nprivate theorem ",a+needle.length);if(a<0||b<a)throw Error("literal helper bounds");
+const helper=input.donor.slice(a,b).trimEnd()+"\n\n";
+if(input.original.includes(needle))throw Error("original already has helper");
+const point=input.original.indexOf("\ntheorem actual196_older_third_group3_matched_nine_exit");if(point<0)throw Error("public insertion point");
+const attribution="\n-- Literal reuse of the private canonical-adjacency helper from current-seventh\n-- source303eaf571b1e1b77d43416c8ff470e9959ecffad. Imported private names\n-- are unavailable in this module; the original helper proof is retained.\n";
+const source=input.original.slice(0,point)+attribution+helper+input.original.slice(point+1);
+const oldType=U.signature(input.original,"actual196_older_third_group3_matched_nine_exit"),newType=U.signature(source,"actual196_older_third_group3_matched_nine_exit");
+if(oldType.source_type!==newType.source_type)throw Error("public type changed");
+if(source.replace(attribution+helper,"\n")!==input.original)throw Error("repair inverse");
+return {source,audit:input.audit,helper,diagnostic:{schema:"p196-actual-matched-exit-private-helper-repair-v1",status:"SOURCE_ONLY_STATIC_VISIBILITY_REPAIR_NATIVE_PENDING",original:input.pins.original,donor:input.pins.donor,audit:input.pins.audit,old_private_calls:4,new_local_helpers:1,public_type_unchanged:true,audit_unchanged:true,exact_inverse:true,new_native_runs:0,reason:"The original module calls same_actual_adjacent_columns four times, but its only held declaration is private in imported currentSource303e. Copy the exact private proof locally; do not assume imported private visibility."}};

@@ -1,0 +1,45 @@
+const {H,U,T}=new Function(input.engine+input.parser+"return {H,U,T};")(),checks=[];
+function ck(name,ok){checks.push({name,pass:!!ok});if(!ok)throw Error(name);}
+for(const[path,p]of Object.entries(input.pins)){const q=H.textPin(input.bodies[path]);ck("whole bytes "+path,q.bytes===p.bytes);ck("whole SHA256 "+path,q.sha256===p.sha256);ck("whole Git identity "+path,q.git_blob===p.git_blob);}
+const B=input.bodies,s=B["ResidualThirdMatchedNineMidpoint.lean.txt"],audit=B["ImportedAudit.lean.txt"],old=B["parents/ResidualThirdMatchedNineExit.lean.txt"],packet=JSON.parse(B["SOURCE_PACKET.json"]),peer=JSON.parse(B["parents/ROOT_INDEPENDENT_REVIEW.json"]);
+const a=U.signature(s,"physical_matched_nine_first_exit_midpoint"),b=U.signature(old,"physical_matched_nine_first_exit"),parts=T.split(a.returnType,"∧");
+ck("exact37 caller groups",JSON.stringify(a.groups)===JSON.stringify(b.groups)&&a.names.length===37);
+ck("same ordered37 names",JSON.stringify(a.names)===JSON.stringify(b.names));
+ck("only external binder whitespace differs",T.compact(a.binderText)===T.compact(b.binderText));
+ck("exact outer conjunction",parts.length===2);
+ck("entire old result literal",T.strip(parts[0])===T.strip(b.returnType));
+const expected="∀ cut, cut<N-5 → k cut≠9 → (∀ i, 7≤i → i<cut → k i=9) → 2*cut≤N";
+ck("only new all-parity same-cut consequence",T.compact(T.strip(parts[1]))===T.compact(expected));
+const ex=[...audit.matchAll(/\bexample\b([\s\S]*?)(?=:=)/g)];
+ck("one full imported audit",ex.length===1);
+ck("entire imported type exact",T.compact(ex[0][1])===T.compact(a.source_type));
+ck("exact theorem imported application",T.compact(audit).includes(T.compact("physical_matched_nine_first_exit_midpoint "+a.names.join(" "))));
+ck("axiom print",audit.includes("#print axioms P196.Direct196Nongrowth.ResidualThirdMatchedNineMidpoint.physical_matched_nine_first_exit_midpoint"));
+ck("single parent import",s.match(/^import /gm)?.length===1&&s.startsWith("import P196.Direct196Nongrowth.ResidualThirdMatchedNineExit\n"));
+ck("no extra public theorem",s.match(/^theorem /gm)?.length===1);
+ck("single new private helper",s.match(/^private theorem /gm)?.length===1);
+for(const[k,v]of [["source",s],["audit",audit]]){ck(k+" no placeholder/trust escape",!/\b(sorry|admit|axiom|unsafe|native_decide|implemented_by|extern)\b/.test(v.replace(/\/-[\s\S]*?-\//g,"")));ck(k+" autoImplicit disabled",v.includes("set_option autoImplicit false"));}
+const helper=U.signature(s,"midpoint_of_reflected_nine_prefix");
+ck("helper binds same k,N,cut and actual width",T.compact(helper.binderText).includes(T.compact("(k : Nat → Nat) (N cut : Nat) (hk : Admissible (N+1) k)")));
+ck("helper all original guards",helper.names.join(",")==="k,N,cut,hk,hStrict,hSix,hNotNine,hBefore");
+ck("helper result",T.compact(helper.returnType)==="2*cut≤N");
+ck("strict endpoint retained in parent",T.compact(b.returnType).includes("cut<N-5"));
+ck("same non-nine retained",T.compact(b.returnType).includes(T.compact("k cut≠9")));
+ck("same earlier interval retained",T.compact(b.returnType).includes(T.compact("∀ i, 7≤i → i<cut → k i=9")));
+let proj=b.returnType;for(let i=0;i<3;i++)proj=T.split(T.strip(proj),"∧")[0];
+ck("actual hOld.1.1.1 is K6nine",T.compact(T.strip(proj))===T.compact("k 6=9"));
+const body=s.slice(a.end);
+ck("parent supplied exactly once",body.split("ResidualThirdMatchedNineExit.physical_matched_nine_first_exit").length===2);
+ck("parent exact full37 call",T.compact(body).includes(T.compact("physical_matched_nine_first_exit "+a.names.join(" "))));
+ck("parent value retained",body.includes("refine ⟨hOld,?_⟩"));
+ck("same cut forwarded without choice",body.includes("intro cut hStrict hNotNine hBefore")&&body.includes("midpoint_of_reflected_nine_prefix k N cut hk hStrict hSix hNotNine hBefore"));
+const landmarks=["by_cases hBound : 2*cut≤N","have hCutRoom : cut<N+1 := by omega","have hRefLower : 6≤N-cut := by omega","have hRefBefore : N-cut<cut := by omega","by_cases hAtSix : N-cut=6","exact hSix","hBefore (N-cut) (by omega) hRefBefore","hk.2.2.2.1 cut hCutRoom","N+1-1-cut=N-cut","hNotNine (hReflect.trans hRefNine)"];
+for(const x of landmarks)ck("analytic proof step "+x,s.includes(x));
+const foundation=B["parents/Foundation.lean.txt"],at=foundation.indexOf("def Admissible");
+ck("whole accepted admissibility definition supplied",at>=0);
+const adm=foundation.slice(at,at+1100);ck("actual reflected symmetry supplied",adm.includes("L-1-i")||adm.includes("L - 1 - i"));
+ck("reviewed parent reused",peer.passed===168&&peer.findings.length===16);
+ck("packet parent source exact",packet.parent?.source?.git_blob==="60a36d598cb38e1036cb4195067e540a844eaff5"||JSON.stringify(packet.parent).includes("60a36d598cb38e1036cb4195067e540a844eaff5"));
+ck("new theorem does not strengthen incoming assumptions",!a.names.some(n=>/midpoint|Cut|Parity/.test(n)));
+const witnessParts=T.split(b.returnType,"∧");ck("retained existential cut source",witnessParts.some(x=>x.trim().startsWith("∃ cut")));
+return {schema:"p196-root-midpoint-independent-review-v1",status:"SOURCE_ONLY_INDEPENDENT_PASS_NATIVE_PENDING",passed:checks.length,checks,findings:["All37 binder groups and names are exact; only surrounding binder whitespace differs.","The entire old37 result is literal inside the first new outer conjunct.","The only new consequence is universal in the same cut and consumes existing stop fields.","The helper uses actual Admissible widthN+1 symmetry; center parity is not assumed.","Strict cut<N-5 gives reflected indexN-cut>=6.","Under2cut>N the reflected index precedes cut.","Reflected index6 uses retained K6=9; larger indices use the earlier-nine interval.","The exact hOld.1.1.1 projection is K6=9.","Reflection contradicts the same Kcut!=9, giving2cut<=N for both parities including equality.","No new witness, caller premise, scalar/width census or parent proof execution is introduced.","The complete imported endpoint type and all37 actual call arguments match.","Native compilation/replay/imported audit remain pending."],source:input.pins["ResidualThirdMatchedNineMidpoint.lean.txt"],audit:input.pins["ImportedAudit.lean.txt"],whole_public_type:a.source_type,old_result:b.returnType,new_consequence:parts[1],helper_type:helper.source_type,foundation_admissibility_excerpt:adm,parent_review:input.pins["parents/ROOT_INDEPENDENT_REVIEW.json"],parent_reexecuted:false,width_enumerations:0,native:0};
