@@ -1,3 +1,27 @@
+# P196 Root179 checkpoint360 — audit-only source preserved
+
+P196 UNRESOLVED. Accepted endpoint counter300 is unchanged. No new audit ran 和 current primary17969286790 remains UNREQUESTED, Root179-only. Previous clean checkpoint359 is325cec08f0de005ecf849f52f8b21eb34e859cce/treeb43b6fba281717e627b927ba1bfa4014d10bc715.
+
+## Current exact work
+
+Native audit-only author379 is sealed at7ec0e538f6b0008611cecec0b62bffd89a4f7223. Runtime controller6d494e5b926c8b71a9022448b24c38aebcb952fa, scope164b834247ad4e7163eb16ce0d80c6c763670dd0, inactive0bcdccbe7d0fe8f9b7ea979effc433fe29259e70. Complete seven-part input4632728 bytes, manifestdb16629669252ec219cf48bc696f3b28da8f6a40; verifier51e9f8fdc15f940e86bdebde61dc0f904b1ae0a3/checksc03fe6e6f77b42b76008b051ae7c9a66773eb528. Full inversea24f12d8eb766b5f66130b50e1cb0627a9275395. ZeroGap is independently reviewing the selected native source; no independent native verdict is invented.
+
+Outer audit-only author492 indexa5c462e90a8976cac45063b2e3d4a943bdbe6e98 is sealed. Controller0308853b93a74551021aabdc33bf173dd85cb0d0, speca9e8247264858468b771513e954f2660f15f9950, workflowab957a79f2c8fa41c0e1120b3038a88ebb4c1386, inactivecfdd0bfe47216052af17dad63d756ce65654ef7c. Complete author input119a573eea8da95913e35e5924425ce7b93132c7 has5757542 bytes;492 checks3da17166fd9470d5d816efa41efcbca25c68d11d. Complete15-pair inverse847dc43428870b6bcb3558fe7debe0949bee585e preserves four outer derivations 和 eleven literal source copies.
+
+Root independently read the whole host, selected interfaces 和 inherited transport/runtime methods. Root285 result271d4f027feb640135bef357444aa029e00aef8b, review6cf474b4c1b669d62bb372d41cc01b819ed9409c, checker705e13db7492f98f7c6745a6a5784d8c67fe619b, complete input1258bcf39141dfe831febc582c5d02ade7ce8d45. Three reviewer-only wrapper/guard-count corrections are preserved with full before/after bytes 和 actual errors. Runtime source never changed. Do not rerun established source suites; the checks are source-only 和 grant no native admission.
+
+The exact future scope is one corrected imported full18 audit, zero source compiles, zero official replay duplication. Restore34 objects/89 files from the genuine original08 byte projection. Direct input156=89 context+64 originals+3 authorities. Restore current carried R95 separately,4672 exact regular files; no old archive or historical snapshot extraction. Native group1200 retains1000wall/894CPU, leaving200/306;8GiB,j1,audit60,cleanup3. Outer finite input/expanded10GiB 和 output12GiB were explicitly reviewed. Whole current356 is retained once; actual final custody remains to be observed. Native success19 originals plus2 separately framed host bindings; preserve all actual failure bytes.
+
+## Continue the existing run pipeline
+
+Finish native independent source review, save its actual review/input/checks, join the passed outer review, then publish a clean source checkpoint. Only afterward bind the exact two activation paths to that clean sole parent 和 a fresh Root179 carrier clearance. The active workflow is currently absent. Do not acquire the original current ZIP separately: the one owned hosted intake performs complete custody authentication. Existing original356 LOG has already been acquired once 和 CLOSED. Source-only output verifiers are being authored in parallel: CurrentGaps owns native19; Strip owns actual host controls 和 the distinct OLDEST_AUDIT_HOST_BINDING decoder. They must be independently source-reviewed before any actual result invocation or admission.
+
+Actual356 admission remains86b414d686f7201720f2277c8a6e2da1998b8ef0 with peer7714a8420c5842cbae920e18a913a8d61069045b/index9bec5212e7db0da576072b849b7aa948c25398d7. It admits PrefixAgeCertificate 和 UnguardedReturn:2 modules/4 endpoints/42 arguments/6 successful compile–replay–audit stages. Original18 hypotheses imply110≤t 和 u17c=0; this discharges the earlier predecessor/carry guard. Oldest source9a4afcde/object3840a852 compiled 和 replayed; final full18 audit is pending. Repair6ddfbd6f changes only two fully qualified namespace opens. No global196 entry/return/history exclusion follows.
+
+All following checkpoint359 material is historical carry-forward. Its audit-source pending statements are superseded by the source work above; mathematical admission 和 historical original closures remain exact.
+
+---
+
 # P196 Root179 continuation — checkpoint359
 
 P196 is UNRESOLVED. Accepted endpoint counter is300. Actual356's completed two-module prefix is admitted by Root348 plus independent692. No whole three-module success or final Oldest full18 admission is claimed.
