@@ -1,6 +1,6 @@
 # H: one zero-tail native contract over original334
 
-Status: proof-repair source/control successor; this exact successor's fixtures and native actions are unexecuted. The first H strict-build failure remains preserved.
+Status: entry-branch control correction; this exact successor's fixtures and native actions are unexecuted. Both the first H strict-build failure and the following prerequisite failure remain preserved.
 
 This fixed gate selects only `P196.Direct196Overflow.BSeventeenMFourZeroTail` from source checkpoint `4a964ecdf78e0f05c829daf1da124317a6e33074`. Its unchanged full9 audit contains nine complete theorem types and nine fully qualified axiom requests. The original334 inputs are restored by their existing complete contracts. One fresh module, four fresh actions and nine mathematical assertions produce the planned335-object context.
 
@@ -26,8 +26,14 @@ Candidate `50d6db3ea04475937d67002a4cc6c1e172c23143` ran once at run52119702697/
 
 Source repair `4a964ecdf78e0f05c829daf1da124317a6e33074` changes only four proof-body regions. Selected source SHA256 is `fa722313d9b25bfb8aa5a3ff50e710bd2945548170aa892835305c8cb9decefc`. All9 public types, full9 audit,84 data blocks, imports, options and resources are unchanged. Independent source peer `5e9da109c17bc27af2a2d942a9969d9d03af75bd` passed200 checks plus ten assessments; native verification remains pending. Every fixture and execution boundary is retained. Only source/supporting pins, one genuine mutation before/value pair and the branch change. The policy's `source_base` retains the original template ancestry; the retry packet records the actual candidate parent and repair origin.
 
+## Preserved prerequisite failure and exact entry correction
+
+Candidate `281cb746d0bdc48d15ea3c4559df688ae9ad19c8` ran once at run52125260776/job161179224777. Its23 retained C commands passed4332 tests; H main226 had one error in its positive original314 entry-boundary fixture. The actual entry retained the first-H branch literal while the policy, workflow and real environment selected retry1. The fixture correctly rejected before mocked intake. The final1320 and316 suites, protected rules, original intake and every native action were unattempted; no artifact or mathematical acceptance was produced. Complete original40436-byte log and exact2122-byte error frame are sealed at `ada24d5cb5cf44d616553336b88959aab16e0615`; no original reacquisition is required.
+
+This successor changes only the one entry branch literal, the common current branch, the reserved workflow selector, exact policy/program hashes and this status text. Both current branch equalities remain literal and strict. All fixture bodies, all160 genuine policy mutations, the26/6194 prerequisite requirement, every rejection condition, source/audit/import graph and resource bounds remain unchanged. The repaired Lean source fa722 and its full9 audit remain unattempted by the prerequisite failure. The measured missed entry dependency explicitly qualifies the historical root217/repo304 no-blocker assessments; new independent concrete review is mandatory.
+
 ## Admission and publication
 
-Reserved branch: `ci/direct196-b-zero-tail-retry1-50d6db3e-5c8c105226cc`. Only the final reviewed candidate may activate after two independent concrete source/control reviews and fresh ownership, policy, provider, ref/run-absence and concurrency checks. Detached draft/review metadata is not an activatable candidate.
+Reserved branch: `ci/direct196-b-zero-tail-retry2-281cb746-5c8c105226cc`. Only the final reviewed candidate may activate after two independent concrete source/control reviews and fresh ownership, policy, provider, ref/run-absence and concurrency checks. Detached draft/review metadata is not an activatable candidate.
 
 There is no canonical build, native ledger, trace publication or canonical full-gate claim. Fixed Stage1 and upper7 remain separate and incomplete; P196 remains unresolved.
