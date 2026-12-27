@@ -173,3 +173,8 @@ The complete width19 source20cf/audit95d now has author81+12 和 independent115+
 The unchanged uniform group3 pair33125/6af now has independent935+24. New common forward25 source1985 preserves both M6=8 和17. Exact conditional local refinement360e711 contains132 states. The false attempted M17 elimination 和 a concrete local counterexample are preserved3a3f43d; no theorem was admitted from that claim.
 
 Current actual mathematical artifacts are under `../CurrentSixWidthNineteenReviewAndForwardPorts/`. Root continues the generic seventh frontier, Support the actual SAME-history adapter, Direct the distinct M4=6/F5=15 contradiction, 和 Verification the backward zero-carry finite frontier. Native179 owns the queued Foundation-only generic24 successor; exact handoffb0a594 is saved. P196 remains UNDECIDED.
+
+
+## Uniform seventh-column checkpoint
+
+Current artifacts: `../UniformSeventhColumnFrontiers/`. Physical25/44 plus actual24 second-profile exclusion passes independent52+12. Third-profile generic34 passes independent399+20; its actual24 adapter is author265+22 with Root review active. The zero-boundary full26/24 pair is author304+19 with Support review active; finite exits retain M=0 possibilities. All new Lean source remains uncompiled. Global consumer375 and native owner179 retain their distinct responsibilities; admitted lane258 unchanged.

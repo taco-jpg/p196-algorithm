@@ -1,0 +1,13 @@
+import {readFileSync} from "node:fs";
+import {resolve,dirname} from "node:path";
+import {fileURLToPath} from "node:url";
+const root=resolve(process.argv[2]||dirname(fileURLToPath(import.meta.url)));
+const read=p=>readFileSync(resolve(root,p),"utf8");
+const input=JSON.parse(read("author/INPUTS.json"));
+const report=new Function("input",read("author/CHECK.js"))(input);
+const raw=JSON.stringify(report,null,2)+"\n";
+if(raw!==read("author/REPORT.json"))throw Error("Whole author report mismatch");
+const output=new Function(read("build/build_source.js"))()(JSON.parse(read("build/INPUTS.json")));
+const paths={source:"ActualElevenOlderThirdGroupThreeForwardNecessity.lean.txt",audit:"ImportedAudit.lean.txt",endpoints:"ENDPOINTS.json",provenance:"PROVENANCE.json",delta:"WHOLE_PARENT_INVERSE.json"};
+for(const [key,path] of Object.entries(paths))if(output[key]!==read(path))throw Error("Whole output mismatch: "+path);
+console.log(JSON.stringify({status:"PASS_DATA_ONLY",checks:report.check_count,findings:report.finding_count,whole_outputs:Object.keys(paths).length,native:0}));

@@ -1,0 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+const root=process.argv[2]||".",read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")};};
+const layout=JSON.parse(read("INPUT_LAYOUT.json")),manifest=JSON.parse(read("REPRODUCTION.json"));
+const parts=layout.parts.map(p=>{const s=read(p.name);if(JSON.stringify(pin(s))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Part pin:"+p.name);return s;});
+const input=parts.join("");if(JSON.stringify(pin(input))!==JSON.stringify(layout.whole))throw Error("Whole input pin");
+for(const f of manifest.required_local_files)if(JSON.stringify(pin(read(f.name)))!==JSON.stringify(f.pin))throw Error("File pin:"+f.name);
+const check=new Function(read("review.js"))();
+const first=JSON.stringify(check(JSON.parse(input)),null,2)+"\n",second=JSON.stringify(check(JSON.parse(input)),null,2)+"\n";
+if(first!==second||first!==read("REPORT.json"))throw Error("Whole report mismatch");
+const report=JSON.parse(first);
+console.log(JSON.stringify({status:"PASS_EXACT",passed:report.passed,findings:report.findings.length,report:pin(first),native:0,provider_original:0,ref:0},null,2));
