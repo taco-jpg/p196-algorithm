@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Exact controls for one zero-tail module over334 authenticated originals."""
+import contextlib, hashlib, importlib.util, json, os, re, shutil, subprocess, sys
+from pathlib import Path
+sys.dont_write_bytecode = True
+CONTROL = "calculation/direct196_odd_overflow_5c8c/isolated/b_zero_tail_stage1"
+OLD_CONTROL = "calculation/direct196_odd_overflow_5c8c/isolated/post17"
+OLD_POLICY = OLD_CONTROL + "/policy.json"
+OLD_POLICY_SHA = "9bf38d3cc4716f396a186012be8bc1677309253b4d067b983ed3fdcfa19a7f6c"
+OLD_PREPARE = OLD_CONTROL + "/prepare.py"
+OLD_PREPARE_SHA = "a19f464784eef476a7bcf11e2d638328b4beec75015122d6b0469b6894a3e41e"
+OLD_RESUME = OLD_CONTROL + "/resume_thirty_three.py"
+OLD_RESUME_SHA = "4ce1243b2209c7581daf4134d4821419462436e13ad645700e96a0cbe638fb58"
+READER = "calculation/x07_adaptive_collision/restore_accepted_objects.py"
+READER_SHA = "b273c59a22028db0eb28eea855e3b1abfd294a002f6d4cd94a1aef0daba8a11b"
+PACKAGES = "calculation/direct196_odd_overflow_5c8c/isolated/ten_layer/accepted_packages.py"
+PACKAGES_SHA = "600af0399636791a3e92071b005ae7445a9becd0106ae7e1becd76dc660f1bf6"
+LIMITS = {"threads":1,"cpu_affinity_count":1,"address_space_bytes":8589934592,
+          "proof_action_cpu_seconds":1200,"proof_action_wall_seconds":1200,
+          "workflow_timeout_minutes":40}
+
+EXPECTED_ORDER = json.loads(r'''["P196.Direct196Overflow.BSeventeenMFourZeroTail"]''')
+EXPECTED_TARGETS = json.loads(r'''{"P196.Direct196Overflow.BSeventeenMFourZeroTail":{"source":"sources/P196/Direct196Overflow/BSeventeenMFourZeroTail.lean","object":"lib/P196/Direct196Overflow/BSeventeenMFourZeroTail.olean","source_file":"calculation/direct196_odd_overflow_5c8c/isolated/b_zero_tail_stage1/sources/BSeventeenMFourZeroTail.lean.txt","audit_file":"calculation/direct196_odd_overflow_5c8c/isolated/b_zero_tail_stage1/audits/BSeventeenMFourZeroTail.lean.txt","source_sha256":"47a32fedb46bbdc11e14f9df206faa9fe91c8abbf0e97c4f69355f50c3ca1dd9","audit_sha256":"f15bfe5b5aaa85b2e8d0c535b46b1c1ae7f341fb375d1ba1266685e4a173d3e1","imports":["P196.Direct196Overflow.AZeroProductChoiceCompleteness","P196.Agent124ForwardInvariant.A124W3Tree"],"endpoints":["Direct196Overflow.BSeventeenMFourZeroTail.finite_columns_valid","Direct196Overflow.BSeventeenMFourZeroTail.finite_initial_prefixes","Direct196Overflow.BSeventeenMFourZeroTail.finite_wrap_valid","Direct196Overflow.BSeventeenMFourZeroTail.literal_finite_path","Direct196Overflow.BSeventeenMFourZeroTail.infinite_product_path","Direct196Overflow.BSeventeenMFourZeroTail.output_shape","Direct196Overflow.BSeventeenMFourZeroTail.eventually_periodic","Direct196Overflow.BSeventeenMFourZeroTail.local_relaxation_has_infinite_extension","Direct196Overflow.BSeventeenMFourZeroTail.infinite_growing_nine_boundary_ports"],"new_endpoints":["Direct196Overflow.BSeventeenMFourZeroTail.finite_columns_valid","Direct196Overflow.BSeventeenMFourZeroTail.finite_initial_prefixes","Direct196Overflow.BSeventeenMFourZeroTail.finite_wrap_valid","Direct196Overflow.BSeventeenMFourZeroTail.literal_finite_path","Direct196Overflow.BSeventeenMFourZeroTail.infinite_product_path","Direct196Overflow.BSeventeenMFourZeroTail.output_shape","Direct196Overflow.BSeventeenMFourZeroTail.eventually_periodic","Direct196Overflow.BSeventeenMFourZeroTail.local_relaxation_has_infinite_extension","Direct196Overflow.BSeventeenMFourZeroTail.infinite_growing_nine_boundary_ports"],"retained_endpoints":[],"definition_endpoints":[],"verification_role":"new_mathematical_target"}}''')
+FIXED_SCOPE = json.loads(r'''{"accepted_inputs":334,"original323_inputs":323,"original_finite8_inputs":8,"original_b_finite3_inputs":3,"target_modules":1,"closure_modules":335,"new_mathematical_modules":1,"new_mathematical_endpoints":9,"new_definition_support_modules":0,"definition_api_checks":0,"context_revalidation_modules":0,"context_revalidation_endpoints":0,"expected_full_type_audits":1,"expected_nonempty_full_type_audits":1,"zero_endpoint_support_import_audits":0}''')
+RETAINED_STAGE1 = json.loads(r'''{"policy_file":"calculation/direct196_odd_overflow_5c8c/isolated/post36_stage1/policy.json","policy_sha256":"9ab3a7775d189493812e8994b8092e320a81e434d5867dc3d091df62bbdd4335","native_workflow_file":".github/workflows/research-direct196-a-post36-stage1-isolated.yml","native_workflow_sha256":"cf946196a5edcd5aecb716d6d90f99dcfa990c62dcee2167e7cfdb97c841d181","target_modules":38,"full_theorem_assertions":92,"completed_original_contracts":23,"completed_original_full_assertions":56,"completed_original_actions":92,"custody_commit":"ee16bcbeb76e483a11079d2bbb22ecc31d131084","custody_manifest_sha256":"06bd847680cc801be825e3b00b7d06c9706e58880618065df3d3ae2b03ff8892","custody_review":{"commit":"51a46eb1dc8d891be0c061f7cec00e9a09921790","tree":"cc07309e4d5e4e3c620bdd95eddc75e721cf1fb8","path":"calculation/direct196_odd_overflow_5c8c/verification/post36_stage1_gate22_completed_original/repo_survey.original_custody_review.json","bytes":345187,"sha256":"82d2e75a7d3cb074f1154962c14f290e34d372d6c0e65ad14c8c280ae2f43c13","git_blob":"f6a8a08d005a0e48b9d75d90a6c123665e0056fc","checks":613},"native_status":"FAILED_INCOMPLETE","objects_restored_for_finite_gate":0,"original_actions_repeated":0,"output_workflow_file":".github/workflows/research-direct196-a-post36-stage1-outputs.yml","output_workflow_sha256":"c21d6c9ccb4e811ac0d752d2914e445d7efcb03ef5101db3a789badb20d2de4a"}''')
+RETAINED_FINITE8 = json.loads(r'''{"policy_file":"calculation/direct196_odd_overflow_5c8c/isolated/finite8_stage1/policy.json","policy_sha256":"9b093db5abb5d1eae18334fbaa974edd67e37d652c7fd0b7392b9725e85de47a","native_workflow_file":".github/workflows/research-direct196-finite8-native.yml","native_workflow_sha256":"2352257511e154e7ab3e0da3bc193b6a67a4aae8a7eda8cc86be12ac10ca1502","successful_native_workflow_sha256":"37b3119e0bd26e2ad46d193ef6d9efd9b6db2baf56140ce2a351898030776d41","source_commit":"782af1fa279ba440c4602e16261689fde9067378","run_id":52022688019,"job_id":160850461140,"evidence_commit":"2bb45faad0f60f4f7d11c9efd9cdd7e128827189","custody_commit":"04a0e6887c33fe16930f831e8a1ba1b509523c89","custody_manifest_sha256":"0cf4c9e46482ea8d7f74318729f3e3892392d41dfb9e1ba898d4bcc8390f9617","completed_original_contracts":8,"completed_original_mathematical_modules":7,"completed_original_full_assertions":19,"completed_original_definition_signatures":2,"definition_theorem_credit":0,"completed_original_actions":32,"native_status":"ISOLATED_ACCEPTANCE","historical_prerequisite_commands":25,"historical_prerequisite_tests":4716,"historical_prerequisites_repeated":false,"original_actions_repeated":0}''')
+RETAINED_B_FINITE3 = json.loads(r'''{"policy_file":"calculation/direct196_odd_overflow_5c8c/isolated/b_finite3_stage1/policy.json","policy_sha256":"b9ace048ca7d37cb14ba2ab3b1c42e73085fa9140756057cc028aa4ee716fbae","common_file":"calculation/direct196_odd_overflow_5c8c/isolated/b_finite3_stage1/common.py","common_sha256":"9c9a3766c7f33c4c14909b6eaa2b5ddfda8669ae8b4e41f96d2260d6640799b8","native_workflow_file":".github/workflows/research-direct196-b-finite3-native.yml","native_workflow_sha256":"aad3abdad42a168c91af93a8866a22e98cc29281a5418d8d7a22375aeed7c4ea","source_commit":"1c789f72bad38a5a7f7b1e789fe060d82f9a3ffe","run_id":52061096182,"job_id":160974056839,"native_status":"ISOLATED_ACCEPTANCE","completed_original_contracts":3,"completed_original_mathematical_assertions":15,"completed_original_actions":12,"historical_prerequisite_commands":27,"historical_prerequisite_tests":5828,"historical_admission_tests_repeated":false,"original_actions_repeated":0,"custody_commit":"9ffb9fa8db6621fde90f0c510d2c33710bdf3a91","custody_descriptor_path":"calculation/direct196_odd_overflow_5c8c/verification/b_finite3_completed_three_original/original_three.json","custody_descriptor_sha256":"518cf3447979e9cfc39d4c7fc5de6b6c583cd55300a6ab1a6022917e83d43c33"}''')
+REUSE_THREE = json.loads(r'''{"schema":"p196.b-zero-tail.reuse-original-three.v1","descriptor_file":"calculation/direct196_odd_overflow_5c8c/isolated/b_zero_tail_stage1/original_three.json","descriptor_sha256":"518cf3447979e9cfc39d4c7fc5de6b6c583cd55300a6ab1a6022917e83d43c33","transport_source_commit":"e2012fe70e35e9dc559f67dfd116aaf49f7f3879","transport_run_id":52065596691,"transport_job_id":160988354055,"artifact_id":17957778960,"artifact_name":"b-finite3-completed-three-outputs-52065596691","artifact_bytes":1349019,"artifact_sha256":"5b87c222433c275a0b66ae9d27c30f703c3d0256eba646f23243ccd11d982034","original_source_commit":"1c789f72bad38a5a7f7b1e789fe060d82f9a3ffe","original_run_id":52061096182,"original_job_id":160974056839,"completed_modules":["P196.Direct196Overflow.BFiveMinimalGapParity","P196.Direct196Overflow.BGrowingWMinimalGap","P196.Direct196Overflow.BGrowingYEightObstruction"],"original_actions":12,"original_mathematical_assertions":15,"accepted_original_context":334,"complete_context":335,"fresh_modules":["P196.Direct196Overflow.BSeventeenMFourZeroTail"],"fresh_actions":4,"fresh_mathematical_assertions":9,"nested_archive_acquisitions":0}''')
+
+RETAINED_B_FINITE6 = json.loads(r'''{"policy_file":"calculation/direct196_odd_overflow_5c8c/isolated/b_finite6_stage1/policy.json","policy_sha256":"2e375f5884599cb933b96897782dbf793d7683ff17110673fb90c48358f6e0bc","native_workflow_file":".github/workflows/research-direct196-b-finite6-native.yml","native_workflow_sha256":"71c7ff6afb99ac5f92a77dbd85f9cad28e91dafcaaa0ccea7b7c8f1bb41c21e5","source_commit":"602e81f2f80f0f80b9379f1324840476bb008bc6","run_id":52100455722,"job_id":161099927304,"native_status":"ISOLATED_ACCEPTANCE","completed_original_contracts":6,"completed_original_mathematical_assertions":16,"completed_original_actions":24,"historical_prerequisite_commands":27,"historical_prerequisite_tests":6891,"historical_admission_tests_repeated":false,"original_actions_repeated":0,"objects_selected_for_H":0,"original_observation_commit":"fb57fdc57ad9613a20eca5b44c47140105404538","compact_original_evidence_commit":"fe5be3d93ff459ec081eccd0d15c161e6f703bbc"}''')
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1048576), b""):
+            h.update(block)
+    return h.hexdigest()
+
+def jread(path):
+    return json.loads(path.read_bytes())
+
+def atomic(path, value):
+    temp = path.with_name(path.name + ".tmp")
+    need(not temp.exists() and not temp.is_symlink(), "fresh temporary receipt")
+    temp.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    temp.replace(path)
+
+def pinned(root, path, wanted):
+    p = root / path
+    need(p.is_file() and not p.is_symlink() and digest(p) == wanted,
+         "exact pinned file: " + path)
+    return p
+
+def load(root, path, wanted, label):
+    p = pinned(root, path, wanted)
+    spec = importlib.util.spec_from_file_location(label, p)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+def copy_exact(source, dest, wanted):
+    need(source.is_file() and not source.is_symlink() and digest(source) == wanted,
+         "authenticated original or selected source bytes")
+    need(not dest.exists() and not dest.is_symlink(), "exclusive input copy")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as incoming, dest.open("xb") as outgoing:
+        shutil.copyfileobj(incoming, outgoing, length=1048576)
+    need(digest(dest) == wanted, "copied bytes unchanged")
+    dest.chmod(0o444)
+
+def old_policy(root):
+    return jread(pinned(root, OLD_POLICY, OLD_POLICY_SHA))
+
+@contextlib.contextmanager
+def original_policy_environment():
+    current = os.environ["PINS_SHA256"]
+    os.environ["PINS_SHA256"] = OLD_POLICY_SHA
+    try:
+        yield
+    finally:
+        os.environ["PINS_SHA256"] = current
+
+def original_inputs(root, out, policy):
+    old = old_policy(root)
+    need(policy["legacy_policy"] == {"path":OLD_POLICY, "sha256":OLD_POLICY_SHA},
+         "exact unchanged original policy binding")
+    prior = load(root, OLD_PREPARE, OLD_PREPARE_SHA, "unchanged_post17_input_validator")
+    with original_policy_environment():
+        accepted, counts = prior.validate_prepared_inputs(root, out / "original_post17", old)
+    need(len(accepted) == 314 and all(not b["new_compilation"] and not b["new_replay"]
+                                    for b in accepted.values()), "314 original input records")
+    return old, accepted, counts
+
+def exact_json(left,right):
+    return json.dumps(left,sort_keys=True,separators=(",",":")) == json.dumps(right,sort_keys=True,separators=(",",":"))
+
+def historical_context(root, policy):
+    need(exact_json(policy["retained_b_finite3"], RETAINED_B_FINITE3),
+         "exact historical F policy, source and original acceptance")
+    retained = RETAINED_B_FINITE3
+    historical = jread(pinned(root, retained["policy_file"], retained["policy_sha256"]))
+    helper = load(root, retained["common_file"], retained["common_sha256"],
+                  "b_zero_tail_pinned_historical_F_common")
+    helper.scope(historical)
+    return helper, historical
+
+def scope(policy):
+    order, targets = policy["target_order"], policy["targets"]
+    need(order == EXPECTED_ORDER and targets == EXPECTED_TARGETS,
+         "exact one selected source, audit, imports and endpoint bindings")
+    need(policy["new_mathematical_modules"] == order and
+         policy["new_definition_support_modules"] == [] and
+         policy["cumulative_successor_modules"] == [] and
+         policy["context_revalidation_modules"] == [], "one new mathematical target only")
+    endpoints = [e for n in order for e in targets[n]["endpoints"]]
+    need(len(order) == 1 and len(endpoints) == len(set(endpoints)) == 9 and
+         all(targets[n]["new_endpoints"] == targets[n]["endpoints"] and
+             targets[n]["definition_endpoints"] == [] and
+             targets[n]["retained_endpoints"] == [] for n in order),
+         "nine full new theorem assertions and zero definition credit")
+    groups = policy["input_modules"]
+    need(set(groups) == {"original314","completed36","fullhigh","finite8","original_b_finite3"} and
+         [len(groups[k]) for k in ("original314","completed36","fullhigh","finite8","original_b_finite3")]
+             == [311,11,1,8,3] and groups["original_b_finite3"] == REUSE_THREE["completed_modules"],
+         "exact334 original input groups")
+    inputs = [n for group in groups.values() for n in group]
+    need(len(inputs) == len(set(inputs)) == 334 and not set(inputs).intersection(order),
+         "disjoint334 accepted inputs and one new target")
+    need(exact_json(policy["scope"],FIXED_SCOPE) and
+         exact_json(policy["limits"],LIMITS) and
+         exact_json(policy["retained_stage1"],RETAINED_STAGE1) and
+         exact_json(policy["retained_finite8"],RETAINED_FINITE8) and
+         exact_json(policy["retained_b_finite3"],RETAINED_B_FINITE3) and
+         exact_json(policy["reuse_three"],REUSE_THREE) and
+         exact_json(policy["retained_b_finite6"],RETAINED_B_FINITE6) and
+         "resume_four" not in policy,
+         "fixed resources, all retained scopes and complete original-three authority")
+
+def retained_controls(root, policy):
+    previous, historical = historical_context(root, policy)
+    previous.retained_controls(root, historical)
+    groups = {k:v for k,v in policy["input_modules"].items() if k != "original_b_finite3"}
+    counts = dict(policy["expected_provenance_counts"])
+    need(counts.pop("original_b_finite3_isolated_contract",None) == 3 and
+         groups == historical["input_modules"] and
+         counts == historical["expected_provenance_counts"] and
+         policy["input_modules"]["original_b_finite3"] == historical["target_order"],
+         "unchanged331 selection plus the three exact original F contracts")
+    need(all(policy["program_sha256"].get(path) == wanted
+             for path,wanted in historical["program_sha256"].items()),
+         "all383 historical program pins remain unchanged")
+    expected = dict(historical["preserved_file_sha256"])
+    expected[RETAINED_B_FINITE3["policy_file"]] = RETAINED_B_FINITE3["policy_sha256"]
+    expected[RETAINED_B_FINITE3["native_workflow_file"]] = RETAINED_B_FINITE3["native_workflow_sha256"]
+    for binding in historical["targets"].values():
+        expected[binding["source_file"]] = binding["source_sha256"]
+        expected[binding["audit_file"]] = binding["audit_sha256"]
+    historical_G = jread(pinned(root, RETAINED_B_FINITE6["policy_file"],
+                                RETAINED_B_FINITE6["policy_sha256"]))
+    need(len(historical_G["program_sha256"]) == 530 and
+         all(policy["program_sha256"].get(path) == wanted
+             for path,wanted in historical_G["program_sha256"].items()),
+         "all530 completed G program pins remain unchanged")
+    expected[RETAINED_B_FINITE6["policy_file"]] = RETAINED_B_FINITE6["policy_sha256"]
+    expected[RETAINED_B_FINITE6["native_workflow_file"]] = RETAINED_B_FINITE6["native_workflow_sha256"]
+    for binding in historical_G["targets"].values():
+        expected[binding["source_file"]] = binding["source_sha256"]
+        expected[binding["audit_file"]] = binding["audit_sha256"]
+    need(policy["preserved_file_sha256"] == expected,
+         "complete unchanged Stage1, finite8, F and G source, audit, policy and inactive workflows")
+    for path,wanted in expected.items():
+        pinned(root,path,wanted)
+    return historical
+
+def verify(root, out, policy_path, policy):
+    scope(policy)
+    need(policy_path == root/CONTROL/"policy.json", "actual H policy path")
+    need(out.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()) and
+         not out.is_relative_to(root) and not out.is_symlink(), "isolated stage root")
+    need(os.environ["GITHUB_REPOSITORY"] == policy["repository"] ==
+         "taco-jpg/p196-algorithm" and
+         os.environ["GITHUB_REF_NAME"] == policy["branch"] ==
+         "ci/direct196-b-seventeen-zero-tail-40e85f3d-5c8c105226cc" and
+         os.environ["GITHUB_RUN_ATTEMPT"] == "1", "exact reserved temporary native workflow")
+    need(digest(policy_path) == os.environ["PINS_SHA256"], "frozen current policy")
+    need(subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip() ==
+         os.environ["GITHUB_SHA"], "actual current checkout")
+    old = old_policy(root)
+    need(policy["runtime"] == old["runtime"] and policy["limits"] == old["limits"] and
+         policy["utility_path"] == old["utility_path"] and
+         policy["utility_sha256"] == old["utility_sha256"] and
+         policy["legacy_history_zip_sha256"] == old["original"]["zip_sha256"],
+         "original runtime and action utility")
+    need(all(policy["program_sha256"].get(p) == h for p,h in old["program_sha256"].items()) and
+         policy["protected_sha256"] == old["original"]["protected_sha256"],
+         "all 84 original program pins and protected inputs unchanged")
+    retained_controls(root,policy)
+    for p,h in dict(policy["program_sha256"], **policy["protected_sha256"]).items():
+        pinned(root,p,h)
+    for b in policy["targets"].values():
+        pinned(root,b["source_file"],b["source_sha256"])
+        pinned(root,b["audit_file"],b["audit_sha256"])
+    need(not (root/"lean/lakefile.lean").exists() and
+         not (root/"lean/.lake/kernel-replay-ok.json").exists() and
+         not (root/"lean/.lake/build/lib/lean/P196").exists(),
+         "no canonical build or replay state")
+    return old
