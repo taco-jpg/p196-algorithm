@@ -1,0 +1,15 @@
+function v1AuthorityReview(i,H){
+const {api:a,extension:e,receipt:r,typeReport:t,sourceActual:f,authorActual:author,finalActual:final,parent}=i,checks=[];
+const ck=(name,pass)=>checks.push({name,pass:!!pass}),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ck("actual source sole reviewed-width parent",f.parents.length===1&&f.parents[0].sha==="937537c5e50246aebd093bc6722143b62afeb39d"&&f.tree.sha==="46f34804651d556bccc2a5a4e0a05144c6371fe0");
+ck("actual author sole source parent",author.parents.length===1&&author.parents[0].sha===f.sha);
+ck("actual final sole author parent",final.parents.length===1&&final.parents[0].sha===author.sha&&final.tree.sha==="1f611391261731f735202f32696b0984264ae39e");
+ck("receipt actual metadata binds source and author",same(r.source_core_metadata,f)&&same(r.actual_author_metadata,author)&&r.source_origin===f.sha&&r.audit_origin===f.sha);
+ck("all complete author API bindings match independently extracted raw types",a.module===t.module&&a.records.length===2&&a.records.every((x,j)=>x.qualified_name===t.module+"."+t.endpoints[j]&&x.source_commit===f.sha&&x.audit_commit===f.sha&&same(x.source_pin,t.source)&&same(x.audit_pin,t.audit)&&x.raw_type===t.raw_public_types[t.endpoints[j]]&&same(H(x.raw_type),x.raw_type_pin)&&same(x.callers,t.argument_order[j])&&x.explicit_input_count===t.argument_order[j].length&&x.full_expanded_audit===true&&x.native_acceptance===false));
+ck("author extension agrees with independent complete parent inverse",same(e.parent_raw_pin,t.parent_type_pin)&&same(H(e.parent_raw_type),e.parent_raw_pin)&&e.current_raw_type===t.raw_public_types[t.endpoints[1]]&&same(H(e.current_raw_type),e.current_raw_pin)&&H(e.inserted_text).bytes===1664&&same(H(e.inserted_text),e.inserted_pin)&&e.whole_inverse_exact===true&&e.same_new_clock==="k-4"&&e.prior_v0_guard_preserved===true);
+ck("current width source authority unchanged",e.parent_source.commit==="350810ae8168c39ff1549f21cbf7623bf56536de"&&e.parent_source.entry.sha===H(parent).git_blob&&e.parent_source.entry.size===H(parent).bytes);
+ck("receipt exact source audit and uncompiled scope",r.source_audit_unchanged_since_pair===true&&r.returned_whole_runner.result.source_pin.git_blob===t.source.git_blob&&r.returned_whole_runner.result.audit_pin.git_blob===t.audit.git_blob&&r.qualifications.dependency.includes("native-pending")&&r.qualifications.scope.includes("Future-only"));
+ck("author128 checks attributed without Root reexecution",r.returned_whole_runner.result.author_static_checks===128&&r.returned_whole_runner.result.failed===0&&r.counts.serialized_input_parts===44&&r.counts.serialized_input_bytes===2597375);
+ck("Prefix whole-report limitation remains explicit",r.qualifications.prefix_report.includes("no new complete read"));
+return {schema:"p196-root-v1-authority-binding-review-v1",status:checks.every(x=>x.pass)?"PASS":"FAIL",checks,passed:checks.filter(x=>x.pass).length,failed:checks.filter(x=>!x.pass).length,author_reproduction_executed_by_root:false,metadata_only_peer_assist_checks_attributed:40,source:f.sha,author:author.sha,final:final.sha,original_requests:0,native_processes:0};
+}
