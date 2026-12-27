@@ -1,0 +1,16 @@
+const fs=require("fs"),path=require("path");
+const root=process.argv[2]||".";
+const read=n=>fs.readFileSync(path.join(root,n),"utf8");
+const build=new Function(read("build.js")+";return build;")();
+const input=JSON.parse(read("BUILD_INPUT.json")),oldInput=JSON.parse(read("history/BUILD_INPUT_R0.json"));
+const out=build(input),again=build(input),old=build(oldInput);
+if(JSON.stringify(out)!==JSON.stringify(again))throw Error("build repeat mismatch");
+for(const[n,file]of [["source","GroupThreeElevenEighteenMatchedNext.lean.txt"],["audit","ImportedAudit.lean.txt"],["metadata","ENDPOINTS.json"],["note","PROOF_NOTE.json"]])if(out[n].raw!==read(file))throw Error("output mismatch "+n);
+for(const[n,file]of [["source","history/GroupThreeElevenEighteenMatchedNext_R0.lean.txt"],["metadata","history/ENDPOINTS_R0.json"],["note","history/PROOF_NOTE_R0.json"]])if(old[n].raw!==read(file))throw Error("R0 mismatch "+n);
+if(old.audit.raw!==out.audit.raw)throw Error("R0 audit differs");
+const I=JSON.parse(read("AUTHOR_INPUT.json"));
+const check=new Function(read("author_check.js")+";return check;")();
+const r1=JSON.stringify(check(I),null,2)+"\n",r2=JSON.stringify(check(I),null,2)+"\n";
+if(r1!==r2||r1!==read("AUTHOR_REPORT.json"))throw Error("whole report mismatch");
+const r=JSON.parse(r1);
+process.stdout.write(JSON.stringify({status:"PASS_SOURCE_ONLY_UNCOMPILED",checks:r.checks_passed,findings:r.findings_count,new_adjacent_counts:r.adjacent_data.counts,native:0})+"\n");

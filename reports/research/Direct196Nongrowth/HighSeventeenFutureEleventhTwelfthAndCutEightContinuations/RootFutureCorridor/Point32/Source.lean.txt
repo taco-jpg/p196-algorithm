@@ -1,0 +1,135 @@
+import P196.Foundations.LychrelDigitSums
+
+/-!
+SOURCE_ONLY_UNCOMPILED. This Foundation-only symbolic supplier joins the SAME future rows with the actual preceding guard arithmetic and current residue exclusions. No new word, orbit or P196 realization is claimed.
+-/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.HighSeventeenThirdFuturePorts
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+
+private theorem column_constraints (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i<L) :
+    q i≤18 ∧ carry q i≤1 ∧ carry q (i+1)≤1 ∧
+    backCarry q L i≤1 ∧ backCarry q L (i+1)≤1 ∧
+    10*carry q (i+1)≤q i+carry q i ∧
+    q i+carry q i≤10*carry q (i+1)+9 ∧
+    10*backCarry q L i≤q i+backCarry q L (i+1) ∧
+    q i+backCarry q L (i+1)≤10*backCarry q L i+9 := by
+  have hBound := ha.2.2.1 i hi
+  have hLow := carry_bounded q L ha.2.2.1 i (by omega)
+  have hLowNext := carry_bounded q L ha.2.2.1 (i+1) (by omega)
+  have hBack := back_bit q L i ha
+  have hBackNext := back_bit q L (i+1) ha
+  have hLEq := column_equation q i
+  have hLBound := output_bounded q i
+  have hBEq := back_column_equation q L i ha.2.2.2.1 hi
+  have hBBound : backOutput q L i≤9 := output_bounded q (L-1-i)
+  omega
+
+
+theorem high_seventeen_third_future_ports
+    (d u r q s v : Nat → Nat) (N i : Nat)
+    (hd : Admissible N d) (hu : Admissible N u) (hr : Admissible N r)
+    (hq : Admissible N q) (hs : Admissible (N+1) s) (hv : Admissible (N+1) v)
+    (hi : 0<i) (hRoom : i+1<N)
+    (hDNG : carry d N=0) (hUNG : carry u N=0) (hRNG : carry r N=0)
+    (hQG : carry q N=1) (hSNG : carry s (N+1)=0)
+    (hDU : ∀ j, j<N → nextColumns d N j=u j)
+    (hUR : ∀ j, j<N → nextColumns u N j=r j)
+    (hRQ : ∀ j, j<N → nextColumns r N j=q j)
+    (hQS : ∀ j, j<N → nextColumns q N j=s j)
+    (hSV : ∀ j, j<N+1 → nextColumns s (N+1) j=v j)
+    (hPrev : q (i-1)=17 ∧ s (i-1)=16)
+    (hDi : d i=1)
+    (hLow : carry d i=1 ∧ carry u i=0 ∧ carry r i=1 ∧ carry q i=1 ∧
+      carry s i=1 ∧ carry s (i-1)=1 ∧ carry v (i-1)=1)
+    (hBack : backCarry u N i=0 ∧ backCarry r N i=0)
+    (hGuardPrev : 2*(carry s (i-1)+backCarry s (N+1) i)+
+      (carry v (i-1)+backCarry v (N+1) i)≤5)
+    (hResidue : s i%5≠2 ∧ s i%5≠3) :
+    u i=3 ∧ r i=7 ∧ q i=15 ∧ s i=14 ∧ v i=9 ∧
+    backCarry d N (i+1)=0 ∧ backCarry u N (i+1)=1 ∧ backCarry r N (i+1)=0 ∧
+    backCarry s (N+1) (i+1)=0 ∧ backCarry v (N+1) (i+1)=0 ∧
+    backCarry s (N+1) i=1 ∧ backCarry v (N+1) i=0 ∧
+    carry d (i+1)=0 ∧ carry u (i+1)=0 ∧ carry r (i+1)=0 ∧
+    carry q (i+1)=1 ∧ carry s (i+1)=1 ∧ carry v (i+1)=1 := by
+  have hPred : i-1+1=i := by omega
+  have hDI := column_constraints d N i hd (by omega)
+  have hUI := column_constraints u N i hu (by omega)
+  have hRI := column_constraints r N i hr (by omega)
+  have hQI := column_constraints q N i hq (by omega)
+  have hSI := column_constraints s (N+1) i hs (by omega)
+  have hVI := column_constraints v (N+1) i hv (by omega)
+  have hQPrev := column_constraints q N (i-1) hq (by omega)
+  rw [hPred] at hQPrev
+  have hSPrev := column_constraints s (N+1) (i-1) hs (by omega)
+  rw [hPred] at hSPrev
+  have hVPrev := column_constraints v (N+1) (i-1) hv (by omega)
+  rw [hPred] at hVPrev
+  have hDMap := nongrowing_balance d N i hd (by omega) hDNG
+  rw [hDU i (by omega)] at hDMap
+  have hUMap := nongrowing_balance u N i hu (by omega) hUNG
+  rw [hUR i (by omega)] at hUMap
+  have hRMap := nongrowing_balance r N i hr (by omega) hRNG
+  rw [hRQ i (by omega)] at hRMap
+  have hQMap := growing_balance q N i hq hi (by omega) hQG
+  rw [hQS i (by omega)] at hQMap
+  have hSMap := nongrowing_balance s (N+1) i hs (by omega) hSNG
+  rw [hSV i (by omega)] at hSMap
+  have hSPrevMap := nongrowing_balance s (N+1) (i-1) hs (by omega) hSNG
+  rw [hSV (i-1) (by omega),hPred] at hSPrevMap
+  have hDLowAfter : carry d (i+1)=0 := by omega
+  have hDBack : backCarry d N i=0 := by omega
+  have hUCases : u i=3 ∨ u i=4 := by omega
+  have hULowAfter : carry u (i+1)=0 := by omega
+  have hRCases : 6≤r i ∧ r i≤9 := by omega
+  have hQCases : q i=9 ∨ (13≤q i ∧ q i≤18) := by omega
+  have hQBackPrev : backCarry q N (i-1)=1 := by omega
+  have hQOut : carry q (i+1)=1 := by omega
+  have hSCases : s i=7 ∨ s i=8 ∨ (12≤s i ∧ s i≤17) := by omega
+  have hSBackPrev : backCarry s (N+1) (i-1)=1 := by omega
+  have hVPrevValue : v (i-1)=13+backCarry s (N+1) i := by omega
+  have hVLow : carry v i=1 := by omega
+  have hSUpper : s i≤14 := by omega
+  have hSExact : s i=14 := by omega
+  have hSBack : backCarry s (N+1) i=1 := by omega
+  have hVBack : backCarry v (N+1) i=0 := by omega
+  have hSAfterBack : backCarry s (N+1) (i+1)=0 := by omega
+  have hVExact : v i=9 := by omega
+  have hQExact : q i=15 := by omega
+  have hRExact : r i=7 := by omega
+  have hUExact : u i=3 := by omega
+  omega
+
+
+#print axioms high_seventeen_third_future_ports
+end P196.Direct196Nongrowth.HighSeventeenThirdFuturePorts

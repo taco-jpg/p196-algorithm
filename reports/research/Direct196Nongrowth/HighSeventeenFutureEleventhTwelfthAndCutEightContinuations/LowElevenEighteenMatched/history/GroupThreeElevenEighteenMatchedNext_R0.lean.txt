@@ -1,0 +1,322 @@
+import P196.Direct196Nongrowth.GroupThreeTenElevenMatchedFollowing
+import P196.Direct196Nongrowth.GrowingMatchedNineFiniteRay
+
+/-! SOURCE_ONLY_UNCOMPILED. Additive matched corner restriction. All old28 conclusions remain; the existing finite nine ray removes one next reflected-carry subcase. No scalar census is used. -/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+namespace P196.Direct196Nongrowth.GroupThreeElevenEighteenMatchedNext
+
+private theorem back_bit (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) : backCarry q L i ≤ 1 :=
+  carry_bounded q L ha.2.2.1 (L - i) (Nat.sub_le _ _)
+
+private theorem back_step (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) :
+    backCarry q L i = (q i + backCarry q L (i + 1)) / 10 := by
+  have he := (folded_carry_transition q L i hi ha.2.2.2.1).2
+  have hind : L - (i + 1) = L - 1 - i := by omega
+  simpa only [backCarry, hind] using he
+
+private theorem growing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi0 : 0 < i) (hi : i < L)
+    (hGrow : carry q L = 1) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L (i - 1)) =
+      q i + q (i - 1) + carry q i + backCarry q L i := by
+  have he := next_column_overflow_interior q L i hi0 hi ha.2.2.2.1 hGrow
+  have hind : L - i + 1 = L - (i - 1) := by omega
+  rw [hind] at he
+  exact he
+
+private theorem nongrowing_balance (q : Nat → Nat) (L i : Nat)
+    (ha : Admissible L q) (hi : i < L) (hGrow : carry q L = 0) :
+    nextColumns q L i + 10 * (carry q (i + 1) + backCarry q L i) =
+      2 * q i + carry q i + backCarry q L (i + 1) := by
+  have he := next_column_no_overflow q L i hi ha.2.2.2.1 hGrow
+  have hind : L - 1 - i = L - (i + 1) := by omega
+  rw [hind] at he
+  exact he
+
+theorem eleven_eighteen_matched_tenth_restrictions
+    (m k j c b f : Nat → Nat) (N : Nat)
+    (hm : Admissible N m) (hk : Admissible (N+1) k)
+    (hj : Admissible (N+1) j) (hc : Admissible (N+1) c)
+    (hb : Admissible (N+1) b) (hRoom : 9 < N)
+    (hMGrow : carry m N = 1)
+    (hKNG : carry k (N+1) = 0) (hJNG : carry j (N+1) = 0)
+    (hCNG : carry c (N+1) = 0) (hBNG : carry b (N+1) = 0)
+    (hMK : ∀ r, r < N → nextColumns m N r = k r)
+    (hKJ : ∀ r, r < N+1 → nextColumns k (N+1) r = j r)
+    (hJC : ∀ r, r < N+1 → nextColumns j (N+1) r = c r)
+    (hCB : ∀ r, r < N+1 → nextColumns c (N+1) r = b r)
+    (hBF : ∀ r, r < N+1 → nextColumns b (N+1) r = f r)
+    (hLow : carry k 8 = 0 ∧ carry j 8 = 1 ∧ carry c 8 = 0 ∧ carry b 8 = 1)
+    (hBack : backCarry k (N+1) 8 = 0 ∧ backCarry j (N+1) 8 = 1)
+    (hMatched : m 7 = 3 + 9 * backCarry m N 7)
+    (hExit : f 7 = 10 + 2 * backCarry c (N+1) 8 + backCarry b (N+1) 8) 
+    (hTenEleven : f 7=10 ∨ f 7=11)
+    (hRoomNext : 11<N) :
+    (4≤k 8 ∧ k 8≤7 ∧
+    m 8=k 8-3+9*backCarry m N 8 ∧ carry m 9=backCarry m N 8 ∧
+    k 9≤14 ∧ k 8≤k 9+4 ∧
+    (f 7=10 →
+      (k 8=4 ∧ j 8=9 ∧ c 8=0 ∧ b 8=0 ∧ f 8=1 ∧
+       k 9=9 ∧ j 9=9 ∧ c 9=0 ∧ b 9≤1 ∧ f 9≤3) ∨
+      (k 8=5 ∧ 6≤f 8 ∧ f 8≤17)) ∧
+    (f 7=11 →
+      (k 8=6 ∧ 2≤f 8 ∧ f 8≤13) ∨
+      (k 8=7 ∧ j 8=14 ∧ c 8=9 ∧ b 8=18 ∧ f 8=18 ∧
+       k 9=4 ∧ j 9=9 ∧ c 9=9 ∧ b 9=18 ∧
+       (f 9=17 ∨ f 9=18) ∧ (m 8=4 ∨ m 8=13) ∧ (m 9=0 ∨ m 9=9))) ∧
+    (backCarry k (N+1) 9=1 → backCarry j (N+1) 9=1 →
+      k 9=9 ∧ j 9=9 ∧ c 9=0 ∧ b 9≤1 ∧
+      backCarry c (N+1) 9=0 ∧ backCarry b (N+1) 9=0 ∧
+      ((f 7=10 ∧ k 8=4 ∧ j 8=9 ∧ c 8=0 ∧ b 8=0 ∧ f 8=1 ∧ f 9≤3) ∨
+       (f 7=10 ∧ k 8=5 ∧ j 8=11 ∧ c 8=4 ∧ b 8=8 ∧ f 8=17 ∧ f 9≤3) ∨
+       (f 7=11 ∧ k 8=6 ∧ j 8=13 ∧ c 8=8 ∧ b 8=16 ∧ f 8=13 ∧ f 9≤4)))) ∧
+    (f 7=11 → f 8=18 →
+    ((m 9=0 ∧ carry m 10=0 ∧ backCarry m N 9=0) ∨
+     (m 9=9 ∧ carry m 10=1 ∧ backCarry m N 9=1)) ∧
+    carry k 10=0 ∧ carry j 10=1 ∧ carry c 10=0 ∧ carry b 10=1 ∧
+    backCarry k (N+1) 10=1 ∧ backCarry j (N+1) 10=0 ∧
+    backCarry c (N+1) 10=0 ∧
+    ((k 10=9 ∧ j 10=9 ∧ c 10=9 ∧ b 10=18 ∧
+      f 9=18 ∧ f 10=17+backCarry b (N+1) 11 ∧
+      (f 10=17 ∨ f 10=18) ∧ (m 10=9 ∨ m 10=18) ∧
+      carry k 11=0 ∧ carry j 11=1 ∧ carry c 11=0 ∧ carry b 11=1 ∧
+      backCarry k (N+1) 11=1 ∧ backCarry j (N+1) 11=0 ∧
+      backCarry c (N+1) 11=0) ∨
+     (k 10=10 ∧ j 10=0 ∧ (c 10=1 ∨ c 10=2) ∧
+      2≤b 10 ∧ b 10≤5 ∧ f 9=17 ∧
+      f 10=2*b 10+1+backCarry b (N+1) 11 ∧
+      5≤f 10 ∧ f 10≤12 ∧ m 9=0 ∧ m 10=9 ∧
+      carry m 10=0 ∧ backCarry m N 10=1 ∧ carry m 11=0 ∧
+      backCarry m N 11=1 ∧ backCarry k (N+1) 11=0))) := by
+  have hOld :=
+    GroupThreeTenElevenMatchedFollowing.low_matched_eighth_following_restrictions
+      m k j c b f N hm hk hj hc hb hRoom hMGrow hKNG hJNG hCNG hBNG
+      hMK hKJ hJC hCB hBF hLow hBack hMatched hExit hTenEleven
+  refine ⟨hOld,?_⟩
+  intro hEleven hF8Eighteen
+  obtain ⟨_hK8lo,_hK8hi,hM8Eq,hML9,_hK9hi,_hK8Prev,
+    _hTenRows,hElevenRows,_hBothBack⟩ := hOld
+  rcases hElevenRows hEleven with hSmall | hCorner
+  · omega
+  · obtain ⟨hK8,hJ8,hC8,hB8,_hF8Again,hK9,hJ9,hC9,hB9,
+      _hF9Choice,_hM8Choice,hM9Choice⟩ := hCorner
+    clear hOld hElevenRows _hTenRows _hBothBack
+    obtain ⟨hLK8,hLJ8,hLC8,hLB8⟩ := hLow
+    obtain ⟨hBK8,hBJ8⟩ := hBack
+    have b_k8 := back_bit k (N+1) 8 hk
+    have b_k9 := back_bit k (N+1) 9 hk
+    have b_k10 := back_bit k (N+1) 10 hk
+    have b_k11 := back_bit k (N+1) 11 hk
+    have b_k12 := back_bit k (N+1) 12 hk
+    have l_k9 := carry_bounded k (N+1) hk.2.2.1 9 (by omega)
+    have l_k10 := carry_bounded k (N+1) hk.2.2.1 10 (by omega)
+    have l_k11 := carry_bounded k (N+1) hk.2.2.1 11 (by omega)
+    have lc_k8 := column_equation k 8
+    change output k 8 + 10*carry k 9 = k 8 + carry k 8 at lc_k8
+    have o_k8 : output k 8 < 10 := Nat.mod_lt _ (by decide)
+    have ng_k8 := nongrowing_balance k (N+1) 8 hk (by omega) hKNG
+    rw [hKJ 8 (by omega)] at ng_k8
+    change j 8 + 10*(carry k 9 + backCarry k (N+1) 8) = 2*k 8 + carry k 8 + backCarry k (N+1) 9 at ng_k8
+    have lc_k9 := column_equation k 9
+    change output k 9 + 10*carry k 10 = k 9 + carry k 9 at lc_k9
+    have o_k9 : output k 9 < 10 := Nat.mod_lt _ (by decide)
+    have ng_k9 := nongrowing_balance k (N+1) 9 hk (by omega) hKNG
+    rw [hKJ 9 (by omega)] at ng_k9
+    change j 9 + 10*(carry k 10 + backCarry k (N+1) 9) = 2*k 9 + carry k 9 + backCarry k (N+1) 10 at ng_k9
+    have lc_k10 := column_equation k 10
+    change output k 10 + 10*carry k 11 = k 10 + carry k 10 at lc_k10
+    have o_k10 : output k 10 < 10 := Nat.mod_lt _ (by decide)
+    have ng_k10 := nongrowing_balance k (N+1) 10 hk (by omega) hKNG
+    rw [hKJ 10 (by omega)] at ng_k10
+    change j 10 + 10*(carry k 11 + backCarry k (N+1) 10) = 2*k 10 + carry k 10 + backCarry k (N+1) 11 at ng_k10
+    have bs_k10 := back_step k (N+1) 10 hk (by omega)
+    change backCarry k (N+1) 10 = (k 10 + backCarry k (N+1) 11)/10 at bs_k10
+    have b_j8 := back_bit j (N+1) 8 hj
+    have b_j9 := back_bit j (N+1) 9 hj
+    have b_j10 := back_bit j (N+1) 10 hj
+    have b_j11 := back_bit j (N+1) 11 hj
+    have b_j12 := back_bit j (N+1) 12 hj
+    have l_j9 := carry_bounded j (N+1) hj.2.2.1 9 (by omega)
+    have l_j10 := carry_bounded j (N+1) hj.2.2.1 10 (by omega)
+    have l_j11 := carry_bounded j (N+1) hj.2.2.1 11 (by omega)
+    have lc_j8 := column_equation j 8
+    change output j 8 + 10*carry j 9 = j 8 + carry j 8 at lc_j8
+    have o_j8 : output j 8 < 10 := Nat.mod_lt _ (by decide)
+    have ng_j8 := nongrowing_balance j (N+1) 8 hj (by omega) hJNG
+    rw [hJC 8 (by omega)] at ng_j8
+    change c 8 + 10*(carry j 9 + backCarry j (N+1) 8) = 2*j 8 + carry j 8 + backCarry j (N+1) 9 at ng_j8
+    have lc_j9 := column_equation j 9
+    change output j 9 + 10*carry j 10 = j 9 + carry j 9 at lc_j9
+    have o_j9 : output j 9 < 10 := Nat.mod_lt _ (by decide)
+    have ng_j9 := nongrowing_balance j (N+1) 9 hj (by omega) hJNG
+    rw [hJC 9 (by omega)] at ng_j9
+    change c 9 + 10*(carry j 10 + backCarry j (N+1) 9) = 2*j 9 + carry j 9 + backCarry j (N+1) 10 at ng_j9
+    have lc_j10 := column_equation j 10
+    change output j 10 + 10*carry j 11 = j 10 + carry j 10 at lc_j10
+    have o_j10 : output j 10 < 10 := Nat.mod_lt _ (by decide)
+    have ng_j10 := nongrowing_balance j (N+1) 10 hj (by omega) hJNG
+    rw [hJC 10 (by omega)] at ng_j10
+    change c 10 + 10*(carry j 11 + backCarry j (N+1) 10) = 2*j 10 + carry j 10 + backCarry j (N+1) 11 at ng_j10
+    have bs_j10 := back_step j (N+1) 10 hj (by omega)
+    change backCarry j (N+1) 10 = (j 10 + backCarry j (N+1) 11)/10 at bs_j10
+    have b_c8 := back_bit c (N+1) 8 hc
+    have b_c9 := back_bit c (N+1) 9 hc
+    have b_c10 := back_bit c (N+1) 10 hc
+    have b_c11 := back_bit c (N+1) 11 hc
+    have b_c12 := back_bit c (N+1) 12 hc
+    have l_c9 := carry_bounded c (N+1) hc.2.2.1 9 (by omega)
+    have l_c10 := carry_bounded c (N+1) hc.2.2.1 10 (by omega)
+    have l_c11 := carry_bounded c (N+1) hc.2.2.1 11 (by omega)
+    have lc_c8 := column_equation c 8
+    change output c 8 + 10*carry c 9 = c 8 + carry c 8 at lc_c8
+    have o_c8 : output c 8 < 10 := Nat.mod_lt _ (by decide)
+    have ng_c8 := nongrowing_balance c (N+1) 8 hc (by omega) hCNG
+    rw [hCB 8 (by omega)] at ng_c8
+    change b 8 + 10*(carry c 9 + backCarry c (N+1) 8) = 2*c 8 + carry c 8 + backCarry c (N+1) 9 at ng_c8
+    have lc_c9 := column_equation c 9
+    change output c 9 + 10*carry c 10 = c 9 + carry c 9 at lc_c9
+    have o_c9 : output c 9 < 10 := Nat.mod_lt _ (by decide)
+    have ng_c9 := nongrowing_balance c (N+1) 9 hc (by omega) hCNG
+    rw [hCB 9 (by omega)] at ng_c9
+    change b 9 + 10*(carry c 10 + backCarry c (N+1) 9) = 2*c 9 + carry c 9 + backCarry c (N+1) 10 at ng_c9
+    have lc_c10 := column_equation c 10
+    change output c 10 + 10*carry c 11 = c 10 + carry c 10 at lc_c10
+    have o_c10 : output c 10 < 10 := Nat.mod_lt _ (by decide)
+    have ng_c10 := nongrowing_balance c (N+1) 10 hc (by omega) hCNG
+    rw [hCB 10 (by omega)] at ng_c10
+    change b 10 + 10*(carry c 11 + backCarry c (N+1) 10) = 2*c 10 + carry c 10 + backCarry c (N+1) 11 at ng_c10
+    have bs_c10 := back_step c (N+1) 10 hc (by omega)
+    change backCarry c (N+1) 10 = (c 10 + backCarry c (N+1) 11)/10 at bs_c10
+    have b_b8 := back_bit b (N+1) 8 hb
+    have b_b9 := back_bit b (N+1) 9 hb
+    have b_b10 := back_bit b (N+1) 10 hb
+    have b_b11 := back_bit b (N+1) 11 hb
+    have b_b12 := back_bit b (N+1) 12 hb
+    have l_b9 := carry_bounded b (N+1) hb.2.2.1 9 (by omega)
+    have l_b10 := carry_bounded b (N+1) hb.2.2.1 10 (by omega)
+    have l_b11 := carry_bounded b (N+1) hb.2.2.1 11 (by omega)
+    have lc_b8 := column_equation b 8
+    change output b 8 + 10*carry b 9 = b 8 + carry b 8 at lc_b8
+    have o_b8 : output b 8 < 10 := Nat.mod_lt _ (by decide)
+    have ng_b8 := nongrowing_balance b (N+1) 8 hb (by omega) hBNG
+    rw [hBF 8 (by omega)] at ng_b8
+    change f 8 + 10*(carry b 9 + backCarry b (N+1) 8) = 2*b 8 + carry b 8 + backCarry b (N+1) 9 at ng_b8
+    have lc_b9 := column_equation b 9
+    change output b 9 + 10*carry b 10 = b 9 + carry b 9 at lc_b9
+    have o_b9 : output b 9 < 10 := Nat.mod_lt _ (by decide)
+    have ng_b9 := nongrowing_balance b (N+1) 9 hb (by omega) hBNG
+    rw [hBF 9 (by omega)] at ng_b9
+    change f 9 + 10*(carry b 10 + backCarry b (N+1) 9) = 2*b 9 + carry b 9 + backCarry b (N+1) 10 at ng_b9
+    have lc_b10 := column_equation b 10
+    change output b 10 + 10*carry b 11 = b 10 + carry b 10 at lc_b10
+    have o_b10 : output b 10 < 10 := Nat.mod_lt _ (by decide)
+    have ng_b10 := nongrowing_balance b (N+1) 10 hb (by omega) hBNG
+    rw [hBF 10 (by omega)] at ng_b10
+    change f 10 + 10*(carry b 11 + backCarry b (N+1) 10) = 2*b 10 + carry b 10 + backCarry b (N+1) 11 at ng_b10
+    have bs_b10 := back_step b (N+1) 10 hb (by omega)
+    change backCarry b (N+1) 10 = (b 10 + backCarry b (N+1) 11)/10 at bs_b10
+    have bs_k11 := back_step k (N+1) 11 hk (by omega)
+    change backCarry k (N+1) 11 = (k 11 + backCarry k (N+1) 12)/10 at bs_k11
+    have b_m8 := back_bit m N 8 hm
+    have b_m9 := back_bit m N 9 hm
+    have b_m10 := back_bit m N 10 hm
+    have b_m11 := back_bit m N 11 hm
+    have b_m12 := back_bit m N 12 hm
+    have l_m9 := carry_bounded m N hm.2.2.1 9 (by omega)
+    have l_m10 := carry_bounded m N hm.2.2.1 10 (by omega)
+    have l_m11 := carry_bounded m N hm.2.2.1 11 (by omega)
+    have l_m12 := carry_bounded m N hm.2.2.1 12 (by omega)
+    have q_m10 := hm.2.2.1 10 (by omega)
+    have lc_m10 := column_equation m 10
+    change output m 10 + 10*carry m 11 = m 10 + carry m 10 at lc_m10
+    have o_m10 : output m 10 < 10 := Nat.mod_lt _ (by decide)
+    have q_m11 := hm.2.2.1 11 (by omega)
+    have lc_m11 := column_equation m 11
+    change output m 11 + 10*carry m 12 = m 11 + carry m 11 at lc_m11
+    have o_m11 : output m 11 < 10 := Nat.mod_lt _ (by decide)
+    have bs_m9 := back_step m N 9 hm (by omega)
+    change backCarry m N 9 = (m 9 + backCarry m N 10)/10 at bs_m9
+    have bs_m10 := back_step m N 10 hm (by omega)
+    change backCarry m N 10 = (m 10 + backCarry m N 11)/10 at bs_m10
+    have gm9 := growing_balance m N 9 hm (by decide) (by omega) hMGrow
+    rw [hMK 9 (by omega)] at gm9
+    change k 9 + 10*(carry m 10 + backCarry m N 8) = m 9 + m 8 + carry m 9 + backCarry m N 9 at gm9
+    have gm10 := growing_balance m N 10 hm (by decide) (by omega) hMGrow
+    rw [hMK 10 (by omega)] at gm10
+    change k 10 + 10*(carry m 11 + backCarry m N 9) = m 10 + m 9 + carry m 10 + backCarry m N 10 at gm10
+    have gm11 := growing_balance m N 11 hm (by decide) (by omega) hMGrow
+    rw [hMK 11 (by omega)] at gm11
+    change k 11 + 10*(carry m 12 + backCarry m N 10) = m 11 + m 10 + carry m 11 + backCarry m N 11 at gm11
+    have hBC8 : backCarry c (N+1) 8=0 := by omega
+    have hBB8 : backCarry b (N+1) 8=1 := by omega
+    have hLow9 : carry k 9=0 ∧ carry j 9=1 ∧ carry c 9=0 ∧ carry b 9=1 := by omega
+    obtain ⟨hLK9,hLJ9,hLC9,hLB9⟩ := hLow9
+    have hBack9 : backCarry k (N+1) 9=0 ∧ backCarry j (N+1) 9=0 ∧
+        backCarry c (N+1) 9=0 ∧ backCarry b (N+1) 9=1 := by omega
+    obtain ⟨hBK9,hBJ9,hBC9,hBB9⟩ := hBack9
+    have hLow10 : carry k 10=0 ∧ carry j 10=1 ∧ carry c 10=0 ∧ carry b 10=1 := by omega
+    obtain ⟨hLK10,hLJ10,hLC10,hLB10⟩ := hLow10
+    have hBack10 : backCarry k (N+1) 10=1 ∧ backCarry j (N+1) 10=0 ∧
+        backCarry c (N+1) 10=0 := by omega
+    obtain ⟨hBK10,hBJ10,hBC10⟩ := hBack10
+    have hMPhase :
+        (m 9=0 ∧ carry m 10=0 ∧ backCarry m N 9=0) ∨
+        (m 9=9 ∧ carry m 10=1 ∧ backCarry m N 9=1) := by
+      rcases hM9Choice with hZero | hNine
+      · exact Or.inl ⟨hZero,by omega,by omega⟩
+      · exact Or.inr ⟨hNine,by omega,by omega⟩
+    have hK10Lower : 9≤k 10 := by omega
+    have hK10Upper : k 10≤10 := by
+      rcases hMPhase with ⟨hM9,hML10,hMB9⟩ | ⟨hM9,hML10,hMB9⟩ <;> omega
+    have hK10Choice : k 10=9 ∨ k 10=10 := by omega
+    refine ⟨hMPhase,hLK10,hLJ10,hLC10,hLB10,hBK10,hBJ10,hBC10,?_⟩
+    rcases hK10Choice with hKNine | hKTen
+    · have hKRow : carry k 11=0 ∧ backCarry k (N+1) 11=1 ∧ j 10=9 := by omega
+      obtain ⟨hLK11,hBK11,hJ10⟩ := hKRow
+      have hJRow : carry j 11=1 ∧ backCarry j (N+1) 11=0 ∧ c 10=9 := by omega
+      obtain ⟨hLJ11,hBJ11,hC10⟩ := hJRow
+      have hCRow : carry c 11=0 ∧ backCarry c (N+1) 11=0 ∧ b 10=18 := by omega
+      obtain ⟨hLC11,hBC11,hB10⟩ := hCRow
+      have hLB11 : carry b 11=1 := by omega
+      have hF9Eighteen : f 9=18 := by omega
+      have hF10Eq : f 10=17+backCarry b (N+1) 11 := by omega
+      have hF10Choice : f 10=17 ∨ f 10=18 := by omega
+      have hM10Choice : m 10=9 ∨ m 10=18 := by
+        rcases hMPhase with ⟨hM9,hML10,hMB9⟩ | ⟨hM9,hML10,hMB9⟩ <;> omega
+      exact Or.inl ⟨hKNine,hJ10,hC10,hB10,hF9Eighteen,hF10Eq,
+        hF10Choice,hM10Choice,hLK11,hLJ11,hLC11,hLB11,hBK11,hBJ11,hBC11⟩
+    · have hMFrame : m 9=0 ∧ carry m 10=0 ∧ backCarry m N 9=0 ∧
+          m 10=9 ∧ backCarry m N 10=1 ∧ carry m 11=0 ∧ backCarry m N 11=1 := by
+        rcases hMPhase with ⟨hM9,hML10,hMB9⟩ | ⟨hM9,hML10,hMB9⟩ <;> omega
+      obtain ⟨hM9Zero,hML10,hMB9,hM10Nine,hMB10,hML11,hMB11⟩ := hMFrame
+      have hBK11Zero : backCarry k (N+1) 11=0 := by
+        by_cases hZero : backCarry k (N+1) 11=0
+        · exact hZero
+        · have hOne : backCarry k (N+1) 11=1 := by omega
+          have hK11Bound : k 11≤9 := by omega
+          have hK11 : k 11=9 := by omega
+          have hM11 : m 11=9 := by omega
+          exact False.elim
+            (GrowingMatchedNineFiniteRay.growing_matched_nine_ray_impossible
+              m k N 11 hm hk hMGrow hMK hRoomNext hM11 hK11 hML11 hMB11 hOne)
+      have hJ10Zero : j 10=0 := by omega
+      have hC10Choice : c 10=1 ∨ c 10=2 := by omega
+      have hB10Lower : 2≤b 10 := by omega
+      have hB10Upper : b 10≤5 := by omega
+      have hF9Seventeen : f 9=17 := by omega
+      have hF10Eq : f 10=2*b 10+1+backCarry b (N+1) 11 := by omega
+      have hF10Lower : 5≤f 10 := by omega
+      have hF10Upper : f 10≤12 := by omega
+      exact Or.inr ⟨hKTen,hJ10Zero,hC10Choice,hB10Lower,hB10Upper,
+        hF9Seventeen,hF10Eq,hF10Lower,hF10Upper,hM9Zero,hM10Nine,
+        hML10,hMB10,hML11,hMB11,hBK11Zero⟩
+
+
+#print axioms eleven_eighteen_matched_tenth_restrictions
+end P196.Direct196Nongrowth.GroupThreeElevenEighteenMatchedNext
