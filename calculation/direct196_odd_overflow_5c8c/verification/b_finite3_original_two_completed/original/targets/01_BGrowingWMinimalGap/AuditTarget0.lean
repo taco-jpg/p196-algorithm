@@ -1,0 +1,5 @@
+import P196.Direct196Overflow.BGrowingWMinimalGap
+#print axioms Direct196Overflow.BGrowingWMinimalGap.finite_centre_classification
+#print axioms Direct196Overflow.BGrowingWMinimalGap.growing_state_member
+#print axioms Direct196Overflow.BGrowingWMinimalGap.adjacent_growth_avoids_dangerous
+#print axioms Direct196Overflow.BGrowingWMinimalGap.smallest_odd_growing_impossible
