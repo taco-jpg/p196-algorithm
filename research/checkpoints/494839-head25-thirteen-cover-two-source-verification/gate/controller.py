@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify two Head25 thirteen-cover sources using57 immutable qualified originals."""
+"""Verify one repaired Data and one blocked Cover using57 immutable qualified originals."""
 from __future__ import annotations
 import base64
 import gzip
@@ -28,7 +28,7 @@ BRANCH = "ci/494839-head25-thirteen-cover-two-source-verification"
 WORKFLOW = ".github/workflows/p196_head25_thirteen_cover_two_source_verification.yml"
 GATE = "research/checkpoints/494839-head25-thirteen-cover-two-source-verification"
 SUBJECTS = (
-    ("P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24", "aae0c901180388357bd8b121e9a3e6ca0e0172a5"),
+    ("P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24", "a7d58d0625dc8a6ec1dabdf0d8b2a353c5ee93a9"),
     ("P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover", "264253b7588b9f458950a9e7e0db65d7d444795d"),
 )
 PREVIOUS_SOURCE_PINS = {
@@ -36,17 +36,17 @@ PREVIOUS_SOURCE_PINS = {
     "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "264253b7588b9f458950a9e7e0db65d7d444795d"
 }
 SUBJECT_PRIOR_STATUS = {
-    "P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "NOT_INVOKED",
-    "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "NOT_INVOKED"
+    "P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "OFFICIAL_COMPILE_FAILED",
+    "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "BLOCKED_BY_FAILED_SUBJECT"
 }
 SUBJECT_VERIFICATION_KIND = {
-    "P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "CURRENT_SOURCE_FIRST_INVOCATION",
+    "P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "CURRENT_SOURCE_REPAIR_AFTER_OBSERVED_FAILURE",
     "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "CURRENT_SOURCE_FIRST_INVOCATION"
 }
 QUALIFICATION_GAP_MODULES = []
 SUBJECT_PREPARATION_KIND = {
-    "P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "REVIEWED_NEW_SOURCE_FIRST_NATIVE_VERIFICATION",
-    "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "REVIEWED_NEW_SOURCE_FIRST_NATIVE_VERIFICATION"
+    "P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "REVIEWED_SOURCE_REPAIR_FROM_AUTHENTICATED_ORIGINAL_DIAGNOSTIC",
+    "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "REVIEWED_BLOCKED_DEPENDENT_FIRST_NATIVE_VERIFICATION"
 }
 OFFICIAL_AUTHENTICATION_BASIS = {
     "git_blob": "94bde0aed28def17d7f73a6892972297475c6bfc",
@@ -280,9 +280,36 @@ RECENT_API_PIN = {
     "sha256": "4456078a0a5df7f2737fc41c2616d35e287e1294c5f0892930fa02e7fc22a48a"
 }
 SUBJECT_HISTORY_PIN = {
-    "git_blob": "0b2ff9b4c7facb7abb8413cc553f7bb38aca63d4",
-    "bytes": 3201,
-    "sha256": "48d9749034f071a7f1296c9d866ef9e31799266450c80cdca08a4a9e0a834005"
+    "git_blob": "69b81843862c74a201b398e0ace7997bd953fe46",
+    "bytes": 8757,
+    "sha256": "c1c4d35b58535fa981d520fd22ecb6c929a820e5066ee0636f2de139ce3f859d"
+}
+PRIOR_HEAD13_METADATA_PINS = {
+    "PRIOR_HEAD13_RESULT.json": {
+        "git_blob": "4fd3976cebdcd54218ee9dfda2712f135d2a48dc",
+        "bytes": 106022,
+        "sha256": "493f904392f0b69b388a560498d63c53563d662b6ef48bbc68eeb5d6b5a53b1a"
+    },
+    "PRIOR_HEAD13_AUTHENTICATION.json": {
+        "git_blob": "91e633035190155258cf36ae5a244d5dd54ebef0",
+        "bytes": 32861,
+        "sha256": "951093cc700aec6a84cf1d887634d63905460614e8f75822ccbeb2e860687f23"
+    },
+    "PRIOR_HEAD13_DIAGNOSTICS.json": {
+        "git_blob": "05f190c9d2d8e036cf1d625e9f6698872e0e5bd1",
+        "bytes": 3159,
+        "sha256": "f7a94b7e5e56aa4c359749ac5ec2c1a822006c482ae06b1b22a016883d656b2f"
+    },
+    "PRIOR_HEAD13_CUSTODY_HANDOFF.json": {
+        "git_blob": "d1d1e2b8506bc7c6f68e3c49a8659b104d079db9",
+        "bytes": 5379,
+        "sha256": "4dfd2a555b0ebe2190b676362b9c753dbe2184b99008d56bed18f711b1ca30cf"
+    },
+    "PRIOR_HEAD13_PUBLICATION.json": {
+        "git_blob": "a0824bc8339d1ee9b3e7a9496ce3755f31bcf5a6",
+        "bytes": 2949,
+        "sha256": "4cfba1d219cac4c7cb801a6028ae9f9157c4e4cbe2b6b2007ca6e77fdc9a3f63"
+    }
 }
 HISTORICAL_RECENT65_API_PIN = {
     "git_blob": "d0b1bf2fe4a6ca8afc0dbd0a224e773807f48ee3",
@@ -768,7 +795,7 @@ def validate_scope(manifest):
             "exact two Head25 cover source identities")
     require(sum(len(x["axiom_commands"]) for x in subjects) == 6, "exact six source axiom commands")
     require(all(x["prior_status"] == SUBJECT_PRIOR_STATUS[x["module"]] for x in subjects),
-            "exact first-invocation source history")
+            "exact observed-repair and blocked-first-invocation source history")
     require("prior_native103_unknown" not in manifest, "no unrelated current subject history")
     require(manifest["official_success_authentication_basis"] == OFFICIAL_AUTHENTICATION_BASIS and
             manifest["selected_official_modules"] == list(SELECTED_OFFICIAL_MODULES),
@@ -805,8 +832,8 @@ def validate_scope(manifest):
         "other_original_dependencies": 7,
         "total_modules": 59,
         "new_source_axiom_commands": 6,
-        "planned_current_source_first_invocations": 2,
-        "planned_observed_failure_repair_invocations": 0,
+        "planned_current_source_first_invocations": 1,
+        "planned_observed_failure_repair_invocations": 1,
         "planned_qualification_gap_reverifications": 0,
         "old_source_compiles": 0,
         "old_proof_replays": 0,
@@ -1684,18 +1711,116 @@ def authenticate_native33_originals(manifest, api, metadata):
             "new_compile_count": 0, "proof_replay_count": 0,
             "canonical_acceptance": False, "ledger_adoption": False}
 
-def authenticate_subject_history(manifest, history, original):
-    require(history["schema"] == "p196-head25-thirteen-cover-two-subject-history-v1" and
-            history["status"] == "EXPLICIT_TWO_FIRST_INVOCATIONS_NO_OBSERVED_FAILURE_CLAIM" and
-            manifest["subject_history"] == history,
-            "exact isolated first-invocation history")
-    require(history["counts"] == {"current_source_first_invocations": 2,
+def authenticate_prior_head13_attempt(manifest, history, metadata):
+    prior = manifest["prior_head13_verification"]
+    require(prior["schema"] == "p196-head25-thirteen-cover-prior-attempt-v1" and
+            prior["status"] == "FULL_ORIGINAL_FAILURE_AND_BLOCKED_DEPENDENT_PRESERVED" and
+            prior["metadata_bindings"] == history["prior_head13_metadata_bindings"] ==
+            PRIOR_HEAD13_METADATA_PINS and set(metadata) == set(PRIOR_HEAD13_METADATA_PINS),
+            "exact five retained original Head13 metadata files")
+    old = metadata["PRIOR_HEAD13_RESULT.json"]
+    auth = metadata["PRIOR_HEAD13_AUTHENTICATION.json"]
+    diagnostic = metadata["PRIOR_HEAD13_DIAGNOSTICS.json"]
+    custody = metadata["PRIOR_HEAD13_CUSTODY_HANDOFF.json"]
+    publication = metadata["PRIOR_HEAD13_PUBLICATION.json"]
+    run = {"run_id": 52141826805, "job_id": 161232338751, "attempt": 1,
+           "head": "849d49d9d2318b3e6a87a8c95c293b0678b71486"}
+    require(prior["original_run"] == history["original_head13_run"] == run and
+            old["schema"] == "p196-head25-thirteen-cover-two-source-verification-result-v1" and
+            old["status"] == "SUBJECT_FAILURES_PRESERVED" and
+            old["activation"]["commit"] == run["head"] and
+            old["activation"]["run_id"] == str(run["run_id"]) and
+            old["activation"]["run_attempt"] == run["attempt"] and
+            old["official_subjects"] == 2 and old["restored_original_count"] == 57 and
+            old["native_invocations"] == old["completed_process_records"] == 1 and
+            old["native_invocations_count_is_lower_bound"] is False and
+            old["started_without_final_process_record"] == [] and
+            old["successful_subjects"] == [] and len(old["subjects"]) == 2 and
+            old["canonical_acceptance"] is False and old["ledger_changed"] is False and
+            all(old[k] == 0 for k in ("old_source_compiles", "old_proof_replays",
+                "old_kernel_object_keys_recomputed", "accepted_original_recompiles",
+                "native195_raw_objects_adopted")),
+            "exact completed original one-failure/one-blocked attempt")
+    require(old["subject_history_authentication"]["prior_histories"] ==
+            prior["original_subject_history"]["subjects"] and
+            prior["original_subject_history"]["schema"] ==
+            "p196-head25-thirteen-cover-two-subject-history-v1" and
+            prior["original_subject_history"]["status"] ==
+            "EXPLICIT_TWO_FIRST_INVOCATIONS_NO_OBSERVED_FAILURE_CLAIM" and
+            prior["original_subject_history"]["counts"] == {
+                "current_source_first_invocations": 2,
                 "observed_failure_repair_invocations": 0,
+                "qualification_gap_reverifications": 0, "accepted_original_recompiles": 0} and
+            old["subjects"] == prior["original_subject_records"] ==
+            history["original_head13_subject_records"],
+            "complete original first-attempt history and actual outcomes retained")
+    require(auth["schema"] == "p196-head13-original-authentication-v1" and
+            auth["passed"] == 228 and auth["failed"] == [] and
+            auth["inputs"]["original_result"] == PRIOR_HEAD13_METADATA_PINS["PRIOR_HEAD13_RESULT.json"] and
+            auth["counts"] == {"subjects": 2, "original_imports": 57, "foundations": 50,
+                "other_originals": 7, "source_invocations": 1, "successful": 0, "failed": 1,
+                "blocked": 1, "accepted_print_reports": 0, "retained_text_groups": 2,
+                "new_object_envelopes": 0} and
+            auth["failed_subjects"] == old["subjects"][:1] and
+            auth["blocked_subjects"] == old["subjects"][1:] and
+            auth["successful_subjects"] == [] and auth["new_original_objects"] == [] and
+            auth["canonical_acceptance"] is False and auth["ledger_adoption"] is False,
+            "original complete authentication and zero-success boundary")
+    data, cover = old["subjects"]
+    require([r["module"] for r in old["subjects"]] == list(dict(SUBJECTS)) and
+            data["status"] == "OFFICIAL_COMPILE_FAILED" and
+            data["execution"]["returncode"] == 1 and data["execution"]["termination"] is None and
+            data["execution"]["wall_limit_seconds"] == 1200 and
+            data["execution"]["address_space_limit_bytes"] == 6442450944 and
+            not any(k in data for k in ("object", "axiom_audit", "compressed_object", "partial_object")) and
+            cover["status"] == "BLOCKED_BY_FAILED_SUBJECT" and
+            cover["unmet_dependencies"] == [data["module"]] and
+            not any(k in cover for k in ("execution", "object", "axiom_audit", "compressed_object")),
+            "failed Data has no accepted object and Cover was never invoked")
+    require(diagnostic["schema"] == "p196-head13-original-diagnostics-v1" and
+            all(diagnostic[k] == v for k, v in run.items()) and
+            diagnostic["original_result"] == PRIOR_HEAD13_METADATA_PINS["PRIOR_HEAD13_RESULT.json"] and
+            diagnostic["source_module"] == data["module"] and diagnostic["source"] == data["source"] and
+            diagnostic["execution"] == data["execution"] and
+            diagnostic["stdout"] == data["execution"]["stdout"] and
+            diagnostic["stderr"] == data["execution"]["stderr"] and
+            diagnostic["blocked"] == [cover] and
+            diagnostic["accepted_new_sources"] == diagnostic["accepted_new_objects"] == 0,
+            "complete original diagnostic and costs")
+    verify_bytes(diagnostic["diagnostic"].encode("utf-8"), diagnostic["stdout"],
+                 "retained failing Data diagnostic text")
+    require(custody["schema"] == "p196-head13-original-custody-handoff-v1" and
+            custody["candidate"] == "ca275f98f3a2e688628a49b8e35f8afe81ca5726" and
+            custody["sole_parent"] == run["head"] and
+            custody["original_result"] == PRIOR_HEAD13_METADATA_PINS["PRIOR_HEAD13_RESULT.json"] and
+            custody["authentication"] == PRIOR_HEAD13_METADATA_PINS["PRIOR_HEAD13_AUTHENTICATION.json"] and
+            custody["diagnostics"] == PRIOR_HEAD13_METADATA_PINS["PRIOR_HEAD13_DIAGNOSTICS.json"] and
+            publication["schema"] == "p196-head13-original-custody-publication-v1" and
+            publication["status"] == "EXACT_EVIDENCE_REF_PUBLISHED_AND_READ_BACK" and
+            publication["commit"] == custody["candidate"] and
+            publication["tree"] == custody["tree"] and publication["sole_parent"] == run["head"] and
+            publication["handoff"] == PRIOR_HEAD13_METADATA_PINS["PRIOR_HEAD13_CUSTODY_HANDOFF.json"] and
+            publication["result"] == custody["original_result"] and
+            publication["authentication"] == custody["authentication"] and
+            publication["actual_ref"]["ref"] == publication["ref"] ==
+            "refs/heads/research/494839-head25-thirteen-cover-evidence-52141826805" and
+            publication["actual_ref"]["object"]["sha"] == custody["candidate"] and
+            publication["canonical_acceptance"] is False and publication["ledger_adoption"] is False,
+            "published immutable original failure custody")
+    return old["subjects"]
+
+def authenticate_subject_history(manifest, history, original, prior_head13):
+    require(history["schema"] == "p196-head25-thirteen-cover-two-subject-history-v2" and
+            history["status"] == "EXPLICIT_ONE_OBSERVED_FAILURE_REPAIR_AND_ONE_BLOCKED_FIRST_INVOCATION" and
+            manifest["subject_history"] == history,
+            "exact repaired and blocked-first-invocation history")
+    require(history["counts"] == {"current_source_first_invocations": 1,
+                "observed_failure_repair_invocations": 1,
                 "qualification_gap_reverifications": 0, "accepted_original_recompiles": 0} and
             history["canonical_acceptance"] is False and history["ledger_adoption"] is False and
             history["native195_raw_objects_adopted"] == 0 and
             history["prior_subjects_must_be_disjoint"] is True,
-            "two new sources and no original proof replay")
+            "one failure repair, one blocked first invocation, and no original proof replay")
     require([r["module"] for r in history["subjects"]] == list(dict(SUBJECTS)) and
             len(history["subjects"]) == 2,
             "exact ordered two subjects")
@@ -1711,32 +1836,42 @@ def authenticate_subject_history(manifest, history, original):
             not prior_modules.intersection(dict(SUBJECTS)) and
             not originals.intersection(dict(SUBJECTS)),
             "new source is disjoint from prior33 subjects and all57 imports")
-    for subject, saved in zip(manifest["subjects"], history["subjects"]):
+    prior_rows = authenticate_prior_head13_attempt(manifest, history, prior_head13)
+    for index, (subject, saved, old_row) in enumerate(zip(
+            manifest["subjects"], history["subjects"], prior_rows)):
         module = subject["module"]
-        require(saved["current_source"] == subject["source"] and
-                saved["previous_source"] == subject["previous_source"] == subject["source"] and
-                subject["source"]["git_blob"] == PREVIOUS_SOURCE_PINS[module] and
+        changed = index == 0
+        require(saved["module"] == old_row["module"] == module and
+                saved["current_source"] == subject["source"] and
+                saved["previous_source"] == subject["previous_source"] and
+                subject["previous_source"]["git_blob"] == PREVIOUS_SOURCE_PINS[module] ==
+                old_row["source_git_blob"] and
                 saved["prior_status"] == subject["prior_status"] ==
-                SUBJECT_PRIOR_STATUS[module] == "NOT_INVOKED",
-                "exact uninvoked current source identity")
+                SUBJECT_PRIOR_STATUS[module] == old_row["status"] and
+                (subject["source"] != subject["previous_source"]) is changed and
+                (not changed or subject["previous_source"] == old_row["source"]),
+                "exact current source and observed or blocked predecessor")
         require(saved["verification_kind"] == subject["verification_kind"] ==
-                SUBJECT_VERIFICATION_KIND[module] == "CURRENT_SOURCE_FIRST_INVOCATION" and
+                SUBJECT_VERIFICATION_KIND[module] and
                 saved["preparation_kind"] == subject["preparation_kind"] ==
-                SUBJECT_PREPARATION_KIND[module] == "REVIEWED_NEW_SOURCE_FIRST_NATIVE_VERIFICATION",
-                "exact first-invocation source category")
-        require(saved["source_changed"] is False and
-                saved["original_subject_invocation_observed"] is False and
-                saved["original_failure_claimed"] is False and
+                SUBJECT_PREPARATION_KIND[module],
+                "exact repair versus blocked first-invocation category")
+        require(saved["source_changed"] is changed and
+                saved["original_subject_invocation_observed"] is changed and
+                saved["original_failure_claimed"] is changed and
                 saved["new_source_invoked"] is False and
                 saved["successful_original_recompile"] is False and
                 saved["source_peer"] in manifest["source_reviews"],
-                "source review is preserved without an original outcome claim")
-    return {"schema": "p196-head25-thirteen-cover-two-subject-history-authentication-v1",
-            "status": "EXACT_TWO_FIRST_INVOCATIONS_HISTORY_PRESERVED",
+                "source review and complete original outcome are retained without new invocation")
+    return {"schema": "p196-head25-thirteen-cover-two-subject-history-authentication-v2",
+            "status": "EXACT_ONE_OBSERVED_FAILURE_REPAIR_AND_ONE_BLOCKED_FIRST_INVOCATION",
             "prior_histories": history["subjects"],
             "original_native33_result": history["original_native33_result"],
-            "planned_current_source_first_invocations": 2,
-            "planned_observed_failure_repair_invocations": 0,
+            "original_head13_metadata": PRIOR_HEAD13_METADATA_PINS,
+            "original_head13_run": history["original_head13_run"],
+            "original_head13_subject_records": prior_rows,
+            "planned_current_source_first_invocations": 1,
+            "planned_observed_failure_repair_invocations": 1,
             "planned_qualification_gap_reverifications": 0,
             "raw_objects_adopted_from_native195": 0,
             "accepted_original_recompiles": 0, "canonical_acceptance": False}
@@ -2365,8 +2500,8 @@ def main():
     work = Path(os.environ["RUNNER_TEMP"]) / "p196-head25-thirteen-cover-two-source-work"
     result = {"schema": "p196-head25-thirteen-cover-two-source-verification-result-v1", "status": "SETUP_STARTED",
         "official_subjects": 2,
-        "planned_current_source_first_invocations": 2,
-        "planned_observed_failure_repair_invocations": 0, "planned_qualification_gap_reverifications": 0,
+        "planned_current_source_first_invocations": 1,
+        "planned_observed_failure_repair_invocations": 1, "planned_qualification_gap_reverifications": 0,
         "old_source_compiles": 0, "old_proof_replays": 0, "old_kernel_object_keys_recomputed": 0,
         "canonical_acceptance": False, "ledger_changed": False,
         "subjects": [{"module": m, "source_git_blob": s, "prior_status": SUBJECT_PRIOR_STATUS[m],
@@ -2439,8 +2574,18 @@ def main():
             verify_bytes(metadata_raw, expected, "recent original metadata " + filename)
             recent_metadata[filename] = strict_json(metadata_raw)
             (output / filename).write_bytes(metadata_raw)
+        require(cfg["prior_head13_metadata_bindings"] == PRIOR_HEAD13_METADATA_PINS,
+                "original Head13 history configuration binding")
+        prior_head13 = {}
+        for filename, expected in PRIOR_HEAD13_METADATA_PINS.items():
+            require(re.fullmatch(r"[A-Z][A-Z0-9_]*\.json", filename) is not None,
+                    "staged prior Head13 JSON basename")
+            metadata_raw = (gate / filename).read_bytes()
+            verify_bytes(metadata_raw, expected, "prior Head13 original metadata " + filename)
+            prior_head13[filename] = strict_json(metadata_raw)
+            (output / filename).write_bytes(metadata_raw)
         result["subject_history_authentication"] = authenticate_subject_history(
-            manifest, history, recent_metadata["RECENT_NATIVE33_RESULT.json"])
+            manifest, history, recent_metadata["RECENT_NATIVE33_RESULT.json"], prior_head13)
         atomic_json(output / "SUBJECT_HISTORY_AUTHENTICATION.json", result["subject_history_authentication"])
         result["authenticated_recent_originals"] = authenticate_head13_native33_originals(
             manifest, recent_api, recent_metadata)

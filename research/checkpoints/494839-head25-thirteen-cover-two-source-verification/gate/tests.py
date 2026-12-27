@@ -346,8 +346,8 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn("prior_native103_unknown", manifest)
         prior = {row["module"]: row["prior_status"] for row in manifest["subjects"]}
         self.assertEqual(prior, C.SUBJECT_PRIOR_STATUS)
-        self.assertEqual(prior, {"P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "NOT_INVOKED",
-                                 "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "NOT_INVOKED"})
+        self.assertEqual(prior, {"P196.W20ScalarT240.Terminal22Selected16FreshForcedTrees24": "OFFICIAL_COMPILE_FAILED",
+                                 "P196.W20ScalarT240.Terminal22Selected16Forced24Code0Head25Cover": "BLOCKED_BY_FAILED_SUBJECT"})
         originals = {row["module"]: row for row in manifest["original_objects"]}
         self.assertIn("P196.W20ScalarT240.ActualPrefixForward", originals)
         self.assertEqual(manifest["selected_std2_modules"], [])
@@ -1192,9 +1192,23 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(original["qualified_forward_original"]["original_status"],
                          "QUALIFIED_LOCAL_DIAGNOSTIC_ONLY")
         history_raw = (HERE / "SUBJECT_HISTORY.json").read_bytes()
-        C.verify_bytes(history_raw, C.SUBJECT_HISTORY_PIN, "fixture first-invocation history")
+        C.verify_bytes(history_raw, C.SUBJECT_HISTORY_PIN, "fixture repaired Data and blocked Cover history")
         history = C.strict_json(history_raw)
         self.assertEqual(manifest["subject_history"], history)
+        prior_head13 = {}
+        expected_prior_files = {
+            "PRIOR_HEAD13_RESULT.json", "PRIOR_HEAD13_AUTHENTICATION.json",
+            "PRIOR_HEAD13_DIAGNOSTICS.json", "PRIOR_HEAD13_CUSTODY_HANDOFF.json",
+            "PRIOR_HEAD13_PUBLICATION.json"}
+        self.assertEqual(set(C.PRIOR_HEAD13_METADATA_PINS), expected_prior_files)
+        self.assertEqual(manifest["prior_head13_verification"]["metadata_bindings"],
+                         C.PRIOR_HEAD13_METADATA_PINS)
+        self.assertEqual(history["prior_head13_metadata_bindings"], C.PRIOR_HEAD13_METADATA_PINS)
+        for filename, expected in C.PRIOR_HEAD13_METADATA_PINS.items():
+            raw = (HERE / filename).read_bytes()
+            C.verify_bytes(raw, expected, "fixture prior Head13 metadata " + filename)
+            prior_head13[filename] = C.strict_json(raw)
+        before_prior_head13 = copy.deepcopy(prior_head13)
         before_history = copy.deepcopy(history)
         before = copy.deepcopy((manifest, api, metadata))
         with mock.patch.object(C, "git_blob", side_effect=AssertionError("no original Git acquisition")), \
@@ -1203,7 +1217,11 @@ class ControllerTests(unittest.TestCase):
              mock.patch.object(C, "decode_object", side_effect=AssertionError("raw decode remains pending")), \
              mock.patch.object(C, "copy_original", side_effect=AssertionError("no installation")), \
              mock.patch.object(C, "read_foundation_tar", side_effect=AssertionError("no original archive")), \
-             mock.patch.object(C, "run_process", side_effect=AssertionError("no process")):
+             mock.patch.object(C, "run_process", side_effect=AssertionError("no process")), \
+             mock.patch.object(C, "git_read", side_effect=AssertionError("no Git read")), \
+             mock.patch.object(C, "download_toolchain", side_effect=AssertionError("no toolchain")), \
+             mock.patch.object(C.urllib.request, "urlopen", side_effect=AssertionError("no network")), \
+             mock.patch.object(C.subprocess, "Popen", side_effect=AssertionError("no process launch")):
             receipt = C.authenticate_head13_native33_originals(manifest, api, metadata)["native33_originals"]
             self.assertEqual(receipt, {
                 "schema": "p196-native33-original-authentication-v1",
@@ -1334,14 +1352,28 @@ class ControllerTests(unittest.TestCase):
                          if row["module"] == C.NATIVE33_SELECTED_MODULES[0])["qualification"] = "changed"
                 with self.subTest(current_two_originals=change), self.assertRaises(RuntimeError):
                     C.authenticate_head13_native33_originals(bm, ba, md)
-            history_receipt = C.authenticate_subject_history(manifest, history, original)
+            prior_rows = C.authenticate_prior_head13_attempt(manifest, history, prior_head13)
+            self.assertEqual(prior_rows, prior_head13["PRIOR_HEAD13_RESULT.json"]["subjects"])
+            self.assertEqual(prior_rows, history["original_head13_subject_records"])
+            self.assertEqual([row["status"] for row in prior_rows],
+                             ["OFFICIAL_COMPILE_FAILED", "BLOCKED_BY_FAILED_SUBJECT"])
+            self.assertEqual(prior_rows[0]["execution"]["returncode"], 1)
+            self.assertIsNone(prior_rows[0]["execution"]["termination"])
+            self.assertNotIn("object", prior_rows[0])
+            self.assertNotIn("execution", prior_rows[1])
+            self.assertNotIn("object", prior_rows[1])
+            self.assertEqual(prior_head13, before_prior_head13)
+            history_receipt = C.authenticate_subject_history(manifest, history, original, prior_head13)
             self.assertEqual(history_receipt, {
-                "schema": "p196-head25-thirteen-cover-two-subject-history-authentication-v1",
-                "status": "EXACT_TWO_FIRST_INVOCATIONS_HISTORY_PRESERVED",
+                "schema": "p196-head25-thirteen-cover-two-subject-history-authentication-v2",
+                "status": "EXACT_ONE_OBSERVED_FAILURE_REPAIR_AND_ONE_BLOCKED_FIRST_INVOCATION",
                 "prior_histories": history["subjects"],
                 "original_native33_result": history["original_native33_result"],
-                "planned_current_source_first_invocations": 2,
-                "planned_observed_failure_repair_invocations": 0,
+                "original_head13_metadata": C.PRIOR_HEAD13_METADATA_PINS,
+                "original_head13_run": history["original_head13_run"],
+                "original_head13_subject_records": prior_rows,
+                "planned_current_source_first_invocations": 1,
+                "planned_observed_failure_repair_invocations": 1,
                 "planned_qualification_gap_reverifications": 0,
                 "raw_objects_adopted_from_native195": 0,
                 "accepted_original_recompiles": 0, "canonical_acceptance": False})
@@ -1408,14 +1440,128 @@ class ControllerTests(unittest.TestCase):
                            "claimed_failure": "original_failure_claimed",
                            "new_invoked": "new_source_invoked",
                            "recompile": "successful_original_recompile"}[change]
-                    saved[key] = True
+                    saved[key] = not saved[key]
                 else:
                     saved["source_peer"]["sha256"] = "0"*64
                 if change != "manifest_history":
                     bm["subject_history"] = copy.deepcopy(bh)
-                with self.subTest(first_invocation_history=change), self.assertRaises(RuntimeError):
-                    C.authenticate_subject_history(bm, bh, bo)
+                with self.subTest(repaired_subject_history=change), self.assertRaises(RuntimeError):
+                    C.authenticate_subject_history(bm, bh, bo, prior_head13)
             self.assertEqual(history, before_history)
+            prior_changes = (
+                "manifest_schema", "manifest_status", "manifest_binding", "history_binding",
+                "metadata_missing", "metadata_extra", "run_identity", "old_attempt",
+                "unfinished_process", "lower_bound", "old_success", "old_replay",
+                "old_history_schema", "old_history_count", "old_history_rows", "outcome_rows",
+                "auth_schema", "auth_failure", "auth_count", "auth_result", "auth_success",
+                "auth_ledger", "failed_returncode", "failed_object", "blocked_execution",
+                "blocked_dependency", "diagnostic_schema", "diagnostic_bytes", "diagnostic_cost",
+                "diagnostic_acceptance", "custody_schema", "custody_parent", "custody_result",
+                "publication_schema", "publication_status", "publication_ref",
+                "publication_commit", "publication_tree", "publication_canonical")
+            for change in prior_changes:
+                bm, bh, pm = copy.deepcopy((manifest, history, prior_head13))
+                prior = bm["prior_head13_verification"]
+                old = pm["PRIOR_HEAD13_RESULT.json"]
+                pa = pm["PRIOR_HEAD13_AUTHENTICATION.json"]
+                pd = pm["PRIOR_HEAD13_DIAGNOSTICS.json"]
+                pc = pm["PRIOR_HEAD13_CUSTODY_HANDOFF.json"]
+                pp = pm["PRIOR_HEAD13_PUBLICATION.json"]
+                if change == "manifest_schema":
+                    prior["schema"] = "invalid"
+                elif change == "manifest_status":
+                    prior["status"] = "ORIGINAL_SUCCESS"
+                elif change == "manifest_binding":
+                    prior["metadata_bindings"]["PRIOR_HEAD13_RESULT.json"]["sha256"] = "0"*64
+                elif change == "history_binding":
+                    bh["prior_head13_metadata_bindings"]["PRIOR_HEAD13_RESULT.json"]["sha256"] = "0"*64
+                elif change == "metadata_missing":
+                    pm.pop("PRIOR_HEAD13_DIAGNOSTICS.json")
+                elif change == "metadata_extra":
+                    pm["UNEXPECTED.json"] = {}
+                elif change == "run_identity":
+                    prior["original_run"]["job_id"] += 1
+                elif change == "old_attempt":
+                    old["activation"]["run_attempt"] += 1
+                elif change == "unfinished_process":
+                    old["started_without_final_process_record"] = ["P196.Synthetic.Unfinished"]
+                elif change == "lower_bound":
+                    old["native_invocations_count_is_lower_bound"] = True
+                elif change == "old_success":
+                    old["successful_subjects"] = ["P196.Synthetic.NotAccepted"]
+                elif change == "old_replay":
+                    old["old_proof_replays"] = 1
+                elif change == "old_history_schema":
+                    prior["original_subject_history"]["schema"] = "invalid"
+                elif change == "old_history_count":
+                    prior["original_subject_history"]["counts"]["current_source_first_invocations"] = 1
+                elif change == "old_history_rows":
+                    old["subject_history_authentication"]["prior_histories"] = []
+                elif change == "outcome_rows":
+                    bh["original_head13_subject_records"].reverse()
+                elif change == "auth_schema":
+                    pa["schema"] = "invalid"
+                elif change == "auth_failure":
+                    pa["failed"] = ["synthetic failure"]
+                elif change == "auth_count":
+                    pa["counts"]["source_invocations"] = 2
+                elif change == "auth_result":
+                    pa["inputs"]["original_result"]["sha256"] = "0"*64
+                elif change == "auth_success":
+                    pa["new_original_objects"] = [{"module": "P196.Synthetic.NotAccepted"}]
+                elif change == "auth_ledger":
+                    pa["ledger_adoption"] = True
+                elif change == "failed_returncode":
+                    old["subjects"][0]["execution"]["returncode"] = 0
+                elif change == "failed_object":
+                    old["subjects"][0]["object"] = C.pin_bytes(b"synthetic rejected object")
+                elif change == "blocked_execution":
+                    old["subjects"][1]["execution"] = {"returncode": 0}
+                elif change == "blocked_dependency":
+                    old["subjects"][1]["unmet_dependencies"] = []
+                elif change == "diagnostic_schema":
+                    pd["schema"] = "invalid"
+                elif change == "diagnostic_bytes":
+                    pd["diagnostic"] += "synthetic corruption\n"
+                elif change == "diagnostic_cost":
+                    pd["execution"]["elapsed_seconds"] += 1
+                elif change == "diagnostic_acceptance":
+                    pd["accepted_new_sources"] = 1
+                elif change == "custody_schema":
+                    pc["schema"] = "invalid"
+                elif change == "custody_parent":
+                    pc["sole_parent"] = "0"*40
+                elif change == "custody_result":
+                    pc["original_result"]["sha256"] = "0"*64
+                elif change == "publication_schema":
+                    pp["schema"] = "invalid"
+                elif change == "publication_status":
+                    pp["status"] = "UNOBSERVED"
+                elif change == "publication_ref":
+                    pp["actual_ref"]["ref"] = "refs/heads/synthetic-wrong"
+                elif change == "publication_commit":
+                    pp["actual_ref"]["object"]["sha"] = "0"*40
+                elif change == "publication_tree":
+                    pp["tree"] = "0"*40
+                else:
+                    pp["canonical_acceptance"] = True
+                if change in ("failed_returncode", "failed_object", "blocked_execution", "blocked_dependency"):
+                    # Keep shared outcome copies synchronized so the semantic status gate is exercised.
+                    rows = old["subjects"]
+                    prior["original_subject_records"] = copy.deepcopy(rows)
+                    bh["original_head13_subject_records"] = copy.deepcopy(rows)
+                    pa["failed_subjects"] = copy.deepcopy(rows[:1])
+                    pa["blocked_subjects"] = copy.deepcopy(rows[1:])
+                    pd["execution"] = copy.deepcopy(rows[0]["execution"])
+                    pd["stdout"] = copy.deepcopy(rows[0]["execution"]["stdout"])
+                    pd["stderr"] = copy.deepcopy(rows[0]["execution"]["stderr"])
+                    pd["blocked"] = copy.deepcopy(rows[1:])
+                bm["subject_history"] = copy.deepcopy(bh)
+                with self.subTest(prior_head13=change), self.assertRaises(RuntimeError):
+                    C.authenticate_prior_head13_attempt(bm, bh, pm)
+                with self.subTest(prior_head13_via_history=change), self.assertRaises(RuntimeError):
+                    C.authenticate_subject_history(bm, bh, original, pm)
+            self.assertEqual(prior_head13, before_prior_head13)
             changes = (
                 "legacy_identity", "legacy_binding", "legacy_count", "extra_current_original", "selected_prior_changed",
                 "result_identity", "result_partition_status", "invocation_count", "unfinished",
@@ -1668,6 +1814,7 @@ class ControllerTests(unittest.TestCase):
                     C.authenticate_head13_native33_originals(manifest, api, metadata)
         self.assertEqual((manifest, api, metadata), before)
         self.assertEqual(history, before_history)
+        self.assertEqual(prior_head13, before_prior_head13)
 
     def test_37_forward_official_same_object_metadata_only(self):
         manifest = C.strict_json((HERE / "RESTORATION.json").read_bytes())
