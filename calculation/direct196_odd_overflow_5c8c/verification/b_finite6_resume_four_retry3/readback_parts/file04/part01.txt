@@ -1,0 +1,1129 @@
+import P196.Direct196Overflow.BEleventhGrowthRelation
+import P196.Direct196Overflow.BGrowingYEightObstruction
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Exact short-return exclusions at the earliest sufficient predecessor depth.
+The six-row growing-W history excludes five zeros; the nine-row W=0
+history also excludes five zeros. The eleven-row W=1,Y=0 history excludes
+four zeros. Every result retains the complete two final11 columns.
+No prefix guard, centre, gap or clock premise is introduced.
+-/
+namespace Direct196Overflow.BShortReturnObstructions
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BNinthGrowthRelation
+open Direct196Overflow.BEleventhGrowthRelation
+open Direct196Overflow.BGrowingYEightObstruction
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+def shortReturnWord (m : Nat) : List Nat :=
+  [11,11] ++ List.replicate m 0 ++ [11,11]
+
+def sixGrowingWInitial : List State :=
+  fiveInitial ++ [initial 1]
+
+/-- Each certificate checks only one bounded group of old states against
+an explicit next frontier. No recursively recomputed prefix is evaluated. -/
+private def cachedState (g code : Nat) : State :=
+  { overflow:=g, low:=(code%4)/2, high:=code%2,
+    delay:=Int.ofNat (code/4)-1, started:=true }
+
+private def cachedRow (growth codes : List Nat) : List State :=
+  List.zipWith cachedState growth codes
+
+private def coverCheck (y : Nat) (left right : List (List State)) : Bool :=
+  left.all fun s =>
+    (productStep s y).all fun z => decide (z.2∈right)
+
+private theorem coverCheck_append
+    (y : Nat) (a b target : List (List State)) :
+    coverCheck y (a++b) target=
+      (coverCheck y a target && coverCheck y b target) := by
+  simp only [coverCheck,List.all_append]
+
+private theorem coverCheck_sound
+    (y : Nat) (left right : List (List State))
+    (checked : coverCheck y left right=true) :
+    ∀ x, x∈advance y left → x∈right := by
+  have all : ∀ s, s∈left →
+      ∀ z, z∈productStep s y → z.2∈right := by
+    simpa only [coverCheck,List.all_eq_true,decide_eq_true_eq] using checked
+  intro x hx
+  obtain ⟨s,hs,hx⟩ := List.mem_flatMap.mp hx
+  obtain ⟨z,hz,hzx⟩ := List.mem_map.mp hx
+  rw [←hzx]
+  exact all s hs z hz
+
+private theorem runOutputs_cover
+    (word : List Nat) (ss tt : List (List State))
+    (hcover : ∀ s, s∈ss → s∈tt) :
+    ∀ x, x∈runOutputs word ss → x∈runOutputs word tt := by
+  induction word generalizing ss tt with
+  | nil => exact hcover
+  | cons y ys ih =>
+      have nextCover : ∀ x, x∈advance y ss → x∈advance y tt := by
+        intro x hx
+        obtain ⟨s,hs,hnext⟩ := List.mem_flatMap.mp hx
+        exact List.mem_flatMap.mpr ⟨s,hcover s hs,hnext⟩
+      exact ih (advance y ss) (advance y tt) nextCover
+
+private theorem empty_of_cover
+    (y : Nat) (rest : List Nat) (left right : List (List State))
+    (checked : coverCheck y left right=true)
+    (tailEmpty : runOutputs rest right=[]) :
+    runOutputs (y::rest) left=[] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro x hx
+  have member := runOutputs_cover rest (advance y left) right
+    (coverCheck_sound y left right checked) x hx
+  rw [tailEmpty] at member
+  exact List.not_mem_nil member
+
+private def cw6_growth : List Nat := [0,0,0,1,1,1]
+
+private def cw6_s0 : List (List State) := [sixGrowingWInitial]
+
+private def cw6_s1_c0 : List (List State) :=
+  [[1,1,0,6,5,38],
+   [1,1,0,6,5,43],
+   [1,1,0,11,5,38],
+   [1,1,0,11,5,43]].map (cachedRow cw6_growth)
+
+private def cw6_s1 : List (List State) :=
+  cw6_s1_c0
+
+private def cw6_s2_c0 : List (List State) :=
+  [[3,3,1,32,34,36],
+   [3,3,1,32,34,41],
+   [3,3,1,32,39,36],
+   [3,3,1,32,39,41],
+   [3,3,1,37,34,36],
+   [3,3,1,37,34,41],
+   [3,3,1,37,39,36],
+   [3,3,1,37,39,41]].map (cachedRow cw6_growth)
+
+private def cw6_s2_c1 : List (List State) :=
+  [[3,3,1,32,34,34],
+   [3,3,1,32,34,39],
+   [3,3,1,32,39,34],
+   [3,3,1,32,39,39],
+   [3,3,1,37,34,34],
+   [3,3,1,37,34,39],
+   [3,3,1,37,39,34],
+   [3,3,1,37,39,39]].map (cachedRow cw6_growth)
+
+private def cw6_s2 : List (List State) :=
+  cw6_s2_c0 ++ cw6_s2_c1
+
+private def cw6_s3_c0 : List (List State) :=
+  [[3,2,2,5,6,12],
+   [3,2,2,5,6,17],
+   [3,2,2,5,11,12],
+   [3,2,2,5,11,17],
+   [3,2,2,5,6,10],
+   [3,2,2,5,6,15],
+   [3,2,2,5,11,10],
+   [3,2,2,5,11,15]].map (cachedRow cw6_growth)
+
+private def cw6_s3 : List (List State) :=
+  cw6_s3_c0
+
+private def cw6_s4_c0 : List (List State) :=
+  [[3,2,2,5,36,28],
+   [3,2,2,5,36,33],
+   [3,2,2,5,41,28],
+   [3,2,2,5,41,33],
+   [3,2,2,5,36,26],
+   [3,2,2,5,36,31],
+   [3,2,2,5,41,26],
+   [3,2,2,5,41,31]].map (cachedRow cw6_growth)
+
+private def cw6_s4 : List (List State) :=
+  cw6_s4_c0
+
+private def cw6_s5_c0 : List (List State) :=
+  [[3,2,0,22,28,4],
+   [3,2,0,22,28,9],
+   [3,2,0,22,33,4],
+   [3,2,0,22,33,9],
+   [3,2,0,27,28,4],
+   [3,2,0,27,28,9],
+   [3,2,0,27,33,4],
+   [3,2,0,27,33,9]].map (cachedRow cw6_growth)
+
+private def cw6_s5_c1 : List (List State) :=
+  [[3,0,1,10,14,28],
+   [3,0,1,10,14,33],
+   [3,0,1,10,19,28],
+   [3,0,1,10,19,33],
+   [3,0,1,15,14,28],
+   [3,0,1,15,14,33],
+   [3,0,1,15,19,28],
+   [3,0,1,15,19,33]].map (cachedRow cw6_growth)
+
+private def cw6_s5_c2 : List (List State) :=
+  [[3,2,0,22,26,40],
+   [3,2,0,22,31,40],
+   [3,2,0,27,26,40],
+   [3,2,0,27,31,40],
+   [3,2,2,5,6,20],
+   [3,2,2,5,6,25],
+   [3,2,2,5,11,20],
+   [3,2,2,5,11,25]].map (cachedRow cw6_growth)
+
+private def cw6_s5_c3 : List (List State) :=
+  [[3,0,1,10,14,26],
+   [3,0,1,10,14,31],
+   [3,0,1,10,19,26],
+   [3,0,1,10,19,31],
+   [3,0,1,15,14,26],
+   [3,0,1,15,14,31],
+   [3,0,1,15,19,26],
+   [3,0,1,15,19,31]].map (cachedRow cw6_growth)
+
+private def cw6_s5_c4 : List (List State) :=
+  [[3,2,0,22,26,38],
+   [3,2,0,22,26,43],
+   [3,2,0,22,31,38],
+   [3,2,0,22,31,43],
+   [3,2,0,27,26,38],
+   [3,2,0,27,26,43],
+   [3,2,0,27,31,38],
+   [3,2,0,27,31,43]].map (cachedRow cw6_growth)
+
+private def cw6_s5_c5 : List (List State) :=
+  [[3,2,2,5,6,18],
+   [3,2,2,5,6,23],
+   [3,2,2,5,11,18],
+   [3,2,2,5,11,23],
+   [3,2,0,22,28,7],
+   [3,2,0,22,33,7],
+   [3,2,0,27,28,7],
+   [3,2,0,27,33,7]].map (cachedRow cw6_growth)
+
+private def cw6_s5 : List (List State) :=
+  cw6_s5_c0 ++ cw6_s5_c1 ++ cw6_s5_c2 ++ cw6_s5_c3 ++ cw6_s5_c4 ++ cw6_s5_c5
+
+private def cw6_s6_c0 : List (List State) :=
+  [[3,2,1,42,16,16],
+   [3,2,1,42,16,21],
+   [3,2,1,42,21,16],
+   [3,2,1,42,21,21],
+   [3,2,1,42,16,14],
+   [3,2,1,42,16,19],
+   [3,2,1,42,21,14],
+   [3,2,1,42,21,19]].map (cachedRow cw6_growth)
+
+private def cw6_s6_c1 : List (List State) :=
+  [[3,2,1,42,14,16],
+   [3,2,1,42,14,21],
+   [3,2,1,42,19,16],
+   [3,2,1,42,19,21],
+   [3,2,2,5,36,20],
+   [3,2,2,5,36,25],
+   [3,2,2,5,41,20],
+   [3,2,2,5,41,25]].map (cachedRow cw6_growth)
+
+private def cw6_s6_c2 : List (List State) :=
+  [[3,2,2,5,36,18],
+   [3,2,2,5,36,23],
+   [3,2,2,5,41,18],
+   [3,2,2,5,41,23],
+   [3,2,1,42,14,14],
+   [3,2,1,42,14,19],
+   [3,2,1,42,19,14],
+   [3,2,1,42,19,19]].map (cachedRow cw6_growth)
+
+private def cw6_s6 : List (List State) :=
+  cw6_s6_c0 ++ cw6_s6_c1 ++ cw6_s6_c2
+
+private def cw6_s7_c0 : List (List State) :=
+  [[3,2,1,42,28,16],
+   [3,2,1,42,28,21],
+   [3,2,1,42,33,16],
+   [3,2,1,42,33,21],
+   [3,2,1,42,28,14],
+   [3,2,1,42,28,19],
+   [3,2,1,42,33,14],
+   [3,2,1,42,33,19]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c1 : List (List State) :=
+  [[3,2,3,20,6,32],
+   [3,2,3,20,6,37],
+   [3,2,3,20,11,32],
+   [3,2,3,20,11,37],
+   [3,2,3,25,6,32],
+   [3,2,3,25,6,37],
+   [3,2,3,25,11,32],
+   [3,2,3,25,11,37]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c2 : List (List State) :=
+  [[3,2,3,20,6,30],
+   [3,2,3,20,6,35],
+   [3,2,3,20,11,30],
+   [3,2,3,20,11,35],
+   [3,2,3,25,6,30],
+   [3,2,3,25,6,35],
+   [3,2,3,25,11,30],
+   [3,2,3,25,11,35]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c3 : List (List State) :=
+  [[3,0,2,12,42,28],
+   [3,0,2,12,42,33],
+   [3,0,2,17,42,28],
+   [3,0,2,17,42,33],
+   [3,0,2,12,42,26],
+   [3,0,2,12,42,31],
+   [3,0,2,17,42,26],
+   [3,0,2,17,42,31]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c4 : List (List State) :=
+  [[3,2,0,22,28,12],
+   [3,2,0,22,28,17],
+   [3,2,0,22,33,12],
+   [3,2,0,22,33,17],
+   [3,2,0,27,28,12],
+   [3,2,0,27,28,17],
+   [3,2,0,27,33,12],
+   [3,2,0,27,33,17]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c5 : List (List State) :=
+  [[3,2,0,22,28,10],
+   [3,2,0,22,28,15],
+   [3,2,0,22,33,10],
+   [3,2,0,22,33,15],
+   [3,2,0,27,28,10],
+   [3,2,0,27,28,15],
+   [3,2,0,27,33,10],
+   [3,2,0,27,33,15]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c6 : List (List State) :=
+  [[3,0,1,10,14,36],
+   [3,0,1,10,14,41],
+   [3,0,1,10,19,36],
+   [3,0,1,10,19,41],
+   [3,0,1,15,14,36],
+   [3,0,1,15,14,41],
+   [3,0,1,15,19,36],
+   [3,0,1,15,19,41]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c7 : List (List State) :=
+  [[3,2,2,5,6,28],
+   [3,2,2,5,6,33],
+   [3,2,2,5,11,28],
+   [3,2,2,5,11,33],
+   [3,0,1,10,14,34],
+   [3,0,1,10,14,39],
+   [3,0,1,10,19,34],
+   [3,0,1,10,19,39]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c8 : List (List State) :=
+  [[3,0,1,15,14,34],
+   [3,0,1,15,14,39],
+   [3,0,1,15,19,34],
+   [3,0,1,15,19,39],
+   [3,2,2,5,6,26],
+   [3,2,2,5,6,31],
+   [3,2,2,5,11,26],
+   [3,2,2,5,11,31]].map (cachedRow cw6_growth)
+
+private def cw6_s7_c9 : List (List State) :=
+  [[3,0,1,10,16,42],
+   [3,0,1,10,21,42],
+   [3,0,1,15,16,42],
+   [3,0,1,15,21,42]].map (cachedRow cw6_growth)
+
+private def cw6_s7 : List (List State) :=
+  cw6_s7_c0 ++ cw6_s7_c1 ++ cw6_s7_c2 ++ cw6_s7_c3 ++ cw6_s7_c4 ++ cw6_s7_c5 ++ cw6_s7_c6 ++ cw6_s7_c7 ++ cw6_s7_c8 ++ cw6_s7_c9
+
+private def cw6_s8_c0 : List (List State) :=
+  [[2,0,2,40,36,8],
+   [2,0,2,40,36,13],
+   [2,0,2,40,41,8],
+   [2,0,2,40,41,13],
+   [2,0,2,40,36,6],
+   [2,0,2,40,36,11],
+   [2,0,2,40,41,6],
+   [2,0,2,40,41,11]].map (cachedRow cw6_growth)
+
+private def cw6_s8_c1 : List (List State) :=
+  [[2,0,2,40,34,5],
+   [2,0,2,40,39,5]].map (cachedRow cw6_growth)
+
+private def cw6_s8 : List (List State) :=
+  cw6_s8_c0 ++ cw6_s8_c1
+
+private def cw6_s9 : List (List State) :=
+  []
+
+private theorem cw6_check0_0 :
+    coverCheck 11 cw6_s0 cw6_s1=true := by
+  decide +kernel
+
+private theorem cw6_cover0 :
+    coverCheck 11 cw6_s0 cw6_s1=true := by
+  exact cw6_check0_0
+
+private theorem cw6_check1_0 :
+    coverCheck 11 cw6_s1_c0 cw6_s2=true := by
+  decide +kernel
+
+private theorem cw6_cover1 :
+    coverCheck 11 cw6_s1 cw6_s2=true := by
+  simp only [cw6_s1,coverCheck_append,cw6_check1_0]
+
+private theorem cw6_check2_0 :
+    coverCheck 0 cw6_s2_c0 cw6_s3=true := by
+  decide +kernel
+
+private theorem cw6_check2_1 :
+    coverCheck 0 cw6_s2_c1 cw6_s3=true := by
+  decide +kernel
+
+private theorem cw6_cover2 :
+    coverCheck 0 cw6_s2 cw6_s3=true := by
+  simp only [cw6_s2,coverCheck_append,cw6_check2_0,cw6_check2_1] <;> rfl
+
+private theorem cw6_check3_0 :
+    coverCheck 0 cw6_s3_c0 cw6_s4=true := by
+  decide +kernel
+
+private theorem cw6_cover3 :
+    coverCheck 0 cw6_s3 cw6_s4=true := by
+  simp only [cw6_s3,coverCheck_append,cw6_check3_0]
+
+private theorem cw6_check4_0 :
+    coverCheck 0 cw6_s4_c0 cw6_s5=true := by
+  decide +kernel
+
+private theorem cw6_cover4 :
+    coverCheck 0 cw6_s4 cw6_s5=true := by
+  simp only [cw6_s4,coverCheck_append,cw6_check4_0]
+
+private theorem cw6_check5_0 :
+    coverCheck 0 cw6_s5_c0 cw6_s6=true := by
+  decide +kernel
+
+private theorem cw6_check5_1 :
+    coverCheck 0 cw6_s5_c1 cw6_s6=true := by
+  decide +kernel
+
+private theorem cw6_check5_2 :
+    coverCheck 0 cw6_s5_c2 cw6_s6=true := by
+  decide +kernel
+
+private theorem cw6_check5_3 :
+    coverCheck 0 cw6_s5_c3 cw6_s6=true := by
+  decide +kernel
+
+private theorem cw6_check5_4 :
+    coverCheck 0 cw6_s5_c4 cw6_s6=true := by
+  decide +kernel
+
+private theorem cw6_check5_5 :
+    coverCheck 0 cw6_s5_c5 cw6_s6=true := by
+  decide +kernel
+
+private theorem cw6_cover5 :
+    coverCheck 0 cw6_s5 cw6_s6=true := by
+  simp only [cw6_s5,coverCheck_append,cw6_check5_0,cw6_check5_1,cw6_check5_2,cw6_check5_3,cw6_check5_4,cw6_check5_5] <;> rfl
+
+private theorem cw6_check6_0 :
+    coverCheck 0 cw6_s6_c0 cw6_s7=true := by
+  decide +kernel
+
+private theorem cw6_check6_1 :
+    coverCheck 0 cw6_s6_c1 cw6_s7=true := by
+  decide +kernel
+
+private theorem cw6_check6_2 :
+    coverCheck 0 cw6_s6_c2 cw6_s7=true := by
+  decide +kernel
+
+private theorem cw6_cover6 :
+    coverCheck 0 cw6_s6 cw6_s7=true := by
+  simp only [cw6_s6,coverCheck_append,cw6_check6_0,cw6_check6_1,cw6_check6_2] <;> rfl
+
+private theorem cw6_check7_0 :
+    coverCheck 11 cw6_s7_c0 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_1 :
+    coverCheck 11 cw6_s7_c1 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_2 :
+    coverCheck 11 cw6_s7_c2 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_3 :
+    coverCheck 11 cw6_s7_c3 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_4 :
+    coverCheck 11 cw6_s7_c4 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_5 :
+    coverCheck 11 cw6_s7_c5 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_6 :
+    coverCheck 11 cw6_s7_c6 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_7 :
+    coverCheck 11 cw6_s7_c7 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_8 :
+    coverCheck 11 cw6_s7_c8 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_check7_9 :
+    coverCheck 11 cw6_s7_c9 cw6_s8=true := by
+  decide +kernel
+
+private theorem cw6_cover7 :
+    coverCheck 11 cw6_s7 cw6_s8=true := by
+  simp only [cw6_s7,coverCheck_append,cw6_check7_0,cw6_check7_1,cw6_check7_2,cw6_check7_3,cw6_check7_4,cw6_check7_5,cw6_check7_6,cw6_check7_7,cw6_check7_8,cw6_check7_9] <;> rfl
+
+private theorem cw6_check8_0 :
+    coverCheck 11 cw6_s8_c0 cw6_s9=true := by
+  decide +kernel
+
+private theorem cw6_check8_1 :
+    coverCheck 11 cw6_s8_c1 cw6_s9=true := by
+  decide +kernel
+
+private theorem cw6_cover8 :
+    coverCheck 11 cw6_s8 cw6_s9=true := by
+  simp only [cw6_s8,coverCheck_append,cw6_check8_0,cw6_check8_1] <;> rfl
+
+private theorem cw6_tail9 : runOutputs [] cw6_s9=[] := by rfl
+
+private theorem cw6_tail8 :
+    runOutputs [11] cw6_s8=[] := by
+  exact empty_of_cover 11 [] cw6_s8 cw6_s9
+    cw6_cover8 cw6_tail9
+
+private theorem cw6_tail7 :
+    runOutputs [11,11] cw6_s7=[] := by
+  exact empty_of_cover 11 [11] cw6_s7 cw6_s8
+    cw6_cover7 cw6_tail8
+
+private theorem cw6_tail6 :
+    runOutputs [0,11,11] cw6_s6=[] := by
+  exact empty_of_cover 0 [11,11] cw6_s6 cw6_s7
+    cw6_cover6 cw6_tail7
+
+private theorem cw6_tail5 :
+    runOutputs [0,0,11,11] cw6_s5=[] := by
+  exact empty_of_cover 0 [0,11,11] cw6_s5 cw6_s6
+    cw6_cover5 cw6_tail6
+
+private theorem cw6_tail4 :
+    runOutputs [0,0,0,11,11] cw6_s4=[] := by
+  exact empty_of_cover 0 [0,0,11,11] cw6_s4 cw6_s5
+    cw6_cover4 cw6_tail5
+
+private theorem cw6_tail3 :
+    runOutputs [0,0,0,0,11,11] cw6_s3=[] := by
+  exact empty_of_cover 0 [0,0,0,11,11] cw6_s3 cw6_s4
+    cw6_cover3 cw6_tail4
+
+private theorem cw6_tail2 :
+    runOutputs [0,0,0,0,0,11,11] cw6_s2=[] := by
+  exact empty_of_cover 0 [0,0,0,0,11,11] cw6_s2 cw6_s3
+    cw6_cover2 cw6_tail3
+
+private theorem cw6_tail1 :
+    runOutputs [11,0,0,0,0,0,11,11] cw6_s1=[] := by
+  exact empty_of_cover 11 [0,0,0,0,0,11,11] cw6_s1 cw6_s2
+    cw6_cover1 cw6_tail2
+
+private theorem cw6_tail0 :
+    runOutputs [11,11,0,0,0,0,0,11,11] cw6_s0=[] := by
+  exact empty_of_cover 11 [11,0,0,0,0,0,11,11] cw6_s0 cw6_s1
+    cw6_cover0 cw6_tail1
+
+private def cw9_growth : List Nat := [0,0,0,1,1,0,0,0,1]
+
+private def cw9_s0 : List (List State) := [ninthInitial 0 0 1]
+
+private def cw9_s1_c0 : List (List State) :=
+  [[1,1,0,6,5,1,0,0,6],
+   [1,1,0,6,5,1,0,0,11],
+   [1,1,0,11,5,1,0,0,6],
+   [1,1,0,11,5,1,0,0,11]].map (cachedRow cw9_growth)
+
+private def cw9_s1 : List (List State) :=
+  cw9_s1_c0
+
+private def cw9_s2_c0 : List (List State) :=
+  [[3,3,1,32,34,3,0,1,16],
+   [3,3,1,32,34,3,0,1,21],
+   [3,3,1,32,39,3,0,1,16],
+   [3,3,1,32,39,3,0,1,21],
+   [3,3,1,37,34,3,0,1,16],
+   [3,3,1,37,34,3,0,1,21],
+   [3,3,1,37,39,3,0,1,16],
+   [3,3,1,37,39,3,0,1,21]].map (cachedRow cw9_growth)
+
+private def cw9_s2_c1 : List (List State) :=
+  [[3,3,1,32,34,3,0,1,14],
+   [3,3,1,32,34,3,0,1,19],
+   [3,3,1,32,39,3,0,1,14],
+   [3,3,1,32,39,3,0,1,19],
+   [3,3,1,37,34,3,0,1,14],
+   [3,3,1,37,34,3,0,1,19],
+   [3,3,1,37,39,3,0,1,14],
+   [3,3,1,37,39,3,0,1,19]].map (cachedRow cw9_growth)
+
+private def cw9_s2 : List (List State) :=
+  cw9_s2_c0 ++ cw9_s2_c1
+
+private def cw9_s3_c0 : List (List State) :=
+  [[3,2,2,5,8,2,0,3,40],
+   [3,2,2,5,13,2,0,3,40],
+   [3,2,2,5,8,2,0,3,38],
+   [3,2,2,5,8,2,0,3,43],
+   [3,2,2,5,13,2,0,3,38],
+   [3,2,2,5,13,2,0,3,43],
+   [3,2,2,5,6,3,0,3,5],
+   [3,2,2,5,11,3,0,3,5]].map (cachedRow cw9_growth)
+
+private def cw9_s3 : List (List State) :=
+  cw9_s3_c0
+
+private def cw9_s4_c0 : List (List State) :=
+  [[3,2,2,5,36,1,1,2,8],
+   [3,2,2,5,36,1,1,2,13],
+   [3,2,2,5,41,1,1,2,8],
+   [3,2,2,5,41,1,1,2,13],
+   [3,0,1,10,5,0,0,3,8],
+   [3,0,1,10,5,0,0,3,13],
+   [3,0,1,10,5,2,1,3,12],
+   [3,0,1,10,5,2,1,3,17]].map (cachedRow cw9_growth)
+
+private def cw9_s4_c1 : List (List State) :=
+  [[3,0,1,15,5,0,0,3,8],
+   [3,0,1,15,5,0,0,3,13],
+   [3,0,1,15,5,2,1,3,12],
+   [3,0,1,15,5,2,1,3,17],
+   [3,2,2,5,34,0,0,3,12],
+   [3,2,2,5,34,0,0,3,17],
+   [3,2,2,5,39,0,0,3,12],
+   [3,2,2,5,39,0,0,3,17]].map (cachedRow cw9_growth)
+
+private def cw9_s4_c2 : List (List State) :=
+  [[3,2,2,5,36,1,1,2,6],
+   [3,2,2,5,36,1,1,2,11],
+   [3,2,2,5,41,1,1,2,6],
+   [3,2,2,5,41,1,1,2,11],
+   [3,0,1,10,5,0,0,3,6],
+   [3,0,1,10,5,0,0,3,11],
+   [3,0,1,10,5,2,1,3,10],
+   [3,0,1,10,5,2,1,3,15]].map (cachedRow cw9_growth)
+
+private def cw9_s4_c3 : List (List State) :=
+  [[3,0,1,15,5,0,0,3,6],
+   [3,0,1,15,5,0,0,3,11],
+   [3,0,1,15,5,2,1,3,10],
+   [3,0,1,15,5,2,1,3,15],
+   [3,2,2,5,34,0,0,3,10],
+   [3,2,2,5,34,0,0,3,15],
+   [3,2,2,5,39,0,0,3,10],
+   [3,2,2,5,39,0,0,3,15]].map (cachedRow cw9_growth)
+
+private def cw9_s4 : List (List State) :=
+  cw9_s4_c0 ++ cw9_s4_c1 ++ cw9_s4_c2 ++ cw9_s4_c3
+
+private def cw9_s5_c0 : List (List State) :=
+  [[3,0,1,10,16,3,3,0,28],
+   [3,0,1,10,16,3,3,0,33],
+   [3,0,1,10,21,3,3,0,28],
+   [3,0,1,10,21,3,3,0,33],
+   [3,0,1,15,16,3,3,0,28],
+   [3,0,1,15,16,3,3,0,33],
+   [3,0,1,15,21,3,3,0,28],
+   [3,0,1,15,21,3,3,0,33]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c1 : List (List State) :=
+  [[3,2,0,22,28,2,3,1,28],
+   [3,2,0,22,28,2,3,1,33],
+   [3,2,0,22,33,2,3,1,28],
+   [3,2,0,22,33,2,3,1,33],
+   [3,2,0,27,28,2,3,1,28],
+   [3,2,0,27,28,2,3,1,33],
+   [3,2,0,27,33,2,3,1,28],
+   [3,2,0,27,33,2,3,1,33]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c2 : List (List State) :=
+  [[3,2,2,5,8,3,2,0,28],
+   [3,2,2,5,8,3,2,0,33],
+   [3,2,2,5,13,3,2,0,28],
+   [3,2,2,5,13,3,2,0,33],
+   [3,0,1,10,16,3,3,0,26],
+   [3,0,1,10,16,3,3,0,31],
+   [3,0,1,10,21,3,3,0,26],
+   [3,0,1,10,21,3,3,0,31]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c3 : List (List State) :=
+  [[3,0,1,15,16,3,3,0,26],
+   [3,0,1,15,16,3,3,0,31],
+   [3,0,1,15,21,3,3,0,26],
+   [3,0,1,15,21,3,3,0,31],
+   [3,2,0,22,28,2,3,1,26],
+   [3,2,0,22,28,2,3,1,31],
+   [3,2,0,22,33,2,3,1,26],
+   [3,2,0,22,33,2,3,1,31]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c4 : List (List State) :=
+  [[3,2,0,27,28,2,3,1,26],
+   [3,2,0,27,28,2,3,1,31],
+   [3,2,0,27,33,2,3,1,26],
+   [3,2,0,27,33,2,3,1,31],
+   [3,2,2,5,8,3,2,0,26],
+   [3,2,2,5,8,3,2,0,31],
+   [3,2,2,5,13,3,2,0,26],
+   [3,2,2,5,13,3,2,0,31]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c5 : List (List State) :=
+  [[3,0,1,10,14,2,2,1,32],
+   [3,0,1,10,14,2,2,1,37],
+   [3,0,1,10,19,2,2,1,32],
+   [3,0,1,10,19,2,2,1,37],
+   [3,0,1,15,14,2,2,1,32],
+   [3,0,1,15,14,2,2,1,37],
+   [3,0,1,15,19,2,2,1,32],
+   [3,0,1,15,19,2,2,1,37]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c6 : List (List State) :=
+  [[3,2,0,22,26,3,3,1,32],
+   [3,2,0,22,26,3,3,1,37],
+   [3,2,0,22,31,3,3,1,32],
+   [3,2,0,22,31,3,3,1,37],
+   [3,2,0,27,26,3,3,1,32],
+   [3,2,0,27,26,3,3,1,37],
+   [3,2,0,27,31,3,3,1,32],
+   [3,2,0,27,31,3,3,1,37]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c7 : List (List State) :=
+  [[3,2,2,5,6,2,3,0,32],
+   [3,2,2,5,6,2,3,0,37],
+   [3,2,2,5,11,2,3,0,32],
+   [3,2,2,5,11,2,3,0,37],
+   [3,0,1,10,14,2,2,1,30],
+   [3,0,1,10,14,2,2,1,35],
+   [3,0,1,10,19,2,2,1,30],
+   [3,0,1,10,19,2,2,1,35]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c8 : List (List State) :=
+  [[3,0,1,15,14,2,2,1,30],
+   [3,0,1,15,14,2,2,1,35],
+   [3,0,1,15,19,2,2,1,30],
+   [3,0,1,15,19,2,2,1,35],
+   [3,2,0,22,26,3,3,1,30],
+   [3,2,0,22,26,3,3,1,35],
+   [3,2,0,22,31,3,3,1,30],
+   [3,2,0,22,31,3,3,1,35]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c9 : List (List State) :=
+  [[3,2,0,27,26,3,3,1,30],
+   [3,2,0,27,26,3,3,1,35],
+   [3,2,0,27,31,3,3,1,30],
+   [3,2,0,27,31,3,3,1,35],
+   [3,2,2,5,6,2,3,0,30],
+   [3,2,2,5,6,2,3,0,35],
+   [3,2,2,5,11,2,3,0,30],
+   [3,2,2,5,11,2,3,0,35]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c10 : List (List State) :=
+  [[3,0,1,10,16,1,1,3,32],
+   [3,0,1,10,16,1,1,3,37],
+   [3,0,1,10,21,1,1,3,32],
+   [3,0,1,10,21,1,1,3,37],
+   [3,0,1,15,16,1,1,3,32],
+   [3,0,1,15,16,1,1,3,37],
+   [3,0,1,15,21,1,1,3,32],
+   [3,0,1,15,21,1,1,3,37]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c11 : List (List State) :=
+  [[3,2,0,22,28,0,1,2,36],
+   [3,2,0,22,28,0,1,2,41],
+   [3,2,0,22,33,0,1,2,36],
+   [3,2,0,22,33,0,1,2,41],
+   [3,2,0,27,28,0,1,2,36],
+   [3,2,0,27,28,0,1,2,41],
+   [3,2,0,27,33,0,1,2,36],
+   [3,2,0,27,33,0,1,2,41]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c12 : List (List State) :=
+  [[3,2,2,5,8,1,0,3,32],
+   [3,2,2,5,8,1,0,3,37],
+   [3,2,2,5,13,1,0,3,32],
+   [3,2,2,5,13,1,0,3,37],
+   [3,0,1,10,16,1,1,3,30],
+   [3,0,1,10,16,1,1,3,35],
+   [3,0,1,10,21,1,1,3,30],
+   [3,0,1,10,21,1,1,3,35]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c13 : List (List State) :=
+  [[3,0,1,15,16,1,1,3,30],
+   [3,0,1,15,16,1,1,3,35],
+   [3,0,1,15,21,1,1,3,30],
+   [3,0,1,15,21,1,1,3,35],
+   [3,2,0,22,28,0,1,2,34],
+   [3,2,0,22,28,0,1,2,39],
+   [3,2,0,22,33,0,1,2,34],
+   [3,2,0,22,33,0,1,2,39]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c14 : List (List State) :=
+  [[3,2,0,27,28,0,1,2,34],
+   [3,2,0,27,28,0,1,2,39],
+   [3,2,0,27,33,0,1,2,34],
+   [3,2,0,27,33,0,1,2,39],
+   [3,2,2,5,8,1,0,3,30],
+   [3,2,2,5,8,1,0,3,35],
+   [3,2,2,5,13,1,0,3,30],
+   [3,2,2,5,13,1,0,3,35]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c15 : List (List State) :=
+  [[3,0,1,10,14,0,0,2,40],
+   [3,0,1,10,19,0,0,2,40],
+   [3,0,1,15,14,0,0,2,40],
+   [3,0,1,15,19,0,0,2,40],
+   [3,2,0,22,26,1,1,2,40],
+   [3,2,0,22,31,1,1,2,40],
+   [3,2,0,27,26,1,1,2,40],
+   [3,2,0,27,31,1,1,2,40]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c16 : List (List State) :=
+  [[3,2,2,5,6,0,1,3,36],
+   [3,2,2,5,6,0,1,3,41],
+   [3,2,2,5,11,0,1,3,36],
+   [3,2,2,5,11,0,1,3,41],
+   [3,0,1,10,14,0,0,2,38],
+   [3,0,1,10,14,0,0,2,43],
+   [3,0,1,10,19,0,0,2,38],
+   [3,0,1,10,19,0,0,2,43]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c17 : List (List State) :=
+  [[3,0,1,15,14,0,0,2,38],
+   [3,0,1,15,14,0,0,2,43],
+   [3,0,1,15,19,0,0,2,38],
+   [3,0,1,15,19,0,0,2,43],
+   [3,2,0,22,26,1,1,2,38],
+   [3,2,0,22,26,1,1,2,43],
+   [3,2,0,22,31,1,1,2,38],
+   [3,2,0,22,31,1,1,2,43]].map (cachedRow cw9_growth)
+
+private def cw9_s5_c18 : List (List State) :=
+  [[3,2,0,27,26,1,1,2,38],
+   [3,2,0,27,26,1,1,2,43],
+   [3,2,0,27,31,1,1,2,38],
+   [3,2,0,27,31,1,1,2,43],
+   [3,2,2,5,6,0,1,3,34],
+   [3,2,2,5,6,0,1,3,39],
+   [3,2,2,5,11,0,1,3,34],
+   [3,2,2,5,11,0,1,3,39]].map (cachedRow cw9_growth)
+
+private def cw9_s5 : List (List State) :=
+  cw9_s5_c0 ++ cw9_s5_c1 ++ cw9_s5_c2 ++ cw9_s5_c3 ++ cw9_s5_c4 ++ cw9_s5_c5 ++ cw9_s5_c6 ++ cw9_s5_c7 ++ cw9_s5_c8 ++ cw9_s5_c9 ++ cw9_s5_c10 ++ cw9_s5_c11 ++ cw9_s5_c12 ++ cw9_s5_c13 ++ cw9_s5_c14 ++ cw9_s5_c15 ++ cw9_s5_c16 ++ cw9_s5_c17 ++ cw9_s5_c18
+
+private def cw9_s6_c0 : List (List State) :=
+  [[3,2,1,42,16,0,2,2,40],
+   [3,2,1,42,21,0,2,2,40],
+   [3,2,1,42,16,0,2,2,38],
+   [3,2,1,42,16,0,2,2,43],
+   [3,2,1,42,21,0,2,2,38],
+   [3,2,1,42,21,0,2,2,43],
+   [3,2,1,42,14,1,2,2,5],
+   [3,2,1,42,19,1,2,2,5]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c1 : List (List State) :=
+  [[3,2,1,42,16,2,2,3,5],
+   [3,2,1,42,21,2,2,3,5],
+   [3,2,2,5,34,0,3,1,42],
+   [3,2,2,5,39,0,3,1,42],
+   [3,2,2,5,36,2,0,2,28],
+   [3,2,2,5,36,2,0,2,33],
+   [3,2,2,5,41,2,0,2,28],
+   [3,2,2,5,41,2,0,2,33]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c2 : List (List State) :=
+  [[3,2,2,5,36,2,0,2,26],
+   [3,2,2,5,36,2,0,2,31],
+   [3,2,2,5,41,2,0,2,26],
+   [3,2,2,5,41,2,0,2,31],
+   [3,0,1,10,5,1,1,3,20],
+   [3,0,1,10,5,1,1,3,25],
+   [3,0,1,10,5,3,0,2,28],
+   [3,0,1,10,5,3,0,2,33]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c3 : List (List State) :=
+  [[3,0,1,15,5,1,1,3,20],
+   [3,0,1,15,5,1,1,3,25],
+   [3,0,1,15,5,3,0,2,28],
+   [3,0,1,15,5,3,0,2,33],
+   [3,2,2,5,34,3,0,2,32],
+   [3,2,2,5,34,3,0,2,37],
+   [3,2,2,5,39,3,0,2,32],
+   [3,2,2,5,39,3,0,2,37]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c4 : List (List State) :=
+  [[3,0,1,10,5,1,1,3,18],
+   [3,0,1,10,5,1,1,3,23],
+   [3,0,1,10,5,3,0,2,26],
+   [3,0,1,10,5,3,0,2,31],
+   [3,0,1,15,5,1,1,3,18],
+   [3,0,1,15,5,1,1,3,23],
+   [3,0,1,15,5,3,0,2,26],
+   [3,0,1,15,5,3,0,2,31]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c5 : List (List State) :=
+  [[3,2,2,5,34,3,0,2,30],
+   [3,2,2,5,34,3,0,2,35],
+   [3,2,2,5,39,3,0,2,30],
+   [3,2,2,5,39,3,0,2,35],
+   [3,2,2,5,36,0,2,3,32],
+   [3,2,2,5,36,0,2,3,37],
+   [3,2,2,5,41,0,2,3,32],
+   [3,2,2,5,41,0,2,3,37]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c6 : List (List State) :=
+  [[3,2,2,5,36,0,2,3,30],
+   [3,2,2,5,36,0,2,3,35],
+   [3,2,2,5,41,0,2,3,30],
+   [3,2,2,5,41,0,2,3,35],
+   [3,2,2,5,34,1,2,3,36],
+   [3,2,2,5,34,1,2,3,41],
+   [3,2,2,5,39,1,2,3,36],
+   [3,2,2,5,39,1,2,3,41]].map (cachedRow cw9_growth)
+
+private def cw9_s6_c7 : List (List State) :=
+  [[3,2,2,5,34,1,2,3,34],
+   [3,2,2,5,34,1,2,3,39],
+   [3,2,2,5,39,1,2,3,34],
+   [3,2,2,5,39,1,2,3,39],
+   [3,2,1,42,14,2,2,1,42],
+   [3,2,1,42,19,2,2,1,42]].map (cachedRow cw9_growth)
+
+private def cw9_s6 : List (List State) :=
+  cw9_s6_c0 ++ cw9_s6_c1 ++ cw9_s6_c2 ++ cw9_s6_c3 ++ cw9_s6_c4 ++ cw9_s6_c5 ++ cw9_s6_c6 ++ cw9_s6_c7
+
+private def cw9_s7_c0 : List (List State) :=
+  [[3,0,2,12,42,1,0,1,10],
+   [3,0,2,12,42,1,0,1,15],
+   [3,0,2,12,42,1,2,0,22],
+   [3,0,2,12,42,1,2,0,27],
+   [3,0,2,12,42,1,2,2,5],
+   [3,0,2,12,42,3,1,1,14],
+   [3,0,2,12,42,3,1,1,19],
+   [3,0,2,17,42,1,0,1,10]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c1 : List (List State) :=
+  [[3,0,2,17,42,1,0,1,15],
+   [3,0,2,17,42,1,2,0,22],
+   [3,0,2,17,42,1,2,0,27],
+   [3,0,2,17,42,1,2,2,5],
+   [3,0,2,17,42,3,1,1,14],
+   [3,0,2,17,42,3,1,1,19],
+   [3,2,1,42,28,2,0,1,14],
+   [3,2,1,42,28,2,0,1,19]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c2 : List (List State) :=
+  [[3,2,1,42,33,2,0,1,14],
+   [3,2,1,42,33,2,0,1,19],
+   [3,2,3,20,8,3,1,1,10],
+   [3,2,3,20,8,3,1,1,15],
+   [3,2,3,20,13,3,1,1,10],
+   [3,2,3,20,13,3,1,1,15],
+   [3,2,3,25,8,3,1,1,10],
+   [3,2,3,25,8,3,1,1,15]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c3 : List (List State) :=
+  [[3,2,3,25,13,3,1,1,10],
+   [3,2,3,25,13,3,1,1,15],
+   [3,2,1,42,26,3,0,1,18],
+   [3,2,1,42,26,3,0,1,23],
+   [3,2,1,42,31,3,0,1,18],
+   [3,2,1,42,31,3,0,1,23],
+   [3,2,3,20,6,2,0,0,18],
+   [3,2,3,20,6,2,0,0,23]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c4 : List (List State) :=
+  [[3,2,3,20,11,2,0,0,18],
+   [3,2,3,20,11,2,0,0,23],
+   [3,2,3,25,6,2,0,0,18],
+   [3,2,3,25,6,2,0,0,23],
+   [3,2,3,25,11,2,0,0,18],
+   [3,2,3,25,11,2,0,0,23],
+   [3,2,1,42,28,1,1,3,5],
+   [3,2,1,42,33,1,1,3,5]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c5 : List (List State) :=
+  [[3,0,1,10,16,1,2,2,24],
+   [3,0,1,10,16,1,2,2,29],
+   [3,0,1,10,21,1,2,2,24],
+   [3,0,1,10,21,1,2,2,29],
+   [3,0,1,15,16,1,2,2,24],
+   [3,0,1,15,16,1,2,2,29],
+   [3,0,1,15,21,1,2,2,24],
+   [3,0,1,15,21,1,2,2,29]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c6 : List (List State) :=
+  [[3,2,0,22,28,0,2,3,24],
+   [3,2,0,22,28,0,2,3,29],
+   [3,2,0,22,33,0,2,3,24],
+   [3,2,0,22,33,0,2,3,29],
+   [3,2,0,27,28,0,2,3,24],
+   [3,2,0,27,28,0,2,3,29],
+   [3,2,0,27,33,0,2,3,24],
+   [3,2,0,27,33,0,2,3,29]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c7 : List (List State) :=
+  [[3,2,2,5,8,1,3,1,42],
+   [3,2,2,5,8,1,3,3,20],
+   [3,2,2,5,8,1,3,3,25],
+   [3,2,2,5,13,1,3,1,42],
+   [3,2,2,5,13,1,3,3,20],
+   [3,2,2,5,13,1,3,3,25],
+   [3,0,1,10,14,0,3,2,28],
+   [3,0,1,10,14,0,3,2,33]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c8 : List (List State) :=
+  [[3,0,1,10,19,0,3,2,28],
+   [3,0,1,10,19,0,3,2,33],
+   [3,0,1,15,14,0,3,2,28],
+   [3,0,1,15,14,0,3,2,33],
+   [3,0,1,15,19,0,3,2,28],
+   [3,0,1,15,19,0,3,2,33],
+   [3,2,0,22,26,1,2,3,28],
+   [3,2,0,22,26,1,2,3,33]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c9 : List (List State) :=
+  [[3,2,0,22,31,1,2,3,28],
+   [3,2,0,22,31,1,2,3,33],
+   [3,2,0,27,26,1,2,3,28],
+   [3,2,0,27,26,1,2,3,33],
+   [3,2,0,27,31,1,2,3,28],
+   [3,2,0,27,31,1,2,3,33],
+   [3,2,2,5,6,0,2,2,28],
+   [3,2,2,5,6,0,2,2,33]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c10 : List (List State) :=
+  [[3,2,2,5,11,0,2,2,28],
+   [3,2,2,5,11,0,2,2,33],
+   [3,0,1,10,16,1,0,3,12],
+   [3,0,1,10,16,1,0,3,17],
+   [3,0,1,10,21,1,0,3,12],
+   [3,0,1,10,21,1,0,3,17],
+   [3,0,1,15,16,1,0,3,12],
+   [3,0,1,15,16,1,0,3,17]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c11 : List (List State) :=
+  [[3,0,1,15,21,1,0,3,12],
+   [3,0,1,15,21,1,0,3,17],
+   [3,2,0,22,28,0,0,2,16],
+   [3,2,0,22,28,0,0,2,21],
+   [3,2,0,22,33,0,0,2,16],
+   [3,2,0,22,33,0,0,2,21],
+   [3,2,0,27,28,0,0,2,16],
+   [3,2,0,27,28,0,0,2,21]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c12 : List (List State) :=
+  [[3,2,0,27,33,0,0,2,16],
+   [3,2,0,27,33,0,0,2,21],
+   [3,0,1,10,16,1,0,3,10],
+   [3,0,1,10,16,1,0,3,15],
+   [3,0,1,10,21,1,0,3,10],
+   [3,0,1,10,21,1,0,3,15],
+   [3,0,1,15,16,1,0,3,10],
+   [3,0,1,15,16,1,0,3,15]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c13 : List (List State) :=
+  [[3,0,1,15,21,1,0,3,10],
+   [3,0,1,15,21,1,0,3,15],
+   [3,2,0,22,28,0,0,2,14],
+   [3,2,0,22,28,0,0,2,19],
+   [3,2,0,22,33,0,0,2,14],
+   [3,2,0,22,33,0,0,2,19],
+   [3,2,0,27,28,0,0,2,14],
+   [3,2,0,27,28,0,0,2,19]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c14 : List (List State) :=
+  [[3,2,0,27,33,0,0,2,14],
+   [3,2,0,27,33,0,0,2,19],
+   [3,0,1,10,14,0,1,3,16],
+   [3,0,1,10,14,0,1,3,21],
+   [3,0,1,10,19,0,1,3,16],
+   [3,0,1,10,19,0,1,3,21],
+   [3,0,1,15,14,0,1,3,16],
+   [3,0,1,15,14,0,1,3,21]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c15 : List (List State) :=
+  [[3,0,1,15,19,0,1,3,16],
+   [3,0,1,15,19,0,1,3,21],
+   [3,2,0,22,26,1,0,2,20],
+   [3,2,0,22,26,1,0,2,25],
+   [3,2,0,22,31,1,0,2,20],
+   [3,2,0,22,31,1,0,2,25],
+   [3,2,0,27,26,1,0,2,20],
+   [3,2,0,27,26,1,0,2,25]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c16 : List (List State) :=
+  [[3,2,0,27,31,1,0,2,20],
+   [3,2,0,27,31,1,0,2,25],
+   [3,2,2,5,6,0,0,3,16],
+   [3,2,2,5,6,0,0,3,21],
+   [3,2,2,5,11,0,0,3,16],
+   [3,2,2,5,11,0,0,3,21],
+   [3,0,1,10,14,0,1,3,14],
+   [3,0,1,10,14,0,1,3,19]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c17 : List (List State) :=
+  [[3,0,1,10,19,0,1,3,14],
+   [3,0,1,10,19,0,1,3,19],
+   [3,0,1,15,14,0,1,3,14],
+   [3,0,1,15,14,0,1,3,19],
+   [3,0,1,15,19,0,1,3,14],
+   [3,0,1,15,19,0,1,3,19],
+   [3,2,0,22,26,1,0,2,18],
+   [3,2,0,22,26,1,0,2,23]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c18 : List (List State) :=
+  [[3,2,0,22,31,1,0,2,18],
+   [3,2,0,22,31,1,0,2,23],
+   [3,2,0,27,26,1,0,2,18],
+   [3,2,0,27,26,1,0,2,23],
+   [3,2,0,27,31,1,0,2,18],
+   [3,2,0,27,31,1,0,2,23],
+   [3,2,2,5,6,0,0,3,14],
+   [3,2,2,5,6,0,0,3,19]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c19 : List (List State) :=
+  [[3,2,2,5,11,0,0,3,14],
+   [3,2,2,5,11,0,0,3,19],
+   [3,0,1,10,16,3,0,2,20],
+   [3,0,1,10,16,3,0,2,25],
+   [3,0,1,10,21,3,0,2,20],
+   [3,0,1,10,21,3,0,2,25],
+   [3,0,1,15,16,3,0,2,20],
+   [3,0,1,15,16,3,0,2,25]].map (cachedRow cw9_growth)
+
+private def cw9_s7_c20 : List (List State) :=
+  [[3,0,1,15,21,3,0,2,20],
+   [3,0,1,15,21,3,0,2,25],
+   [3,2,0,22,28,2,0,3,20],
+   [3,2,0,22,28,2,0,3,25],
+   [3,2,0,22,33,2,0,3,20],
+   [3,2,0,22,33,2,0,3,25],
+   [3,2,0,27,28,2,0,3,20],
+   [3,2,0,27,28,2,0,3,25]].map (cachedRo
