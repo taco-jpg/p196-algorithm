@@ -154,7 +154,7 @@ private theorem actual_third_bound
 private theorem phase76_head_selected
     (c73 c74 c75 k73 k74 k75 a76 : Nat)
     (c73lo : 9≤c73) (c73hi : c73≤14)
-    (c74hi : c74≤18) (c75hi : c75≤18)
+    (_c74hi : c74≤18) (c75hi : c75≤18)
     (k73b : k73≤1) (k74b : k74≤1) (k75b : k75≤1)
     (e74 : c74=c73%10+(c73+k73)%10)
     (e75 : c75=(c74+1)%10+
