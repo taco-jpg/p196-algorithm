@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disabled Case39 repair gate: current private-proof authority, exact historical source inverse, unchanged measured diagnostic limits."""
+"""Disabled Case38 repair gate: current low-carry authority, exact archived proof inverses, unchanged measured diagnostic limits."""
 import fcntl
 import hashlib
 import importlib.util
@@ -33,7 +33,7 @@ EXACT_ENDPOINTS = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventee
 EXACT_TARGET_IMPORTS = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": ["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthSupport"]}
 EXACT_SIGNATURES = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport": {"explicit_arguments": 17, "proof_premises": 14, "conclusion_implications": 5, "explicit_argument_names": ["t", "ht", "d", "L", "hcan", "hL", "hcU", "hcT", "hcR", "hQ", "hg", "h0", "h1", "h2", "hpal", "hQone", "hUthree"], "source_print_names": ["actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"], "audit_print_names": ["P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.actual196_0001000_ten_eight_seventeen_fourteen_three_nine_eighteenth_case_exclusion_support"]}}
 CURRENT_SOURCE_REVIEW_COMPLETE = True
-CURRENT_DIAGNOSTIC_REVIEW_COMPLETE = False
+CURRENT_DIAGNOSTIC_REVIEW_COMPLETE = True
 EXACT_SOURCE_AUTHORITIES = {"P196.Actual196NongrowthAdjacency.OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport":{"review_commit":"ff9289c85543b7c981d1df0e3806e03d834065e9","candidate_commit":"a223cfcb0f566c413e8e4d089dd08f42aa564d7f","file":"scalar_source_review/INDEPENDENT_SOURCE_REVIEW.json","bytes":56335,"sha256":"27549ab7cdcb326c242ab8f7d0b292e09a5e46696d4d72efe4c6bde07dfc9276","git_blob_sha1":"8fa421a57b7e499ed65622dac1209ff521d964a4","mode":"100644","bindings_file":"scalar_source_review/REVIEW_INPUT_BINDINGS.json","bindings_bytes":32415,"bindings_sha256":"fedb5dec6cebcad5dd90338e2a58d24b6ddcc743833d2de3ded4f664e7af5870","bindings_git_blob_sha1":"ffbc6e1a15ab06b02c97074c2a00f246594533d8","exact_source_scope":{"new_modules":1,"endpoints":1},"source_file":"scalar_source/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt","audit_file":"scalar_source/draft/FullTypeAudit.lean.txt","public_telescope_schema":"\n    (t : Nat) (ht : 1 ≤ t) (d : Nat → Nat) (L : Nat)\n    (hcan : Canonical (orbit 196 t) d L)\n    (hL : 3 ≤ L)\n    (hcU : carry (columnSum d L) L = 0)\n    (hcT : carry (T (columnSum d L) L) L = 0)\n    (hcR : carry (R (columnSum d L) L) L = 0)\n    (hQ : Q (columnSum d L) L 0 = 11)\n    (hg : carry (Q (columnSum d L) L) L = 1)\n    (h0 : carry (nextColumns (Q (columnSum d L) L) L) (L + 1) = 0)\n    (h1 : carry (nextColumns (nextColumns (Q (columnSum d L) L) L)\n      (L + 1)) (L + 1) = 0)\n    (h2 : carry (nextColumns (nextColumns (nextColumns (Q (columnSum d L) L) L)\n      (L + 1)) (L + 1)) (L + 1) = 0)\n    (hpal : Palindrome (orbit 196 (t + 7)))\n    (hQone : Q (columnSum d L) L 1 = 2)\n    (hUthree : columnSum d L 3 = 10)","public_telescope_kind":"string","review_import_fields":{},"review_source":{"file":"draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt","bytes":99899,"sha256":"a59c938254c9f406b380db7c078a6b546ca7432f45ed928caf62da219b721ea7","git_blob_sha1":"0296d62a284a8d427d408aed6b280b456fdb9c45","mode":"100644","path":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225/draft/OuterElevenTenEightSeventeenFourteenThreeNineEighteenthCaseExclusionSupport.lean.txt"},"review_audit":{"file":"draft/FullTypeAudit.lean.txt","bytes":13914,"sha256":"9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9","git_blob_sha1":"9ca5c0f49b0bcfcfc71544c4fa6409315537b7e2","mode":"100644","path":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225/draft/FullTypeAudit.lean.txt"},"check_count":1464,"bindings_candidate":{"commit":"a223cfcb0f566c413e8e4d089dd08f42aa564d7f","root":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225","packet_tree":"9f54f67bf9a83eefd11f0d2a7fe0fa6e64caeb37","whole_tree":"35f57eacffb01cf1efc9ebd57e8f35f43afe0ffc"},"companion_current_candidate":"a223cfcb0f566c413e8e4d089dd08f42aa564d7f","companion_root":"research/checkpoints/f86-eighteenth-case-scalar-projection-repair-source-20261225","companion_complete_text_count":48,"companion_identity_map_file":"ACTUAL_GIT_INPUTS.json"}}
 CURRENT_PROVIDER_INTERFACE_COMPLETE = True
 ADMISSION_COMMIT = "d8bffbc9d22b4c529aeb0799afa286e3b28e38ad"
@@ -797,8 +797,197 @@ def validate_decl39_repair_authority(packet, pins, files, target, source_text, a
 
 
 def validate_decl38_low_carry_authority(packet, pins, files, target, source_text, audit_text):
-    """Blocked preparation: current private38 authority is not yet sealed."""
-    raise RuntimeError("Current63bbc source review, Root authentication and complete private39 inverse context remain required")
+    """Bind current private38 approval; validate prior proof authorities only on exact archived bytes."""
+    descriptor = read_json(packet / "CURRENT_DIAGNOSTIC_SOURCE_BINDINGS.json")
+    candidate = {"commit":"63bbc1c3d325fb9a22dfc31024a7c9d0060d7a13","root":"research/checkpoints/f86-eighteenth-case-declaration38-low-carry-source-20261225","packet_tree":"15f45ec29eac55c100260deaaa021f23e4034c6b","whole_tree":"f42644a2ba26f79e01f78a0ed9aa9669aa8cabb2"}
+    need(descriptor["schema"] == 1 and descriptor["status"] == "CURRENT_DECLARATION38_LOW_CARRY_SOURCE_BINDING"
+         and descriptor["candidate"] == candidate
+         and descriptor["review_commit"] == pins["diagnostic_source_review_commit"] == "a4db5edbc7849fc5674db89929462462b02c20fe"
+         and pins["diagnostic_source_commit"] == candidate["commit"]
+         and descriptor["Root_authentication_commit"] == pins["diagnostic_root_source_authentication"] == "2a1e5621d8b9de17c9497495340c8e165aec9b72"
+         and descriptor["private_repair_baseline_source_commit"] == "cbc0e5f16bcdbdf4ecae4a09042dcf630aba67f4"
+         and descriptor["native_acceptance"] is None,
+         "Current private38 source authority differs")
+    required = {
+        "repair_source/SOURCE_DELTA.json":"8394b5329f9a0b0d9eba2253cbccfc26223da3b68d4a182426d42c11b0967f67",
+        "diagnostic_source_review/INDEPENDENT_SOURCE_REVIEW.json":"40ad3f1e9a406630210edcdf92c214abecc0ca993538acc4740486cdae9d4749",
+        "diagnostic_source_review/INDEPENDENT_BINDINGS.json":"d9fb765bd69efbdbbf37123d7a9420bd3d52de9de018c82f0209a871ad712617",
+        "diagnostic_root_authentication/ROOT_SOURCE_AUTHENTICATION.json":"925ef32e71f5183cdd1acf75cb6c91d2617131aabe700aa445d72c48ef257327",
+        "declaration38_source_review_readback/SOURCE_READBACK.json":"2b5e6f132a9333eeeec4ce5b1535d0d0582d0f85edb33f9f6a3ed2f292edb9d2",
+        "CURRENT_LOGGING_REQUIREMENTS.json":"05d408f3c788080476f2f5b43fcceb547bced102bf249849aaaefb1d62233074"
+    }
+    need(all(files.get(name) == expected and digest(packet / name) == expected for name,expected in required.items()),
+         "Current source, review, Root, readback or physical logging binding differs")
+    review = read_json(packet / "diagnostic_source_review/INDEPENDENT_SOURCE_REVIEW.json")
+    bindings = read_json(packet / "diagnostic_source_review/INDEPENDENT_BINDINGS.json")
+    root = read_json(packet / "diagnostic_root_authentication/ROOT_SOURCE_AUTHENTICATION.json")
+    readback = read_json(packet / "declaration38_source_review_readback/SOURCE_READBACK.json")
+    delta = read_json(packet / "repair_source/SOURCE_DELTA.json")
+    def fingerprint(raw):
+        return {"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),
+                "git_blob_sha1":hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest(),
+                "mode":"100644"}
+    need({g["prefix"]:g["file_count"] for g in descriptor["grafts"]} ==
+             {"repair_source":35,"diagnostic_source_review":51,"diagnostic_root_authentication":1},
+         "Current complete source authority graft counts differ")
+    graft_rows = {}
+    for graft in descriptor["grafts"]:
+        prefix = graft["prefix"]
+        directory = packet / relative(prefix)
+        rows = {r["path"]:r for r in graft["rows"]}
+        need(len(rows) == len(graft["rows"]) == graft["file_count"]
+             and {p.relative_to(directory).as_posix() for p in directory.rglob("*") if p.is_file()} == set(rows)
+             and not any(p.is_symlink() for p in directory.rglob("*")),
+             "Current source authority inventory differs")
+        for name,row in rows.items():
+            path = directory / relative(name)
+            raw = path.read_bytes()
+            actual = fingerprint(raw)
+            need(regular(path) and all(row[k] == actual[k] for k in actual)
+                 and actual["sha256"] == files[prefix+"/"+name],
+                 "Current complete authority body differs: "+prefix+"/"+name)
+        graft_rows[prefix] = rows
+    need(bindings["schema"] == 1 and bindings["candidate"] == review["candidate"] == candidate
+         and len(bindings["current_body_bindings"]) == 35
+         and len({r["path"] for r in bindings["current_body_bindings"]}) == 35,
+         "Current genuine companion candidate or coverage differs")
+    for row in bindings["current_body_bindings"]:
+        expected = graft_rows["repair_source"].get(row["path"])
+        need(expected is not None and all(row[k] == expected[k] for k in ("bytes","sha256","git_blob_sha1","mode")),
+             "Current companion complete-source identity differs")
+    review_rows = readback["actual_git_identities"]
+    need(readback["status"] == "PASS_COMPLETE_INDEPENDENT_SOURCE_REVIEW_READBACK"
+         and readback["candidate"] == candidate
+         and readback["review"]["commit"] == descriptor["review_commit"]
+         and readback["review"]["packet_tree"] == descriptor["review_packet"]
+         and len(review_rows) == len({r["path"] for r in review_rows}) == 51
+         and readback["counts"] == {"independent":262,"author_exact":454,"schema":20,"current_candidate_files":35,"review_files":51,"fresh_own_whole_reads":13,"exact_whole_body_aliases":38}
+         and readback["no_outside_root_changes"]["verified"] is True,
+         "Current genuine source-review readback differs")
+    for row in review_rows:
+        expected = graft_rows["diagnostic_source_review"].get(row["path"])
+        need(expected is not None and all(row[k] == expected[k] for k in ("bytes","sha256","git_blob_sha1","mode")),
+             "Current complete genuine-review identity differs")
+    endpoint = target["endpoints"][0]
+    short = endpoint.rsplit(".",1)[1]
+    source_type = source_text.split("theorem "+short,1)[1].split(" := by",1)[0]
+    audit_type = audit_text.split("\nexample",1)[1].split(" :=",1)[0]
+    need(review["schema"] == 1 and review["status"] == "PASS_UNCOMPILED"
+         and set(review["candidate"]) == {"commit","root","packet_tree","whole_tree"}
+         and review["source"] == descriptor["source"] and review["audit"] == descriptor["audit"]
+         and bindings["source"] == review["source"] and bindings["audit"] == review["audit"]
+         and target["source_file"] == "repair_source/"+review["source"]["file"]
+         and target["audit_file"] == "repair_source/"+review["audit"]["file"]
+         and review["source"]["bytes"] == len(source_text.encode()) == target["source_bytes"] == 108458
+         and review["source"]["sha256"] == target["source_sha256"] == "6ea453186d294b648bf0af7395016574d6a90fc1c126f2f55c3c9daf3e5001f3"
+         and review["audit"]["bytes"] == len(audit_text.encode()) == target["audit_bytes"] == 13914
+         and review["audit"]["sha256"] == target["audit_sha256"] == "9bc62dc72f641381b57726c681dbbd94d5f6d07814e5d985dda587456b58f4d9"
+         and review["module"] == target["module"] and review["endpoint"] == endpoint
+         and review["exact_source_scope"] == {"new_modules":1,"endpoints":1}
+         and review["complete_source_type"] == review["full_type"] == source_type
+         and review["complete_literal_audit_type"] == review["full_literal_type"] == audit_type
+         and isinstance(review["public_telescope"],str)
+         and review["public_telescope"] == EXACT_SOURCE_AUTHORITIES[target["module"]]["public_telescope_schema"]
+         and (review["original_binders"],review["original_premises"],review["original_conclusion_implications"],review["conclusion_implications"]) == (17,14,5,5)
+         and review["additional_public_premises"] == review["new_public_premises"] == []
+         and review["additional_public_premises_count"] == 0,
+         "Current private38 source or complete public type differs")
+    need(review["scope"] == {"accepted_inputs":59,"pending_inputs":0,"new_modules":1,"endpoints":1,"full_endpoints":1,"native_stages":3,"total_nodes":60,"project_edges":97,"standard_edges":5}
+         and review["public_statement_unchanged"] is review["entire_public_suffix_unchanged"] is True
+         and review["private_proof_changed"] is review["instrumentation_unchanged"] is True
+         and review["public_proof_changed"] is review["instrumentation_only"] is False
+         and review["all_declaration_headers_unchanged"] is True
+         and review["all_declaration_bodies_unchanged"] is False
+         and review["declarations"] == {"count":49,"unchanged_headers":49,"unchanged_other_bodies":48,"changed_index":38,"changed_name":"grand_predecessor_nineteen_bound","new_declarations":0,"proof_operations":5,"prior_declaration39_unchanged":True}
+         and review["physical_marker_count"] == 50 and review["resources"] == LIMITS
+         and review["resource_changes"] is review["performance_measured"] is review["compiled"] is False
+         and review["native_acceptance"] is False and review["new_object"] is None
+         and review["control_approval"] is False,
+         "Current exact private38-only source boundary differs")
+    need(delta["schema"] == 1 and delta["status"] == "UNCOMPILED_DIRECT_LOW_CARRY_PROOF_REPAIR"
+         and delta["declaration"] == "grand_predecessor_nineteen_bound" and delta["declaration_index"] == 38
+         and len(delta["operations"]) == 5
+         and delta["public_statement_changed"] is delta["public_proof_changed"] is delta["private_headers_changed"] is False
+         and delta["markers_changed"] is delta["resources_changed"] is delta["compiler_executed"] is False
+         and delta["new_premises"] == [] and fingerprint(source_text.encode()) == delta["source_after"],
+         "Current exact five-proof delta differs")
+    prior_source = source_text
+    for operation in reversed(delta["operations"]):
+        before, after = operation["before"], operation["after"]
+        need(fingerprint(before.encode()) == operation["before_pin"]
+             and fingerprint(after.encode()) == operation["after_pin"] and prior_source.count(after) == 1,
+             "Current source inverse fragment identity or uniqueness differs")
+        prior_source = prior_source.replace(after,before,1)
+    forward = prior_source
+    for operation in delta["operations"]:
+        need(forward.count(operation["before"]) == 1, "Current source forward fragment is not unique")
+        forward = forward.replace(operation["before"],operation["after"],1)
+    need(forward == source_text and fingerprint(prior_source.encode()) == delta["source_before"]
+         and len(prior_source.encode()) == 108056
+         and hashlib.sha256(prior_source.encode()).hexdigest() == "4f01afbbb49088c0fa40beec8dce2210f2bb2ce03767446dc199e3d0a7eb914a",
+         "Five proof inverses do not recover exact prior39 source")
+    declarations = read_json(packet / "repair_source/DECLARATION_BINDINGS.json")["declarations"]
+    markers = read_json(packet / "repair_source/PHYSICAL_MARKERS.json")["markers"]
+    need(len(declarations) == 49 and len(markers) == 50
+         and bindings["delta"] == fingerprint((packet / "repair_source/SOURCE_DELTA.json").read_bytes())
+         and bindings["declarations"] == fingerprint((packet / "repair_source/DECLARATION_BINDINGS.json").read_bytes())
+         and bindings["markers"] == fingerprint((packet / "repair_source/PHYSICAL_MARKERS.json").read_bytes()),
+         "Current complete declaration or physical marker bindings differ")
+    for i,row in enumerate(declarations):
+        need(row["index"] == i+1 and row["name"] == markers[i]["name"]
+             and row["body_changed"] is (i == 37), "Current declaration change scope differs")
+        spans = {}
+        for version,text in (("before",prior_source),("after",source_text)):
+            left,right = markers[i]["text"],markers[i+1]["text"]
+            need(text.count(left) == text.count(right) == 1, "Physical declaration markers differ")
+            start,stop = text.index(left)+len(left),text.index(right)
+            need(start <= stop, "Physical declaration marker order differs")
+            span = text[start:stop]
+            need(fingerprint(span.encode()) == row[version], "Current full declaration span differs")
+            spans[version] = span
+        need(fingerprint(spans["before"].split(":=",1)[0].encode()) == row["header"]
+             and spans["before"].split(":=",1)[0] == spans["after"].split(":=",1)[0]
+             and (i == 37 or spans["before"] == spans["after"]),
+             "Current declaration header or unchanged body differs")
+    verification = review["static_verification"]
+    need((verification["check_count"],verification["failed"],verification["historical_suites_reexecuted"]) == (262,0,0)
+         and verification["author_reproduction"]["check_count"] == 454
+         and verification["author_reproduction"]["failed"] == 0
+         and verification["author_reproduction"]["whole_report_equal"] is True
+         and verification["author_reproduction"]["report_pin"]["sha256"] == files["repair_source/AUTHOR_DATA_CHECKS.json"]
+         and verification["report"]["sha256"] == files["diagnostic_source_review/INDEPENDENT_DATA_REPORT.json"]
+         and bindings["current_report"]["sha256"] == verification["report"]["sha256"],
+         "Current genuine bounded source DATA bindings differ")
+    need(root["schema"] == 1 and root["status"] == "PASS_ROOT_AUTHENTICATION_OF_GENUINE_DECLARATION38_SOURCE_REVIEW"
+         and root["candidate"] == candidate and root["source"] == review["source"] and root["audit"] == review["audit"]
+         and root["review_commit"] == descriptor["review_commit"] and root["review_binding"] == descriptor["review_main"]
+         and root["readback_commit"] == "704dbdc7efef1b5a5f4d2542a80766336f0d301f"
+         and root["readback_binding"] == descriptor["review_readback"]["main"]
+         and root["check_count"] == 34 and root["failed"] == []
+         and root["independent262_rerun"] is root["author454_rerun"] is root["schema20_rerun"] is False
+         and root["private_proof_changed"] is root["instrumentation_unchanged"] is True
+         and root["instrumentation_only"] is root["public_proof_changed"] is False
+         and root["all_declaration_headers_unchanged"] == 49 and root["other_declaration_bodies_unchanged"] == 48
+         and (root["original_binders"],root["original_premises"],root["original_conclusion_implications"]) == (17,14,5)
+         and root["additional_public_premises"] == []
+         and root["resources"] == review["resources"] == LIMITS
+         and root["logging_requirements"] == review["logging_requirements"] == read_json(packet / "CURRENT_LOGGING_REQUIREMENTS.json")
+         and root["compiled"] is root["native_acceptance"] is root["control_approval"] is root["performance_measured"] is False,
+         "Current genuine Root authentication or measured-resource boundary differs")
+    historical = packet / "history/declaration39_actual"
+    need(descriptor["historical_diagnostic_packet"] == "history/declaration39_actual"
+         and digest(historical / "gate_pins.json") == "1af198e9ffe5c0f7bcf37cd09b564576f0edfc581619fd25472f29d79d010a64"
+         and digest(historical / "TARGETS.json") == "103b3ef8fc755a1a8c574299c9b47d1c734021675b1f3d1f2e82fd01d9638c57",
+         "Archived actual39 source-validation context differs")
+    historical_pins = read_json(historical / "gate_pins.json")
+    historical_targets = read_json(historical / "TARGETS.json")["targets"]
+    need(historical_targets == historical_pins["targets"] and len(historical_targets) == 1
+         and prior_source.encode() == (historical / relative(historical_targets[0]["source_file"])).read_bytes()
+         and audit_text.encode() == (historical / relative(historical_targets[0]["audit_file"])).read_bytes(),
+         "Exact prior39 target or five-proof inverse differs")
+    # The unchanged prior validator authenticates only its archived source, review, Root and marker inverse.
+    return validate_decl39_repair_authority(historical, historical_pins, historical_pins["files"],
+                                           historical_targets[0], prior_source, audit_text)
 
 
 def preflight(packet, pins):
@@ -833,6 +1022,9 @@ def preflight(packet, pins):
                  "diagnostic_source_review/INDEPENDENT_BINDINGS.json"}
     required |= {"repair_source/SOURCE_DELTA.json", "repair_source/DECLARATION_BINDINGS.json",
                  "CURRENT_LOGGING_REQUIREMENTS.json",
+                 "declaration38_source_review_readback/SOURCE_READBACK.json",
+                 "history/declaration39_actual/gate_pins.json", "history/declaration39_actual/TARGETS.json",
+                 "history/declaration39_actual/CURRENT_DIAGNOSTIC_SOURCE_BINDINGS.json",
                  "diagnostic_root_authentication/ROOT_SOURCE_AUTHENTICATION.json",
                  "declaration39_source_review_readback/SOURCE_READBACK.json",
                  "history/diagnostic59_actual/gate_pins.json", "history/diagnostic59_actual/TARGETS.json",
