@@ -1,0 +1,1 @@
+#print axioms UniformSixRelaxationProbe.Query22C0GenericFourteenTemporalSelection.fourteen_temporal_selection_core

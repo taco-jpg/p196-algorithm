@@ -1,0 +1,76 @@
+{
+  "after": {
+    "blob": "e5a256363f4604bfd07173eee3d2addcc4968443",
+    "bytes": 23427,
+    "path": "accepted_object_publication49_envelope.py",
+    "sha256": "834b49d75db99b2f8d6af0c42c5dc0e4aef1df73c46a9d8f1c9c31d0ad324ff0"
+  },
+  "before": {
+    "blob": "4769e9e39be70f0fae9a93d5aa778e9a9f834209",
+    "bytes": 19641,
+    "sha256": "dc6a3e64ca95e12ddff476151d62ee91338085d60772de9459193670a06831a3"
+  },
+  "edits": [
+    {
+      "after": "        self.root, self.watched, self.evidence = root, {}, {}\n        self.caller_envelope = None\n",
+      "before": "        self.root, self.watched, self.evidence = root, {}, {}\n",
+      "label": "Add an unset exact caller envelope to Inputs",
+      "offset": 2324
+    },
+    {
+      "after": "        p = guarded(self.root, name)\n        if name == \"source_pins.json\" and self.caller_envelope is not None:\n            declared = self.caller_envelope[\"source_pins\"]\n            need(limit == TEXT_LIMIT and expected == declared[\"sha256\"]\n                 and p.stat().st_size == declared[\"bytes\"], \"Exact caller envelope mismatch\")\n            limit = declared[\"bytes\"]\n        actual = hash_file(p, limit)\n",
+      "before": "        p = guarded(self.root, name)\n        actual = hash_file(p, limit)\n",
+      "label": "Exact external caller envelope only; other TEXT_LIMIT uses unchanged",
+      "offset": 2497
+    },
+    {
+      "after": "def bind_publication_envelope(ctx, args):\n    if args.caller_envelope_sha256 is None:\n        return None\n    value = ctx.document(\"publication-caller-envelope.json\", args.caller_envelope_sha256)\n    need(value[\"schema\"] == \"p196.exact-publication-caller-envelope.v1\"\n         and value[\"status\"] == \"BOUND_EXACT_FROZEN49_CALLER\"\n         and value[\"native_guard\"] == \"query22_reviewed_successor49_native01\"\n         and value[\"inventory_blob\"] == \"14d521957eb95514f79b5ed8c4b616a38fc0ca52\",\n         \"Caller envelope scope mismatch\")\n    order = value[\"target_order\"]\n    need(isinstance(order, list) and len(order) == 49 and len(set(order)) == 49\n         and sha(json.dumps(order, separators=(\",\", \":\")).encode()) ==\n             \"f687bc639748e564b2fe7e7c403ab08424d510ba4887a24384726835e1352708\"\n         and value[\"endpoint_audit_count\"] == 92, \"Frozen49 selection envelope mismatch\")\n    declared = value[\"source_pins\"]\n    need(declared[\"file\"] == \"source_pins.json\" and type(declared[\"bytes\"]) is int\n         and 0 < declared[\"bytes\"] <= OBJECT_LIMIT\n         and declared[\"sha256\"] == args.pins_sha256\n         and re.fullmatch(r\"[0-9a-f]{64}\", declared[\"sha256\"])\n         and re.fullmatch(r\"[0-9a-f]{40}\", declared[\"blob\"]), \"Caller envelope identity invalid\")\n    helper = value[\"publication_helper\"]\n    need(hash_file(Path(__file__), TEXT_LIMIT) == (helper[\"sha256\"], helper[\"bytes\"]),\n         \"Caller envelope helper mismatch\")\n    ctx.caller_envelope = value\n    return value\n\ndef validate_enveloped_caller(ctx, pins, envelope, selections, args):\n    if envelope is None:\n        return\n    need(not args.recovered and selections == pins[\"target_order\"] == envelope[\"target_order\"]\n         and set(pins[\"targets\"]) == set(selections), \"Envelope target order differs from caller\")\n    need(envelope[\"branch\"] == pins[\"branch\"], \"Envelope branch differs from caller\")\n    need(sum(len(pins[\"targets\"][n][\"endpoints\"]) for n in selections) == 92,\n         \"Envelope endpoint count differs from caller\")\n    helper = pins[\"publication_helper\"]\n    need(all(helper[k] == envelope[\"publication_helper\"][k] for k in (\"blob\", \"sha256\", \"bytes\")),\n         \"Caller helper pin differs from envelope\")\n    expected_path = str(PurePosixPath(helper[\"path\"]).parent / \"CALLER_ENVELOPE.json\")\n    need(envelope[\"repository_path\"] == expected_path and expected_path not in pins[\"public_files\"],\n         \"Envelope must be an externally pinned acyclic control\")\n    raw = (ctx.root / \"source_pins.json\").read_bytes()\n    need(hashlib.sha1((\"blob \" + str(len(raw)) + \"\\0\").encode() + raw).hexdigest()\n         == envelope[\"source_pins\"][\"blob\"], \"Caller Git blob differs from envelope\")\n\ndef recovered_target(ctx, pins, master, name):\n",
+      "before": "def recovered_target(ctx, pins, master, name):\n",
+      "label": "Add the narrow external envelope binding and caller join",
+      "offset": 6797
+    },
+    {
+      "after": "    parser.add_argument(\"--recovered\", action=\"append\", default=[])\n    parser.add_argument(\"--caller-envelope-sha256\")\n",
+      "before": "    parser.add_argument(\"--recovered\", action=\"append\", default=[])\n",
+      "label": "Optional legacy-compatible envelope argument",
+      "offset": 16330
+    },
+    {
+      "after": "    ctx = Inputs(root)\n    envelope = bind_publication_envelope(ctx, args)\n    selections = args.target + args.recovered\n    if envelope is None:\n        need(0 < len(selections) <= 32 and len(selections) == len(set(selections)),\n             \"Select one to thirty-two unique explicit modules\")\n    else:\n        need(not args.recovered and selections == envelope[\"target_order\"],\n             \"Select exactly the externally bound frozen49 order\")\n",
+      "before": "    selections = args.target + args.recovered\n    need(0 < len(selections) <= 32 and len(selections) == len(set(selections)),\n         \"Select one to thirty-two unique explicit modules\")\n",
+      "label": "Bind envelope before scoped selection check",
+      "offset": 16643
+    },
+    {
+      "after": "    master = ctx.document(\"strict-object-verification.json\")\n",
+      "before": "    ctx = Inputs(root)\n    master = ctx.document(\"strict-object-verification.json\")\n",
+      "label": "Reuse the same evidence-tracking Inputs instance",
+      "offset": 17814
+    },
+    {
+      "after": "    pins = ctx.document(\"source_pins.json\", args.pins_sha256)\n    validate_enveloped_caller(ctx, pins, envelope, selections, args)\n",
+      "before": "    pins = ctx.document(\"source_pins.json\", args.pins_sha256)\n",
+      "label": "Validate complete caller/envelope joins before publication",
+      "offset": 17875
+    },
+    {
+      "after": "        if envelope is not None:\n            manifest[\"caller_envelope\"] = {\"sha256\": args.caller_envelope_sha256,\n                \"bytes\": ctx.watched[root / \"publication-caller-envelope.json\"][1],\n                \"source_pins_bytes\": ctx.watched[root / \"source_pins.json\"][1],\n                \"inventory_blob\": envelope[\"inventory_blob\"], \"selected_count\": 49}\n        write_json(stage / \"manifest.json\", manifest)\n",
+      "before": "        write_json(stage / \"manifest.json\", manifest)\n",
+      "label": "Preserve the externally pinned envelope in the actual publication receipt",
+      "offset": 21841
+    }
+  ],
+  "forward_exact": true,
+  "helper_main_invocations": 0,
+  "inverse_exact": true,
+  "limits": {
+    "caller_exception_upper_bound": 33554432,
+    "default_selected_count": 32,
+    "default_text_bytes": 8388608,
+    "enveloped_selected_count": 49,
+    "object_bytes": 33554432
+  },
+  "native_or_object_actions": 0,
+  "schema": "p196.literal-sequential-derivative.v1",
+  "scope": "Only the exact frozen49 order can use the external caller envelope. Current Remaining6 recovery is untouched."
+}

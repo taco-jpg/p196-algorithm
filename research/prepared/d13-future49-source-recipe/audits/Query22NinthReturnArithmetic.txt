@@ -1,0 +1,4 @@
+import P196.UniformSixRelaxationProbe.Query22NinthReturnArithmetic
+#print axioms UniformSixRelaxationProbe.Query22NinthReturnArithmetic.row26_ninth
+#print axioms UniformSixRelaxationProbe.Query22NinthReturnArithmetic.row25_ninth
+#print axioms UniformSixRelaxationProbe.Query22NinthReturnArithmetic.eighth_funnel

@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0ThirteenZeroEarly
+#print axioms UniformSixRelaxationProbe.Query22C0ThirteenZeroEarly.thirteen_zero_early_core
