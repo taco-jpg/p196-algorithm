@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+const utilities=read('evidence_utilities.js');
+const U=Function(utilities+';return makeEvidenceUtilities;')()();
+const G=Function(utilities+';return defsGitBlob;')();
+const P=Function(read('LEAN_TEXT.js')+';return {declarations,explicitArguments,auditExamples};')();
+const m=JSON.parse(read('REVIEW_INPUTS_MANIFEST.json'));
+const verify=(s,p)=>{const b=U.utf8encode(s);if(b.length!==p.bytes||U.sha256(b)!==p.sha256||G(b,U)!==p.git_blob)throw Error('Input identity mismatch');};
+const text=m.parts.map(p=>{const s=read(p.path);verify(s,p);return s;}).join('');verify(text,m.whole);
+const I=JSON.parse(text);
+const result=Function(read('review_delta.js')+';return reviewFourEvenRepairDelta;')()(I,U,G,P);
+if(JSON.stringify(result)!==JSON.stringify(JSON.parse(read('REVIEW_CHECKS.json'))))throw Error('Review result differs');
+const contract=Function(read('check_report.js')+';return checkRepairReviewContract;')()(JSON.parse(read('COMBINED_REVIEW.json')),I,U,G,P);
+if(JSON.stringify(contract)!==JSON.stringify(JSON.parse(read('REPORT_CONTRACT_CHECKS.json'))))throw Error('Contract result differs');
+console.log(JSON.stringify({source_checks:result.checks_passed,contract_checks:contract.checks_passed,failures:result.checks_failed+contract.checks_failed,native_acceptance:false},null,2));
