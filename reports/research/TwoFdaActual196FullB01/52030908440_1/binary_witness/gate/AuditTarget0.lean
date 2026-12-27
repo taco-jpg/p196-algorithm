@@ -1,0 +1,7 @@
+import P196.Actual196FiveRowBinaryObstruction
+#print axioms Actual196FiveRowBinaryObstruction.even_chain_and_palindrome
+#print axioms Actual196FiveRowBinaryObstruction.even_history_shape
+#print axioms Actual196FiveRowBinaryObstruction.even_sixth_palindrome
+#print axioms Actual196FiveRowBinaryObstruction.odd_chain_and_palindrome
+#print axioms Actual196FiveRowBinaryObstruction.odd_history_shape
+#print axioms Actual196FiveRowBinaryObstruction.odd_sixth_palindrome
