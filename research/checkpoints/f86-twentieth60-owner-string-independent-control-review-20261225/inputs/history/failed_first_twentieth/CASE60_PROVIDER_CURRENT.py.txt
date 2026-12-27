@@ -1,0 +1,298 @@
+def validate_original_authority(packet, pins, helper, restore):
+    """Restore the unchanged59 pool, then append the sole actually admitted Case object."""
+    binding_path = packet / "CASE59_ADMISSION_BINDING.json"
+    need(CURRENT_PROVIDER_INTERFACE_COMPLETE is True and ADMISSION_COMMIT ==
+         "a739c3bc775f8c56609afad0bc7386a444a0d348"
+         and digest(binding_path) == EXACT_CASE_BINDING_SHA,
+         "Current Case admission/provider binding differs")
+    binding = read_json(binding_path)
+    need(binding["resolved"] is True and binding["admission"]["commit"] == ADMISSION_COMMIT
+         and binding["supplier_limits"] == SUPPLIER_LIMITS
+         and binding["consumer_limits"] == LIMITS
+         and binding["all_original59_restore_only"] is True,
+         "Supplier300 and consumer1200 scope or authority differs")
+    prior = packet / "original59"
+    prior_pins = read_json(prior / "gate_pins.json")
+    preservation = read_json(packet / "BASELINE59_PRESERVATION.json")
+    rows = preservation["rows"]
+    need(preservation["prepared_candidate"] == "37d2becedd6edf10264de8d01178f8a08c0bff0a"
+         and preservation["packet_tree"] == "f797a8e07a9e52def5eb61b5f80e5f8712f76a30"
+         and preservation["mapping_prefix"] == "original59/"
+         and len(rows) == preservation["file_count"] == 3644
+         and len({r["path"] for r in rows}) == len(rows)
+         and {p.relative_to(prior).as_posix() for p in prior.rglob("*") if p.is_file()}
+             == {r["path"] for r in rows}
+         and not any(p.is_symlink() for p in prior.rglob("*")),
+         "Historical accepted59 provider subtree differs")
+    for row in rows:
+        path = prior / relative(row["path"])
+        raw = path.read_bytes()
+        need(regular(path) and row["mode"] == "100644" and len(raw) == row["bytes"]
+             and hashlib.sha256(raw).hexdigest() == row["sha256"] == pins["files"]["original59/"+row["path"]]
+             and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == row["git_blob_sha1"],
+             "Changed historical accepted59 provider: "+row["path"])
+    need(digest(prior/"run_gate.py") == "4003bdcecb1f01971d09f45d6deb262db1e785f1959ea9f55689070f88095a68"
+         and digest(prior/"accepted_imports.json") ==
+             "023fe192ecf6b2234291d5ab29f62b54fd2a3adfe8c8aecd6c357bf636a529fa",
+         "Historical accepted59 code/manifest differs")
+    baseline = load_helper(prior, "run_gate")
+    old_handoff, old_manifest, old_modules, old_graph = baseline.validate_original_authority(
+        prior, prior_pins, helper, restore)
+    graft_names = set()
+    for row in binding["grafts"]:
+        path = packet / relative(row["path"])
+        raw = path.read_bytes()
+        need(row["path"] not in graft_names and regular(path) and row["mode"] == "100644"
+             and len(raw) == row["bytes"]
+             and hashlib.sha256(raw).hexdigest() == row["sha256"] == pins["files"][row["path"]]
+             and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == row["git_blob_sha1"],
+             "Current saved Case authority/body differs: "+row["path"])
+        graft_names.add(row["path"])
+    acceptance = read_json(packet/"case_admission/ROOT_NATIVE_ACCEPTANCE.json")
+    previous = packet/"case_admission/ACCEPTED_PREVIOUS59_IMPORTS.json"
+    need(previous.read_bytes() == (prior/"accepted_imports.json").read_bytes()
+         and digest(packet/"case_admission/ROOT_NATIVE_ACCEPTANCE.json") ==
+             "c95b5c26ec4a60f55789b892617f6e1d104bd40e0f888f9f9a54d020bb539f8f"
+         and acceptance["schema"] == 1
+         and acceptance["status"] == "ROOT_ACCEPTED_EXACT_EIGHTEENTH_CASE_DECLARATION38_LOW_CARRY_NATIVE_ORIGINAL"
+         and acceptance["native_acceptance"] is True
+         and acceptance["admission_owner"] == {"agent":64,"owner":"bowen"}
+         and acceptance["scope"] == {"accepted_inputs_before":59,"newly_admitted_modules":1,
+             "newly_admitted_full_endpoints":1,"admitted_source_context_after":60,"native_stages":3}
+         and acceptance["limits"] == SUPPLIER_LIMITS
+         and acceptance["source_authority"] == binding["source_control_authorities"]
+         and acceptance["actual"] == binding["original_run"]
+         and acceptance["prior_accepted_source_compilations"] == acceptance["prior_accepted_replays"] ==
+             acceptance["canonical_key_updates"] == 0
+         and acceptance["main_or_canonical_ref_changed"] is False,
+         "Genuine actual Root Case admission differs")
+    actual = acceptance["actual"]
+    need(actual["head"] == binding["actual_baseline"]["head"] == "128e14868ce5405bd0b506b3c0464b19dc957dbb"
+         and (actual["run_id"],actual["job_id"],actual["attempt"]) == (52128478750,161189497506,1)
+         and actual["original_custody"]["commit"] == binding["custody"]["commit"] ==
+             "5c25024252ead3a2cbae4accf67ea56b7c188874"
+         and actual["original_custody"]["native_head_ancestry"] == binding["custody"]["actual_ancestry"] ==
+             ["5c25024252ead3a2cbae4accf67ea56b7c188874","a8a8c2927e94ce210f11a053a6a23ba5e9b5900a",
+              "63f1b5dea8e7056e33c8b5a6832c0a170ffd5155","3c3ec38434c5b098541f4129baac19a66fe53de3",
+              "128e14868ce5405bd0b506b3c0464b19dc957dbb"]
+         and actual["original_custody"]["ancestry_is_not_direct_native_parent"] is True
+         and actual["artifact"]["original_requests"] == 0
+         and actual["artifact"]["whole_archive_verified"] is False,
+         "Actual saved original identity/custody ancestry differs")
+    supplier_pins = read_json(packet/"case_actual/gate_pins.json")
+    supplier_review = read_json(packet/"case_actual/INDEPENDENT_CONTROL_REVIEW.json")
+    supplier_scope = {"accepted_inputs":59,"new_modules":1,"new_endpoints":1,"native_stages":3}
+    need(digest(packet/"case_actual/gate_pins.json") == acceptance["source_authority"]["active_pins"]["sha256"]
+         and digest(packet/"case_actual/run_gate.py") == binding["actual_baseline"]["controller_sha256"]
+         and digest(packet/"case_actual/WORKFLOW.yml") == binding["actual_baseline"]["workflow_sha256"]
+         and supplier_pins["enabled"] is True and supplier_pins["new_scope"] == supplier_scope
+         and supplier_pins["limits"] == SUPPLIER_LIMITS and supplier_pins["runtime"] == pins["runtime"]
+         and supplier_review["approved_scope"] == supplier_scope
+         and supplier_review["approved_limits"] == SUPPLIER_LIMITS
+         and supplier_review["status"] == "PASS_EIGHTEENTH_CASE_DECLARATION38_LOW_CARRY59_SOURCE_CONTROL_REVIEW_INACTIVE"
+         and supplier_review["native_acceptance"] is False
+         and supplier_review["approved_immutable_input_sha256"] ==
+             {n:h for n,h in supplier_pins["files"].items() if n != "INDEPENDENT_CONTROL_REVIEW.json"}
+         and supplier_review["approved_code_sha256"] ==
+             {n:supplier_pins["files"][n] for n in supplier_review["approved_code_sha256"]}
+         and supplier_review["approved_workflow_sha256"] == supplier_pins["files"]["WORKFLOW.yml"]
+         and digest(packet/"case_actual/INDEPENDENT_CONTROL_REVIEW.json") ==
+             acceptance["source_authority"]["current_control_review"]["sha256"] ==
+             supplier_pins["files"]["INDEPENDENT_CONTROL_REVIEW.json"],
+         "Actual Case controls, measured300 authority or runtime differ")
+    original_review = read_json(packet/"case_actual/INDEPENDENT_ORIGINAL_REVIEW.json")
+    need(digest(packet/"case_actual/INDEPENDENT_ORIGINAL_REVIEW.json") ==
+             acceptance["current_original_review"]["sha256"]
+         and original_review["status"] == "PASS_PRIVATE38_ORIGINAL_NATIVE_EVIDENCE_FOR_ROOT_ADMISSION"
+         and original_review["actual"] == {k:actual[k] for k in ("attempt","head","job_id","run_id","workflow_id")}
+         and original_review["scope"] == supplier_scope
+         and acceptance["independent_actual_original_checks"] ==
+             {"current_evidence":211,"saved_object":17,"failed":0}
+         and original_review["verification"]["independent_current_checks"] == 211
+         and original_review["verification"]["object_checks"] == 17
+         and original_review["verification"]["independent_failed"] ==
+             original_review["verification"]["object_failed"] == 0
+         and original_review["verification"]["root_completed_predicates_authenticated"] == 15946
+         and original_review["verification"]["root_completed_predicates_rerun"] is False
+         and all(value == 0 for value in original_review["execution"].values()),
+         "Genuine current original review or honest execution coverage differs")
+    history = acceptance["original_processing_history"]
+    need(history["verifier_attempts"] == 2 and history["completed_verifier_invocations"] == 1
+         and history["failed_verifier_invocations"] == 1 and history["total_compact_decoder_invocations"] == 1
+         and history["total_original_log_requests"] == 1 and history["total_artifact_requests"] == 0
+         and history["check_count"] == 15946 and history["failed"] == 0
+         and history["initial_incomplete_attempt"]["missing_adapter_export"] == "compactUTF8",
+         "Actual previous adapter recovery history was relabelled")
+    run = read_json(packet/"case_actual/run.json")
+    contract = read_json(packet/"ACCEPTED_SUPPLIER_FULL_TYPES.json")
+    component = read_json(packet/"ONE_ACCEPTED_COMPONENT.json")
+    source_review = read_json(packet/"case_source_review/INDEPENDENT_SOURCE_REVIEW.json")
+    root_source = read_json(packet/"case_source_review/ROOT_SOURCE_AUTHENTICATION.json")
+    endpoint = acceptance["source"]["endpoint"]
+    need(run["schema"] == "p196-r64-eighteenth-case-declaration-progress-native-v1-receipt"
+         and run["source_commit"] == actual["head"]
+         and run["pins_sha256"] == digest(packet/"case_actual/gate_pins.json")
+         and run["status"] == "passed" and run["scope"] == supplier_scope
+         and run["native_processes_started"] == run["native_launch_attempts"] == 3
+         and len(run["stages"]) == 3 and len(run["targets"]) == 1
+         and run["old_source_compilations"] == run["old_replays"] == run["version_probes"] ==
+             run["canonical_key_updates"] == 0 and run["canonical_activation"] is False
+         and run["runtime"] == pins["runtime"]
+         and run["diagnostic_log_validation"]["status"] == "passed"
+         and run["diagnostic_log_validation"]["measured_resource_receipts"] == 3
+         and run["diagnostic_log_validation"]["compile_markers"] == 50
+         and run["diagnostic_log_validation"]["official_replay_remainder_bytes"] == 0,
+         "Actual Case original three-stage result differs")
+    native_target = run["targets"][0]
+    need(acceptance["source"]["module"] == native_target["module"] == ACCEPTED_PREFIX
+         and native_target["status"] == "passed"
+         and native_target["source_sha256"] == acceptance["source"]["sha256"]
+         and native_target["audit_sha256"] == acceptance["audit"]["sha256"]
+         and native_target["object_sha256"] == acceptance["new_object"]["sha256"]
+         and component["original_native_target_record"] == native_target
+         and component["root_acceptance_commit"] == ADMISSION_COMMIT
+         and component["root_actual_schema"] == acceptance["status"]
+         and acceptance["complete_source_type"] == original_review["complete_source_type"] ==
+             source_review["complete_source_type"] == contract["complete_source_type"]
+         and acceptance["complete_literal_audit_type"] == original_review["complete_literal_audit_type"] ==
+             source_review["complete_literal_audit_type"] == contract["complete_literal_audit_type"]
+         and acceptance["public_telescope"] == source_review["public_telescope"] == contract["public_telescope"]
+         and (acceptance["original_binders"],acceptance["original_premises"],acceptance["conclusion_implications"]) == (17,14,5)
+         and type(acceptance["additional_public_premises"]) is int and acceptance["additional_public_premises"] == 0
+         and source_review["schema"] == 1 and source_review["status"] == "PASS_UNCOMPILED"
+         and source_review["candidate"]["commit"] == "63bbc1c3d325fb9a22dfc31024a7c9d0060d7a13"
+         and source_review["native_acceptance"] is False and source_review["control_approval"] is False
+         and source_review["new_object"] is None
+         and acceptance["trace_and_key"] == {"trace_sha256":None,"canonical_replay_key":None}
+         and native_target["trace_sha256"] is native_target["canonical_replay_key"] is None
+         and acceptance["endpoint_axioms"] == native_target["endpoint_axioms"] ==
+             {endpoint:["propext","Classical.choice","Quot.sound"]}
+         and original_review["standard_axioms"] == ["propext","Classical.choice","Quot.sound"],
+         "Current complete Case source/type/axioms or source-versus-native authority differs")
+    snapshot = {helper.module_path(n,".olean").as_posix():r["object"]["sha256"] for n,r in old_modules.items()}
+    objects = {helper.module_path(ACCEPTED_PREFIX,".olean").as_posix():acceptance["new_object"]["sha256"]}
+    need(len(snapshot) == 59 and run["accepted_import_count"] == 59
+         and run["accepted_import_snapshot"] == acceptance["accepted_previous"]["object_snapshot"] == snapshot
+         and acceptance["accepted_after"]["object_snapshot"] == {**snapshot,**objects}
+         and acceptance["accepted_previous"]["count"] == 59 and acceptance["accepted_after"]["count"] == 60
+         and acceptance["runtime"]["manifest"]["sha256"] == RUNTIME_SHA
+         and acceptance["runtime"]["record_hash"] == RUNTIME_RECORD_SHA
+         and acceptance["runtime"]["guard_entries"] == 5151,
+         "Actual unchanged59 and admitted60 snapshots or runtime differ")
+    expected_resource = {"schema":"p196-case59-declaration-progress-child-limits-v1",
+        "observed_child_limits":{"cpu_seconds":[300,300],"cpus":1,
+            "memory_bytes":[8589934592,8589934592],"stack_bytes":[67108864,67108864]},
+        "parent_wall_timeout_seconds":300}
+    need([(s["module"],s["stage"]) for s in run["stages"]] ==
+         [(ACCEPTED_PREFIX,s) for s in ("compile","official_replay","imported_audit")],
+         "Original Case native stage order differs")
+    for index,stage in enumerate(run["stages"]):
+        projected = acceptance["stages"][index]
+        pc = stage["postcheck"]
+        need(set(projected) == {"module","stage","command","cwd","status","returncode","seconds","log","log_sha256"}
+             and {k:stage[k] for k in projected} == projected
+             and stage["status"] == "passed" and stage["returncode"] == 0 and 0 < stage["seconds"] <= 300
+             and pc["status"] == "passed" and pc["accepted_import_count"] == pc["actual_link_count"] == 59
+             and pc["new_object_hashes"] == objects and pc["failures"] == pc["mode_failures"] == []
+             and pc["restored_objects"] == {"status":"passed","count":59}
+             and pc["runtime"]["status"] == "passed" and pc["runtime"]["actual_entries"] == 5151
+             and pc["runtime"]["declared_records"] == 5145 and pc["runtime"]["declared_regular_files"] == 4672
+             and pc["runtime"]["manifest_sha256"] == RUNTIME_SHA
+             and pc["runtime"]["expected_records_sha256"] == pc["runtime"]["actual_records_sha256"] == RUNTIME_RECORD_SHA
+             and all(pc["runtime"][k] == [] for k in ("missing","extra","changed")),
+             "Original Case stage, cumulative object, runtime or measured300 postcondition differs")
+        log = packet/relative(binding["custody"]["evidence_prefix"])/relative(stage["log"])
+        text = log.read_text()
+        first,separator,remainder = text.partition("\n")
+        prefix = "P196_CASE59_NATIVE_LIMITS "
+        need(regular(log) and digest(log) == stage["log_sha256"] and separator == "\n"
+             and first.startswith(prefix) and json.loads(first[len(prefix):],object_pairs_hook=unique_object) == expected_resource,
+             "Original exact measured300 resource receipt differs")
+        if stage["stage"] == "official_replay":
+            need(remainder == "", "Original Case replay emitted extra output")
+    projection = read_json(packet/"case_actual/ORIGINAL_PROJECTION_RECEIPT.json")
+    observed = {r["path"]:r for r in projection["files"]}
+    locators = read_json(packet/"case_admission/SOURCE_OBJECT_LOCATORS.json")
+    need(projection["file_count"] == len(observed) == 9 and projection["native_acceptance"] is False
+         and projection["provider_requests"] == 0 and locators["module"] == ACCEPTED_PREFIX
+         and component["providers"] == {role:locators[role] for role in ("source","audit","object")},
+         "Exact saved original projection/provider binding differs")
+    for role in ("source","audit","object"):
+        root_field = acceptance["new_object" if role == "object" else role]
+        member = root_field["path" if role == "object" else "original_custody_path"]
+        row = observed[member]
+        provider = locators[role]
+        need(provider["kind"] == "repository_file" and provider["repository"] == "taco-jpg/p196-algorithm"
+             and provider["commit"] == binding["custody"]["commit"]
+             and provider["path"] == binding["custody"]["root"]+"/"+member
+             and provider["mode"] == "100644" and provider["git_blob"] == provider["git_blob_sha1"]
+             and all(provider[k] == row[k] for k in ("bytes","sha256","git_blob_sha1","crc32",
+                 "original_zip_mode","original_zip_mode_raw","original_permission_mode"))
+             and all(root_field[k] == row[k] for k in ("bytes","sha256","git_blob_sha1"))
+             and row["original_zip_mode_raw"] == 33188
+             and row["original_zip_mode"] == row["original_permission_mode"] == 420,
+             "Actual source/object path, identity, raw mode or permission mode differs")
+        path = packet/relative(binding["custody"]["physical_prefix"])/relative(member)
+        raw = path.read_bytes()
+        need(regular(path) and len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"]
+             and hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest() == row["git_blob_sha1"],
+             "Saved whole original provider bytes differ")
+    accepted = component["accepted_record"]
+    need(accepted["module"] == ACCEPTED_PREFIX and accepted["imports"] == locators["imports"]
+         and accepted["source"] == locators["source"] and accepted["object"] == locators["object"]
+         and accepted["original_acceptance"]["full_original_root_receipt"] == acceptance
+         and accepted["original_acceptance"]["cohort"] ==
+             "ACTUAL_ORIGINAL_EIGHTEENTH_CASE_DECLARATION38_LOW_CARRY_NATIVE_59_1_1"
+         and accepted["original_acceptance"]["commit"] == ADMISSION_COMMIT
+         and accepted["original_acceptance"]["root_schema"] == acceptance["status"]
+         and accepted["original_acceptance"]["original_native_target_record"] == native_target,
+         "Accepted Case record loses actual authority/provenance")
+    manifest = read_json(packet/"accepted_imports.json")
+    delta = read_json(packet/"ACCEPTED60_MANIFEST_DELTA.json")
+    reconstructed = (packet/"accepted_imports.json").read_text()
+    for operation in reversed(delta["operations"]):
+        need(reconstructed.count(operation["after"]) == 1, "Manifest inverse is not unique")
+        reconstructed = reconstructed.replace(operation["after"],operation["before"],1)
+    need(reconstructed.encode() == previous.read_bytes()
+         and manifest["imports"] == old_manifest["imports"]+[accepted]
+         and manifest["providers"] == old_manifest["providers"] and manifest["records"] == old_manifest["records"]
+         and manifest["accepted_roots"] == old_manifest["accepted_roots"]+[ACCEPTED_PREFIX]
+         and manifest["authority"] == {**old_manifest["authority"],"historical59_authority_unchanged":True,
+             "current_extension":"case_extension_authority"}
+         and all(manifest[k] == v for k,v in old_manifest.items() if k.endswith("_extension_authority"))
+         and manifest["case_extension_authority"]["root_native_acceptance"] == ADMISSION_COMMIT
+         and manifest["case_extension_authority"]["restoration_only"] is True,
+         "Exact original59 bytes or append-only Case extension differ")
+    modules = restore.validate_graph(manifest)
+    graph = {n:r["imports"] for n,r in modules.items()}
+    target_graph = {t["module"]:t["source_imports"] for t in pins["targets"]}
+    full_graph = {**graph,**target_graph}
+    closure = read_json(packet/"EXACT_SOURCE_CLOSURE.json")
+    handoff = read_json(packet/"ACCEPTED60_HANDOFF.json")
+    need(len(modules) == 60 and graph == {**old_graph,ACCEPTED_PREFIX:locators["imports"]}
+         and closure["accepted_graph"] == graph and closure["target_graph"] == target_graph
+         and closure["graph"] == full_graph and closure["accepted_inputs"] == 60
+         and closure["new_modules"] == closure["endpoints"] == 1 and closure["native_stages"] == 3
+         and closure["total_nodes"] == len(full_graph) == 61
+         and closure["project_edges"] == sum(i not in ("Std","Init") for v in full_graph.values() for i in v) == 98
+         and closure["standard_edges"] == sum(i in ("Std","Init") for v in full_graph.values() for i in v) == 5
+         and handoff["original59_manifest_sha256"] == digest(previous)
+         and handoff["accepted60_manifest_sha256"] == digest(packet/"accepted_imports.json")
+         and handoff["root_prefix_acceptance_commit"] == ADMISSION_COMMIT
+         and handoff["new_scope"] == SCOPE and handoff["new_consumers_accepted"] is False
+         and handoff["all_original_accepted_stages_restore_only"] is True
+         and handoff["supplier_limits"] == SUPPLIER_LIMITS and handoff["consumer_limits"] == LIMITS,
+         "Admitted60 graph, source-only Twentieth or separate resource scopes differ")
+    reached = set()
+    def visit(name):
+        if name in ("Std","Init") or name in reached:
+            return
+        need(name in full_graph,"Unbound full source import")
+        reached.add(name)
+        for child in full_graph[name]:
+            visit(child)
+    visit(EXACT_TARGETS[0][0])
+    need(reached == set(full_graph),"Full current dependency graph differs")
+    return {"original35":old_handoff["original35"],"target_graph":target_graph},manifest,modules,graph
+
+
