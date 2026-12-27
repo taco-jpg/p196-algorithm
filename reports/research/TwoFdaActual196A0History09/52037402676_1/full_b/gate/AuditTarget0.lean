@@ -1,0 +1,4 @@
+import P196.Actual196FullBCentreFinite
+#print axioms Actual196FullBCentreFinite.initial_three
+#print axioms Actual196FullBCentreFinite.zero_step
+#print axioms Actual196FullBCentreFinite.terminal_impossible
