@@ -1,0 +1,93 @@
+name: D64B archival maintenance through Root139
+
+on:
+  push:
+    branches:
+      - research/d64b-post-root130-archive139-ci01
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d64b-post-root130-archive139-ci01
+  cancel-in-progress: false
+
+jobs:
+  archive-maintenance:
+    outputs:
+      evidence_artifact_id: ${{ steps.maintenance_evidence.outputs.artifact-id }}
+      evidence_artifact_digest: ${{ steps.maintenance_evidence.outputs.artifact-digest }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 225
+    steps:
+      - name: Checkout exact reviewed controls and their base
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Materialize the fixed archive and run seven maintenance gates
+        timeout-minutes: 215
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-post-root130-archive139-ci01/runner.py \
+            --bundle research/checkpoints/d64b-post-root130-archive139-ci01 \
+            --work "$RUNNER_TEMP/d64b-post-root130-archive139-ci01"
+
+      - name: Preserve complete maintenance evidence and generated catalog bytes
+        id: maintenance_evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-post-root130-archive139-maintenance
+          path: ${{ runner.temp }}/d64b-post-root130-archive139-ci01/evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+  archive-publication:
+    needs: archive-maintenance
+    if: ${{ always() && needs.archive-maintenance.outputs.evidence_artifact_id != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the exact reviewed publication controls
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Retrieve only this run's immutable maintenance artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ needs.archive-maintenance.outputs.evidence_artifact_id }}
+          path: ${{ runner.temp }}/d64b-archive139-publication/evidence
+          merge-multiple: true
+
+      - name: Preserve every archive evidence byte as bounded immutable Git blobs
+        timeout-minutes: 30
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_ARTIFACT_ID: ${{ needs.archive-maintenance.outputs.evidence_artifact_id }}
+          SOURCE_ARTIFACT_DIGEST: ${{ needs.archive-maintenance.outputs.evidence_artifact_digest }}
+        run: |
+          set -euo pipefail
+          python3 research/checkpoints/d64b-post-root130-archive139-ci01/publish.py \
+            --bundle research/checkpoints/d64b-post-root130-archive139-ci01 \
+            --evidence "$RUNNER_TEMP/d64b-archive139-publication/evidence" \
+            --output "$RUNNER_TEMP/d64b-archive139-publication/publication"
+
+      - name: Preserve publication intent, manifest and exact blob receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: d64b-post-root130-archive139-publication
+          path: ${{ runner.temp }}/d64b-archive139-publication/publication
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
