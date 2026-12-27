@@ -1,0 +1,17 @@
+# SevenCell term-split repair1 first-compile source
+
+This inert packet binds the exact 4,184-byte reviewed repair at e8b0e65b0292e515361f5d29696d0a021d741f85 and Root source/API adoption f814c949ddc2f74a867742ad30eccc567a33f4ea. It does not execute a compiler, kernel, decoder, producer, restoration helper, or original intake.
+
+The accepted first-compile scaffold is 0013477f5e54f168e3afcb1fa830141d74624da2, independently reviewed at e68c78f7fc01372da5c9c4dc61dcd8919e7609eb. Its complete 125-path packet is retained under history/accepted_parent_packet. All 35 prior destination records and all 35 content locators remain unchanged. Nine current evidence destinations are appended, producing 44 restoration paths, 43 distinct locators, and 45 prospective compile protections after adding the current target source. The old canonical target was a failed source, not an accepted object; its exact bytes remain in the prior protected reviewed-input path and history. No accepted imported module is rebuilt.
+
+The 28 exact checkout payloads total 1,278,999 bytes, with a maximum of 800,836 bytes. The inherited content locators retain their historical package_path annotations verbatim; restoration resolves their immutable content keys and checkout blob identities. New current locator annotations name this packet's current bytes. The current checkout index, origin requirements, restorer constants and all contract pins are recomputed from the actual rows.
+
+Eight program files have exact reversible derivatives: 62 literal operations and 83 substitutions. All 32 retained function spans, five decoder byte helpers, and the 566-byte whole-UTF8 cap remain unchanged. The decoder has 23 exact ordered roles, a 4 MiB per-body bound, 16 MiB total exported bytes, 3,072-byte chunks, and a 64 MiB whole original-log UTF8 gate. It is a new source-bound decoder scope; no invocation is authorized by this source packet.
+
+The closed prior original is source 008df5cb5d0f7ca72c3b9fd9ab9a1e6a6977ffab, run 52078474229, job 161029332483, attempt 1. Its genuine compiler error, failed source, original receipt, log and Root verification are preserved. Original requests and decoder invocations for that run are permanently closed at 1/1, with no archive request and no accepted endpoint or object. The current dependency guard binds that evidence and the exact one-proof-body source replacement before restoration. No reopening or successful-source rerun is permitted.
+
+The future action, only after independent current operations/decoder review and Root activation, is one first compilation of this changed source with 60 seconds, 8 GiB address space, one Lean thread, stack 262144 KiB and fatal warnings. Same-object kernel and fresh endpoint verification remain separate gates after a genuine object exists. Every actual current source/run/job/object/receipt slot remains null.
+
+There are 832 new successful source/data comparisons. Five metadata-only initial span/substring assumptions are preserved with their narrow corrections; no program change or replay of successful comparisons was needed. The 959 accepted parent operations comparisons, 92 source/API comparisons, 28 Root source/API checks and 28 prior failure checks are adopted through exact immutable records, not rerun. See validation/summary.json and metadata/construction_input_reference.json.
+
+P196 remains unresolved. This packet supplies no invariant existence, global 21-state nonexistence, or full original encoder claim.
