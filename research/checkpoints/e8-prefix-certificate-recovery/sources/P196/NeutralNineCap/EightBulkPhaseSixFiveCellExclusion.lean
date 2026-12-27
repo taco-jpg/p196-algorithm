@@ -323,3 +323,8 @@ theorem returning_parameter_two_no_five_lifts
   · simpa only [if_neg even,Nat.mul_one] using value
 
 end NeutralNineCap.EightBulkPhaseSixFiveCellExclusion
+
+/- Strict-build endpoint audits, repeated independently after import. -/
+#print axioms NeutralNineCap.EightBulkPhaseSixFiveCellExclusion.even_odd_five_cell_eleven_sixteen_impossible
+#print axioms NeutralNineCap.EightBulkPhaseSixFiveCellExclusion.returning_phase_six_not_five_eleven_sixteen
+#print axioms NeutralNineCap.EightBulkPhaseSixFiveCellExclusion.returning_parameter_two_no_five_lifts
