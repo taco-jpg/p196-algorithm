@@ -1,0 +1,10 @@
+const fs=require("fs"),path=require("path");
+const [root,out]=process.argv.slice(2);
+if(!root||!out)throw Error("Usage: node REPRODUCE_REVIEW.cjs REVIEW_ROOT OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const recipe=JSON.parse(read("REVIEW_INPUT_RECIPE.json")),files={};
+for(const row of recipe.checker_inputs)files[row.key]=read(row.path);
+const input=JSON.parse(read(recipe.metadata));input.files=files;input.author_report=JSON.parse(read(recipe.author_report));
+const H=new Function(read(recipe.helper)+";return {fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree};")();
+const check=new Function(read(recipe.checker)+";return verifyDiagnosticControls;")();
+fs.writeFileSync(out,JSON.stringify(check(input,H),null,2)+"\n");
