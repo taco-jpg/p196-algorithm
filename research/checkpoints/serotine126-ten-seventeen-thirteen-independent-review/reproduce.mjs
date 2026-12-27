@@ -1,0 +1,22 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const dir=path.dirname(fileURLToPath(import.meta.url));
+const read=p=>fs.readFileSync(path.join(dir,p),"utf8");
+const code=read("evidence_utilities.js");
+const U=Function(code+";return makeEvidenceUtilities();")();
+const G=Function(code+";return defsGitBlob;")();
+const H=t=>{const b=U.utf8encode(t);return {bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
+const pin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const M=JSON.parse(read("REVIEW_INPUTS_MANIFEST.json"));let joined="";
+for(const part of M.parts){const text=read(part.path);if(!pin(H(text),part))throw Error("input part mismatch "+part.path);joined+=text;}
+if(!pin(H(joined),M.concatenated))throw Error("whole inputs mismatch");
+const C=JSON.parse(joined),review=Function(read("check_review.js")+";return reviewCandidate;")(),result=review(C,H);
+if(result.checks_failed||JSON.stringify(result)!==JSON.stringify(JSON.parse(read("INDEPENDENT_CHECKS.json"))))throw Error("independent checks mismatch");
+const report=JSON.parse(read("COMBINED_REVIEW.json")),checkReport=Function(read("check_report_contract.js")+";return checkReport;")(),rc=checkReport(report,C,H);
+if(rc.failed||JSON.stringify(rc)!==JSON.stringify(JSON.parse(read("REPORT_CONTRACT_CHECKS.json"))))throw Error("report contract mismatch");
+const F=C.author_files,AM=JSON.parse(F["AUTHOR_INPUTS_MANIFEST.json"]),I=JSON.parse(AM.parts.map(p=>F[p.path]).join(""));
+const P=Function(F["LEAN_TEXT.js"]+";return {declarations,explicitArguments,auditExamples};")();
+const author=Function(F["check_source.js"]+";return checkSource;")()(I,P,H);
+if(author.checks_failed||JSON.stringify(author)!==JSON.stringify(C.author_reproduction))throw Error("separate author reproduction mismatch");
+console.log(JSON.stringify({status:report.status,independent:result.checks_passed,contract:rc.passed,author_separate:author.checks_passed,failed:0,lean_runs:0,scalar_census_runs:0},null,2));
