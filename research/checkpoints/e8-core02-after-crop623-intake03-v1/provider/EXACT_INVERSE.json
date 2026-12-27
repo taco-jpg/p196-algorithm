@@ -1,0 +1,69 @@
+{
+  "schema": "e8-after622-prevalidated-clone-source-inverse-v1",
+  "status": "EXACT_THREE_REGION_BIDIRECTIONAL_RECONSTRUCTION",
+  "baseline": {
+    "git_blob": "bcf437138a53a10df1d2b8b0ff40fb9d5da257ec",
+    "sha256": "a2b58dae62c8ed9569c70f982b577b05c9110351b6627416bd740ca7da54c39e",
+    "bytes": 84145
+  },
+  "current": {
+    "git_blob": "df79cd16ec1e326832c9e4a311bfd2c4f0b54cce",
+    "sha256": "e0fb3da2de6fac53dd4f1ea218a8bd5f65ae8aeb88ed0918e0304c66cbdc2f55",
+    "bytes": 89911
+  },
+  "offset_rule": "UTF-16 offsets in the sequentially transformed text; apply forward in order and inverse in reverse order.",
+  "regions": [
+    {
+      "label": "two-private-clone-context-functions",
+      "offset_utf16": 59369,
+      "before": "",
+      "after": "def _recover_original_parent_context(directory, old_plan, util, depth):\n    \"\"\"Bind one full historical recovery to a snapshot taken before validation.\"\"\"\n    if (type(depth) is not int or depth != 0 or\n            old_plan[\"intake_path\"] != SELF_PATH or\n            old_plan[\"intake_sha256\"] != HISTORICAL_AFTER622_SHA):\n        return parent_recovered(directory, old_plan, util, depth), None\n    helper = sibling_storage_helper()\n    root = helper.canonical_root(directory)\n    source_plan_sha = sha(root / \"source_pins.json\")\n    if source_plan_sha not in HISTORICAL_PARENT_PROFILES:\n        return parent_recovered(directory, old_plan, util, depth), None\n    plan_json = json.dumps(old_plan, sort_keys=True)\n    utility_path = Path(util.__file__).resolve()\n    assert sha(utility_path) == UTILITY_SHA\n    assert read_json(root / \"source_pins.json\") == old_plan\n    before = helper.tree_snapshot(root)\n    assert before[\"files\"][\"source_pins.json\"][\"sha256\"] == source_plan_sha\n    result = parent_recovered(root, old_plan, util, depth)\n    assert json.dumps(old_plan, sort_keys=True) == plan_json\n    assert str(Path(util.__file__).resolve()) == str(utility_path)\n    assert sha(utility_path) == UTILITY_SHA\n    profile = _parent_reuse_profile(root, old_plan, result, depth)\n    assert profile is not None and profile[\"source_plan_sha256\"] == source_plan_sha\n    assert set(result) == {\n        \"modules\", \"payload\", \"receipt\", \"receipt_path\", \"master\",\n        \"forest_ancestry\", \"original_cohort_receipts\",\n    }\n    assert Path(result[\"payload\"]) == root / \"payload\"\n    assert Path(result[\"receipt_path\"]) == root / \"intake_receipt.json\"\n    metadata = {key: value for key, value in result.items()\n                if key not in (\"payload\", \"receipt_path\")}\n    metadata_json = json.dumps(metadata, sort_keys=True, allow_nan=False)\n    assert parse(metadata_json) == metadata\n    # This is a provisional origin token, not a cloned-parent reuse context.\n    # Its pre-validation snapshot must equal the later complete clone snapshot.\n    return result, {\n        \"marker\": _PARENT_REUSE_MARKER, \"root\": str(root), \"depth\": depth,\n        \"plan_json\": plan_json, \"snapshot_json\": json.dumps(before, sort_keys=True),\n        \"utility_path\": str(utility_path), \"utility_module\": util,\n        \"result\": result, \"result_identity\": _parent_result_identity(result),\n        \"metadata_json\": metadata_json, \"parent_profile\": profile,\n    }\n\n\ndef _cloned_parent_context(directory, old_plan, util, depth, expected_snapshot,\n                           incoming, baseline, original_context):\n    \"\"\"Relocate only two returned paths across the verified complete clone.\"\"\"\n    if original_context is None:\n        return _validated_parent_context(directory, old_plan, util, depth, expected_snapshot)\n    context = original_context\n    assert set(context) == {\n        \"marker\", \"root\", \"depth\", \"plan_json\", \"snapshot_json\",\n        \"utility_path\", \"utility_module\", \"result\", \"result_identity\",\n        \"metadata_json\", \"parent_profile\",\n    }\n    assert context[\"marker\"] is _PARENT_REUSE_MARKER\n    helper = sibling_storage_helper()\n    source_root = helper.canonical_root(incoming)\n    root = helper.canonical_root(directory)\n    assert str(source_root) == context[\"root\"]\n    assert source_root != root and not source_root.is_relative_to(root)\n    assert not root.is_relative_to(source_root)\n    assert type(depth) is int and type(context[\"depth\"]) is int\n    assert depth == context[\"depth\"] == 0\n    assert json.dumps(old_plan, sort_keys=True) == context[\"plan_json\"]\n    assert util is context[\"utility_module\"]\n    assert str(Path(util.__file__).resolve()) == context[\"utility_path\"]\n    assert sha(Path(util.__file__).resolve()) == UTILITY_SHA\n    # prepare_storage and clone_planned retain every fresh source/target check.\n    # This equality closes the snapshot interval around the original recovery.\n    assert json.dumps(expected_snapshot, sort_keys=True) == context[\"snapshot_json\"]\n    assert context[\"result\"] is baseline\n    assert _parent_result_identity(baseline) == context[\"result_identity\"]\n    assert Path(baseline[\"payload\"]) == source_root / \"payload\"\n    assert Path(baseline[\"receipt_path\"]) == source_root / \"intake_receipt.json\"\n    profile = _parent_reuse_profile(source_root, old_plan, baseline, depth)\n    assert profile is not None and profile == context[\"parent_profile\"]\n    metadata = {key: value for key, value in baseline.items()\n                if key not in (\"payload\", \"receipt_path\")}\n    assert json.dumps(metadata, sort_keys=True, allow_nan=False) == context[\"metadata_json\"]\n    result = parse(context[\"metadata_json\"])\n    result[\"payload\"] = root / \"payload\"\n    result[\"receipt_path\"] = root / \"intake_receipt.json\"\n    restored = dict(result)\n    restored[\"payload\"] = source_root / \"payload\"\n    restored[\"receipt_path\"] = source_root / \"intake_receipt.json\"\n    assert _parent_result_identity(restored) == context[\"result_identity\"]\n    cloned_profile = _parent_reuse_profile(root, old_plan, result, depth)\n    assert cloned_profile is not None and cloned_profile == profile\n    validated = {\n        \"marker\": _PARENT_REUSE_MARKER, \"root\": str(root), \"depth\": depth,\n        \"plan_json\": context[\"plan_json\"], \"snapshot_json\": context[\"snapshot_json\"],\n        \"utility_path\": context[\"utility_path\"], \"utility_module\": util,\n        \"result\": result, \"result_identity\": _parent_result_identity(result),\n        \"parent_profile\": cloned_profile,\n    }\n    # Reuse the unchanged complete root/plan/utility/snapshot/result checks.\n    assert _parent_result_or_recover(root, old_plan, util, depth, validated) is result\n    return validated\n\n\n",
+      "before_pin": {
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "after_pin": {
+        "git_blob": "459b2b2591eff67aa18f1be306d2d02d0e6bce07",
+        "sha256": "6a2036977da803f630a02240fccc0d11d6577c25a143454245a8b388cecc6014",
+        "bytes": 5685
+      }
+    },
+    {
+      "label": "capture-before-original-full-recovery",
+      "offset_utf16": 83719,
+      "before": "        baseline = parent_recovered(incoming, input_plan, util, 0)",
+      "after": "        baseline, original_context = _recover_original_parent_context(incoming, input_plan, util, 0)",
+      "before_pin": {
+        "git_blob": "87e0649a8b42fe36f233a6873ae61b713d458edd",
+        "sha256": "8f16ebc5119e89e23ffb6cd5170a0403be08a0bbe4617a5b8df17a6fe73b74e5",
+        "bytes": 66
+      },
+      "after_pin": {
+        "git_blob": "1eef972254eb404a35b011bbd10e17e84e34b4bc",
+        "sha256": "70bb1111c75fe50074235cd0ab9aab2623558a1170afc955a4e081e023f88115",
+        "bytes": 100
+      }
+    },
+    {
+      "label": "transport-verified-origin-to-clone",
+      "offset_utf16": 84811,
+      "before": "        validated_parent = _validated_parent_context(\n            out / \"parent_intake\", input_plan, util, 0, storage[\"record\"][\"snapshots\"][\"parent_intake\"])",
+      "after": "        validated_parent = _cloned_parent_context(\n            out / \"parent_intake\", input_plan, util, 0, storage[\"record\"][\"snapshots\"][\"parent_intake\"],\n            incoming, baseline, original_context)",
+      "before_pin": {
+        "git_blob": "45c27f0c8c77498aacdee2d7318b89a607114895",
+        "sha256": "a5f9d62ef7c8401521c7a1d439109efbfc996824e7e420ed86a5c746ad8cace6",
+        "bytes": 158
+      },
+      "after_pin": {
+        "git_blob": "eb397a30879e6f1cda8ae65a08262ecc09ab0faf",
+        "sha256": "6644ca640633dbf8851d30f2c9abb1bf411fbe2179e43cc7526dd3e19c68286d",
+        "bytes": 205
+      }
+    }
+  ],
+  "whole_forward_equal": true,
+  "whole_reverse_equal": true,
+  "unchanged_public_recovery": true,
+  "unchanged_existing_validation_functions": true
+}
