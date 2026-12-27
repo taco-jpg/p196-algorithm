@@ -1,23 +1,23 @@
-# CP185: exact22 phase36 roots all die at45
+# CP186: actual Through45 contradiction source complete; continue
 
-All four global goals remain UNDECIDED. Parent CP184 is 49019d05d9081ff3914432f410efb5977a610ac1. Continue immediately; no old computation is rerun.
+All global objectives remain UNDECIDED. Parent CP185 91c4149a20e12aa394d4e45d15520d98e00f45c7 retains the sole complete22→45 computation; never repeat it.
 
-## Complete new original result
+## Mathematical work
 
-Result f0dec151691213fb3b4cee61d4d4c2e8af5ab83e contains806 physical nodes,1612 completed both-bit obligations and1126 carried edges. Layers36..45 have22,23,45,43,85,74,148,123,243,0 nodes. Every root reaches44; all22 roots and66 source contexts die at45. Full inherited guards are retained, including both97-row domain tests at45 and excluded prefix[4,5,10,9]. Original code gates after24 were not imposed. One invocation completed in228ms observed/227ms evaluator time. Original result full readback passed. No retry.
+The14-source Through45 packet8abf8808b98671c7cbcfbce1996e23f6916ddeec has independent27,290-check peer1e6c1b832553f673e76f452252d3bada9c35be17. It contains164 own declarations,35 called APIs,55 finite parts and80 axiom prints. All806 saved rows and1612 bit obligations are bound. Actual sourcea9b87defb4ce7f54a8cdac01241b76e5ffc35eda transports the SAME caps/rows/base through36..45, depths10/9/9/9/9/8/8/8/8/7, to empty45. Conclusion313e6dad0530a4aaaf2b06df314b6ce58a5fa543 excludes the six residual phase22 heads under unchanged width15,h27,h36 andcaps premises. These are complete Lean SOURCES, not yet compiler-verified theorems.
 
-Receipt7fd59b7b86fd1323284cb00253e5ac71a858277c,15-file index1f5cc3d92abdb1d482fabbe205bee1208fe68b08, root387-check review58a55b53da4a738c73cfd8c665235353bc5f1b18 preserve complete input/evaluator/activation/consumed/data custody. COMPUTATIONAL EVIDENCE ONLY; Lean certificates pending.
+The existing20-provider suffix remains required. Its11-source/27-declaration import slice has Root2521-check peer76e87073177f62acb7d674a0c18abe2f160c3c58; all106 types/bodies/kernel names and106 prints are preserved. Source-only549/550 conditional closure still needs Semantic's two minimal actual-suffix/lookup edits, currently being packaged.
 
-## Mathematical continuation
+Semantic has authored actual OriginalCuta9a7b32be4f0358a952833a788be6efe194f5ef1 andInitialNoResidual5206a7eccbda03d21b1b957916b781647a10cd9e. Both actual sources are preserved here, ROOT PEER PENDING. The first derives phase27 under the unchanged original15 block plus explicit width15, then excludes residual heads. The second preserves SAME i/code equality/CaseFacts/CorrelatedFiveRows and removes the2740 omitted-residual branch; earlier-one/two/third provider obligations remain. Finish full API/source review before any theorem claim.
 
-Root owns union-forest finite certificates36..44 and same-actual-row transport to empty45 using saved nodes only. Use original-passed PrefixTreeForest and full oneGuard, late-guard source fdbb1fc3b97d1c232b70c46a4e44ea5b058effb9. Define rows36 exactly as22 lookup literals without heavy lookup import in the finite core.
+## Native work
 
-Code-free actual22 source87d29c0ca83cd49a08bdb7441f74ae239fa8651d and20-provider exclusion4a2ba68aa5fee15eef5a3ff10e4a9a32bdc58c6c are source-peer closed/native pending. Preserve all original caps/base/width15/h27/h36/six-head hypotheses. Semantic owns the27-declaration concrete36..44 suffix import slice. Existing20-row whole-forest proof still ends at53; no unsupported local-only invariant.
+Native33 exact candidate d41dd68ec882f2e6cdb0ee3c4d1ca0c86f63ffd0 has Root454-check release875a116602dcf56db13ab7da968e61f163f3a930; Issue505 release readback06:22:49UTC passed. Runtime exclusively owns freshguards and exact ready/hash-only child, one reserved ref, hostedAST+37fixtures, then33 subjects/153 originals/200 prints. No invocation outcome reported in this snapshot. All259/828/206 source/control peers are preserved.
 
-## Native and recovery
+Corrected47 run52058838562/job160966882526 remains independently Runtime-owned, inprogress at06:13:06UTC, zero original acquisitions. Do not infer individual passes. Root must not acquire its logs/binaries.
 
-Native33 scope is33 subjects/153 originals/186 modules/200 prints, disjoint fromactive47. Controller259-check review47de3c205ee87cc7a76af2c1a5e76280088bfa6e andrestoration828-check reviewddf9faec1118b15ba3e3af15f1498e500d61a8cb areclosed. Inert source commit ec796e3730b9d36db602a30f1ce23047749259ce has soleCP175parent. Frontier owns37 fixtures; Runtime owns finalbinding/nativeactivation/intake; Root reviews before release. No native33 activation at this snapshot.
+Frontier owns the minimal followup13-source projection excluding Through45Conclusion, so new22-row exclusion can compile without the heavy20-provider suffix. Keep current33 prerequisite statuses pending until Runtime original evidence arrives. No new control/fixture/activation work is assigned to Frontier.
 
-Corrected47 run52058838562/job160966882526 remainedactive at05:40:24UTC after35fixtureSUCCESS; no per-source verdict inferred. Runtime exclusively reads original logs/binaries. Preserve4238 consumed/UNOBSERVED/no retry, Native195 receipt gaps, Forward diagnostic-only, Forest7 decode qualification, and all failures.
+## Recovery
 
-All actual work is remotely retained by PACKET_ALIASES.json; previous paths remain untouched. No offline host probes. Keep Issue505 comment8075880930 current. Saving this checkpoint is not an endpoint.
+All actual sources, original evidence, full APIs, comparisons, source inverses and controls are remotely reachable through PACKET_ALIASES.json. No offline host probes. Preserve all original4238 consumed/UNOBSERVED, Native195 gap, Forward diagnostic-only andForest7 raw-decode qualifications. Root owns branch publication and mathematical/source reviews; Runtime owns native; Semantic actual composition/import edits; Frontier13-module projection. Keep Issue505 comment8075880930 current and continue immediately.
