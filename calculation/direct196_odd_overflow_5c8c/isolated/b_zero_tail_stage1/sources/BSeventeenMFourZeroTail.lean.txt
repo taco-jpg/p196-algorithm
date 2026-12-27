@@ -10981,10 +10981,10 @@ theorem literal_finite_path :
   intro i hi
   have checked : columnCheck i=true :=
     (List.all_eq_true.mp finite_columns_valid) i (List.mem_range.mpr hi)
+  simp only [columnCheck,Bool.and_eq_true] at checked
   have transitionCheck :
       productColumnCheck (sampleStates i) (sampleInputs i)
-        (sampleStates (i+1)) (streamOutput i)=true :=
-    (Bool.and_eq_true.mp checked).1
+        (sampleStates (i+1)) (streamOutput i)=true := checked.1
   exact (productColumnCheck_productStep (sampleStates i) (sampleStates (i+1))
     (sampleInputs i) (streamOutput i) transitionCheck).2
 
@@ -10997,7 +10997,8 @@ private theorem finite_boundary_ports
     ((sampleStates (i+1)).getD (r-1) (initial 0)).high=0 := by
   have checked : columnCheck i=true :=
     (List.all_eq_true.mp finite_columns_valid) i (List.mem_range.mpr hi)
-  have hb : boundaryPortsCheck i=true := (Bool.and_eq_true.mp checked).2
+  simp only [columnCheck,Bool.and_eq_true] at checked
+  have hb : boundaryPortsCheck i=true := checked.2
   have entry := (List.all_eq_true.mp hb) r (List.mem_range.mpr hr17)
   have decoded :
       r=0 ∨
@@ -11025,10 +11026,19 @@ private theorem loopIndex_lt (i : Nat) : loopIndex i<1764 := by
 private theorem loopIndex_succ (i : Nat) :
     loopIndex (i+1)=
       if loopIndex i+1=1764 then 726 else loopIndex i+1 := by
-  unfold loopIndex
-  by_cases h0 : i<726 <;> by_cases h1 : i+1<726 <;>
-    simp only [h0,h1]
-  all_goals split <;> omega
+  by_cases h : i<725
+  · have h0 : i<726 := by omega
+    have h1 : i+1<726 := by omega
+    have hwrap : ¬ i+1=1764 := by omega
+    simp only [loopIndex,if_pos h0,if_pos h1,if_neg hwrap]
+  · by_cases hboundary : i=725
+    · subst i
+      decide +kernel
+    · have h0 : ¬ i<726 := by omega
+      have h1 : ¬ i+1<726 := by omega
+      simp only [loopIndex,if_neg h0,if_neg h1]
+      have hmod := Nat.mod_lt (i-726) (by decide : 0<1038)
+      split <;> omega
 
 private theorem streamOutput_zero (i : Nat) (hi : 10≤i) :
     streamOutput i=0 := by
@@ -11100,10 +11110,8 @@ theorem output_shape :
     exact streamOutput_zero i hi
   · intro i
     by_cases h : i<2 ∨ (6≤i ∧ i<10)
-    · simp only [streamOutput,if_pos h]
-      exact Or.inr rfl
-    · simp only [streamOutput,if_neg h]
-      exact Or.inl rfl
+    · simp [streamOutput,h]
+    · simp [streamOutput,h]
 
 theorem eventually_periodic :
     ∀ i, 726≤i →
