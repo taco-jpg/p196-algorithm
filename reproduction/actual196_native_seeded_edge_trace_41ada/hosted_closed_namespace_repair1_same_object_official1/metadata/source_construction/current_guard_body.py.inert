@@ -1,0 +1,164 @@
+def require_dependencies(package, plan):
+    need(plan['module'] == MODULE and plan['source_sha256'] == SOURCE_PIN['sha256'] and
+         plan['source_bytes'] == SOURCE_PIN['bytes'] and plan['source_git_blob'] == SOURCE_PIN['git_blob'] and
+         plan['accepted_dependencies'] == plan['required_dependencies'] == COUNTS['imports'] and
+         plan['target_closure'] == COUNTS['closure'] and plan['pending_full_dependencies'] == 0 and
+         plan['source_api_review_pending'] is False and plan['direct_full_acceptance_pending'] is False,
+         'All 40 current imports and both genuine direct FULL records required')
+    donor_plan = pinned(package, DONOR['plan'])
+    old_inventory = pinned(package, DONOR['inventory'])
+    old_requirements = pinned(package, DONOR['requirements'])
+    old_index = pinned(package, DONOR['checkout_index'])
+    pinned(package, DONOR['source_manifest'])
+    need(donor_plan['module'] == DIRECT[1] and donor_plan['accepted_dependencies'] == 38 and
+         donor_plan['required_dependencies'] == 38 and donor_plan['target_closure'] == 39 and
+         donor_plan['protected_paths'] == 111 and donor_plan['distinct_payloads'] == 109 and
+         donor_plan['checkout_payload_count'] == 79 and
+         plan['donor_operations']['commit'] == DONOR_COMMIT,
+         'Exact accepted FiniteTrace operations metadata; no historical validator invocation')
+    direct = []
+    for descriptor in FULLS:
+        full = pinned(package, descriptor)
+        need(full['module'] == descriptor['module'], 'Exact accepted FULL module')
+        for expectation in descriptor['required_fields']:
+            observed = field(full, expectation['field'])
+            need(type(observed) is type(expectation['value']) and observed == expectation['value'],
+                 'Exact independently adopted genuine FULL field')
+        need(descriptor['genuine_full'] is True and full['full_kernel_acceptance'] is True and
+             plan[descriptor['plan_sha_field']] == descriptor['sha256'],
+             'Both exact genuine direct FULL records are current plan and dispatch inputs')
+        direct.append(descriptor['module'])
+    need(direct == DIRECT, 'Exact two direct imports in source order')
+    api = pinned(package, SOURCE_API)
+    need(api['status'] == 'PASS_NATIVE_SEEDED_EDGE_TRACE_SOURCE_API_REVIEW' and
+         api['source_commit'] == SOURCE_COMMIT and api['reviewed_commit'] == SOURCE_COMMIT and
+         api['module'] == MODULE and api['source'] == SOURCE_PIN and
+         api['endpoint_count'] == 2 and api['endpoints'] == ENDPOINTS == plan['endpoints'] and
+         api['direct_imports'] == DIRECT and api['current_passes'] == 172 and api['current_failures'] == 0 and
+         api['all_current_checks_pass'] is True and type(api['compile_gate']) is str and
+         api['compile_gate'] == SOURCE_API_GATE and api['source_only'] is True and
+         api['compiled'] is False and api['execution_authorized'] is False,
+         'Exact adopted source/API peer; historical source-only dependency slot is not promoted')
+    root_api = pinned(package, ROOT_API)
+    need(root_api['status'] == 'PASS_ROOT_NATIVE_SEEDED_EDGE_TRACE_SOURCE_API_ADOPTION' and
+         root_api['source_commit'] == SOURCE_COMMIT and root_api['source'] == SOURCE_PIN and
+         root_api['module'] == MODULE and root_api['direct_imports'] == DIRECT and
+         root_api['endpoints'] == ENDPOINTS and root_api['independent_review_commit'] == SOURCE_API_COMMIT and
+         root_api['independent_review'] == {key:SOURCE_API[key] for key in ['bytes','sha256','git_blob']} and
+         root_api['independent_source_passes'] == 172 and root_api['Root_consumer_passes'] == 19 and
+         root_api['compiled'] is False and root_api['compile_authorized_by_this_record'] is False and
+         plan['source_Root_API_adoption_sha256'] == ROOT_API['sha256'] and
+         plan['source_API_Root_adoption']['commit'] == ROOT_API_COMMIT,
+         'Exact Root source/API adoption; current activation remains independently gated')
+    union = pinned(package, UNION)
+    need(union['source_commit'] == SOURCE_COMMIT and union['target_module'] == MODULE and
+         union['direct_imports'] == DIRECT and union['all_checks_pass'] is True and
+         union['counts']['prospective_imports'] == 40 and union['counts']['prospective_target_closure'] == 41 and
+         union['counts']['already_accepted_pairs'] == 39 and union['counts']['pending_dependency_pairs'] == 1 and
+         union['pending_dependency']['module'] == DIRECT[1] and
+         plan['dependency_union_sha256'] == UNION['sha256'],
+         'Exact historical union; its one pending import is supplied by the genuine current FULL above')
+    inventory = read(package, 'compile_source/harness/import_inventory.json', plan['inventory_sha256'])
+    need(inventory['module'] == MODULE and inventory['direct_p196_imports'] == DIRECT and
+         inventory['direct_standard_imports'] == [] and
+         inventory['accepted_dependency_modules'] == inventory['required_dependency_modules'] == COUNTS['imports'] and
+         inventory['pending_full_dependency_modules'] == 0 and
+         inventory['prospective_total_module_closure'] == COUNTS['closure'],
+         'Exact current 40-import inventory')
+    by_name = {row['module']:row for row in inventory['modules']}
+    old_by_name = {row['module']:row for row in old_inventory['modules']}
+    need(len(by_name) == len(inventory['modules']) == 40 and len(old_by_name) == 38 and
+         set(by_name) == set(old_by_name) | set(DIRECT) and
+         all(by_name.get(name) == row for name,row in old_by_name.items()),
+         'All 38 accepted donor rows retained exactly; only two imported targets appended')
+    for descriptor in FULLS:
+        own = by_name[descriptor['module']]
+        for key in ['source_sha256','source_bytes','source_git_blob','object_sha256','object_bytes','object_git_blob']:
+            need(own[key] == descriptor['module_identity'][key], 'Imported pair bound to genuine current FULL')
+        need(own['direct_p196_imports'] == descriptor['direct_p196_imports'] and
+             own['full_acceptance_commit'] == descriptor['commit'] and own['full_kernel_acceptance'] is True,
+             'Exact new import dependency headers and actual FULL provenance')
+    need(all(name in by_name for row in by_name.values() for name in row['direct_p196_imports']),
+         'Complete imported dependency graph')
+    pins = {name:{'source':row['source_sha256'],'object':row['object_sha256']} for name,row in by_name.items()}
+    expected_imports = []
+    for name,row in by_name.items():
+        for kind,extension in [('source','.lean'),('object','.olean')]:
+            path = 'anchored_successor_normalization/native/lean/' + name.replace('.','/') + extension
+            need(row[kind] == path, 'Canonical physical import path')
+            expected_imports.append({'path':str(ROOT/path),'sha256':row[kind+'_sha256'],'bytes':row[kind+'_bytes']})
+    expected_imports.sort(key=lambda row:row['path'])
+    accepted = read(package, 'accepted_imports.json', plan['accepted_import_receipt_sha256'])
+    need(accepted['schema'] == 'p196-native-seeded-edge-trace-accepted-imports-v1' and
+         accepted['status'] == 'FROZEN_40_FULL_ACCEPTED_SOURCE_OBJECT_IMPORTS' and
+         accepted['accepted_dependency_modules'] == accepted['required_dependency_modules'] == 40 and
+         accepted['pending_full_dependency_modules'] == 0 and accepted['target_closure_modules'] == 41 and
+         len(expected_imports) == 80 and accepted['protected_files'] == expected_imports,
+         'Exactly 80 accepted source/object paths')
+    requirements = read(package, 'requirements.json', plan['requirements_sha256'])
+    additions = read(package, 'restoration_additions.json', plan['restoration_additions_sha256'])
+    need(requirements['schema'] == 'p196-native-seeded-edge-trace-restoration-requirements-v1' and
+         requirements['status'] == 'BOUND_EXACT_ACCEPTED_IMPORTS' and
+         requirements['accepted_dependencies'] == requirements['required_dependencies'] == 40 and
+         requirements['pending_full_dependencies'] == 0 and requirements['target_closure'] == 41 and
+         requirements['source_api_review_pending'] is False and requirements['direct_full_acceptance_pending'] is False and
+         requirements['artifacts'] == old_requirements['artifacts'] and requirements['runtime'] == old_requirements['runtime'],
+         'Unchanged accepted runtime and artifact identities')
+    old_paths = {row['path']:row for row in old_requirements['destinations']}
+    paths = {row['path']:row for row in requirements['destinations']}
+    need(len(old_paths) == 111 and len(old_requirements['contents']) == 109 and
+         len(paths) == len(requirements['destinations']) == COUNTS['protected_paths'] and
+         all(paths.get(path) == row for path,row in old_paths.items()) and
+         all(requirements['contents'].get(key) == value for key,value in old_requirements['contents'].items()),
+         'All 111 prior destinations and 109 payload locators unchanged')
+    new_rows = {entry['destination']:entry['row'] for entry in additions['additions']}
+    need(len(new_rows) == len(additions['additions']) == COUNTS['new_destinations'] and
+         set(new_rows).isdisjoint(old_paths) and paths == dict(old_paths, **new_rows) and
+         requirements['required_paths'] == COUNTS['protected_paths'] and
+         len(requirements['contents']) == requirements['distinct_payloads'] == COUNTS['distinct_payloads'],
+         'Only the exact explicit current additions')
+    for entry in additions['additions']:
+        row = entry['row']
+        need(row['path'] == entry['destination'] and row['content_key'] == row['sha256'] and
+             requirements['contents'][row['content_key']] == entry['content'],
+             'Each new destination has its exact frozen immutable payload locator')
+    inputs = read(package, 'compile_source/harness/execution_inputs.json', plan['execution_inputs_sha256'])
+    expected_files = [{'path':row['path'],'sha256':row['sha256'],'bytes':row['bytes']}
+                      for row in sorted(paths.values(),key=lambda row:row['path'])]
+    need(inputs['schema'] == 'p196-native-seeded-edge-trace-execution-inputs-v1' and
+         inputs['status'] == 'FROZEN_FULL_IMPORTS_AND_SAME_LABEL_SOURCE' and
+         inputs['module'] == MODULE and inputs['source_sha256'] == SOURCE_PIN['sha256'] and
+         inputs['source_bytes'] == SOURCE_PIN['bytes'] and inputs['dependency_count'] == 40 and
+         inputs['complete_closure_count'] == 41 and inputs['protected_files'] == expected_files and
+         plan['protected_paths'] == len(expected_files) == COUNTS['protected_paths'],
+         'Current complete strict-compilation protection map')
+    for row in expected_imports:
+        need(row['path'] in paths and {key:paths[row['path']][key] for key in ['path','sha256','bytes']} == row,
+             'Every current imported source/object pair is protected')
+    index = read(package, 'checkout_payload_index.json', plan['checkout_payload_index_sha256'])
+    entries = {row['sha256']:row for row in index['entries']}
+    needed = {}
+    for content in requirements['contents'].values():
+        candidate = content if content['kind'] == 'git_blob' else content.get('carrier')
+        if candidate is not None:
+            need(candidate['kind'] == 'git_blob' and candidate['repository'] == 'taco-jpg/p196-algorithm',
+                 'Existing repository immutable checkout only')
+            value = {'bytes':candidate['bytes'],'git_blob':candidate['blob'],'sha256':candidate['sha256']}
+            need(value['sha256'] not in needed or needed[value['sha256']] == value, 'Consistent immutable alias')
+            needed[value['sha256']] = value
+    need(entries == needed and len(entries) == len(index['entries']) == plan['checkout_payload_count'] == COUNTS['checkout_payloads'] and
+         len(old_index['entries']) == 79 and all(entries.get(row['sha256']) == row for row in old_index['entries']) and
+         index['git_tree'] == plan['checkout_payload_tree'] and index['origin_requirements']['sha256'] == plan['requirements_sha256'] and
+         sum(row['bytes'] for row in entries.values()) == plan['checkout_payload_bytes'] == COUNTS['checkout_bytes'] and
+         max(row['bytes'] for row in entries.values()) == plan['checkout_maximum_payload_bytes'] == COUNTS['checkout_maximum'],
+         'All 79 inherited checkout payloads plus exact current additions and derived byte totals')
+    return {'schema':'p196-native-seeded-edge-trace-actual-dependency-readback-v1',
+            'status':'PASS_EXACT_ACCEPTED_CONSTRUCTOR_AND_FINITE_TRACE_FULL_SEEDED_EDGE_IMPORT_BINDING',
+            'accepted_dependency_modules':40,'complete_target_closure':41,
+            'protected_paths':COUNTS['protected_paths'],'distinct_payloads':COUNTS['distinct_payloads'],
+            'accepted_module_pins':pins,'source_api_review_sha256':SOURCE_API['sha256'],
+            'source_Root_API_adoption_sha256':ROOT_API['sha256'],'dependency_union_sha256':UNION['sha256'],
+            'constructor_full_acceptance_sha256':plan['constructor_full_acceptance_sha256'],
+            'finite_trace_full_acceptance_sha256':plan['finite_trace_full_acceptance_sha256'],
+            'old_import_compiles':0,'old_proof_replays':0,'old_validator_invocations':0,
+            'compiler_calls':0,'checker_calls':0,'restoration_calls':0,'native_enablement':False}
