@@ -1,0 +1,190 @@
+
+    def sample_owned_group_rss(self, pgid):
+        total = 0
+        entries = list(Path("/proc").iterdir())
+        require(len(entries) <= self.limits["process_scan_max_entries"],
+                "Process table exceeds bounded RSS sampler")
+        page = os.sysconf("SC_PAGE_SIZE")
+        require(type(page) is int and page > 0, "Missing page size for actual RSS sampler")
+        for path in entries:
+            if not path.name.isdecimal():
+                continue
+            try:
+                raw = (path / "stat").read_text(encoding="ascii", errors="strict")
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            close = raw.rfind(")")
+            require(close >= 0, "Malformed process stat record")
+            fields = raw[close + 2:].split()
+            require(len(fields) > 21, "Truncated process stat record")
+            if int(fields[2]) == pgid:
+                pages = int(fields[21])
+                require(pages >= 0, "Negative RSS page count")
+                total += pages * page
+        return total
+
+    def process(self, name, command, stage_limit):
+        wall, cpu = self.remaining()
+        timeout = min(wall - self.limits["active_stop_headroom_seconds"], stage_limit)
+        require(timeout > 0, "No active budget left for current call")
+        self.attempted_native_calls += 1
+        stage = self.evidence / "stages" / name
+        stage.mkdir(parents=True, exist_ok=False)
+        out_path, err_path = stage / "stdout.bin", stage / "stderr.bin"
+        started = time.monotonic()
+        previous = {}
+        proc = None
+        timed = False
+        interrupted = None
+        overflow = False
+        returncode = None
+        failure = None
+        cleanup_error = None
+        residual_group = False
+        rss_exceeded = False
+        sampled_rss_peak = 0
+        rss_samples = 0
+        cleanup_started = None
+        self.current_stage = name
+        start = {"schema": "p196-original18-owned-stage-start-v1", "status": "STARTED",
+                 "name": name, "command": command, "cwd": str(self.context),
+                 "environment": self.env, "timeout_seconds": timeout,
+                 "overall_remaining_seconds": wall, "cpu_remaining_seconds": cpu,
+                 "cpu_affinity": [self.cpu], "virtual_memory_bytes": self.limits["virtual_memory_bytes"],
+                 "default_stack_unchanged": True, "source_commit": self.binding["source_commit"],
+                 "raw_stdout": "stdout.bin", "raw_stderr": "stderr.bin",
+                 "aggregate_active_seconds_before": self.active_seconds,
+                 "aggregate_active_limit_seconds": self.limits["aggregate_active_seconds"],
+                 "active_stop_headroom_seconds": self.limits["active_stop_headroom_seconds"],
+                 "sampled_rss_limit_bytes": self.limits["sampled_rss_bytes"],
+                 "rss_sample_interval_seconds": self.limits["sample_interval_seconds"],
+                 "cleanup_limit_seconds": self.limits["cleanup_wall_seconds"]}
+        g.write_json(stage / "started.json", start)
+
+        def group_alive():
+            if proc is None:
+                return False
+            try:
+                os.killpg(proc.pid, 0)
+                return True
+            except ProcessLookupError:
+                return False
+
+        def kill_group():
+            if proc is not None:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+        def interrupt(signum, frame):
+            nonlocal interrupted
+            interrupted = signum
+            kill_group()
+            raise RuntimeError("Owned native group interrupted by signal " + str(signum))
+
+        try:
+            previous = {s: signal.getsignal(s) for s in (signal.SIGINT, signal.SIGTERM)}
+            for sig in previous:
+                signal.signal(sig, interrupt)
+            with out_path.open("xb") as stdout, err_path.open("xb") as stderr:
+                try:
+                    inherited_mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
+                    try:
+                        proc = subprocess.Popen(command, cwd=self.context, env=self.env,
+                                                stdout=stdout, stderr=stderr, start_new_session=True,
+                                                preexec_fn=lambda: self.child_limits(cpu, inherited_mask))
+                    finally:
+                        # Any pending signal is delivered only after the owned PID is available.
+                        signal.pthread_sigmask(signal.SIG_SETMASK, inherited_mask)
+                    while proc.poll() is None:
+                        sampled = self.sample_owned_group_rss(proc.pid)
+                        sampled_rss_peak = max(sampled_rss_peak, sampled)
+                        rss_samples += 1
+                        if sampled > self.limits["sampled_rss_bytes"]:
+                            rss_exceeded = True
+                            kill_group()
+                            break
+                        left = timeout - (time.monotonic() - started)
+                        if left <= 0:
+                            timed = True
+                            kill_group()
+                            break
+                        if stdout.tell() > self.limits["per_stream_bytes"] or stderr.tell() > self.limits["per_stream_bytes"]:
+                            overflow = True
+                            kill_group()
+                            break
+                        time.sleep(min(self.limits["sample_interval_seconds"], left))
+                    if proc.poll() is not None and group_alive():
+                        residual_group = True
+                finally:
+                    cleanup_started = time.monotonic()
+                    # Cleanup is unconditional even if the process leader has already exited.
+                    for sig in previous:
+                        signal.signal(sig, signal.SIG_IGN)
+                    kill_group()
+                    deadline = time.monotonic() + self.limits["cleanup_wall_seconds"]
+                    if proc is not None:
+                        try:
+                            proc.wait(timeout=max(0.01, deadline - time.monotonic()))
+                            returncode = proc.returncode
+                        except subprocess.TimeoutExpired:
+                            cleanup_error = "Owned process did not reap within cleanup bound"
+                    while group_alive() and time.monotonic() < deadline:
+                        kill_group()
+                        time.sleep(0.02)
+                    if group_alive():
+                        cleanup_error = "Owned process group survived cleanup"
+                    stdout.flush()
+                    stderr.flush()
+                    os.fsync(stdout.fileno())
+                    os.fsync(stderr.fileno())
+        except BaseException as error:
+            failure = {"type": type(error).__name__, "message": str(error)}
+        finally:
+            kill_group()
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+        stopped = cleanup_started if cleanup_started is not None else time.monotonic()
+        active_elapsed = stopped - started
+        self.active_seconds += active_elapsed
+        cleanup_elapsed = time.monotonic() - stopped
+        if self.active_seconds > self.limits["aggregate_active_seconds"]:
+            timed = True
+        if cleanup_elapsed > self.limits["cleanup_wall_seconds"]:
+            cleanup_error = "Owned cleanup exceeded exact plan bound"
+        if out_path.exists() and out_path.stat().st_size > self.limits["per_stream_bytes"]:
+            overflow = True
+        if err_path.exists() and err_path.stat().st_size > self.limits["per_stream_bytes"]:
+            overflow = True
+        stdout_record = g.file_record(out_path, self.limits["per_output_file_bytes"]) if out_path.exists() else None
+        stderr_record = g.file_record(err_path, self.limits["per_output_file_bytes"]) if err_path.exists() else None
+        complete = not timed and interrupted is None and not overflow and not rss_exceeded and cleanup_error is None
+        raw_out = out_path.read_bytes() if complete and out_path.exists() else b""
+        raw_err = err_path.read_bytes() if complete and err_path.exists() else b""
+        warning = False
+        if complete:
+            combined = raw_out.decode("utf-8", errors="replace") + "\n" + raw_err.decode("utf-8", errors="replace")
+            warning = bool(re.search(r"(?im)\bwarning\s*:|declaration uses ['\"]sorry", combined))
+        passed = returncode == 0 and complete and failure is None and not warning and not residual_group
+        rec = {**start, "schema": "p196-original18-owned-stage-result-v1",
+               "status": "PASS" if passed else "FAILED",
+               "returncode": returncode, "timed_out": timed, "interrupted_signal": interrupted,
+               "stream_limit_exceeded": overflow, "raw_streams_complete": complete,
+               "residual_group_after_leader_exit": residual_group,
+               "cleanup_error": cleanup_error, "failure": failure, "warning_seen": warning,
+               "stdout": stdout_record, "stderr": stderr_record,
+               "elapsed_seconds": time.monotonic() - started,
+               "aggregate_wall_seconds": time.monotonic() - self.started,
+               "active_seconds": active_elapsed, "cleanup_seconds": cleanup_elapsed,
+               "aggregate_active_seconds": self.active_seconds,
+               "sampled_rss_peak_bytes": sampled_rss_peak, "rss_samples": rss_samples,
+               "rss_limit_exceeded": rss_exceeded, "native_process_started": proc is not None}
+        self.process_records.append(rec)
+        g.write_json(stage / "process-result.json", rec)
+        print("A0_CONSUMER25_PROCESS " + json.dumps({"name": name, "status": rec["status"],
+                                                "returncode": returncode,
+                                                "stdout": stdout_record, "stderr": stderr_record}), flush=True)
+        require(passed, "Native process failed; exact raw/partial streams are retained: " + name)
+        return raw_out, raw_err, rec
+

@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Exact accepted39 source/object restoration and one full13/full12 consumer triple.
+No provider calls. No accepted dependency native work. Current binding is external.
+"""
+import hashlib
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import re
+import resource
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+ENGINE = {"bytes":47799,"sha256":"bc9ebea157b0263c56fbfacca2f4853e898ee469d3cf07aa11d98a98ddc46a4e","git_blob":"c7b3fb7c2c39b77bf8826d68fd4e8aa46ac2e29a"}
+EXPORTER = {"bytes":7128,"sha256":"2554ea900f5dba20e27b8a5f60ce6cc734545da98344c0b0fb92a72c4bc757a6","git_blob":"690777b2d99c3ea6284581dbe5f4f1c423d58e91"}
+SPEC = {"bytes":94988,"sha256":"5cb28a7f7ec9f50b01a181386633ec408cb2646a1cdb55dfdaaca95012c6e0c5","git_blob":"27536e0efefdad42b9f2862750c263f943280f0e"}
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def local_module(name, relative, expected):
+    path = HERE / relative
+    for item in reversed([path.parent, *path.parent.parents]):
+        require(item.is_dir() and not item.is_symlink(), "Unsafe helper directory")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and not path.is_symlink()
+            and before.st_size == expected["bytes"], "Wrong helper size or type")
+    raw = path.read_bytes()
+    actual = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+              "git_blob": hashlib.sha1(("blob " + str(len(raw)) + "\0").encode() + raw).hexdigest()}
+    after = path.lstat()
+    require(actual == expected and (before.st_dev, before.st_ino, before.st_mode, before.st_size,
+            before.st_mtime_ns, before.st_ctime_ns, before.st_nlink) ==
+            (after.st_dev, after.st_ino, after.st_mode, after.st_size, after.st_mtime_ns,
+             after.st_ctime_ns, after.st_nlink), "Helper identity changed")
+    module_spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(module_spec)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module
+
+g = local_module("p196_a0_consumer25_engine", "helpers/standalone_gate.py", ENGINE)
+x = local_module("p196_a0_consumer25_exporter", "helpers/export_stage_bytes.py", EXPORTER)
+COUNTS = {"accepted_pairs":39,"accepted_context_objects":39,"accepted_context_files":78,"accepted_sidecar_files":38,"new_source_audit_files":2,"initial_context_objects":39,"initial_context_files":80,"final_context_objects":40,"final_context_files":81,"new_modules":1,"new_endpoints":2,"explicit_arguments":25,"native_stages":3,"accepted_dependency_native_calls":0}
+BINDING_KEYS = ["schema","state","supplier_mode","controller_record","scope_record","source_commit","base_commit","run_id","job_id","attempt","workflow_name","job_name","root_source_review","current_host_source_review","input_root","runtime_root","host_input_validation_record","physical_transport_record","custody_files","provider_requests_by_component","accepted_dependency_native_calls","current_native_prior_attempts"]
+VALIDATION_KEYS = ["schema","status","current_execution","root_host_source_review","accepted38_manifest_record","accepted38_admission_record","accepted38_publication_record","generic399_admission_record","accepted_context_identity","accepted_sidecar_identity","runtime_manifest_record","runtime_core_records","checker_source_commit","all_direct_inputs_authenticated","accepted_source_object_pairs","sidecars_outside_native_context","physical_transport_record","protected_custody_files","accepted_dependency_native_calls","provider_requests_by_component","current_native_attempts","native_acceptance_claimed"]
+
+
+def pin(record):
+    require(isinstance(record, dict), "Missing complete identity")
+    git = record.get("git_blob", record.get("computed_git_blob"))
+    require(type(record.get("bytes")) is int and record["bytes"] >= 0
+            and isinstance(record.get("sha256"), str)
+            and re.fullmatch("[0-9a-f]{64}", record["sha256"])
+            and isinstance(git, str) and re.fullmatch("[0-9a-f]{40}", git),
+            "Malformed complete byte identity")
+    require("git_blob" not in record or "computed_git_blob" not in record
+            or record["git_blob"] == record["computed_git_blob"], "Conflicting Git identity aliases")
+    return {"bytes": record["bytes"], "sha256": record["sha256"], "git_blob": git}
+
+
+def project(records):
+    return {path: pin(value) for path, value in records.items()}
+
+
+def exact_files(root):
+    result = set()
+    for directory, dirs, names in os.walk(root, followlinks=False):
+        for name in [*dirs, *names]:
+            path = Path(directory) / name
+            mode = path.lstat().st_mode
+            require(not path.is_symlink() and (stat.S_ISREG(mode) or stat.S_ISDIR(mode)),
+                    "Nonregular input or link")
+            if stat.S_ISREG(mode):
+                result.add(path.relative_to(root).as_posix())
+    return result
+
+
+def load_spec():
+    raw = g.read_pinned(HERE, "scope.json", SPEC, 2 * 1024 ** 2, {})
+    s = g.load_json(raw, "exact fixed consumer25 scope")
+    require(s["schema"] == "p196-a0-twelfth-growing-ray-consumer25-native-scope-v1"
+            and s["status"] == "INACTIVE_SOURCE_ONLY_ACCEPTED39_IDENTITIES_CURRENT_INPUT_UNBOUND",
+            "Wrong consumer25 scope schema/state")
+    require(s["counts"] == COUNTS and s["infrastructure"] == []
+            and len(s["targets"]) == 1 and len(s["accepted_pairs"]) == 39
+            and len(s["accepted_context"]) == 78
+            and sum(p.endswith(".olean") for p in s["accepted_context"]) == 39
+            and len(s["accepted_sidecar_custody"]) == 38
+            and s["direct_input_count"] == 117 and len(s["direct_input_paths"]) == 117,
+            "Changed exact39 pair/context/sidecar scope")
+    row = s["targets"][0]
+    require(row["module"] == "P196.Direct196Overflow.AZeroTwelfthGrowingRayExclusion"
+            and row["namespace"] == "Direct196Overflow.AZeroTwelfthGrowingRayExclusion"
+            and row["endpoints"] == [
+                "Direct196Overflow.AZeroTwelfthGrowingRayExclusion.twelfth_front_nongrowing",
+                "Direct196Overflow.AZeroTwelfthGrowingRayExclusion.actual_nongrowing_twelfth_from_eleventh"]
+            and row["audit_example_arities"] == [13, 12]
+            and [f["explicit_arguments"] for f in row["full_statements"]] == [13, 12]
+            and row["primary_explicit_arguments"] == 25
+            and row["supplemental_statements"] == []
+            and row["source_native_acceptance"] is None
+            and row["selected_source_native_attempts"] == 0,
+            "Changed literal complete full13/full12 statements")
+    require(pin(row["source"])["git_blob"] == "83c8c006dca051780069838832fac7f66665802c"
+            and pin(row["audit"])["git_blob"] == "3ba9f2c02d782c0d1fa148f42fe5a8f139ee2896",
+            "Changed selected source/audit")
+    require(s["stage_order"] == [
+                {"name": "01_compile_consumer", "kind": "compile", "original_kind": "source"},
+                {"name": "02_full13_full12_audit", "kind": "audit", "original_kind": "audit"},
+                {"name": "03_default_official_replay", "kind": "replay", "original_kind": "replay"}],
+            "Changed plan compile/audit/official-replay order")
+    limits = s["limits"]
+    require(limits["aggregate_active_seconds"] == 180
+            and limits["active_stop_headroom_seconds"] == 0.2
+            and limits["sampled_rss_bytes"] == 3 * 1024 ** 3
+            and limits["virtual_memory_bytes"] == 8 * 1024 ** 3
+            and limits["cleanup_wall_seconds"] == 5
+            and limits["sample_interval_seconds"] == 0.05
+            and limits["overall_wall_seconds"] == 180 and limits["overall_cpu_seconds"] == 180
+            and limits["one_cpu"] is True and limits["threads"] == 1
+            and limits["default_stack_unchanged"] is True,
+            "Changed original finite active/RSS/AS/cleanup limits")
+    require(s["prior_native_costs"] == {"attempts": 0, "active_seconds": 0}
+            and s["extra_native_processes"] == 0 and s["compiler_version_processes"] == 0
+            and s["support_calls"] == 0 and s["history_calls"] == 0,
+            "No accepted native work or extra compiler processes")
+    require(s["output_contract"]["success_raw_members"] == 24
+            and s["exporter_limits"]["raw_export_max_files"] == 24
+            and s["exporter_limits"]["raw_export_chunk_bytes"] == 32768,
+            "Changed complete24 original export")
+    require(s["binding_keys"] == BINDING_KEYS
+            and s["host_input_validation"]["required_fields"] == VALIDATION_KEYS,
+            "Changed external binding/input-validation interface")
+    for key in ("future_current_execution", "future_physical_transport",
+                "future_runtime_authority", "future_native_result", "future_native_acceptance"):
+        require(s[key] is None, "Fixed source invents current execution or transport")
+    return s, raw
+
+
+def check_binding(binding, scope):
+    require(set(binding) == set(BINDING_KEYS)
+            and binding["schema"] == "p196-a0-consumer25-run-binding-v1"
+            and binding["state"] == "ROOT_BOUND_EXACT39_AND_RUNTIME_FOR_A0_CONSUMER25"
+            and binding["supplier_mode"] == "COPY_EXACT39_NO_ACCEPTED_NATIVE_WORK",
+            "Inactive or wrong consumer25 run binding")
+    for key in ("source_commit", "base_commit", "root_source_review", "current_host_source_review"):
+        require(isinstance(binding.get(key), str) and re.fullmatch("[0-9a-f]{40}", binding[key]),
+                "Unbound current " + key)
+    require(type(binding["run_id"]) is int and binding["run_id"] > 0
+            and type(binding["job_id"]) is int and binding["job_id"] > 0
+            and binding["attempt"] == 1
+            and os.environ.get("GITHUB_REPOSITORY") == scope["repository"]
+            and os.environ.get("GITHUB_SHA") == binding["source_commit"]
+            and os.environ.get("GITHUB_RUN_ID") == str(binding["run_id"])
+            and os.environ.get("GITHUB_RUN_ATTEMPT") == "1",
+            "Current native execution/environment differs")
+    for key, env in (("workflow_name", "GITHUB_WORKFLOW"), ("job_name", "GITHUB_JOB")):
+        require(isinstance(binding[key], str) and binding[key]
+                and os.environ.get(env) == binding[key], "Unbound workflow/job")
+    require(pin(binding["scope_record"]) == SPEC
+            and pin(binding["controller_record"]) == pin(g.file_record(Path(__file__), 2 * 1024 ** 2)),
+            "Current selected source identities differ")
+    for key in ("input_root", "runtime_root"):
+        require(isinstance(binding[key], str) and Path(binding[key]).is_absolute(),
+                "Unbound absolute local path")
+    require(pin(binding["host_input_validation_record"])["bytes"] > 0
+            and pin(binding["physical_transport_record"])["bytes"] > 0,
+            "Missing genuine current input/physical-transport authority")
+    require(isinstance(binding["custody_files"], list) and len(binding["custody_files"]) <= 8,
+            "Unbounded local whole-file custody list")
+    require(binding["provider_requests_by_component"] == 0
+            and binding["accepted_dependency_native_calls"] == 0
+            and binding["current_native_prior_attempts"] == 0,
+            "Provider, accepted dependency or prior consumer work not authorized")
+
+
+class A0TwelfthGrowingConsumer25(g.StandaloneGate):
+    def __init__(self, scope, scope_raw, binding, binding_raw):
+        check_binding(binding, scope)
+        g.WORK_NAME = scope["paths"]["work_directory"]
+        super().__init__(scope, scope_raw, binding, binding_raw)
+        self.env["NO_COLOR"] = "1"
+        self.active_seconds = 0.0
+        self.attempted_native_calls = 0
+        self.process_records = []
+        self.parent_snapshot, self.parent_objects = {}, {}
+        self.auxiliary_records = {}
+        self.raw_exporter = x.RawStageExporter(g, self.evidence, scope["exporter_limits"])
+        self.export_errors = []
+        self.input_validation_record = None
+        self.runtime_manifest_record = None
+        self.status = "AUTHENTICATING_EXACT39_WITH_SEPARATE_SIDECARS"
+
+    def remaining(self):
+        left = self.limits["aggregate_active_seconds"] - self.active_seconds
+        used = resource.getrusage(resource.RUSAGE_CHILDREN)
+        cpu_used = used.ru_utime + used.ru_stime - self.cpu_start.ru_utime - self.cpu_start.ru_stime
+        cpu_left = self.limits["overall_cpu_seconds"] - cpu_used
+        require(left > self.limits["active_stop_headroom_seconds"],
+                "Consumer aggregate active budget exhausted")
+        require(cpu_left >= 1, "Consumer measured child CPU envelope exhausted")
+        return left, cpu_left
+
+    def export(self, action, member):
+        try:
+            getattr(self.raw_exporter, action)(member)
+        except BaseException as error:
+            self.export_errors.append({"action": action, "member": member,
+                                      "type": type(error).__name__, "message": str(error)})
+
+    def fixed_authorities(self):
+        values = {}
+        for role, item in self.scope["authorities"].items():
+            raw = g.read_pinned(HERE, item["path"], item, self.limits["small_input_bytes"],
+                                self.protected_inputs)
+            g.write_new(self.evidence / "fixed-authorities" / (role + ".original.json"), raw, True)
+            values[role] = g.load_json(raw, "fixed authority " + role)
+        return values
+
+    def prepare(self):
+        s = self.scope
+        require(exact_files(self.inputs) == set(s["direct_input_paths"]),
+                "Direct input files differ from exact117")
+        authority = self.fixed_authorities()
+        old = authority["accepted38_manifest"]
+        require(old["source_count"] == 38 and old["object_file_count"] == 76
+                and len(old["records"]) == 38, "Wrong accepted38 manifest")
+        approved38, sidecars = {}, {}
+        for row in old["records"]:
+            base = row["module"].replace(".", "/")
+            approved38[base + ".lean"] = pin(row["source"])
+            for product in row["objects"]:
+                if product["path"].endswith(".olean"):
+                    approved38[base + ".olean"] = pin(product)
+                else:
+                    require(product["path"].endswith(".ilean"), "Unexpected old product")
+                    sidecars[base + ".ilean"] = pin(product)
+        require(len(approved38) == 76 and len(sidecars) == 38,
+                "Exact38 source/object pairs and38 separate sidecars required")
+        publication = authority["accepted38_publication_index"]
+        require(publication["schema"] == "p196-exact38-data-recovery-publication-v1"
+                and publication["selection"]["manifest"] == s["authorities"]["accepted38_manifest"]["git_blob"]
+                and publication["selection"]["modules"] == 38
+                and publication["selection"]["files"] == 114
+                and publication["selection"]["matched_each_size_sha256_and_git_blob"] is True
+                and publication["verification"]["native_calls"] == 0
+                and publication["verification"]["new_lean_acceptance"] is False,
+                "Exact38 data-only publication authority differs")
+        for row in publication["selection"]["records"]:
+            path = row["module"].replace(".", "/") + "." + row["extension"]
+            expected = sidecars[path] if row["extension"] == "ilean" else approved38[path]
+            require(expected == {"bytes": row["bytes"], "sha256": row["sha256"],
+                                 "git_blob": row["git_blob_identity"]},
+                    "Exact38 publication/member identity mismatch")
+        require(authority["accepted38_admission"]["schema"] ==
+                "ROOT365_A0_LATE_ELEVENTH_TWELFTH_ACTUAL_ADMISSION"
+                and authority["accepted38_admission"]["global_resolution"] is False,
+                "Wrong fixed historical scoped admission")
+        generic = authority["adoption399"]
+        gm = "P196.Direct196Nongrowth.GrowingMatchedNineFiniteRay"
+        gb = gm.replace(".", "/")
+        require(generic["status"] == "ROOT_AND_INDEPENDENT_ADMITTED_HIGH_RAY28"
+                and gm in generic["accepted_modules"], "Missing genuine generic399 admission")
+        approved = dict(approved38)
+        approved[gb + ".lean"] = pin(generic["accepted_context"][gb + ".lean"])
+        approved[gb + ".olean"] = pin(generic["accepted_context"][gb + ".olean"])
+        require(approved[gb + ".lean"]["git_blob"] == "1e52b86fcf4ed3fa3b2e5081fe8d3433174dd903"
+                and approved[gb + ".olean"]["git_blob"] == "c8b6795efb31e5be4b10d73fafafc27c185ab55f"
+                and project(s["accepted_context"]) == approved
+                and project(s["accepted_sidecar_custody"]) == sidecars,
+                "Exact accepted39 or separate sidecar selection differs")
+        plan = authority["plan"]
+        require(plan["source_calls"] == plan["audit_calls"] == plan["official_replays"] == 1
+                and plan["support_calls"] == plan["history_calls"] == plan["actual_calls"] == 0
+                and plan["public_arities"] == [13, 12]
+                and [r["id"] for r in plan["jobs"]] == [r["name"] for r in s["stage_order"]],
+                "Original consumer-only plan differs")
+        validation_raw = g.read_pinned(self.inputs, "authority/host-input-validation.json",
+                                      self.binding["host_input_validation_record"],
+                                      self.limits["small_input_bytes"], self.protected_inputs)
+        validation = g.load_json(validation_raw, "current exact39 input validation")
+        require(set(validation) == set(VALIDATION_KEYS)
+                and validation["schema"] == s["host_input_validation"]["schema"]
+                and validation["status"] == s["host_input_validation"]["status"],
+                "Unbound physical input validation")
+        execution = {k: self.binding[k] for k in ("source_commit", "base_commit", "run_id", "job_id", "attempt")}
+        require(validation["current_execution"] == execution
+                and validation["root_host_source_review"] == self.binding["current_host_source_review"],
+                "Current input validation execution/source differs")
+        for field, role in (("accepted38_manifest_record", "accepted38_manifest"),
+                            ("accepted38_admission_record", "accepted38_admission"),
+                            ("accepted38_publication_record", "accepted38_publication_index"),
+                            ("generic399_admission_record", "adoption399")):
+            require(pin(validation[field]) == pin(s["authorities"][role]),
+                    "Current copy authority differs: " + field)
+        require(project(validation["accepted_context_identity"]) == approved
+                and project(validation["accepted_sidecar_identity"]) == sidecars
+                and validation["accepted_source_object_pairs"] == 39
+                and validation["sidecars_outside_native_context"] == 38
+                and validation["all_direct_inputs_authenticated"] is True
+                and validation["accepted_dependency_native_calls"] == 0
+                and validation["provider_requests_by_component"] == 0
+                and validation["current_native_attempts"] == 0
+                and validation["native_acceptance_claimed"] is False,
+                "Current copy scope or no-native qualification differs")
+        require(pin(validation["physical_transport_record"]) == pin(self.binding["physical_transport_record"])
+                and validation["protected_custody_files"] == self.binding["custody_files"],
+                "Physical transport identity/custody differs")
+        for item in self.binding["custody_files"]:
+            require(set(item) == {"path", "record", "role"}
+                    and isinstance(item["path"], str) and Path(item["path"]).is_absolute()
+                    and isinstance(item["role"], str) and item["role"], "Malformed local custody file")
+            path = Path(item["path"])
+            require(not path.is_relative_to(self.work)
+                    and not self.work.is_relative_to(path)
+                    and 0 < pin(item["record"])["bytes"] <= self.limits["carrier_max_bytes"],
+                    "Whole custody file overlaps native work or exceeds bound")
+            observed = g.file_record(path, self.limits["carrier_max_bytes"])
+            g.require_identity(observed, pin(item["record"]), "whole externally authorized custody")
+            self.protected_inputs[str(path)] = observed
+        self.runtime_records, runtime_id, runtime_raw = g.runtime_inventory(s, self.runtime, full=True)
+        g.write_new(self.evidence / "runtime-manifest.original.json", runtime_raw, True)
+        require(pin(validation["runtime_manifest_record"]) == pin(runtime_id)
+                and validation["checker_source_commit"] == s["runtime"]["checker_commit"],
+                "Current approved runtime manifest/checker authority differs")
+        cores = {}
+        for core in s["runtime"]["required_original_core"]:
+            actual = self.runtime_records[core["relative_path"]]
+            g.require_identity(actual, pin(core), "exact original runtime core " + core["role"])
+            cores[core["role"]] = pin(actual)
+        require(project(validation["runtime_core_records"]) == cores,
+                "Current exact original runtime core identities differ")
+        self.runtime_manifest_record = runtime_id
+        runtime_receipt = {"schema": "p196-a0-consumer25-original-runtime-validation-v1",
+                           "status": "EXACT_R95_TREE_AND_ORIGINAL_RUNTIME36_CORE_BYTES_AUTHENTICATED",
+                           "manifest_record": runtime_id, "core_records": cores,
+                           "checker_source_commit": s["runtime"]["checker_commit"],
+                           "compiler_version_processes": 0, "tool_builds": 0,
+                           "compatibility_inferred": False}
+        g.write_json(self.evidence / "runtime-original-validation.json", runtime_receipt)
+        self.export("required", "runtime-original-validation.json")
+        for path, expected in approved.items():
+            raw = g.read_pinned(self.inputs, "context/" + path, expected,
+                                self.limits["per_output_file_bytes"], self.protected_inputs)
+            installed = self.install(path, raw)
+            g.require_identity(installed, expected, "exact accepted pair copy " + path)
+            if path.endswith(".olean"):
+                self.objects[path[:-6].replace("/", ".")] = installed
+            else:
+                self.context_fixed[path] = installed
+        for path, expected in sidecars.items():
+            raw = g.read_pinned(self.inputs, "sidecars/" + path, expected,
+                                self.limits["per_output_file_bytes"], self.protected_inputs)
+            copied = self.evidence / "accepted-sidecars" / g.safe_relative(path)
+            g.write_new(copied, raw, True)
+            self.protected_inputs[str(copied)] = g.file_record(copied)
+        self.parent_snapshot = self.context_snapshot()
+        self.parent_objects = dict(self.objects)
+        require(len(self.parent_snapshot) == 78 and len(self.objects) == 39,
+                "Accepted39/78 restoration differs")
+        row = s["targets"][0]
+        for key, destination in (("source", row["context_source"]), ("audit", row["context_audit"])):
+            raw = g.read_pinned(HERE, row[key]["path"], row[key], self.limits["small_input_bytes"],
+                                self.protected_inputs)
+            text = raw.decode("utf-8", errors="strict")
+            require("sorry" not in text and re.search(r"(?m)^\s*(axiom|unsafe)\b", text) is None,
+                    "Unapproved selected source placeholder")
+            self.context_fixed[destination] = self.install(destination, raw)
+        source_text = (self.context / row["context_source"]).read_text(encoding="utf-8")
+        audit_text = (self.context / row["context_audit"]).read_text(encoding="utf-8")
+        require(re.findall(r"(?m)^import (.+)$", source_text) == row["imports"]
+                and re.findall(r"(?m)^import (.+)$", audit_text) == [row["module"]]
+                and re.findall(r"(?m)^#print axioms (.+)$", source_text) == row["source_query_tokens"]
+                and re.findall(r"(?m)^#print axioms (.+)$", audit_text) == row["audit_query_tokens"],
+                "Source/audit import or query text differs")
+        for statement in row["full_statements"]:
+            require(source_text.count(statement["public_header"] + " := by") == 1
+                    and audit_text.count(statement["full_block"]) == 1,
+                    "Complete exact public type or imported full caller differs")
+        initial = self.context_snapshot()
+        require(len(initial) == 80 and len(self.objects) == 39, "Initial39/80 differs")
+        self.input_validation_record = g.byte_identity(validation_raw)
+        self.protected_unchanged(full=True)
+        receipt = {"schema": "p196-a0-consumer25-exact39-parent-validation-v1",
+                   "status": "EXACT39_PAIRS_AND38_SEPARATE_SIDECARS_RESTORED",
+                   "current_execution": execution, "input_validation_record": self.input_validation_record,
+                   "accepted38_manifest_record": s["authorities"]["accepted38_manifest"],
+                   "accepted38_admission_record": s["authorities"]["accepted38_admission"],
+                   "accepted38_publication_record": s["authorities"]["accepted38_publication_index"],
+                   "generic399_admission_record": s["authorities"]["adoption399"],
+                   "accepted_context_identity": approved, "accepted_sidecar_identity": sidecars,
+                   "restored_context_epoch": self.parent_snapshot,
+                   "restored_object_epoch": self.parent_objects, "initial_context_epoch": initial,
+                   "runtime_manifest_record": runtime_id, "runtime_core_records": cores,
+                   "accepted_dependency_native_calls": 0, "sidecar_context_installations": 0,
+                   "provider_requests_by_component": 0, "physical_transport_record": validation["physical_transport_record"],
+                   "canonical_ledger_written": False}
+        g.write_json(self.evidence / "a0-consumer25-parent-validation.json", receipt)
+        self.export("required", "a0-consumer25-parent-validation.json")
+        self.before_context = initial
+        self.status = "PREPARED_EXACT39"
