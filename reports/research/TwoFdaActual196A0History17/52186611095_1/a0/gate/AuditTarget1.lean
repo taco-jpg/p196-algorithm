@@ -1,0 +1,2 @@
+import P196.Actual196AZeroTagTwoOtherSmallReturnFinite
+#print axioms Actual196AZeroTagTwoOtherSmallReturnFinite.no_four_or_five_nines
