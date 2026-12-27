@@ -1,25 +1,35 @@
-# P196 repository reorganization — recoverable state
+# P196 physical repository reorganization — recoverable state
 
-P196 remains unresolved. The task is not complete and the physical reorganization has not been published to main.
+Recorded: 2026-12-27 03:01:26 UTC. P196 remains UNDECIDED. This is a recovery checkpoint, not final acceptance or main publication.
 
-## Actual physical work
+## Exact current state
 
-The reviewed subject assembly remains b791107d47a2cca0b86aed98550a95ae7af79450/tree56c946f36ce8662b00de4ef50ee3b9de2392c624, with21,726 files and7,253 active Lean modules. The prior144-file archive and K4/K6 navigation corrections are physically adopted and independently reviewed.
+- Canonical main: `3e0c7263518870ccc0c21c3b7e2b8156b75a9623`, tree `18a3510890cd7cee40db569365febfe2ee9eaf21`.
+- Physical assembly: `0bad152659774aa37ed66a001c99b9f39509d662`, tree `162af5dee68d7ee34e70ea29667a12f5a744c4a8`, branch `maintenance/subject-layout-assembly275`.
+- Assembly contains 21,905 files, 7,253 Lean modules, 656 registered projects and 13,267 endpoints. The latest adoption added exactly179 archive paths, preserving all prior21,726 files. It has genuine independent SOURCE and actual-tree reviews.
+- Corrected cumulative559 DATA is independently accepted for finite compatibility. All559 active paths are unique and preserve560 historical source operations; all45 complete records and both generations of whole correspondence remain recoverable.
+- Native FULL run52023451903/attempt1/job160852924546 is still active at the latest retained observation. Its original LOG0/ZIP0 budget belongs exclusively to Root301.
+- R3's three modules have separate accepted fresh compilation, official replay and full-type audits. That acceptance does not imply acceptance of FULL or final composition.
+- No final eight-output native package, documentation32 instantiation, accounting17 execution, Final11 result or main publication is claimed.
 
-Main advanced to3e0c7263518870ccc0c21c3b7e2b8156b75a9623/tree18a3510890cd7cee40db569365febfe2ee9eaf21. Its177 archival originals total3,178,043 bytes; six generated catalogs also changed. Native source root trees are unchanged. Prior is authoring the subject-routed integration, Union reviews it, and Root alone will adopt it. No new archive adoption is claimed yet.
+## Accepted accounting identities
 
-## Known accounting blocker
+Packet `8006fc183dcb6bc20a1cd3be11379d134cc6c187`; manifest `c2eb267d1cb20a615bac1a41b624891799bcf344`.
+Independent review `a5f57bb8876d4f115d16b2157841292c7c9abe65`; complete evidence `c3b280f032e845ffbce147c7c1f6701bdae98074`.
+The reviewer passed7,360 static checks, all5 final DATA pairs/59 spans, and all5 correction pairs/29 spans. Scope is DATA compatibility only.
 
-Current normalized component1aa67ff has381 entries but380 distinct paths. The unchanged worker rejects docs/audit/documentation_language_exceptions.json appearing twice inside one component, at234 and380. Read accounting/cumulative-intake/c381/consumer-duplicate-blocker.json. Existing2015 independent and269 Root checks remain exact preservation evidence; their DATA-only PASS is not executable admission. Portable owns the DATA-only repair: compose the active metadata transition while preserving all three original versions, both historical operations and complete inverses. A compact truthful source index will retain complete linked carriers while keeping the existing32-component/128-input/16MiB limits. No verifier code or native source change is authorized by this checkpoint.
+The concrete3,349-row core yields tree `0d1d934e9f1da4f95faaf2e5e0f9fd2b636339f3`; the13 already adopted documentation rows yield the actual assembly tree above. The final inert template expects3,373 records,3,342 distinct paths,3,024 additions,349 replacement operations,318 net modified paths,31 parts/32 components,21,910 files, and122 concrete plus5 deferred aliases. These are not runtime claims. All deferred bodies, final candidate, authority and INPUT must be genuinely bound and verified.
 
-## Native and document state
+## Recovery and execution boundaries
 
-FULL52023451903/a1/job160852924546 remains in progress at step11 at02:10:17UTC. Original LOG0/ZIP0 remain exclusive to Root301. The three-module R3 extension is already accepted for its exact scope. Native packaging has77 of111 aliases prepared; actual FULL acceptance and package results remain unbound.
+Read `CHECKPOINT.json` for the complete dependency records, exact pins and 1020 preserved artifact entries. Every preceding artifact is retained. The previous recovery commit is `af13224d7d67b1dc3326182ec9988e38a42a83ab`; this checkpoint also preserves the exact actual assembly ancestry.
 
-The inert14-field document binding now has five exact accepted R3 values, independently checked153 times and by Root63 checks. The other nine values remain null. All14 original template fields remain null; no partial document was saved or installed. Final11's genuine SOURCE approvals remain9cd920/099ff; no actual INPUT or final run is asserted.
+Continue as existing Serotine organizer301 with assembly fence16, transport fence18 and canonical hierarchy fence22. Renew actual leases; no secret session is stored here. Do not create a competing organizer or duplicate automation. Use current live receipts before mutations.
 
-## Continuity
+The local executor is unavailable; do not probe it. Use the reviewed hosted routes. Keep all old acquisition budgets closed. Root301 alone acquires the original current FULL log/ZIP after a genuine terminal observation. The collector has exactly six leaves, an18-test gate and one original ZIP request. Its data capture is not native acceptance.
 
-All945 prior artifacts remain unchanged, with11 additions retaining the blocker, incoming archive observation, full collector readiness and document DATA preparation. CHECKPOINT.json is authoritative for exact pins and outstanding work. Keep Root301's same private Serotine identity and live assembly16/transport18/hierarchy22 leases; no credential is stored here. The local executor remains unavailable. Use reviewed hosted routes and never reopen closed original endpoint budgets.
+Large retained bodies must use the bounded streaming hash and preserved immutable parts. The reviewed JSON binding helper rejects unsupported numeric/Unicode values and rejects integer-index keys in unsorted mode. Do not substitute ordinary JavaScript serialization for required Python-compatible encodings.
 
-After source integration and DATA repair, require actual full acceptance, all eight native outputs, complete documentation, accounting/render17 and all11 final gates. Publish the exact successfully checked frozen tree to main using a fresh expected-old check, then inspect the published physical structure.
+After independent FULL acceptance: bind the reviewed111-role native package, authenticate and install all8 outputs, instantiate all14 native documentation fields and the3 pending documents, bind and execute accounting17, independently review the actual final tree, and execute all11 frozen final gates. Publish nonforce to freshly inspected main only after every required acceptance succeeds. The published tree must equal the checked tree and be inspected physically. Preserve any real concurrent main changes; independent researchers retain their branch ownership.
+
+No mathematical proof or computational result was discarded to simplify the tree. P196 remains unresolved.
