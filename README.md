@@ -1,41 +1,53 @@
 # P196 repository reorganization recovery
 
-P196 remains **UNRESOLVED**. The physical reorganization is **not yet accepted or published to main**. This branch preserves exact continuation material; the canonical mathematical assembly is separate.
+P196 remains **UNRESOLVED**. The physical reorganization is **not yet accepted or published to main**. This branch preserves complete continuation material; the canonical mathematical assembly is separate.
 
-## Actual physical assembly
+## Physical assembly and preservation
 
-Assembly branch: `maintenance/subject-layout-assembly275`. Current commit `392b1269afaecfb1faae21b4e7f917df9dcfb0fa`, tree `48358bd3b90c033ab6c9c9853d3b1df78491de08`, sole parent `40b47000b393a37264e58ee8a543b548e74b82d8`. The tree has22,353 files,7,253 active Lean modules,656 registered projects,13,267 endpoints and7,913 mathematical inputs.
+Assembly `maintenance/subject-layout-assembly275` is at `392b1269afaecfb1faae21b4e7f917df9dcfb0fa`, tree `48358bd3b90c033ab6c9c9853d3b1df78491de08`, with 22,353 files, 7,253 active Lean modules, 656 projects, 13,267 endpoints and 7,913 mathematical inputs. Main remains `0ae6850990d02357db94db86282372b9fbede8d1`.
 
-Five immutable source-only packets/receipts are now physically preserved under `research/orbit196/arbitrary-zero-reset/source-compatibility` and `research/orbit196/uniform-k-one/source-compatibility`. The corrected older-phase packet is `older-phase-corrected-source-packet.json`; its exact c2f9 body is retained alongside earlier168/A0/K1 originals. All remain **UNCOMPILED SOURCE ONLY**. Independent actual115 checks and Root40 checks close the latest one-file adoption; prior four-file review remains separate.
+The five immutable late source files are physically preserved under the arbitrary-zero-reset and uniform-k-one subject directories. The corrected older-phase c2f9 packet is retained alongside its original predecessor. These files remain **UNCOMPILED SOURCE ONLY**. Accepted369 results do not transfer to changed corrected170 proof bodies merely because wrapper bytes match.
 
-See [actual adoption](physical/source-compatibility/corrected-older-phase/actual-adoption.json), [independent review](physical/source-compatibility/corrected-older-phase/independent-actual-review.json), and [actual subject directories](physical/source-compatibility/subject-directory-overview.json). Main remains `0ae6850990d02357db94db86282372b9fbede8d1`. No native source changed in these five additions.
+The actual adoption and independent physical review are [retained here](physical/source-compatibility/corrected-older-phase/actual-adoption.json). The [physical subject overview](physical/source-compatibility/subject-directory-overview.json) records the real directory layout. The authoritative mathematical backlog remains `docs/OPEN_PROBLEMS.md#authoritative-obligation-table`; the exact old-to-new path map remains `docs/history/physical_migration.json`.
 
-## Current native execution
+## Current native verification
 
-**Current run52110621271 / job161132528791 / attempt1** uses controller `7548cf9c69723f67369c7b951144b8b370163b47`, tree `fe04bc3198a26e5b05f84f14318ac6c1ee042ced`, sole parent ff48. Its isolated35 leaves and11 raw directories passed Root53 and independent211 actual checks before one expected-head CAS.
+Run **52110621271**, attempt **1**, job **161132528791**, is still active in **Run the actual complete final verifier**. Controller `7548cf9c69723f67369c7b951144b8b370163b47` has tree `fe04bc3198a26e5b05f84f14318ac6c1ee042ced` and sole parent ff48. It was activated exactly once after Root53 and independent211 actual-tree checks.
 
-Exact native source stays b1e3256/tree b1699d, with reviewed479bf8 SOURCE, b8c35 manifest and actual20aa binding. Root SOURCE af68, INPUT1aea and authority e315 are distinct complete records. Authority expires `2026-12-27T19:34:50Z`; initial admission requires six hours remaining. Initial actual controller authentication succeeded. Compiler `-j1`, checker jobs1, outer LEAN_NUM_THREADS1,18,480-second full phase and360-minute job remain unchanged. All7,250 official replays must be fresh, with zero inherited acceptance. Saved compiled material grants no mathematical acceptance.
+The native subject is frozen b1e3256/tree b1699d with reviewed479 SOURCE, b8c35 manifest and complete20aa binding. Required acceptance is **7,250 fresh official kernel replays and zero inherited replay credit**. Compiler-j1, checker-jobs1, outer LEAN_NUM_THREADS1, the 18,480-second phase and 360-minute job remain unchanged. Source-bound saved compilation material does not establish a theorem or completed replay.
 
-[Activation intent](native/same-policy-continuation/activation-intent.json), [independent actual controller review](native/same-policy-continuation/independent-actual-controller-review.json), and [initial provider observation](native/same-policy-continuation/initial-provider-observation.json) preserve exact evidence. `native_whole_current.current_native` is authoritative; legacy native_full/native_fresh46/native_combined44 fields are historical snapshots.
+The [current provider observation](native/same-policy-continuation/current-observation/summary.json) includes complete provider run/job records. Its status is an observation, not completed native acceptance. The original execution authority expires at `2026-12-27T19:34:50Z`; renewable task leases are separate. `native_whole_current.current_native` is authoritative. Older native_full/native_fresh46/native_combined44 records are historical.
 
-## Original custody and completed DATA hosting
+## Current native consumer SOURCE
 
-Binding20aa hosting run52108206412 succeeded with26 actual tests,44 complete HTTP entries, Root84 and independent271 checks. Whole20aa is10,619,397 bytes; complete server-body equality is closed. Custody e2c004/tree d966 contains12 typed leaves. That assembler's originalLOG is CLOSED; artifact17975915941 remains unrequested. The cache-inspector and failed FULL520628 original/capture/postcapture chains are also CLOSED. Never reacquire their originals.
+The stale e2c consumer selector issue is resolved by **b31e3bac5e084408f9b46959773b80c15005cb70**. The complete source includes 17 before/after pairs and 92 reversible edits. Root independently passed 304 finite checks and 29 complete-record identities; the independent reviewer passed 564 checks. Of 143 declaration regions, only `validate_full_progress` changes. All native acceptance, role, resource, original-custody and authority requirements are retained.
 
-**Current native run52110621271 has LOG0/ZIP0.** No original acquisition authority or collector authority has been issued. Root301 alone owns its future once-only intake after actual provider completion.
+The [genuine Root source decision](native/packaging/current-producer/root-source-decision.json) binds helper e748, manifest bfbfe, contract f611 and the failed520628/BFA donor. New helper SOURCE is **6c9e59c702d83d2b17984503b3daeedd916da7f4**; new hosted SOURCE is **cfac2141a09b9257cc5d5e61540b32d431c84ea2**. They approve source only. No current successful FULL INPUT, original admission, packaging authority, packaging execution or result exists.
 
-## Current DATA and consumer correction
+The precise documentary qualification is retained: actual bootstrap uses the compatible one-argument `T.bound(descriptor)`; the correspondence's two-argument wording is not endorsed.
 
-Four-file DATA e1f2c490/manifest48f84d is a preserved, sealed predecessor with25 complete inline records and9 explicit external bodies. It excludes the fifth packet. The independent reviewer measured470 origin:null rows against its stale plan claim466; Union is correcting the final five-file successor to measured471. The four-file predecessor is not approved as final runtime DATA.
+Portable owns the finite Final11 source port. Union owns the separate Known-DATA/crossrecipe successor, using the actual new Root SOURCE bodies. Their [dependency inventory](native/packaging/current-producer/downstream-propagation-inventory.json) preserves the eleven commands, 968-test requirement, R30 help check, role formulas, phase971, budgets and canonical gates. Old positive SOURCE bodies remain history and cannot approve changed source identities.
 
-The finite five-file successor binds actual392b/adoption722148. Expected layout remains30 parts,32 components and128 eventual aliases, preserving123 existing concrete aliases. Expected counts:1,007 active C30 paths,1,009 historical records,3,821 operations,3,790 distinct paths,3,472 additions and22,358 pre-accounting files. Actual native31 fields, runtime INPUT and accounting outputs remain unbound.
+## Five-file DATA
 
-A concrete consumer SOURCE blocker is assigned to Portable: e2c309/helperb0f61 still pins the earlier ef88/4bcc producer, four old controls and donor520234/d443. Current479/b8c35/20aa uses donor520628/BFA and a6,317,827-byte marker. The correction is limited to exact selectors and donor predicates, with complete before/after correspondence and independent Union review. No role, byte, size, original-endpoint, authority or native-acceptance gate may weaken. Do not issue successful INPUT against stale e2c subjects.
+The sealed [five-file DATA packet](accounting/source-compatibility/five-file/source-packet.json) is **8d9040df0c2a9ec80db8c64ea65b23f62f55f0fa**, with manifest **f2369fdcfec81d46cb2fb876710fbbec8fe89c25**. It selects six complete inline records and 36 required external bodies. Ten complete pairs and 464 inverse edits preserve the original material.
 
-## Acceptance and continuity
+Counts are 1,007 active C30 paths, 1,009 historical records, 3,821 operations, 3,790 distinct paths, 3,472 additions, 349 replacement operations, 318 net modified paths and 22,358 projected pre-accounting files. The plan explicitly corrects the previous stale466 claim to the measured471 origin:null rows without inventing original provenance.
 
-Root301 owns main/assembly, current native activation, original intake and final activation. Mathematical researchers retain their lanes. Existing task fences: assembly16, transport18, organization22. Renew the same logical owner through ordinary Serotine mechanisms. The local executor is unavailable; use reviewed hosted workflows, without credential changes or old-original refetches.
+The complete combined carrier is **10,218,743 bytes**, leaving **6,558,473 bytes** below the unchanged 16 MiB limit. The bounded ten-range whole-body readback is closed by823504. Its final instantiated size still requires measurement after actual native31 output. Layout stays30 parts /32 components /128 aliases, with123 concrete and5 deferred. All65 accepted R3 aliases and10 literal-audit aliases remain exact. Final independent DATA review is still pending in this checkpoint.
 
-Complete current native originals and independent acceptance remain required. Then bind genuine native31 outputs and14 document values, execute17 accounting outputs, close preservation/reference/reproduction/import/registry/history checks, pass11 final gates, and independently review the actual final candidate. Publish the exact checked tree to main without a subsequent canonical edit and inspect that published tree.
+## Original custody and ownership
 
-The old-path map remains `docs/history/physical_migration.json`; the authoritative mathematical backlog is `docs/OPEN_PROBLEMS.md#authoritative-obligation-table`. All2,009 prior recovery artifacts remain exact, with120 additions in this checkpoint. Previous recovery is6c832d04342315c59c558a6ad9814797551a824d. CHECKPOINT.json retains exact pins, budgets, historical failures and current ownership.
+Current native run52110621271 has **LOG0/ZIP0**. Root301 alone owns its future once-only intake. No current original-intake authority or collector has been created. The [current intake handoff](native/packaging/current-producer/sources/intake-handoff.json) binds the correct current run while reusing independently reviewed collector source. Actual terminal provider metadata, exact artifact capacity and genuine Root INPUT/finite authority remain mandatory.
+
+All recorded old native, cache-inspector, whole-binding-hosting, collector and postcapture original budgets remain CLOSED. Use retained immutable Git copies; do not reacquire originals, repeat successful hosting or create a recursive collector chain. Whole20aa and its42 parts are already hosted.
+
+Functions memory reset without interrupting external work. The [recovery receipt](coordination/runtime-recovery/current-memory-reset.json) records same logical Root301, unchanged fences16/18/22, authenticated eb28 checkpoint, no repeated activation and no original refetch. Retain compact pins and release duplicate large-body copies.
+
+Root301 owns main, assembly, transport, native activation and original intake. Researchers retain their mathematical lanes. The separately owned organization automation is unchanged. The local executor remains unavailable; continue through reviewed hosted workflows without new local probes.
+
+## Completion boundary
+
+The task remains incomplete until successful current native originals and independent acceptance, actual native packaging, the fourteen bound document values, seventeen accounting outputs, all eleven final gates, independent final-tree review, exact-tree main publication and inspection of published main. No canonical edit may follow the frozen successful Final11 result.
+
+All **2,129 prior recovery artifacts** remain exact, with **90 additions** here. The complete previous metadata is retained under `history/recovery/eb28-CHECKPOINT.json` and `history/recovery/eb28-README.md`. Previous recovery commit is `eb28c5529b4d0a5cfc2d5f0bfa2a0f144619a6e7`. CHECKPOINT.json carries exact source identities, historical failures, budgets and ownership.
