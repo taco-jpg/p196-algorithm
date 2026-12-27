@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const root=path.resolve(process.argv[2]||"."),rowsFile=process.argv[3],out=process.argv[4];
+if(!rowsFile)throw Error("Usage: node SCALAR_REPRODUCE_DATA.cjs PACKET ACTUAL_ROWS_JSON [OUTPUT]");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8"),recipe=JSON.parse(read("SCALAR_DATA_INPUT_RECIPE.json"));
+const H=new Function(read(recipe.helper)+";return {fingerprint,canon,buildGitTree,utf8,sha1bytes};")();
+const files={"SCALAR_DATA_INPUT_RECIPE.json":read("SCALAR_DATA_INPUT_RECIPE.json")};for(const p of recipe.paths)files[p]=read(p);
+const rawRows=JSON.parse(fs.readFileSync(rowsFile,"utf8")),rows=Array.isArray(rawRows)?rawRows:rawRows.rows;
+const verify=new Function(files[recipe.checker]+";return "+recipe.entrypoint+";")();
+const report=verify(files,rows,H),serialized=JSON.stringify(report,null,2)+"\n";
+if(report.failed!==0)throw Error("Current inactive gate DATA failed");
+if(serialized!==read("SCALAR_DATA_CHECKS.json"))throw Error("Current report differs from saved author report");
+if(out)fs.writeFileSync(out,serialized);else process.stdout.write(serialized);
