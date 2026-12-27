@@ -1,0 +1,25 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url));
+const read=n=>fs.readFileSync(path.join(here,n),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const manifest=JSON.parse(read("INPUTS_MANIFEST.json"));
+let raw="";
+for(const part of manifest.parts){const s=read(part.path),p=H(s);if(p.bytes!==part.bytes||p.sha256!==part.sha256||p.git_blob!==part.git_blob)throw Error("Input part mismatch "+part.path);raw+=s;}
+const whole=H(raw);if(whole.bytes!==manifest.whole.bytes||whole.sha256!==manifest.whole.sha256||whole.git_blob!==manifest.whole.git_blob)throw Error("Complete input mismatch");
+const I=JSON.parse(raw),config=JSON.parse(read("REVIEW_CONFIG.json"));
+const check=Function(read("check_independent.js")+"\nreturn checkEightCurrent;")();
+const checks=check(I,H);
+if(checks.checks_failed)throw Error(JSON.stringify(checks.checks.filter(x=>!x.pass)));
+if(JSON.stringify(checks,null,2)+"\n"!==read("INDEPENDENT_CHECKS.json"))throw Error("Independent check output differs");
+const build=Function(read("build_report.js")+"\nreturn buildEightControlReport;")();
+const report=build(I,checks,config);
+if(JSON.stringify(report,null,2)+"\n"!==read("CONTROL_REVIEW.json"))throw Error("Current report differs");
+const contract=Function(read("check_report_contract.js")+"\nreturn checkEightControlReport;")()(I,report,checks,H);
+if(contract.checks_failed)throw Error(JSON.stringify(contract.checks.filter(x=>!x.pass)));
+if(JSON.stringify(contract,null,2)+"\n"!==read("CONTRACT_CHECKS.json"))throw Error("Contract check output differs");
+const correction=read(config.prior_failure.reviewer_extraction_correction.path),correctionPin=H(correction),expected=config.prior_failure.reviewer_extraction_correction;
+if(correctionPin.bytes!==expected.bytes||correctionPin.sha256!==expected.sha256||correctionPin.git_blob!==expected.git_blob)throw Error("Historical reviewer correction differs");
+process.stdout.write(JSON.stringify({status:"PASS",independent_checks:checks.checks_passed,contract_checks:contract.checks_passed,failed:0,source_core:report.reviewed_commit,author_final:report.actual_author_final,input_parts:manifest.parts.length,complete_text_versions:report.complete_text_version_bindings,python_executions:0,lean_executions:0,original_requests:0,opaque_payload_reads:0,native_processes:0,ref_mutations:0})+"\n");
