@@ -1,0 +1,15 @@
+import fs from "node:fs";
+const dir=new URL(".",import.meta.url);
+const read=name=>fs.readFileSync(new URL(name,dir),"utf8");
+const json=x=>JSON.stringify(x,null,2)+"\n";
+const D=Function(read("DIGESTS.js")+";return makeStreamingDigests();")();
+const H=Function("D",read("HASH_TEXT.js")+";return hashText;")(D);
+const P=Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")();
+const I=JSON.parse(read("REVIEW_INPUTS.json"));
+const C=Function(read("check_review.js")+";return runReview;")()(I,H,P);
+if(json(C)!==read("INDEPENDENT_CHECKS.json"))throw Error("independent check result mismatch");
+const R=JSON.parse(read("COMBINED_REVIEW.json"));
+const K=Function(read("check_report_contract.js")+";return checkReport;")()(R,I,C,H,P);
+if(json(K)!==read("REPORT_CONTRACT_CHECKS.json"))throw Error("report contract mismatch");
+if(C.checks_failed||K.checks_failed)throw Error("review blocker");
+console.log(JSON.stringify({status:"PASS",source_checks:C.checks_passed,contract_checks:K.checks_passed,source_native_acceptance:false,scalar_diagnostics_executed:0,accepted_proofs_executed:0,original_endpoints_requested:0},null,2));
