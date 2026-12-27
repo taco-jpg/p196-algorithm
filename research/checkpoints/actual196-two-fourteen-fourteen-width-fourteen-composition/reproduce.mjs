@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const root=new URL(".",import.meta.url);
+const read=name=>fs.readFileSync(new URL(name,root),"utf8");
+const H=new Function(read("hash_text.js")+";return H;")();
+const check=new Function(read("check_source.js")+";return checkWidthFourteen;")();
+const report=check(JSON.parse(read("AUTHOR_INPUTS.json")),H);
+const expected=JSON.parse(read("AUTHOR_CHECKS.json"));
+if(JSON.stringify(report)!==JSON.stringify(expected))throw new Error("Returned source-check report differs");
+console.log(JSON.stringify(report,null,2));
+if(report.checks_failed)process.exitCode=1;
