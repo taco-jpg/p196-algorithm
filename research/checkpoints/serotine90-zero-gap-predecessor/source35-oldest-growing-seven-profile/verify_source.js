@@ -1,0 +1,57 @@
+"use strict";
+function verifyOldestGrowingSeven(x) {
+ const U=Function(x.utility.body+";return P196RawDataBytes;")(),cs=[],same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),compact=s=>s.replace(/\s/g,"");
+ const ck=(name,pass)=>cs.push({name,pass:!!pass}),hash=(name,s,e)=>{const h=U.rawIdentity(U.utf8Encode(s,U.LIMITS.logical_record_bytes));for(const k of ["bytes","computed_git_blob","sha256"])ck(name+" "+k,h[k]===e[k]);};
+ const by=new Map(x.files.map(f=>[f.path,f])),get=k=>x.files.find(f=>f.kind===k);
+ hash("utility",x.utility.body,x.utility.identity);ck("fixed utility",x.utility.identity.computed_git_blob==="1d78ea55b85fed2cc301e3a398b0a5569ad07dfa");
+ x.files.forEach((f,i)=>hash("file"+i,f.body,f));ck("8 files",x.files.length===8&&by.size===8);
+ const api=JSON.parse(get("api").body),ty=JSON.parse(get("types").body),cl=JSON.parse(get("closure").body),inv=JSON.parse(x.inverse.body);
+ const pins=["0b89cbb7114f5e05af7a0131701723fbb8f9d613","31c3a5d0ac6c22444d3423cbc4feba336018d4fc"],audits=["fb276511ade0b45af251c96be4f9c1fd3f8d9cfc","9d18da9b2320eccaeaeefe8f2760610eb737a3cd"];
+ function args(h){let p=h.indexOf("\n"),a=[];for(;;){while(/\s/.test(h[p]||"")&&p<h.length)p++;if(h[p]!=="(")break;const st=++p;let d=1;for(;p<h.length;p++){if(h[p]==="(")d++;if(h[p]===")")d--;if(d===0)break;}a.push(...h.slice(st,p).split(":")[0].trim().split(/\s+/));p++;}return a;}
+ const expected=[["s","S","hs","hS","hG","hHead"],["t","K","e13","f13","u17c","v17c","w17c","H17c","x13","p14c","q15c","r16c","a17c","hK","hRows","he","hPrefix","hwOne"]];
+ ck("scope2/full2/24",same(api.scope,{new_modules:2,full_endpoints:2,total_explicit_arguments:24,arities:[6,18]}));
+ api.targets.forEach((t,i)=>{
+  const s=by.get(t.source_path).body,a=by.get(t.audit_path).body,code=s.replace(/\/-[\s\S]*?-\//g,"");
+  ck("source pin"+i,t.source.computed_git_blob===pins[i]);ck("audit pin"+i,t.audit.computed_git_blob===audits[i]);
+  ck("complete caller"+i,same(args(t.full_header),expected[i])&&same(t.arguments,expected[i])&&t.arity===expected[i].length);
+  ck("complete source header"+i,s.includes(t.full_header+" := by"));
+  ck("complete audit header"+i,a.includes(t.full_header.replace(/^theorem\s+\S+/,"example")+" := by"));
+  ck("literal type"+i,ty.types[i].full_header===t.full_header&&ty.types[i].full_imported_header===t.full_header.replace(/^theorem\s+\S+/,"example"));
+  ck("full direct audit"+i,compact(a).includes(compact("exact @"+t.endpoint+" "+expected[i].join(" "))));
+  ck("no unsupported proof command"+i,!/\b(sorry|admit|axiom|native_decide)\b/.test(code));
+  ck("axioms requests"+i,s.includes("#print axioms "+t.endpoint.split(".").pop())&&a.includes("#print axioms "+t.endpoint));
+ });
+ const modules=new Map(x.sources.map(f=>[f.module,f]));ck("58 full modules",modules.size===58&&x.sources.length===58);
+ x.sources.forEach((f,i)=>{hash("source"+i,f.body,f);ck("actual imports"+i,same([...f.body.matchAll(/^import (.+)$/gm)].map(m=>m[1]),f.imports));});
+ const edges=x.sources.flatMap(f=>f.imports.filter(m=>m!=="Std").map(m=>({from:f.module,to:m}))),order=new Map(cl.topological_build_order.map((m,i)=>[m,i]));
+ ck("58/86 exact closure",cl.project_nodes===58&&cl.project_edges===86&&edges.length===86&&same(edges,cl.edges)&&cl.nodes.every(n=>n.computed_git_blob===modules.get(n.module).computed_git_blob));
+ ck("all imports resolved topologically",order.size===58&&edges.every(e=>modules.has(e.to)&&order.get(e.to)<order.get(e.from)));
+ ck("single repaired RowID",x.sources.filter(f=>f.module==="P196Research82.Source35OriginalRowIdentification").length===1&&modules.get("P196Research82.Source35OriginalRowIdentification").computed_git_blob==="820f9161294eb2400dc804a1ec668f3666795492");
+ const g=by.get(api.targets[0].source_path).body,a=by.get(api.targets[1].source_path).body;
+ ck("Foundation-only generic",same([...g.matchAll(/^import (.+)$/gm)].map(m=>m[1]),["P196.Foundations.LychrelDigitSums"]));
+ ck("six low normalizations",(g.match(/^  change carry s /gm)||[]).length===6);
+ ck("six emission normalizations",(g.match(/^  change nextColumns s S /gm)||[]).length===6);
+ ck("six reflected rewrites",(g.match(/^  rw \[hIndex\d\] at hHigh\d/gm)||[]).length===6);
+ ck("six correlated cell implications",(g.match(/have hCell\d :/g)||[]).length===6);
+ ck("actual carry bits",compact(g).includes(compact("⟨carry s 2,carry s 3,carry s 4,carry s 5,carry s 6,carry s 7,carry s (S-7),bLow2,bLow3,bLow4,bLow5,bLow6,bLow7,bHigh7")));
+ ck("same original18 caller",same(args(ty.actual_parent_header),args(api.targets[1].full_header)));
+ ck("same growing join",[0,1,2,3,4,5,6].every(j=>a.includes("hsJoin "+j+" (by omega)"))&&a.includes("exact hRCoefficients"));
+ ck("same retained growing and room",a.includes("(columnSum s S) S hsAdm (by omega) hsG hGrowingHead"));
+ ck("one generic application",(a.match(/\.growing_one_five_ten_twelve_ten_eleven_fifteen_profile/g)||[]).length===1);
+ hash("whole inverse",x.inverse.body,x.inverse.identity);ck("8 creations 5 transforms",inv.creation_pairs.length===8&&inv.transforms.length===5);
+ inv.creation_pairs.forEach((p,i)=>{hash("before"+i,p.before,p.before_identity);hash("after"+i,p.after,p.after_identity);ck("whole creation"+i,p.origin===""&&p.before===""&&by.get(p.path).body===p.after);});
+ inv.transforms.forEach((t,i)=>{ck("forward"+i,t.before.slice(t.position,t.position+t.old.length)===t.old&&t.before.slice(0,t.position)+t.new+t.before.slice(t.position+t.old.length)===t.after);ck("inverse"+i,t.after.slice(t.position,t.position+t.new.length)===t.new&&t.after.slice(0,t.position)+t.old+t.after.slice(t.position+t.new.length)===t.before);});
+ const cp=inv.literal_helper_copy;hash("complete helper donor",cp.donor_source,cp.donor_identity);
+ ck("literal accepted M3 helper",cp.donor_identity.computed_git_blob==="5207a3b59edc247497c92b80195729de356335ed"&&cp.donor_source.slice(cp.donor_start,cp.donor_start+cp.text.length)===cp.text&&g.slice(cp.target_start,cp.target_start+cp.text.length)===cp.text);
+ hash("unchanged parent",inv.unchanged_parent.source,inv.unchanged_parent.identity);ck("exact parentc8ab",inv.unchanged_parent.identity.computed_git_blob==="c8ab2eafab23493f93be019a4c9ab0b71024927b"&&modules.get(inv.unchanged_parent.module).body===inv.unchanged_parent.source);
+ const names=s=>s.slice("exact ⟨".length,-1).split(",").map(s=>s.trim()),old=names(inv.transforms[4].before),now=names(inv.transforms[4].after);
+ ck("214 preserved then17 appended",old.length===217&&now.length===234&&same(now.slice(0,217),old));
+ ck("seven bits and all ten proofs",same(now.slice(217),["sa","sb","sc","sd","se","sf","sg","hsa","hsb","hsc","hsd","hse","hsf","hsg","hSCoefficients","hSLowEight","hSHighEight"]));
+ ck("selected constructor exact",a.includes(inv.transforms[4].after));
+ ck("231 terms27 witnesses",api.retention.result_selected_terms===231&&api.retention.result_witnesses===27&&api.retention.new_caller_premises===0);
+ const d=JSON.parse(get("root_local_diagnostic").body);ck("Root128 local rows",get("root_local_diagnostic").computed_git_blob==="2338e08c4ce9258f8ef446e40614744eb2b3bcde"&&d.rows.length===128&&d.status==="COMPUTATIONAL_CANDIDATE_NOT_LEAN_VERIFIED");
+ ck("all local profiles agree",d.rows.every(r=>{const [a,b,c,d,e,f]=r.low.slice(2),g=r.high[7];return same(r.q,[10,4+9*a,6+9*b,6+9*c,4+9*d,7+9*e,8+9*f])&&same(r.low,[0,1,a,b,c,d,e,f])&&same(r.high,[1,a,b,c,d,e,f,g])&&[a,b,c,d,e,f,g].every(x=>x===0||x===1);}));
+ ck("all local physical cell equations",d.rows.every(r=>[1,2,3,4,5,6].every(j=>r.low[j+1]===Math.floor((r.q[j]+r.low[j])/10)&&r.high[j]===Math.floor((r.q[j]+r.high[j+1])/10)&&(r.q[j]+r.low[j])%10+(r.q[j-1]+r.high[j])%10===d.target[j])));
+ ck("source-only no runtime authority",api.native===null&&api.runtime===null&&api.base_commit===null&&cl.native===null);
+ return {schema:"p196-source35-oldest-growing-seven-profile-author-checks-v1",status:cs.every(c=>c.pass)?"PASS":"FAIL",check_count:cs.length,failed_count:cs.filter(c=>!c.pass).length,scope:api.scope,retention:api.retention,checks:cs,qualification:"Source/interface/DAG/whole inverse and retained diagnostic checks only; no Lean/native/provider/ref action or global realizability claim."};
+}
