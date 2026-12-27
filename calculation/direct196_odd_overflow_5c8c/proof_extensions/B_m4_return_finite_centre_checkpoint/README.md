@@ -14,7 +14,7 @@ BNonfullMFourReturnUpperCut preserves the original105-clock caller, existing Can
 
 FiniteCentreClosure reuses the existing c68 centreDigits/centreStep/centreRows/oldestCentres. It proves exact evaluation on the same supplied finite rows 和 their own widths. A growing image appends the actual delayed digit extended q L(L-n) before folding. The final whole-row Boolean predicate remains explicit. All nine public interfaces have independent source reviews.
 
-BSeventeenMFourCentreGate checks84x21 saved phases of the selected40e lasso; cut zero is exempted. Extending this to every positive cut uses period1038. The authoritative eventually_periodic binder order, first conjunct 和 orientation remain a pending source-interface check in the saved review.
+BSeventeenMFourCentreGate checks84x21 saved phases of the selected40e lasso; cut zero is exempted. Extending this to every positive cut uses period1038. Independent whole40e source 和 full9 audit reads closed the eventually_periodic binder order, first conjunct 和 orientation:12 checks, zero failures. The prior46-check review is retained unchanged; native verification remains pending.
 
 BSeventeenMFourFiniteObstruction supplies a conditional physical exclusion: the supplied actual midpoint state list must equal this particular lasso's reversed state list. It makes no assertion that every allowed path has that shape. A complete invariant covering every remaining actual family0010001 midpoint state remains unresolved.
 
