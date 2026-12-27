@@ -630,9 +630,12 @@ def preflight():
         resolved=[]
         for match in commands:
             command=match.group(1)
-            assert namespace_start < match.start() < namespace_end
-            assert command in target["endpoints"] or re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",command)
-            resolved.append(command if "." in command else target["module"]+"."+command)
+            if command in target["endpoints"]:
+                resolved.append(command)
+            else:
+                assert re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*",command)
+                assert namespace_start < match.start() < namespace_end
+                resolved.append(target["module"]+"."+command)
         assert resolved==target["source_axiom_resolved_endpoints"]==target["endpoints"]
         assert len(re.findall(r"(?m)^example\b",audit))==target["explicit_imported_types"]==len(target["endpoints"])
         reviewed=json.loads(review_bytes(target["original_source_review"],historical=True))
