@@ -1007,7 +1007,7 @@ def run_mocked_main(ctx, base, mode="success"):
 
     def atomic(path, value):
         if path.name == "RESULT.json" and value.get("status") == \
-                "COMPLETE_EXISTING_ARCHIVE_AND_ALL17_MEMBERS_RETAINED":
+                "COMPLETE_EXISTING_ARCHIVE_AND_ALL17_MEMBERS_RETAINED_IN_GIT":
             if mode == "final_receipt_failure" and not finalization_fault:
                 finalization_fault.append("INVENTED_WRITE_FAILURE")
                 raise OSError("invented final receipt write failure")
@@ -1125,7 +1125,7 @@ def test_11_main_success_latch_order_and_complete_retention(ctx):
     with tempfile.TemporaryDirectory() as temporary:
         run = run_mocked_main(ctx, Path(temporary) / "success")
         require(run.code == 0 and run.result["status"] ==
-                "COMPLETE_EXISTING_ARCHIVE_AND_ALL17_MEMBERS_RETAINED", "actual main mocked success")
+                "COMPLETE_EXISTING_ARCHIVE_AND_ALL17_MEMBERS_RETAINED_IN_GIT", "actual main mocked success")
         require(run.result["archive_acquisition_started"] is True
                 and run.result["archive_download_complete"] is True
                 and run.result["archive_identity_verified"] is True
