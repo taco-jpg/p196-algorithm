@@ -1,0 +1,33 @@
+function checkCurrentFourReport(R,U,V,H){
+const checks=[],C=(id,ok)=>checks.push({id,status:ok?"PASS":"FAIL"}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),K=JSON.parse(U.binding_files["CONTROL_REVIEW_CONTRACT.json"]),scope=JSON.parse(U.core_files["scope.json"]);
+C("standard native control review schema and status",R.schema===K.required_schema&&R.status===K.required_status);
+C("reviewed commit and source snapshot exact",R.reviewed_commit===U.identity.core&&R.source_snapshot===U.identity.core);
+C("actual documentary binding and final pointers",R.final_binding_commit===U.identity.binding&&R.final_documentary_commit===U.identity.final);
+C("fixed four full endpoints twelve stages old six",R.new_module_count===4&&R.new_endpoint_count===4&&R.new_native_stages===12&&R.old_module_count===6);
+C("exact independent target descriptor",R.target_descriptor_sha256===K.target_descriptor_sha256);
+C("source reports preserved and sources unedited",R.source_api_reviews_preserved===true&&R.source_audit_changed===false);
+C("actual484 independent check outcomes",R.checks_passed===484&&R.checks_failed===0&&R.checks.length===484&&eq(R.checks,V.checks)&&R.checks.every(x=>x.status==="PASS"));
+C("twenty substantive findings",R.findings_count===20&&R.findings.length===20);
+C("no blockers or requested source correction",R.blockers.length===0&&R.source_corrections_requested.length===0);
+C("no native acceptance or activation claim",R.native_acceptance===false&&R.current_activation_approved===false);
+for(const[role,x]of Object.entries(K.roles))C("exact required native role "+role,eq(R[role],x)&&["bytes","sha256","git_blob"].every(k=>H(U.core_files[x.path.slice(U.identity.gate.length+1)])[k]===x[k]));
+C("four exact selected descriptors",eq(R.selected_sources,scope.targets));
+C("four exact genuine source review pins",eq(R.selected_genuine_source_reports,scope.targets.map(x=>x.original_source_review)));
+C("four complete full public audit types",Object.keys(R.full_public_types).length===4&&eq(R.full_public_types,R.full_expanded_types));
+C("four exact literal raw public audit types",Object.keys(R.raw_public_types).length===4&&eq(R.raw_public_types,R.raw_expanded_types));
+C("complete thirteen-caller partition",eq(Object.values(R.explicit_argument_counts),[13,13,13,13]));
+C("no hidden raw interval qualification",R.raw_report_interval_qualifications.length===0);
+C("whole inverses and routine boundaries",R.independent_reconstruction.controller_substitutions===19&&R.independent_reconstruction.workflow_substitutions===3&&R.independent_reconstruction.whole_callables===32&&R.independent_reconstruction.unchanged_whole_callables===27&&R.independent_reconstruction.unchanged_nested_closures===2);
+C("accepted exclusions and import graft counts",R.accepted_modules_excluded===48&&R.original_git_grafts===111);
+C("actual sole-parent final fulfilled",R.publication_ancestry.original_final_sole_parent_plan_fulfilled===true&&eq(R.publication_ancestry.actual_final_parents,[U.identity.binding]));
+C("complete current readback partition",R.readbacks.core_complete_texts===94&&R.readbacks.documentary_and_receipt_versions===7&&R.readbacks.all_101_paths_hash_bound===true&&R.readbacks.additional_original_text_path_bindings===37);
+C("historical roles disclosed with current independence",R.independence_disclosure.historical_baseline_control_author===true&&R.independence_disclosure.current_control_author===false&&R.independence_disclosure.selected_source_review_author.length===0);
+C("no production original native or ref action",Object.values(R.operations).every(x=>x===0));
+C("author reproduction separated from independent checks",R.author_static_reproduction.distinct_from_current_independent_checks===true&&R.author_static_reproduction.checks_passed===243);
+C("actual failed reviewer comparison preserved",R.reviewer_corrections.failed_final_check_count===3&&R.reviewer_corrections.failed_final_pass_count===229&&R.reviewer_corrections.candidate_changed===false);
+C("Root exact receipt join keeps failed plan explicit",R.root_receipt_substantive_join.failed_plan_status==="UNFULFILLED_CREATE_COMMIT_404_NO_SHA_REPORTED_BY_ROOT"&&R.root_receipt_substantive_join.original_report_commit==="5681252e3f10214e07b3a04b5d4c9376dc6febf7"&&H(U.root_documentary_join.receipt_text).git_blob==="1c1743299cb922f1f2d8be05fa2f57daf738a878");
+C("current check section totals exact",R.sections.saved_baseline_acceptance===42&&R.sections.current_executable_source_api_control===210&&R.sections.final_metadata_paths_and_publication===232);
+C("all new imports Foundation only",scope.targets.every(x=>eq(x.imports,["P196.Foundations.LychrelDigitSums"])));
+C("Root current control report not counted",R.current_root_control_review_is_separate===true&&R.checks.every(x=>/^(baseline|core|final): /.test(x.id)));
+return{schema:"p196-r126-current-four-report-contract-v1",checks_passed:checks.filter(x=>x.status==="PASS").length,checks_failed:checks.filter(x=>x.status==="FAIL").length,checks,failed_checks:checks.filter(x=>x.status==="FAIL")};
+}
