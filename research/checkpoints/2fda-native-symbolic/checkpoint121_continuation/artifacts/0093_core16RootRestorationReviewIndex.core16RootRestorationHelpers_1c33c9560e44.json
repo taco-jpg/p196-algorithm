@@ -1,0 +1,360 @@
+{
+  "schema": "p196.core16.Root-independent-restoration179-helpers.v1",
+  "function": "function(I,H){\n const {source:S,oldSource:OS,manifest:M,oldManifest:OM,api:A,sourceDelta:SD,manifestDelta:MD,unionReview:UR,cutReview:CR,sourceCut:C,oldRegistry:OR,registry:R,oldMetadata:OD,metadata:D,originalAdmission:AD,rawSeal:RS,targetBindings:TB,originalPrefix:OP,originalPrefixText:OPT,copy:CP,transport:TR,rawManifest:RM,rawResults:RR,stageReceipts:ST,targetReceipts:TT}=I;\n const checks=[],eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),bare=x=>({blob:x.blob,sha256:x.sha256,bytes:x.bytes}),check=(name,pass)=>checks.push({name,pass:!!pass}),J=x=>JSON.stringify(x,null,2)+\"\\n\";\n const extract=raw=>{const rows=[...raw.matchAll(/^(def|class) ([A-Za-z_]\\w*)\\(/gm)];return rows.map((x,i)=>({kind:x[1],name:x[2],start:x.index,end:i+1<rows.length?rows[i+1].index:raw.length,body:raw.slice(x.index,i+1<rows.length?rows[i+1].index:raw.length)})).filter(x=>x.kind===\"def\");};const sourcePin=H(S);\n const oldFns=extract(OS),newFns=extract(S),oldMap=new Map(oldFns.map(x=>[x.name,x])),newMap=new Map(newFns.map(x=>[x.name,x]));\n check(\"full old and new API defining texts\",A.defining_sources[0].raw_text===OS&&A.defining_sources[1].raw_text===S);\n check(\"full defining source pins\",eq(A.defining_sources[0].pin,H(OS))&&eq(A.defining_sources[1].pin,H(S)));\n check(\"exact current 57 unique function definitions\",newFns.length===57&&newMap.size===57&&oldFns.length===54);\n check(\"function API exact full order\",eq(A.functions.map(x=>x.name),newFns.map(x=>x.name)));\n for(const a of A.functions){const q=newMap.get(a.name);check(\"full function API \"+a.name,!!q&&a.start_offset===q.start&&a.end_offset===q.end&&eq(a.complete_span,H(q.body))&&eq(a.source,sourcePin)&&q.body.startsWith(a.header));}\n const unchanged=oldFns.filter(x=>![\"collect_historical_members\",\"hydrate\"].includes(x.name));\n check(\"52 inherited functions\",unchanged.length===52);\n for(const q of unchanged)check(\"entire inherited function \"+q.name,newMap.get(q.name)?.body===q.body);\n const scoped=newMap.get(\"collect_previous176_members\").body;\n check(\"scoped prior collector exact single change\",scoped.replace(\"def collect_previous176_members(manifest,registry,get):\\n    INPUT_PAIRS,INPUT_MEMBERS,TOTAL_RAW_MEMBER_BYTES,MAX_DECODED_BYTES=176,352,131021422,134217728\\n\",\"def collect_historical_members(manifest,registry,get):\\n\")===oldMap.get(\"collect_historical_members\").body);\n check(\"read-only redirects preserved\",OS.includes(A.unchanged_class.raw_text)&&S.includes(A.unchanged_class.raw_text));\n check(\"full four argument public API\",newMap.get(\"hydrate\").body===A.public_API.full_definition&&eq(A.public_API.arguments,[\"manifest_path\",\"registry_path\",\"destination\",\"receipt_path\"]));\n check(\"same output fields\",eq([...newMap.get(\"hydrate\").body.matchAll(/\"([A-Za-z_]+)\":/g)].map(x=>x[1]),[...oldMap.get(\"hydrate\").body.matchAll(/\"([A-Za-z_]+)\":/g)].map(x=>x[1])));\n const safeSubstitutions=SD.scoped_literal_changes.filter(x=>x.label.startsWith(\"hydrate.\"));\n let recreatedPublic=oldMap.get(\"hydrate\").body;for(const x of safeSubstitutions){check(\"single public literal \"+x.label,recreatedPublic.split(x.old).length===2);recreatedPublic=recreatedPublic.replace(x.old,x.replacement);}\n check(\"complete public body exactly ten substitutions\",safeSubstitutions.length===10&&recreatedPublic===newMap.get(\"hydrate\").body);\n check(\"full source delta four sections\",SD.sections.length===4);\n for(const x of SD.sections){check(\"old complete source span \"+x.label,OS.slice(x.old_start,x.old_end)===x.old&&eq(H(x.old),x.old_pin));check(\"new complete source span \"+x.label,S.slice(x.current_start,x.current_end)===x.current&&eq(H(x.current),x.current_pin));}\n const applySource=(raw,reverse)=>{let p=0,out=\"\";for(const x of SD.sections){const start=reverse?x.current_start:x.old_start,end=reverse?x.current_end:x.old_end;if(start<p)throw Error(\"overlap\");out+=raw.slice(p,start)+(reverse?x.old:x.current);p=end;}return out+raw.slice(p);};\n check(\"entire source forward delta\",applySource(OS,false)===S);check(\"entire source reverse delta\",applySource(S,true)===OS);\n check(\"entire source delta input output pins\",eq(bare(SD.before),H(OS))&&eq(bare(SD.after),H(S)));\n for(const x of A.new_functions)check(\"complete new function \"+x.name,newMap.get(x.name)?.body===x.body&&eq(H(x.body),x.span));\n check(\"exactly named three new function bodies\",eq(A.new_functions.map(x=>x.name),[\"read_core15_original_packets\",\"validate_core15_original_authority\",\"collect_historical_members\"]));\n check(\"source current constants\",S.includes(\"INPUT_PAIRS=179\\n\")&&S.includes(\"INPUT_MEMBERS=358\\n\")&&S.includes(\"TOTAL_RAW_MEMBER_BYTES=132887122\\n\")&&S.includes(\"MAX_TOTAL_FETCH_BYTES=87008366\\n\"));\n check(\"source exact manifest registry pins\",S.includes('MANIFEST_SHA=\"'+H(J(M)).sha256+'\"')&&S.includes('MANIFEST_BLOB=\"'+H(J(M)).blob+'\"')&&S.includes('REGISTRY_SHA=\"'+H(J(R)).sha256+'\"')&&S.includes('REGISTRY_BLOB=\"'+H(J(R)).blob+'\"'));\n const changedFields=[...new Set([...Object.keys(OM),...Object.keys(M)])].filter(k=>!eq(OM[k],M[k]));\n check(\"manifest full delta key coverage\",eq([...MD.changes.map(x=>x.field),...MD.appends.map(x=>x.field)].sort(),changedFields.sort()));\n for(const x of MD.changes){check(\"manifest exact old value \"+x.field,eq(x.old,OM[x.field]));check(\"manifest exact new value \"+x.field,eq(x.current,M[x.field]));}\n for(const x of MD.appends){check(\"manifest append exact prefix \"+x.field,x.old_length===OM[x.field].length&&eq(M[x.field].slice(0,x.old_length),OM[x.field]));check(\"manifest append exact suffix \"+x.field,eq(M[x.field].slice(x.old_length),x.appended));}\n const applyM=(base,reverse)=>{const o=JSON.parse(JSON.stringify(base));for(const x of MD.changes){if(reverse&&!Object.hasOwn(x,\"old\"))delete o[x.field];else o[x.field]=reverse?x.old:x.current;}for(const x of MD.appends)o[x.field]=reverse?o[x.field].slice(0,x.old_length):[...o[x.field],...x.appended];return o;};\n check(\"manifest whole forward delta\",eq(applyM(OM,false),M));check(\"manifest whole reverse delta\",eq(applyM(M,true),OM));\n check(\"manifest whole delta input output pins\",eq(bare(MD.before),H(J(OM)))&&eq(bare(MD.after),H(J(M))));\n check(\"exact current179 authority\",eq(bare(M.registry),UR.registry)&&eq(M.module_map,UR.metadata)&&eq(M.independent_input_union_review,H(J(UR))));\n check(\"current fixed12 cut bound without editing history\",eq(M.source_cut.current_source_cut,H(J(C)))&&eq(CR.cut,H(J(C)))&&CR.status===\"PASS_COMPLETE_FIXED12_SOURCE_CUT_STRICT_PENDING\");\n check(\"all176 old registry records exact\",eq(R.pairs.slice(0,176),OR.pairs));\n check(\"all176 metadata ordering exact\",eq(Object.keys(D.modules).slice(0,176),Object.keys(OD.modules)));\n for(const m of Object.keys(OD.modules))check(\"old complete accepted record \"+m,eq(D.modules[m],OD.modules[m]));\n check(\"all282 old accepted edges exact\",eq(D.accepted_project_edges.slice(0,282),OD.accepted_project_edges));\n for(let i=0;i<485;i++)check(\"original fetch complete identity \"+i,eq(M.fetch_catalog[i],OM.fetch_catalog[i]));\n for(let i=0;i<40;i++)check(\"original complete pair binding \"+i,eq(M.added_original_pairs[i],OM.added_original_pairs[i]));\n const catalog=new Map(M.fetch_catalog.map(p=>[p.blob,p]));\n check(\"514 distinct bounded fetches\",catalog.size===514&&M.fetch_catalog.length===514&&M.fetch_catalog.every(p=>p.bytes>0&&p.bytes<=2097152));\n check(\"exact total fetch bytes\",M.fetch_catalog.reduce((n,p)=>n+p.bytes,0)===87008366&&M.limits.total_exact_fetch_bytes===87008366);\n check(\"transport limits and requirements unchanged\",eq(M.transport_policy,OM.transport_policy)&&eq(M.requirements,OM.requirements)&&eq(M.data_scope,OM.data_scope)&&M.limits.maximum_single_fetch_bytes===2097152&&M.limits.maximum_record_bytes===67108864&&M.limits.maximum_decoded_bytes===134217728);\n const a=M.core15_original_authority,b=M.baseline176;\n const demand=[b.manifest,b.registry,b.module_map,M.module_map,a.root_admission,a.metadata_review,a.raw_seal,a.target_bindings,a.raw_manifest,...a.raw_results,...a.target_receipts,...a.stage_receipts.flat(),a.bounded_transport,...a.encoded_chunks.map(bare),a.original_prefix];\n check(\"complete new30 fetch demand\",demand.length===30&&eq(demand.map(bare),M.core15_fetch_demand.ordered_get_sites.map(x=>bare(x.pin))));\n const oldSet=new Set(OM.fetch_catalog.map(x=>x.blob)),appended=[];for(const p of demand){check(\"new demand identity \"+p.blob,eq(bare(catalog.get(p.blob)),bare(p)));if(!oldSet.has(p.blob)&&!appended.some(q=>q.blob===p.blob))appended.push(bare(p));}\n check(\"exact29 new distinct fetches\",appended.length===29&&eq(appended,M.fetch_catalog.slice(485)));\n check(\"original admission raw target bindings exact\",eq(a.root_admission,H(J(AD)))&&eq(a.raw_seal,H(J(RS)))&&eq(a.target_bindings,H(J(TB))));\n check(\"original run failed history preserved\",a.source_commit===AD.source_commit&&a.terminal_report===AD.terminal_commit&&a.run===52137873394&&a.attempt===1&&a.whole_conclusion===\"failure\"&&eq(a.failed_modules,AD.failed_modules)&&eq(a.blocked_modules,AD.blocked_modules));\n check(\"one exact opaque chunk\",TR.chunks.length===1&&TR.chunks[0].utf8_offset===0&&eq(bare(TR.chunks[0]),H(J(CP)))&&eq(TR.whole,H(J(CP)))&&TR.maximum_chunk_bytes===950000);\n check(\"original prefix offsets ASCII\",/^[\\x00-\\x7f]*$/.test(OPT)&&eq(H(OPT),a.original_prefix));\n const added=M.added_original_pairs.slice(40);\n check(\"three exact canonical additions only\",added.length===3&&eq(added.map(x=>x.module),AD.accepted_pairs.map(x=>x.module)));\n for(let i=0;i<3;i++){\n  const z=added[i],canonical=AD.accepted_pairs[i],m=z.module,row=D.modules[m],target=TB.target_bindings[i],receipt=TT[i];\n  check(\"whole canonical binding \"+i,eq(z.canonical_record,canonical)&&eq(z.accepted_metadata_record,row)&&eq(z.registry_pair,R.pairs[176+i]));\n  for(const[k,v]of Object.entries(canonical))check(\"canonical field \"+i+\" \"+k,eq(row[k],v));\n  check(\"exact target binding compact identity \"+i,eq(H(JSON.stringify(target)),z.target_binding_record));\n  check(\"whole original complete pair \"+i,eq(z.original_complete_pair,OP.captured_complete_pairs[i])&&eq(row.original_complete_pair,z.original_complete_pair));\n  check(\"original target receipt authority \"+i,eq(H(J(receipt)),a.target_receipts[i])&&eq(a.target_receipts[i],row.original_target_receipt)&&receipt.status===\"passed\"&&receipt.stage===\"complete\");\n  for(let j=0;j<3;j++){const fields=[\"build\",\"replay\",\"endpoint_audit\"],stage=ST[i][j];check(\"original stage complete record \"+i+\" \"+j,eq(stage,receipt[fields[j]])&&eq(H(J(stage)),a.stage_receipts[i][j])&&stage.exit_code===0&&stage.wall_timeout===false);}\n  for(let j=0;j<2;j++){const kind=j?\"object\":\"source\",k=2*i+j,q=z.record_bindings[kind],enc=CP.files[q.original_path],opaque=target.opaque_members[kind],sealed=RS.members[k];\n   check(\"opaque whole record unchanged \"+k,eq(enc,OP.files[q.original_path]));\n   check(\"opaque three identities \"+k,eq(H(enc.data),q.encoded_data_identity)&&eq(H(JSON.stringify(enc)),q.compact_record)&&eq(H(JSON.stringify(enc.data)),q.exact_original_data_json_lexeme));\n   const text=OPT.slice(opaque.record_utf16_start,opaque.record_utf16_end);\n   check(\"exact original opaque fragment \"+k,eq(H(text),q.exact_original_record)&&eq(JSON.parse(text),enc));\n   check(\"raw sealed identity binding \"+k,eq(q.raw,sealed.raw)&&eq(q.raw,RM[k].expected_raw)&&eq(q.raw,RR[k].actual)&&eq(H(J(RR[k])),a.raw_results[k])&&eq(sealed.result,a.raw_results[k]));\n   check(\"raw canonical source or object identity \"+k,q.raw.sha256===row[kind+\"_sha256\"]&&q.raw.bytes===row[kind+\"_bytes\"]&&q.raw.blob===(j?row.object_git_blob_sha1_computed:row.source_blob));\n   check(\"exact safe relative destination \"+k,q.destination===row[kind]&&q.original_path===\"gate/payload/\"+q.destination&&row[kind+\"_input_path\"]===\"accepted_inputs/\"+q.destination&&!q.destination.includes(\"..\"));\n   check(\"no review redecode or promotion \"+k,q.raw_decodes_by_preparer===0&&z.preparation_raw_decode===false&&row.new_compilation===false&&row.object_standalone_git_publication_claimed===false);\n  }\n }\n const edges=[],position=new Map(M.topological_order.map((m,i)=>[m,i]));let sb=0,ob=0;\n check(\"179 exact registry module order\",eq(M.topological_order,R.pairs.map(x=>x.module))&&eq(M.topological_order,D.topological_order)&&position.size===179);\n for(const m of M.topological_order){const row=D.modules[m];sb+=row.source_bytes;ob+=row.object_bytes;for(const dep of row.imports){check(\"accepted dependency order \"+m+\" -> \"+dep,dep===\"Std\"||position.has(dep)&&position.get(dep)<position.get(m));if(dep!==\"Std\")edges.push({from:m,to:dep});}}\n check(\"287 complete accepted edges\",edges.length===287&&eq(edges,D.accepted_project_edges)&&M.accepted_project_edges===287);\n check(\"179pair358member exact byte totals\",M.input_pairs===179&&M.input_members===358&&sb===2198082&&ob===130689040&&sb+ob===132887122&&M.input_raw_bytes===sb+ob&&M.input_raw_bytes<=M.limits.maximum_decoded_bytes);\n check(\"source expected receipt schema\",A.public_API.schema===\"p196.actual196-eleven-core179.data-hydration-result.v1\"&&A.public_API.receipt_status===\"EXACT_EXISTING_ACCEPTED_UNION_RESTORED_NO_NEW_ADMISSION\");\n return {schema:\"p196.core16.Root-independent-restoration179-data-audit.v1\",reviewer:\"/root\",checks,total:checks.length,failed:checks.filter(x=>!x.pass),counts:{accepted_pairs:179,members:358,raw_bytes:132887122,fetches:514,transport_bytes:87008366,inherited_whole_functions:52,new_whole_functions:3,public_arguments:4,accepted_edges:287},raw_decodes:0,proof_invocations:0,hydration_invocations:0,Python_invocations:0,candidate_changes:0,activation:false};\n}",
+  "direct_input_pins": {
+    "source": {
+      "blob": "a98001dce3363f2905d4b4a96dc6e5176241d048",
+      "sha256": "e51a3936b4b2192b9aed894dc536a1da423dbc1a1b7e2c28dd32298aae9e1479",
+      "bytes": 368137
+    },
+    "oldSource": {
+      "blob": "79d8f4ce2241ad0d97b858922857483c81d0dc88",
+      "sha256": "7279e492fb8c86e32e72d34849eab5ca7ea6039f21ccc046ac8e494539e40883",
+      "bytes": 338469
+    },
+    "manifest": {
+      "blob": "6ee0f9a358a7b460d598645430584283e43c6941",
+      "sha256": "05eed0adabbc691c3494fe9ba36352285280d1a8dc49b6886121c41372e26f7e",
+      "bytes": 1138923
+    },
+    "oldManifest": {
+      "blob": "bd5fe0fcb4dfe00951e456b1d6aea15eeca77f9b",
+      "sha256": "4823dcdf4058999453ebea6ea24db50f240c7934fd85bdf3bab07e3e22138449",
+      "bytes": 961788
+    },
+    "api": {
+      "blob": "b1ea294e4a8b1f963ff4f2ca2a7389747b6c69f7",
+      "sha256": "7e2232b9c4525de5957d6460dda866d415fb0a9861abd6e8e7ae5cdffc58b692",
+      "bytes": 863255
+    },
+    "sourceDelta": {
+      "blob": "5badada75f1954356e78e523e43dd1130e5a5ec4",
+      "sha256": "888c62c24f1ea4840f3e3052aa5a4aafd1fcf56a9f03535bc390f4a66d306d2d",
+      "bytes": 85000
+    },
+    "manifestDelta": {
+      "blob": "1c2f26929825410036fadcbb156d05bceb2d8768",
+      "sha256": "a8299563e53dc4f481c1c0e3d008bce3a0a1fbd7865cd71f65f04ade3652b8ea",
+      "bytes": 256561
+    },
+    "unionReview": {
+      "blob": "9197ee537362454a5b7368d543f5090500147393",
+      "sha256": "fdad6ac20b543a7a21e92ba5db52034f0f254fb2181ebc97feb5bf45ff2c6d3b",
+      "bytes": 4711
+    },
+    "cutReview": {
+      "blob": "5fabce2dab9862de2af785aebab417d809adfd04",
+      "sha256": "0c51b643b90118bd18b05121f240d7b4ac13ac7f557f3423b1e26923b41ba5d5",
+      "bytes": 4497
+    },
+    "sourceCut": {
+      "blob": "24cb5ce2b0c779d34631ebb9cba8fb4b10de1b0d",
+      "sha256": "9a9937e5851db76f07f97bd7f4e9d7d11a190d7c81b40ffecc5305181a430858",
+      "bytes": 522682
+    },
+    "oldRegistry": {
+      "blob": "cf838a8c224ea07aa52834f0ebfec0fc242e5d52",
+      "sha256": "3525419260a77ade2241c16ff5ce48d86abb2d62d2957ae3d98840fdb24e128e",
+      "bytes": 66362
+    },
+    "registry": {
+      "blob": "c7f190c7852079399b37447690269950f4a931ea",
+      "sha256": "44e8ea73ec49dd3d6d6430e0263883ae5c5d38ebcff849894deac454c52cc3e3",
+      "bytes": 68936
+    },
+    "oldMetadata": {
+      "blob": "c32cbbc32f2b03744e0a0ece037212895cb97944",
+      "sha256": "415f1b58df266faa87cd26bb948a5ca8c2e57c1e7594660b5aa6ba679b9b6c48",
+      "bytes": 713464
+    },
+    "metadata": {
+      "blob": "6b47a052fc4166f2109a5fe6e66f5c1985201487",
+      "sha256": "cb6c5362cac3891e6d75b632f683f9c508991d8eb70b30bf8a08750ea2c49833",
+      "bytes": 780153
+    },
+    "originalAdmission": {
+      "blob": "63a863ba9c124c0f74bca48aef64015055b8b0fe",
+      "sha256": "a9d225dd348fd7e5b27e31d0047dbb38420968aedc391c71af3b00a26eab9a17",
+      "bytes": 89852
+    }
+  },
+  "original_input_pins": {
+    "BaselineHydrator": {
+      "blob": "79d8f4ce2241ad0d97b858922857483c81d0dc88",
+      "sha256": "7279e492fb8c86e32e72d34849eab5ca7ea6039f21ccc046ac8e494539e40883",
+      "bytes": 338469
+    },
+    "BaselineRestorationManifest": {
+      "blob": "bd5fe0fcb4dfe00951e456b1d6aea15eeca77f9b",
+      "sha256": "4823dcdf4058999453ebea6ea24db50f240c7934fd85bdf3bab07e3e22138449",
+      "bytes": 961788
+    },
+    "BaselineRegistry": {
+      "blob": "cf838a8c224ea07aa52834f0ebfec0fc242e5d52",
+      "sha256": "3525419260a77ade2241c16ff5ce48d86abb2d62d2957ae3d98840fdb24e128e",
+      "bytes": 66362
+    },
+    "BaselineMetadata": {
+      "blob": "c32cbbc32f2b03744e0a0ece037212895cb97944",
+      "sha256": "415f1b58df266faa87cd26bb948a5ca8c2e57c1e7594660b5aa6ba679b9b6c48",
+      "bytes": 713464
+    },
+    "BaselineRestorationReview": {
+      "blob": "8a69db937662bad4b82dc3eabb698cc77aba2338",
+      "sha256": "a4ae71b5aa0569af9b4b9df3e9cd6f1a3795643034259b311b5fef957c1af86b",
+      "bytes": 13138
+    },
+    "BaselineRestorationGuardReview": {
+      "blob": "65a99afdc508eb9f0787d4ce1666c4df6aaa09ff",
+      "sha256": "fd7c3e0a63c2283d4bec6e9965a1e4615b3a0fe58c2a4e7ba62873a59014680d",
+      "bytes": 6642
+    },
+    "Current179Registry": {
+      "blob": "c7f190c7852079399b37447690269950f4a931ea",
+      "sha256": "44e8ea73ec49dd3d6d6430e0263883ae5c5d38ebcff849894deac454c52cc3e3",
+      "bytes": 68936
+    },
+    "Current179Metadata": {
+      "blob": "6b47a052fc4166f2109a5fe6e66f5c1985201487",
+      "sha256": "cb6c5362cac3891e6d75b632f683f9c508991d8eb70b30bf8a08750ea2c49833",
+      "bytes": 780153
+    },
+    "CanonicalAdmission": {
+      "blob": "63a863ba9c124c0f74bca48aef64015055b8b0fe",
+      "sha256": "a9d225dd348fd7e5b27e31d0047dbb38420968aedc391c71af3b00a26eab9a17",
+      "bytes": 89852
+    },
+    "OriginalMetadataReview": {
+      "blob": "c484bd2c6afab1d1b14b386e7fd81cd064098bfe",
+      "sha256": "1357b32d0d138b02fce220bed2204f613e65d6a9a6c0321e511174eb71c4f6cb",
+      "bytes": 9014
+    },
+    "OriginalTargetBindings": {
+      "blob": "c2d9c13e2c4ee6f0f165971925ddf7b81630892c",
+      "sha256": "5d4c5496b6c9dc499ffde11384f864132c8f161542bf0da6e538d64b598bb03e",
+      "bytes": 247592
+    },
+    "OriginalRawSeal": {
+      "blob": "c4ac5592a0e2f8af2eb3025e68e59fb9c5e47f6b",
+      "sha256": "8f483d5e297188bb246ba1c63b3e8bae730efe22f9674f3c7e905f9e70dfb34f",
+      "bytes": 10168
+    },
+    "OriginalRawManifest": {
+      "blob": "1333081a45cbda36eda2ddbec4f004b2f979da20",
+      "sha256": "87025b8934cc55e494e533423c0342154c60e4a0e781920b74a6823dfdec20f9",
+      "bytes": 8198
+    },
+    "OriginalPrefix": {
+      "blob": "d48636bd77dd28ae9276950bc1c36d90e99717ca",
+      "sha256": "e0943df59f0a9b20b9648368b179ed615f049a21fa4439407c8532b060ccca63",
+      "bytes": 1138788
+    },
+    "OpaqueCopy": {
+      "blob": "308ccd05361b9fea0edbedcb169cee54293cbb8b",
+      "sha256": "259fdaad65d17fd7459cb1451b0412f02ad088e31714f4c68ee01899cbc1dffa",
+      "bytes": 836997
+    },
+    "OpaqueTransport": {
+      "blob": "f9c3d8bf273ceeb5fb977828cb022b3fc421b1a0",
+      "sha256": "a7b95cb5d9a48462082eddbfbb97ced41037e971f917b92c085b5522f2b5122e",
+      "bytes": 1072
+    },
+    "UnionReview": {
+      "blob": "9197ee537362454a5b7368d543f5090500147393",
+      "sha256": "fdad6ac20b543a7a21e92ba5db52034f0f254fb2181ebc97feb5bf45ff2c6d3b",
+      "bytes": 4711
+    },
+    "UnionIntake": {
+      "blob": "d62db85f19c8154550c94a1589221c6c72472e68",
+      "sha256": "4113a4448e6d3a9882f954a27f964f55cb04b899188d8eefc5ab4b6e74b53d7f",
+      "bytes": 10560
+    },
+    "OriginalRawResult0": {
+      "blob": "a302ef47d6614f1a73389a0cf8251356174255f2",
+      "sha256": "a79af2ccb95291f0d32d9a70c1a7048eb7e4281413c4436675aeb68a1e22dd43",
+      "bytes": 2269
+    },
+    "OriginalRawResult1": {
+      "blob": "9d058906bd704d801fec77d1ea37cc53a928c66a",
+      "sha256": "f5efd919d895718376e8abd00e522ecc056338938436af2378dc70ac420e7067",
+      "bytes": 2277
+    },
+    "OriginalRawResult2": {
+      "blob": "78e863c590b6d34cfdbb69d2aab4904b63db02d4",
+      "sha256": "d06fa6204a5f98535775be88c08fb723586debcc309a842a265099bd9ad8633c",
+      "bytes": 2263
+    },
+    "OriginalRawResult3": {
+      "blob": "98342ce111cc0a8b046af1b002504090bdebd20c",
+      "sha256": "892bfedf9b8cb4fabcd62640220b3199bb3236c395ace1d45d270697d751135a",
+      "bytes": 2268
+    },
+    "OriginalRawResult4": {
+      "blob": "45590590d20b5d5a91550dca1bde03325d0b5e56",
+      "sha256": "4797e5bc1a096fe8ae525e66de3a516b571acb016c81ea943495533ea8f8cd79",
+      "bytes": 2241
+    },
+    "OriginalRawResult5": {
+      "blob": "d6afbe3a0392cd188f2256f612564722b95fb8f7",
+      "sha256": "fd12061cac3d365e7024dd995b09fb11af94f69bafb156255b11ea655cc11c87",
+      "bytes": 2242
+    },
+    "OriginalTargetReceipt0": {
+      "blob": "0652842b85fbd3fe16781d6ac353ebd6b6c428f2",
+      "sha256": "5e0c4c5ecd5f5933c2099a2133f26b2bca252178caf86f251a22317719f88d39",
+      "bytes": 6677
+    },
+    "OriginalStageReceipt0_0": {
+      "blob": "c01ccc29430b6f2c734939c711a1028d82bf557c",
+      "sha256": "aa66dd9538f55d231e3612fe3eab2e08241ceb62e20056015ba12eaf3fa84db3",
+      "bytes": 1477
+    },
+    "OriginalStageReceipt0_1": {
+      "blob": "7be9e3e4c7dde4766bd6675b53c79940546e6bb6",
+      "sha256": "bd45831f5c1d118786f2ad821c270ca516ffd3c47fbddadd789742df44f882c8",
+      "bytes": 1150
+    },
+    "OriginalStageReceipt0_2": {
+      "blob": "ea5958bcdd5ba3339d07463197e72dfd681bea8b",
+      "sha256": "3f2478914233e2aeb3177da7283649b4d0c914425090cbee7e71849253591fdd",
+      "bytes": 1253
+    },
+    "OriginalTargetReceipt1": {
+      "blob": "b2f0299f78428cf6db3b088929802e17b6d1fd1c",
+      "sha256": "0b1599af56a65e2c72370cc3ef26d7d5b66610fe960345bcf2ceb055666564b5",
+      "bytes": 6317
+    },
+    "OriginalStageReceipt1_0": {
+      "blob": "2b9f5415d21187c2b01308e3628a7976f0886d02",
+      "sha256": "5275ddba0abac76da19226304d92ad24e50494cb525f44f01a25732f441b8052",
+      "bytes": 1483
+    },
+    "OriginalStageReceipt1_1": {
+      "blob": "34387949e8461ce9706baec8c14e504a45ff2359",
+      "sha256": "7d8b7a0db4cfcbb3a38b65ce15b6ac9fa9b4c642fec61cd33431a94f7b8409d2",
+      "bytes": 1158
+    },
+    "OriginalStageReceipt1_2": {
+      "blob": "6a1251c216ce98a3ea98655d431e171759668d7a",
+      "sha256": "8b479493cc8149aa65bd3f6733608799cec746c9732197102e8c48be07160a54",
+      "bytes": 1255
+    },
+    "OriginalTargetReceipt2": {
+      "blob": "0d1baa692d5779c9902cd0788f538ddf47c5f227",
+      "sha256": "7bf4f415a0436c198eda046e92ee9dc97c179ff9748900261721873c9ad3206f",
+      "bytes": 6022
+    },
+    "OriginalStageReceipt2_0": {
+      "blob": "98f7b13c3f0f153c6da1f7df11d8088c166a14fa",
+      "sha256": "ec4ada99ead67c6ff83fc5b92732964c659e2ef2a2fe78a5490dbe4d080c2ff4",
+      "bytes": 1473
+    },
+    "OriginalStageReceipt2_1": {
+      "blob": "a206e752b2dd671ecc3d7f55bf7b45f7810f9355",
+      "sha256": "a3251b376cf2b7982839ebd6eb2a8d36396c574a01555b4be669b5810407babb",
+      "bytes": 1149
+    },
+    "OriginalStageReceipt2_2": {
+      "blob": "a61f4eb883c602d684083dea0150541abf9da298",
+      "sha256": "896bc70233c9f21b0f5df79224bcc6c4cf402f908a71ccd817a187830776fe10",
+      "bytes": 1254
+    },
+    "Cut": {
+      "blob": "24cb5ce2b0c779d34631ebb9cba8fb4b10de1b0d",
+      "sha256": "9a9937e5851db76f07f97bd7f4e9d7d11a190d7c81b40ffecc5305181a430858",
+      "bytes": 522682
+    },
+    "Selection": {
+      "blob": "5080028f45cd8525c57aa95f9deec16871f1163d",
+      "sha256": "c878c76d343d661a9db2fb5e003d4b534a8d9cd6458b7358379cfa2d779d1a82",
+      "bytes": 173296
+    },
+    "SourceCutIntake": {
+      "blob": "42adaecd4ae30a02444601dab296dd98f61926ac",
+      "sha256": "edaad9b6d236b620fb00b9ae9f7abff04a1abec6f0d80a91e7013169c02785b3",
+      "bytes": 9210
+    }
+  },
+  "original_input_mapping": {
+    "rawSeal": "OriginalRawSeal",
+    "targetBindings": "OriginalTargetBindings",
+    "originalPrefix": "OriginalPrefix",
+    "originalPrefixText": "OriginalPrefix",
+    "copy": "OpaqueCopy",
+    "transport": "OpaqueTransport",
+    "rawManifest": "OriginalRawManifest",
+    "rawResults": "OriginalRawResult0..5",
+    "stageReceipts": "OriginalStageReceipt0_0..2_2",
+    "targetReceipts": "OriginalTargetReceipt0..2"
+  },
+  "source_and_originalPrefixText_are_raw_strings": true,
+  "other_inputs_are_JSON": true,
+  "text_pin": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "utf8": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+  "sha1": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+  "sha256": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+  "source_API_scope": [
+    {
+      "topic": "Complete original preservation",
+      "disposition": "All52 inherited functions and the separate redirect class are exact. Only the previous collector name/local176 constants, eleven header literals and ten public literals change."
+    },
+    {
+      "topic": "Complete new reader",
+      "disposition": "One exact bounded UTF8 chunk is joined and pinned. Original ASCII record fragments and all six opaque records remain tied to the complete failed original run."
+    },
+    {
+      "topic": "Complete new validator",
+      "disposition": "Canonical admission, all original fields, six once-only Root identities, all three target receipts and all nine strict/replay/audit stage receipts are bound before the new restoration layer."
+    },
+    {
+      "topic": "Complete new collector",
+      "disposition": "The prior176 collector uses explicit prior constants and its prior manifests. Only the three canonical pairs are appended; complete179 records, imports, edges and aggregate bytes are checked."
+    },
+    {
+      "topic": "Public API and writes",
+      "disposition": "The same four arguments, cache, bounded transport, fresh destination checks, nofollow read-only writes and before/after inventory remain exact. Receipt fields retain their established meanings."
+    },
+    {
+      "topic": "Transport demand",
+      "disposition": "All485 prior fetch identities remain exact. The thirty new get sites add29 distinct identities;514 total fetches and87008366 transport bytes are bound under the unchanged shared retry policy."
+    },
+    {
+      "topic": "Authority labels",
+      "disposition": "Historical pending labels remain immutable. Root1330 fixed179 union and Root654 fixed12 cut supply current append-only authority."
+    },
+    {
+      "topic": "Original failure preservation",
+      "disposition": "The original failed ThreeStep and eleven blocked sources are not admitted by restoration. The original failed whole-run conclusion remains unchanged."
+    },
+    {
+      "topic": "Reviewer preparation",
+      "disposition": "An initial function extractor included the following redirect class in read_control. The preserved correction recognizes class boundaries; no candidate source changed."
+    },
+    {
+      "topic": "Execution boundary",
+      "disposition": "No Python, hydration, Lean, raw member decode, inverse query, source commit or branch activation was performed by this review. The eventual isolated run restores accepted inputs and compiles only selected pending targets."
+    }
+  ],
+  "expected_audit": {
+    "blob": "f65066537c3ce40ec35a38f3b5250f5e369c8f1f",
+    "sha256": "55746659d9b1b0161a7c6a6ceaff377ba15820a45d83fddc8059fff61420d642",
+    "bytes": 154394
+  },
+  "author_helpers": {
+    "blob": "6e3199c3b730b32109216df10f250cd07cb71c35",
+    "sha256": "289a3148012212e9037a02a3f693ee5aa34ff57143e0ac06dc7e5fdf747aa80e",
+    "bytes": 865164
+  },
+  "author_reproduction": {
+    "blob": "eebceedf022b63066b738a5615ac3efc270016d9",
+    "sha256": "ab3e7e3f3aaf80674e854870098f17f9d55e27125e3840e3840fe2583f0d9faa",
+    "bytes": 776
+  },
+  "preparation_history": {
+    "blob": "cb3c495e8c9f6c8aabf575dbded331b7827d696b",
+    "sha256": "54c640a0f8a538fd334593feafd3249a8c57a02a1565231cfaf7dc755de67b22",
+    "bytes": 180529
+  },
+  "raw_decodes": 0,
+  "proof_invocations": 0
+}

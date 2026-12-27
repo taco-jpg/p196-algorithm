@@ -1,0 +1,113 @@
+{
+  "schema": "p196.core16.Root-independent-runtime-review-helpers.v1",
+  "function": "function(I,H){\n const checks=[],check=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),J=x=>JSON.stringify(x,null,2)+\"\\n\";\n const {helper:Q,api:A,delta:D,oldReview:O,restorationReview:RR,cutReview:CR,unionReview:UR}=I;\n const roles=[\"controller\",\"collector\",\"bootstrap\"],before=Q.complete_before_texts,after=Q.complete_current_texts,forward={...before},occurrences=[],globals=[],assertCounts={standalone:0,inline:0,embedded:0};\n const literal=s=>s.replace(/[.*+?^${}()|[\\]\\\\]/g,\"\\\\$&\");\n const change=(s,g,reverse=false)=>s.replace(new RegExp(reverse?(g.kind===\"regex\"?\"\\\\b\"+g.after+\"\\\\b\":literal(g.after)):(g.kind===\"regex\"?g.before:literal(g.before)),\"g\"),()=>reverse?(g.kind===\"regex\"?g.before.replace(/^\\\\b|\\\\b$/g,\"\"):g.before):g.after);\n const transform=(s,r)=>{for(const g of Q.groups)if(g.counts[r])s=change(s,g);return s;};\n for(const g of Q.groups)for(const role of roles){const pat=new RegExp(g.kind===\"regex\"?g.before:literal(g.before),\"g\"),ms=[...forward[role].matchAll(pat)];check(g.label+\" exact occurrence count \"+role,ms.length===g.counts[role]);for(const m of ms)occurrences.push({role,label:g.label,index_at_edit:m.index,line_at_edit:forward[role].slice(0,m.index).split(\"\\n\").length,before_match:m[0],after_match:g.after});forward[role]=change(forward[role],g);}\n check(\"complete delta groups exact\",eq(D.groups,Q.groups)&&Q.groups.length===16);\n check(\"complete delta53 occurrence records\",occurrences.length===53&&eq(occurrences,D.occurrences));\n check(\"exact23 document groups\",Q.groups.reduce((n,g)=>n+Object.values(g.counts).filter(v=>v>0).length,0)===23);\n for(const role of roles){\n  check(\"complete prior reviewed runtime \"+role,eq(H(before[role]),O.current_runtime[role])&&eq(H(before[role]),Q.before_pins[role]));\n  check(\"complete current runtime source \"+role,eq(H(after[role]),Q.after_pins[role])&&eq(H(after[role]),A.sources[role]));\n  check(\"whole independent forward \"+role,forward[role]===after[role]);\n  let back=after[role];for(const g of [...Q.groups].reverse()){const pat=new RegExp(g.kind===\"regex\"?\"\\\\b\"+g.after+\"\\\\b\":literal(g.after),\"g\");check(\"reverse occurrences \"+role+\" \"+g.label,[...back.matchAll(pat)].length===g.counts[role]);back=change(back,g,true);}check(\"whole independent reverse \"+role,back===before[role]);\n  const doc=A.complete_defining_texts.find(x=>x.role===role);\n  check(\"complete API defining text \"+role,doc.raw===after[role]&&eq(doc.source,H(after[role])));\n  const mask=s=>s.replace(/RECOVERY_SOURCE = r'''[\\s\\S]*?'''\\n/,m=>m.replace(/[^\\n]/g,\" \"));\n  const bs=mask(before[role]),as=mask(after[role]),decls=[...as.matchAll(/^def (\\w+)\\(/gm)];\n  check(\"complete API function names \"+role,eq(decls.map(x=>x[1]),doc.complete_top_level_functions.map(x=>x.name)));\n  for(const span of doc.complete_top_level_functions){check(\"exact complete API function slice \"+role+\".\"+span.name,after[role].slice(span.start_offset,span.end_offset)===span.body&&eq(H(span.body),span.span)&&after[role].slice(span.start_offset).startsWith(\"def \"+span.name+\"(\"));check(\"function end is module boundary \"+role+\".\"+span.name,span.end_offset===after[role].length||/^[^\\s]/.test(after[role].slice(span.end_offset)));}\n  const oldAssertions=bs.split(\"\\n\").filter(s=>/\\bassert\\b/.test(s)),newAssertions=as.split(\"\\n\").filter(s=>/\\bassert\\b/.test(s));\n  check(\"all assertion lines count \"+role,oldAssertions.length===newAssertions.length);\n  for(let i=0;i<oldAssertions.length;i++)check(\"whole assertion derivative \"+role+\" \"+i,transform(oldAssertions[i],role)===newAssertions[i]);\n  assertCounts.standalone+=newAssertions.filter(s=>/^\\s*assert\\b/.test(s)).length;assertCounts.inline+=newAssertions.filter(s=>!/^\\s*assert\\b/.test(s)).length;\n  const bg=[...bs.matchAll(/^([A-Z_][A-Z_0-9]*)\\s*=\\s*(.*)$/gm)],ag=[...as.matchAll(/^([A-Z_][A-Z_0-9]*)\\s*=\\s*(.*)$/gm)];\n  check(\"all global declaration names \"+role,eq(bg.map(x=>x[1]),ag.map(x=>x[1])));\n  for(let i=0;i<bg.length;i++){globals.push(role+\".\"+bg[i][1]);check(\"whole global derivative \"+role+\".\"+bg[i][1],transform(bg[i][0],role)===ag[i][0]);}\n  check(\"fresh current namespace \"+role,!after[role].includes(\"core15\")&&after[role].includes(\"core16\"));\n  check(\"assertions active \"+role,after[role].includes(\"if not __debug__:\"));\n }\n const rb=before.collector.match(/RECOVERY_SOURCE = r'''([\\s\\S]*?)'''\\n/)[1],ra=after.collector.match(/RECOVERY_SOURCE = r'''([\\s\\S]*?)'''\\n/)[1];check(\"complete embedded collector recovery unchanged\",rb===ra);assertCounts.embedded=ra.split(\"\\n\").filter(x=>/\\bassert\\b/.test(x)).length;\n check(\"248 complete assertions unchanged under narrow derivative\",eq(assertCounts,{standalone:230,inline:8,embedded:10}));check(\"27 complete globals\",globals.length===27);\n check(\"baseline complete review and API bound\",eq(Q.context_pins.baseline_runtime_review,H(J(O)))&&eq(Q.context_pins.baseline_API,O.complete_API)&&O.findings.length===0);\n check(\"current179 restoration complete review\",RR.status===\"PASS_COMPLETE_CURRENT179_RESTORATION_SOURCE_API_DATA_EXECUTION_PENDING\"&&eq(RR.current_helper,A.exposed_hydrator.source)&&eq(RR.current_manifest,A.exposed_hydrator.manifest)&&RR.candidate_findings.length===0);\n check(\"current654 source cut review\",CR.status===\"PASS_COMPLETE_FIXED12_SOURCE_CUT_STRICT_PENDING\"&&eq(CR.cut,Q.context_pins.cut)&&CR.counts.targets===12&&CR.counts.prints===70&&CR.counts.source_bytes===193337);\n check(\"current1330 accepted union review\",UR.status===\"PASS_COMPLETE_FIXED179_UNION_RESTORE_ONLY\"&&eq(UR.registry,Q.context_pins.registry)&&eq(UR.metadata,Q.context_pins.metadata));\n const W=A.required_complete_outer_contract;\n check(\"bootstrap derives final controller hash\",after.bootstrap.includes('CONTROLLER=\"'+H(after.controller).sha256+'\"')&&W.controller_sha256===H(after.controller).sha256);\n check(\"exact wrapper source identities\",W.bootstrap_sha256===H(after.bootstrap).sha256&&W.collector_sha256===H(after.collector).sha256&&W.hydrator_sha256===RR.current_helper.sha256&&W.registry_sha256===UR.registry.sha256&&eq(W.restoration_manifest,RR.current_manifest));\n check(\"exact input target and print scope\",W.dependency_pairs===179&&W.new_targets===12&&W.endpoint_symbols===70&&W.target_source_bytes===193337&&eq(W.groups,{core:[12,70]}));\n check(\"fresh named workflow scope\",W.schema===\"p196.hosted-actual196-eleven-core16.wrapper-pins.v1\"&&W.branch===\"research/2fda-hosted-actual196-eleven-core16\"&&W.report_prefix===\"reports/research/TwoFdaActual196ElevenCore16\");\n const exposed=A.exposed_hydrator,hs=I.hydrator;\n check(\"exposed whole public hydrate\",hs.slice(exposed.public_hydrate_span.start_offset,exposed.public_hydrate_span.end_offset)===exposed.public_hydrate_span.body&&eq(H(exposed.public_hydrate_span.body),exposed.public_hydrate_span.span));\n check(\"same four arguments\",eq(exposed.arguments,[\"manifest_path\",\"registry_path\",\"destination\",\"receipt_path\"]));\n const consumed=[...new Set([...after.bootstrap.matchAll(/result\\[\"([^\"]+)\"\\]/g)].map(x=>x[1]))];\n check(\"complete returned-field consumer\",eq(consumed.sort(),[...exposed.returned_fields_consumed].sort())&&consumed.every(k=>hs.includes('\"'+k+'\":')));\n for(const role of roles)for(const [label,id]of Object.entries({compiler:\"92c3d35b5bfaa5e0fea413a775d504cf46cd95e1345df61c2274f76779e7e023\",checker:\"4265f596843b1f2e9cce8bcd0a3d2015f1f6dbe4ef578b40fc6489317e2eabf9\",checker_commit:\"e11f65c651edd58d68ba260015d2bfde5102cd7f\",utility:\"3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9\"}))check(\"retained strict identity \"+role+\" \"+label,after[role].includes(id)&&before[role].includes(id));\n check(\"exact utility source\",eq(H(I.utility),Q.context_pins.utility));\n check(\"fresh attempt and invocation\",after.bootstrap.includes('os.environ[\"GITHUB_RUN_ATTEMPT\"]==\"1\"')&&after.bootstrap.includes(\"invocation_count=1\")&&after.bootstrap.includes('with intent.open(\"x\") as f:'));\n check(\"unchanged strict resource settings\",after.controller.includes(\"'cpu_seconds':1200,'wall_seconds':1210\")&&after.controller.includes(\"'address_space_bytes':8589934592,'threads':1\")&&after.controller.includes(\"LEAN_NUM_THREADS='1'\"));\n check(\"unchanged receipt exclusion of accepted objects\",after.collector.includes('\"accepted_dependency_payloads_embedded\": False')&&after.collector.includes('assert len(accepted_payload_paths) == 358'));\n check(\"current wrapper dictionary retained\",after.bootstrap.includes('assert actual==set(pins[\"controls\"])')&&after.bootstrap.includes('for relative,binding in pins[\"controls\"].items():'));\n return {schema:\"p196.core16.Root-independent-complete-runtime-audit.v1\",reviewer:\"/root\",checks,total:checks.length,failed:checks.filter(x=>!x.pass),counts:{edit_groups:16,document_groups:23,substitutions:53,assertions:assertCounts,globals:27,inputs:179,members:358,raw_bytes:132887122,targets:12,prints:70,source_bytes:193337},raw_decodes:0,proof_invocations:0,Python_invocations:0,activation:false};\n}",
+  "input_pins": {
+    "helper": {
+      "blob": "be3db901ca86536f2b8eabcec05673250138c53c",
+      "sha256": "fdc7f42a7278afb453730a98d25a9fb4633c25df71d6b3e0c2bc2ef580205606",
+      "bytes": 152932
+    },
+    "api": {
+      "blob": "d7d8531af9c0ab39e1e75b553ca97cd9ae798f31",
+      "sha256": "23363faad792698813c4c98076746af3b40e388ab9971c0b2f573d674c036df8",
+      "bytes": 140971
+    },
+    "delta": {
+      "blob": "e7bb45ab95b695e145017be920fa5e13f86eab72",
+      "sha256": "b40b4992fdb7a33f7f0a2ca6b990ec678ec39193c0045d39cfa35c5e44fa00cf",
+      "bytes": 18097
+    },
+    "oldReview": {
+      "blob": "98d8fee236413dda87cd84a2d1bd5496f4765ea0",
+      "sha256": "c5ea1dea1ecf19df87fe369d4ed7a4e42722eff72ac51e212608493e3f99f664",
+      "bytes": 3540
+    },
+    "restorationReview": {
+      "blob": "6074e02c4247e99622f64cf21cc9897191e3937d",
+      "sha256": "d8587f6ce046c0e2d48bb6a3e76938edd6efcad9bef4776f26cf2d20c4da03b3",
+      "bytes": 6593
+    },
+    "cutReview": {
+      "blob": "5fabce2dab9862de2af785aebab417d809adfd04",
+      "sha256": "0c51b643b90118bd18b05121f240d7b4ac13ac7f557f3423b1e26923b41ba5d5",
+      "bytes": 4497
+    },
+    "unionReview": {
+      "blob": "9197ee537362454a5b7368d543f5090500147393",
+      "sha256": "fdad6ac20b543a7a21e92ba5db52034f0f254fb2181ebc97feb5bf45ff2c6d3b",
+      "bytes": 4711
+    },
+    "hydrator": {
+      "blob": "a98001dce3363f2905d4b4a96dc6e5176241d048",
+      "sha256": "e51a3936b4b2192b9aed894dc536a1da423dbc1a1b7e2c28dd32298aae9e1479",
+      "bytes": 368137
+    },
+    "utility": {
+      "blob": "deed45c8ca9bcf6ae7815250c20e8e7b1945c673",
+      "sha256": "3207a1388235d7cb4f44a6e573226b261992a640b61e5eb9d2bf7cadae0940a9",
+      "bytes": 20996
+    }
+  },
+  "raw_inputs": [
+    "hydrator",
+    "utility"
+  ],
+  "other_inputs": "JSON",
+  "text_pin": "function(raw){const F=k=>eval(\"(\"+load(k)+\")\"),u=F(\"DataUtf8Function\"),b=u(raw),h=u(\"blob \"+b.length+\"\\0\"),a=new Uint8Array(h.length+b.length);a.set(h);a.set(b,h.length);return{blob:F(\"DataSha1BytesFunction\")(a),sha256:F(\"DataSha256BytesFastFunction\")(b),bytes:b.length};}",
+  "utf8": "function(s){let n=0;for(const ch of s){const c=ch.codePointAt(0);n+=c<128?1:c<2048?2:c<65536?3:4;}const a=new Uint8Array(n);let i=0;for(const ch of s){let c=ch.codePointAt(0);if(c>=55296&&c<=57343)c=65533;if(c<128)a[i++]=c;else if(c<2048){a[i++]=192|(c>>>6);a[i++]=128|(c&63);}else if(c<65536){a[i++]=224|(c>>>12);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}else{a[i++]=240|(c>>>18);a[i++]=128|((c>>>12)&63);a[i++]=128|((c>>>6)&63);a[i++]=128|(c&63);}}return a;}",
+  "sha1": "function(bytes){\n const n=bytes.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(bytes);a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(i*8))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(i*8))&255;\n let H=[0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0];const rol=(x,k)=>(x<<k)|(x>>>(32-k));\n for(let off=0;off<a.length;off+=64){const w=new Array(80);for(let i=0;i<16;i++)w[i]=((a[off+i*4]<<24)|(a[off+i*4+1]<<16)|(a[off+i*4+2]<<8)|a[off+i*4+3])>>>0;for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1)>>>0;let[h0,h1,h2,h3,h4]=H;for(let i=0;i<80;i++){let f,k;if(i<20){f=(h1&h2)|(~h1&h3);k=0x5a827999;}else if(i<40){f=h1^h2^h3;k=0x6ed9eba1;}else if(i<60){f=(h1&h2)|(h1&h3)|(h2&h3);k=0x8f1bbcdc;}else{f=h1^h2^h3;k=0xca62c1d6;}const t=(rol(h0,5)+f+h4+k+w[i])>>>0;h4=h3;h3=h2;h2=rol(h1,30)>>>0;h1=h0;h0=t;}H=H.map((x,i)=>(x+[h0,h1,h2,h3,h4][i])>>>0);}\n return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");\n}",
+  "sha256": "function sha256(s){const n=s.length,a=new Uint8Array(Math.ceil((n+9)/64)*64);a.set(s);const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];a[n]=128;const hi=Math.floor(n*8/4294967296),lo=(n*8)>>>0;for(let i=3;i>=0;i--)a[a.length-8+3-i]=(hi>>>(8*i))&255;for(let i=3;i>=0;i--)a[a.length-4+3-i]=(lo>>>(8*i))&255;const rr=(x,n)=>(x>>>n)|(x<<(32-n));for(let off=0;off<a.length;off+=64){const w=[];for(let i=0;i<16;i++)w[i]=((a[off+4*i]<<24)|(a[off+4*i+1]<<16)|(a[off+4*i+2]<<8)|a[off+4*i+3])>>>0;for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+w[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))>>>0;}let [a0,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const t1=(h+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+w[i])>>>0,t2=((rr(a0,2)^rr(a0,13)^rr(a0,22))+((a0&b)^(a0&c)^(b&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a0;a0=(t1+t2)>>>0;}H=H.map((v,i)=>(v+[a0,b,c,d,e,f,g,h][i])>>>0);}return H.map(x=>x.toString(16).padStart(8,\"0\")).join(\"\");}",
+  "scope": [
+    {
+      "topic": "Whole prior authority",
+      "disposition": "All three prior complete Core15 texts match the full Root452 runtime review; all current texts match the published physical sources."
+    },
+    {
+      "topic": "Exact narrow derivative",
+      "disposition": "Sixteen bounded rules and53 exact recorded occurrences reproduce all three full sources forward and backward; no other source change exists."
+    },
+    {
+      "topic": "Complete API",
+      "disposition": "Every physical top-level function and full defining text is bound at exact source offsets. The embedded recovery source remains byte-identical."
+    },
+    {
+      "topic": "Assertions and globals",
+      "disposition": "All230 standalone,8 inline and10 embedded assertions remain exact approved derivatives. All27 global declarations remain accounted for."
+    },
+    {
+      "topic": "Strict proof execution",
+      "disposition": "Compiler/checker/utility identities, warning policy, CPU/wall/address-space limits, single thread, per-target replay and imported endpoint evidence remain inherited unchanged."
+    },
+    {
+      "topic": "Current hydration caller",
+      "disposition": "The four-argument current179 hydration API and complete set of consumed returned fields match the reviewed helper and manifest. Root1460 supplies the current restoration review."
+    },
+    {
+      "topic": "Source selection",
+      "disposition": "The run selects exactly twelve current pending sources,70 printed endpoints and193337 source bytes. Root654 and Root1330 bind the cut and accepted input union."
+    },
+    {
+      "topic": "Original evidence preservation",
+      "disposition": "Original failures and reports remain immutable. Accepted inputs are restored without recompile/replay, and completed current outputs require original strict/replay/audit evidence."
+    },
+    {
+      "topic": "Full wrapper requirement",
+      "disposition": "The physical controls dictionary, exact plan bindings, fresh named branch/report path and all final component identities must be checked again in complete INNER/OUTER review."
+    },
+    {
+      "topic": "Review execution scope",
+      "disposition": "This review executed only pure JavaScript data checks. No Python, hydration, Lean, original rerun, member decode, source commit or activation occurred."
+    }
+  ],
+  "expected_audit": {
+    "blob": "91a0db2622c7f4646c568217e1bd3dad59f440e2",
+    "sha256": "acc9a2e3d3f9c8cc7eb45487d8a57c745950535285480f3cde2760d3ea28d3d4",
+    "bytes": 45837
+  },
+  "whole_author_reproduction": {
+    "blob": "78135b3a5849ea7983363ca176496bdfeef0bdf2",
+    "sha256": "28deb1ecc74a42d0faf48b0e949cbffd4dc1b3190a6434f663c687361d982659",
+    "bytes": 733
+  },
+  "no_execution": true
+}

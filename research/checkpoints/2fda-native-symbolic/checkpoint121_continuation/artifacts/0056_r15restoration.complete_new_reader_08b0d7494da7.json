@@ -1,0 +1,88 @@
+def read_history14_original_copy(authority,manifest,get):
+    assert authority["family"]=="history14"
+    transport=json.loads(get(authority["bounded_transport"]))
+    assert transport==authority["transport_descriptor"]
+    assert transport["schema"]=="P196_R14_ORIGINAL_FOUR_PAIR_ENCODED_TRANSPORT_V1"
+    assert transport["status"]=="COMPLETE_OPAQUE_TEXT_COPY_RAW_SEALS_REUSED"
+    assert transport["whole"]==authority["encoded_copy"] and transport["fetches"]==[authority["encoded_copy"]]
+    assert transport["fetch_count"]==1 and transport["total_fetch_bytes"]==1208657
+    assert transport["per_fetch_limit"]==MAX_FETCH_BYTES==2097152 and transport["raw_decodes"]==0
+    assert transport["original_admission"]==authority["root_admission"]
+    assert transport["original_raw_seal"]==authority["raw_seal"]
+    assert len(transport["records"])==8
+    assert authority["encoded_copy"]["bytes"]==manifest["limits"]["history14_encoded_copy_bytes"]==1208657
+    copy_bytes=get(authority["encoded_copy"])
+    copy_text=copy_bytes.decode("ascii")
+    copy=json.loads(copy_text)
+    assert copy["schema"]==authority["encoded_copy_schema"]=="P196_R14_ORIGINAL_FOUR_PAIR_ENCODED_COPY_V1"
+    assert copy["status"]=="OPAQUE_ORIGINAL_ENCODED_RECORDS_ONLY_NO_RAW_DECODE"
+    assert copy["original_admission"]==authority["root_admission"] and copy["original_raw_seal"]==authority["raw_seal"]
+    assert copy["original_complete_prefixes"]==list(authority["original_prefixes"].values())
+    assert copy["record_count"]==8 and copy["raw_bytes"]==2741901
+    assert copy["original_whole_run_conclusion"]=="failure" and copy["failed_or_blocked_members_included"] is False
+    assert copy["prior_or_new_raw_decodes"]==copy["proof_invocations"]==copy["original_reruns"]==0
+    assert copy["actual196_resolved"] is False
+    added=manifest["added_original_pairs"][50:]
+    assert len(added)==4 and [item["module"] for item in added]==authority["modules"]
+    expected_paths=[binding["record_bindings"][kind]["original_path"] for binding in added for kind in ("source","object")]
+    assert len(set(expected_paths))==8 and set(copy["files"])==set(expected_paths)
+    assert list(authority["original_prefixes"])==["a0","b"]
+    for group,pin in authority["original_prefixes"].items():
+        assert pin["bytes"]<=manifest["limits"]["history14_maximum_original_prefix_bytes"]==1114507
+        prefix_text=get(pin).decode("ascii")
+        prefix=json.loads(prefix_text)
+        assert prefix["schema"]=="p196.hosted-registry-recovery.complete-prefix-capture.v1"
+        assert prefix["status"]=="DATA_ONLY_COMPLETE_TRIPLES_NOT_ROOT_ACCEPTANCE"
+        assert prefix["group"]==group and prefix["source_commit"]==authority["source_commit"]
+        assert prefix["run_id"]==str(authority["run"]) and prefix["run_attempt"]=="1"
+        assert prefix["original_master_status"]=="failed" and prefix["original_process_returncode"]==1
+        assert prefix["accepted_input_count"]==186 and prefix["accepted_dependency_payloads_embedded"] is False
+        assert prefix["acceptance_claimed"] is False and prefix["original_master_was_not_rewritten"] is True
+        assert prefix["terminal_or_missing_outcomes_were_not_synthesized"] is True
+        assert prefix["unaccepted_object_inventory"]=={}
+        selected=[binding for binding in added if binding["original_group"]==group]
+        names=[binding["module"] for binding in selected]
+        assert len(selected)==({"a0":1,"b":3}[group])
+        assert prefix["captured_complete_targets"]==prefix["original_completed_targets"]==names
+        assert [item["module"] for item in prefix["captured_complete_pairs"]]==names
+        assert len(prefix["original_blocked_targets"])==({"a0":16,"b":32}[group])
+        assert prefix["captured_endpoint_count"]==({"a0":3,"b":5}[group])
+        for binding,pair in zip(selected,prefix["captured_complete_pairs"]):
+            row=binding["accepted_metadata_record"]
+            assert binding["original_prefix"]==pin and pair["module"]==binding["module"]
+            assert pair["index"]==binding["original_group_index"]
+            assert pair["source_sha256"]==row["source_sha256"] and pair["object_sha256"]==row["object_sha256"]
+            assert pair["receipt_sha256"]==binding["original_target_receipt"]["sha256"]
+            assert pair["endpoints"]==row["printed_endpoints"] and pair["axioms"]==row["axioms"]
+            assert pair["receipt_path"]=="gate/target-"+str(pair["index"])+".json"
+            assert len(pair["stages"])==3
+            for stage,key in zip(pair["stages"],("strict-build","official-same-object-replay","audit-imported-endpoints")):
+                assert stage["name"]==key+"-"+str(pair["index"]) and stage["exit_code"]==0
+                assert stage["receipt_sha256"]==row["original_stage_evidence"][key]["receipt"]["sha256"]
+                assert stage["log_sha256"]==row["original_stage_evidence"][key]["log"]["sha256"]
+            for kind in ("source","object"):
+                item=binding["record_bindings"][kind];path=item["original_path"]
+                record=copy["files"][path];loc=item["original_locator"];tr=item["transport_record"]
+                assert record==prefix["files"][path] and pair[kind+"_path"]==path
+                assert tr==transport["records"][2*binding["authority_index"]+(0 if kind=="source" else 1)]
+                assert tr["module"]==binding["module"] and tr["kind"]==kind and tr["path"]==path
+                assert tr["original_locator"]==loc and tr["original_raw_seal_member"]==item["raw_seal_record"]
+                assert loc["original_prefix"]==pin and loc["record_path"]==path
+                assert 0<=loc["record_utf16_start"]<loc["record_utf16_end"]<=len(prefix_text)
+                assert 0<=tr["copy_record_utf16_start"]<tr["copy_record_utf16_end"]<=len(copy_text)
+                original_text=prefix_text[loc["record_utf16_start"]:loc["record_utf16_end"]]
+                copied_text=copy_text[tr["copy_record_utf16_start"]:tr["copy_record_utf16_end"]]
+                assert copied_text==original_text and json.loads(original_text)==record
+                assert len(original_text)<=manifest["limits"]["history14_maximum_original_record_text_bytes"]==536441
+                check_pin(original_text.encode("ascii"),item["original_text_record"])
+                assert set(record)=={"bytes","sha256","encoding","data"}
+                assert record["encoding"]==item["encoding"]=="zlib+base64"
+                assert type(record["bytes"]) is int and 0<=record["bytes"]<=MAX_RECORD_BYTES
+                assert record["bytes"]==item["raw"]["bytes"] and record["sha256"]==item["raw"]["sha256"]
+                assert type(record["data"]) is str and len(record["data"])==item["encoded_data_characters"]
+                assert len(record["data"])<=manifest["limits"]["history14_maximum_base64_characters"]==536276
+                check_pin(record["data"].encode("ascii"),item["encoded_string_identity"])
+                check_pin(json.dumps(record["data"],ensure_ascii=False,separators=(",",":")).encode("ascii"),item["original_data_json_lexeme"])
+                check_pin(json.dumps(record,ensure_ascii=False,separators=(",",":")).encode("utf-8"),item["original_record"])
+    return copy,transport
+
