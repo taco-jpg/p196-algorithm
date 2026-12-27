@@ -9,5 +9,5 @@ function buildOrdinarySixteenBase(packet,k=0){
  for(let step=0;step<17;step++){n+=BigInt(reverse(n.toString()));numbers.push(n.toString());}
  let checkedColumns=0;for(let j=0;j<rows.length;j++){const ds=Array.from(numbers[j]).reverse().map(Number),qs=ds.map((d,i)=>d+ds[ds.length-1-i]);if(JSON.stringify(qs)!==JSON.stringify(rows[j]))throw Error("ordinary column mismatch "+j);checkedColumns+=qs.length;}
  const prefixTriples=rows.slice(0,16).map(r=>r.slice(0,3));
- return{status:"COMPUTATIONAL_ORDINARY16_BASE_NATIVE_PENDING",k,m,growth:packet.growth,cut,oldestTrueMidpoint:rows[0].length/2,inputs:columns.map(a=>a.inputs),states:[columns[0].before].concat(columns.map(a=>a.after)),outputs:outputHalf,centreChain:packet.centreChain,rows,seed,numbers,firstPalindrome:numbers.findIndex(s=>s===reverse(s)),checkedColumns,prefixTriples,actual196_entry:false};
+ return{status:"COMPUTATIONAL_ORDINARY16_BASE_NATIVE_PENDING",k,m,growth:packet.growth,cut,oldestTrueMidpoint:rows[0].length/2,inputs:columns.map(a=>a.inputs),states:[columns[0].before].concat(columns.map(a=>a.after)),outputs:outputHalf,centreChain:packet.centreChain,rows,seed,numbers,firstPalindrome:numbers.findIndex(s=>s===reverse(s)),checkedColumns,prefixTriples,actual196_entry:false,commonCut:cut,trueOldestMidpoint:rows[0].length/2,oldestCentre:packet.centreChain[0],widths:rows.map(r=>r.length)};
 }
