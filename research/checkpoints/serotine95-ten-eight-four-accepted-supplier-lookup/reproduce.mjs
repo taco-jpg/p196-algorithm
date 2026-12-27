@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+const base=new URL(".",import.meta.url);
+const read=name=>fs.readFileSync(new URL(name,base),"utf8");
+const H=text=>{const b=Buffer.from(text,"utf8");return {bytes:b.length,sha256:crypto.createHash("sha256").update(b).digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+String.fromCharCode(0)),b])).digest("hex")};};
+const check=new Function(read("point_lookup.js")+"\n"+read("check_lookup.js")+"\nreturn checkLookup;")();
+const result=check(JSON.parse(read("INPUTS.json")),H);
+const expected=JSON.parse(read("LOOKUP_CHECKS.json"));
+if(JSON.stringify(result)!==JSON.stringify(expected))throw new Error("Returned input reproduction differs");
+console.log(JSON.stringify({status:result.status,passed:result.passed,failed:result.failed,queries:result.queries},null,2));
