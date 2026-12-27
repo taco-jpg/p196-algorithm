@@ -1,0 +1,20 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+const base=path.resolve(process.argv[2]||".");
+const read=p=>fs.readFileSync(path.join(base,p),"utf8");
+const pin=s=>{const bytes=Buffer.byteLength(s,"utf8");return {bytes,sha256:crypto.createHash("sha256").update(s,"utf8").digest("hex"),git_blob:crypto.createHash("sha1").update(Buffer.from("blob "+bytes+"\0","utf8")).update(s,"utf8").digest("hex")};};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const layoutRaw=read("INPUT_LAYOUT.json"),layout=JSON.parse(layoutRaw),meta=JSON.parse(read("REPRODUCTION.json"));
+if(!same(pin(layoutRaw),meta.input_layout))throw Error("Layout pin mismatch");
+const program=read("review.js");if(!same(pin(program),meta.program))throw Error("Program pin mismatch");
+const input={};
+for(const field of layout.order){const m=layout.members[field],raw=read(m.file);if(!same(pin(raw),m.pin))throw Error("Input pin mismatch: "+field);input[field]=raw;}
+for(const[field,value]of Object.entries(layout.literal_fields))input[field]=value;
+const inputRaw=JSON.stringify(input,null,2)+"\n";if(!same(pin(inputRaw),layout.reconstructed_input))throw Error("Input reconstruction mismatch");
+const report=new Function(program)()(input),raw=JSON.stringify(report,null,2)+"\n";
+if(!same(pin(raw),meta.expected_report))throw Error("Report pin mismatch");
+if(raw!==read("INDEPENDENT_REVIEW.json"))throw Error("Complete report mismatch");
+const out=path.join(base,"reproduced");fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,"INDEPENDENT_REVIEW.json"),raw);
+console.log(JSON.stringify({status:"PASS_EXACT_COMPLETE_DATA_REPRODUCTION",report:pin(raw),checks:report.passed,findings:report.findings_count,native:0},null,2));
