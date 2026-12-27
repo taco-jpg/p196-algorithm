@@ -1,0 +1,12 @@
+import fs from "node:fs";
+const dir=new URL("./",import.meta.url),read=p=>fs.readFileSync(new URL(p,dir),"utf8");
+const make=new Function(read("hash_factory.js")+";return makeHash;")();
+const hash=make(read("streaming_digests.js"),read("hash_text.js"));
+const manifest=JSON.parse(read("INPUT_MANIFEST.json"));
+const text=manifest.parts.map(p=>{const s=read(p.path);if(JSON.stringify(hash(s))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error("Input part mismatch");return s;}).join("");
+if(JSON.stringify(hash(text))!==JSON.stringify(manifest.complete_input))throw Error("Complete input mismatch");
+const source=new Function(read("check_transport.js")+";return checkTransport;")()(JSON.parse(text),hash);
+const actual=new Function(read("check_actual_binding.js")+";return checkActualBinding;")()(JSON.parse(read("ACTUAL_BINDING_INPUTS.json")));
+if(JSON.stringify(source)!==JSON.stringify(JSON.parse(read("SOURCE_CHECKS.json")))||JSON.stringify(actual)!==JSON.stringify(JSON.parse(read("ACTUAL_BINDING_CHECKS.json"))))throw Error("Saved result mismatch");
+if(source.checks_failed||actual.checks_failed)throw Error("Review failed");
+console.log(JSON.stringify({source:source.checks_passed,actual:actual.checks_passed,total:source.checks_passed+actual.checks_passed,failed:0}));
