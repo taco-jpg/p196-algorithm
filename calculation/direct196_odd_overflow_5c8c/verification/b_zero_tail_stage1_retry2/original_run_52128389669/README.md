@@ -1,0 +1,7 @@
+# Original H native success
+
+The exact e217 candidate completed original run52128389669/job161189206957 successfully. All26 prerequisite commands passed6194 tests. The selected fa722 source passed strict build, official replay of the same object, imported-endpoint audit and the unchanged full9 audit under the fixed Lean4.19/one-CPU/8GiB/1200-second action limits. The original final acceptance records334 reused inputs and335 total objects, one new mathematical module/nine assertions/four actions, with zero accepted proof repeats.
+
+The151912-byte completed job log was acquired once and saved as immutable Git blob7f77e47d8639b3185827a7c66147b4628c49b352 before parsing. Original stdout lines retain their exact spelling. Separate projected summaries are labelled and do not replace the original execution or acceptance files. One owner inspection expectation used UNRESOLVED; direct writer and stdout inspection corrected that label to the actual unchanged UNDECIDED. No provider or proof correction occurred.
+
+This is original native-result evidence. Compact object/source/audit/log custody remains pending and no artifact payload or object was acquired by the owner. The successful module proves the selected infinite local extension and port conditions; it does not establish actual196 orbit membership or resolve P196. G6 custody remains separate, and no combined H/G6 object inventory is claimed. Both earlier original failure logs remain preserved and closed to reacquisition.
