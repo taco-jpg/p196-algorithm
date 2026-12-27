@@ -1,0 +1,7 @@
+import P196.Direct196Overflow.BFiveMinimalGapParity
+#print axioms Direct196Overflow.BFiveMinimalGapParity.finite_start_included
+#print axioms Direct196Overflow.BFiveMinimalGapParity.finite_zero_parity_closed
+#print axioms Direct196Overflow.BFiveMinimalGapParity.finite_boundary_checks
+#print axioms Direct196Overflow.BFiveMinimalGapParity.zero_reach_parity
+#print axioms Direct196Overflow.BFiveMinimalGapParity.smallest_odd_centre_requires_even
+#print axioms Direct196Overflow.BFiveMinimalGapParity.smallest_even_centre_impossible
