@@ -1,0 +1,20 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const [packet,output]=process.argv.slice(2);
+if(!packet||!output)throw Error("Usage: node REPRODUCE_REVIEW.cjs REVIEW_PACKET OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(packet,p),"utf8");
+const H=eval(read("HASH_HELPERS.js")+"\n({fingerprint,canon,utf8,sha1bytes,sha256bytes,hashEntries,buildGitTree})");
+const bindings=JSON.parse(read("INPUT_BINDINGS.json"));
+for(const r of bindings.inputs){const f=H.fingerprint(read(r.file));for(const k of ["bytes","sha256","git_blob_sha1","mode"])if(f[k]!==r[k])throw Error("Input mismatch: "+r.file+" "+k);}
+const files={};for(const p of bindings.candidate_paths)files[p]=read("candidate/"+p);
+const git=JSON.parse(read("ACTUAL_GIT_INPUTS.json"));
+const authority={prior:JSON.parse(read("authority/PRIOR_GENUINE_VERIFIER_REVIEW.json")),source:JSON.parse(read("authority/CURRENT_SOURCE_REVIEW.json")),root:JSON.parse(read("authority/ROOT_SOURCE_AUTHENTICATION.json"))};
+const verify=eval(read("INDEPENDENT_DATA_CHECKER.js")+"\nverifyScalarOriginalPreparation");
+const report=verify({files,git,authority},H),text=JSON.stringify(report,null,2)+"\n";
+if(text!==read("INDEPENDENT_DATA_CHECKS.json"))throw Error("Complete 44-record report differs");
+const controlText=read("authority/CURRENT_CONTROL_REVIEW.json"),control=JSON.parse(controlText);
+const join=eval(read("CURRENT_CONTROL_JOIN_CHECKER.js")+"\nverifyScalarVerifierControlJoin")({control,source:authority.source,root:authority.root,controlText},H);
+if(JSON.stringify(join,null,2)+"\n"!==read("CURRENT_CONTROL_JOIN_CHECKS.json"))throw Error("Complete seven-record control join differs");
+if(report.failed!==0||join.failed.length!==0)throw Error("DATA failure");
+fs.writeFileSync(output,text,"utf8");
+process.stdout.write(JSON.stringify({status:report.status,code_checks:report.check_count,later_control_checks:join.check_count,original_verifier_invocations:0,decoder_invocations:0})+"\n");
