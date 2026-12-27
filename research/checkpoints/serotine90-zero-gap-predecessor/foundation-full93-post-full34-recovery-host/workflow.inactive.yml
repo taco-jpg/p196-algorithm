@@ -37,8 +37,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/foundation_full93_host.py)" = "a1d6a73d2853113cd28861c11146a6c3da6856eb"
-          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/host-spec.json)" = "62f476f3fefef666dab8c168bcab9f91f7a7f66f"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/foundation_full93_host.py)" = "a56c7be2cb6f6f200f6a31e99390e99ca9fa3c0b"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/host-spec.json)" = "8e25d5a4f9c4ef74991996335810eb7d13d9ac1e"
           python research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/foundation_full93_host.py preflight
       - name: Authenticate one successful full34 recovery primary and compile full24 then full69
         id: native
@@ -67,6 +67,37 @@ jobs:
             ${{ runner.temp }}/p196-foundation-full93-post-full34-recovery-evidence
             ${{ runner.temp }}/p196-original18-standalone
             ${{ runner.temp }}/p196-foundation-full93-compact25-input
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Select exact runtime companion after complete primary custody
+        id: runtime_compact
+        if: ${{ always() && steps.primary.outcome == 'success' && steps.collect.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        shell: bash
+        env:
+          PRIMARY_UPLOAD_OUTCOME: ${{ steps.primary.outcome }}
+          PRIMARY_ARTIFACT_ID: ${{ steps.primary.outputs.artifact-id }}
+          PRIMARY_ARTIFACT_DIGEST: ${{ steps.primary.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/runtime_companion.py)" = "4a9d240993ef0f8cf74e3f0fd02e961a1784b509"
+          ulimit -v 8388608
+          timeout --signal=TERM --kill-after=3s 180s python research/checkpoints/serotine90-zero-gap-predecessor/foundation-full93-post-full34-recovery-host/runtime_companion.py
+      - name: Upload complete runtime-only companion
+        if: ${{ always() && steps.primary.outcome == 'success' && steps.collect.outcome == 'success' && steps.runtime_compact.outcome == 'success' && steps.runtime_compact.outputs.selected == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-full93-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.runtime_compact.outputs.directory }}/retained/compact320.zip
+            ${{ steps.runtime_compact.outputs.directory }}/primary-artifact-bindings.original.json
+            ${{ steps.runtime_compact.outputs.directory }}/selection.json
           include-hidden-files: true
           compression-level: 0
           if-no-files-found: error

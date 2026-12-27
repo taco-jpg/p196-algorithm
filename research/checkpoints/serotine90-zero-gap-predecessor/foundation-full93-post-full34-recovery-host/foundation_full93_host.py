@@ -13,7 +13,7 @@ import time
 import zipfile
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve(strict=True).parent
-SPEC_GIT = "62f476f3fefef666dab8c168bcab9f91f7a7f66f"
+SPEC_GIT = "8e25d5a4f9c4ef74991996335810eb7d13d9ac1e"
 TRANSPORT = {"bytes":80530,"computed_git_blob":"cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5","sha256":"1d0908a8bb77914fab811c0dc7954345f9b13844c4b0d734df4f7c4896b2f12f"}
 def verified_module(path, expected, name):
     import hashlib
@@ -199,7 +199,7 @@ def require_bound(spec):
     old_ids={spec["failed366"]["artifact"]["id"],spec["retained_audit"]["artifact"]["id"],spec["nested356"]["artifact"]["id"],spec["nested356"]["compact_descriptor"]["artifact_id"],
              spec["nested356"]["compact_descriptor"]["primary_artifact_id"]}
     require(p["artifact"]["id"] not in old_ids,"An older archive endpoint cannot become current custody")
-    require(len(spec["source_files"]) == 11 and len({x["path"] for x in spec["source_files"]}) == 11,
+    require(len(spec["source_files"]) == 12 and len({x["path"] for x in spec["source_files"]}) == 12,
             "Wrong full93/helper source closure")
     for row in spec["source_files"]:
         safe_relative(row["path"]);complete_record(projected(row),row["path"])
@@ -261,7 +261,7 @@ def source_preflight(spec,raw):
                 "Pinned actual custody review must retain its complete authored object")
         require(path not in records,"Authority/source roles overlap")
         records[path]=record
-    require(len(records) == 16,"Exact11 runtime sources + host/spec/workflow + two actual reviews required")
+    require(len(records) == 17,"Exact12 runtime sources + host/spec/workflow + two actual reviews required")
     for path,record in records.items():
         expected_record(identity(h.git(workspace,["show",activation["base_commit"]+":"+path])),record,
                         "selected clean-base source "+path)

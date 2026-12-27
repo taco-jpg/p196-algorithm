@@ -1,0 +1,29 @@
+# Full93 genuine-output input recipe
+
+This packet contains executable source only. The native verifier, outer host verifier and two decoders have not been invoked on actual or synthetic full93 output.
+
+## Fixed sources
+
+The native component is a02502cb75274abeedab9f8bde82592fed8675a0 with scope 7e1852c933a6c9db6e76d712cbcadd9e88443432 and inactive binding b7835502248a22725001c504a094659da27df04d. It restores the literal admitted25/60 context, adds the two unchanged source/audit pairs, then runs full24 followed by full25/full44: six stages, three endpoints,93 arguments, final27/66. No full34, A0 or next18 object joins the strict native context.
+
+The reviewed parameterized host is a1d6a73d2853113cd28861c11146a6c3da6856eb, spec 62f476f3fefef666dab8c168bcab9f91f7a7f66f, workflow e0563c61e3054667575dbba1b4c9f2a490902075 and inactive activation cc2e671144a3b281c743de244fbc83b77e598e9e. Its source-only independent review is 07e8b73b414f9c54a02a019422e1db93aa76767a. The actual-bound source successor may change only the enumerated parent observation fields, the state, and the dependent host/workflow/inactive pins. The outer verifier compares all remaining source bytes and specification values to these fixed baselines. An optional companion change requires its own reviewed successor; the selected outer validator is primary-only.
+
+## Genuine evidence sequence
+
+1. Root preserves the exact whole terminal job LOG, original terminal-job metadata, activation/base delta, actual source review, sole-carrier clearance and observed current artifact metadata. Preserve original bytes and identities. No current output ZIP is needed for this LOG review.
+2. Invoke the unchanged decodeOriginal18NativeRaw only on that saved whole LOG, with options.expectedLog equal to its saved complete byte record. Diagnose partial export before setting any success count. The prospective success set is exactly the49 names in OutputContract.json.
+3. Invoke decodeFoundationFull93BindingOriginals on the same saved LOG, with expected.log_record, observed source_commit, numeric run_id and attempt1. require_both is true for full admission. This separately authenticates the two original binding files; it adds no native member. Both producer run_id and attempt in these binding frames are environment strings.
+4. Fill HostInput.template.json from those genuine saved bodies. Preserve the parameterized baseline bodies literally. Supply the actual bound host/spec/workflow/inactive bodies and both full genuine parent Root/peer custody reports. The parent route requires a genuinely successful full34 recovery; failed366 and older custody cannot be substituted for it.
+5. Invoke verifyFoundationFull93ActualHostBoundary once on that complete input. This checks host execution, binding-only source changes, source marker, complete reported custody, original49/two-binding joins and the observed primary upload. It does not acquire the artifact inventory or object bytes and does not grant mathematical admission.
+6. Fill NativeInput.template.json with the same actual data. external_expected.host_controller_record is the actual bound outer source record. host_run_binding_record is the current activation record. host_source_review is the activation's Root source-review Git identity. host_actual_output_review is the whole saved successful boundary result identity. original_job_log_record and decoder_record identify the same preserved LOG and generic decoder result.
+7. Copy source_commit, base_commit, run_id, job_id and attempt from the authenticated current execution; terminal_outcome is the observed terminal outcome. workflow_name and job_name are the actual workflow name and component job key foundation_full93_r95. runner_temp is the exact authenticated original path. os_defpath must come from the genuine native environment: remove only its exact runtime/toolchain/bin prefix from PATH. Do not guess a runner path or executable location.
+8. root_component_binding and effective_component_binding are the exact saved bodies of receipts/current-component-binding.json and receipts/materialized-component-binding.json. compact_parent_expected is the literal nested356.compact_descriptor from the authenticated bound host spec. raw_file_records is the generic decoder's exact member-to-record map. raw_files copies each member's record and canonical base64 unchanged; bounded parts may be used only with exact offsets and complete per-part identities.
+9. Invoke verifyFoundationFull93Actual once. Preserve the complete input and result as exact bytes. Actual native JSON is parsed with the lossless utility; do not round filesystem epochs or timing decimals. Authored Root/peer report wrappers are parsed as JSON only after whole-byte authentication because their content may already contain tagged number tokens.
+
+## Acceptance boundaries
+
+A matched native result still requires Root and independent actual review. It must have both compiler observations, all six clean stages, full24/full25/full44 statements, identical source/imported-audit axiom maps, same-object replay, unchanged complete parent/current epochs, and exact current acceptance/attempt joins. All allowed axioms are those in the frozen scope.
+
+A terminal failure may expose a completed module prefix and partial object records. The verifier returns qualified diagnostic evidence without full batch admission. A pre-native failure with missing attempt or bindings fails the required input checks; missing bodies are never manufactured. The root filesystem epoch and binary object byte identities in receipts are evidence, not an assertion that this verifier fetched those binary objects.
+
+All current execution, parent binding observations, artifacts, LOGs, decoded results and authority slots in the reusable templates remain NULL until genuine observations are supplied. No current example fixture is included.
