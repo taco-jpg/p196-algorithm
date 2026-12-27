@@ -1,0 +1,182 @@
+E, maximum_file_bytes=MAX_FILE,
+                     maximum_processes_per_sample=MAX_PROCESSES,
+                     scope="Observed phase descendants only; process or sample counts do not establish completed modules.")
+              next_sample = started
+              while not stop_reason and time.monotonic() - started < LIFETIME:
+                  moment = time.monotonic()
+                  if moment < next_sample:
+                      time.sleep(min(1.0, next_sample - moment))
+                      continue
+                  next_sample = moment + INTERVAL
+                  try:
+                      phase = read_phase()
+                      if phase is None or "pid" not in phase:
+                          if last_wait_status != "waiting-for-phase-pid":
+                              record("waiting-for-phase-pid")
+                              last_wait_status = "waiting-for-phase-pid"
+                          continue
+                      phase_status = phase.get("status")
+                      if phase_status != "running":
+                          record("phase-terminal-observed", phase_status=phase_status,
+                                 returncode=phase.get("returncode"))
+                          outcome = "phase-terminal-observed-not-accepted"
+                          break
+                      require(phase.get("returncode") is None)
+                      pid = phase["pid"]
+                      require(type(pid) is int and 1 < pid <= 2147483647)
+                      if bound is None:
+                          first = proc_stat(pid)
+                          require(first["session"] == pid and command(pid) == expected_argv)
+                          second = proc_stat(pid)
+                          require(identity(first) == identity(second))
+                          bound = second
+                          record("phase-pid-bound", process_identity=identity(bound), context=context)
+                      require(pid == bound["pid"])
+                      processes, limited = snapshot(bound)
+                      if not capacity_reached:
+                          record("process-sample", phase_pid=pid, phase_start_ticks=bound["start_ticks"],
+                                 processes=processes, traversal_limit_reached=limited)
+                  except FileNotFoundError:
+                      if bound is not None:
+                          record("bound-phase-process-unavailable")
+                          outcome = "bound-phase-process-unavailable"
+                          break
+                      if last_wait_status != "phase-receipt-not-created":
+                          record("phase-receipt-not-created")
+                          last_wait_status = "phase-receipt-not-created"
+                  except (OSError, ValueError, IndexError, KeyError, TypeError, UnicodeError) as error:
+                      record("observation-unavailable", error_type=type(error).__name__,
+                             errno=getattr(error, "errno", None))
+                      outcome = "observation-incomplete"
+              if not stop_reason and outcome == "stopped-without-acceptance":
+                  outcome = "observation-deadline"
+          except Exception as error:
+              outcome = "observer-failed-" + type(error).__name__
+          finally:
+              signal.signal(signal.SIGALRM, hard_stop)
+              signal.setitimer(signal.ITIMER_REAL, 5.0)
+              try:
+                  record("observer-stopped", outcome=outcome, stop_reason=stop_reason,
+                         phase_status=phase_status, capacity_reached=capacity_reached,
+                         stdout_records_complete_before_footer=forward_complete)
+                  os.fsync(file_fd)
+                  observed = os.fstat(file_fd)
+                  require(observed.st_size == byte_count)
+                  os.lseek(file_fd, 0, os.SEEK_SET)
+                  sha, git = hashlib.sha256(), hashlib.sha1(b"blob " + str(byte_count).encode() + b"\0")
+                  count = 0
+                  while True:
+                      block = os.read(file_fd, 65536)
+                      if not block:
+                          break
+                      count += len(block)
+                      require(count <= MAX_FILE)
+                      sha.update(block)
+                      git.update(block)
+                  require(count == byte_count and sha.hexdigest() == stream_hash.hexdigest())
+                  ending = {"schema": "p196.native-process-observations-end.v1", **context,
+                            "path": output_path.name, "bytes": count, "sha256": sha.hexdigest(),
+                            "git_blob": git.hexdigest(), "records": records,
+                            "stdout_records_complete": forward_complete and forwarded_records == records,
+                            "outcome": outcome, "capacity_reached": capacity_reached,
+                            "native_acceptance": False}
+                  forward((json.dumps(ending, sort_keys=True, separators=(",", ":")) + "\n").encode(),
+                          END_PREFIX, terminal=True)
+              except Exception:
+                  pass
+              finally:
+                  os.close(file_fd)
+                  if forward_fd is not None:
+                      os.close(forward_fd)
+                  signal.setitimer(signal.ITIMER_REAL, 0.0)
+          P196_OBSERVE_PY
+          p196_observer_pid=$!
+          p196_stop_observer() {
+            p196_native_status=$?
+            trap - EXIT
+            for p196_owned_pid in $(jobs -pr); do
+              if [[ "$p196_owned_pid" == "$p196_observer_pid" ]]; then
+                kill -TERM "$p196_observer_pid" 2>/dev/null || true
+              fi
+            done
+            wait "$p196_observer_pid" 2>/dev/null || true
+            exit "$p196_native_status"
+          }
+          trap p196_stop_observer EXIT
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 18480 canonical-verification -- \
+            "$P196_PYTHON" -B tools/verify.py --report-json "$P196_EVIDENCE/final-verification.json"
+      - name: Check all six complete original OneLow types and axiom queries
+        id: one_low_literal_audit
+        working-directory: repository/lean
+        timeout-minutes: 5
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 one-low-full-type-audit -- \
+            lake env lean "$GITHUB_WORKSPACE/repository/reproduction/digit-carry/carry-profiles/one-low-two-back-boundary/ImportedAudit.lean"
+      - name: Bind original full report to unchanged final source
+        id: final_binding
+        working-directory: repository
+        timeout-minutes: 5
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP KERNEL_REPLAY_BUDGET_MIN
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 270 final-report-binding -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" after \
+              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Guard progress preservation after success or failure
+        id: cache_save_guard
+        if: ${{ always() && steps.source_before.outcome == 'success' }}
+        working-directory: repository
+        timeout-minutes: 4
+        run: |
+          unset LAKE_OVERRIDE_LEAN LEAN_SYSROOT LEAN LEAN_PATH LEAN_SRC_PATH KERNEL_REPLAY_BUDGET_MIN
+          unset PYTHONPATH PYTHONHOME PYTHONINSPECT PYTHONSTARTUP
+          "$P196_PYTHON" -B "$P196_CONTROL/run_phase.py" --evidence-dir "$P196_EVIDENCE" --timeout 210 cache-save-phase -- \
+            "$P196_PYTHON" -B "$P196_CONTROL/final_full_gate.py" cache-save \
+              --root "$GITHUB_WORKSPACE/repository" --binding "$P196_BINDING" --evidence "$P196_EVIDENCE"
+      - name: Save same-policy progress with this actual continuation binding
+        id: cache_save
+        if: ${{ always() && steps.cache_save_guard.outcome == 'success' }}
+        uses: actions/cache/save@v4
+        timeout-minutes: 2
+        with:
+          path: |
+            repository/lean/.lake/build
+            repository/lean/.lake/kernel-replay-ok.json
+            repository/lean/.lake/p196-runtime-binding.json
+            repository/lean/.lake/p196-final-source-cache.json
+          key: p196-final-j1-progress-${{ env.P196_FINAL_BINDING_SHA256 }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Preserve actual step outcomes
+        id: outcomes
+        if: always()
+        timeout-minutes: 1
+        env:
+          P196_EVIDENCE: ${{ runner.temp }}/final-integrated-migration
+          P196_STEP_RESULTS: ${{ toJSON(steps) }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          directory = Path(os.environ['P196_EVIDENCE'])
+          directory.mkdir(parents=True, exist_ok=True)
+          value = {key: os.environ[key] for key in ('GITHUB_SHA', 'GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT',
+              'P196_CANDIDATE_COMMIT', 'P196_CANDIDATE_TREE', 'P196_FINAL_BINDING_SHA256')}
+          value.update(schema_version=1, steps=json.loads(os.environ['P196_STEP_RESULTS']), main_updated=False,
+                       native_verification='See original full report and final-full-gate.json')
+          with (directory / 'job-outcomes.json').open('x') as stream:
+              json.dump(value, stream, indent=2, sort_keys=True)
+              stream.write('\n')
+              stream.flush()
+              os.fsync(stream.fileno())
+          PY
+      - name: Preserve original report, receipts and raw logs
+        id: evidence_upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 3
+        with:
+          name: final-integrated-migration-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/final-integrated-migration/
+          if-no-files-found: error
+          retention-days: 30
