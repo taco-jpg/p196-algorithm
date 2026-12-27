@@ -1,0 +1,2 @@
+import P196.UniformSixRelaxationProbe.Query22C0GenericDepthTwelvePrefix
+#print axioms UniformSixRelaxationProbe.Query22C0GenericDepthTwelvePrefix.row_twelve_prefix_core
