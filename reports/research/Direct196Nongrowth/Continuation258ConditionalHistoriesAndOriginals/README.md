@@ -1,3 +1,9 @@
+# Current continuation: actual short-stop constraints
+
+P196 UNDECIDED; Root accepted258 unchanged. Current source checkpoint: reports/research/Direct196Nongrowth/GroupThreeActualShortStopConstraints.
+
+Resume exact F7=12 actual exclusion, F7=13 necessity, and SAME cut8 older/later correlated join. New full24/actual lower/12 source peers are pending; all native verification remains with179. The five existing task fences remain11/6/6/7/6 for same370.
+
 # Current continuation: same short-stop residuals
 
 P196 UNDECIDED; Root accepted258 unchanged. Current source checkpoint: reports/research/Direct196Nongrowth/GroupThreeShortStopResiduals.

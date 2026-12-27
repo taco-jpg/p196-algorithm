@@ -1,0 +1,216 @@
+import P196.Foundations.LychrelDigitSums
+import P196.Direct196Nongrowth.Actual
+import P196.Direct196Nongrowth.GroupThreeCutEightExactBounds
+import P196.Direct196Nongrowth.GroupThreeCutEightLowerGuard
+
+/-! SOURCE_ONLY_UNCOMPILED. The same canonical F and future palindrome supply the exact eighth-column interval. The entire correlated lower frame is retained. All three later nongrowth clocks transport the ordinary palindrome guard to every column of the same S; no tail or extra caller premise is supplied. -/
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+open Lychrel196 DecimalDigits FoldedDecimal DecimalZeroGap OverflowCarryNormalization
+open Direct196Nongrowth
+namespace P196.Direct196Nongrowth.GroupThreeCutEightActualLowerFrame
+
+private theorem nongrowing_columns_congr
+    (q r : Nat → Nat) (N : Nat)
+    (h : ∀ i, i<N → q i=r i)
+    (hq : carry q N=0) (hr : carry r N=0) :
+    ∀ i, i<N → nextColumns q N i=nextColumns r N i := by
+  intro i hi
+  have hMirror : N-1-i<N := by omega
+  simpa only [nextColumns, hq, hr, if_true, columnSum, reflected] using
+    congrArg₂ (fun a b : Nat => a+b)
+      (output_congr_upto q r N h i hi)
+      (output_congr_upto q r N h (N-1-i) hMirror)
+
+private theorem actual_seven_step_guards
+    (t W : Nat) (f v : Nat → Nat)
+    (ht : 3≤t) (hf : Canonical (orbit 196 (t-3)) f W)
+    (hSame : iterPairs (columnSum f W) W 7=(W+4,v))
+    (hvZero : carry v (W+4)=0)
+    (hvOneZero : carry (nextColumns v (W+4)) (W+4)=0)
+    (hvTwoZero : carry (nextColumns (nextColumns v (W+4)) (W+4)) (W+4)=0)
+    (hPal : Palindrome (orbit 196 (t+7))) :
+    ∀ i, i<W+4 →
+      _root_.Direct196Nongrowth.DoubleLowGuard (v i)
+        (carry v i+carry v (W+4-1-i))
+        (carry (nextColumns v (W+4)) i+
+          carry (nextColumns v (W+4)) (W+4-1-i)) := by
+  obtain ⟨s,hs,hRep⟩ := iterPairs_representation
+    (orbit 196 (t-3)) f (columnSum f W) W 7 hf (fun _ _ => rfl)
+  have hWidth := congrArg (fun st : Nat × (Nat → Nat) => st.1) hSame
+  rw [hWidth] at hs hRep
+  have hTime : t-3+7=t+4 := by omega
+  have hsAt : Canonical (orbit 196 (t+4)) s (W+4) := by
+    have h := hs
+    rw [← LychrelCertificates.orbit_add, hTime] at h
+    exact h
+  have hFinite : ∀ i, i<W+4 → columnSum s (W+4) i=v i := by
+    intro i hi
+    have he := hRep i hi
+    simpa only [hSame] using he
+  have hsZero : carry (columnSum s (W+4)) (W+4)=0 :=
+    (carry_congr_upto (columnSum s (W+4)) v (W+4) hFinite
+      (W+4) (Nat.le_refl _)).trans hvZero
+  have hFiniteOne := nongrowing_columns_congr
+    (columnSum s (W+4)) v (W+4) hFinite hsZero hvZero
+  have hsOneZero :
+      carry (nextColumns (columnSum s (W+4)) (W+4)) (W+4)=0 :=
+    (carry_congr_upto
+      (nextColumns (columnSum s (W+4)) (W+4))
+      (nextColumns v (W+4)) (W+4) hFiniteOne
+      (W+4) (Nat.le_refl _)).trans hvOneZero
+  have hFiniteTwo := nongrowing_columns_congr
+    (nextColumns (columnSum s (W+4)) (W+4))
+    (nextColumns v (W+4)) (W+4) hFiniteOne hsOneZero hvOneZero
+  have hsTwoZero :
+      carry (nextColumns
+        (nextColumns (columnSum s (W+4)) (W+4)) (W+4)) (W+4)=0 :=
+    (carry_congr_upto
+      (nextColumns (nextColumns (columnSum s (W+4)) (W+4)) (W+4))
+      (nextColumns (nextColumns v (W+4)) (W+4)) (W+4) hFiniteTwo
+      (W+4) (Nat.le_refl _)).trans hvTwoZero
+  have hPalAt : Palindrome (orbit 196 ((t+4)+3)) := by
+    simpa only [Nat.add_assoc] using hPal
+  have hGuards :=
+    (_root_.Direct196Nongrowth.Actual.three_nongrowth_palindrome_iff
+      (t+4) (W+4) s hsAt hsZero hsOneZero hsTwoZero).mp hPalAt
+  intro i hi
+  have hm : W+4-1-i<W+4 := by omega
+  have hl := carry_congr_upto (columnSum s (W+4)) v (W+4)
+    hFinite i (Nat.le_of_lt hi)
+  have hb := carry_congr_upto (columnSum s (W+4)) v (W+4)
+    hFinite (W+4-1-i) (Nat.le_of_lt hm)
+  have hnl := carry_congr_upto
+    (nextColumns (columnSum s (W+4)) (W+4)) (nextColumns v (W+4)) (W+4)
+    hFiniteOne i (Nat.le_of_lt hi)
+  have hnb := carry_congr_upto
+    (nextColumns (columnSum s (W+4)) (W+4)) (nextColumns v (W+4)) (W+4)
+    hFiniteOne (W+4-1-i) (Nat.le_of_lt hm)
+  have hg := hGuards i hi
+  rw [hFinite i hi,hl,hb,hnl,hnb] at hg
+  exact hg
+
+private theorem actual_guard_bad_values
+    (s : Nat → Nat) (N : Nat) (hRoom : 8≤N)
+    (hGuards : ∀ i, i<N →
+      _root_.Direct196Nongrowth.DoubleLowGuard (s i)
+        (carry s i+carry s (N-1-i))
+        (carry (nextColumns s N) i+carry (nextColumns s N) (N-1-i)))
+    (hBad : (s 6=12 ∧ carry s 6=1) ∨ s 6=13 ∨ s 7=8) : False := by
+  rcases hBad with ⟨hS12,hLow⟩ | hS13 | hS8
+  · have hg := hGuards 6 (by omega)
+    unfold _root_.Direct196Nongrowth.DoubleLowGuard at hg
+    omega
+  · have hg := hGuards 6 (by omega)
+    have hmod := _root_.Direct196Nongrowth.double_guard_excludes_three
+      (s 6) (carry s 6+carry s (N-1-6))
+      (carry (nextColumns s N) 6+carry (nextColumns s N) (N-1-6)) hg
+    exact hmod (by rw [hS13])
+  · have hg := hGuards 7 (by omega)
+    have hmod := _root_.Direct196Nongrowth.double_guard_excludes_three
+      (s 7) (carry s 7+carry s (N-1-7))
+      (carry (nextColumns s N) 7+carry (nextColumns s N) (N-1-7)) hg
+    exact hmod (by rw [hS8])
+
+theorem actual_lower_eighth_correlated_guards
+    (t W : Nat) (f : Nat → Nat) (ht : 3≤t)
+    (hf : Canonical (orbit 196 (t-3)) f W) (hRoom : 9≤W)
+    (hPrefix : [columnSum f W 0,columnSum f W 1,columnSum f W 2,
+      columnSum f W 3,columnSum f W 4,columnSum f W 5,
+      columnSum f W 6,columnSum f W 7]=[18,16,13,5,17,6,9,9]) :
+    Palindrome (orbit 196 (t+7)) →
+    10≤columnSum f W 8 ∧ columnSum f W 8≤12 ∧
+    (let N := W+3
+    let a := nextColumns (columnSum f W) W
+    let e := nextColumns a (W+1)
+    let d := nextColumns e (W+2)
+    let u := nextColumns d N
+    let r := nextColumns u N
+    let q := nextColumns r N
+    let s := nextColumns q N
+    iterPairs (columnSum f W) W 4=(N,u) ∧ iterPairs (columnSum f W) W 7=(N+1,s) ∧
+    Admissible N u ∧ Admissible N r ∧ Admissible N q ∧ Admissible (N+1) s ∧
+    [carry (columnSum f W) W,carry a (W+1),carry e (W+2),carry d N,
+      carry u N,carry r N,carry q N]=[1,1,1,0,0,0,1] ∧
+    [q 0,q 1,q 2,q 3,q 4,q 5]=[11,2,7,16,17,15] ∧
+    carry s (N+1)=0 ∧
+    carry (nextColumns s (N+1)) (N+1)=0 ∧
+    carry (nextColumns (nextColumns s (N+1)) (N+1)) (N+1)=0 ∧
+    a 8+10=(columnSum f W) 8 ∧ e 8=(columnSum f W) 8 ∧ d 8+3=(columnSum f W) 8 ∧
+    ((backCarry d N 8=1 ∧ (columnSum f W) 8=12 ∧ d 8=9 ∧ backCarry d N 9=1 ∧
+      ((s 6=12 ∧ carry s 6=1) ∨ s 6=13 ∨ s 7=8)) ∨
+     (backCarry d N 8=0 ∧ ((columnSum f W) 8=12 → backCarry d N 9=0) ∧
+      [u 0,u 1,u 2,u 3,u 4,u 5,u 6,u 7]=[2,15,11,3,14,8,5,18] ∧
+      u 8=2*d 8+backCarry d N 9 ∧ 14≤u 8 ∧ u 8≤18 ∧
+      [r 0,r 1,r 2,r 3,r 4,r 5,r 6,r 7]=[5,11,3,8,8,17,11,17] ∧
+      r 8+19=2*u 8+backCarry u N 9 ∧ 9≤r 8 ∧ r 8≤18 ∧
+      [q 0,q 1,q 2,q 3,q 4,q 5,q 6]=[11,2,7,16,17,15,4] ∧
+      q 7=15+backCarry r N 8 ∧
+      q 8+10*(1+backCarry r N 8)=2*r 8+1+backCarry r N 9 ∧
+      s 6=10 ∧ s 7=10+backCarry r N 8 ∧
+      (backCarry r N 8=0 →
+        (columnSum f W) 8=10 ∧ backCarry d N 9=0 ∧ backCarry u N 9=0 ∧
+        backCarry r N 9=0 ∧ r 8=9 ∧ q 8=9)))) ∧
+    (let N := W+3
+    let a := nextColumns (columnSum f W) W
+    let e := nextColumns a (W+1)
+    let d := nextColumns e (W+2)
+    let u := nextColumns d N
+    let r := nextColumns u N
+    let q := nextColumns r N
+    let s := nextColumns q N
+    backCarry d N 8=0 ∧
+    (∀ i, i<N+1 →
+      _root_.Direct196Nongrowth.DoubleLowGuard (s i)
+        (carry s i+carry s (N+1-1-i))
+        (carry (nextColumns s (N+1)) i+
+          carry (nextColumns s (N+1)) (N+1-1-i))) ∧
+    carry s 8=1 ∧ 5≤s 8 ∧ s 8≤16 ∧
+    (s 8=5 ∨ s 8=6 ∨ s 8=9 ∨ s 8=10 ∨ s 8=11 ∨ s 8=14 ∨ s 8=15 ∨ s 8=16) ∧
+    r 8≠12 ∧
+    (r 8=9 → (columnSum f W) 8=10 ∧ backCarry d N 9=0 ∧ backCarry u N 9=0 ∧
+      backCarry r N 9=0 ∧ r 8=9 ∧ q 8=9) ∧
+    (r 8=10 → backCarry r N 9=1) ∧
+    (r 8=14 → backCarry r N 9=0 ∧ backCarry q N 9=0) ∧
+    (r 8=16 → backCarry r N 9=0) ∧
+    (r 8=17 → backCarry r N 9=1)) := by
+  intro hPal
+  obtain ⟨hF8lo,hF8hi⟩ :=
+    GroupThreeCutEightExactBounds.actual_eighth_exit_between_ten_and_twelve
+      t W f ht hf hRoom hPrefix hPal
+  have hAdm := NormalizationBridge.canonical_admissible
+    (orbit 196 (t-3)) f W hf
+  have hGen :=
+    GroupThreeCutEightLowerGuard.lower_eighth_guard_restrictions
+      (columnSum f W) W hAdm hRoom hPrefix hF8lo hF8hi
+  have hOld := hGen.1
+  refine ⟨hF8lo,hF8hi,hOld,?_⟩
+  let N := W+3
+  let a := nextColumns (columnSum f W) W
+  let e := nextColumns a (W+1)
+  let d := nextColumns e (W+2)
+  let u := nextColumns d N
+  let r := nextColumns u N
+  let q := nextColumns r N
+  let s := nextColumns q N
+  obtain ⟨_hSameU,hSameS,_hAdmU,_hAdmR,_hAdmQ,_hAdmS,_hClock,_hQPrefix6,
+    hSNG,hTNG,hWNG,_hA8,_hE8,_hD8,hCases⟩ := hOld
+  have hGuards : ∀ i, i<N+1 →
+      _root_.Direct196Nongrowth.DoubleLowGuard (s i)
+        (carry s i+carry s (N+1-1-i))
+        (carry (nextColumns s (N+1)) i+
+          carry (nextColumns s (N+1)) (N+1-1-i)) :=
+    actual_seven_step_guards t W f s ht hf hSameS hSNG hTNG hWNG hPal
+  have hD0 : backCarry d N 8=0 := by
+    rcases hCases with hUpper | hLower
+    · have hBad := hUpper.2.2.2.2
+      exact False.elim
+        (actual_guard_bad_values s (N+1) (by dsimp only [N]; omega) hGuards hBad)
+    · exact hLower.1
+  have hGuard8 := hGuards 8 (by dsimp only [N]; omega)
+  have hRestricted := hGen.2 hD0 hGuard8
+  exact ⟨hD0,hGuards,hRestricted⟩
+
+end P196.Direct196Nongrowth.GroupThreeCutEightActualLowerFrame

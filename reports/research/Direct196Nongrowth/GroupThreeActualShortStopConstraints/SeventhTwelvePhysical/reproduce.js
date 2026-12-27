@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const base=process.argv[2]||process.cwd();
+const read=n=>fs.readFileSync(path.join(base,n),"utf8");
+const build=new Function(read("build.js")+";return build;")();
+const review=new Function(read("check.js")+";return review;")();
+const input=JSON.parse(read("BUILD_INPUTS.json")),data=JSON.parse(read("REVIEW_INPUTS.json"));
+const made=build(input);
+const names={source:"GroupThreeSevenTwelveFuture.lean.txt",audit:"ImportedAudit.lean.txt",endpoints:"ENDPOINTS.json",ledger:"FRAME_LEDGER.json",note:"FRONTIER.md"};
+for(const[k,n]of Object.entries(names))if(made[k].raw!==read(n))throw Error("generated output mismatch: "+n);
+const report=JSON.stringify(review(data),null,2)+"\n";
+if(report!==read("AUTHOR_REPORT.json"))throw Error("complete author report mismatch");
+process.stdout.write("PASS: all five generated artifacts and complete author report are byte-identical. No Lean execution.\n");
