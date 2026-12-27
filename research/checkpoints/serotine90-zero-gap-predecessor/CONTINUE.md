@@ -1,4 +1,4 @@
-# Root179 checkpoint355 — exact continuation
+# Root179 checkpoint357 — exact continuation
 
 P196 remains UNRESOLVED. Accepted audited endpoint counter296. Sole previous physical parent353:9ae994cdb5ecb6a9824722127e25d3eece91a4c5, treeaf48901151e1c56d777019f45925ff03955e0824. This checkpoint contains source/review work and the final scoped actual352 admission; it does not execute a new Lean run. Read STATE.json and publications/Checkpoint354.json for the complete immutable rows.
 
@@ -78,3 +78,13 @@ Full69 native component author455 is now sealed as source-only: index65ef5fa90ce
 Full34 remaining3 custody adapter may reuse exactly one temporary349 extraction and retirement required by its unchanged accepted helper23dae717; retained352 stays virtual, no extra349 copy or historical endpoint request. This supersedes the earlier overly broad no-copies wording for that future adapter only. The current remaining3 host still extracts zero whole349 duplicates.
 
 Sixteen leases renewed; cursor10411. Metadata-only read confirms current primary identity/size/digest/unexpired state. Accepted endpoint counter remains296, P196 UNRESOLVED. Immediately perform the authorized remaining3 run after the clean-source and fresh-clearance gates.
+
+## Authoritative active356 continuation
+
+Actual356 is now dispatched exactly once: source6e03a9fe4ce0df4ab5305b6d099558fea7a935a1/treed205f787452adaa8be2b0da255ba1f6049193dc2, soleclean355 f8936d759fe30c5eb492009b4cd2d69f56abbeb4. Genuine run52091623705/job161071555573/attempt1 is in_progress; this is a metadata snapshot, not a terminal or theorem-acceptance claim. Workflow Remaining three original18 modules from retained352 R95, jobkeyoriginal18_remaining3. All36clean355 and2activation paths read back exactly. Root179 is sole original intake owner. Parent17966102054 is assigned to this one run; actual request counters await genuine originals. Do not request it separately, redispatch, or reopen old originals.
+
+Observe current job metadata until terminal. Acquire its complete original job LOG exactly once with a durable intent and exact whole-byte readback; retain every available genuine frame even on failure. Output primary metadata may be read without acquiring the body. Native original output and both separate binding streams must remain distinct. Strip is preparing the selected current host-control verifier and correct REMAINING3_HOST_BINDING decoder; original native byte decoder is reused. Do not invoke/admit actual output until all source-review and current host-boundary gates pass.
+
+Actual-output author397 now sealed/indexa65c869b965454e44b5ad5b02b4a6f63739a4341; all15 exact paths and full five-part4,830,499-byte source input are published. Actual verifier94b84/template9e345 remain unchanged, all19 current template fields NULL. CurrentGaps independent review is active. No current actual-verifier/fixture invocation and no accepted-count increase.
+
+Source-only full69 author455 is inclean355; ZeroGap now reviews it independently. Current full3 retains allprior662/605 costs and same1200group. Accepted296; P196UNRESOLVED. Continue actual compilation/evidence analysis and repair genuine failures without accepted-proof duplication.
