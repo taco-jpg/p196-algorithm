@@ -1,0 +1,15 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const [packet,sidecar,output]=process.argv.slice(2);
+if(!packet||!sidecar||!output)throw Error("Usage: node PUBLICATION_REPRODUCE_DATA.cjs CANDIDATE_PACKET_DIR SIDECAR_DIR OUTPUT_JSON");
+const read=p=>fs.readFileSync(path.join(sidecar,p),"utf8");
+const H=Function(read("PUBLICATION_HASH_HELPERS.js")+"\nreturn {fingerprint,canon,utf8,sha1bytes,sha256bytes,buildGitTree,hashEntries};")();
+const verify=Function(read("PUBLICATION_DATA_CHECKER.js")+"\nreturn verifyMiddlePublication;")();
+const expected=JSON.parse(read("PUBLICATION_EXPECTATIONS.json")),git=JSON.parse(read("ACTUAL_GIT_READBACK.json")),files={};
+for(const row of expected.own_rows)files[row.path]=fs.readFileSync(path.join(packet,row.path),"utf8");
+const result=verify({expected,git,files},H);
+const text=H.canon(result)+"\n";
+fs.writeFileSync(output,text);
+if(text!==read("PUBLICATION_DATA_CHECKS.json"))throw Error("Report differs from frozen Cloud execution");
+if(result.failed.length)throw Error("Publication DATA failures");
+process.stdout.write(JSON.stringify({checks:result.check_count,failed:result.failed.length,exact_report:true})+"\n");
