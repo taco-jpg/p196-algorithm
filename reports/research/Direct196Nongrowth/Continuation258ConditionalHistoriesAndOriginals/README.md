@@ -1,20 +1,21 @@
-# P196 continuation258 — current checkpoint v47
+# P196 continuation258 — current checkpoint v48
 
-Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenOneThreeFourExclusionsAndCutEightFourteen`.
+Current complete work: `reports/research/Direct196Nongrowth/HighSeventeenZeroPhaseAndFoundationProofRepair`.
 
-# High17 one-three/one-four exclusions and cut8 fourteen
-P196 UNDECIDED. All newly added research remains SOURCE_ONLY_UNCOMPILED.
+# High17 zero-phase exclusion; Foundation48 proof repair
 
-Root31-file3ad01 completes older29 plus Foundation48 and exact physical/canonical consumers. The canonical original7 excludes F13six/fifteen on F11one/F12three by SAME D14<=3 versus>=9; older29 excludesfour/five. Author135+12. Independent77 is781+20, unchanged candidates. Direct currentactual24441af attaches the complete result: F12three=>F13thirteen/fourteen, with15<=N derived internally from the odd F7 center.
+P196 UNDECIDED. New mathematical sources remain SOURCE_ONLY_UNCOMPILED.
 
-Root30-file7e38 completes new Foundation49, older30, physicalfull12 and canonicaloriginal7. UnderF12four,F13four/thirteen the exact future givesF14two/four/eleven/thirteen without a new guard. Older30 excludesF13thirteen by SAME admitted matched-one ray at15. Strict ray room is derived internally. Author142+13; independent and actual24 attachment pending. One preventive k(i+2) normalization changes no public type/audit; complete34aec/bd6c history08a24 retained.
+Root full30 HighSeventeenOneFourFourSmall.high_seventeen_one_four_four_small_impossible excludes the SAME F13four/F14two-or-four continuation. It uses the pending reviewed zero-ray at15, with strict room and boundary-inclusive growing map explicit. Author28+8; independent699+18. Direct owns the unchanged actual24 attachment.
 
-Direct full33da1ab retains seven exact K11ten families, actual9f21 and current441af complete. Newfull34e81b excludesF11nine/F12fourteen/F13two-or-three via existing bound10/NG21. Its interrupted author check and exact resumed74+12 reports are preserved; actual24 attachment pending.
+The original Foundation48 full29/19 compile reached179.86227541699918s and emitted no object. Its full16-member native evidence, exact failure, cost and original source are retained. Repaira6ec95 keeps both full public headers and imported audit literal, replacing large arithmetic contexts with19 small private scalar implications. Author40+6; peer review pending. No native retry or acceptance is claimed.
 
-Support42-file679c batches176–178 leavesF14four/nine in its same cut8 branch, with both oldM8phases retained. The thirteen exclusion reuses admitted1e52 ray. Peer/native pending.
+Independent source reviews now close the prior79-point module pair727+20, one-four consumers412+18 and one-three consumers322+18. All complete reports/checkers/inputs are included without replaying their suites.
 
-Prior one-arm1180+22 and new77 781+20 full independent reproductions included. Native179 current177/reserved222 unchanged; complete reviewed2227dd6 included. New disjoint Foundation48 packet9f9c sent365;179confirmeddisjoint11114, no activation observed. Accepted314 unchanged, Root native/intake0, main301 untouched.
+Direct current actual24 f0ce retains wholeb772/441af. F11one/F12four leavesF13four/five/fourteen; F11nine/F12fourteen excludesF13two/three. The new disjoint full20/35 nine-arm pair preserves its real M13ten/M14nine/K14zero wrap and uses the existing zero-ray; actual attachment pending.
 
-Shared Functions reset occurred during publication intake. All mathematical sources/reproductions were already remote; same370 identity and exact branchadf046 recovered. Complete source bodies, actual code, inputs, correction histories and audits are included. No accepted proof, old producer, original provider or completed review was rerun.
+Support179–181 preserve45 files: F14nine givesF15twelve/sixteen; complementary F14four gives F15>=8 and exact older carries. The latter constrains the future through a contradiction R15<=3 versus>=9. Both original M8 phases and remaining branches are retained.
 
-Previous physical checkpoint: [adf046c3b50c8b7c6f424827cf580faa47337ef1](https://github.com/taco-jpg/p196-algorithm/commit/adf046c3b50c8b7c6f424827cf580faa47337ef1).
+Native179 frozen177 is activated once at52176035254; no acceptance is inferred. Reserved222 stays separate. Main301 remains exclusively owned. Root host remains offline; no repeated host probes, provider-original intake or accepted-proof reruns.
+
+Every artifact body is wholly verified before tree creation. Native evidence members originally embedded inline are materialized as exact standalone Git blobs with a separate receipt; no original-provider replay occurs. CURRENT_PROGRESS is the resumable source of truth, including failed attempts and pending obligations.
