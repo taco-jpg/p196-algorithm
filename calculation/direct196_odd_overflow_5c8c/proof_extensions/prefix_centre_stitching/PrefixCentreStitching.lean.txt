@@ -1,0 +1,166 @@
+import P196.Agent107FoldedTransducer.Agent107TransducerOutput
+import P196.Direct196Overflow.FiniteCentreClosure
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+
+Sufficiency at an unchanged physical cut.  The complete supplied source
+word remains Admissible: positive width and outer coefficient, coefficient
+bounds, reflection symmetry, and evenness at an odd fixed centre are all
+retained.  The original initialized prefix retains its overflow, both
+carry ports, signed delay, and started flag.
+
+No decimal normalizer is redefined.  The existing centre scan joins the
+accepted forward and backward trace-uniqueness APIs.  The image is joined
+only inside its physical width.  Its unused infinite tail is unconstrained.
+The accepting completion ends at the true midpoint; it never asserts an
+artificial Terminal after an odd midpoint.
+-/
+namespace Direct196Overflow.PrefixCentreStitching
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.BFourteenBinaryContinuation
+open Direct196Overflow.FiniteCentreClosure
+
+set_option autoImplicit false
+set_option Elab.async false
+
+-- Exact private list-index helper reused from FiniteCentreClosure.
+private theorem takeColumns_getD (q : Nat → Nat) (n m i : Nat)
+    (hi : i<m) : (takeColumns q n m).getD i 0=q (n+i) := by
+  induction m generalizing n i with
+  | zero => omega
+  | succ m ih =>
+      cases i with
+      | zero => rfl
+      | succ i =>
+          change (takeColumns q (n+1) m).getD i 0=q (n+(i+1))
+          rw [ih (n+1) i (by omega)]
+          congr 1
+          omega
+
+/-- A successful same-word centre scan closes the original carry ports.
+Every retained prefix State, including its delay, is the actual State. -/
+theorem prefix_centre_states_actual
+    (q : Nat → Nat) (p : Nat → State) (L n g : Nat) (C : List Nat)
+    (ha : Admissible L q) (hcut : 2*n≤L) (_hg : g≤1)
+    (hstart : p 0=initial g)
+    (hstep : ∀ i, i<n → Transition (p i) (q i) (p (i+1)))
+    (hcentre : centreStep (p n) (centralSlice q L n)=some C) :
+    g=carry q L ∧ ∀ i, i≤n → p i=actualState L q i := by
+  have hzero : (p 0).low=0 := by
+    simp only [hstart,initial]
+  have hlowStep : ∀ i, i<n →
+      (p (i+1)).low=(q i+(p i).low)/10 := by
+    intro i hi
+    have he := congrArg State.low (hstep i hi).2.2.2.2
+    simpa only [nextState] using he
+  have hlow := forward_trace_unique q (fun i => (p i).low) n hzero hlowStep
+  have hscan :
+      (centreDigits (centralSlice q L n) (p n).low).2=(p n).high := by
+    by_cases hs :
+        (centreDigits (centralSlice q L n) (p n).low).2=(p n).high
+    · exact hs
+    · have hnone : centreStep (p n) (centralSlice q L n)=none := by
+        simp only [centreStep,if_neg hs]
+      rw [hnone] at hcentre
+      cases hcentre
+  have hjoin : (p n).high=carry q (L-n) := by
+    rw [hlow n (Nat.le_refl n),centreDigits_centralSlice q L n hcut] at hscan
+    exact hscan.symm
+  have hhighStep : ∀ i, i<n →
+      (p i).high=(q i+(p (i+1)).high)/10 := by
+    intro i hi
+    exact (hstep i hi).2.2.2.1.symm
+  have hhigh := backward_trace_unique q (fun i => (p i).high) L n
+    (by omega) ha.2.2.2.1 hhighStep hjoin
+  have hgrowth : g=carry q L := by
+    have hh := hhigh 0 (Nat.zero_le n)
+    simpa only [hstart,initial,Nat.sub_zero] using hh
+  refine ⟨hgrowth,?_⟩
+  intro i
+  induction i with
+  | zero =>
+      intro _hi
+      rw [hstart,hgrowth]
+      exact (actual_initial L q ha).symm
+  | succ i ih =>
+      intro hi
+      have he := (hstep i (by omega)).2.2.2.2
+      rw [he,ih (by omega)]
+      have hh : (p (i+1)).high=(actualState L q (i+1)).high :=
+        hhigh (i+1) hi
+      rw [hh]
+      exact (actual_nextState L q ha i (by omega)).symm
+
+/-- The SAME initialized prefix and successful centre join suffice for the
+whole supplied symmetric image.  The completion preserves every old prefix
+State and has the original true-midpoint Terminal and exact folded output. -/
+theorem prefix_centre_stitch
+    (q r : Nat → Nat) (p : Nat → State) (L K n g : Nat)
+    (ha : Admissible L q) (hcut : 2*n≤L) (hg : g≤1)
+    (hstart : p 0=initial g)
+    (hstep : ∀ i, i<n → Transition (p i) (q i) (p (i+1)))
+    (hwidth : K=L+g)
+    (hsym : ∀ i, i<K → r i=r (K-1-i))
+    (hprefix : ∀ i, i<n →
+      emit (p i) (q i) (p (i+1)).high=r i)
+    (hcentre : centreStep (p n) (centralSlice q L n)=
+      some (centralSlice r K n)) :
+    g=carry q L ∧ K=nextWidth q L ∧
+    (∀ i, i≤n → p i=actualState L q i) ∧
+    (∀ i, i<K → r i=nextColumns q L i) ∧
+    ∃ p' : Nat → State,
+      (∀ i, i≤n → p' i=p i) ∧ Accepts L q p' ∧
+      Terminal (p' (L/2)) (inputCenter L q) ∧
+      pathOutput L q p'=foldPrefix K r := by
+  obtain ⟨hgrowth,hstates⟩ :=
+    prefix_centre_states_actual q p L n g (centralSlice r K n)
+      ha hcut hg hstart hstep hcentre
+  have hw : K=nextWidth q L := by
+    unfold nextWidth
+    split <;> omega
+  have hcutK : 2*n≤K := by omega
+  have hnext : Admissible K (nextColumns q L) := by
+    rw [hw]
+    exact admissible_next q L ha
+  have hleft : ∀ i, i<n → r i=nextColumns q L i := by
+    intro i hi
+    have he := hprefix i hi
+    rw [hstates i (by omega),hstates (i+1) (by omega)] at he
+    exact he.symm.trans (actual_emit L q ha i (by omega))
+  have hactual := centreStep_actual q L n ha hcut
+  rw [←hw] at hactual
+  have hsupplied := hcentre
+  rw [hstates n (Nat.le_refl n)] at hsupplied
+  have hmiddle : centralSlice r K n=centralSlice (nextColumns q L) K n :=
+    Option.some.inj (hsupplied.symm.trans hactual)
+  have hmap : ∀ i, i<K → r i=nextColumns q L i := by
+    intro i hi
+    by_cases hlefti : i<n
+    · exact hleft i hlefti
+    · by_cases hmiddlei : i<K-n
+      · have hindex : i-n<K-2*n := by omega
+        have he := congrArg (fun xs : List Nat => xs.getD (i-n) 0) hmiddle
+        change (takeColumns r n (K-2*n)).getD (i-n) 0=
+          (takeColumns (nextColumns q L) n (K-2*n)).getD (i-n) 0 at he
+        rw [takeColumns_getD r n (K-2*n) (i-n) hindex,
+          takeColumns_getD (nextColumns q L) n (K-2*n) (i-n) hindex] at he
+        have hind : n+(i-n)=i := by omega
+        simpa only [hind] using he
+      · have hreflect : K-1-i<n := by omega
+        calc
+          r i=r (K-1-i) := hsym i hi
+          _=nextColumns q L (K-1-i) := hleft (K-1-i) hreflect
+          _=nextColumns q L i := (hnext.2.2.2.1 i hi).symm
+  refine ⟨hgrowth,hw,hstates,hmap,actualState L q,?_,
+    actual_accepts L q ha,actual_terminal L q ha,?_⟩
+  · intro i hi
+    exact (hstates i hi).symm
+  · rw [actual_output L q ha,←hw]
+    exact foldPrefix_congr K (nextColumns q L) r (fun i hi => (hmap i hi).symm)
+
+#print axioms prefix_centre_states_actual
+#print axioms prefix_centre_stitch
+
+end Direct196Overflow.PrefixCentreStitching
