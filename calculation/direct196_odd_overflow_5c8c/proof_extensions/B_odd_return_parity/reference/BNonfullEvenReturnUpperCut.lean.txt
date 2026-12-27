@@ -1,0 +1,114 @@
+import P196.Direct196Overflow.BFiveEvenReturnUpperCut
+import P196.Direct196Overflow.BNonfullMFourReturnUpperCut
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Extend the m=4 reflected upper-carry restriction to every even m>=4.
+The accepted zero-run parity invariant is applied to the SAME physical
+rows, and the existing m=4 result with its full selected tuple is retained.
+There is no new clock, width, centre, or predecessor assumption on the
+original actual196 caller.
+-/
+namespace Direct196Overflow.BNonfullEvenReturnUpperCut
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+open Direct196Overflow.BNonfullMFourReturnUpperCut
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem return_values
+    (q : Nat → Nat) (m : Nat)
+    (hp : wordPrefix q (m+4)=ZeroGapB.target m 11) :
+    q (m+2)=11 ∧ q (m+3)=11 := by
+  constructor
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+2) (by omega)
+    change q (m+2)=(List.replicate m 0 ++ [11,11]).getD m 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+  · have hv := ZeroGapBWhole.prefix_value q (m+4) _ hp (m+3) (by omega)
+    change q (m+3)=(List.replicate m 0 ++ [11,11]).getD (m+1) 0 at hv
+    rw [List.getD_eq_getElem?_getD,
+      List.getElem?_append_right (by simp)] at hv
+    simpa using hv
+
+/-- The width already supplied by the parity result fits both return
+columns and the five binary continuation columns on the same five rows. -/
+theorem physical_even_return_upper_cut_zero
+    (L m : Nat) (q : Nat → Nat → Nat)
+    (hm : 4≤m) (hw : 2*m+9≤L) (heven : m%2=0)
+    (h : FivePhysical L q)
+    (hp : wordPrefix (q 0) (m+4)=ZeroGapB.target m 11)
+    (hD : ∀ i, i<L → q 0 i=0 ∨ q 0 i=11) :
+    DecimalDigits.carry (q 4) (L-(m+5))=0 := by
+  have reached := physical_zero_reach L m q hm hw h hp
+  have nEven : (m-4)%2=0 := by omega
+  have returns := return_values (q 0) m hp
+  have start : ZeroReach (m-4) (fiveStates L q (m+2+0)) := by
+    simpa only [Nat.add_zero] using reached
+  have head : q 0 (m+2+0)=11 ∧ q 0 (m+2+1)=11 := by
+    simpa only [Nat.add_zero,show m+2+1=m+3 by omega] using returns
+  have binary : ∀ i, 2≤i → i<7 →
+      q 0 (m+2+i)=0 ∨ q 0 (m+2+i)=11 := by
+    intro i _hi2 hi7
+    exact hD (m+2+i) (by omega)
+  have columns : ∀ i, i<7 →
+      (fiveInputs q (m+2+i),fiveStates L q (m+2+(i+1)))∈
+        productStep (fiveStates L q (m+2+i)) (q 0 (m+2+i)) := by
+    intro i hi
+    have column := (physical_five_column L q (m+2+i) h (by omega)).2
+    simpa only [Nat.add_assoc] using column
+  have upper := BFiveEvenReturnUpperCut.even_zero_reach_return_upper_cut_zero
+    (m-4) (fun i => fiveStates L q (m+2+i))
+    (fun i => fiveInputs q (m+2+i)) (fun i => q 0 (m+2+i))
+    start nEven head binary columns
+  change DecimalDigits.carry (q 4) ((L-1)-(m+2+2))=0 at upper
+  simpa only [show (L-1)-(m+2+2)=L-(m+5) by omega] using upper
+
+/-- Keep the complete prior result and every selected field. -/
+def NonfullBEvenUpperCutAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBMFourUpperCutAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 → GapNinePhysical L m (selectedColumns L d e f g u v)) ∧
+    L≠2*m+10 ∧
+    ((L=2*m+9 ∧ m%2=0) ∨ 2*m+11≤L) ∧
+    (m=4 → DecimalDigits.carry (columnSum u (L-1)) (L-9)=0) ∧
+    (m%2=0 →
+      DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=0)
+
+/-- The original105 caller is unchanged. Its previous supplier is called
+once; the same returned f,g,u,v carry the new even-gap restriction. -/
+theorem actual_nonfull_B_even_return_upper_cut
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBEvenUpperCutAt t L m d e := by
+  have retained := actual_nonfull_B_m4_return_upper_cut t L m d e ht hcan hc hpal hB
+  obtain ⟨f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative,mFour⟩ :=
+    retained.2
+  have wide : 2*m+9≤L := by
+    rcases alternative with ⟨hL,_⟩ | hL <;> omega
+  have head : wordPrefix (selectedColumns L d e f g u v 0) (m+4)=
+      ZeroGapB.target m 11 := hB.2.2.1
+  have upper : m%2=0 →
+      DecimalDigits.carry (columnSum u (L-1)) (L-(m+5))=0 := by
+    intro heven
+    exact physical_even_return_upper_cut_zero L m
+      (selectedColumns L d e f g u v) hB.1 wide heven physical head binaryD
+  exact ⟨retained,f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative,mFour,upper⟩
+
+#print axioms physical_even_return_upper_cut_zero
+#print axioms actual_nonfull_B_even_return_upper_cut
+end Direct196Overflow.BNonfullEvenReturnUpperCut

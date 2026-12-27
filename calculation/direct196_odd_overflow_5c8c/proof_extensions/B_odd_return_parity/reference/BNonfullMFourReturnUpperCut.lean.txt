@@ -1,0 +1,138 @@
+import P196.Direct196Overflow.BFiveMFourReturnUpperCut
+import P196.Direct196Overflow.BNonfullGapParity
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Attach the literal five-row m=4 return certificate to the same physical
+and canonical D,E,F,G,U,V rows. The upper-cut conclusion concerns U's
+actual reflected carry at column L-9. The original caller and every
+previously returned field are retained.
+-/
+namespace Direct196Overflow.BNonfullMFourReturnUpperCut
+
+open Lychrel196 DecimalDigits FoldedDecimal SevenColumnProjection
+open NormalizationBridge
+open Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.BFiveMinimalGapParity
+open Direct196Overflow.BFivePhysicalGap
+open Direct196Overflow.BNonfullCentralGap
+open Direct196Overflow.BNonfullGapParity
+
+set_option autoImplicit false
+set_option Elab.async false
+
+private theorem physical_initial
+    (L : Nat) (q : Nat → Nat → Nat) (h : FivePhysical L q) :
+    fiveStates L q 0 = fiveInitial := by
+  have a1 : Admissible L (q 1) := h.1 1 (by decide)
+  have a2 : Admissible L (q 2) := h.1 2 (by decide)
+  have a3 : Admissible L (q 3) := h.1 3 (by decide)
+  have a4 : Admissible (L-1) (q 4) := h.1 4 (by decide)
+  have a5 : Admissible (L-2) (q 5) := h.1 5 (by decide)
+  have c1 : DecimalDigits.carry (q 1) L=0 := h.2.1 1 (by decide) (by decide)
+  have c2 : DecimalDigits.carry (q 2) L=0 := h.2.1 2 (by decide) (by decide)
+  have c3 : DecimalDigits.carry (q 3) L=0 := h.2.1 3 (by decide) (by decide)
+  have c4 : DecimalDigits.carry (q 4) (L-1)=1 := h.2.1 4 (by decide) (by decide)
+  have c5 : DecimalDigits.carry (q 5) (L-2)=1 := h.2.1 5 (by decide) (by decide)
+  simp only [fiveStates,actual_initial L (q 1) a1,
+    actual_initial L (q 2) a2,actual_initial L (q 3) a3,
+    actual_initial (L-1) (q 4) a4,actual_initial (L-2) (q 5) a5,
+    c1,c2,c3,c4,c5,fiveInitial]
+
+/-- Thirteen existing current columns suffice. Only the five columns
+following the complete eight-column return use the binary-D premise. -/
+theorem physical_m4_return_upper_cut_zero
+    (L : Nat) (q : Nat → Nat → Nat)
+    (h : FivePhysical L q) (hfit : 12<L-2)
+    (hp : wordPrefix (q 0) 8=ZeroGapB.target 4 11)
+    (hbinary : ∀ i, 8≤i → i<13 → q 0 i=0 ∨ q 0 i=11) :
+    DecimalDigits.carry (q 4) (L-9)=0 := by
+  have hstart : fiveStates L q 0=BFiveMFourReturnUpperCut.fiveInitial := by
+    change fiveStates L q 0=BFiveMinimalGapParity.fiveInitial
+    exact physical_initial L q h
+  have hprefix : ∀ i, i<8 →
+      q 0 i=BFiveMFourReturnUpperCut.returnWord.getD i 0 := by
+    intro i hi
+    have hv := ZeroGapBWhole.prefix_value (q 0) 8 _ hp i hi
+    change q 0 i=BFiveMFourReturnUpperCut.returnWord.getD i 0 at hv
+    exact hv
+  have hstep : ∀ i, i<13 →
+      (fiveInputs q i,fiveStates L q (i+1)) ∈
+        productStep (fiveStates L q i) (q 0 i) := by
+    intro i hi
+    exact (physical_five_column L q i h (by omega)).2
+  have upper := BFiveMFourReturnUpperCut.literal_m4_return_upper_cut_zero
+    (fiveStates L q) (fiveInputs q) (q 0) hstart hprefix hbinary hstep
+  change DecimalDigits.carry (q 4) ((L-1)-8)=0 at upper
+  simpa only [show (L-1)-8=L-9 by omega] using upper
+
+/-- The supplied predecessors are reused. The binary-D continuation
+comes from the existing overflowing-palindrome equivalence; no new row,
+later clock, centre, or width premise is imposed. -/
+theorem selected_B_m4_return_upper_cut_zero
+    (t L m : Nat) (d e f g u v : Nat → Nat)
+    (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e)
+    (hpred : NonfullBPredecessors t L m d e f g u v) :
+    m=4 → DecimalDigits.carry (columnSum u (L-1)) (L-9)=0 := by
+  intro hm
+  subst m
+  have physical := selected_B_five_physical t L 4 d e f g u v
+    hcan hB hpred
+  have wide : 16≤L := by
+    obtain ⟨_hm,_hfit,_hp,_he,_hce,_hpe,hwide⟩ := hB
+    exact hwide
+  have palStep : Palindrome (step (value d L)) := by
+    rw [hcan.2.2.2]
+    exact hpal
+  have binaryD : ∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11 :=
+    ((DecimalDigits.step_palindrome_iff_overflow d L hcan.1
+      hcan.2.1 hcan.2.2.1 hc).mp palStep).2
+  have head : wordPrefix (selectedColumns L d e f g u v 0) 8=
+      ZeroGapB.target 4 11 := hB.2.2.1
+  have binary : ∀ i, 8≤i → i<13 →
+      selectedColumns L d e f g u v 0 i=0 ∨
+      selectedColumns L d e f g u v 0 i=11 := by
+    intro i _hi8 hi13
+    exact binaryD i (by omega)
+  exact physical_m4_return_upper_cut_zero L
+    (selectedColumns L d e f g u v) physical (by omega) head binary
+
+/-- The entire old result and its same selected witness package are
+retained. The new assertion is conditional only on the existing gap
+parameter being four. -/
+def NonfullBMFourUpperCutAt (t L m : Nat) (d e : Nat → Nat) : Prop :=
+  NonfullBGapParityAt t L m d e ∧
+  ∃ f g u v : Nat → Nat,
+    NonfullBPredecessors t L m d e f g u v ∧
+    FivePhysical L (selectedColumns L d e f g u v) ∧
+    (∀ i, i<L → columnSum d L i=0 ∨ columnSum d L i=11) ∧
+    (L=2*m+9 → GapNinePhysical L m (selectedColumns L d e f g u v)) ∧
+    L≠2*m+10 ∧
+    ((L=2*m+9 ∧ m%2=0) ∨ 2*m+11≤L) ∧
+    (m=4 → DecimalDigits.carry (columnSum u (L-1)) (L-9)=0)
+
+/-- The original 105-clock caller is unchanged. The existing parity
+supplier is called once, and its actual f,g,u,v witnesses are retained. -/
+theorem actual_nonfull_B_m4_return_upper_cut
+    (t L m : Nat) (d e : Nat → Nat)
+    (ht : 105≤t) (hcan : Canonical (orbit 196 t) d L)
+    (hc : DecimalDigits.carry (columnSum d L) L=1)
+    (hpal : Palindrome (orbit 196 (t+1)))
+    (hB : NonfullBAt t L m d e) :
+    NonfullBMFourUpperCutAt t L m d e := by
+  have retained := actual_nonfull_B_gap_parity t L m d e ht hcan hc hpal hB
+  obtain ⟨f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative⟩ :=
+    retained.2.2.2.2.2
+  have upper := selected_B_m4_return_upper_cut_zero t L m d e f g u v
+    hcan hc hpal hB predecessors
+  exact ⟨retained,f,g,u,v,predecessors,physical,binaryD,nine,noTen,alternative,upper⟩
+
+#print axioms physical_m4_return_upper_cut_zero
+#print axioms selected_B_m4_return_upper_cut_zero
+#print axioms actual_nonfull_B_m4_return_upper_cut
+end Direct196Overflow.BNonfullMFourReturnUpperCut
