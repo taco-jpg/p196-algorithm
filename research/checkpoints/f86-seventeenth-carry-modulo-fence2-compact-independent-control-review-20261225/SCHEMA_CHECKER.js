@@ -1,0 +1,31 @@
+function verifyCarry57ComposedReviewSchema(review,input,H){
+ const req=JSON.parse(input.files["CONTROL_REVIEW_REQUIREMENTS.json"]),pins=JSON.parse(input.files["gate_pins.json"]),fin=JSON.parse(input.files["FINALIZATION_CONTRACT.json"]),checks=[];
+ const C=(name,pass)=>checks.push({name,pass:!!pass}),eq=(a,b)=>H.canon(a)===H.canon(b),fp=H.fingerprint;
+ const immutable=Object.fromEntries(input.rows.filter(r=>!["gate_pins.json","INDEPENDENT_CONTROL_REVIEW.json"].includes(r.path)).map(r=>[r.path,r.sha256]));
+ for(const k of req.required_review_fields)C("required_field:"+k,Object.hasOwn(review,k));
+ C("schema1",review.schema===1);C("required_status",review.status===req.required_status);
+ C("scope",eq(review.approved_scope,req.approved_scope));C("limits",eq(review.approved_limits,req.limits));
+ C("all8code",eq(review.approved_code_sha256,req.approved_code_sha256)&&Object.keys(review.approved_code_sha256).length===8);
+ C("all3113immutable",eq(review.approved_immutable_input_sha256,immutable)&&Object.keys(immutable).length===3113);
+ C("exact_workflow",review.approved_workflow_sha256===fp(input.files["WORKFLOW.yml"]).sha256);
+ C("exact_handoff",review.approved_input_handoff_sha256===fp(input.files["ACCEPTED57_HANDOFF.json"]).sha256);
+ C("candidate",review.candidate.commit==="ee791e79c4dc6ebecdf44046a54fc70b461af187"&&review.candidate.packet_tree==="6d4f3a7f1b4fd8b1c00e7d692360095d75071f1f"&&review.candidate.enabled===false);
+ C("fence2",eq(review.approved_claim_snapshot,req.current_claim)&&review.approved_claim_snapshot.fence===2&&pins.native_task_fence===2);
+ C("live_check_separate",review.claim_snapshot_is_not_live_authority===true&&review.Root_live_same_owner_fence_check_required===true);
+ C("descriptor_only_file_sha",eq(review.approved_control_descriptor_exact_keys,["file","sha256"]));
+ C("root_finalization_contract",fin.current_whole_control_review_must_bind_genuine_component_review===true&&fin.root_only_dispatch_and_intake===true);
+ C("genuine_decoder_bound",review.approved_decoder_component_review.commit==="35b8b267690f05310257dc3137651d62c3e276fb"&&review.approved_decoder_component_review.sha256==="3ab4ff6908c34d48ecde9d21cf040ddf1f5b670abd8aeee9cf8ed5f292d596f8");
+ C("exact_decoder_current",review.approved_decoder_component_review.codec.sha256===req.required_decoder_sha256);
+ C("qualified_decoder_status",review.approved_decoder_component_review.status==="PASS_COMPACT_ORIGINAL_DECODER_INDEPENDENT_DATA_REVIEW_QUALIFIED"&&review.approved_decoder_component_review.malformed_Huffman_qualification_preserved===true);
+ C("genuine_workflow_unit",review.approved_workflow_unit_review.commit==="e9d6954cfe281a7393e57120b876e7597b4c10b5"&&review.approved_workflow_unit_review.sha256==="583540a32f8bfe0b99ac655537c9b61502bf0800b626d1eab8554b646e4d94e4");
+ C("no_candidate_mutation",review.candidate_correction_requested===false&&review.current_component_resolution.no_candidate_metadata_rewrite_authorized===true);
+ C("complete_original_contract",review.approved_source.original_binders===17&&review.approved_source.original_premises===14&&review.approved_source.conclusion_implications===5&&eq(review.approved_source.additional_public_premises,[]));
+ C("exact_source_and_audit",review.approved_source.source.sha256===pins.targets[0].source_sha256&&review.approved_source.audit.sha256===pins.targets[0].audit_sha256);
+ C("no_native_admission",review.native_acceptance===false&&review.new_object===null&&review.activation===false&&review.approved_source.source_only_uncompiled===true);
+ C("current_independent_record_count",review.verification.independent_checks===16674&&review.verification.independent_failed===0);
+ C("current202_exact",review.verification.exact_current_author_records===202&&review.verification.author_complete_report_byte_exact===true);
+ C("body_coverage_honest",review.verification.whole_current_texts===91&&review.verification.actual_current_leaf_identities===3115&&review.verification.fresh_current_complete_blob_reads===23);
+ C("strict_reviewer_roles",review.independence.current_gate_author==="Cap"&&review.independence.current_whole_control_reviewer==="Uniform"&&review.independence.decoder_component_reviewer==="Audit");
+ C("no_execution_or_acquisition",["controller","project_helpers","AST","Lean","models","original_endpoints","refs"].every(k=>review.execution[k]===0));
+ return {schema:1,status:checks.every(r=>r.pass)?"PASS_CURRENT_REVIEW_SCHEMA":"FAIL_CURRENT_REVIEW_SCHEMA",checks:checks.length,failed:checks.filter(r=>!r.pass),records:checks};
+}
