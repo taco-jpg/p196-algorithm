@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DATA-only, Root-bound single-original-ZIP custody. No target tool is invoked."""
+"""DATA-only exact collector-backup reader. Selected receipts, no target execution."""
 import argparse
 import ast
 import base64
@@ -25,7 +25,7 @@ import zlib
 
 REPOSITORY = "taco-jpg/p196-algorithm"
 REPOSITORY_ID = 1417407400
-PARENT = "682d49d01b369983335b0ed353319161e884b9f0"
+PARENT = "8e666debc013b6ecd29470f6905fc9ac0fb83fc7"
 CURRENT_EXECUTOR, CURRENT_FENCE = "301", 18
 BRANCH = RUN_ID = ATTEMPT = JOB_ID = CONTROLLER = SOURCE_CANDIDATE = None
 NATIVE_BRANCH = ARTIFACT_ID = ARTIFACT_NAME = ZIP_BYTES = ZIP_SHA256 = ARTIFACT_CREATED = None
@@ -34,17 +34,17 @@ OPAQUE_BACKUP = None
 OPAQUE_BACKUP_DIRECTORY = "p196-opaque-original-artifact-backup"
 OPAQUE_BACKUP_EXPIRY_MARGIN = 86400 + 20 * 60
 WORK_SECONDS, TOTAL_SECONDS = 480, 660
-MAX_EXPANDED, MAX_MEMBER, MAX_ENTRIES = 32 * 1024**2, 16 * 1024**2, 128
-MAX_ARCHIVE = 8 * 1024**2  # Preserve the original compressed-ZIP acquisition bound.
+MAX_EXPANDED, MAX_MEMBER, MAX_ENTRIES = 32 * 1024**2, 16 * 1024**2, 1024
+MAX_ARCHIVE = 10829531  # Exact separately authorized backup artifact, not the producer ZIP.
 EXPECTED_REGULAR = None  # Observed at intake; no predecessor member count is reused.
 MAX_JSON, MAX_COMMAND, CHUNK = 2 * 1024**2, 1024**2, 64 * 1024
 MIN_FREE = 256 * 1024**2
-WORKFLOW = ".github/workflows/original-evidence-custody.yml"
-SOURCE = "controls/collect_native_zip.py"
+WORKFLOW = ".github/workflows/postcapture-backup-receipts.yml"
+SOURCE = "controls/read_postcapture_backup.py"
 REQUEST = "controls/request.json"
 MANIFEST = "controls/source-manifest.json"
 REVIEW = "controls/independent-source-review.json"
-TEST = "controls/test_original_custody.py"
+TEST = "controls/test_postcapture_backup.py"
 CONTROL_PATHS = {WORKFLOW, SOURCE, REQUEST, MANIFEST, REVIEW, TEST}
 API_ROOT = "https://api.github.com/repos/" + REPOSITORY
 ZIP_ENDPOINT = None
@@ -52,6 +52,46 @@ METADATA_ENDPOINTS = ()
 SECRET_PATTERN = re.compile(rb"(?:\bgh[pousr]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|[?&](?:sig|X-Amz-Signature)=[^&\s\"'<>]+)", re.I)
 ALLOWED_DOWNLOAD_SUFFIXES = (".blob.core.windows.net", ".actions.githubusercontent.com")
 ALLOWED_REVIEWERS = ("/root",)
+
+# Fixed distinct collector backup; the producer ZIP is never requested.
+BACKUP_RUN, BACKUP_ATTEMPT, BACKUP_JOB = 52057703182, 1, 160963244333
+BACKUP_CONTROLLER = "3266cd2b26c4febb5136e2b2e91d355263930041"
+BACKUP_CONTROLLER_TREE = "005f06b8231c37319f1e23783680a260026b7493"
+BACKUP_ARTIFACT = 17954368528
+BACKUP_ARTIFACT_NAME = "original-evidence-custody-52057703182-1"
+BACKUP_ARCHIVE_BYTES = 10829531
+BACKUP_ARCHIVE_SHA256 = "0f50e49021a59446fd084a5d3e4a5aec7401e13bdb5a800c4933087671df1c24"
+ORIGINAL_CLAIM = "733ecfbae155a26f3e09f758901f59fdac05d743"
+ORIGINAL_DATA = "8e666debc013b6ecd29470f6905fc9ac0fb83fc7"
+ORIGINAL_BRANCH = "maintenance/subject-migration-evidence-custody-52023451903-17954219453-full-originals-control1"
+PRODUCER_TEMP = "/home/runner/work/_temp"
+PRODUCER_WORKSPACE = "/home/runner/work/p196-algorithm/p196-algorithm"
+PRODUCER_OUTPUT = PRODUCER_TEMP + "/p196-original-evidence-custody"
+PRODUCER_BACKUP = PRODUCER_TEMP + "/p196-native-custody-backup"
+BACKUP_PREFIX, STREAM_PREFIX = "p196-native-custody-backup/", "p196-native-custody-streams/"
+COLLECTOR_PREFIX = BACKUP_PREFIX + "collector/"
+MAX_SELECTED_MEMBER, MAX_SELECTED_TOTAL = 1024**2, 8 * 1024**2
+MAX_SELECTED_FILES, MAX_CENTRAL_BYTES = 256, 2 * 1024**2
+FIXED_COLLECTOR_RECEIPTS = (
+    "git-delivery.json", "complete-command-ledger.json", "data-tree-readback.json",
+    "claim-tree-readback.json", "capture-result.json", "validated-inputs.json",
+    "durable-claim.json", "original-zip-identity.json", "fresh-metadata-binding.json",
+    "original-zip-http.json", "delivery-http.json", "original-zip-request-1-intent.json",
+    "metadata-http-00.json", "metadata-http-01.json", "metadata-http-02.json",
+)
+FIXED_STREAMS = ("outer-exit.txt", "backup-exit.txt", "collector.stdout",
+                 "collector.stderr", "backup.stdout", "backup.stderr")
+REQUIRED_RECEIPTS = frozenset(
+    [COLLECTOR_PREFIX + x for x in FIXED_COLLECTOR_RECEIPTS]
+    + [STREAM_PREFIX + x for x in FIXED_STREAMS]
+    + [BACKUP_PREFIX + "backup-status.json"])
+COMMAND_MEMBER = re.compile(re.escape(COLLECTOR_PREFIX) + r"commands/[0-9]{3}\.(stdout|stderr)\Z")
+ORIGINAL_CAPTURE_PIN = {"bytes": 54145,
+    "sha256": "ec6284700bf2e2962f2747b380a85099aeed450383a22686d8666c52551dc55e",
+    "git_blob": "27d118397f3e36122a03faed86f48d15531d0fba"}
+ORIGINAL_INVENTORY_PIN = {"bytes": 51347,
+    "sha256": "56f32f70a3f45e4d784ee45b39e067abbea9bbb24c791bc1659962eb79707f22",
+    "git_blob": "c0e6faf4ba376c9027c604ac98f79be69fd38105"}
 
 class Stop(Exception):
     pass
@@ -124,7 +164,7 @@ def bind_input(request):
     require(value["attempt"] == 1, "INPUT_FIRST_ATTEMPT")
     for key in ("source_candidate", "source_tree", "controller"):
         require(isinstance(value[key], str) and re.fullmatch("[0-9a-f]{40}", value[key]), "INPUT_GIT_ID")
-    require(value["evidence_kind"] in ("native-delta", "documentation-language", "maintenance-regressions", "source-reference-diagnostics", "native-full"), "INPUT_KIND")
+    require(value["evidence_kind"] == "collector-backup-postcapture", "INPUT_KIND")
     require(isinstance(value["job_name"], str)
             and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_-]{0,79}", value["job_name"]), "INPUT_JOB_NAME")
     branch = value["head_branch"]
@@ -160,13 +200,30 @@ def bind_input(request):
                 and isinstance(descriptor["sha256"], str) and re.fullmatch("[0-9a-f]{64}", descriptor["sha256"])
                 and isinstance(descriptor["git_blob"], str) and re.fullmatch("[0-9a-f]{40}", descriptor["git_blob"]), "INPUT_PRIOR_IDENTITY")
     OPAQUE_BACKUP = opaque_backup_contract(value)
+    require(OPAQUE_BACKUP is not None, "EXACT_COMPLETE_BACKUP_RETENTION_AUTHORIZATION_REQUIRED")
+    require(value["run_id"] == BACKUP_RUN and value["attempt"] == BACKUP_ATTEMPT
+            and value["job_id"] == BACKUP_JOB and value["job_name"] == "collect"
+            and value["controller"] == BACKUP_CONTROLLER
+            and value["source_candidate"] == BACKUP_CONTROLLER
+            and value["source_tree"] == BACKUP_CONTROLLER_TREE
+            and value["head_branch"] == ORIGINAL_BRANCH
+            and value["run_conclusion"] == "success" and value["job_conclusion"] == "success"
+            and artifact["id"] == BACKUP_ARTIFACT and artifact["name"] == BACKUP_ARTIFACT_NAME
+            and artifact["bytes"] == BACKUP_ARCHIVE_BYTES
+            and artifact["sha256"] == BACKUP_ARCHIVE_SHA256, "FIXED_BACKUP_SUBJECT")
+    supplied = {d["role"]: {k: d[k] for k in ("bytes", "sha256", "git_blob")}
+                for d in evidence}
+    require(len(supplied) == len(evidence)
+            and supplied.get("original-capture") == ORIGINAL_CAPTURE_PIN
+            and supplied.get("original-member-inventory") == ORIGINAL_INVENTORY_PIN,
+            "FIXED_ORIGINAL_CUSTODY_SUBJECTS")
     INPUT = value
     RUN_ID, ATTEMPT, JOB_ID = value["run_id"], value["attempt"], value["job_id"]
     CONTROLLER, SOURCE_CANDIDATE = value["controller"], value["source_candidate"]
     NATIVE_BRANCH = value["head_branch"]
     ARTIFACT_ID, ARTIFACT_NAME = artifact["id"], artifact["name"]
     ZIP_BYTES, ZIP_SHA256, ARTIFACT_CREATED = artifact["bytes"], artifact["sha256"], artifact["created_at"]
-    BRANCH = "maintenance/subject-migration-evidence-custody-" + str(RUN_ID) + "-" + str(ARTIFACT_ID) + "-full-originals-control1"
+    BRANCH = "maintenance/subject-migration-postcapture-" + str(RUN_ID) + "-" + str(ARTIFACT_ID) + "-control1"
     ZIP_ENDPOINT = API_ROOT + "/actions/artifacts/" + str(ARTIFACT_ID) + "/zip"
     METADATA_ENDPOINTS = (
         API_ROOT + "/actions/runs/" + str(RUN_ID) + "/attempts/" + str(ATTEMPT),
@@ -232,6 +289,182 @@ def no_secrets(data, token):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, message, headers, newurl):
         return None
+
+
+def selected_receipt(path):
+    return path in REQUIRED_RECEIPTS or COMMAND_MEMBER.fullmatch(path) is not None
+
+
+def strict_object(data):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            require(key not in value, "JSON_DUPLICATE_KEY")
+            value[key] = item
+        return value
+    value = json.loads(data.decode("utf-8"), object_pairs_hook=pairs,
+                       parse_constant=lambda _: (_ for _ in ()).throw(Stop("JSON_NONFINITE")))
+    require(isinstance(value, dict), "RECEIPT_OBJECT")
+    return value
+
+
+def archive_census(archive, raw_bytes):
+    infos = archive.infolist()
+    require(0 < len(infos) <= MAX_ENTRIES, "ZIP_ENTRY_LIMIT")
+    names, folded, regular, offsets = set(), set(), set(), set()
+    declared, rows = 0, []
+    for info in infos:
+        name = info.orig_filename
+        require(name == info.filename and re.fullmatch(r"[A-Za-z0-9_./-]+", name)
+                and not name.startswith("/") and "\\" not in name and "\0" not in name,
+                "ZIP_MEMBER_NAME")
+        canonical = name[:-1] if name.endswith("/") else name
+        pieces = canonical.split("/")
+        require(canonical and all(x not in ("", ".", "..") for x in pieces)
+                and len(pieces) <= 28 and len(name.encode("utf-8")) <= 4096
+                and canonical not in names and canonical.casefold() not in folded,
+                "ZIP_MEMBER_PATH_OR_DUPLICATE")
+        require(canonical == BACKUP_PREFIX[:-1] or canonical.startswith(BACKUP_PREFIX)
+                or canonical == STREAM_PREFIX[:-1] or canonical.startswith(STREAM_PREFIX),
+                "ZIP_BACKUP_ROOT_SCOPE")
+        names.add(canonical)
+        folded.add(canonical.casefold())
+        require(type(info.header_offset) is int and 0 <= info.header_offset < raw_bytes
+                and info.header_offset not in offsets, "ZIP_LOCAL_HEADER_ALIAS")
+        offsets.add(info.header_offset)
+        mode = (info.external_attr >> 16) & 0xffff
+        kind = stat.S_IFMT(mode)
+        require(not info.flag_bits & 1
+                and info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),
+                "ZIP_ENCRYPTION_OR_METHOD")
+        require(kind in (0, stat.S_IFREG, stat.S_IFDIR), "ZIP_SYMLINK_OR_SPECIAL")
+        require(info.is_dir() == (kind == stat.S_IFDIR) if kind else True, "ZIP_DIRECTORY_TYPE")
+        require(info.file_size <= MAX_MEMBER and info.compress_size <= raw_bytes, "ZIP_MEMBER_BOUND")
+        if info.is_dir():
+            require(info.file_size == 0 and info.CRC == 0, "ZIP_DIRECTORY_CONTENT")
+        else:
+            regular.add(canonical)
+        declared += info.file_size
+        require(declared <= MAX_EXPANDED, "ZIP_EXPANDED_LIMIT")
+        rows.append({"path": name, "canonical_path": canonical, "directory": info.is_dir(),
+            "declared_bytes": info.file_size, "compressed_bytes": info.compress_size,
+            "crc32": "%08x" % info.CRC, "external_attr": info.external_attr,
+            "zip_mode": format(mode, "06o"), "create_system": info.create_system,
+            "date_time": list(info.date_time), "compression": info.compress_type,
+            "header_offset": info.header_offset, "flags": info.flag_bits,
+            "extra_base64": base64.b64encode(info.extra).decode("ascii"),
+            "comment_base64": base64.b64encode(info.comment).decode("ascii")})
+    require(regular and min(offsets) == 0, "ZIP_NO_PREFIX_OR_EMPTY_ARCHIVE")
+    for name in names:
+        pieces = name.split("/")
+        require(not any("/".join(pieces[:i]) in regular for i in range(1, len(pieces))),
+                "ZIP_FILE_PARENT_COLLISION")
+    require(REQUIRED_RECEIPTS.issubset(regular), "EXACT_REQUIRED_RECEIPTS_MISSING")
+    require(len(encode(rows)) <= MAX_CENTRAL_BYTES, "CENTRAL_METADATA_BOUND")
+    return infos, rows, declared
+
+
+def validate_receipts(selected, observed):
+    require(REQUIRED_RECEIPTS.issubset(selected), "RECEIPTS_INCOMPLETE")
+    require(len(selected) <= MAX_SELECTED_FILES
+            and sum(len(v) for v in selected.values()) <= MAX_SELECTED_TOTAL, "SELECTED_TOTAL_BOUND")
+    for name, data in selected.items():
+        require(selected_receipt(name) and len(data) <= MAX_SELECTED_MEMBER, "SELECTED_SCOPE")
+        data.decode("utf-8")
+    delivery = strict_object(selected[COLLECTOR_PREFIX + "git-delivery.json"])
+    require(delivery.get("status") == "REMOTE_EXACT_COMMIT_READBACK"
+            and delivery.get("claim_commit") == ORIGINAL_CLAIM
+            and delivery.get("final_commit") == ORIGINAL_DATA
+            and delivery.get("git_push_attempts") == 2
+            and delivery.get("native_acceptance_claimed") is False, "ORIGINAL_DELIVERY_BINDING")
+    require(selected[STREAM_PREFIX + "outer-exit.txt"] == b"0\n"
+            and selected[STREAM_PREFIX + "backup-exit.txt"] == b"0\n", "ORIGINAL_REAL_HOST_RETURNS")
+    require(identity(selected[COLLECTOR_PREFIX + "capture-result.json"]) == ORIGINAL_CAPTURE_PIN,
+            "ORIGINAL_CAPTURE_IDENTITY")
+    require(observed.get(BACKUP_PREFIX + "retained/request-1/member-inventory.json")
+            == ORIGINAL_INVENTORY_PIN, "ORIGINAL_MEMBER_INVENTORY_IDENTITY")
+    data_tree = strict_object(selected[COLLECTOR_PREFIX + "data-tree-readback.json"])
+    claim_tree = strict_object(selected[COLLECTOR_PREFIX + "claim-tree-readback.json"])
+    require(data_tree.get("commit") == ORIGINAL_DATA and data_tree.get("parent") == ORIGINAL_CLAIM
+            and data_tree.get("all_complete_local_bytes_match_Git_objects") is True,
+            "ORIGINAL_DATA_TREE_RECEIPT")
+    require(claim_tree.get("commit") == ORIGINAL_CLAIM
+            and claim_tree.get("parent") == BACKUP_CONTROLLER
+            and claim_tree.get("all_complete_local_bytes_match_Git_objects") is True,
+            "ORIGINAL_CLAIM_TREE_RECEIPT")
+    ledger = strict_object(selected[COLLECTOR_PREFIX + "complete-command-ledger.json"])
+    commands = ledger.get("commands")
+    require(isinstance(commands, list) and 0 < len(commands) <= 96, "COMMAND_LEDGER_BOUND")
+    expected_members, observations, final_pushes = set(), [], []
+    final_ref = "refs/heads/" + ORIGINAL_BRANCH
+    for index, command in enumerate(commands):
+        require(isinstance(command, dict) and isinstance(command.get("argv"), list)
+                and 0 < len(command["argv"]) <= 128
+                and all(isinstance(x, str) and len(x) <= 4096 and "\0" not in x for x in command["argv"])
+                and type(command.get("exit_code")) is int, "COMMAND_RECORD_SHAPE")
+        streams = {}
+        for stream in ("stdout", "stderr"):
+            descriptor = command.get(stream)
+            require(isinstance(descriptor, dict), "COMMAND_STREAM_DESCRIPTOR")
+            suffix = "commands/%03d.%s" % (index, stream)
+            require(descriptor.get("path") == PRODUCER_OUTPUT + "/" + suffix,
+                    "COMMAND_STREAM_ORIGINAL_PATH")
+            member = COLLECTOR_PREFIX + suffix
+            expected_members.add(member)
+            require(member in selected, "COMMAND_STREAM_MISSING")
+            data = selected[member]
+            require({k: descriptor.get(k) for k in ("bytes", "sha256", "git_blob")} == identity(data),
+                    "COMMAND_STREAM_FULL_IDENTITY")
+            streams[stream] = data
+        require(command["exit_code"] == 0, "ORIGINAL_GIT_COMMAND_NONZERO")
+        argv = command["argv"]
+        if argv[-5:] == ["push", "--porcelain", "--atomic", "origin", ORIGINAL_DATA + ":" + final_ref]:
+            final_pushes.append(index)
+        if argv[-4:] == ["ls-remote", "--exit-code", "origin", final_ref]:
+            observations.append((index, streams["stdout"]))
+    require({p for p in selected if COMMAND_MEMBER.fullmatch(p)} == expected_members,
+            "NO_UNLEDGERED_COMMAND_STREAMS")
+    require(len(final_pushes) == 1 and any(i > final_pushes[0]
+            and data == (ORIGINAL_DATA + "\t" + final_ref + "\n").encode("ascii")
+            for i, data in observations), "ORIGINAL_POSTPUSH_REMOTE_READBACK")
+    backup = strict_object(selected[BACKUP_PREFIX + "backup-status.json"])
+    files = backup.get("files")
+    require(backup.get("status") == "COMPLETE_BOUNDED_LOCAL_ORIGINALS_AND_STATUS_COPY"
+            and backup.get("private_originals_not_exported") == []
+            and backup.get("native_acceptance_claimed") is False
+            and backup.get("http_calls") == 0 and backup.get("git_calls") == 0
+            and isinstance(files, list) and len(files) <= 512
+            and backup.get("file_count") == len(files), "ORIGINAL_BACKUP_COMPLETENESS")
+    seen, count = set(), 0
+    for row in files:
+        require(isinstance(row, dict) and isinstance(row.get("backup_path"), str)
+                and row["backup_path"].startswith(PRODUCER_BACKUP + "/"), "BACKUP_SOURCE_PATH")
+        relative = row["backup_path"][len(PRODUCER_BACKUP) + 1:]
+        pieces = relative.split("/", 1)
+        roots = {"collector": PRODUCER_OUTPUT, "streams": PRODUCER_TEMP + "/p196-native-custody-streams",
+                 "retained": PRODUCER_WORKSPACE + "/retained"}
+        require(len(pieces) == 2 and pieces[0] in roots
+                and row.get("original_path") == roots[pieces[0]] + "/" + pieces[1],
+                "BACKUP_ORIGINAL_TO_COPY_PATH")
+        member = row["backup_path"][len(PRODUCER_TEMP) + 1:]
+        require(member not in seen and member in observed, "BACKUP_FILE_CENSUS")
+        seen.add(member)
+        pin = {k: row.get(k) for k in ("bytes", "sha256", "git_blob")}
+        require(pin == observed[member], "BACKUP_FILE_IDENTITY")
+        count += pin["bytes"]
+    require(seen == {p for p in observed if p.startswith(BACKUP_PREFIX)
+            and p != BACKUP_PREFIX + "backup-status.json"}, "BACKUP_COMPLETE_FILE_CENSUS")
+    require(count == backup.get("bytes"), "BACKUP_TOTAL_IDENTITY")
+    return {"schema": "p196.collector-backup-postcapture.selected-receipt-validation.v1",
+        "status": "ORIGINAL_PUBLICATION_AND_REAL_HOST_RETURN_RECEIPTS_VALIDATED",
+        "collector_run_id": BACKUP_RUN, "collector_attempt": BACKUP_ATTEMPT,
+        "collector_job_id": BACKUP_JOB, "collector_controller": BACKUP_CONTROLLER,
+        "original_claim_commit": ORIGINAL_CLAIM, "original_data_commit": ORIGINAL_DATA,
+        "outer_exit": 0, "backup_exit": 0, "command_count": len(commands),
+        "selected_members": len(selected), "selected_bytes": sum(len(v) for v in selected.values()),
+        "original_backup_files_authenticated": len(files),
+        "native_acceptance_claimed": False,
+        "scope": "Original collector publication and host-return DATA only; no mathematical acceptance."}
 
 class Collector:
     def __init__(self, request_path, manifest_path, output):
@@ -404,7 +637,7 @@ class Collector:
 
     def validate_inputs(self):
         r, m = self.request, self.manifest
-        require(r.get("schema") == "p196.native-original-zip-custody.request.v2"
+        require(r.get("schema") == "p196.collector-backup-postcapture.request.v1"
                 and r.get("enabled") is True, "REQUEST_DISABLED_OR_SCHEMA")
         expected = {"repository": REPOSITORY, "branch": BRANCH, "control_parent": PARENT,
             "limits": {"expanded_bytes": MAX_EXPANDED, "member_bytes": MAX_MEMBER,
@@ -417,14 +650,14 @@ class Collector:
         authorization = r.get("authorization")
         require(isinstance(authorization, dict)
                 and authorization.get("authorizer_task") == "/root"
-                and authorization.get("action") == "COLLECT_SINGLE_ORIGINAL_ZIP_DATA_ONLY"
-                and authorization.get("original_zip_prior_acquisitions") == 0
-                and authorization.get("maximum_original_zip_acquisitions") == 1
+                and authorization.get("action") == "READ_EXACT_COLLECTOR_BACKUP_RECEIPTS_DATA_ONLY"
+                and authorization.get("backup_zip_prior_acquisitions") == 0
+                and authorization.get("maximum_backup_zip_acquisitions") == 1
                 and authorization.get("current_executor") == CURRENT_EXECUTOR
                 and authorization.get("current_fence") == CURRENT_FENCE
                 and isinstance(authorization.get("reference"), str)
                 and bool(authorization["reference"].strip()), "ROOT_AUTHORIZATION")
-        require(m.get("schema") == "p196.native-original-zip-custody.control-manifest.v1"
+        require(m.get("schema") == "p196.collector-backup-postcapture.control-manifest.v1"
                 and m.get("activation") == "ROOT_BOUND_AFTER_INDEPENDENT_REVIEW", "MANIFEST_UNBOUND")
         require(set(m.get("files", {})) == CONTROL_PATHS - {MANIFEST}, "MANIFEST_EXACT_FILES")
         self.control_identities = {}
@@ -438,7 +671,7 @@ class Collector:
         review_raw = read_regular(self.workspace / REVIEW, MAX_JSON)
         require(r.get("independent_source_review") == identity(review_raw), "REVIEW_DESCRIPTOR")
         review = json.loads(review_raw)
-        require(review.get("schema") == "p196.native-original-zip-custody.independent-source-review.v2"
+        require(review.get("schema") == "p196.collector-backup-postcapture.independent-source-review.v1"
                 and review.get("status") == "PASS" and review.get("purpose") == "SOURCE_CONTROL"
                 and review.get("reviewer_task") in ALLOWED_REVIEWERS
                 and review.get("actual_source_read") is True
@@ -498,11 +731,11 @@ class Collector:
 
     def durable_claim(self):
         self.check_sources()
-        intent = {"schema": "p196.native-original-zip-custody.durable-intent.v1",
+        intent = {"schema": "p196.collector-backup-postcapture.durable-intent.v1",
             "status": "INTENT_ONLY_NO_ORIGINAL_ZIP_GET_YET", "request_number": 1,
             "repository": REPOSITORY, "branch": BRANCH, "expected_parent": self.head,
             "request": identity(self.request_raw), "manifest": identity(self.manifest_raw),
-            "source": self.control_identities[SOURCE], "native_run": RUN_ID, "attempt": ATTEMPT,
+            "source": self.control_identities[SOURCE], "backup_producer_run": RUN_ID, "attempt": ATTEMPT,
             "job": JOB_ID, "controller": CONTROLLER, "source_candidate": SOURCE_CANDIDATE,
             "artifact": INPUT["artifact"], "input": identity(encode(INPUT)), "original_zip_gets": 0,
             "maximum_original_zip_gets": 1, "native_acceptance_claimed": False,
@@ -688,95 +921,83 @@ class Collector:
         self.remaining()
 
     def scan_and_retain(self, raw):
+        selected, observed, total_selected = {}, {}, 0
         with zipfile.ZipFile(io.BytesIO(raw), "r") as archive:
-            infos = archive.infolist()
-            require(len(infos) <= MAX_ENTRIES, "ZIP_ENTRY_LIMIT")
-            names, regular_names = set(), set()
-            declared = 0
-            directory_rows = []
+            infos, directory_rows, declared = archive_census(archive, len(raw))
+            no_secrets(archive.comment, self.token)
             for info in infos:
-                self.remaining()
-                name = info.orig_filename
-                require(name == info.filename and "\0" not in name and "\\" not in name
-                        and not name.startswith("/") and not re.match("^[A-Za-z]:", name)
-                        and not any(ord(c) < 32 or ord(c) == 127 for c in name), "ZIP_MEMBER_NAME")
-                canonical = name[:-1] if name.endswith("/") else name
-                pieces = canonical.split("/")
-                require(canonical and all(x not in ("", ".", "..") for x in pieces)
-                        and len(pieces) <= 24 and len(name.encode("utf-8")) <= 4096
-                        and canonical not in names, "ZIP_MEMBER_PATH_OR_DUPLICATE")
-                names.add(canonical)
-                mode = (info.external_attr >> 16) & 0xffff
-                kind = stat.S_IFMT(mode)
-                require(not info.flag_bits & 1 and info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED), "ZIP_ENCRYPTION_OR_METHOD")
-                require(kind in (0, stat.S_IFREG, stat.S_IFDIR), "ZIP_SYMLINK_OR_SPECIAL")
-                require(info.is_dir() == (kind == stat.S_IFDIR) if kind else True, "ZIP_DIRECTORY_TYPE")
-                require(info.file_size <= MAX_MEMBER and info.compress_size <= ZIP_BYTES, "ZIP_MEMBER_BOUND")
-                if info.is_dir():
-                    require(info.file_size == 0 and info.CRC == 0, "ZIP_DIRECTORY_CONTENT")
-                else:
-                    regular_names.add(canonical)
-                declared += info.file_size
-                require(declared <= MAX_EXPANDED, "ZIP_EXPANDED_LIMIT")
-                directory_rows.append({"path": name, "canonical_path": canonical, "directory": info.is_dir(),
-                    "declared_bytes": info.file_size, "compressed_bytes": info.compress_size,
-                    "crc32": "%08x" % info.CRC, "external_attr": info.external_attr,
-                    "zip_mode": format(mode, "06o"), "create_system": info.create_system,
-                    "date_time": list(info.date_time), "compression": info.compress_type,
-                    "header_offset": info.header_offset, "flags": info.flag_bits,
-                    "extra_base64": base64.b64encode(info.extra).decode("ascii"),
-                    "comment_base64": base64.b64encode(info.comment).decode("ascii")})
-            require(0 < len(regular_names) <= MAX_ENTRIES, "ZIP_OBSERVED_REGULAR_MEMBER_BOUND")
-            for path in names:
-                pieces = path.split("/")
-                require(not any("/".join(pieces[:i]) in regular_names for i in range(1, len(pieces))), "ZIP_FILE_PARENT_COLLISION")
-            write_json(self.retained, self.retained / "request-1" / "central-inventory.json",
-                {"schema": "p196.native-original-zip-custody.central-inventory.v1",
-                 "status": "CENTRAL_METADATA_ONLY_BEFORE_MEMBER_READ", "raw_zip": self.zip_identity,
-                 "entries": directory_rows, "declared_expanded_bytes": declared,
-                 "archive_comment_base64": base64.b64encode(archive.comment).decode("ascii")})
+                no_secrets(info.extra, self.token)
+                no_secrets(info.comment, self.token)
+            central = {"schema": "p196.collector-backup-postcapture.central-inventory.v1",
+                "status": "COMPLETE_CENTRAL_CENSUS_BEFORE_MEMBER_READ",
+                "raw_zip": self.zip_identity, "entries": directory_rows,
+                "declared_expanded_bytes": declared,
+                "archive_comment_base64": base64.b64encode(archive.comment).decode("ascii")}
+            no_secrets(encode(central), self.token)
+            require(len(encode(central)) <= MAX_CENTRAL_BYTES, "CENTRAL_METADATA_BOUND")
+            write_json(self.retained, self.retained / "request-1" / "central-inventory.json", central)
             for index, (info, row) in enumerate(zip(infos, directory_rows)):
                 self.remaining()
                 if info.is_dir():
                     self.member_rows.append({**row, "member_read_status": "EMPTY_DIRECTORY_METADATA"})
                     continue
-                data = bytearray()
-                crc = 0
+                name = row["canonical_path"]
+                chosen = selected_receipt(name)
+                if chosen:
+                    require(info.file_size <= MAX_SELECTED_MEMBER, "SELECTED_MEMBER_BOUND")
+                    total_selected += info.file_size
+                    require(total_selected <= MAX_SELECTED_TOTAL
+                            and len(selected) < MAX_SELECTED_FILES, "SELECTED_TOTAL_BOUND")
+                sha = hashlib.sha256()
+                git = hashlib.sha1(b"blob " + str(info.file_size).encode("ascii") + b"\0")
+                count, crc, chunks = 0, 0, []
                 with archive.open(info, "r") as stream:
                     while True:
                         self.remaining()
-                        chunk = stream.read(min(CHUNK, info.file_size - len(data) + 1))
+                        chunk = stream.read(min(CHUNK, info.file_size - count + 1))
                         if not chunk:
                             break
-                        require(len(data) + len(chunk) <= info.file_size, "MEMBER_ACTUAL_LIMIT")
-                        data.extend(chunk)
+                        require(count + len(chunk) <= info.file_size, "MEMBER_ACTUAL_LIMIT")
+                        count += len(chunk)
                         crc = zlib.crc32(chunk, crc)
-                member = bytes(data)
-                require(len(member) == info.file_size and crc & 0xffffffff == info.CRC, "MEMBER_SIZE_OR_CRC")
-                no_secrets(member, self.token)
-                try:
-                    member.decode("utf-8")
-                    text_encoding = "utf-8"
-                except UnicodeDecodeError:
-                    text_encoding = None
-                destination = self.retained / "request-1" / "members" / ("%03d.body" % index)
-                saved = write_new(self.retained, destination, member)
-                self.member_rows.append({**row, "member_read_status": "COMPLETE_SIZE_CRC_HASH_READBACK",
-                    "complete_body": saved, "text_encoding": text_encoding,
-                    "original_member_metadata_preserved": True, "new_storage_mode": "0644"})
+                        sha.update(chunk)
+                        git.update(chunk)
+                        if chosen:
+                            chunks.append(chunk)
+                require(count == info.file_size and crc & 0xffffffff == info.CRC, "MEMBER_SIZE_OR_CRC")
+                pin = {"bytes": count, "sha256": sha.hexdigest(), "git_blob": git.hexdigest()}
+                observed[name] = pin
+                if chosen:
+                    data = b"".join(chunks)
+                    require(identity(data) == pin, "SELECTED_MEMORY_IDENTITY")
+                    no_secrets(data, self.token)
+                    data.decode("utf-8")
+                    selected[name] = data
+                    saved = write_new(self.retained,
+                        self.retained / "request-1" / "members" / ("%04d.body" % index), data)
+                    self.member_rows.append({**row, "member_read_status": "SELECTED_COMPLETE_SIZE_CRC_HASH_READBACK",
+                        "complete_body": saved, "text_encoding": "utf-8",
+                        "original_member_metadata_preserved": True, "new_storage_mode": "0644"})
+                else:
+                    self.member_rows.append({**row, "member_read_status": "COMPLETE_SIZE_CRC_HASH_NOT_EXTRACTED",
+                        "observed_identity": pin, "body_exported": False,
+                        "original_member_metadata_preserved": True})
             require(len(self.member_rows) == len(infos)
-                    and {r["canonical_path"] for r in self.member_rows} == names
-                    and {r["canonical_path"] for r in self.member_rows if not r["directory"]} == regular_names,
+                    and sum(r["declared_bytes"] for r in self.member_rows) == declared,
                     "COMPLETE_OBSERVED_MEMBER_CENSUS")
-        no_secrets(raw, self.token)
-        self.completed_zip_privacy_check = True
-        write_new(self.retained, self.retained / "request-1" / f"original-{ARTIFACT_ID}.zip", raw)
-        write_json(self.retained, self.retained / "request-1" / "member-inventory.json",
-            {"schema": "p196.native-original-zip-custody.member-inventory.v1",
-             "status": "COMPLETE_ORIGINAL_ZIP_AND_ALL_OBSERVED_MEMBERS_DATA_ONLY",
-             "raw_zip": self.zip_identity, "members": self.member_rows,
-             "regular_members": len(regular_names), "actual_expanded_bytes": sum(r["declared_bytes"] for r in self.member_rows),
-             "original_modes_metadata_only": True, "native_acceptance_claimed": False})
+        inventory = {"schema": "p196.collector-backup-postcapture.member-inventory.v1",
+            "status": "COMPLETE_CENSUS_SELECTED_RECEIPTS_ONLY",
+            "raw_zip": self.zip_identity, "members": self.member_rows,
+            "regular_members": len(observed), "actual_expanded_bytes": declared,
+            "selected_members": len(selected), "selected_bytes": total_selected,
+            "raw_zip_exported_to_Git": False, "nonselected_bodies_exported": False,
+            "original_modes_metadata_only": True, "native_acceptance_claimed": False}
+        no_secrets(encode(inventory), self.token)
+        write_json(self.retained, self.retained / "request-1" / "member-inventory.json", inventory)
+        validation = validate_receipts(selected, observed)
+        write_json(self.retained, self.retained / "request-1" / "selected-validation.json", validation)
+        # Unselected bodies and nested original ZIPs are never exported by this reader.
+        self.completed_zip_privacy_check = False
         self.capture_passed = True
 
     def finish(self):
@@ -787,8 +1008,8 @@ class Collector:
             private_prefix = {"path": str(prefix), **identity(data),
                 "mode": format(stat.S_IMODE(prefix.lstat().st_mode), "04o"),
                 "status": "PRIVATE_LOCAL_PREFIX_NEVER_EXPORTED_BY_FINISH"}
-        result = {"schema": "p196.native-original-zip-custody.capture-result.v1",
-            "status": "ORIGINAL_EVIDENCE_CAPTURED_NOT_INDEPENDENTLY_ACCEPTED"
+        result = {"schema": "p196.collector-backup-postcapture.capture-result.v1",
+            "status": "SELECTED_POSTCAPTURE_DATA_EXPORTED_NO_NATIVE_ACCEPTANCE"
                       if self.capture_passed and self.error is None else "FAILED_CUSTODY_ATTEMPT",
             "error_code": self.error, "claim_commit": self.claim,
             "original_zip_request_initiations": self.original_zip_gets,
@@ -808,6 +1029,9 @@ class Collector:
             "privacy_passed": self.privacy_passed,
             "complete_bounded_ZIP_privacy_check": self.completed_zip_privacy_check,
             "private_original_prefix": private_prefix,
+            "request_subject": "DISTINCT_COLLECTOR_BACKUP_ARTIFACT",
+            "producer_original_zip_requests": 0, "producer_log_requests": 0,
+            "raw_archive_in_Git": False, "nonselected_bodies_in_Git": False,
             "opaque_original_artifact_backup": self.opaque_original_backup}
         self.checkpoint("capture-result.json", result)
         if self.claim is not None and self.privacy_passed:
@@ -837,7 +1061,7 @@ class Collector:
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
             with open(summary, "a", encoding="utf-8") as stream:
-                stream.write("## Original artifact evidence custody\n\n")
+                stream.write("## Collector backup receipt custody\n\n")
                 stream.write("Claim commit: " + (self.claim or "NONE") + "\n\n")
                 stream.write("Final custody commit: " + (self.final_commit or "NONE") + "\n\n")
                 stream.write("Native acceptance: false. Original ZIP request initiations: " + str(self.original_zip_gets) + ".\n")
@@ -962,22 +1186,12 @@ def backup_only():
                             require(total <= 64 * 1024**2, "BACKUP_AGGREGATE")
                             data = read_regular(path, MAX_MEMBER)
                             raw_zip_name = path.name in (f"original-{ARTIFACT_ID}.zip", f"original-{ARTIFACT_ID}.zip.prefix", "failed-original-prefix.bin")
-                            if raw_zip_name and not (len(data) == ZIP_BYTES and hashlib.sha256(data).hexdigest() == ZIP_SHA256):
+                            if raw_zip_name:
                                 withheld_originals.append({"path": str(path), **identity(data),
                                     "mode": format(stat.S_IMODE(st.st_mode), "04o"),
-                                    "status": "PRIVATE_UNVALIDATED_ZIP_BYTES_NOT_EXPORTED"})
+                                    "status": "RAW_ARCHIVE_EXCLUDED_FROM_SANITIZED_BACKUP"})
                                 continue
                             no_secrets(data, token)
-                            if raw_zip_name:
-                                with zipfile.ZipFile(io.BytesIO(data), "r") as archive:
-                                    infos = archive.infolist()
-                                    require(len(infos) <= MAX_ENTRIES and sum(i.file_size for i in infos) <= MAX_EXPANDED, "BACKUP_ZIP_BOUND")
-                                    for info in infos:
-                                        require(info.file_size <= MAX_MEMBER and not info.flag_bits & 1, "BACKUP_ZIP_MEMBER")
-                                        with archive.open(info, "r") as member_stream:
-                                            member = member_stream.read(info.file_size + 1)
-                                        require(len(member) == info.file_size, "BACKUP_ZIP_EXTENT")
-                                        no_secrets(member, token)
                             pending.append((path, destination.joinpath(label, *relative), identity(data), stable(st)))
                 require(stable(directory.lstat()) == before, "BACKUP_DIRECTORY_CHANGED")
                 directory_states.append((directory, before))
