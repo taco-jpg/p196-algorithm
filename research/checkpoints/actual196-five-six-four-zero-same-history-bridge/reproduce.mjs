@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+const H=new Function(readFileSync("hash_runtime.js","utf8")+";return H;")();
+const run=new Function(readFileSync("check_source.js","utf8")+";return checkLowBridge;")();
+const I=JSON.parse(readFileSync("AUTHOR_INPUTS.json","utf8"));
+const source=readFileSync("sources/FiveSixFourZeroSameHistoryBridge.lean.txt","utf8");
+const audit=readFileSync("sources/ImportedAudit.lean.txt","utf8");
+if(source!==I.source||audit!==I.audit)throw new Error("Complete input mismatch");
+const actual=run(I,H),saved=JSON.parse(readFileSync("AUTHOR_CHECKS.json","utf8"));
+if(JSON.stringify(actual)!==JSON.stringify(saved))throw new Error("Saved author checks mismatch");
+console.log(JSON.stringify({checks_passed:actual.checks_passed,checks_failed:actual.checks_failed,source:H(source),audit:H(audit),native_acceptance:false}));
+process.exitCode=actual.checks_failed?1:0;
