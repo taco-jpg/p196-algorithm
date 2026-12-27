@@ -1,0 +1,3 @@
+import P196.Actual196AZeroTagTwoPredecessor
+#print axioms Actual196AZeroTagTwoPredecessor.tag_two_predecessor_ports
+#print axioms Actual196AZeroTagTwoPredecessor.actual_tag_two_tenth
