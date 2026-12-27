@@ -40,6 +40,57 @@ SHORT_AUDIT_ROUTES = {
         "Direct196Overflow.BOddGapElevenInverseCompleteness",
 }
 
+# This sole selected audit has four complete types with every variable explicitly
+# bound. Its entire reviewed body fixes the exception; other audits keep both options.
+EXPLICIT_INVERSE_COMPLETENESS_AUDIT = """import P196.Direct196Overflow.BOddGapElevenInverseCompleteness
+
+open DecimalDigits FoldedDecimal
+open Direct196Overflow.BOddGapElevenInverseEnumeration
+open Direct196Overflow.BOddGapElevenInverseCompleteness
+
+example (target : List Nat) (growth W : Nat)
+    (q : Nat → Nat) (ha : Admissible W q) (hc : carry q W=growth)
+    (hw : nextWidth q W=target.length)
+    (hm : ∀ i, i<target.length → nextColumns q W i=target.getD i 0) :
+    (List.range W).map q∈inverseWords target growth := by
+  exact admissible_inverseWords_member target growth W q ha hc hw hm
+
+example
+    (target : List Nat) (growth W : Nat) (q : Nat → Nat)
+    (ha : Admissible W q) (hc : carry q W=growth)
+    (hw : nextWidth q W=target.length)
+    (hm : ∀ i, i<target.length → nextColumns q W i=target.getD i 0)
+    (hempty : inverseWords target growth=[]) : False := by
+  exact no_admissible_preimage_of_inverse_empty target growth W q ha hc hw hm hempty
+
+example (target growths : List Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hstart : (List.range (W 0)).map (q 0)=target)
+    (ha : ∀ j, j<growths.length → Admissible (W (j+1)) (q (j+1)))
+    (hc : ∀ j, j<growths.length → carry (q (j+1)) (W (j+1))=growths.getD j 0)
+    (hw : ∀ j, j<growths.length → nextWidth (q (j+1)) (W (j+1))=W j)
+    (hm : ∀ j, j<growths.length → ∀ i, i<W j →
+      nextColumns (q (j+1)) (W (j+1)) i=q j i) :
+    (List.range (W growths.length)).map (q growths.length)∈backwards target growths := by
+  exact admissible_history_member target growths W q hstart ha hc hw hm
+
+example (target growths : List Nat)
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hstart : (List.range (W 0)).map (q 0)=target)
+    (ha : ∀ j, j<growths.length → Admissible (W (j+1)) (q (j+1)))
+    (hc : ∀ j, j<growths.length → carry (q (j+1)) (W (j+1))=growths.getD j 0)
+    (hw : ∀ j, j<growths.length → nextWidth (q (j+1)) (W (j+1))=W j)
+    (hm : ∀ j, j<growths.length → ∀ i, i<W j →
+      nextColumns (q (j+1)) (W (j+1)) i=q j i)
+    (hempty : backwards target growths=[]) : False := by
+  exact no_admissible_history_of_backwards_empty target growths W q hstart ha hc hw hm hempty
+
+#print axioms admissible_inverseWords_member
+#print axioms no_admissible_preimage_of_inverse_empty
+#print axioms admissible_history_member
+#print axioms no_admissible_history_of_backwards_empty
+"""
+
 def audited_endpoint_names(module,text):
     owner=module.removeprefix("P196.")
     tokens=re.findall(r"^#print axioms\s+([A-Za-z0-9_.]+)\s*$",text,re.M)
@@ -235,8 +286,18 @@ class OddGapElevenControls(unittest.TestCase):
                              selected[name]["selected_source_options"])
             self.assertEqual(re.findall(r"^set_option .*",text,re.M),
                              selected[name]["selected_audit_options"])
-            self.assertIn("set_option autoImplicit false",text)
-            self.assertIn("set_option Elab.async false",text)
+            self.assertIn("set_option autoImplicit false",source.decode())
+            self.assertIn("set_option Elab.async false",source.decode())
+            if name=="P196.Direct196Overflow.BOddGapElevenInverseCompleteness":
+                self.assertEqual(binding["audit_sha256"],
+                    "c8bef3cb86f690276c94d326c095f988ab1552f85e0b3a0d7c98a2b6bfb93aea")
+                self.assertEqual(text,EXPLICIT_INVERSE_COMPLETENESS_AUDIT)
+                self.assertEqual(selected[name]["selected_audit_options"],[])
+                self.assertEqual(typed,[])
+                self.assertEqual(len(examples),4)
+            else:
+                self.assertIn("set_option autoImplicit false",text)
+                self.assertIn("set_option Elab.async false",text)
             self.assertNotRegex(source.decode(),r"\b(?:sorry|admit|native_decide)\b")
             if binding["verification_role"]=="definition_support_only":
                 self.assertEqual(endpoints,[])

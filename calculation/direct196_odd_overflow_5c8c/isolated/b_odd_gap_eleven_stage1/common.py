@@ -228,7 +228,7 @@ def verify(root, out, policy_path, policy):
     need(os.environ["GITHUB_REPOSITORY"] == policy["repository"] ==
          "taco-jpg/p196-algorithm" and
          os.environ["GITHUB_REF_NAME"] == policy["branch"] ==
-         "ci/direct196-b-odd-gap-eleven-31-65c2ee8f-5c8c105226cc" and
+         "ci/direct196-b-odd-gap-eleven-31-retry1-65c2ee8f-5c8c105226cc" and
          os.environ["GITHUB_RUN_ATTEMPT"] == "1", "exact reserved temporary native workflow")
     need(digest(policy_path) == os.environ["PINS_SHA256"], "frozen current policy")
     need(subprocess.check_output(["git","rev-parse","HEAD"], text=True).strip() ==

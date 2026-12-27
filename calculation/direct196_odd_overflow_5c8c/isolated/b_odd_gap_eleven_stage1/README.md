@@ -1,6 +1,8 @@
 # Odd-gap eleven: original335 inputs and 31 fresh modules
 
-Status: authored source/control candidate; its fixtures and native proof actions have not been executed.
+Status: authored narrow retry after the first J attempt failed in a prerequisite fixture. The original 23 retained commands passed 4,332 tests; the main622 ran with one failure. This successor has not executed fixtures or native proof actions.
+
+Failure packet: `52b4130dad63d9bcef748ab00fdc22374f841a06`. The sole measured defect was a blanket directive assertion applied to the selected inverse-completeness full4 audit, whose reviewed option profile is empty. The fixture now binds that exact complete explicit-type audit body and its original SHA256. All31 proof sources and all30 other audits retain both directive requirements; all62 selected source/audit bodies, endpoints, imports and options are unchanged. Both real branch guards and workflow selection use this retry's exact branch. The entire27-command/7,082-test gate must run freshly; prior incomplete execution is historical only.
 
 This cohort uses the exact corrected source inventory `65c2ee8fab40f6e1ecb14dd342ef3402a04b0a58`, with its independent source/API review `68c328c8dad783c4b913c37bf0ae03ac12ba6b44`. It selects exactly 31 modules in dependency order: 30 mathematical modules with 98 complete theorem assertions and one definition-support module with three complete type signatures. All 62 selected source/audit bodies retain their reviewed bytes, imports and source options.
 
@@ -61,7 +63,7 @@ The two selected audits with short `#print axioms` tokens are resolved only thro
 
 ## Genuine prerequisites and resource limits
 
-The new workflow uses the real reserved branch `ci/direct196-b-odd-gap-eleven-31-65c2ee8f-5c8c105226cc`. Both active branch guards are bound to that same literal, including the original314 entry adapter. It restores the complete historical C manual output workflow, preserves all 584 original I program pins, and does not activate the historical I, H or G proof workflows.
+The new workflow uses the real reserved branch `ci/direct196-b-odd-gap-eleven-31-retry1-65c2ee8f-5c8c105226cc`. Both active branch guards are bound to that same literal, including the original314 entry adapter. It restores the complete historical C manual output workflow, preserves all 584 original I program pins, and does not activate the historical I, H or G proof workflows.
 
 The 23 unchanged C commands retain 4332 tests. The 1320 historical F pure-contract cases retain exact method/factory bodies and explicit replacements for all 50 excluded current-context obligations. The 316 original-three cases run with the exact historical I policy/common/helper after genuine current J admission. They do not provide current J admission credit. The new main suite has 622 authored cases, including 547 genuine current-value policy mutations, actual branch and cache boundaries, the complete366-source graph, and theorem/definition audit distinctions. The separate original-I suite has 492 authored cases:9 positives,378 typed original mutations,29 original text corruptions and76 current-envelope mutations. Its envelope units explicitly stub materialization only after genuine pure-contract positives; current acquisition/admission remain in the main suite. The complete declaration is27 commands and7082 tests. Exact executable SHA256 values are declared in `prerequisites.json`; source declarations do not imply execution.
 
