@@ -1,0 +1,136 @@
+{
+  "schema": "p196.factored6.artifact.prepublication_source_corrections.v1",
+  "all_drafts_unexecuted": true,
+  "collector_deltas": [
+    [
+      {
+        "from": "def git_blob(self, descriptor):",
+        "to": "def git_blob(self, descriptor, publication_readback=False):",
+        "count": 1
+      },
+      {
+        "from": "blob_readback=True)\n        need(result.get(\"sha\")",
+        "to": "blob_readback=publication_readback)\n        need(result.get(\"sha\")",
+        "count": 1
+      },
+      {
+        "from": "checked = self.git_blob(identity)",
+        "to": "checked = self.git_blob(identity, publication_readback=True)",
+        "count": 1
+      },
+      {
+        "from": "expires - created >= datetime.timedelta(days=29)",
+        "to": "expires - created >= datetime.timedelta(days=self.contract[\"held_copy\"][\"minimum_verified_retention_days\"])",
+        "count": 1
+      },
+      {
+        "from": "record[\"identity\"] = identity\n                self.save()",
+        "to": "record[\"identity\"] = identity\n                self.state[\"selected_raw_total_bytes\"] = total\n                self.save()",
+        "count": 1
+      },
+      {
+        "from": "success = self.state.get(\"publication_complete\") is True and self.state.get(\"held_copy_verified\") is True",
+        "to": "success = (self.state.get(\"publication_complete\") is True and\n                   self.state.get(\"held_copy_verified\") is True and not self.state.get(\"failure\"))",
+        "count": 1
+      },
+      {
+        "from": "self.state[\"selection_sha256\"] = pin(selection_raw)[\"sha256\"]",
+        "to": "self.state[\"selection_sha256\"] = pin(selection_raw)[\"sha256\"]\n        self.state[\"contract_sha256\"] = pin(self.contract_raw)[\"sha256\"]",
+        "count": 1
+      }
+    ],
+    [
+      {
+        "from": "             bool(HEX64.fullmatch(descriptor[\"sha256\"])) and number(descriptor[\"bytes\"]),\n             \"BLOB_DESCRIPTOR\")",
+        "to": "             bool(HEX64.fullmatch(descriptor[\"sha256\"])) and number(descriptor[\"bytes\"]) and\n             descriptor[\"bytes\"] <= self.bounds[\"selected_member_bytes\"], \"BLOB_DESCRIPTOR\")",
+        "count": 1
+      },
+      {
+        "from": "        review_raw = self.git_blob(dispatch[\"independent_review\"])",
+        "to": "        need(number(dispatch[\"independent_review\"][\"bytes\"]) and\n             dispatch[\"independent_review\"][\"bytes\"] <= self.bounds[\"metadata_response_bytes\"],\n             \"INDEPENDENT_REVIEW_SIZE_BOUND\")\n        review_raw = self.git_blob(dispatch[\"independent_review\"])",
+        "count": 1
+      },
+      {
+        "from": "                    chunk = response.read(min(self.bounds[\"download_chunk_bytes\"], ORIGINAL_BYTES - count + 1))\n                    if not chunk:\n                        break\n                    count += len(chunk)\n                    need(count <= ORIGINAL_BYTES and count <= self.bounds[\"maximum_archive_bytes\"], \"ARCHIVE_SIZE_CAP\")\n                    handle.write(chunk)\n                    digest.update(chunk)",
+        "to": "                    chunk = response.read(min(self.bounds[\"download_chunk_bytes\"], ORIGINAL_BYTES - count + 1))\n                    need(time.monotonic() - start <= self.bounds[\"download_deadline_seconds\"],\n                         \"ARCHIVE_DOWNLOAD_DEADLINE_AFTER_READ\")\n                    if not chunk:\n                        break\n                    next_count = count + len(chunk)\n                    need(next_count <= ORIGINAL_BYTES and next_count <= self.bounds[\"maximum_archive_bytes\"],\n                         \"ARCHIVE_SIZE_CAP\")\n                    handle.write(chunk)\n                    digest.update(chunk)\n                    count = next_count",
+        "count": 1
+      },
+      {
+        "from": "self.state[\"archive_bytes_received\"] = count\n            self.state[\"archive_received_sha256\"] = digest.hexdigest()",
+        "to": "self.state[\"archive_bytes_staged\"] = count\n            self.state[\"archive_staged_sha256\"] = digest.hexdigest()",
+        "count": 1
+      }
+    ],
+    [
+      {
+        "from": "            self.state[\"phase\"] = phase\n            self.save()\n        self.opener =",
+        "to": "            if self.state.get(\"contract_sha256\") is not None:\n                need(pin(self.contract_raw)[\"sha256\"] == self.state[\"contract_sha256\"],\n                     \"UNCHANGED_CONTRACT_BETWEEN_PHASES\")\n            self.state[\"phase\"] = phase\n            self.save()\n        self.opener =",
+        "count": 1
+      }
+    ],
+    [
+      {
+        "from": "        for info in infos:\n            name = relative_name(info.filename, allow_directory=info.is_dir())",
+        "to": "        for info in infos:\n            need(info.orig_filename == info.filename, \"ZIP_NO_NUL_TRUNCATION\")\n            name = relative_name(info.filename, allow_directory=info.is_dir())",
+        "count": 1,
+        "reason": "Reject ZipInfo name truncation before path checks; selected output paths still use only fixed role names."
+      }
+    ]
+  ],
+  "parser_and_policy_delta": [
+    {
+      "path": "parse_compact_manifest.js",
+      "from": "  need(actual.source_commit === binding.recovery_source_commit && actual.run_id === binding.recovery_run_id &&\n       actual.job_id === binding.recovery_job_id && actual.attempt === 1 &&\n       m.reviewed_source_commit === binding.reviewed_source_commit &&\n       m.source_manifest_sha256 === binding.source_manifest_sha256, \"Current recovery tuple\");",
+      "to": "  const incomplete = m.status === \"INCOMPLETE_CUSTODY_REQUIRES_REVIEW\";\n  need(actual.source_commit === binding.recovery_source_commit && actual.run_id === binding.recovery_run_id &&\n       (actual.job_id === binding.recovery_job_id || (incomplete && actual.job_id === null)) && actual.attempt === 1 &&\n       (m.reviewed_source_commit === binding.reviewed_source_commit ||\n        (incomplete && m.reviewed_source_commit === null)) &&\n       (m.source_manifest_sha256 === binding.source_manifest_sha256 ||\n        (incomplete && m.source_manifest_sha256 === null)), \"Current recovery tuple\");",
+      "count": 1,
+      "reason": "An incomplete preflight may honestly leave job and reviewed-manifest fields null; success remains exact and fully bound."
+    },
+    {
+      "path": "contract.json",
+      "fields": {
+        "central_directory_bytes": [
+          67108864,
+          134217728
+        ],
+        "central_directory_entries": [
+          50000,
+          250000
+        ],
+        "maximum_directory_uncompressed_total_bytes": [
+          17179869184,
+          68719476736
+        ]
+      },
+      "reason": "Chosen bounded directory-only envelope for a large full-history container, without asserting its unobserved actual entry count. Selected payload bounds remain 16 MiB per body / 64 MiB total."
+    }
+  ],
+  "retention_delta": {
+    "contract_fields": {
+      "bounds_held_retention_days": [
+        90,
+        30
+      ],
+      "held_copy_retention_days": [
+        90,
+        30
+      ]
+    },
+    "workflow_edit": {
+      "from": "retention-days: 90",
+      "to": "retention-days: 30",
+      "count": 2
+    },
+    "reason": "Use the observed existing 30-day artifact retention rather than assume a longer repository policy; provider expiry remains explicit and the 29-day minimum is verified."
+  },
+  "material_findings_resolved_before_publication": [
+    "Review-blob GET does not consume a selected-member blob readback allowance.",
+    "Incomplete preflight manifests retain genuinely unobserved nullable fields without becoming success.",
+    "Raw staging counters name staged bytes; the elapsed download bound is checked immediately after reads.",
+    "NUL-truncated ZipInfo names are rejected.",
+    "The chosen directory-only envelope is larger than the selected-payload envelope and is not an observed archive count.",
+    "The held copy requests the observed 30-day repository retention policy, rather than an unverified longer policy."
+  ],
+  "subject_calls": 0,
+  "old_validator_replays": 0,
+  "original_body_requests": 0
+}
