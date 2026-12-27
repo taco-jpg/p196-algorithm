@@ -1,0 +1,14 @@
+import {readFile} from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import path from "node:path";
+const directory=path.dirname(fileURLToPath(import.meta.url));
+const read=name=>readFile(path.join(directory,name),"utf8");
+const manifestText=await read("REVIEW_INPUTS_MANIFEST.json");
+const manifest=JSON.parse(manifestText);
+const names=["streaming_digests.js","hash_text.js","declarations.js","source_helpers.js","check_review.js","CHECK_RESULTS.json","MATHEMATICAL_FINDINGS.json","REVIEW_CONTEXT.json","REPORT_EVIDENCE_BINDINGS.json","REPORT_CONTRACT_CHECKS.json","build_report.js","check_report.js","COMBINED_REVIEW.json","INPUT_READBACKS.json","REVIEWER_CORRECTION_HISTORY.json","reproduce_review.js","REPRODUCTION.json",...manifest.parts.map(x=>x.path)];
+const files=Object.fromEntries(await Promise.all(names.map(async name=>[name,await read(name)])));
+files["REVIEW_INPUTS_MANIFEST.json"]=manifestText;
+const reproduce=new Function(files["reproduce_review.js"]+"\nreturn reproduceTwoSixteenElevenReview;")();
+const actual=reproduce(files);
+if(JSON.stringify(actual)!==JSON.stringify(JSON.parse(files["REPRODUCTION.json"])))throw Error("saved reproduction result differs");
+process.stdout.write(JSON.stringify(actual,null,2)+"\n");
