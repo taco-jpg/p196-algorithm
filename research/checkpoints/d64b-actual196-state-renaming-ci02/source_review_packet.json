@@ -1,0 +1,240 @@
+{
+  "schema": "d64b-actual196-state-renaming-repair01-source-packet-v1",
+  "case_id": "d64b-actual196-state-renaming-repair01",
+  "owner": "/root/dedup_and_closure",
+  "status": "SOURCE_ONLY_UNCOMPILED_TWO_SITE_REPAIR",
+  "source": {
+    "bytes": 20664,
+    "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+    "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+  },
+  "source_sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+  "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+  "path": "lean/P196/FoldedDFAMonitor/Actual196StateRenaming.lean",
+  "sources": {
+    "P196.FoldedDFAMonitor.Actual196StateRenaming": {
+      "bytes": 20664,
+      "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+      "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+    }
+  },
+  "new_sources": {
+    "P196.FoldedDFAMonitor.Actual196StateRenaming": {
+      "bytes": 20664,
+      "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+      "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+    }
+  },
+  "complete_source": "import Std\n\n/-!\nState-label symmetry for the complete total native DFA clauses.\n\nThe transducer predicates and end alphabet are parameters. Only DFA-state\nlabels move: no letter, endpoint, transducer state, validity condition, or\nseed word changes. Unreachable DFA states are permitted throughout.\n\nThis is a new source-only lemma. It does not construct a certificate for 196,\nrun a solver, or replace the existing finite checker or its soundness bridge.\n-/\n\nnamespace Actual196StateRenaming\n\nset_option Elab.async false\n\nuniverse u v\n\nstructure NativeTables (N : Nat) (S : Type u) (Z : Type v) where\n  d : Fin N → Fin 19 → Fin N → Bool\n  f : Fin N → Z → Bool\n  rc : Fin N → Fin N → S → Bool\n  x : Fin N → Fin N → S → Fin 19 → Bool\n  rs : Fin N → S → Bool → Bool\n\nvariable {N : Nat} {S : Type u} {Z : Type v}\n\n/-- The native total one-hot, closure, and safety clauses before the old\nnonemptiness block. The same fixed transducer predicates occur on both sides\nof every subsequent renaming theorem. -/\nstructure NativeRows (D : NativeTables N S Z) (root : Fin N)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop) : Prop where\n  oneHot : ∀ q a, ∃ p, D.d q a p = true ∧\n    ∀ r, D.d q a r = true → r = p\n  closureStart : D.rc root root initial = true\n  closureFactor : ∀ s a, (∃ t o e, step s a t o e) →\n    ∀ q r p, D.rc q r s = true → D.d q a p = true →\n      D.x p r s a = true\n  closureStep : ∀ s a t o e, step s a t o e →\n    ∀ p r q, D.x p r s a = true → D.d r o q = true →\n      D.rc p q t = true\n  closureOne : ∀ s z out e, finishOne s z out e →\n    ∀ q r, D.rc q r s = true → D.f q z = true →\n      D.f r out = true\n  closureTwo : ∀ s z a out e, finishTwo s z a out e →\n    ∀ q r p, D.rc q r s = true → D.f q z = true →\n      D.d r a p = true → D.f p out = true\n  safetyStart : D.rs root initial true = true\n  safetyStep : ∀ s a t o e, step s a t o e →\n    ∀ pal q p, D.rs q s pal = true → D.d q a p = true →\n      D.rs p t (pal && e) = true\n  safetyOne : ∀ s z out, finishOne s z out true →\n    ∀ q, D.rs q s true = true → D.f q z = false\n  safetyTwo : ∀ s z a out, finishTwo s z a out true →\n    ∀ q, D.rs q s true = true → D.f q z = false\n\nstructure Renaming (root : Fin N) where\n  forward : Fin N → Fin N\n  backward : Fin N → Fin N\n  backward_forward : ∀ q, backward (forward q) = q\n  forward_backward : ∀ q, forward (backward q) = q\n  forward_root : forward root = root\n\ntheorem Renaming.backward_root {root : Fin N} (r : Renaming root) :\n    r.backward root = root := by\n  have h := r.backward_forward root\n  rw [r.forward_root] at h\n  exact h\n\ndef rename (D : NativeTables N S Z) {root : Fin N}\n    (r : Renaming root) : NativeTables N S Z where\n  d q a p := D.d (r.backward q) a (r.backward p)\n  f q z := D.f (r.backward q) z\n  rc q p s := D.rc (r.backward q) (r.backward p) s\n  x p q s a := D.x (r.backward p) (r.backward q) s a\n  rs q s pal := D.rs (r.backward q) s pal\n\ntheorem nativeRows_rename\n    (D : NativeTables N S Z) (root : Fin N) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (r : Renaming root)\n    (h : NativeRows D root initial step finishOne finishTwo) :\n    NativeRows (rename D r) root initial step finishOne finishTwo := by\n  constructor\n  · intro q a\n    obtain ⟨p, hp, hu⟩ := h.oneHot (r.backward q) a\n    refine ⟨r.forward p, ?_, ?_⟩\n    · simpa only [rename, r.backward_forward] using hp\n    · intro c hc\n      have he : r.backward c = p := hu (r.backward c) hc\n      calc\n        c = r.forward (r.backward c) := (r.forward_backward c).symm\n        _ = r.forward p := congrArg r.forward he\n  · simpa only [rename, r.backward_root] using h.closureStart\n  · intro s a hs q r' p hrc hd\n    exact h.closureFactor s a hs (r.backward q) (r.backward r')\n      (r.backward p) hrc hd\n  · intro s a t o e hs p r' q hx hd\n    exact h.closureStep s a t o e hs (r.backward p) (r.backward r')\n      (r.backward q) hx hd\n  · intro s z out e hs q r' hrc hf\n    exact h.closureOne s z out e hs (r.backward q) (r.backward r') hrc hf\n  · intro s z a out e hs q r' p hrc hf hd\n    exact h.closureTwo s z a out e hs (r.backward q) (r.backward r')\n      (r.backward p) hrc hf hd\n  · simpa only [rename, r.backward_root] using h.safetyStart\n  · intro s a t o e hs pal q p hr hd\n    exact h.safetyStep s a t o e hs pal (r.backward q) (r.backward p) hr hd\n  · intro s z out hs q hr\n    exact h.safetyOne s z out hs (r.backward q) hr\n  · intro s z a out hs q hr\n    exact h.safetyTwo s z a out hs (r.backward q) hr\n\ndef Run (D : NativeTables N S Z) : List (Fin 19) → Fin N → Fin N → Prop\n  | [], q, p => q = p\n  | a :: w, q, p => ∃ t, D.d q a t = true ∧ Run D w t p\n\ndef Accepts (D : NativeTables N S Z) (root : Fin N)\n    (w : List (Fin 19)) (z : Z) : Prop :=\n  ∃ p, Run D w root p ∧ D.f p z = true\n\ndef Reachable (D : NativeTables N S Z) (root q : Fin N) : Prop :=\n  ∃ w, Run D w root q\n\ntheorem run_rename_iff (D : NativeTables N S Z) {root : Fin N}\n    (r : Renaming root) (w : List (Fin 19)) (q p : Fin N) :\n    Run (rename D r) w q p ↔ Run D w (r.backward q) (r.backward p) := by\n  induction w generalizing q p with\n  | nil =>\n    change q = p ↔ r.backward q = r.backward p\n    constructor\n    · exact congrArg r.backward\n    · intro h\n      calc\n        q = r.forward (r.backward q) := (r.forward_backward q).symm\n        _ = r.forward (r.backward p) := congrArg r.forward h\n        _ = p := r.forward_backward p\n  | cons a w ih =>\n    change (∃ t, (rename D r).d q a t = true ∧\n      Run (rename D r) w t p) ↔\n      ∃ t, D.d (r.backward q) a t = true ∧ Run D w t (r.backward p)\n    constructor\n    · rintro ⟨t, hd, ht⟩\n      exact ⟨r.backward t, hd, (ih t p).mp ht⟩\n    · rintro ⟨t, hd, ht⟩\n      refine ⟨r.forward t, ?_, (ih (r.forward t) p).mpr ?_⟩\n      · simpa only [rename, r.backward_forward] using hd\n      · simpa only [r.backward_forward] using ht\n\ntheorem accepts_rename_iff (D : NativeTables N S Z) {root : Fin N}\n    (r : Renaming root) (w : List (Fin 19)) (z : Z) :\n    Accepts (rename D r) root w z ↔ Accepts D root w z := by\n  constructor\n  · rintro ⟨p, hp, hf⟩\n    refine ⟨r.backward p, ?_, hf⟩\n    simpa only [r.backward_root] using (run_rename_iff D r w root p).mp hp\n  · rintro ⟨p, hp, hf⟩\n    refine ⟨r.forward p, (run_rename_iff D r w root (r.forward p)).mpr ?_, ?_⟩\n    · simpa only [r.backward_root, r.backward_forward] using hp\n    · simpa only [rename, r.backward_forward] using hf\n\ntheorem reachable_rename_iff (D : NativeTables N S Z) {root : Fin N}\n    (r : Renaming root) (q : Fin N) :\n    Reachable (rename D r) root q ↔ Reachable D root (r.backward q) := by\n  constructor\n  · rintro ⟨w, hw⟩\n    refine ⟨w, ?_⟩\n    simpa only [r.backward_root] using (run_rename_iff D r w root q).mp hw\n  · rintro ⟨w, hw⟩\n    refine ⟨w, (run_rename_iff D r w root q).mpr ?_⟩\n    simpa only [r.backward_root] using hw\n\n/-- Complete semantic closure, with arbitrary unchanged valid-word and\nsuccessor relations. Neither relation is approximated by a prefix. -/\ndef LanguageClosed (D : NativeTables N S Z) (root : Fin N)\n    (valid : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop) : Prop :=\n  ∀ w z v t, valid w z → next w z v t →\n    Accepts D root w z → Accepts D root v t\n\ndef LanguageSafe (D : NativeTables N S Z) (root : Fin N)\n    (valid bad : List (Fin 19) → Z → Prop) : Prop :=\n  ∀ w z, valid w z → Accepts D root w z → ¬ bad w z\n\ntheorem languageClosed_congr (D E : NativeTables N S Z) (root : Fin N)\n    (valid : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (h : ∀ w z, Accepts E root w z ↔ Accepts D root w z) :\n    LanguageClosed E root valid next ↔ LanguageClosed D root valid next := by\n  constructor\n  · intro he w z v t hv hn hw\n    exact (h v t).mp (he w z v t hv hn ((h w z).mpr hw))\n  · intro hd w z v t hv hn hw\n    exact (h v t).mpr (hd w z v t hv hn ((h w z).mp hw))\n\ntheorem languageSafe_congr (D E : NativeTables N S Z) (root : Fin N)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (h : ∀ w z, Accepts E root w z ↔ Accepts D root w z) :\n    LanguageSafe E root valid bad ↔ LanguageSafe D root valid bad := by\n  constructor\n  · intro he w z hv hw\n    exact he w z hv ((h w z).mpr hw)\n  · intro hd w z hv hw\n    exact hd w z hv ((h w z).mp hw)\n\ndef swapState (x y q : Fin N) : Fin N :=\n  if q = x then y else if q = y then x else q\n\ntheorem swapState_left (x y : Fin N) : swapState x y x = y := by\n  simp [swapState]\n\ntheorem swapState_right (x y : Fin N) : swapState x y y = x := by\n  by_cases h : y = x\n  · subst y\n    exact swapState_left x x\n  · simp [swapState, h]\n\ntheorem swapState_fixed (x y q : Fin N) (hx : q ≠ x) (hy : q ≠ y) :\n    swapState x y q = q := by\n  simp only [swapState, if_neg hx, if_neg hy]\n\ntheorem swapState_involutive (x y q : Fin N) :\n    swapState x y (swapState x y q) = q := by\n  by_cases hx : q = x\n  · subst q\n    rw [swapState_left, swapState_right]\n  · by_cases hy : q = y\n    · subst q\n      rw [swapState_right, swapState_left]\n    · have h := swapState_fixed x y q hx hy\n      simpa only [h]\n\ndef swapRenaming (root x y : Fin N) (hx : x ≠ root) (hy : y ≠ root) :\n    Renaming root where\n  forward := swapState x y\n  backward := swapState x y\n  backward_forward := swapState_involutive x y\n  forward_backward := swapState_involutive x y\n  forward_root := swapState_fixed x y root (Ne.symm hx) (Ne.symm hy)\n\ndef RootPrefix (D : NativeTables N S Z) (root : Fin N) (m : Nat) : Prop :=\n  ∀ a : Fin 19, a.val < m → ∀ p : Fin N,\n    D.d root a p = true → p.val ≤ a.val + 1\n\ndef RootBounded (D : NativeTables N S Z) (root : Fin N) : Prop :=\n  ∀ a : Fin 19, ∀ p : Fin N, D.d root a p = true → p.val ≤ a.val + 1\n\n/-- Label only the start-row destinations. At stage m, a swap cannot alter\na previously constrained destination: its label is at most m, while both\nswapped labels are greater than m. No reachability hypothesis is used. -/\ntheorem normalize_prefix\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    ∀ m : Nat, m ≤ 19 →\n      ∃ E : NativeTables N S Z,\n        NativeRows E root initial step finishOne finishTwo ∧\n        (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n        RootPrefix E root m := by\n  intro m\n  induction m with\n  | zero =>\n    intro _\n    refine ⟨D, hD, ?_, ?_⟩\n    · intro w z\n      exact Iff.rfl\n    · intro a ha p hp\n      omega\n  | succ m ih =>\n    intro hm\n    obtain ⟨E, hE, hLang, hPrefix⟩ := ih (by omega)\n    let a : Fin 19 := ⟨m, by omega⟩\n    obtain ⟨p, hp, hu⟩ := hE.oneHot root a\n    by_cases hbound : p.val ≤ m + 1\n    · refine ⟨E, hE, hLang, ?_⟩\n      intro b hb q hq\n      by_cases hbOld : b.val < m\n      · exact hPrefix b hbOld q hq\n      · have hbSame : b = a := by\n          apply Fin.ext\n          change b.val = m\n          omega\n        subst b\n        have heq : q = p := hu q hq\n        rw [heq]\n        exact hbound\n    · have hsmall : m + 1 < N := by\n        have hpN := p.isLt\n        omega\n      let t : Fin N := ⟨m + 1, hsmall⟩\n      have htval : t.val = m + 1 := rfl\n      have hp0 : p ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      have ht0 : t ≠ root := by\n        intro he\n        have hv := congrArg Fin.val he\n        omega\n      let r : Renaming root := swapRenaming root p t hp0 ht0\n      refine ⟨rename E r,\n        nativeRows_rename E root initial step finishOne finishTwo r hE, ?_, ?_⟩\n      · intro w z\n        exact (accepts_rename_iff E r w z).trans (hLang w z)\n      · intro b hb q hq\n        have hq' : E.d root b (r.backward q) = true := by\n          change E.d (r.backward root) b (r.backward q) = true at hq\n          simpa only [r.backward_root] using hq\n        by_cases hbOld : b.val < m\n        · have hl := hPrefix b hbOld (r.backward q) hq'\n          have hxp : r.backward q ≠ p := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hxt : r.backward q ≠ t := by\n            intro he\n            have hv := congrArg Fin.val he\n            omega\n          have hfixed : r.forward (r.backward q) = r.backward q :=\n            swapState_fixed p t (r.backward q) hxp hxt\n          have hqeq : q = r.backward q :=\n            (r.forward_backward q).symm.trans hfixed\n          rw [hqeq]\n          exact hl\n        · have hbSame : b = a := by\n            apply Fin.ext\n            change b.val = m\n            omega\n          subst b\n          have hback : r.backward q = p := hu (r.backward q) hq'\n          have hqeq : q = t := by\n            calc\n              q = r.forward (r.backward q) := (r.forward_backward q).symm\n              _ = r.forward p := congrArg r.forward hback\n              _ = t := swapState_left p t\n          rw [hqeq]\n          exact Nat.le_refl (m + 1)\n\n/-- Every total native model has an equivalent start-row-bounded model with\nthe same number of states, the same full word language, and all native\nclosure/safety witnesses. -/\ntheorem exists_root_bounded\n    (D : NativeTables N S Z) (root : Fin N) (hroot : root.val = 0)\n    (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (hD : NativeRows D root initial step finishOne finishTwo) :\n    ∃ E : NativeTables N S Z,\n      NativeRows E root initial step finishOne finishTwo ∧\n      (∀ w z, Accepts E root w z ↔ Accepts D root w z) ∧\n      RootBounded E root := by\n  obtain ⟨E, hE, hLang, hPrefix⟩ :=\n    normalize_prefix D root hroot initial step finishOne finishTwo hD 19 (by omega)\n  refine ⟨E, hE, hLang, ?_⟩\n  intro a p hp\n  exact hPrefix a a.isLt p hp\n\n/-- Add any one exact seed word and the full semantic Closed/Safe premises.\nThe bounded-label search is equivalent at the same state count. -/\ntheorem seeded_closed_safe_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (valid bad : List (Fin 19) → Z → Prop)\n    (next : List (Fin 19) → Z → List (Fin 19) → Z → Prop)\n    (seed : List (Fin 19)) (center : Z) :\n    (∃ D : NativeTables N S Z,\n      NativeRows D root initial step finishOne finishTwo ∧\n      LanguageClosed D root valid next ∧ LanguageSafe D root valid bad ∧\n      Accepts D root seed center) ↔\n    (∃ E : NativeTables N S Z,\n      NativeRows E root initial step finishOne finishTwo ∧\n      LanguageClosed E root valid next ∧ LanguageSafe E root valid bad ∧\n      Accepts E root seed center ∧ RootBounded E root) := by\n  constructor\n  · rintro ⟨D, hD, hClosed, hSafe, hSeed⟩\n    obtain ⟨E, hE, hLang, hBound⟩ :=\n      exists_root_bounded D root hroot initial step finishOne finishTwo hD\n    refine ⟨E, hE, ?_, ?_, (hLang seed center).mpr hSeed, hBound⟩\n    · exact (languageClosed_congr D E root valid next hLang).mpr hClosed\n    · exact (languageSafe_congr D E root valid bad hLang).mpr hSafe\n  · rintro ⟨E, hE, hClosed, hSafe, hSeed, _⟩\n    exact ⟨E, hE, hClosed, hSafe, hSeed⟩\n\ntheorem seeded_native_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (seed : List (Fin 19)) (center : Z) :\n    (∃ D : NativeTables N S Z,\n      NativeRows D root initial step finishOne finishTwo ∧\n      Accepts D root seed center) ↔\n    (∃ E : NativeTables N S Z,\n      NativeRows E root initial step finishOne finishTwo ∧\n      Accepts E root seed center ∧ RootBounded E root) := by\n  constructor\n  · rintro ⟨D, hD, hSeed⟩\n    obtain ⟨E, hE, hLang, hBound⟩ :=\n      exists_root_bounded D root hroot initial step finishOne finishTwo hD\n    exact ⟨E, hE, (hLang seed center).mpr hSeed, hBound⟩\n  · rintro ⟨E, hE, hSeed, _⟩\n    exact ⟨E, hE, hSeed⟩\n\n/-- Every fixed negative-word or implication Catalog condition is retained\nbecause the complete acceptance predicates, not only the seed, are equal. -/\ntheorem acceptance_predicate_eq (D E : NativeTables N S Z) (root : Fin N)\n    (h : ∀ w z, Accepts E root w z ↔ Accepts D root w z) :\n    Accepts E root = Accepts D root := by\n  funext w z\n  exact propext (h w z)\n\n/-- Any fixed condition on the complete accepted language, including the\nexact seed and every Catalog negative/implication, survives normalization.\nA condition on state names is intentionally not admitted by this interface. -/\ntheorem native_language_property_equivalence\n    (root : Fin N) (hroot : root.val = 0) (initial : S)\n    (step : S → Fin 19 → S → Fin 19 → Bool → Prop)\n    (finishOne : S → Z → Z → Bool → Prop)\n    (finishTwo : S → Z → Fin 19 → Z → Bool → Prop)\n    (property : (List (Fin 19) → Z → Prop) → Prop) :\n    (∃ D : NativeTables N S Z,\n      NativeRows D root initial step finishOne finishTwo ∧\n      property (Accepts D root)) ↔\n    (∃ E : NativeTables N S Z,\n      NativeRows E root initial step finishOne finishTwo ∧\n      property (Accepts E root) ∧ RootBounded E root) := by\n  constructor\n  · rintro ⟨D, hD, hProperty⟩\n    obtain ⟨E, hE, hLang, hBound⟩ :=\n      exists_root_bounded D root hroot initial step finishOne finishTwo hD\n    refine ⟨E, hE, ?_, hBound⟩\n    rw [acceptance_predicate_eq D E root hLang]\n    exact hProperty\n  · rintro ⟨E, hE, hProperty, _⟩\n    exact ⟨E, hE, hProperty⟩\n\ntheorem run_snoc (D : NativeTables N S Z) (w : List (Fin 19))\n    (q p r : Fin N) (a : Fin 19)\n    (hw : Run D w q p) (hd : D.d p a r = true) :\n    Run D (w ++ [a]) q r := by\n  induction w generalizing q with\n  | nil =>\n    change q = p at hw\n    subst q\n    exact ⟨r, hd, rfl⟩\n  | cons b w ih =>\n    obtain ⟨t, ht, hrest⟩ := hw\n    exact ⟨t, ht, ih t hrest⟩\n\n/-- The earlier-parent requirement present in vendor bfs_sb forces every\nstate to be reachable. This requirement is absent from RootBounded. -/\ntheorem earlierParents_reachable (D : NativeTables N S Z) (root : Fin N)\n    (hParent : ∀ q : Fin N, q ≠ root →\n      ∃ p : Fin N, ∃ a : Fin 19, p.val < q.val ∧ D.d p a q = true) :\n    ∀ q : Fin N, Reachable D root q := by\n  have below : ∀ n : Nat, ∀ q : Fin N, q.val < n → Reachable D root q := by\n    intro n\n    induction n with\n    | zero =>\n      intro q hq\n      omega\n    | succ n ih =>\n      intro q hq\n      by_cases hOld : q.val < n\n      · exact ih q hOld\n      · by_cases hRoot : q = root\n        · subst q\n          exact ⟨[], rfl⟩\n        · obtain ⟨p, a, hpq, hd⟩ := hParent q hRoot\n          have hp : p.val < n := by omega\n          obtain ⟨w, hw⟩ := ih p hp\n          exact ⟨w ++ [a], run_snoc D w root p q a hw hd⟩\n  intro q\n  exact below N q q.isLt\n\n/-- Number of forbidden start-row targets at a fixed state count. -/\ndef rootBoundClauseCount (states : Nat) : Nat :=\n  (List.range 19).foldl (fun total a => total + (states - (a + 2))) 0\n\ntheorem rootBoundClauseCount_twenty : rootBoundClauseCount 20 = 171 := by\n  decide\n\nend Actual196StateRenaming\n\n#print axioms Actual196StateRenaming.nativeRows_rename\n#print axioms Actual196StateRenaming.accepts_rename_iff\n#print axioms Actual196StateRenaming.reachable_rename_iff\n#print axioms Actual196StateRenaming.exists_root_bounded\n#print axioms Actual196StateRenaming.seeded_native_equivalence\n#print axioms Actual196StateRenaming.seeded_closed_safe_equivalence\n#print axioms Actual196StateRenaming.earlierParents_reachable\n#print axioms Actual196StateRenaming.native_language_property_equivalence\n\n#print axioms Actual196StateRenaming.rootBoundClauseCount_twenty\n\n#eval IO.println \"D64B_ACTUAL196_STATE_RENAMING_ROOT_BOUNDS01_COMPLETE\"\n",
+  "prior_failed_source": {
+    "bytes": 20705,
+    "sha256": "1c6641052b8877895bd2b4a7c68d80c7e08a181842500b47569f9ac4d76d37b9",
+    "git_blob": "38e26b975bde14a9f4c2123883ea95622eec61b1"
+  },
+  "prior_source_packet": {
+    "bytes": 35818,
+    "sha256": "754ccb8dd2059938966191fd7546420b47ce1734eea6dfceba5221011e0ee67e",
+    "git_blob": "37aa0510b6b1372336a1c18c37d4d30903b091aa"
+  },
+  "prior_source_peer": {
+    "bytes": 22727,
+    "sha256": "de746184125fde8f0541ef93f23835f1818dced7a7075ac5c767d42b6aacd701",
+    "git_blob": "361afa12ea4e225501e927e4524ff0ea011b3cdf"
+  },
+  "prior_source_checks_reused": 128,
+  "exact_delta": {
+    "bytes": 67605,
+    "sha256": "fb2f6e48ea2cdab22fe1b4573a05c6bde09a2f53e8799af9277c67704279b02d",
+    "git_blob": "d744387873f82fba633fc0063cba14a500e37379"
+  },
+  "exact_declarations": {
+    "bytes": 65122,
+    "sha256": "24f9808bfc5392b0c08b174558ef7e0b636884db8b7ac49fef3f05ca67dae275",
+    "git_blob": "b7f304fde679e0748f23d672b1cc13eba2b88b00"
+  },
+  "author_static_review": {
+    "producer": {
+      "bytes": 6895,
+      "sha256": "7a01e6da8ce0e4bc2ea0a467f926413f2a1eadfd5898bafcae4c0d15e6a5139a",
+      "git_blob": "8da0c3195e2266499600faf6a9df83c959d7349a"
+    },
+    "input": {
+      "bytes": 359661,
+      "sha256": "0965e5bfb127dfcfb214a41a90f9b983b1765ca5ffd72b8bd9ee680dc5c2d3b8",
+      "git_blob": "44cfd63be61f7244cf6ab513b1b3910c0ed3f9f5"
+    },
+    "intent": {
+      "bytes": 955,
+      "sha256": "6c2cf9f30ada375a2878b73d77dc0eb4de25b67b1fe02d5b2001993563f5c38b",
+      "git_blob": "f13194f77ffefb08ca486a240f1e1a0100f050b7"
+    },
+    "result": {
+      "bytes": 35025,
+      "sha256": "5c2ea91f70339cd534038c30577059cfd0b81a5dbcc23a47b9c17d9493b23b10",
+      "git_blob": "2571ef7d9416d2b3d1cc545846e8ed62b153421e"
+    },
+    "checks_passed": 325,
+    "checks_failed": [],
+    "comparison_invocations": 1
+  },
+  "actual_failure": {
+    "outcome": {
+      "bytes": 7136,
+      "sha256": "4062c5103610eecbb87d7f3e303a354ab8a8dc48bb4eb11536c79f1c3c3a5659",
+      "git_blob": "19bda632293770346434084aa8786268cad16918"
+    },
+    "retention": {
+      "bytes": 2588,
+      "sha256": "651368da9d3dc5ee11f351e999c998a77b7709f460fa7e9c10c1168af272d58f",
+      "git_blob": "540cf7585aa7536c6e2b240bae8fde0fc839482d"
+    },
+    "actual_comparison": {
+      "bytes": 6211,
+      "sha256": "38f2be631f0644d18c9c1fcecba7aeaab29a46f66830a2e3240fc335760d300a",
+      "git_blob": "a9df37a58c10c5af4a92fde988877c91c4e7d913"
+    },
+    "actual_checks_reused": 64,
+    "accepted_module_count": 0,
+    "new_objects": 0,
+    "new_packs": 0,
+    "compiler_returncode": 1,
+    "diagnostic_scope": "The exact saved failure identifies only swapState_left:215:62 and swapState_right:222:2. Both residual goals contain an unreduced if True. Original logs and artifacts were not requested by this author."
+  },
+  "repair": {
+    "changed_proofs": [
+      "swapState_left",
+      "swapState_right"
+    ],
+    "literal_edits": [
+      {
+        "declaration": "swapState_left",
+        "before": "  simp only [swapState, if_pos rfl]",
+        "after": "  simp [swapState]"
+      },
+      {
+        "declaration": "swapState_right",
+        "before": "  · simp only [swapState, if_neg h, if_pos rfl]",
+        "after": "  · simp [swapState, h]"
+      }
+    ],
+    "all_34_types_unchanged": true,
+    "other_32_complete_cores_unchanged": true,
+    "options_imports_audits_marker_unchanged": true,
+    "whole_forward_inverse_exact": true,
+    "logic": "Use ordinary simp on swapState, with the retained y = x case split and h in the negative branch. This reduces the true conditional left by the former simp only calls. No other proof or declaration changes."
+  },
+  "source_graph": {
+    "project_source_count": 1,
+    "topological_order": [
+      "P196.FoldedDFAMonitor.Actual196StateRenaming"
+    ],
+    "imports": [
+      "Std"
+    ],
+    "accepted_project_dependencies": [],
+    "fresh_source": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+    "old_sources_modified": []
+  },
+  "audit_names": [
+    "Actual196StateRenaming.nativeRows_rename",
+    "Actual196StateRenaming.accepts_rename_iff",
+    "Actual196StateRenaming.reachable_rename_iff",
+    "Actual196StateRenaming.exists_root_bounded",
+    "Actual196StateRenaming.seeded_native_equivalence",
+    "Actual196StateRenaming.seeded_closed_safe_equivalence",
+    "Actual196StateRenaming.earlierParents_reachable",
+    "Actual196StateRenaming.native_language_property_equivalence",
+    "Actual196StateRenaming.rootBoundClauseCount_twenty"
+  ],
+  "completion_marker": "D64B_ACTUAL196_STATE_RENAMING_ROOT_BOUNDS01_COMPLETE",
+  "statement": {
+    "root": 0,
+    "regular_alphabet": 19,
+    "total_transition_states": "arbitrary N with a fixed root of value 0; intended N=20",
+    "extra_condition": "d(0,a,p)=true implies p.val <= a.val+1",
+    "theorem": "Actual196StateRenaming.native_language_property_equivalence",
+    "conclusion": "Existence of a complete native model satisfying any fixed condition on its entire accepted-word predicate is equivalent to existence at the same N with the additional start-row bounds.",
+    "all_closure_safety_rows": "The ten NativeRows fields map every original total one-hot, Rc, X, and Rs clause family; transducer states, endpoints, letters and equality flags remain unchanged.",
+    "seed": "The exact full seed word is a parameter and is preserved; intended saved time100 value and None/some0 distinctions are bound through unchanged source authorities.",
+    "catalog": "All fixed negative-word and implication conditions are properties of the complete accepted language. Existing Catalog checker/export and full global constraints stay unchanged.",
+    "reachability": "Unreachable states are permitted and preserved under each renaming. No all-states-reachable condition is used.",
+    "normalization_uniqueness_claim": false,
+    "proposed_native20_effect": {
+      "unit_clauses": 171,
+      "new_variables": 0,
+      "scope": "existing start-row d variables only",
+      "mathematical_evaluation_performed": false
+    },
+    "no_claims": [
+      "No SAT/UNSAT result",
+      "No actual196 invariant certificate",
+      "No checked Lean object",
+      "No speedup guarantee",
+      "No compilation or availability of the blocked actual196 bridge"
+    ]
+  },
+  "provenance": {
+    "bytes": 11012,
+    "sha256": "0a4acc24cd9c3ae63846ee3eb4b1dba5e7de00e1c769b34eca06af13b11da6c8",
+    "git_blob": "8a3fcc72bb9195224cce7fe20014eefa41d9507c"
+  },
+  "helper": {
+    "path": "seed100_root_row_bounds.py",
+    "pin": {
+      "bytes": 1812,
+      "sha256": "c4743da5384c126e1ea459626eb7b94ffd56cf48f158fc938a846a23a7bcf06a",
+      "git_blob": "d395e746bf27ea7d215dd6115d6de17bec345289"
+    },
+    "body": "\"\"\"Inert start-row label normalization for the reviewed total seed100 encoder.\n\nThis is not vendor bfs_sb. It does not require all states to be reachable.\nCall only after the complete global encoder rows have allocated every d atom.\nThe exact full seed, Catalog, candidate checker and exporter remain external\nunchanged inputs; this module performs no build, solve, or work on import.\n\"\"\"\nfrom seed100_common import require\n\ndef add_root_row_bounds(encoder, spool):\n    require(encoder.b == 10 and encoder.k == 20 and encoder.R == 19,\n            \"exact base10, total20-state, nineteen-letter scope\")\n    require(encoder.partial is False, \"total transition rows required\")\n    before_variables = encoder.pool.top\n    before_clauses = spool.count\n    for letter in range(19):\n        for target in range(letter + 2, 20):\n            variable = encoder.d(0, letter, target)\n            require(encoder.pool.top == before_variables,\n                    \"all transition atoms must already exist; no new variables\")\n            require(encoder.pool.obj(variable) == (\"d\", 0, letter, target),\n                    \"exact existing native transition atom\")\n            spool.append([-variable])\n    require(encoder.pool.top == before_variables, \"zero auxiliary variables\")\n    require(spool.count - before_clauses == 171, \"exact start-row unit count\")\n    return {\n        \"schema\": \"d64b-seed100-start-row-bound-v1\",\n        \"states\": 20,\n        \"letters\": 19,\n        \"new_variables\": 0,\n        \"unit_clauses\": 171,\n        \"condition\": \"d(0,a,p) implies p <= a+1\",\n        \"start_state_fixed\": 0,\n        \"all_states_reachable_required\": False,\n        \"vendor_bfs_sb_called\": False,\n        \"seed_word_changed\": False,\n        \"global_rows_changed\": False,\n        \"solver_calls\": 0,\n        \"orbit_steps\": 0\n    }\n",
+    "status": "INERT_NOT_IMPORTED_BY_ACTIVE_ADAPTER"
+  },
+  "scope_qualification": {
+    "source_compiled": false,
+    "kernel_accepted": false,
+    "certificate_constructed": false,
+    "actual196_bridge_accepted": false,
+    "helper171_integrated": false,
+    "project_dependencies": 0,
+    "dependency_rebuilds": 0,
+    "resource_increase": false,
+    "original_failure_consumed_by_root": true,
+    "first_compiler_outcome_does_not_accept_any_module": true
+  },
+  "expected_peer_path": "/workspace/library-files/.scratch-d64b-actual196-state-renaming-repair01/source01/reviews/independent_source_review.json",
+  "required_peer_bindings": {
+    "source": {
+      "bytes": 20664,
+      "sha256": "228d49123c71f2ca82a6a4804d536ee1b640ded7047e1b6cb7c51ac05d9eccc9",
+      "git_blob": "4600b3ce821f5b473835a69f8bdd92acf249be33"
+    },
+    "module": "P196.FoldedDFAMonitor.Actual196StateRenaming",
+    "source_packet": "CURRENT_PACKET_PIN",
+    "delta": {
+      "bytes": 67605,
+      "sha256": "fb2f6e48ea2cdab22fe1b4573a05c6bde09a2f53e8799af9277c67704279b02d",
+      "git_blob": "d744387873f82fba633fc0063cba14a500e37379"
+    },
+    "prior_peer": {
+      "bytes": 22727,
+      "sha256": "de746184125fde8f0541ef93f23835f1818dced7a7075ac5c767d42b6aacd701",
+      "git_blob": "361afa12ea4e225501e927e4524ff0ea011b3cdf"
+    },
+    "actual_failure": {
+      "bytes": 7136,
+      "sha256": "4062c5103610eecbb87d7f3e303a354ab8a8dc48bb4eb11536c79f1c3c3a5659",
+      "git_blob": "19bda632293770346434084aa8786268cad16918"
+    }
+  },
+  "execution_authorized": false,
+  "physical_mirror": "PENDING_OFFLINE_NO_HOST_PROBE",
+  "operations": {
+    "compiler": 0,
+    "solver": 0,
+    "evaluator": 0,
+    "host": 0,
+    "original": 0,
+    "artifact": 0,
+    "pack": 0,
+    "ref": 0
+  }
+}
