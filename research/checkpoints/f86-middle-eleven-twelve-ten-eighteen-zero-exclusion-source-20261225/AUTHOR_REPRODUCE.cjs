@@ -1,0 +1,13 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const root = process.argv[2] || __dirname;
+const recipe = JSON.parse(fs.readFileSync(path.join(root, "AUTHOR_DATA_INPUT_RECIPE.json"), "utf8"));
+const files = {};
+for (const r of recipe.inputs) files[r.path] = fs.readFileSync(path.join(root, r.path), "utf8");
+files["AUTHOR_DATA_INPUT_RECIPE.json"] = fs.readFileSync(path.join(root, "AUTHOR_DATA_INPUT_RECIPE.json"), "utf8");
+const H = vm.runInNewContext(files[recipe.helper] + ";({fingerprint,canon,buildGitTree,utf8,sha1bytes,sha256bytes})");
+const verify = vm.runInNewContext(files[recipe.checker] + ";verifyMirrorEighteenZeroPacket");
+const report = verify(files,H);
+process.stdout.write(JSON.stringify(report,null,2) + "\n");
+if (report.failed) process.exitCode = 1;
