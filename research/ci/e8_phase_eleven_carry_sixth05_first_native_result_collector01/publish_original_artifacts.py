@@ -204,8 +204,40 @@ def main():
             add(PREFIX + "/original_archives/" + str(aid) + "/PARTS.json",
                 (json.dumps(parts_manifest, indent=2, sort_keys=True) + "\n").encode(),
                 {"generated_exact_byte_slice_manifest": True})
+            flush()
+            STATE["artifacts"][-1]["status"] = "OPAQUE_ORIGINAL_ARCHIVE_PRESERVED"
+            save()
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 infos = z.infolist()
+                # Preserve original directory observations before applying the unchanged size guards.
+                directory = {"artifact_id": aid, "archive_bytes": len(data),
+                    "archive_sha256": sha(data), "member_count": len(infos),
+                    "expanded_bytes": sum(i.file_size for i in infos),
+                    "maximum_member_bytes": max((i.file_size for i in infos), default=0),
+                    "maximum_regular_member_bytes": max(
+                        (i.file_size for i in infos if not i.is_dir()), default=0),
+                    "unchanged_member_count_cap": 10000,
+                    "unchanged_total_expanded_cap": MAX_EXPANDED,
+                    "unchanged_regular_member_cap": MAX_MEMBER,
+                    "member_count_guard_passes": 0 < len(infos) <= 10000,
+                    "expanded_size_guard_passes": sum(i.file_size for i in infos) <= MAX_EXPANDED,
+                    "regular_member_size_guard_passes": all(
+                        i.is_dir() or 0 <= i.file_size <= MAX_MEMBER for i in infos),
+                    "members": [{"name": i.filename, "bytes": i.file_size,
+                        "compressed_bytes": i.compress_size, "crc32": i.CRC,
+                        "original_zip_mode": oct(i.external_attr >> 16),
+                        "directory": i.is_dir()} for i in infos],
+                    "member_payloads_not_read_yet": True,
+                    "path_mode_guards_not_evaluated_yet": True}
+                directory["size_guard_verdict"] = ("PASS" if
+                    directory["member_count_guard_passes"] and
+                    directory["expanded_size_guard_passes"] and
+                    directory["regular_member_size_guard_passes"] else "FAIL")
+                add(PREFIX + "/archive_directories/" + str(aid) + ".json",
+                    (json.dumps(directory, indent=2, sort_keys=True) + "\n").encode(),
+                    {"generated_original_archive_directory_observation": True})
+                flush()
+                STATE.setdefault("archive_directories", []).append(directory); save()
                 assert 0 < len(infos) <= 10000
                 assert sum(i.file_size for i in infos) <= MAX_EXPANDED
                 names = set()
