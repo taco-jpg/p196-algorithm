@@ -1,0 +1,4 @@
+import P196.Actual196BSeventeenElevenPredecessors
+#print axioms Actual196BSeventeenElevenPredecessors.previous_eighteen_seventeen_eleven
+#print axioms Actual196BSeventeenElevenPredecessors.previous_nine_eight_fifteen
+#print axioms Actual196BSeventeenElevenPredecessors.previous_one_three_eleven_two
