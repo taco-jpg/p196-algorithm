@@ -1,21 +1,17 @@
-# CP214 exact continuation
+# Resume CP215
 
-Branch research/494839-cp126-source-progress; sole published parent before this checkpoint297fdd8defbf540d51d82d17f41e37491bbdaa4c. P196 remains UNDECIDED. ARTIFACT_ALIASES.json gives exact paths and pins for every artifact retained or inherited by this packet. Prior history is preserved; only three legacy pointer documents change.
+P196 remains UNDECIDED. This checkpoint supersedes CP214 commit4170b340caa34013622e179f2539a8849c24af3b.
 
-Current work is already authorized. Do not replay the consumed224 original, older87/43 queries, unknown4238, successful Lean compilations, or original Actions evidence acquisition. Runtime alone owns original Actions intake. Exact retained Git text parts are available for recovery. Host execution is unavailable; use the existing V8/GitHub/hosted verification route without reprobes.
+The complete remaining87 phase45→53 original is consumed once: executione5753ed8a97eea38eaaa8e1a63abcacf64639706;43-part transport799fb5c1a6590afbba7fe778f5eb0827cea95d65. Reuse saved bytes. The result has214 terminal rows; Root partition/reduction gives118 remaining; the new same-row guard source gives97 remaining, pending source review/native compilation.
 
-## Mathematical execution state
+Frontier owns the11-module finite certificate packet, independent Root two-source review, then PREPARATION ONLY for the97 phase53→69 continuation. Preserve saved214 node/context identities. Reuse exact saved Late162 bit records; do not repeat physical/guard predicates. No97 original is released.
 
-Current phase45 reduction264→87 has independent139347 source/data/API comparisons, with all14 sources native pending. Use current Reduced54e28 and namespace amendmentc11f0e8; old17a115 is historical only.
+Semantic owns the same-row third4 guard/API/native-custody packet. Root owns its independent source review. Existing C4Back/C13Boundary phase53 endpoints do not apply directly to third4/5/7 rows; no fabricated predecessor membership.
 
-New87 current boundaryd49b336, API813c2ff, program e3331ed, inputf556bed, driver8603699 and cachef09cb43 are fixed. The cache is retained as19 exact UTF-8 parts. Root13 binding41b999e passes. Frontier independent preparation peer remains active. No release, consumed marker or original invocation exists in this checkpoint. After an accepted peer, Root must remotely retain the exact release and consumed marker before the sole driver call. Preserve every snapshot and the returned post-retention outcome, including partial or failure cases. Never rerun that attempt.
+Runtime exclusively owns original Head13 run52141826805/job161232338751/attempt1. Hosted37 passed; Data failed from a whnf heartbeat limit; Cover remained uninvoked. RESULT4fd3976c/stdout25478292 are retained; full original authentication91e63303 passes228 checks. Root release2acb3b53 already authorizes this exact original. No second activation, original log fetch, or unchanged rerun. Consume retained Runtime evidence when it arrives, repair actual compiler failures narrowly, 和 continue the dependency chain.
 
-Semantic owns the source-only phase53 exclusion/conditional-consumer interface; no concrete certificate or terminal match has been assumed. Continue from saved output, not recomputed transitions.
+All new Lean sources are isolated in checkpoint source directories, with no proof holes. Source-only status is not native acceptance. Keep exact source/raw dependency gates, historical failures, unknown4238, 和 original224/new87 no-replay constraints.
 
-## Verification execution state
+Continue substantive research after publication. Update the existing Issue505 anchor8075880930 with actual results, preserving precise theorem/premise/native qualifications. No duplicate issue or mathematical claim is needed.
 
-Current Head13 controller6e091 and fixtureb337 pass independent275/807 source reviews. Restoration279b remains unchanged. Runtime is assembling corrected inert INPUTS/workflow and the concrete final candidate on the olded9f stage. Root must inspect the exact corrected candidate before release. Current checkpoint does not authorize an activation by itself. Scope remains2 subjects/57 originals/59 imports/6 prints/37 fixtures.
-
-The original scope mismatch, both full source generations, all exact inverses, old fixtures and reviewer-only failed comparisons are preserved. Native33 metadata uses an authentication-only55-row historical projection from all57 current rows; current full57 restoration and official Forward raw gates remain mandatory.
-
-Only Runtime acquires the eventual original run result. Retain the complete original once, publish successful products and measured failures, then repair only observed failures. Continue the shortest established chain through CompactContext, Head25Excluded, Head12Reduced, phase36 certificate and phase45 certificate without replaying existing products.
+The native blocker takes precedence over97 preparation: Frontier repairs Data expression elaboration, Root reviews exact tree/API preservation, Runtime prepares a revised source attempt after authentication. The97 query remains NOT_INVOKED. Root340 closes the same-row21/97 source review; the native chain remains pending.

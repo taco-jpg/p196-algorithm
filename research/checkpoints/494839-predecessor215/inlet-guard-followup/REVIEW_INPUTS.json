@@ -1,0 +1,1287 @@
+{
+  "source": {
+    "text": "import P196.W20ScalarT240.OuterThird53Ports\nimport P196.W20ScalarT240.PrefixPhysical\n\n/-!\nFollow-up to the fixed21/97 partition. These guards use the actual depth-five\ninlet of each displayed five-prefix. Temporal guards retain the phase53 third\ncoefficient and its derived depth-three carry as explicit context.\n-/\nnamespace W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards\nopen ExceptionalPrefix JointChargeSupport\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 1000000\nset_option maxRecDepth 10000\n\n/-- Depth-three carry reconstructed from two observed cells and depth-five. -/\ndef depth3Of5 (q : List Nat) (c : Nat) : Nat :=\n  (q.getD 3 0 + (q.getD 4 0 + c) / 10) / 10\n\n/-- Initial constraint for the current third4/5/7 families. Third5 is not fixed. -/\ndef sourceInlet53B (q : List Nat) (c : Nat) : Bool :=\n  decide (q.getD 2 0 = 4 → depth3Of5 q c = 1) &&\n  decide (q.getD 2 0 = 7 → depth3Of5 q c = 0)\n\n/-- z and u refer to the SAME phase53 source, not the current phase55 row. -/\ndef history55B (z u v : Nat) : Bool :=\n  decide ((z = 4 → v = 0) ∧ (z = 5 → v = u) ∧ (z = 7 → v = 1))\n\n/-- Only the actual phase53 third5/high-port1 branch fixes this later port. -/\ndef history56B (z u w : Nat) : Bool :=\n  decide (z = 5 → u = 1 → w = 0)\n\n/-- Accessibility copy of the accepted private normalization identity. -/\nprivate theorem high_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j+1)) / 10 := by\n  have hg : Q.getD j 0 = Q[j]'hj := by\n    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]\n  rfl\n\n/-- No choice of a new depth-three carry occurs in this projection. -/\ntheorem caps_depth3Of5_eq\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (t : Nat) (ht : t < 240) (hw5 : 5 ≤ width) :\n    depth3Of5 ((rows.getD t []).take 5)\n      (highCarry t (rows.getD t []) 5) =\n      highCarry t (rows.getD t []) 3 := by\n  have hlen := (caps_head_data width rows hc t ht).source_length\n  have h3 := high_step t (rows.getD t []) 3 (by omega)\n  have h4 := high_step t (rows.getD t []) 4 (by omega)\n  rw [h4] at h3\n  simpa only [depth3Of5, List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 3 < 5),\n    List.getElem?_take_of_lt (by decide : 4 < 5)] using h3.symm\n\n/-- Existing accepted CarryHistory, with the original base written explicitly. -/\ntheorem caps_history_at_base\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw3 : 3 ≤ width) :\n    OuterThird53Ports.CarryHistory\n      ((rows.getD (b+53) []).getD 2 0)\n      (highCarry (b+53) (rows.getD (b+53) []) 3)\n      (highCarry (b+55) (rows.getD (b+55) []) 3)\n      (highCarry (b+56) (rows.getD (b+56) []) 3) := by\n  rcases hb with rfl | rfl | rfl\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (0 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (1 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (2 : Fin 3)\n\n/-- Logical projections only; no finite transition predicate is reevaluated. -/\ntheorem history_guards (z u v w : Nat)\n    (h : OuterThird53Ports.CarryHistory z u v w) :\n    (z = 4 → u = 1) ∧ (z = 7 → u = 0) ∧\n      history55B z u v = true ∧ history56B z u w = true := by\n  unfold OuterThird53Ports.CarryHistory at h\n  refine ⟨?_, ?_, ?_, ?_⟩\n  · intro hz\n    omega\n  · intro hz\n    omega\n  · simp only [history55B, decide_eq_true_eq]\n    refine ⟨?_, ?_, ?_⟩\n    · intro hz\n      omega\n    · intro hz\n      omega\n    · intro hz\n      omega\n  · simp only [history56B, decide_eq_true_eq]\n    intro hz hu\n    omega\n\ntheorem caps_sourceInlet53B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    sourceInlet53B ((rows.getD (b+53) []).take 5)\n      (highCarry (b+53) (rows.getD (b+53) []) 5) = true := by\n  have hh := history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))\n  have hp := caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5\n  simp only [sourceInlet53B, Bool.and_eq_true, decide_eq_true_eq]\n  rw [hp]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using And.intro hh.1 hh.2.1\n\n/-- The context z/u comes from the actual source at53. Both current and source\ndepth-three carries are reconstructed from their own actual depth-five inlets. -/\ntheorem caps_history55B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history55B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+55) []).take 5)\n        (highCarry (b+55) (rows.getD (b+55) []) 5)) = true := by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.1\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+55) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh\n\ntheorem caps_history56B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history56B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+56) []).take 5)\n        (highCarry (b+56) (rows.getD (b+56) []) 5)) = true := by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.2\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+56) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh\n\n/-- The retained boundary prefix forces its actual depth-five inlet to1.\nThis arithmetic statement does not classify any new trajectory. -/\ntheorem nine_nine_inlet (c : Nat) (hc : c ≤ 1)\n    (h : sourceInlet53B [12,10,4,9,9] c = true) : c = 1 := by\n  simp [sourceInlet53B, depth3Of5] at h\n  omega\n\ntheorem caps_nine_nine_inlet\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)\n    (hprefix : (rows.getD (b+53) []).take 5 = [12,10,4,9,9]) :\n    highCarry (b+53) (rows.getD (b+53) []) 5 = 1 := by\n  have hp := caps_sourceInlet53B width rows hc b hb hw5\n  rw [hprefix] at hp\n  have ht : b+53 < 240 := by omega\n  have he : edgeB width (b+53) (rows.getD (b+53) [])\n      (rows.getD ((b+53+1)%240) []) = true := by\n    have h := hc\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n    exact List.all_eq_true.mp h.2 (b+53) (List.mem_range.mpr ht)\n  have he5 := edge_partial_prefix width (b+53) (rows.getD (b+53) [])\n    (rows.getD ((b+53+1)%240) []) 5 he ht (by decide) hw5\n  have hc5 : highCarry (b+53) (rows.getD (b+53) []) 5 ≤ 1 := by\n    simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at he5\n    exact he5.1.1.2\n  exact nine_nine_inlet _ hc5 hp\n\n#print axioms caps_depth3Of5_eq\n#print axioms caps_history_at_base\n#print axioms history_guards\n#print axioms caps_sourceInlet53B\n#print axioms caps_history55B\n#print axioms caps_history56B\n#print axioms nine_nine_inlet\n#print axioms caps_nine_nine_inlet\nend W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards\n",
+    "pin": {
+      "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+      "bytes": 7806,
+      "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+    },
+    "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards"
+  },
+  "files": [
+    {
+      "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+      "path": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+      "pin": {
+        "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+        "bytes": 7806,
+        "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+      },
+      "text": "import P196.W20ScalarT240.OuterThird53Ports\nimport P196.W20ScalarT240.PrefixPhysical\n\n/-!\nFollow-up to the fixed21/97 partition. These guards use the actual depth-five\ninlet of each displayed five-prefix. Temporal guards retain the phase53 third\ncoefficient and its derived depth-three carry as explicit context.\n-/\nnamespace W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards\nopen ExceptionalPrefix JointChargeSupport\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 1000000\nset_option maxRecDepth 10000\n\n/-- Depth-three carry reconstructed from two observed cells and depth-five. -/\ndef depth3Of5 (q : List Nat) (c : Nat) : Nat :=\n  (q.getD 3 0 + (q.getD 4 0 + c) / 10) / 10\n\n/-- Initial constraint for the current third4/5/7 families. Third5 is not fixed. -/\ndef sourceInlet53B (q : List Nat) (c : Nat) : Bool :=\n  decide (q.getD 2 0 = 4 → depth3Of5 q c = 1) &&\n  decide (q.getD 2 0 = 7 → depth3Of5 q c = 0)\n\n/-- z and u refer to the SAME phase53 source, not the current phase55 row. -/\ndef history55B (z u v : Nat) : Bool :=\n  decide ((z = 4 → v = 0) ∧ (z = 5 → v = u) ∧ (z = 7 → v = 1))\n\n/-- Only the actual phase53 third5/high-port1 branch fixes this later port. -/\ndef history56B (z u w : Nat) : Bool :=\n  decide (z = 5 → u = 1 → w = 0)\n\n/-- Accessibility copy of the accepted private normalization identity. -/\nprivate theorem high_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j+1)) / 10 := by\n  have hg : Q.getD j 0 = Q[j]'hj := by\n    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]\n  rfl\n\n/-- No choice of a new depth-three carry occurs in this projection. -/\ntheorem caps_depth3Of5_eq\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (t : Nat) (ht : t < 240) (hw5 : 5 ≤ width) :\n    depth3Of5 ((rows.getD t []).take 5)\n      (highCarry t (rows.getD t []) 5) =\n      highCarry t (rows.getD t []) 3 := by\n  have hlen := (caps_head_data width rows hc t ht).source_length\n  have h3 := high_step t (rows.getD t []) 3 (by omega)\n  have h4 := high_step t (rows.getD t []) 4 (by omega)\n  rw [h4] at h3\n  simpa only [depth3Of5, List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 3 < 5),\n    List.getElem?_take_of_lt (by decide : 4 < 5)] using h3.symm\n\n/-- Existing accepted CarryHistory, with the original base written explicitly. -/\ntheorem caps_history_at_base\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw3 : 3 ≤ width) :\n    OuterThird53Ports.CarryHistory\n      ((rows.getD (b+53) []).getD 2 0)\n      (highCarry (b+53) (rows.getD (b+53) []) 3)\n      (highCarry (b+55) (rows.getD (b+55) []) 3)\n      (highCarry (b+56) (rows.getD (b+56) []) 3) := by\n  rcases hb with rfl | rfl | rfl\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (0 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (1 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (2 : Fin 3)\n\n/-- Logical projections only; no finite transition predicate is reevaluated. -/\ntheorem history_guards (z u v w : Nat)\n    (h : OuterThird53Ports.CarryHistory z u v w) :\n    (z = 4 → u = 1) ∧ (z = 7 → u = 0) ∧\n      history55B z u v = true ∧ history56B z u w = true := by\n  unfold OuterThird53Ports.CarryHistory at h\n  refine ⟨?_, ?_, ?_, ?_⟩\n  · intro hz\n    omega\n  · intro hz\n    omega\n  · simp only [history55B, decide_eq_true_eq]\n    refine ⟨?_, ?_, ?_⟩\n    · intro hz\n      omega\n    · intro hz\n      omega\n    · intro hz\n      omega\n  · simp only [history56B, decide_eq_true_eq]\n    intro hz hu\n    omega\n\ntheorem caps_sourceInlet53B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    sourceInlet53B ((rows.getD (b+53) []).take 5)\n      (highCarry (b+53) (rows.getD (b+53) []) 5) = true := by\n  have hh := history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))\n  have hp := caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5\n  simp only [sourceInlet53B, Bool.and_eq_true, decide_eq_true_eq]\n  rw [hp]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using And.intro hh.1 hh.2.1\n\n/-- The context z/u comes from the actual source at53. Both current and source\ndepth-three carries are reconstructed from their own actual depth-five inlets. -/\ntheorem caps_history55B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history55B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+55) []).take 5)\n        (highCarry (b+55) (rows.getD (b+55) []) 5)) = true := by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.1\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+55) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh\n\ntheorem caps_history56B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history56B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+56) []).take 5)\n        (highCarry (b+56) (rows.getD (b+56) []) 5)) = true := by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.2\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+56) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh\n\n/-- The retained boundary prefix forces its actual depth-five inlet to1.\nThis arithmetic statement does not classify any new trajectory. -/\ntheorem nine_nine_inlet (c : Nat) (hc : c ≤ 1)\n    (h : sourceInlet53B [12,10,4,9,9] c = true) : c = 1 := by\n  simp [sourceInlet53B, depth3Of5] at h\n  omega\n\ntheorem caps_nine_nine_inlet\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)\n    (hprefix : (rows.getD (b+53) []).take 5 = [12,10,4,9,9]) :\n    highCarry (b+53) (rows.getD (b+53) []) 5 = 1 := by\n  have hp := caps_sourceInlet53B width rows hc b hb hw5\n  rw [hprefix] at hp\n  have ht : b+53 < 240 := by omega\n  have he : edgeB width (b+53) (rows.getD (b+53) [])\n      (rows.getD ((b+53+1)%240) []) = true := by\n    have h := hc\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n    exact List.all_eq_true.mp h.2 (b+53) (List.mem_range.mpr ht)\n  have he5 := edge_partial_prefix width (b+53) (rows.getD (b+53) [])\n    (rows.getD ((b+53+1)%240) []) 5 he ht (by decide) hw5\n  have hc5 : highCarry (b+53) (rows.getD (b+53) []) 5 ≤ 1 := by\n    simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at he5\n    exact he5.1.1.2\n  exact nine_nine_inlet _ hc5 hp\n\n#print axioms caps_depth3Of5_eq\n#print axioms caps_history_at_base\n#print axioms history_guards\n#print axioms caps_sourceInlet53B\n#print axioms caps_history55B\n#print axioms caps_history56B\n#print axioms nine_nine_inlet\n#print axioms caps_nine_nine_inlet\nend W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.OuterThird53Ports",
+      "path": "reference/OuterThird53Ports.lean.txt",
+      "pin": {
+        "git_blob": "b6669be996625336cbc19895cd15823760ab403b",
+        "bytes": 9882,
+        "sha256": "a06ba011a4ad95012b0e3cf271a2aad3c99cc69abe8235c8b5767493a7d27fab"
+      },
+      "text": "import P196.W20ScalarT240.OuterThird53PortsFinite\nimport P196.W20ScalarT240.OuterJoint53To61\nimport P196.W20ScalarT240.OuterSecond53\nimport P196.W20ScalarT240.OuterSecond57\nimport P196.W20ScalarT240.JointPhysical\n\n/-!\nUNCOMPILED research source. Original capsB consumers of the depth3 high-port\nhistory and the resulting conditional fourth-coefficient obstruction.\nNo equality of distinct rows or privately selected carry is assumed.\n-/\nnamespace W20ScalarT240.OuterThird53Ports\nopen ExceptionalPrefix\nopen JointChargeSupport (highCarry)\nopen OuterJoint53To61 (JointPair)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\ntheorem caps_high_port_history (width : Nat) (rows : List (List Nat))\n    (hw : 3≤width) (h : capsB width rows=true) (k : Fin 3) :\n    CarryHistory ((rows.getD (53+80*k.val) []).getD 2 0)\n      (highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 3)\n      (highCarry (55+80*k.val) (rows.getD (55+80*k.val) []) 3)\n      (highCarry (56+80*k.val) (rows.getD (56+80*k.val) []) 3) := by\n  have hk := k.isLt\n  have edges : ∀ s : Nat, s<240 →\n      edgeB width s (rows.getD s [])\n        (rows.getD ((s+1)%240) [])=true := by\n    have hh := h\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh\n    intro s hs\n    exact (List.all_eq_true.mp hh.2) s (List.mem_range.mpr hs)\n  have next_edge (s : Nat) (hs : s+1<240) :\n      edgeB width s (rows.getD s []) (rows.getD (s+1) [])=true := by\n    simpa only [Nat.mod_eq_of_lt hs] using edges s (by omega)\n  have prefix_edge (s n : Nat) (hs : s+1<240)\n      (hn : 0<n) (hnw : n≤width) :\n      partialEdgeB s ((rows.getD s []).take n)\n        ((rows.getD (s+1) []).take (n-advance s))\n        (norm ((rows.getD s []).drop n).reverse (scalarCarry s)).2=true := by\n    exact edge_partial_prefix width s (rows.getD s [])\n      (rows.getD (s+1) []) n (next_edge s hs) (by omega) hn hnw\n  have head_prefix (s n : Nat) (hs : s<240) (hn : 0<n) :\n      ((rows.getD s []).take n).getD 0 0 ∈ headDomain s := by\n    simpa only [headDigit, List.getD_eq_getElem?_getD,\n      List.getElem?_take_of_lt hn] using caps_head_domain width rows h s hs\n  have next_time (b : Nat) : (b+80*k.val)+1=(b+1)+80*k.val := by omega\n  have hhead : (rows.getD (53+80*k.val) []).getD 0 0=12 := by\n    have h80 : (53+80*k.val)%80=53 := by omega\n    have h8 : (53+80*k.val)%8=5 := by omega\n    have hcut : cut (53+80*k.val)%20=14 := by\n      unfold cut\n      omega\n    have hd := caps_head_domain width rows h (53+80*k.val) (by omega)\n    simpa [headDomain,h80,leftRow,h8,hcut,leftRows,headDigit] using hd\n  have second_dom := OuterSecond53.caps_second_domain width rows (by omega) h k\n  have hlen : (rows.getD (53+80*k.val) []).length=width :=\n    (caps_head_data width rows h (53+80*k.val) (by omega)).source_length\n  have hb0 : (rows.getD (53+80*k.val) []).all\n      (fun x => decide (x≤18))=true := by\n    have he := edges (53+80*k.val) (by omega)\n    simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he\n    rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, hb⟩, _hdb⟩, _hlo⟩, _hhi⟩, _hout⟩\n    exact hb\n  obtain ⟨y,z,hy,hz,hprefix,hyActual,hzActual⟩ :\n      ∃ y z : Nat, (y=10 ∨ y=14) ∧ z≤18 ∧\n        (rows.getD (53+80*k.val) []).take 3=[12,y,z] ∧\n        (rows.getD (53+80*k.val) []).getD 1 0=y ∧\n        (rows.getD (53+80*k.val) []).getD 2 0=z := by\n    cases hrow : rows.getD (53+80*k.val) [] with\n    | nil =>\n        simp only [hrow,List.length_nil] at hlen\n        omega\n    | cons a xs =>\n        cases xs with\n        | nil =>\n            simp only [hrow,List.length_cons,List.length_nil] at hlen\n            omega\n        | cons b ys =>\n            cases ys with\n            | nil =>\n                simp only [hrow,List.length_cons,List.length_nil] at hlen\n                omega\n            | cons c zs =>\n                have ha : a=12 := by\n                  have hh := hhead\n                  rw [hrow] at hh\n                  exact hh\n                have hc : c≤18 := by\n                  have hh := hb0\n                  rw [hrow] at hh\n                  exact of_decide_eq_true\n                    ((List.all_eq_true.mp hh) c (by simp))\n                have hb : b=10 ∨ b=14 := by\n                  have hh := second_dom\n                  rw [hrow] at hh\n                  exact hh\n                refine ⟨b,c,hb,hc,?_,?_,?_⟩\n                · simp [ha]\n                · rfl\n                · rfl\n  have hpair : JointPair y z := by\n    simpa only [hyActual,hzActual] using\n      OuterJoint53To61.caps_pair_domain width rows hw h k\n  let p1 : List Nat := (rows.getD (54+80*k.val) []).take 3\n  let p2 : List Nat := (rows.getD (55+80*k.val) []).take 3\n  let p3 : List Nat := (rows.getD (56+80*k.val) []).take 3\n  let p4 : List Nat := (rows.getD (57+80*k.val) []).take 2\n  let c0 : Nat :=\n    (norm ((rows.getD (53+80*k.val) []).drop 3).reverse\n      (scalarCarry (53+80*k.val))).2\n  let c1 : Nat :=\n    (norm ((rows.getD (54+80*k.val) []).drop 3).reverse\n      (scalarCarry (54+80*k.val))).2\n  let c2 : Nat :=\n    (norm ((rows.getD (55+80*k.val) []).drop 3).reverse\n      (scalarCarry (55+80*k.val))).2\n  let c3 : Nat :=\n    (norm ((rows.getD (56+80*k.val) []).drop 3).reverse\n      (scalarCarry (56+80*k.val))).2\n  have a0 : advance (53+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a1 : advance (54+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a2 : advance (55+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a3 : advance (56+80*k.val)=1 := by\n    unfold advance\n    split <;> omega\n  have e0 : partialEdgeB (53+80*k.val) [12,y,z] p1 c0=true := by\n    have hp := prefix_edge (53+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a0,Nat.sub_zero,next_time 53,p1,c0,hprefix] using hp\n  have e1 : partialEdgeB (54+80*k.val) p1 p2 c1=true := by\n    have hp := prefix_edge (54+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a1,Nat.sub_zero,next_time 54,p1,p2,c1] using hp\n  have e2 : partialEdgeB (55+80*k.val) p2 p3 c2=true := by\n    have hp := prefix_edge (55+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a2,Nat.sub_zero,next_time 55,p2,p3,c2] using hp\n  have e3 : partialEdgeB (56+80*k.val) p3 p4 c3=true := by\n    have hp := prefix_edge (56+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a3,next_time 56,p3,p4,c3] using hp\n  have middle := OuterSecond53.caps_second_trace width rows (by omega) h k\n  have m2 : p2.take 2=[7,6] := by\n    simpa [p2,List.take_take] using middle.2.2.1\n  have m3 : p3.take 2=[14,12] := by\n    simpa [p3,List.take_take] using middle.2.2.2\n  have last_actual := OuterSecond57.caps_outer_second57 width rows (by omega) h k\n  dsimp only at last_actual\n  have last : p4.getD 1 0=2 ∨ p4.getD 1 0=7 ∨ p4.getD 1 0=9 := by\n    simpa only [p4,List.getD_eq_getElem?_getD,\n      List.getElem?_take_of_lt (by decide : 1<2)] using last_actual\n  have result := history_of_four_edges k y z hpair hz\n    p1 p2 p3 p4 c0 c1 c2 c3 e0 e1 e2 e3\n    (head_prefix (54+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (55+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (56+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (57+80*k.val) 2 (by omega) (by decide))\n    m2 m3 last\n  change CarryHistory ((rows.getD (53+80*k.val) []).getD 2 0) c0 c2 c3\n  simpa only [hzActual] using result\n\n/- The following normalization identity reuses the original JointPhysical\nproof. It exposes the actual next coefficient, not a new carry model. -/\nprivate theorem getD_at (Q : List Nat) (j : Nat) (hj : j<Q.length) :\n    Q.getD j 0=Q[j]'hj := by\n  simp only [List.getD_eq_getElem?_getD,List.getD_getElem?,dif_pos hj]\n\nprivate theorem high_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j<Q.length) :\n    highCarry t Q j=(Q.getD j 0+highCarry t Q (j+1))/10 := by\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj,List.reverse_cons,norm_append_eq,\n    getD_at Q j hj]\n  rfl\n\n/-- Direct fourth-coefficient obstruction. The boundary value9 retains its\nactual inward-bit requirement; it is not silently removed. -/\ntheorem caps_fourth_obstructions (width : Nat) (rows : List (List Nat))\n    (hw : 4≤width) (h : capsB width rows=true) (k : Fin 3) :\n    let Q := rows.getD (53+80*k.val) []\n    let z := Q.getD 2 0\n    let x := Q.getD 3 0\n    let inward := highCarry (53+80*k.val) Q 4\n    ((z%10=4 ∨ z%10=6) → 9≤x ∧ (x=9 → inward=1)) ∧\n    ((z%10=1 ∨ z%10=7) → x≤9 ∧ (x=9 → inward=0)) := by\n  dsimp only\n  have hk := k.isLt\n  have hh := caps_high_port_history width rows (by omega) h k\n  have hlen : (rows.getD (53+80*k.val) []).length=width :=\n    (caps_head_data width rows h (53+80*k.val) (by omega)).source_length\n  have hs := high_step (53+80*k.val)\n    (rows.getD (53+80*k.val) []) 3 (by omega)\n  change highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 3 =\n    ((rows.getD (53+80*k.val) []).getD 3 0 +\n      highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 4) / 10 at hs\n  have all_edges := h\n  simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at all_edges\n  have he := (List.all_eq_true.mp all_edges.2) (53+80*k.val)\n    (List.mem_range.mpr (by omega))\n  have hp := edge_partial_prefix width (53+80*k.val)\n    (rows.getD (53+80*k.val) [])\n    (rows.getD (((53+80*k.val)+1)%240) []) 4 he\n    (by omega) (by decide) hw\n  have hc4 : highCarry (53+80*k.val)\n      (rows.getD (53+80*k.val) []) 4≤1 := by\n    simp only [partialEdgeB,Bool.and_eq_true,decide_eq_true_eq] at hp\n    exact hp.1.1.2\n  constructor\n  · intro hz\n    have hu := high_port_of_history _ _ _ _ hh hz\n    constructor\n    · omega\n    · intro hx\n      omega\n  · intro hz\n    have hu := low_port_of_history _ _ _ _ hh hz\n    constructor\n    · omega\n    · intro hx\n      omega\n\n#print axioms caps_high_port_history\n#print axioms caps_fourth_obstructions\nend W20ScalarT240.OuterThird53Ports\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.OuterThird53PortsFinite",
+      "path": "reference/OuterThird53PortsFinite.lean.txt",
+      "pin": {
+        "git_blob": "d48ff74d0ab9ecd0869e7d17bbb0bdb7d518babb",
+        "bytes": 7740,
+        "sha256": "1c06a5ad88019492cf253c0ed09be4af2ce9918831d99671d04a8440007b7db9"
+      },
+      "text": "import P196.W20ScalarT240.OuterJoint53To61Finite\n\n/-!\nUNCOMPILED research source. This refines actual depth3 high-port histories.\nDepth2 carries at54/56 are not fixed. The known joint pair and two middle\nprefixes are explicit premises of the finite four-edge checker.\n-/\nnamespace W20ScalarT240.OuterThird53Ports\nopen ExceptionalPrefix\nopen OuterThird51 (prefixNext)\nopen OuterJoint53To61 (JointPair)\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 100000\n\n/-- Necessary depth3 high-port history, not a physical-cap witness. -/\ndef CarryHistory (z u v w : Nat) : Prop :=\n  (z%10=0 ∧ v=0) ∨\n  (z%10=1 ∧ u=0 ∧ v=1 ∧ w=0) ∨\n  (z%10=2 ∧ v=1) ∨\n  (z%10=4 ∧ u=1 ∧ v=0) ∨\n  (z%10=5 ∧ v=u ∧ (u=1 → w=0)) ∨\n  (z%10=6 ∧ u=1 ∧ v=1) ∨\n  (z%10=7 ∧ u=0 ∧ v=1)\n\n/-- Four SAME-prefix original edges. The two known middle prefixes and\nactual second57 domain are retained, with no selected carry. -/\ndef fourPrefixB (b y z c0 c1 c2 c3 : Nat) : Bool :=\n  let p0 := [12,y,z]\n  let p1 := prefixNext (53+b) p0 c0\n  let p2 := prefixNext (54+b) p1 c1\n  let p3 := prefixNext (55+b) p2 c2\n  let p4 := prefixNext (56+b) p3 c3\n  (partialEdgeB (53+b) p0 p1 c0 &&\n    decide (p1.getD 0 0∈headDomain (54+b))) &&\n  (partialEdgeB (54+b) p1 p2 c1 &&\n    decide (p2.getD 0 0∈headDomain (55+b))) &&\n  (partialEdgeB (55+b) p2 p3 c2 &&\n    decide (p3.getD 0 0∈headDomain (56+b))) &&\n  (partialEdgeB (56+b) p3 p4 c3 &&\n    decide (p4.getD 0 0∈headDomain (57+b))) &&\n  decide (p2.take 2=[7,6]) &&\n  decide (p3.take 2=[14,12]) &&\n  decide (p4.getD 1 0=2 ∨ p4.getD 1 0=7 ∨ p4.getD 1 0=9)\n\n/-- Computable decision dictionaries for the named relations. Keeping these\natoms folded in the six finite checks separates ordinary instance synthesis\nfrom the unchanged kernel calculation. No mathematical predicate changes. -/\nprivate instance decJointPair (y z : Nat) : Decidable (JointPair y z) := by\n  unfold JointPair\n  infer_instance\n\nprivate instance decCarryHistory (z u v w : Nat) :\n    Decidable (CarryHistory z u v w) := by\n  unfold CarryHistory\n  infer_instance\n\nprivate theorem checked10_53 :\n    ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,\n      JointPair 10 z.val →\n      fourPrefixB 0 10 z.val c0.val c1.val c2.val c3.val=true →\n      CarryHistory z.val c0.val c2.val c3.val := by\n  decide +kernel\n\nprivate theorem checked10_133 :\n    ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,\n      JointPair 10 z.val →\n      fourPrefixB 80 10 z.val c0.val c1.val c2.val c3.val=true →\n      CarryHistory z.val c0.val c2.val c3.val := by\n  decide +kernel\n\nprivate theorem checked10_213 :\n    ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,\n      JointPair 10 z.val →\n      fourPrefixB 160 10 z.val c0.val c1.val c2.val c3.val=true →\n      CarryHistory z.val c0.val c2.val c3.val := by\n  decide +kernel\n\nprivate theorem checked14_53 :\n    ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,\n      JointPair 14 z.val →\n      fourPrefixB 0 14 z.val c0.val c1.val c2.val c3.val=true →\n      CarryHistory z.val c0.val c2.val c3.val := by\n  decide +kernel\n\nprivate theorem checked14_133 :\n    ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,\n      JointPair 14 z.val →\n      fourPrefixB 80 14 z.val c0.val c1.val c2.val c3.val=true →\n      CarryHistory z.val c0.val c2.val c3.val := by\n  decide +kernel\n\nprivate theorem checked14_213 :\n    ∀ z : Fin 19, ∀ c0 c1 c2 c3 : Fin 2,\n      JointPair 14 z.val →\n      fourPrefixB 160 14 z.val c0.val c1.val c2.val c3.val=true →\n      CarryHistory z.val c0.val c2.val c3.val := by\n  decide +kernel\n\nprivate theorem checked10_all (k : Fin 3) (z : Fin 19)\n    (c0 c1 c2 c3 : Fin 2) (hpair : JointPair 10 z.val)\n    (h : fourPrefixB (80*k.val) 10 z.val\n      c0.val c1.val c2.val c3.val=true) :\n    CarryHistory z.val c0.val c2.val c3.val := by\n  rcases k with ⟨k,hk⟩\n  have hcases : k=0 ∨ k=1 ∨ k=2 := by omega\n  rcases hcases with rfl | rfl | rfl\n  · exact checked10_53 z c0 c1 c2 c3 hpair h\n  · exact checked10_133 z c0 c1 c2 c3 hpair h\n  · exact checked10_213 z c0 c1 c2 c3 hpair h\n\nprivate theorem checked14_all (k : Fin 3) (z : Fin 19)\n    (c0 c1 c2 c3 : Fin 2) (hpair : JointPair 14 z.val)\n    (h : fourPrefixB (80*k.val) 14 z.val\n      c0.val c1.val c2.val c3.val=true) :\n    CarryHistory z.val c0.val c2.val c3.val := by\n  rcases k with ⟨k,hk⟩\n  have hcases : k=0 ∨ k=1 ∨ k=2 := by omega\n  rcases hcases with rfl | rfl | rfl\n  · exact checked14_53 z c0 c1 c2 c3 hpair h\n  · exact checked14_133 z c0 c1 c2 c3 hpair h\n  · exact checked14_213 z c0 c1 c2 c3 hpair h\n\ntheorem history_of_check (k : Fin 3) (y z c0 c1 c2 c3 : Nat)\n    (hpair : JointPair y z) (hz : z≤18)\n    (b0 : c0≤1) (b1 : c1≤1) (b2 : c2≤1) (b3 : c3≤1)\n    (h : fourPrefixB (80*k.val) y z c0 c1 c2 c3=true) :\n    CarryHistory z c0 c2 c3 := by\n  have hy : y=10 ∨ y=14 := by\n    rcases hpair with hp | hp\n    · exact Or.inl hp.1\n    · exact Or.inr hp.1\n  rcases hy with rfl | rfl\n  · exact checked10_all k ⟨z,by omega⟩\n      ⟨c0,by omega⟩ ⟨c1,by omega⟩ ⟨c2,by omega⟩ ⟨c3,by omega⟩ hpair h\n  · exact checked14_all k ⟨z,by omega⟩\n      ⟨c0,by omega⟩ ⟨c1,by omega⟩ ⟨c2,by omega⟩ ⟨c3,by omega⟩ hpair h\n\n/- Reused accepted prefix interfaces; these helpers are not new arithmetic. -/\nprivate theorem carry_bound (t c : Nat) (src dst : List Nat)\n    (h : partialEdgeB t src dst c=true) : c≤1 := by\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact h.1.1.2\n\nprivate theorem next_of_edge (t c : Nat) (src dst : List Nat)\n    (h : partialEdgeB t src dst c=true) : prefixNext t src c=dst := by\n  by_cases hm : advance t=1\n  · simp only [partialEdgeB, hm, ↓reduceIte, Bool.and_eq_true,\n      decide_eq_true_eq] at h\n    simpa only [prefixNext, hm, ↓reduceIte] using h.2.2\n  · simp only [partialEdgeB, hm, ↓reduceIte, Bool.and_eq_true,\n      decide_eq_true_eq] at h\n    simpa only [prefixNext, hm, ↓reduceIte] using h.2\n\ntheorem history_of_four_edges (k : Fin 3) (y z : Nat)\n    (hpair : JointPair y z) (hz : z≤18)\n    (p1 p2 p3 p4 : List Nat) (c0 c1 c2 c3 : Nat)\n    (h0 : partialEdgeB (53+80*k.val) [12,y,z] p1 c0=true)\n    (h1 : partialEdgeB (54+80*k.val) p1 p2 c1=true)\n    (h2 : partialEdgeB (55+80*k.val) p2 p3 c2=true)\n    (h3 : partialEdgeB (56+80*k.val) p3 p4 c3=true)\n    (g1 : p1.getD 0 0∈headDomain (54+80*k.val))\n    (g2 : p2.getD 0 0∈headDomain (55+80*k.val))\n    (g3 : p3.getD 0 0∈headDomain (56+80*k.val))\n    (g4 : p4.getD 0 0∈headDomain (57+80*k.val))\n    (m2 : p2.take 2=[7,6]) (m3 : p3.take 2=[14,12])\n    (last : p4.getD 1 0=2 ∨ p4.getD 1 0=7 ∨ p4.getD 1 0=9) :\n    CarryHistory z c0 c2 c3 := by\n  have b0 := carry_bound _ _ _ _ h0\n  have b1 := carry_bound _ _ _ _ h1\n  have b2 := carry_bound _ _ _ _ h2\n  have b3 := carry_bound _ _ _ _ h3\n  have ht : fourPrefixB (80*k.val) y z c0 c1 c2 c3=true := by\n    dsimp only [fourPrefixB]\n    rw [next_of_edge _ _ _ _ h0,next_of_edge _ _ _ _ h1,\n      next_of_edge _ _ _ _ h2,next_of_edge _ _ _ _ h3]\n    simp only [Bool.and_eq_true,decide_eq_true_eq]\n    exact ⟨⟨⟨⟨⟨⟨⟨h0,g1⟩,⟨h1,g2⟩⟩,⟨h2,g3⟩⟩,⟨h3,g4⟩⟩,m2⟩,m3⟩,last⟩\n  exact history_of_check k y z c0 c1 c2 c3 hpair hz b0 b1 b2 b3 ht\n\ntheorem high_port_of_history (z u v w : Nat) (h : CarryHistory z u v w)\n    (hz : z%10=4 ∨ z%10=6) : u=1 := by\n  unfold CarryHistory at h\n  omega\n\ntheorem low_port_of_history (z u v w : Nat) (h : CarryHistory z u v w)\n    (hz : z%10=1 ∨ z%10=7) : u=0 := by\n  unfold CarryHistory at h\n  omega\n\n#print axioms history_of_check\n#print axioms history_of_four_edges\n#print axioms high_port_of_history\n#print axioms low_port_of_history\nend W20ScalarT240.OuterThird53Ports\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.PrefixPhysical",
+      "path": "reference/PrefixPhysical.lean.txt",
+      "pin": {
+        "git_blob": "41f7049ca508e1a9258edc9f54837b3814585bd3",
+        "bytes": 6546,
+        "sha256": "585ea5dc2e468bce88c0f201996a8a4410d346761fa58a56ee56ef6a78394dc6"
+      },
+      "text": "import P196.W20ScalarT240.Tail\nimport P196.W20ScalarT240.GaugeLists\nimport P196.W20ScalarT240.ExceptionalPrefix\n\n/-! Every observed prefix of an accepted W20 edge satisfies the partial\nchecker. The inward carry comes from the actual omitted reversed suffix.\nExisting append and length theorems supply the normalization split. -/\nnamespace W20ScalarT240.ExceptionalPrefix\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\nprivate theorem low_prefix_getD (A B : List Nat) (c i : Nat)\n    (hi : i < A.length) :\n    (norm (A ++ B) c).1.getD i 0 = (norm A c).1.getD i 0 := by\n  have hn : i < (norm A c).1.length := by\n    simpa only [norm_length_eq] using hi\n  rw [norm_append_eq]\n  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]\n\nprivate theorem high_prefix_getD (A B : List Nat) (c i : Nat)\n    (hi : i < A.length) :\n    (norm (A ++ B).reverse c).1.reverse.getD i 0 =\n      (norm A.reverse (norm B.reverse c).2).1.reverse.getD i 0 := by\n  have hn : i < (norm A.reverse (norm B.reverse c).2).1.reverse.length := by\n    simpa only [List.length_reverse, norm_length_eq] using hi\n  rw [List.reverse_append, norm_append_eq, List.reverse_append]\n  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left hn]\n\nprivate theorem partialRaw_getD (t : Nat) (A : List Nat) (c i : Nat)\n    (hi : i < A.length) :\n    (partialRaw t A c).getD i 0 =\n      (norm A (leftLow t (cut t))).1.getD i 0 +\n        (if clock t = 0 then (norm A.reverse c).1.reverse.getD i 0\n         else if i = 0 then leftHighDigit t (cut t + 19)\n         else (norm A.reverse c).1.reverse.getD (i - 1) 0) := by\n  simp only [partialRaw, List.getD_eq_getElem?_getD, List.getElem?_map,\n    List.getElem?_range hi, Option.map_some, Option.getD_some]\n  rfl\n\n/-- The observed raw cells use the actual omitted-suffix carry. -/\ntheorem rawWindow_take_partialRaw (width t : Nat) (A B : List Nat)\n    (hk : A.length ≤ width) :\n    (rawWindow width t (A ++ B)).take A.length =\n      partialRaw t A (norm B.reverse (scalarCarry t)).2 := by\n  have hraw : (rawWindow width t (A ++ B)).length = width + 1 := by\n    simp only [rawWindow, List.length_append, List.length_map,\n      List.length_range, List.length_singleton]\n  have hleft : ((rawWindow width t (A ++ B)).take A.length).length = A.length := by\n    rw [List.length_take, hraw, Nat.min_eq_left (by omega)]\n  have hright : (partialRaw t A (norm B.reverse (scalarCarry t)).2).length =\n      A.length := by\n    simp only [partialRaw, List.length_map, List.length_range]\n  apply W20ScalarGauge.list_eq_of_getD _ _ (hleft.trans hright.symm)\n  intro i hi\n  have hiA : i < A.length := by simpa only [hleft] using hi\n  have hiw : i < width := by omega\n  have htake : ((rawWindow width t (A ++ B)).take A.length).getD i 0 =\n      (rawWindow width t (A ++ B)).getD i 0 := by\n    simp only [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hiA]\n  rw [htake, rawWindow_getD width t i (A ++ B) hiw,\n    partialRaw_getD t A (norm B.reverse (scalarCarry t)).2 i hiA,\n    low_prefix_getD A B (leftLow t (cut t)) i hiA]\n  by_cases hg : clock t = 0\n  · simp only [if_pos hg]\n    rw [high_prefix_getD A B (scalarCarry t) i hiA]\n  · simp only [if_neg hg]\n    by_cases hz : i = 0\n    · simp only [if_pos hz]\n    · simp only [if_neg hz]\n      rw [high_prefix_getD A B (scalarCarry t) (i - 1) (by omega)]\n\n/-- Necessary prefix condition for an actual accepted W20 edge. This includes\nk=width, where the omitted suffix is empty and its carry is scalarCarry t.\nOn a moving edge the observed destination loses one cell. -/\ntheorem edge_partial_prefix (width t : Nat) (src dst : List Nat) (k : Nat)\n    (h : edgeB width t src dst = true) (ht : t < 240)\n    (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB t (src.take k) (dst.take (k - advance t))\n      (norm (src.drop k).reverse (scalarCarry t)).2 = true := by\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨⟨_hw, hs⟩, _hd⟩, hb⟩, hdb⟩, _hlo⟩, hhi⟩, hout⟩\n  have hlen : (src.take k).length = k := by\n    rw [List.length_take, hs, Nat.min_eq_left hkw]\n  have hbAll : ∀ x ∈ src, x ≤ 18 := by\n    intro x hx\n    simpa only [decide_eq_true_eq] using List.all_eq_true.mp hb x hx\n  have hbSrc : (src.take k).all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hb x (List.mem_of_mem_take hx)\n  have hbDst : (dst.take (k - advance t)).all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hdb x (List.mem_of_mem_take hx)\n  have hbSuffix : ∀ x ∈ (src.drop k).reverse, x ≤ 18 := by\n    intro x hx\n    have hm : x ∈ src.take k ++ src.drop k :=\n      List.mem_append.mpr (Or.inr (List.mem_reverse.mp hx))\n    rw [List.take_append_drop] at hm\n    exact hbAll x hm\n  have hc : (norm (src.drop k).reverse (scalarCarry t)).2 ≤ 1 :=\n    norm_carry_le_one _ _ hbSuffix (scalarCarry_le_one t)\n  have hhigh :\n      (norm (src.take k).reverse\n        (norm (src.drop k).reverse (scalarCarry t)).2).2 = leftHigh t (cut t) := by\n    have hh := hhi\n    rw [← List.take_append_drop k src] at hh\n    simpa only [List.reverse_append, norm_append_eq] using hh\n  have hraw : (rawWindow width t src).take k =\n      partialRaw t (src.take k) (norm (src.drop k).reverse (scalarCarry t)).2 := by\n    have hh := rawWindow_take_partialRaw width t (src.take k) (src.drop k)\n      (by simpa only [hlen] using hkw)\n    rw [List.take_append_drop, hlen] at hh\n    exact hh\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq]\n  refine ⟨⟨⟨⟨⟨⟨ht, ?_⟩, hbSrc⟩, hbDst⟩, hc⟩, hhigh⟩, ?_⟩\n  · simpa only [hlen] using hk0\n  · by_cases hm : advance t = 1\n    · simp only [hm, ite_true, Bool.and_eq_true, decide_eq_true_eq] at hout ⊢\n      constructor\n      · rw [← hraw]\n        simpa only [List.getD_eq_getElem?_getD,\n          List.getElem?_take_of_lt hk0] using hout.1\n      · rw [← hraw, List.drop_take, hout.2]\n    · have hm0 : advance t = 0 := by\n        by_cases hz : t % 4 = 0\n        · simp [advance, hz] at hm\n        · simp [advance, hz]\n      simp only [hm, ite_false, Bool.and_eq_true, decide_eq_true_eq] at hout\n      simp only [if_neg hm, decide_eq_true_eq]\n      rw [hm0, Nat.sub_zero]\n      rw [← hraw, ← hout.1, List.take_take, Nat.min_eq_left hkw]\n\n#print axioms rawWindow_take_partialRaw\n#print axioms edge_partial_prefix\n\nend W20ScalarT240.ExceptionalPrefix\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.OuterHead",
+      "path": "reference/OuterHead.lean.txt",
+      "pin": {
+        "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+        "bytes": 5111,
+        "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+      },
+      "text": "import P196.W20ScalarT240.Tail\n\n/-! Exact actual-carry outer-head projection of the original W20 checker.\nMoving edges constrain the consumed head, not the next row's head.\nNo cap deletion, shorter trajectory period, or accepted cycle is asserted. -/\nnamespace W20ScalarT240\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 10000\n\ndef headDigit (src : List Nat) : Nat := src.getD 0 0\n\ndef headHigh (t : Nat) (src : List Nat) : Nat :=\n  (norm src.tail.reverse (scalarCarry t)).2\n\ntheorem headHigh_singleton (t x : Nat) :\n    headHigh t [x] = scalarCarry t := by\n  rfl\n\nstructure HeadData (width t : Nat) (src dst : List Nat) : Prop where\n  width_pos : 0 < width\n  source_length : src.length = width\n  target_length : dst.length = width\n  source_head_le : headDigit src ≤ 18\n  target_head_le : headDigit dst ≤ 18\n  carry_le : headHigh t src ≤ 1\n  low_exit : (norm src (leftLow t (cut t))).2 = scalarCarry t\n  high_exit : (headDigit src + headHigh t src) / 10 = leftHigh t (cut t)\n  nonmoving : advance t = 0 →\n    headDigit dst =\n      (headDigit src + leftLow t (cut t)) % 10 +\n        (if clock t = 0 then\n           (headDigit src + headHigh t src) % 10\n         else leftHighDigit t (cut t + 19))\n  moving : advance t = 1 →\n    (headDigit src + leftLow t (cut t)) % 10 +\n        leftHighDigit t (cut t + 19) =\n      (leftRow ((t + 1) % 240)).getD (cut t % 20) 0\n\nprivate theorem reverse_norm_head (x : Nat) (xs : List Nat) (c : Nat) :\n    ((norm (x :: xs).reverse c).1.reverse).getD 0 0 =\n      (x + (norm xs.reverse c).2) % 10 := by\n  rw [List.reverse_cons, norm_append_eq]\n  simp [norm, List.reverse_append, List.reverse_cons]\n\nprivate theorem raw_head (width t x : Nat) (xs : List Nat)\n    (hw : 0 < width) :\n    (rawWindow width t (x :: xs)).getD 0 0 =\n      (x + leftLow t (cut t)) % 10 +\n        (if clock t = 0 then\n           (x + headHigh t (x :: xs)) % 10\n         else leftHighDigit t (cut t + 19)) := by\n  have h := rawWindow_getD width t 0 (x :: xs) hw\n  rw [reverse_norm_head] at h\n  simpa [norm, headHigh] using h\n\n/-- Both original exits and the actual source-suffix carry are retained.\nAt width one the suffix is empty, so the carry is the scalar-side inlet. -/\ntheorem edge_head_data (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst = true) :\n    HeadData width t src dst := by\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨⟨hw, hs⟩, hd⟩, hb⟩, hdb⟩, hlo⟩, hhi⟩, hout⟩\n  have hb' : ∀ x ∈ src, x ≤ 18 := by\n    simpa only [List.all_eq_true, decide_eq_true_eq] using hb\n  have hdb' : ∀ x ∈ dst, x ≤ 18 := by\n    simpa only [List.all_eq_true, decide_eq_true_eq] using hdb\n  have hdst : headDigit dst ≤ 18 := by\n    cases dst with\n    | nil =>\n        simp only [List.length_nil] at hd\n        omega\n    | cons y ys =>\n        exact hdb' y (by simp)\n  cases src with\n  | nil =>\n      simp only [List.length_nil] at hs\n      omega\n  | cons x xs =>\n      have hx : x ≤ 18 := hb' x (by simp)\n      have hxs : ∀ y ∈ xs.reverse, y ≤ 18 := by\n        intro y hy\n        exact hb' y (by simp [List.mem_reverse.mp hy])\n      have hc : (norm xs.reverse (scalarCarry t)).2 ≤ 1 :=\n        norm_carry_le_one xs.reverse (scalarCarry t) hxs\n          (scalarCarry_le_one t)\n      have hquot :\n          (x + (norm xs.reverse (scalarCarry t)).2) / 10 =\n            leftHigh t (cut t) := by\n        simpa only [List.reverse_cons, norm_append_eq, norm] using hhi\n      refine ⟨hw, hs, hd, hx, hdst, hc, hlo, hquot, ?_, ?_⟩\n      · intro hm\n        have hm' : ¬ advance t = 1 := by omega\n        simp only [hm', ↓reduceIte, Bool.and_eq_true,\n          decide_eq_true_eq] at hout\n        have hh := congrArg (fun A : List Nat => A.getD 0 0) hout.1\n        have hh' :\n            headDigit dst = (rawWindow width t (x :: xs)).getD 0 0 := by\n          simpa only [headDigit, List.getD_eq_getElem?_getD,\n            List.getElem?_take, hw, ↓reduceIte] using hh.symm\n        exact hh'.trans (raw_head width t x xs hw)\n      · intro hm\n        have ht4 : t % 4 = 0 := by\n          by_cases hn : t % 4 = 0\n          · exact hn\n          · simp [advance, hn] at hm\n        have hg : clock t = 1 := by\n          simp [clock, show t % 2 = 0 by omega]\n        simp only [hm, ↓reduceIte, Bool.and_eq_true,\n          decide_eq_true_eq] at hout\n        have hh := raw_head width t x xs hw\n        rw [hg] at hh\n        simp only [Nat.one_ne_zero, ↓reduceIte] at hh\n        exact hh.symm.trans hout.1\n\n/-- Original capsB indexing retains the actual 239-to-0 closing edge. -/\ntheorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) := by\n  apply edge_head_data\n  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)\n\n#print axioms headHigh_singleton\n#print axioms edge_head_data\n#print axioms caps_head_data\nend W20ScalarT240\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.JointPhysical",
+      "path": "reference/JointPhysical.lean.txt",
+      "pin": {
+        "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+        "bytes": 7658,
+        "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+      },
+      "text": "import P196.N228OddRowSupport.OriginalRow\nimport P196.W20ScalarT240.Tail\n\n/-! Bind the original clock-zero W20 edge to d64b's unchanged eight-field\nphysical-cell relation, including both actual boundary carries. -/\nnamespace W20ScalarT240.JointChargeSupport\nopen N228OddCellJoin N228OddRowSupport\n\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\ndef lowCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (norm (Q.take j) (leftLow t (cut t))).2\n\ndef highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (norm (Q.drop j).reverse (scalarCarry t)).2\n\ndef lowDigit (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (Q.getD j 0 + lowCarry t Q j) % 10\n\ndef highDigit (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (Q.getD j 0 + highCarry t Q (j + 1)) % 10\n\ndef physicalRow (t : Nat) (src dst : List Nat) (j : Nat) : List Nat :=\n  rowAt (fun i => src.getD i 0) (lowCarry t src) (highCarry t src)\n    (lowDigit t src) (highDigit t src) (fun i => dst.getD i 0) j\n\nprivate theorem getD_at (Q : List Nat) (j : Nat) (hj : j < Q.length) :\n    Q.getD j 0 = Q[j]'hj := by\n  simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]\n\nprivate theorem low_carry_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    lowCarry t Q (j + 1) = (Q.getD j 0 + lowCarry t Q j) / 10 := by\n  unfold lowCarry\n  rw [List.take_succ_eq_append_getElem hj, norm_append_eq, getD_at Q j hj]\n  rfl\n\nprivate theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,\n    getD_at Q j hj]\n  rfl\n\nprivate theorem norm_digit_at (Q : List Nat) (c j : Nat) (hj : j < Q.length) :\n    (norm Q c).1.getD j 0 =\n      (Q.getD j 0 + (norm (Q.take j) c).2) % 10 := by\n  induction Q generalizing c j with\n  | nil => simp at hj\n  | cons x Q ih =>\n      cases j with\n      | zero => rfl\n      | succ j =>\n          change (norm Q ((x + c) / 10)).1.getD j 0 =\n            (Q.getD j 0 + (norm (Q.take j) ((x + c) / 10)).2) % 10\n          exact ih ((x + c) / 10) j (by simpa using hj)\n\nprivate theorem reverse_norm_cons (x : Nat) (Q : List Nat) (c : Nat) :\n    (norm (x :: Q).reverse c).1.reverse =\n      ((x + (norm Q.reverse c).2) % 10) :: (norm Q.reverse c).1.reverse := by\n  simp only [List.reverse_cons, norm_append_eq, norm, List.append_nil,\n    List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,\n    List.singleton_append]\n\nprivate theorem reverse_norm_digit_at (Q : List Nat) (c j : Nat)\n    (hj : j < Q.length) :\n    (norm Q.reverse c).1.reverse.getD j 0 =\n      (Q.getD j 0 + (norm (Q.drop (j + 1)).reverse c).2) % 10 := by\n  induction Q generalizing c j with\n  | nil => simp at hj\n  | cons x Q ih =>\n      rw [reverse_norm_cons]\n      cases j with\n      | zero => rfl\n      | succ j =>\n          change (norm Q.reverse c).1.reverse.getD j 0 =\n            (Q.getD j 0 + (norm (Q.drop (j + 1)).reverse c).2) % 10\n          exact ih c j (by simpa using hj)\n\nprivate theorem clock_zero_advance (t : Nat) (h : clock t = 0) :\n    advance t = 0 := by\n  have he : t % 2 ≠ 0 := by\n    intro he\n    simp [clock, he] at h\n  have ha : t % 4 ≠ 0 := by omega\n  simp [advance, ha]\n\nprivate theorem low_carry_bound (t : Nat) (Q : List Nat)\n    (hQ : ∀ x ∈ Q, x ≤ 18) (j : Nat) : lowCarry t Q j < 2 := by\n  have h := norm_carry_le_one (Q.take j) (leftLow t (cut t))\n    (fun x hx => hQ x (List.mem_of_mem_take hx)) (leftLow_le_one _ _)\n  exact Nat.lt_succ_of_le h\n\nprivate theorem high_carry_bound (t : Nat) (Q : List Nat)\n    (hQ : ∀ x ∈ Q, x ≤ 18) (j : Nat) : highCarry t Q j < 2 := by\n  have h := norm_carry_le_one (Q.drop j).reverse (scalarCarry t)\n    (fun x hx => hQ x (List.mem_of_mem_drop (List.mem_reverse.mp hx)))\n    (scalarCarry_le_one t)\n  exact Nat.lt_succ_of_le h\n\n/-- Each actual original clock-zero cell satisfies the exact old three relations.\nThe source, both digits, four carry occurrences and target stay shared. -/\ntheorem edge_original_cell (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst = true) (hg : clock t = 0)\n    (j : Nat) (hj : j < width) :\n    OriginalCell (fun i => src.getD i 0) (lowCarry t src) (highCarry t src)\n      (lowDigit t src) (highDigit t src) (fun i => dst.getD i 0) j := by\n  have ha := clock_zero_advance t hg\n  have hh := h\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at hh\n  rcases hh with ⟨⟨⟨⟨⟨⟨⟨_, hs⟩, _⟩, hb⟩, _⟩, _⟩, _⟩, hout⟩\n  have hsrc : ∀ x ∈ src, x ≤ 18 := by\n    simpa only [List.all_eq_true, decide_eq_true_eq] using hb\n  have hj' : j < src.length := by omega\n  have hq : src.getD j 0 < 19 := by\n    have hmem : src.getD j 0 ∈ src := by\n      rw [getD_at src j hj']\n      exact List.getElem_mem hj'\n    have hbq := hsrc _ hmem\n    omega\n  have hz : dst.getD j 0 = lowDigit t src j + highDigit t src j := by\n    simp only [ha, Nat.zero_ne_one, if_false, Bool.and_eq_true,\n      decide_eq_true_eq] at hout\n    have heq : (rawWindow width t src).take width = dst := hout.1\n    rw [← heq]\n    rw [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hj]\n    change (rawWindow width t src).getD j 0 = _\n    rw [rawWindow_getD width t j src hj, if_pos hg,\n      norm_digit_at src _ j hj', reverse_norm_digit_at src _ j hj']\n    rfl\n  refine ⟨?_, ?_, ?_⟩\n  · exact (normalization_mem_iff _ _ _ _).mpr\n      ⟨hq, low_carry_bound t src hsrc j, rfl, low_carry_step t src j hj'⟩\n  · exact (normalization_mem_iff _ _ _ _).mpr\n      ⟨hq, high_carry_bound t src hsrc (j + 1), rfl, high_carry_step t src j hj'⟩\n  · exact (sum_mem_iff _ _ _).mpr\n      ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), hz⟩\n\n/-- Boundary states are the actual original ports; no existential carry is chosen. -/\ntheorem edge_physical_data (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst = true) :\n    src.length = width ∧ dst.length = width ∧\n      lowCarry t src 0 = leftLow t (cut t) ∧\n      highCarry t src 0 = leftHigh t (cut t) ∧\n      lowCarry t src width = scalarCarry t ∧\n      highCarry t src width = scalarCarry t := by\n  have hh := h\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at hh\n  rcases hh with ⟨⟨⟨⟨⟨⟨⟨_, hs⟩, hd⟩, _⟩, _⟩, hlo⟩, hhi⟩, _⟩\n  refine ⟨hs, hd, rfl, ?_, ?_, ?_⟩\n  · simpa only [highCarry, List.drop_zero] using hhi\n  · simpa only [lowCarry, ← hs, List.take_length] using hlo\n  · simp only [highCarry, ← hs, List.drop_length, List.reverse_nil, norm]\n\n/-- The actual endpoint carry codes belong to the four-state physical domain. -/\ntheorem edge_boundary_codes_lt (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst = true) :\n    stateCode (leftLow t (cut t)) (leftHigh t (cut t)) < 4 ∧\n      stateCode (scalarCarry t) (scalarCarry t) < 4 := by\n  have hh := h\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at hh\n  rcases hh with ⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, hb⟩, _⟩, _⟩, hhi⟩, _⟩\n  have hsrc : ∀ x ∈ src, x ≤ 18 := by\n    simpa only [List.all_eq_true, decide_eq_true_eq] using hb\n  have hhbound := high_carry_bound t src hsrc 0\n  have hlbound := leftLow_le_one t (cut t)\n  have hscalar := scalarCarry_le_one t\n  have hport : highCarry t src 0 = leftHigh t (cut t) := by\n    simpa only [highCarry, List.drop_zero] using hhi\n  rw [hport] at hhbound\n  unfold stateCode\n  omega\n\n#print axioms edge_original_cell\n#print axioms edge_physical_data\n#print axioms edge_boundary_codes_lt\nend W20ScalarT240.JointChargeSupport\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.Tail",
+      "path": "reference/Tail.lean.txt",
+      "pin": {
+        "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+        "bytes": 13202,
+        "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+      },
+      "text": "import P196.W20ScalarT240.Spec\n\n/-! Exact terminal-column consequences for the fixed W20/scalar T240 frame.\nThe local arithmetic specializes established nonneutral normalization inverses.\nThe substantive target is binding it to every edge of the physical checker. -/\nnamespace W20ScalarT240\nset_option maxHeartbeats 4000000\nset_option maxRecDepth 10000\n\nprivate theorem norm_append (A B : List Nat) (c : Nat) :\n    norm (A ++ B) c =\n      let r := norm A c\n      let s := norm B r.2\n      (r.1 ++ s.1, s.2) := by\n  induction A generalizing c with\n  | nil => rfl\n  | cons x A ih => simp only [List.cons_append, norm, ih]\n\nprivate theorem norm_length (A : List Nat) (c : Nat) :\n    (norm A c).1.length = A.length := by\n  induction A generalizing c with\n  | nil => rfl\n  | cons x A ih => simp only [norm, List.length_cons, ih]\n\nprivate theorem norm_carry_le (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) : (norm A c).2 ≤ 1 := by\n  induction A generalizing c with\n  | nil => exact hc\n  | cons x A ih =>\n    have hx := hA x (by simp)\n    have hAc : ∀ y ∈ A, y ≤ 18 := by intro y hy; exact hA y (by simp [hy])\n    exact ih ((x+c)/10) hAc (by omega)\n\nprivate theorem leftLow_le (t j : Nat) : leftLow t j ≤ 1 := by\n  have hrows : ∀ t : Fin 8, ∀ x ∈ leftRow t.val, x ≤ 18 := by decide\n  have ht : t % 8 < 8 := Nat.mod_lt _ (by decide)\n  have hrow : ∀ x ∈ leftRow t, x ≤ 18 := by\n    simpa only [leftRow, Nat.mod_mod] using hrows ⟨t%8,ht⟩\n  apply norm_carry_le\n  · intro x hx\n    exact hrow x (List.mem_of_mem_take hx)\n  · apply norm_carry_le\n    · intro x hx\n      rcases List.mem_append.mp hx with hx | hx <;> exact hrow x hx\n    · decide\n\nprivate theorem scalar_facts (t : Nat) :\n    scalar t ≤ 18 ∧ scalarCarry t ≤ 1 ∧\n    (scalar t + scalarCarry t)/10 = scalarCarry t ∧\n    scalar ((t+1)%240) = 2*scalarDigit t := by\n  have hm : ((t+1)%240)%6=(t+1)%6 := by omega\n  have ht : t%6=0 ∨ t%6=1 ∨ t%6=2 ∨ t%6=3 ∨ t%6=4 ∨ t%6=5 := by omega\n  rcases ht with h|h|h|h|h|h <;>\n    have hn : (t+1)%6=(t%6+1)%6 := by omega\n  all_goals simp [scalar, scalarCarry, scalarDigit, hm, hn, h]\n\nprivate theorem scalar_digit_inverse (s x a c : Nat)\n    (hs : s≤18) (hx : x≤18) (ha : a≤1) (hc : c≤1)\n    (hsq : (s+c)/10=c) (hxq : (x+a)/10=c)\n    (hd : (x+c)%10=(s+c)%10) : x=s := by omega\n\nprivate theorem scalar_pair_inverse (s x a c : Nat)\n    (hs : s≤18) (hx : x≤18) (ha : a≤1) (hc : c≤1)\n    (hsq : (s+c)/10=c) (hxq : (x+a)/10=c)\n    (hd : (x+a)%10+(x+c)%10=2*((s+c)%10)) :\n    x=s ∧ a=c := by\n  have ha' : a=0 ∨ a=1 := by omega\n  have hc' : c=0 ∨ c=1 := by omega\n  rcases ha' with rfl|rfl <;> rcases hc' with rfl|rfl <;> omega\n\nprivate theorem getD_snoc (A : List Nat) (x : Nat) :\n    (A ++ [x]).getD A.length 0 = x := by\n  simp [List.getElem?_append_right]\n\nprivate theorem raw_terminal (width t : Nat) (src : List Nat) :\n    (rawWindow width t src).getD width 0 =\n      scalarDigit t + (if clock t=0 then scalarDigit t else\n        ((norm src.reverse (scalarCarry t)).1.reverse).getD (width-1) 0) := by\n  simp [rawWindow, List.getElem?_append_right]\n\nprivate theorem raw_at (width t i : Nat) (src : List Nat) (hi : i<width) :\n    (rawWindow width t src).getD i 0 =\n      (norm src (leftLow t (cut t))).1.getD i 0 +\n      (if clock t=0 then ((norm src.reverse (scalarCarry t)).1.reverse).getD i 0\n       else if i=0 then leftHighDigit t (cut t+19)\n       else ((norm src.reverse (scalarCarry t)).1.reverse).getD (i-1) 0) := by\n  simp [rawWindow, List.getElem?_append_left, hi]\n\ndef tailDigit (width : Nat) (src : List Nat) : Nat := src.getD (width-1) 0\ndef tailLow (width t : Nat) (src : List Nat) : Nat :=\n  (norm (src.take (width-1)) (leftLow t (cut t))).2\n\ntheorem edge_tail_data (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst = true) :\n    tailDigit width src ≤ 18 ∧ tailLow width t src ≤ 1 ∧\n    (tailDigit width src + tailLow width t src)/10 = scalarCarry t ∧\n    (clock t=1 →\n      scalarDigit t + (tailDigit width src + scalarCarry t)%10 =\n        if advance t=1 then tailDigit width dst else scalar ((t+1)%240)) ∧\n    (clock t=0 → advance t=0 →\n      tailDigit width dst =\n        (tailDigit width src + tailLow width t src)%10 +\n        (tailDigit width src + scalarCarry t)%10) := by\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨⟨hw, hs⟩, hd⟩, hb⟩, _⟩, hlo⟩, _⟩, hout⟩\n  have hb' : ∀ x ∈ src, x≤18 := by simpa only [List.all_eq_true, decide_eq_true_eq] using hb\n  obtain hn | ⟨U,x,hU⟩ := List.eq_nil_or_concat src\n  · subst src; simp at hs; omega\n  rw [List.concat_eq_append] at hU\n  subst src\n  have hlen : U.length=width-1 := by simp only [List.length_append,List.length_singleton] at hs; omega\n  have hx : x≤18 := hb' x (by simp)\n  have hUb : ∀ y ∈ U, y≤18 := by intro y hy; exact hb' y (by simp [hy])\n  have ha : (norm U (leftLow t (cut t))).2≤1 :=\n    norm_carry_le U _ hUb (leftLow_le _ _)\n  have htail : tailDigit width (U++[x])=x := by rw [tailDigit,←hlen,getD_snoc]\n  have hcarry : tailLow width t (U++[x])=(norm U (leftLow t (cut t))).2 := by\n    simp only [tailLow,←hlen,List.take_left]\n  have hlow : (norm (U++[x]) (leftLow t (cut t))).1.getD (width-1) 0 =\n      (x+(norm U (leftLow t (cut t))).2)%10 := by\n    rw [norm_append]\n    simp only [norm]\n    rw [←hlen,←norm_length U (leftLow t (cut t)),getD_snoc]\n  have hhigh : ((norm (U++[x]).reverse (scalarCarry t)).1.reverse).getD (width-1) 0 =\n      (x+scalarCarry t)%10 := by\n    simp only [List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,\n      List.singleton_append,norm,List.reverse_cons]\n    have hnlen : ((norm U.reverse ((x+scalarCarry t)/10)).1.reverse).length=width-1 := by\n      rw [List.length_reverse,norm_length,List.length_reverse,hlen]\n    rw [←hnlen,getD_snoc]\n  have hquot : (x+(norm U (leftLow t (cut t))).2)/10=scalarCarry t := by\n    simpa only [norm_append,norm] using hlo\n  refine ⟨by simpa [htail] using hx, by simpa [hcarry] using ha,\n    by simpa [htail,hcarry] using hquot, ?_, ?_⟩\n  · intro hg\n    have he := raw_terminal width t (U++[x])\n    rw [hg] at he\n    simp only [Nat.one_ne_zero,↓reduceIte,hhigh] at he\n    by_cases hm : advance t=1\n    · simp only [hm,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq] at hout\n      have hh := congrArg (fun A : List Nat => A.getD (width-1) 0) hout.2\n      have heq : 1+(width-1)=width := by omega\n      simp only [List.getD_eq_getElem?_getD,List.getElem?_drop,heq] at hh\n      rw [htail,if_pos hm]\n      exact he.symm.trans (by simpa only [tailDigit,List.getD_eq_getElem?_getD] using hh)\n    · simp only [hm,↓reduceIte,Bool.and_eq_true,decide_eq_true_eq] at hout\n      rw [htail,if_neg hm]\n      exact he.symm.trans hout.2\n  · intro hg hm\n    have hm' : ¬ advance t=1 := by omega\n    simp only [hm',↓reduceIte,Bool.and_eq_true,decide_eq_true_eq] at hout\n    have hh := congrArg (fun A : List Nat => A.getD (width-1) 0) hout.1\n    have hi : width-1<width := by omega\n    have he := raw_at width t (width-1) (U++[x]) hi\n    rw [hg] at he\n    simp only [if_pos rfl,hlow,hhigh] at he\n    simp only [List.getD_eq_getElem?_getD,List.getElem?_take,hi,↓reduceIte] at hh\n    rw [htail,hcarry]\n    exact hh.symm.trans he\n\n\nprivate theorem edge_tail_phase_two (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst=true) (hp : t%4=2) :\n    tailDigit width src=scalar t := by\n  have hd := edge_tail_data width t src dst h\n  have hs := scalar_facts t\n  have hg : clock t=1 := by simp [clock, show t%2=0 by omega]\n  have hm : advance t=0 := by simp [advance,hp]\n  have he := hd.2.2.2.1 hg\n  simp only [hm,Nat.zero_ne_one,↓reduceIte] at he\n  rw [hs.2.2.2] at he\n  apply scalar_digit_inverse (scalar t) _ _ (scalarCarry t)\n    hs.1 hd.1 hd.2.1 hs.2.1 hs.2.2.1 hd.2.2.1\n  dsimp [scalarDigit] at he\n  omega\n\nprivate theorem edge_tail_phase_zero (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst=true) (hp : t%4=0)\n    (hn : tailDigit width dst=scalar ((t+1)%240)) :\n    tailDigit width src=scalar t := by\n  have hd := edge_tail_data width t src dst h\n  have hs := scalar_facts t\n  have hg : clock t=1 := by simp [clock, show t%2=0 by omega]\n  have hm : advance t=1 := by simp [advance,hp]\n  have he := hd.2.2.2.1 hg\n  simp only [hm,↓reduceIte,hn,hs.2.2.2] at he\n  apply scalar_digit_inverse (scalar t) _ _ (scalarCarry t)\n    hs.1 hd.1 hd.2.1 hs.2.1 hs.2.2.1 hd.2.2.1\n  dsimp [scalarDigit] at he\n  omega\n\nprivate theorem edge_tail_odd (width t : Nat) (src dst : List Nat)\n    (h : edgeB width t src dst=true) (hp : t%2=1)\n    (hn : tailDigit width dst=scalar ((t+1)%240)) :\n    tailDigit width src=scalar t ∧ tailLow width t src=scalarCarry t := by\n  have hd := edge_tail_data width t src dst h\n  have hs := scalar_facts t\n  have hg : clock t=0 := by simp [clock,hp]\n  have hm : advance t=0 := by simp [advance, show t%4≠0 by omega]\n  have he := hd.2.2.2.2 hg hm\n  rw [hn,hs.2.2.2] at he\n  exact scalar_pair_inverse (scalar t) _ _ (scalarCarry t)\n    hs.1 hd.1 hd.2.1 hs.2.1 hs.2.2.1 hd.2.2.1 he.symm\n\n/-- Every phase of a complete accepted T240 cap cycle ends in the adjacent\nsix-phase scalar. The true 239-to-0 edge is used in the backwards argument. -/\ntheorem caps_scalar_tail (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows=true) (t : Nat) (ht : t<240) :\n    tailDigit width (rows.getD t [])=scalar t := by\n  have he : ∀ i : Nat, i<240 →\n      edgeB width i (rows.getD i []) (rows.getD ((i+1)%240) [])=true := by\n    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h\n    intro i hi\n    exact (List.all_eq_true.mp h.2) i (List.mem_range.mpr hi)\n  have htwo : ∀ i : Nat, i<240 → i%4=2 →\n      tailDigit width (rows.getD i [])=scalar i := by\n    intro i hi hp\n    exact edge_tail_phase_two width i _ _ (he i hi) hp\n  have hone : ∀ i : Nat, i<240 → i%4=1 →\n      tailDigit width (rows.getD i [])=scalar i := by\n    intro i hi hp\n    exact (edge_tail_odd width i _ _ (he i hi) (by omega)\n      (htwo ((i+1)%240) (by omega) (by omega))).1\n  have hzero : ∀ i : Nat, i<240 → i%4=0 →\n      tailDigit width (rows.getD i [])=scalar i := by\n    intro i hi hp\n    exact edge_tail_phase_zero width i _ _ (he i hi) hp\n      (hone ((i+1)%240) (by omega) (by omega))\n  have hp : t%4=0 ∨ t%4=1 ∨ t%4=2 ∨ t%4=3 := by omega\n  rcases hp with hp|hp|hp|hp\n  · exact hzero t ht hp\n  · exact hone t ht hp\n  · exact htwo t ht hp\n  · exact (edge_tail_odd width t _ _ (he t ht) (by omega)\n      (hzero ((t+1)%240) (by omega) (by omega))).1\n\n/-- Odd phases also fix the actual low carry immediately before the tail.\nThe even-phase low carry is intentionally unrestricted here. -/\ntheorem caps_odd_tail_carry (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows=true) (t : Nat) (ht : t<240) (hodd : t%2=1) :\n    tailLow width t (rows.getD t [])=scalarCarry t := by\n  have hn := caps_scalar_tail width rows h ((t+1)%240) (by omega)\n  have he : edgeB width t (rows.getD t []) (rows.getD ((t+1)%240) [])=true := by\n    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h\n    exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)\n  exact (edge_tail_odd width t _ _ he hodd hn).2\n\n/-! Public aliases for the normalization helpers already verified in\nresearch/checkpoints/4363-w20-t240/Tail.lean at a351479a.\nThe underlying statements and proof bodies are unchanged. -/\n\ntheorem norm_append_eq (A B : List Nat) (c : Nat) :\n    norm (A ++ B) c =\n      let r := norm A c\n      let s := norm B r.2\n      (r.1 ++ s.1, s.2) :=\n  norm_append A B c\n\ntheorem norm_carry_le_one (A : List Nat) (c : Nat)\n    (hA : ∀ x ∈ A, x ≤ 18) (hc : c ≤ 1) :\n    (norm A c).2 ≤ 1 :=\n  norm_carry_le A c hA hc\n\ntheorem scalarCarry_le_one (t : Nat) : scalarCarry t ≤ 1 :=\n  (scalar_facts t).2.1\n\ntheorem rawWindow_getD (width t i : Nat) (src : List Nat) (hi : i < width) :\n    (rawWindow width t src).getD i 0 =\n      (norm src (leftLow t (cut t))).1.getD i 0 +\n      (if clock t = 0 then\n         ((norm src.reverse (scalarCarry t)).1.reverse).getD i 0\n       else if i = 0 then leftHighDigit t (cut t + 19)\n       else ((norm src.reverse (scalarCarry t)).1.reverse).getD (i - 1) 0) :=\n  raw_at width t i src hi\n\n#print axioms norm_append_eq\n#print axioms norm_carry_le_one\n#print axioms scalarCarry_le_one\n#print axioms rawWindow_getD\n\n#print axioms edge_tail_data\n#print axioms caps_scalar_tail\n#print axioms caps_odd_tail_carry\n\n/-- Public reuse of the already verified normalization length fact. -/\ntheorem norm_length_eq (A : List Nat) (c : Nat) :\n    (norm A c).1.length = A.length :=\n  norm_length A c\n\n/-- Public reuse of the already verified actual W20 lower-port bound. -/\ntheorem leftLow_le_one (t j : Nat) : leftLow t j ≤ 1 :=\n  leftLow_le t j\n\n/-- Public reuse of the existing full six-phase scalar arithmetic tuple. -/\ntheorem scalar_facts_all (t : Nat) :\n    scalar t ≤ 18 ∧ scalarCarry t ≤ 1 ∧\n    (scalar t + scalarCarry t)/10 = scalarCarry t ∧\n    scalar ((t+1)%240) = 2*scalarDigit t :=\n  scalar_facts t\n\n#print axioms norm_length_eq\n#print axioms leftLow_le_one\n#print axioms scalar_facts_all\n\nend W20ScalarT240\n\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.Spec",
+      "path": "reference/Spec.lean.txt",
+      "pin": {
+        "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+        "bytes": 4236,
+        "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+      },
+      "text": "import Std\n\n/-! Research specification for the exact W20/scalar T240 construction.\nThis file supplies the executable local predicate only. No accepted junction,\nglobal lifting theorem, ordinary Lychrel seed, or P196 verdict is asserted.\nThe original physical equations are from the retained moving_scalar_seam.py.\n-/\nnamespace W20ScalarT240\n\ndef leftRows : List (List Nat) := [\n  [17,3,1,13,17,11,14,3,18,1,2,0,7,3,14,12,15,9,7,13],\n  [12,11,4,5,12,10,7,8,12,10,3,2,7,10,8,8,9,5,17,11],\n  [6,3,9,11,5,1,15,17,5,1,7,4,15,0,17,16,18,11,15,4],\n  [10,9,13,1,7,6,7,14,13,6,8,11,10,6,8,15,16,11,8,10],\n  [2,0,7,3,14,12,15,9,7,13,17,3,1,13,17,11,14,3,18,1],\n  [3,2,7,10,8,8,9,5,17,11,12,11,4,5,12,10,7,8,12,10],\n  [7,4,15,0,17,16,18,11,15,4,6,3,9,11,5,1,15,17,5,1],\n  [8,11,10,6,8,15,16,11,8,10,10,9,13,1,7,6,7,14,13,6]\n]\n\ndef leftRow (t : Nat) : List Nat := leftRows.getD (t % 8) []\ndef scalar (t : Nat) : Nat := ([8,16,14,10,2,4] : List Nat).getD (t % 6) 0\ndef clock (t : Nat) : Nat := if t % 2 = 0 then 1 else 0\ndef advance (t : Nat) : Nat := if t % 4 = 0 then 1 else 0\ndef cut (t : Nat) : Nat := (t + 3) / 4\n\ndef norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)\n\ndef leftLow (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r ++ r) 0).2\n  (norm (r.take (j % 20)) c).2\n\ndef leftHigh (t j : Nat) : Nat :=\n  let r := leftRow t\n  let c := (norm (r.reverse ++ r.reverse) 0).2\n  (norm (r.drop (j % 20)).reverse c).2\n\ndef leftHighDigit (t j : Nat) : Nat :=\n  ((leftRow t).getD (j % 20) 0 + leftHigh t (j + 1)) % 10\n\ndef scalarCarry (t : Nat) : Nat := if 10 ≤ scalar t then 1 else 0\ndef scalarDigit (t : Nat) : Nat := (scalar t + scalarCarry t) % 10\n\ndef rawWindow (width t : Nat) (src : List Nat) : List Nat :=\n  let low := (norm src (leftLow t (cut t))).1\n  let high := (norm src.reverse (scalarCarry t)).1.reverse\n  let g := clock t\n  let cells := (List.range width).map fun i =>\n    low.getD i 0 +\n      (if g = 0 then high.getD i 0\n       else if i = 0 then leftHighDigit t (cut t + 19)\n       else high.getD (i - 1) 0)\n  let last := scalarDigit t +\n    (if g = 0 then scalarDigit t else high.getD (width - 1) 0)\n  cells ++ [last]\n\n/-- Actual finite-window normalization with both physical carry exits.\nNo free inward carries occur in this checker. -/\ndef edgeB (width t : Nat) (src dst : List Nat) : Bool :=\n  let nt := (t + 1) % 240\n  let raw := rawWindow width t src\n  decide (0 < width) &&\n  decide (src.length = width) &&\n  decide (dst.length = width) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide ((norm src (leftLow t (cut t))).2 = scalarCarry t) &&\n  decide ((norm src.reverse (scalarCarry t)).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide (raw.getD 0 0 = (leftRow nt).getD (cut t % 20) 0) &&\n     decide (raw.drop 1 = dst)\n   else\n     decide (raw.take width = dst) &&\n     decide (raw.getD width 0 = scalar nt))\n\ndef capsB (width : Nat) (rows : List (List Nat)) : Bool :=\n  decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])\n\n/-- The outstanding finite construction, including the actual 239-to-0 edge. -/\ndef Construction : Prop :=\n  ∃ width rows, 23 ≤ width ∧ capsB width rows = true\n\n/-- Exact fold geometry for the fixed scalar stock used in this target.\nThis proves the scope connection to prior depth censuses, not their outcomes. -/\ntheorem fixed_stock_half_length (A J : List Nat) (L s : Nat)\n    (hL : L = 1 ∨ L = 2) :\n    ((A ++ J ++ List.replicate L s ++ J.reverse ++ A.reverse).length + 1) / 2 =\n      A.length + J.length + 1 := by\n  simp only [List.length_append, List.length_replicate, List.length_reverse]\n  rcases hL with rfl | rfl <;> omega\n\ntheorem fixed_stock_front_depth (A J : List Nat) (L s front : Nat)\n    (hL : L = 1 ∨ L = 2) (hfront : A.length ≤ front) :\n    ((A ++ J ++ List.replicate L s ++ J.reverse ++ A.reverse).length + 1) / 2 -\n      front ≤ J.length + 1 := by\n  rw [fixed_stock_half_length A J L s hL]\n  omega\n\n#print axioms capsB\n#print axioms fixed_stock_half_length\n#print axioms fixed_stock_front_depth\nend W20ScalarT240\n"
+    },
+    {
+      "module": "P196.W20ScalarT240.ExceptionalPrefix",
+      "path": "reference/ExceptionalPrefix.lean.txt",
+      "pin": {
+        "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+        "bytes": 9582,
+        "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+      },
+      "text": "import P196.W20ScalarT240.Spec\n\n/-!\nFive-edge partial-prefix control at phases48..53.\nNormalization, exterior ports, clocks, and consumed heads come from Spec.\nDeeper carries are edge-local bits. No full low exit, scalar boundary, deeper\ntemporal binding, full cap, ordinary capture, or 240-step return is asserted.\nThe required predecessor at47 with first three coefficients[13,5,9] is\nexcluded below. This control is NOT a coherent extension of the saved45..48\ntriple path and does not resolve the missing-neighbor capture question.\n-/\n\nnamespace W20ScalarT240.ExceptionalPrefix\nset_option autoImplicit false\nset_option Elab.async false\nset_option maxHeartbeats 8000000\nset_option maxRecDepth 10000\n\n/-- Observed raw cells. The source is a prefix, so no scalar cell is appended. -/\ndef partialRaw (t : Nat) (src : List Nat) (inward : Nat) : List Nat :=\n  let low := (norm src (leftLow t (cut t))).1\n  let high := (norm src.reverse inward).1.reverse\n  (List.range src.length).map fun i =>\n    low.getD i 0 +\n      (if clock t = 0 then high.getD i 0\n       else if i = 0 then leftHighDigit t (cut t + 19)\n       else high.getD (i - 1) 0)\n\n/-- Exact prefix conditions retain the actual exterior high exit. Moving\nedges consume the actual next exterior coefficient at the OLD cut index. -/\ndef partialEdgeB (t : Nat) (src dst : List Nat) (inward : Nat) : Bool :=\n  decide (t < 240) &&\n  decide (0 < src.length) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide (inward ≤ 1) &&\n  decide ((norm src.reverse inward).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide ((partialRaw t src inward).getD 0 0 =\n       (leftRow ((t + 1) % 240)).getD (cut t % 20) 0) &&\n     decide ((partialRaw t src inward).drop 1 = dst)\n   else decide (partialRaw t src inward = dst))\n\ndef at48 : List Nat := [7,12,9,18,2]\ndef at49 : List Nat := [10,3,9,11]\ndef at50 : List Nat := [0,8,9,2]\ndef at51 : List Nat := [6,8,17,11]\ndef at52 : List Nat := [13,17,15,4]\ndef at53 : List Nat := [12,14,10]\n\n/-- Shared intermediate lists give five coherent observed-prefix edges. -/\ntheorem shared_prefix_chain :\n    partialEdgeB 48 at48 at49 0 = true ∧\n    partialEdgeB 49 at49 at50 0 = true ∧\n    partialEdgeB 50 at50 at51 0 = true ∧\n    partialEdgeB 51 at51 at52 1 = true ∧\n    partialEdgeB 52 at52 at53 0 = true := by decide\n\nprivate theorem phase51_unique_neighbor_fin :\n    ∀ x : Fin 19, ∀ c : Fin 2,\n      (partialEdgeB 51 [6,8,17,x.val] [13,17,15,4] c.val = true ↔\n        x.val = 11 ∧ c.val = 1) := by decide\n\n/-- For this fixed target prefix, the fourth coefficient must be11 with\ndeeper carry1. Candidates10 and14 cannot realize the same observed edge. -/\ntheorem phase51_unique_neighbor (x c : Nat) (hx : x ≤ 18) (hc : c ≤ 1) :\n    partialEdgeB 51 [6,8,17,x] [13,17,15,4] c = true ↔ x = 11 ∧ c = 1 := by\n  exact phase51_unique_neighbor_fin ⟨x, by omega⟩ ⟨c, by omega⟩\n\nprivate theorem phase47_no_four_cell_predecessor_fin :\n    ∀ x : Fin 19, ∀ c : Fin 2,\n      partialEdgeB 47 [13,5,9,x.val] [7,12,9,18] c.val = false := by decide\n\n/-- Third output9 needs carry1 from x, whereas fourth output18 forces x9\nand inward carry0. The compatibility obstruction already uses four cells. -/\ntheorem phase47_no_four_cell_predecessor (x c : Nat)\n    (hx : x ≤ 18) (hc : c ≤ 1) :\n    partialEdgeB 47 [13,5,9,x] [7,12,9,18] c = false := by\n  exact phase47_no_four_cell_predecessor_fin ⟨x, by omega⟩ ⟨c, by omega⟩\n\nprivate theorem phase47_no_five_cell_predecessor_fin :\n    ∀ x : Fin 19, ∀ y : Fin 19, ∀ c : Fin 2,\n      partialEdgeB 47 [13,5,9,x.val,y.val] at48 c.val = false := by decide\n\n/-- All722 bounded choices fail to join the saved phase47 head to this\nparticular five-cell control source at48. No full cap is excluded here. -/\ntheorem phase47_no_five_cell_predecessor (x y c : Nat)\n    (hx : x ≤ 18) (hy : y ≤ 18) (hc : c ≤ 1) :\n    partialEdgeB 47 [13,5,9,x,y] at48 c = false := by\n  exact phase47_no_five_cell_predecessor_fin\n    ⟨x, by omega⟩ ⟨y, by omega⟩ ⟨c, by omega⟩\n\nprivate theorem partialEdge_bounds (t : Nat) (src dst : List Nat) (c : Nat)\n    (h : partialEdgeB t src dst c = true) :\n    (∀ x, x ∈ src → x ≤ 18) ∧ c ≤ 1 := by\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨_, _⟩, hs⟩, _⟩, hc⟩, _⟩, _⟩\n  refine ⟨?_, hc⟩\n  intro x hx\n  simpa only [decide_eq_true_eq] using List.all_eq_true.mp hs x hx\n\nprivate theorem phase52_backward_fin :\n    ∀ x : Fin 19, ∀ c : Fin 2,\n      partialEdgeB 52 [13,17,15,x.val] [12,14,10] c.val = true →\n        x.val = 4 ∨ x.val = 13 := by decide\n\n/-- The saved phase53 triple restricts the previous fourth coefficient. -/\ntheorem phase52_backward_fourth (x c : Nat)\n    (h : partialEdgeB 52 [13,17,15,x] [12,14,10] c = true) :\n    x = 4 ∨ x = 13 := by\n  have hb := partialEdge_bounds 52 _ _ c h\n  have hx := hb.1 x (by simp)\n  exact phase52_backward_fin ⟨x, by omega⟩ ⟨c, by omega⟩ h\n\nprivate theorem phase51_backward_fin :\n    ∀ x : Fin 19, ∀ c : Fin 2,\n      (partialEdgeB 51 [6,8,17,x.val] [13,17,15,4] c.val = true ∨\n       partialEdgeB 51 [6,8,17,x.val] [13,17,15,13] c.val = true) →\n        x.val = 11 ∨ x.val = 16 := by decide\n\ntheorem phase51_backward_fourth (x y c : Nat) (hy : y = 4 ∨ y = 13)\n    (h : partialEdgeB 51 [6,8,17,x] [13,17,15,y] c = true) :\n    x = 11 ∨ x = 16 := by\n  have hb := partialEdge_bounds 51 _ _ c h\n  have hx := hb.1 x (by simp)\n  apply phase51_backward_fin ⟨x, by omega⟩ ⟨c, by omega⟩\n  rcases hy with rfl | rfl\n  · exact Or.inl h\n  · exact Or.inr h\n\nprivate theorem phase50_backward_fin :\n    ∀ x : Fin 19, ∀ c : Fin 2,\n      (partialEdgeB 50 [0,8,9,x.val] [6,8,17,11] c.val = true ∨\n       partialEdgeB 50 [0,8,9,x.val] [6,8,17,16] c.val = true) →\n        x.val = 2 ∨ x.val = 7 := by decide\n\ntheorem phase50_backward_fourth (x y c : Nat) (hy : y = 11 ∨ y = 16)\n    (h : partialEdgeB 50 [0,8,9,x] [6,8,17,y] c = true) :\n    x = 2 ∨ x = 7 := by\n  have hb := partialEdge_bounds 50 _ _ c h\n  have hx := hb.1 x (by simp)\n  apply phase50_backward_fin ⟨x, by omega⟩ ⟨c, by omega⟩\n  rcases hy with rfl | rfl\n  · exact Or.inl h\n  · exact Or.inr h\n\nprivate theorem phase49_backward_fin :\n    ∀ x : Fin 19, ∀ c : Fin 2,\n      (partialEdgeB 49 [10,3,9,x.val] [0,8,9,2] c.val = true ∨\n       partialEdgeB 49 [10,3,9,x.val] [0,8,9,7] c.val = true) →\n        x.val = 11 ∨ x.val = 13 := by decide\n\ntheorem phase49_backward_fourth (x y c : Nat) (hy : y = 2 ∨ y = 7)\n    (h : partialEdgeB 49 [10,3,9,x] [0,8,9,y] c = true) :\n    x = 11 ∨ x = 13 := by\n  have hb := partialEdge_bounds 49 _ _ c h\n  have hx := hb.1 x (by simp)\n  apply phase49_backward_fin ⟨x, by omega⟩ ⟨c, by omega⟩\n  rcases hy with rfl | rfl\n  · exact Or.inl h\n  · exact Or.inr h\n\nprivate theorem phase48_backward_fin :\n    ∀ x : Fin 19, ∀ y : Fin 19, ∀ c : Fin 2,\n      (partialEdgeB 48 [7,12,9,x.val,y.val] [10,3,9,11] c.val = true ∨\n       partialEdgeB 48 [7,12,9,x.val,y.val] [10,3,9,13] c.val = true) →\n        x.val = 18 ∧ (y.val = 2 ∨ y.val = 11 ∨ y.val = 4 ∨ y.val = 13) := by decide\n\n/-- Every backward-compatible phase48 five-cell prefix has fourth18. -/\ntheorem phase48_backward_prefix (x y z c : Nat) (hz : z = 11 ∨ z = 13)\n    (h : partialEdgeB 48 [7,12,9,x,y] [10,3,9,z] c = true) :\n    x = 18 ∧ (y = 2 ∨ y = 11 ∨ y = 4 ∨ y = 13) := by\n  have hb := partialEdge_bounds 48 _ _ c h\n  have hx := hb.1 x (by simp)\n  have hy := hb.1 y (by simp)\n  apply phase48_backward_fin ⟨x, by omega⟩ ⟨y, by omega⟩ ⟨c, by omega⟩\n  rcases hz with rfl | rfl\n  · exact Or.inl h\n  · exact Or.inr h\n\n/-- The selected saved triples at47..53 admit no shared realization of these\npartial-prefix edges. Carries remain independently quantified at each edge.\nThis is a trace obstruction only; actual cap application needs a separate\nphysical edge-to-prefix necessity theorem. -/\ntheorem no_shared_saved_prefix_chain\n    (x47 x48 y48 x49 x50 x51 x52 : Nat)\n    (c47 c48 c49 c50 c51 c52 : Nat)\n    (h47 : partialEdgeB 47 [13,5,9,x47] [7,12,9,x48] c47 = true)\n    (h48 : partialEdgeB 48 [7,12,9,x48,y48] [10,3,9,x49] c48 = true)\n    (h49 : partialEdgeB 49 [10,3,9,x49] [0,8,9,x50] c49 = true)\n    (h50 : partialEdgeB 50 [0,8,9,x50] [6,8,17,x51] c50 = true)\n    (h51 : partialEdgeB 51 [6,8,17,x51] [13,17,15,x52] c51 = true)\n    (h52 : partialEdgeB 52 [13,17,15,x52] [12,14,10] c52 = true) : False := by\n  have d52 := phase52_backward_fourth x52 c52 h52\n  have d51 := phase51_backward_fourth x51 x52 c51 d52 h51\n  have d50 := phase50_backward_fourth x50 x51 c50 d51 h50\n  have d49 := phase49_backward_fourth x49 x50 c49 d50 h49\n  have d48 := phase48_backward_prefix x48 y48 x49 c48 d49 h48\n  have hb := partialEdge_bounds 47 _ _ c47 h47\n  have hx47 := hb.1 x47 (by simp)\n  have hbad := phase47_no_four_cell_predecessor x47 c47 hx47 hb.2\n  have h47' : partialEdgeB 47 [13,5,9,x47] [7,12,9,18] c47 = true := by\n    simpa only [d48.1] using h47\n  have impossible : false = true := hbad.symm.trans h47'\n  cases impossible\n\n#print axioms shared_prefix_chain\n#print axioms phase51_unique_neighbor\n#print axioms phase47_no_four_cell_predecessor\n#print axioms phase47_no_five_cell_predecessor\n#print axioms phase52_backward_fourth\n#print axioms phase51_backward_fourth\n#print axioms phase50_backward_fourth\n#print axioms phase49_backward_fourth\n#print axioms phase48_backward_prefix\n#print axioms no_shared_saved_prefix_chain\nend W20ScalarT240.ExceptionalPrefix\n"
+    }
+  ],
+  "api": {
+    "schema": "p196-phase53-actual-carry-guard-complete-api-v1",
+    "status": "SOURCE_ONLY_NOT_INVOKED",
+    "source": {
+      "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+      "path": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+      "pin": {
+        "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+        "bytes": 7806,
+        "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+      }
+    },
+    "own": [
+      {
+        "name": "depth3Of5",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.depth3Of5",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 628,
+        "end_byte": 719,
+        "full": "def depth3Of5 (q : List Nat) (c : Nat) : Nat :=\n  (q.getD 3 0 + (q.getD 4 0 + c) / 10) / 10",
+        "type": "def depth3Of5 (q : List Nat) (c : Nat) : Nat ",
+        "separator": ":=",
+        "body": "\n  (q.getD 3 0 + (q.getD 4 0 + c) / 10) / 10",
+        "full_pin": {
+          "git_blob": "b5af42f8b1ea873f0aeede77bc5b180998fb3cd7",
+          "bytes": 91,
+          "sha256": "512366efdbf2ddca66d44ce4d904d8abc166a3c4fd535cfed523432e9a4aed06"
+        },
+        "type_pin": {
+          "git_blob": "e9ebaa28002947ced5669ab282484b403700152a",
+          "bytes": 45,
+          "sha256": "bd1fb761d319ad592635405668bb645e5470e5f62e6f4081947385c34b237c84"
+        },
+        "body_pin": {
+          "git_blob": "c7b32f1a18e5204b401a428453b37e450b92737c",
+          "bytes": 44,
+          "sha256": "7a024c8c3db273baa33d8662fe188faed5b1227b459be303037134d17822bd0d"
+        }
+      },
+      {
+        "name": "sourceInlet53B",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.sourceInlet53B",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 805,
+        "end_byte": 957,
+        "full": "def sourceInlet53B (q : List Nat) (c : Nat) : Bool :=\n  decide (q.getD 2 0 = 4 → depth3Of5 q c = 1) &&\n  decide (q.getD 2 0 = 7 → depth3Of5 q c = 0)",
+        "type": "def sourceInlet53B (q : List Nat) (c : Nat) : Bool ",
+        "separator": ":=",
+        "body": "\n  decide (q.getD 2 0 = 4 → depth3Of5 q c = 1) &&\n  decide (q.getD 2 0 = 7 → depth3Of5 q c = 0)",
+        "full_pin": {
+          "git_blob": "a7f9917c9014d7600c4fb9502243f791e172b346",
+          "bytes": 152,
+          "sha256": "68cbb99cdbef79a6eb0b05a1af73703e517522fbe7aa59877b020559e7ade56a"
+        },
+        "type_pin": {
+          "git_blob": "0b833a87736cfff04ff9b34f7b0b42ee2bda2eab",
+          "bytes": 51,
+          "sha256": "6a9a5756494944e88c4571afbc7b2b3d0fd6bf3715b8ae478041396cb7837373"
+        },
+        "body_pin": {
+          "git_blob": "7294244203f87d5e04f75a71269280141a1f0c73",
+          "bytes": 99,
+          "sha256": "f043db2a140fc5d66149a926775fc27d63680a96b28725f4c5364c09a5454885"
+        }
+      },
+      {
+        "name": "history55B",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.history55B",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 1037,
+        "end_byte": 1148,
+        "full": "def history55B (z u v : Nat) : Bool :=\n  decide ((z = 4 → v = 0) ∧ (z = 5 → v = u) ∧ (z = 7 → v = 1))",
+        "type": "def history55B (z u v : Nat) : Bool ",
+        "separator": ":=",
+        "body": "\n  decide ((z = 4 → v = 0) ∧ (z = 5 → v = u) ∧ (z = 7 → v = 1))",
+        "full_pin": {
+          "git_blob": "0314d433e9c5db189575d18240b82f8cd81c95f9",
+          "bytes": 111,
+          "sha256": "fc5b9546f0def8774b3b93a81ef2891ce2c98c97815e367da81c46cb3e5f018d"
+        },
+        "type_pin": {
+          "git_blob": "c045a218ca5e00e8cefa5dfcca106715ac9c8b3e",
+          "bytes": 36,
+          "sha256": "7a7613c46d353a20ee6bd8c2bbf5b23fd21c322c2d0b99f75ff41b16423262d6"
+        },
+        "body_pin": {
+          "git_blob": "c3e89eaef369180d3be3d8cfabb631a8f2a5c33b",
+          "bytes": 73,
+          "sha256": "f58b0267966e14201e5ce7bb0cbb9eeb3c25f309f598bca127879e82868a3a5f"
+        }
+      },
+      {
+        "name": "history56B",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.history56B",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 1229,
+        "end_byte": 1304,
+        "full": "def history56B (z u w : Nat) : Bool :=\n  decide (z = 5 → u = 1 → w = 0)",
+        "type": "def history56B (z u w : Nat) : Bool ",
+        "separator": ":=",
+        "body": "\n  decide (z = 5 → u = 1 → w = 0)",
+        "full_pin": {
+          "git_blob": "f7d094144858100485365ae764c3a9c3d7ec093f",
+          "bytes": 75,
+          "sha256": "9d31f5411b013d810c3ee377da42811cff1cb52f831086cd50917d2981f2977a"
+        },
+        "type_pin": {
+          "git_blob": "d3d947b344b965a8c782a87b0dbfdeb1ea47737e",
+          "bytes": 36,
+          "sha256": "991b2b45dc5f53dec496399816ef49d48d0a31069cd7177f0bcfdb58d3eae2f7"
+        },
+        "body_pin": {
+          "git_blob": "3aedbfa03ac95b66f103a6a54c8e9908fc13582a",
+          "bytes": 37,
+          "sha256": "4d9106d3d2e95211d2760de64c0978cb4af9cbe1951ece6f1d0c2dc516262ca5"
+        }
+      },
+      {
+        "name": "high_step",
+        "kind": "theorem",
+        "private": true,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.high_step",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 1380,
+        "end_byte": 1748,
+        "full": "private theorem high_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j+1)) / 10 := by\n  have hg : Q.getD j 0 = Q[j]'hj := by\n    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]\n  rfl",
+        "type": "private theorem high_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j+1)) / 10 ",
+        "separator": ":=",
+        "body": " by\n  have hg : Q.getD j 0 = Q[j]'hj := by\n    simp only [List.getD_eq_getElem?_getD, List.getD_getElem?, dif_pos hj]\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq, hg]\n  rfl",
+        "full_pin": {
+          "git_blob": "3a0917612d45b25768424b7f8b33359489468bf2",
+          "bytes": 368,
+          "sha256": "b066cc6bdc76f725da2675492c1ba849da704b7b6a31dd7e9f49325fd2c43668"
+        },
+        "type_pin": {
+          "git_blob": "75930875bf3fdc72b433398e0e579a539e0c0f1c",
+          "bytes": 149,
+          "sha256": "1926516fb9e51e0af10161e3e18b3cfb0d6664cdd8186b5aaaeddd0e5d3f2e9e"
+        },
+        "body_pin": {
+          "git_blob": "291cfb0ab71671554da1b8564a97858fbc61db55",
+          "bytes": 217,
+          "sha256": "bd79b79d7081e2234f398aef901bb606425a3c672666196d51a63b31546bfad7"
+        }
+      },
+      {
+        "name": "caps_depth3Of5_eq",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.caps_depth3Of5_eq",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 1821,
+        "end_byte": 2453,
+        "full": "theorem caps_depth3Of5_eq\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (t : Nat) (ht : t < 240) (hw5 : 5 ≤ width) :\n    depth3Of5 ((rows.getD t []).take 5)\n      (highCarry t (rows.getD t []) 5) =\n      highCarry t (rows.getD t []) 3 := by\n  have hlen := (caps_head_data width rows hc t ht).source_length\n  have h3 := high_step t (rows.getD t []) 3 (by omega)\n  have h4 := high_step t (rows.getD t []) 4 (by omega)\n  rw [h4] at h3\n  simpa only [depth3Of5, List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 3 < 5),\n    List.getElem?_take_of_lt (by decide : 4 < 5)] using h3.symm",
+        "type": "theorem caps_depth3Of5_eq\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (t : Nat) (ht : t < 240) (hw5 : 5 ≤ width) :\n    depth3Of5 ((rows.getD t []).take 5)\n      (highCarry t (rows.getD t []) 5) =\n      highCarry t (rows.getD t []) 3 ",
+        "separator": ":=",
+        "body": " by\n  have hlen := (caps_head_data width rows hc t ht).source_length\n  have h3 := high_step t (rows.getD t []) 3 (by omega)\n  have h4 := high_step t (rows.getD t []) 4 (by omega)\n  rw [h4] at h3\n  simpa only [depth3Of5, List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 3 < 5),\n    List.getElem?_take_of_lt (by decide : 4 < 5)] using h3.symm",
+        "full_pin": {
+          "git_blob": "fe77c466008b5e8e1d6417ac402f1466d62e9265",
+          "bytes": 632,
+          "sha256": "2a54165897b5491adccf298a8b3be0795e7a2b2792db11dfb8cb81bc67434688"
+        },
+        "type_pin": {
+          "git_blob": "7181ea214ea9c16e945d17106ce7260f32f903f1",
+          "bytes": 269,
+          "sha256": "4c4745b6f2149b7976961bd5ee5aed995571bd4d8427b9c99886f6e7bb772dbb"
+        },
+        "body_pin": {
+          "git_blob": "b824c102c2009056dd0b704e2f15de989f18fc40",
+          "bytes": 361,
+          "sha256": "4202b8b05c60721a83e6cdb0e9e2537bf705820670d643b183f867456d512885"
+        }
+      },
+      {
+        "name": "caps_history_at_base",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.caps_history_at_base",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 2537,
+        "end_byte": 3235,
+        "full": "theorem caps_history_at_base\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw3 : 3 ≤ width) :\n    OuterThird53Ports.CarryHistory\n      ((rows.getD (b+53) []).getD 2 0)\n      (highCarry (b+53) (rows.getD (b+53) []) 3)\n      (highCarry (b+55) (rows.getD (b+55) []) 3)\n      (highCarry (b+56) (rows.getD (b+56) []) 3) := by\n  rcases hb with rfl | rfl | rfl\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (0 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (1 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (2 : Fin 3)",
+        "type": "theorem caps_history_at_base\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw3 : 3 ≤ width) :\n    OuterThird53Ports.CarryHistory\n      ((rows.getD (b+53) []).getD 2 0)\n      (highCarry (b+53) (rows.getD (b+53) []) 3)\n      (highCarry (b+55) (rows.getD (b+55) []) 3)\n      (highCarry (b+56) (rows.getD (b+56) []) 3) ",
+        "separator": ":=",
+        "body": " by\n  rcases hb with rfl | rfl | rfl\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (0 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (1 : Fin 3)\n  · simpa using OuterThird53Ports.caps_high_port_history width rows hw3 hc (2 : Fin 3)",
+        "full_pin": {
+          "git_blob": "47db3b5ffbaca9e616fe66b841af94aa75037e56",
+          "bytes": 698,
+          "sha256": "7dc172e98fe5541bee212c6a3867d18032d5d924c0b5736cbba7ef6e3faea7e9"
+        },
+        "type_pin": {
+          "git_blob": "819cca3e167f2db4937dbac128ba401d78c015af",
+          "bytes": 396,
+          "sha256": "db294f776371c1a822135df5df84642cad97d8e62da48cc2948d7238ea30a2eb"
+        },
+        "body_pin": {
+          "git_blob": "4e0282bd6b98fc40f1d3796b61c3e228de50e8c5",
+          "bytes": 300,
+          "sha256": "21ae4cb16de7b3d76c767127c996f6ac40d3bb8999ce70a8395f71633fa4655b"
+        }
+      },
+      {
+        "name": "history_guards",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.history_guards",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 3317,
+        "end_byte": 3873,
+        "full": "theorem history_guards (z u v w : Nat)\n    (h : OuterThird53Ports.CarryHistory z u v w) :\n    (z = 4 → u = 1) ∧ (z = 7 → u = 0) ∧\n      history55B z u v = true ∧ history56B z u w = true := by\n  unfold OuterThird53Ports.CarryHistory at h\n  refine ⟨?_, ?_, ?_, ?_⟩\n  · intro hz\n    omega\n  · intro hz\n    omega\n  · simp only [history55B, decide_eq_true_eq]\n    refine ⟨?_, ?_, ?_⟩\n    · intro hz\n      omega\n    · intro hz\n      omega\n    · intro hz\n      omega\n  · simp only [history56B, decide_eq_true_eq]\n    intro hz hu\n    omega",
+        "type": "theorem history_guards (z u v w : Nat)\n    (h : OuterThird53Ports.CarryHistory z u v w) :\n    (z = 4 → u = 1) ∧ (z = 7 → u = 0) ∧\n      history55B z u v = true ∧ history56B z u w = true ",
+        "separator": ":=",
+        "body": " by\n  unfold OuterThird53Ports.CarryHistory at h\n  refine ⟨?_, ?_, ?_, ?_⟩\n  · intro hz\n    omega\n  · intro hz\n    omega\n  · simp only [history55B, decide_eq_true_eq]\n    refine ⟨?_, ?_, ?_⟩\n    · intro hz\n      omega\n    · intro hz\n      omega\n    · intro hz\n      omega\n  · simp only [history56B, decide_eq_true_eq]\n    intro hz hu\n    omega",
+        "full_pin": {
+          "git_blob": "927b1fa7ca58dee09d56a7e48433befe5c2190e3",
+          "bytes": 556,
+          "sha256": "f8ae46b5719d59d90cde02ad05a144633eb8f59620302369bd312b4f88d220c2"
+        },
+        "type_pin": {
+          "git_blob": "ab8ae9449c9ec5ff93e3c1035ece18deab34b685",
+          "bytes": 196,
+          "sha256": "ee07c2b7e15cb3aeb7b338270ebd7cae51d8eea9a158d714ee34b64d089f0553"
+        },
+        "body_pin": {
+          "git_blob": "a4a4473ebe8185d93af7972b27e1d9bacdde9945",
+          "bytes": 358,
+          "sha256": "10c620ac878824638ffb287a2bde4c5745387419ac5b9d78befbd6b018720514"
+        }
+      },
+      {
+        "name": "caps_sourceInlet53B",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.caps_sourceInlet53B",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 3875,
+        "end_byte": 4516,
+        "full": "theorem caps_sourceInlet53B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    sourceInlet53B ((rows.getD (b+53) []).take 5)\n      (highCarry (b+53) (rows.getD (b+53) []) 5) = true := by\n  have hh := history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))\n  have hp := caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5\n  simp only [sourceInlet53B, Bool.and_eq_true, decide_eq_true_eq]\n  rw [hp]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using And.intro hh.1 hh.2.1",
+        "type": "theorem caps_sourceInlet53B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    sourceInlet53B ((rows.getD (b+53) []).take 5)\n      (highCarry (b+53) (rows.getD (b+53) []) 5) = true ",
+        "separator": ":=",
+        "body": " by\n  have hh := history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))\n  have hp := caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5\n  simp only [sourceInlet53B, Bool.and_eq_true, decide_eq_true_eq]\n  rw [hp]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using And.intro hh.1 hh.2.1",
+        "full_pin": {
+          "git_blob": "152b511fe7eab515df4024ce06072fb5b4a01f2e",
+          "bytes": 641,
+          "sha256": "75f88ee169fb9d394c44eaa40fd9a808b227db49e1d712425f2786a5a1cb02b7"
+        },
+        "type_pin": {
+          "git_blob": "d4000b5053c51d8c5ddfa52430ff90ff1c30d659",
+          "bytes": 280,
+          "sha256": "221109c1d9c716fdf80c3cd491dab9fa2eb952dfc2b857b5dfce057c77123fab"
+        },
+        "body_pin": {
+          "git_blob": "a9dd081cc7a1b5158aafbc501b85a3e738b6a72e",
+          "bytes": 359,
+          "sha256": "d69cadc89264486b48450d67f77af40b3484890c00e78af2c25f17e00f861cf8"
+        }
+      },
+      {
+        "name": "caps_history55B",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.caps_history55B",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 4679,
+        "end_byte": 5446,
+        "full": "theorem caps_history55B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history55B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+55) []).take 5)\n        (highCarry (b+55) (rows.getD (b+55) []) 5)) = true := by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.1\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+55) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh",
+        "type": "theorem caps_history55B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history55B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+55) []).take 5)\n        (highCarry (b+55) (rows.getD (b+55) []) 5)) = true ",
+        "separator": ":=",
+        "body": " by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.1\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+55) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh",
+        "full_pin": {
+          "git_blob": "5014a580682d888e1a9db795b40a98acd31cbf71",
+          "bytes": 767,
+          "sha256": "d89f993c2abba6db2899b729b8295528f73a67fefc0cce83b559c67808a7e122"
+        },
+        "type_pin": {
+          "git_blob": "ce65a1e1ba852fb60cb429136512ae1de9ab4c88",
+          "bytes": 440,
+          "sha256": "de66c06551d2d2580d4208610c0cad06d681e465ce9b5226e6ae9795daa69ea7"
+        },
+        "body_pin": {
+          "git_blob": "9020ed55d4a6cb3f3402beb774567cb98e22e336",
+          "bytes": 325,
+          "sha256": "463b499016ecd2e60b5f386f7e48e74ab0af52b9185090f1762fcdc7d76eccdf"
+        }
+      },
+      {
+        "name": "caps_history56B",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.caps_history56B",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 5448,
+        "end_byte": 6215,
+        "full": "theorem caps_history56B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history56B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+56) []).take 5)\n        (highCarry (b+56) (rows.getD (b+56) []) 5)) = true := by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.2\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+56) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh",
+        "type": "theorem caps_history56B\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width) :\n    history56B\n      (((rows.getD (b+53) []).take 5).getD 2 0)\n      (depth3Of5 ((rows.getD (b+53) []).take 5)\n        (highCarry (b+53) (rows.getD (b+53) []) 5))\n      (depth3Of5 ((rows.getD (b+56) []).take 5)\n        (highCarry (b+56) (rows.getD (b+56) []) 5)) = true ",
+        "separator": ":=",
+        "body": " by\n  have hh := (history_guards _ _ _ _\n    (caps_history_at_base width rows hc b hb (by omega))).2.2.2\n  rw [caps_depth3Of5_eq width rows hc (b+53) (by omega) hw5,\n    caps_depth3Of5_eq width rows hc (b+56) (by omega) hw5]\n  simpa only [List.getD_eq_getElem?_getD,\n    List.getElem?_take_of_lt (by decide : 2 < 5)] using hh",
+        "full_pin": {
+          "git_blob": "06d6c44795a120b4e693964c96b8dc242f4000b1",
+          "bytes": 767,
+          "sha256": "0a0027074ca1c9786c4169b85e8aa3f319cb350d04427a4720cafe6658ad8073"
+        },
+        "type_pin": {
+          "git_blob": "cd9cf5723e0a7cc0e3365b29fbdd8dd0c76406c5",
+          "bytes": 440,
+          "sha256": "e805cd35f162d8d88c683ead9bbc0ae98ffbc0714dd3850459ecc32638196b71"
+        },
+        "body_pin": {
+          "git_blob": "08076b0accddc6588f04dae29a425e81b1d11951",
+          "bytes": 325,
+          "sha256": "ce15ac1b5d49d6bc316b63d056070b2ce82e7a4b4927fb571ce2ef3392793c4f"
+        }
+      },
+      {
+        "name": "nine_nine_inlet",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.nine_nine_inlet",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 6357,
+        "end_byte": 6515,
+        "full": "theorem nine_nine_inlet (c : Nat) (hc : c ≤ 1)\n    (h : sourceInlet53B [12,10,4,9,9] c = true) : c = 1 := by\n  simp [sourceInlet53B, depth3Of5] at h\n  omega",
+        "type": "theorem nine_nine_inlet (c : Nat) (hc : c ≤ 1)\n    (h : sourceInlet53B [12,10,4,9,9] c = true) : c = 1 ",
+        "separator": ":=",
+        "body": " by\n  simp [sourceInlet53B, depth3Of5] at h\n  omega",
+        "full_pin": {
+          "git_blob": "f10af787272bd3b942753a15efc8d41fbe34d4d4",
+          "bytes": 158,
+          "sha256": "90278457c41e0b1856a1741c3dafaa6abb129f8dc1ef217762021c964d44f0d3"
+        },
+        "type_pin": {
+          "git_blob": "eecfb4ee8c056d62379f475b47d7bd52fb01720c",
+          "bytes": 105,
+          "sha256": "c26b20b0fff402ff03ac69910c10129cf475be7e4090e5e4b4f71e1cb3355016"
+        },
+        "body_pin": {
+          "git_blob": "2e4d5ae8dfb51e3fe608414facd16922db7a5cdb",
+          "bytes": 51,
+          "sha256": "46672dca0b21315f62c25ec169c6656439c90317645be5b63df5066dc2f1a2a2"
+        }
+      },
+      {
+        "name": "caps_nine_nine_inlet",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "namespace": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards",
+        "qualified_name": "W20ScalarT240.Terminal22Selected16Phase53ActualCarryGuards.caps_nine_nine_inlet",
+        "source": {
+          "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+          "bytes": 7806,
+          "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+        },
+        "source_file": "source/P196/W20ScalarT240/Terminal22Selected16Phase53ActualCarryGuards.lean.txt",
+        "start_byte": 6517,
+        "end_byte": 7486,
+        "full": "theorem caps_nine_nine_inlet\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)\n    (hprefix : (rows.getD (b+53) []).take 5 = [12,10,4,9,9]) :\n    highCarry (b+53) (rows.getD (b+53) []) 5 = 1 := by\n  have hp := caps_sourceInlet53B width rows hc b hb hw5\n  rw [hprefix] at hp\n  have ht : b+53 < 240 := by omega\n  have he : edgeB width (b+53) (rows.getD (b+53) [])\n      (rows.getD ((b+53+1)%240) []) = true := by\n    have h := hc\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n    exact List.all_eq_true.mp h.2 (b+53) (List.mem_range.mpr ht)\n  have he5 := edge_partial_prefix width (b+53) (rows.getD (b+53) [])\n    (rows.getD ((b+53+1)%240) []) 5 he ht (by decide) hw5\n  have hc5 : highCarry (b+53) (rows.getD (b+53) []) 5 ≤ 1 := by\n    simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at he5\n    exact he5.1.1.2\n  exact nine_nine_inlet _ hc5 hp",
+        "type": "theorem caps_nine_nine_inlet\n    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows = true)\n    (b : Nat) (hb : b = 0 ∨ b = 80 ∨ b = 160) (hw5 : 5 ≤ width)\n    (hprefix : (rows.getD (b+53) []).take 5 = [12,10,4,9,9]) :\n    highCarry (b+53) (rows.getD (b+53) []) 5 = 1 ",
+        "separator": ":=",
+        "body": " by\n  have hp := caps_sourceInlet53B width rows hc b hb hw5\n  rw [hprefix] at hp\n  have ht : b+53 < 240 := by omega\n  have he : edgeB width (b+53) (rows.getD (b+53) [])\n      (rows.getD ((b+53+1)%240) []) = true := by\n    have h := hc\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n    exact List.all_eq_true.mp h.2 (b+53) (List.mem_range.mpr ht)\n  have he5 := edge_partial_prefix width (b+53) (rows.getD (b+53) [])\n    (rows.getD ((b+53+1)%240) []) 5 he ht (by decide) hw5\n  have hc5 : highCarry (b+53) (rows.getD (b+53) []) 5 ≤ 1 := by\n    simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq] at he5\n    exact he5.1.1.2\n  exact nine_nine_inlet _ hc5 hp",
+        "full_pin": {
+          "git_blob": "68577c3ae2a21744d86bec6f39430f9cb34b20c9",
+          "bytes": 969,
+          "sha256": "09569422543860b62be12f167820dd541df64093400e9b9c1f309e428924d661"
+        },
+        "type_pin": {
+          "git_blob": "b1b1b98d2d124b3995ef763340a8a8f078675dda",
+          "bytes": 285,
+          "sha256": "baddfdc919604d3ce807677e1d44082e7bfa189863b7d22266bcd655914ec496"
+        },
+        "body_pin": {
+          "git_blob": "a9a1e033bb539b5df57b382081963c4b6326122f",
+          "bytes": 682,
+          "sha256": "eb540c1834379609d02d0c6af9a3064d74131260ba2e1c52e7a745545c14e6e0"
+        }
+      }
+    ],
+    "called": [
+      {
+        "name": "caps_high_port_history",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.OuterThird53Ports",
+        "namespace": "W20ScalarT240.OuterThird53Ports",
+        "qualified_name": "W20ScalarT240.OuterThird53Ports.caps_high_port_history",
+        "source": {
+          "git_blob": "b6669be996625336cbc19895cd15823760ab403b",
+          "bytes": 9882,
+          "sha256": "a06ba011a4ad95012b0e3cf271a2aad3c99cc69abe8235c8b5767493a7d27fab"
+        },
+        "source_file": "reference/OuterThird53Ports.lean.txt",
+        "start_byte": 693,
+        "end_byte": 7529,
+        "full": "theorem caps_high_port_history (width : Nat) (rows : List (List Nat))\n    (hw : 3≤width) (h : capsB width rows=true) (k : Fin 3) :\n    CarryHistory ((rows.getD (53+80*k.val) []).getD 2 0)\n      (highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 3)\n      (highCarry (55+80*k.val) (rows.getD (55+80*k.val) []) 3)\n      (highCarry (56+80*k.val) (rows.getD (56+80*k.val) []) 3) := by\n  have hk := k.isLt\n  have edges : ∀ s : Nat, s<240 →\n      edgeB width s (rows.getD s [])\n        (rows.getD ((s+1)%240) [])=true := by\n    have hh := h\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh\n    intro s hs\n    exact (List.all_eq_true.mp hh.2) s (List.mem_range.mpr hs)\n  have next_edge (s : Nat) (hs : s+1<240) :\n      edgeB width s (rows.getD s []) (rows.getD (s+1) [])=true := by\n    simpa only [Nat.mod_eq_of_lt hs] using edges s (by omega)\n  have prefix_edge (s n : Nat) (hs : s+1<240)\n      (hn : 0<n) (hnw : n≤width) :\n      partialEdgeB s ((rows.getD s []).take n)\n        ((rows.getD (s+1) []).take (n-advance s))\n        (norm ((rows.getD s []).drop n).reverse (scalarCarry s)).2=true := by\n    exact edge_partial_prefix width s (rows.getD s [])\n      (rows.getD (s+1) []) n (next_edge s hs) (by omega) hn hnw\n  have head_prefix (s n : Nat) (hs : s<240) (hn : 0<n) :\n      ((rows.getD s []).take n).getD 0 0 ∈ headDomain s := by\n    simpa only [headDigit, List.getD_eq_getElem?_getD,\n      List.getElem?_take_of_lt hn] using caps_head_domain width rows h s hs\n  have next_time (b : Nat) : (b+80*k.val)+1=(b+1)+80*k.val := by omega\n  have hhead : (rows.getD (53+80*k.val) []).getD 0 0=12 := by\n    have h80 : (53+80*k.val)%80=53 := by omega\n    have h8 : (53+80*k.val)%8=5 := by omega\n    have hcut : cut (53+80*k.val)%20=14 := by\n      unfold cut\n      omega\n    have hd := caps_head_domain width rows h (53+80*k.val) (by omega)\n    simpa [headDomain,h80,leftRow,h8,hcut,leftRows,headDigit] using hd\n  have second_dom := OuterSecond53.caps_second_domain width rows (by omega) h k\n  have hlen : (rows.getD (53+80*k.val) []).length=width :=\n    (caps_head_data width rows h (53+80*k.val) (by omega)).source_length\n  have hb0 : (rows.getD (53+80*k.val) []).all\n      (fun x => decide (x≤18))=true := by\n    have he := edges (53+80*k.val) (by omega)\n    simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he\n    rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, hb⟩, _hdb⟩, _hlo⟩, _hhi⟩, _hout⟩\n    exact hb\n  obtain ⟨y,z,hy,hz,hprefix,hyActual,hzActual⟩ :\n      ∃ y z : Nat, (y=10 ∨ y=14) ∧ z≤18 ∧\n        (rows.getD (53+80*k.val) []).take 3=[12,y,z] ∧\n        (rows.getD (53+80*k.val) []).getD 1 0=y ∧\n        (rows.getD (53+80*k.val) []).getD 2 0=z := by\n    cases hrow : rows.getD (53+80*k.val) [] with\n    | nil =>\n        simp only [hrow,List.length_nil] at hlen\n        omega\n    | cons a xs =>\n        cases xs with\n        | nil =>\n            simp only [hrow,List.length_cons,List.length_nil] at hlen\n            omega\n        | cons b ys =>\n            cases ys with\n            | nil =>\n                simp only [hrow,List.length_cons,List.length_nil] at hlen\n                omega\n            | cons c zs =>\n                have ha : a=12 := by\n                  have hh := hhead\n                  rw [hrow] at hh\n                  exact hh\n                have hc : c≤18 := by\n                  have hh := hb0\n                  rw [hrow] at hh\n                  exact of_decide_eq_true\n                    ((List.all_eq_true.mp hh) c (by simp))\n                have hb : b=10 ∨ b=14 := by\n                  have hh := second_dom\n                  rw [hrow] at hh\n                  exact hh\n                refine ⟨b,c,hb,hc,?_,?_,?_⟩\n                · simp [ha]\n                · rfl\n                · rfl\n  have hpair : JointPair y z := by\n    simpa only [hyActual,hzActual] using\n      OuterJoint53To61.caps_pair_domain width rows hw h k\n  let p1 : List Nat := (rows.getD (54+80*k.val) []).take 3\n  let p2 : List Nat := (rows.getD (55+80*k.val) []).take 3\n  let p3 : List Nat := (rows.getD (56+80*k.val) []).take 3\n  let p4 : List Nat := (rows.getD (57+80*k.val) []).take 2\n  let c0 : Nat :=\n    (norm ((rows.getD (53+80*k.val) []).drop 3).reverse\n      (scalarCarry (53+80*k.val))).2\n  let c1 : Nat :=\n    (norm ((rows.getD (54+80*k.val) []).drop 3).reverse\n      (scalarCarry (54+80*k.val))).2\n  let c2 : Nat :=\n    (norm ((rows.getD (55+80*k.val) []).drop 3).reverse\n      (scalarCarry (55+80*k.val))).2\n  let c3 : Nat :=\n    (norm ((rows.getD (56+80*k.val) []).drop 3).reverse\n      (scalarCarry (56+80*k.val))).2\n  have a0 : advance (53+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a1 : advance (54+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a2 : advance (55+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a3 : advance (56+80*k.val)=1 := by\n    unfold advance\n    split <;> omega\n  have e0 : partialEdgeB (53+80*k.val) [12,y,z] p1 c0=true := by\n    have hp := prefix_edge (53+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a0,Nat.sub_zero,next_time 53,p1,c0,hprefix] using hp\n  have e1 : partialEdgeB (54+80*k.val) p1 p2 c1=true := by\n    have hp := prefix_edge (54+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a1,Nat.sub_zero,next_time 54,p1,p2,c1] using hp\n  have e2 : partialEdgeB (55+80*k.val) p2 p3 c2=true := by\n    have hp := prefix_edge (55+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a2,Nat.sub_zero,next_time 55,p2,p3,c2] using hp\n  have e3 : partialEdgeB (56+80*k.val) p3 p4 c3=true := by\n    have hp := prefix_edge (56+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a3,next_time 56,p3,p4,c3] using hp\n  have middle := OuterSecond53.caps_second_trace width rows (by omega) h k\n  have m2 : p2.take 2=[7,6] := by\n    simpa [p2,List.take_take] using middle.2.2.1\n  have m3 : p3.take 2=[14,12] := by\n    simpa [p3,List.take_take] using middle.2.2.2\n  have last_actual := OuterSecond57.caps_outer_second57 width rows (by omega) h k\n  dsimp only at last_actual\n  have last : p4.getD 1 0=2 ∨ p4.getD 1 0=7 ∨ p4.getD 1 0=9 := by\n    simpa only [p4,List.getD_eq_getElem?_getD,\n      List.getElem?_take_of_lt (by decide : 1<2)] using last_actual\n  have result := history_of_four_edges k y z hpair hz\n    p1 p2 p3 p4 c0 c1 c2 c3 e0 e1 e2 e3\n    (head_prefix (54+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (55+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (56+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (57+80*k.val) 2 (by omega) (by decide))\n    m2 m3 last\n  change CarryHistory ((rows.getD (53+80*k.val) []).getD 2 0) c0 c2 c3\n  simpa only [hzActual] using result\n\n/- The following normalization identity reuses the original JointPhysical\nproof. It exposes the actual next coefficient, not a new carry model. -/",
+        "type": "theorem caps_high_port_history (width : Nat) (rows : List (List Nat))\n    (hw : 3≤width) (h : capsB width rows=true) (k : Fin 3) :\n    CarryHistory ((rows.getD (53+80*k.val) []).getD 2 0)\n      (highCarry (53+80*k.val) (rows.getD (53+80*k.val) []) 3)\n      (highCarry (55+80*k.val) (rows.getD (55+80*k.val) []) 3)\n      (highCarry (56+80*k.val) (rows.getD (56+80*k.val) []) 3) ",
+        "separator": ":=",
+        "body": " by\n  have hk := k.isLt\n  have edges : ∀ s : Nat, s<240 →\n      edgeB width s (rows.getD s [])\n        (rows.getD ((s+1)%240) [])=true := by\n    have hh := h\n    simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at hh\n    intro s hs\n    exact (List.all_eq_true.mp hh.2) s (List.mem_range.mpr hs)\n  have next_edge (s : Nat) (hs : s+1<240) :\n      edgeB width s (rows.getD s []) (rows.getD (s+1) [])=true := by\n    simpa only [Nat.mod_eq_of_lt hs] using edges s (by omega)\n  have prefix_edge (s n : Nat) (hs : s+1<240)\n      (hn : 0<n) (hnw : n≤width) :\n      partialEdgeB s ((rows.getD s []).take n)\n        ((rows.getD (s+1) []).take (n-advance s))\n        (norm ((rows.getD s []).drop n).reverse (scalarCarry s)).2=true := by\n    exact edge_partial_prefix width s (rows.getD s [])\n      (rows.getD (s+1) []) n (next_edge s hs) (by omega) hn hnw\n  have head_prefix (s n : Nat) (hs : s<240) (hn : 0<n) :\n      ((rows.getD s []).take n).getD 0 0 ∈ headDomain s := by\n    simpa only [headDigit, List.getD_eq_getElem?_getD,\n      List.getElem?_take_of_lt hn] using caps_head_domain width rows h s hs\n  have next_time (b : Nat) : (b+80*k.val)+1=(b+1)+80*k.val := by omega\n  have hhead : (rows.getD (53+80*k.val) []).getD 0 0=12 := by\n    have h80 : (53+80*k.val)%80=53 := by omega\n    have h8 : (53+80*k.val)%8=5 := by omega\n    have hcut : cut (53+80*k.val)%20=14 := by\n      unfold cut\n      omega\n    have hd := caps_head_domain width rows h (53+80*k.val) (by omega)\n    simpa [headDomain,h80,leftRow,h8,hcut,leftRows,headDigit] using hd\n  have second_dom := OuterSecond53.caps_second_domain width rows (by omega) h k\n  have hlen : (rows.getD (53+80*k.val) []).length=width :=\n    (caps_head_data width rows h (53+80*k.val) (by omega)).source_length\n  have hb0 : (rows.getD (53+80*k.val) []).all\n      (fun x => decide (x≤18))=true := by\n    have he := edges (53+80*k.val) (by omega)\n    simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at he\n    rcases he with ⟨⟨⟨⟨⟨⟨⟨_hw, _hs⟩, _hd⟩, hb⟩, _hdb⟩, _hlo⟩, _hhi⟩, _hout⟩\n    exact hb\n  obtain ⟨y,z,hy,hz,hprefix,hyActual,hzActual⟩ :\n      ∃ y z : Nat, (y=10 ∨ y=14) ∧ z≤18 ∧\n        (rows.getD (53+80*k.val) []).take 3=[12,y,z] ∧\n        (rows.getD (53+80*k.val) []).getD 1 0=y ∧\n        (rows.getD (53+80*k.val) []).getD 2 0=z := by\n    cases hrow : rows.getD (53+80*k.val) [] with\n    | nil =>\n        simp only [hrow,List.length_nil] at hlen\n        omega\n    | cons a xs =>\n        cases xs with\n        | nil =>\n            simp only [hrow,List.length_cons,List.length_nil] at hlen\n            omega\n        | cons b ys =>\n            cases ys with\n            | nil =>\n                simp only [hrow,List.length_cons,List.length_nil] at hlen\n                omega\n            | cons c zs =>\n                have ha : a=12 := by\n                  have hh := hhead\n                  rw [hrow] at hh\n                  exact hh\n                have hc : c≤18 := by\n                  have hh := hb0\n                  rw [hrow] at hh\n                  exact of_decide_eq_true\n                    ((List.all_eq_true.mp hh) c (by simp))\n                have hb : b=10 ∨ b=14 := by\n                  have hh := second_dom\n                  rw [hrow] at hh\n                  exact hh\n                refine ⟨b,c,hb,hc,?_,?_,?_⟩\n                · simp [ha]\n                · rfl\n                · rfl\n  have hpair : JointPair y z := by\n    simpa only [hyActual,hzActual] using\n      OuterJoint53To61.caps_pair_domain width rows hw h k\n  let p1 : List Nat := (rows.getD (54+80*k.val) []).take 3\n  let p2 : List Nat := (rows.getD (55+80*k.val) []).take 3\n  let p3 : List Nat := (rows.getD (56+80*k.val) []).take 3\n  let p4 : List Nat := (rows.getD (57+80*k.val) []).take 2\n  let c0 : Nat :=\n    (norm ((rows.getD (53+80*k.val) []).drop 3).reverse\n      (scalarCarry (53+80*k.val))).2\n  let c1 : Nat :=\n    (norm ((rows.getD (54+80*k.val) []).drop 3).reverse\n      (scalarCarry (54+80*k.val))).2\n  let c2 : Nat :=\n    (norm ((rows.getD (55+80*k.val) []).drop 3).reverse\n      (scalarCarry (55+80*k.val))).2\n  let c3 : Nat :=\n    (norm ((rows.getD (56+80*k.val) []).drop 3).reverse\n      (scalarCarry (56+80*k.val))).2\n  have a0 : advance (53+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a1 : advance (54+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a2 : advance (55+80*k.val)=0 := by\n    unfold advance\n    split <;> omega\n  have a3 : advance (56+80*k.val)=1 := by\n    unfold advance\n    split <;> omega\n  have e0 : partialEdgeB (53+80*k.val) [12,y,z] p1 c0=true := by\n    have hp := prefix_edge (53+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a0,Nat.sub_zero,next_time 53,p1,c0,hprefix] using hp\n  have e1 : partialEdgeB (54+80*k.val) p1 p2 c1=true := by\n    have hp := prefix_edge (54+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a1,Nat.sub_zero,next_time 54,p1,p2,c1] using hp\n  have e2 : partialEdgeB (55+80*k.val) p2 p3 c2=true := by\n    have hp := prefix_edge (55+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a2,Nat.sub_zero,next_time 55,p2,p3,c2] using hp\n  have e3 : partialEdgeB (56+80*k.val) p3 p4 c3=true := by\n    have hp := prefix_edge (56+80*k.val) 3 (by omega) (by decide) hw\n    simpa only [a3,next_time 56,p3,p4,c3] using hp\n  have middle := OuterSecond53.caps_second_trace width rows (by omega) h k\n  have m2 : p2.take 2=[7,6] := by\n    simpa [p2,List.take_take] using middle.2.2.1\n  have m3 : p3.take 2=[14,12] := by\n    simpa [p3,List.take_take] using middle.2.2.2\n  have last_actual := OuterSecond57.caps_outer_second57 width rows (by omega) h k\n  dsimp only at last_actual\n  have last : p4.getD 1 0=2 ∨ p4.getD 1 0=7 ∨ p4.getD 1 0=9 := by\n    simpa only [p4,List.getD_eq_getElem?_getD,\n      List.getElem?_take_of_lt (by decide : 1<2)] using last_actual\n  have result := history_of_four_edges k y z hpair hz\n    p1 p2 p3 p4 c0 c1 c2 c3 e0 e1 e2 e3\n    (head_prefix (54+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (55+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (56+80*k.val) 3 (by omega) (by decide))\n    (head_prefix (57+80*k.val) 2 (by omega) (by decide))\n    m2 m3 last\n  change CarryHistory ((rows.getD (53+80*k.val) []).getD 2 0) c0 c2 c3\n  simpa only [hzActual] using result\n\n/- The following normalization identity reuses the original JointPhysical\nproof. It exposes the actual next coefficient, not a new carry model. -/",
+        "full_pin": {
+          "git_blob": "a2085619fb41ebeef4efaccf503a4a32120ca46f",
+          "bytes": 6836,
+          "sha256": "a0dd8ec44d7dab893f40cdea2e60d972cbe9b7660172bfae5447e9746b63b1a0"
+        },
+        "type_pin": {
+          "git_blob": "fd32fb756e6a54c153ee3f8d5853ac587e950880",
+          "bytes": 379,
+          "sha256": "9211920d3e0d350277b94377fb830b25622ebce94a363fdbc7019d448a70306b"
+        },
+        "body_pin": {
+          "git_blob": "45cb59d28d2936f0bd24489fc160c66083fec988",
+          "bytes": 6455,
+          "sha256": "ee823b8680b0b37e2b568e944056a30b1255ae0bd63fe932942f90a1d5d3300c"
+        }
+      },
+      {
+        "name": "CarryHistory",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.OuterThird53PortsFinite",
+        "namespace": "W20ScalarT240.OuterThird53Ports",
+        "qualified_name": "W20ScalarT240.OuterThird53Ports.CarryHistory",
+        "source": {
+          "git_blob": "d48ff74d0ab9ecd0869e7d17bbb0bdb7d518babb",
+          "bytes": 7740,
+          "sha256": "1c06a5ad88019492cf253c0ed09be4af2ce9918831d99671d04a8440007b7db9"
+        },
+        "source_file": "reference/OuterThird53PortsFinite.lean.txt",
+        "start_byte": 594,
+        "end_byte": 851,
+        "full": "def CarryHistory (z u v w : Nat) : Prop :=\n  (z%10=0 ∧ v=0) ∨\n  (z%10=1 ∧ u=0 ∧ v=1 ∧ w=0) ∨\n  (z%10=2 ∧ v=1) ∨\n  (z%10=4 ∧ u=1 ∧ v=0) ∨\n  (z%10=5 ∧ v=u ∧ (u=1 → w=0)) ∨\n  (z%10=6 ∧ u=1 ∧ v=1) ∨\n  (z%10=7 ∧ u=0 ∧ v=1)",
+        "type": "def CarryHistory (z u v w : Nat) : Prop ",
+        "separator": ":=",
+        "body": "\n  (z%10=0 ∧ v=0) ∨\n  (z%10=1 ∧ u=0 ∧ v=1 ∧ w=0) ∨\n  (z%10=2 ∧ v=1) ∨\n  (z%10=4 ∧ u=1 ∧ v=0) ∨\n  (z%10=5 ∧ v=u ∧ (u=1 → w=0)) ∨\n  (z%10=6 ∧ u=1 ∧ v=1) ∨\n  (z%10=7 ∧ u=0 ∧ v=1)",
+        "full_pin": {
+          "git_blob": "8b93700c8d9d45b15e4885d0d1fd570dc45e382a",
+          "bytes": 257,
+          "sha256": "c44f976f46d5d85c1880e75e6290a93df7d6274e4e166c782e9e541b08ad5bd8"
+        },
+        "type_pin": {
+          "git_blob": "0effc6425727a8005a773d80763698097b156958",
+          "bytes": 40,
+          "sha256": "8dcaaf01ea9f1a9d09fd165e83fdfab9dc0299588ad40c5fd1339d8ef6dfbd9d"
+        },
+        "body_pin": {
+          "git_blob": "1c818a581683ad737cdfb12b955916680e3452d7",
+          "bytes": 215,
+          "sha256": "35c43be4f74b14f2957886e2707833f20599aec3298f2a8f138222be85e99200"
+        }
+      },
+      {
+        "name": "edge_partial_prefix",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.PrefixPhysical",
+        "namespace": "W20ScalarT240.ExceptionalPrefix",
+        "qualified_name": "W20ScalarT240.ExceptionalPrefix.edge_partial_prefix",
+        "source": {
+          "git_blob": "41f7049ca508e1a9258edc9f54837b3814585bd3",
+          "bytes": 6546,
+          "sha256": "585ea5dc2e468bce88c0f201996a8a4410d346761fa58a56ee56ef6a78394dc6"
+        },
+        "source_file": "reference/PrefixPhysical.lean.txt",
+        "start_byte": 3610,
+        "end_byte": 6433,
+        "full": "theorem edge_partial_prefix (width t : Nat) (src dst : List Nat) (k : Nat)\n    (h : edgeB width t src dst = true) (ht : t < 240)\n    (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB t (src.take k) (dst.take (k - advance t))\n      (norm (src.drop k).reverse (scalarCarry t)).2 = true := by\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨⟨_hw, hs⟩, _hd⟩, hb⟩, hdb⟩, _hlo⟩, hhi⟩, hout⟩\n  have hlen : (src.take k).length = k := by\n    rw [List.length_take, hs, Nat.min_eq_left hkw]\n  have hbAll : ∀ x ∈ src, x ≤ 18 := by\n    intro x hx\n    simpa only [decide_eq_true_eq] using List.all_eq_true.mp hb x hx\n  have hbSrc : (src.take k).all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hb x (List.mem_of_mem_take hx)\n  have hbDst : (dst.take (k - advance t)).all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hdb x (List.mem_of_mem_take hx)\n  have hbSuffix : ∀ x ∈ (src.drop k).reverse, x ≤ 18 := by\n    intro x hx\n    have hm : x ∈ src.take k ++ src.drop k :=\n      List.mem_append.mpr (Or.inr (List.mem_reverse.mp hx))\n    rw [List.take_append_drop] at hm\n    exact hbAll x hm\n  have hc : (norm (src.drop k).reverse (scalarCarry t)).2 ≤ 1 :=\n    norm_carry_le_one _ _ hbSuffix (scalarCarry_le_one t)\n  have hhigh :\n      (norm (src.take k).reverse\n        (norm (src.drop k).reverse (scalarCarry t)).2).2 = leftHigh t (cut t) := by\n    have hh := hhi\n    rw [← List.take_append_drop k src] at hh\n    simpa only [List.reverse_append, norm_append_eq] using hh\n  have hraw : (rawWindow width t src).take k =\n      partialRaw t (src.take k) (norm (src.drop k).reverse (scalarCarry t)).2 := by\n    have hh := rawWindow_take_partialRaw width t (src.take k) (src.drop k)\n      (by simpa only [hlen] using hkw)\n    rw [List.take_append_drop, hlen] at hh\n    exact hh\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq]\n  refine ⟨⟨⟨⟨⟨⟨ht, ?_⟩, hbSrc⟩, hbDst⟩, hc⟩, hhigh⟩, ?_⟩\n  · simpa only [hlen] using hk0\n  · by_cases hm : advance t = 1\n    · simp only [hm, ite_true, Bool.and_eq_true, decide_eq_true_eq] at hout ⊢\n      constructor\n      · rw [← hraw]\n        simpa only [List.getD_eq_getElem?_getD,\n          List.getElem?_take_of_lt hk0] using hout.1\n      · rw [← hraw, List.drop_take, hout.2]\n    · have hm0 : advance t = 0 := by\n        by_cases hz : t % 4 = 0\n        · simp [advance, hz] at hm\n        · simp [advance, hz]\n      simp only [hm, ite_false, Bool.and_eq_true, decide_eq_true_eq] at hout\n      simp only [if_neg hm, decide_eq_true_eq]\n      rw [hm0, Nat.sub_zero]\n      rw [← hraw, ← hout.1, List.take_take, Nat.min_eq_left hkw]",
+        "type": "theorem edge_partial_prefix (width t : Nat) (src dst : List Nat) (k : Nat)\n    (h : edgeB width t src dst = true) (ht : t < 240)\n    (hk0 : 0 < k) (hkw : k ≤ width) :\n    partialEdgeB t (src.take k) (dst.take (k - advance t))\n      (norm (src.drop k).reverse (scalarCarry t)).2 = true ",
+        "separator": ":=",
+        "body": " by\n  simp only [edgeB, Bool.and_eq_true, decide_eq_true_eq] at h\n  rcases h with ⟨⟨⟨⟨⟨⟨⟨_hw, hs⟩, _hd⟩, hb⟩, hdb⟩, _hlo⟩, hhi⟩, hout⟩\n  have hlen : (src.take k).length = k := by\n    rw [List.length_take, hs, Nat.min_eq_left hkw]\n  have hbAll : ∀ x ∈ src, x ≤ 18 := by\n    intro x hx\n    simpa only [decide_eq_true_eq] using List.all_eq_true.mp hb x hx\n  have hbSrc : (src.take k).all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hb x (List.mem_of_mem_take hx)\n  have hbDst : (dst.take (k - advance t)).all (fun x => decide (x ≤ 18)) = true := by\n    apply List.all_eq_true.mpr\n    intro x hx\n    exact List.all_eq_true.mp hdb x (List.mem_of_mem_take hx)\n  have hbSuffix : ∀ x ∈ (src.drop k).reverse, x ≤ 18 := by\n    intro x hx\n    have hm : x ∈ src.take k ++ src.drop k :=\n      List.mem_append.mpr (Or.inr (List.mem_reverse.mp hx))\n    rw [List.take_append_drop] at hm\n    exact hbAll x hm\n  have hc : (norm (src.drop k).reverse (scalarCarry t)).2 ≤ 1 :=\n    norm_carry_le_one _ _ hbSuffix (scalarCarry_le_one t)\n  have hhigh :\n      (norm (src.take k).reverse\n        (norm (src.drop k).reverse (scalarCarry t)).2).2 = leftHigh t (cut t) := by\n    have hh := hhi\n    rw [← List.take_append_drop k src] at hh\n    simpa only [List.reverse_append, norm_append_eq] using hh\n  have hraw : (rawWindow width t src).take k =\n      partialRaw t (src.take k) (norm (src.drop k).reverse (scalarCarry t)).2 := by\n    have hh := rawWindow_take_partialRaw width t (src.take k) (src.drop k)\n      (by simpa only [hlen] using hkw)\n    rw [List.take_append_drop, hlen] at hh\n    exact hh\n  simp only [partialEdgeB, Bool.and_eq_true, decide_eq_true_eq]\n  refine ⟨⟨⟨⟨⟨⟨ht, ?_⟩, hbSrc⟩, hbDst⟩, hc⟩, hhigh⟩, ?_⟩\n  · simpa only [hlen] using hk0\n  · by_cases hm : advance t = 1\n    · simp only [hm, ite_true, Bool.and_eq_true, decide_eq_true_eq] at hout ⊢\n      constructor\n      · rw [← hraw]\n        simpa only [List.getD_eq_getElem?_getD,\n          List.getElem?_take_of_lt hk0] using hout.1\n      · rw [← hraw, List.drop_take, hout.2]\n    · have hm0 : advance t = 0 := by\n        by_cases hz : t % 4 = 0\n        · simp [advance, hz] at hm\n        · simp [advance, hz]\n      simp only [hm, ite_false, Bool.and_eq_true, decide_eq_true_eq] at hout\n      simp only [if_neg hm, decide_eq_true_eq]\n      rw [hm0, Nat.sub_zero]\n      rw [← hraw, ← hout.1, List.take_take, Nat.min_eq_left hkw]",
+        "full_pin": {
+          "git_blob": "ffb09d3b6ad9667ce1e1814b327f9b44a9ea75aa",
+          "bytes": 2823,
+          "sha256": "7ffe85c1602bf0ff6708b41afb87e5dc4b176c0b09452777ddda546d4118717b"
+        },
+        "type_pin": {
+          "git_blob": "833d589204df97e6f8f6eb8d92360486ce0e57ba",
+          "bytes": 287,
+          "sha256": "a0a86c8e04ee37faaf6a79048e56a0348641d41f66ded56567c8dec8c3b4a547"
+        },
+        "body_pin": {
+          "git_blob": "ec0f357adbce25887c9be6e2680b4089fa347431",
+          "bytes": 2534,
+          "sha256": "2e2f8744bd0a896a0d874da11c7bf7686c240b5b6ea894c12148e6293fe30ac9"
+        }
+      },
+      {
+        "name": "HeadData",
+        "kind": "structure",
+        "private": false,
+        "module": "P196.W20ScalarT240.OuterHead",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.HeadData",
+        "source": {
+          "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+          "bytes": 5111,
+          "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+        },
+        "source_file": "reference/OuterHead.lean.txt",
+        "start_byte": 633,
+        "end_byte": 1438,
+        "full": "structure HeadData (width t : Nat) (src dst : List Nat) : Prop where\n  width_pos : 0 < width\n  source_length : src.length = width\n  target_length : dst.length = width\n  source_head_le : headDigit src ≤ 18\n  target_head_le : headDigit dst ≤ 18\n  carry_le : headHigh t src ≤ 1\n  low_exit : (norm src (leftLow t (cut t))).2 = scalarCarry t\n  high_exit : (headDigit src + headHigh t src) / 10 = leftHigh t (cut t)\n  nonmoving : advance t = 0 →\n    headDigit dst =\n      (headDigit src + leftLow t (cut t)) % 10 +\n        (if clock t = 0 then\n           (headDigit src + headHigh t src) % 10\n         else leftHighDigit t (cut t + 19))\n  moving : advance t = 1 →\n    (headDigit src + leftLow t (cut t)) % 10 +\n        leftHighDigit t (cut t + 19) =\n      (leftRow ((t + 1) % 240)).getD (cut t % 20) 0",
+        "type": "structure HeadData (width t : Nat) (src dst : List Nat) : Prop where\n  width_pos : 0 < width\n  source_length : src.length = width\n  target_length : dst.length = width\n  source_head_le : headDigit src ≤ 18\n  target_head_le : headDigit dst ≤ 18\n  carry_le : headHigh t src ≤ 1\n  low_exit : (norm src (leftLow t (cut t))).2 = scalarCarry t\n  high_exit : (headDigit src + headHigh t src) / 10 = leftHigh t (cut t)\n  nonmoving : advance t = 0 →\n    headDigit dst =\n      (headDigit src + leftLow t (cut t)) % 10 +\n        (if clock t = 0 then\n           (headDigit src + headHigh t src) % 10\n         else leftHighDigit t (cut t + 19))\n  moving : advance t = 1 →\n    (headDigit src + leftLow t (cut t)) % 10 +\n        leftHighDigit t (cut t + 19) =\n      (leftRow ((t + 1) % 240)).getD (cut t % 20) 0",
+        "separator": "",
+        "body": "",
+        "full_pin": {
+          "git_blob": "ad0cbde634d3e68fbad7c0e678416b940b42229f",
+          "bytes": 805,
+          "sha256": "c1a8b85f904f13c044783f1a63479986e196819421fc0ecd441339978b1036f0"
+        },
+        "type_pin": {
+          "git_blob": "ad0cbde634d3e68fbad7c0e678416b940b42229f",
+          "bytes": 805,
+          "sha256": "c1a8b85f904f13c044783f1a63479986e196819421fc0ecd441339978b1036f0"
+        },
+        "body_pin": {
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "caps_head_data",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.OuterHead",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.caps_head_data",
+        "source": {
+          "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+          "bytes": 5111,
+          "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+        },
+        "source_file": "reference/OuterHead.lean.txt",
+        "start_byte": 4658,
+        "end_byte": 5000,
+        "full": "theorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) := by\n  apply edge_head_data\n  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)",
+        "type": "theorem caps_head_data (width : Nat) (rows : List (List Nat))\n    (h : capsB width rows = true) (t : Nat) (ht : t < 240) :\n    HeadData width t (rows.getD t []) (rows.getD ((t + 1) % 240) []) ",
+        "separator": ":=",
+        "body": " by\n  apply edge_head_data\n  simp only [capsB, Bool.and_eq_true, decide_eq_true_eq] at h\n  exact (List.all_eq_true.mp h.2) t (List.mem_range.mpr ht)",
+        "full_pin": {
+          "git_blob": "b365c7cdd81c04cbb379f552de895ae2fc109f22",
+          "bytes": 342,
+          "sha256": "4cfd95ea02ed6f314f1089a53512e0fc8b058a2461ec0913901bc4b0a6b63402"
+        },
+        "type_pin": {
+          "git_blob": "65ed0cdac751850860538c491b03843d21d54a79",
+          "bytes": 192,
+          "sha256": "a43d8bdb8c3b921628b07d1dc9fd166447bf67387e49523a6d1c2fbd925db345"
+        },
+        "body_pin": {
+          "git_blob": "41eccc0d5f0f1ce4efeff9c5eb239977765478d6",
+          "bytes": 148,
+          "sha256": "b23f058626f7e50c4ef5ba3fc6a48b1e75c891fe198ec9207afaee6467277904"
+        }
+      },
+      {
+        "name": "highCarry",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.JointPhysical",
+        "namespace": "W20ScalarT240.JointChargeSupport",
+        "qualified_name": "W20ScalarT240.JointChargeSupport.highCarry",
+        "source": {
+          "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+          "bytes": 7658,
+          "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+        },
+        "source_file": "reference/JointPhysical.lean.txt",
+        "start_byte": 519,
+        "end_byte": 622,
+        "full": "def highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat :=\n  (norm (Q.drop j).reverse (scalarCarry t)).2",
+        "type": "def highCarry (t : Nat) (Q : List Nat) (j : Nat) : Nat ",
+        "separator": ":=",
+        "body": "\n  (norm (Q.drop j).reverse (scalarCarry t)).2",
+        "full_pin": {
+          "git_blob": "073974827fb94d374b100d49c76220c9a05ca7d0",
+          "bytes": 103,
+          "sha256": "02d35c77aaad723283fcc3fe969e5f71128034c496e78685a0e878256f680276"
+        },
+        "type_pin": {
+          "git_blob": "6a5af7217993ef35e25303bbcec32f81b81da496",
+          "bytes": 55,
+          "sha256": "d5669d865fd750183da010fac94386bc24fc595929ffb958090f257a4e699dce"
+        },
+        "body_pin": {
+          "git_blob": "24e7ed3c0f9330623aade0a23852c93ec0b7918f",
+          "bytes": 46,
+          "sha256": "8f41f380205e1495c81fce1415aa4b2220d1d131824b101981ea04d59c4d87bb"
+        }
+      },
+      {
+        "name": "high_carry_step",
+        "kind": "theorem",
+        "private": true,
+        "module": "P196.W20ScalarT240.JointPhysical",
+        "namespace": "W20ScalarT240.JointChargeSupport",
+        "qualified_name": "W20ScalarT240.JointChargeSupport.high_carry_step",
+        "source": {
+          "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+          "bytes": 7658,
+          "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+        },
+        "source_file": "reference/JointPhysical.lean.txt",
+        "start_byte": 1462,
+        "end_byte": 1740,
+        "full": "private theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 := by\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,\n    getD_at Q j hj]\n  rfl",
+        "type": "private theorem high_carry_step (t : Nat) (Q : List Nat) (j : Nat)\n    (hj : j < Q.length) :\n    highCarry t Q j = (Q.getD j 0 + highCarry t Q (j + 1)) / 10 ",
+        "separator": ":=",
+        "body": " by\n  unfold highCarry\n  rw [List.drop_eq_getElem_cons hj, List.reverse_cons, norm_append_eq,\n    getD_at Q j hj]\n  rfl",
+        "full_pin": {
+          "git_blob": "103b0e201afbce692b4097c6baf3be39ec7ec3c6",
+          "bytes": 278,
+          "sha256": "cf71cba44a8e6360964111cc7540966aafd09db4f471f6e7bc8a46175f0ed4a2"
+        },
+        "type_pin": {
+          "git_blob": "68061873629c95116cab46c83746007b7df59a99",
+          "bytes": 157,
+          "sha256": "df38b49fa6ac671e997d8b8cb0dd9b2ce49ce58f1938e3a2995b1953eeb2152b"
+        },
+        "body_pin": {
+          "git_blob": "31e669d223b064f95c6d24ea6db3040c2e01a906",
+          "bytes": 119,
+          "sha256": "d9955286b130118ada4afa7d6aaf6acd947a82887f16fb03d5a243a3ed134df0"
+        }
+      },
+      {
+        "name": "norm_append_eq",
+        "kind": "theorem",
+        "private": false,
+        "module": "P196.W20ScalarT240.Tail",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.norm_append_eq",
+        "source": {
+          "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+          "bytes": 13202,
+          "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+        },
+        "source_file": "reference/Tail.lean.txt",
+        "start_byte": 11440,
+        "end_byte": 11610,
+        "full": "theorem norm_append_eq (A B : List Nat) (c : Nat) :\n    norm (A ++ B) c =\n      let r := norm A c\n      let s := norm B r.2\n      (r.1 ++ s.1, s.2) :=\n  norm_append A B c",
+        "type": "theorem norm_append_eq (A B : List Nat) (c : Nat) :\n    norm (A ++ B) c =\n      let r := norm A c\n      let s := norm B r.2\n      (r.1 ++ s.1, s.2) ",
+        "separator": ":=",
+        "body": "\n  norm_append A B c",
+        "full_pin": {
+          "git_blob": "ea27a7915e44102f950be647c2987852711507bb",
+          "bytes": 170,
+          "sha256": "0bf26152edc317f5743741435d86086a1a17b8f048bdcff4cbbdf080f2d823d7"
+        },
+        "type_pin": {
+          "git_blob": "1c5a305d76b66f2e000ad6ea84e08503d9237815",
+          "bytes": 148,
+          "sha256": "92afc1fe45c4514690b77df0e94cfc3fad3e99e65092d9eaf3845d5f3fad3e91"
+        },
+        "body_pin": {
+          "git_blob": "bf9e1ee1dd642cede8a5c93f2f046b2d3b2324af",
+          "bytes": 20,
+          "sha256": "48d9189cbedd8d8063cc5b1cd8ab9ae7d557a579e6354cc3ffa11c231fad96f0"
+        }
+      },
+      {
+        "name": "norm",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Spec",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.norm",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "source_file": "reference/Spec.lean.txt",
+        "start_byte": 1106,
+        "end_byte": 1259,
+        "full": "def norm : List Nat → Nat → List Nat × Nat\n  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)",
+        "type": "def norm : List Nat → Nat → List Nat × Nat",
+        "separator": "\n",
+        "body": "  | [], c => ([], c)\n  | x :: xs, c =>\n    let r := norm xs ((x + c) / 10)\n    ((x + c) % 10 :: r.1, r.2)",
+        "full_pin": {
+          "git_blob": "c1d0af1fda0c8317c687fc9acae48748aef332a0",
+          "bytes": 153,
+          "sha256": "90129cdb1949d47319cba201d38a75e32001256d28436db5c29bb70ced669b59"
+        },
+        "type_pin": {
+          "git_blob": "4675c2c580ded2b76329bed537a86fe850be580b",
+          "bytes": 47,
+          "sha256": "1be7631ba9d8aae2d8dafcbd23cff9f594466138321901bfb345d03993e5193e"
+        },
+        "body_pin": {
+          "git_blob": "a4578fddd1130c539e3ded2ae025d2651fef9160",
+          "bytes": 105,
+          "sha256": "69911f72e8e959bb91623b0ceff6969cc1479e7f753bd2a2ff7669bf29fed9fe"
+        }
+      },
+      {
+        "name": "edgeB",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Spec",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.edgeB",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "source_file": "reference/Spec.lean.txt",
+        "start_byte": 2360,
+        "end_byte": 2997,
+        "full": "def edgeB (width t : Nat) (src dst : List Nat) : Bool :=\n  let nt := (t + 1) % 240\n  let raw := rawWindow width t src\n  decide (0 < width) &&\n  decide (src.length = width) &&\n  decide (dst.length = width) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide ((norm src (leftLow t (cut t))).2 = scalarCarry t) &&\n  decide ((norm src.reverse (scalarCarry t)).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide (raw.getD 0 0 = (leftRow nt).getD (cut t % 20) 0) &&\n     decide (raw.drop 1 = dst)\n   else\n     decide (raw.take width = dst) &&\n     decide (raw.getD width 0 = scalar nt))",
+        "type": "def edgeB (width t : Nat) (src dst : List Nat) : Bool ",
+        "separator": ":=",
+        "body": "\n  let nt := (t + 1) % 240\n  let raw := rawWindow width t src\n  decide (0 < width) &&\n  decide (src.length = width) &&\n  decide (dst.length = width) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide ((norm src (leftLow t (cut t))).2 = scalarCarry t) &&\n  decide ((norm src.reverse (scalarCarry t)).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide (raw.getD 0 0 = (leftRow nt).getD (cut t % 20) 0) &&\n     decide (raw.drop 1 = dst)\n   else\n     decide (raw.take width = dst) &&\n     decide (raw.getD width 0 = scalar nt))",
+        "full_pin": {
+          "git_blob": "b497efcd4df712b765c10aa88109de28428ea0c6",
+          "bytes": 637,
+          "sha256": "077ec52947e310ffab865baff3fc35b5d290d10b7f7f83f841642fc6a80ae594"
+        },
+        "type_pin": {
+          "git_blob": "555c3277315141d23afeb0e0542f624d181aab31",
+          "bytes": 54,
+          "sha256": "b1bb7e5d630c5b1c669355b55d10927388b8a710a50ce78affb09c32419737d4"
+        },
+        "body_pin": {
+          "git_blob": "3990aca92e0f907a7e8de4852af6da1c3b633434",
+          "bytes": 581,
+          "sha256": "ce4d9d5a58671e137b515a6ad5b5840e0fd67ecc532587767c0d04a5d7e7b60f"
+        }
+      },
+      {
+        "name": "capsB",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Spec",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.capsB",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "source_file": "reference/Spec.lean.txt",
+        "start_byte": 2999,
+        "end_byte": 3187,
+        "full": "def capsB (width : Nat) (rows : List (List Nat)) : Bool :=\n  decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])",
+        "type": "def capsB (width : Nat) (rows : List (List Nat)) : Bool ",
+        "separator": ":=",
+        "body": "\n  decide (rows.length = 240) &&\n  (List.range 240).all fun t =>\n    edgeB width t (rows.getD t []) (rows.getD ((t + 1) % 240) [])",
+        "full_pin": {
+          "git_blob": "673dc9622a164f45573989a9cd98d61064c511c3",
+          "bytes": 188,
+          "sha256": "b88cd593b1d47ca0cc6f2735620da121068d6e1619926907cc8321a024b40f50"
+        },
+        "type_pin": {
+          "git_blob": "0bea4c6dd9dc0e1e1d09bae96fd9267f0b8bc99d",
+          "bytes": 56,
+          "sha256": "602da51ba24671a17ee9d8177b43f7abda69de70f3a1a5a2967cee606777052e"
+        },
+        "body_pin": {
+          "git_blob": "084a1bd6b84d3a78dbd2eca835c5a8b7d73fb415",
+          "bytes": 130,
+          "sha256": "5ae4a4f5a8f856d4a9c6f9b07966e6f04df4a09915d660a36f16367f5c3d59e9"
+        }
+      },
+      {
+        "name": "scalarCarry",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.Spec",
+        "namespace": "W20ScalarT240",
+        "qualified_name": "W20ScalarT240.scalarCarry",
+        "source": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        },
+        "source_file": "reference/Spec.lean.txt",
+        "start_byte": 1618,
+        "end_byte": 1685,
+        "full": "def scalarCarry (t : Nat) : Nat := if 10 ≤ scalar t then 1 else 0",
+        "type": "def scalarCarry (t : Nat) : Nat ",
+        "separator": ":=",
+        "body": " if 10 ≤ scalar t then 1 else 0",
+        "full_pin": {
+          "git_blob": "96e0cb2c0507840eea5dd4ec001fbe9060a41c69",
+          "bytes": 67,
+          "sha256": "f20ea17c97e8d42c8792bd9e4b8714c6b2817e31be506ecc5ea3ec1a99ee5e86"
+        },
+        "type_pin": {
+          "git_blob": "b0ad3949418e3dee860747dbc66053bfe3f0ca01",
+          "bytes": 32,
+          "sha256": "3f28cb04c976b7a31f2d8f8e1ef4f66aa42f8476cf8007bc59f685d57a2676af"
+        },
+        "body_pin": {
+          "git_blob": "6e6c90959efa8ef342309292bed94e771fd44e67",
+          "bytes": 33,
+          "sha256": "22989a9cf0d6512d0f1e1f0ecaa850b16f72e066b33898b312cc62f189114471"
+        }
+      },
+      {
+        "name": "partialEdgeB",
+        "kind": "def",
+        "private": false,
+        "module": "P196.W20ScalarT240.ExceptionalPrefix",
+        "namespace": "W20ScalarT240.ExceptionalPrefix",
+        "qualified_name": "W20ScalarT240.ExceptionalPrefix.partialEdgeB",
+        "source": {
+          "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+          "bytes": 9582,
+          "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+        },
+        "source_file": "reference/ExceptionalPrefix.lean.txt",
+        "start_byte": 1288,
+        "end_byte": 1818,
+        "full": "def partialEdgeB (t : Nat) (src dst : List Nat) (inward : Nat) : Bool :=\n  decide (t < 240) &&\n  decide (0 < src.length) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide (inward ≤ 1) &&\n  decide ((norm src.reverse inward).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide ((partialRaw t src inward).getD 0 0 =\n       (leftRow ((t + 1) % 240)).getD (cut t % 20) 0) &&\n     decide ((partialRaw t src inward).drop 1 = dst)\n   else decide (partialRaw t src inward = dst))",
+        "type": "def partialEdgeB (t : Nat) (src dst : List Nat) (inward : Nat) : Bool ",
+        "separator": ":=",
+        "body": "\n  decide (t < 240) &&\n  decide (0 < src.length) &&\n  src.all (fun x => decide (x ≤ 18)) &&\n  dst.all (fun x => decide (x ≤ 18)) &&\n  decide (inward ≤ 1) &&\n  decide ((norm src.reverse inward).2 = leftHigh t (cut t)) &&\n  (if advance t = 1 then\n     decide ((partialRaw t src inward).getD 0 0 =\n       (leftRow ((t + 1) % 240)).getD (cut t % 20) 0) &&\n     decide ((partialRaw t src inward).drop 1 = dst)\n   else decide (partialRaw t src inward = dst))",
+        "full_pin": {
+          "git_blob": "1348cbe5009bcff2e1d709fcadc514f2f73a6340",
+          "bytes": 530,
+          "sha256": "c18b0c6cc326955216cf32aea712a356065b0c657c93468c81586beb9981de75"
+        },
+        "type_pin": {
+          "git_blob": "85b5b7884c70f5644bbbea6fad0b8c4d0709387a",
+          "bytes": 70,
+          "sha256": "59675a3559b04921638242f5eec47b53735b92a881eb53d567fc88f2e676fbd0"
+        },
+        "body_pin": {
+          "git_blob": "2f17e9337c86346ca9df54e87df9dc95338cce13",
+          "bytes": 458,
+          "sha256": "0856cf34d00afa5ebaff43d2771f8617a4be2eb343d274755a87d5cb68142b1f"
+        }
+      }
+    ],
+    "source_map": [
+      {
+        "module": "P196.W20ScalarT240.OuterThird53Ports",
+        "path": "reference/OuterThird53Ports.lean.txt",
+        "pin": {
+          "git_blob": "b6669be996625336cbc19895cd15823760ab403b",
+          "bytes": 9882,
+          "sha256": "a06ba011a4ad95012b0e3cf271a2aad3c99cc69abe8235c8b5767493a7d27fab"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.OuterThird53PortsFinite",
+        "path": "reference/OuterThird53PortsFinite.lean.txt",
+        "pin": {
+          "git_blob": "d48ff74d0ab9ecd0869e7d17bbb0bdb7d518babb",
+          "bytes": 7740,
+          "sha256": "1c06a5ad88019492cf253c0ed09be4af2ce9918831d99671d04a8440007b7db9"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.PrefixPhysical",
+        "path": "reference/PrefixPhysical.lean.txt",
+        "pin": {
+          "git_blob": "41f7049ca508e1a9258edc9f54837b3814585bd3",
+          "bytes": 6546,
+          "sha256": "585ea5dc2e468bce88c0f201996a8a4410d346761fa58a56ee56ef6a78394dc6"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.OuterHead",
+        "path": "reference/OuterHead.lean.txt",
+        "pin": {
+          "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+          "bytes": 5111,
+          "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.JointPhysical",
+        "path": "reference/JointPhysical.lean.txt",
+        "pin": {
+          "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+          "bytes": 7658,
+          "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.Tail",
+        "path": "reference/Tail.lean.txt",
+        "pin": {
+          "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+          "bytes": 13202,
+          "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.Spec",
+        "path": "reference/Spec.lean.txt",
+        "pin": {
+          "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+          "bytes": 4236,
+          "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+        }
+      },
+      {
+        "module": "P196.W20ScalarT240.ExceptionalPrefix",
+        "path": "reference/ExceptionalPrefix.lean.txt",
+        "pin": {
+          "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+          "bytes": 9582,
+          "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+        }
+      }
+    ],
+    "fixed21_97_packet": {
+      "handoff": "2274065fe0209c58a56e6e50a387e5ab9bb6185a",
+      "index": "7fe0dbbe366a8673ce34a8148239ba3717efa44d",
+      "mutated": false
+    },
+    "native_custody": {
+      "git_blob": "93652db236932e11ba0d5c4d7b25b33b819ce6ba",
+      "selected_records": [
+        {
+          "module": "P196.W20ScalarT240.OuterThird53Ports",
+          "source": {
+            "git_blob": "b6669be996625336cbc19895cd15823760ab403b",
+            "bytes": 9882,
+            "sha256": "a06ba011a4ad95012b0e3cf271a2aad3c99cc69abe8235c8b5767493a7d27fab"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.OuterThird53Ports",
+            "source_sha256": "a06ba011a4ad95012b0e3cf271a2aad3c99cc69abe8235c8b5767493a7d27fab",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/OuterThird53Ports.olean",
+            "object": {
+              "bytes": 643592,
+              "sha256": "623a7fd509a2ea1a1f2ff1a804199daa10c6b0d8c931f1efb77cb8d7a2739376"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.OuterThird53PortsFinite",
+          "source": {
+            "git_blob": "d48ff74d0ab9ecd0869e7d17bbb0bdb7d518babb",
+            "bytes": 7740,
+            "sha256": "1c06a5ad88019492cf253c0ed09be4af2ce9918831d99671d04a8440007b7db9"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.OuterThird53PortsFinite",
+            "source_sha256": "1c06a5ad88019492cf253c0ed09be4af2ce9918831d99671d04a8440007b7db9",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/OuterThird53PortsFinite.olean",
+            "object": {
+              "bytes": 450512,
+              "sha256": "32a63b1c5784866c1faf72250deace80fdf120ae25622dc894e0d4d20cfdd654"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.OuterHead",
+          "source": {
+            "git_blob": "77b486505348da592d8383aae5a6f94d5a94be3a",
+            "bytes": 5111,
+            "sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.OuterHead",
+            "source_sha256": "4ea93dcd00bcd8de9c0477757e11f18b6df7d144461b054518ea58b21a522fba",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/OuterHead.olean",
+            "object": {
+              "bytes": 268072,
+              "sha256": "3a5ed9aa6feb11d933f28e9e94da531b26c94fde100e0dfe8e8469c808251f03"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.PrefixPhysical",
+          "source": {
+            "git_blob": "41f7049ca508e1a9258edc9f54837b3814585bd3",
+            "bytes": 6546,
+            "sha256": "585ea5dc2e468bce88c0f201996a8a4410d346761fa58a56ee56ef6a78394dc6"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.PrefixPhysical",
+            "source_sha256": "585ea5dc2e468bce88c0f201996a8a4410d346761fa58a56ee56ef6a78394dc6",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/PrefixPhysical.olean",
+            "object": {
+              "bytes": 264560,
+              "sha256": "36c4592db9c7e60af6bb375abd21ab95ef14dde2b2a3b975355afb354ca92d8b"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.JointPhysical",
+          "source": {
+            "git_blob": "436c24b761df9842ae6ac4484adfcc4eb3599bd6",
+            "bytes": 7658,
+            "sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.JointPhysical",
+            "source_sha256": "33072c3803039ea5ea86851abd206a98a13c9dd57f564a57c841ae03a10d0cce",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/JointPhysical.olean",
+            "object": {
+              "bytes": 311000,
+              "sha256": "117fbbeaa2030ac4bb52f3bdb5b48e30ba7d56468a33a0ce86a5ae6980932346"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.Tail",
+          "source": {
+            "git_blob": "97668da27ed54afada5cd9f98cce6cf5fdbc9d4f",
+            "bytes": 13202,
+            "sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.Tail",
+            "source_sha256": "bef62aa61e4b0d660224c5527e412f5a1fb70b256773a3673eb2f0dd03cca9e9",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/Tail.olean",
+            "object": {
+              "bytes": 1213112,
+              "sha256": "ab2b531a3d0c03eb910e216196b7f151633cc3637a8e1189f0d6aef19d153b6b"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.Spec",
+          "source": {
+            "git_blob": "de7351243e4138128234e625253cd72c0a45e6e8",
+            "bytes": 4236,
+            "sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.Spec",
+            "source_sha256": "5acaf55a5f369a594c7594851a02f483745dbf44b42d623e5e60b36f582c2424",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/Spec.olean",
+            "object": {
+              "bytes": 380504,
+              "sha256": "74b2f9b0775d53f177dafd6095c3208eed34c1511a343cd55853c08ea8024744"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        },
+        {
+          "module": "P196.W20ScalarT240.ExceptionalPrefix",
+          "source": {
+            "git_blob": "964b3449b2540a42500384fc6acd7d3fcd5ecbaf",
+            "bytes": 9582,
+            "sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a"
+          },
+          "original": {
+            "module": "P196.W20ScalarT240.ExceptionalPrefix",
+            "source_sha256": "f95869eb4c8f625c3f07f648b53af147d3977c34dbd7fc82d87b84f7d2251a5a",
+            "inner_path": ".lake/build/lib/lean/P196/W20ScalarT240/ExceptionalPrefix.olean",
+            "object": {
+              "bytes": 289240,
+              "sha256": "d61eec783750a1890c113344775687e1bff1bbe29f44f9d578627fcda5d3ad62"
+            },
+            "qualification": "EXISTING_ACCEPTED191_ORIGINAL_IMPORT_ONLY"
+          },
+          "source_identity_matches": true
+        }
+      ]
+    },
+    "qualification": {
+      "new_source_native_pending": true,
+      "actual_carry_context": "z/u derived from SAME physical53 row; phase55/56 use own actual depth5 carries",
+      "original_queries": 0,
+      "physical_predicate_calls": 0
+    }
+  },
+  "correspondence": {
+    "old": {
+      "git_blob": "46ed3208c319bd117e9a3e1782dda0ae99561906",
+      "bytes": 7560,
+      "sha256": "19d0d7a762e711d683651d4a3749cdff897f31fa2cfb78f9ea1c3bcfb00c5ce0"
+    },
+    "current": {
+      "git_blob": "54a0d2fcde031876937696a7524349d4eb8a1d3b",
+      "bytes": 7806,
+      "sha256": "6e13a86ac2b3a0b0a0f1d5b927370d0953a94509bc03cfd7ed50ca3316d39791"
+    },
+    "before": "  unfold OuterThird53Ports.CarryHistory at h\n  simp only [history55B, history56B, decide_eq_true_eq]\n  omega",
+    "after": "  unfold OuterThird53Ports.CarryHistory at h\n  refine ⟨?_, ?_, ?_, ?_⟩\n  · intro hz\n    omega\n  · intro hz\n    omega\n  · simp only [history55B, decide_eq_true_eq]\n    refine ⟨?_, ?_, ?_⟩\n    · intro hz\n      omega\n    · intro hz\n      omega\n    · intro hz\n      omega\n  · simp only [history56B, decide_eq_true_eq]\n    intro hz hu\n    omega",
+    "reason": "Make every propositional projection explicit before omega; no theorem type or predicate change, no prior invocation."
+  }
+}
