@@ -1394,7 +1394,7 @@ def common(a):
         need(not x.is_relative_to(y) and not y.is_relative_to(x), "Overlapping roots")
     need(controls != repo and not controls.is_relative_to(repo), "Source checkout contains controls")
     if repo.is_relative_to(controls):
-        need(repo == controls / "e8-carry06-sixth-tail623-checkout", "Unexpected nested source checkout")
+        need(repo == controls / "e8-carry07-sixth-tail623-checkout", "Unexpected nested source checkout")
     pp = Path(a.plan).absolute()
     need(pp.is_relative_to(controls), "Plan must be inside controls checkout")
     need(sha(regular(controls, pp.relative_to(controls).as_posix())) == digest(a.plan_sha256),
