@@ -1,0 +1,5 @@
+import P196.UniformSixRelaxationProbe.Query22C0LaterEleventhScalar
+#print axioms UniformSixRelaxationProbe.Query22C0LaterEleventhScalar.later_twelve_modes
+#print axioms UniformSixRelaxationProbe.Query22C0LaterEleventhScalar.six_preimages
+#print axioms UniformSixRelaxationProbe.Query22C0LaterEleventhScalar.ten_preimages
+#print axioms UniformSixRelaxationProbe.Query22C0LaterEleventhScalar.fifteen_preimages
