@@ -1,24 +1,13 @@
-# Continue CP209
+# Resume CP210 immediately
 
-P196/ordinary196/W20cap/originalN12 remain UNDECIDED. This checkpoint is not an endpoint.
+P196/ordinary196/W20cap/originalN12 remain UNDECIDED. Read MATH.md,RUNTIME.md,CURRENT_STATE.json and the343 exact packet aliases.79 actual new bodies plus the five checkpoint documents preserve the work.
 
-Read MATH.md,RUNTIME.md,CURRENT_STATE.json and ARTIFACT_ALIASES.json. The737 aliases resolve272 new bodies and exact earlier retained files. All original38 forced24 result parts and all53 missing traces are included.
+Root owns the twelve-head phase25-to36 original. Frontier reviews current INDEX3de4aa6f, boundary630b657 and corrected driver70a123. No original attempt has run and no release/consumed record exists. After independent closure, release exactly the current driver/input/program/boundary, persist the consumed latch before invocation, run once, retain the full result and timing/adoptability receipt, and immediately formalize the saved finite steps. Do not repeat any cached old27 edge, the prior9008 forced24 query, or accepted native process. The driver retains raw output even after overtime/finalization failure; such output is unadopted until explicitly reviewed. No provider membership is assumed.
 
-## Assigned mathematical continuation: Root494839
+The conditional Lean Definitions/Consumer are source-only. Eleven steps retain actual rows/base,width15,h27,h36 and exact shorter guards. If the computation completes, instantiate its certificate with generated finite modules using complete physical clauses and both inlets. Preserve all residual endpoints and compose only already supported provider exclusions.
 
-Current actual reduction leaves these12 phase25.take12 heads:
-[[8,12,10,5,11,10,9,13,15,11,5,9],[8,12,10,5,11,10,9,13,15,11,5,10],[8,12,10,5,11,10,9,13,16,11,11,9],[8,12,10,5,11,10,9,13,16,11,11,10],[8,12,10,5,11,10,9,13,16,11,11,11],[8,12,10,5,11,10,9,13,16,11,11,12],[8,12,10,5,11,10,9,13,16,11,11,13],[8,12,10,5,11,10,9,13,16,11,11,14],[8,12,10,5,11,10,9,13,16,11,11,15],[8,12,10,5,11,10,9,13,16,11,11,16],[8,12,10,5,11,10,9,13,16,11,11,17],[8,12,10,5,11,10,9,13,16,11,11,18]]
+Runtime owns small11 and its original evidence. Root control-source reviewb0857 is CLOSED256; do not repeat those checks. Concrete inert stage/candidate/ready-only boundary still needs the bounded actual-tree readback. Then hosted AST,37 fixtures and all raw identity gates precede first native invocations. Preserve any compiler failure and repair actual source errors; never replay successful originals.
 
-No outgoing closure is established. Prepare a new bounded phase25→36 DAG with complete partialEdgeB,existing oneGuard,both inlets and every uncovered state. Bind the same actual h27/h36 through existing shorter-guards. Widths are12 through28,11 through32,10 through36, subject to the exact existing fullDepth definition. Earlier phase36 providers and old55 phase36 rows are possible endpoints, not assumed coverage.
+Semantic independently reviews the separate2/57/59/6 thirteen-head restoration, reusing its CLOSED5001 source/API peer. Do not widen active small11. Its metadata-only return-let API amendment changes no Lean source.
 
-Existing saved old27 result575116c2000b356da641de7e17301fb1ae36bf11 is385497B with176 nodes,242 bit obligations and55 endpoints. Reuse only exact phase/prefix edges with unchanged physics/guard; do not transfer old context ancestry. No new query,boundary or release exists. The original forced24 and old27 queries are consumed; do not replay.
-
-Five new Lean sources are outside the main verified build.950079 obstruction and641df head25 exclusion have CLOSED393 source/API peer.264253 thirteen-head has complete4768-check author packet; independent review pending.76f4 twelve-head independent review pending. All remain native-pending. Semantic owns the latter reviews after small11 metadata. Frontier owns the separate2/57/59/6 thirteen-head native cone.
-
-## Assigned runtime continuation
-
-Official Forward original acceptance and custody are complete; no repeated acquisition or parser. Root releasea12132 permits matching-source/raw provenance only; new installation keeps bounded gzip/raw checks. Finish small11 without widening scope. Small11 is unfrozen/not invoked at this checkpoint.
-
-## Recovery
-
-Rolling Issue505 comment8075880930 records the exact current reservation and results. Preserve original qualifications and the explicit lost-unsealed-transcript limitation; do not replay comparisons to manufacture evidence. All actual bodies are remote. Keep435 old pointer blobs and all earlier repository paths unchanged. Continue immediately after publishing.
+Maintain rolling Issue505 comment8075880930, exact original lineage and the435 unchanged legacy pointer blobs. Continue work after checkpoint publication.
