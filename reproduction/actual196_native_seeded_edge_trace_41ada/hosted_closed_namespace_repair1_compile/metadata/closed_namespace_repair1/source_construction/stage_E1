@@ -1,0 +1,108 @@
+function(S,R,H,make,sources,identitySource,inputs) {
+ const {clone,need,check,alias,put,json}=make(S,R,H),C=S.constants;
+ const raw=p=>S.bodies[S.mapping[p]?.git_blob]??R.bodies[S.mapping[p]?.git_blob];
+ need(S.completed_stages.at(-1)==="D","Current source stage D required");
+ const historicalPeers=[
+  {path:"history/accepted_seeded_ops_source_reviews/operations_review.json",bytes:11281,
+   sha256:"a5297fa3315a8cf81f1f7a6b03377da6957daa299ea3d152a7339f3368d2d802",git_blob:"25c0d43596d216b23160cbcdadfefa96db8cbe66"},
+  {path:"history/accepted_seeded_ops_source_reviews/decoder_review.json",bytes:6034,
+   sha256:"7d83a131d521f9e7a4764250a38bdf0cffb4ad50d103a5d38e955ffe0228b7a9",git_blob:"e6f74cd92a08286821ebcb7a5a675ad5333664b9"}];
+ for(const p of historicalPeers)alias(p.path,p);
+ json("history/accepted_seeded_ops_source_reviews/provenance.json",{
+  review_commit:"1b54b22037a87cac58db2368e9d0ba338db7f3ee",readback_commit:"e75f8b5b5795c25af0a08032f051afd9f942b0ec",
+  operations_parent:C.donor_commit,corrected_delta_passes:215,baseline_passes_retained:2601,
+  prior_original_review_commit:"7421384448200737f08c5df5fa4d3edf4aa32ce9",prior_original_review_readback:"7762cb2192e0434eaccc9375cd09b103aa9ff6db",
+  exact_review_aliases:historicalPeers,source_comparisons_replayed:0,subject_execution:0});
+ for(const path of ["source_manifest.json","review_request.json","owned_decoder/review_request.json"])
+  alias("history/accepted_seeded_operations_00a14b75/"+path,R.mapping[path]);
+ const programs=["run_first_compile.py","require_actual_dependencies.py","restore_inputs.py","install_new_source.py",
+  "compile_source/harness/compile_new_module.py","official/run_same_object.py","official/replay_owned_module.py",
+  "workflow.yml.draft","print_retained_diagnostics.py","owned_decoder/decode_owned_original.js"];
+ const consumers=[...new Set(["run_first_compile.py","official/run_same_object.py"].flatMap(p=>
+  [...raw(p).matchAll(/\breview\[['"]([^'"]+)['"]\]/g)].map(m=>m[1])))].sort();
+ check("current_repair_ops_peer_consumer_fields_complete",
+  consumers.every(k=>k==="reviewed_commit"||Object.hasOwn(S.review_fields,k))&&S.dispatch_keys.every(k=>Object.hasOwn(S.review_fields,k))&&
+  Object.keys(S.review_fields).length===81,
+  {literal_peer_fields:consumers,dispatch_digest_fields:S.dispatch_keys,static_required_fields:81,dynamic_required_fields:["reviewed_commit","reviewed_tree"]});
+ const currentPaths=S.coverage.literal_consumers.filter(x=>x.kind==="CURRENT_PACKAGE_FILE");
+ check("current_repair_package_and_external_consumers_have_exact_aliases",
+  S.coverage.literal_consumers.length===39&&currentPaths.every(x=>x.identity.git_blob===S.mapping[x.path]?.git_blob)&&
+  S.coverage.dynamic_guard_descriptors.length===10&&S.coverage.dynamic_guard_descriptors.every(x=>x.current.git_blob===S.mapping[x.path]?.git_blob)&&
+  S.coverage.compile_source_consumers.length===7&&S.coverage.compile_source_consumers.every(x=>x.identity.git_blob===S.mapping[x.path]?.git_blob)&&
+  S.coverage.external_parent_source_consumers.length===8&&S.coverage.external_parent_source_consumers.every(x=>x.identity.git_blob===S.mapping[x.current_alias]?.git_blob),
+  {literal_rows:39,descriptor_rows:10,compile_rows:7,external_current_source_rows:8,missing_paths:0});
+ check("current_repair_manifest_self_hash_remains_runtime_bound",
+  S.coverage.literal_consumers.filter(x=>x.path==="source_manifest.json").length===3&&
+  S.coverage.literal_consumers.filter(x=>x.path==="source_manifest.json").every(x=>x.identity===null&&x.kind==="RUNTIME_BOUND_SELF_HASH_EXCLUDED")&&
+  S.dispatch_bindings.source_manifest_sha256===null,
+  {embedded_manifest_identity:null,final_consumer_binding:"Root candidate dispatch and independent source review"});
+ check("current_repair_changed_checkout_consumers_match_new_data",
+  raw("restore_inputs.py").includes("CHECKOUT_INDEX_BYTES = "+S.index_pin.bytes)&&
+  raw("restore_inputs.py").includes("index['total_payload_bytes'] == "+S.counts.checkout_bytes+" and")&&
+  raw("restore_inputs.py").includes("CHECKOUT_TREE = '"+S.index.git_tree+"'")&&
+  raw("require_actual_dependencies.py").includes('"checkout_bytes": '+S.counts.checkout_bytes),
+  {index:S.index_pin,total_bytes:S.counts.checkout_bytes,tree:S.index.git_tree,raw_payload_network_calls:0});
+ check("current_repair_source_size_hash_parent_and_API_literals_agree",
+  ["run_first_compile.py","require_actual_dependencies.py","install_new_source.py","official/run_same_object.py"].every(p=>raw(p).includes(S.source_pin.sha256))&&
+  raw("run_first_compile.py").includes("len(parent_inventory['files']) == 8")&&
+  raw("run_first_compile.py").includes("plan['source_bytes'] == 7569")&&
+  raw("official/run_same_object.py").includes("SOURCE_BYTES = 7569")&&
+  raw("install_new_source.py").includes(C.source_review_status)&&
+  raw("require_actual_dependencies.py").includes(C.source_review_status)&&
+  raw("run_first_compile.py").includes(S.api_pin.sha256),
+  {source:S.source_pin,source_API:S.api_pin,Root_API:S.Root_API_pin,current_parent_rows:8});
+ check("all_651_donor_raw_bodies_preserved",
+  Object.entries(R.mapping).every(([path,p])=>S.mapping[path]?.git_blob===p.git_blob||
+   S.mapping["history/accepted_seeded_operations_00a14b75/"+path]?.git_blob===p.git_blob),
+  {donor:C.donor_commit,original_paths:651,current_checkout_payload_retirements:S.retired_current_payloads.length,deleted_raw_bodies:0});
+ check("current_repair_program_changes_all_have_exact_inverse_evidence",
+  S.derivations.length===10&&programs.every(p=>S.derivations.some(d=>d.path===p))&&
+  S.derivations.every(d=>S.mapping[d.derivation]&&d.new.git_blob===S.mapping[d.path].git_blob),
+  {new_programs:10,old_programs_evaluated:0,source_derivation_paths:S.derivations.map(d=>d.derivation)});
+ check("current_repair_tuple_is_unbound_and_all_agent_subject_calls_zero",
+  ["actual_source_commit","actual_run_id","actual_job_id","actual_attempt","actual_log","actual_archive","actual_object",
+   "actual_compile_receipt","actual_kernel_receipt","actual_imported_axiom_receipt","actual_full_acceptance"].every(k=>S.plan[k]===null)&&
+  S.plan.full_kernel_acceptance===false&&S.plan.execution_authorized===false&&S.compiler_calls===0&&S.original_calls===0&&
+  S.decoder_invocations===0&&S.old_validator_invocations===0&&S.ref_mutations===0,
+  {failed_tuple_preserved:S.failure_history.original_tuple,new_target_compiler_calls:0,new_original_requests:0,new_decoder_calls:0,activation_owner:"Root"});
+ S.consumer_fields_pin=json("metadata/closed_namespace_repair1/current_consumer_fields.json",{
+  schema:"p196-seeded-closed-namespace-repair1-current-consumer-field-request-v1",
+  literal_review_consumers:consumers,digest_keys:S.dispatch_keys,required_review_fields:S.review_fields,
+  runtime_bound_fields:["source_manifest_sha256"],source_API_consumers:S.guard_consumer_fields_pin,
+  decoder_current:{module:S.module,source:S.source_pin,plan:S.plan_pin,decoder:S.decoder_pin,
+   contract:S.decoder_contract_pin,producer:S.producer_pin},old_validators_invoked:0,source_only:true});
+ S.counts_pin=json("metadata/closed_namespace_repair1/derived_counts.json",{
+  ...S.counts,parent_source_files:8,compile_source_files:7,current_literal_consumer_rows:39,
+  dynamic_dependency_descriptors:10,dispatch_digest_fields:27,static_ops_peer_fields:81,
+  diagnostic_roles:37,expected_success_exports:34,new_program_derivations:10});
+ S.construction_source_pins={};
+ for(const [name,source] of Object.entries(sources))S.construction_source_pins[name]=put("metadata/closed_namespace_repair1/source_construction/"+name,source);
+ S.construction_source_pins.identity=put("metadata/closed_namespace_repair1/source_construction/identity.js",identitySource);
+ S.derivations_pin=json("metadata/closed_namespace_repair1/program_derivations.json",{
+  schema:"p196-seeded-closed-namespace-repair1-source-program-derivations-v1",donor_commit:C.donor_commit,
+  source_repair_review:{commit:C.source_api_commit,...S.api_pin},entries:S.derivations,programs:10,
+  unchanged_accepted_imports:40,old_semantic_checks_replayed:0,subject_execution:0});
+ S.checks_pin=json("metadata/closed_namespace_repair1/current_author_comparisons.json",{
+  schema:"p196-seeded-closed-namespace-repair1-new-author-data-comparisons-v1",checks:S.checks,
+  pass:S.checks.filter(x=>x.pass).length,fail:S.checks.filter(x=>!x.pass).length,
+  failed_constructors:S.failures,prior_2601_plus_215_ops_checks_replayed:0,
+  prior_172_plus_19_source_checks_replayed:0,prior_244_failure_checks_replayed:0,
+  actual_original_acquisitions:0,decoder_evaluations:0,compiler_calls:0,fixture_calls:0,activation_calls:0});
+ const existingInputKeys=Object.keys(inputs.inputs).filter(k=>!["new_source_directory","source_parent_history","source_parent_reference"].includes(k));
+ S.known_git_blobs=[...new Set(S.known_git_blobs.concat(existingInputKeys.map(k=>inputs.inputs[k].pin.git_blob),
+  historicalPeers.map(p=>p.git_blob),S.parent_inventory.files.map(p=>p.git_blob),
+  [S.source_API.exact_source_derivation.git_blob,S.source_API.original_failure.independent_review.git_blob,
+   S.failure_history.original.git_blob,S.failure_history.decoded.git_blob,S.failure_history.receipt.git_blob,S.failure_history.compiler_log.git_blob]))];
+ S.construction_pin=json("metadata/closed_namespace_repair1/construction_contract.json",{
+  schema:"p196-seeded-closed-namespace-repair1-source-only-construction-contract-v1",
+  method:"New pure V8 data/text construction derived from the exact accepted 00a14b75 packet; no Python constructor or subject source evaluated.",
+  constructor_sources:S.construction_source_pins,counts:S.counts,current_comparisons:S.checks_pin,
+  exact_program_derivations:S.derivations_pin,current_consumer_fields:S.consumer_fields_pin,
+  old_source_ops_and_failure_reviews:"Retained exact and adopted without replay",
+  current_source:S.source_pin,current_source_API:{commit:C.source_api_commit,...S.api_pin},
+  current_Root_API:{commit:C.Root_api_commit,...S.Root_API_pin},previous_failure:S.failure_history,
+  future_actual_tuple:"UNBOUND",preparation_source_only:true,execution_authorized:false,
+  activation_owner:"Root",compiler_calls:0,proof_calls:0,original_calls:0,decoder_calls:0,old_validator_calls:0,
+  ref_mutations:0,full_kernel_acceptance:false,P196:"UNRESOLVED"});
+ S.completed_stages.push("E1");S.constructor_data_invocations++;return S;
+}
