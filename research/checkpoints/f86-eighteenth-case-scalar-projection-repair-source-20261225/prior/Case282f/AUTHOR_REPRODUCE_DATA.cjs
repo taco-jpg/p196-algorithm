@@ -1,0 +1,13 @@
+"use strict";
+const fs=require("fs"),path=require("path");
+const [root,out]=process.argv.slice(2);
+if(!root||!out)throw new Error("Usage: node AUTHOR_REPRODUCE_DATA.cjs PACKET REPORT_JSON");
+const recipeText=fs.readFileSync(path.join(root,"DATA_INPUT_RECIPE.json"),"utf8");
+const recipe=JSON.parse(recipeText),files={};
+for(const r of recipe.files)files[r.path]=fs.readFileSync(path.join(root,r.path),"utf8");
+files["DATA_INPUT_RECIPE.json"]=recipeText;
+const H=new Function(files["AUTHOR_HASH_HELPERS.js"]+";return {fingerprint,canon,buildGitTree,utf8,sha1bytes};")();
+const verify=new Function(files["AUTHOR_DATA_CHECKER.js"]+";return verifyCaseTimeoutContextRepair;")();
+const result=verify(files,H);
+fs.writeFileSync(out,JSON.stringify(result,null,2)+"\n");
+if(result.failed)process.exitCode=1;
