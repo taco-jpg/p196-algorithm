@@ -1,0 +1,56 @@
+/-- Each certificate checks only one bounded group of old states against
+an explicit next frontier. No recursively recomputed prefix is evaluated. -/
+private def cachedState (g code : Nat) : State :=
+  { overflow:=g, low:=(code%4)/2, high:=code%2,
+    delay:=Int.ofNat (code/4)-1, started:=true }
+
+private def cachedRow (growth codes : List Nat) : List State :=
+  List.zipWith cachedState growth codes
+
+private def coverCheck (y : Nat) (left right : List (List State)) : Bool :=
+  left.all fun s =>
+    (productStep s y).all fun z => decide (z.2∈right)
+
+private theorem coverCheck_append
+    (y : Nat) (a b target : List (List State)) :
+    coverCheck y (a++b) target=
+      (coverCheck y a target && coverCheck y b target) := by
+  simp only [coverCheck,List.all_append]
+
+private theorem coverCheck_sound
+    (y : Nat) (left right : List (List State))
+    (checked : coverCheck y left right=true) :
+    ∀ x, x∈advance y left → x∈right := by
+  have all : ∀ s, s∈left →
+      ∀ z, z∈productStep s y → z.2∈right := by
+    simpa only [coverCheck,List.all_eq_true,decide_eq_true_eq] using checked
+  intro x hx
+  obtain ⟨s,hs,hx⟩ := List.mem_flatMap.mp hx
+  obtain ⟨z,hz,hzx⟩ := List.mem_map.mp hx
+  rw [←hzx]
+  exact all s hs z hz
+
+private theorem runOutputs_cover
+    (word : List Nat) (ss tt : List (List State))
+    (hcover : ∀ s, s∈ss → s∈tt) :
+    ∀ x, x∈runOutputs word ss → x∈runOutputs word tt := by
+  induction word generalizing ss tt with
+  | nil => exact hcover
+  | cons y ys ih =>
+      have nextCover : ∀ x, x∈advance y ss → x∈advance y tt := by
+        intro x hx
+        obtain ⟨s,hs,hnext⟩ := List.mem_flatMap.mp hx
+        exact List.mem_flatMap.mpr ⟨s,hcover s hs,hnext⟩
+      exact ih (advance y ss) (advance y tt) nextCover
+
+private theorem empty_of_cover
+    (y : Nat) (rest : List Nat) (left right : List (List State))
+    (checked : coverCheck y left right=true)
+    (tailEmpty : runOutputs rest right=[]) :
+    runOutputs (y::rest) left=[] := by
+  apply List.eq_nil_iff_forall_not_mem.mpr
+  intro x hx
+  have member := runOutputs_cover rest (advance y left) right
+    (coverCheck_sound y left right checked) x hx
+  rw [tailEmpty] at member
+  exact List.not_mem_nil member
