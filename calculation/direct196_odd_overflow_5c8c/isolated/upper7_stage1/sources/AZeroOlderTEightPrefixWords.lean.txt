@@ -1,0 +1,149 @@
+import P196.Direct196Overflow.AZeroOlderTGrowthObstruction
+import P196.Direct196Overflow.AZeroOlderTPrefixStates
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Retain the complete eight-row product traces for the two allowed original
+H prefixes [16,9,9,9,9,9,9,9] and [16,9,9,9,9,9,9,16].
+Projection to the literal T input word is an explicit overapproximation.
+All physical input columns and original first-four gates are retained
+until that projection; no abstract word is asserted to be realizable.
+-/
+namespace Direct196Overflow.AZeroOlderTEightPrefixWords
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroSixRowMinimalClosure
+open Direct196Overflow.AZeroSixRowPhysicalColumns
+open Direct196Overflow.AZeroSixRowPhysicalPrefix
+open Direct196Overflow.AZeroOlderTGrowthObstruction
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+
+def eightInputWord (q : Nat → Nat) : List Nat :=
+  [q 0,q 1,q 2,q 3,q 4,q 5,q 6,q 7]
+def hEightWord (last : Nat) : List Nat := [16,9,9,9,9,9,9,last]
+
+theorem eight_input_word_value
+    (q : Nat → Nat) (j : Nat) (hj : j<8) :
+    (eightInputWord q).getD j 0=q j := by
+  have cases : j=0 ∨ j=1 ∨ j=2 ∨ j=3 ∨ j=4 ∨ j=5 ∨ j=6 ∨ j=7 := by omega
+  rcases cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+def eightTraceChoices (j : Nat) (s : List State) :
+    List Nat → List (List (List Nat × List State))
+  | [] => [[]]
+  | y::ys => ((productStep s y).filter (eightGate j s)).flatMap fun z =>
+      (eightTraceChoices (j+1) z.2 ys).map fun zs => z::zs
+
+def literalProductTrace
+    (p : Nat → List State) (xs : Nat → List Nat) (j : Nat) :
+    Nat → List (List Nat × List State)
+  | 0 => []
+  | n+1 => (xs j,p (j+1))::literalProductTrace p xs (j+1) n
+
+/-- Completeness retains every input list and every intermediate State. -/
+theorem literal_product_trace_member
+    (p : Nat → List State) (xs : Nat → List Nat)
+    (target : List Nat) (j : Nat)
+    (hstep : ∀ i, i<target.length →
+      (xs (j+i),p (j+i+1))∈productStep (p (j+i)) (target.getD i 0))
+    (hgate : ∀ i, i<target.length →
+      eightGate (j+i) (p (j+i)) (xs (j+i),p (j+i+1))=true) :
+    literalProductTrace p xs j target.length ∈ eightTraceChoices j (p j) target := by
+  induction target generalizing j with
+  | nil => simp [literalProductTrace,eightTraceChoices]
+  | cons y ys ih =>
+      have first : (xs j,p (j+1))∈productStep (p j) y := by
+        simpa only [Nat.add_zero,List.getD_cons_zero] using hstep 0 (by simp)
+      have firstGate : eightGate j (p j) (xs j,p (j+1))=true := by
+        simpa only [Nat.add_zero] using hgate 0 (by simp)
+      have tailStep : ∀ i, i<ys.length →
+          (xs (j+1+i),p (j+1+i+1))∈
+            productStep (p (j+1+i)) (ys.getD i 0) := by
+        intro i hi
+        have old := hstep (i+1) (by simpa using Nat.succ_lt_succ hi)
+        have index : j+1+i=j+(i+1) := by omega
+        simpa only [index,List.getD_cons_succ] using old
+      have tailGate : ∀ i, i<ys.length →
+          eightGate (j+1+i) (p (j+1+i))
+            (xs (j+1+i),p (j+1+i+1))=true := by
+        intro i hi
+        have old := hgate (i+1) (by simpa using Nat.succ_lt_succ hi)
+        have index : j+1+i=j+(i+1) := by omega
+        simpa only [index] using old
+      have tail := ih (j := j+1) tailStep tailGate
+      simp only [List.length_cons,literalProductTrace,eightTraceChoices]
+      apply List.mem_flatMap.mpr
+      refine ⟨(xs j,p (j+1)),List.mem_filter.mpr ⟨first,firstGate⟩,?_⟩
+      exact List.mem_map.mpr ⟨literalProductTrace p xs (j+1) ys.length,tail,rfl⟩
+
+def seedTraces : List (List (List Nat × List State)) :=
+  eightTraceChoices 0 (eightInitial 0) (hEightWord 9) ++
+  eightTraceChoices 0 (eightInitial 0) (hEightWord 16)
+def seedWords : List (List Nat) :=
+  seedTraces.map fun trace => trace.map fun z => z.1.getD 7 0
+
+/-- Project the SAME physical eight-row path to its actual T input word. -/
+theorem physical_T_prefix_seed_member
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (S T : Nat) (s u : Nat → Nat)
+    (ha : ∀ r, r<6 → Admissible (W r) (q r))
+    (hfit : ∀ r, r<6 → 8≤W r)
+    (hmap : ∀ r, r<6 → ∀ j, j<8 →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hs : Admissible S s) (hu : Admissible T u)
+    (hS : 8≤S) (hT : 8≤T)
+    (hSR : ∀ j, j<8 → nextColumns s S j=q 0 j)
+    (hTS : ∀ j, j<8 → nextColumns u T j=s j)
+    (hSzero : carry s S=0) (hTzero : carry u T=0)
+    (hprefix : PhysicalSixRowPrefix W q)
+    (hH : eightInputWord (q 6)=hEightWord 9 ∨
+      eightInputWord (q 6)=hEightWord 16) :
+    eightInputWord u∈seedWords := by
+  let p := EightProfile W q S T s u
+  let xs := EightInputs q s u
+  have start : p 0=eightInitial 0 := by
+    simp only [p,EightProfile,eightInitial,hprefix.2.1,
+      actual_initial S s hs,actual_initial T u hu,hSzero,hTzero]
+  have choice (j : Nat) (hj : j<8) :
+      (xs j,p (j+1))∈productStep (p j) (q 6 j) := by
+    apply productStep_complete
+    exact physical_eight_column W q S T s u j ha
+      (by intro r hr; have room := hfit r hr; omega)
+      (by intro r hr; exact hmap r hr j hj) hs hu
+      (by omega) (by omega) (hSR j hj) (hTS j hj)
+  have gates (j : Nat) (hj : j<8) :
+      eightGate j (p j) (xs j,p (j+1))=true := by
+    by_cases first : j<4
+    · have gate := hprefix.2.2.2.1 j first
+      simpa [p,xs,eightGate,EightProfile,EightInputs,SixRowProfile,SixRowInputs]
+        using gate
+    · have cases : j=4 ∨ j=5 ∨ j=6 ∨ j=7 := by omega
+      rcases cases with rfl | rfl | rfl | rfl <;>
+        simp [eightGate,sixGate,originalProductGate]
+  have member : literalProductTrace p xs 0 8 ∈
+      eightTraceChoices 0 (p 0) (eightInputWord (q 6)) := by
+    apply literal_product_trace_member
+    · intro i hi
+      have bound : i<8 := hi
+      simpa only [Nat.zero_add,eight_input_word_value (q 6) i bound] using choice i bound
+    · intro i hi
+      have bound : i<8 := hi
+      simpa only [Nat.zero_add] using gates i bound
+  have whole : literalProductTrace p xs 0 8∈seedTraces := by
+    rw [start] at member
+    rcases hH with nine | sixteen
+    · rw [nine] at member
+      exact List.mem_append.mpr (Or.inl member)
+    · rw [sixteen] at member
+      exact List.mem_append.mpr (Or.inr member)
+  apply List.mem_map.mpr
+  exact ⟨literalProductTrace p xs 0 8,whole,rfl⟩
+
+#print axioms eight_input_word_value
+#print axioms literal_product_trace_member
+#print axioms physical_T_prefix_seed_member
+end Direct196Overflow.AZeroOlderTEightPrefixWords

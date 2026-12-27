@@ -1,0 +1,70 @@
+import P196.Direct196Overflow.AZeroOlderTEightPrefixWords
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Seven complete predecessor generations of the two allowed eight-column
+T seed families are empty. Raw list sizes are
+626,3954,3298,4144,4184,1064,1160,0.
+Every generation keeps both original growth cases and complete original
+State traces before projecting the input words. Ordinary decide only.
+-/
+namespace Direct196Overflow.AZeroOlderTSevenPredecessors
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroOlderTPrefixStates
+open Direct196Overflow.AZeroOlderTEightPrefixWords
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 10000000
+
+def priorWords (w : List Nat) : List (List Nat) :=
+  (traceChoices (initial 0) w ++ traceChoices (initial 1) w).map
+    (fun trace => trace.map Prod.fst)
+def backwardRun : Nat → List (List Nat)
+  | 0 => seedWords
+  | d+1 => (backwardRun d).flatMap priorWords
+
+theorem seventh_predecessor_generation_empty : backwardRun 7=[] := by
+  decide
+
+/-- Every actual predecessor of a retained eight-column word occurs
+in the full next generation; no centre or realization converse is used. -/
+theorem actual_prior_word_member
+    (K : Nat) (u s : Nat → Nat)
+    (hu : Admissible K u) (hfit : 8≤K)
+    (hmap : ∀ i, i<8 → nextColumns u K i=s i) :
+    eightInputWord u∈priorWords (eightInputWord s) := by
+  have outputs : ∀ i, i<(eightInputWord s).length →
+      nextColumns u K (0+i)=(eightInputWord s).getD i 0 := by
+    intro i hi
+    have bound : i<8 := hi
+    simpa only [Nat.zero_add,eight_input_word_value s i bound] using hmap i bound
+  have member := actual_traceChoices_member K u hu (eightInputWord s) 0 hfit outputs
+  have initialEq := actual_initial K u hu
+  rw [initialEq] at member
+  have growthBound := carry_bounded u K hu.2.2.1 K (Nat.le_refl K)
+  have both : actualTrace K u 0 8∈
+      traceChoices (initial 0) (eightInputWord s) ++
+      traceChoices (initial 1) (eightInputWord s) := by
+    by_cases zero : carry u K=0
+    · rw [zero] at member
+      exact List.mem_append.mpr (Or.inl member)
+    · have one : carry u K=1 := by omega
+      rw [one] at member
+      exact List.mem_append.mpr (Or.inr member)
+  exact List.mem_map.mpr ⟨actualTrace K u 0 8,both,rfl⟩
+
+theorem actual_backward_step_member
+    (d K : Nat) (u s : Nat → Nat)
+    (hu : Admissible K u) (hfit : 8≤K)
+    (hmap : ∀ i, i<8 → nextColumns u K i=s i)
+    (hmember : eightInputWord s∈backwardRun d) :
+    eightInputWord u∈backwardRun (d+1) := by
+  exact List.mem_flatMap.mpr
+    ⟨eightInputWord s,hmember,actual_prior_word_member K u s hu hfit hmap⟩
+
+#print axioms seventh_predecessor_generation_empty
+#print axioms actual_prior_word_member
+#print axioms actual_backward_step_member
+end Direct196Overflow.AZeroOlderTSevenPredecessors

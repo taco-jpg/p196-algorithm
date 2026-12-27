@@ -1,0 +1,169 @@
+import P196.Direct196Overflow.AZeroSixRowPhysicalColumns
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Attach the exact original four-column prefix gates and an arbitrary
+following H=9 interval to the six-row carry product. All physical
+column producers remain attached; no finite horizon is assumed.
+-/
+namespace Direct196Overflow.AZeroSixRowPhysicalPrefix
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroSixRowMinimalClosure
+open Direct196Overflow.AZeroSixRowPhysicalColumns
+set_option autoImplicit false
+set_option Elab.async false
+
+def SixRowPrefixData
+    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=
+  (q 6 0=16 ∧ q 6 1=9 ∧ q 6 2=9 ∧ q 6 3=9) ∧
+  (SixRowInputs q 0=[8,4,2,1,10,9] ∧
+    SixRowInputs q 1=[4,2,1,0,9,9]) ∧
+  (q 5 2=9 ∧ (q 4 2=4 ∨ q 4 2=7) ∧
+    (q 3 2=2 ∨ q 3 2=3) ∧ q 2 2=11 ∧ q 1 2=1 ∧ q 0 2=11) ∧
+  (q 2 3=3 ∧ (q 1 3=2 ∨ q 1 3=11) ∧
+    (actualState (W 1) (q 1) 3).low=0 ∧
+    (actualState (W 1) (q 1) 3).delay.toNat=
+      1+(actualState (W 1) (q 1) 3).high ∧
+    (actualState (W 0) (q 0) 3).low=1 ∧
+    (actualState (W 0) (q 0) 3).delay.toNat=
+      1+(actualState (W 0) (q 0) 3).high ∧
+    ((q 5 3=9 ∧ (actualState (W 2) (q 2) 4).high=0) ∨
+      (q 5 3=14 ∧ (actualState (W 2) (q 2) 4).high=1)))
+
+theorem physical_six_row_prefix_gates
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (hd : SixRowPrefixData W q) :
+    ∀ j, j<4 →
+      sixGate j (SixRowProfile W q j)
+        (SixRowInputs q j,SixRowProfile W q (j+1))=true := by
+  rcases hd with ⟨_hH,⟨h0,h1⟩,
+    ⟨hi2,hj2,hk2,hl2,hp2,hr2⟩,
+    ⟨hl3,hp3,plow,pdelay,rlow,rdelay,icase⟩⟩
+  intro j hj
+  have cases : j=0 ∨ j=1 ∨ j=2 ∨ j=3 := by omega
+  rcases cases with rfl | rfl | rfl | rfl
+  · simp [sixGate,originalProductGate,h0]
+  · simp [sixGate,originalProductGate,h1]
+  · rcases hj2 with hj2 | hj2 <;> rcases hk2 with hk2 | hk2 <;>
+      simp [sixGate,originalProductGate,SixRowInputs,SixRowProfile,
+        hi2,hj2,hk2,hl2,hp2,hr2]
+  · rcases hp3 with hp3 | hp3 <;>
+      rcases icase with ⟨hi3,lhigh⟩ | ⟨hi3,lhigh⟩ <;>
+      simp [sixGate,originalProductGate,SixRowInputs,SixRowProfile,
+        hl3,hp3,plow,pdelay,rlow,rdelay,hi3,lhigh]
+
+private theorem gated_advance_member
+    (j y : Nat) (states : List (List State))
+    (s t : List State) (xs : List Nat)
+    (hs : s∈states) (hz : (xs,t)∈productStep s y)
+    (hg : sixGate j s (xs,t)=true) :
+    t∈gatedAdvance j y states := by
+  apply List.mem_flatMap.mpr
+  refine ⟨s,hs,?_⟩
+  apply List.mem_map.mpr
+  exact ⟨(xs,t),List.mem_filter.mpr ⟨hz,hg⟩,rfl⟩
+
+def PhysicalSixRowPrefix
+    (W : Nat → Nat) (q : Nat → Nat → Nat) : Prop :=
+  SixRowPrefixData W q ∧
+  SixRowProfile W q 0=sixInitial ∧
+  (∀ j, j<4 →
+    ProductColumn (SixRowProfile W q j) (SixRowInputs q j)
+      (SixRowProfile W q (j+1)) (q 6 j) ∧
+    (SixRowInputs q j,SixRowProfile W q (j+1))∈
+      productStep (SixRowProfile W q j) (q 6 j)) ∧
+  (∀ j, j<4 →
+    sixGate j (SixRowProfile W q j)
+      (SixRowInputs q j,SixRowProfile W q (j+1))=true) ∧
+  SixRowProfile W q 4∈firstFour
+
+theorem physical_six_row_prefix
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (ha : ∀ r, r<6 → Admissible (W r) (q r))
+    (hfit : ∀ r, r<6 → 4≤W r)
+    (hmap : ∀ r, r<6 → ∀ j, j<4 →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hg : ∀ r, r<6 → carry (q r) (W r)=(if r<2 then 1 else 0))
+    (hd : SixRowPrefixData W q) :
+    PhysicalSixRowPrefix W q := by
+  have start := physical_six_row_initial W q ha hg
+  have gates := physical_six_row_prefix_gates W q hd
+  have column (j : Nat) (hj : j<4) :=
+    physical_six_row_choice W q j ha
+      (by intro r hr; have bound := hfit r hr; omega)
+      (by intro r hr; exact hmap r hr j hj)
+  rcases hd.1 with ⟨hH0,hH1,hH2,hH3⟩
+  have a0 : SixRowProfile W q 1∈gatedAdvance 0 16 [sixInitial] := by
+    exact gated_advance_member 0 16 [sixInitial]
+      (SixRowProfile W q 0) (SixRowProfile W q 1) (SixRowInputs q 0)
+      (by simpa only [List.mem_singleton] using start)
+      (by simpa only [hH0] using (column 0 (by decide)).2)
+      (gates 0 (by decide))
+  have a1 : SixRowProfile W q 2∈
+      gatedAdvance 1 9 (gatedAdvance 0 16 [sixInitial]) := by
+    exact gated_advance_member 1 9 _ _ _ _ a0
+      (by simpa only [hH1] using (column 1 (by decide)).2)
+      (gates 1 (by decide))
+  have a2 : SixRowProfile W q 3∈
+      gatedAdvance 2 9 (gatedAdvance 1 9
+        (gatedAdvance 0 16 [sixInitial])) := by
+    exact gated_advance_member 2 9 _ _ _ _ a1
+      (by simpa only [hH2] using (column 2 (by decide)).2)
+      (gates 2 (by decide))
+  have a3 : SixRowProfile W q 4∈firstFour := by
+    exact gated_advance_member 3 9 _ _ _ _ a2
+      (by simpa only [hH3] using (column 3 (by decide)).2)
+      (gates 3 (by decide))
+  exact ⟨hd,start,column,gates,a3⟩
+
+def PhysicalSixRowNeutralRun
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (n : Nat) : Prop :=
+  PhysicalSixRowPrefix W q ∧
+  (∀ j, 4≤j → j<4+n →
+    ProductColumn (SixRowProfile W q j) (SixRowInputs q j)
+      (SixRowProfile W q (j+1)) (q 6 j) ∧
+    (SixRowInputs q j,SixRowProfile W q (j+1))∈
+      productStep (SixRowProfile W q j) (q 6 j)) ∧
+  NeutralReach (SixRowProfile W q (4+n))
+
+/-- Arbitrary-length induction uses the exact product transition at
+each original physical column. The complete prefix and all producers
+are retained, including the zero-length neutral interval. -/
+theorem physical_six_row_neutral_run
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (n : Nat)
+    (ha : ∀ r, r<6 → Admissible (W r) (q r))
+    (hfit : ∀ r, r<6 → 4+n≤W r)
+    (hmap : ∀ r, r<6 → ∀ j, 4≤j → j<4+n →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (h9 : ∀ j, 4≤j → j<4+n → q 6 j=9)
+    (hstart : PhysicalSixRowPrefix W q) :
+    PhysicalSixRowNeutralRun W q n := by
+  have column (j : Nat) (lower : 4≤j) (upper : j<4+n) :=
+    physical_six_row_choice W q j ha
+      (by intro r hr; have bound := hfit r hr; omega)
+      (by intro r hr; exact hmap r hr j lower upper)
+  have reaches : ∀ i, i≤n → NeutralReach (SixRowProfile W q (4+i)) := by
+    intro i
+    induction i with
+    | zero =>
+      intro _bound
+      exact NeutralReach.start _ hstart.2.2.2.2
+    | succ i ih =>
+      intro bound
+      have before := ih (by omega)
+      have member :
+          (SixRowInputs q (4+i),SixRowProfile W q (4+i+1))∈
+            productStep (SixRowProfile W q (4+i)) 9 := by
+        simpa only [h9 (4+i) (by omega) (by omega)] using
+          (column (4+i) (by omega) (by omega)).2
+      have after := NeutralReach.advance before
+        (SixRowInputs q (4+i),SixRowProfile W q (4+i+1)) member
+      simpa only [Nat.add_assoc,Nat.succ_eq_add_one] using after
+  exact ⟨hstart,column,reaches n (by omega)⟩
+
+#print axioms physical_six_row_prefix_gates
+#print axioms physical_six_row_prefix
+#print axioms physical_six_row_neutral_run
+end Direct196Overflow.AZeroSixRowPhysicalPrefix

@@ -1,0 +1,136 @@
+import P196.Direct196Overflow.AZeroSixRowPhysicalPrefix
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Five original H columns exclude growing T while retaining all eight
+whole original States and the existing first-four six-row gates.
+-/
+namespace Direct196Overflow.AZeroOlderTGrowthObstruction
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.AZeroFullColumns
+open Direct196Overflow.AZeroMinimalPrefixCarryProduct
+open Direct196Overflow.AZeroProductChoiceCompleteness
+open Direct196Overflow.AZeroSixRowMinimalClosure
+open Direct196Overflow.AZeroSixRowPhysicalColumns
+open Direct196Overflow.AZeroSixRowPhysicalPrefix
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+
+def eightInitial (g : Nat) : List State := sixInitial ++ [initial 0,initial g]
+def eightGate (j : Nat) (s : List State) (z : List Nat × List State) : Bool :=
+  sixGate j (s.take 6) (z.1.take 6,z.2.take 6)
+def eightAdvance (j y : Nat) (ss : List (List State)) : List (List State) :=
+  ss.flatMap fun s => ((productStep s y).filter (eightGate j s)).map Prod.snd
+def growingFive : List (List State) :=
+  eightAdvance 4 9 (eightAdvance 3 9 (eightAdvance 2 9
+    (eightAdvance 1 9 (eightAdvance 0 16 [eightInitial 1]))))
+
+/-- Literal successive list sizes1,4,4,4,8,0; ordinary decide only. -/
+theorem growing_T_five_prefix_empty : growingFive=[] := by
+  decide
+
+def EightProfile (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (S T : Nat) (s u : Nat → Nat) (j : Nat) : List State :=
+  SixRowProfile W q j ++ [actualState S s j,actualState T u j]
+def EightInputs (q : Nat → Nat → Nat) (s u : Nat → Nat) (j : Nat) : List Nat :=
+  SixRowInputs q j ++ [s j,u j]
+
+private theorem advance_member
+    (j y : Nat) (ss : List (List State)) (a b : List State) (xs : List Nat)
+    (ha : a∈ss) (hz : (xs,b)∈productStep a y)
+    (hg : eightGate j a (xs,b)=true) : b∈eightAdvance j y ss := by
+  apply List.mem_flatMap.mpr
+  refine ⟨a,ha,?_⟩
+  apply List.mem_map.mpr
+  exact ⟨(xs,b),List.mem_filter.mpr ⟨hz,hg⟩,rfl⟩
+
+theorem physical_eight_column
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (S T : Nat) (s u : Nat → Nat) (j : Nat)
+    (ha : ∀ r, r<6 → Admissible (W r) (q r))
+    (hfit : ∀ r, r<6 → j<W r)
+    (hmap : ∀ r, r<6 → q (r+1) j=nextColumns (q r) (W r) j)
+    (hs : Admissible S s) (hu : Admissible T u)
+    (hS : j<S) (hT : j<T)
+    (hSR : nextColumns s S j=q 0 j)
+    (hTS : nextColumns u T j=s j) :
+    ProductColumn (EightProfile W q S T s u j) (EightInputs q s u j)
+      (EightProfile W q S T s u (j+1)) (q 6 j) := by
+  have whole := physical_six_row_column W q j ha hfit hmap
+  rcases whole with ⟨a5,e5,a4,e4,a3,e3,a2,e2,a1,e1,a0,e0,_end⟩
+  have transS := actual_transition_full S s hs j hS
+  have emitS := (actual_emit_full S s hs j hS).trans hSR
+  have transT := actual_transition_full T u hu j hT
+  have emitT := (actual_emit_full T u hu j hT).trans hTS
+  exact ⟨a5,e5,a4,e4,a3,e3,a2,e2,a1,e1,a0,e0,
+    transS,emitS,transT,emitT,True.intro⟩
+
+/-- All fits/maps remain explicit and are derived in the history adapter. -/
+theorem physical_five_columns_force_T_nongrowing
+    (W : Nat → Nat) (q : Nat → Nat → Nat)
+    (S T : Nat) (s u : Nat → Nat)
+    (ha : ∀ r, r<6 → Admissible (W r) (q r))
+    (hfit : ∀ r, r<6 → 5≤W r)
+    (hmap : ∀ r, r<6 → ∀ j, j<5 →
+      q (r+1) j=nextColumns (q r) (W r) j)
+    (hs : Admissible S s) (hu : Admissible T u)
+    (hS : 5≤S) (hT : 5≤T)
+    (hSR : ∀ j, j<5 → nextColumns s S j=q 0 j)
+    (hTS : ∀ j, j<5 → nextColumns u T j=s j)
+    (hSzero : carry s S=0)
+    (hprefix : PhysicalSixRowPrefix W q) (hH4 : q 6 4=9) :
+    carry u T=0 := by
+  have bound := carry_bounded u T hu.2.2.1 T (Nat.le_refl T)
+  by_cases zero : carry u T=0
+  · exact zero
+  · have one : carry u T=1 := by omega
+    have start : EightProfile W q S T s u 0=eightInitial 1 := by
+      simp only [EightProfile,eightInitial,hprefix.2.1,
+        actual_initial S s hs,actual_initial T u hu,hSzero,one]
+    have choice (j : Nat) (hj : j<5) :
+        (EightInputs q s u j,EightProfile W q S T s u (j+1))∈
+          productStep (EightProfile W q S T s u j) (q 6 j) := by
+      apply productStep_complete
+      exact physical_eight_column W q S T s u j ha
+        (by intro r hr; have room := hfit r hr; omega)
+        (by intro r hr; exact hmap r hr j hj) hs hu
+        (by omega) (by omega) (hSR j hj) (hTS j hj)
+    have gates (j : Nat) (hj : j<5) :
+        eightGate j (EightProfile W q S T s u j)
+          (EightInputs q s u j,EightProfile W q S T s u (j+1))=true := by
+      by_cases first : j<4
+      · have gate := hprefix.2.2.2.1 j first
+        simpa [eightGate,EightProfile,EightInputs,SixRowProfile,SixRowInputs]
+          using gate
+      · have last : j=4 := by omega
+        subst j
+        simp [eightGate,sixGate,originalProductGate]
+    rcases hprefix.1.1 with ⟨h0,h1,h2,h3⟩
+    have a0 : EightProfile W q S T s u 1∈
+        eightAdvance 0 16 [eightInitial 1] :=
+      advance_member 0 16 _ _ _ _ (by simpa only [List.mem_singleton] using start)
+        (by simpa only [h0] using choice 0 (by decide)) (gates 0 (by decide))
+    have a1 : EightProfile W q S T s u 2∈
+        eightAdvance 1 9 (eightAdvance 0 16 [eightInitial 1]) :=
+      advance_member 1 9 _ _ _ _ a0
+        (by simpa only [h1] using choice 1 (by decide)) (gates 1 (by decide))
+    have a2 : EightProfile W q S T s u 3∈
+        eightAdvance 2 9 (eightAdvance 1 9 (eightAdvance 0 16 [eightInitial 1])) :=
+      advance_member 2 9 _ _ _ _ a1
+        (by simpa only [h2] using choice 2 (by decide)) (gates 2 (by decide))
+    have a3 : EightProfile W q S T s u 4∈
+        eightAdvance 3 9 (eightAdvance 2 9
+          (eightAdvance 1 9 (eightAdvance 0 16 [eightInitial 1]))) :=
+      advance_member 3 9 _ _ _ _ a2
+        (by simpa only [h3] using choice 3 (by decide)) (gates 3 (by decide))
+    have a4 : EightProfile W q S T s u 5∈growingFive :=
+      advance_member 4 9 _ _ _ _ a3
+        (by simpa only [hH4] using choice 4 (by decide)) (gates 4 (by decide))
+    rw [growing_T_five_prefix_empty] at a4
+    simp at a4
+
+#print axioms growing_T_five_prefix_empty
+#print axioms physical_eight_column
+#print axioms physical_five_columns_force_T_nongrowing
+end Direct196Overflow.AZeroOlderTGrowthObstruction
