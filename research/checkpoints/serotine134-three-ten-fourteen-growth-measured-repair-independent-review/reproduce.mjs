@@ -1,0 +1,17 @@
+import {readFileSync} from "node:fs";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+const root=dirname(fileURLToPath(import.meta.url));
+const read=p=>readFileSync(join(root,p),"utf8");
+const D=Function(read("streaming_digests.js")+";return makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+";return hashText;")(D);
+const m=JSON.parse(read("INPUTS_MANIFEST.json"));
+const assembled=m.parts.map(p=>{const s=read(p.path),h=H(s);if(h.bytes!==p.bytes||h.sha256!==p.sha256||h.git_blob!==p.git_blob)throw Error("part mismatch: "+p.path);return s;}).join("");
+if(JSON.stringify(H(assembled))!==JSON.stringify(m.assembled_pin))throw Error("assembled input mismatch");
+const I=JSON.parse(assembled);
+const review=Function(read("review_measured_repair.js")+";return reviewMeasuredRepair;")()(I,H);
+const contract=Function(read("check_contract.js")+";return checkReviewContract;")()(review.report,I,H);
+if(review.checks.failed||contract.failed)throw Error("review failure");
+const outputs={"COMBINED_REVIEW.json":review.report,"REVIEW_CHECKS.json":review.checks,"CONTRACT_CHECKS.json":contract};
+for(const[p,o]of Object.entries(outputs))if(read(p)!==JSON.stringify(o,null,2)+"\n")throw Error("returned output mismatch: "+p);
+console.log(JSON.stringify({status:"PASS",current_checks:review.checks.passed,contract_checks:contract.passed,failed:0,outputs:Object.keys(outputs).length,native_processes:0,original_requests:0}));
