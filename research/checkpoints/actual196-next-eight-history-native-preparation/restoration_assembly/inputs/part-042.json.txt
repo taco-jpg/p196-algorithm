@@ -1,0 +1,549 @@
+SE_PURPOSES[case_id] and\n            [row[\"module\"] for row in case[\"providers\"]] == list(modules), \"Fixed original group\")\n        require(case[\"original_old_module_count\"] == CASE_CONTEXT_COUNTS[case_id] and\n            group[\"historical_context_provider_count\"] == CASE_CONTEXT_COUNTS[case_id], \"Unchanged historical context count\")\n        require(group[\"original\"] == case[\"original\"] and\n            group[\"original_partition\"] == case[\"original_partition\"], \"Group original identity/partition\")\n        wanted = validator.expected_member_paths(case)\n        member_count = 3 + 7 * len(modules)\n        require(len(wanted) == case[\"selected_member_count\"] == group[\"selected_member_count\"] == member_count, \"Exact selected original members\")\n        descriptor_origin = group[\"descriptor_origin\"]\n        require(type(descriptor_origin) is dict, \"Actual verified descriptor required\")\n        descriptor_raw = cache.read(descriptor_origin, MAX_METADATA_BYTES)\n        require(pins(descriptor_raw) == {key: descriptor_origin[key] for key in\n            (\"bytes\", \"sha256\", \"git_blob\")}, \"Complete descriptor pin\")\n        descriptor = parse(descriptor_raw)\n        require(descriptor[\"schema\"] == \"p196-verified-original-modules-receiving-v2\" and\n            descriptor[\"status\"] == \"VERIFIED\", \"Verified v2 descriptor\")\n        require(descriptor[\"case_id\"] == case_id and descriptor[\"purpose\"] == case[\"purpose\"] and\n            descriptor[\"module_order\"] == list(modules) == group[\"module_order\"], \"Descriptor selected case/order\")\n        require(descriptor[\"original\"] == case[\"original\"] and\n            descriptor[\"original_partition\"] == case[\"original_partition\"] and\n            descriptor[\"original_source_packet_commit\"] == case[\"original_source_packet_commit\"], \"Descriptor original authority\")\n        require(descriptor[\"received_original_requests\"] == 1 and descriptor[\"accepted_proof_processes\"] ==\n            descriptor[\"native_processes\"] == descriptor[\"ref_mutations\"] == 0, \"Receiver process boundary\")\n        require(descriptor[\"canonical_keys\"] == {module: None for module in modules}, \"No invented canonical keys\")\n        require(descriptor[\"accepted_records\"] == [row[\"accepted_record\"] for row in case[\"providers\"]] and\n            descriptor[\"full_public_types\"] == {row[\"module\"]: row[\"full_type\"] for row in case[\"providers\"]}, \"Complete accepted record/type custody\")\n        require(descriptor[\"dependency_context_sha256\"] == case[\"dependency_context_sha256\"] and\n            descriptor[\"historical_context_provider_count\"] == case[\"original_old_module_count\"] and\n            descriptor[\"expected_old_objects\"] == case[\"expected_old_objects\"], \"Descriptor exact historical context\")\n        require(descriptor[\"selected_member_count\"] == member_count and\n            descriptor[\"original_stage_receipts\"] == 3 * len(modules), \"Descriptor member/stage boundary\")\n        require(descriptor[\"case_origin\"] == group[\"case_origin\"] and\n            {key: descriptor[\"case_origin\"][key] for key in (\"bytes\", \"sha256\", \"git_blob\")} == CASE_PINS[case_id], \"Exact current CASE bytes\")\n        require(descriptor[\"receiver\"] == group[\"receiver_identity\"], \"Actual receiver identity\")\n        carrier = group[\"carrier\"]\n        require(descriptor[\"carrier\"] == carrier and carrier[\"format\"] == \"immutable-git-members\" and\n            re.fullmatch(r\"[0-9a-f]{40}\", carrier[\"commit\"]) is not None and\n            re.fullmatch(r\"[0-9a-f]{40}\", carrier[\"tree\"]) is not None, \"Actual portable carrier\")\n        case_origin = descriptor[\"case_origin\"]\n        require(case_origin[\"commit\"] == carrier[\"commit\"], \"Case receiving origin\")\n        case_path = relative(case_origin[\"path\"])\n        require(case_path == relative(case[\"output_prefix\"] + \"/CASE.json\"), \"Exact case member path\")\n        require(relative(descriptor_origin[\"path\"]) == relative(case[\"output_prefix\"] + \"/VERIFIED_ORIGINALS.json\"), \"Exact descriptor member path\")\n        origins = carrier[\"members\"]\n        expected_keys = set(case[\"shared_member_paths\"])\n        for provider in case[\"providers\"]:\n            expected_keys.update(provider[\"module\"] + \"/\" + role for role in provider[\"member_paths\"])\n        require(set(origins) == expected_keys and len(origins) == member_count, \"Exact portable member roles\")\n        members = {}\n        total += len(descriptor_raw)\n        require(total <= MAX_TOTAL_BYTES, \"Fixed aggregate descriptor cap\")\n        for key, origin in origins.items():\n            require(origin[\"commit\"] == carrier[\"commit\"], \"Mixed original member receiving commit\")\n            path = relative(origin[\"path\"])\n            name = str(relative(origin[\"original_member\"]))\n            require(path == case_path.parent / \"members\" / relative(name), \"Exact portable original member path\")\n            require(name in wanted and name not in members, \"Unexpected or duplicate selected original\")\n            if \"/\" not in key:\n                require(case[\"shared_member_paths\"][key] == name, \"Exact shared original role\")\n            else:\n                module, role = key.rsplit(\"/\", 1)\n                provider = next(row for row in case[\"providers\"] if row[\"module\"] == module)\n                require(provider[\"member_paths\"][role] == name, \"Exact selected original provider role\")\n            cap = MAX_OBJECT_BYTES if key.endswith(\"/object\") else MAX_METADATA_BYTES\n            require(type(origin[\"bytes\"]) is int and 0 < origin[\"bytes\"] <= cap, \"Fixed member cap\")\n            raw = cache.read(origin, cap)\n            require(pins(raw) == {field: origin[field] for field in\n                (\"bytes\", \"sha256\", \"git_blob\")}, \"Whole immutable member identity\")\n            total += len(raw)\n            require(total <= MAX_TOTAL_BYTES, \"Fixed aggregate restoration cap\")\n            members[name] = raw\n        require(set(members) == set(wanted), \"Every exact selected original member\")\n        output = validator.validate_original_members(case, members)\n        require(output == descriptor[\"providers\"] and list(output) == list(modules), \"Literal verified provider result\")\n        for provider in case[\"providers\"]:\n            module = provider[\"module\"]\n            require(module not in available and module not in restored, \"Duplicate selected restored provider\")\n            row = complete_by[module]\n            require(row[\"restoration\"] == \"received_git6\" and row[\"accepted_key\"] is None and\n                row[\"acceptance_kind\"] == \"ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT\", \"Complete union standalone authority\")\n            require(output[module][\"imports\"] == provider[\"imports\"] == row[\"imports\"] and\n                output[module][\"accepted_key\"] is None and output[module][\"acceptance_kind\"] ==\n                \"ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT\", \"Selected provider authority\")\n            for role in (\"source\", \"object\"):\n                require(output[module][role] == pair_pin(row[role]), \"Exact complete union pair\")\n            for dep in provider[\"imports\"]:\n                require(dep in available, \"Selected dependency not yet restored\")\n                for role, suffix in ((\"source\", \".lean\"), (\"object\", \".olean\")):\n                    require(available[dep][role] == provider[\"direct_dependency_pins\"][dep][role], \"Original/current direct dependency identity\")\n                    path = context / relative(dep.replace(\".\", \"/\") + suffix)\n                    require(path.is_file() and not path.is_symlink() and\n                        path.stat().st_size == available[dep][role][\"bytes\"], \"Actual imported dependency file\")\n                    require(pair_pin(pins(path.read_bytes())) == available[dep][role], \"Actual imported dependency bytes\")\n            for role, suffix in ((\"source\", \".lean\"), (\"object\", \".olean\")):\n                path = context / relative(module.replace(\".\", \"/\") + suffix)\n                raw = members[provider[\"member_paths\"][role]]\n                write_new(path, raw)\n                path.chmod(0o444)\n                require(pair_pin(pins(path.read_bytes())) == output[module][role], \"Installed source/object readback\")\n            restored[module] = {**output[module], \"restoration\": \"received_git6\"}\n            available[module] = restored[module]\n        selected_members += member_count\n        descriptors.append({\"descriptor_origin\": descriptor_origin, \"case_origin\": case_origin, \"carrier\": carrier[\"commit\"]})\n    require(list(restored) == list(MODULES) and len(restored) == 6 and selected_members == 51, \"Complete six provider selection\")\n    require(set(available) == set(complete_by) and len(available) == 104, \"Complete104 available set\")\n    require(not list(context.rglob(\"*.trace\")) and not list(context.rglob(\"kernel-replay-ok.json\")), \"Trace or ledger present\")\n    result = {\"status\": \"VERIFIED_RECEIVED_GIT6_DATA_ONLY\", \"providers\": restored,\n        \"base_provider_count\": 98, \"extra_provider_count\": 6, \"provider_count\": 104,\n        \"source_object_files\": 12, \"selected_member_bytes\": total, \"selected_member_count\": selected_members,\n        \"descriptors\": descriptors, \"original_artifact_requests\": 0,\n        \"accepted_proof_processes\": 0, \"native_processes\": 0,\n        \"canonical_keys_created\": 0, \"trace_files_created\": 0, \"ref_mutations\": 0,\n        \"original196_status\": \"UNDECIDED\"}\n    write_new(evidence / \"EXTRA_RECEIVED_GIT6_RESULT.json\",\n        (json.dumps(result, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\"))\n    return result\n",
+    "validator_text": "#!/usr/bin/env python3\n\"\"\"Validate pinned accepted members; no compiler, original endpoint or ref operation.\"\"\"\nimport hashlib, json, math, re\nfrom pathlib import PurePosixPath\n\nALLOWED = {\"propext\", \"Classical.choice\", \"Quot.sound\"}\nMAX_METADATA_BYTES = 1048576\nKINDS = (\"compile\", \"replay\", \"audit\")\n\ndef require(condition, message):\n    if not condition:\n        raise RuntimeError(message)\n\ndef sha(data):\n    return hashlib.sha256(data).hexdigest()\n\ndef pins(data):\n    return {\"bytes\": len(data), \"sha256\": sha(data),\n        \"git_blob\": hashlib.sha1(b\"blob \" + str(len(data)).encode(\"ascii\") + b\"\\0\" + data).hexdigest()}\n\ndef pair(value):\n    return {key: value[key] for key in (\"bytes\", \"sha256\")}\n\ndef no_duplicates(pairs):\n    result = {}\n    for key, value in pairs:\n        require(key not in result, \"Duplicate JSON key\")\n        result[key] = value\n    return result\n\ndef parse(data):\n    require(len(data) <= MAX_METADATA_BYTES, \"JSON size cap\")\n    return json.loads(data.decode(\"utf-8\"), object_pairs_hook=no_duplicates,\n        parse_constant=lambda value: (_ for _ in ()).throw(RuntimeError(\"Nonfinite JSON number\")))\n\ndef relative(value):\n    require(type(value) is str and value and \"\\0\" not in value and \"\\\\\" not in value, \"Invalid path spelling\")\n    path = PurePosixPath(value)\n    require(not path.is_absolute() and \"..\" not in path.parts and \".\" not in path.parts and str(path) == value, \"Unsafe path\")\n    return path\n\ndef expected_member_paths(case):\n    require(case[\"schema\"] == \"p196-original-group-receiving-case-v1\", \"Case schema\")\n    shared = {\"dependency_context\": \"dependency-context.json\", \"run_identity\": \"actual-run-identity.json\",\n        \"artifact_bindings\": \"artifact-bindings.json\"}\n    require(case[\"shared_member_paths\"] == shared, \"Exact shared member paths\")\n    wanted = {name: {\"role\": role, \"max_bytes\": MAX_METADATA_BYTES} for role, name in shared.items()}\n    targets = case[\"original_scope\"][\"targets\"]\n    previous_index = 0\n    for provider in case[\"providers\"]:\n        module, index = provider[\"module\"], provider[\"original_target_index\"]\n        require(type(index) is int and previous_index < index <= len(targets), \"Original topological index\")\n        previous_index = index\n        require(targets[index-1][\"module\"] == module, \"Original target position\")\n        path = module.replace(\".\", \"/\")\n        paths = {\"source\": \"actual-target-files/\" + path + \".lean\",\n            \"object\": \"actual-target-files/\" + path + \".olean\",\n            \"audit\": \"original-target-inputs/\" + module + \"/audit.lean.txt\",\n            \"accepted_record\": \"accepted-modules/\" + module + \".json\"}\n        for kind in KINDS:\n            paths[kind + \"_receipt\"] = \"stages/\" + str(index).zfill(2) + \"-\" + kind + \".json\"\n        require(provider[\"member_paths\"] == paths, \"Selected original member names\")\n        for role, name in paths.items():\n            relative(name)\n            require(name not in wanted, \"Duplicate selected path\")\n            bound = provider[role][\"bytes\"] if role in (\"source\", \"object\", \"audit\") else MAX_METADATA_BYTES\n            require(type(bound) is int and bound > 0, \"Frozen selected member bound\")\n            wanted[name] = {\"role\": role, \"module\": module, \"max_bytes\": bound,\n                \"exact_bytes\": provider[role][\"bytes\"] if role in (\"source\", \"object\", \"audit\") else None}\n    require(len(wanted) == case[\"selected_member_count\"] == 3 + 7 * len(case[\"providers\"]), \"Exact selected member count\")\n    require(case[\"limits\"][\"max_object_bytes\"] == max(row[\"object\"][\"bytes\"] for row in case[\"providers\"]), \"Measured object cap\")\n    return wanted\n\ndef validate_original_members(case, members):\n    wanted = expected_member_paths(case)\n    require(set(members) == set(wanted), \"Exact selected original member set\")\n    require(sum(len(raw) for raw in members.values()) <= case[\"limits\"][\"max_selected_total_bytes\"], \"Selected aggregate cap\")\n    for name, spec in wanted.items():\n        raw = members[name]\n        require(type(raw) is bytes and 0 < len(raw) <= spec[\"max_bytes\"], \"Selected member size\")\n        if spec.get(\"exact_bytes\") is not None:\n            require(len(raw) == spec[\"exact_bytes\"], \"Exact selected member length\")\n    shared, original = case[\"shared_member_paths\"], case[\"original\"]\n    artifact = parse(members[shared[\"artifact_bindings\"]])\n    require(artifact[\"head\"] == original[\"head\"] and artifact[\"mode\"] == \"standalone\", \"Original artifact identity\")\n    for name, raw in members.items():\n        if name != shared[\"artifact_bindings\"]:\n            require(artifact[\"files\"][name] == pair(pins(raw)), \"Original artifact member pin\")\n    identity = parse(members[shared[\"run_identity\"]])\n    require(identity[\"source_commit\"] == original[\"head\"] and identity[\"github_run_id\"] == str(original[\"run_id\"])\n        and identity[\"github_run_attempt\"] == str(original[\"run_attempt\"]), \"Original run identity\")\n    require(identity[\"github_job\"] == \"standalone\" and identity[\"mode\"] == \"standalone\", \"Original job mode\")\n    require(identity[\"full_cohort_acceptance_present\"] is case[\"full_cohort_acceptance_present\"], \"Original complete/partial partition\")\n    require(identity[\"canonical_verifier_invoked\"] is False and identity[\"canonical_ledger_written\"] is False, \"No canonical authority promotion\")\n    context_raw = members[shared[\"dependency_context\"]]\n    require(sha(context_raw) == case[\"dependency_context_sha256\"], \"Exact complete historical context hash\")\n    context = parse(context_raw)\n    require(context[\"status\"] == \"RESTORED_ORIGINAL_ACCEPTED_CONTEXT\" and context[\"head\"] == original[\"head\"]\n        and context[\"mode\"] == \"standalone\", \"Historical context identity\")\n    require(context[\"old_module_count\"] == case[\"original_old_module_count\"]\n        and context[\"source_object_files\"] == 2 * case[\"original_old_module_count\"], \"Historical context counts\")\n    require(context[\"old_builds\"] == context[\"old_replays\"] == context[\"new_tool_builds\"] == 0, \"No accepted proof replay\")\n    require(context[\"lake_trace_synthesized\"] is False and context[\"ledger_written\"] is False, \"Historical context authority\")\n    require(context[\"scope_sha256\"] == case[\"original_scope_pin\"][\"sha256\"], \"Exact original frozen scope\")\n    runtime = case[\"runtime\"]\n    require(context[\"toolchain\"][\"checker\"][\"sha256\"] == runtime[\"checker_sha256\"]\n        and context[\"toolchain\"][\"lean\"][\"sha256\"] == runtime[\"lean_sha256\"], \"Original official runtime pins\")\n    require(set(context[\"dependencies\"]) == set(case[\"expected_old_objects\"]), \"Exact historical context membership\")\n    for module, expected in case[\"expected_old_objects\"].items():\n        require(pair(context[\"dependencies\"][module][\"object\"]) == expected, \"Historical object substitution\")\n    targets = case[\"original_scope\"][\"targets\"]\n    target_by = {row[\"module\"]: row for row in targets}\n    require(len(target_by) == len(targets), \"Unique original target list\")\n    source_hashes = {row[\"module\"]: row[\"source_sha256\"] for row in targets}\n    accepted = {row[\"module\"]: row for row in case[\"original_accepted_records\"]}\n    require(len(accepted) == len(case[\"original_accepted_records\"]), \"Unique original accepted records\")\n    available = {module: {\"source\": pair(row[\"source\"]), \"object\": pair(row[\"object\"])}\n        for module, row in context[\"dependencies\"].items()}\n    verified = {}\n    for provider in case[\"providers\"]:\n        module, paths, index = provider[\"module\"], provider[\"member_paths\"], provider[\"original_target_index\"]\n        require(module not in available and module not in verified, \"Duplicate selected provider\")\n        require(provider[\"accepted_key\"] is None and provider[\"acceptance_kind\"] ==\n            \"ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT\", \"Exact standalone authority\")\n        for role in (\"source\", \"audit\"):\n            require(pins(members[paths[role]]) == provider[role], \"Exact accepted source/audit bytes\")\n        require(pair(pins(members[paths[\"object\"]])) == provider[\"object\"], \"Exact original object\")\n        record = parse(members[paths[\"accepted_record\"]])\n        require(record == provider[\"accepted_record\"] == accepted[module], \"Literal saved accepted record\")\n        require(record[\"status\"] == \"STANDALONE_ACCEPTED_MODULE\" and record[\"module\"] == module, \"Accepted module identity\")\n        require(record[\"source_commit\"] == original[\"head\"] and record[\"original_source_packet_commit\"] ==\n            case[\"original_source_packet_commit\"], \"Accepted origin binding\")\n        require(record[\"source_bytes\"] == provider[\"source\"][\"bytes\"] and record[\"source_sha256\"] ==\n            provider[\"source\"][\"sha256\"] and record[\"object\"] == provider[\"object\"], \"Accepted source/object pins\")\n        require(record[\"endpoints\"] == provider[\"endpoints\"] == provider[\"full_type\"][\"endpoints\"]\n            and record[\"explicit_imported_types\"] == len(record[\"endpoints\"]), \"Complete endpoint count\")\n        require(set(provider[\"full_type\"][\"full_public_types\"]) == set(record[\"endpoints\"]), \"All full public types retained\")\n        require(set(record[\"observed_axioms\"]) == set(record[\"endpoints\"]) and\n            all(len(values) == len(set(values)) and set(values) <= ALLOWED\n                for values in record[\"observed_axioms\"].values()), \"Original axiom contract\")\n        require(record[\"trace\"] is None and record[\"canonical_replay_key\"] is None and\n            record[\"canonical_verifier_invoked\"] is False and record[\"ledger_written\"] is False, \"No invented canonical key\")\n        require(record[\"old_module_builds\"] == record[\"old_module_replays\"] == record[\"old_mathematical_credit\"] == 0, \"Original process boundary\")\n        require(record[\"dependency_context_sha256\"] == case[\"dependency_context_sha256\"] and\n            record[\"checker\"] == context[\"toolchain\"][\"checker\"], \"Original checker/context equality\")\n        imports = [line.strip()[7:] for line in members[paths[\"source\"]].decode(\"utf-8\").splitlines()\n            if line.strip().startswith(\"import \")]\n        require(imports == provider[\"imports\"] and len(imports) == len(set(imports)), \"Exact accepted direct imports\")\n        require(set(provider[\"direct_dependency_pins\"]) == set(imports), \"Exact projected direct dependency set\")\n        for dep in imports:\n            require(dep in available and available[dep] == provider[\"direct_dependency_pins\"][dep], \"Direct accepted dependency identity\")\n        before = {row[\"module\"]: accepted[row[\"module\"]][\"object\"] if offset < index-1 and row[\"module\"] in accepted else None\n            for offset, row in enumerate(targets)}\n        after = dict(before)\n        require(before[module] is None, \"Fresh original target object\")\n        after[module] = provider[\"object\"]\n        receipts = record[\"stage_receipts\"]\n        require(len(receipts) == 3, \"Three original stages\")\n        for receipt, kind in zip(receipts, KINDS):\n            name = str(index).zfill(2) + \"-\" + kind\n            raw = members[paths[kind + \"_receipt\"]]\n            require(receipt[\"name\"] == name and receipt[\"status\"] == \"PASS\" and\n                receipt[\"sha256\"] == sha(raw), \"Original stage receipt hash/name\")\n            stage = parse(raw)\n            saved = [row for row in provider[\"saved_stage_records\"] if row[\"kind\"] == kind]\n            require(len(saved) <= 1, \"Unique saved stage metadata\")\n            if saved:\n                require(stage == saved[0], \"Complete saved stage metadata equality\")\n            require(stage[\"module\"] == module and stage[\"kind\"] == kind and stage[\"status\"] == \"PASS\" and stage[\"returncode\"] == 0, \"Original stage identity\")\n            require(stage[\"failure\"] is None and stage[\"warning_seen\"] is False and\n                stage[\"timed_out\"] is False and stage[\"interrupted\"] is False, \"Original stage failure flags\")\n            require(stage[\"source_hashes_before\"] == stage[\"source_hashes_after\"] == source_hashes, \"Whole original source map\")\n            require(stage[\"object_hashes_before\"] == (before if kind == \"compile\" else after)\n                and stage[\"object_hashes_after\"] == after, \"Original same-object stages\")\n            require(stage[\"dependency_context_sha256\"] == case[\"dependency_context_sha256\"], \"Stage context\")\n            require(stage[\"direct_dependency_bindings\"] == {dep: available[dep][\"object\"] for dep in imports}, \"Original direct object bindings\")\n            lean, checker = context[\"toolchain\"][\"lean\"][\"path\"], context[\"toolchain\"][\"checker\"][\"path\"]\n            path = module.replace(\".\", \"/\")\n            command = ([lean, *runtime[\"flags\"], \"-o\", path + \".olean\", path + \".lean\"] if kind == \"compile\"\n                else [checker, \"-v\", module] if kind == \"replay\"\n                else [lean, *runtime[\"flags\"], \"ImportedAudit\" + str(index) + \".lean\"])\n            require(stage[\"command\"] == command and stage[\"cwd\"] == runtime[\"context_path\"], \"Official original command\")\n            env = stage[\"environment\"]\n            env_keys = {\"LEAN_PATH\", \"LEAN_SYSROOT\", \"PATH\", \"LC_ALL\", \"LEAN_NUM_THREADS\",\n                \"KERNEL_REPLAY_JOBS\", \"KERNEL_REPLAY_BATCH_SIZE\", \"TMPDIR\"}\n            require(set(env) in (env_keys, env_keys | {\"RUNNER_TRACKING_ID\"}), \"Original environment key set\")\n            require(env[\"LEAN_PATH\"] == runtime[\"context_path\"] and env[\"LEAN_SYSROOT\"] ==\n                str(PurePosixPath(lean).parent.parent) and env[\"LC_ALL\"] == \"C\", \"Original environment paths\")\n            require(env[\"LEAN_NUM_THREADS\"] == env[\"KERNEL_REPLAY_JOBS\"] == env[\"KERNEL_REPLAY_BATCH_SIZE\"] == \"1\", \"Original thread limits\")\n            require(stage[\"address_space_limit_bytes\"] == runtime[\"address_space_limit_bytes\"]\n                and len(stage[\"cpu_affinity\"]) == 1 and type(stage[\"cpu_affinity\"][0]) is int\n                and stage[\"cpu_affinity\"][0] >= 0, \"Original resource limits\")\n            for key in (\"elapsed_seconds\", \"aggregate_wall_seconds\"):\n                value = stage[key]\n                require(type(value) in (int, float) and math.isfinite(value) and\n                    0 <= value <= runtime[\"max_native_wall_seconds\"], \"Original bounded clock\")\n            require(re.fullmatch(r\"[0-9a-f]{64}\", stage[\"log_sha256\"]) is not None, \"Original log hash only\")\n        verified[module] = {\"source\": pair(provider[\"source\"]), \"object\": provider[\"object\"],\n            \"imports\": imports, \"accepted_key\": None,\n            \"acceptance_kind\": \"ORIGINAL_STANDALONE_ACCEPTANCE_RECEIVED_GIT\"}\n        available[module] = {\"source\": pair(provider[\"source\"]), \"object\": provider[\"object\"]}\n    require(list(verified) == [row[\"module\"] for row in case[\"providers\"]], \"Exact selected order\")\n    return verified\n"
+  },
+  "existing": {
+    "schema": "p196-next8-existing-history3-author-input-v1",
+    "map": {
+      "schema": "p196-deferred-three-existing-object-transports-v1",
+      "status": "EXISTING_TRANSPORTS_LOCATED_METADATA_VERIFIED",
+      "repository": "taco-jpg/p196-algorithm",
+      "scope": {
+        "lookup_modules": 3,
+        "current_cohort_modified": false,
+        "future_provider_count": null,
+        "activation_base": null,
+        "original_endpoint_requests": 0,
+        "archive_payload_reads": 0,
+        "object_payload_reads": 0,
+        "native_processes": 0,
+        "accepted_proof_replays": 0,
+        "ref_mutations": 0,
+        "workflow_mutations": 0
+      },
+      "source_intake_final": "7044c274577eaf11bd7ba89650c6320ec4ba7ea3",
+      "future_runtime_approval": false,
+      "current_lookup_checks": {
+        "passed": 120,
+        "failed": 0
+      },
+      "source_byte_authority_preserved": true,
+      "historical_acceptance_identity_preserved": true,
+      "modules": [
+        {
+          "module": "P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile",
+          "transport_kind": "immutable-git-members",
+          "source_origin": {
+            "commit": "586f6bfcb3b5e96c7a82baeb52c5be6d5feb49c8",
+            "path": "research/checkpoints/serotine95-ten-nine-one-incoming-profile/sources/TenNineOneIncomingProfile.lean.txt",
+            "bytes": 12756,
+            "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+            "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780"
+          },
+          "source_packet_commit": "7e2391dca963a2da877daf0e29f9574d28cb979c",
+          "executed_head": "69d3144b6272c143248d405166be63b25fd41235",
+          "direct_imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source": {
+            "bytes": 12756,
+            "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87"
+          },
+          "object": {
+            "bytes": 1079712,
+            "sha256": "254d1d3f4769598bf5d4503dddb6e0fb692e9359a66fc3e2b3dee1eede9acdf4"
+          },
+          "trace": null,
+          "accepted_key": null,
+          "acceptance_kind": "ORIGINAL_STANDALONE_ACCEPTANCE",
+          "original_acceptance": {
+            "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/ORIGINAL_ACCEPTANCE.json",
+            "bytes": 178280,
+            "sha256": "0cbf5f72675160c76b121fa6f950b63d03ad2c85a28fcb86bec08009319b16a4",
+            "git_blob": "77b3be54289a2b81470391eb6902669e3fff2736"
+          },
+          "accepted_record": {
+            "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+            "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/accepted-modules/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile.json",
+            "bytes": 1859,
+            "sha256": "35422d2f038ef4c78f73ae6368e6d61070593a64e1eb890552b94d359cb636cc",
+            "git_blob": "be4c4bc45b864c5832eb68835a3a196d60fab1c7"
+          },
+          "original_run": {
+            "head": "69d3144b6272c143248d405166be63b25fd41235",
+            "run_id": 51988287411,
+            "job_id": 160740357438,
+            "run_attempt": 1
+          },
+          "original_partition": {
+            "accepted": [
+              "P196.Actual196NongrowthAdjacency.SixteenNineSmallFivePredecessorProfile",
+              "P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.FiveNineSmallIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.SevenSixElevenAffineIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.FiveNineUpperSmallIncomingProfile",
+              "P196.Actual196NongrowthAdjacency.FourteenFourThreeSelectedPredecessor"
+            ],
+            "failed": [],
+            "incomplete_unaccepted": [],
+            "unattempted": []
+          },
+          "original_type_count": 1,
+          "required_public_interfaces": [
+            {
+              "role": "TenNineOne",
+              "name": "actual196_ten_nine_one_incoming_profile",
+              "source_origin": {
+                "commit": "586f6bfcb3b5e96c7a82baeb52c5be6d5feb49c8",
+                "path": "research/checkpoints/serotine95-ten-nine-one-incoming-profile/sources/TenNineOneIncomingProfile.lean.txt"
+              },
+              "source_pin": {
+                "bytes": 12756,
+                "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+                "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780"
+              },
+              "raw_public_type": "\n    (k W : Nat) (d : Nat → Nat)\n    (hk : 0 < k) (hcanon : Canonical (orbit 196 k) d W) (hW : 4 ≤ W)\n    (h0 : columnSum d W 0 = 10)\n    (h1 : columnSum d W 1 = 9)\n    (h2 : columnSum d W 2 = 1) :\n    6 ≤ W ∧ ∃ a : Nat → Nat, ∃ L : Nat,\n      Canonical (orbit 196 (k-1)) a L ∧\n      Admissible L (columnSum a L) ∧ 6 ≤ L ∧\n      nextWidth (columnSum a L) L = W ∧\n      (∀ i : Nat, i < W →\n        nextColumns (columnSum a L) L i = columnSum d W i) ∧\n      ((carry (columnSum a L) L = 0 ∧ L = W ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [5,4,10] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,1] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [0,0,1,1]) ∨\n       (carry (columnSum a L) L = 1 ∧ L+1 = W ∧ ∃ h : Nat, h ≤ 1 ∧\n        [columnSum a L 0,columnSum a L 1,columnSum a L 2] = [9,9,11] ∧\n        [carry (columnSum a L) 0,carry (columnSum a L) 1,\n         carry (columnSum a L) 2,carry (columnSum a L) 3] = [0,0,0,1] ∧\n        [carry (columnSum a L) L,carry (columnSum a L) (L-1),\n         carry (columnSum a L) (L-2),carry (columnSum a L) (L-3)] = [1,1,1,h] ∧\n        (L = 6 → h = 1))) ",
+              "type_pin": {
+                "bytes": 1334,
+                "sha256": "86f9ffc79f6d7fe0557a39bc12644c41d275f0ddfd0c02268478f0727d122ef1",
+                "git_blob": "8b20abb96dd87edc105130c695a5ee2a59355404"
+              }
+            }
+          ],
+          "members": {
+            "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.lean": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.lean",
+              "bytes": 12756,
+              "sha256": "de6561e5540127cb9a940d93fd24c8e2df2e71d128d12e0dc6fb2a7644b49d87",
+              "git_blob": "d7f7a891fb9d34a08b3f7e8b33471f69b9070780",
+              "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.lean",
+              "opaque": false,
+              "body_read_here": false,
+              "source_body_identity_via_same_git_blob": true
+            },
+            "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.olean": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.olean",
+              "bytes": 1079712,
+              "sha256": "254d1d3f4769598bf5d4503dddb6e0fb692e9359a66fc3e2b3dee1eede9acdf4",
+              "git_blob": "9e55bf249afe1e28f535ec7aaefe438bd7d8219a",
+              "original_member": "actual-target-files/P196/Actual196NongrowthAdjacency/TenNineOneIncomingProfile.olean",
+              "opaque": true,
+              "body_read_here": false,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "original-target-inputs/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile/audit.lean.txt": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/original-target-inputs/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile/audit.lean.txt",
+              "bytes": 1757,
+              "sha256": "2b0b7a2bf42c2a2cc324129eee0bd23ac1ffe4ecbd4e19d3a7555354d760a2b6",
+              "git_blob": "b6306cabc610725fd9530cce3257b7e0ada070bf",
+              "original_member": "original-target-inputs/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile/audit.lean.txt",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "accepted-modules/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/accepted-modules/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile.json",
+              "bytes": 1859,
+              "sha256": "35422d2f038ef4c78f73ae6368e6d61070593a64e1eb890552b94d359cb636cc",
+              "git_blob": "be4c4bc45b864c5832eb68835a3a196d60fab1c7",
+              "original_member": "accepted-modules/P196.Actual196NongrowthAdjacency.TenNineOneIncomingProfile.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "stages/02-compile.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/stages/02-compile.json",
+              "bytes": 4900,
+              "sha256": "214bbbce04685abd0a365a835724b75c102946ecb004d8df4522c2ee73b88507",
+              "git_blob": "960a67f27c4987763cd8e15aff9bd3311341b8fb",
+              "original_member": "stages/02-compile.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "stages/02-replay.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/stages/02-replay.json",
+              "bytes": 4858,
+              "sha256": "52a9c1199399c492b51d5f0ee348b9b69bfb1ff980edcb982309dc0b447930d5",
+              "git_blob": "662facb2f0ebf28b86399eb96ddce42d9977c1fd",
+              "original_member": "stages/02-replay.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "stages/02-audit.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/stages/02-audit.json",
+              "bytes": 4885,
+              "sha256": "87e6aee3408696477e299b22e96ee7187e78c28090a8f6e4ae16b1985c4b142d",
+              "git_blob": "0585980b3d0bf8015383334b170de9c55190e0d9",
+              "original_member": "stages/02-audit.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "dependency-context.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/dependency-context.json",
+              "bytes": 13675,
+              "sha256": "3c0d956a272d259baf738008894ee92920b0f684da988947f90e00e19369fb71",
+              "git_blob": "84ee1a20c910619af91d62440c89bbff725582c3",
+              "original_member": "dependency-context.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "actual-run-identity.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/actual-run-identity.json",
+              "bytes": 301,
+              "sha256": "3ea7c66d54dcf47511537d507a58a143a135051107b0c05160eac241d62df4a8",
+              "git_blob": "2508d0a25ab7671a97ab4c1cd02eb9cec573609f",
+              "original_member": "actual-run-identity.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            },
+            "artifact-bindings.json": {
+              "commit": "0aab075511a3063f1fa881e2de0ae178ff12b0ff",
+              "path": "research/checkpoints/serotine95-affine-nine-consumers-native-gate/evidence/run-51988287411-1/original-byte-carrier/members/artifact-bindings.json",
+              "bytes": 49263,
+              "sha256": "4f98ad6ad9df0009e0d6a97ec0ccc4042047013a51e003ecd27d34a0eda76c85",
+              "git_blob": "6e6d0bc35bdce8177e45ed801dd38c82e0bdbe14",
+              "original_member": "artifact-bindings.json",
+              "opaque": false,
+              "body_read_here": true,
+              "source_body_identity_via_same_git_blob": false
+            }
+          },
+          "current_payload_hash_recomputation": false
+        },
+        {
+          "module": "P196.Drafts.ResearchMainExistenceAttempt.PrefixObstruction",
+          "transport_kind": "existing-archive-members",
+          "source_origin": {
+            "commit": "92af573a93dc23479019fd189ca711318fb086a1",
+            "path": "lean/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean",
+            "bytes": 11637,
+            "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+            "git_blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6"
+          },
+          "direct_imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source": {
+            "archive_id": "prefix-foundation",
+            "member": "actual-files/lean/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean",
+            "bytes": 11637,
+            "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da"
+          },
+          "object": {
+            "archive_id": "prefix-foundation",
+            "member": "actual-files/lean/.lake/build/lib/lean/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.olean",
+            "bytes": 967728,
+            "sha256": "d9d0de75de2312341174a403f67b2deedf7396f688b79fc5636dae7a69484e92"
+          },
+          "trace": {
+            "archive_id": "prefix-foundation",
+            "member": "actual-files/lean/.lake/build/lib/lean/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.trace",
+            "bytes": 550,
+            "sha256": "9e462fb842e38f60ae8793e0501dfdc8929e909ad5fa66d3c0d7f88b91ea7972"
+          },
+          "accepted_key": "f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9",
+          "acceptance_kind": "ORIGINAL_CANONICAL_REPORT",
+          "required_public_interfaces": [
+            {
+              "role": "Prefix",
+              "name": "numeric_after_two_no_prefix",
+              "source_origin": {
+                "commit": "92af573a93dc23479019fd189ca711318fb086a1",
+                "path": "lean/P196/Drafts/ResearchMainExistenceAttempt/PrefixObstruction.lean"
+              },
+              "source_pin": {
+                "bytes": 11637,
+                "sha256": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+                "git_blob": "bddb63494cb05566e4013ecc37bb0ad00c35c7d6"
+              },
+              "raw_public_type": " (n t : Nat) (hn : 0 < n) (ht : 2 ≤ t)\n    (d : Nat → Nat) (L : Nat) (hd : Canonical (orbit n t) d L) :\n    ¬ Prefix (columnSum d L) L 2 12 4 ",
+              "type_pin": {
+                "bytes": 147,
+                "sha256": "9da9be776b85ae95c108d4c496c9ae77b7de4be8eb2893b5170a4f873288d240",
+                "git_blob": "d1cb77997699af29adfc55c5c01add6f705785ad"
+              }
+            }
+          ],
+          "archive": {
+            "format": "tar.gz",
+            "bytes": 5577941,
+            "sha256": "2991615f49b52ae2e53d3c7f49d2319641d8d816d97f1756b75af25c734fc8c8",
+            "git_blob": "1f70556031ef5f7113c9a85e8c8b6829f9af1c4f",
+            "commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+            "path": "research/checkpoints/actual196-five-composition-union104-native-preparation/original92-actual-evidence.tar.gz",
+            "original_evidence_commit": "37e939127d4b814595dfe62a9826050ade0133ec",
+            "current_payload_read": false
+          },
+          "inventory": {
+            "commit": "fee4c03eaaafd5f37adf4ff46402364a8a9239e5",
+            "path": "research/checkpoints/actual196-five-composition-union104-native-preparation/original92_SHA256SUMS.json",
+            "bytes": 11100,
+            "sha256": "83709947acb7a730df7d421f6b8e70a81fd6fb62df5d7c5fa7275ec37c429dba",
+            "git_blob": "9774d37c27055bf6448d8563eaf72d4535e70341"
+          },
+          "canonical_report": {
+            "commit": "2f22d5916f527b6d9619423dab5c6198d7265fbf",
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/original-accepted-report.json",
+            "bytes": 4009636,
+            "sha256": "8a128e9dd77578d17580885d4ffce6d51536c844f648cc0e51aaeefa368e2b4d",
+            "git_blob": "fe957dc781a172e73ced728f21e2f10a62d5a337",
+            "producing_source_commit": "92af573a93dc23479019fd189ca711318fb086a1",
+            "current_complete_body_read": false,
+            "current_api_leaf_authenticated": true,
+            "saved_projection": {
+              "status": "passed",
+              "errors": [],
+              "source_commit": "92af573a93dc23479019fd189ca711318fb086a1",
+              "toolchain": "leanprover/lean4:v4.19.0",
+              "allowed_axioms": [
+                "Classical.choice",
+                "Quot.sound",
+                "propext"
+              ],
+              "module_source_hash": "16c980f7c35972080a9e03e614b763f89082cf1f0da95492be0f5573ef62b1da",
+              "accepted_module_key": "f6bfa0ed8501ca1a0ae8cf7c14e50037993b3546423deef0e2d52b317625b0a9"
+            },
+            "saved_projection_origin": {
+              "commit": "2f22d5916f527b6d9619423dab5c6198d7265fbf",
+              "path": "research/checkpoints/serotine94-ten-seventeen-six-20261224/providers/c202-nine-nine-eleven-original-custody-reuse-proposal.json",
+              "bytes": 1100086,
+              "sha256": "5dc6c59af6a6a442d87dfc83e870ca69d6db85894d5ad4ea6a9fd98a88be2c9c",
+              "git_blob": "ef505ffbe6320846a3efd02267f6713b6e85a7b7"
+            },
+            "original_object_trace_key_formula": "sha256(TOOLCHAIN bytes ++ original object bytes ++ original trace bytes). The frozen accepted key and old successful restore join are preserved; no opaque bytes were acquired or recomputed in this proposal.",
+            "key_recomputed_here": false
+          },
+          "correction": "92af is the producing source origin. The retained report path is actually present at 2f22d5916f527b6d9619423dab5c6198d7265fbf, not at source92af. The corrected report leaf is authenticated; full large-body responses failed with Transport closed.",
+          "current_payload_hash_recomputation": false
+        },
+        {
+          "module": "P196.Prefix10171.Branch1279.PhysicalTransport",
+          "transport_kind": "existing-archive-members",
+          "source_origin": {
+            "commit": "3495011088c1c02e29cb819702212b92821bf194",
+            "path": "research/checkpoints/serotine89-prefix10171/branch1279/PhysicalTransport.lean.txt",
+            "bytes": 6475,
+            "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+            "git_blob": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+          },
+          "direct_imports": [
+            "P196.Foundations.LychrelDigitSums"
+          ],
+          "source": {
+            "archive_id": "branch1279",
+            "member": "sources/P196/Prefix10171/Branch1279/PhysicalTransport.lean",
+            "bytes": 6475,
+            "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c"
+          },
+          "object": {
+            "archive_id": "branch1279",
+            "member": "objects/P196/Prefix10171/Branch1279/PhysicalTransport.olean",
+            "bytes": 338016,
+            "sha256": "07d62ccc1e705ac6550fe0c748cffefe83c33516a8fc43caac26fd448f20ec8d"
+          },
+          "trace": null,
+          "accepted_key": null,
+          "acceptance_kind": "RAW_OFFICIAL_CHECKER_RECEIPTS",
+          "required_public_interfaces": [
+            {
+              "role": "PhysicalOrbit",
+              "name": "physical_step_of_orbit",
+              "source_origin": {
+                "commit": "3495011088c1c02e29cb819702212b92821bf194",
+                "path": "research/checkpoints/serotine89-prefix10171/branch1279/PhysicalTransport.lean.txt"
+              },
+              "source_pin": {
+                "bytes": 6475,
+                "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+                "git_blob": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+              },
+              "raw_public_type": "\n    (n t : Nat) (d e : Nat → Nat) (W N : Nat)\n    (hd : Canonical (orbit n t) d W)\n    (he : Canonical (orbit n (t + 1)) e N) :\n    PhysicalStep (columnSum d W) (columnSum e N) W N ",
+              "type_pin": {
+                "bytes": 184,
+                "sha256": "45e4fd2fcd7c3e5382dadb21781836b6218b34a7630ed057d3c1c55493f9076d",
+                "git_blob": "4800e2c0ed2be69af731a571d6dd245d903bce37"
+              }
+            },
+            {
+              "role": "PhysicalFourth",
+              "name": "physical_fourth_growth",
+              "source_origin": {
+                "commit": "3495011088c1c02e29cb819702212b92821bf194",
+                "path": "research/checkpoints/serotine89-prefix10171/branch1279/PhysicalTransport.lean.txt"
+              },
+              "source_pin": {
+                "bytes": 6475,
+                "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+                "git_blob": "fa2367d6e8d02d4acb5a703be2ccc028b67414ec"
+              },
+              "raw_public_type": "\n    (q r : Nat → Nat) (W N : Nat)\n    (hs : PhysicalStep q r W N) (ha : Admissible W q)\n    (hg : carry q W = 1) (hW : 3 < W) :\n    r 3 = (q 3 + carry q 3) % 10 +\n      (q 2 + carry q (W - 3)) % 10 ",
+              "type_pin": {
+                "bytes": 201,
+                "sha256": "0d3d8c9e2628656e34f0a4350ba569aaed005072a22af81fa8e1040f87c40d2d",
+                "git_blob": "7b365f8eb22c0a5b57b129711b3f9aa38305e94b"
+              }
+            }
+          ],
+          "original_run": {
+            "run_id": 51664402618,
+            "run_attempt": 1,
+            "job_id": 159701197959,
+            "job_name": "branch1279",
+            "html_url": "https://github.com/taco-jpg/p196-algorithm/actions/runs/51664402618",
+            "source_commit": "3495011088c1c02e29cb819702212b92821bf194",
+            "created_at": "2026-12-24T20:47:44Z",
+            "updated_at": "2026-12-24T20:48:27Z",
+            "conclusion": "success",
+            "scope": "TARGET_ONLY",
+            "status": "PASSED_TARGET_ONLY",
+            "dependency_rebuilds": 0,
+            "dependency_replays": 0,
+            "new_native_processes_in_original_final_run": 7,
+            "native_seconds_in_original_final_run": 8.238722241000005
+          },
+          "original_audited_endpoint_count": 9,
+          "accepted_endpoint_axioms": {
+            "P196.Prefix10171.Branch1279Transport.local_facts": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_fourth_growth": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_fourth_nongrowth": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_growth_shifted": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_nongrowth": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_step_admissible": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_step_of_canonical": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.physical_step_of_orbit": [
+              "propext",
+              "Quot.sound"
+            ],
+            "P196.Prefix10171.Branch1279Transport.prefix1279_width_at_least_six": [
+              "propext",
+              "Quot.sound"
+            ]
+          },
+          "archive": {
+            "format": "zip",
+            "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+            "path": "research/checkpoints/serotine89-prefix10171/branch1279/accepted/proof-evidence.zip",
+            "bytes": 735113,
+            "sha256": "8824bb7c4f9f7480f4cca8b049d0095205e66bdfa532d1f3bc0ccb8e8d839b4d",
+            "git_blob": "169ce90531c67ba05c321c9aebf77e921c968f11",
+            "member_count": 43,
+            "current_payload_read": false
+          },
+          "members": {
+            "sources/P196/Prefix10171/Branch1279/PhysicalTransport.lean": {
+              "bytes": 6475,
+              "sha256": "19c626fedf31702ac33e034f0308a0a398a2a5aebf48682315763206f7970d6c",
+              "opaque": false
+            },
+            "objects/P196/Prefix10171/Branch1279/PhysicalTransport.olean": {
+              "bytes": 338016,
+              "sha256": "07d62ccc1e705ac6550fe0c748cffefe83c33516a8fc43caac26fd448f20ec8d",
+              "opaque": true
+            },
+            "sources/Audit01.lean": {
+              "bytes": 3873,
+              "sha256": "cd836647efa50f072c7790f19f803bbaee433d4d91a5431e500c6f50ae02737e",
+              "opaque": false
+            },
+            "evidence/01-compile.json": {
+              "bytes": 847,
+              "sha256": "99eccae38f1b9ccd48463ce10c5434cb9067e149a36b579d712a09a2d824c428",
+              "opaque": false
+            },
+            "evidence/01-replay.json": {
+              "bytes": 579,
+              "sha256": "cdd8ef4655512a6ae7bd14a06fc38946be41d56afe85fac2ea1350f39cb1161a",
+              "opaque": false
+            },
+            "evidence/01-audit.json": {
+              "bytes": 693,
+              "sha256": "4db775798650a120b0befa2a6c8601013c802c18bf076a864092319d09d51e22",
+              "opaque": false
+            }
+          },
+          "original_intake": {
+            "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+            "path": "research/checkpoints/serotine89-prefix10171/branch1279/accepted/intake.json",
+            "bytes": 6467,
+            "sha256": "3d916fca6cb300c875f4ec92382ea8afea6e62b9df33491eeb8614251bfb2451",
+            "git_blob": "72abdfc51f4c158292232e648295fac5e6133d97"
+          },
+          "original_inventory": {
+            "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+            "path": "research/checkpoints/serotine89-prefix10171/branch1279/accepted/artifact-members.json",
+            "bytes": 6712,
+            "sha256": "71f95b63cfda6e0c37255ec3d4d4c8195070078ebc5ed1067317bbf3575c7544",
+            "git_blob": "33166232b63f7973bbde6d096030c72047593d11"
+          },
+          "original_summary": {
+            "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+            "path": "research/checkpoints/serotine89-prefix10171/branch1279/accepted/summary.json",
+            "bytes": 3537,
+            "sha256": "c3d58f9aa78a5a496b044818df8de04007f78db4a65ad5d7d3c8de87b1d9d2e4",
+            "git_blob": "972db21eb09b95282a4e1a40c0a76aea3afbaae8"
+          },
+          "full_custody_intake": {
+            "commit": "2f22d5916f527b6d9619423dab5c6198d7265fbf",
+            "path": "research/checkpoints/serotine94-ten-seventeen-one-20261224/gate/branch1279-original-intake.json",
+            "bytes": 94411,
+            "sha256": "a5008a2c68ea1cb653142c8f2bf1e9aa7c04efc0d3b6d92927408e51adcd742a",
+            "git_blob": "4d65d8812fd7cc29716df82fc9b5292d397da7e9"
+          },
+          "full_audit": {
+            "commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+            "path": "research/checkpoints/serotine89-prefix10171/branch1279/audits/PhysicalTransport.lean.txt",
+            "bytes": 3873,
+            "sha256": "cd836647efa50f072c7790f19f803bbaee433d4d91a5431e500c6f50ae02737e",
+            "git_blob": "649e8843c3ceefa6ee67124b167da2577fc86a6b"
+          },
+          "source_producing_commit": "3495011088c1c02e29cb819702212b92821bf194",
+          "transport_publication_commit": "be4538a97c3f6c8ca51a2291cb11fd89a09bb4ca",
+          "foundation_portable_exclusion": [
+            "evidence/original-92af-report.json",
+            "objects/P196/Foundations/LychrelDigitSums.olean",
+            "objects/P196/Foundations/LychrelDigitSums.trace",
+            "sources/P196/Foundations/LychrelDigitSums.lean"
+          ],
+          "current_payload_hash_recomputation": false
+        }
+      ],
+      "exact_existing_foundation": {
+        "module": "P196.Foundations.LychrelDigitSums",
+        "source": {
+          "bytes": 218799,
+          "sha256": "ca5f46523b7cff02c00918b6466a97963087b499fb5f184
