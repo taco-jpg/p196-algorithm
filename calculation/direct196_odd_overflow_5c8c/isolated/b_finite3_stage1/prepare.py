@@ -130,7 +130,10 @@ def intake_record(policy,bindings,counts):
         "status":"EXACT_ORIGINAL_INPUTS_PREPARED_NO_LEAN",
         "source_commit":os.environ["GITHUB_SHA"],"policy_sha256":os.environ["PINS_SHA256"],
         "accepted_inputs":331,"accepted_provenance_counts":counts,"parsed_closure_count":334,
-        "fresh_source_targets":3,"full_type_assertions":15,
+        "fresh_source_targets":2,"full_type_assertions":15,
+        "fresh_full_type_assertions":9,"reused_source_targets":1,
+        "original_bfive_actions_reused":4,"original_bfive_actions_repeated":0,
+        "original_bfive_mathematical_assertions":6,
         "definition_signature_checks":0,"new_mathematical_modules":3,
         "new_definition_support_modules":0,"stage1_target_objects_restored":0,
         "selected_original_finite8_modules":8,"original_finite8_actions_reused":32,
@@ -222,8 +225,10 @@ def prepare(root,out,policy_path,policy,raw):
     restorer = common.load(root,CONTROL+"/restore_eight.py",
         policy["program_sha256"][CONTROL+"/restore_eight.py"],"b_finite3_original_eight_preparation")
     descriptor = restorer.load_descriptor(root,common,policy)
-    finite8,locations,original323 = restorer.restore(
-        root,out,common,policy,descriptor,reader,utility)
+    one = common.load(root,CONTROL+"/resume_one.py",
+        policy["program_sha256"][CONTROL+"/resume_one.py"],"b_finite3_original_one_preparation")
+    finite8,locations,original323 = one.acquire_and_restore_eight(
+        root,out,common,policy,descriptor,restorer,reader,utility)
     bindings,counts = selections(root,policy,common,accepted,prior,external,finite8)
     require({n:b for n,b in bindings.items() if n not in finite8} == original323,
             "new staging agrees with the original accepted323 catalog")

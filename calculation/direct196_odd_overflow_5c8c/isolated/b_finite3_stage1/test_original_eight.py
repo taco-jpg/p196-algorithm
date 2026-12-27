@@ -248,10 +248,10 @@ class OriginalEightContracts(unittest.TestCase):
 
     def test_all_eight_authenticate_before_payload_copies(self):
         text=(self.root/CONTROL/"prepare.py").read_text()
-        self.assertLess(text.index("finite8,locations,original323 = restorer.restore("),
+        self.assertLess(text.index("finite8,locations,original323 = one.acquire_and_restore_eight("),
                         text.index('    payload = out/"payload"',text.index("def prepare(")))
         copy=text.index('common.copy_exact(locations[name][kind]')
-        self.assertGreater(copy,text.index("finite8,locations,original323 = restorer.restore("))
+        self.assertGreater(copy,text.index("finite8,locations,original323 = one.acquire_and_restore_eight("))
         helper=(self.root/CONTROL/"restore_eight.py").read_text()
         self.assertNotIn("common.copy_exact(",helper)
         self.assertIn('not (out/"payload").exists()',helper)
@@ -263,8 +263,9 @@ class OriginalEightContracts(unittest.TestCase):
         self.assertIs(manifest["historical_D_tests_repeated"],False)
         self.assertEqual(manifest["fresh_original_eight_test_count"],EXPECTED_TEST_COUNT)
         self.assertEqual(manifest["fresh_b_finite3_test_count"],126)
-        self.assertEqual(manifest["required_command_count"],25)
-        self.assertEqual(manifest["required_test_count"],4332+126+EXPECTED_TEST_COUNT)
+        self.assertEqual(manifest["required_command_count"],26)
+        self.assertEqual(manifest["required_test_count"],4332+126+EXPECTED_TEST_COUNT+278)
+        self.assertEqual(manifest["fresh_original_one_test_count"],278)
 
 def install_case(case):
     def test(self):

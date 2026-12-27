@@ -50,12 +50,12 @@ def load_descriptor(root, common, policy):
     fields(descriptor["original_success"],{"source_commit":cfg["original_source_commit"],
         "run_id":cfg["original_run_id"],"job_id":cfg["original_job_id"],"run_attempt":1,
         "native_status":"ISOLATED_ACCEPTANCE"}, "exact original successful native run")
-    need(cfg["fresh_modules"] == policy["target_order"] and cfg["fresh_actions"] == 12 and
-         cfg["fresh_mathematical_assertions"] == 15 and cfg["original_actions"] == 32 and
+    need(cfg["fresh_modules"] == policy["target_order"][1:] and cfg["fresh_actions"] == 8 and
+         cfg["fresh_mathematical_assertions"] == 9 and cfg["original_actions"] == 32 and
          cfg["original_mathematical_assertions"] == 19 and
          cfg["original_definition_signatures"] == 2 and
          cfg["original_definition_theorem_credit"] == 0 and
-         cfg["accepted_original_context"] == 331, "original eight and fresh three boundaries")
+         cfg["accepted_original_context"] == 331, "original eight and two fresh target boundaries")
     need(descriptor["prior_four"]["completed_modules"] == descriptor["completed_modules"][:4] and
          descriptor["accepted323"]["sha256"] ==
             "269345daa373df0b879556495cf468167dc09395a69096a64cddea66c60b76a4",
