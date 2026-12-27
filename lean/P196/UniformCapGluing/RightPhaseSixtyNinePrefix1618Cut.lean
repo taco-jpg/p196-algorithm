@@ -191,7 +191,21 @@ private theorem phase72_third_scalar_cases
     (q71 : (c71+k71)/10=0)
     (e72 : c72=(c71+1)%10+(c71+k71)%10) :
     c72=9 ∨ c72=15 ∨ c72=16 ∨ c72=17 ∨ c72=18 := by
-  omega
+  have c70b : c70≤18 := by
+    have leftb := Nat.mod_lt (c69+1) (by decide : 0<10)
+    have rightb := Nat.mod_lt (c69+k69) (by decide : 0<10)
+    omega
+  have q70b : (c70+k70)/10≤1 := by omega
+  have c71lo : 7≤c71 := by
+    have qcases : (c70+k70)/10=0 ∨ (c70+k70)/10=1 := by omega
+    rcases qcases with hq|hq <;> rw [hq] at e71 <;>
+      simp only [Nat.reduceAdd,Nat.reduceMod] at e71 <;> omega
+  have c71hi : c71≤9 := by omega
+  have ccases : c71=7 ∨ c71=8 ∨ c71=9 := by omega
+  have kcases : k71=0 ∨ k71=1 := by omega
+  rcases ccases with hc|hc|hc <;> rcases kcases with hk|hk <;>
+    simp only [hc,hk,Nat.reduceAdd,Nat.reduceDiv,Nat.reduceMod] at e72 q71 <;>
+    omega
 
 private theorem right228_phase72_prefix27_third_selected_impossible
     (R : Nat → List Nat) (h : Right228 R 0)
