@@ -1,0 +1,73 @@
+name: Compile N4 and spatial R1 in retained compact R95
+on:
+  push:
+    branches:
+      - research/serotine90-zero-gap-predecessor-20261224
+    paths:
+      - .github/workflows/serotine90-n4-spatial-retained323.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: n4-spatial-retained323
+  cancel-in-progress: false
+jobs:
+  n4_spatial_r95:
+    name: N4 full7 and spatial R1 full9
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      LEAN_NUM_THREADS: "1"
+      KERNEL_REPLAY_JOBS: "1"
+      KERNEL_REPLAY_BATCH_SIZE: "1"
+      LC_ALL: C
+    steps:
+      - name: Checkout exact isolated sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-two-leaf-component/
+            /research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-retained323-host/
+      - name: Verify immutable component and host before any intake
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-retained323-host/n4_spatial_host.py)" = "c6eccdd8decc1b2a3e8d41ef61f04f34bd20a0f2"
+          test "$(git hash-object research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-retained323-host/host-spec.json)" = "7ad6364b0d2eaea098adf7eaaa6342049f3269a1"
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-retained323-host/n4_spatial_host.py preflight
+      - name: Authenticate current323 and run only N4 and spatial R1
+        id: native
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-retained323-host/n4_spatial_host.py run
+      - name: Preserve current323 and complete child evidence including N4 ilean
+        id: collect
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -v 8388608
+          python research/checkpoints/serotine90-zero-gap-predecessor/compact25-n4-spatial-retained323-host/n4_spatial_host.py collect
+      - name: Upload complete primary custody
+        id: primary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: n4-spatial-retained323-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/p196-n4-spatial-retained323-evidence
+            ${{ runner.temp }}/p196-original18-standalone
+            ${{ runner.temp }}/p196-fresh2-compact25-input
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
