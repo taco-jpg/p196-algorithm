@@ -1,0 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const here=path.dirname(fileURLToPath(import.meta.url)),read=p=>fs.readFileSync(path.join(here,p),"utf8");
+const D=Function(read("streaming_digests.js")+"\nreturn makeStreamingDigests;")()();
+const H=Function("D",read("hash_text.js")+"\nreturn hashText;")(D);
+const I=JSON.parse(read("binding/BINDING_INPUTS.json"));
+for(const[name,text]of Object.entries(I.after))if(read(name)!==text)throw Error("Binding differs "+name);
+for(const[name,row]of Object.entries(I.programs))if(read(name)!==row.text)throw Error("Program changed "+name);
+const result=Function(read("binding/check_binding.js")+"\nreturn checkReceiverBinding;")()(I,H);
+if(result.checks_failed||JSON.stringify(result)!==JSON.stringify(JSON.parse(read("binding/BINDING_CHECKS.json"))))throw Error("Binding checks differ");
+process.stdout.write(JSON.stringify({checks_passed:result.checks_passed,checks_failed:result.checks_failed,source_checker_invocations:0,original_parser_invocations:0,native_processes:0,core_commit:I.core_commit})+"\n");
