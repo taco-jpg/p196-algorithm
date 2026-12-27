@@ -1,0 +1,1 @@
+function reconstructFourInputs(meta,refs,read){const files={},bindingFiles={};for(const[n,r]of Object.entries(refs.core))files[n]={content:read(r),sha:r.git_blob};for(const[n,r]of Object.entries(refs.binding))bindingFiles[n]={content:read(r),sha:r.git_blob};return{...meta,files,bindingFiles,finalReceipt:read(refs.final_receipt)};}
