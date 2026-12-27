@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root=path.dirname(new URL(import.meta.url).pathname);
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const utility=read('evidence_utilities.js');
+const U=Function(utility+';return makeEvidenceUtilities();')();
+const G=Function(utility+';return defsGitBlob;')();
+const P=Function(read('lean_text_parser.js')+';return {declarations,explicitArguments,auditExamples};')();
+const manifest=JSON.parse(read('SOURCE_INPUTS_INDEX.json'));
+const text=manifest.parts.map(p=>read(p.path)).join('');
+const H=t=>{const b=U.utf8encode(t);return {bytes:b.length,sha256:U.sha256(b),git_blob:G(b,U)};};
+if(JSON.stringify(H(text))!==JSON.stringify(manifest.whole))throw Error('input pin mismatch');
+for(const p of manifest.parts)if(JSON.stringify(H(read(p.path)))!==JSON.stringify({bytes:p.bytes,sha256:p.sha256,git_blob:p.git_blob}))throw Error('part pin mismatch');
+const result=Function(read('author_check.js')+';return checkTenEightThirteen;')()(JSON.parse(text),U,P,G);
+const expected=JSON.parse(read('AUTHOR_CHECKS.json'));
+if(JSON.stringify(result)!==JSON.stringify(expected))throw Error('returned-input reproduction differs');
+process.stdout.write(JSON.stringify(result,null,2)+'\n');
+if(result.checks_failed)process.exitCode=1;
