@@ -498,7 +498,7 @@ class BFiveMFourControls(unittest.TestCase):
         self.assertEqual(prerequisite["fresh_historical_contract_command"]["test_count"],1320)
         self.assertEqual(prerequisite["required_command_count"],26)
         self.assertEqual(prerequisite["required_test_count"],
-            4332+MAIN_TEST_COUNT+1320+prerequisite["fresi_original_three_command"]["test_count"])
+            4332+MAIN_TEST_COUNT+1320+prerequisite["fresh_original_three_command"]["test_count"])
 
     def test_historical_adapter_rejects_a_current_policy_substitution(self):
         path=CONTROL+"/historical_f_contract_fixtures.py"
