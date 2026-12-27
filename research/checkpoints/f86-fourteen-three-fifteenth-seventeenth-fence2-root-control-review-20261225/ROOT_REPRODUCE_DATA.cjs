@@ -1,0 +1,15 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path");
+const [packet,output]=process.argv.slice(2);
+if(!packet||!output)throw Error("Usage: node ROOT_REPRODUCE_DATA.cjs CURRENT_PACKET OUTPUT_JSON");
+const readOwn=n=>fs.readFileSync(path.join(__dirname,n),"utf8"),input=JSON.parse(readOwn("ROOT_DATA_INPUTS.json"));
+const read=n=>{if(path.isAbsolute(n)||n.split("/").some(x=>!x||x==="."||x===".."))throw Error("Unsafe relative input");const p=path.join(packet,n),s=fs.lstatSync(p);if(!s.isFile()||s.isSymbolicLink())throw Error("Expected regular DATA input "+n);return fs.readFileSync(p,"utf8");};
+const files=Object.fromEntries(input.current_whole_text_paths.map(n=>[n,read(n)])),am=JSON.parse(files["FENCE2_AUTHORITY_AMENDMENT.json"]),mods=new Set(am.modified_paths);
+const priorFiles=Object.fromEntries(input.prior_whole_text_paths.map(n=>[n,mods.has(n)?files["history/fence1_actual/"+n]:files[n]]));
+const H=new Function(readOwn("DATA_HASH_HELPERS.js")+";return {utf8,sha1bytes,sha256bytes,fingerprint,hashEntries,buildGitTree,canon};")();
+const verify=new Function(readOwn("ROOT_DATA_CHECKER.js")+";return verifyRootFence2Control;")();
+const result=verify({...input,files,priorFiles,genuinePriorReview:files[input.genuinePriorReviewPath]},H),text=JSON.stringify(result,null,2)+"\n";
+fs.writeFileSync(output,text);
+const exact=text===readOwn("ROOT_DATA_CHECKS.json");
+console.log(JSON.stringify({status:result.status,checks:result.checks,failed:result.failed,complete_report_exact:exact}));
+if(result.failed||!exact)process.exitCode=1;
