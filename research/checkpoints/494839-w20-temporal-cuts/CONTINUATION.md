@@ -1,23 +1,25 @@
-# P196 checkpoint169 — actual work preserved; research continues
+# P196 checkpoint170 — three newly checked Lean modules; continue research
 
-P196, ordinary196, whole W20 cap and originalN12 are UNDECIDED. Parent checkpoint168 is 98c106c5d0395d13928670846b26231c8fd4de0d.
+P196, ordinary196, whole W20 cap and originalN12 remain UNDECIDED. Parent is checkpoint169 50d1cd4ada36cdf63129fc35974e0b048a504b4d.
 
-## Actual new computation
+## Established new local Lean results
 
-The one invocation in root_fourth_chosen_lift has completed: all189 stored positive stronger79 trajectories fail a fourth-coefficient lift, with first empty phase24..47. This is a result about the exact recorded source occurrence, path and inward bits; it does not exclude original roots or alternative paths. The two-part gzip/base64 transport, complete original process receipt, exact inputs and both source/control peers are in lift-result and corresponding peer packets. Do not invoke it again. Serialize and prove frontier-closure certificates from these saved bytes.
+Closing0782, Image14403 and Seam507e compiled successfully in the exact observed Lean4.19 environment. All11 expected axiom prints contain only propext/Classical.choice/Quot.sound;16 original dependencies and4,617 runtime entries remained exact. The actual phase79 row has head8, inward carry1 and second coefficient11or16; the same successor row/carries are retained, including239->0->1. The exact local incoming-cell image has a constructive bounded shared witness. Original logs, compiler records, source peers and all3 objects are preserved in the native4Corrected packet. Canonical CI acceptance is not claimed.
 
-## Current mathematical dependencies
+## Remaining actual adapter
 
-PersistentOneLift112b234 supplies three actual-row transport statements, independently source-reviewed but not compiled. The selected220 packet has53 sources,470 declarations,234 axiom commands and5,313 new rows; its actual theorem remains conditional on actual phase53 membership. Root peer8475d3 is closed. The exact47-record upstream cover remains open. Incoming tripleMap keeps only the first source witness, so reconstruct all possible depth15 low exits algebraically rather than treating the stored witness as actual. Semantic owns this and the three original roots reaching53.
+Actual4149 was invoked for the first time and failed on two arithmetic-normalization obligations. Exact stdoute92f is preserved. Repair496986 uses the supplied coefficient bound directly and normalizes high-carry index14+1 to15 before the parity proof. Four public types remain exact; independent peerac398 is closed. Runtime owns the next one-subject invocation, reusing successful Image03f08 plus six unchanged original dependencies. Do not replay any of the three successes.
 
-## Exact native errors and repairs
+## Actual unfinished mathematical work
 
-Native4 compiled Closing75a088 and Image91a9ac once; both returned1. Actual4149 and Seam507e were blocked and never invoked. No new object is accepted. Original stdout, all16 unchanged restored originals and4,617 pre/post runtime entries are in native4result. Closing needs its list-access zero-carry normalization repair; Image14403 adds Nat.one_ne_zero in the precise failing branch. Runtime alone owns the corrected invocation using the existing restored objects. Do not replay old proof compilations or original restore acquisition.
+The complete saved189 fixed-path certificate source packet contains23 files,452 declarations and236 axiom commands. All actual data is present, including lossless case bindings. Kernel98b has closed independent peera004, using the existing qualified ActualPrefixForward theorem and objecta09de. The21 finite groups and aggregate are under review; native compilation has not occurred. Each certificate ends at its first empty frontier, without a seam assumption. It excludes only its fixed path and listed initial domain.
 
-The old63 append-association overlay changes38 proof bodies only;25 sources,640 types,258 leaves,13 trees and319 prints stay exact. It is source-inferred and does not describe an observed Native65 failure. Native65 remains active with no per-source outcome observed.
+The new incoming PortStep/ThreePorts source pair has closed peer1389. The old triple map retains only the first source witness. The general relation retains every possible shared-port chain, including all four final bit pairs for the identified[9,9,9] example. Its actual wrapper still awaits the repaired actual dependency and its own native invocation.
 
-All316 original195 acquisition payload leaves are now attached to this checkpoint.57 original objects have object/dependency revalidation, but missing original global receipts and final aggregate still prevent canonical acceptance. Preserve that qualification.
+The distinct terminal65 fifth-coefficient program d092 and outerb52 are prepared, not invoked. They extend every one of the45 positive old four-prefixes by one coefficient, preserve both bit alternatives and all paths, and use the newly checked terminal[8,11]/[8,16] restriction. The exact state universe is2888 with5738 bit choices and855 initial roots. The old terminal table is read, not re-enumerated. Frontier owns source/control review before its one invocation. Terminal65FifthLiftSpec gives the precise shared-path proposition; actual finite certificates must follow the observed output.
 
-## Resumption ownership
+Semantic continues the exact three-root upstream cover. The correct phase20 bound is Q21[10]>=8, not>=9; no source or invocation used the discarded stronger bound. Preserve actual preimage/carry vector identities.
 
-Continue each existing assignment in CURRENT_STATE.json. Preserve actual new code and partial certificates; exclude unfinished sources from the verified build. Obtain actual successful Lean exits and axiom/dependency evidence before claiming verification. Publication is an interruption checkpoint, not an endpoint.
+## Runtime and publication continuity
+
+All original195 payloads now also have named branch bcdcd215; missing original global receipts/final aggregate still prevent canonical acceptance. Native65 remains active, last metadata observation00:10:48UTC, with no per-source outcome acquired. Runtime retains sole ownership. Keep all incomplete sources outside the verified main build. Saving this checkpoint does not end any assignment.

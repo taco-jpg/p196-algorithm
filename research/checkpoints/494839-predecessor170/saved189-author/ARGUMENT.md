@@ -1,0 +1,5 @@
+# Saved189 fixed-path lift certificates
+
+Each Frame records one exact old prefix, its phase, old inward bit and a finite coefficient domain. stepB checks forward closure of that domain under both next inward bits compatible with the recorded old bit. The existing partial_edge_forward theorem identifies the physical target with the computed raw output. Thus any shared physical lift propagates membership along the saved domains. Every serialized trace ends at its first empty domain, so no final seam hypothesis is needed.
+
+The189 paths, source occurrences and initial domains are the precise ones in the completed chosen-path computation. Twenty-one groups contain nine paths each, followed by an aggregate membership theorem. This is not a complete cover of alternative paths or incoming occurrences, and no original root or cap is excluded. The serializer copies saved data; it does not recompute any transition. The explicit Lean finite checks and all proofs still require successful native compilation.

@@ -1,0 +1,92 @@
+import P196.W20ScalarT240.HeadDomains
+import P196.W20ScalarT240.PrefixPhysical
+
+/-! The actual omitted-suffix carry at each physical 80-phase boundary.
+The three source rows are 79, 159 and 239. Their successors are the actual
+rows 80, 160 and 0, respectively; no 80-periodic row identification is used.
+This module adds no finite phase65 exclusion or complete-cap existence claim. -/
+namespace W20ScalarT240.Terminal79ClosingCarry
+open ExceptionalPrefix
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 10000
+
+private theorem closing_ports (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    advance (b+79)=0 ∧ clock (b+79)=0 ∧ leftLow (b+79) (cut (b+79))=0 ∧
+      headDomain (b+79)=[8] ∧ headDomain ((b+79+1)%240)=[17] := by
+  rcases hb with rfl | rfl | rfl <;> decide +kernel
+
+/-- The original head equations force the actual inward carry to one.
+The third case uses the original closing edge 239-to-0. -/
+theorem caps_phase79_heads_and_carry
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    headDigit (rows.getD (b+79) [])=8 ∧
+      headDigit (rows.getD ((b+79+1)%240) [])=17 ∧
+      headHigh (b+79) (rows.getD (b+79) [])=1 := by
+  have ht : b+79<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  obtain ⟨ha,hclock,hlo,hsdomain,htdomain⟩ := closing_ports b hb
+  have hs := caps_head_domain width rows hc (b+79) ht
+  have hn := caps_head_domain width rows hc ((b+79+1)%240)
+    (Nat.mod_lt _ (by decide))
+  rw [hsdomain] at hs
+  rw [htdomain] at hn
+  have hx : headDigit (rows.getD (b+79) [])=8 := by
+    simpa only [List.mem_singleton] using hs
+  have hy : headDigit (rows.getD ((b+79+1)%240) [])=17 := by
+    simpa only [List.mem_singleton] using hn
+  have hd := caps_head_data width rows hc (b+79) ht
+  have he := hd.nonmoving ha
+  simp only [hx,hy,hlo,hclock,ite_true,Nat.add_zero] at he
+  have hcarry : headHigh (b+79) (rows.getD (b+79) [])=1 := by
+    have hbnd := hd.carry_le
+    have hbit : headHigh (b+79) (rows.getD (b+79) [])=0 ∨
+        headHigh (b+79) (rows.getD (b+79) [])=1 := by omega
+    rcases hbit with hz | ho
+    · change 17=8+(8+headHigh (b+79) (rows.getD (b+79) []))%10 at he
+      rewrite [hz] at he
+      omega
+    · exact ho
+  exact ⟨hx,hy,hcarry⟩
+
+/-- The carry is the actual omitted reversed suffix, not an independently
+chosen partial-edge inlet. This statement also retains the empty-suffix case. -/
+theorem caps_phase79_inward_eq_one
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    (norm ((rows.getD (b+79) []).drop 1).reverse (scalarCarry (b+79))).2=1 := by
+  have h := (caps_phase79_heads_and_carry width rows hc b hb).2.2
+  have hid : headHigh (b+79) (rows.getD (b+79) [])=
+      (norm ((rows.getD (b+79) []).drop 1).reverse (scalarCarry (b+79))).2 := by
+    cases rows.getD (b+79) [] <;> rfl
+  exact hid.symm.trans h
+
+/-- Reuse the accepted physical prefix theorem at the true modular successor.
+No extension of an unwrapped s<=78 adapter is needed. -/
+theorem caps_phase79_actual_prefix_edge
+    (width : Nat) (rows : List (List Nat)) (hc : capsB width rows=true)
+    (b : Nat) (hb : b=0 ∨ b=80 ∨ b=160) :
+    partialEdgeB (b+79) ((rows.getD (b+79) []).take 1)
+      ((rows.getD ((b+79+1)%240) []).take 1) 1=true := by
+  have ht : b+79<240 := by
+    rcases hb with rfl | rfl | rfl <;> omega
+  have hd := caps_head_data width rows hc (b+79) ht
+  have hw : 1≤width := by have h := hd.width_pos; omega
+  have he : edgeB width (b+79) (rows.getD (b+79) [])
+      (rows.getD ((b+79+1)%240) [])=true := by
+    have h := hc
+    simp only [capsB,Bool.and_eq_true,decide_eq_true_eq] at h
+    exact (List.all_eq_true.mp h.2) (b+79) (List.mem_range.mpr ht)
+  have hp := edge_partial_prefix width (b+79) (rows.getD (b+79) [])
+    (rows.getD ((b+79+1)%240) []) 1 he ht (by decide) hw
+  have ha := (closing_ports b hb).1
+  have hin := caps_phase79_inward_eq_one width rows hc b hb
+  simpa only [ha,Nat.sub_zero,hin] using hp
+
+#print axioms caps_phase79_heads_and_carry
+#print axioms caps_phase79_inward_eq_one
+#print axioms caps_phase79_actual_prefix_edge
+end W20ScalarT240.Terminal79ClosingCarry
