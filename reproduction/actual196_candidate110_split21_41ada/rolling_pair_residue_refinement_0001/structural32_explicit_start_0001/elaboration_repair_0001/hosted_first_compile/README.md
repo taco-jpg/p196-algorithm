@@ -1,0 +1,9 @@
+# Structural32 elaboration repair 1 — inert source packet
+
+This packet binds the exact 9,337-byte repaired source at c10f97f64e30db84f534f00457cd8febfd5773cf to its independent and Root source/API records. It derives the future compile/official machinery from the accepted restoration-repair1 package 12818ba0c63e3421a906ce56f93d9d417183c45b. The earlier target compilation failed; its original and decoder scopes remain permanently closed.
+
+The new scope permits one future target compilation, one same-object kernel replay and one fresh ordered seven-endpoint audit, with separate 60-second limits, 8 GiB address space, one Lean thread, 262144 KiB stack and fatal warnings. All 14 accepted imports, including genuine Generic16 FULL, are reused without imported proof replay. The current maps contain 38 restoration paths/38 payload locators, 39 compile protections and 61 official protections. The exact seven-file parent source directory and both bootstrap helper aliases are included.
+
+The current guard consumes the actual flat source fields and nested Root_adoption peer provenance. The strict requirements status remains BOUND_EXACT_ACCEPTED_CORE_AND_GENERIC16_FULL_INPUTS with source_api_review_pending false. The compile helper binds the current 28-path import receipt and 38-path execution-input digests. Fresh package, branch, workflow, runtime, staging and original protocol scopes are explicit.
+
+No subject program, decoder, fixture, original acquisition, compiler, kernel, solver or ref mutation was invoked while preparing this source. All current actual tuples and object fields remain null. Independent operations/decoder review and Root adoption are required before activation. P196 remains unresolved; the inherited numeric-to-typed correspondence boundary and explicit Closed/Safe/seed hypotheses remain.
