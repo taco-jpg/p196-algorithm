@@ -1,0 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root=path.dirname(fileURLToPath(import.meta.url)),read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const code=read("evidence_utilities.js"),U=new Function(code+";return makeEvidenceUtilities;")()(),G=new Function(code+";return defsGitBlob;")();
+const P=new Function(read("LEAN_TEXT.js")+";return {declarations,explicitArguments,auditExamples};")(),M=JSON.parse(read("INPUTS_MANIFEST.json"));
+const verify=(t,p)=>{const b=U.utf8encode(t);if(b.length!==p.bytes||U.sha256(b)!==p.sha256||G(b,U)!==p.git_blob)throw Error("pin mismatch");};
+const text=M.parts.map(p=>{const t=read(p.path);verify(t,p);return t;}).join("");verify(text,M.input);
+const I=JSON.parse(text),R=JSON.parse(read("COMBINED_REVIEW.json"));
+const a=new Function(read("review_source.js")+";return reviewThirteenSevenZero;")()(I,U,G,P),b=new Function(read("review_report.js")+";return checkThirteenSevenReport;")()(R,I,P);
+if(JSON.stringify(a)!==JSON.stringify(JSON.parse(read("SOURCE_CHECKS.json")))||JSON.stringify(b)!==JSON.stringify(JSON.parse(read("REPORT_CHECKS.json"))))throw Error("result mismatch");
+if(a.checks_failed||b.checks_failed)throw Error("review blocked");
+console.log(JSON.stringify({source:a.checks_passed,contract:b.checks_passed,failed:0,native_acceptance:false}));

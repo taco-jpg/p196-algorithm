@@ -1,0 +1,31 @@
+function checkThirteenSevenReport(R,I,P) {
+ const checks=[],ck=(name,v)=>checks.push({name,pass:!!v}),eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const C=I.author_input.candidate,F=C.endpoint;
+ ck("current successful source review",R.status==="SOURCE_API_PASS_NATIVE_PENDING"&&R.checks_passed===95&&R.checks_failed===0);
+ ck("actual current pair",R.reviewed_commit===I.pair_actual.sha);
+ ck("real document tree no fabricated commit",R.reviewed_author_documents===null&&R.reviewed_author_final===null&&R.reviewed_author_document_tree===I.prepared_document_tree);
+ ck("exact module endpoint",R.module===C.module&&eq(R.endpoints,[F]));
+ ck("exact source pin",R.source.bytes===I.source_pin.bytes&&R.source.sha256===I.source_pin.sha256&&R.source.git_blob===I.source_pin.git_blob);
+ ck("exact audit pin",R.audit.bytes===I.audit_pin.bytes&&R.audit.sha256===I.audit_pin.sha256&&R.audit.git_blob===I.audit_pin.git_blob);
+ ck("full1 count",R.explicit_imported_types===1);
+ ck("raw source type",R.raw_public_types[F]===I.raw_public_type);
+ ck("raw audit type",R.raw_expanded_types[F]===P.auditExamples(I.audit.content)[0].raw_type);
+ ck("complete trimmed source type",R.full_public_types[F]===I.raw_public_type.trim());
+ ck("complete trimmed audit type",R.full_expanded_types[F]===I.raw_public_type.trim());
+ ck("raw and full equality",R.raw_public_and_audit_byte_identical===true&&R.full_expanded_audit_matches_public_type_byte_for_byte===true);
+ ck("exact9 caller order",R.explicit_argument_counts[F]===9&&eq(R.argument_order[F],I.argument_order));
+ ck("Foundation only",eq(R.direct_imports,["P196.Foundations.LychrelDigitSums"]));
+ ck("complete source and audit reads",R.source_read_completely===true&&R.audit_read_completely===true);
+ ck("zero blockers and corrections",R.blockers.length===0&&R.source_corrections_requested.length===0);
+ ck("twelve substantive findings",R.mathematical_findings_count===12&&R.findings.length===12&&R.findings.every(x=>x.status==="PASS"));
+ ck("eight accepted private donors",R.accepted_private_donors.length===8);
+ ck("twenty full author blob reads",R.complete_author_document_blob_reads===20);
+ ck("separate reproduced author171",R.author_checks_attributed.checks_passed===171&&R.author_checks_attributed.checks_failed===0&&R.author_checks_attributed.separate_from_current_checks===true);
+ ck("both failed original document requests preserved",R.publication_qualification.author_request==="404_NO_SHA"&&R.publication_qualification.root_unchanged_assist==="404_NO_SHA");
+ ck("Root outline disclosed",R.reviewer==="Root95"&&R.source_author==="R126"&&R.independence_disclosure===I.independence_disclosure);
+ ck("native pending",R.native_acceptance===false&&R.lean_parse_verified===false&&R.observed_native_axioms===null);
+ ck("expected allowed axioms only",eq(R.expected_allowed_axioms,["propext","Classical.choice","Quot.sound"]));
+ ck("no new scalar native original binary or ref action",Object.values(R.activity).every(x=>x===0));
+ ck("global undecided",R.original196_status==="UNDECIDED");
+ const failed=checks.filter(x=>!x.pass);return {checks_passed:checks.length-failed.length,checks_failed:failed.length,checks,failures:failed};
+}
