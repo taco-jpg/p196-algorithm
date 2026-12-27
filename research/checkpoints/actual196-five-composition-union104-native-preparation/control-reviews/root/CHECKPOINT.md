@@ -1,0 +1,3 @@
+# Root current FIVE104 runtime review
+
+CONTROL_SOURCE_PASS_NATIVE_PENDING. Independent current checks804/0. R134's source617/0, binding55/0 and installer144/0 remain separately attributed. The fixed five-module/eight-endpoint/15-stage/104-provider scope is unchanged. Exact strict native stage is literal; all34 role pins and all source/audit/genuine packets are retained. No original endpoint, original parser, accepted proof process, opaque body, workflow or ref was used by this review. Python and Lean execution are not claimed. ACTUAL_INPUT_BINDINGS.json lists every complete ordinary source input and actual immutable metadata required by check_current_control.js.
