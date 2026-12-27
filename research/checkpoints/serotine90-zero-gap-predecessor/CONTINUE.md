@@ -1,37 +1,31 @@
-# Root179 — clean checkpoint386
+# Root179 continuation — checkpoint387
 
-P196 UNDECIDED. Root accepted audited endpoints306 unchanged. Continue authorized work immediately; no new permission.
+P196 remains UNDECIDED. Accepted endpoint counter306 unchanged. Continue authorized research immediately. Serotine logical agent179; no second identity. Private session is excluded from repository artifacts.
 
 ## Current genuine failure
 
-Actual385 source afa7084c7d15263648989f1bfa33cac1fe71ca31/base e80406cae33ab1d325c892db9ed9522a3578b4cd; run52138890328/job161222895195/attempt1 FAILURE. Source gate and custody succeeded; first source b2ed91291823b22dc8068c14bb5c4e02bb35d2ec failed private scalar_g_hs4 at217:2 with omega unresolved. Original stdout676 bytes e6b49b09d1b3fd51da4cfd5cdb5278c895143c00 includes sorryAx caused by failed elaboration. No object, replay, audit or theorem accepted.
+Actual385 sourceafa7084c7d15263648989f1bfa33cac1fe71ca31, run52138890328, job161222895195 failed first-module scalar_g_hs4 at line217:2. Original LOG0c881aa3e7bccb6f3ae5e22663d927dab84d5a31 is CLOSED after one request. All13 native originals 和2 separate originals are physically retained under actual385. Root6714be867da4263c300831265cbe31e0eeba480c 和 independent2795 review56ffbc814138899d6b5ffed90c0c5030bbaca62d reject failed sorryAx elaboration. Final authority2185c8c4624c0083b922b849e1c0d425774fa139 preserves the evidence 和 cumulative2/171/144. Unchanged1200-second caps leave1029/1056. Actual385 measured16.754325733wall/2.8510519999999997CPU; its conservative new charge17/3 is distinct.
 
-Whole LOG0c881aa3e7bccb6f3ae5e22663d927dab84d5a31/115077 bytes CLOSED after exactly one acquisition. Intentfa25103819152479eedcd6559ff22e5343e63b36, closure670dc98031fea194339942d9151c910f9722ee49. Generic decoder8fb2dd2af09a4370301693dc7ad7ac3601380a3a has13 complete originals; separate97cf3dca86b810bf9dc529f6c5a9585fe88d3a88 has2. Both invoked once, no errors. All15 original bodies are physically preserved under actual385.
+Repaired first source70753793a21b5387db94a3e9893a549d782b6ec3 changes only the private tactic to four binary cases. Public premises/types/imports/callers are unchanged. Private source review348/Rootd97 is complete; source still uncompiled. Second9cee5f34b621bf38ed279e395b10b9eaa441e5e6 和 third3f403e842587902872ffb61583aad0b5845b1b0e are unchanged.
 
-Root outer1011 inputd5b8286d069146ebe441491979027881195b0476/result85112a916bdbe7204b4359d3f81c0fc3548fb243; native failure inpute4363606dd3716ed1ece6c9e72d9ac49b916f402/result31dff4146e8f2ea81ad9221c6ad009222d9c194e. Both actual readers invoked once and matched genuine failure; no admission. Root failure6714be867da4263c300831265cbe31e0eeba480c.
+The target is six endpoints from three modules. The last theorem actual196_nine_prefix_excluded excludes [10,5,12,11,4,9,13,5,0] as the first nine column sums of any canonical orbit196 row of width≥9. This remains a source target.
 
-## Exact repair and next intake
+## Frozen packages
 
-Source70753793a21b5387db94a3e9893a549d782b6ec3/24102 bytes changes only old line217 from omega to explicit s1/s3 bit cases followed by omega. Existing hypotheses imply s0+s3+1=10*s1, then s1=1,s3=0,s2=1,s0=9,s4=0. No premise/type/caller/audit change. Full proof index437fa24216b7e8393d6f64b4214deec364ad5531, author348, independent Rootd97bc3aea6479d2028b069018b27c85a0f7fdba1. Source still UNCOMPILED. Second9cee5f34b621bf38ed279e395b10b9eaa441e5e6 and third3f403e842587902872ffb61583aad0b5845b1b0e unchanged.
+Native component indexa17df56b54b6e9278280ae6805ecbd3cd76a502b selects376eda/a522/4e607. Author754 和 independentRoot340 pass; Root index612ee0b7577f0b0f8a6827c3e70f9861159f8931 preserves checker history.
 
-Measured current wall16.754325733/CPU2.8510519999999997; exact ceilings17/3 add to previous1/154/141. Next component prior MUST be2/171wall/144CPU under unchanged1200caps. Remaining1029wall/1056CPU. Preserve old378 authority b901, pre-native382 custody1f36, and current385 evidence separately.
+Outer runtime indexe704a81a12f16b83b890d99777b2ecafb2ef8914 selects hostc9a8b6cac8558a1b8db63ea93bd0ee7b9808f591, specf106f1009d1858429f966a94dc1cfb92195ca54f, workflowbb24782850b4615b0861b55f31739d952342e1c4, inactivee081f9d63f01a99d62403710b7d797559d3f008f. Author808 和 independent898 index34975d3c17349f4b1c40be3459c8ea98ca3162cf pass.33 runtime/32preflight files.
 
-New primary17987990899,1831189599 bytes,SHA25656caf08088701e50303cf454bbbbafc1c66286c7aebc935aa51086164da951e0 remains UNREQUESTED. Bindingf63d2048ad17d8e24a91968ccf9eddc55b5747ae/75911 bytes,249payloads+binding250. Complete custody and exact R95 verified. Body/inventory/hostresult artifact-only unheld by Root. Whole current382 is retained at original/current382-primary.zip; endpoints382/378/376 CLOSED and must stay virtual.
+Native actual controls index503bcff46180e6f6f7b80383ca84384e4df6cb39 selects readereffccb8c08c099b07098a923531e3070ae9e0e5b 和 template7baabd80ed7cef6b4b970cef42b3cfacd9d93b2a. Author394 passed; CurrentGaps independently reviews.
 
-Authority draft0fdbe79cddd3fb7f7abf0910120d15abb8b91887/53801 bytes defines exact14 original wrappers,13+2 record tables and measured/cumulative cost fields. It is INACTIVE; independent peer record/body still NULL. Final state ROOT_REVIEWED_FAILED_385_CUSTODY_NO_NATIVE_ADMISSION may be set only after peer review. No duplicate original or native run.
+Outer actual controls index9b23a3450f2e9f6f45dd43de4394428d0a71912e selects reader2de452d3b26c957db890f26f3f7183e70613f10d 和 template7e05ecc0ca8e8ab949c5787a19e2114ead757303. Author235 passed; Strip independently reviews.
 
-## Active delegated work
+Actual reader/decoder invocations on future data0. Current execution remainsNULL. Reuse saved checks.
 
-StripStatesReview: independently review saved actual385 originals/custody/costs, then resume prefix9 controls. ZeroGapReview: proof repair completed; adapt native3/6/27 component with current385 authority and2/171/144. CurrentGaps: new physical385 outer layer with old382/378/376 virtual, working668 runtime donor; exact source pins await final authority/component. Root: finalize authority, exact actual-reader updates, publish clean reviewed host, activate one exact two-path native run and inspect genuine results. Continue repairing actual Lean errors until this batch passes; then continue uniform and prefix9.
+## Sole next original queue
 
-## Future sources preserved
+New385 artifact17987990899 remains UNREQUESTED:1831189599 bytes, SHA25656caf08088701e50303cf454bbbbafc1c66286c7aebc935aa51086164da951e0. Clearance3884e11b50b12789e5947ad8410153db796c96c4 reconfirms its metadata. Bindingf63d2048ad17d8e24a91968ccf9eddc55b5747ae has249 payloads+binding250. Whole archive/binding/host-result bodies are unheld. One physical385 retains closed382/378/376 virtually. Never reopen endpoints17985147567/17982840804/17981385223.
 
-Prefix9 component independent1292 index7f1d4bf34251a948741878c2e9d242e3f17cdb7b passed first call, no source correction; selected714eb79/435deef/44f8d72 unchanged. Native actual controls author1012 indexa046f75e181f6b63089ea02a0f66811d454cbeef, reader20dd9fe36bea1921487bb7dadbbf854d9944af19/templateefee909c47d792ebc85c267dc3615bef86d9a9a3. Independent controls review pending. Exact10modules/27full/175args/193+2;22currentNULL/rawempty/prior0. No native admission.
+Close the remaining source reviews, adopt Root approval, publish a clean base, then activate exactly the reviewed workflow plus run-activation.json. After terminal metadata, publish a durable LOG intent before the sole original LOG acquisition. Use generic decoderf0b23dd08e96aaad9b3dd705396340ac211bfee1 和 separate065a09909b05da35a0b5f8e36ac347858bde07e8 as INTAKE.md specifies. Native host_actual_output_review is a Git blob SHA STRING. Preserve every real failure 和 continue immediately.
 
-Uniform outer paused draft10b05f9dc5ef51108bd6c519b0cbd9ceca0661fe includes seven actual source/history files; source gate UNRUN, all current authority NULL, no applicability to failed385 claimed. Future input cap4GiB+16MiB derives from producer4GiB payload cap. Native/component source selection unchanged.
-
-Owner370's full24 existing consumer792326935885f5237e5fd3bdfe7f8575d85009e3 remains the exact SAME-X attachment after ancestry admission; only X8=0 subcase is excluded. No whole first-palindrome/group3 contradiction is established. Reuse it.
-
-## Continuity
-
-Same logical Serotine179, latest synced10900;15 active leases renewed with current fences. Shared runtime reset recovery helpers are under checkpoint384. No credentials in Git. Issue505 own comment8070813629, archived pre384 history455de41479d2c457d79c0da3818a8a7eb852c573. Completed old recovery382 workflow removed and binding reset to9a9d in this clean checkpoint. Preserve all actual385 work and resume immediately after this checkpoint.
+Queue ancestry→uniform full12→prefix9. Zero reviews future prefix9 native controls. Root370 owns new source-only adjacent branches; do not expand this frozen cohort. Main is separately owned.
