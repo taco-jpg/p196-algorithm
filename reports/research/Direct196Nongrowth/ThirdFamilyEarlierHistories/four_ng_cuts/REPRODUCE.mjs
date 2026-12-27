@@ -1,0 +1,15 @@
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {createHash} from "node:crypto";
+const root=resolve(process.argv[2]||".");
+const read=p=>readFileSync(resolve(root,p),"utf8");
+const pin=s=>{const b=Buffer.from(s,"utf8");return{bytes:b.length,sha256:createHash("sha256").update(b).digest("hex"),git_blob:createHash("sha1").update(Buffer.concat([Buffer.from("blob "+b.length+"\0"),b])).digest("hex")};};
+const eqpin=(a,b)=>a.bytes===b.bytes&&a.sha256===b.sha256&&a.git_blob===b.git_blob;
+const manifest=JSON.parse(read("REPRODUCTION.json"));
+for(const [path,p]of Object.entries(manifest.files))if(!eqpin(pin(read(path)),p))throw Error("File mismatch: "+path);
+const input=JSON.parse(read("BUILD_INPUTS.json"));
+const built=new Function(read("build_source.js"))()(input);
+const report=new Function(read("check_source.js"))()(input,built);
+const outputs={"OlderThirdFourNongrowthHistoryCuts.lean.txt":built.source,"ImportedAudit.lean.txt":built.audit,"ENDPOINTS.json":built.metadataText,"AUTHOR_CHECKS.json":JSON.stringify(report,null,2)+"\n"};
+for(const [path,s]of Object.entries(outputs))if(s!==read(path))throw Error("Whole output differs: "+path);
+console.log(JSON.stringify({status:"PASS_DATA_SOURCE_ONLY",checks:report.passed,findings:report.findings_count,whole_outputs:Object.keys(outputs).length,native:0}));

@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root=process.argv[2]||'.';
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const pin=s=>{const b=Buffer.from(s,'utf8');return{bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex')}};
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const recipe=JSON.parse(read('REPRODUCTION.json'));
+for(const[p,expected]of Object.entries(recipe.exact_file_pins))if(!equal(pin(read(p)),expected))throw Error('File pin: '+p);
+const input=JSON.parse(read(recipe.inputs.build));
+const built=new Function(read(recipe.inputs.builder))()(input);
+for(const[k,p]of Object.entries(recipe.outputs))if(built[k]!==read(p))throw Error('Builder output: '+k);
+const report=new Function(read(recipe.inputs.checker))()(input,built,read(recipe.inputs.six_peer),read(recipe.inputs.parent_author),read(recipe.inputs.parent_peer));
+const raw=JSON.stringify(report,null,2)+'\n';
+if(raw!==read(recipe.expected_report.path))throw Error('Whole report mismatch');
+if(report.checks_passed!==322||report.findings_count!==21)throw Error('Report counts');
+console.log(JSON.stringify({status:'PASS_DATA_ONLY',checks:report.checks_passed,findings:report.findings_count,whole_report_exact:true,report:pin(raw),native:0}));

@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const root=process.argv[2]||'.';
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const pin=s=>{const b=Buffer.from(s,'utf8');return{bytes:b.length,sha256:crypto.createHash('sha256').update(b).digest('hex'),git_blob:crypto.createHash('sha1').update(Buffer.from('blob '+b.length+'\0')).update(b).digest('hex')}};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const r=JSON.parse(read('REPRODUCTION.json'));
+for(const[p,pin0]of Object.entries(r.exact_file_pins))if(!eq(pin(read(p)),pin0))throw Error('File '+p);
+const input=JSON.parse(read(r.inputs.build)),built=new Function(read(r.inputs.builder))()(input);
+for(const[k,p]of Object.entries(r.outputs))if(built[k]!==read(p))throw Error('Output '+k);
+const report=new Function(read(r.inputs.checker))()(input,built,read(r.inputs.parent_author),read(r.inputs.six_peer));
+const raw=JSON.stringify(report,null,2)+'\n';
+if(raw!==read(r.expected_report.path)||report.checks_passed!==627||report.findings_count!==22)throw Error('Whole report');
+console.log(JSON.stringify({status:'PASS_DATA_ONLY',checks:627,findings:22,whole_report_exact:true,report:pin(raw),native:0}));

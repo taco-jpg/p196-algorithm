@@ -114,3 +114,14 @@ First rank3 independent386+26 and third-nine-tail independent1229+25 are complet
 Shared V8 reset recovery identity370 reclaimed the same task at fence5 after356/fence4 expired. Exact artifacts and sources were restored; no interrupted checker outcome was silently promoted. Main, accepted258 and frozen15/full18 are unchanged.
 
 [Current source checkpoint](../CurrentSixThirdOnly/README.md)
+
+
+## Third-family earlier histories
+
+Newest source checkpoint: `reports/research/Direct196Nongrowth/ThirdFamilyEarlierHistories`. All six new endpoint modules remain **SOURCE_ONLY_UNCOMPILED**; accepted lane258 and frozen15 remain unchanged.
+
+W full8/full24 preserves five correlated M/S/V/W rows (independent1048+19). Dual full8 cuts use complete219-node six and242-node five graphs (independent1937+19). The new full24 SAME-W consumer retains28 W/X pairs and25 distinct X words; X at t-12 grows, N=Q=T+1,L=T+5, clocks10001 (author157+18; independent pending).
+
+The separate growing full8/full24 pair has79 complete nodes and12 U prefixes at t-15, clock1000011, N=Uwidth+3 (author627+22; independent pending). All actual bodies, expanded audits, complete inputs, checkers, reproduction programs and draft qualifications are saved.
+
+The deeper711-node Y DATA cuts34 Y words but excludes no whole X. A uniform group2 column6 contradiction and residual-center width18 consequence are in progress; neither is claimed as a Lean result. BothF5 choices and freeM-back6 remain. Main and native179 original custody are unchanged.
