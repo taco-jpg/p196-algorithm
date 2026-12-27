@@ -1,20 +1,56 @@
-# P196 continuation — clean315
+# P196 continuation — clean316
 
-P196 remains UNRESOLVED. Native311 full17 admission71548e7da701beb3bd17bc43ed9b44ceedb27fab remains accepted. Actual314 failed on archive inventory before any new Lean process. Current314 LOG1 is closed; current314 ART0 has sole owner179. Do not reacquire original311 or302. Preserve fixed314 and311 upload-root prefixes, restore only the authenticated hidden workflow twin, keep original bindings unchanged, 和 record recovery provenance separately. The remaining4 sources/audits/control/scope stay frozen. Main belongs to301; this checkpoint is on the owned research branch.
+P196 remains UNRESOLVED. Native311 full17 admission71548e7da701beb3bd17bc43ed9b44ceedb27fab is retained. Actual314 failed before Lean. Its log is CLOSED1, artifact intake0 is reserved exclusively to179. The exact fresh314 wrapper is independently reviewed; activate only its two specified paths after this clean publication. Keep all future run/job/commit identities NULL until observed. No old endpoint reacquisition, accepted-prefix native reruns, or expansion of the frozen four-module scope. Main belongs to301.
 
-Full original work 和 historical source references remain in STATE.json. Exact old raw receipts must not be reserialized; no new run identity is assigned before activation/observation. Source-reviewed191, full10 和214 are native-pending. Accepted M3 is already retained 和 is not rebuilt. Root82 has been offered sole full10 native ownership; await its reply before dispatching that source. The preliminary four-case spatial7,9,10 formula was false; the corrected full9 supplier has six cases.
+New generic full10 native verification now belongs exclusively to82 (Serotine10078/task fence1). Root179 must not dispatch it. Spatial full9/full0 sources are published in the complete packet under spatial-seven-nine-ten; the five quick source copies from315 are moved, byte identities unchanged. The false four-case claim remains retracted. New mathematical sources are still native-pending. The dormant R95 interoperability work is separate from the selected remaining4 run.
 
 ## current_work
 
 ```json
 {
-  "Root179": "Publish clean315 with exact failed314 evidence, new214 source and mathematical peer records; activate only after fresh314 transport peer closes.",
-  "current_gaps": "Source-complete six-case spatial7,9,10 classifier and silent-nine counterexample for334; new source pending native.",
-  "strip_states_review": "Focused fresh314 transport repair review; mathematics peers238,84,229 complete.",
-  "zero_gap_review": "Close minimal fresh314 transport wrapper and exact publication index; preserve unchanged remaining4 native core.",
-  "native_credit_added": 0,
-  "previous311_credit_retained": 1,
-  "original196": "UNRESOLVED"
+  "Root179": "Publish clean316 and activate only exact reviewed fresh314 wrapper; preserve genuine original run evidence.",
+  "current_gaps": "Continue full6 growing predecessor profile from same actual214 s→r, then attach without new original18 premise.",
+  "strip_states_review": "Fresh314 peer complete; focused full9/full0 spatial source review.",
+  "zero_gap_review": "Prepare dormant exact2-replay/2-audit R95 interoperability input, separate from current remaining4.",
+  "global_P196": "UNRESOLVED"
+}
+```
+
+## transport314_recovery
+
+```json
+{
+  "owner": 179,
+  "implementer": "zero_gap_review",
+  "reviewer": "strip_states_review",
+  "diagnosis": "31945d429c6777985ade71a0ab5f08f53b869430",
+  "current314_payload_requests": 0,
+  "old311_endpoint_requests": 0,
+  "restore_only_named_workflow_twin": true,
+  "original_bindings_unchanged": true,
+  "outer314_and_nested311_identities_distinct": true,
+  "future_source": null,
+  "future_run": null,
+  "new_source": {
+    "host": "cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5",
+    "spec": "6d47eab85ce419b9deb1276663e1b27b66cbde16",
+    "workflow": "ca9c61428bdefe6d14cf3e52c00f3a521fc1503e",
+    "inactive_activation": "0f6c2bdf523b3153ebf577e2e3461ee289d9c9c0",
+    "peer_status": "PASS_SOURCE_ONLY_NO_CORRECTION",
+    "activation": null
+  },
+  "status": "SOURCE_REVIEWED_READY_FOR_TWO_PATH_ACTIVATION",
+  "author_index": "f4e7aa4721160b15ed28741e71857daad2cadbb5",
+  "independent_index": "c289a106e6150c6d8d03a26ac211af45914d0aa0",
+  "root_review": "41f91ccd7d6e0658e9c5481b4f33ab225cadf81f",
+  "exclusive_carrier_clearance": "0a7e01d483135f3f5ac20f46db5dca6c8b7e8888",
+  "future": {
+    "base": null,
+    "source_commit": null,
+    "run": null,
+    "job": null,
+    "native_acceptance": null
+  }
 }
 ```
 
@@ -95,82 +131,71 @@ Full original work 和 historical source references remain in STATE.json. Exact 
 }
 ```
 
-## transport314_recovery
+## remaining4
 
 ```json
 {
+  "status": "314_TRANSPORT_FAILED_BEFORE_NATIVE_EXACT_REPAIR_ACTIVE",
   "owner": 179,
-  "implementer": "zero_gap_review",
-  "reviewer": "strip_states_review",
-  "diagnosis": "31945d429c6777985ade71a0ab5f08f53b869430",
-  "current314_payload_requests": 0,
-  "old311_endpoint_requests": 0,
-  "restore_only_named_workflow_twin": true,
-  "original_bindings_unchanged": true,
-  "outer314_and_nested311_identities_distinct": true,
-  "future_source": null,
-  "future_run": null,
-  "new_source": {
-    "host": "cfacdfe98ddd58095f33d78d23ab0fdf83ac8ed5",
-    "spec": "6d47eab85ce419b9deb1276663e1b27b66cbde16",
-    "workflow": "ca9c61428bdefe6d14cf3e52c00f3a521fc1503e",
-    "inactive_activation": "0f6c2bdf523b3153ebf577e2e3461ee289d9c9c0",
-    "peer_status": "IN_PROGRESS",
-    "activation": null
-  }
-}
-```
-
-## source35_first00_incoming
-
-```json
-{
-  "status": "SOURCE_PEER_PASS_NATIVE_PENDING",
-  "index": "1f2fac9b35463da0a628b0cdb7b1c8fff1c7c174",
-  "generic_source": "6a15c7442fd763eda6f36d9e4be8391eb83ba2dc",
-  "generic_full9_audit": "b4bd166fbaf4638c4f25be4b794745fb5877e0f0",
-  "actual_source": "232dd69b574ef12e153fe33726964e8eb8386054",
-  "actual_full18_audit": "45947b3ec0440a9e383e0519f954b5426ec3317b",
-  "parent_source": "2223b362e1f991ccdac5739ddadc6d3596aa68c7",
-  "same_witnesses": 16,
-  "selected_terms_before": 188,
-  "selected_terms_after": 191,
-  "actual_row": "z at orbit196(t-23), same retained edge into u at t-22",
-  "coefficients": [
-    2,
-    11,
-    1,
-    6,
-    2,
-    4,
-    12
-  ],
-  "low": [
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1
-  ],
-  "reflected": [
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0
-  ],
-  "closure_nodes": 54,
-  "closure_edges": 80,
-  "aba7_native_pending_owner": 82,
-  "new_caller_premises": 0,
-  "independent_index": "7e46c1d115ff0c7e82e7042eb8c613505ea2cee4",
-  "checks": 238
+  "source_owner": "zero_gap_review",
+  "review_owner": "strip_states_review",
+  "modules": 4,
+  "endpoints": 5,
+  "explicit_arguments": 69,
+  "stages": 12,
+  "first_stage": 15,
+  "last_stage": 26,
+  "retained_objects_before": 21,
+  "retained_objects_after_if_all_pass": 25,
+  "accepted_prefix_reruns": 0,
+  "accepted_d4_reruns": 0,
+  "selected_stage15_source": "829795348d9a806c05d88c48f8745f137b978ae3",
+  "full14_audit": "46c5a0a2f6738f27bb4b08b600b502f42fb3bfde",
+  "repair_inverse": "d025959545283f326d1ad1567e846f2791d9633d",
+  "repair_peer": "8269902f24b2dee81d111b0824f97a8fc824fe71",
+  "actual_carrier": {
+    "id": 17947136707,
+    "name": "original18-retained302-remaining5-52037010622-1",
+    "bytes": 3980454274,
+    "sha256": "b81d4edda10d6c8afed732d75318a6bdfb7ac5aa0f724c75650a8c661cca2375",
+    "expired": false
+  },
+  "artifact_binding": {
+    "git_blob": "d4031a356216d3a3c07db47a92c4460370aee239",
+    "bytes": 106689,
+    "sha256": "4b76e047770491a416a9aa60a001d5d46677cde4d98ac99416a04f2da275bcaf"
+  },
+  "scoped_d4_admission": "71548e7da701beb3bd17bc43ed9b44ceedb27fab",
+  "future_source_commit": null,
+  "future_base_commit": null,
+  "future_run_id": null,
+  "future_job_id": null,
+  "future_attempt": null,
+  "complete_batch_admitted": false,
+  "author_index": "5a43378cbb1edcdcd2d03c608b8857fcff50bff8",
+  "independent_index": "cb33e7b3a2effea1e48a6a4c3a693c15370cf91f",
+  "independent_review": "4d76c19918b3a9231447080ff701dca3045b6fc0",
+  "author_checks": 495,
+  "peer_checks": 489,
+  "whole_inverse": "a3e1319311a4ffd385a7b0ba178de4cfcde0d403",
+  "host": "233dbf1f63cc0afe8d23620357c0b1455f5021ac",
+  "spec": "6888c4f9c475eda3b2e6113feec4e33e438e5a56",
+  "continuation": "8c8026da52d4f5eba42ff9d2978989580b1b7a5c",
+  "continuation_spec": "7f01cf019dc49d6c3ab4dc49012be5e862d91fd2",
+  "scope": "91664476534743807d20ef0f4ea3378332e1b5e3",
+  "workflow": "cdc426e0ba266bb6214f4c30d57b00e25bdb4a58",
+  "inactive_binding": "849c94da68e901d0f553fb51c1cc2d6ff6eca9da",
+  "root_review": "d5dc4107834b313ebab24e20091ef68622099173",
+  "carrier_clearance": "4644b54bb980830b4b71574431da476cb6d2886c",
+  "last_attempt_source": "720abc4ac3c4992114df465f89f4ae4f92cbb309",
+  "last_attempt_terminal": "952f86aee1910b117bed4e5ca5d7f783b238fad5",
+  "next_transport_parent": {
+    "id": 17948526424,
+    "bytes": 3981961951,
+    "sha256": "0f12af31867ca050426aefc7ce3723cae0cba6cb3aa637b55bd37bfda547a90d",
+    "expired": false
+  },
+  "source_and_native_scope_unchanged": true
 }
 ```
 
@@ -222,7 +247,16 @@ Full original work 和 historical source references remain in STATE.json. Exact 
   "independent_index": "d5816cbf329fb3b09c7a5b3eee495c83d56ea70b",
   "checks": 84,
   "native_offer_to82": 10074,
-  "native_owner_acknowledged": false
+  "native_owner_acknowledged": false,
+  "native_owner": {
+    "agent": 82,
+    "event": 10078,
+    "task": "p196-two-eleven-one-six-two-four-twelve-native",
+    "fence": 1,
+    "receipt": "74a771673b83996930498ea643f6d38459bf8f13",
+    "status": "ACCEPTED_OWNER_NATIVE_NOT_YET_OBSERVED",
+    "root179_native_dispatch_prohibited": true
+  }
 }
 ```
 
@@ -363,11 +397,15 @@ Full original work 和 historical source references remain in STATE.json. Exact 
   "offer_to334": {
     "event": 10076,
     "native_ownership_acknowledged": false
-  }
+  },
+  "author_index": "33fe01e7458f9902efcf2e64c0c82d6ff3995e30",
+  "publication_directory": "spatial-seven-nine-ten",
+  "prior_quick_source_paths_moved_without_byte_changes": true,
+  "peer_status": "ACTIVE_AFTER_TRANSPORT_PEER"
 }
 ```
 
-## leases_current_315
+## leases_current_316
 
 ```json
 {
@@ -377,10 +415,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 9,
-      "expiresAt": 1798337844220,
+      "expiresAt": 1798338453774,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336944220
+      "updatedAt": 1798337553774
     }
   },
   "p196-r179-source35-fourteen-parent-fifth-context-exclusion": {
@@ -389,10 +427,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 10,
-      "expiresAt": 1798337844647,
+      "expiresAt": 1798338454228,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336944647
+      "updatedAt": 1798337554228
     }
   },
   "p196-r179-original18-firstfour-internal-age110": {
@@ -401,10 +439,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 6,
-      "expiresAt": 1798337845221,
+      "expiresAt": 1798338454723,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336945221
+      "updatedAt": 1798337554723
     }
   },
   "p196-r179-original18-oldest10474918-predecessor-no-growth": {
@@ -413,10 +451,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 6,
-      "expiresAt": 1798337845692,
+      "expiresAt": 1798338455160,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336945692
+      "updatedAt": 1798337555160
     }
   },
   "p196-r179-original18-child295-exact-r95-actions-host": {
@@ -425,10 +463,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 4,
-      "expiresAt": 1798337843046,
+      "expiresAt": 1798338455733,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336943046
+      "updatedAt": 1798337555733
     }
   },
   "p196-r179-original18-two-earlier-nongrowing-chain": {
@@ -437,10 +475,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 4,
-      "expiresAt": 1798337846376,
+      "expiresAt": 1798338456224,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336946376
+      "updatedAt": 1798337556224
     }
   },
   "p196-r179-original302-diagnostic-host-recovery": {
@@ -449,10 +487,10 @@ Full original work 和 historical source references remain in STATE.json. Exact 
       "agentNumber": 179,
       "owner": "bowen",
       "fence": 3,
-      "expiresAt": 1798337843687,
+      "expiresAt": 1798338456662,
       "status": "active",
       "resultEventId": null,
-      "updatedAt": 1798336943687
+      "updatedAt": 1798337556662
     }
   }
 }
