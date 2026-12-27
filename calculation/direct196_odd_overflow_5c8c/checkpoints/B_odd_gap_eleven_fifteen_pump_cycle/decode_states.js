@@ -1,0 +1,1 @@
+function decodeFifteen0110(v,base,extra,index13,index14){const v14=index14.ids[Math.floor(v/4)],v13=index13.ids[Math.floor(v14/40)],id9=Math.floor(v13/extra.count);let e=v13%extra.count;const c13=e%40+68;e=Math.floor(e/40);const c12=e%4+64;e=Math.floor(e/4);const c11=e%4+64,c10=Math.floor(e/4)+64;return base.states[id9].concat([c10,c11,c12,c13,v14%40+68,v%4+64]);}
