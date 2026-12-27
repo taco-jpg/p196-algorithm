@@ -1,6 +1,6 @@
 # P196 physical repository reorganization — recoverable state
 
-Recorded: 2026-12-27 03:01:26 UTC. P196 remains UNDECIDED. This is a recovery checkpoint, not final acceptance or main publication.
+Recorded: 2026-12-27 03:45:29 UTC. P196 remains UNDECIDED. This is a recovery checkpoint, not final acceptance or main publication.
 
 ## Exact current state
 
@@ -22,7 +22,7 @@ The concrete3,349-row core yields tree `0d1d934e9f1da4f95faaf2e5e0f9fd2b636339f3
 
 ## Recovery and execution boundaries
 
-Read `CHECKPOINT.json` for the complete dependency records, exact pins and 1020 preserved artifact entries. Every preceding artifact is retained. The previous recovery commit is `af13224d7d67b1dc3326182ec9988e38a42a83ab`; this checkpoint also preserves the exact actual assembly ancestry.
+Read `CHECKPOINT.json` for the complete dependency records, exact pins and 1027 preserved artifact entries. Every preceding artifact is retained. The previous recovery commit is `30a1102824d8dcaf1a00fcc97a200d4eae9928d6`; this checkpoint also preserves the exact actual assembly ancestry.
 
 Continue as existing Serotine organizer301 with assembly fence16, transport fence18 and canonical hierarchy fence22. Renew actual leases; no secret session is stored here. Do not create a competing organizer or duplicate automation. Use current live receipts before mutations.
 
@@ -33,3 +33,9 @@ Large retained bodies must use the bounded streaming hash and preserved immutabl
 After independent FULL acceptance: bind the reviewed111-role native package, authenticate and install all8 outputs, instantiate all14 native documentation fields and the3 pending documents, bind and execute accounting17, independently review the actual final tree, and execute all11 frozen final gates. Publish nonforce to freshly inspected main only after every required acceptance succeeds. The published tree must equal the checked tree and be inspected physically. Preserve any real concurrent main changes; independent researchers retain their branch ownership.
 
 No mathematical proof or computational result was discarded to simplify the tree. P196 remains unresolved.
+
+## Latest retained native-input preparation
+
+The exact b791-to-0bad candidate rebind passed422 bounded independent prerequisite checks in `f2ae1781bb807fcc21074a5984dd7aeae15eb9f0`. All7913 current mathematical tuples and the3 replacement/5 addition output prerequisites remain exact. The saved inert known77 preparation applies precisely the eight reviewed candidate-field substitutions; the original77 descriptors and parts are unchanged. Thirty-four of111 eventual aliases remain unbound. The historical unqualified30-role counter is corrected to39 FULL plus59 R3 original roles (98), distinct from111 materialization aliases. No genuine INPUT or execution is asserted.
+
+Fresh provider metadata at2026-12-27 03:44:27 UTC still shows FULL step11 in progress, and main remains3e0c726. Current original budgets remain LOG0/ZIP0. Public repository metadata is retained solely for later, actually bound same-access original preservation; no opaque backup capability has yet been activated. Nonsecret Serotine events10101–10124 preserve current branch ownership and executor failures without assuming canonical publication.
