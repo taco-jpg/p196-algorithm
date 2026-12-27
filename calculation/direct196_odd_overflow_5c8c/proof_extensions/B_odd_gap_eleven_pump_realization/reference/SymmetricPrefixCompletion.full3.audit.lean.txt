@@ -1,0 +1,55 @@
+import P196.Direct196Overflow.SymmetricPrefixCompletion
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.BFourteenBinaryContinuation
+open Direct196Overflow.FiniteCentreClosure
+open Direct196Overflow.SymmetricPrefixCompletion
+set_option autoImplicit false
+set_option Elab.async false
+
+example
+    (x : Nat → Nat) (C : List Nat) (n : Nat)
+    (hn : 0<n) (hx0 : 0<x 0)
+    (hx : ∀ i, i<n → x i≤18) (hC : CentreValid C) :
+    Admissible (completeWidth n C) (completeColumns x C n) := by
+  exact complete_admissible x C n hn hx0 hx hC
+
+example
+    (x y : Nat → Nat) (C D : List Nat) (p : Nat → State) (n g : Nat)
+    (hn : 0<n) (hx0 : 0<x 0)
+    (hx : ∀ i, i<n → x i≤18) (hC : CentreValid C)
+    (hDsym : ∀ i, i<D.length → D.getD i 0=D.getD (D.length-1-i) 0)
+    (hg : g≤1) (hstart : p 0=initial g)
+    (hstep : ∀ i, i<n → Transition (p i) (x i) (p (i+1)))
+    (hwidth : D.length=C.length+g)
+    (hprefix : ∀ i, i<n → emit (p i) (x i) (p (i+1)).high=y i)
+    (hcentre : centreStep (p n) C=some D) :
+    g=carry (completeColumns x C n) (completeWidth n C) ∧
+    completeWidth n D=nextWidth (completeColumns x C n) (completeWidth n C) ∧
+    (∀ i, i≤n →
+      p i=actualState (completeWidth n C) (completeColumns x C n) i) ∧
+    (∀ i, i<completeWidth n D →
+      completeColumns y D n i=
+        nextColumns (completeColumns x C n) (completeWidth n C) i) ∧
+    ∃ p' : Nat → State,
+      (∀ i, i≤n → p' i=p i) ∧
+      Accepts (completeWidth n C) (completeColumns x C n) p' ∧
+      Terminal (p' (completeWidth n C/2))
+        (inputCenter (completeWidth n C) (completeColumns x C n)) ∧
+      pathOutput (completeWidth n C) (completeColumns x C n) p'=
+        foldPrefix (completeWidth n D) (completeColumns y D n) := by
+  exact complete_centre_stitch x y C D p n g hn hx0 hx hC hDsym hg hstart hstep hwidth hprefix hcentre
+
+example
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (r : Nat)
+    (hfirst : Admissible (W 0) (q 0))
+    (hwidth : ∀ j, j<r → W (j+1)=nextWidth (q j) (W j))
+    (hmap : ∀ j, j<r → ∀ i, i<W (j+1) →
+      q (j+1) i=nextColumns (q j) (W j) i) :
+    ∃ N, 0<N ∧ ∀ j, j≤r →
+      ∃ d : Nat → Nat, Canonical (Lychrel196.orbit N j) d (W j) ∧
+        ∀ i, i<W j → columnSum d (W j) i=q j i := by
+  exact finite_chain_realizable W q r hfirst hwidth hmap
+
+#print axioms Direct196Overflow.SymmetricPrefixCompletion.complete_admissible
+#print axioms Direct196Overflow.SymmetricPrefixCompletion.complete_centre_stitch
+#print axioms Direct196Overflow.SymmetricPrefixCompletion.finite_chain_realizable

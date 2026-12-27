@@ -1,0 +1,253 @@
+import P196.Direct196Overflow.PrefixCentreStitching
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Complete a retained left prefix by its supplied symmetric finite centre
+and the reflected copy of the SAME prefix.  The accepted realization and
+normalization theorems supply decimal semantics; no normalizer is added.
+-/
+namespace Direct196Overflow.SymmetricPrefixCompletion
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Direct196Overflow.BFourteenBinaryContinuation
+open Direct196Overflow.FiniteCentreClosure
+open Direct196Overflow.PrefixCentreStitching
+
+set_option autoImplicit false
+set_option Elab.async false
+
+def CentreValid (C : List Nat) : Prop :=
+  (∀ i, i<C.length → C.getD i 0≤18) ∧
+  (∀ i, i<C.length → C.getD i 0=C.getD (C.length-1-i) 0) ∧
+  (∀ i, i<C.length → i=C.length-1-i → C.getD i 0%2=0)
+
+def completeWidth (n : Nat) (C : List Nat) : Nat := 2*n+C.length
+
+def completeColumns (x : Nat → Nat) (C : List Nat) (n i : Nat) : Nat :=
+  if i<n then x i
+  else if i<n+C.length then C.getD (i-n) 0
+  else x (2*n+C.length-1-i)
+
+private theorem complete_left (x : Nat → Nat) (C : List Nat) (n i : Nat)
+    (hi : i<n) : completeColumns x C n i=x i := by
+  simp only [completeColumns,if_pos hi]
+
+private theorem complete_middle (x : Nat → Nat) (C : List Nat) (n i : Nat)
+    (hi : i<C.length) : completeColumns x C n (n+i)=C.getD i 0 := by
+  have hleft : ¬ n+i<n := by omega
+  have hmid : n+i<n+C.length := by omega
+  have hsub : n+i-n=i := by omega
+  simp only [completeColumns,if_neg hleft,if_pos hmid,hsub]
+
+private theorem complete_symmetric
+    (x : Nat → Nat) (C : List Nat) (n : Nat)
+    (hs : ∀ i, i<C.length → C.getD i 0=C.getD (C.length-1-i) 0) :
+    ∀ i, i<completeWidth n C →
+      completeColumns x C n i=
+        completeColumns x C n (completeWidth n C-1-i) := by
+  intro i hi
+  dsimp only [completeWidth] at hi ⊢
+  unfold completeColumns
+  by_cases hl : i<n
+  · have hrl : ¬ 2*n+C.length-1-i<n := by omega
+    have hrm : ¬ 2*n+C.length-1-i<n+C.length := by omega
+    have he : 2*n+C.length-1-(2*n+C.length-1-i)=i := by omega
+    simp only [if_pos hl,if_neg hrl,if_neg hrm,he]
+  · by_cases hm : i<n+C.length
+    · have hrl : ¬ 2*n+C.length-1-i<n := by omega
+      have hrm : 2*n+C.length-1-i<n+C.length := by omega
+      have he : 2*n+C.length-1-i-n=C.length-1-(i-n) := by omega
+      simp only [if_neg hl,if_pos hm,if_neg hrl,if_pos hrm,he]
+      exact hs (i-n) (by omega)
+    · have hrl : 2*n+C.length-1-i<n := by omega
+      simp only [if_neg hl,if_neg hm,if_pos hrl]
+
+theorem complete_admissible
+    (x : Nat → Nat) (C : List Nat) (n : Nat)
+    (hn : 0<n) (hx0 : 0<x 0)
+    (hx : ∀ i, i<n → x i≤18) (hC : CentreValid C) :
+    Admissible (completeWidth n C) (completeColumns x C n) := by
+  refine ⟨?_,?_,?_,complete_symmetric x C n hC.2.1,?_⟩
+  · dsimp only [completeWidth]
+    omega
+  · rw [complete_left x C n 0 hn]
+    exact hx0
+  · intro i hi
+    by_cases hl : i<n
+    · rw [complete_left x C n i hl]
+      exact hx i hl
+    · by_cases hm : i<n+C.length
+      · simp only [completeColumns,if_neg hl,if_pos hm]
+        exact hC.1 (i-n) (by omega)
+      · simp only [completeColumns,if_neg hl,if_neg hm]
+        apply hx
+        dsimp only [completeWidth] at hi
+        omega
+  · intro i hi heq
+    have hl : ¬ i<n := by
+      dsimp only [completeWidth] at hi heq
+      omega
+    have hm : i<n+C.length := by
+      dsimp only [completeWidth] at hi heq
+      omega
+    have he : i-n=C.length-1-(i-n) := by
+      dsimp only [completeWidth] at heq
+      omega
+    simp only [completeColumns,if_neg hl,if_pos hm]
+    exact hC.2.2 (i-n) (by omega) he
+
+
+-- Three exact private list helpers reused from FiniteCentreClosure.
+private theorem takeColumns_length (q : Nat → Nat) (n m : Nat) :
+    (takeColumns q n m).length=m := by
+  induction m generalizing n with
+  | zero => rfl
+  | succ m ih =>
+      change (takeColumns q (n+1) m).length+1=m+1
+      rw [ih]
+
+private theorem takeColumns_getD (q : Nat → Nat) (n m i : Nat)
+    (hi : i<m) : (takeColumns q n m).getD i 0=q (n+i) := by
+  induction m generalizing n i with
+  | zero => omega
+  | succ m ih =>
+      cases i with
+      | zero => rfl
+      | succ i =>
+          change (takeColumns q (n+1) m).getD i 0=q (n+(i+1))
+          rw [ih (n+1) i (by omega)]
+          congr 1
+          omega
+
+private theorem list_eq_of_getD (xs ys : List Nat)
+    (hl : xs.length=ys.length)
+    (he : ∀ i, i<xs.length → xs.getD i 0=ys.getD i 0) : xs=ys := by
+  induction xs generalizing ys with
+  | nil =>
+      cases ys with
+      | nil => rfl
+      | cons y ys =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+  | cons x xs ih =>
+      cases ys with
+      | nil =>
+          simp only [List.length_nil,List.length_cons] at hl
+          omega
+      | cons y ys =>
+          have hxy : x=y := by
+            have h0 := he 0 (by simp only [List.length_cons]; omega)
+            simpa only [List.getD_cons_zero] using h0
+          have hlen : xs.length=ys.length := by
+            simp only [List.length_cons] at hl
+            omega
+          have ht : xs=ys := by
+            apply ih ys hlen
+            intro i hi
+            have hh := he (i+1) (by simp only [List.length_cons]; omega)
+            simpa only [List.getD_cons_succ] using hh
+          rw [hxy,ht]
+
+private theorem complete_centralSlice
+    (x : Nat → Nat) (C : List Nat) (n : Nat) :
+    centralSlice (completeColumns x C n) (completeWidth n C) n=C := by
+  unfold centralSlice
+  have hl : completeWidth n C-2*n=C.length := by
+    dsimp only [completeWidth]
+    omega
+  rw [hl]
+  apply list_eq_of_getD
+  · exact takeColumns_length (completeColumns x C n) n C.length
+  · intro i hi
+    rw [takeColumns_length] at hi
+    rw [takeColumns_getD (completeColumns x C n) n C.length i hi,
+      complete_middle x C n i hi]
+
+/-- Complete exactly the supplied prefix and centre, then reuse the existing
+same-state stitching theorem.  The resulting path ends at the true midpoint. -/
+theorem complete_centre_stitch
+    (x y : Nat → Nat) (C D : List Nat) (p : Nat → State) (n g : Nat)
+    (hn : 0<n) (hx0 : 0<x 0)
+    (hx : ∀ i, i<n → x i≤18) (hC : CentreValid C)
+    (hDsym : ∀ i, i<D.length → D.getD i 0=D.getD (D.length-1-i) 0)
+    (hg : g≤1) (hstart : p 0=initial g)
+    (hstep : ∀ i, i<n → Transition (p i) (x i) (p (i+1)))
+    (hwidth : D.length=C.length+g)
+    (hprefix : ∀ i, i<n → emit (p i) (x i) (p (i+1)).high=y i)
+    (hcentre : centreStep (p n) C=some D) :
+    g=carry (completeColumns x C n) (completeWidth n C) ∧
+    completeWidth n D=nextWidth (completeColumns x C n) (completeWidth n C) ∧
+    (∀ i, i≤n →
+      p i=actualState (completeWidth n C) (completeColumns x C n) i) ∧
+    (∀ i, i<completeWidth n D →
+      completeColumns y D n i=
+        nextColumns (completeColumns x C n) (completeWidth n C) i) ∧
+    ∃ p' : Nat → State,
+      (∀ i, i≤n → p' i=p i) ∧
+      Accepts (completeWidth n C) (completeColumns x C n) p' ∧
+      Terminal (p' (completeWidth n C/2))
+        (inputCenter (completeWidth n C) (completeColumns x C n)) ∧
+      pathOutput (completeWidth n C) (completeColumns x C n) p'=
+        foldPrefix (completeWidth n D) (completeColumns y D n) := by
+  apply prefix_centre_stitch
+    (completeColumns x C n) (completeColumns y D n) p
+    (completeWidth n C) (completeWidth n D) n g
+  · exact complete_admissible x C n hn hx0 hx hC
+  · dsimp only [completeWidth]
+    omega
+  · exact hg
+  · exact hstart
+  · intro i hi
+    rw [complete_left x C n i hi]
+    exact hstep i hi
+  · dsimp only [completeWidth]
+    omega
+  · exact complete_symmetric y D n hDsym
+  · intro i hi
+    rw [complete_left x C n i hi,complete_left y D n i hi]
+    exact hprefix i hi
+  · rw [complete_centralSlice x C n,complete_centralSlice y D n]
+    exact hcentre
+
+/-- Exact whole-width symbolic maps have an ordinary decimal realization.
+Only the oldest row is realized by a choice of digits; every subsequent
+canonical row belongs to the SAME ordinary reverse-and-add orbit. -/
+theorem finite_chain_realizable
+    (W : Nat → Nat) (q : Nat → Nat → Nat) (r : Nat)
+    (hfirst : Admissible (W 0) (q 0))
+    (hwidth : ∀ j, j<r → W (j+1)=nextWidth (q j) (W j))
+    (hmap : ∀ j, j<r → ∀ i, i<W (j+1) →
+      q (j+1) i=nextColumns (q j) (W j) i) :
+    ∃ N, 0<N ∧ ∀ j, j≤r →
+      ∃ d : Nat → Nat, Canonical (Lychrel196.orbit N j) d (W j) ∧
+        ∀ i, i<W j → columnSum d (W j) i=q j i := by
+  obtain ⟨N,d,hN,hcan,hrep⟩ :=
+    valid_word_realizable (q 0) (W 0) hfirst.1 hfirst.2.1
+      hfirst.2.2.1 hfirst.2.2.2.1 hfirst.2.2.2.2
+  refine ⟨N,hN,?_⟩
+  intro j
+  induction j with
+  | zero =>
+      intro _hj
+      exact ⟨d,hcan,hrep⟩
+  | succ j ih =>
+      intro hj
+      obtain ⟨e,he,hr⟩ := ih (by omega)
+      obtain ⟨f,hf,hfr⟩ :=
+        representation_next (Lychrel196.orbit N j) e (q j) (W j) he hr
+      have hw := hwidth j (by omega)
+      refine ⟨f,?_,?_⟩
+      · change Canonical (Lychrel196.step (Lychrel196.orbit N j)) f (W (j+1))
+        rw [hw]
+        exact hf
+      · intro i hi
+        have heq : columnSum f (W (j+1)) i=nextColumns (q j) (W j) i := by
+          rw [hw] at hi ⊢
+          exact hfr i hi
+        exact heq.trans (hmap j (by omega) i hi).symm
+
+#print axioms complete_admissible
+#print axioms complete_centre_stitch
+#print axioms finite_chain_realizable
+
+end Direct196Overflow.SymmetricPrefixCompletion

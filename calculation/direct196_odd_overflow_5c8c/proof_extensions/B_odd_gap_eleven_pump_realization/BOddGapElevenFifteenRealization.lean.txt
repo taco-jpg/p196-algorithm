@@ -1,0 +1,225 @@
+import P196.Direct196Overflow.BOddGapElevenFifteenPump
+import P196.Direct196Overflow.CheckedRunRealization
+
+/-!
+SOURCE_ONLY_UNCOMPILED.
+Realize every member of the fixed 15-row family m=51+32*k as an
+ordinary positive decimal starting number. The exact literal prefix,
+closed cycle, exit, all State fields and supplied centre chain are retained.
+This is an existence theorem for ordinary starting numbers; it does not
+claim orbit196 membership, a first-palindrome index, or graph coverage.
+-/
+namespace Direct196Overflow.BOddGapElevenFifteenRealization
+
+open DecimalDigits FoldedDecimal Agent107.FoldedTransducer
+open Agent124.CodeCert SevenColumn.Certificate
+open Direct196Overflow.BFourteenBinaryContinuation
+open Direct196Overflow.BOddGapElevenNinePump (Run checkedRun)
+open Direct196Overflow.SymmetricPrefixCompletion
+open Direct196Overflow.CheckedRunRealization
+open Direct196Overflow.BOddGapElevenFifteenPump
+
+set_option autoImplicit false
+set_option Elab.async false
+set_option maxRecDepth 100000
+set_option maxHeartbeats 5000000
+
+/-- Newest to oldest; the same saved centre chain, reversed once. -/
+def centres : List (List Nat) := [[11,11,11,0,11,11,11],[15,5,5,10,5,5,15],[7,12,12,4,12,12,7],[3,6,6,2,6,6,3],[10,5,10,10,5,10],[0,14,14,14,0],[9,16,16,16,9],[4,8,8,8,4],[2,4,4,4,2],[11,2,2,11],[5,1,1,5],[2,10,10,2],[10,14,14,10],[14,18,14],[9,9],[14,14]]
+def centreAt (j : Nat) : List Nat := centres.getD j []
+def growthAt (j : Nat) : Nat := growth.getD j 0
+
+def familyEdges (k : Nat) : List (List Nat × List State) :=
+  decodeEdges prefixData ++
+    repeatList (decodeEdges cycleData) k ++ decodeEdges suffixData
+
+def familyWord (k : Nat) : List Nat :=
+  prefixWord ++ repeatList (List.replicate 32 0) k ++ suffixWord
+
+/-- Every retained source/image join and one common ordinary orbit. -/
+def OrdinaryFamily (k : Nat) : Prop :=
+  (∀ j, j<15 →
+    RowJoin initialStates (familyEdges k) (familyWord k) growthAt centreAt j) ∧
+  ∃ N, 0<N ∧
+    (∀ a, a≤15 → ∃ d : Nat → Nat,
+      Canonical (Lychrel196.orbit N a) d
+        (runWidth (familyWord k) centreAt (15-a)) ∧
+      ∀ i, i<runWidth (familyWord k) centreAt (15-a) →
+        columnSum d (runWidth (familyWord k) centreAt (15-a)) i=
+          runColumns (familyWord k) (familyEdges k) centreAt (15-a) i) ∧
+    Lychrel196.Palindrome (Lychrel196.orbit N 16)
+
+/-- The entire existing guard record, with no changed field or selection. -/
+def OriginalGuard (k : Nat) : Prop :=
+    checkedRun initialStates (decodeEdges prefixData) prefixWord pumpState=true ∧
+    Run pumpState (List.replicate (32*k) 0++suffixWord) endState ∧
+    prefixTriples=BOddGapElevenNinePrefix.prefixes++[[5,1,14],[2,10,16],[1,5,8],[10,4,4],[9,14,9],[4,17,4]] ∧
+    prefixTriples.all (fun w =>
+      (lookupC Agent124.FwdW3.fset (wordCode w)).isSome)=true ∧
+    centreRows endState.reverse [14,14]=some [11,11,11,0,11,11,11]
+
+private theorem zero_replicate_add (a b : Nat) :
+    List.replicate (a+b) 0=List.replicate a 0++List.replicate b 0 := by
+  induction a with
+  | zero => rfl
+  | succ a ih =>
+      simpa only [Nat.succ_add,List.replicate_succ,List.cons_append] using
+        congrArg (List.cons (0 : Nat)) ih
+
+private theorem repeat_zero_word (k : Nat) :
+    repeatList (List.replicate 32 0) k=List.replicate (32*k) 0 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      change List.replicate 32 0++repeatList (List.replicate 32 0) k=
+        List.replicate (32*(k+1)) 0
+      rw [ih,←zero_replicate_add]
+      have he : 32+32*k=32*(k+1) := by omega
+      rw [he]
+
+private theorem family_word (k : Nat) :
+    familyWord k=[11,11]++List.replicate (51+32*k) 0 := by
+  have hsum : 51+32*k=39+(32*k+12) := by omega
+  rw [hsum,zero_replicate_add,zero_replicate_add]
+  simp only [familyWord,repeat_zero_word,prefixWord,suffixWord,List.append_assoc]
+
+/-- The common cut is one column before the true oldest midpoint. -/
+theorem family_dimensions (k : Nat) :
+    familyWord k=[11,11]++List.replicate (51+32*k) 0 ∧
+    (familyWord k).length=53+32*k ∧
+    runWidth (familyWord k) centreAt 0=113+64*k ∧
+    runWidth (familyWord k) centreAt 15=108+64*k ∧
+    (familyWord k).length+1=runWidth (familyWord k) centreAt 15/2 := by
+  have hw := family_word k
+  have hlen : (familyWord k).length=53+32*k := by
+    rw [hw]
+    simp only [List.length_append,List.length_cons,List.length_nil,
+      List.length_replicate]
+    omega
+  have hnew : runWidth (familyWord k) centreAt 0=113+64*k := by
+    change 2*(familyWord k).length+7=113+64*k
+    rw [hlen]
+    omega
+  have hold : runWidth (familyWord k) centreAt 15=108+64*k := by
+    change 2*(familyWord k).length+2=108+64*k
+    rw [hlen]
+    omega
+  have hmid : (familyWord k).length+1=
+      runWidth (familyWord k) centreAt 15/2 := by
+    change (familyWord k).length+1=(2*(familyWord k).length+2)/2
+    omega
+  exact ⟨hw,hlen,hnew,hold,hmid⟩
+
+/-- Only the small supplied centre table and its exact endpoint geometry.
+No transition prefix, cycle, exit, guard table or graph is enumerated here. -/
+private theorem centre_geometry :
+    (∀ j : Fin 16, ∀ i : Fin (centreAt j).length,
+      (centreAt j).getD i 0≤18 ∧
+      (centreAt j).getD i 0=
+        (centreAt j).getD ((centreAt j).length-1-i) 0 ∧
+      (i.val=(centreAt j).length-1-i →
+        (centreAt j).getD i 0%2=0)) ∧
+    (∀ j : Fin 15,
+      initialStates.getD j (initial 0)=initial (growthAt j) ∧
+      growthAt j≤1 ∧
+      (centreAt j).length=(centreAt (j.val+1)).length+growthAt j ∧
+      centreStep (endState.getD j (initial 0)) (centreAt (j.val+1))=
+        some (centreAt j)) ∧
+    (∀ i : Fin (centreAt 0).length,
+      (centreAt 0).getD i 0=0 ∨ (centreAt 0).getD i 0=11) := by
+  constructor
+  · decide +kernel
+  constructor <;> decide +kernel
+
+private theorem centres_valid (j : Nat) (hj : j≤15) :
+    CentreValid (centreAt j) := by
+  refine ⟨?_,?_,?_⟩
+  · intro i hi
+    exact (centre_geometry.1 ⟨j,by omega⟩ ⟨i,hi⟩).1
+  · intro i hi
+    exact (centre_geometry.1 ⟨j,by omega⟩ ⟨i,hi⟩).2.1
+  · intro i hi he
+    exact (centre_geometry.1 ⟨j,by omega⟩ ⟨i,hi⟩).2.2 he
+
+private theorem family_checked (k : Nat) :
+    checkedRun initialStates (familyEdges k) (familyWord k) endState=true := by
+  have loop := checkedRun_repeat pumpState (decodeEdges cycleData)
+    (List.replicate 32 0) k finite_pump_certificate.2.1
+  have first := checkedRun_append initialStates pumpState pumpState
+    (decodeEdges prefixData) (repeatList (decodeEdges cycleData) k)
+    prefixWord (repeatList (List.replicate 32 0) k)
+    finite_pump_certificate.1 loop
+  have whole := checkedRun_append initialStates pumpState endState
+    (decodeEdges prefixData++repeatList (decodeEdges cycleData) k)
+    (decodeEdges suffixData)
+    (prefixWord++repeatList (List.replicate 32 0) k) suffixWord
+    first finite_pump_certificate.2.2.1
+  simpa only [familyEdges,familyWord,List.append_assoc] using whole
+
+private theorem family_realizable (k : Nat) :
+    OrdinaryRun initialStates (familyEdges k) (familyWord k) growthAt centreAt 15 := by
+  apply checkedRun_realizable initialStates endState (familyEdges k)
+    (familyWord k) growthAt centreAt 15
+  · omega
+  · rw [(family_dimensions k).2.1]
+    omega
+  · rfl
+  · intro j hj
+    exact (centre_geometry.2.1 ⟨j,hj⟩).1
+  · intro j hj
+    exact (centre_geometry.2.1 ⟨j,hj⟩).2.1
+  · exact family_checked k
+  · exact centres_valid
+  · intro j hj
+    exact (centre_geometry.2.1 ⟨j,hj⟩).2.2.1
+  · intro j hj
+    exact (centre_geometry.2.1 ⟨j,hj⟩).2.2.2
+
+private theorem replicate_zero_getD (n i : Nat) :
+    (List.replicate n 0).getD i 0=0 := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+      cases i with
+      | zero => rfl
+      | succ i =>
+          simpa only [List.replicate_succ,List.getD_cons_succ] using ih i
+
+private theorem family_binary (k i : Nat) :
+    (familyWord k).getD i 0=0 ∨ (familyWord k).getD i 0=11 := by
+  rw [family_word]
+  cases i with
+  | zero => right; rfl
+  | succ i =>
+      cases i with
+      | zero => right; rfl
+      | succ i =>
+          left
+          change (List.replicate (51+32*k) 0).getD i 0=0
+          exact replicate_zero_getD (51+32*k) i
+
+/-- One positive ordinary starting number realizes all the same rows and
+has a palindromic next value, for every cycle repetition count. -/
+theorem ordinary_realization (k : Nat) : OrdinaryFamily k := by
+  have hr := family_realizable k
+  refine ⟨hr.1,?_⟩
+  apply ordinary_run_next_palindrome initialStates (familyEdges k) (familyWord k)
+    growthAt centreAt 15 hr
+  · rw [(family_dimensions k).2.1]
+    omega
+  · rw [family_word]
+    rfl
+  · intro i _hi
+    exact family_binary k i
+  · intro i hi
+    exact centre_geometry.2.2 ⟨i,hi⟩
+
+/-- The complete original finite guard and the same ordinary realization. -/
+theorem guarded_ordinary_realization (k : Nat) :
+    OriginalGuard k ∧ OrdinaryFamily k := by
+  exact ⟨guarded_finite_centre_pump k,ordinary_realization k⟩
+
+#print axioms family_dimensions
+#print axioms ordinary_realization
+#print axioms guarded_ordinary_realization
+end Direct196Overflow.BOddGapElevenFifteenRealization
