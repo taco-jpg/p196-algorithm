@@ -17,7 +17,7 @@ import zipfile
 sys.dont_write_bytecode = True
 SCHEMA = 'p196-r64-fourteen-three-nine-seven-twentieth-native-v1'
 TASK = "p196-r64-fourteen-three-nine-seven-twentieth-carry-normalization-native-60-1-1"
-NATIVE_FENCE = 1
+NATIVE_FENCE = 2
 BRANCH = "research/f86-twentieth60-carry-normalization-native-20261225"
 SCOPE = {"accepted_inputs": 60, "new_modules": 1, "new_endpoints": 1, "native_stages": 3}
 LIMITS = {'memory_bytes': 8589934592, 'cpu_seconds': 1200, 'wall_seconds': 1200, 'cpus': 1, 'stack_bytes': 67108864}
