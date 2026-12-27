@@ -1,13 +1,11 @@
-# CP217 continuation
+# CP218 continuation
 
-Resume from this commit 和 its ARTIFACT_ALIASES.json. Preserve earlier consumed originals, native results, source peers, failed attempts 和 all old checkpoints. P196 remains UNDECIDED.
+Resume from this commit 和 ARTIFACT_ALIASES.json. All old numerical queries/original logs remain consumed; never infer replay permission from an interruption. The original new97 query has NOT been invoked at sealing.
 
-Runtime owns corrected Head13 final control/fixture/candidate/native work. Its core619 is closed, repaired Data23407 is source-reviewed, 和 the exact fixed37 successor remains the immediate gate. Do not invoke old failed Data or re-acquire its consumed original evidence.
+Root owns the independent97 review and original bounded release. The closed review780449ca34594bde7e04bafb62c173d0afcbf137 permits preparing an exact release bound to5f85e7boundary/3cb1driver; it is not itself the consumed marker. Preserve a durable consumed marker before the sole call, use the exactf248 integrity helper, store every callback snapshot, and retain the returned post-retention outcome immediately. Reconstruct old saved results only by joining retained parts. No original endpoint or physical evaluator replay.
 
-Runtime 和 Semantic also own the separate guard4 core/fixture/template release path. Bind the373-check data/import split to exactly4/25/29/18, fixed35. Do not add the compact pair or any other subject silently. Preserve independent subject scheduling 和 the zero-print Data case.
+Frontier is preparing a saved-result-to-Lean certificate emitter for the four-edge history window and later forests. It must consume retained data only, explicitly preserve any69 survivor, bound private tree terms, and never invent an exclusion.
 
-Frontier owns the uninvoked97 program/cache/API/boundary packet. Root owns independent whole-packet review before a single fixed original invocation. Retain actual z/u through56, forget only at57, reuse only exact old physical/head-guard payloads, 和 preserve all1,029 old parent incidences through root groups. Conditional Lean source is not a finite certificate or a numerical result.
+Runtime owns corrected Head13 final candidate2425525b and its original native intake. Semantic is closing its immutable stage/candidate review. Root will bind actual candidate/ready inverse/final peer and release one exact activation. Separately, Guard4 fixed35 author packet is complete; independent fixture peer and final candidate remain required. Compact current6ce797 plus318 peer is ready for its separate small native preparation. Do not expand current batches.
 
-Root's CompactResidual53 split is durable at7dfde72bb6644cf7b8a04d73a256ec1f70e61a49. Semantic has the narrow source/import peer queued after active controls. This two-subject followup needs the exact29-module reused closure,31 combined/2 prints; its source-map labels do not override accepted Small11 evidence. Full Head25 still needs its true cover/provider chain.
-
-Treat aborted-before-dispatch as unexecuted; treat output truncation as executed. Reconcile uncertain external writes by exact immutable identity. Keep independent reads batched, mutations sequential. Every original action remains single-owner, with retention before evaluation. Checkpoint substantive progress around15–20 minutes; a checkpoint is not an endpoint.
+Every new theorem remains SOURCE_ONLY until its exact Lean invocation and permitted-axiom output are verified. Partial/native failures retain their exact evidence and repair scope. P196 remains UNDECIDED. Continue substantive mathematical work immediately after publishing this checkpoint.
