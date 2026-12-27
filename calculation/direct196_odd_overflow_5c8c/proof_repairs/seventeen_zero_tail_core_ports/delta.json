@@ -1,0 +1,73 @@
+{
+  "schema": "p196.seventeen-zero-tail.core-ports-delta.v1",
+  "baseline": "d68c1bed6a5c991dc0cc2902f70744535183452a",
+  "status": "SOURCE_INFERRED_COMPATIBILITY_FIX_AND_STRONGER_LOCAL_WITNESS",
+  "observed_native_failure": false,
+  "edits": [
+    {
+      "label": "core loop bound",
+      "before": "private theorem loopIndex_lt (i : Nat) : loopIndex i<1764 := by\n  unfold loopIndex\n  split_ifs with h\n  · omega\n  · have hm := Nat.mod_lt (i-726) (by decide : 0<1038)\n    omega",
+      "after": "private theorem loopIndex_lt (i : Nat) : loopIndex i<1764 := by\n  by_cases h : i<726\n  · simp only [loopIndex,if_pos h]\n    omega\n  · simp only [loopIndex,if_neg h]\n    have hm := Nat.mod_lt (i-726) (by decide : 0<1038)\n    omega"
+    },
+    {
+      "label": "core successor and zero helper",
+      "before": "  unfold loopIndex\n  split_ifs <;> omega\n\nprivate theorem loopIndex_output",
+      "after": "  unfold loopIndex\n  by_cases h0 : i<726 <;> by_cases h1 : i+1<726 <;>\n    simp only [h0,h1]\n  all_goals split <;> omega\n\nprivate theorem streamOutput_zero (i : Nat) (hi : 10≤i) :\n    streamOutput i=0 := by\n  have h : ¬ (i<2 ∨ (6≤i ∧ i<10)) := by omega\n  simp only [streamOutput,if_neg h]\n\nprivate theorem loopIndex_output"
+    },
+    {
+      "label": "core output compatibility",
+      "before": "    streamOutput (loopIndex i)=streamOutput i := by\n  unfold streamOutput loopIndex\n  split_ifs <;> omega",
+      "after": "    streamOutput (loopIndex i)=streamOutput i := by\n  by_cases h : i<726\n  · simp only [loopIndex,if_pos h]\n  · have hi : 10≤i := by omega\n    have hj : 10≤loopIndex i := by\n      simp only [loopIndex,if_neg h]\n      omega\n    rw [streamOutput_zero (loopIndex i) hj,streamOutput_zero i hi]"
+    },
+    {
+      "label": "core wrap cases",
+      "before": "  rw [loopIndex_succ]\n  split_ifs with h\n  · rw [h]\n    exact finite_wrap_valid.symm\n  · rfl",
+      "after": "  rw [loopIndex_succ]\n  by_cases h : loopIndex i+1=1764\n  · simp only [if_pos h]\n    rw [h]\n    exact finite_wrap_valid.symm\n  · simp only [if_neg h]"
+    },
+    {
+      "label": "core output shape",
+      "before": "  · intro i hi\n    unfold streamOutput\n    split_ifs <;> omega\n  · intro i\n    unfold streamOutput\n    split_ifs <;> simp",
+      "after": "  · intro i hi\n    exact streamOutput_zero i hi\n  · intro i\n    by_cases h : i<2 ∨ (6≤i ∧ i<10)\n    · simp only [streamOutput,if_pos h]\n      exact Or.inr rfl\n    · simp only [streamOutput,if_neg h]\n      exact Or.inl rfl"
+    },
+    {
+      "label": "core eventual periodicity",
+      "before": "  have h : loopIndex (i+1038)=loopIndex i := by\n    unfold loopIndex\n    split_ifs <;> omega",
+      "after": "  have h0 : ¬ i<726 := by omega\n  have h1 : ¬ i+1038<726 := by omega\n  have h : loopIndex (i+1038)=loopIndex i := by\n    simp only [loopIndex,if_neg h0,if_neg h1]\n    omega"
+    },
+    {
+      "label": "strengthened boundary port checker",
+      "before": "private def columnCheck (i : Nat) : Bool :=\n  productColumnCheck (sampleStates i) (sampleInputs i)\n    (sampleStates (i+1)) (streamOutput i)",
+      "after": "private def boundaryPortsCheck (i : Nat) : Bool :=\n  (List.range 17).all fun r =>\n    decide (r=0 ∨\n      (((sampleStates (i+1)).getD r (initial 0)).overflow=1 →\n       (sampleInputs i).getD r 0=9 →\n       ((sampleStates (i+1)).getD r (initial 0)).low=0 →\n       ((sampleStates (i+1)).getD r (initial 0)).high=1 →\n       ((sampleStates (i+1)).getD (r-1) (initial 0)).high=0))\n\nprivate def columnCheck (i : Nat) : Bool :=\n  productColumnCheck (sampleStates i) (sampleInputs i)\n    (sampleStates (i+1)) (streamOutput i) && boundaryPortsCheck i"
+    },
+    {
+      "label": "extract retained original column",
+      "before": "  exact (productColumnCheck_productStep (sampleStates i) (sampleStates (i+1))\n    (sampleInputs i) (streamOutput i) checked).2",
+      "after": "  have transitionCheck :\n      productColumnCheck (sampleStates i) (sampleInputs i)\n        (sampleStates (i+1)) (streamOutput i)=true :=\n    (Bool.and_eq_true.mp checked).1\n  exact (productColumnCheck_productStep (sampleStates i) (sampleStates (i+1))\n    (sampleInputs i) (streamOutput i) transitionCheck).2"
+    },
+    {
+      "label": "finite boundary soundness",
+      "before": "private def loopIndex (i : Nat) : Nat :=",
+      "after": "private theorem finite_boundary_ports\n    (i : Nat) (hi : i<1764) (r : Nat) (hr : 0<r) (hr17 : r<17) :\n    ((sampleStates (i+1)).getD r (initial 0)).overflow=1 →\n    (sampleInputs i).getD r 0=9 →\n    ((sampleStates (i+1)).getD r (initial 0)).low=0 →\n    ((sampleStates (i+1)).getD r (initial 0)).high=1 →\n    ((sampleStates (i+1)).getD (r-1) (initial 0)).high=0 := by\n  have checked : columnCheck i=true :=\n    (List.all_eq_true.mp finite_columns_valid) i (List.mem_range.mpr hi)\n  have hb : boundaryPortsCheck i=true := (Bool.and_eq_true.mp checked).2\n  have entry := (List.all_eq_true.mp hb) r (List.mem_range.mpr hr17)\n  have decoded :\n      r=0 ∨\n      (((sampleStates (i+1)).getD r (initial 0)).overflow=1 →\n       (sampleInputs i).getD r 0=9 →\n       ((sampleStates (i+1)).getD r (initial 0)).low=0 →\n       ((sampleStates (i+1)).getD r (initial 0)).high=1 →\n       ((sampleStates (i+1)).getD (r-1) (initial 0)).high=0) :=\n    of_decide_eq_true entry\n  rcases decoded with hz | hport\n  · omega\n  · exact hport\n\nprivate def loopIndex (i : Nat) : Nat :="
+    },
+    {
+      "label": "infinite boundary conclusion",
+      "before": "theorem output_shape :",
+      "after": "/-- This same infinite local witness also satisfies the established\ngrowing-nine upper-cut necessary condition at every adjacent-row port.\nNo finite-word admissibility is inferred from this necessary condition. -/\ntheorem infinite_growing_nine_boundary_ports :\n    ∀ i r, 0<r → r<17 →\n      ((witnessStates (i+1)).getD r (initial 0)).overflow=1 →\n      (witnessInputs i).getD r 0=9 →\n      ((witnessStates (i+1)).getD r (initial 0)).low=0 →\n      ((witnessStates (i+1)).getD r (initial 0)).high=1 →\n      ((witnessStates (i+1)).getD (r-1) (initial 0)).high=0 := by\n  intro i r hr hr17\n  change ((sampleStates (loopIndex (i+1))).getD r (initial 0)).overflow=1 →\n    (sampleInputs (loopIndex i)).getD r 0=9 →\n    ((sampleStates (loopIndex (i+1))).getD r (initial 0)).low=0 →\n    ((sampleStates (loopIndex (i+1))).getD r (initial 0)).high=1 →\n    ((sampleStates (loopIndex (i+1))).getD (r-1) (initial 0)).high=0\n  rw [sampleStates_loop_succ]\n  exact finite_boundary_ports (loopIndex i) (loopIndex_lt i) r hr hr17\n\ntheorem output_shape :"
+    },
+    {
+      "label": "boundary axiom audit",
+      "before": "#print axioms output_shape\n",
+      "after": "#print axioms output_shape\n#print axioms infinite_growing_nine_boundary_ports\n"
+    }
+  ],
+  "unchanged_data_bytes": 441867,
+  "unchanged_data_sha256": "846a3a33f081ae32acd36b8ca08aadd94ebff7567d162db3fa7750404d99f9c5",
+  "literal_columns_unchanged": 1764,
+  "private_blocks_unchanged": 84,
+  "first8_public_type_texts_unchanged": true,
+  "new_public_endpoint": "infinite_growing_nine_boundary_ports",
+  "imports_unchanged": true,
+  "source_options_unchanged": true,
+  "full_inverse_exact": true,
+  "private_helper_peer": "366721ea5418287d06e85684b8f36241608996f2"
+}
